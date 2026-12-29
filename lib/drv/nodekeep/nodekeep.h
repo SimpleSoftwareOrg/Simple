@@ -66,8 +66,8 @@ typedef struct nodekeep {
     unsigned char frame[NODEFRAME_MOST_BYTES];
 } nodekeep;
 
-bool nodekeep_open(nodekeep *node, const nodekeep_setup *setup);
-bool nodekeep_take(nodekeep *node, const unsigned char *frame, uint32_t len);
-bool nodekeep_turn(nodekeep *node, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool nodekeep_open(nodekeep *node, const nodekeep_setup *setup);
+__attribute__((warn_unused_result)) bool nodekeep_take(nodekeep *node, const unsigned char *frame, uint32_t len);
+__attribute__((warn_unused_result)) bool nodekeep_turn(nodekeep *node, uint64_t now_ms);
 
 #endif

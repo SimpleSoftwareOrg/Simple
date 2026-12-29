@@ -40,7 +40,7 @@ _Static_assert(offsetof(disk_look_plan, hurry) == 8, "disk_look_plan.hurry at 8"
 _Static_assert(offsetof(disk_look_plan, root) == 9, "disk_look_plan.root at 9");
 _Static_assert(offsetof(disk_look_plan, reserved) == 10, "disk_look_plan.reserved at 10");
 
-bool disk_look_write(const disk_look_ask *ask, core_buf_t *into, disk_look_plan *plan);
-bool disk_look_fell(const disk_book_root *root, int64_t now_us);
+__attribute__((warn_unused_result)) bool disk_look_write(const disk_look_ask *ask, core_buf_t *into, disk_look_plan *plan);
+__attribute__((warn_unused_result)) bool disk_look_fell(const disk_book_root *root, int64_t now_us);
 
 #endif

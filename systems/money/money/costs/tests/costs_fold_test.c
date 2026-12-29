@@ -25,9 +25,9 @@ static void t_a_number_not_above_the_last_and_an_unknown_line_change_nothing(cte
 
 static void t_the_forty_ninth_line_is_refused(ctest_t *test) {
     one_line();
-    for (uint32_t index = 1; index < COSTS_LINES_CAP; index++) kit_book_line(&book, MONEY_COSTS_PER_NIGHT);
+    for (uint32_t index = 1; index < COSTS_LINES_CAP; index++) (void)kit_book_line(&book, MONEY_COSTS_PER_NIGHT);
     CHECK_EQ_U64(test, book.n_refused, 0);
-    kit_book_line(&book, MONEY_COSTS_PER_NIGHT);
+    (void)kit_book_line(&book, MONEY_COSTS_PER_NIGHT);
     CHECK_EQ_U64(test, book.n_lines, COSTS_LINES_CAP);
     CHECK_EQ_U64(test, book.n_refused, 1);
 }
@@ -58,10 +58,10 @@ static void fill(costs_book *into) {
     uint32_t bill;
     kit_fresh(into);
     line = kit_book_line(into, MONEY_COSTS_PER_NIGHT);
-    kit_rate_said(into, (kit_rate){.line = line, .since = KIT_THURSDAY, .days = KIT_EVERY_DAY, .cents = 1100});
-    kit_book_position(into, line, KIT_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
-    kit_usual(into, line, 0, 1);
-    kit_entry_said(into, (kit_entry){.line = line, .day = KIT_FRIDAY, .cents = 700});
+    (void)kit_rate_said(into, (kit_rate){.line = line, .since = KIT_THURSDAY, .days = KIT_EVERY_DAY, .cents = 1100});
+    (void)kit_book_position(into, line, KIT_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    (void)kit_usual(into, line, 0, 1);
+    (void)kit_entry_said(into, (kit_entry){.line = line, .day = KIT_FRIDAY, .cents = 700});
     bill = kit_book_bill(into, line, &row, 1);
     kit_withdraw(into, line, bill);
 }

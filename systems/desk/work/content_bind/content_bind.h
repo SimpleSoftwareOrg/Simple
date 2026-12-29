@@ -126,26 +126,26 @@ _Static_assert(sizeof(cbind_done_arg) == OUTCALL_DONE_ARG_BYTES, "cbind_done_arg
 _Static_assert(sizeof(content_bind_state) <= EV_MAX_STATE_BYTES, "content_bind_state fits EV_MAX_STATE_BYTES");
 _Static_assert(sizeof(cbind_text_parsed) <= CBIND_PARSE_HEAD_BYTES, "cbind_text_parsed fits the parse head room");
 
-uint8_t cbind_field_code_of(core_str_t name);
-uint8_t cbind_media_slot_of(core_str_t name);
-bool cbind_check_text(core_str_t text, uint32_t *out_key_events, uint32_t *out_untypeable);
-bool cbind_parse_text_blob(core_str_t text, unsigned char *scratch, size_t scratch_cap, cbind_text_parsed *out_parsed);
-bool cbind_blob_key_at(const cbind_key_query *query, uint16_t *out_key_code, uint8_t *out_pressed);
-const char *cbind_fail_reason_text(uint8_t fail_code);
-bool cbind_media_dir_ok(core_str_t path);
-bool cbind_parse_reply(core_str_t body, unsigned char *work, size_t work_bytes, cbind_reply_parsed *out_reply);
-bool cbind_decode_json_string(core_str_t quoted, unsigned char *work, size_t work_bytes, core_str_t *out_text);
-uint8_t cbind_refusal_fail_code(core_str_t code);
+__attribute__((warn_unused_result)) uint8_t cbind_field_code_of(core_str_t name);
+__attribute__((warn_unused_result)) uint8_t cbind_media_slot_of(core_str_t name);
+__attribute__((warn_unused_result)) bool cbind_check_text(core_str_t text, uint32_t *out_key_events, uint32_t *out_untypeable);
+__attribute__((warn_unused_result)) bool cbind_parse_text_blob(core_str_t text, unsigned char *scratch, size_t scratch_cap, cbind_text_parsed *out_parsed);
+__attribute__((warn_unused_result)) bool cbind_blob_key_at(const cbind_key_query *query, uint16_t *out_key_code, uint8_t *out_pressed);
+__attribute__((warn_unused_result)) const char *cbind_fail_reason_text(uint8_t fail_code);
+__attribute__((warn_unused_result)) bool cbind_media_dir_ok(core_str_t path);
+__attribute__((warn_unused_result)) bool cbind_parse_reply(core_str_t body, unsigned char *work, size_t work_bytes, cbind_reply_parsed *out_reply);
+__attribute__((warn_unused_result)) bool cbind_decode_json_string(core_str_t quoted, unsigned char *work, size_t work_bytes, core_str_t *out_text);
+__attribute__((warn_unused_result)) uint8_t cbind_refusal_fail_code(core_str_t code);
 
-bool cbind_stored_text_envelope(const content_bind_state *state, const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
-                                uint8_t out_hash[WORK_CONTENT_HASH_BYTES]);
-bool cbind_stored_image_envelope(const content_bind_state *state, uint8_t slot,
-                                 const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
-                                 uint8_t out_hash[WORK_CONTENT_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool cbind_stored_text_envelope(const content_bind_state *state, const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
+                                                                    uint8_t out_hash[WORK_CONTENT_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool cbind_stored_image_envelope(const content_bind_state *state, uint8_t slot,
+                                                                     const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
+                                                                     uint8_t out_hash[WORK_CONTENT_HASH_BYTES]);
 
-uint8_t cbind_phase(const content_bind_state *state);
-bool cbind_has_job(const content_bind_state *state);
-uint8_t cbind_fetch_slot(const content_bind_state *state);
+__attribute__((warn_unused_result)) uint8_t cbind_phase(const content_bind_state *state);
+__attribute__((warn_unused_result)) bool cbind_has_job(const content_bind_state *state);
+__attribute__((warn_unused_result)) uint8_t cbind_fetch_slot(const content_bind_state *state);
 
 extern const ev_module content_bind_module;
 

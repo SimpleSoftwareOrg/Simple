@@ -26,7 +26,7 @@ _Static_assert(sizeof(waiting_summary_state) == 24, "waiting_summary_state is 24
 
 extern const ev_module waiting_summary_module;
 
-mail_waiting_summary waiting_summary_compute(const mail_messages_book *messages, const mail_replies_book *replies);
-bool waiting_summary_same(const mail_waiting_summary *left, const mail_waiting_summary *right);
+__attribute__((warn_unused_result)) mail_waiting_summary waiting_summary_compute(const mail_messages_book *messages, const mail_replies_book *replies);
+__attribute__((warn_unused_result)) bool waiting_summary_same(const mail_waiting_summary *left, const mail_waiting_summary *right);
 
 #endif

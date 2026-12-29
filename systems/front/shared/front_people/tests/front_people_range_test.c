@@ -11,9 +11,9 @@ static front_people_people expected;
 static char long_text[PEOPLE_NAME_MAX + 9];
 
 static void start_with_two(void) {
-    front_people_bench_open();
-    front_people_bench_added(1, "Ana Example", "ana@example.com");
-    front_people_bench_added(2, "Old Example", "");
+    (void)front_people_bench_open();
+    (void)front_people_bench_added(1, "Ana Example", "ana@example.com");
+    (void)front_people_bench_added(2, "Old Example", "");
     before = *front_people_bench_people();
 }
 

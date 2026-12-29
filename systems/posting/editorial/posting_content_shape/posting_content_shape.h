@@ -32,7 +32,7 @@ typedef struct posting_content_shape_out {
     uint8_t reserved[5];
 } posting_content_shape_out;
 
-bool posting_content_shape(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                           const posting_content_shape_req *req, posting_content_shape_out *out);
+__attribute__((warn_unused_result)) bool posting_content_shape(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                               const posting_content_shape_req *req, posting_content_shape_out *out);
 
 #endif

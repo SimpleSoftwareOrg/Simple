@@ -88,32 +88,32 @@ extern const size_t fixture_page_token_bytes;
 extern const uint8_t fixture_instagram_token[];
 extern const size_t fixture_instagram_token_bytes;
 
-bool hookserve_test_start(void);
-bool hookserve_test_restart(void);
-hookserve_config hookserve_test_config(void);
+__attribute__((warn_unused_result)) bool hookserve_test_start(void);
+__attribute__((warn_unused_result)) bool hookserve_test_restart(void);
+__attribute__((warn_unused_result)) hookserve_config hookserve_test_config(void);
 void hookserve_test_turn(void);
-bool hookserve_test_run(void);
-bool hookserve_test_settle(uint32_t rounds);
+__attribute__((warn_unused_result)) bool hookserve_test_run(void);
+__attribute__((warn_unused_result)) bool hookserve_test_settle(uint32_t rounds);
 void hookserve_test_wait(uint64_t millis);
 void hookserve_test_blobs_low_space(bool low_space);
 void hookserve_test_net_reset(void);
-const plis_sys_t *hookserve_test_net(void);
-bool hookserve_test_net_feed(fixture_client_t *client, const uint8_t *bytes, size_t length);
-bool hookserve_test_net_overlong(void);
-fixture_client_t *hookserve_test_connect(const uint8_t *bytes, size_t length);
-fixture_client_t *hookserve_test_post(const char *target, hooks_bytes_t body, hooks_bytes_t secret);
-fixture_client_t *hookserve_test_post_partial(const char *target, size_t declared, const uint8_t *partial,
-                                              size_t partial_length);
-fixture_client_t *hookserve_test_get(const char *target);
-bool hookserve_test_says(const fixture_client_t *client, const char *text);
-uint32_t hookserve_test_status(const fixture_client_t *client);
-size_t hookserve_test_body(const fixture_client_t *client, const uint8_t **body);
-uint32_t hookserve_test_blob_files(void);
-bool hookserve_test_blob_is(const unsigned char *hash, const uint8_t *bytes, uint32_t length);
-bool hookserve_test_blob_hides(const unsigned char *hash, const uint8_t *needle, size_t needle_length);
-bool hookserve_test_hash(const uint8_t *bytes, size_t length, unsigned char *hash);
-bool hookserve_test_hook_hides(const hooks_received *record, const uint8_t *needle, size_t needle_length);
-uint64_t hookserve_test_blob_steps(void);
-bool hookserve_test_body_hides(const uint8_t *bytes, size_t length, const uint8_t *needle, size_t needle_length);
+__attribute__((warn_unused_result)) const plis_sys_t *hookserve_test_net(void);
+__attribute__((warn_unused_result)) bool hookserve_test_net_feed(fixture_client_t *client, const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) bool hookserve_test_net_overlong(void);
+__attribute__((warn_unused_result)) fixture_client_t *hookserve_test_connect(const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) fixture_client_t *hookserve_test_post(const char *target, hooks_bytes_t body, hooks_bytes_t secret);
+__attribute__((warn_unused_result)) fixture_client_t *hookserve_test_post_partial(const char *target, size_t declared, const uint8_t *partial,
+                                                                                  size_t partial_length);
+__attribute__((warn_unused_result)) fixture_client_t *hookserve_test_get(const char *target);
+__attribute__((warn_unused_result)) bool hookserve_test_says(const fixture_client_t *client, const char *text);
+__attribute__((warn_unused_result)) uint32_t hookserve_test_status(const fixture_client_t *client);
+__attribute__((warn_unused_result)) size_t hookserve_test_body(const fixture_client_t *client, const uint8_t **body);
+__attribute__((warn_unused_result)) uint32_t hookserve_test_blob_files(void);
+__attribute__((warn_unused_result)) bool hookserve_test_blob_is(const unsigned char *hash, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool hookserve_test_blob_hides(const unsigned char *hash, const uint8_t *needle, size_t needle_length);
+__attribute__((warn_unused_result)) bool hookserve_test_hash(const uint8_t *bytes, size_t length, unsigned char *hash);
+__attribute__((warn_unused_result)) bool hookserve_test_hook_hides(const hooks_received *record, const uint8_t *needle, size_t needle_length);
+__attribute__((warn_unused_result)) uint64_t hookserve_test_blob_steps(void);
+__attribute__((warn_unused_result)) bool hookserve_test_body_hides(const uint8_t *bytes, size_t length, const uint8_t *needle, size_t needle_length);
 
 #endif

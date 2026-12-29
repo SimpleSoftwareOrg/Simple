@@ -18,18 +18,18 @@ typedef struct bench_record {
     unsigned char wire[DECLARE_WIRE_MAX];
 } bench_record;
 
-bool endpoints_bench_open(call_address own, uint16_t system_number);
-bool endpoints_bench_open_front(void);
-evtest_kit *endpoints_bench_kit(void);
-const endpoints_state *endpoints_bench_state(void);
-evtest_rc endpoints_bench_take(bench_how how, const bench_record *record, uint32_t tail_bytes, bool stored);
-evtest_rc endpoints_bench_send(bench_how how, const bench_record *record);
-uint32_t endpoints_bench_outputs(void);
-bool endpoints_bench_verdict(uint32_t index, endpoints_verdict *verdict);
-bool endpoints_bench_answers(const bench_record *record, uint8_t verdict, uint32_t generation);
-bool endpoints_bench_decides(const bench_record *record, uint8_t verdict, uint32_t generation);
-call_address endpoints_bench_front(void);
-const char *endpoints_bench_digest(const endpoints_state *state);
-bool endpoints_bench_texts_sound(const endpoints_state *state);
+__attribute__((warn_unused_result)) bool endpoints_bench_open(call_address own, uint16_t system_number);
+__attribute__((warn_unused_result)) bool endpoints_bench_open_front(void);
+__attribute__((warn_unused_result)) evtest_kit *endpoints_bench_kit(void);
+__attribute__((warn_unused_result)) const endpoints_state *endpoints_bench_state(void);
+__attribute__((warn_unused_result)) evtest_rc endpoints_bench_take(bench_how how, const bench_record *record, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) evtest_rc endpoints_bench_send(bench_how how, const bench_record *record);
+__attribute__((warn_unused_result)) uint32_t endpoints_bench_outputs(void);
+__attribute__((warn_unused_result)) bool endpoints_bench_verdict(uint32_t index, endpoints_verdict *verdict);
+__attribute__((warn_unused_result)) bool endpoints_bench_answers(const bench_record *record, uint8_t verdict, uint32_t generation);
+__attribute__((warn_unused_result)) bool endpoints_bench_decides(const bench_record *record, uint8_t verdict, uint32_t generation);
+__attribute__((warn_unused_result)) call_address endpoints_bench_front(void);
+__attribute__((warn_unused_result)) const char *endpoints_bench_digest(const endpoints_state *state);
+__attribute__((warn_unused_result)) bool endpoints_bench_texts_sound(const endpoints_state *state);
 
 #endif

@@ -39,7 +39,7 @@ typedef enum {
 /* ---- base URL (a configured base domain) ------------------------------------------------------------ */
 
 /* True iff `s` is non-empty and every byte is in [a-z0-9.-] (lower-case only). No other check. */
-bool url_base_is_valid(core_str_t s);
+__attribute__((warn_unused_result)) bool url_base_is_valid(core_str_t s);
 
 /* Appends the normalised base domain for the configured value `raw`:
  *   - empty `raw` (len 0): URL_E_INVALID (there is no built-in default; the caller supplies its own);
@@ -47,7 +47,7 @@ bool url_base_is_valid(core_str_t s);
  *     ONE trailing '/' is removed, and the rest must satisfy url_base_is_valid, else URL_E_INVALID.
  *   Nothing is trimmed: " x.test", "x.test " and "X.test" are URL_E_INVALID. "https://", "/" and
  *   "https:///" give URL_E_INVALID (nothing left), "x.test//" and "https://http://x.test" too. */
-url_status_t url_base_normalize(core_str_t raw, core_buf_t *out);
+__attribute__((warn_unused_result)) url_status_t url_base_normalize(core_str_t raw, core_buf_t *out);
 
 /* ---- URL split (HTTP/1.1 client) ---------------------------------------------------------------------- */
 
@@ -67,7 +67,7 @@ typedef struct http_url_t {
  * decimal octets 0..255 without leading zeros ("1.2.3", "1.2.3.256", "01.2.3.4", "1.2.3.4.5", "123",
  * "0x7f.0.0.1", "0x7f.0.0.0x1" and "a.0x1f" are all invalid, "1.2.3.4" and "0.0.0.0" valid; "a.0x", "a.0xg"
  * and "1.2.3.4a" are ordinary DNS names and valid). No IPv6, no userinfo, no port. */
-bool http_host_valid(core_str_t s);
+__attribute__((warn_unused_result)) bool http_host_valid(core_str_t s);
 
 /* Splits `url`. Checks, in this order:
  *   1. scheme: must start with "https://" (scheme letters in either case); anything else, including
@@ -78,14 +78,14 @@ bool http_host_valid(core_str_t s);
  *      value 1..65535 (":", ":0", ":0443", ":65536", ":80a" are HTTP_E_URL); "[" is HTTP_E_URL.
  *   4. a '/' must follow the authority: "https://host" and "https://host?x" are HTTP_E_URL.
  * On any error *out is untouched. */
-http_status_t http_url_split(core_str_t url, http_url_t *out);
+__attribute__((warn_unused_result)) http_status_t http_url_split(core_str_t url, http_url_t *out);
 
-bool http_url_opens(core_str_t url);
+__attribute__((warn_unused_result)) bool http_url_opens(core_str_t url);
 
 /* True for a byte that no URL may contain: <= 0x20, 0x7F, >= 0x80 or backslash. */
-bool http_url_byte_bad(unsigned char c);
+__attribute__((warn_unused_result)) bool http_url_byte_bad(unsigned char c);
 
 /* Validates "host[:port]" (no userinfo, no brackets). Errors are HTTP_E_URL. */
-http_status_t http_authority_parse(core_str_t auth, core_str_t *host, uint16_t *port);
+__attribute__((warn_unused_result)) http_status_t http_authority_parse(core_str_t auth, core_str_t *host, uint16_t *port);
 
 #endif

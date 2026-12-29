@@ -42,10 +42,10 @@ typedef struct bulk_layout {
 extern const bulk_layout bulk_large;
 extern const bulk_layout bulk_small;
 
-lab_kit *bulk_open(const bulk_layout *layout);
+__attribute__((warn_unused_result)) lab_kit *bulk_open(const bulk_layout *layout);
 void bulk_prepare(lab_kit *kit, uint64_t seq);
 void bulk_arm(bulk_writer writer, const bulk_write *write);
-unsigned char bulk_initial_byte(uint32_t offset);
-bool bulk_refused_by(const lab_kit *kit, evstep_rc result, uint16_t instance);
+__attribute__((warn_unused_result)) unsigned char bulk_initial_byte(uint32_t offset);
+__attribute__((warn_unused_result)) bool bulk_refused_by(const lab_kit *kit, evstep_rc result, uint16_t instance);
 
 #endif

@@ -181,11 +181,11 @@ typedef enum {
 extern const ev_module order_module;
 extern const clockwake_probe order_clock_probe;
 
-const order_line *order_line_of(const order_book *book, uint32_t project);
-const order_change *order_change_of(const order_book *book, uint32_t change);
-const order_change *order_front(const order_book *book, uint32_t project);
-order_act order_next(const order_seen *seen, const order_line *line);
-clockwake_need order_need(const order_seen *seen);
+__attribute__((warn_unused_result)) const order_line *order_line_of(const order_book *book, uint32_t project);
+__attribute__((warn_unused_result)) const order_change *order_change_of(const order_book *book, uint32_t change);
+__attribute__((warn_unused_result)) const order_change *order_front(const order_book *book, uint32_t project);
+__attribute__((warn_unused_result)) order_act order_next(const order_seen *seen, const order_line *line);
+__attribute__((warn_unused_result)) clockwake_need order_need(const order_seen *seen);
 
 _Static_assert(sizeof(order_change) == 64, "a change has no hidden bytes");
 _Static_assert(sizeof(order_try) == 1248, "a try has no hidden bytes");

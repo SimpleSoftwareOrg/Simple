@@ -28,7 +28,7 @@ static void t_the_65th_piece_pushes_the_oldest_out(ctest_t *test) {
 static void t_a_new_piece_keeps_nothing_of_the_old_one(ctest_t *test) {
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
     try_one(1, 100, 5);
-    scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 1);
+    (void)scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 1);
     for (uint64_t item = 2; item <= SCOREBOOK_PIECES + 1; item++) try_one(item, 1, 1);
     CHECK_EQ_U64(test, scorebook_kit_cell(MODEL)->pieces[0].item, SCOREBOOK_PIECES + 1);
     CHECK_EQ_U64(test, scorebook_kit_cell(MODEL)->pieces[0].price, 1);
@@ -85,9 +85,9 @@ static void t_a_piece_ends_once(ctest_t *test) {
     scorebook_share share;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
     CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 2, 0));
-    scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 1);
+    (void)scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 1);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_GIVEN_UP, MODEL, 1, 5), SCOREBOOK_NOTHING_NEW);
-    scorebook_kit_tell(SCOREBOOK_GIVEN_UP, MODEL, 2, 1);
+    (void)scorebook_kit_tell(SCOREBOOK_GIVEN_UP, MODEL, 2, 1);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 2, 5), SCOREBOOK_NOTHING_NEW);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TAKEN_BACK, MODEL, 2, 6), SCOREBOOK_NOT_LANDED);
     CHECK_EQ_U64(test, end_on(0, 16), SCOREBOOK_IS_ACCEPTED);
@@ -99,7 +99,7 @@ static void t_a_piece_ends_once(ctest_t *test) {
 
 static void t_taken_back_needs_a_landing(ctest_t *test) {
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, 1, 0);
+    (void)scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, 1, 0);
     scorebook_kit_keep();
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TAKEN_BACK, MODEL, 1, 1), SCOREBOOK_NOT_LANDED);
     CHECK(test, scorebook_kit_same());
@@ -108,7 +108,7 @@ static void t_taken_back_needs_a_landing(ctest_t *test) {
 static void t_bad_facts_change_nothing(ctest_t *test) {
     static scorebook_fact bad[BAD_FACTS];
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, 1, 0);
+    (void)scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, 1, 0);
     scorebook_kit_keep();
     for (uint32_t index = 0; index < BAD_FACTS; index++) bad[index] = scorebook_kit_fact(SCOREBOOK_TRIED, MODEL, 1, 1);
     bad[0].key.job = 0;
@@ -130,7 +130,7 @@ static void t_bad_facts_change_nothing(ctest_t *test) {
 static void t_the_largest_figures_are_good(ctest_t *test) {
     scorebook_fact fact = scorebook_kit_fact(SCOREBOOK_READ, MODEL, 1, 0);
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, 1, 0);
+    (void)scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, 1, 0);
     fact.findings = SCOREBOOK_FINDINGS_MOST;
     fact.right = SCOREBOOK_FINDINGS_MOST;
     fact.missed = SCOREBOOK_FINDINGS_MOST;
@@ -142,7 +142,7 @@ static void t_a_fifth_model_has_no_room(ctest_t *test) {
     scorebook_key nobody = {0};
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
     CHECK(test, scorebook_find(scorebook_kit_at(0), SCOREBOOK_KIT_CELLS, &nobody) == NULL);
-    for (uint32_t model = 1; model <= SCOREBOOK_KIT_CELLS; model++) scorebook_kit_tell(SCOREBOOK_TRIED, model, 1, 0);
+    for (uint32_t model = 1; model <= SCOREBOOK_KIT_CELLS; model++) (void)scorebook_kit_tell(SCOREBOOK_TRIED, model, 1, 0);
     scorebook_kit_keep();
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TRIED, SCOREBOOK_KIT_CELLS + 1, 1, 0), SCOREBOOK_NO_ROOM);
     CHECK(test, scorebook_kit_same());
@@ -156,15 +156,15 @@ static void t_a_fifth_model_has_no_room(ctest_t *test) {
 static void t_job_class_and_model_each_make_a_cell(ctest_t *test) {
     scorebook_fact fact = scorebook_kit_fact(SCOREBOOK_TRIED, MODEL, 1, 0);
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_note(&fact);
+    (void)scorebook_kit_note(&fact);
     fact.key.model++;
-    scorebook_kit_note(&fact);
+    (void)scorebook_kit_note(&fact);
     fact.key = scorebook_kit_key(MODEL);
     fact.key.work_class++;
-    scorebook_kit_note(&fact);
+    (void)scorebook_kit_note(&fact);
     fact.key = scorebook_kit_key(MODEL);
     fact.key.job++;
-    scorebook_kit_note(&fact);
+    (void)scorebook_kit_note(&fact);
     for (uint32_t place = 0; place < SCOREBOOK_KIT_CELLS; place++) CHECK_EQ_U64(test, scorebook_kit_at(place)->count, 1);
 }
 

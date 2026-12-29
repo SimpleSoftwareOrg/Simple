@@ -155,7 +155,7 @@ static void t_an_event_names_its_talk_and_its_person(ctest_t *test) {
 
 static void expect_counted(ctest_t *test, const ev_entry *entry, const ev_field *count) {
     for (uint32_t told = (uint32_t)count->low; told <= (uint32_t)count->high; told++) {
-        crew_desk_sample(entry, true, payload);
+        (void)crew_desk_sample(entry, true, payload);
         crew_desk_put(payload, count, told);
         uint32_t length = entry->fixed_bytes + told * entry->tail_record_bytes;
         CHECK_EQ_I64(test, crew_desk_verdict(entry, payload, length), EVCAT_VALID);
@@ -175,11 +175,11 @@ static void expect_no_room_for_words(ctest_t *test, const ev_entry *entry, bool 
     const uint32_t words = sizeof sentence - 1;
     uint32_t length = crew_desk_sample(entry, most, payload);
     for (uint32_t start = 0; start + words <= length; start++) {
-        crew_desk_sample(entry, most, payload);
+        (void)crew_desk_sample(entry, most, payload);
         memcpy(payload + start, sentence, words);
         CHECK(test, crew_desk_verdict(entry, payload, length) != EVCAT_VALID);
     }
-    crew_desk_sample(entry, most, payload);
+    (void)crew_desk_sample(entry, most, payload);
     memcpy(payload + length, sentence, words);
     CHECK(test, crew_desk_verdict(entry, payload, length + words) != EVCAT_VALID);
 }

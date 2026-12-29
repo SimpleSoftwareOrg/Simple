@@ -18,8 +18,8 @@ typedef struct posting_left_index {
 } posting_left_index;
 
 void posting_left_init(const posting_sheets_viewer *viewer, unsigned char *work, posting_left_index *left);
-uint8_t posting_left_word(const posting_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state);
-bool posting_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_left_key(const posting_left_index *left, uint32_t slot, posting_order_key *key);
+__attribute__((warn_unused_result)) uint8_t posting_left_word(const posting_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state);
+__attribute__((warn_unused_result)) bool posting_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_left_key(const posting_left_index *left, uint32_t slot, posting_order_key *key);
 
 #endif

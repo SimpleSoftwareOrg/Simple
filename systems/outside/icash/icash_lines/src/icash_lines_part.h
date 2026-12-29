@@ -30,25 +30,25 @@ typedef struct lines_run {
     bool bad;
 } lines_run;
 
-bool icash_lines_reader_open(lines_reader *reader, const unsigned char *body, uint32_t bytes);
-jpull_kind_t icash_lines_reader_next(lines_reader *reader);
-bool icash_lines_reader_skip(lines_reader *reader, jpull_kind_t first);
-uint8_t icash_lines_key_index(const lines_reader *reader, const char *const *keys, uint8_t count);
-bool icash_lines_scalar(const lines_reader *reader, jpull_kind_t kind, core_str_t *text);
-bool icash_lines_string(const lines_reader *reader, jpull_kind_t kind, core_str_t *text);
-bool icash_lines_take_key(uint32_t *seen, uint8_t key);
+__attribute__((warn_unused_result)) bool icash_lines_reader_open(lines_reader *reader, const unsigned char *body, uint32_t bytes);
+__attribute__((warn_unused_result)) jpull_kind_t icash_lines_reader_next(lines_reader *reader);
+__attribute__((warn_unused_result)) bool icash_lines_reader_skip(lines_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) uint8_t icash_lines_key_index(const lines_reader *reader, const char *const *keys, uint8_t count);
+__attribute__((warn_unused_result)) bool icash_lines_scalar(const lines_reader *reader, jpull_kind_t kind, core_str_t *text);
+__attribute__((warn_unused_result)) bool icash_lines_string(const lines_reader *reader, jpull_kind_t kind, core_str_t *text);
+__attribute__((warn_unused_result)) bool icash_lines_take_key(uint32_t *seen, uint8_t key);
 
-bool icash_lines_text_is(core_str_t text, const char *literal);
-uint8_t icash_lines_digit(char byte);
-bool icash_lines_to_i32(int64_t value, int32_t *out);
-bool icash_lines_micro(core_str_t text, int64_t *micro);
-int64_t icash_lines_round(int64_t micro, int64_t micro_per_unit);
-bool icash_lines_product_cents(int64_t quantity_micro, int64_t price_micro, int64_t *cents);
-bool icash_lines_local_utc(core_str_t text, int64_t *utc);
-uint8_t icash_lines_status_of(core_str_t text);
-uint8_t icash_lines_kind_of(core_str_t text);
+__attribute__((warn_unused_result)) bool icash_lines_text_is(core_str_t text, const char *literal);
+__attribute__((warn_unused_result)) uint8_t icash_lines_digit(char byte);
+__attribute__((warn_unused_result)) bool icash_lines_to_i32(int64_t value, int32_t *out);
+__attribute__((warn_unused_result)) bool icash_lines_micro(core_str_t text, int64_t *micro);
+__attribute__((warn_unused_result)) int64_t icash_lines_round(int64_t micro, int64_t micro_per_unit);
+__attribute__((warn_unused_result)) bool icash_lines_product_cents(int64_t quantity_micro, int64_t price_micro, int64_t *cents);
+__attribute__((warn_unused_result)) bool icash_lines_local_utc(core_str_t text, int64_t *utc);
+__attribute__((warn_unused_result)) uint8_t icash_lines_status_of(core_str_t text);
+__attribute__((warn_unused_result)) uint8_t icash_lines_kind_of(core_str_t text);
 
-bool icash_lines_receipt_object(lines_run *run);
-bool icash_lines_items(lines_run *run, jpull_kind_t kind);
+__attribute__((warn_unused_result)) bool icash_lines_receipt_object(lines_run *run);
+__attribute__((warn_unused_result)) bool icash_lines_items(lines_run *run, jpull_kind_t kind);
 
 #endif

@@ -249,6 +249,6 @@ _Static_assert(ENDPOINTS_PATH_MAX == HTTPROUTE_PATH_MAX, "the endpoint path is h
 extern const ev_entry endpoints_verdict_entry;
 extern const ev_catalog endpoints_library;
 
-bool endpoints_route_table(const endpoints_rows *rows, httproute_row *row_space, httproute_table *table);
+__attribute__((warn_unused_result)) bool endpoints_route_table(const endpoints_rows *rows, httproute_row *row_space, httproute_table *table);
 
 #endif

@@ -48,20 +48,20 @@ typedef struct costs_ask_work {
     int64_t seen;
 } costs_ask_work;
 
-bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count);
-bool costs_ask_date(costs_ask_work *work, const char *name, int32_t *day);
-bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value, const char *missing);
-bool costs_ask_flag(costs_ask_work *work, const char *name);
-bool costs_ask_hundredths(costs_ask_work *work, const char *name, int64_t high, int64_t *value);
-bool costs_ask_words(costs_ask_work *work, const char *name, uint32_t most, core_str_t *value);
-bool costs_ask_days(costs_ask_work *work, uint8_t *days);
+__attribute__((warn_unused_result)) bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count);
+__attribute__((warn_unused_result)) bool costs_ask_date(costs_ask_work *work, const char *name, int32_t *day);
+__attribute__((warn_unused_result)) bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value, const char *missing);
+__attribute__((warn_unused_result)) bool costs_ask_flag(costs_ask_work *work, const char *name);
+__attribute__((warn_unused_result)) bool costs_ask_hundredths(costs_ask_work *work, const char *name, int64_t high, int64_t *value);
+__attribute__((warn_unused_result)) bool costs_ask_words(costs_ask_work *work, const char *name, uint32_t most, core_str_t *value);
+__attribute__((warn_unused_result)) bool costs_ask_days(costs_ask_work *work, uint8_t *days);
 
 void costs_ask_refuse(costs_ask_work *work, const char *words);
 void costs_ask_refuse_name(costs_ask_work *work, const char *words, core_str_t name);
 void costs_ask_unchanged(costs_ask_work *work);
-uint32_t costs_ask_line(costs_ask_work *work, const char *argument);
-bool costs_ask_settle(costs_ask_work *work, uint32_t current);
-bool costs_ask_room(costs_ask_work *work, uint32_t used, uint32_t cap, uint32_t more);
-uint32_t costs_ask_next(const costs_ask_work *work);
+__attribute__((warn_unused_result)) uint32_t costs_ask_line(costs_ask_work *work, const char *argument);
+__attribute__((warn_unused_result)) bool costs_ask_settle(costs_ask_work *work, uint32_t current);
+__attribute__((warn_unused_result)) bool costs_ask_room(costs_ask_work *work, uint32_t used, uint32_t cap, uint32_t more);
+__attribute__((warn_unused_result)) uint32_t costs_ask_next(const costs_ask_work *work);
 
 #endif

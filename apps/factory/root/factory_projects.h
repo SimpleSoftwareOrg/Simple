@@ -23,8 +23,8 @@ typedef struct factory_projects {
     uint8_t reserved[7];
 } factory_projects;
 
-const char *factory_projects_refusal(factory_projects *projects, ports_kfs_t data, const factory_projects_given *given);
-bool factory_projects_tools(const factory_projects *projects);
-const projects_row *factory_projects_first(const factory_projects *projects);
+__attribute__((warn_unused_result)) const char *factory_projects_refusal(factory_projects *projects, ports_kfs_t data, const factory_projects_given *given);
+__attribute__((warn_unused_result)) bool factory_projects_tools(const factory_projects *projects);
+__attribute__((warn_unused_result)) const projects_row *factory_projects_first(const factory_projects *projects);
 
 #endif

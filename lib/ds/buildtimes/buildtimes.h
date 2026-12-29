@@ -54,7 +54,7 @@ typedef struct buildtimes_answer {
 
 void buildtimes_start_goals(uint32_t project, uint32_t small, buildtimes_goal goals[BUILDTIMES_START_GOALS]);
 void buildtimes_begin(buildtimes_series *series, const buildtimes_goal *goals, uint32_t count);
-uint32_t buildtimes_add(buildtimes_series *series, uint32_t count, const buildtimes_line *line);
-buildtimes_answer buildtimes_look(const buildtimes_series *series);
+__attribute__((warn_unused_result)) uint32_t buildtimes_add(buildtimes_series *series, uint32_t count, const buildtimes_line *line);
+__attribute__((warn_unused_result)) buildtimes_answer buildtimes_look(const buildtimes_series *series);
 
 #endif

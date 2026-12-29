@@ -23,6 +23,6 @@ typedef struct run_issues_book {
 
 _Static_assert(sizeof(run_issues_book) == RUN_ISSUES_BOOK_BYTES, "run.issues is 8,224 bytes");
 
-core_str_t run_issues_text(const run_issues_book *book);
+__attribute__((warn_unused_result)) core_str_t run_issues_text(const run_issues_book *book);
 
 #endif

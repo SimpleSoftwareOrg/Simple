@@ -84,7 +84,7 @@ typedef struct linelink {
     _Alignas(8) unsigned char event[LINELINK_EVENT_BYTES];
 } linelink;
 
-bool linelink_init(linelink *link, const linelink_config *config);
-drv linelink_driver(linelink *link);
+__attribute__((warn_unused_result)) bool linelink_init(linelink *link, const linelink_config *config);
+__attribute__((warn_unused_result)) drv linelink_driver(linelink *link);
 
 #endif

@@ -22,7 +22,7 @@ static void put_open(uint32_t receipt) {
 }
 
 static void put_nights_out_of_order(void) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     memset(listed, 0, sizeof listed);
     put_sale(1, NIGHT + 4);
     put_sale(2, NIGHT);
@@ -81,7 +81,7 @@ static void t_nights_between_refuses_bad_input(ctest_t *test) {
 
 static void t_night_is_final_from_the_end_of_the_night(ctest_t *test) {
     int64_t end = sales_shared_bench_start(NIGHT + 1);
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_sale(1, NIGHT);
     (void)sales_shared_bench_mark(end - 1);
     CHECK(test, !money_sales_shared_night_final(bench_sales(), NIGHT));
@@ -92,7 +92,7 @@ static void t_night_is_final_from_the_end_of_the_night(ctest_t *test) {
 }
 
 static void t_a_totals_night_is_final_and_bad_input_is_not(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     (void)bench_totals(NIGHT, 100, 200);
     CHECK(test, money_sales_shared_night_final(bench_sales(), NIGHT));
     CHECK(test, !money_sales_shared_night_final(bench_sales(), NIGHT + 1));
@@ -104,19 +104,19 @@ static void t_a_totals_night_is_final_and_bad_input_is_not(ctest_t *test) {
 }
 
 static void t_open_receipts_do_not_stop_a_night_from_being_final(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_open(5);
     (void)sales_shared_bench_mark(sales_shared_bench_start(NIGHT + 1));
     CHECK(test, money_sales_shared_night_final(bench_sales(), NIGHT));
 }
 
 static void t_nights_full_and_taken_up_to_report_the_state(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     CHECK(test, !money_sales_shared_nights_full(bench_sales()));
     CHECK(test, !money_sales_shared_nights_full(NULL));
     bench_sales_to_change()->n_nights = MONEY_SALES_SHARED_NIGHTS_CAP;
     CHECK(test, money_sales_shared_nights_full(bench_sales()));
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     CHECK_EQ_I64(test, money_sales_shared_taken_up_to(bench_sales()), 0);
     (void)sales_shared_bench_mark(sales_shared_bench_start(NIGHT) + 77);
     CHECK_EQ_I64(test, money_sales_shared_taken_up_to(bench_sales()), sales_shared_bench_start(NIGHT) + 77);
@@ -125,7 +125,7 @@ static void t_nights_full_and_taken_up_to_report_the_state(ctest_t *test) {
 
 static void t_receipt_returns_the_kept_record(ctest_t *test) {
     const money_sales_shared_kept *kept;
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_sale(31, NIGHT);
     kept = money_sales_shared_receipt(bench_sales(), 31);
     CHECK(test, kept != NULL);
@@ -139,7 +139,7 @@ static void t_receipt_returns_the_kept_record(ctest_t *test) {
 
 static void t_open_receipts_lists_the_lowest_ids_ascending(ctest_t *test) {
     uint32_t identifiers[4] = {0};
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_open(50);
     put_sale(10, NIGHT);
     put_open(7);
@@ -157,7 +157,7 @@ static void t_open_receipts_lists_the_lowest_ids_ascending(ctest_t *test) {
 
 static void t_open_receipts_refuses_bad_input(ctest_t *test) {
     uint32_t identifiers[2] = {0};
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_open(5);
     CHECK_EQ_U64(test, money_sales_shared_open_receipts(NULL, identifiers, 2), 0);
     CHECK_EQ_U64(test, money_sales_shared_open_receipts(bench_sales(), NULL, 2), 0);
@@ -166,7 +166,7 @@ static void t_open_receipts_refuses_bad_input(ctest_t *test) {
 }
 
 static void t_frozen_up_to_reports_the_state(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     CHECK_EQ_I64(test, money_sales_shared_frozen_up_to(bench_sales()), 0);
     bench_sales_to_change()->frozen_up_to_night = NIGHT;
     CHECK_EQ_I64(test, money_sales_shared_frozen_up_to(bench_sales()), NIGHT);

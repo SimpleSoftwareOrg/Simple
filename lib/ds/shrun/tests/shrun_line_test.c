@@ -108,7 +108,7 @@ static void t_what_is_not_ours(ctest_t *test) {
         check_not_ours(test, cases[index]);
     }
     CHECK(test, shrun_kit_open());
-    shline_read(&g_line, core_str_from_cstr("echo $(ls)"));
+    (void)shline_read(&g_line, core_str_from_cstr("echo $(ls)"));
     shrun_kit_run_line(&g_line, NULL, SHRUN_LINE_BUDGET, &g_said);
     CHECK(test, g_said.answer == SHRUN_NOT_OURS);
     CHECK(test, g_said.zero_changes);
@@ -260,7 +260,7 @@ static shrun_answer probe_turn(void *context, size_t budget, shrun_text *output,
         into->length = 1;
     }
     if (g_probe_find) {
-        shrun_tree_find(g_probe_tree, core_str_from_cstr("n"), &entry);
+        (void)shrun_tree_find(g_probe_tree, core_str_from_cstr("n"), &entry);
     } else {
         while (shrun_tree_list(g_probe_tree, (core_str_t){0}, &cursor, &entry)) {}
     }

@@ -15,8 +15,8 @@ typedef struct calendar_view_kit_reply {
     uint8_t reserved[4];
 } calendar_view_kit_reply;
 
-int64_t calendar_view_kit_local(const char *text);
-const char *calendar_view_kit_written(const calendar_view_kit_reply *reply, const rows_table *table);
-bool calendar_view_kit_holds(const char *json, const char *part);
+__attribute__((warn_unused_result)) int64_t calendar_view_kit_local(const char *text);
+__attribute__((warn_unused_result)) const char *calendar_view_kit_written(const calendar_view_kit_reply *reply, const rows_table *table);
+__attribute__((warn_unused_result)) bool calendar_view_kit_holds(const char *json, const char *part);
 
 #endif

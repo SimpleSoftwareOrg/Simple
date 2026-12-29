@@ -72,13 +72,13 @@ _Static_assert(sizeof(limits_book) == LIMITS_BOOK_BYTES, "the book is 31,784 byt
 extern const ev_module limits_module;
 extern const clockwake_probe limits_clock_probe;
 
-const limits_account *limits_find(const limits_book *book, uint64_t number);
-const limits_row *limits_row_of(const limits_account *account, uint8_t window, uint8_t group);
-uint8_t limits_pace(const limits_account *account, const limits_row *row, int64_t now_us);
-paceline_rule limits_rule(const limits_account *account);
-paceline_reading limits_reading(const limits_row *row);
-paceline_limit limits_refusal(const limits_row *row);
-bool limits_is_empty(const limits_account *account, int64_t now_us);
-clockwake_need limits_need(const limits_book *book, int64_t now_us);
+__attribute__((warn_unused_result)) const limits_account *limits_find(const limits_book *book, uint64_t number);
+__attribute__((warn_unused_result)) const limits_row *limits_row_of(const limits_account *account, uint8_t window, uint8_t group);
+__attribute__((warn_unused_result)) uint8_t limits_pace(const limits_account *account, const limits_row *row, int64_t now_us);
+__attribute__((warn_unused_result)) paceline_rule limits_rule(const limits_account *account);
+__attribute__((warn_unused_result)) paceline_reading limits_reading(const limits_row *row);
+__attribute__((warn_unused_result)) paceline_limit limits_refusal(const limits_row *row);
+__attribute__((warn_unused_result)) bool limits_is_empty(const limits_account *account, int64_t now_us);
+__attribute__((warn_unused_result)) clockwake_need limits_need(const limits_book *book, int64_t now_us);
 
 #endif

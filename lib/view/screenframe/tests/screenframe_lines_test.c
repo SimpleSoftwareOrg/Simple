@@ -127,7 +127,7 @@ static void t_a_room_too_small_gives_nothing_back(ctest_t *test) {
                              .letters = screenframe_kit_letters("regular"),
                              .line = 40,
                              .part = 1};
-    core_buf_init(&room, bytes, sizeof bytes);
+    (void)core_buf_init(&room, bytes, sizeof bytes);
     core_buf_put_str(&room, core_str_from_cstr("kept"));
     CHECK(test, !screenframe_text_part(&text, &room, &lines_part));
     CHECK_EQ_U64(test, lines_part.piece_count, 0);
@@ -141,7 +141,7 @@ static void t_a_room_for_one_piece_of_two_gives_nothing_back(ctest_t *test) {
                              .letters = screenframe_kit_letters("regular"),
                              .line = 40,
                              .part = 1};
-    core_buf_init(&room, bytes, sizeof bytes);
+    (void)core_buf_init(&room, bytes, sizeof bytes);
     core_buf_put_str(&room, core_str_from_cstr("kept"));
     CHECK(test, !screenframe_text_part(&text, &room, &lines_part));
     CHECK_EQ_U64(test, lines_part.piece_count, 0);

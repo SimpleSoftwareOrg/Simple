@@ -84,40 +84,40 @@ typedef struct books_direct {
     bool without_venue;
 } books_direct;
 
-bool books_open(void);
-evtest_kit *books_kit(void);
-int32_t books_day(const char *date);
-bool books_story(int last_step);
-bool books_story_imported(void);
-bool books_story_month(void);
-int64_t books_local(const char *date, int32_t hour, int32_t minute);
+__attribute__((warn_unused_result)) bool books_open(void);
+__attribute__((warn_unused_result)) evtest_kit *books_kit(void);
+__attribute__((warn_unused_result)) int32_t books_day(const char *date);
+__attribute__((warn_unused_result)) bool books_story(int last_step);
+__attribute__((warn_unused_result)) bool books_story_imported(void);
+__attribute__((warn_unused_result)) bool books_story_month(void);
+__attribute__((warn_unused_result)) int64_t books_local(const char *date, int32_t hour, int32_t minute);
 void books_person(uint32_t number, const char *name, bool active);
 void books_default_people(void);
-const char *books_repeat(const char *piece, uint32_t times);
-const char *books_line(const char *text, size_t index);
-int64_t books_cents_after(const char *line, const char *label);
+__attribute__((warn_unused_result)) const char *books_repeat(const char *piece, uint32_t times);
+__attribute__((warn_unused_result)) const char *books_line(const char *text, size_t index);
+__attribute__((warn_unused_result)) int64_t books_cents_after(const char *line, const char *label);
 
-money_ledger_shared_ledger *books_ledger(void);
-money_sales_shared_sales *books_sales(void);
-money_venue_venue *books_venue(void);
+__attribute__((warn_unused_result)) money_ledger_shared_ledger *books_ledger(void);
+__attribute__((warn_unused_result)) money_sales_shared_sales *books_sales(void);
+__attribute__((warn_unused_result)) money_venue_venue *books_venue(void);
 
-books_entry books_entry_of(const char *date, uint8_t direction, int32_t amount_cents);
-books_entry books_entry_typed(const char *date, uint8_t direction, uint8_t kind, uint8_t category);
-uint32_t books_add(const books_entry *given);
-bool books_void(uint32_t entry, const char *reason, uint32_t person, int64_t at_utc);
-books_count books_count_of(const char *date, int32_t counted_cents);
-uint32_t books_record(const books_count *given);
-bool books_receipts(uint32_t first, uint32_t count, const char *date, const books_receipt *receipt);
-bool books_totals(const char *date, int64_t bar_cents, int64_t door_cents);
-bool books_taken(int64_t utc);
+__attribute__((warn_unused_result)) books_entry books_entry_of(const char *date, uint8_t direction, int32_t amount_cents);
+__attribute__((warn_unused_result)) books_entry books_entry_typed(const char *date, uint8_t direction, uint8_t kind, uint8_t category);
+__attribute__((warn_unused_result)) uint32_t books_add(const books_entry *given);
+__attribute__((warn_unused_result)) bool books_void(uint32_t entry, const char *reason, uint32_t person, int64_t at_utc);
+__attribute__((warn_unused_result)) books_count books_count_of(const char *date, int32_t counted_cents);
+__attribute__((warn_unused_result)) uint32_t books_record(const books_count *given);
+__attribute__((warn_unused_result)) bool books_receipts(uint32_t first, uint32_t count, const char *date, const books_receipt *receipt);
+__attribute__((warn_unused_result)) bool books_totals(const char *date, int64_t bar_cents, int64_t door_cents);
+__attribute__((warn_unused_result)) bool books_taken(int64_t utc);
 
-money_answered_cash_books books_answered(uint16_t tool);
-money_answered_cash_books books_range(uint16_t tool, const char *from, const char *until);
-evtest_rc books_publish(void);
-evtest_rc books_deliver(const money_answered_cash_books *answered, const char *tail, bool stored);
-evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const unsigned char *tail, uint32_t length);
-bool books_rendered(core_str_t *text, bool *is_error);
-bool books_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) money_answered_cash_books books_answered(uint16_t tool);
+__attribute__((warn_unused_result)) money_answered_cash_books books_range(uint16_t tool, const char *from, const char *until);
+__attribute__((warn_unused_result)) evtest_rc books_publish(void);
+__attribute__((warn_unused_result)) evtest_rc books_deliver(const money_answered_cash_books *answered, const char *tail, bool stored);
+__attribute__((warn_unused_result)) evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const unsigned char *tail, uint32_t length);
+__attribute__((warn_unused_result)) bool books_rendered(core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) bool books_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
 typedef struct books_raw {
     uint16_t kind;
     uint32_t fixed_bytes;
@@ -126,12 +126,12 @@ typedef struct books_raw {
     const char *tail;
 } books_raw;
 
-bool books_fold_raw(const books_raw *given);
+__attribute__((warn_unused_result)) bool books_fold_raw(const books_raw *given);
 void books_clock(int64_t utc);
-const char *books_text(const money_answered_cash_books *answered, bool *is_error);
-bool books_says(const money_answered_cash_books *answered, const char *expected);
-bool books_refuses(const money_answered_cash_books *answered, const char *tail, const char *expected);
-bool books_broken_reply(const money_answered_cash_books *answered, const char *tail, bool stored);
+__attribute__((warn_unused_result)) const char *books_text(const money_answered_cash_books *answered, bool *is_error);
+__attribute__((warn_unused_result)) bool books_says(const money_answered_cash_books *answered, const char *expected);
+__attribute__((warn_unused_result)) bool books_refuses(const money_answered_cash_books *answered, const char *tail, const char *expected);
+__attribute__((warn_unused_result)) bool books_broken_reply(const money_answered_cash_books *answered, const char *tail, bool stored);
 void books_direct_run(const money_answered_cash_books *answered, const books_direct *given, books_book *book);
 
 #endif

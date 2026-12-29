@@ -48,6 +48,6 @@ typedef struct outbook_plain {
 } outbook_plain;
 
 void outbook_plain_begin(outbook_plain *plain, uint32_t rows, uint64_t memory, uint64_t disk);
-bool outbook_plain_step(outbook_plain *plain, const outbook_step *step);
+__attribute__((warn_unused_result)) bool outbook_plain_step(outbook_plain *plain, const outbook_step *step);
 
 #endif

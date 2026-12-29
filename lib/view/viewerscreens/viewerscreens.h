@@ -112,16 +112,16 @@ typedef struct viewerscreens_step {
     uint64_t changed;
 } viewerscreens_step;
 
-bool viewerscreens_init(viewerscreens *screens, const viewerscreens_config *config);
-bool viewerscreens_join(viewerscreens *screens, uint32_t slot, const viewerscreens_viewer *viewer);
-bool viewerscreens_set_layout(viewerscreens *screens, uint32_t slot, core_str_t layout);
+__attribute__((warn_unused_result)) bool viewerscreens_init(viewerscreens *screens, const viewerscreens_config *config);
+__attribute__((warn_unused_result)) bool viewerscreens_join(viewerscreens *screens, uint32_t slot, const viewerscreens_viewer *viewer);
+__attribute__((warn_unused_result)) bool viewerscreens_set_layout(viewerscreens *screens, uint32_t slot, core_str_t layout);
 void viewerscreens_leave(viewerscreens *screens, uint32_t slot);
 void viewerscreens_refresh(viewerscreens *screens, uint32_t slot, const viewerscreens_step *step);
 void viewerscreens_refresh_all(viewerscreens *screens, const viewerscreens_step *step);
-viewerscreens_rc viewerscreens_next(viewerscreens *screens, uint32_t slot, viewerscreens_out *out);
-uint32_t viewerscreens_skipped(const viewerscreens *screens, uint32_t slot);
-uint64_t viewerscreens_gen(const viewerscreens *screens, uint32_t slot);
-bool viewerscreens_active(const viewerscreens *screens, uint32_t slot);
-bool viewerscreens_viewer_of(const viewerscreens *screens, uint32_t slot, viewerscreens_viewer *out);
+__attribute__((warn_unused_result)) viewerscreens_rc viewerscreens_next(viewerscreens *screens, uint32_t slot, viewerscreens_out *out);
+__attribute__((warn_unused_result)) uint32_t viewerscreens_skipped(const viewerscreens *screens, uint32_t slot);
+__attribute__((warn_unused_result)) uint64_t viewerscreens_gen(const viewerscreens *screens, uint32_t slot);
+__attribute__((warn_unused_result)) bool viewerscreens_active(const viewerscreens *screens, uint32_t slot);
+__attribute__((warn_unused_result)) bool viewerscreens_viewer_of(const viewerscreens *screens, uint32_t slot, viewerscreens_viewer *out);
 
 #endif

@@ -33,9 +33,9 @@ typedef struct club_reads_book {
     uint32_t reserved;
 } club_reads_book;
 
-bool club_reads_fill(club_reads_book *book, core_str_t text);
-const club_reads_call *club_reads_find(const club_reads_book *book, const club_reads_call *wanted);
-bool club_reads_has_person(const club_reads_book *book, core_str_t person);
-bool club_reads_row_covers(core_str_t before, core_str_t after);
+__attribute__((warn_unused_result)) bool club_reads_fill(club_reads_book *book, core_str_t text);
+__attribute__((warn_unused_result)) const club_reads_call *club_reads_find(const club_reads_book *book, const club_reads_call *wanted);
+__attribute__((warn_unused_result)) bool club_reads_has_person(const club_reads_book *book, core_str_t person);
+__attribute__((warn_unused_result)) bool club_reads_row_covers(core_str_t before, core_str_t after);
 
 #endif

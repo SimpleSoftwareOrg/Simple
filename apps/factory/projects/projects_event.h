@@ -26,6 +26,6 @@ typedef struct projects_ask {
     uint32_t reserved;
 } projects_ask;
 
-projects_verdict projects_event_at(const projects_ask *ask, projects_event *event, core_buf_t *why);
+__attribute__((warn_unused_result)) projects_verdict projects_event_at(const projects_ask *ask, projects_event *event, core_buf_t *why);
 
 #endif

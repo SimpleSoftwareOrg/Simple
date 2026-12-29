@@ -3,6 +3,6 @@
 
 #include "lib/ds/readers/readers.h"
 
-readers_class readers_class_of(const readers_change *facts);
+__attribute__((warn_unused_result)) readers_class readers_class_of(const readers_change *facts);
 
 #endif

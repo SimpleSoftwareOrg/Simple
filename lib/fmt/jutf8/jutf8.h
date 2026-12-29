@@ -38,13 +38,13 @@ enum {
 
 /* Length (1..4) of the valid UTF-8 sequence starting at p[0], looking at no more than n bytes; 0 when the
  * sequence is malformed, truncated, overlong, a surrogate, or above U+10FFFF. p is non-NULL and n >= 1. */
-size_t json_utf8_seq_len(const unsigned char *p, size_t n);
+__attribute__((warn_unused_result)) size_t json_utf8_seq_len(const unsigned char *p, size_t n);
 
 /* Whether the valid sequence of len bytes at p is a character that shows as nothing or turns the reading direction:
  * the whole of Unicode's Default_Ignorable_Code_Point (DerivedCoreProperties.txt 18.0.0; the same 4,174 code points in
  * 15.0.0), and U+0080-009F, U+2028, U+2029, U+FFF9-FFFB. U+200D and U+FE0F, which emoji are built with, are in the set:
  * a caller that shows emoji asks json_utf8_in_emoji first. False when len is 0. */
-bool json_utf8_hidden(const unsigned char *p, size_t len);
+__attribute__((warn_unused_result)) bool json_utf8_hidden(const unsigned char *p, size_t len);
 
 /* Whether the character at byte `place` of a text of len bytes is a U+FE0F or U+200D where an emoji has it, by the emoji
  * tables of Unicode 18.0.0. U+FE0F right after a character that has an emoji style (emoji-variation-sequences.txt: hearts,
@@ -52,7 +52,7 @@ bool json_utf8_hidden(const unsigned char *p, size_t len);
  * emoji (the property Emoji of emoji-data.txt), or after its one U+FE0F, and before an emoji; digits, #, *, flag letters
  * and a skin tone that begins a part join nothing. Everywhere else, a second U+FE0F among it, the two show as nothing and
  * the answer is false. Looks at most two characters back and one ahead. False for bad UTF-8 and when place >= len. */
-bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place);
+__attribute__((warn_unused_result)) bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place);
 
 typedef enum json_utf8_blank_kind {
     JSON_UTF8_NOT_BLANK = 0,
@@ -60,6 +60,6 @@ typedef enum json_utf8_blank_kind {
     JSON_UTF8_BLANK_NARROW = 2
 } json_utf8_blank_kind;
 
-json_utf8_blank_kind json_utf8_blank(const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) json_utf8_blank_kind json_utf8_blank(const unsigned char *bytes, size_t len);
 
 #endif

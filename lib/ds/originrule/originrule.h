@@ -33,9 +33,9 @@ typedef struct originrule_yes {
     uint8_t text[ORIGINRULE_DIGEST_BYTES];
 } originrule_yes;
 
-originrule_origin originrule_worst(originrule_origin left, originrule_origin right);
-originrule_origin originrule_agreed(originrule_origin origin, const originrule_yes *yes);
-uint32_t originrule_logins(originrule_origin origin);
-originrule_verdict originrule_may(const originrule_question *question);
+__attribute__((warn_unused_result)) originrule_origin originrule_worst(originrule_origin left, originrule_origin right);
+__attribute__((warn_unused_result)) originrule_origin originrule_agreed(originrule_origin origin, const originrule_yes *yes);
+__attribute__((warn_unused_result)) uint32_t originrule_logins(originrule_origin origin);
+__attribute__((warn_unused_result)) originrule_verdict originrule_may(const originrule_question *question);
 
 #endif

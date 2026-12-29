@@ -8,14 +8,14 @@
 
 enum { LANDDOOR_KIT_START = 100 };
 
-bool landdoor_kit_open(landdoor *door);
-landdoor_rc landdoor_kit_start(landdoor *door, uint32_t time_s);
-landdoor_rc landdoor_kit_begin(landdoor *door, landdoor_reason reason, uint32_t time_s);
-landdoor_rc landdoor_kit_gone(landdoor *door, landdoor_reason reason);
-landdoor_rc landdoor_kit_person(landdoor *door, landdoor_reason reason);
-landdoor_rc landdoor_kit_withdraw(landdoor *door, uint32_t number, uint32_t time_s);
-landdoor_rc landdoor_kit_rebuilt(landdoor *door, uint32_t number, bool fresh, bool green);
-landdoor_way landdoor_kit_way(const landdoor *door);
-landdoor_held landdoor_kit_held(const landdoor *door, landdoor_reason reason);
+__attribute__((warn_unused_result)) bool landdoor_kit_open(landdoor *door);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_kit_start(landdoor *door, uint32_t time_s);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_kit_begin(landdoor *door, landdoor_reason reason, uint32_t time_s);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_kit_gone(landdoor *door, landdoor_reason reason);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_kit_person(landdoor *door, landdoor_reason reason);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_kit_withdraw(landdoor *door, uint32_t number, uint32_t time_s);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_kit_rebuilt(landdoor *door, uint32_t number, bool fresh, bool green);
+__attribute__((warn_unused_result)) landdoor_way landdoor_kit_way(const landdoor *door);
+__attribute__((warn_unused_result)) landdoor_held landdoor_kit_held(const landdoor *door, landdoor_reason reason);
 
 #endif

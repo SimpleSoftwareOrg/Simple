@@ -83,7 +83,7 @@ _Static_assert(sizeof(editorial_pub_follow_op) == EDITORIAL_PUB_FOLLOW_OP_BYTES,
 _Static_assert(sizeof(editorial_pub_follow_alert) == EDITORIAL_PUB_FOLLOW_ALERT_BYTES, "alert is 56 bytes");
 _Static_assert(sizeof(editorial_pub_follow_closed) == EDITORIAL_PUB_FOLLOW_CLOSED_BYTES, "closed is 40 bytes");
 
-bool editorial_pub_follow_op_valid(const editorial_pub_follow_op *event, uint32_t record_bytes, const void *tail,
-                                   uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool editorial_pub_follow_op_valid(const editorial_pub_follow_op *event, uint32_t record_bytes, const void *tail,
+                                                                       uint32_t tail_bytes);
 
 #endif

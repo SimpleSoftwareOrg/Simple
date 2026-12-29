@@ -24,6 +24,6 @@ typedef struct month_ask {
 extern const rows_table month_table;
 
 void month_fill(rows *builder, const month_ask *ask);
-bool month_join(const month_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool month_join(const month_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 #endif

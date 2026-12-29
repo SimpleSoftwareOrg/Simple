@@ -11,7 +11,7 @@ static char wide_option[PUSHOFFER_OPTION_BYTES + 2];
 
 static pushoffer_refusal judge_push(const char *const *names, uint32_t name_count, const char *const *options, uint32_t option_count) {
     core_str_t bytes = pushoffer_kit_push(&stream, (pushoffer_kit_list){names, name_count}, (pushoffer_kit_list){options, option_count});
-    pushoffer_kit_read(&reader, bytes);
+    (void)pushoffer_kit_read(&reader, bytes);
     return pushoffer_judge(&reader, &offer);
 }
 

@@ -83,12 +83,12 @@ typedef struct drawnsigns_report {
     uint32_t total;
 } drawnsigns_report;
 
-const drawnsigns_bundle *drawnsigns_of(core_str_t mark);
+__attribute__((warn_unused_result)) const drawnsigns_bundle *drawnsigns_of(core_str_t mark);
 void drawnsigns_walk_begin(drawnsigns_walk *walk, core_str_t text, const screenframe_letters *letters, const drawnsigns_bundle *bundle);
-bool drawnsigns_walk_next(drawnsigns_walk *walk, drawnsigns_sign *sign);
+__attribute__((warn_unused_result)) bool drawnsigns_walk_next(drawnsigns_walk *walk, drawnsigns_sign *sign);
 void drawnsigns_report_add(drawnsigns_report *report, const drawnsigns_sign *sign, bool no_room);
-size_t drawnsigns_sentence_len(const drawnsigns_report *report);
-bool drawnsigns_sentence_write(const drawnsigns_report *report, core_buf_t *out);
-bool drawnsigns_compose_sign(const screenframe_letters *letters, core_str_t piece, core_buf_t *out);
+__attribute__((warn_unused_result)) size_t drawnsigns_sentence_len(const drawnsigns_report *report);
+__attribute__((warn_unused_result)) bool drawnsigns_sentence_write(const drawnsigns_report *report, core_buf_t *out);
+__attribute__((warn_unused_result)) bool drawnsigns_compose_sign(const screenframe_letters *letters, core_str_t piece, core_buf_t *out);
 
 #endif

@@ -20,7 +20,7 @@ static void read_items(uint64_t from, uint64_t last, scorebook_figures figures) 
         fact.findings = figures.findings;
         fact.right = figures.right;
         fact.missed = figures.missed;
-        scorebook_kit_note(&fact);
+        (void)scorebook_kit_note(&fact);
     }
 }
 

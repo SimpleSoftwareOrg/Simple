@@ -14,8 +14,8 @@ typedef enum posting_phase {
     POSTING_PHASE_OVER = 2
 } posting_phase;
 
-bool posting_phase_never_starts(const uint8_t event_id[POSTING_APPROVAL_ID_BYTES]);
-int64_t posting_phase_start_of(const uint8_t event_id[POSTING_APPROVAL_ID_BYTES], int64_t start_utc);
-uint8_t posting_phase_of(int64_t start_utc, int64_t end_utc, int64_t now_utc);
+__attribute__((warn_unused_result)) bool posting_phase_never_starts(const uint8_t event_id[POSTING_APPROVAL_ID_BYTES]);
+__attribute__((warn_unused_result)) int64_t posting_phase_start_of(const uint8_t event_id[POSTING_APPROVAL_ID_BYTES], int64_t start_utc);
+__attribute__((warn_unused_result)) uint8_t posting_phase_of(int64_t start_utc, int64_t end_utc, int64_t now_utc);
 
 #endif

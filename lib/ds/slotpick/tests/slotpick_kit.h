@@ -14,10 +14,10 @@ typedef struct slotpick_kit_case {
     slotpick_question question;
 } slotpick_kit_case;
 
-slotpick_digest slotpick_kit_digest(uint8_t mark);
+__attribute__((warn_unused_result)) slotpick_digest slotpick_kit_digest(uint8_t mark);
 void slotpick_kit_begin(slotpick_kit_case *given);
-slotpick_slot *slotpick_kit_add(slotpick_kit_case *given, slotpick_kit_project project, uint64_t used_s);
-slotpick_answer slotpick_kit_ask(const slotpick_kit_case *given);
-bool slotpick_kit_says(const slotpick_kit_case *given, slotpick_kind kind, slotpick_reason reason, uint32_t slot);
+__attribute__((warn_unused_result)) slotpick_slot *slotpick_kit_add(slotpick_kit_case *given, slotpick_kit_project project, uint64_t used_s);
+__attribute__((warn_unused_result)) slotpick_answer slotpick_kit_ask(const slotpick_kit_case *given);
+__attribute__((warn_unused_result)) bool slotpick_kit_says(const slotpick_kit_case *given, slotpick_kind kind, slotpick_reason reason, uint32_t slot);
 
 #endif

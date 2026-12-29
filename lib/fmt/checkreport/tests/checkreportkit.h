@@ -16,11 +16,11 @@ typedef struct checkreportkit_text {
 
 void checkreportkit_sample(checkreport *report);
 void checkreportkit_hash(uint8_t hash[CHECKREPORT_HASH_BYTES], uint32_t first);
-core_str_t checkreportkit_write(checkreportkit_text *text, const checkreport *report);
-core_str_t checkreportkit_seal(checkreportkit_text *text, core_str_t body);
-core_str_t checkreportkit_body(core_str_t written);
-core_str_t checkreportkit_with(checkreportkit_text *text, core_str_t written, const char *old, const char *fresh);
-bool checkreportkit_refused(core_str_t text, checkreport_reason reason, uint32_t line);
-checkreport_judgement checkreportkit_judge(const checkreport *report);
+__attribute__((warn_unused_result)) core_str_t checkreportkit_write(checkreportkit_text *text, const checkreport *report);
+__attribute__((warn_unused_result)) core_str_t checkreportkit_seal(checkreportkit_text *text, core_str_t body);
+__attribute__((warn_unused_result)) core_str_t checkreportkit_body(core_str_t written);
+__attribute__((warn_unused_result)) core_str_t checkreportkit_with(checkreportkit_text *text, core_str_t written, const char *old, const char *fresh);
+__attribute__((warn_unused_result)) bool checkreportkit_refused(core_str_t text, checkreport_reason reason, uint32_t line);
+__attribute__((warn_unused_result)) checkreport_judgement checkreportkit_judge(const checkreport *report);
 
 #endif

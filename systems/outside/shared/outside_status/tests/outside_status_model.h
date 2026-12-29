@@ -20,6 +20,6 @@ typedef struct model_status {
 } model_status;
 
 void outside_status_model_apply(model_status *model, uint16_t kind, const unsigned char *bytes, int64_t time_us);
-bool outside_status_model_matches(const model_status *model, const outside_status_status *state);
+__attribute__((warn_unused_result)) bool outside_status_model_matches(const model_status *model, const outside_status_status *state);
 
 #endif

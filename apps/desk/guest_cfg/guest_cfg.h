@@ -31,10 +31,10 @@ typedef struct guest_cfg_problem {
     const char *reason;
 } guest_cfg_problem;
 
-bool guest_cfg_key_known(core_str_t key);
-const char *guest_cfg_take(guest_cfg *cfg, core_str_t key, core_str_t value);
-bool guest_cfg_resolve(const guest_cfg *cfg, const guest_cfg_defaults *defaults,
-                       guest_launch_settings *out, guest_cfg_problem *problem);
+__attribute__((warn_unused_result)) bool guest_cfg_key_known(core_str_t key);
+__attribute__((warn_unused_result)) const char *guest_cfg_take(guest_cfg *cfg, core_str_t key, core_str_t value);
+__attribute__((warn_unused_result)) bool guest_cfg_resolve(const guest_cfg *cfg, const guest_cfg_defaults *defaults,
+                                                           guest_launch_settings *out, guest_cfg_problem *problem);
 void guest_cfg_explain(const guest_launch_settings *settings, uint32_t status, guest_cfg_problem *problem);
 
 #endif

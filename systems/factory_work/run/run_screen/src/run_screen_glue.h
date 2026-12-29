@@ -10,16 +10,16 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 
-const run_view *run_screen_read_view(const ev_view *view);
-const run_output_index *run_screen_read_outputs(const ev_view *view);
-const run_ledger_book *run_screen_read_ledger(const ev_view *view);
-const run_issues_book *run_screen_read_issues(const ev_view *view);
-bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event);
-bool run_screen_emit_read(ev_out *out, const run_show_read *event);
-bool run_screen_emit_said(ev_out *out, const run_said_read *event);
-unsigned char *run_screen_emit_part(ev_out *out, const run_show_part *event, uint32_t tail_bytes);
-bool run_screen_ask_last(const ev_view *view, uint64_t run_id, ev_out *out);
-clockwake_need run_screen_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) const run_view *run_screen_read_view(const ev_view *view);
+__attribute__((warn_unused_result)) const run_output_index *run_screen_read_outputs(const ev_view *view);
+__attribute__((warn_unused_result)) const run_ledger_book *run_screen_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const run_issues_book *run_screen_read_issues(const ev_view *view);
+__attribute__((warn_unused_result)) bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event);
+__attribute__((warn_unused_result)) bool run_screen_emit_read(ev_out *out, const run_show_read *event);
+__attribute__((warn_unused_result)) bool run_screen_emit_said(ev_out *out, const run_said_read *event);
+__attribute__((warn_unused_result)) unsigned char *run_screen_emit_part(ev_out *out, const run_show_part *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool run_screen_ask_last(const ev_view *view, uint64_t run_id, ev_out *out);
+__attribute__((warn_unused_result)) clockwake_need run_screen_need_view(const ev_view *view, int64_t time_us);
 
 void run_screen_on_answered(const ev_view *view, const ev_head *head, const run_answered *event, ev_out *out);
 void run_screen_on_listed(const ev_view *view, const ev_head *head, const run_issues_listed *event, ev_out *out);

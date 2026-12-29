@@ -147,37 +147,37 @@ typedef struct posting_compose_answer {
     const rules_zone_set *zone;
 } posting_compose_answer;
 
-const posting_ask_access *posting_compose_read_access(const ev_view *view);
-const posts_state *posting_compose_read_posts(const ev_view *view);
-const posting_alerts_state *posting_compose_read_alerts(const ev_view *view);
-const rules_state *posting_compose_read_rules(const ev_view *view);
-const posting_content_state *posting_compose_read_content(const ev_view *view);
-const publications_book *posting_compose_read_publications(const ev_view *view);
-const drafting_state *posting_compose_read_drafting(const ev_view *view);
-const pub_follow_state *posting_compose_read_follow(const ev_view *view);
-const pub_marks_state *posting_compose_read_marks(const ev_view *view);
-uint8_t posting_compose_approve_verdict(const posting_compose_run *run, const posts_entry *entry);
-unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
-unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
-bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
-unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const posting_ask_access *posting_compose_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *posting_compose_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_alerts_state *posting_compose_read_alerts(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *posting_compose_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *posting_compose_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const publications_book *posting_compose_read_publications(const ev_view *view);
+__attribute__((warn_unused_result)) const drafting_state *posting_compose_read_drafting(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_follow_state *posting_compose_read_follow(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_marks_state *posting_compose_read_marks(const ev_view *view);
+__attribute__((warn_unused_result)) uint8_t posting_compose_approve_verdict(const posting_compose_run *run, const posts_entry *entry);
+__attribute__((warn_unused_result)) unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
+__attribute__((warn_unused_result)) unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
-bool posting_compose_caller_may(const posting_compose_run *run);
-bool posting_compose_picture_allowed(const posting_compose_run *run, core_str_t address, uint8_t channel,
-                                     const uint8_t *named_post);
-bool posting_compose_picture_ready(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                                   core_str_t address);
-bool posting_compose_store_picture(const posting_compose_run *run);
-const posts_entry *posting_compose_next_sharer(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                                               size_t *cursor);
-bool posting_compose_key_keeps_picture(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                                       core_str_t address);
-uint32_t posting_compose_list_sharers(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_compose_caller_may(const posting_compose_run *run);
+__attribute__((warn_unused_result)) bool posting_compose_picture_allowed(const posting_compose_run *run, core_str_t address, uint8_t channel,
+                                                                         const uint8_t *named_post);
+__attribute__((warn_unused_result)) bool posting_compose_picture_ready(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                                                       core_str_t address);
+__attribute__((warn_unused_result)) bool posting_compose_store_picture(const posting_compose_run *run);
+__attribute__((warn_unused_result)) const posts_entry *posting_compose_next_sharer(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                                                                   size_t *cursor);
+__attribute__((warn_unused_result)) bool posting_compose_key_keeps_picture(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                                                           core_str_t address);
+__attribute__((warn_unused_result)) uint32_t posting_compose_list_sharers(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_compose_replace(const posting_compose_run *run, const posting_compose_input *input);
-bool posting_compose_channel_takes_drafts(const posting_compose_run *run, uint8_t channel);
+__attribute__((warn_unused_result)) bool posting_compose_channel_takes_drafts(const posting_compose_run *run, uint8_t channel);
 void posting_compose_put_rule_refusal(posting_view_buf *words, core_str_t text, const rules_text_answer *answer);
 void posting_compose_week_propose(const posting_compose_run *run, const posting_compose_input *input);
-bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, posting_compose_input *input);
+__attribute__((warn_unused_result)) bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, posting_compose_input *input);
 void posting_compose_answer_call(const posting_compose_run *run, const posting_compose_answer *answer);
 void posting_compose_refuse(const posting_compose_run *run, uint8_t audit_outcome, uint8_t reason, const char *words);
 void posting_compose_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);

@@ -101,20 +101,21 @@ typedef struct personseal_pieces {
     bool sealing;
 } personseal_pieces;
 
-size_t personseal_most(uint8_t text_sort);
+__attribute__((warn_unused_result)) size_t personseal_most(uint8_t text_sort);
 
-personseal_rc personseal_seal(personseal_key key, const personseal_label *label, core_str_t text, personseal_room *sealed);
+__attribute__((warn_unused_result)) personseal_rc personseal_seal(personseal_key key, const personseal_label *label, core_str_t text, personseal_room *sealed);
 
-personseal_rc personseal_open(const uint8_t key[PERSONSEAL_KEY_BYTES], const personseal_label *label, core_str_t sealed,
-                              personseal_room *text);
+__attribute__((warn_unused_result)) personseal_rc personseal_open(const uint8_t key[PERSONSEAL_KEY_BYTES], const personseal_label *label, core_str_t sealed,
+                                                                  personseal_room *text);
 
-size_t personseal_sealed_bytes(size_t text_bytes);
-size_t personseal_opened_bytes(size_t sealed_bytes);
+__attribute__((warn_unused_result)) size_t personseal_sealed_bytes(size_t text_bytes);
+__attribute__((warn_unused_result)) size_t personseal_opened_bytes(size_t sealed_bytes);
 
-personseal_rc personseal_pieces_seal(personseal_pieces *pieces, core_str_t text, personseal_room *sealed);
-personseal_rc personseal_pieces_open(personseal_pieces *pieces, core_str_t sealed, personseal_room *text);
-bool personseal_pieces_next(personseal_pieces *pieces);
+__attribute__((warn_unused_result)) personseal_rc personseal_pieces_seal(personseal_pieces *pieces, core_str_t text, personseal_room *sealed);
+__attribute__((warn_unused_result)) personseal_rc personseal_pieces_open(personseal_pieces *pieces, core_str_t sealed, personseal_room *text);
+__attribute__((warn_unused_result)) bool personseal_pieces_next(personseal_pieces *pieces);
 
-bool personseal_digest(const uint8_t key[PERSONSEAL_KEY_BYTES], core_str_t address, uint8_t digest[PERSONSEAL_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool personseal_digest(const uint8_t key[PERSONSEAL_KEY_BYTES], core_str_t address,
+                                                           uint8_t digest[PERSONSEAL_DIGEST_BYTES]);
 
 #endif

@@ -52,10 +52,10 @@ _Static_assert(sizeof(orders_book) == 17416, "the orders are 17,416 bytes");
 
 extern const ev_module orders_module;
 
-const orders_good *orders_good_at(uint32_t good);
-uint32_t orders_index(const orders_book *book, uint32_t number);
-const orders_order *orders_find(const orders_book *book, uint32_t number);
-uint32_t orders_price(const orders_order *order);
-uint32_t orders_held(const orders_order *order);
+__attribute__((warn_unused_result)) const orders_good *orders_good_at(uint32_t good);
+__attribute__((warn_unused_result)) uint32_t orders_index(const orders_book *book, uint32_t number);
+__attribute__((warn_unused_result)) const orders_order *orders_find(const orders_book *book, uint32_t number);
+__attribute__((warn_unused_result)) uint32_t orders_price(const orders_order *order);
+__attribute__((warn_unused_result)) uint32_t orders_held(const orders_order *order);
 
 #endif

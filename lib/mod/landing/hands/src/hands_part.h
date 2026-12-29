@@ -32,23 +32,23 @@ typedef struct hands_end {
     uint8_t how;
 } hands_end;
 
-hands_order *hands_row(hands_desk *desk, uint64_t order);
-hands_order *hands_row_of_run(hands_desk *desk, uint64_t run_id);
-hands_change *hands_change_row(hands_book *book, uint32_t change);
-uint32_t hands_project_of_rows(const hands_book *book, const landing_fit_wanted *event, ev_bytes tail);
-const hands_project *hands_settings(const ev_view *view, uint32_t project);
-uint32_t hands_fits_on_the_way(const hands_desk *desk);
+__attribute__((warn_unused_result)) hands_order *hands_row(hands_desk *desk, uint64_t order);
+__attribute__((warn_unused_result)) hands_order *hands_row_of_run(hands_desk *desk, uint64_t run_id);
+__attribute__((warn_unused_result)) hands_change *hands_change_row(hands_book *book, uint32_t change);
+__attribute__((warn_unused_result)) uint32_t hands_project_of_rows(const hands_book *book, const landing_fit_wanted *event, ev_bytes tail);
+__attribute__((warn_unused_result)) const hands_project *hands_settings(const ev_view *view, uint32_t project);
+__attribute__((warn_unused_result)) uint32_t hands_fits_on_the_way(const hands_desk *desk);
 
-uint32_t hands_wait_s(uint32_t tries);
-bool hands_is_ready(const hands_order *row, int64_t time_us);
-bool hands_is_overdue(const hands_order *row, int64_t time_us);
-bool hands_begins_to_hang(const hands_order *row, uint32_t at_s);
-const hands_order *hands_next(const hands_desk *desk, uint32_t project, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t hands_wait_s(uint32_t tries);
+__attribute__((warn_unused_result)) bool hands_is_ready(const hands_order *row, int64_t time_us);
+__attribute__((warn_unused_result)) bool hands_is_overdue(const hands_order *row, int64_t time_us);
+__attribute__((warn_unused_result)) bool hands_begins_to_hang(const hands_order *row, uint32_t at_s);
+__attribute__((warn_unused_result)) const hands_order *hands_next(const hands_desk *desk, uint32_t project, int64_t time_us);
 
-core_str_t hands_hex(char name[HANDS_NAME_BYTES], const uint8_t *bytes, uint32_t count);
-bool hands_id(core_str_t hex, uint8_t place[LANDING_DIGEST_BYTES]);
-bool hands_write_order(hands_scratch *scratch, core_str_t *text);
-bool hands_is_set(const uint8_t digest[LANDING_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) core_str_t hands_hex(char name[HANDS_NAME_BYTES], const uint8_t *bytes, uint32_t count);
+__attribute__((warn_unused_result)) bool hands_id(core_str_t hex, uint8_t place[LANDING_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool hands_write_order(hands_scratch *scratch, core_str_t *text);
+__attribute__((warn_unused_result)) bool hands_is_set(const uint8_t digest[LANDING_DIGEST_BYTES]);
 
 void hands_fill_fit(hands_order *row, const ev_head *head, const landing_fit_wanted *event, ev_bytes tail);
 void hands_fill_move(hands_order *row, const ev_head *head, const landing_opened *event, ev_bytes tail);
@@ -83,16 +83,16 @@ void hands_book_on_clock_tick(hands_book *book, const ev_head *head, const clock
 void hands_book_on_clock_wake(hands_book *book, const ev_head *head, const clock_wake *event);
 void hands_book_on_started(hands_book *book, const ev_head *head, const ev_started *event);
 
-const hands_book *hands_read_book(const ev_view *view);
-const hands_projects *hands_read_projects(const ev_view *view);
-bool hands_emit_run_over(ev_out *out, const landing_run_over *event);
-bool hands_emit_said(ev_out *out, const landing_said *event);
-bool hands_emit_blob_close(ev_out *out, const io_blob_close *event);
-unsigned char *hands_emit_fitted(ev_out *out, const landing_fitted *event, uint32_t tail_bytes);
-unsigned char *hands_emit_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-unsigned char *hands_emit_start_wanted(ev_out *out, const proc_start_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const hands_book *hands_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const hands_projects *hands_read_projects(const ev_view *view);
+__attribute__((warn_unused_result)) bool hands_emit_run_over(ev_out *out, const landing_run_over *event);
+__attribute__((warn_unused_result)) bool hands_emit_said(ev_out *out, const landing_said *event);
+__attribute__((warn_unused_result)) bool hands_emit_blob_close(ev_out *out, const io_blob_close *event);
+__attribute__((warn_unused_result)) unsigned char *hands_emit_fitted(ev_out *out, const landing_fitted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *hands_emit_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *hands_emit_start_wanted(ev_out *out, const proc_start_wanted *event, uint32_t tail_bytes);
 
-bool hands_begin(hands_step *step, const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) bool hands_begin(hands_step *step, const ev_view *view, const ev_head *head, ev_out *out);
 void hands_send_text(const hands_step *step, const hands_order *row, core_str_t text);
 void hands_start_next(const hands_step *step, uint32_t project);
 void hands_end_run(const hands_step *step, const hands_end *end);
@@ -100,13 +100,14 @@ void hands_say_fitted(const hands_step *step, const landing_fitted *event, ev_by
 void hands_say_said(const hands_step *step, const landing_said *event);
 void hands_wake_later(const hands_step *step);
 
-bool hands_write_fit(const hands_step *step, const landing_fit_wanted *event, ev_bytes tail, core_str_t *text);
+__attribute__((warn_unused_result)) bool hands_write_fit(const hands_step *step, const landing_fit_wanted *event, ev_bytes tail, core_str_t *text);
 void hands_fit_not_known(const hands_step *step, const hands_order *row);
 void hands_fit_too_late(const hands_step *step, const hands_late *late);
-bool hands_tell_fitted(const hands_step *step, const hands_order *row, const landorder_fitted *said);
-bool hands_write_move(const hands_step *step, const landing_opened *event, ev_bytes tail, core_str_t *text);
-landing_said hands_said_of(const hands_order *row, uint8_t result);
-bool hands_tell_moved(const hands_step *step, const hands_order *row, const landing_run_over *event, const landorder_moved *moved);
+__attribute__((warn_unused_result)) bool hands_tell_fitted(const hands_step *step, const hands_order *row, const landorder_fitted *said);
+__attribute__((warn_unused_result)) bool hands_write_move(const hands_step *step, const landing_opened *event, ev_bytes tail, core_str_t *text);
+__attribute__((warn_unused_result)) landing_said hands_said_of(const hands_order *row, uint8_t result);
+__attribute__((warn_unused_result)) bool hands_tell_moved(const hands_step *step, const hands_order *row, const landing_run_over *event,
+                                                          const landorder_moved *moved);
 
 void hands_on_fit_wanted(const ev_view *view, const ev_head *head, const landing_fit_wanted *event, ev_out *out);
 void hands_on_opened(const ev_view *view, const ev_head *head, const landing_opened *event, ev_out *out);

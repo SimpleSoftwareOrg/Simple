@@ -22,24 +22,24 @@ typedef struct evtest_shape {
     uint32_t step_bytes;
 } evtest_shape;
 
-bool evtest_ready(const evtest *bench);
-const ev_entry *evtest_entry_of(const evtest *bench, uint16_t kind);
-evtest_rc evtest_check_event(const evtest *bench, const evtest_event *event);
-bool evtest_seq_has_room(const evtest *bench);
-uint64_t evtest_source_of(const evtest *bench, uint16_t kind);
-ev_head evtest_head_of(const evtest *bench, const evtest_event *event, uint64_t seq);
-bool evtest_next_record(const unsigned char *bytes, uint32_t end, uint32_t *offset, rawfile_record *record);
-bool evtest_scan_outputs(const evtest *bench, evtest_scan *scan);
-bool evtest_visible_at(const evtest *bench, uint32_t index, rawfile_record *record);
-bool evtest_record_at(const evtest *bench, uint32_t index, rawfile_record *record);
-bool evtest_outputs_hold(const evtest *bench);
-evtest_rc evtest_finish(evtest *bench, evstep_rc stepped, const evstep_result *result);
+__attribute__((warn_unused_result)) bool evtest_ready(const evtest *bench);
+__attribute__((warn_unused_result)) const ev_entry *evtest_entry_of(const evtest *bench, uint16_t kind);
+__attribute__((warn_unused_result)) evtest_rc evtest_check_event(const evtest *bench, const evtest_event *event);
+__attribute__((warn_unused_result)) bool evtest_seq_has_room(const evtest *bench);
+__attribute__((warn_unused_result)) uint64_t evtest_source_of(const evtest *bench, uint16_t kind);
+__attribute__((warn_unused_result)) ev_head evtest_head_of(const evtest *bench, const evtest_event *event, uint64_t seq);
+__attribute__((warn_unused_result)) bool evtest_next_record(const unsigned char *bytes, uint32_t end, uint32_t *offset, rawfile_record *record);
+__attribute__((warn_unused_result)) bool evtest_scan_outputs(const evtest *bench, evtest_scan *scan);
+__attribute__((warn_unused_result)) bool evtest_visible_at(const evtest *bench, uint32_t index, rawfile_record *record);
+__attribute__((warn_unused_result)) bool evtest_record_at(const evtest *bench, uint32_t index, rawfile_record *record);
+__attribute__((warn_unused_result)) bool evtest_outputs_hold(const evtest *bench);
+__attribute__((warn_unused_result)) evtest_rc evtest_finish(evtest *bench, evstep_rc stepped, const evstep_result *result);
 void evtest_clean_report(evwire_report *report);
-evtest_rc evtest_open_shaped(evtest *bench, const evtest_config *config, const evtest_shape *shape,
-                             evwire_report *report);
-bool evtest_outside_area(const evtest *bench, const evtest_event *event);
+__attribute__((warn_unused_result)) evtest_rc evtest_open_shaped(evtest *bench, const evtest_config *config, const evtest_shape *shape,
+                                                                 evwire_report *report);
+__attribute__((warn_unused_result)) bool evtest_outside_area(const evtest *bench, const evtest_event *event);
 void evtest_drop_outputs(evtest *bench);
-evtest_rc evtest_deliver_through(evtest *bench, const evtest_event *event, const evtest_kit_config *window,
-                                 evstep_result *result);
+__attribute__((warn_unused_result)) evtest_rc evtest_deliver_through(evtest *bench, const evtest_event *event, const evtest_kit_config *window,
+                                                                     evstep_result *result);
 
 #endif

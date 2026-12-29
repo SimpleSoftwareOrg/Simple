@@ -5,7 +5,7 @@ enum { JOIN_RUN = 1000000, JOIN_FIRST = 1000 };
 
 static void join_begin(void) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 0, 0, JOIN_RUN);
+    (void)spanrows_kit_add(1, 0, 0, JOIN_RUN);
 }
 
 static void join_look(ctest_t *test, uint32_t count) {
@@ -33,7 +33,7 @@ static void t_a_fault_is_never_joined_away(ctest_t *test) {
 
 static void join_hundreds(uint64_t last) {
     join_begin();
-    for (uint64_t key = 2; key <= last; key++) spanrows_kit_add(key, 1, key * 10, key * 10 + 10000 - key % 2);
+    for (uint64_t key = 2; key <= last; key++) (void)spanrows_kit_add(key, 1, key * 10, key * 10 + 10000 - key % 2);
 }
 
 static void t_two_hundred_stand_and_one_more_joins(ctest_t *test) {
@@ -49,8 +49,8 @@ static void t_two_hundred_stand_and_one_more_joins(ctest_t *test) {
 static void t_what_is_below_goes_along(ctest_t *test) {
     join_begin();
     for (uint64_t number = 0; number < 120; number++) {
-        spanrows_kit_add(JOIN_FIRST + number, 1, number, number + 10);
-        spanrows_kit_add(2 * JOIN_FIRST + number, JOIN_FIRST + number, number + 5, number + 8);
+        (void)spanrows_kit_add(JOIN_FIRST + number, 1, number, number + 10);
+        (void)spanrows_kit_add(2 * JOIN_FIRST + number, JOIN_FIRST + number, number + 5, number + 8);
     }
     join_look(test, 2);
     CHECK_EQ_STR(test, spanrows_kit_row(1), "1 1000 0-129 1560 24 240 240 short steps, 1 ms");
@@ -58,21 +58,21 @@ static void t_what_is_below_goes_along(ctest_t *test) {
 
 static void t_a_fault_below_keeps_its_way(ctest_t *test) {
     join_begin();
-    for (uint64_t number = 0; number < 210; number++) spanrows_kit_add(JOIN_FIRST + number, 1, number, number + 10);
+    for (uint64_t number = 0; number < 210; number++) (void)spanrows_kit_add(JOIN_FIRST + number, 1, number, number + 10);
     spanrows_kit_add(5000, 1100, 103, 104)->result = SPANROWS_FAULT;
-    spanrows_kit_add(5001, 1100, 105, 106);
+    (void)spanrows_kit_add(5001, 1100, 105, 106);
     join_look(test, 5);
     CHECK_EQ_STR(test, spanrows_kit_lines(1, 4),
                  "1 1000 0-219 2090 24 209 209 short steps, 2 ms\n1 1100 100-110 10 0 1 step\n2 5000 103-104 1 0 1 step\n2 5001 105-106 1 0 1 step");
 }
 
 static void join_three_hundred(uint64_t cause) {
-    for (uint64_t number = 0; number < 300; number++) spanrows_kit_add(JOIN_FIRST + number, cause, 100 + number, 110 + number);
+    for (uint64_t number = 0; number < 300; number++) (void)spanrows_kit_add(JOIN_FIRST + number, cause, 100 + number, 110 + number);
 }
 
 static void t_one_short_step_keeps_its_name(ctest_t *test) {
     join_begin();
-    spanrows_kit_add(2, 0, 10, 500010);
+    (void)spanrows_kit_add(2, 0, 10, 500010);
     spanrows_kit_add(3, 2, 20, 30)->name = core_str_from_cstr("alone");
     join_three_hundred(1);
     join_look(test, 4);
@@ -83,7 +83,7 @@ static void t_one_short_step_keeps_its_name(ctest_t *test) {
 static void join_long_ones(void) {
     join_begin();
     for (uint64_t number = 0; number < 250; number++) {
-        spanrows_kit_add(JOIN_FIRST + number, 1, 3000 * number, 3000 * number + 20000 + (number == 200 ? 1 : 0));
+        (void)spanrows_kit_add(JOIN_FIRST + number, 1, 3000 * number, 3000 * number + 20000 + (number == 200 ? 1 : 0));
     }
 }
 
@@ -95,8 +95,8 @@ static void t_many_long_ones_are_joined_too(ctest_t *test) {
 
 static void t_each_step_of_joining_begins_anew(ctest_t *test) {
     join_long_ones();
-    spanrows_kit_add(4000, 0, 500000, 500010);
-    spanrows_kit_add(4001, 0, 500001, 500011);
+    (void)spanrows_kit_add(4000, 0, 500000, 500010);
+    (void)spanrows_kit_add(4001, 0, 500001, 500011);
     join_look(test, 4);
     CHECK_EQ_STR(test, spanrows_kit_row(3), "0 4000 500000-500011 20 16 2 2 short steps, 20 \xC2\xB5s");
 }
@@ -104,7 +104,7 @@ static void t_each_step_of_joining_begins_anew(ctest_t *test) {
 static void t_more_faults_than_rows_are_counted(ctest_t *test) {
     join_begin();
     for (uint64_t number = 0; number < 250; number++) spanrows_kit_add(JOIN_FIRST + number, 1, number, number + 10)->result = SPANROWS_FAULT;
-    spanrows_kit_add(5000, 1, 900, 901);
+    (void)spanrows_kit_add(5000, 1, 900, 901);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_U64(test, spanrows_kit_rows.count, SPANROWS_ROWS_MAX);
     CHECK_EQ_U64(test, spanrows_kit_rows.left_out, 52);

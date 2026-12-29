@@ -5,6 +5,6 @@
 
 enum { SHORT_TITLE_BYTES = 90 };
 
-core_str_t short_title(core_str_t title, char room[SHORT_TITLE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t short_title(core_str_t title, char room[SHORT_TITLE_BYTES]);
 
 #endif

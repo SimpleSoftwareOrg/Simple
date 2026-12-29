@@ -75,31 +75,31 @@ typedef struct devices_sale {
     int32_t tip;
 } devices_sale;
 
-bool devices_open(void);
-evtest_kit *devices_kit(void);
-fiscal_book *devices_book(void);
-monthend_months *devices_months(void);
-money_sales_shared_sales *devices_sales(void);
-int32_t devices_day(const char *text);
-uint8_t devices_device(const devices_device_seed *seed);
-bool devices_report(const devices_report_seed *seed);
-bool devices_receipt(const devices_sale *sale);
-bool devices_waive(const char *month, uint8_t subject, uint8_t report);
-const char *devices_joined(const char *const *parts, size_t count);
-bool devices_door(void);
-bool devices_november(void);
+__attribute__((warn_unused_result)) bool devices_open(void);
+__attribute__((warn_unused_result)) evtest_kit *devices_kit(void);
+__attribute__((warn_unused_result)) fiscal_book *devices_book(void);
+__attribute__((warn_unused_result)) monthend_months *devices_months(void);
+__attribute__((warn_unused_result)) money_sales_shared_sales *devices_sales(void);
+__attribute__((warn_unused_result)) int32_t devices_day(const char *text);
+__attribute__((warn_unused_result)) uint8_t devices_device(const devices_device_seed *seed);
+__attribute__((warn_unused_result)) bool devices_report(const devices_report_seed *seed);
+__attribute__((warn_unused_result)) bool devices_receipt(const devices_sale *sale);
+__attribute__((warn_unused_result)) bool devices_waive(const char *month, uint8_t subject, uint8_t report);
+__attribute__((warn_unused_result)) const char *devices_joined(const char *const *parts, size_t count);
+__attribute__((warn_unused_result)) bool devices_door(void);
+__attribute__((warn_unused_result)) bool devices_november(void);
 
-books_answered devices_answered(uint16_t tool, uint8_t outcome);
-books_answered devices_read(uint16_t tool, const char *month, bool given);
+__attribute__((warn_unused_result)) books_answered devices_answered(uint16_t tool, uint8_t outcome);
+__attribute__((warn_unused_result)) books_answered devices_read(uint16_t tool, const char *month, bool given);
 
-evtest_rc devices_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored);
-bool devices_rendered(core_str_t *text, bool *is_error);
-bool devices_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
-uint32_t devices_outputs(void);
-const char *devices_text(const books_answered *answered, bool *is_error);
-const char *devices_says(const books_answered *answered);
-bool devices_error_is(const books_answered *answered, const char *tail, const char *expected);
-bool devices_broken_reply(const books_answered *answered, const char *tail, bool stored);
+__attribute__((warn_unused_result)) evtest_rc devices_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) bool devices_rendered(core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) bool devices_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) uint32_t devices_outputs(void);
+__attribute__((warn_unused_result)) const char *devices_text(const books_answered *answered, bool *is_error);
+__attribute__((warn_unused_result)) const char *devices_says(const books_answered *answered);
+__attribute__((warn_unused_result)) bool devices_error_is(const books_answered *answered, const char *tail, const char *expected);
+__attribute__((warn_unused_result)) bool devices_broken_reply(const books_answered *answered, const char *tail, bool stored);
 void devices_direct_run(const books_answered *answered, const devices_direct *given, devices_capture *capture);
 
 #endif

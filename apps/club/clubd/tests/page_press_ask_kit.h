@@ -31,21 +31,21 @@ extern uint8_t page_ask_random_seed;
 extern bool page_ask_random_fail;
 
 void page_ask_install_ports(void);
-bool page_ask_start(const char *lines);
-bool page_ask_start_with_viewer(const char *lines);
-bool page_ask_compute_hash(const char *post_hex, char out_hex[PAGE_ASK_HASH_HEX + 1]);
-bool page_ask_format_tap(const char *post_hex, const char *seen_hex, char out[PAGE_ASK_BODY_MAX]);
-bool page_ask_format_one(const char *kind, const char *number_hex, char out[PAGE_ASK_BODY_MAX]);
-uint16_t page_ask_send(const char *body, const char *token_name);
-uint16_t page_ask_tap_post(const char *post_hex, const char *seen_hex, const char *token_name);
-uint16_t page_ask_yes(const char *number_hex, const char *token_name);
-uint16_t page_ask_no(const char *number_hex, const char *token_name);
-uint16_t page_ask_next(const char *number_hex, const char *token_name);
-bool page_ask_read_number(char out_hex[PAGE_ASK_NUMBER_HEX + 1]);
-uint32_t page_ask_in_log(uint16_t kind);
-bool page_ask_post_state(const char *post_hex, uint8_t *state);
-bool page_ask_edit_text(const char *post_hex, const char *text);
-bool page_ask_compose(const char *key, const char *text, char out_id[POSTS_KIT_DIGITS + 1]);
+__attribute__((warn_unused_result)) bool page_ask_start(const char *lines);
+__attribute__((warn_unused_result)) bool page_ask_start_with_viewer(const char *lines);
+__attribute__((warn_unused_result)) bool page_ask_compute_hash(const char *post_hex, char out_hex[PAGE_ASK_HASH_HEX + 1]);
+__attribute__((warn_unused_result)) bool page_ask_format_tap(const char *post_hex, const char *seen_hex, char out[PAGE_ASK_BODY_MAX]);
+__attribute__((warn_unused_result)) bool page_ask_format_one(const char *kind, const char *number_hex, char out[PAGE_ASK_BODY_MAX]);
+__attribute__((warn_unused_result)) uint16_t page_ask_send(const char *body, const char *token_name);
+__attribute__((warn_unused_result)) uint16_t page_ask_tap_post(const char *post_hex, const char *seen_hex, const char *token_name);
+__attribute__((warn_unused_result)) uint16_t page_ask_yes(const char *number_hex, const char *token_name);
+__attribute__((warn_unused_result)) uint16_t page_ask_no(const char *number_hex, const char *token_name);
+__attribute__((warn_unused_result)) uint16_t page_ask_next(const char *number_hex, const char *token_name);
+__attribute__((warn_unused_result)) bool page_ask_read_number(char out_hex[PAGE_ASK_NUMBER_HEX + 1]);
+__attribute__((warn_unused_result)) uint32_t page_ask_in_log(uint16_t kind);
+__attribute__((warn_unused_result)) bool page_ask_post_state(const char *post_hex, uint8_t *state);
+__attribute__((warn_unused_result)) bool page_ask_edit_text(const char *post_hex, const char *text);
+__attribute__((warn_unused_result)) bool page_ask_compose(const char *key, const char *text, char out_id[POSTS_KIT_DIGITS + 1]);
 typedef struct page_ask_direct_args {
     const char *number_hex;
     char *out;
@@ -54,8 +54,8 @@ typedef struct page_ask_direct_args {
     uint32_t cap;
 } page_ask_direct_args;
 
-bool page_ask_fill_open_presses(uint32_t count);
-bool page_ask_hold_person_press(uint32_t person);
-pageserve_step page_ask_direct_yes(const page_ask_direct_args *args);
+__attribute__((warn_unused_result)) bool page_ask_fill_open_presses(uint32_t count);
+__attribute__((warn_unused_result)) bool page_ask_hold_person_press(uint32_t person);
+__attribute__((warn_unused_result)) pageserve_step page_ask_direct_yes(const page_ask_direct_args *args);
 
 #endif

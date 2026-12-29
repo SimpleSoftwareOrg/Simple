@@ -16,19 +16,19 @@ typedef struct direct_sink {
     uint32_t commits;
 } direct_sink;
 
-money_bank_bank *direct_bank(void);
-money_sales_shared_sales *direct_sales(void);
+__attribute__((warn_unused_result)) money_bank_bank *direct_bank(void);
+__attribute__((warn_unused_result)) money_sales_shared_sales *direct_sales(void);
 void direct_reset(void);
 
-bool direct_fold_bank(uint16_t kind, const void *bytes, uint32_t length);
-bool direct_sale(const bank_cardpay_sale *sale);
-bool cardpay_direct_mark(int64_t up_to_utc);
-bool direct_fold_sales(uint16_t kind, const void *bytes, uint32_t length);
-money_sales_receipt direct_receipt(uint32_t receipt, int64_t complete_utc, int32_t card_cents);
-bool direct_put_receipt(const money_sales_receipt *receipt);
-bool direct_sales_mark(int64_t up_to_utc);
+__attribute__((warn_unused_result)) bool direct_fold_bank(uint16_t kind, const void *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool direct_sale(const bank_cardpay_sale *sale);
+__attribute__((warn_unused_result)) bool cardpay_direct_mark(int64_t up_to_utc);
+__attribute__((warn_unused_result)) bool direct_fold_sales(uint16_t kind, const void *bytes, uint32_t length);
+__attribute__((warn_unused_result)) money_sales_receipt direct_receipt(uint32_t receipt, int64_t complete_utc, int32_t card_cents);
+__attribute__((warn_unused_result)) bool direct_put_receipt(const money_sales_receipt *receipt);
+__attribute__((warn_unused_result)) bool direct_sales_mark(int64_t up_to_utc);
 
-const direct_sink *cardpay_direct_run(uint16_t kind, const void *payload, uint32_t bytes, const money_bank_bank *bank);
-bool cardpay_direct_only_rejected(const direct_sink *sink, uint8_t command, uint8_t reason);
+__attribute__((warn_unused_result)) const direct_sink *cardpay_direct_run(uint16_t kind, const void *payload, uint32_t bytes, const money_bank_bank *bank);
+__attribute__((warn_unused_result)) bool cardpay_direct_only_rejected(const direct_sink *sink, uint8_t command, uint8_t reason);
 
 #endif

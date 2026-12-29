@@ -46,16 +46,16 @@ typedef struct machinesim {
 
 extern const machinesim_profile machinesim_profiles[MACHINESIM_PROFILES];
 
-machinesim_profile machinesim_vary(const machinesim_profile *shape, simrng_t *random);
+__attribute__((warn_unused_result)) machinesim_profile machinesim_vary(const machinesim_profile *shape, simrng_t *random);
 
-bool machinesim_init(machinesim *machine, const machinesim_setup *setup);
+__attribute__((warn_unused_result)) bool machinesim_init(machinesim *machine, const machinesim_setup *setup);
 void machinesim_advance(machinesim *machine, uint64_t world_ms);
 void machinesim_wall_jump(machinesim *machine, int64_t by_ms);
 void machinesim_stall(machinesim *machine, uint64_t until_world_ms);
-bool machinesim_crash(machinesim *machine);
-bool machinesim_crash_at(machinesim *machine, uint64_t file_step);
-bool machinesim_start(machinesim *machine);
-bool machinesim_is_up(machinesim *machine);
-bool machinesim_runs(machinesim *machine);
+__attribute__((warn_unused_result)) bool machinesim_crash(machinesim *machine);
+__attribute__((warn_unused_result)) bool machinesim_crash_at(machinesim *machine, uint64_t file_step);
+__attribute__((warn_unused_result)) bool machinesim_start(machinesim *machine);
+__attribute__((warn_unused_result)) bool machinesim_is_up(machinesim *machine);
+__attribute__((warn_unused_result)) bool machinesim_runs(machinesim *machine);
 
 #endif

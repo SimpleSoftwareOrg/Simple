@@ -91,6 +91,6 @@ typedef struct rowspanel_room {
     char json[ROWSPANEL_JSON_MAX];
 } rowspanel_room;
 
-uint32_t rowspanel_draw(panels_pen *pen, const rowspanel_list *list, rowspanel_room *room);
+__attribute__((warn_unused_result)) uint32_t rowspanel_draw(panels_pen *pen, const rowspanel_list *list, rowspanel_room *room);
 
 #endif

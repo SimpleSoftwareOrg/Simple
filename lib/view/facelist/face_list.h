@@ -59,7 +59,7 @@ typedef struct face_list_plan {
     uint8_t reserved[7];
 } face_list_plan;
 
-face_list_fault face_list_planned(const face_list_ask *ask, face_list_plan *plan);
-face_list_fault face_list_write(const face_list_ask *ask, core_buf_t *out);
+__attribute__((warn_unused_result)) face_list_fault face_list_planned(const face_list_ask *ask, face_list_plan *plan);
+__attribute__((warn_unused_result)) face_list_fault face_list_write(const face_list_ask *ask, core_buf_t *out);
 
 #endif

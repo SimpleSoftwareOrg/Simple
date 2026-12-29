@@ -28,7 +28,7 @@ typedef struct waitrule_answer {
     uint32_t hold_s;
 } waitrule_answer;
 
-waitrule_rule waitrule_usual(void);
-waitrule_answer waitrule_ask(const waitrule_rule *rule, const waitrule_wait *wait);
+__attribute__((warn_unused_result)) waitrule_rule waitrule_usual(void);
+__attribute__((warn_unused_result)) waitrule_answer waitrule_ask(const waitrule_rule *rule, const waitrule_wait *wait);
 
 #endif

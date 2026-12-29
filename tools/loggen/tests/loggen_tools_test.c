@@ -162,7 +162,7 @@ static void collect_forms(const loggen_config *config) {
     seen_total = 0;
     loggen_start(&generator, config);
     for (;;) {
-        core_buf_init(&file, file_room, sizeof file_room);
+        (void)core_buf_init(&file, file_room, sizeof file_room);
         if (loggen_next_file(&generator, &file) != LOGGEN_OK) {
             return;
         }

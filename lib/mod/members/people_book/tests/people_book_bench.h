@@ -48,51 +48,51 @@ typedef struct people_bench_wish {
 extern const int64_t people_bench_t0;
 extern const int64_t people_bench_week_us;
 
-bool people_book_bench_open(bool judge_wakes);
-bool people_book_bench_open_with_anna(void);
-evtest_kit *people_book_bench_kit(void);
-people_lists people_book_bench_lists(void);
-const people_agreed *people_book_bench_agreed(void);
-const people_run *people_book_bench_run(void);
+__attribute__((warn_unused_result)) bool people_book_bench_open(bool judge_wakes);
+__attribute__((warn_unused_result)) bool people_book_bench_open_with_anna(void);
+__attribute__((warn_unused_result)) evtest_kit *people_book_bench_kit(void);
+__attribute__((warn_unused_result)) people_lists people_book_bench_lists(void);
+__attribute__((warn_unused_result)) const people_agreed *people_book_bench_agreed(void);
+__attribute__((warn_unused_result)) const people_run *people_book_bench_run(void);
 void people_book_bench_copy(people_book_state *copy);
 
-int64_t people_book_bench_now(void);
+__attribute__((warn_unused_result)) int64_t people_book_bench_now(void);
 void people_book_bench_at(int64_t time_us);
-bool people_book_bench_step(uint16_t kind, const void *payload, uint32_t length);
-bool people_book_bench_start(uint64_t starts);
+__attribute__((warn_unused_result)) bool people_book_bench_step(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool people_book_bench_start(uint64_t starts);
 
 void people_book_bench_digest(uint32_t address, uint16_t digest_key, uint8_t digest[PEOPLE_DIGEST_BYTES]);
-people_bench_text people_book_bench_text(uint32_t address);
-bool people_book_bench_owners(const uint32_t *addresses, uint32_t count, uint16_t digest_key);
-bool people_book_bench_one_owner(uint32_t address);
+__attribute__((warn_unused_result)) people_bench_text people_book_bench_text(uint32_t address);
+__attribute__((warn_unused_result)) bool people_book_bench_owners(const uint32_t *addresses, uint32_t count, uint16_t digest_key);
+__attribute__((warn_unused_result)) bool people_book_bench_one_owner(uint32_t address);
 
-people_person_added people_book_bench_adding(uint32_t person, uint32_t address, uint32_t invite);
-bool people_book_bench_add_with(const people_person_added *event, const people_bench_text *text);
-bool people_book_bench_add(uint32_t person, uint32_t address, uint32_t invite);
-bool people_book_bench_code(uint32_t person);
-bool people_book_bench_bring(uint32_t person, uint32_t address);
+__attribute__((warn_unused_result)) people_person_added people_book_bench_adding(uint32_t person, uint32_t address, uint32_t invite);
+__attribute__((warn_unused_result)) bool people_book_bench_add_with(const people_person_added *event, const people_bench_text *text);
+__attribute__((warn_unused_result)) bool people_book_bench_add(uint32_t person, uint32_t address, uint32_t invite);
+__attribute__((warn_unused_result)) bool people_book_bench_code(uint32_t person);
+__attribute__((warn_unused_result)) bool people_book_bench_bring(uint32_t person, uint32_t address);
 
-people_invite_made people_book_bench_inviting(uint32_t invite, uint32_t address);
-bool people_book_bench_invite_with(const people_invite_made *event, const people_bench_text *text);
-bool people_book_bench_invite(uint32_t invite, uint32_t address);
+__attribute__((warn_unused_result)) people_invite_made people_book_bench_inviting(uint32_t invite, uint32_t address);
+__attribute__((warn_unused_result)) bool people_book_bench_invite_with(const people_invite_made *event, const people_bench_text *text);
+__attribute__((warn_unused_result)) bool people_book_bench_invite(uint32_t invite, uint32_t address);
 
-people_person_sealed people_book_bench_sealing(uint32_t person, uint32_t address, uint16_t digest_key);
-bool people_book_bench_seal_with(const people_person_sealed *event, const people_bench_text *text);
-people_invite_sealed people_book_bench_sealing_invite(uint32_t invite, uint32_t address, uint16_t digest_key);
-bool people_book_bench_seal_invite_with(const people_invite_sealed *event, const people_bench_text *text);
+__attribute__((warn_unused_result)) people_person_sealed people_book_bench_sealing(uint32_t person, uint32_t address, uint16_t digest_key);
+__attribute__((warn_unused_result)) bool people_book_bench_seal_with(const people_person_sealed *event, const people_bench_text *text);
+__attribute__((warn_unused_result)) people_invite_sealed people_book_bench_sealing_invite(uint32_t invite, uint32_t address, uint16_t digest_key);
+__attribute__((warn_unused_result)) bool people_book_bench_seal_invite_with(const people_invite_sealed *event, const people_bench_text *text);
 
-bool people_book_bench_remove(uint32_t person, uint32_t by_person, uint8_t why);
-acts_accepted people_book_bench_yes(const people_bench_wish *wish);
-bool people_book_bench_accept(const acts_accepted *event);
-bool people_book_bench_tick(void);
-uint32_t people_book_bench_agree(const people_bench_wish *wish);
+__attribute__((warn_unused_result)) bool people_book_bench_remove(uint32_t person, uint32_t by_person, uint8_t why);
+__attribute__((warn_unused_result)) acts_accepted people_book_bench_yes(const people_bench_wish *wish);
+__attribute__((warn_unused_result)) bool people_book_bench_accept(const acts_accepted *event);
+__attribute__((warn_unused_result)) bool people_book_bench_tick(void);
+__attribute__((warn_unused_result)) uint32_t people_book_bench_agree(const people_bench_wish *wish);
 
-bool people_book_bench_ask(uint32_t address, uint16_t digest_key);
-uint32_t people_book_bench_answer(uint32_t address, uint16_t digest_key);
+__attribute__((warn_unused_result)) bool people_book_bench_ask(uint32_t address, uint16_t digest_key);
+__attribute__((warn_unused_result)) uint32_t people_book_bench_answer(uint32_t address, uint16_t digest_key);
 
-uint32_t people_book_bench_count(uint16_t kind);
-bool people_book_bench_said(uint16_t kind, uint32_t which, void *event, uint32_t bytes);
-bool people_book_bench_is_owner(uint32_t person);
-bool people_book_bench_is_here(uint32_t person);
+__attribute__((warn_unused_result)) uint32_t people_book_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) bool people_book_bench_said(uint16_t kind, uint32_t which, void *event, uint32_t bytes);
+__attribute__((warn_unused_result)) bool people_book_bench_is_owner(uint32_t person);
+__attribute__((warn_unused_result)) bool people_book_bench_is_here(uint32_t person);
 
 #endif

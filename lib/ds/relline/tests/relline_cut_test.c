@@ -30,7 +30,7 @@ static bool names(uint32_t number, uint32_t place, uint32_t change) {
 
 static void t_a_later_change_does_not_get_into_a_frozen_release(ctest_t *test) {
     relline_kit_rows(g_rows);
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, cut(0, 4, 0).rc, RELLINE_DONE);
     CHECK(test, lists(1, (const uint32_t[]){101, 102, 104, 0}));
     CHECK_EQ_U64(test, relline_find(&g_line, 1)->version, 4);
@@ -45,7 +45,7 @@ static void t_a_later_change_does_not_get_into_a_frozen_release(ctest_t *test) {
 
 static void t_a_change_for_another_app_is_in_no_list(ctest_t *test) {
     relline_kit_rows(g_rows);
-    relline_begin(&g_line, 1);
+    (void)relline_begin(&g_line, 1);
     CHECK_EQ_U64(test, cut(0, 8, 0).rc, RELLINE_DONE);
     CHECK(test, lists(1, (const uint32_t[]){103, 105, 0}));
     memcpy(&g_before, &g_line, sizeof g_before);
@@ -62,7 +62,7 @@ static void t_the_last_app_has_its_own_bit(ctest_t *test) {
     g_rows[2].apps = RELLINE_ALL_APPS;
     order = relline_kit_order(g_rows, 0, 1, 0);
     order.landed_count = 3;
-    relline_begin(&g_line, RELLINE_APPS - 1);
+    (void)relline_begin(&g_line, RELLINE_APPS - 1);
     CHECK_EQ_U64(test, relline_cut(&g_line, &order).rc, RELLINE_DONE);
     CHECK(test, lists(1, (const uint32_t[]){1, 3, 0}));
 }
@@ -73,7 +73,7 @@ static void t_a_change_without_approval_is_named(ctest_t *test) {
     g_rows[1].change.approval = 0;
     g_rows[2].change.approval = 0;
     g_rows[5].change.approval = 0;
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     answer = cut(0, 4, 0);
     CHECK_EQ_U64(test, answer.rc, RELLINE_DONE);
     CHECK_EQ_U64(test, answer.unapproved, 1);
@@ -88,7 +88,7 @@ static void t_a_new_cut_brings_the_late_approvals(ctest_t *test) {
     relline_kit_rows(g_rows);
     g_rows[5].change.approval = 0;
     g_rows[7].change.approval = 0;
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK(test, cut(0, 4, 0).complete);
     answer = cut(1, 8, 0);
     CHECK_EQ_U64(test, answer.unapproved, 2);
@@ -113,7 +113,7 @@ static void t_a_release_keeps_its_digests(ctest_t *test) {
     for (uint32_t index = 0; index < RELLINE_SYSTEMS; index++) {
         g_systems[index] = (relline_system){.digest = {.bytes = {(uint8_t)(index + 1)}}, .system = index + 1};
     }
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, relline_cut(&g_line, &order).rc, RELLINE_DONE);
     memset(g_systems, 0, sizeof g_systems);
     release = relline_find(&g_line, 1);

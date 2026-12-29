@@ -5,7 +5,7 @@
 
 #include "lib/ds/landowed/landowed.h"
 
-uint32_t landowed_offer_of(const landowed *table, uint32_t change);
-uint32_t landowed_row_of(const landowed *table, const landowed_red *red);
+__attribute__((warn_unused_result)) uint32_t landowed_offer_of(const landowed *table, uint32_t change);
+__attribute__((warn_unused_result)) uint32_t landowed_row_of(const landowed *table, const landowed_red *red);
 
 #endif

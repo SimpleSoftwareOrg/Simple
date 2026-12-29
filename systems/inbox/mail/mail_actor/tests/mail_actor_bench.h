@@ -40,23 +40,23 @@ typedef struct mail_actor_bench {
     int64_t time_us;
 } mail_actor_bench;
 
-bool mail_actor_bench_open(mail_actor_bench *bench);
-bool mail_actor_bench_step(mail_actor_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-bool mail_actor_bench_started(mail_actor_bench *bench, uint64_t starts);
-bool mail_actor_bench_put_blob(mail_actor_bench *bench, const char *text, uint8_t out_hash[MAIL_HASH_BYTES],
-                               uint32_t *out_bytes);
+__attribute__((warn_unused_result)) bool mail_actor_bench_open(mail_actor_bench *bench);
+__attribute__((warn_unused_result)) bool mail_actor_bench_step(mail_actor_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool mail_actor_bench_started(mail_actor_bench *bench, uint64_t starts);
+__attribute__((warn_unused_result)) bool mail_actor_bench_put_blob(mail_actor_bench *bench, const char *text, uint8_t out_hash[MAIL_HASH_BYTES],
+                                                                   uint32_t *out_bytes);
 void mail_actor_bench_drop_blobs(mail_actor_bench *bench);
-bool mail_actor_bench_seed_thread(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
-                                  uint8_t out_thread_id[MAIL_ID_BYTES]);
-bool mail_actor_bench_add_recipient(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
-                                    const char *chat_text);
-bool mail_actor_bench_draft_only(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
-                                 uint8_t out_reply_id[MAIL_ID_BYTES],
-                                 uint8_t out_text_hash[MAIL_HASH_BYTES]);
-bool mail_actor_bench_draft_and_approve(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
-                                        uint8_t out_reply_id[MAIL_ID_BYTES]);
-bool mail_actor_bench_find_kind(mail_actor_bench *bench, uint16_t kind, void *out_payload, uint32_t len);
-uint32_t mail_actor_bench_count_kind(mail_actor_bench *bench, uint16_t kind);
-bool mail_actor_bench_refold(mail_actor_bench *bench);
+__attribute__((warn_unused_result)) bool mail_actor_bench_seed_thread(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
+                                                                      uint8_t out_thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_actor_bench_add_recipient(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
+                                                                        const char *chat_text);
+__attribute__((warn_unused_result)) bool mail_actor_bench_draft_only(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
+                                                                     uint8_t out_reply_id[MAIL_ID_BYTES],
+                                                                     uint8_t out_text_hash[MAIL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool mail_actor_bench_draft_and_approve(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
+                                                                            uint8_t out_reply_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_actor_bench_find_kind(mail_actor_bench *bench, uint16_t kind, void *out_payload, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t mail_actor_bench_count_kind(mail_actor_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool mail_actor_bench_refold(mail_actor_bench *bench);
 
 #endif

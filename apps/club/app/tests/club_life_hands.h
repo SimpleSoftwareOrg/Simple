@@ -17,13 +17,13 @@ typedef struct club_life_hands_far {
 extern club_life_hands_far club_life_hands;
 extern const char club_life_hands_keys[];
 
-bool club_life_hands_viber(void);
-bool club_life_hands_instagram(void);
-bool club_life_hands_serves(const https_exchange *call);
-https_outcome club_life_hands_answer(const https_exchange *call, https_reply *reply);
-bool club_life_hands_refuses(const https_exchange *call);
-bool club_life_hands_key_is_refused(const https_exchange *call);
-https_outcome club_life_hands_refuse_key(const https_exchange *call, https_reply *reply);
-https_outcome club_life_hands_refuse(const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) bool club_life_hands_viber(void);
+__attribute__((warn_unused_result)) bool club_life_hands_instagram(void);
+__attribute__((warn_unused_result)) bool club_life_hands_serves(const https_exchange *call);
+__attribute__((warn_unused_result)) https_outcome club_life_hands_answer(const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) bool club_life_hands_refuses(const https_exchange *call);
+__attribute__((warn_unused_result)) bool club_life_hands_key_is_refused(const https_exchange *call);
+__attribute__((warn_unused_result)) https_outcome club_life_hands_refuse_key(const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) https_outcome club_life_hands_refuse(const https_exchange *call, https_reply *reply);
 
 #endif

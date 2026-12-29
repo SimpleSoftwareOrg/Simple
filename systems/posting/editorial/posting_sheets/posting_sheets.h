@@ -52,15 +52,16 @@ void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *
 void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
 void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer,
                               text_look_out *look_room);
-core_str_t posting_sheets_title_of(const posting_sheets_books *books, core_str_t number, char room[POSTING_SHEETS_TITLE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t posting_sheets_title_of(const posting_sheets_books *books, core_str_t number,
+                                                                       char room[POSTING_SHEETS_TITLE_BYTES]);
 void posting_sheets_begin_page(posting_sheets_page *page);
 void posting_sheets_collect_waiting(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_planned(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_not_sent(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
-bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
-uint8_t posting_sheets_state_of_call(const posting_content_pub *pub, bool is_online);
-uint8_t posting_sheets_state_of_pub(const posting_content_state *content, const posting_content_pub *pub, uint8_t out,
-                                    const posting_sheets_viewer *viewer);
+__attribute__((warn_unused_result)) bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
+__attribute__((warn_unused_result)) uint8_t posting_sheets_state_of_call(const posting_content_pub *pub, bool is_online);
+__attribute__((warn_unused_result)) uint8_t posting_sheets_state_of_pub(const posting_content_state *content, const posting_content_pub *pub, uint8_t out,
+                                                                        const posting_sheets_viewer *viewer);
 
 #endif

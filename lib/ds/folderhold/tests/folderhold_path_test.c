@@ -71,7 +71,7 @@ static void t_a_path_of_129_bytes_is_refused(ctest_t *test) {
 static void t_each_sound_path_is_taken(ctest_t *test) {
     static const char *const paths[] = {"a", "...", ".git", "a..b", "..a", "a.", "a b", "\xc3\xa4", "lib/.x/y.c"};
     for (uint32_t index = 0; index < sizeof paths / sizeof paths[0]; index++) {
-        folderhold_kit_begin();
+        (void)folderhold_kit_begin();
         CHECK_EQ_U64(test, folderhold_kit_take(OWNER, FOLDERHOLD_RESERVED, paths[index]).rc, FOLDERHOLD_TAKEN);
         CHECK(test, folderhold_kit_row_is(0, OWNER, FOLDERHOLD_RESERVED, paths[index]));
     }

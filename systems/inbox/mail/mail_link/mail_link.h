@@ -60,8 +60,8 @@ _Static_assert(sizeof(mail_link_scratch) == MAIL_LINK_SCRATCH_BYTES, "mail_link_
 
 extern const ev_module mail_link_module;
 
-uint32_t mail_link_audit_held(const mail_link_audit_book *audit, bool refused);
-const mail_link_audit_row *mail_link_audit_newest(const mail_link_audit_book *audit, bool refused,
-                                                  uint32_t back);
+__attribute__((warn_unused_result)) uint32_t mail_link_audit_held(const mail_link_audit_book *audit, bool refused);
+__attribute__((warn_unused_result)) const mail_link_audit_row *mail_link_audit_newest(const mail_link_audit_book *audit, bool refused,
+                                                                                      uint32_t back);
 
 #endif

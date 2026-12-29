@@ -28,18 +28,18 @@ enum {
 
 extern const int64_t relbook_bench_t0;
 
-bool relbook_bench_open(void);
-evtest_kit *relbook_bench_kit(void);
-const relbook_book *relbook_bench_book(void);
-uint32_t relbook_bench_wake_s(void);
-int64_t relbook_bench_now(void);
+__attribute__((warn_unused_result)) bool relbook_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *relbook_bench_kit(void);
+__attribute__((warn_unused_result)) const relbook_book *relbook_bench_book(void);
+__attribute__((warn_unused_result)) uint32_t relbook_bench_wake_s(void);
+__attribute__((warn_unused_result)) int64_t relbook_bench_now(void);
 void relbook_bench_pass(uint32_t seconds);
 void relbook_bench_set_time(int64_t time_us);
-bool relbook_bench_step(uint16_t kind, const void *payload, uint32_t length);
-bool relbook_bench_fold(uint16_t kind, const void *payload, uint32_t length);
-bool relbook_bench_restart(void);
-bool relbook_bench_refolds(void);
-uint32_t relbook_bench_count(uint16_t kind);
-bool relbook_bench_last(uint16_t kind, void *event, uint32_t length);
+__attribute__((warn_unused_result)) bool relbook_bench_step(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool relbook_bench_fold(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool relbook_bench_restart(void);
+__attribute__((warn_unused_result)) bool relbook_bench_refolds(void);
+__attribute__((warn_unused_result)) uint32_t relbook_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) bool relbook_bench_last(uint16_t kind, void *event, uint32_t length);
 
 #endif

@@ -78,10 +78,10 @@ typedef struct evgraft_drop_report {
     char first_name[EVGRAFT_NAME_CAP];
 } evgraft_drop_report;
 
-evgraft_rc evgraft_check_export(const evgraft_export *exported, evgraft_report *report);
-evgraft_rc evgraft_need(const evgraft_need_args *args, evgraft_need_bytes *need, evgraft_report *report);
-evgraft_rc evgraft_graft(ev_system *out, const evgraft_args *args, evgraft_report *report);
-evgraft_rc evgraft_drop(const ev_system *system, const evgraft_range *range, evgraft_drop_report *report);
-const char *evgraft_result_name(evgraft_rc result);
+__attribute__((warn_unused_result)) evgraft_rc evgraft_check_export(const evgraft_export *exported, evgraft_report *report);
+__attribute__((warn_unused_result)) evgraft_rc evgraft_need(const evgraft_need_args *args, evgraft_need_bytes *need, evgraft_report *report);
+__attribute__((warn_unused_result)) evgraft_rc evgraft_graft(ev_system *out, const evgraft_args *args, evgraft_report *report);
+__attribute__((warn_unused_result)) evgraft_rc evgraft_drop(const ev_system *system, const evgraft_range *range, evgraft_drop_report *report);
+__attribute__((warn_unused_result)) const char *evgraft_result_name(evgraft_rc result);
 
 #endif

@@ -112,7 +112,7 @@ typedef struct from_work_over_fact {
     uint8_t how;
 } from_work_over_fact;
 
-from_work_result from_work_raise(const from_work_fact *fact, from_work_out *out);
-from_work_result from_work_over(const from_work_over_fact *fact, from_work_out *out);
+__attribute__((warn_unused_result)) from_work_result from_work_raise(const from_work_fact *fact, from_work_out *out);
+__attribute__((warn_unused_result)) from_work_result from_work_over(const from_work_over_fact *fact, from_work_out *out);
 
 #endif

@@ -54,13 +54,13 @@ extern const char access_door_cookie_boris[];
 extern const char access_door_local[];
 extern const char access_door_second_origin[];
 
-int64_t access_door_now_us(void);
-int64_t access_door_day_us(void);
-access_door_world *access_door_fresh(void);
+__attribute__((warn_unused_result)) int64_t access_door_now_us(void);
+__attribute__((warn_unused_result)) int64_t access_door_day_us(void);
+__attribute__((warn_unused_result)) access_door_world *access_door_fresh(void);
 void access_door_local_named(access_door_world *world, const char *email);
-edge_rc access_door_send(const access_door_ask *ask, edgekit_outcome *outcome);
-bool access_door_same_shut(access_door_ask ask);
-bool access_door_frame_as_sent(void);
-bool access_door_is(core_str_t part, const char *wanted);
+__attribute__((warn_unused_result)) edge_rc access_door_send(const access_door_ask *ask, edgekit_outcome *outcome);
+__attribute__((warn_unused_result)) bool access_door_same_shut(access_door_ask ask);
+__attribute__((warn_unused_result)) bool access_door_frame_as_sent(void);
+__attribute__((warn_unused_result)) bool access_door_is(core_str_t part, const char *wanted);
 
 #endif

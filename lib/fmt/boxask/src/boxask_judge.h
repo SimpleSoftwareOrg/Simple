@@ -3,6 +3,6 @@
 
 #include "lib/fmt/boxask/boxask.h"
 
-const boxask_start *boxask_start_of(const boxask *ask, const boxask_policy *policy);
+__attribute__((warn_unused_result)) const boxask_start *boxask_start_of(const boxask *ask, const boxask_policy *policy);
 
 #endif

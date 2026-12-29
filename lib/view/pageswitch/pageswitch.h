@@ -17,7 +17,7 @@ typedef struct pageswitch_result {
     uint8_t reserved[5];
 } pageswitch_result;
 
-bool pageswitch_read(core_str_t line, const char *const *names, size_t count, pageswitch_result *result);
-bool pageswitch_read_known(core_str_t line, const char *const *names, size_t count, pageswitch_result *result);
+__attribute__((warn_unused_result)) bool pageswitch_read(core_str_t line, const char *const *names, size_t count, pageswitch_result *result);
+__attribute__((warn_unused_result)) bool pageswitch_read_known(core_str_t line, const char *const *names, size_t count, pageswitch_result *result);
 
 #endif

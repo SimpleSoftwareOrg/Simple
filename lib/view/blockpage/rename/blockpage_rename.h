@@ -29,6 +29,6 @@ typedef struct blockpage_rename {
 } blockpage_rename;
 
 void blockpage_rename_path(blockpage_rename *rename, core_str_t path);
-bool blockpage_rename_value(blockpage_rename *rename, const json_value_t *value);
+__attribute__((warn_unused_result)) bool blockpage_rename_value(blockpage_rename *rename, const json_value_t *value);
 
 #endif

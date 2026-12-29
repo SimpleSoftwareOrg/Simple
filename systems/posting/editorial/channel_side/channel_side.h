@@ -22,8 +22,8 @@ typedef struct channel_side_post {
     uint8_t reserved[3];
 } channel_side_post;
 
-const posting_book_pub *channel_side_publication_of(const posting_content_state *content, const channel_side_post *post);
-channel_side_stay channel_side_stay_of(const posting_book_pub *pub);
+__attribute__((warn_unused_result)) const posting_book_pub *channel_side_publication_of(const posting_content_state *content, const channel_side_post *post);
+__attribute__((warn_unused_result)) channel_side_stay channel_side_stay_of(const posting_book_pub *pub);
 
 void channel_side_put_mode(posting_view_buf *buf, uint8_t said, uint8_t channel);
 void channel_side_put_note(posting_view_buf *buf, uint8_t said, uint8_t channel);

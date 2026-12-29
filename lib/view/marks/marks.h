@@ -106,9 +106,9 @@ typedef struct marks_fate {
 
 _Static_assert(sizeof(marks_mark) == 448, "a mark is 448 bytes");
 
-marks_rc marks_take(marks_list *list, const marks_press *press);
-bool marks_find(const marks_picture *picture, const marks_place *place, marks_parts *parts);
-bool marks_text(const marks_mark *mark, core_buf_t *text);
-uint32_t marks_next(const marks_list *list, const marks_names *page, marks_fate *fates);
+__attribute__((warn_unused_result)) marks_rc marks_take(marks_list *list, const marks_press *press);
+__attribute__((warn_unused_result)) bool marks_find(const marks_picture *picture, const marks_place *place, marks_parts *parts);
+__attribute__((warn_unused_result)) bool marks_text(const marks_mark *mark, core_buf_t *text);
+__attribute__((warn_unused_result)) uint32_t marks_next(const marks_list *list, const marks_names *page, marks_fate *fates);
 
 #endif

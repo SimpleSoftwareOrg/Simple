@@ -29,13 +29,13 @@ static void lacks(ctest_t *test, judgechange_lack lack) {
 
 static judgechange_verdict *begin_with_old_last(void) {
     judgechange_kit_begin(&g_kit);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     return judgechange_kit_old(&g_kit);
 }
 
 static judgechange_verdict *begin_with_new_last(void) {
     judgechange_kit_begin(&g_kit);
-    judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
     return judgechange_kit_new(&g_kit);
 }
 
@@ -69,7 +69,7 @@ static void t_a_red_with_fewer_checks_is_no_verdict_either(ctest_t *test) {
     old->said = JUDGECHANGE_RED;
     old->seen--;
     lacks(test, JUDGECHANGE_ASK_OLD);
-    judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
     lands(test);
 }
 
@@ -82,7 +82,7 @@ static void t_a_red_judge_stops_the_change(ctest_t *test) {
 
 static void t_a_green_does_not_wipe_out_a_red(ctest_t *test) {
     begin_with_old_last()->said = JUDGECHANGE_RED;
-    judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
     lacks(test, JUDGECHANGE_OLD_IS_RED);
     begin_with_old_last();
     judgechange_kit_old(&g_kit)->said = JUDGECHANGE_RED;
@@ -100,11 +100,11 @@ static void t_a_machine_that_failed_said_nothing(ctest_t *test) {
 static void t_sixty_four_verdicts_are_read(ctest_t *test) {
     judgechange_answer answer;
     judgechange_kit_begin(&g_kit);
-    for (uint32_t index = 1; index < JUDGECHANGE_VERDICTS; index++) judgechange_kit_new(&g_kit);
-    judgechange_kit_old(&g_kit);
+    for (uint32_t index = 1; index < JUDGECHANGE_VERDICTS; index++) (void)judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
     CHECK_EQ_U64(test, g_kit.question.verdict_count, 64);
     lands(test);
-    judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
     answer = judgechange_look(&g_kit.question);
     CHECK_EQ_U64(test, answer.state, JUDGECHANGE_NO_QUESTION);
     CHECK_EQ_U64(test, answer.changed, JUDGECHANGE_GATE);

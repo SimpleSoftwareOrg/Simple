@@ -16,14 +16,14 @@ static faultbook g_book;
 static void open_up_to(uint64_t first, uint64_t last) {
     for (uint64_t fault = first; fault <= last; fault++) {
         faultbook_fact fact = faultbook_kit_opening(fault, 0);
-        faultbook_apply(&g_book, &fact);
+        (void)faultbook_apply(&g_book, &fact);
     }
 }
 
 static void enter(uint64_t fault, uint64_t kind, faultbook_what what) {
     faultbook_fact fact = {.what = what, .fault = fault, .kind = kind, .answer = FAULTBOOK_LIMIT, .answered = 1, .yes = YES};
     fact.item = faultbook_kit_item(fault);
-    faultbook_apply(&g_book, &fact);
+    (void)faultbook_apply(&g_book, &fact);
 }
 
 static void guard(uint64_t fault, uint64_t kind) {
@@ -41,7 +41,7 @@ static void t_a_full_book_refuses_a_new_fault_and_says_so(ctest_t *test) {
     open_up_to(1, MOST - 1);
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, MOST, 0), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, NEXT, 0), FAULTBOOK_FULL);
-    faultbook_kit_land(&g_book, 1);
+    (void)faultbook_kit_land(&g_book, 1);
     CHECK_EQ_U64(test, faultbook_kit_excuse(&g_book, 1, YES, END), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, 1, NOW), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, NEXT, 0), FAULTBOOK_FULL);
@@ -63,7 +63,7 @@ static void t_a_fault_opens_again_in_a_full_book(ctest_t *test) {
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, ROWS, 0), FAULTBOOK_FULL);
     for (uint64_t fault = 0; fault < 3; fault++) {
         CHECK_EQ_U64(test, faultbook_kit_open(&g_book, ROWS, 0), FAULTBOOK_FULL);
-        faultbook_kit_none(&g_book, NEXT + fault, YES);
+        (void)faultbook_kit_none(&g_book, NEXT + fault, YES);
     }
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, ROWS, 0), FAULTBOOK_YES);
 }
@@ -96,7 +96,7 @@ static void t_a_kind_remembers_its_first_fault_when_it_has_left(ctest_t *test) {
     open_up_to(NEXT, NEXT + 2);
     for (uint64_t fault = 1; fault < 4; fault++) CHECK(test, faultbook_find(&g_book, fault) == NULL);
     CHECK_EQ_U64(test, faultbook_find_kind(&g_book, OTHER_KIND)->faults, 3);
-    faultbook_kit_kind(&g_book, NEXT, OTHER_KIND);
+    (void)faultbook_kit_kind(&g_book, NEXT, OTHER_KIND);
     CHECK(test, faultbook_next_to_sweep(&g_book, NOW, &ask));
     CHECK_EQ_U64(test, ask.kind, OTHER_KIND);
     CHECK_EQ_U64(test, ask.pair[0].fault, 1);
@@ -133,8 +133,8 @@ static void t_a_fault_that_was_none_and_has_left_is_no_first_of_its_kind(ctest_t
 static void t_a_kind_too_many_is_refused(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
     for (uint64_t kind = 1; kind < KINDS; kind++) guard(kind, kind);
-    faultbook_kit_open(&g_book, NEXT, 0);
-    faultbook_kit_open(&g_book, NEXT + 1, 0);
+    (void)faultbook_kit_open(&g_book, NEXT, 0);
+    (void)faultbook_kit_open(&g_book, NEXT + 1, 0);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, NEXT, KINDS), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, NEXT + 1, KINDS + 1), FAULTBOOK_KINDS_FULL);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, NEXT + 1, 1), FAULTBOOK_ASKS_FOR_A_SWEEP);
@@ -144,7 +144,7 @@ static void t_a_kind_too_many_is_refused(ctest_t *test) {
 static void open_in(uint64_t fault, uint32_t project, uint64_t kind) {
     faultbook_fact fact = faultbook_kit_opening(fault, 0);
     fact.project = project;
-    faultbook_apply(&g_book, &fact);
+    (void)faultbook_apply(&g_book, &fact);
     if (kind != 0) enter(fault, kind, FAULTBOOK_KIND_NAMED);
 }
 

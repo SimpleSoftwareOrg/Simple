@@ -110,10 +110,10 @@ typedef struct calendar_view_upcoming_read {
 
 extern const rows_table calendar_view_upcoming_table;
 
-bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,
-                                    uint32_t *bytes);
-bool calendar_view_upcoming_before(const calendar_view_upcoming_read *read, core_str_t after, uint32_t *before);
-bool calendar_view_evening_over(const calendar_view_upcoming_read *read);
+__attribute__((warn_unused_result)) bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,
+                                                                        uint32_t *bytes);
+__attribute__((warn_unused_result)) bool calendar_view_upcoming_before(const calendar_view_upcoming_read *read, core_str_t after, uint32_t *before);
+__attribute__((warn_unused_result)) bool calendar_view_evening_over(const calendar_view_upcoming_read *read);
 
 typedef struct calendar_view_night_read {
     const venue_calendar_calendar *calendar;
@@ -133,8 +133,8 @@ enum {
 
 extern const rows_table calendar_view_night_table;
 
-bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
-                                 uint32_t *bytes);
+__attribute__((warn_unused_result)) bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
+                                                                     uint32_t *bytes);
 
 enum {
     CALENDAR_VIEW_LINE_UP_DUE_MAX = 40,
@@ -150,8 +150,8 @@ typedef struct calendar_view_line_up_due_read {
 
 extern const rows_table calendar_view_line_up_due_table;
 
-bool calendar_view_line_up_due_collect(const calendar_view_line_up_due_read *read, unsigned char *place,
-                                       uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool calendar_view_line_up_due_collect(const calendar_view_line_up_due_read *read, unsigned char *place,
+                                                                           uint32_t capacity, uint32_t *bytes);
 
 enum { CALENDAR_VIEW_NAME_BYTES = VENUE_CALENDAR_TEXT + 3 };
 
@@ -161,7 +161,7 @@ typedef struct calendar_view_title {
     size_t len;
 } calendar_view_title;
 
-calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
+__attribute__((warn_unused_result)) calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
 void calendar_view_shorten(calendar_view_title *name);
 
 typedef struct calendar_view_night_page {
@@ -174,7 +174,7 @@ typedef struct calendar_view_night_page {
     uint8_t reserved[2];
 } calendar_view_night_page;
 
-bool calendar_view_night_around_page(const calendar_view_night_read *read, calendar_view_night_page *page);
+__attribute__((warn_unused_result)) bool calendar_view_night_around_page(const calendar_view_night_read *read, calendar_view_night_page *page);
 
 extern const ev_module calendar_view_module;
 

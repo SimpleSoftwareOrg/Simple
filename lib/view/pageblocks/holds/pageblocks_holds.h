@@ -6,6 +6,6 @@
 #include "lib/base/core/str.h"
 #include "lib/view/blockpage/blockpage.h"
 
-bool pageblocks_holds_read(core_str_t holds, blockpage_page *page);
+__attribute__((warn_unused_result)) bool pageblocks_holds_read(core_str_t holds, blockpage_page *page);
 
 #endif

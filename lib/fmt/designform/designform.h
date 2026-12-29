@@ -148,14 +148,14 @@ typedef struct designform_refusal {
     uint32_t column;
 } designform_refusal;
 
-bool designform_read(core_str_t text, designform *form, designform_refusal *why);
-bool designform_write(const designform *form, core_buf_t *into);
-bool designform_hash(core_str_t text, uint8_t hash[DESIGNFORM_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool designform_read(core_str_t text, designform *form, designform_refusal *why);
+__attribute__((warn_unused_result)) bool designform_write(const designform *form, core_buf_t *into);
+__attribute__((warn_unused_result)) bool designform_hash(core_str_t text, uint8_t hash[DESIGNFORM_HASH_BYTES]);
 
-const designform_line *designform_next(const designform *form, designform_word word, const designform_line *after);
-const designform_line *designform_example_event(const designform *form, const designform_line *after);
-bool designform_field(core_str_t *rest, core_str_t *name, core_str_t *value);
-bool designform_listed(core_str_t *rest, core_str_t *event);
-const designform_line *designform_rule_without_example(const designform *form, const designform_line *after);
+__attribute__((warn_unused_result)) const designform_line *designform_next(const designform *form, designform_word word, const designform_line *after);
+__attribute__((warn_unused_result)) const designform_line *designform_example_event(const designform *form, const designform_line *after);
+__attribute__((warn_unused_result)) bool designform_field(core_str_t *rest, core_str_t *name, core_str_t *value);
+__attribute__((warn_unused_result)) bool designform_listed(core_str_t *rest, core_str_t *event);
+__attribute__((warn_unused_result)) const designform_line *designform_rule_without_example(const designform *form, const designform_line *after);
 
 #endif

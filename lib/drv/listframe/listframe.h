@@ -177,10 +177,10 @@ typedef struct listframe_group {
     uint64_t marks[LISTFRAME_GROUP_WORDS];
 } listframe_group;
 
-listframe_rc listframe_write(unsigned char frame[LISTFRAME_MOST_BYTES], uint32_t *length, const listframe *from);
-listframe_rc listframe_read(const unsigned char *frame, uint32_t length, listframe *into);
+__attribute__((warn_unused_result)) listframe_rc listframe_write(unsigned char frame[LISTFRAME_MOST_BYTES], uint32_t *length, const listframe *from);
+__attribute__((warn_unused_result)) listframe_rc listframe_read(const unsigned char *frame, uint32_t length, listframe *into);
 
 void listframe_group_begin(listframe_group *group, unsigned char *bytes, uint32_t cap);
-listframe_together listframe_group_take(listframe_group *group, const listframe *piece);
+__attribute__((warn_unused_result)) listframe_together listframe_group_take(listframe_group *group, const listframe *piece);
 
 #endif

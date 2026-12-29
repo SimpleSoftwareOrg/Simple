@@ -11,22 +11,22 @@ enum { LAYOUTWORDS_KIT_ROWS = 7, LAYOUTWORDS_KIT_ROWS_OF_TEXTS = 6, LAYOUTWORDS_
 extern const char layoutwords_kit_layout[];
 extern const panels_row layoutwords_kit_rows[LAYOUTWORDS_KIT_ROWS];
 
-layout_rc layoutwords_kit_begin(const char *layout);
+__attribute__((warn_unused_result)) layout_rc layoutwords_kit_begin(const char *layout);
 void layoutwords_kit_use(const panels_row *rows, uint32_t row_count);
-layoutwords_screen *layoutwords_kit_screen(void);
-layoutwords_room *layoutwords_kit_room(void);
-const layoutwords_result *layoutwords_kit_result(void);
-layoutwords_rc layoutwords_kit_ask(const char *lines);
-layoutwords_rc layoutwords_kit_ask_from(uint32_t base, const char *lines);
-layoutwords_rc layoutwords_kit_ask_line(core_str_t line);
-layout_rc layoutwords_kit_press(const char *change);
-const char *layoutwords_kit_text(void);
-const char *layoutwords_kit_show(void);
-const char *layoutwords_kit_answer(void);
-const char *layoutwords_kit_note(void);
-const char *layoutwords_kit_moved(void);
-bool layoutwords_kit_says(const char *text, const char *line);
+__attribute__((warn_unused_result)) layoutwords_screen *layoutwords_kit_screen(void);
+__attribute__((warn_unused_result)) layoutwords_room *layoutwords_kit_room(void);
+__attribute__((warn_unused_result)) const layoutwords_result *layoutwords_kit_result(void);
+__attribute__((warn_unused_result)) layoutwords_rc layoutwords_kit_ask(const char *lines);
+__attribute__((warn_unused_result)) layoutwords_rc layoutwords_kit_ask_from(uint32_t base, const char *lines);
+__attribute__((warn_unused_result)) layoutwords_rc layoutwords_kit_ask_line(core_str_t line);
+__attribute__((warn_unused_result)) layout_rc layoutwords_kit_press(const char *change);
+__attribute__((warn_unused_result)) const char *layoutwords_kit_text(void);
+__attribute__((warn_unused_result)) const char *layoutwords_kit_show(void);
+__attribute__((warn_unused_result)) const char *layoutwords_kit_answer(void);
+__attribute__((warn_unused_result)) const char *layoutwords_kit_note(void);
+__attribute__((warn_unused_result)) const char *layoutwords_kit_moved(void);
+__attribute__((warn_unused_result)) bool layoutwords_kit_says(const char *text, const char *line);
 void layoutwords_kit_remember(void);
-bool layoutwords_kit_is_as_remembered(void);
+__attribute__((warn_unused_result)) bool layoutwords_kit_is_as_remembered(void);
 
 #endif

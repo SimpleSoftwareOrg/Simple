@@ -14,7 +14,7 @@ typedef struct fuzz_reader {
 } fuzz_reader;
 
 void rules_fuzz_require(bool holds);
-uint8_t fuzz_take(fuzz_reader *reader);
+__attribute__((warn_unused_result)) uint8_t fuzz_take(fuzz_reader *reader);
 void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range);
 void rules_fuzz_build(const model_world *world);
 

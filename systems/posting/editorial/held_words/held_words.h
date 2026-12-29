@@ -61,12 +61,13 @@ typedef struct held_words_step {
     uint8_t reserved[7];
 } held_words_step;
 
-held_words_row held_words_row_of(const held_words_case *item);
-held_words_step held_words_step_of(held_words_row row);
-bool held_words_read(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], held_words_case *item);
-held_words_row held_words_of_post(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) held_words_row held_words_row_of(const held_words_case *item);
+__attribute__((warn_unused_result)) held_words_step held_words_step_of(held_words_row row);
+__attribute__((warn_unused_result)) bool held_words_read(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                         held_words_case *item);
+__attribute__((warn_unused_result)) held_words_row held_words_of_post(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void held_words_say(posting_view_buf *buf, held_words_row row);
-bool held_words_refuse(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                       const char *lead);
+__attribute__((warn_unused_result)) bool held_words_refuse(posting_view_buf *buf, const posting_content_state *content,
+                                                           const uint8_t post_id[EDITORIAL_ID_BYTES], const char *lead);
 
 #endif

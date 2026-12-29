@@ -64,7 +64,7 @@ static void reseal_all(uint32_t len) {
         uint32_t size = 0;
         memcpy(&size, fuzz_kit.incoming + offset + 4, sizeof size);
         if (size < RAWFILE_FRAME_BYTES || size % EV_ALIGN != 0 || size > len - offset) return;
-        rawfile_seal(fuzz_kit.incoming + offset, size);
+        (void)rawfile_seal(fuzz_kit.incoming + offset, size);
         offset += size;
     }
 }

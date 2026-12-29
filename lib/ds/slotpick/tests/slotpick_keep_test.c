@@ -70,16 +70,16 @@ static void t_a_clock_that_went_back(ctest_t *test) {
     south(20000);
     south(20000);
     CHECK(test, keeps());
-    slotpick_kit_add(&g_case, SLOTPICK_KIT_NORTH, 20000);
+    (void)slotpick_kit_add(&g_case, SLOTPICK_KIT_NORTH, 20000);
     CHECK(test, slotpick_kit_says(&g_case, SLOTPICK_TAKE, SLOTPICK_OWN_PROJECT, 2));
 }
 
 static void t_one_project_cannot_take_all_slots(ctest_t *test) {
     slotpick_kit_begin(&g_case);
-    slotpick_kit_add(&g_case, SLOTPICK_KIT_NORTH, 9400);
-    slotpick_kit_add(&g_case, SLOTPICK_KIT_NORTH, 9401);
+    (void)slotpick_kit_add(&g_case, SLOTPICK_KIT_NORTH, 9400);
+    (void)slotpick_kit_add(&g_case, SLOTPICK_KIT_NORTH, 9401);
     south(9400);
-    slotpick_kit_add(&g_case, SLOTPICK_KIT_WEST, 9400);
+    (void)slotpick_kit_add(&g_case, SLOTPICK_KIT_WEST, 9400);
     CHECK(test, takes_own(SLOTPICK_OWN_PROJECT, 0));
     g_case.question.now_s = 10001;
     CHECK(test, takes_own(SLOTPICK_OWN_PROJECT, 1));

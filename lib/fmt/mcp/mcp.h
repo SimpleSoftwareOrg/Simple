@@ -63,6 +63,6 @@ typedef struct mcp_out_t {
     bool has_body;
 } mcp_out_t;
 
-bool mcp_handle(const mcp_server_t *srv, const mcp_in_t *in, core_arena_t *scratch, core_buf_t *text_scratch,
-                core_buf_t *body, mcp_out_t *out);
+__attribute__((warn_unused_result)) bool mcp_handle(const mcp_server_t *srv, const mcp_in_t *in, core_arena_t *scratch, core_buf_t *text_scratch,
+                                                    core_buf_t *body, mcp_out_t *out);
 #endif

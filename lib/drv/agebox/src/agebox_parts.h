@@ -22,6 +22,6 @@ typedef struct agebox_job {
     pproc_exit_t exit;
 } agebox_job;
 
-agebox_rc agebox_run(agebox *box, agebox_job *job);
+__attribute__((warn_unused_result)) agebox_rc agebox_run(agebox *box, agebox_job *job);
 
 #endif

@@ -135,10 +135,10 @@ static bool open_money_lines(void) {
 
 static bool open_money_world(void) {
     if (!open_money_lines()) return false;
-    world_cash("2026-10-06", LEDGER_SHARED_OUT, 120);
-    world_cash("2026-10-07", LEDGER_SHARED_OUT, 340);
-    world_cash("2026-10-08", LEDGER_SHARED_IN, 990);
-    world_cash("2026-10-09", LEDGER_SHARED_OUT, 50);
+    (void)world_cash("2026-10-06", LEDGER_SHARED_OUT, 120);
+    (void)world_cash("2026-10-07", LEDGER_SHARED_OUT, 340);
+    (void)world_cash("2026-10-08", LEDGER_SHARED_IN, 990);
+    (void)world_cash("2026-10-09", LEDGER_SHARED_OUT, 50);
     world_void_cash(4);
     return add(0, BOOKS_MEMBER_LINE, 1, -1000) == WORLD_ACCEPTED && reason(1, BOOKS_REASON_FEE, 1000) == WORLD_ACCEPTED &&
            add(0, BOOKS_MEMBER_LINE, 3, -300) == WORLD_ACCEPTED && add(0, BOOKS_MEMBER_CASH, 1, -120) == WORLD_ACCEPTED &&
@@ -166,7 +166,7 @@ static void t_open_money_counts_what_is_not_matched(ctest_t *test) {
 
 static bool fee_matches(void) {
     world_setup();
-    for (uint32_t entry = 1; entry <= 4; entry++) world_cash("2026-10-10", LEDGER_SHARED_OUT, 8000);
+    for (uint32_t entry = 1; entry <= 4; entry++) (void)world_cash("2026-10-10", LEDGER_SHARED_OUT, 8000);
     return world_line(WORLD_MAIN, "2026-10-11", -30) == 1 && world_line(WORLD_MAIN, "2026-11-11", -45) == 2 &&
            add(0, BOOKS_MEMBER_LINE, 1, -30) == WORLD_ACCEPTED && reason(1, BOOKS_REASON_FEE, 30) == WORLD_ACCEPTED &&
            add(0, BOOKS_MEMBER_LINE, 2, -45) == WORLD_ACCEPTED && reason(2, BOOKS_REASON_FEE, 45) == WORLD_ACCEPTED;

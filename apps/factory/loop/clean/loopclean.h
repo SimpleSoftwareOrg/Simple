@@ -34,11 +34,11 @@ typedef struct loopclean {
 
 typedef enum loopclean_end { LOOPCLEAN_LATER = 0, LOOPCLEAN_DONE, LOOPCLEAN_BROKEN, LOOPCLEAN_GOES } loopclean_end;
 
-bool loopclean_below(core_str_t place, core_str_t folder);
-bool loopclean_sees(core_str_t place, core_str_t top, core_str_t folder);
-bool loopclean_mounted(loopclean *clean, const loopclean_asked *asked);
-loopclean_end loopclean_run(loopclean *clean, const loopclean_asked *asked);
+__attribute__((warn_unused_result)) bool loopclean_below(core_str_t place, core_str_t folder);
+__attribute__((warn_unused_result)) bool loopclean_sees(core_str_t place, core_str_t top, core_str_t folder);
+__attribute__((warn_unused_result)) bool loopclean_mounted(loopclean *clean, const loopclean_asked *asked);
+__attribute__((warn_unused_result)) loopclean_end loopclean_run(loopclean *clean, const loopclean_asked *asked);
 void loopclean_leave(loopclean *clean);
-uint64_t loopclean_measure(loopclean *clean, core_str_t runs, int64_t run);
+__attribute__((warn_unused_result)) uint64_t loopclean_measure(loopclean *clean, core_str_t runs, int64_t run);
 
 #endif

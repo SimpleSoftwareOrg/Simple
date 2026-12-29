@@ -142,29 +142,29 @@ _Static_assert(MONEY_BANK_REQUEST_MAX_CENTS == BANK_REQUEST_MAX_CENTS, "the requ
 
 extern const ev_module money_bank_module;
 
-bool money_bank_sale_counted(const bank_cardpay_sale *sale);
-core_str_t money_bank_status_name(uint8_t status);
-const money_bank_night *money_bank_night_of(const money_bank_bank *state, int32_t night);
-size_t money_bank_nights_between(const money_bank_bank *state, const money_bank_span *span,
-                                 const money_bank_night **out, size_t cap);
-bool money_bank_night_final(const money_bank_bank *state, int32_t night);
-bool money_bank_nights_full(const money_bank_bank *state);
-bool money_bank_night_needs_room(const money_bank_bank *state, int32_t night);
-int64_t money_bank_taken_up_to(const money_bank_bank *state);
-int64_t money_bank_newest_utc(const money_bank_bank *state);
-int32_t money_bank_frozen_up_to(const money_bank_bank *state);
-const bank_cardpay_sale *money_bank_sale_of(const money_bank_bank *state, const uint8_t sale_id[BANK_ID_BYTES]);
-size_t money_bank_night_sales(const money_bank_bank *state, int32_t night, const bank_cardpay_sale **out, size_t cap);
-size_t money_bank_till_sales(const money_bank_bank *state, int32_t night, money_bank_sale_list *list);
+__attribute__((warn_unused_result)) bool money_bank_sale_counted(const bank_cardpay_sale *sale);
+__attribute__((warn_unused_result)) core_str_t money_bank_status_name(uint8_t status);
+__attribute__((warn_unused_result)) const money_bank_night *money_bank_night_of(const money_bank_bank *state, int32_t night);
+__attribute__((warn_unused_result)) size_t money_bank_nights_between(const money_bank_bank *state, const money_bank_span *span,
+                                                                     const money_bank_night **out, size_t cap);
+__attribute__((warn_unused_result)) bool money_bank_night_final(const money_bank_bank *state, int32_t night);
+__attribute__((warn_unused_result)) bool money_bank_nights_full(const money_bank_bank *state);
+__attribute__((warn_unused_result)) bool money_bank_night_needs_room(const money_bank_bank *state, int32_t night);
+__attribute__((warn_unused_result)) int64_t money_bank_taken_up_to(const money_bank_bank *state);
+__attribute__((warn_unused_result)) int64_t money_bank_newest_utc(const money_bank_bank *state);
+__attribute__((warn_unused_result)) int32_t money_bank_frozen_up_to(const money_bank_bank *state);
+__attribute__((warn_unused_result)) const bank_cardpay_sale *money_bank_sale_of(const money_bank_bank *state, const uint8_t sale_id[BANK_ID_BYTES]);
+__attribute__((warn_unused_result)) size_t money_bank_night_sales(const money_bank_bank *state, int32_t night, const bank_cardpay_sale **out, size_t cap);
+__attribute__((warn_unused_result)) size_t money_bank_till_sales(const money_bank_bank *state, int32_t night, money_bank_sale_list *list);
 
-money_bank_request_status money_bank_request_state(const money_bank_bank *state, uint32_t request, int32_t *paid_day);
-const money_bank_request *money_bank_request_of(const money_bank_bank *state, uint32_t request);
-uint32_t money_bank_request_count(const money_bank_bank *state);
-bool money_bank_requests_full(const money_bank_bank *state);
-size_t money_bank_requests_list(const money_bank_bank *state, money_bank_request_page *page);
-uint32_t money_bank_next_overdue(const money_bank_bank *state, int32_t today, uint32_t after);
-core_str_t money_bank_reason(const money_bank_bank *state, uint32_t request);
-bool money_bank_reason_complete(const money_bank_bank *state, uint32_t request);
-uint32_t money_bank_reason_room(const money_bank_bank *state);
+__attribute__((warn_unused_result)) money_bank_request_status money_bank_request_state(const money_bank_bank *state, uint32_t request, int32_t *paid_day);
+__attribute__((warn_unused_result)) const money_bank_request *money_bank_request_of(const money_bank_bank *state, uint32_t request);
+__attribute__((warn_unused_result)) uint32_t money_bank_request_count(const money_bank_bank *state);
+__attribute__((warn_unused_result)) bool money_bank_requests_full(const money_bank_bank *state);
+__attribute__((warn_unused_result)) size_t money_bank_requests_list(const money_bank_bank *state, money_bank_request_page *page);
+__attribute__((warn_unused_result)) uint32_t money_bank_next_overdue(const money_bank_bank *state, int32_t today, uint32_t after);
+__attribute__((warn_unused_result)) core_str_t money_bank_reason(const money_bank_bank *state, uint32_t request);
+__attribute__((warn_unused_result)) bool money_bank_reason_complete(const money_bank_bank *state, uint32_t request);
+__attribute__((warn_unused_result)) uint32_t money_bank_reason_room(const money_bank_bank *state);
 
 #endif

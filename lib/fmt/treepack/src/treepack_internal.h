@@ -25,8 +25,8 @@ typedef struct treepack_walk {
 
 extern const unsigned char treepack_mark[TREEPACK_MARK_BYTES];
 
-bool treepack_before(core_str_t left, core_str_t right);
-bool treepack_same(const treerows_row *left, const treerows_row *right);
-treepack_fault treepack_next(treepack_walk *walk);
+__attribute__((warn_unused_result)) bool treepack_before(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) bool treepack_same(const treerows_row *left, const treerows_row *right);
+__attribute__((warn_unused_result)) treepack_fault treepack_next(treepack_walk *walk);
 
 #endif

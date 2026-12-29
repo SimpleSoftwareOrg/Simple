@@ -26,20 +26,20 @@ typedef struct shell_pen {
     uint8_t reserved[4];
 } shell_pen;
 
-core_str_t shell_str(const char *text);
-bool shell_is(core_str_t text, const char *other);
-bool shell_is_name(core_str_t name);
-bool shell_is_key(core_str_t key);
+__attribute__((warn_unused_result)) core_str_t shell_str(const char *text);
+__attribute__((warn_unused_result)) bool shell_is(core_str_t text, const char *other);
+__attribute__((warn_unused_result)) bool shell_is_name(core_str_t name);
+__attribute__((warn_unused_result)) bool shell_is_key(core_str_t key);
 void shell_put_clean(core_buf_t *words, core_str_t text, size_t most);
 
-const shell_part *shell_part_at(size_t index);
+__attribute__((warn_unused_result)) const shell_part *shell_part_at(size_t index);
 void shell_begin_part(shell_pen *pen, core_str_t label, const char *type);
 void shell_prop(shell_pen *pen, const char *key, core_str_t json);
-json_writer_t *shell_open_json(shell_pen *pen);
-core_str_t shell_close_json(shell_pen *pen);
+__attribute__((warn_unused_result)) json_writer_t *shell_open_json(shell_pen *pen);
+__attribute__((warn_unused_result)) core_str_t shell_close_json(shell_pen *pen);
 void shell_set_data(shell_pen *pen, const char *path);
 
-bool shell_entries_sound(const shell_page *page);
+__attribute__((warn_unused_result)) bool shell_entries_sound(const shell_page *page);
 void shell_draw_entries(shell_pen *pen);
 void shell_more_words(const shell_page *page, core_buf_t *words);
 void shell_draw_data(shell_pen *pen);

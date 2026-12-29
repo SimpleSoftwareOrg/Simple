@@ -90,6 +90,6 @@ typedef struct freshrule_row {
 } freshrule_row;
 
 void freshrule_judge(const freshrule_past *past, const freshrule_night *night, freshrule_result *result);
-freshrule_row freshrule_concerned(const freshrule_doubt *doubt, const freshrule_proof *proofs, uint32_t count);
+__attribute__((warn_unused_result)) freshrule_row freshrule_concerned(const freshrule_doubt *doubt, const freshrule_proof *proofs, uint32_t count);
 
 #endif

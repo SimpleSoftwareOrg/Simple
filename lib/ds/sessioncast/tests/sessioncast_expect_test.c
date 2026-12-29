@@ -34,7 +34,7 @@ static void t_two_runs_are_not_enough_and_the_wider_row_answers(ctest_t *test) {
     CHECK(test, sessioncast_kit_run(LINES, 900));
     CHECK(test, sessioncast_kit_run(LINES, 800));
     answers(test, sessioncast_kit_time(LINES), (wanted){DEMAND_UNKNOWN, SESSIONCAST_FROM_NOTHING, NONE});
-    sessioncast_kit_add(other_model, sessioncast_kit_all(100), false);
+    (void)sessioncast_kit_add(other_model, sessioncast_kit_all(100), false);
     answers(test, sessioncast_kit_time(LINES), (wanted){800, SESSIONCAST_FROM_ROLE, 3});
     CHECK(test, sessioncast_kit_run(OTHER_LINES, 850));
     answers(test, sessioncast_kit_time(LINES), (wanted){850, SESSIONCAST_FROM_MODEL, 3});
@@ -46,7 +46,7 @@ static void t_another_role_teaches_nothing(ctest_t *test) {
     sessioncast_who other = sessioncast_kit_who(LINES);
     other.role++;
     sessioncast_kit_begin(16);
-    for (uint32_t index = 0; index < 5; index++) sessioncast_kit_add(other, sessioncast_kit_all(70), false);
+    for (uint32_t index = 0; index < 5; index++) (void)sessioncast_kit_add(other, sessioncast_kit_all(70), false);
     answers(test, sessioncast_kit_time(LINES), (wanted){DEMAND_UNKNOWN, SESSIONCAST_FROM_NOTHING, NONE});
 }
 
@@ -99,8 +99,8 @@ static void t_each_figure_has_its_own_source(ctest_t *test) {
     sessioncast_answer answer;
     sessioncast_kit_begin(8);
     for (uint32_t index = 0; index < 3; index++) {
-        sessioncast_kit_add(sessioncast_kit_who(LINES), sessioncast_kit_only(SESSIONCAST_REST_KIB, 40), false);
-        sessioncast_kit_add(sessioncast_kit_who(OTHER_LINES), sessioncast_kit_only(SESSIONCAST_WRITTEN_KIB, 50), false);
+        (void)sessioncast_kit_add(sessioncast_kit_who(LINES), sessioncast_kit_only(SESSIONCAST_REST_KIB, 40), false);
+        (void)sessioncast_kit_add(sessioncast_kit_who(OTHER_LINES), sessioncast_kit_only(SESSIONCAST_WRITTEN_KIB, 50), false);
     }
     answer = sessioncast_kit_ask(sessioncast_kit_who(LINES), first);
     answers(test, answer.of[SESSIONCAST_REST_KIB], (wanted){40, SESSIONCAST_FROM_SIZE, 3});

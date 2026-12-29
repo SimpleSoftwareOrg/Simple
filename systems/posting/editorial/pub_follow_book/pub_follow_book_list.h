@@ -13,14 +13,15 @@ typedef struct pub_follow_list {
     uint32_t count;
 } pub_follow_list;
 
-const publications_record *pub_follow_list_at(const pub_follow_list *list, uint32_t index);
-const publications_record *pub_follow_list_before(const pub_follow_list *list, const publications_record *record);
-const publications_record *pub_follow_list_source(const pub_follow_list *list, const publications_record *record);
-bool pub_follow_list_is_typed(const pub_follow_list *list, const publications_record *record);
-bool pub_follow_list_newer_is_out(const pub_follow_list *list, const pub_follow_state *state, const publications_record *old);
-bool pub_follow_lost_is_moot(const pub_follow_state *state, const publications_record *record);
-bool pub_follow_is_unclear(const pub_follow_state *state, const publications_record *record);
-bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
-core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record);
+__attribute__((warn_unused_result)) const publications_record *pub_follow_list_at(const pub_follow_list *list, uint32_t index);
+__attribute__((warn_unused_result)) const publications_record *pub_follow_list_before(const pub_follow_list *list, const publications_record *record);
+__attribute__((warn_unused_result)) const publications_record *pub_follow_list_source(const pub_follow_list *list, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_follow_list_is_typed(const pub_follow_list *list, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_follow_list_newer_is_out(const pub_follow_list *list, const pub_follow_state *state,
+                                                                      const publications_record *old);
+__attribute__((warn_unused_result)) bool pub_follow_lost_is_moot(const pub_follow_state *state, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_follow_is_unclear(const pub_follow_state *state, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
+__attribute__((warn_unused_result)) core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record);
 
 #endif

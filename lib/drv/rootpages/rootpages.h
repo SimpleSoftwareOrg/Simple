@@ -53,12 +53,12 @@ typedef struct root_pages_part {
     bool has_need;
 } root_pages_part;
 
-root_pages_verdict root_pages_judge(const root_pages_lines *lines, const root_pages_around *around);
-bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *part);
-bool root_pages_needs_known(core_str_t links, uint8_t (*need_of)(core_str_t name));
-root_pages_choice root_pages_chosen(core_str_t blocks);
-bool root_pages_note_sound(core_str_t note);
-bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader);
+__attribute__((warn_unused_result)) root_pages_verdict root_pages_judge(const root_pages_lines *lines, const root_pages_around *around);
+__attribute__((warn_unused_result)) bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *part);
+__attribute__((warn_unused_result)) bool root_pages_needs_known(core_str_t links, uint8_t (*need_of)(core_str_t name));
+__attribute__((warn_unused_result)) root_pages_choice root_pages_chosen(core_str_t blocks);
+__attribute__((warn_unused_result)) bool root_pages_note_sound(core_str_t note);
+__attribute__((warn_unused_result)) bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader);
 
 void root_pages_take(const root_crew *crew, const root_club_page *page);
 void root_pages_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);

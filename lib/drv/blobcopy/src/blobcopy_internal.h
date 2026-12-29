@@ -14,21 +14,21 @@ enum {
     BLOBCOPY_SIZE_BYTES = 8
 };
 
-core_str_t blobcopy_name(char name[BLOBCOPY_NAME_ROOM], const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) core_str_t blobcopy_name(char name[BLOBCOPY_NAME_ROOM], const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_is_zero(const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool blobcopy_is_zero(const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_is_empty(const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool blobcopy_is_empty(const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_probe(ports_kfs_t store, const unsigned char digest[LISTFRAME_DIGEST_BYTES], bool *there, size_t *size);
+__attribute__((warn_unused_result)) bool blobcopy_probe(ports_kfs_t store, const unsigned char digest[LISTFRAME_DIGEST_BYTES], bool *there, size_t *size);
 
-bool blobcopy_there(const blobcopy *copy, uint16_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES], bool *there);
+__attribute__((warn_unused_result)) bool blobcopy_there(const blobcopy *copy, uint16_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES], bool *there);
 
 void blobcopy_sweep_parts(blobcopy *copy);
 
-blobcopy_list *blobcopy_list_mut(blobcopy *copy, uint32_t list);
+__attribute__((warn_unused_result)) blobcopy_list *blobcopy_list_mut(blobcopy *copy, uint32_t list);
 
-const blobcopy_list *blobcopy_list_of(const blobcopy *copy, uint32_t list);
+__attribute__((warn_unused_result)) const blobcopy_list *blobcopy_list_of(const blobcopy *copy, uint32_t list);
 
 void blobcopy_tell_once(blobcopy *copy, blobcopy_file *file, blobcopy_says what);
 
@@ -36,7 +36,7 @@ void blobcopy_end_transfers_of(blobcopy *copy, uint32_t list);
 
 void blobcopy_end_cut_transfers(blobcopy *copy, uint32_t list);
 
-bool blobcopy_file_needed(const blobcopy *copy, const char *name, uint32_t name_len);
+__attribute__((warn_unused_result)) bool blobcopy_file_needed(const blobcopy *copy, const char *name, uint32_t name_len);
 
 void blobcopy_queue_ask(blobcopy *copy, uint32_t machine, const listframe_ask *ask);
 

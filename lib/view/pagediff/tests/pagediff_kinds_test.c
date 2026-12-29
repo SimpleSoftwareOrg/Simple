@@ -20,7 +20,7 @@ static void t_the_same_page_in_another_order_of_lines_has_no_finding(ctest_t *te
     core_str_t agreed = pagediff_kit_page(0, pagediff_kit_parts, pagediff_kit_data);
     pagediff_kit_loose(NULL);
     pagediff_kit_weights(PAGEDIFF_PROMISE | PAGEDIFF_DETAIL);
-    core_buf_init(&out, turned, sizeof turned);
+    (void)core_buf_init(&out, turned, sizeof turned);
     core_buf_put_str(&out, core_str_from_cstr("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"cart\",\"value\":"));
     core_buf_put_str(&out, core_str_from_cstr(pagediff_kit_data));
     core_buf_put_str(&out, core_str_from_cstr("}}\n{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"cart\",\"components\":["));

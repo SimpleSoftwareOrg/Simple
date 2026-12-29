@@ -14,7 +14,7 @@ static const uint64_t NOW = FAULTBOOK_KIT_NOW;
 static faultbook g_book;
 
 static uint32_t fault_of(uint64_t fault, uint64_t kind) {
-    faultbook_kit_open(&g_book, fault, 0);
+    (void)faultbook_kit_open(&g_book, fault, 0);
     return faultbook_kit_kind(&g_book, fault, kind);
 }
 
@@ -40,32 +40,32 @@ static void t_another_name_leaves_the_old_kind(ctest_t *test) {
 
 static void t_the_same_name_again_is_no_second_of_a_kind(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
-    faultbook_kit_open(&g_book, FIRST, 0);
+    (void)faultbook_kit_open(&g_book, FIRST, 0);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, FIRST, 0), FAULTBOOK_INCOMPLETE);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, FIRST, KIND), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, FIRST, KIND), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faults_of(KIND), 1);
     CHECK_EQ_U64(test, g_book.sweep_count, 0);
     CHECK_EQ_U64(test, fault_of(SECOND, KIND), FAULTBOOK_ASKS_FOR_A_SWEEP);
-    faultbook_kit_sweep(&g_book, FAULTBOOK_SWEEP_ASKED, FAULTBOOK_KIT_PROJECT, NOW);
-    faultbook_kit_sweep(&g_book, FAULTBOOK_SWEEP_FINISHED, FAULTBOOK_KIT_PROJECT, NOW);
+    (void)faultbook_kit_sweep(&g_book, FAULTBOOK_SWEEP_ASKED, FAULTBOOK_KIT_PROJECT, NOW);
+    (void)faultbook_kit_sweep(&g_book, FAULTBOOK_SWEEP_FINISHED, FAULTBOOK_KIT_PROJECT, NOW);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, FIRST, KIND), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faults_of(KIND), 2);
 }
 
 static void t_a_new_name_keeps_the_answer(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
-    faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
-    faultbook_kit_prove(&g_book, FIRST, CHECK);
-    faultbook_kit_land(&g_book, FIRST);
-    faultbook_kit_kind(&g_book, FIRST, OTHER_KIND);
+    (void)faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
+    (void)faultbook_kit_prove(&g_book, FIRST, CHECK);
+    (void)faultbook_kit_land(&g_book, FIRST);
+    (void)faultbook_kit_kind(&g_book, FIRST, OTHER_KIND);
     CHECK_EQ_U64(test, faultbook_may_close(&g_book, FIRST, NOW), FAULTBOOK_YES);
 }
 
 static void t_a_double_is_no_second_of_a_kind(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
     fault_of(FIRST, KIND);
-    faultbook_kit_open(&g_book, SECOND, 0);
+    (void)faultbook_kit_open(&g_book, SECOND, 0);
     CHECK_EQ_U64(test, faultbook_kit_double(&g_book, SECOND, FIRST), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, SECOND)->how, FAULTBOOK_AS_DOUBLE);
     CHECK_EQ_U64(test, faultbook_find(&g_book, SECOND)->other, FIRST);
@@ -73,14 +73,14 @@ static void t_a_double_is_no_second_of_a_kind(ctest_t *test) {
     CHECK_EQ_U64(test, faults_of(KIND), 1);
     CHECK_EQ_U64(test, g_book.held, 1);
     fault_of(THIRD, OTHER_KIND);
-    faultbook_kit_double(&g_book, THIRD, FIRST);
+    (void)faultbook_kit_double(&g_book, THIRD, FIRST);
     CHECK_EQ_U64(test, faults_of(OTHER_KIND), 0);
     CHECK_EQ_U64(test, fault_of(FOURTH, OTHER_KIND), FAULTBOOK_YES);
 }
 
 static void t_a_double_names_a_fault_that_goes_on(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
-    for (uint64_t fault = FIRST; fault <= THIRD; fault++) faultbook_kit_open(&g_book, fault, 0);
+    for (uint64_t fault = FIRST; fault <= THIRD; fault++) (void)faultbook_kit_open(&g_book, fault, 0);
     CHECK_EQ_U64(test, faultbook_kit_double(&g_book, SECOND, 0), FAULTBOOK_NO_OTHER_FAULT);
     CHECK_EQ_U64(test, faultbook_kit_double(&g_book, SECOND, SECOND), FAULTBOOK_NO_OTHER_FAULT);
     CHECK_EQ_U64(test, faultbook_kit_double(&g_book, SECOND, UNKNOWN), FAULTBOOK_NO_OTHER_FAULT);
@@ -110,7 +110,7 @@ static void t_the_writer_and_the_tree_may_come_with_the_kind(ctest_t *test) {
     fault_of(FIRST, KIND);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->writer, WRITERS + FIRST);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->tree[0], 1);
-    faultbook_kit_open(&g_book, SECOND, 0);
+    (void)faultbook_kit_open(&g_book, SECOND, 0);
     CHECK_EQ_U64(test, faultbook_kit_try(&g_book, &fact), FAULTBOOK_ASKS_FOR_A_SWEEP);
     CHECK_EQ_U64(test, faultbook_find(&g_book, SECOND)->writer, FINDER);
     CHECK_EQ_MEM(test, faultbook_find(&g_book, SECOND)->tree, FAULTBOOK_TREE_BYTES, fact.tree, sizeof fact.tree);

@@ -9,9 +9,9 @@
 
 enum { LANDING_KIT_QUESTIONS = 128 };
 
-bool landing_kit_digest(core_str_t word, uint8_t digest[LANDING_DIGEST_BYTES]);
-bool landing_kit_id(core_str_t word, uint8_t digest[LANDING_DIGEST_BYTES]);
-bool landing_kit_question(core_str_t line, core_buf_t *text);
+__attribute__((warn_unused_result)) bool landing_kit_digest(core_str_t word, uint8_t digest[LANDING_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool landing_kit_id(core_str_t word, uint8_t digest[LANDING_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool landing_kit_question(core_str_t line, core_buf_t *text);
 void landing_kit_hex(core_buf_t *into, const uint8_t *bytes, uint32_t count);
 
 #endif

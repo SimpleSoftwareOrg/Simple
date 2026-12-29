@@ -30,11 +30,11 @@ typedef struct panel_kit_panel {
     uint8_t reserved[2];
 } panel_kit_panel;
 
-panel_head panel_kit_head(void);
-bool panel_kit_draws(const panel_kit_panel *panel, const void *facts);
-const char *panel_kit_page(void);
-const char *panel_kit_prop(const char *label, const char *key);
-const char *panel_kit_data(const char *path);
-panel_kit_fault panel_kit_judge(const panel_kit_panel *panel);
+__attribute__((warn_unused_result)) panel_head panel_kit_head(void);
+__attribute__((warn_unused_result)) bool panel_kit_draws(const panel_kit_panel *panel, const void *facts);
+__attribute__((warn_unused_result)) const char *panel_kit_page(void);
+__attribute__((warn_unused_result)) const char *panel_kit_prop(const char *label, const char *key);
+__attribute__((warn_unused_result)) const char *panel_kit_data(const char *path);
+__attribute__((warn_unused_result)) panel_kit_fault panel_kit_judge(const panel_kit_panel *panel);
 
 #endif

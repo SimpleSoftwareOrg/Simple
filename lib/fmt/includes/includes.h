@@ -72,8 +72,8 @@ typedef struct includes_needs {
     char names[INCLUDES_NAME_BYTES];
 } includes_needs;
 
-includes_answer includes_read(core_str_t text, includes_row *rows, uint32_t room);
-bool includes_find(const includes_port *port, core_str_t folder, const includes_row *row, includes_path *path);
-includes_answer includes_closure(const includes_port *port, core_str_t start, includes_needs *needs);
+__attribute__((warn_unused_result)) includes_answer includes_read(core_str_t text, includes_row *rows, uint32_t room);
+__attribute__((warn_unused_result)) bool includes_find(const includes_port *port, core_str_t folder, const includes_row *row, includes_path *path);
+__attribute__((warn_unused_result)) includes_answer includes_closure(const includes_port *port, core_str_t start, includes_needs *needs);
 
 #endif

@@ -40,11 +40,11 @@ typedef struct desk_setup_bench {
     uint8_t reserved[2];
 } desk_setup_bench;
 
-bool desk_setup_bench_open(desk_setup_bench *bench);
+__attribute__((warn_unused_result)) bool desk_setup_bench_open(desk_setup_bench *bench);
 void desk_setup_bench_reset(desk_setup_bench *bench);
-desk_setup_state *desk_setup_bench_owners(void);
-desk_ask_state *desk_setup_bench_ask_state(void);
-desk_jobs_state *desk_setup_bench_jobs(void);
+__attribute__((warn_unused_result)) desk_setup_state *desk_setup_bench_owners(void);
+__attribute__((warn_unused_result)) desk_ask_state *desk_setup_bench_ask_state(void);
+__attribute__((warn_unused_result)) desk_jobs_state *desk_setup_bench_jobs(void);
 
 typedef struct desk_setup_bench_ev {
     uint16_t kind;
@@ -54,29 +54,29 @@ typedef struct desk_setup_bench_ev {
     int64_t time_us;
 } desk_setup_bench_ev;
 
-evtest_rc desk_setup_bench_step(desk_setup_bench *bench, const desk_setup_bench_ev *event);
-evtest_rc desk_setup_bench_add_person(desk_setup_bench *bench, uint32_t person, const char *name,
-                                      const char *email);
-evtest_rc desk_setup_bench_remove_person(desk_setup_bench *bench, uint32_t person, int64_t time_us);
-evtest_rc desk_setup_bench_seed_owners(desk_setup_bench *bench, const char *const *emails, uint8_t count,
-                                       int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_bench_step(desk_setup_bench *bench, const desk_setup_bench_ev *event);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_bench_add_person(desk_setup_bench *bench, uint32_t person, const char *name,
+                                                                          const char *email);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_bench_remove_person(desk_setup_bench *bench, uint32_t person, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_bench_seed_owners(desk_setup_bench *bench, const char *const *emails, uint8_t count,
+                                                                           int64_t time_us);
 
-evtest_rc desk_setup_bench_ask(desk_setup_bench *bench, const desk_setup_bench_call *call);
-evtest_rc desk_setup_bench_ask_raw(desk_setup_bench *bench, const call_request *req,
-                                   const unsigned char *tail, uint32_t tail_len);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_bench_ask(desk_setup_bench *bench, const desk_setup_bench_call *call);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_bench_ask_raw(desk_setup_bench *bench, const call_request *req,
+                                                                       const unsigned char *tail, uint32_t tail_len);
 
-uint32_t desk_setup_bench_count(const desk_setup_bench *bench, uint16_t kind);
-bool desk_setup_bench_first(const desk_setup_bench *bench, uint16_t kind, ev_head *head_out,
-                            const unsigned char **payload_out);
-bool desk_setup_bench_audit(const desk_setup_bench *bench, assist_setup_audited *out);
-bool desk_setup_bench_records_valid(const desk_setup_bench *bench);
+__attribute__((warn_unused_result)) uint32_t desk_setup_bench_count(const desk_setup_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool desk_setup_bench_first(const desk_setup_bench *bench, uint16_t kind, ev_head *head_out,
+                                                                const unsigned char **payload_out);
+__attribute__((warn_unused_result)) bool desk_setup_bench_audit(const desk_setup_bench *bench, assist_setup_audited *out);
+__attribute__((warn_unused_result)) bool desk_setup_bench_records_valid(const desk_setup_bench *bench);
 
-bool desk_setup_audit_open_seeded(desk_setup_bench *bench, const char *person_email, const char *owner_email);
-evtest_rc desk_setup_audit_ask_call(desk_setup_bench *bench, uint16_t tool, const char *args);
-evtest_rc desk_setup_audit_ask_stored(desk_setup_bench *bench, const call_request *req,
+__attribute__((warn_unused_result)) bool desk_setup_audit_open_seeded(desk_setup_bench *bench, const char *person_email, const char *owner_email);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_audit_ask_call(desk_setup_bench *bench, uint16_t tool, const char *args);
+__attribute__((warn_unused_result)) evtest_rc desk_setup_audit_ask_stored(desk_setup_bench *bench, const call_request *req,
                                        const unsigned char *tail, uint32_t tail_len);
 void desk_setup_audit_mark_state(void);
-bool desk_setup_audit_state_same(void);
-uint32_t desk_setup_audit_output_total(const desk_setup_bench *bench);
+__attribute__((warn_unused_result)) bool desk_setup_audit_state_same(void);
+__attribute__((warn_unused_result)) uint32_t desk_setup_audit_output_total(const desk_setup_bench *bench);
 
 #endif

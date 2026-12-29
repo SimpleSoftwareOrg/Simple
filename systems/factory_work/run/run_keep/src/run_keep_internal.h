@@ -33,13 +33,13 @@ typedef struct run_after {
 
 _Static_assert(sizeof(run_after) == RUN_KEEP_SCRATCH_BYTES, "the copy of the table fills the scratch");
 
-bool run_keep_live(uint8_t state);
-bool run_keep_reusable(const run_slot *slot);
-bool run_keep_has_room(const run_table *table);
-run_slot *run_keep_slot(run_table *table, uint64_t run_id);
-const run_slot *run_keep_next_unreported(const run_table *table);
-uint32_t run_keep_left_after(uint32_t left_s, const clock_tick *tick);
-uint32_t run_keep_deadline_s(uint32_t wall_limit_ms);
+__attribute__((warn_unused_result)) bool run_keep_live(uint8_t state);
+__attribute__((warn_unused_result)) bool run_keep_reusable(const run_slot *slot);
+__attribute__((warn_unused_result)) bool run_keep_has_room(const run_table *table);
+__attribute__((warn_unused_result)) run_slot *run_keep_slot(run_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) const run_slot *run_keep_next_unreported(const run_table *table);
+__attribute__((warn_unused_result)) uint32_t run_keep_left_after(uint32_t left_s, const clock_tick *tick);
+__attribute__((warn_unused_result)) uint32_t run_keep_deadline_s(uint32_t wall_limit_ms);
 
 void run_keep_table_on_start(run_table *table, const ev_head *head, const proc_start_wanted *event);
 void run_keep_table_on_project(run_table *table, const ev_head *head, const run_project_set *event);
@@ -57,18 +57,18 @@ void run_keep_table_on_tick(run_table *table, const ev_head *head, const clock_t
 void run_keep_table_on_wake(run_table *table, const ev_head *head, const clock_wake *event);
 void run_keep_table_on_boot(run_table *table, const ev_head *head, const ev_started *event);
 
-const run_table *run_keep_read_table(const ev_view *view);
-unsigned char *run_keep_emit_start(ev_out *out, const proc_start_wanted *event, uint32_t tail_bytes);
-bool run_keep_emit_refused(ev_out *out, const run_refused *event);
-bool run_keep_emit_lost(ev_out *out, const run_lost *event);
-bool run_keep_emit_kill(ev_out *out, const proc_kill_wanted *event);
-run_after *run_keep_begin(const ev_view *view, const ev_head *head, ev_out *out);
-run_after *run_keep_after_of(ev_out *out);
-bool run_keep_tail_of(const run_table *table, const run_wanted *event, ev_bytes tail, run_keep_tail *into);
-bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail);
-bool run_keep_send_refused(ev_out *out, const run_refused *event);
-bool run_keep_send_lost(ev_out *out, const run_lost *event);
-bool run_keep_send_kill(ev_out *out, const proc_kill_wanted *event);
+__attribute__((warn_unused_result)) const run_table *run_keep_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *run_keep_emit_start(ev_out *out, const proc_start_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool run_keep_emit_refused(ev_out *out, const run_refused *event);
+__attribute__((warn_unused_result)) bool run_keep_emit_lost(ev_out *out, const run_lost *event);
+__attribute__((warn_unused_result)) bool run_keep_emit_kill(ev_out *out, const proc_kill_wanted *event);
+__attribute__((warn_unused_result)) run_after *run_keep_begin(const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) run_after *run_keep_after_of(ev_out *out);
+__attribute__((warn_unused_result)) bool run_keep_tail_of(const run_table *table, const run_wanted *event, ev_bytes tail, run_keep_tail *into);
+__attribute__((warn_unused_result)) bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail);
+__attribute__((warn_unused_result)) bool run_keep_send_refused(ev_out *out, const run_refused *event);
+__attribute__((warn_unused_result)) bool run_keep_send_lost(ev_out *out, const run_lost *event);
+__attribute__((warn_unused_result)) bool run_keep_send_kill(ev_out *out, const proc_kill_wanted *event);
 
 void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_wanted *event, ev_out *out);
 void run_keep_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

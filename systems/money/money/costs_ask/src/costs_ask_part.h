@@ -21,7 +21,7 @@ typedef struct costs_ask_old {
     uint32_t since_nights;
 } costs_ask_old;
 
-bool costs_ask_series(costs_ask_work *work, uint8_t series[MONEY_COSTS_ID_BYTES]);
+__attribute__((warn_unused_result)) bool costs_ask_series(costs_ask_work *work, uint8_t series[MONEY_COSTS_ID_BYTES]);
 
 void costs_ask_add(costs_ask_work *work);
 void costs_ask_rename(costs_ask_work *work);
@@ -34,9 +34,9 @@ void costs_ask_list(costs_ask_work *work);
 void costs_ask_rate_back(costs_ask_work *work);
 void costs_ask_usual_back(costs_ask_work *work);
 void costs_ask_vat_back(costs_ask_work *work);
-uint32_t costs_ask_newest_income(const costs_book *book);
+__attribute__((warn_unused_result)) uint32_t costs_ask_newest_income(const costs_book *book);
 
-uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said);
+__attribute__((warn_unused_result)) uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said);
 void costs_ask_usual_effect(costs_ask_work *work, const money_costs_usual_set *said);
 void costs_ask_position_effect(costs_ask_work *work, const money_costs_position_set *said);
 void costs_ask_person_effect(costs_ask_work *work, const money_costs_person_set *said);

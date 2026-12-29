@@ -17,10 +17,11 @@ typedef struct steporder_kit_row {
     uint8_t earlier;
 } steporder_kit_row;
 
-steporder_begun steporder_kit_begin(steporder *order, const steporder_kit_row *rows, uint32_t count, const steporder_rule *rule);
-bool steporder_kit_end(steporder *order, uint32_t step, steporder_state state, uint8_t digest);
-const char *steporder_kit_play(steporder *order, const char *ends);
-const char *steporder_kit_states(const steporder *order);
-bool steporder_kit_counted(const steporder *order, const steporder_counts *counts);
+__attribute__((warn_unused_result)) steporder_begun steporder_kit_begin(steporder *order, const steporder_kit_row *rows, uint32_t count,
+                                                                        const steporder_rule *rule);
+__attribute__((warn_unused_result)) bool steporder_kit_end(steporder *order, uint32_t step, steporder_state state, uint8_t digest);
+__attribute__((warn_unused_result)) const char *steporder_kit_play(steporder *order, const char *ends);
+__attribute__((warn_unused_result)) const char *steporder_kit_states(const steporder *order);
+__attribute__((warn_unused_result)) bool steporder_kit_counted(const steporder *order, const steporder_counts *counts);
 
 #endif

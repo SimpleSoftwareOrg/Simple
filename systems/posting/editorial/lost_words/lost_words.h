@@ -69,19 +69,20 @@ typedef struct lost_words_step {
     uint8_t reserved[3];
 } lost_words_step;
 
-lost_words_step lost_words_with_number(lost_words_step step, core_str_t number);
-core_str_t lost_words_number(const lost_words_step *step);
+__attribute__((warn_unused_result)) lost_words_step lost_words_with_number(lost_words_step step, core_str_t number);
+__attribute__((warn_unused_result)) core_str_t lost_words_number(const lost_words_step *step);
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan);
-bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule);
-bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule);
-uint8_t lost_words_rule_sends(const lost_words_rule *rule);
-bool lost_words_rule_todo_of(const lost_words_rule *rule, const char **out_todo);
-lost_words_step lost_words_settle(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state);
+__attribute__((warn_unused_result)) bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule);
+__attribute__((warn_unused_result)) bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule);
+__attribute__((warn_unused_result)) uint8_t lost_words_rule_sends(const lost_words_rule *rule);
+__attribute__((warn_unused_result)) bool lost_words_rule_todo_of(const lost_words_rule *rule, const char **out_todo);
+__attribute__((warn_unused_result)) lost_words_step lost_words_settle(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                    uint8_t post_state);
 void lost_words_put_action(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-lost_words_step lost_words_quiet_text(bool all_quiet, lost_words_step step);
-lost_words_step lost_words_held_step(held_words_row row, held_words_step held, uint8_t names_a_day);
-lost_words_step lost_words_quiet_short(bool all_quiet, lost_words_step step, uint8_t state);
-lost_words_step lost_words_quiet_plan(bool all_quiet, lost_words_step step);
+__attribute__((warn_unused_result)) lost_words_step lost_words_quiet_text(bool all_quiet, lost_words_step step);
+__attribute__((warn_unused_result)) lost_words_step lost_words_held_step(held_words_row row, held_words_step held, uint8_t names_a_day);
+__attribute__((warn_unused_result)) lost_words_step lost_words_quiet_short(bool all_quiet, lost_words_step step, uint8_t state);
+__attribute__((warn_unused_result)) lost_words_step lost_words_quiet_plan(bool all_quiet, lost_words_step step);
 
 #endif

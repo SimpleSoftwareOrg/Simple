@@ -10,10 +10,10 @@ typedef struct cardform_kit_text {
     core_buf_t buf;
 } cardform_kit_text;
 
-core_str_t cardform_kit_example(void);
-core_str_t cardform_kit_changed(cardform_kit_text *into, const char *old, const char *new);
-core_str_t cardform_kit_behind(cardform_kit_text *into, const char *cards);
-core_str_t cardform_kit_repeat(cardform_kit_text *into, const char *pattern, uint32_t count);
-core_str_t cardform_kit_full(cardform_kit_text *into, uint32_t last);
+__attribute__((warn_unused_result)) core_str_t cardform_kit_example(void);
+__attribute__((warn_unused_result)) core_str_t cardform_kit_changed(cardform_kit_text *into, const char *old, const char *new);
+__attribute__((warn_unused_result)) core_str_t cardform_kit_behind(cardform_kit_text *into, const char *cards);
+__attribute__((warn_unused_result)) core_str_t cardform_kit_repeat(cardform_kit_text *into, const char *pattern, uint32_t count);
+__attribute__((warn_unused_result)) core_str_t cardform_kit_full(cardform_kit_text *into, uint32_t last);
 
 #endif

@@ -24,19 +24,19 @@ typedef struct view_said_row_info {
 
 enum { VIEW_SAID_RULE_COUNT = 46 };
 
-bool view_said_oracle_render(posting_view_bench *bench, core_arena_t *arena, view_said_row_info *info);
-core_str_t view_said_oracle_cell(const view_said_row_info *info, const char *name);
-uint64_t view_said_oracle_rest_places(const view_said_row_info *info);
-bool view_said_oracle_has_note(const view_said_row_info *info, const char *want_id, const char *want_text);
-bool view_said_oracle_has_note_prefix(const view_said_row_info *info, const char *want_id, const char *prefix);
-bool view_said_oracle_places_clean(const view_said_row_info *info);
-bool view_said_oracle_verify(posting_view_bench *bench, uint64_t *mask_inout, const char **why_out);
-uint32_t view_said_oracle_count_bits(uint64_t mask);
-const char *view_said_oracle_rule(uint32_t index);
-bool view_said_or_match_part(const view_said_row_info *info, core_str_t line);
-bool view_said_or_match_fact(const view_said_row_info *info, core_str_t line);
-bool view_said_or_starts(core_str_t text, const char *prefix);
-bool view_said_or_eq(core_str_t text, const char *word);
-uint64_t view_said_or_parse_u64(core_str_t text, bool *valid);
+__attribute__((warn_unused_result)) bool view_said_oracle_render(posting_view_bench *bench, core_arena_t *arena, view_said_row_info *info);
+__attribute__((warn_unused_result)) core_str_t view_said_oracle_cell(const view_said_row_info *info, const char *name);
+__attribute__((warn_unused_result)) uint64_t view_said_oracle_rest_places(const view_said_row_info *info);
+__attribute__((warn_unused_result)) bool view_said_oracle_has_note(const view_said_row_info *info, const char *want_id, const char *want_text);
+__attribute__((warn_unused_result)) bool view_said_oracle_has_note_prefix(const view_said_row_info *info, const char *want_id, const char *prefix);
+__attribute__((warn_unused_result)) bool view_said_oracle_places_clean(const view_said_row_info *info);
+__attribute__((warn_unused_result)) bool view_said_oracle_verify(posting_view_bench *bench, uint64_t *mask_inout, const char **why_out);
+__attribute__((warn_unused_result)) uint32_t view_said_oracle_count_bits(uint64_t mask);
+__attribute__((warn_unused_result)) const char *view_said_oracle_rule(uint32_t index);
+__attribute__((warn_unused_result)) bool view_said_or_match_part(const view_said_row_info *info, core_str_t line);
+__attribute__((warn_unused_result)) bool view_said_or_match_fact(const view_said_row_info *info, core_str_t line);
+__attribute__((warn_unused_result)) bool view_said_or_starts(core_str_t text, const char *prefix);
+__attribute__((warn_unused_result)) bool view_said_or_eq(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) uint64_t view_said_or_parse_u64(core_str_t text, bool *valid);
 
 #endif

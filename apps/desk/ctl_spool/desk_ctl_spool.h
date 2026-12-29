@@ -142,15 +142,15 @@ typedef struct desk_ctl_state {
     evidence_item ev_items[64];
 } desk_ctl_state;
 
-const char *desk_ctl_request_name(uint8_t kind);
-bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
-bool desk_ctl_format_request(const desk_ctl_clear_req *req, core_buf_t *out);
-bool desk_ctl_write_request(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,
-                            const desk_ctl_request_spec *spec);
-bool desk_ctl_parse_clear_req(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
-bool desk_ctl_format_clear_req(const desk_ctl_clear_req *req, core_buf_t *out);
-bool desk_ctl_write_clear_req(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,
-                              core_str_t site_name);
+__attribute__((warn_unused_result)) const char *desk_ctl_request_name(uint8_t kind);
+__attribute__((warn_unused_result)) bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
+__attribute__((warn_unused_result)) bool desk_ctl_format_request(const desk_ctl_clear_req *req, core_buf_t *out);
+__attribute__((warn_unused_result)) bool desk_ctl_write_request(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,
+                                                                const desk_ctl_request_spec *spec);
+__attribute__((warn_unused_result)) bool desk_ctl_parse_clear_req(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
+__attribute__((warn_unused_result)) bool desk_ctl_format_clear_req(const desk_ctl_clear_req *req, core_buf_t *out);
+__attribute__((warn_unused_result)) bool desk_ctl_write_clear_req(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,
+                                                                  core_str_t site_name);
 void desk_ctl_process_spool(desk_app *app, desk_ctl_state *ctl);
 void desk_ctl_finish_spool(desk_app *app, desk_ctl_state *ctl);
 void desk_ctl_spool_finish_pending(desk_app *app, desk_ctl_state *ctl);

@@ -30,13 +30,15 @@ typedef struct mix_scheme_run {
     int64_t now_us;
 } mix_scheme_run;
 
-bool mix_scheme_parse(mix_scheme_run *run);
-bool mix_scheme_empty_args(const mix_scheme_run *run);
-bool mix_scheme_series_known(const mix_scheme_book *book, const uint8_t series[MIX_SERIES_BYTES]);
-bool mix_scheme_has_room(const mix_scheme_book *book, const mix_scheme_set *key);
-bool mix_scheme_of_series(const mix_scheme_set *key);
-const mix_scheme_event *mix_scheme_latest(const mix_scheme_book *book, const uint8_t series[MIX_SERIES_BYTES], int32_t last);
-const mix_scheme_entry *mix_scheme_series_on(const mix_scheme_book *book, const uint8_t series[MIX_SERIES_BYTES], int32_t night);
+__attribute__((warn_unused_result)) bool mix_scheme_parse(mix_scheme_run *run);
+__attribute__((warn_unused_result)) bool mix_scheme_empty_args(const mix_scheme_run *run);
+__attribute__((warn_unused_result)) bool mix_scheme_series_known(const mix_scheme_book *book, const uint8_t series[MIX_SERIES_BYTES]);
+__attribute__((warn_unused_result)) bool mix_scheme_has_room(const mix_scheme_book *book, const mix_scheme_set *key);
+__attribute__((warn_unused_result)) bool mix_scheme_of_series(const mix_scheme_set *key);
+__attribute__((warn_unused_result)) const mix_scheme_event *mix_scheme_latest(const mix_scheme_book *book, const uint8_t series[MIX_SERIES_BYTES],
+                                                                              int32_t last);
+__attribute__((warn_unused_result)) const mix_scheme_entry *mix_scheme_series_on(const mix_scheme_book *book, const uint8_t series[MIX_SERIES_BYTES],
+                                                                                 int32_t night);
 
 void mix_scheme_fill_set(rows *builder, const void *subject);
 void mix_scheme_fill_all(rows *builder, const void *subject);
@@ -48,9 +50,9 @@ void mix_scheme_book_on_removed(mix_scheme_book *book, const ev_head *head, cons
 void mix_scheme_book_on_series(mix_scheme_book *book, const ev_head *head, const calendar_put_event_series *event);
 void mix_scheme_book_on_named(mix_scheme_book *book, const ev_head *head, const calendar_put_name *event, ev_bytes tail);
 
-const mix_scheme_book *mix_scheme_read_book(const ev_view *view);
-const mix_sales_book *mix_scheme_read_sales(const ev_view *view);
-unsigned char *mix_scheme_emit_scheme_set(ev_out *out, const mix_scheme_set *event, uint32_t tail_bytes);
-unsigned char *mix_scheme_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const mix_scheme_book *mix_scheme_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const mix_sales_book *mix_scheme_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *mix_scheme_emit_scheme_set(ev_out *out, const mix_scheme_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *mix_scheme_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

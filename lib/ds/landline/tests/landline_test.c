@@ -72,16 +72,16 @@ static void t_a_digest_knows_the_order(ctest_t *test) {
     begin(test, 2);
     one_two = landline_digest(&g_line, 2);
     CHECK(test, kit_begin(&g_line, 0));
-    kit_join(&g_line, 1);
-    kit_join_repair(&g_line, 2);
+    (void)kit_join(&g_line, 1);
+    (void)kit_join_repair(&g_line, 2);
     CHECK(test, landline_digest(&g_line, 2) != one_two);
 }
 
 static void t_repairs_come_first_then_the_order_of_joining(ctest_t *test) {
     begin(test, 2);
-    kit_join_repair(&g_line, 5);
-    kit_join(&g_line, 6);
-    kit_join_repair(&g_line, 9);
+    (void)kit_join_repair(&g_line, 5);
+    (void)kit_join(&g_line, 6);
+    (void)kit_join_repair(&g_line, 9);
     seats_are(test, (const uint32_t[]){5, 9, 1, 2, 6}, 5);
 }
 
@@ -127,7 +127,7 @@ static void t_the_same_fact_twice_changes_nothing_the_second_time(ctest_t *test)
 
 static void t_landed_twice_moves_main_once(ctest_t *test) {
     begin(test, STACK);
-    kit_landing(&g_line, g_digests[LANDS]);
+    (void)kit_landing(&g_line, g_digests[LANDS]);
     CHECK_EQ_U64(test, kit_landed(&g_line, g_digests[LANDS]), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_landed(&g_line, g_digests[LANDS]), LANDLINE_NO_LANDING);
     CHECK_EQ_U64(test, kit_landing(&g_line, g_digests[LANDS]), LANDLINE_NO_SUCH_STACK);
@@ -173,8 +173,8 @@ static void t_main_mended_from_outside_opens_the_line(ctest_t *test) {
 
 static void t_a_landing_clears_the_marks(ctest_t *test) {
     begin(test, 1);
-    kit_main_red(&g_line, CHECK_A);
-    kit_landing(&g_line, g_digests[1]);
+    (void)kit_main_red(&g_line, CHECK_A);
+    (void)kit_landing(&g_line, g_digests[1]);
     CHECK_EQ_U64(test, kit_main_red(&g_line, CHECK_B), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, g_line.mark_count, 2);
     CHECK_EQ_U64(test, kit_landed(&g_line, g_digests[1]), LANDLINE_APPLIED);
@@ -183,8 +183,8 @@ static void t_a_landing_clears_the_marks(ctest_t *test) {
 
 static void t_a_green_takes_one_mark_away(ctest_t *test) {
     begin(test, 0);
-    landline_apply(&g_line, &(landline_fact){.kind = LANDLINE_MAIN_RED, .check = CHECK_A, .time_s = 10});
-    landline_apply(&g_line, &(landline_fact){.kind = LANDLINE_MAIN_RED, .check = CHECK_B, .time_s = 20});
+    (void)landline_apply(&g_line, &(landline_fact){.kind = LANDLINE_MAIN_RED, .check = CHECK_A, .time_s = 10});
+    (void)landline_apply(&g_line, &(landline_fact){.kind = LANDLINE_MAIN_RED, .check = CHECK_B, .time_s = 20});
     CHECK_EQ_U64(test, kit_main_green(&g_line, CHECK_A), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, g_line.mark_count, 1);
     CHECK_EQ_U64(test, g_line.marks[0].check, CHECK_B);

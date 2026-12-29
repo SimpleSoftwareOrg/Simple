@@ -15,7 +15,7 @@ typedef struct monthcheck_foreign {
     uint16_t first;
 } monthcheck_foreign;
 
-bool monthcheck_foreign_open(monthcheck_foreign *foreign, const ev_catalog *base);
-uint16_t monthcheck_foreign_kind(const monthcheck_foreign *foreign, uint16_t bind);
+__attribute__((warn_unused_result)) bool monthcheck_foreign_open(monthcheck_foreign *foreign, const ev_catalog *base);
+__attribute__((warn_unused_result)) uint16_t monthcheck_foreign_kind(const monthcheck_foreign *foreign, uint16_t bind);
 
 #endif

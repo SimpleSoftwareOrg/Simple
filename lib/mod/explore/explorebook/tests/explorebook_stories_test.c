@@ -132,7 +132,7 @@ static void tell_line(story_teller *teller, core_str_t line) {
 
 static core_str_t next_word(core_str_t *rest) {
     core_str_t first;
-    core_str_split_once(*rest, word(" "), &first, rest);
+    (void)core_str_split_once(*rest, word(" "), &first, rest);
     return first;
 }
 
@@ -158,7 +158,7 @@ static uint32_t expect_numbers(story_teller *teller, core_str_t list, holds_numb
         core_str_t part;
         core_str_t first;
         core_str_t last;
-        core_str_split_once(list, word(","), &part, &list);
+        (void)core_str_split_once(list, word(","), &part, &list);
         if (!core_str_split_once(part, word("-"), &first, &last)) last = first;
         for (uint64_t number = number_of(first); number < STORY_NUMBERS && number <= number_of(last); number++) {
             expect(teller, holds(book, story_seq[number]));
@@ -187,8 +187,8 @@ static void expect_pauses(story_teller *teller, core_str_t list) {
         core_str_t part;
         core_str_t target;
         core_str_t why;
-        core_str_split_once(list, word(","), &part, &list);
-        core_str_split_once(part, word(":"), &target, &why);
+        (void)core_str_split_once(list, word(","), &part, &list);
+        (void)core_str_split_once(part, word(":"), &target, &why);
         expect(teller, holds_pause(book, target, why));
         listed++;
     }
@@ -205,7 +205,7 @@ static void expect_open(story_teller *teller, core_str_t rest) {
     for (uint32_t index = 0; index < EXPLOREBOOK_MAX_WAITS; index++) waits += book->waits[index].used;
     expect(teller, expect_numbers(teller, next_word(&rest), holds_case) == cases);
     expect(teller, core_str_eq(next_word(&rest), word("count")));
-    core_str_split_once(next_word(&rest), word("/"), &count, &limit);
+    (void)core_str_split_once(next_word(&rest), word("/"), &count, &limit);
     expect(teller, number_of(count) == book->cases_since_limit && number_of(limit) == book->limit);
     expect(teller, core_str_eq(next_word(&rest), word("holds")));
     expect_pauses(teller, next_word(&rest));
@@ -254,9 +254,9 @@ static void tell(story_teller *teller, core_str_t stories) {
     while (stories.len > 0) {
         core_str_t line;
         core_str_t rest;
-        core_str_split_once(stories, word("\n"), &line, &stories);
+        (void)core_str_split_once(stories, word("\n"), &line, &stories);
         if (line.len == 0 || line.ptr[0] == '#' || line.ptr[0] == '!') continue;
-        core_str_split_once(line, word(" "), NULL, &rest);
+        (void)core_str_split_once(line, word(" "), NULL, &rest);
         if (core_str_starts_with(line, word("="))) tell_state(teller, rest);
         else if (core_str_starts_with(line, word("+"))) teller->now_s += (int64_t)number_of(rest) * HOUR_S;
         else tell_line(teller, line);

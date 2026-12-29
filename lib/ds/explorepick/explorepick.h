@@ -44,8 +44,8 @@ typedef struct explorepick_result {
     uint32_t dropped;
 } explorepick_result;
 
-explorepick_choice explorepick_next(const explorepick_table *table, uint64_t draw);
-bool explorepick_ended(explorepick_row *row, const explorepick_result *result);
+__attribute__((warn_unused_result)) explorepick_choice explorepick_next(const explorepick_table *table, uint64_t draw);
+__attribute__((warn_unused_result)) bool explorepick_ended(explorepick_row *row, const explorepick_result *result);
 void explorepick_renew(explorepick_row *row, uint64_t version);
 
 #endif

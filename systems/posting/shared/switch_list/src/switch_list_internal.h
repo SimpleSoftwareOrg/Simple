@@ -31,8 +31,8 @@ typedef struct switch_list_page_view {
     uint32_t start;
 } switch_list_page_view;
 
-bool switch_list_read_place(const switch_list_ask *ask, uint32_t place, switch_list_item *out);
-uint8_t switch_list_when(const switch_list_item *item, int64_t now_utc);
-bool switch_list_page_select(const switch_list_ask *ask, const switch_list_sum *sum, switch_list_page_view *out);
+__attribute__((warn_unused_result)) bool switch_list_read_place(const switch_list_ask *ask, uint32_t place, switch_list_item *out);
+__attribute__((warn_unused_result)) uint8_t switch_list_when(const switch_list_item *item, int64_t now_utc);
+__attribute__((warn_unused_result)) bool switch_list_page_select(const switch_list_ask *ask, const switch_list_sum *sum, switch_list_page_view *out);
 
 #endif

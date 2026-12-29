@@ -9,11 +9,11 @@ static void check_text_pair(ctest_t *test, const char *left, const char *right) 
     core_buf_t two;
     static char left_parts[2048];
     static char right_parts[2048];
-    core_buf_init(&one, left_parts, sizeof left_parts);
+    (void)core_buf_init(&one, left_parts, sizeof left_parts);
     core_buf_put_str(&one, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\""));
     core_buf_put_str(&one, core_str_from_cstr(left));
     core_buf_put_str(&one, core_str_from_cstr("\"}}}"));
-    core_buf_init(&two, right_parts, sizeof right_parts);
+    (void)core_buf_init(&two, right_parts, sizeof right_parts);
     core_buf_put_str(&two, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Text\",\"text\":\""));
     core_buf_put_str(&two, core_str_from_cstr(right));
     core_buf_put_str(&two, core_str_from_cstr("\"}"));
@@ -67,12 +67,12 @@ static void t_a_later_line_changes_the_data(ctest_t *test) {
     core_buf_t out;
     pagediff_kit_loose(NULL);
     pagediff_kit_weights(PAGEDIFF_PROMISE | PAGEDIFF_DETAIL);
-    core_buf_init(&out, words_extra, sizeof words_extra);
+    (void)core_buf_init(&out, words_extra, sizeof words_extra);
     core_buf_put_str(&out, base);
     core_buf_put_str(&out,
                      core_str_from_cstr("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"cart\",\"path\":\"/lines/1/name\",\"value\":\"Pie\"}}\n"));
     CHECK_EQ_STR(test, pagediff_kit_said(agreed, core_buf_str(&out)), "words line.text");
-    core_buf_init(&out, words_extra, sizeof words_extra);
+    (void)core_buf_init(&out, words_extra, sizeof words_extra);
     core_buf_put_str(&out, base);
     core_buf_put_str(&out,
                      core_str_from_cstr("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"cart\","

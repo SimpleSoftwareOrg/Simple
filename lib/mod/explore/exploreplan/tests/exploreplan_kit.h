@@ -103,25 +103,25 @@ typedef struct exploreplan_test_closed_args {
     uint32_t target;
 } exploreplan_test_closed_args;
 
-uint16_t exploreplan_test_kind(uint16_t slot);
-bool exploreplan_test_open(exploreplan_test_run *run);
-evtest_rc exploreplan_test_start(exploreplan_test_run *run, uint64_t starts, int64_t sec);
-evtest_rc exploreplan_test_step_raw(exploreplan_test_run *run, const exploreplan_test_raw_args *args);
-evtest_rc exploreplan_test_step_us(exploreplan_test_run *run, const exploreplan_test_raw_args *args, int64_t time_us);
-evtest_rc exploreplan_test_tick(exploreplan_test_run *run, int64_t sec);
-evtest_rc exploreplan_test_screens(exploreplan_test_run *run, uint8_t mark);
-evtest_rc exploreplan_test_told(exploreplan_test_run *run, const exploreplan_test_told_args *args);
-evtest_rc exploreplan_test_tally(exploreplan_test_run *run, const exploreplan_test_tally_args *args);
-evtest_rc exploreplan_test_rested(exploreplan_test_run *run, const exploreplan_test_rested_args *args);
-evtest_rc exploreplan_test_case_opened(exploreplan_test_run *run, uint32_t target, uint64_t version, uint64_t cause);
-evtest_rc exploreplan_test_case_closed(exploreplan_test_run *run, const exploreplan_test_closed_args *args);
-evtest_rc exploreplan_test_switch(exploreplan_test_run *run, uint32_t target, uint8_t is_on, uint8_t caller);
+__attribute__((warn_unused_result)) uint16_t exploreplan_test_kind(uint16_t slot);
+__attribute__((warn_unused_result)) bool exploreplan_test_open(exploreplan_test_run *run);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_start(exploreplan_test_run *run, uint64_t starts, int64_t sec);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_step_raw(exploreplan_test_run *run, const exploreplan_test_raw_args *args);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_step_us(exploreplan_test_run *run, const exploreplan_test_raw_args *args, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_tick(exploreplan_test_run *run, int64_t sec);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_screens(exploreplan_test_run *run, uint8_t mark);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_told(exploreplan_test_run *run, const exploreplan_test_told_args *args);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_tally(exploreplan_test_run *run, const exploreplan_test_tally_args *args);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_rested(exploreplan_test_run *run, const exploreplan_test_rested_args *args);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_case_opened(exploreplan_test_run *run, uint32_t target, uint64_t version, uint64_t cause);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_case_closed(exploreplan_test_run *run, const exploreplan_test_closed_args *args);
+__attribute__((warn_unused_result)) evtest_rc exploreplan_test_switch(exploreplan_test_run *run, uint32_t target, uint8_t is_on, uint8_t caller);
 void exploreplan_test_digest(uint8_t digest[EXPLORE_DIGEST_BYTES], uint8_t mark, uint8_t sub);
-const exploreplan_book *exploreplan_test_book(const exploreplan_test_run *run);
-uint32_t exploreplan_test_count_slot(const exploreplan_test_run *run, uint16_t slot);
-bool exploreplan_test_last_target(const exploreplan_test_run *run, exploreplan_test_target_out *out);
-bool exploreplan_test_last_refused(const exploreplan_test_run *run, ev_head *head, explore_refused *refused);
-uint32_t exploreplan_test_records(const exploreplan_test_run *run, uint64_t version, uint8_t is_on);
+__attribute__((warn_unused_result)) const exploreplan_book *exploreplan_test_book(const exploreplan_test_run *run);
+__attribute__((warn_unused_result)) uint32_t exploreplan_test_count_slot(const exploreplan_test_run *run, uint16_t slot);
+__attribute__((warn_unused_result)) bool exploreplan_test_last_target(const exploreplan_test_run *run, exploreplan_test_target_out *out);
+__attribute__((warn_unused_result)) bool exploreplan_test_last_refused(const exploreplan_test_run *run, ev_head *head, explore_refused *refused);
+__attribute__((warn_unused_result)) uint32_t exploreplan_test_records(const exploreplan_test_run *run, uint64_t version, uint8_t is_on);
 void exploreplan_test_format_name(char *buf, uint32_t index);
 
 #endif

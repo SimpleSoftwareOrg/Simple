@@ -35,33 +35,33 @@ typedef struct personkeys_kit_text {
     uint8_t sealed[PERSONKEYS_KIT_SEALED_BYTES];
 } personkeys_kit_text;
 
-personkeys *personkeys_kit_store(void);
-simfs_t *personkeys_kit_disk(void);
-personkeys_config personkeys_kit_config(void);
+__attribute__((warn_unused_result)) personkeys *personkeys_kit_store(void);
+__attribute__((warn_unused_result)) simfs_t *personkeys_kit_disk(void);
+__attribute__((warn_unused_result)) personkeys_config personkeys_kit_config(void);
 void personkeys_kit_random_fails(bool fails);
 
-bool personkeys_kit_empty_disk(void);
-bool personkeys_kit_fresh(void);
-personkeys_rc personkeys_kit_begin(void);
-personkeys_rc personkeys_kit_restart(void);
-bool personkeys_kit_fault(simfs_fault_kind_t kind, uint64_t step);
+__attribute__((warn_unused_result)) bool personkeys_kit_empty_disk(void);
+__attribute__((warn_unused_result)) bool personkeys_kit_fresh(void);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_kit_begin(void);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_kit_restart(void);
+__attribute__((warn_unused_result)) bool personkeys_kit_fault(simfs_fault_kind_t kind, uint64_t step);
 
-bool personkeys_kit_look(personkeys_kit_image *image);
-bool personkeys_kit_same(const personkeys_kit_image *left, const personkeys_kit_image *right);
-bool personkeys_kit_put_book(const uint8_t *bytes, size_t length);
-bool personkeys_kit_put_list(const uint8_t *bytes, size_t length);
-bool personkeys_kit_remove(const char *name);
+__attribute__((warn_unused_result)) bool personkeys_kit_look(personkeys_kit_image *image);
+__attribute__((warn_unused_result)) bool personkeys_kit_same(const personkeys_kit_image *left, const personkeys_kit_image *right);
+__attribute__((warn_unused_result)) bool personkeys_kit_put_book(const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) bool personkeys_kit_put_list(const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) bool personkeys_kit_remove(const char *name);
 void personkeys_kit_sum(uint8_t *file, size_t length);
-bool personkeys_kit_holds(const void *memory, size_t length, core_str_t words);
+__attribute__((warn_unused_result)) bool personkeys_kit_holds(const void *memory, size_t length, core_str_t words);
 
-personkeys_owner personkeys_kit_person(uint32_t number);
-personkeys_owner personkeys_kit_invitation(uint32_t number);
-personkeys_owner personkeys_kit_waiting(uint32_t number);
-personkeys_owner personkeys_kit_installation(void);
+__attribute__((warn_unused_result)) personkeys_owner personkeys_kit_person(uint32_t number);
+__attribute__((warn_unused_result)) personkeys_owner personkeys_kit_invitation(uint32_t number);
+__attribute__((warn_unused_result)) personkeys_owner personkeys_kit_waiting(uint32_t number);
+__attribute__((warn_unused_result)) personkeys_owner personkeys_kit_installation(void);
 
-personkeys_rc personkeys_kit_seal(personkeys_owner owner, uint8_t text_sort, const char *words, personkeys_kit_text *text);
-personkeys_rc personkeys_kit_open(const personkeys_kit_text *text);
-bool personkeys_kit_reads(const personkeys_kit_text *text, const char *words);
-core_str_t personkeys_kit_opened(void);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_kit_seal(personkeys_owner owner, uint8_t text_sort, const char *words, personkeys_kit_text *text);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_kit_open(const personkeys_kit_text *text);
+__attribute__((warn_unused_result)) bool personkeys_kit_reads(const personkeys_kit_text *text, const char *words);
+__attribute__((warn_unused_result)) core_str_t personkeys_kit_opened(void);
 
 #endif

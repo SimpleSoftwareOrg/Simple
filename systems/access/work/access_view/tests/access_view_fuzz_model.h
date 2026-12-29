@@ -19,6 +19,6 @@ typedef struct access_view_fuzz_query {
     uint64_t after;
 } access_view_fuzz_query;
 
-core_str_t access_view_fuzz_model_render(const access_view_fuzz_query *query, const access_view_fuzz_taken *taken);
+__attribute__((warn_unused_result)) core_str_t access_view_fuzz_model_render(const access_view_fuzz_query *query, const access_view_fuzz_taken *taken);
 
 #endif

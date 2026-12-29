@@ -21,8 +21,8 @@ static void t_a_judge_alone_with_both_answers_lands(ctest_t *test) {
     says(test, JUDGECHANGE_LANDS, JUDGECHANGE_GATE, 0);
     judgechange_kit_begin(&g_kit);
     g_kit.question.merged_tree = g_kit.question.changed_tree;
-    judgechange_kit_old(&g_kit);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     says(test, JUDGECHANGE_LANDS, JUDGECHANGE_GATE, 0);
 }
 
@@ -36,10 +36,10 @@ static void t_a_judge_with_one_other_file_does_not_land(ctest_t *test) {
 
 static void t_green_under_the_new_judge_alone_is_not_enough(ctest_t *test) {
     judgechange_kit_begin(&g_kit);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     says(test, JUDGECHANGE_MISSING, JUDGECHANGE_GATE, JUDGECHANGE_ASK_OLD);
     judgechange_kit_begin(&g_kit);
-    judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
     says(test, JUDGECHANGE_MISSING, JUDGECHANGE_GATE, JUDGECHANGE_ASK_NEW);
 }
 
@@ -54,7 +54,7 @@ static void t_main_moved_so_ask_again(ctest_t *test) {
     CHECK(test, judgechange_kit_begin_both(&g_kit));
     g_kit.question.merged_tree = judgechange_kit_digest(OTHER_TREE);
     says(test, JUDGECHANGE_MISSING, JUDGECHANGE_GATE, JUDGECHANGE_ASK_NEW);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     says(test, JUDGECHANGE_LANDS, JUDGECHANGE_GATE, 0);
 }
 
@@ -76,7 +76,7 @@ static void another_judge(ctest_t *test, uint32_t part, judgechange_part bit) {
     g_kit.question.after = g_kit.question.before;
     *judgechange_kit_part(&g_kit.question.after, part) = judgechange_kit_digest(WANTED_DIGEST);
     old = judgechange_kit_old(&g_kit);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     says(test, JUDGECHANGE_LANDS, bit, 0);
     *judgechange_kit_part(&old->judge, part) = judgechange_kit_digest(OTHER_DIGEST);
     says(test, JUDGECHANGE_MISSING, bit, JUDGECHANGE_ASK_OLD);
@@ -101,8 +101,8 @@ static void t_another_image_is_another_judge(ctest_t *test) {
 static void t_all_four_may_change_at_once(ctest_t *test) {
     judgechange_kit_begin(&g_kit);
     g_kit.question.after = judgechange_kit_judge(21, 22, 23, 24);
-    judgechange_kit_old(&g_kit);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     says(test, JUDGECHANGE_LANDS, ALL_PARTS, 0);
 }
 
@@ -113,7 +113,7 @@ static void t_an_ordinary_change_is_no_change_of_the_judge(ctest_t *test) {
     g_kit.question.merged_tree = judgechange_kit_digest(0);
     g_kit.question.other_files = MANY_FILES;
     says(test, JUDGECHANGE_NO_CHANGE, 0, 0);
-    for (uint32_t index = 0; index <= JUDGECHANGE_VERDICTS; index++) judgechange_kit_old(&g_kit);
+    for (uint32_t index = 0; index <= JUDGECHANGE_VERDICTS; index++) (void)judgechange_kit_old(&g_kit);
     says(test, JUDGECHANGE_NO_CHANGE, 0, 0);
 }
 

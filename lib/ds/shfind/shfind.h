@@ -178,8 +178,8 @@ typedef struct shfind_run {
     shfind_file file;
 } shfind_run;
 
-bool shfind_knows(core_str_t word);
+__attribute__((warn_unused_result)) bool shfind_knows(core_str_t word);
 void shfind_begin(shfind_run *run, const shfind_call *call);
-shfind_answer shfind_turn(shfind_run *run, size_t budget, shfind_text *output, shfind_text *errors);
+__attribute__((warn_unused_result)) shfind_answer shfind_turn(shfind_run *run, size_t budget, shfind_text *output, shfind_text *errors);
 
 #endif

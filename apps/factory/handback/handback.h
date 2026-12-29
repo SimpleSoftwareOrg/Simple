@@ -60,19 +60,19 @@ typedef struct handback_paths {
 
 extern const handback_plan handback_today;
 
-bool handback_side_init(handback_side *side, const evhost_config *host);
-evhandback_program handback_side_program(handback_side *side);
-bool handback_answer(const evhost *host, uint16_t question, evhandback_answer *answer);
+__attribute__((warn_unused_result)) bool handback_side_init(handback_side *side, const evhost_config *host);
+__attribute__((warn_unused_result)) evhandback_program handback_side_program(handback_side *side);
+__attribute__((warn_unused_result)) bool handback_answer(const evhost *host, uint16_t question, evhandback_answer *answer);
 
-int32_t handback_serve(const handback_plan *plan, const char *work);
-bool handback_peer_start(handback_peer *peer, const handback_paths *paths);
+__attribute__((warn_unused_result)) int32_t handback_serve(const handback_plan *plan, const char *work);
+__attribute__((warn_unused_result)) bool handback_peer_start(handback_peer *peer, const handback_paths *paths);
 void handback_peer_end(handback_peer *peer);
-evhandback_program handback_peer_program(handback_peer *peer);
+__attribute__((warn_unused_result)) evhandback_program handback_peer_program(handback_peer *peer);
 
-evhandback_verdict handback_check(const handback_plan *plan, const handback_paths *paths, evhandback_report *report);
-const char *handback_held_words(void);
-const char *handback_kind_name(const ev_application *application, uint16_t system, uint16_t kind);
-bool handback_say(FILE *out, const handback_plan *plan, const evhandback_report *report, const char *held);
-int32_t handback_main(const handback_plan *plan, int32_t count, char *const *words);
+__attribute__((warn_unused_result)) evhandback_verdict handback_check(const handback_plan *plan, const handback_paths *paths, evhandback_report *report);
+__attribute__((warn_unused_result)) const char *handback_held_words(void);
+__attribute__((warn_unused_result)) const char *handback_kind_name(const ev_application *application, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool handback_say(FILE *out, const handback_plan *plan, const evhandback_report *report, const char *held);
+__attribute__((warn_unused_result)) int32_t handback_main(const handback_plan *plan, int32_t count, char *const *words);
 
 #endif

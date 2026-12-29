@@ -17,9 +17,9 @@ static void remember(void) {
 static void begin(void) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, GOOD);
-    goodline_kit_green(&g_line, GOOD);
+    (void)goodline_kit_green(&g_line, GOOD);
     goodline_kit_land_to(&g_line, NEWEST);
-    goodline_kit_red(&g_line, RED, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, RED, CHECK_ONE);
     remember();
 }
 
@@ -46,7 +46,7 @@ static void t_a_landing_keeps_what_was_told(ctest_t *test) {
     CHECK_EQ_U64(test, goodline_find(&g_line, 1)->repair, 1);
     CHECK_EQ_U64(test, goodline_find(&g_line, 1)->time_s, 77);
     CHECK_EQ_U64(test, goodline_find(&g_line, 1)->tree[31], 5);
-    goodline_kit_land(&g_line, 2, 78);
+    (void)goodline_kit_land(&g_line, 2, 78);
     CHECK_EQ_U64(test, goodline_find(&g_line, 2)->repair, 0);
 }
 
@@ -67,7 +67,7 @@ static void t_one_build_at_a_time(ctest_t *test) {
 
 static void t_an_answer_for_a_forgotten_landing_is_lost(ctest_t *test) {
     begin();
-    goodline_kit_start(&g_line, NEWEST);
+    (void)goodline_kit_start(&g_line, NEWEST);
     goodline_kit_land_to(&g_line, NEWEST + GOODLINE_LANDINGS);
     remember();
     refused(test, goodline_kit_end(&g_line, NEWEST, 0, 0), GOODLINE_NO_SUCH_LANDING);
@@ -90,7 +90,7 @@ static void t_a_mark_needs_a_question_and_its_span(ctest_t *test) {
 
 static void t_a_mark_goes_only_with_a_newer_green(ctest_t *test) {
     begin();
-    goodline_kit_mark(&g_line, CHECK_ONE, RED);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, RED);
     remember();
     refused(test, goodline_kit_gone(&g_line, CHECK_TWO, NEWEST), GOODLINE_NOT_MARKED);
     refused(test, goodline_kit_gone(&g_line, CHECK_ONE, NEWEST + 1), GOODLINE_NO_SUCH_LANDING);
@@ -111,7 +111,7 @@ static void t_a_red_is_cleared_only_with_a_green_of_its_own(ctest_t *test) {
 
 static void t_a_marked_red_is_not_cleared(ctest_t *test) {
     begin();
-    goodline_kit_mark(&g_line, CHECK_ONE, RED - 1);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, RED - 1);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, RED - 1, CHECK_ONE), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, RED - 2, CHECK_ONE), GOODLINE_APPLIED);
     remember();
@@ -120,7 +120,7 @@ static void t_a_marked_red_is_not_cleared(ctest_t *test) {
     CHECK_EQ_U64(test, goodline_kit_clear(&g_line, CHECK_ONE, RED - 2), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, g_line.good, RED - 2);
     begin();
-    goodline_kit_mark(&g_line, CHECK_ONE, 0);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 0);
     remember();
     refused(test, goodline_kit_clear(&g_line, CHECK_ONE, RED), GOODLINE_MARKED_ALREADY);
 }

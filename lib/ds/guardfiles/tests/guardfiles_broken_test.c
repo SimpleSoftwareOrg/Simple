@@ -85,7 +85,7 @@ static void t_a_file_holds_65536_rows(ctest_t *test) {
 
 static guardfiles_file tables(uint64_t count) {
     core_buf_t text;
-    core_buf_init(&text, g_big, sizeof g_big);
+    (void)core_buf_init(&text, g_big, sizeof g_big);
     for (uint64_t index = 0; index < count; index++) {
         core_buf_put_str(&text, core_str_from_cstr("[t"));
         core_buf_put_u64(&text, index);

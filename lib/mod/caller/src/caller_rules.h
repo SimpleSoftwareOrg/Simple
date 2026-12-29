@@ -10,10 +10,10 @@
 
 enum { CALLER_NO_ENTRY = 65535 };
 
-uint32_t caller_held_count(const caller_emails *state);
-uint32_t caller_find_person(const caller_emails *state, uint32_t person);
-uint32_t caller_find_email(const caller_emails *state, core_str_t email);
-bool caller_email_admitted(const caller_known *event, ev_bytes tail);
+__attribute__((warn_unused_result)) uint32_t caller_held_count(const caller_emails *state);
+__attribute__((warn_unused_result)) uint32_t caller_find_person(const caller_emails *state, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t caller_find_email(const caller_emails *state, core_str_t email);
+__attribute__((warn_unused_result)) bool caller_email_admitted(const caller_known *event, ev_bytes tail);
 void caller_write_entry(caller_entry *entry, uint32_t person, core_str_t email);
 void caller_remove_entry(caller_emails *state, uint32_t index);
 void caller_count_up(uint32_t *counter);

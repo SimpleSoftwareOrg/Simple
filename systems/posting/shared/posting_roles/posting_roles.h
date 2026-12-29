@@ -13,7 +13,7 @@ typedef struct posting_roles_row {
     uint8_t reserved[2];
 } posting_roles_row;
 
-bool posting_roles_set(posting_roles_row rows[POSTING_ROLES_CAP], uint32_t person, uint8_t role);
-uint8_t posting_roles_of(const posting_roles_row rows[POSTING_ROLES_CAP], uint32_t person);
+__attribute__((warn_unused_result)) bool posting_roles_set(posting_roles_row rows[POSTING_ROLES_CAP], uint32_t person, uint8_t role);
+__attribute__((warn_unused_result)) uint8_t posting_roles_of(const posting_roles_row rows[POSTING_ROLES_CAP], uint32_t person);
 
 #endif

@@ -166,7 +166,7 @@ static void tell(ctest_t *test, core_str_t line) {
     expect(test, line, (uint64_t)docs_book_fold(&book, &told.record) == told.answer);
     counted.records++;
     if (told.answer == 0) {
-        docs_book_fold(&before, &told.record);
+        (void)docs_book_fold(&before, &told.record);
         expect(test, line, memcmp(&before, &book, sizeof book) == 0);
         return;
     }

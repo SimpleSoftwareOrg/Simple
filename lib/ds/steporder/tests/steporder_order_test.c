@@ -26,7 +26,7 @@ static void t_then_the_longest_chain(ctest_t *test) {
         {.expected_ms = 3, .changed = true, .before_count = 1, .befores = {1}},
     };
     steporder order;
-    steporder_kit_begin(&order, rows, 3, &g_one_place);
+    (void)steporder_kit_begin(&order, rows, 3, &g_one_place);
     CHECK_EQ_STR(test, steporder_kit_play(&order, "ooo"), "102");
 }
 
@@ -37,7 +37,7 @@ static void t_equal_chains_go_by_number(ctest_t *test) {
         {.expected_ms = 5, .changed = true},
     };
     steporder order;
-    steporder_kit_begin(&order, rows, 3, &g_one_place);
+    (void)steporder_kit_begin(&order, rows, 3, &g_one_place);
     CHECK_EQ_STR(test, steporder_kit_play(&order, "ooo"), "012");
 }
 
@@ -48,7 +48,7 @@ static void t_an_unknown_time_counts_as_one(ctest_t *test) {
         {.changed = true, .before_count = 1, .befores = {1}},
     };
     steporder order;
-    steporder_kit_begin(&order, rows, 3, &g_one_place);
+    (void)steporder_kit_begin(&order, rows, 3, &g_one_place);
     CHECK_EQ_STR(test, steporder_kit_play(&order, "ooo"), "102");
 }
 
@@ -57,7 +57,7 @@ static void t_there_are_never_more_than_the_places(ctest_t *test) {
     static const steporder_rule two_places = {.places = 2};
     steporder order;
     uint32_t step = 9;
-    steporder_kit_begin(&order, rows, 5, &two_places);
+    (void)steporder_kit_begin(&order, rows, 5, &two_places);
     CHECK_EQ_U64(test, steporder_next(&order, &step), STEPORDER_RUN);
     CHECK_EQ_U64(test, step, 0);
     CHECK_EQ_U64(test, steporder_next(&order, &step), STEPORDER_RUN);
@@ -75,7 +75,7 @@ static void t_a_follower_waits_for_a_running_step(ctest_t *test) {
     static const steporder_rule three_places = {.places = 3};
     steporder order;
     uint32_t step = 9;
-    steporder_kit_begin(&order, rows, 2, &three_places);
+    (void)steporder_kit_begin(&order, rows, 2, &three_places);
     CHECK_EQ_U64(test, steporder_next(&order, &step), STEPORDER_RUN);
     CHECK_EQ_U64(test, step, 0);
     CHECK_EQ_U64(test, steporder_next(&order, &step), STEPORDER_WAIT);

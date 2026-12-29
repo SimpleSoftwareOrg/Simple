@@ -50,7 +50,7 @@ _Static_assert(sizeof(supply_goods_scratch) == 2056, "a goods scratch is 2,056 b
 _Static_assert(sizeof(supply_goods_total) == 56, "a goods total is 56 bytes");
 
 void supply_goods_night(const supply_goods_books *books, int32_t night, supply_goods_scratch *scratch, supply_goods_total *total);
-bool supply_goods_span(const supply_goods_books *books, supply_goods_nights span, supply_goods_scratch *scratch,
-                       supply_goods_total *total);
+__attribute__((warn_unused_result)) bool supply_goods_span(const supply_goods_books *books, supply_goods_nights span, supply_goods_scratch *scratch,
+                                                           supply_goods_total *total);
 
 #endif

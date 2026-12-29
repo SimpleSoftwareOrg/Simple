@@ -20,7 +20,7 @@ static void take(const char *first) {
     parts.rows[2] = marks_kit_part("page", "Column", NULL);
     parts.count = first == NULL ? 0 : 3;
     press.parts = &parts;
-    marks_take(&g_list, &press);
+    (void)marks_take(&g_list, &press);
 }
 
 static uint32_t next_on(const char *const *names, uint32_t count) {

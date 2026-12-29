@@ -150,8 +150,8 @@ typedef struct evhandback_answers {
     evhandback_answer items[EVHANDBACK_MAX_QUESTIONS];
 } evhandback_answers;
 
-evhandback_verdict evhandback_check(const evhandback_config *config, evhandback_answers *saved_answers,
-                                    evhandback_report *report);
-const char *evhandback_verdict_name(evhandback_verdict verdict);
+__attribute__((warn_unused_result)) evhandback_verdict evhandback_check(const evhandback_config *config, evhandback_answers *saved_answers,
+                                                                        evhandback_report *report);
+__attribute__((warn_unused_result)) const char *evhandback_verdict_name(evhandback_verdict verdict);
 
 #endif

@@ -29,33 +29,33 @@ typedef struct evsaved_kit_verdict {
     evsaved_input found[EVSAVED_PARTS_MOST];
 } evsaved_kit_verdict;
 
-bool evsaved_kit_start(void);
-simfs_t *evsaved_kit_disk(void);
-bool evsaved_kit_fault(simfs_fault_kind_t kind, uint64_t arg);
-bool evsaved_kit_reader(evsaved *saved, uint32_t window_bytes);
-evsaved_rc evsaved_kit_look(evsaved *saved, uint32_t key_first, evsaved_head *found);
+__attribute__((warn_unused_result)) bool evsaved_kit_start(void);
+__attribute__((warn_unused_result)) simfs_t *evsaved_kit_disk(void);
+__attribute__((warn_unused_result)) bool evsaved_kit_fault(simfs_fault_kind_t kind, uint64_t arg);
+__attribute__((warn_unused_result)) bool evsaved_kit_reader(evsaved *saved, uint32_t window_bytes);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_kit_look(evsaved *saved, uint32_t key_first, evsaved_head *found);
 
-unsigned char *evsaved_kit_image(void);
-uint32_t evsaved_kit_load(uint32_t file);
-bool evsaved_kit_store(uint32_t file, uint32_t count);
+__attribute__((warn_unused_result)) unsigned char *evsaved_kit_image(void);
+__attribute__((warn_unused_result)) uint32_t evsaved_kit_load(uint32_t file);
+__attribute__((warn_unused_result)) bool evsaved_kit_store(uint32_t file, uint32_t count);
 void evsaved_kit_lay(uint32_t place, uint64_t value, uint32_t width);
 void evsaved_kit_seal(uint32_t count);
-uint64_t evsaved_kit_group_in(uint32_t file);
+__attribute__((warn_unused_result)) uint64_t evsaved_kit_group_in(uint32_t file);
 
-evsaved_head evsaved_kit_head(uint64_t group, uint32_t parts, uint32_t key_first);
-const evsaved_input *evsaved_kit_small(void);
-const evsaved_input *evsaved_kit_three(void);
-evsaved_rc evsaved_kit_put(evsaved *saved, const evsaved_input *part);
-evsaved_rc evsaved_kit_finish(evsaved *saved);
-evsaved_rc evsaved_kit_write(evsaved *saved, const evsaved_head *head, const evsaved_input *parts);
-evsaved_rc evsaved_kit_save(evsaved *saved, uint64_t group, uint32_t key_first);
-bool evsaved_kit_make_small(void);
-bool evsaved_kit_make_three(void);
-bool evsaved_kit_holds(evsaved *saved, const evsaved_input *part);
-bool evsaved_kit_holds_three(evsaved *saved);
+__attribute__((warn_unused_result)) evsaved_head evsaved_kit_head(uint64_t group, uint32_t parts, uint32_t key_first);
+__attribute__((warn_unused_result)) const evsaved_input *evsaved_kit_small(void);
+__attribute__((warn_unused_result)) const evsaved_input *evsaved_kit_three(void);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_kit_put(evsaved *saved, const evsaved_input *part);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_kit_finish(evsaved *saved);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_kit_write(evsaved *saved, const evsaved_head *head, const evsaved_input *parts);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_kit_save(evsaved *saved, uint64_t group, uint32_t key_first);
+__attribute__((warn_unused_result)) bool evsaved_kit_make_small(void);
+__attribute__((warn_unused_result)) bool evsaved_kit_make_three(void);
+__attribute__((warn_unused_result)) bool evsaved_kit_holds(evsaved *saved, const evsaved_input *part);
+__attribute__((warn_unused_result)) bool evsaved_kit_holds_three(evsaved *saved);
 
-uint64_t evsaved_kit_number(const unsigned char *bytes, uint32_t width);
-uint32_t evsaved_kit_sum(const unsigned char *bytes, uint32_t count);
-const evsaved_kit_verdict *evsaved_kit_judge(uint32_t count, const unsigned char *key);
+__attribute__((warn_unused_result)) uint64_t evsaved_kit_number(const unsigned char *bytes, uint32_t width);
+__attribute__((warn_unused_result)) uint32_t evsaved_kit_sum(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) const evsaved_kit_verdict *evsaved_kit_judge(uint32_t count, const unsigned char *key);
 
 #endif

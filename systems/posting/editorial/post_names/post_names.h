@@ -23,12 +23,12 @@ typedef struct post_names_list {
     uint8_t reserved[4];
 } post_names_list;
 
-core_str_t post_names_title(const posting_content_state *content, const posts_entry *entry);
+__attribute__((warn_unused_result)) core_str_t post_names_title(const posting_content_state *content, const posts_entry *entry);
 void post_names_put_title(posting_view_buf *buf, const posting_content_state *content, const posts_entry *entry);
-core_str_t post_names_channel(const drafting_state *drafting, uint8_t channel);
+__attribute__((warn_unused_result)) core_str_t post_names_channel(const drafting_state *drafting, uint8_t channel);
 
-post_names_list post_names_list_open(char *room, size_t bytes, const char *text);
+__attribute__((warn_unused_result)) post_names_list post_names_list_open(char *room, size_t bytes, const char *text);
 void post_names_list_add(post_names_list *list, const char *lead, const post_names_tables *tables, const posts_entry *entry);
-const char *post_names_list_end(post_names_list *list);
+__attribute__((warn_unused_result)) const char *post_names_list_end(post_names_list *list);
 
 #endif

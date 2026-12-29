@@ -43,14 +43,14 @@ _Static_assert(offsetof(icash_backfill, queue_head) == 40, "icash_backfill has n
 _Static_assert(offsetof(icash_backfill, queue) == 48, "icash_backfill has no implicit padding");
 _Static_assert(sizeof(icash_backfill) == 16432, "the backfill is 16,432 bytes");
 
-bool icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t to_night);
+__attribute__((warn_unused_result)) bool icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t to_night);
 void icash_backfill_push(icash_backfill *backfill, uint32_t receipt);
 void icash_backfill_pop(icash_backfill *backfill);
-uint32_t icash_backfill_head(const icash_backfill *backfill);
-bool icash_backfill_page_is(const icash_backfill *backfill, int64_t from_utc, int64_t mark_utc, uint32_t offset);
-bool icash_backfill_work(const icash_backfill *backfill);
-uint32_t icash_backfill_left(const icash_backfill *backfill, uint32_t step_s);
-bool icash_backfill_ready(const icash_backfill *backfill, uint32_t step_s);
+__attribute__((warn_unused_result)) uint32_t icash_backfill_head(const icash_backfill *backfill);
+__attribute__((warn_unused_result)) bool icash_backfill_page_is(const icash_backfill *backfill, int64_t from_utc, int64_t mark_utc, uint32_t offset);
+__attribute__((warn_unused_result)) bool icash_backfill_work(const icash_backfill *backfill);
+__attribute__((warn_unused_result)) uint32_t icash_backfill_left(const icash_backfill *backfill, uint32_t step_s);
+__attribute__((warn_unused_result)) bool icash_backfill_ready(const icash_backfill *backfill, uint32_t step_s);
 void icash_backfill_started(icash_backfill *backfill);
 void icash_backfill_tick(icash_backfill *backfill, uint32_t step_s);
 void icash_backfill_wait(icash_backfill *backfill, uint32_t seconds);

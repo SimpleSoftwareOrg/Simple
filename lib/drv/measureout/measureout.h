@@ -55,7 +55,7 @@ typedef struct measureout {
     unsigned char frame[MEASUREFRAME_MOST_BYTES];
 } measureout;
 
-bool measureout_init(measureout *out, const measureout_settings *settings);
+__attribute__((warn_unused_result)) bool measureout_init(measureout *out, const measureout_settings *settings);
 void measureout_say(measureout *out, const measureframe_record *record);
 void measureout_turn(measureout *out, uint64_t now_ms);
 void measureout_close(measureout *out);

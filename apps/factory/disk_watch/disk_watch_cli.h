@@ -51,10 +51,10 @@ typedef struct disk_watch_args_t {
     disk_watch_hidden_t hidden[DISK_WATCH_HIDDEN_MAX];
 } disk_watch_args_t;
 
-const char *disk_watch_usage_line(void);
-bool disk_watch_cli_parse(int32_t count, char *const *words, disk_watch_args_t *args);
-uint64_t disk_watch_fnv1a(const char *path, size_t path_len, const char *name, size_t name_len);
-bool disk_watch_is_hidden(const disk_watch_args_t *args, uint8_t root_idx, const char *name, size_t name_len);
-bool disk_watch_is_left_out(const disk_watch_args_t *args, uint8_t root_idx, const char *name, size_t name_len);
+__attribute__((warn_unused_result)) const char *disk_watch_usage_line(void);
+__attribute__((warn_unused_result)) bool disk_watch_cli_parse(int32_t count, char *const *words, disk_watch_args_t *args);
+__attribute__((warn_unused_result)) uint64_t disk_watch_fnv1a(const char *path, size_t path_len, const char *name, size_t name_len);
+__attribute__((warn_unused_result)) bool disk_watch_is_hidden(const disk_watch_args_t *args, uint8_t root_idx, const char *name, size_t name_len);
+__attribute__((warn_unused_result)) bool disk_watch_is_left_out(const disk_watch_args_t *args, uint8_t root_idx, const char *name, size_t name_len);
 
 #endif

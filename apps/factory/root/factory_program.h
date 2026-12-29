@@ -17,6 +17,6 @@ typedef struct factory_program_sys {
 
 extern const factory_program_sys factory_program_sys_libc;
 
-bool factory_program_runnable(const factory_program_sys *sys, void *ctx, const char *path);
+__attribute__((warn_unused_result)) bool factory_program_runnable(const factory_program_sys *sys, void *ctx, const char *path);
 
 #endif

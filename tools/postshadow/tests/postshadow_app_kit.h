@@ -34,7 +34,7 @@ typedef struct postshadow_app_reply {
     uint8_t reserved[4];
 } postshadow_app_reply;
 
-const postshadow_channel_counts *postshadow_app_compare(ports_kfs_t files, const postshadow_app_sent *sent, int *exit_code);
-postshadow_app_reply postshadow_app_run(ports_kfs_t files, const postshadow_app_query *query);
+__attribute__((warn_unused_result)) const postshadow_channel_counts *postshadow_app_compare(ports_kfs_t files, const postshadow_app_sent *sent, int *exit_code);
+__attribute__((warn_unused_result)) postshadow_app_reply postshadow_app_run(ports_kfs_t files, const postshadow_app_query *query);
 
 #endif

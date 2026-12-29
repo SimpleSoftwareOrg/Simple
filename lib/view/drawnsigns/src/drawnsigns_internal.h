@@ -23,20 +23,20 @@ typedef struct drawnsigns_join_query {
     uint8_t reserved;
 } drawnsigns_join_query;
 
-bool drawnsigns_in_list(const drawnsigns_range *ranges, size_t count, uint32_t point);
-bool drawnsigns_in_bundle(const drawnsigns_bundle *bundle, uint32_t point);
-bool drawnsigns_is_combining(uint32_t point);
-bool drawnsigns_is_skin(uint32_t point);
-bool drawnsigns_is_regional(uint32_t point);
-bool drawnsigns_is_tag(uint32_t point);
-bool drawnsigns_is_key_base(uint32_t point);
-bool drawnsigns_is_emoji_base(uint32_t point);
-size_t drawnsigns_tag_flag_bytes(core_str_t text, size_t place);
-drawnsigns_code drawnsigns_decode_point(core_str_t text, size_t place);
-bool drawnsigns_fonts_have(const screenframe_letters *letters, core_str_t piece);
-bool drawnsigns_table_has_single(uint32_t point);
-bool drawnsigns_table_has_toned(uint32_t point);
-bool drawnsigns_table_has_flag(uint32_t first, uint32_t second);
-bool drawnsigns_table_has_join(const drawnsigns_join_query *query);
+__attribute__((warn_unused_result)) bool drawnsigns_in_list(const drawnsigns_range *ranges, size_t count, uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_in_bundle(const drawnsigns_bundle *bundle, uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_is_combining(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_is_skin(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_is_regional(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_is_tag(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_is_key_base(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_is_emoji_base(uint32_t point);
+__attribute__((warn_unused_result)) size_t drawnsigns_tag_flag_bytes(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) drawnsigns_code drawnsigns_decode_point(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) bool drawnsigns_fonts_have(const screenframe_letters *letters, core_str_t piece);
+__attribute__((warn_unused_result)) bool drawnsigns_table_has_single(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_table_has_toned(uint32_t point);
+__attribute__((warn_unused_result)) bool drawnsigns_table_has_flag(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) bool drawnsigns_table_has_join(const drawnsigns_join_query *query);
 
 #endif

@@ -219,33 +219,33 @@ enum { SHIFTS_BIND_EVENT_SET = 0, SHIFTS_BIND_EVENT_SERIES_SET = 1, SHIFTS_BIND_
 
 extern const clockwake_probe shifts_clock_probe;
 
-clockwake_need shifts_need(const shifts_roster *roster, const venue_calendar_calendar *calendar, int64_t time_us);
-clockwake_need shifts_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need shifts_need(const shifts_roster *roster, const venue_calendar_calendar *calendar, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need shifts_need_view(const ev_view *view, int64_t time_us);
 
-const shifts_position *shifts_position_of(const shifts_roster *roster, uint8_t number);
-uint8_t shifts_position_by_name(const shifts_roster *roster, core_str_t name);
-const shifts_series *shifts_defaults_of(const shifts_roster *roster, const uint8_t series[STAFF_ID_BYTES]);
-size_t shifts_default_series(const shifts_roster *roster, const shifts_series **out, size_t cap);
+__attribute__((warn_unused_result)) const shifts_position *shifts_position_of(const shifts_roster *roster, uint8_t number);
+__attribute__((warn_unused_result)) uint8_t shifts_position_by_name(const shifts_roster *roster, core_str_t name);
+__attribute__((warn_unused_result)) const shifts_series *shifts_defaults_of(const shifts_roster *roster, const uint8_t series[STAFF_ID_BYTES]);
+__attribute__((warn_unused_result)) size_t shifts_default_series(const shifts_roster *roster, const shifts_series **out, size_t cap);
 
-bool shifts_event_of(const shifts_reader *reader, const uint8_t identity[STAFF_ID_BYTES], shifts_event *out);
-size_t shifts_events_between(const shifts_reader *reader, const venue_calendar_span *span, shifts_event *out, size_t cap);
-uint8_t shifts_last_times(const shifts_roster *roster, const uint8_t identity[STAFF_ID_BYTES], venue_calendar_span *out);
-size_t shifts_orphans(const shifts_reader *reader, shifts_event *out, size_t cap);
-size_t shifts_view(const shifts_roster *roster, const shifts_event *event, shifts_shift *out, size_t cap);
-size_t shifts_of_person(const shifts_reader *reader, const shifts_query *query, shifts_person_shift *out, size_t cap);
-core_str_t shifts_note_of(const shifts_roster *roster, const uint8_t event[STAFF_ID_BYTES], uint8_t position, uint8_t slot);
-bool shifts_store_full(const shifts_roster *roster);
+__attribute__((warn_unused_result)) bool shifts_event_of(const shifts_reader *reader, const uint8_t identity[STAFF_ID_BYTES], shifts_event *out);
+__attribute__((warn_unused_result)) size_t shifts_events_between(const shifts_reader *reader, const venue_calendar_span *span, shifts_event *out, size_t cap);
+__attribute__((warn_unused_result)) uint8_t shifts_last_times(const shifts_roster *roster, const uint8_t identity[STAFF_ID_BYTES], venue_calendar_span *out);
+__attribute__((warn_unused_result)) size_t shifts_orphans(const shifts_reader *reader, shifts_event *out, size_t cap);
+__attribute__((warn_unused_result)) size_t shifts_view(const shifts_roster *roster, const shifts_event *event, shifts_shift *out, size_t cap);
+__attribute__((warn_unused_result)) size_t shifts_of_person(const shifts_reader *reader, const shifts_query *query, shifts_person_shift *out, size_t cap);
+__attribute__((warn_unused_result)) core_str_t shifts_note_of(const shifts_roster *roster, const uint8_t event[STAFF_ID_BYTES], uint8_t position, uint8_t slot);
+__attribute__((warn_unused_result)) bool shifts_store_full(const shifts_roster *roster);
 
-bool shifts_scope_for(const shifts_reader *reader, const uint8_t identity[STAFF_ID_BYTES], shifts_scope *out);
-uint32_t shifts_row_index(const shifts_entry *entry, shifts_place place);
-bool shifts_find_shift(const shifts_scope *scope, shifts_place place, shifts_item *out);
-size_t shifts_count_shifts(const shifts_scope *scope);
-bool shifts_other_holder(const shifts_scope *scope, uint32_t person, shifts_place place, shifts_item *out);
-unsigned shifts_top_slot(const shifts_scope *scope, uint8_t position);
-bool shifts_takes_work(const shifts_scope *scope);
-uint8_t shifts_room_problem(const shifts_scope *scope);
-shifts_row shifts_row_for(const shifts_scope *scope, const shifts_item *item);
-bool shifts_note_has_room(const shifts_roster *roster, const uint8_t event[STAFF_ID_BYTES], shifts_place place);
-bool shifts_text_ok(core_str_t text);
+__attribute__((warn_unused_result)) bool shifts_scope_for(const shifts_reader *reader, const uint8_t identity[STAFF_ID_BYTES], shifts_scope *out);
+__attribute__((warn_unused_result)) uint32_t shifts_row_index(const shifts_entry *entry, shifts_place place);
+__attribute__((warn_unused_result)) bool shifts_find_shift(const shifts_scope *scope, shifts_place place, shifts_item *out);
+__attribute__((warn_unused_result)) size_t shifts_count_shifts(const shifts_scope *scope);
+__attribute__((warn_unused_result)) bool shifts_other_holder(const shifts_scope *scope, uint32_t person, shifts_place place, shifts_item *out);
+__attribute__((warn_unused_result)) unsigned shifts_top_slot(const shifts_scope *scope, uint8_t position);
+__attribute__((warn_unused_result)) bool shifts_takes_work(const shifts_scope *scope);
+__attribute__((warn_unused_result)) uint8_t shifts_room_problem(const shifts_scope *scope);
+__attribute__((warn_unused_result)) shifts_row shifts_row_for(const shifts_scope *scope, const shifts_item *item);
+__attribute__((warn_unused_result)) bool shifts_note_has_room(const shifts_roster *roster, const uint8_t event[STAFF_ID_BYTES], shifts_place place);
+__attribute__((warn_unused_result)) bool shifts_text_ok(core_str_t text);
 
 #endif

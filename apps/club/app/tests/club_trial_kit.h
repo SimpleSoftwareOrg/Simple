@@ -98,25 +98,25 @@ typedef struct club_trial_snap {
     unsigned char bytes[CLUB_TRIAL_LOG_SNAP_MAX];
 } club_trial_snap;
 
-const club_trial_week_def *club_trial_jan_week(void);
-const club_trial_week_def *club_trial_mar_week(void);
-const club_trial_week_def *club_trial_oct_week(void);
+__attribute__((warn_unused_result)) const club_trial_week_def *club_trial_jan_week(void);
+__attribute__((warn_unused_result)) const club_trial_week_def *club_trial_mar_week(void);
+__attribute__((warn_unused_result)) const club_trial_week_def *club_trial_oct_week(void);
 
-bool club_trial_build(const club_trial_plan *plan);
-bool club_trial_escape_text(const char *src, char *dst, size_t cap);
+__attribute__((warn_unused_result)) bool club_trial_build(const club_trial_plan *plan);
+__attribute__((warn_unused_result)) bool club_trial_escape_text(const char *src, char *dst, size_t cap);
 void club_trial_export_reset(const club_trial_week_def *week);
 void club_trial_export_mutate(uint32_t fault_kind);
 void club_trial_export_mutate_on(uint32_t fault_kind, uint32_t row_index);
 void club_trial_export_set_time(uint32_t row_index, const char *iso_utc);
 void club_trial_export_set_images(uint32_t row_index, const char *images);
-size_t club_trial_export_render(char *out_buf, size_t out_cap);
+__attribute__((warn_unused_result)) size_t club_trial_export_render(char *out_buf, size_t out_cap);
 
-bool club_trial_snap_take(club_trial_snap *snap);
-bool club_trial_snap_same(const club_trial_snap *before);
-postshadow_app_reply club_trial_compare(const char *week_arg, const char *channel_map, const char *exp_buf, size_t exp_len);
-bool club_trial_has_text(const char *haystack, const char *needle);
-bool club_trial_call_posting(const char *arguments);
-bool club_trial_post_hex(const club_trial_event_spec *event, char out_hex[33]);
-bool club_trial_schedule_refused_without_approval(const club_trial_event_spec *event, int64_t due_utc);
+__attribute__((warn_unused_result)) bool club_trial_snap_take(club_trial_snap *snap);
+__attribute__((warn_unused_result)) bool club_trial_snap_same(const club_trial_snap *before);
+__attribute__((warn_unused_result)) postshadow_app_reply club_trial_compare(const char *week_arg, const char *channel_map, const char *exp_buf, size_t exp_len);
+__attribute__((warn_unused_result)) bool club_trial_has_text(const char *haystack, const char *needle);
+__attribute__((warn_unused_result)) bool club_trial_call_posting(const char *arguments);
+__attribute__((warn_unused_result)) bool club_trial_post_hex(const club_trial_event_spec *event, char out_hex[33]);
+__attribute__((warn_unused_result)) bool club_trial_schedule_refused_without_approval(const club_trial_event_spec *event, int64_t due_utc);
 
 #endif

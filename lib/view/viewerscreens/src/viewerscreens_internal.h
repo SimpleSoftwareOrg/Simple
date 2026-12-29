@@ -3,7 +3,7 @@
 
 #include "lib/view/viewerscreens/viewerscreens.h"
 
-a2ui_view_surface_t *viewerscreens_surface_at(
+__attribute__((warn_unused_result)) a2ui_view_surface_t *viewerscreens_surface_at(
     const viewerscreens *screens,
     uint32_t slot,
     uint32_t index,

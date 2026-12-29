@@ -21,19 +21,19 @@ typedef struct payments_arg {
 
 _Static_assert(sizeof(payments_arg) == OUTCALL_ARG_BYTES, "a call to the payment service carries 56 bytes");
 
-payments_book *payments_begin(const ev_view *view, ev_out *out);
-uint32_t payments_place(const payments_book *book, uint32_t payment);
-uint32_t payments_next_due(const payments_book *book);
-bool payments_waits_for(const payments_item *item, uint16_t operation);
-bool payments_send_request(ev_out *out, const ev_head *head, const outcall_go *event, const payments_item *item);
-outcall_result payments_result_of(const outcall_answered *event);
+__attribute__((warn_unused_result)) payments_book *payments_begin(const ev_view *view, ev_out *out);
+__attribute__((warn_unused_result)) uint32_t payments_place(const payments_book *book, uint32_t payment);
+__attribute__((warn_unused_result)) uint32_t payments_next_due(const payments_book *book);
+__attribute__((warn_unused_result)) bool payments_waits_for(const payments_item *item, uint16_t operation);
+__attribute__((warn_unused_result)) bool payments_send_request(ev_out *out, const ev_head *head, const outcall_go *event, const payments_item *item);
+__attribute__((warn_unused_result)) outcall_result payments_result_of(const outcall_answered *event);
 
-const payments_book *payments_read_book(const ev_view *view);
-bool payments_emit_payment_ended(ev_out *out, const till_payment_ended *event);
-bool payments_emit_outcall_want(ev_out *out, const outcall_want *event);
-unsigned char *payments_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool payments_emit_outcall_result(ev_out *out, const outcall_result *event);
-bool payments_emit_payment_unclear(ev_out *out, const till_payment_unclear *event);
+__attribute__((warn_unused_result)) const payments_book *payments_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool payments_emit_payment_ended(ev_out *out, const till_payment_ended *event);
+__attribute__((warn_unused_result)) bool payments_emit_outcall_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) unsigned char *payments_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool payments_emit_outcall_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) bool payments_emit_payment_unclear(ev_out *out, const till_payment_unclear *event);
 
 void payments_on_payment_opened(const ev_view *view, const ev_head *head, const till_payment_opened *event, ev_out *out);
 void payments_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

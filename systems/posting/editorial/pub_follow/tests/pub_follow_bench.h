@@ -20,16 +20,16 @@ enum {
     PUB_FOLLOW_BENCH_SYSTEM = 7
 };
 
-bool pub_follow_bench_open(void);
-evtest_rc pub_follow_bench_step(uint16_t kind, const void *payload, uint32_t len);
-evtest_rc pub_follow_bench_fold(uint16_t kind, const void *payload, uint32_t len);
-uint32_t pub_follow_bench_outputs(void);
-bool pub_follow_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
-publications_book *pub_follow_bench_pubs(void);
-posts_state *pub_follow_bench_posts(void);
-drafting_state *pub_follow_bench_drafting(void);
-posting_content_state *pub_follow_bench_content(void);
-pub_follow_state *pub_follow_bench_follow(void);
+__attribute__((warn_unused_result)) bool pub_follow_bench_open(void);
+__attribute__((warn_unused_result)) evtest_rc pub_follow_bench_step(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc pub_follow_bench_fold(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t pub_follow_bench_outputs(void);
+__attribute__((warn_unused_result)) bool pub_follow_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) publications_book *pub_follow_bench_pubs(void);
+__attribute__((warn_unused_result)) posts_state *pub_follow_bench_posts(void);
+__attribute__((warn_unused_result)) drafting_state *pub_follow_bench_drafting(void);
+__attribute__((warn_unused_result)) posting_content_state *pub_follow_bench_content(void);
+__attribute__((warn_unused_result)) pub_follow_state *pub_follow_bench_follow(void);
 void pub_follow_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void pub_follow_bench_seed_pub(const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint8_t post_id[EDITORIAL_ID_BYTES],
                                const char *remote);

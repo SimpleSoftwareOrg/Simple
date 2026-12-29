@@ -23,8 +23,8 @@ enum { D1_SEEN_SLOT_RUN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
 
 void d1_seen_note(d1_seen_rows *seen, const d1_seen_part *part);
 void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap, int64_t time_us);
-uint32_t d1_seen_above(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident);
-uint32_t d1_seen_first_of(const d1_seen_rows *seen, uint8_t family);
+__attribute__((warn_unused_result)) uint32_t d1_seen_above(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident);
+__attribute__((warn_unused_result)) uint32_t d1_seen_first_of(const d1_seen_rows *seen, uint8_t family);
 void d1_seen_bounds(const d1_seen_rows *seen, const d1_seen_span *span, uint32_t *from, uint32_t *upto);
 
 void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_go *event);

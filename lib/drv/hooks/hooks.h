@@ -115,17 +115,17 @@ typedef struct hooks_counters_t {
     uint64_t handshake;
 } hooks_counters_t;
 
-bool hooks_config_ok(const hooks_config_t *config);
+__attribute__((warn_unused_result)) bool hooks_config_ok(const hooks_config_t *config);
 
-hooks_head_rc_t hooks_head_check(const hooks_config_t *config, const uint8_t *bytes, size_t length,
-                                 hooks_request_t *request);
+__attribute__((warn_unused_result)) hooks_head_rc_t hooks_head_check(const hooks_config_t *config, const uint8_t *bytes, size_t length,
+                                                                     hooks_request_t *request);
 
-hooks_body_decision_t hooks_body_decide(const hooks_request_t *request, hooks_bytes_t body, hooks_bytes_t secret);
+__attribute__((warn_unused_result)) hooks_body_decision_t hooks_body_decide(const hooks_request_t *request, hooks_bytes_t body, hooks_bytes_t secret);
 
-hooks_handshake_rc_t hooks_handshake_decide(hooks_bytes_t query, hooks_bytes_t verify_token,
-                                            hooks_challenge_t *out);
+__attribute__((warn_unused_result)) hooks_handshake_rc_t hooks_handshake_decide(hooks_bytes_t query, hooks_bytes_t verify_token,
+                                                                                hooks_challenge_t *out);
 
-size_t hooks_answer_write(const hooks_answer_t *answer, uint8_t *out, size_t capacity);
+__attribute__((warn_unused_result)) size_t hooks_answer_write(const hooks_answer_t *answer, uint8_t *out, size_t capacity);
 
 void hooks_counters_note(hooks_counters_t *counters, hooks_result_t result);
 

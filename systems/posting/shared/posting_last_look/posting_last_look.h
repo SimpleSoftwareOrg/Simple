@@ -51,6 +51,6 @@ void posting_last_look_limit(posting_last_look_book *book, uint32_t limit_s);
 void posting_last_look_date_quiet(posting_last_look_book *book, int32_t local_day, uint64_t order);
 void posting_last_look_date_open(posting_last_look_book *book, int32_t local_day);
 void posting_last_look_weekdays(posting_last_look_book *book, uint8_t channel, uint8_t quiet_weekdays, uint64_t order);
-posting_stay posting_last_look_why(const posting_last_look_book *book, const posting_last_look_post *post, int64_t now_utc);
+__attribute__((warn_unused_result)) posting_stay posting_last_look_why(const posting_last_look_book *book, const posting_last_look_post *post, int64_t now_utc);
 
 #endif

@@ -20,9 +20,9 @@ typedef struct yes_sheet_ask {
 
 extern const rows_table yes_sheet_table;
 
-bool yes_sheet_collect(const yes_sheet_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool yes_sheet_parse_id(core_str_t text, uint8_t out[EDITORIAL_ID_BYTES]);
-core_str_t yes_sheet_words_of(core_str_t yes);
-bool yes_sheet_moment_of(core_str_t text, int64_t *moment);
+__attribute__((warn_unused_result)) bool yes_sheet_collect(const yes_sheet_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool yes_sheet_parse_id(core_str_t text, uint8_t out[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) core_str_t yes_sheet_words_of(core_str_t yes);
+__attribute__((warn_unused_result)) bool yes_sheet_moment_of(core_str_t text, int64_t *moment);
 
 #endif

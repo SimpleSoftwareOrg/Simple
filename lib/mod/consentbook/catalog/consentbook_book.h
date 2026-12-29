@@ -78,13 +78,15 @@ _Static_assert(sizeof(consentbook_entry) == 104, "an entry is 104 bytes");
 _Static_assert(sizeof(consentbook_book) == 7340216, "the book is 7,340,216 bytes");
 _Static_assert(sizeof(consentbook_view) == 104, "a view is 104 bytes");
 
-consentbook_switched consentbook_switch_of(const consentbook_settings *settings, uint8_t person_class);
-uint8_t consentbook_word(const consentbook_reading *from, const consentbook_person *person, uint8_t sort);
+__attribute__((warn_unused_result)) consentbook_switched consentbook_switch_of(const consentbook_settings *settings, uint8_t person_class);
+__attribute__((warn_unused_result)) uint8_t consentbook_word(const consentbook_reading *from, const consentbook_person *person, uint8_t sort);
 void consentbook_look(const consentbook_reading *from, const consentbook_person *person, consentbook_view *view);
 
-bool consentbook_wanted_of(const consentbook_person *signed_in, const consentbook_wanted *content, consentbook_wanted *event);
-consentbook_answered consentbook_answered_of(const consentbook_wanted *event);
-uint8_t consentbook_judge(const consentbook_settings *settings, const consentbook_book *book, const consentbook_wanted *event);
+__attribute__((warn_unused_result)) bool consentbook_wanted_of(const consentbook_person *signed_in, const consentbook_wanted *content,
+                                                               consentbook_wanted *event);
+__attribute__((warn_unused_result)) consentbook_answered consentbook_answered_of(const consentbook_wanted *event);
+__attribute__((warn_unused_result)) uint8_t consentbook_judge(const consentbook_settings *settings, const consentbook_book *book,
+                                                              const consentbook_wanted *event);
 
 void consentbook_book_on_answered(consentbook_book *book, const ev_head *head, const consentbook_answered *event);
 void consentbook_book_on_refused(consentbook_book *book, const ev_head *head, const consentbook_refused *event);

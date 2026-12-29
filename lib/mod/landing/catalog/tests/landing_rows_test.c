@@ -76,7 +76,7 @@ static void put_entry(core_buf_t *into, uint32_t place) {
 static const char *next_line(core_str_t *text, char line[LINE_ROOM]) {
     core_str_t found;
     core_buf_t into;
-    core_str_split_once(*text, core_str_from_cstr("\n"), &found, text);
+    (void)core_str_split_once(*text, core_str_from_cstr("\n"), &found, text);
     if (!core_buf_init(&into, line, LINE_ROOM)) return "no room";
     core_buf_put_str(&into, found);
     return core_buf_cstr(&into);

@@ -33,14 +33,14 @@ typedef struct fuzz_decimal {
 } fuzz_decimal;
 
 void fuzz_require(bool holds);
-uint8_t fuzz_byte(fuzz_source *source);
-uint8_t fuzz_below(fuzz_source *source, uint8_t bound);
-bool fuzz_to_i32(int64_t value, int32_t *out);
+__attribute__((warn_unused_result)) uint8_t fuzz_byte(fuzz_source *source);
+__attribute__((warn_unused_result)) uint8_t fuzz_below(fuzz_source *source, uint8_t bound);
+__attribute__((warn_unused_result)) bool fuzz_to_i32(int64_t value, int32_t *out);
 void fuzz_put(fuzz_doc *doc, const char *text);
 void fuzz_put_decimal(fuzz_doc *doc, const fuzz_decimal *decimal, bool quoted);
 void fuzz_put_number(fuzz_doc *doc, uint64_t value);
-int64_t fuzz_model_round(const fuzz_decimal *decimal, uint32_t scale_places);
-bool fuzz_model_line_cents(const fuzz_decimal *quantity, const fuzz_decimal *price, int64_t *cents);
+__attribute__((warn_unused_result)) int64_t fuzz_model_round(const fuzz_decimal *decimal, uint32_t scale_places);
+__attribute__((warn_unused_result)) bool fuzz_model_line_cents(const fuzz_decimal *quantity, const fuzz_decimal *price, int64_t *cents);
 void fuzz_generate(fuzz_source *source, fuzz_doc *doc, fuzz_expected *expected);
 
 #endif

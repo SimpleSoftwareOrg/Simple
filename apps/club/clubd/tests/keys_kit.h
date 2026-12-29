@@ -44,21 +44,21 @@ extern const char keys_kit_lines[];
 extern keys_kit_net keys_kit_sent;
 extern char keys_kit_reply[KEYS_KIT_REPLY_BYTES];
 
-bool keys_kit_credentials(const char *owner, const char *lines);
-bool keys_kit_put(const char *name, const char *text);
-bool keys_kit_drop(const char *name);
-bool keys_kit_start(void);
-bool keys_kit_start_with(const root_config *root, const char *lines);
-bool keys_kit_restart(void);
-bool keys_kit_start_after_a_stop(void);
-bool keys_kit_call(const char *token_name, const char *tool, const char *arguments);
-bool keys_kit_call_once(const char *token_name, const char *tool, const char *arguments);
-uint16_t keys_kit_ask_page(const keys_kit_ask *ask);
-uint16_t keys_kit_change_typed(const char *method, const char *tail, const char *type, const char *body);
-uint16_t keys_kit_change(const char *method, const char *tail, const char *body);
-bool keys_kit_channel_ready(void);
-bool keys_kit_post_due(uint32_t event);
-uint32_t keys_kit_found(const char *text);
-https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) bool keys_kit_credentials(const char *owner, const char *lines);
+__attribute__((warn_unused_result)) bool keys_kit_put(const char *name, const char *text);
+__attribute__((warn_unused_result)) bool keys_kit_drop(const char *name);
+__attribute__((warn_unused_result)) bool keys_kit_start(void);
+__attribute__((warn_unused_result)) bool keys_kit_start_with(const root_config *root, const char *lines);
+__attribute__((warn_unused_result)) bool keys_kit_restart(void);
+__attribute__((warn_unused_result)) bool keys_kit_start_after_a_stop(void);
+__attribute__((warn_unused_result)) bool keys_kit_call(const char *token_name, const char *tool, const char *arguments);
+__attribute__((warn_unused_result)) bool keys_kit_call_once(const char *token_name, const char *tool, const char *arguments);
+__attribute__((warn_unused_result)) uint16_t keys_kit_ask_page(const keys_kit_ask *ask);
+__attribute__((warn_unused_result)) uint16_t keys_kit_change_typed(const char *method, const char *tail, const char *type, const char *body);
+__attribute__((warn_unused_result)) uint16_t keys_kit_change(const char *method, const char *tail, const char *body);
+__attribute__((warn_unused_result)) bool keys_kit_channel_ready(void);
+__attribute__((warn_unused_result)) bool keys_kit_post_due(uint32_t event);
+__attribute__((warn_unused_result)) uint32_t keys_kit_found(const char *text);
+__attribute__((warn_unused_result)) https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply);
 
 #endif

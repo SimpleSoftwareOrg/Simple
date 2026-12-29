@@ -44,22 +44,22 @@ typedef struct httpsx_obj_t {
     httpsx_spent_t spent;
 } httpsx_obj_t;
 
-const pnet_sys_t *httpsx_memo_net(void);
-httpsx_memo_t *httpsx_memo_find(httpsx_obj_t *o, core_str_t host);
+__attribute__((warn_unused_result)) const pnet_sys_t *httpsx_memo_net(void);
+__attribute__((warn_unused_result)) httpsx_memo_t *httpsx_memo_find(httpsx_obj_t *o, core_str_t host);
 void httpsx_memo_keep(httpsx_obj_t *o, core_str_t host, const pnet_addr_t *addr);
 void httpsx_memo_forget(httpsx_memo_t *m);
 
-bool httpsx_field_ok(core_str_t value);
-bool httpsx_request_ok(const httpsx_request_t *rq, const httpsx_extra_t *extra);
-bool httpsx_head_write(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent);
-bool httpsx_headers_ok(const httpsx_extra_t *extra);
+__attribute__((warn_unused_result)) bool httpsx_field_ok(core_str_t value);
+__attribute__((warn_unused_result)) bool httpsx_request_ok(const httpsx_request_t *rq, const httpsx_extra_t *extra);
+__attribute__((warn_unused_result)) bool httpsx_head_write(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent);
+__attribute__((warn_unused_result)) bool httpsx_headers_ok(const httpsx_extra_t *extra);
 void httpsx_headers_write(core_buf_t *out, const httpsx_extra_t *extra);
 
-bool httpsx_late(const httpsx_obj_t *o);
+__attribute__((warn_unused_result)) bool httpsx_late(const httpsx_obj_t *o);
 void httpsx_phase_begin(httpsx_obj_t *obj);
 void httpsx_phase_enter(httpsx_obj_t *obj, httpsx_phase next);
-httpsx_rc_t httpsx_open(httpsx_obj_t *o, ports_stream_t port, core_str_t host);
-httpsx_rc_t httpsx_answer_read(httpsx_obj_t *o, ports_stream_t port);
+__attribute__((warn_unused_result)) httpsx_rc_t httpsx_open(httpsx_obj_t *o, ports_stream_t port, core_str_t host);
+__attribute__((warn_unused_result)) httpsx_rc_t httpsx_answer_read(httpsx_obj_t *o, ports_stream_t port);
 void httpsx_retry_after_take(httpsx_obj_t *obj, core_str_t name, core_str_t value);
-uint32_t httpsx_retry_after_s(const httpsx_obj_t *obj);
+__attribute__((warn_unused_result)) uint32_t httpsx_retry_after_s(const httpsx_obj_t *obj);
 #endif

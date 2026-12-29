@@ -21,6 +21,6 @@ typedef struct reading_words {
     core_str_t text;
 } reading_words;
 
-reading_code reading_answer(findingform *form, const reading_words *words, core_buf_t *into);
+__attribute__((warn_unused_result)) reading_code reading_answer(findingform *form, const reading_words *words, core_buf_t *into);
 
 #endif

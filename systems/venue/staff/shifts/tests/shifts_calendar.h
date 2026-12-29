@@ -16,6 +16,6 @@ typedef struct shifts_calendar_foreign {
     uint16_t event_removed;
 } shifts_calendar_foreign;
 
-bool shifts_calendar_foreign_open(shifts_calendar_foreign *foreign, const ev_catalog *base);
+__attribute__((warn_unused_result)) bool shifts_calendar_foreign_open(shifts_calendar_foreign *foreign, const ev_catalog *base);
 
 #endif

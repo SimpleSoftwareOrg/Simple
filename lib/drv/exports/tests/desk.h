@@ -64,27 +64,27 @@ extern uint64_t desk_cap;
 extern uint64_t desk_floor;
 
 void desk_reset(void);
-bool desk_start(void);
-bool desk_restart(void);
-bool desk_run(void);
+__attribute__((warn_unused_result)) bool desk_start(void);
+__attribute__((warn_unused_result)) bool desk_restart(void);
+__attribute__((warn_unused_result)) bool desk_run(void);
 void desk_turn(bool low_space);
-exports_config desk_config(void);
-media_store_config desk_store_config(void);
+__attribute__((warn_unused_result)) exports_config desk_config(void);
+__attribute__((warn_unused_result)) media_store_config desk_store_config(void);
 
-bool desk_push(const desk_ask *ask);
-bool desk_export(uint64_t stream, uint32_t case_id);
-bool desk_erase(const uint8_t *hash);
-bool desk_deliver(const desk_parcel *parcel);
-bool desk_write(uint64_t stream);
-uint32_t desk_queued(void);
+__attribute__((warn_unused_result)) bool desk_push(const desk_ask *ask);
+__attribute__((warn_unused_result)) bool desk_export(uint64_t stream, uint32_t case_id);
+__attribute__((warn_unused_result)) bool desk_erase(const uint8_t *hash);
+__attribute__((warn_unused_result)) bool desk_deliver(const desk_parcel *parcel);
+__attribute__((warn_unused_result)) bool desk_write(uint64_t stream);
+__attribute__((warn_unused_result)) uint32_t desk_queued(void);
 
 void desk_source_reset(void);
-exports_source desk_source(void);
+__attribute__((warn_unused_result)) exports_source desk_source(void);
 
 void desk_text(uint32_t case_id, unsigned char *bytes, uint32_t len);
 void desk_hash(uint32_t case_id, uint32_t len, uint8_t *hash);
-bool desk_holds(const uint8_t *hash, uint32_t case_id, uint32_t len);
-desk_census desk_count(void);
-bool desk_fault(simfs_fault_kind_t kind, uint64_t arg);
+__attribute__((warn_unused_result)) bool desk_holds(const uint8_t *hash, uint32_t case_id, uint32_t len);
+__attribute__((warn_unused_result)) desk_census desk_count(void);
+__attribute__((warn_unused_result)) bool desk_fault(simfs_fault_kind_t kind, uint64_t arg);
 
 #endif

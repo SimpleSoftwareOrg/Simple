@@ -81,19 +81,19 @@ typedef struct uiline_facts {
     bool stopped;
 } uiline_facts;
 
-bool uiline_init(uiline *line, simclock_t *clock, uint64_t seed);
-const punix_sys_t *uiline_table(void);
+__attribute__((warn_unused_result)) bool uiline_init(uiline *line, simclock_t *clock, uint64_t seed);
+__attribute__((warn_unused_result)) const punix_sys_t *uiline_table(void);
 void uiline_crash(uiline *line);
 
-uiline_rc uiline_connect(uiline *line, const char *path, uint64_t *person);
-uiline_rc uiline_write(uiline *line, uint64_t person, const void *bytes, uint32_t len);
-uiline_rc uiline_take(uiline *line, uint64_t person, uiline_text *text);
-uiline_rc uiline_stop(uiline *line, uint64_t person, bool stopped);
-uiline_rc uiline_close(uiline *line, uint64_t person);
-uiline_rc uiline_reset(uiline *line, uint64_t person);
+__attribute__((warn_unused_result)) uiline_rc uiline_connect(uiline *line, const char *path, uint64_t *person);
+__attribute__((warn_unused_result)) uiline_rc uiline_write(uiline *line, uint64_t person, const void *bytes, uint32_t len);
+__attribute__((warn_unused_result)) uiline_rc uiline_take(uiline *line, uint64_t person, uiline_text *text);
+__attribute__((warn_unused_result)) uiline_rc uiline_stop(uiline *line, uint64_t person, bool stopped);
+__attribute__((warn_unused_result)) uiline_rc uiline_close(uiline *line, uint64_t person);
+__attribute__((warn_unused_result)) uiline_rc uiline_reset(uiline *line, uint64_t person);
 
-uint32_t uiline_open(const uiline *line);
-bool uiline_facts_of(const uiline *line, uint64_t person, uiline_facts *facts);
-const uiline_file *uiline_file_of(const uiline *line, const char *path);
+__attribute__((warn_unused_result)) uint32_t uiline_open(const uiline *line);
+__attribute__((warn_unused_result)) bool uiline_facts_of(const uiline *line, uint64_t person, uiline_facts *facts);
+__attribute__((warn_unused_result)) const uiline_file *uiline_file_of(const uiline *line, const char *path);
 
 #endif

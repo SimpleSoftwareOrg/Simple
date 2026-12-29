@@ -58,10 +58,10 @@ typedef struct posting_content_approval {
     posting_route_subject subject;
 } posting_content_approval;
 
-uint8_t posting_book_edit_why(const posting_book_post *post, const posting_content_approval *found);
-int64_t posting_book_start_of(const posting_content_approval *found);
+__attribute__((warn_unused_result)) uint8_t posting_book_edit_why(const posting_book_post *post, const posting_content_approval *found);
+__attribute__((warn_unused_result)) int64_t posting_book_start_of(const posting_content_approval *found);
 void posting_book_note_post(const posting_book_post *post, bool can_edit, posting_content_approval *dest);
-posting_route_pictures posting_book_pictures_kind(const posting_book_post *post);
-bool posting_book_waits_to_go(const posting_book_post *post);
+__attribute__((warn_unused_result)) posting_route_pictures posting_book_pictures_kind(const posting_book_post *post);
+__attribute__((warn_unused_result)) bool posting_book_waits_to_go(const posting_book_post *post);
 
 #endif

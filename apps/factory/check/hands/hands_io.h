@@ -61,7 +61,7 @@ typedef struct hands_collect_args {
     ports_kfs_t files;
 } hands_collect_args;
 
-hands_collect_rc hands_collect(const hands_collect_args *args);
-int32_t hands_main(hands_work *work, int32_t count, char *const *words);
+__attribute__((warn_unused_result)) hands_collect_rc hands_collect(const hands_collect_args *args);
+__attribute__((warn_unused_result)) int32_t hands_main(hands_work *work, int32_t count, char *const *words);
 
 #endif

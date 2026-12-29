@@ -58,10 +58,10 @@ typedef struct treepack_list {
     uint32_t count;
 } treepack_list;
 
-treepack_fault treepack_write_whole(core_buf_t *into, const treerows_view *tree);
-treepack_fault treepack_write_difference(core_buf_t *into, const treerows_view *base, const treerows_view *tree);
-treepack_fault treepack_head_read(core_str_t bytes, treepack_head *head);
-treepack_fault treepack_apply(core_str_t bytes, const treerows_base *base, treepack_room *room, treerows_base *result);
-bool treepack_missing(const treerows_base *tree, const treepack_store *store, treepack_list *list);
+__attribute__((warn_unused_result)) treepack_fault treepack_write_whole(core_buf_t *into, const treerows_view *tree);
+__attribute__((warn_unused_result)) treepack_fault treepack_write_difference(core_buf_t *into, const treerows_view *base, const treerows_view *tree);
+__attribute__((warn_unused_result)) treepack_fault treepack_head_read(core_str_t bytes, treepack_head *head);
+__attribute__((warn_unused_result)) treepack_fault treepack_apply(core_str_t bytes, const treerows_base *base, treepack_room *room, treerows_base *result);
+__attribute__((warn_unused_result)) bool treepack_missing(const treerows_base *tree, const treepack_store *store, treepack_list *list);
 
 #endif

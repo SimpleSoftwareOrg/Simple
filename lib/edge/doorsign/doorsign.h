@@ -73,9 +73,9 @@ void doorsign_begin(const doorsign_setup *setup, const doortalk_request *request
 void doorsign_finish(const doorsign_setup *setup, const doortalk_request *request, doorsign_memory *memory);
 void doorsign_not_counted(uint8_t why, doortalk_result *result);
 
-bool doorsign_challenge(const doorsign_act *act, const uint8_t random[DOORTALK_RANDOM_BYTES],
-                        uint8_t challenge[PASSKEYCHECK_CHALLENGE_BYTES]);
-bool doorsign_proof_ok(const doorsign_act *act, const es256_key_t *key, const doorsign_proof *proof,
-                       passkeycheck_work *work);
+__attribute__((warn_unused_result)) bool doorsign_challenge(const doorsign_act *act, const uint8_t random[DOORTALK_RANDOM_BYTES],
+                                                            uint8_t challenge[PASSKEYCHECK_CHALLENGE_BYTES]);
+__attribute__((warn_unused_result)) bool doorsign_proof_ok(const doorsign_act *act, const es256_key_t *key, const doorsign_proof *proof,
+                                                           passkeycheck_work *work);
 
 #endif

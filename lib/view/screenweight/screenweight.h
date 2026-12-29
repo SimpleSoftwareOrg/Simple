@@ -24,8 +24,8 @@ typedef struct screenweight {
     uint64_t sent;
 } screenweight;
 
-bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root);
-bool screenweight_bulk_under(screenweight_bulk *bulk, const json_value_t *root, uint64_t path);
-bool screenweight_add(screenweight *weight, const json_value_t *part);
+__attribute__((warn_unused_result)) bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root);
+__attribute__((warn_unused_result)) bool screenweight_bulk_under(screenweight_bulk *bulk, const json_value_t *root, uint64_t path);
+__attribute__((warn_unused_result)) bool screenweight_add(screenweight *weight, const json_value_t *part);
 
 #endif

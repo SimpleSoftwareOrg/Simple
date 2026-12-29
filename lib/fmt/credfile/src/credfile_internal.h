@@ -33,14 +33,14 @@ typedef struct credfile_place {
 enum { CREDFILE_NONE = CREDFILE_KEYS };
 
 void credfile_refuse(core_buf_t *why, const credfile_place *place, credfile_why reason);
-core_str_t credfile_key(const credfile *file, const credfile_entry *entry);
-core_str_t credfile_entry_value(const credfile *file, const credfile_entry *entry);
-size_t credfile_find(const credfile *file, core_str_t key);
-bool credfile_names_hosts(core_str_t key);
-bool credfile_hosts_ok(core_str_t value, credfile_why *reason);
-bool credfile_split_hosts(core_str_t value, credfile_hosts *hosts);
-bool credfile_names_passage(core_str_t key);
-bool credfile_passage_fits(const credfile *file, size_t index, credfile_why *reason);
-bool credfile_bindings_ok(credfile *file, core_buf_t *why);
+__attribute__((warn_unused_result)) core_str_t credfile_key(const credfile *file, const credfile_entry *entry);
+__attribute__((warn_unused_result)) core_str_t credfile_entry_value(const credfile *file, const credfile_entry *entry);
+__attribute__((warn_unused_result)) size_t credfile_find(const credfile *file, core_str_t key);
+__attribute__((warn_unused_result)) bool credfile_names_hosts(core_str_t key);
+__attribute__((warn_unused_result)) bool credfile_hosts_ok(core_str_t value, credfile_why *reason);
+__attribute__((warn_unused_result)) bool credfile_split_hosts(core_str_t value, credfile_hosts *hosts);
+__attribute__((warn_unused_result)) bool credfile_names_passage(core_str_t key);
+__attribute__((warn_unused_result)) bool credfile_passage_fits(const credfile *file, size_t index, credfile_why *reason);
+__attribute__((warn_unused_result)) bool credfile_bindings_ok(credfile *file, core_buf_t *why);
 
 #endif

@@ -158,6 +158,6 @@ typedef struct pickrule_proposal {
 } pickrule_proposal;
 
 void pickrule_choose(const pickrule_rows *rows, const pickrule_question *question, int64_t now_us, pickrule_answer *answer);
-pickrule_proposal pickrule_propose(const pickrule_rows *rows, uint64_t person, uint32_t vendor);
+__attribute__((warn_unused_result)) pickrule_proposal pickrule_propose(const pickrule_rows *rows, uint64_t person, uint32_t vendor);
 
 #endif

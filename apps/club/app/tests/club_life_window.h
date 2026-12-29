@@ -10,7 +10,7 @@ enum { CLUB_LIFE_WINDOW_LENGTH_MS = 1200000, CLUB_LIFE_WINDOW_ANY = 0 };
 
 extern char club_life_window_pub[CLUB_LIFE_POST_CHARS];
 
-uint32_t club_life_window_call(uint16_t operation);
-bool club_life_window_reach(uint16_t operation);
+__attribute__((warn_unused_result)) uint32_t club_life_window_call(uint16_t operation);
+__attribute__((warn_unused_result)) bool club_life_window_reach(uint16_t operation);
 
 #endif

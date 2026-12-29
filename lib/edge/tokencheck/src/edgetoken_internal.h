@@ -35,13 +35,13 @@ typedef struct edgetoken_member_t {
     size_t cap;
 } edgetoken_member_t;
 
-char *edgetoken_value_room(const edgetoken_job_t *job);
+__attribute__((warn_unused_result)) char *edgetoken_value_room(const edgetoken_job_t *job);
 
-claims_rc_t edgetoken_read_string(const edgetoken_job_t *job, edgetoken_member_t member, core_str_t *value);
+__attribute__((warn_unused_result)) claims_rc_t edgetoken_read_string(const edgetoken_job_t *job, edgetoken_member_t member, core_str_t *value);
 
-edgetoken_verdict_t edgetoken_header_verdict(edgetoken_job_t *job);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgetoken_header_verdict(edgetoken_job_t *job);
 
-edgetoken_verdict_t edgetoken_identity_verdict(const edgetoken_job_t *job);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgetoken_identity_verdict(const edgetoken_job_t *job);
 
-edgetoken_verdict_t edgetoken_payload_verdict(edgetoken_job_t *job);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgetoken_payload_verdict(edgetoken_job_t *job);
 #endif

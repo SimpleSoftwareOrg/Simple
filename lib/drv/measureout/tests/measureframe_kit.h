@@ -7,6 +7,6 @@
 
 enum { MEASUREFRAME_KIT_ENTRIES = 11 };
 
-measureframe_record measureframe_kit_record(uint16_t place, bool most);
+__attribute__((warn_unused_result)) measureframe_record measureframe_kit_record(uint16_t place, bool most);
 
 #endif

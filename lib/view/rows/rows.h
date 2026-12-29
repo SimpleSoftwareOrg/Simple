@@ -218,43 +218,43 @@ void rows_pad_to(rows *builder, uint32_t column);
 void rows_unsigned_right(rows *builder, uint8_t key, uint64_t value, uint32_t end);
 void rows_signed_right(rows *builder, uint8_t key, int64_t value, uint32_t end);
 void rows_cents_right(rows *builder, uint8_t key, int64_t cents, uint32_t end);
-uint32_t rows_shown(const rows *builder);
-uint32_t rows_column(const rows *builder);
+__attribute__((warn_unused_result)) uint32_t rows_shown(const rows *builder);
+__attribute__((warn_unused_result)) uint32_t rows_column(const rows *builder);
 void rows_restore(rows *builder, const rows *mark);
 
-uint32_t rows_prepare(const rows_reply *reply, uint64_t conn, call_reply *fixed);
+__attribute__((warn_unused_result)) uint32_t rows_prepare(const rows_reply *reply, uint64_t conn, call_reply *fixed);
 void rows_fill(const rows_reply *reply, unsigned char *tail, uint32_t bytes);
 void rows_fill_asked(const rows_reply *reply, const call_reply *fixed, unsigned char *tail);
-bool rows_looked(uint64_t conn);
-const char *rows_look_why(const call_reply *fixed);
-rows_render_rc rows_render(const unsigned char *tail, uint32_t bytes, core_buf_t *text);
+__attribute__((warn_unused_result)) bool rows_looked(uint64_t conn);
+__attribute__((warn_unused_result)) const char *rows_look_why(const call_reply *fixed);
+__attribute__((warn_unused_result)) rows_render_rc rows_render(const unsigned char *tail, uint32_t bytes, core_buf_t *text);
 
 void rows_text_data(rows *builder, uint8_t key, core_str_t text);
 void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value);
 void rows_signed_data(rows *builder, uint8_t key, int64_t value);
 void rows_cents_data(rows *builder, uint8_t key, int64_t cents);
 void rows_rest(rows *builder, uint16_t shape, uint64_t count);
-bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
-bool rows_table_sound(const rows_table *table);
-bool rows_table_told(const rows_table *table);
-const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);
-const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_str_t name);
+__attribute__((warn_unused_result)) bool rows_table_sound(const rows_table *table);
+__attribute__((warn_unused_result)) bool rows_table_told(const rows_table *table);
+__attribute__((warn_unused_result)) const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);
+__attribute__((warn_unused_result)) const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_str_t name);
 
-bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, const rows_table *table);
-bool rows_data_next(const rows_data *data, rows_place *place);
-core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
-bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
-bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
-bool rows_data_closed(const rows_data *data, uint32_t classes_left_out);
-bool rows_bound_misses(const rows_table *table, const rows_bound *bound);
-uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
-uint32_t rows_data_after(const rows_data *data, uint32_t kept);
-bool rows_data_unnamed(const rows_data *data, rows_place *found);
-bool rows_table_ids(const rows_table *table, uint32_t shape);
-bool rows_data_idless(const rows_data *data, rows_place *found);
+__attribute__((warn_unused_result)) bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, const rows_table *table);
+__attribute__((warn_unused_result)) bool rows_data_next(const rows_data *data, rows_place *place);
+__attribute__((warn_unused_result)) core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
+__attribute__((warn_unused_result)) bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
+__attribute__((warn_unused_result)) bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
+__attribute__((warn_unused_result)) bool rows_data_closed(const rows_data *data, uint32_t classes_left_out);
+__attribute__((warn_unused_result)) bool rows_bound_misses(const rows_table *table, const rows_bound *bound);
+__attribute__((warn_unused_result)) uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
+__attribute__((warn_unused_result)) uint32_t rows_data_after(const rows_data *data, uint32_t kept);
+__attribute__((warn_unused_result)) bool rows_data_unnamed(const rows_data *data, rows_place *found);
+__attribute__((warn_unused_result)) bool rows_table_ids(const rows_table *table, uint32_t shape);
+__attribute__((warn_unused_result)) bool rows_data_idless(const rows_data *data, rows_place *found);
 
-const char *rows_closed_why(const rows_closed *closed, uint32_t count, core_str_t read);
-rows_sources_rc rows_sources_check(const rows_sources *all, uint32_t *place);
+__attribute__((warn_unused_result)) const char *rows_closed_why(const rows_closed *closed, uint32_t count, core_str_t read);
+__attribute__((warn_unused_result)) rows_sources_rc rows_sources_check(const rows_sources *all, uint32_t *place);
 
 #endif

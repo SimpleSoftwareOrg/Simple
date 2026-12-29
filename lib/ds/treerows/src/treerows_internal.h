@@ -13,11 +13,11 @@ typedef struct treerows_place {
     uint32_t overlay;
 } treerows_place;
 
-treerows_order treerows_compare(core_str_t left, core_str_t right);
-core_str_t treerows_path_of(const treerows_base *table, uint32_t index);
-uint32_t treerows_seek(const treerows_base *table, core_str_t path);
-treerows_base treerows_changes(const treerows_overlay *overlay);
-bool treerows_take(const treerows_view *view, treerows_place *place, treerows_entry *entry);
-bool treerows_has_below(const treerows_view *view, core_str_t folder);
+__attribute__((warn_unused_result)) treerows_order treerows_compare(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) core_str_t treerows_path_of(const treerows_base *table, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t treerows_seek(const treerows_base *table, core_str_t path);
+__attribute__((warn_unused_result)) treerows_base treerows_changes(const treerows_overlay *overlay);
+__attribute__((warn_unused_result)) bool treerows_take(const treerows_view *view, treerows_place *place, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool treerows_has_below(const treerows_view *view, core_str_t folder);
 
 #endif

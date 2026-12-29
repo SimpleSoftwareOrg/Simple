@@ -23,8 +23,8 @@ typedef struct posting_picture_place {
     uint8_t reserved[4];
 } posting_picture_place;
 
-bool posting_picture_ask_date(int64_t utc_s, char out[POSTING_PICTURE_ASK_DATE_BYTES]);
-bool posting_picture_ask_place(core_str_t url, uint64_t once, posting_picture_place *out);
-posting_picture_said posting_picture_ask_judge(bool is_answered, uint16_t status);
+__attribute__((warn_unused_result)) bool posting_picture_ask_date(int64_t utc_s, char out[POSTING_PICTURE_ASK_DATE_BYTES]);
+__attribute__((warn_unused_result)) bool posting_picture_ask_place(core_str_t url, uint64_t once, posting_picture_place *out);
+__attribute__((warn_unused_result)) posting_picture_said posting_picture_ask_judge(bool is_answered, uint16_t status);
 
 #endif

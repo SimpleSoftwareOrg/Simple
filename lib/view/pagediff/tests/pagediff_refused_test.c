@@ -15,7 +15,7 @@ static void check_extra_line(ctest_t *test, const char *line, const char *expect
     core_str_t agreed = pagediff_kit_page(0, pagediff_kit_parts, pagediff_kit_data);
     core_str_t base = pagediff_kit_page(1, pagediff_kit_parts, pagediff_kit_data);
     core_buf_t out;
-    core_buf_init(&out, refused_text, sizeof refused_text);
+    (void)core_buf_init(&out, refused_text, sizeof refused_text);
     core_buf_put_str(&out, base);
     core_buf_put_str(&out, core_str_from_cstr(line));
     core_buf_put_char(&out, '\n');
@@ -34,7 +34,7 @@ static void t_a_page_that_cannot_be_read_is_never_equal(ctest_t *test) {
     check_both_refused(test, core_str_from_cstr(""), "agreed not a page");
     check_both_refused(test, core_str_from_cstr(head), "agreed no root");
     check_both_refused(test, (core_str_t){head, sizeof head - 4}, "agreed not json 1");
-    core_buf_init(&out, refused_text, sizeof refused_text);
+    (void)core_buf_init(&out, refused_text, sizeof refused_text);
     core_buf_put_str(&out, base);
     refused_text[core_str_find(base, core_str_from_cstr("\"1.0\",\"updateD")) + 3] = '1';
     check_both_refused(test, core_buf_str(&out), "agreed not a page 3");
@@ -47,7 +47,7 @@ static void t_a_page_without_root_is_never_equal(ctest_t *test) {
     size_t place = core_str_find(base, core_str_from_cstr("\"root\""));
     pagediff_kit_loose(NULL);
     pagediff_kit_weights(PAGEDIFF_PROMISE | PAGEDIFF_DETAIL);
-    core_buf_init(&out, refused_text, sizeof refused_text);
+    (void)core_buf_init(&out, refused_text, sizeof refused_text);
     core_buf_put(&out, base.ptr, place);
     core_buf_put_str(&out, core_str_from_cstr("\"stem\""));
     core_buf_put(&out, base.ptr + place + 6, base.len - place - 6);

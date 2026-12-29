@@ -17,7 +17,7 @@ typedef struct needs_rules_tables {
     uint16_t page_read_count;
 } needs_rules_tables;
 
-const char *needs_rules_broken(const needs_rules_tables *tables, const char **action);
-const char *needs_rules_why(const front_whys *whys, const char *action);
+__attribute__((warn_unused_result)) const char *needs_rules_broken(const needs_rules_tables *tables, const char **action);
+__attribute__((warn_unused_result)) const char *needs_rules_why(const front_whys *whys, const char *action);
 
 #endif

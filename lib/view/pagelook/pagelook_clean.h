@@ -5,6 +5,6 @@
 
 #include "lib/base/core/str.h"
 
-core_str_t pagelook_clean(char *words, size_t capacity, core_str_t text);
+__attribute__((warn_unused_result)) core_str_t pagelook_clean(char *words, size_t capacity, core_str_t text);
 
 #endif

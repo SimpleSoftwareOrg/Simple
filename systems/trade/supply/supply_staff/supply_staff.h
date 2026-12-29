@@ -57,6 +57,6 @@ _Static_assert(SUPPLY_STAFF_EVENTS < SUPPLY_STAFF_NOT_FOUND, "an event index fit
 
 extern const ev_module supply_staff_module;
 
-supply_staff_pay supply_staff_pay_on(const supply_staff_book *book, int32_t night);
+__attribute__((warn_unused_result)) supply_staff_pay supply_staff_pay_on(const supply_staff_book *book, int32_t night);
 
 #endif

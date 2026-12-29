@@ -159,25 +159,25 @@ typedef struct from_releases_over_fact {
     uint32_t part_second;
 } from_releases_over_fact;
 
-from_releases_result from_releases_raise_stopped(const from_releases_meta *meta, const from_releases_stopped *item,
-                                                 from_releases_out *out);
-from_releases_result from_releases_raise_way_back_failed(const from_releases_meta *meta,
-                                                         const from_releases_way_back_failed *item,
-                                                         from_releases_out *out);
-from_releases_result from_releases_raise_went_live(const from_releases_meta *meta, const from_releases_went_live *item,
-                                                   from_releases_out *out);
-from_releases_result from_releases_raise_nothing_lands(const from_releases_meta *meta,
-                                                       const from_releases_nothing_lands *item,
-                                                       from_releases_out *out);
-from_releases_result from_releases_raise_machine_doubted(const from_releases_meta *meta,
-                                                         const from_releases_machine_doubted *item,
-                                                         from_releases_out *out);
-from_releases_result from_releases_raise_outgrown(const from_releases_meta *meta, const from_releases_outgrown *item,
-                                                  from_releases_out *out);
-from_releases_result from_releases_raise_proposal(const from_releases_meta *meta, const from_releases_proposal *item,
-                                                  from_releases_out *out);
-from_releases_result from_releases_raise_find(const from_releases_meta *meta, const from_releases_find *item,
-                                              from_releases_out *out);
-from_releases_result from_releases_over(const from_releases_over_fact *fact, from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_stopped(const from_releases_meta *meta, const from_releases_stopped *item,
+                                                                                     from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_way_back_failed(const from_releases_meta *meta,
+                                                                                             const from_releases_way_back_failed *item,
+                                                                                             from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_went_live(const from_releases_meta *meta, const from_releases_went_live *item,
+                                                                                       from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_nothing_lands(const from_releases_meta *meta,
+                                                                                           const from_releases_nothing_lands *item,
+                                                                                           from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_machine_doubted(const from_releases_meta *meta,
+                                                                                             const from_releases_machine_doubted *item,
+                                                                                             from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_outgrown(const from_releases_meta *meta, const from_releases_outgrown *item,
+                                                                                      from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_proposal(const from_releases_meta *meta, const from_releases_proposal *item,
+                                                                                      from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_raise_find(const from_releases_meta *meta, const from_releases_find *item,
+                                                                                  from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_over(const from_releases_over_fact *fact, from_releases_out *out);
 
 #endif

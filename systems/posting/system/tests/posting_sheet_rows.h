@@ -57,6 +57,6 @@ extern const sheet_rows_kind SHEET_ROWS_KINDS[];
 extern const size_t SHEET_ROWS_KIND_COUNT;
 
 void sheet_rows_other_draft(ctest_t *test);
-const char *sheet_rows_live_answer(void);
+__attribute__((warn_unused_result)) const char *sheet_rows_live_answer(void);
 
 #endif

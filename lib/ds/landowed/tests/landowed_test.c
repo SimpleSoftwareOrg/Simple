@@ -37,7 +37,7 @@ static void t_an_agreed_break_lands_and_an_unnamed_one_does_not(ctest_t *test) {
 
 static void t_a_name_without_a_yes_lands_nothing(ctest_t *test) {
     begin();
-    landowed_kit_name(&g_table, first, FOLDER, 2);
+    (void)landowed_kit_name(&g_table, first, FOLDER, 2);
     CHECK_EQ_U64(test, landowed_may_land(&g_table, &two_reds), LANDOWED_RED_NOT_AGREED);
     CHECK_EQ_U64(test, landowed_kit_land(&g_table, 1, &two_reds), LANDOWED_RED_NOT_AGREED);
     CHECK_EQ_U64(test, landowed_look(&g_table, &two_reds, &red).why, LANDOWED_NOT_AGREED);
@@ -47,8 +47,8 @@ static void t_a_name_without_a_yes_lands_nothing(ctest_t *test) {
 static void t_the_agreement_holds_for_one_version_only(ctest_t *test) {
     const landowed_change newer = {first.change, first.version + 1};
     begin();
-    landowed_kit_name(&g_table, first, FOLDER, 1);
-    landowed_kit_agree(&g_table, first);
+    (void)landowed_kit_name(&g_table, first, FOLDER, 1);
+    (void)landowed_kit_agree(&g_table, first);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 1, newer, red), LANDOWED_RED_NOT_NAMED);
     CHECK_EQ_U64(test, landowed_kit_name(&g_table, newer, FOLDER, 1), LANDOWED_APPLIED);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 1, newer, red), LANDOWED_RED_NOT_AGREED);
@@ -60,8 +60,8 @@ static void t_the_agreement_holds_for_one_version_only(ctest_t *test) {
 
 static void t_only_a_change_of_the_stack_covers_a_red(ctest_t *test) {
     begin();
-    landowed_kit_name(&g_table, first, FOLDER, 1);
-    landowed_kit_agree(&g_table, first);
+    (void)landowed_kit_name(&g_table, first, FOLDER, 1);
+    (void)landowed_kit_agree(&g_table, first);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 1, second, red), LANDOWED_RED_NOT_NAMED);
 }
 
@@ -69,11 +69,11 @@ static void t_the_first_agreed_change_of_a_stack_owes_the_red(ctest_t *test) {
     static const landowed_change stack[STACK] = {{10, 1}, {11, 1}, {13, 1}, {12, 1}};
     const landowed_build build = {stack, &red, STACK, 1};
     begin();
-    landowed_kit_name(&g_table, first, FOLDER, 1);
-    landowed_kit_name(&g_table, second, FOLDER, 1);
-    landowed_kit_name(&g_table, later, FOLDER, 1);
-    landowed_kit_agree(&g_table, second);
-    landowed_kit_agree(&g_table, later);
+    (void)landowed_kit_name(&g_table, first, FOLDER, 1);
+    (void)landowed_kit_name(&g_table, second, FOLDER, 1);
+    (void)landowed_kit_name(&g_table, later, FOLDER, 1);
+    (void)landowed_kit_agree(&g_table, second);
+    (void)landowed_kit_agree(&g_table, later);
     CHECK_EQ_U64(test, landowed_look(&g_table, &build, &red).why, LANDOWED_AGREED);
     CHECK_EQ_U64(test, landowed_look(&g_table, &build, &red).change, later.change);
     CHECK_EQ_U64(test, landowed_kit_land(&g_table, 1, &build), LANDOWED_APPLIED);
@@ -102,7 +102,7 @@ static void t_a_later_change_is_not_blamed_for_an_owed_check(ctest_t *test) {
 
 static void t_a_later_change_answers_for_every_other_red(ctest_t *test) {
     begin();
-    landowed_kit_break(&g_table, 1, first, red);
+    (void)landowed_kit_break(&g_table, 1, first, red);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 2, later, (landowed_red){FOLDER, CHECK + 1}), LANDOWED_RED_NOT_NAMED);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 2, later, (landowed_red){FOLDER + 1, CHECK}), LANDOWED_RED_NOT_NAMED);
     CHECK_EQ_U64(test, g_table.newest_landing, 1);
@@ -110,9 +110,9 @@ static void t_a_later_change_answers_for_every_other_red(ctest_t *test) {
 
 static void t_a_landing_uses_up_its_own_names(ctest_t *test) {
     begin();
-    landowed_kit_name(&g_table, second, FOLDER + 1, 1);
-    landowed_kit_agree(&g_table, second);
-    landowed_kit_break(&g_table, 1, first, red);
+    (void)landowed_kit_name(&g_table, second, FOLDER + 1, 1);
+    (void)landowed_kit_agree(&g_table, second);
+    (void)landowed_kit_break(&g_table, 1, first, red);
     CHECK_EQ_U64(test, g_table.offer_count, 1);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 2, first, (landowed_red){FOLDER, CHECK + 1}), LANDOWED_RED_NOT_NAMED);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 2, second, reds[1]), LANDOWED_APPLIED);
@@ -122,8 +122,8 @@ static void t_a_change_that_is_gone_takes_only_its_own_names(ctest_t *test) {
     static const landowed_change changes[] = {{11, 1}, {12, 1}, {13, 1}};
     begin();
     for (uint32_t index = 0; index < 3; index++) {
-        landowed_kit_name(&g_table, changes[index], FOLDER + index, 1);
-        landowed_kit_agree(&g_table, changes[index]);
+        (void)landowed_kit_name(&g_table, changes[index], FOLDER + index, 1);
+        (void)landowed_kit_agree(&g_table, changes[index]);
     }
     CHECK_EQ_U64(test, landowed_kit_gone(&g_table, second.change), LANDOWED_APPLIED);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 1, second, (landowed_red){FOLDER + 1, CHECK}), LANDOWED_RED_NOT_NAMED);

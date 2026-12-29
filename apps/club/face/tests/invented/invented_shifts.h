@@ -9,7 +9,7 @@
 
 extern const invented_family invented_family_shifts;
 
-bool invented_shifts_people(venue_people_people *people);
-bool invented_shifts_fill(invented_words words, shifts_roster *roster);
+__attribute__((warn_unused_result)) bool invented_shifts_people(venue_people_people *people);
+__attribute__((warn_unused_result)) bool invented_shifts_fill(invented_words words, shifts_roster *roster);
 
 #endif

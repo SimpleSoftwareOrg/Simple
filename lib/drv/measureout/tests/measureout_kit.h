@@ -30,12 +30,12 @@ typedef struct measureout_kit {
     unsigned char buffer[MEASUREOUT_BUFFER_BYTES];
 } measureout_kit;
 
-measureout_settings measureout_kit_settings(measureout_kit *kit, uint32_t buffer_bytes);
-bool measureout_kit_open(measureout_kit *kit, uint32_t buffer_bytes);
+__attribute__((warn_unused_result)) measureout_settings measureout_kit_settings(measureout_kit *kit, uint32_t buffer_bytes);
+__attribute__((warn_unused_result)) bool measureout_kit_open(measureout_kit *kit, uint32_t buffer_bytes);
 void measureout_kit_begin(measureout_kit *kit);
 void measureout_kit_take(measureout_kit *kit, const unsigned char *bytes, size_t len);
 void measureout_kit_say(measureout_kit *kit, uint32_t count);
 void measureout_kit_turn(measureout_kit *kit, uint64_t now_ms);
-bool measureout_kit_is_exact(const measureout_kit *kit);
+__attribute__((warn_unused_result)) bool measureout_kit_is_exact(const measureout_kit *kit);
 
 #endif

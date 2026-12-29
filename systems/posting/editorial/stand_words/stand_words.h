@@ -17,11 +17,11 @@ typedef struct stand_words_step {
     uint8_t reserved[7];
 } stand_words_step;
 
-const stand_words_step *stand_words_rows(size_t *count);
-const stand_words_step *stand_words_of(const post_step_facts *facts);
-const stand_words_step *stand_words_of_week(const post_step_facts *facts);
-const char *stand_words_why(const post_step_facts *facts);
-bool stand_words_changes_by_hand(const post_step_facts *facts);
-bool stand_words_by_hand(const stand_words_step *step);
+__attribute__((warn_unused_result)) const stand_words_step *stand_words_rows(size_t *count);
+__attribute__((warn_unused_result)) const stand_words_step *stand_words_of(const post_step_facts *facts);
+__attribute__((warn_unused_result)) const stand_words_step *stand_words_of_week(const post_step_facts *facts);
+__attribute__((warn_unused_result)) const char *stand_words_why(const post_step_facts *facts);
+__attribute__((warn_unused_result)) bool stand_words_changes_by_hand(const post_step_facts *facts);
+__attribute__((warn_unused_result)) bool stand_words_by_hand(const stand_words_step *step);
 
 #endif
