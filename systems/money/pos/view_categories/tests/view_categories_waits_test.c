@@ -291,11 +291,72 @@ static void vc_waits_test_a_refusal_says_what_a_person_can_do(ctest_t *test) {
     CHECK(test, strstr(vc_waits_says(0, 40), "Not in the till yet") != NULL);
 }
 
+static bool vc_waits_bound_waiting(uint32_t change, uint32_t local_key, uint32_t pos_group) {
+    pos_category_applied applied = {.change = change, .rev = 1, .group = POS_GROUP_LOCAL + local_key,
+                                    .pos_group = pos_group, .outcome = POS_APPLIED_STILL_WAITING};
+    return vc_fold(POS_CATEGORY_APPLIED, &applied, sizeof applied);
+}
+
+static bool vc_waits_add_rename(uint32_t change, uint32_t local_key, const char *first, const char *second) {
+    vc_category_spec rename = {.change = change, .rev = 2, .group = POS_GROUP_LOCAL + local_key,
+                               .kind = POS_CHANGE_ADD, .mask = POS_CATEGORY_FIELD_NAME, .name = second};
+    return vc_local_category(change, local_key, first) && vc_category_update(&rename);
+}
+
+static bool vc_waits_failed_rev(uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure failed = {.change = change, .rev = rev};
+    vc_copy(failed.reason, sizeof failed.reason, reason);
+    return vc_fold(POS_CATEGORY_FAILED, &failed, sizeof failed);
+}
+
+static bool vc_waits_has_line(const char *said, const char *end, const char *asked) {
+    return strstr(said, end) != NULL && strstr(said, asked) != NULL;
+}
+
+static bool vc_waits_without_bracket(const char *said, const char *end, const char *asked) {
+    return vc_waits_has_line(said, end, asked) && strstr(said, "(now ") == NULL;
+}
+
+static void vc_waits_test_unread_bound_group_omits_bracket_until_read(ctest_t *test) {
+    static const char waiting_end[] = "\"end_words\":\"New name Winter\"";
+    static const char refused_end[] = "\"end_words\":\"Refused by the till, Ask again or ask for the old value, "
+                                      "This name is taken, New name Winter\"";
+    static const char read_end[] = "\"end_words\":\"Refused by the till, Ask again or ask for the old value, "
+                                   "This name is taken, New name Winter (now Summer)\"";
+    static const char asked_plain[] = "\"asked\":[{\"words\":\"New name: Winter\"}]";
+    static const char asked_read[] = "\"asked\":[{\"words\":\"New name: Winter (now Summer)\"}]";
+    CHECK(test, vc_listed_menu());
+    CHECK(test, vc_waits_add_rename(3, 1, "Summer", "Winter"));
+    CHECK(test, vc_waits_bound_waiting(3, 1, 42));
+    CHECK(test, vc_waits_without_bracket(vc_waits_says(0, 40), waiting_end, asked_plain));
+    CHECK(test, vc_waits_failed_rev(3, 2, "This name is taken"));
+    CHECK(test, vc_waits_without_bracket(vc_waits_says(0, 40), refused_end, asked_plain));
+    CHECK(test, vc_group(42, "Summer"));
+    CHECK(test, vc_waits_has_line(vc_waits_says(0, 40), read_end, asked_read));
+}
+
+static void vc_waits_test_unread_twice_renamed_and_mixed_groups(ctest_t *test) {
+    const vc_category_spec third = {.change = 3, .rev = 3, .group = POS_GROUP_LOCAL + 1,
+                                    .kind = POS_CHANGE_ADD, .mask = POS_CATEGORY_FIELD_NAME, .name = "Winter"};
+    const char *said;
+    CHECK(test, vc_listed_menu() && vc_waits_add_rename(3, 1, "Summer", "Autumn"));
+    CHECK(test, vc_category_update(&third) && vc_waits_bound_waiting(3, 1, 42));
+    CHECK(test, vc_waits_ask(POS_CATEGORY_FIELD_NAME, 0, "Hot things"));
+    said = vc_waits_says(0, 40);
+    CHECK(test, strstr(said, "\"id\":\"42\",\"open\":\"group:42\",\"name\":\"Winter\","
+                             "\"end_words\":\"New name Winter\",\"asked\":[{\"words\":\"New name: Winter\"}]") != NULL);
+    CHECK(test, strstr(said, "\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot things\","
+                             "\"end_words\":\"New name Hot things (now Hot drinks)\","
+                             "\"asked\":[{\"words\":\"New name: Hot things (now Hot drinks)\"}]") != NULL);
+}
+
 CTEST_SUITE("view_categories_waits",
             {"a_refusal_says_what_a_person_can_do", vc_waits_test_a_refusal_says_what_a_person_can_do},
             {"end_words_cut_and_state_first", vc_waits_test_end_words_cut_and_state_first},
             {"long_names_and_bracket_edge", vc_waits_test_long_names_and_bracket_edge},
             {"empty_old_name", vc_waits_test_empty_old_name},
+            {"unread_bound_group_omits_bracket_until_read", vc_waits_test_unread_bound_group_omits_bracket_until_read},
+            {"unread_twice_renamed_and_mixed_groups", vc_waits_test_unread_twice_renamed_and_mixed_groups},
             {"a_new_group_waits_or_is_refused", vc_waits_test_a_new_group_waits_or_is_refused},
             {"a_till_that_did_not_answer_is_told", vc_waits_test_a_till_that_did_not_answer_is_told},
             {"a_new_name_waits_or_is_refused", vc_waits_test_a_new_name_waits_or_is_refused},
