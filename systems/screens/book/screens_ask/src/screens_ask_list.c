@@ -3,13 +3,13 @@
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
-enum { WHY_SHOWN = 72, NEXT_BYTES = 0x80, NEXT_MASK = 0xC0 };
+enum { WHY_SHOWN = 72 };
 
 static void put_short(const screens_ask_run *run, core_str_t reason) {
     size_t shown = reason.len;
     if (shown > WHY_SHOWN) {
         shown = WHY_SHOWN;
-        while (shown > 0 && (reason.ptr[shown] & NEXT_MASK) == NEXT_BYTES) shown--;
+        while (shown > 0 && screens_ask_goes_on(reason, shown)) shown--;
     }
     screens_ask_put(run, (core_str_t){.ptr = reason.ptr, .len = shown});
     if (shown < reason.len) screens_ask_say(run, "...");

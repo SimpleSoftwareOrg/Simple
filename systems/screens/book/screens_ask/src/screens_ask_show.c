@@ -3,17 +3,17 @@
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
-enum { SHOWN_MOST = 30000, NEXT_BYTES = 0x80, NEXT_MASK = 0xC0 };
+enum { SHOWN_MOST = 30000 };
 
 static size_t end_of_part(core_str_t text, size_t from) {
     size_t end = from + SHOWN_MOST;
     if (end >= text.len) return text.len;
-    while (end > from && (text.ptr[end] & NEXT_MASK) == NEXT_BYTES) end--;
+    while (end > from && screens_ask_goes_on(text, end)) end--;
     return end;
 }
 
 static void put_document(screens_ask_run *run, core_str_t text, uint32_t from) {
-    if (from != 0 && (from >= text.len || (text.ptr[from] & NEXT_MASK) == NEXT_BYTES)) {
+    if (from != 0 && (from >= text.len || screens_ask_goes_on(text, from))) {
         screens_ask_refuse(run, "from is a number the part before gave, inside the document.");
         return;
     }

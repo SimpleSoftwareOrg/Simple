@@ -39,51 +39,51 @@ static const char *ask_as_object(const char *name, uint32_t made_from) {
 
 static bool holds(uint32_t number, const char *text) {
     screenbook_found found;
-    return screenbook_a_version(bench_book(), number, &found) && core_str_eq(found.text, core_str_from_cstr(text));
+    return screenbook_a_version(screens_bench_book(), number, &found) && core_str_eq(found.text, core_str_from_cstr(text));
 }
 
 static void t_the_largest_document_goes_in_with_its_escapes(ctest_t *test) {
     static const char *const pieces[] = {"\\\\", "\\\"", "\xD0\x96", "\\u000a"};
-    CHECK(test, bench_reset());
+    CHECK(test, screens_bench_reset());
     for (uint32_t index = 0; index < sizeof pieces / sizeof pieces[0]; index++) {
         write_document(SCREENBOOK_TEXT_BYTES, pieces[index]);
         CHECK_EQ_U64(test, strlen(document), SCREENBOOK_TEXT_BYTES);
-        CHECK(test, bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "of the block month is stored."));
+        CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "of the block month is stored."));
         CHECK(test, holds(index + 1, document));
     }
     write_document(SCREENBOOK_TEXT_BYTES + 1, "a");
-    CHECK(test, bench_refused(SCREENS_TOOL_TRY, ask_as_object("month", 0), "longer than 32768 bytes"));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_TRY, ask_as_object("month", 0), "longer than 32768 bytes"));
 }
 
 static void t_as_a_text_it_goes_in_with_two_quotes_in_three(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, screens_bench_reset());
     write_document(SCREENBOOK_TEXT_BYTES, "\",\"");
     CHECK(test, ask_as_text("month"));
-    CHECK(test, bench_done(SCREENS_TOOL_TRY, asking, "Try 1"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, asking, "Try 1"));
     CHECK(test, holds(1, document));
     write_document(SCREENBOOK_TEXT_BYTES + 1, "\",\"");
     CHECK(test, ask_as_text("month"));
-    CHECK(test, bench_refused(SCREENS_TOOL_TRY, asking, "longer than 32768 bytes"));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_TRY, asking, "longer than 32768 bytes"));
 }
 
 static void t_a_long_one_is_shown_in_two_parts(ctest_t *test) {
     static char part[SCREENBOOK_TEXT_BYTES * 2];
     char next[64];
-    CHECK(test, bench_reset());
+    CHECK(test, screens_bench_reset());
     write_document(SCREENBOOK_TEXT_BYTES, "\xD0\x96");
-    CHECK(test, bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "Try 1"));
-    const char *reply = bench_ask(SCREENS_TOOL_SHOW, "{\"number\":1}");
-    CHECK(test, bench_says(reply, "This is a part, bytes 0 to 29999 of 32768. The next part: the same call with from 29999"));
-    if (!bench_says(reply, "\n\n")) return;
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "Try 1"));
+    const char *reply = screens_bench_ask(SCREENS_TOOL_SHOW, "{\"number\":1}");
+    CHECK(test, screens_bench_says(reply, "This is a part, bytes 0 to 29999 of 32768. The next part: the same call with from 29999"));
+    if (!screens_bench_says(reply, "\n\n")) return;
     (void)snprintf(part, sizeof part, "%s", strstr(reply, "\n\n") + 2);
     (void)snprintf(next, sizeof next, "{\"number\":1,\"from\":%u}", (unsigned)strlen(part));
-    reply = bench_ask(SCREENS_TOOL_SHOW, next);
-    CHECK(test, bench_says(reply, "bytes 29999 to 32768 of 32768. It is the last one"));
-    if (!bench_says(reply, "\n\n")) return;
+    reply = screens_bench_ask(SCREENS_TOOL_SHOW, next);
+    CHECK(test, screens_bench_says(reply, "bytes 29999 to 32768 of 32768. It is the last one"));
+    if (!screens_bench_says(reply, "\n\n")) return;
     strcat(part, strstr(reply, "\n\n") + 2);
     CHECK(test, strcmp(part, document) == 0);
-    CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":30000}", "from is a number the part before gave"));
-    CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":32768}", "from is a number the part before gave"));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":30000}", "from is a number the part before gave"));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":32768}", "from is a number the part before gave"));
 }
 
 static uint32_t fill_store(void) {
@@ -93,41 +93,41 @@ static uint32_t fill_store(void) {
     for (uint32_t number = 1; number <= STORED_WHOLE; number++) {
         (void)snprintf(name, sizeof name, "b%u", (unsigned)number);
         (void)snprintf(keep, sizeof keep, "{\"number\":%u,\"confirm\":true,\"seen\":0}", (unsigned)number);
-        if (!bench_done(SCREENS_TOOL_TRY, ask_as_object(name, 0), "Try ") || !bench_done(SCREENS_TOOL_KEEP, keep, "Done.")) return number - 1;
+        if (!screens_bench_done(SCREENS_TOOL_TRY, ask_as_object(name, 0), "Try ") || !screens_bench_done(SCREENS_TOOL_KEEP, keep, "Done.")) return number - 1;
     }
     return STORED_WHOLE;
 }
 
 static void t_a_full_store_says_what_to_drop(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, screens_bench_reset());
     CHECK_EQ_U64(test, fill_store(), STORED_WHOLE);
     write_document(100, "a");
-    CHECK(test, bench_refused(SCREENS_TOOL_TRY, ask_as_object("b1", 1), "the store of the screens is full, 4194304 of 4194304 bytes"));
-    CHECK(test, bench_refused(SCREENS_TOOL_DROP, "{\"number\":1}", "stands now. Go back with undo first."));
-    CHECK(test, bench_done(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"b1\"}", "Done."));
-    CHECK(test, bench_refused(SCREENS_TOOL_TRY, ask_as_object("b2", 2), "\n1 | an earlier version of the block b1 | 2026-12-29 | 32768 bytes"));
-    CHECK(test, bench_done(SCREENS_TOOL_DROP, "{\"number\":1}", "undo cannot go back to it any more"));
-    CHECK(test, bench_done(SCREENS_TOOL_TRY, ask_as_object("b2", 2), "Try "));
-    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "b2"), 2);
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_TRY, ask_as_object("b1", 1), "the store of the screens is full, 4194304 of 4194304 bytes"));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_DROP, "{\"number\":1}", "stands now. Go back with undo first."));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"b1\"}", "Done."));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_TRY, ask_as_object("b2", 2), "\n1 | an earlier version of the block b1 | 2026-12-29 | 32768 bytes"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_DROP, "{\"number\":1}", "undo cannot go back to it any more"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, ask_as_object("b2", 2), "Try "));
+    CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "b2"), 2);
 }
 
 static void t_the_oldest_try_is_named_when_it_leaves(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, screens_bench_reset());
     write_document(100, "a");
     for (uint32_t number = 1; number <= SCREENBOOK_TRIES; number++) {
-        CHECK(test, bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "Try "));
-        CHECK(test, !bench_says(bench_ask(SCREENS_TOOL_LIST, "{}"), "had to leave"));
+        CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "Try "));
+        CHECK(test, !screens_bench_says(screens_bench_ask(SCREENS_TOOL_LIST, "{}"), "had to leave"));
     }
-    CHECK(test, bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "so the oldest had to leave: try 1 of the block month."));
-    CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1}", "no such number"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "so the oldest had to leave: try 1 of the block month."));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1}", "no such number"));
 }
 
 static void t_a_line_break_counts_six_bytes_in_an_object_and_two_in_a_text(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, screens_bench_reset());
     write_document(SCREENBOOK_TEXT_BYTES / 2, "\\n");
-    CHECK(test, bench_refused(SCREENS_TOOL_TRY, ask_as_object("month", 0), "longer than 32768 bytes"));
+    CHECK(test, screens_bench_refused(SCREENS_TOOL_TRY, ask_as_object("month", 0), "longer than 32768 bytes"));
     CHECK(test, ask_as_text("month"));
-    CHECK(test, bench_done(SCREENS_TOOL_TRY, asking, "Try 1"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, asking, "Try 1"));
     CHECK(test, holds(1, document));
 }
 

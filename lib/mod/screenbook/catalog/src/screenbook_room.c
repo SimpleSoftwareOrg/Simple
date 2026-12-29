@@ -93,10 +93,17 @@ bool screenbook_may_open(const screenbook_book *book, const screenbook_name *nam
     return longest_unused(book) != SCREENBOOK_DOCUMENTS;
 }
 
+static uint32_t place_for_one_more(screenbook_book *book) {
+    uint32_t place = book->document_count;
+    if (place >= SCREENBOOK_DOCUMENTS) return longest_unused(book);
+    book->document_count++;
+    return place;
+}
+
 screenbook_document *screenbook_open_document(screenbook_book *book, const screenbook_name *name) {
     uint32_t place = screenbook_place_of(book, name);
     if (place != SCREENBOOK_DOCUMENTS) return &book->documents[place];
-    place = book->document_count < SCREENBOOK_DOCUMENTS ? book->document_count++ : longest_unused(book);
+    place = place_for_one_more(book);
     if (place == SCREENBOOK_DOCUMENTS) return NULL;
     screenbook_document *document = &book->documents[place];
     *document = (screenbook_document){.whose = name->whose, .kind = name->kind, .name_bytes = name->name.len & UINT8_MAX};
