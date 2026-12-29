@@ -171,11 +171,11 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
 
 static const char *const club_buttons[] = {"if (name === \"_again\") look();",
                                            "if (name === \"_signin\") reload();",
-                                           "if (name === \"_next\" || name === \"_first\") listed(name, context);",
+                                           "if (/^_(next|first)$/.test(name)) listed(name, context);",
                                            "const named = [name === \"_next\" && `after=${list ?? source}.${after}`, /try=\\d+/.exec(top().at)?.[0]].filter(Boolean).join();",
                                            "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to);",
                                            "if (name.startsWith(\"_back\")) goBack(name.slice(6));",
-                                           "if (tap) press({ tap, thing, seen, number: hex() }, \"\", { kind: \"Your try\" });"};
+                                           "if (/^[a-z]+\\./.test(name)) filled(action);"};
 
 static void t_every_button_of_the_server_does_something(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_buttons / sizeof club_buttons[0]; index++) {

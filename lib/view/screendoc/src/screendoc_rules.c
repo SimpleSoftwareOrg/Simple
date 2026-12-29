@@ -1,6 +1,6 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
-enum { RULES_NAME_MAX = 64 };
+enum { RULES_NAME_MAX = 64, RULES_FIELDS_MAX = 32 };
 
 static bool rules_text(const char *text) {
     return text != NULL && core_str_from_cstr(text).len > 0 && core_str_from_cstr(text).len <= RULES_NAME_MAX;
@@ -81,14 +81,20 @@ static bool rules_shown(const screendoc_press *press) {
     return false;
 }
 
+static bool rules_fields(const screendoc_press *press) {
+    if (press->names_screen || press->shown != NULL || press->says != NULL || press->word == NULL) return false;
+    return (uint32_t)press->take_count + press->may_count <= RULES_FIELDS_MAX;
+}
+
 static bool rules_press(const screendoc_press *press) {
-    for (uint32_t index = 0; index < press->take_count; index++) {
+    uint32_t count = press->take_count + (press->fields ? press->may_count : 0u);
+    for (uint32_t index = 0; index < count; index++) {
         if (!rules_text(press->takes[index])) return false;
     }
     if (press->word == NULL ? press->says != NULL : !rules_text(press->word)) return false;
     if (press->says != NULL && !rules_text(press->says)) return false;
     if (!rules_text(press->name) || screendoc_move_named(core_str_from_cstr(press->name)) != NULL) return false;
-    return press->take_count > 0 && rules_shown(press);
+    return press->fields ? rules_fields(press) : press->take_count > 0 && rules_shown(press);
 }
 
 bool screendoc_rules_sound(const screendoc_rules *rules) {

@@ -114,6 +114,12 @@ void screendoc_chosen(const screendoc_spot *spot, const screendoc_setting *setti
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given);
+__attribute__((warn_unused_result)) bool screendoc_field_of(const json_value_t *given, core_str_t *name);
+__attribute__((warn_unused_result)) const json_value_t *screendoc_field_input(const screendoc *doc, core_str_t name);
+void screendoc_field_judge(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_fault_judge(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_written_judge(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_takes_judge(const screendoc_spot *spot, const screendoc_press *press, const json_value_t *context);
 void screendoc_press_busy(const screendoc_spot *spot);
 void screendoc_checks_judge(const screendoc_spot *spot, const json_value_t *given);
 

@@ -110,7 +110,7 @@ class ScreenblocksTest(unittest.TestCase):
     def test_a_document_that_no_store_would_take_is_refused(self):
         text = [{"id": "root", "component": "Text", "text": "x" * screenblocks.DOCUMENT_BYTES}]
         self.club.block("books", document=text)
-        self.refused("at most 16384")
+        self.refused("at most 32768")
 
     def test_a_file_changed_by_hand_is_seen(self):
         self.written()

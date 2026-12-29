@@ -37,7 +37,10 @@ static face_day_ask ends_asker(const pageserve_ask *ask) {
 
 static bool ends_any_press_on(void) {
     const press_ends_host *host = ends_place.host;
-    return host->is_on(CLUBD_PRESS_KNOWHOW) || host->is_on(CLUBD_PRESS_POSTING) || host->is_on(CLUBD_PRESS_NOTIFICATIONS);
+    for (uint32_t family = 0; family < CLUBD_PRESS_COUNT; family++) {
+        if (host->is_on((clubd_press_family)family)) return true;
+    }
+    return false;
 }
 
 void press_ends_begin(press_ends_seat *seat, const pageserve_ask *ask) {

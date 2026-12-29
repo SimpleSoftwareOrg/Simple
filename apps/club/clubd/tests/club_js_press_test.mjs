@@ -481,28 +481,6 @@ async function testKeptScreensAreSeenWithoutReload(source) {
   assert.equal(harness.events.filter((event) => event === "reload").length, 0);
 }
 
-async function testKeepOfATryIsAPress(source) {
-  const notes = new Map();
-  const localStorage = {
-    get length() { return notes.size; },
-    key: (index) => [...notes.keys()][index] ?? null,
-    getItem: (key) => notes.get(key) ?? null,
-    setItem: (key, text) => notes.set(key, text),
-    removeItem: (key) => notes.delete(key),
-  };
-  const harness = makeHarness(source, { localStorage });
-  await harness.flush();
-  harness.sendAction({ name: "_note", context: { press: "screens.keep.12.3" } });
-  await harness.flush();
-  assert.equal(harness.presses.length, 1);
-  const { tap, thing, seen, number } = harness.presses[0];
-  assert.deepEqual([tap, thing, seen], ["screens.keep", "12", "3"]);
-  assert.match(number, /^[0-9a-f]{32}$/);
-  for (const press of ["screens.keep", "money.pay.12.3", ""]) harness.sendAction({ name: "_note", context: { press } });
-  await harness.flush();
-  assert.equal(harness.presses.length, 1);
-}
-
 async function testAListOfATryStaysInTheTry(source) {
   const harness = makeHarness(source);
   await harness.flush();
@@ -529,7 +507,6 @@ export async function runAll(source = scriptSource) {
   await testBusyBlocksSecondPress(source);
   await testLinksGoToEveryAddressOfOurs(source);
   await testKeptScreensAreSeenWithoutReload(source);
-  await testKeepOfATryIsAPress(source);
   await testAListOfATryStaysInTheTry(source);
 }
 

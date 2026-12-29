@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
-enum { BIND_BYTES = 32768, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = 16384 };
+enum { BIND_BYTES = 65536, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = SCREENDOC_BYTES_MAX };
 enum { BIND_PARTS = 160, BIND_GROUPS = 8, BIND_GROUP = 19, BIND_LAST = 16, BIND_GIVEN = 9 };
 
 typedef struct bind_try {
@@ -328,7 +328,7 @@ static void t_a_block_without_a_join_takes_no_given_value(ctest_t *test) {
     CHECK(test, !bind_good());
 }
 
-static void t_a_document_has_16384_bytes_at_most(ctest_t *test) {
+static void t_a_document_has_32768_bytes_at_most(ctest_t *test) {
     static const char start[] = "{\"surfaceId\"";
     static char spaces[BIND_DOCUMENT + 1];
     core_buf_t out;
@@ -337,7 +337,7 @@ static void t_a_document_has_16384_bytes_at_most(ctest_t *test) {
     for (size_t index = 0; index < left; index++) core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, core_str_from_cstr(start));
     CHECK(test, bind_edited(PART_NEXT, start, core_buf_cstr(&out)));
-    CHECK_EQ_U64(test, core_str_from_cstr(bind_all.drawn.document).len, 16384);
+    CHECK_EQ_U64(test, core_str_from_cstr(bind_all.drawn.document).len, 32768);
     core_buf_truncate(&out, left);
     core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, core_str_from_cstr(start));
@@ -432,5 +432,5 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_joined_block_may_ask_for_a_fixed_value", t_a_joined_block_may_ask_for_a_fixed_value},
             {"a_block_without_a_join_takes_no_given_value", t_a_block_without_a_join_takes_no_given_value},
             {"a_joined_block_names_values_that_are_there", t_a_joined_block_names_values_that_are_there},
-            {"a_document_has_16384_bytes_at_most", t_a_document_has_16384_bytes_at_most},
+            {"a_document_has_32768_bytes_at_most", t_a_document_has_32768_bytes_at_most},
             {"a_document_has_160_parts_at_most", t_a_document_has_160_parts_at_most})

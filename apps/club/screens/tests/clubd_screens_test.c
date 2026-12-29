@@ -116,7 +116,7 @@ static void t_a_text_that_is_too_long_is_refused(ctest_t *test) {
     CHECK(test, screens_edit(SCREENBOOK_BLOCK, &edit, &text) && text.len < SCREENFILE_TEXT_BYTES);
     memset(screens_text + text.len, ' ', sizeof screens_text - text.len);
     CHECK_EQ_STR(test, screens_said(SCREENBOOK_BLOCK, "categories", (core_str_t){screens_text, SCREENFILE_TEXT_BYTES}), "");
-    CHECK(test, strstr(screens_said(SCREENBOOK_BLOCK, "categories", (core_str_t){screens_text, SCREENFILE_TEXT_BYTES + 1}), "16384") != NULL);
+    CHECK(test, strstr(screens_said(SCREENBOOK_BLOCK, "categories", (core_str_t){screens_text, SCREENFILE_TEXT_BYTES + 1}), "32768") != NULL);
     CHECK(test, screens_said(SCREENBOOK_BLOCK, "categories", (core_str_t){0})[0] != '\0');
     CHECK(test, screens_said(7, "categories", text)[0] != '\0');
 }

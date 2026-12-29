@@ -92,4 +92,7 @@ void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source) {
     if (arguments != NULL) source_arguments(judge, source, arguments);
     source_choice(judge, source, "hide");
     source_choice(judge, source, "only");
+    if (core_str_eq(source->name, core_str_from_cstr(screendoc_form))) {
+        screendoc_say(judge, source_where(source, NULL), "is the name of the fields that a person fills.");
+    }
 }
