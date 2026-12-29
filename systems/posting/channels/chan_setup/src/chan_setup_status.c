@@ -28,7 +28,8 @@ static const char STATUS_DISABLED[] = " (waits, the channel is disabled) do=enab
 static const char STATUS_NO_PLACE[] = " no default destination: set it with route_ids_set, route_id 0";
 
 enum {
-    STATUS_STOP_BYTES = sizeof STATUS_STOPPED + POSTING_HALT_WORD_BYTES + sizeof ") do=" + POSTING_HALT_STEP_BYTES + POSTING_HALT_NEXT_BYTES + POSTING_HALT_BOT_BYTES,
+    STATUS_STOP_BYTES = sizeof STATUS_STOPPED + POSTING_HALT_WORD_BYTES + sizeof ") do=" + POSTING_HALT_STEP_BYTES +
+                        POSTING_HALT_NEXT_BYTES + POSTING_HALT_BOT_BYTES,
     STATUS_HELD_BYTES = sizeof " held= or more" + STATUS_COUNT_BYTES
 };
 

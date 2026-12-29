@@ -146,11 +146,12 @@ enum {
     DESK_SHOW_HASH_BYTES = 8,
     DESK_SHOW_HEAD_BYTES = sizeof "desk: lease_minutes= callers=\n" + 2u * DESK_SHOW_NUMBER_BYTES,
     DESK_SHOW_CALLER_BYTES = sizeof "  caller=\n" - 1u + DESK_SHOW_NUMBER_BYTES,
-    DESK_SHOW_CHANNEL_BYTES = sizeof "  ch= site= flags= playbook= hash=\n" - 1u + DESK_SHOW_SITE_BYTES + 2u * DESK_SHOW_SMALL_BYTES + ASSIST_PLAYBOOK_NAME_MAX +
-                              2u * DESK_SHOW_HASH_BYTES
+    DESK_SHOW_CHANNEL_BYTES = sizeof "  ch= site= flags= playbook= hash=\n" - 1u + DESK_SHOW_SITE_BYTES + 2u * DESK_SHOW_SMALL_BYTES +
+                              ASSIST_PLAYBOOK_NAME_MAX + 2u * DESK_SHOW_HASH_BYTES
 };
 
-_Static_assert(DESK_SHOW_HEAD_BYTES + DESK_ASK_CALLERS_CAP * DESK_SHOW_CALLER_BYTES + ASSIST_CHANNELS_MAX * DESK_SHOW_CHANNEL_BYTES <= DESK_SETUP_REPLY_BYTES - 16u,
+_Static_assert(DESK_SHOW_HEAD_BYTES + DESK_ASK_CALLERS_CAP * DESK_SHOW_CALLER_BYTES + ASSIST_CHANNELS_MAX * DESK_SHOW_CHANNEL_BYTES
+                       <= DESK_SETUP_REPLY_BYTES - 16u,
                "every caller and every channel fit the answer");
 
 static void desk_setup_show_channel(desk_setup_buf *buf, const desk_setup_facts *facts, uint8_t channel) {

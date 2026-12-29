@@ -166,7 +166,9 @@ static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ATTENTION_MAX + 
     "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete"
 };
 
-static const char DESK_STOP_REASONS[12][POSTING_ALERT_STOP_REASON_BYTES] = {
+enum { DESK_STOP_REASONS_COUNT = 12 };
+
+static const char DESK_STOP_REASONS[DESK_STOP_REASONS_COUNT][POSTING_ALERT_STOP_REASON_BYTES] = {
     "none", "playbook stop", "console locked", "precondition failed", "sign-in needed",
     "blocker or popup", "control stop", "unexpected screen", "preview differs",
     "submit gate closed", "model bad reply", "io failure"
@@ -245,7 +247,7 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
     if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
     if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ATTENTION_MAX, "unknown");
-    if (kind == POSTING_ALERT_DESK_STOPPED) return reason < 12u ? DESK_STOP_REASONS[reason] : "unknown";
+    if (kind == POSTING_ALERT_DESK_STOPPED) return reason < DESK_STOP_REASONS_COUNT ? DESK_STOP_REASONS[reason] : "unknown";
     if (kind == POSTING_ALERT_STAFF_BOT) return staff_reason_text(reason);
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return KINDS[kind].reason;
