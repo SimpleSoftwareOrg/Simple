@@ -23,7 +23,8 @@ requests and none of the queue's, deploys nothing, attests nothing, and one goes
 `fuzz-seconds`, which goes over the lines of `fuzz-seconds.tsv` (`.github/ci/fuzz-seconds.sh`).
 
 **No build cache.** Every job passes `--config-file .github/ci/local.buckconfig` (the prelude's local platform) and builds what it needs
-from nothing, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`). No job reads or writes the Actions
+from nothing, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`). A download that fails is
+tried again, a build that fails is not: `.github/ci/downloads.sh` starts Buck2 anew, and a git download that is silent for 30 s ends (ci.yml, `env`). No job reads or writes the Actions
 cache (owner decision 2026-12-15).
 
 **What a run tests.** `main`, the nightly and manual runs build and test the whole tree. So does the merge queue, unless "The switch" (below) is on.

@@ -86,7 +86,7 @@ for target, has in json.load(open(sys.argv[1])).items():
 ' "$out.attributes" "$out.d/given"
 }
 gate/tools/buck2 kill > /dev/null 2>&1 || true
-gate/tools/buck2 build "${flags[@]}" --show-full-output "${targets[@]}" "${more[@]}" > "$out.listing" || code=1
+"$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "${targets[@]}" "${more[@]}" > "$out.listing" || code=1
 gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
 [ "${#more[@]}" = 0 ] || arguments || code=1
 gate/tools/buck2 kill > /dev/null 2>&1 || true
