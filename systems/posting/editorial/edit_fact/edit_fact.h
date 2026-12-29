@@ -17,12 +17,12 @@ typedef struct edit_fact_sources {
 void edit_fact_copy_identity(editorial_post_drafted *dst, const posts_entry *entry);
 void edit_fact_again(editorial_post_drafted *draft, const posts_entry *entry, uint32_t person);
 void edit_fact_pack(editorial_draft_wanted *wanted, const editorial_post_drafted *fact);
-bool edit_fact_text_matches(const unsigned char *blob, uint32_t blob_bytes,
-                            const editorial_posting_edit_blob *event, uint8_t *out_reason);
+__attribute__((warn_unused_result)) bool edit_fact_text_matches(const unsigned char *blob, uint32_t blob_bytes,
+                                                                const editorial_posting_edit_blob *event, uint8_t *out_reason);
 void edit_fact_approval(editorial_approve_wanted *wanted, const editorial_post_approved *fact);
-uint16_t edit_fact_used_fields(const edit_fact_sources *facts, const posts_entry *entry, uint8_t *has_used);
+__attribute__((warn_unused_result)) uint16_t edit_fact_used_fields(const edit_fact_sources *facts, const posts_entry *entry, uint8_t *has_used);
 void edit_fact_note_today(const edit_fact_sources *facts, const posts_entry *entry, editorial_post_drafted *fact);
 void edit_fact_of_edit(editorial_post_drafted *fact, const editorial_posting_edit_blob *event, const posts_entry *entry);
-editorial_post_stale edit_fact_stale(const posts_entry *entry, uint64_t seq);
+__attribute__((warn_unused_result)) editorial_post_stale edit_fact_stale(const posts_entry *entry, uint64_t seq);
 
 #endif

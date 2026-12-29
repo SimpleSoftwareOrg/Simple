@@ -35,14 +35,14 @@ static posting_content_event *pc_seat_event(posting_content_state *state, postin
     uint8_t before[CALENDAR_ID_BYTES];
     post_week_change change;
     const uint32_t slot = posting_event_book_place(&seats, &fact);
+    bool is_other;
     if (slot == PC_NO_SLOT) return NULL;
     memcpy(before, state->events[slot].event_id, sizeof before);
     change = pc_week_change(state, slot);
-    if (memcmp(before, fact.event_id, sizeof before) != 0) post_week_gone(&change);
+    is_other = memcmp(before, fact.event_id, sizeof before) != 0;
+    if (is_other) post_week_gone(&change);
     posting_event_book_open(&state->events[slot], fact.event_id, pc_take_order(state));
-    if (memcmp(before, fact.event_id, sizeof before) != 0) {
-        pc_keep_hashes_of_event(state, before);
-    }
+    if (is_other) pc_keep_hashes_of_event(state, before);
     return &state->events[slot];
 }
 
@@ -53,21 +53,8 @@ static posting_content_event *reset_or_get_event(posting_content_state *state, c
 
 static post_week_night pc_night(posting_content_state *state, const ev_head *head, const uint8_t event_id[CALENDAR_ID_BYTES]) {
     posting_event_times_see(&state->times, head->time_us);
-    return (post_week_night){.posts = state->posts, .names = &state->names, .event_id = event_id, .now_utc = posting_event_times_now(&state->times),
-                             .was_over = post_week_was_over(&state->times, event_id) ? 1u : 0u};
-}
-
-static void pc_night_told(posting_content_state *state, post_week_night night, const calendar_event_set *event) {
-    const uint32_t slot = pc_find_event(state, event->event_id);
-    const post_week_seen after = post_week_told(event->start_utc, event->end_utc, event->status);
-    post_week_seen before;
-    if (slot != PC_NO_SLOT && state->events[slot].has_core != 0) {
-        before = post_week_look(&state->events[slot]);
-        night.before = &before;
-    }
-    night.after = &after;
-    post_week_note_night(&night);
-    post_nights_note_end(&state->names, &state->times, event->event_id);
+    return (post_week_night){.posts = state->posts, .names = &state->names, .events = state->events, .event_id = event_id,
+                             .now_utc = posting_event_times_now(&state->times), .was_over = post_week_was_over(&state->times, event_id) ? 1u : 0u};
 }
 
 static void take_core(posting_content_event *dest, const calendar_event_set *event) {
@@ -83,6 +70,7 @@ static void take_core(posting_content_event *dest, const calendar_event_set *eve
 void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar_event_set *event) {
     posting_content_state *state = raw;
     const posting_event_fact fact = pc_told(head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc, .kind = POSTING_EVENT_CORE});
+    const post_week_seen after = post_week_told(event->start_utc, event->end_utc, event->status);
     posting_content_event *dest;
     post_week_change change;
     post_week_night night;
@@ -93,7 +81,8 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     }
     night = pc_night(state, head, event->event_id);
     if (!posting_event_times_take(&state->times, &fact)) return;
-    pc_night_told(state, night, event);
+    post_week_note_night(&night, &after);
+    post_nights_note_end(&state->names, &state->times, event->event_id);
     dest = pc_seat_event(state, fact);
     if (dest == NULL) return;
     change = pc_week_before(state, dest);
@@ -202,7 +191,7 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
     uint32_t slot = pc_find_event(state, event->event_id);
     post_week_change change;
     if (!posting_event_times_take(&state->times, &fact)) return;
-    if (!posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_CORE)) post_week_note_night(&night);
+    if (!posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_CORE)) post_week_note_night(&night, NULL);
     if (slot == PC_NO_SLOT) return;
     change = pc_week_change(state, slot);
     posting_event_book_forget(&state->events[slot], &state->times);

@@ -15,12 +15,12 @@ static const char SINCE_WIDE[] = "https://media.example.test/wide.jpg";
 static const char SINCE_THIRD[] = "https://media.example.test/poster/Three_3.jpg";
 static const char SINCE_PHOTO[] = "\"photo\":";
 
-uint32_t since_count(const char *needle);
-int64_t since_time_of_last(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t since_count(const char *needle);
+__attribute__((warn_unused_result)) int64_t since_time_of_last(uint16_t kind);
 void since_check_asked_from(ctest_t *test, int64_t written_utc);
 void since_run(ctest_t *test, uint32_t asks, const char *sent);
 void since_wait(ctest_t *test);
-int64_t since_open(ctest_t *test, bool is_composed);
+__attribute__((warn_unused_result)) int64_t since_open(ctest_t *test, bool is_composed);
 void since_list(ctest_t *test, const char *own, const char *wide);
 void since_approve_what_was_shown(ctest_t *test, const char *shown);
 void since_show(ctest_t *test, char shown[65]);

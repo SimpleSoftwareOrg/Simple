@@ -17,13 +17,13 @@ typedef struct from_work_kit_seen {
     from_work_out out;
 } from_work_kit_seen;
 
-from_work_fact from_work_kit_base(from_work_fact_kind kind);
+__attribute__((warn_unused_result)) from_work_fact from_work_kit_base(from_work_fact_kind kind);
 void from_work_kit_reset(from_work_kit_seen *seen);
-bool from_work_kit_raised_ok(from_work_result result, from_work_kit_seen *seen);
-bool from_work_kit_part_eq(ev_bytes part, const char *want);
-bool from_work_kit_part_has(ev_bytes part, const char *needle);
-bool from_work_kit_part_has_ci(ev_bytes part, const char *needle);
-bool from_work_kit_subject_eq(const uint8_t subject[NOTICE_SUBJECT_BYTES], from_work_key key);
-bool from_work_kit_over_ok(const from_work_over_fact *fact, uint16_t want_kind);
+__attribute__((warn_unused_result)) bool from_work_kit_raised_ok(from_work_result result, from_work_kit_seen *seen);
+__attribute__((warn_unused_result)) bool from_work_kit_part_eq(ev_bytes part, const char *want);
+__attribute__((warn_unused_result)) bool from_work_kit_part_has(ev_bytes part, const char *needle);
+__attribute__((warn_unused_result)) bool from_work_kit_part_has_ci(ev_bytes part, const char *needle);
+__attribute__((warn_unused_result)) bool from_work_kit_subject_eq(const uint8_t subject[NOTICE_SUBJECT_BYTES], from_work_key key);
+__attribute__((warn_unused_result)) bool from_work_kit_over_ok(const from_work_over_fact *fact, uint16_t want_kind);
 
 #endif

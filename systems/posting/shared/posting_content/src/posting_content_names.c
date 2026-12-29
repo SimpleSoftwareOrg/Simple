@@ -4,14 +4,9 @@
 
 _Static_assert((int)EDITORIAL_POST_NAMES_MOST == (int)POST_NIGHTS_MOST, "a row has a place for each night of a call");
 
-static post_nights_use pc_use_of(const posting_content_post *post) {
-    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || post->state == EDITORIAL_POST_REJECTED_STATE || post->is_live != 0) return POST_NIGHTS_FINISHED;
-    return post->state == EDITORIAL_POST_DRAFT ? POST_NIGHTS_DRAFT : POST_NIGHTS_WAITS;
-}
-
 void pc_note_use(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const uint32_t slot = pc_find_post(state, post_id);
-    if (slot != PC_NO_SLOT) post_nights_note_use(&state->names, post_id, pc_use_of(&state->posts[slot]));
+    if (slot != PC_NO_SLOT) post_nights_note_use(&state->names, post_id, post_week_use_of(&state->posts[slot]));
 }
 
 static void pc_note_names(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], posting_book_names names) {

@@ -228,34 +228,34 @@ _Static_assert(DESK_EVIDENCE_CAP == 4096, "evidence cap matches publications cap
 extern const ev_module desk_jobs_module;
 
 void desk_jobs_init(desk_jobs_state *state);
-bool desk_jobs_set_identity(desk_jobs_state *state, uint32_t desk_identity);
-bool desk_jobs_set_lease_minutes(desk_jobs_state *state, uint32_t minutes);
+__attribute__((warn_unused_result)) bool desk_jobs_set_identity(desk_jobs_state *state, uint32_t desk_identity);
+__attribute__((warn_unused_result)) bool desk_jobs_set_lease_minutes(desk_jobs_state *state, uint32_t minutes);
 
-bool desk_jobs_pub_key(const uint8_t post_id[ASSIST_ID_BYTES], uint32_t revision, uint8_t channel,
-                       uint8_t out_key[ASSIST_ID_BYTES]);
-bool desk_jobs_job_key(const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t out_key[ASSIST_ID_BYTES]);
-const char *desk_jobs_reason_text(uint8_t reason);
-const char *desk_jobs_stop_reason_text(uint8_t stop_reason);
-const char *desk_jobs_text_selector(void);
+__attribute__((warn_unused_result)) bool desk_jobs_pub_key(const uint8_t post_id[ASSIST_ID_BYTES], uint32_t revision, uint8_t channel,
+                                                           uint8_t out_key[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) bool desk_jobs_job_key(const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t out_key[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) const char *desk_jobs_reason_text(uint8_t reason);
+__attribute__((warn_unused_result)) const char *desk_jobs_stop_reason_text(uint8_t stop_reason);
+__attribute__((warn_unused_result)) const char *desk_jobs_text_selector(void);
 
-bool desk_jobs_set_playbook(const desk_jobs_state *state, const desk_playbook_req *request,
-                            desk_jobs_outcome *outcome);
-bool desk_jobs_open(const desk_jobs_state *state, const desk_open_req *request, desk_jobs_outcome *outcome);
-bool desk_jobs_claim(const desk_jobs_state *state, const desk_claim_req *request, desk_job_claim_view *claim,
-                     desk_jobs_outcome *outcome);
-size_t desk_jobs_tick(const desk_jobs_state *state, int64_t now_utc, desk_tick_out *out);
-bool desk_jobs_report(const desk_jobs_state *state, const desk_report_req *request, desk_jobs_outcome *outcome);
+__attribute__((warn_unused_result)) bool desk_jobs_set_playbook(const desk_jobs_state *state, const desk_playbook_req *request,
+                                                                desk_jobs_outcome *outcome);
+__attribute__((warn_unused_result)) bool desk_jobs_open(const desk_jobs_state *state, const desk_open_req *request, desk_jobs_outcome *outcome);
+__attribute__((warn_unused_result)) bool desk_jobs_claim(const desk_jobs_state *state, const desk_claim_req *request, desk_job_claim_view *claim,
+                                                         desk_jobs_outcome *outcome);
+__attribute__((warn_unused_result)) size_t desk_jobs_tick(const desk_jobs_state *state, int64_t now_utc, desk_tick_out *out);
+__attribute__((warn_unused_result)) bool desk_jobs_report(const desk_jobs_state *state, const desk_report_req *request, desk_jobs_outcome *outcome);
 
-bool desk_jobs_fold(desk_jobs_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool desk_jobs_fold(desk_jobs_state *state, const ev_head *head, const void *payload);
 
-uint32_t desk_jobs_open_count(const desk_jobs_state *state);
-size_t desk_jobs_open_list(const desk_jobs_state *state, desk_summary_page *page);
-uint8_t desk_jobs_due(const desk_jobs_state *state, uint32_t caller_id, desk_summary_page *page);
-bool desk_jobs_claim_of(const desk_jobs_state *state, const uint8_t job_id[ASSIST_ID_BYTES],
-                        desk_job_claim_view *claim);
-size_t desk_jobs_for_channel(const desk_jobs_state *state, uint8_t channel, desk_summary_page *page);
-bool desk_jobs_evidence_of(const desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES],
-                           desk_evidence_view *evidence);
-bool desk_jobs_playbook_of(const desk_jobs_state *state, uint8_t channel, desk_playbook_view *playbook);
+__attribute__((warn_unused_result)) uint32_t desk_jobs_open_count(const desk_jobs_state *state);
+__attribute__((warn_unused_result)) size_t desk_jobs_open_list(const desk_jobs_state *state, desk_summary_page *page);
+__attribute__((warn_unused_result)) uint8_t desk_jobs_due(const desk_jobs_state *state, uint32_t caller_id, desk_summary_page *page);
+__attribute__((warn_unused_result)) bool desk_jobs_claim_of(const desk_jobs_state *state, const uint8_t job_id[ASSIST_ID_BYTES],
+                                                            desk_job_claim_view *claim);
+__attribute__((warn_unused_result)) size_t desk_jobs_for_channel(const desk_jobs_state *state, uint8_t channel, desk_summary_page *page);
+__attribute__((warn_unused_result)) bool desk_jobs_evidence_of(const desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES],
+                                                               desk_evidence_view *evidence);
+__attribute__((warn_unused_result)) bool desk_jobs_playbook_of(const desk_jobs_state *state, uint8_t channel, desk_playbook_view *playbook);
 
 #endif

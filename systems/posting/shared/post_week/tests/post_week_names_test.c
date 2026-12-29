@@ -290,18 +290,17 @@ static post_week_night post_week_names_night(uint8_t event_id[POSTING_EVENT_BOOK
     post_week_names_posts[0].has_approval = 1u;
     post_week_names_remember_number(9u, old_end_utc);
     post_week_names_make_event_id(event_id, number);
-    return (post_week_night){.posts = post_week_names_posts, .names = &post_week_names_book, .event_id = event_id, .now_utc = POST_WEEK_NAMES_MONDAY,
+    return (post_week_night){.posts = post_week_names_posts, .names = &post_week_names_book, .events = post_week_names_events,
+                             .event_id = event_id, .now_utc = POST_WEEK_NAMES_MONDAY,
                              .was_over = old_end_utc < POST_WEEK_NAMES_MONDAY ? 1u : 0u};
 }
 
 static bool post_week_names_holds(int64_t old_end_utc, int64_t new_end_utc, uint8_t was, uint8_t now) {
     uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES];
-    post_week_night night = post_week_names_night(event_id, 9u, old_end_utc);
-    const post_week_seen before = post_week_names_sight(old_end_utc, was);
+    const post_week_night night = post_week_names_night(event_id, 9u, old_end_utc);
     const post_week_seen after = post_week_names_sight(new_end_utc, now);
-    night.before = was != 0 ? &before : NULL;
-    night.after = now != 0 ? &after : NULL;
-    post_week_note_night(&night);
+    if (was != 0) post_week_names_put(8u, old_end_utc - 2 * POST_WEEK_NAMES_HOUR)->status = was;
+    post_week_note_night(&night, now != 0 ? &after : NULL);
     return post_week_names_is_marked();
 }
 
@@ -341,7 +340,7 @@ static bool post_week_names_removed(uint32_t number, uint8_t has_approval, uint8
     const post_week_night night = post_week_names_night(event_id, number, POST_WEEK_NAMES_PAST);
     post_week_names_posts[0].has_approval = has_approval;
     post_week_names_posts[0].is_live = is_live;
-    post_week_note_night(&night);
+    post_week_note_night(&night, NULL);
     return post_week_names_is_marked();
 }
 
@@ -354,11 +353,10 @@ static void post_week_names_only_a_post_that_waits_and_names_it_is_held(ctest_t 
 
 static uint8_t post_week_names_lost_after(uint8_t lost, int64_t old_end_utc, int64_t new_end_utc, uint8_t now) {
     uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES];
-    post_week_night night = post_week_names_night(event_id, 77u, old_end_utc);
+    const post_week_night night = post_week_names_night(event_id, 77u, old_end_utc);
     const post_week_seen after = post_week_names_sight(new_end_utc, now);
     post_week_names_posts[0].names_lost = lost;
-    night.after = now != 0 ? &after : NULL;
-    post_week_note_night(&night);
+    post_week_note_night(&night, now != 0 ? &after : NULL);
     return post_week_names_posts[0].names_lost;
 }
 

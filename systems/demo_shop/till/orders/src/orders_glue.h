@@ -21,19 +21,19 @@ typedef struct orders_case {
     uint32_t held;
 } orders_case;
 
-uint32_t orders_place(const orders_book *book);
-const orders_line *orders_find_line(const orders_order *order, uint32_t line);
-const orders_payment *orders_find_payment(const orders_order *order, uint32_t payment);
-bool orders_payment_waits(const orders_order *order);
+__attribute__((warn_unused_result)) uint32_t orders_place(const orders_book *book);
+__attribute__((warn_unused_result)) const orders_line *orders_find_line(const orders_order *order, uint32_t line);
+__attribute__((warn_unused_result)) const orders_payment *orders_find_payment(const orders_order *order, uint32_t payment);
+__attribute__((warn_unused_result)) bool orders_payment_waits(const orders_order *order);
 
-const orders_book *orders_read_book(const ev_view *view);
-bool orders_emit_order_opened(ev_out *out, const till_order_opened *event);
-bool orders_emit_line_added(ev_out *out, const till_line_added *event);
-bool orders_emit_line_removed(ev_out *out, const till_line_removed *event);
-bool orders_emit_payment_opened(ev_out *out, const till_payment_opened *event);
-bool orders_emit_money_back(ev_out *out, const till_money_back *event);
-bool orders_emit_order_closed(ev_out *out, const till_order_closed *event);
-bool orders_emit_answer(ev_out *out, const till_answer *event);
+__attribute__((warn_unused_result)) const orders_book *orders_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool orders_emit_order_opened(ev_out *out, const till_order_opened *event);
+__attribute__((warn_unused_result)) bool orders_emit_line_added(ev_out *out, const till_line_added *event);
+__attribute__((warn_unused_result)) bool orders_emit_line_removed(ev_out *out, const till_line_removed *event);
+__attribute__((warn_unused_result)) bool orders_emit_payment_opened(ev_out *out, const till_payment_opened *event);
+__attribute__((warn_unused_result)) bool orders_emit_money_back(ev_out *out, const till_money_back *event);
+__attribute__((warn_unused_result)) bool orders_emit_order_closed(ev_out *out, const till_order_closed *event);
+__attribute__((warn_unused_result)) bool orders_emit_answer(ev_out *out, const till_answer *event);
 
 void orders_on_ask(const ev_view *view, const ev_head *head, const till_ask *event, ev_out *out);
 

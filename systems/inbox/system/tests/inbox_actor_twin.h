@@ -3,6 +3,6 @@
 
 #include "systems/inbox/system/tests/inbox_actor_bench.h"
 
-https_outcome actor_bench_exchange(void *context, const https_exchange *exchange, https_reply *reply);
+__attribute__((warn_unused_result)) https_outcome actor_bench_exchange(void *context, const https_exchange *exchange, https_reply *reply);
 
 #endif

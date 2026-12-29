@@ -169,11 +169,11 @@ _Static_assert(sizeof(inbox_view_scratch) == INBOX_VIEW_SCRATCH_BYTES, "inbox_vi
 
 extern const ev_module inbox_view_module;
 
-inbox_view_caller inbox_view_caller_of(const inbox_view_roles_book *roles, const call_ticket *ticket);
-bool inbox_view_has_grant(const inbox_view_access_book *access, uint32_t person,
-                          const uint8_t thread_id[MAIL_ID_BYTES], int64_t now_utc);
-bool inbox_view_thread_erased(const inbox_view_access_book *access, const uint8_t thread_id[MAIL_ID_BYTES]);
-bool inbox_view_thread_expired(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) inbox_view_caller inbox_view_caller_of(const inbox_view_roles_book *roles, const call_ticket *ticket);
+__attribute__((warn_unused_result)) bool inbox_view_has_grant(const inbox_view_access_book *access, uint32_t person,
+                                                              const uint8_t thread_id[MAIL_ID_BYTES], int64_t now_utc);
+__attribute__((warn_unused_result)) bool inbox_view_thread_erased(const inbox_view_access_book *access, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool inbox_view_thread_expired(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES]);
 typedef struct inbox_view_verdict_query {
     const mail_messages_book *messages;
     const inbox_view_access_book *access;
@@ -189,20 +189,20 @@ typedef struct inbox_view_wait_span {
     int64_t newest_utc;
 } inbox_view_wait_span;
 
-uint8_t inbox_view_thread_verdict(const mail_messages_book *messages, const inbox_view_access_book *access,
-                                  const inbox_view_caller *caller, const uint8_t thread_id[MAIL_ID_BYTES]);
-uint8_t inbox_view_thread_verdict_at(const inbox_view_verdict_query *query);
-bool inbox_view_thread_waiting(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES],
-                               inbox_view_wait_span *span);
-int32_t inbox_view_audit_day(int64_t time_us);
-uint32_t inbox_view_audit_held(const inbox_view_audit_book *audit, bool refused);
-const inbox_view_audit_row *inbox_view_audit_newest(const inbox_view_audit_book *audit, bool refused,
-                                                    uint32_t back);
-bool inbox_view_audit_matches(const inbox_view_audit_row *row, const inbox_view_audit_filter *filter);
-const char *inbox_view_action_name(uint8_t action);
-const char *inbox_view_outcome_name(uint8_t outcome);
-const char *inbox_view_not_found_text(void);
-const char *inbox_view_refused_text(void);
-const char *inbox_view_owner_only_text(uint8_t action);
+__attribute__((warn_unused_result)) uint8_t inbox_view_thread_verdict(const mail_messages_book *messages, const inbox_view_access_book *access,
+                                                                      const inbox_view_caller *caller, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint8_t inbox_view_thread_verdict_at(const inbox_view_verdict_query *query);
+__attribute__((warn_unused_result)) bool inbox_view_thread_waiting(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES],
+                                                                   inbox_view_wait_span *span);
+__attribute__((warn_unused_result)) int32_t inbox_view_audit_day(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t inbox_view_audit_held(const inbox_view_audit_book *audit, bool refused);
+__attribute__((warn_unused_result)) const inbox_view_audit_row *inbox_view_audit_newest(const inbox_view_audit_book *audit, bool refused,
+                                                                                        uint32_t back);
+__attribute__((warn_unused_result)) bool inbox_view_audit_matches(const inbox_view_audit_row *row, const inbox_view_audit_filter *filter);
+__attribute__((warn_unused_result)) const char *inbox_view_action_name(uint8_t action);
+__attribute__((warn_unused_result)) const char *inbox_view_outcome_name(uint8_t outcome);
+__attribute__((warn_unused_result)) const char *inbox_view_not_found_text(void);
+__attribute__((warn_unused_result)) const char *inbox_view_refused_text(void);
+__attribute__((warn_unused_result)) const char *inbox_view_owner_only_text(uint8_t action);
 
 #endif

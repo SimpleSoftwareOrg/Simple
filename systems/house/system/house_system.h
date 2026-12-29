@@ -19,6 +19,6 @@ enum {
 
 extern const ev_system house_system;
 
-uint32_t house_media_fate(const void *context, const unsigned char *hash);
+__attribute__((warn_unused_result)) uint32_t house_media_fate(const void *context, const unsigned char *hash);
 
 #endif

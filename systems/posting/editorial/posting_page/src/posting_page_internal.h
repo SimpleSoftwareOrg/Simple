@@ -21,6 +21,6 @@ void posting_page_build_show_pics(const posting_page_show_input *input, posting_
 void posting_page_build_show_places(const posting_page_show_input *input, const posting_view_buf *sheet,
                                     posting_page_show_room *room);
 void posting_page_fill_show_no_work(rows *builder, const posting_page_show_source *src);
-uint32_t posting_page_measure_show(const posting_columns_show *show);
+__attribute__((warn_unused_result)) uint32_t posting_page_measure_show(const posting_columns_show *show);
 
 #endif

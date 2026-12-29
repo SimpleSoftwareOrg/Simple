@@ -26,21 +26,21 @@ extern const char rig_refuse_body[];
 extern const char rig_notify_body[];
 extern const char rig_mark_body[];
 
-const ev_system *rig_front(void);
-const ev_application *rig_app(void);
-bool rig_open(void);
-bool rig_open_as(const ev_application *application, bool declared);
-bool rig_reopen(const ev_application *application);
-bool rig_rest_until_declared(uint32_t *ticks);
+__attribute__((warn_unused_result)) const ev_system *rig_front(void);
+__attribute__((warn_unused_result)) const ev_application *rig_app(void);
+__attribute__((warn_unused_result)) bool rig_open(void);
+__attribute__((warn_unused_result)) bool rig_open_as(const ev_application *application, bool declared);
+__attribute__((warn_unused_result)) bool rig_reopen(const ev_application *application);
+__attribute__((warn_unused_result)) bool rig_rest_until_declared(uint32_t *ticks);
 void rig_close(void);
-evhost *rig_host(void);
-evhost_rc rig_run_idle(void);
-evhost_rc rig_push_call(uint64_t conn, const char *body);
-evhost_rc rig_push_tick(void);
-uint32_t rig_parts_of(uint64_t conn, uint32_t *last_count);
-uint32_t rig_answer_of(uint64_t conn, char *text, uint32_t room);
-const void *rig_state(uint16_t system, const char *selector);
-uint32_t rig_open_calls(void);
-bool rig_declared(void);
+__attribute__((warn_unused_result)) evhost *rig_host(void);
+__attribute__((warn_unused_result)) evhost_rc rig_run_idle(void);
+__attribute__((warn_unused_result)) evhost_rc rig_push_call(uint64_t conn, const char *body);
+__attribute__((warn_unused_result)) evhost_rc rig_push_tick(void);
+__attribute__((warn_unused_result)) uint32_t rig_parts_of(uint64_t conn, uint32_t *last_count);
+__attribute__((warn_unused_result)) uint32_t rig_answer_of(uint64_t conn, char *text, uint32_t room);
+__attribute__((warn_unused_result)) const void *rig_state(uint16_t system, const char *selector);
+__attribute__((warn_unused_result)) uint32_t rig_open_calls(void);
+__attribute__((warn_unused_result)) bool rig_declared(void);
 
 #endif

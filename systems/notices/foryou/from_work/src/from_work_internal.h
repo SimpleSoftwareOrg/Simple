@@ -24,11 +24,11 @@ void from_work_writer_bytes(from_work_writer *writer, const char *text, size_t l
 void from_work_writer_text(from_work_writer *writer, const char *text);
 void from_work_writer_str(from_work_writer *writer, core_str_t text);
 void from_work_writer_u32(from_work_writer *writer, uint32_t value);
-bool from_work_text_ok(core_str_t text, bool required);
+__attribute__((warn_unused_result)) bool from_work_text_ok(core_str_t text, bool required);
 void from_work_put_subject(uint8_t subject[NOTICE_SUBJECT_BYTES], from_work_key key);
 void from_work_put_title(from_work_context *context, core_str_t title);
 void from_work_put_remarks(from_work_writer *writer, uint32_t remarks);
 void from_work_put_duration(from_work_writer *writer, uint32_t seconds);
-from_work_result from_work_finish(from_work_context *context, from_work_out *out);
+__attribute__((warn_unused_result)) from_work_result from_work_finish(from_work_context *context, from_work_out *out);
 
 #endif

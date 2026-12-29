@@ -139,8 +139,8 @@ typedef struct post_step_row {
 } post_step_row;
 
 void post_step_values(const post_step_facts *facts, uint8_t value[POST_STEP_FACTS]);
-bool post_step_fits(const uint8_t when[POST_STEP_FACTS], const uint8_t value[POST_STEP_FACTS]);
-const post_step_row *post_step_rows(size_t *count);
-const post_step_row *post_step_of(const post_step_facts *facts);
+__attribute__((warn_unused_result)) bool post_step_fits(const uint8_t when[POST_STEP_FACTS], const uint8_t value[POST_STEP_FACTS]);
+__attribute__((warn_unused_result)) const post_step_row *post_step_rows(size_t *count);
+__attribute__((warn_unused_result)) const post_step_row *post_step_of(const post_step_facts *facts);
 
 #endif

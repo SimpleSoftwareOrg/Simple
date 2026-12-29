@@ -29,6 +29,11 @@ static bool post_week_holds(const post_week_source *source, int64_t first_day, i
     return day >= first_day && day < first_day + POST_WEEK_DAYS;
 }
 
+post_nights_use post_week_use_of(const posting_book_post *post) {
+    if (post->state == POSTING_BOOK_POST_WITHDRAWN || post->state == POSTING_BOOK_POST_REJECTED || post->is_live != 0) return POST_NIGHTS_FINISHED;
+    return post->state == POSTING_BOOK_POST_DRAFT ? POST_NIGHTS_DRAFT : POST_NIGHTS_WAITS;
+}
+
 post_week_seen post_week_told(int64_t start_utc, int64_t end_utc, uint8_t status) {
     const bool is_public = status == POST_WEEK_PUBLISHED || status == POST_WEEK_COMPLETED || status == POST_WEEK_CANCELLED;
     return (post_week_seen){.start_utc = start_utc, .end_utc = end_utc, .is_public = is_public ? 1u : 0u,
@@ -163,26 +168,32 @@ static void post_week_ask_again(posting_book_post *posts) {
     }
 }
 
-static bool post_week_turned_off(const post_week_night *night) {
-    if (night->after == NULL) return true;
-    if (night->after->is_public == 0) return night->before == NULL || night->before->is_public != 0;
-    return night->after->is_cancelled != 0 && (night->before == NULL || night->before->is_cancelled == 0);
+static const posting_event_book_event *post_week_seat(const post_week_night *night) {
+    const uint32_t slot = posting_event_book_find(night->events, night->event_id);
+    return slot < POSTING_EVENT_BOOK_ROWS && night->events[slot].has_core != 0 ? &night->events[slot] : NULL;
 }
 
-static bool post_week_end_moved(const post_week_night *night, int64_t old_end_utc) {
-    if (night->after == NULL || old_end_utc == POST_NIGHTS_END_UNKNOWN || old_end_utc == night->after->end_utc) return false;
-    return old_end_utc >= night->now_utc || !post_week_is_over(night->after, night->now_utc);
+static bool post_week_turned_off(const post_week_night *night, const post_week_seen *after) {
+    const posting_event_book_event *seat = post_week_seat(night);
+    if (after == NULL) return true;
+    if (after->is_public == 0) return seat == NULL || post_week_look(seat).is_public != 0;
+    return after->is_cancelled != 0 && (seat == NULL || post_week_look(seat).is_cancelled == 0);
 }
 
-void post_week_note_night(const post_week_night *night) {
-    const bool is_off = post_week_turned_off(night);
+static bool post_week_end_moved(const post_week_night *night, const post_week_seen *after, int64_t old_end_utc) {
+    if (after == NULL || old_end_utc == POST_NIGHTS_END_UNKNOWN || old_end_utc == after->end_utc) return false;
+    return old_end_utc >= night->now_utc || !post_week_is_over(after, night->now_utc);
+}
+
+void post_week_note_night(const post_week_night *night, const post_week_seen *after) {
+    const bool is_off = post_week_turned_off(night, after);
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
         const post_nights_row *row = &night->names->rows[index];
         const uint32_t place = post_nights_place(row, night->event_id);
         if (place >= POST_NIGHTS_NONE) continue;
-        if (is_off || post_week_end_moved(night, row->end_utc[place])) post_week_hold_post(night->posts, row->post_id);
+        if (is_off || post_week_end_moved(night, after, row->end_utc[place])) post_week_hold_post(night->posts, row->post_id);
     }
-    if (night->was_over != 0 && (is_off || !post_week_is_over(night->after, night->now_utc))) post_week_ask_again(night->posts);
+    if (night->was_over != 0 && (is_off || !post_week_is_over(after, night->now_utc))) post_week_ask_again(night->posts);
 }
 
 bool post_week_was_over(const posting_event_times *times, const uint8_t event_id[POST_NIGHTS_ID_BYTES]) {

@@ -37,19 +37,19 @@ typedef struct instagram_request_work {
 
 _Static_assert(sizeof(instagram_request_work) <= sizeof(instagram_request_scratch), "request work fits scratch");
 
-bool instagram_https_url_valid(core_str_t url);
+__attribute__((warn_unused_result)) bool instagram_https_url_valid(core_str_t url);
 
-bool instagram_req_plan_valid(const posting_content_view *content, const instagram_carousel_table *carousel,
-                              const outcall_go *event, instagram_refuse_reason *reason);
-bool instagram_req_build_into(instagram_request_work *work, const posting_content_view *content,
-                              const outcall_go *event, instagram_refuse_reason *reason);
-uint32_t instagram_req_tail_bytes(const instagram_request_work *work, uint16_t operation);
+__attribute__((warn_unused_result)) bool instagram_req_plan_valid(const posting_content_view *content, const instagram_carousel_table *carousel,
+                                                                  const outcall_go *event, instagram_refuse_reason *reason);
+__attribute__((warn_unused_result)) bool instagram_req_build_into(instagram_request_work *work, const posting_content_view *content,
+                                                                  const outcall_go *event, instagram_refuse_reason *reason);
+__attribute__((warn_unused_result)) uint32_t instagram_req_tail_bytes(const instagram_request_work *work, uint16_t operation);
 void instagram_req_fixed_of(const instagram_request_work *work, const ev_head *head, const outcall_go *event,
                             outcall_request *fixed);
 void instagram_req_tail_of(const instagram_request_work *work, uint16_t operation, unsigned char *tail);
 
-bool instagram_call_is_carousel_container(const instagram_call_record *record);
-bool instagram_call_is_carousel_item(const instagram_call_record *record);
-bool instagram_carousel_index(const instagram_call_record *record, uint8_t *index_out);
+__attribute__((warn_unused_result)) bool instagram_call_is_carousel_container(const instagram_call_record *record);
+__attribute__((warn_unused_result)) bool instagram_call_is_carousel_item(const instagram_call_record *record);
+__attribute__((warn_unused_result)) bool instagram_carousel_index(const instagram_call_record *record, uint8_t *index_out);
 
 #endif

@@ -21,8 +21,8 @@ typedef struct approval_look_text {
 } approval_look_text;
 
 void approval_look_show(posting_view_buf *buf, const approval_words_post *post, const approval_look_sheet *sheet);
-uint32_t approval_look_places(const text_look_out *found);
-uint32_t approval_look_lines(const approval_look_text *look);
-uint32_t approval_look_line(const approval_look_text *look, uint32_t index, posting_view_buf *buf);
+__attribute__((warn_unused_result)) uint32_t approval_look_places(const text_look_out *found);
+__attribute__((warn_unused_result)) uint32_t approval_look_lines(const approval_look_text *look);
+__attribute__((warn_unused_result)) uint32_t approval_look_line(const approval_look_text *look, uint32_t index, posting_view_buf *buf);
 
 #endif

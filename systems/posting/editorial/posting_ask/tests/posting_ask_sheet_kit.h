@@ -13,9 +13,9 @@ typedef struct posting_ask_sheet_kit {
     int64_t now_us;
 } posting_ask_sheet_kit;
 
-bool posting_ask_sheet_kit_hash(const posting_ask_sheet_kit *kit, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                uint8_t out[EDITORIAL_HASH_BYTES]);
-bool posting_ask_sheet_kit_hex(const posting_ask_sheet_kit *kit, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                               char out_hex[POSTING_ASK_SHEET_KIT_HEX]);
+__attribute__((warn_unused_result)) bool posting_ask_sheet_kit_hash(const posting_ask_sheet_kit *kit, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                    uint8_t out[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool posting_ask_sheet_kit_hex(const posting_ask_sheet_kit *kit, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                   char out_hex[POSTING_ASK_SHEET_KIT_HEX]);
 
 #endif

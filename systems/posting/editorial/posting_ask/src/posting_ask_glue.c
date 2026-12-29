@@ -210,10 +210,7 @@ bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *ev
 
 bool posting_ask_emit_names(ev_out *out, const editorial_post_names_set *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POST_NAMES_SET, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
 
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {

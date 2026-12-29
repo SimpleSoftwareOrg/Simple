@@ -60,8 +60,8 @@ typedef struct access_view_bench_feed_item {
     uint32_t tail_bytes;
 } access_view_bench_feed_item;
 
-access_view_bench_world *access_view_bench_get_world(void);
-access_view_bench_book *access_view_bench_get_book(void);
+__attribute__((warn_unused_result)) access_view_bench_world *access_view_bench_get_world(void);
+__attribute__((warn_unused_result)) access_view_bench_book *access_view_bench_get_book(void);
 void access_view_bench_reset(void);
 void access_view_bench_load_fixture(void);
 void access_view_bench_set_time(int64_t now_us);
@@ -71,15 +71,15 @@ void access_view_bench_feed_tail(uint16_t kind, uint64_t seq, uint64_t cause, co
 void access_view_bench_call(const access_answered *answered, const char *tail, uint32_t tail_bytes);
 void access_view_bench_ask_list(uint16_t tool, uint32_t person, uint8_t caller, uint64_t after);
 void access_view_bench_ask_data(uint16_t tool, uint32_t person, uint8_t caller, uint64_t after);
-bool access_view_bench_reply_fixed(call_reply *fixed);
-bool access_view_bench_render(char *place, size_t capacity, core_str_t *shown);
-bool access_view_bench_text_is(const char *expected, bool is_error, uint64_t conn);
-uint64_t access_view_bench_ref(uint32_t person, uint32_t project);
+__attribute__((warn_unused_result)) bool access_view_bench_reply_fixed(call_reply *fixed);
+__attribute__((warn_unused_result)) bool access_view_bench_render(char *place, size_t capacity, core_str_t *shown);
+__attribute__((warn_unused_result)) bool access_view_bench_text_is(const char *expected, bool is_error, uint64_t conn);
+__attribute__((warn_unused_result)) uint64_t access_view_bench_ref(uint32_t person, uint32_t project);
 void access_view_bench_fill_long_acts(uint32_t count, uint64_t first_act, uint16_t text_len);
 void access_view_bench_fill_sessions(uint32_t count, uint32_t first_session);
 void access_view_bench_corrupt_counts(void);
-bool access_view_bench_page_is(const char *first, const char *last);
-const unsigned char *access_view_bench_tail(uint32_t *bytes);
+__attribute__((warn_unused_result)) bool access_view_bench_page_is(const char *first, const char *last);
+__attribute__((warn_unused_result)) const unsigned char *access_view_bench_tail(uint32_t *bytes);
 void access_view_bench_set_null_read(uint32_t index);
 
 #endif

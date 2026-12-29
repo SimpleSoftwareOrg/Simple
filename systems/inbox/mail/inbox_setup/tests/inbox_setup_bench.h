@@ -26,10 +26,10 @@ typedef struct inbox_setup_bench {
     int64_t time_us;
 } inbox_setup_bench;
 
-bool inbox_setup_bench_open(inbox_setup_bench *bench);
-bool inbox_setup_bench_seed_owner(inbox_setup_bench *bench, const char *email);
-bool inbox_setup_bench_add_person(inbox_setup_bench *bench, uint32_t person, const char *name, const char *email);
-bool inbox_setup_bench_remove_person(inbox_setup_bench *bench, uint32_t person);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_open(inbox_setup_bench *bench);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_seed_owner(inbox_setup_bench *bench, const char *email);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_add_person(inbox_setup_bench *bench, uint32_t person, const char *name, const char *email);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_remove_person(inbox_setup_bench *bench, uint32_t person);
 typedef struct inbox_setup_msg_spec {
     uint8_t channel;
     uint8_t msg_tag;
@@ -47,26 +47,26 @@ typedef struct inbox_setup_call_spec {
     const char *args_json;
 } inbox_setup_call_spec;
 
-bool inbox_setup_bench_receive(inbox_setup_bench *bench, const inbox_setup_msg_spec *spec);
-bool inbox_setup_bench_call(inbox_setup_bench *bench, const inbox_setup_call_spec *spec);
-bool inbox_setup_bench_last_reply(call_reply *fixed, char *text, size_t cap);
-bool inbox_setup_bench_last_viewed(mail_setup_viewed *viewed);
-uint32_t inbox_setup_bench_viewed_count(void);
-uint32_t inbox_setup_bench_removed_count(void);
-uint32_t inbox_setup_bench_erased_count(void);
-uint32_t inbox_setup_bench_access_count(void);
-uint32_t inbox_setup_bench_window_count(void);
-uint32_t inbox_setup_bench_retention_count(void);
-const mail_messages_book *inbox_setup_bench_messages(void);
-const mail_replies_book *inbox_setup_bench_replies(void);
-const inbox_view_access_book *inbox_setup_bench_access(void);
-const inbox_setup_audit_book *inbox_setup_bench_audit(void);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_receive(inbox_setup_bench *bench, const inbox_setup_msg_spec *spec);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_call(inbox_setup_bench *bench, const inbox_setup_call_spec *spec);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_last_reply(call_reply *fixed, char *text, size_t cap);
+__attribute__((warn_unused_result)) bool inbox_setup_bench_last_viewed(mail_setup_viewed *viewed);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_bench_viewed_count(void);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_bench_removed_count(void);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_bench_erased_count(void);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_bench_access_count(void);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_bench_window_count(void);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_bench_retention_count(void);
+__attribute__((warn_unused_result)) const mail_messages_book *inbox_setup_bench_messages(void);
+__attribute__((warn_unused_result)) const mail_replies_book *inbox_setup_bench_replies(void);
+__attribute__((warn_unused_result)) const inbox_view_access_book *inbox_setup_bench_access(void);
+__attribute__((warn_unused_result)) const inbox_setup_audit_book *inbox_setup_bench_audit(void);
 void inbox_setup_bench_hex(const uint8_t *bytes, size_t count, char *out);
-bool inbox_setup_audit_fold_viewed(inbox_setup_bench *bench, const mail_setup_viewed *event);
-bool inbox_setup_audit_fold_removed(inbox_setup_bench *bench, const mail_message_removed *event);
-uint32_t inbox_setup_audit_output_total(void);
-uint64_t inbox_setup_audit_state_digest(void);
-evtest_rc inbox_setup_audit_step_call(inbox_setup_bench *bench, const call_request *request,
+__attribute__((warn_unused_result)) bool inbox_setup_audit_fold_viewed(inbox_setup_bench *bench, const mail_setup_viewed *event);
+__attribute__((warn_unused_result)) bool inbox_setup_audit_fold_removed(inbox_setup_bench *bench, const mail_message_removed *event);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_audit_output_total(void);
+__attribute__((warn_unused_result)) uint64_t inbox_setup_audit_state_digest(void);
+__attribute__((warn_unused_result)) evtest_rc inbox_setup_audit_step_call(inbox_setup_bench *bench, const call_request *request,
                                      const char *args_json, bool stored);
 
 #endif

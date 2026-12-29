@@ -158,51 +158,59 @@ _Static_assert(POSTING_CONTENT_CHANNELS_CAP <= POSTING_LAST_LOOK_CHANNELS, "ever
 
 extern const ev_module posting_content_module;
 
-bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                            posting_content_view *out);
-bool posting_content_by_hand(const posting_content_state *state, uint8_t channel);
-posting_stay posting_content_stays(const posting_content_state *state, const posting_content_call *call);
-bool posting_content_lookup_to_call(const posting_content_state *state, const posting_content_call *call, posting_content_view *out);
-bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                               uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
-bool posting_content_glance(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest);
-bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                 posting_content_approval *out);
-const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-uint8_t posting_content_held_why(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_content_waits_only_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-posting_book_answer posting_content_out_of_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posting_book_answer posting_content_out_of_any(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posting_book_answer posting_content_out_of_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_content_is_held(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_is_looked_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                           uint32_t revision);
-const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
-bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,
-                                posting_content_channel *out);
-uint8_t posting_content_route_story_of(const posting_content_state *state, uint16_t route_id, uint8_t channel);
-uint8_t posting_content_post_story_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                      uint8_t channel);
-bool posting_content_post_form_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                  posting_route_form *dest);
-bool posting_content_goes_bare(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posting_content_counts posting_content_counts_of(const posting_content_state *state);
-core_str_t posting_content_image_base(const posting_content_state *state);
-posting_pictures_list posting_content_pictures_of(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
-int64_t posting_content_since(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                   posting_content_pictures *dest);
-posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,
-                                                    ev_bytes tail);
-bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
-                                 posting_route_address *dest);
+__attribute__((warn_unused_result)) bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                posting_content_view *out);
+__attribute__((warn_unused_result)) bool posting_content_by_hand(const posting_content_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) posting_stay posting_content_stays(const posting_content_state *state, const posting_content_call *call);
+__attribute__((warn_unused_result)) bool posting_content_lookup_to_call(const posting_content_state *state, const posting_content_call *call,
+                                                                        posting_content_view *out);
+__attribute__((warn_unused_result)) bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                   uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_glance(const posting_content_state *state, const posting_content_post *post,
+                                                                posting_content_approval *dest);
+__attribute__((warn_unused_result)) bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                     posting_content_approval *out);
+__attribute__((warn_unused_result)) const posting_route_ids *posting_content_sent_place(const posting_content_state *state,
+                                                                                        const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint8_t posting_content_held_why(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_waits_only_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_book_answer posting_content_out_of_post(const posting_content_state *state,
+                                                                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_book_answer posting_content_out_of_any(const posting_content_state *state,
+                                                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_book_answer posting_content_out_of_pub(const posting_content_state *state,
+                                                                                   const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_is_held(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_is_looked_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                               uint32_t revision);
+__attribute__((warn_unused_result)) const uint8_t *posting_content_without_number(const posting_content_state *state,
+                                                                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
+__attribute__((warn_unused_result)) bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,
+                                                                    posting_content_channel *out);
+__attribute__((warn_unused_result)) uint8_t posting_content_route_story_of(const posting_content_state *state, uint16_t route_id, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t posting_content_post_story_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                          uint8_t channel);
+__attribute__((warn_unused_result)) bool posting_content_post_form_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                      posting_route_form *dest);
+__attribute__((warn_unused_result)) bool posting_content_goes_bare(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_content_counts posting_content_counts_of(const posting_content_state *state);
+__attribute__((warn_unused_result)) core_str_t posting_content_image_base(const posting_content_state *state);
+__attribute__((warn_unused_result)) posting_pictures_list posting_content_pictures_of(const posting_content_state *state,
+                                                                                      const uint8_t event_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) int64_t posting_content_since(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                       posting_content_pictures *dest);
+__attribute__((warn_unused_result)) posting_pictures_why posting_content_pictures_check(const posting_content_state *state,
+                                                                                        const editorial_post_images_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
+                                                                     posting_route_address *dest);
 __attribute__((warn_unused_result)) posting_book_names posting_content_names_lost(const posting_content_state *state,
                                                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
 __attribute__((warn_unused_result)) post_week_named posting_content_named_why(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
+__attribute__((warn_unused_result)) uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif

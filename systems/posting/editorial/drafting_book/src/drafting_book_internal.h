@@ -7,7 +7,7 @@
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/drafting_book/drafting_book_fold.h"
 
-drafting_slot drafting_find_slot_to_free(const drafting_state *state, const posting_event_fact *fact);
-bool drafting_event_has_undrafted_route(const drafting_state *state, const drafting_event *event);
+__attribute__((warn_unused_result)) drafting_slot drafting_find_slot_to_free(const drafting_state *state, const posting_event_fact *fact);
+__attribute__((warn_unused_result)) bool drafting_event_has_undrafted_route(const drafting_state *state, const drafting_event *event);
 
 #endif

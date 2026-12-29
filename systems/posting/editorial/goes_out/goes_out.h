@@ -62,20 +62,20 @@ typedef struct goes_out_plan {
     uint8_t reserved[5];
 } goes_out_plan;
 
-bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan);
-bool goes_out_approval_is_stale(const goes_out_facts *facts, const goes_out_plan *plan, bool *is_change);
-goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
-goes_out_why goes_out_when_open(const goes_out_facts *facts, const goes_out_plan *plan);
-bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan);
-goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
-bool goes_out_only_lacks_key(const goes_out_facts *facts, uint8_t channel);
-change_held_why goes_out_key_over_pause(const goes_out_facts *facts, uint8_t channel, change_held_why why);
-uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);
-goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan);
-int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);
-uint32_t goes_out_text_limit(const editorial_channel_desc *desc, bool has_picture);
-bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture);
-uint32_t goes_out_key_bit(uint32_t number);
-const char *goes_out_words(goes_out_why why);
+__attribute__((warn_unused_result)) bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) bool goes_out_approval_is_stale(const goes_out_facts *facts, const goes_out_plan *plan, bool *is_change);
+__attribute__((warn_unused_result)) goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) goes_out_why goes_out_when_open(const goes_out_facts *facts, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
+__attribute__((warn_unused_result)) bool goes_out_only_lacks_key(const goes_out_facts *facts, uint8_t channel);
+__attribute__((warn_unused_result)) change_held_why goes_out_key_over_pause(const goes_out_facts *facts, uint8_t channel, change_held_why why);
+__attribute__((warn_unused_result)) uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);
+__attribute__((warn_unused_result)) goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) uint32_t goes_out_text_limit(const editorial_channel_desc *desc, bool has_picture);
+__attribute__((warn_unused_result)) bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture);
+__attribute__((warn_unused_result)) uint32_t goes_out_key_bit(uint32_t number);
+__attribute__((warn_unused_result)) const char *goes_out_words(goes_out_why why);
 
 #endif

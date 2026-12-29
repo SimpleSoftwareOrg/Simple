@@ -43,16 +43,16 @@ typedef struct knowhow_world_text_spec {
 
 void knowhow_world_reset(knowhow_world *world);
 void knowhow_world_add_person(knowhow_world *world, const knowhow_world_person *spec);
-knowhow_keep_article *knowhow_world_add_article(knowhow_world *world, uint32_t number, uint8_t access,
+__attribute__((warn_unused_result)) knowhow_keep_article *knowhow_world_add_article(knowhow_world *world, uint32_t number, uint8_t access,
                                                    int64_t changed_us);
 void knowhow_world_set_text(knowhow_world *world, const knowhow_world_text_spec *spec);
 void knowhow_world_add_receipt(knowhow_world *world, uint32_t article, uint32_t version, uint32_t person);
-knowhow_keep_read knowhow_world_read(knowhow_world *world, uint32_t person, uint32_t article, uint8_t rows);
-bool knowhow_world_contains(const unsigned char *bytes, uint32_t length, const char *needle);
-core_str_t knowhow_world_cell(const rows_data *data, rows_place place, const char *name, char *digits);
-bool knowhow_world_cell_is(const rows_data *data, rows_place place, const char *name, const char *want);
-bool knowhow_world_open_clean(const rows_table *table, const unsigned char *bytes, uint32_t length, rows_data *data);
-bool knowhow_world_same_bytes(const unsigned char *left, uint32_t left_len, const unsigned char *right,
+__attribute__((warn_unused_result)) knowhow_keep_read knowhow_world_read(knowhow_world *world, uint32_t person, uint32_t article, uint8_t rows);
+__attribute__((warn_unused_result)) bool knowhow_world_contains(const unsigned char *bytes, uint32_t length, const char *needle);
+__attribute__((warn_unused_result)) core_str_t knowhow_world_cell(const rows_data *data, rows_place place, const char *name, char *digits);
+__attribute__((warn_unused_result)) bool knowhow_world_cell_is(const rows_data *data, rows_place place, const char *name, const char *want);
+__attribute__((warn_unused_result)) bool knowhow_world_open_clean(const rows_table *table, const unsigned char *bytes, uint32_t length, rows_data *data);
+__attribute__((warn_unused_result)) bool knowhow_world_same_bytes(const unsigned char *left, uint32_t left_len, const unsigned char *right,
                                  uint32_t right_len);
 
 #endif

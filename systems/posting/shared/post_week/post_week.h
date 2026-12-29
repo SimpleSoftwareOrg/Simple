@@ -46,23 +46,23 @@ typedef struct post_week_change {
 typedef struct post_week_night {
     posting_book_post *posts;
     const post_nights_book *names;
+    const posting_event_book_event *events;
     const uint8_t *event_id;
-    const post_week_seen *before;
-    const post_week_seen *after;
     int64_t now_utc;
     uint8_t was_over;
     uint8_t reserved[7];
 } post_week_night;
 
-uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post);
-bool post_week_is_followed(const post_week_source *source, const posting_book_post *post);
+__attribute__((warn_unused_result)) uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool post_week_is_followed(const post_week_source *source, const posting_book_post *post);
 __attribute__((warn_unused_result)) post_week_named post_week_named_why(const post_week_source *source, const uint8_t post_id[POST_NIGHTS_ID_BYTES]);
 
+__attribute__((warn_unused_result)) post_nights_use post_week_use_of(const posting_book_post *post);
 __attribute__((warn_unused_result)) post_week_seen post_week_told(int64_t start_utc, int64_t end_utc, uint8_t status);
-post_week_seen post_week_look(const posting_event_book_event *event);
+__attribute__((warn_unused_result)) post_week_seen post_week_look(const posting_event_book_event *event);
 void post_week_changed(const post_week_change *change, const posting_event_book_event *event);
 void post_week_gone(const post_week_change *change);
-void post_week_note_night(const post_week_night *night);
+void post_week_note_night(const post_week_night *night, const post_week_seen *after);
 __attribute__((warn_unused_result)) bool post_week_was_over(const posting_event_times *times, const uint8_t event_id[POST_NIGHTS_ID_BYTES]);
 
 #endif

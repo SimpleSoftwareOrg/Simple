@@ -12,6 +12,6 @@ typedef struct posting_key_sources {
     const posting_content_state *content;
 } posting_key_sources;
 
-bool posting_key_look_from(const posting_key_sources *sources, uint32_t number, posting_key_look *look);
+__attribute__((warn_unused_result)) bool posting_key_look_from(const posting_key_sources *sources, uint32_t number, posting_key_look *look);
 
 #endif

@@ -215,7 +215,7 @@ typedef struct posting_book_pub {
     posting_book_sent sent;
 } posting_book_pub;
 
-bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode);
+__attribute__((warn_unused_result)) bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode);
 
 typedef struct posting_book_answer {
     const posting_book_pub *pub;
@@ -260,31 +260,36 @@ typedef struct posting_book_counts {
     uint32_t pubs_final;
 } posting_book_counts;
 
-uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
-uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
-uint32_t posting_book_place_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
-uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
-uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
-posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);
-bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
-const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
-bool posting_book_is_being_sent(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t own_revision);
-bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
-bool posting_book_is_out(const posting_book_pub *pub);
-const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
-const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
-const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post);
-const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, const posting_book_pub *pub);
-const posting_route_ids *posting_book_sent_place(const posting_book_pub *pub);
+__attribute__((warn_unused_result)) uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t posting_book_place_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
+                                                                        uint32_t revision);
+__attribute__((warn_unused_result)) posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);
+__attribute__((warn_unused_result)) bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
+__attribute__((warn_unused_result)) const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
+__attribute__((warn_unused_result)) bool posting_book_is_being_sent(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
+                                                                    uint32_t own_revision);
+__attribute__((warn_unused_result)) bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
+                                                                     uint32_t revision);
+__attribute__((warn_unused_result)) bool posting_book_is_out(const posting_book_pub *pub);
+__attribute__((warn_unused_result)) const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs,
+                                                                                      const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post);
+__attribute__((warn_unused_result)) const posting_book_pub *posting_book_message_of(const posting_book_pub *pubs, const posting_book_pub *pub);
+__attribute__((warn_unused_result)) const posting_route_ids *posting_book_sent_place(const posting_book_pub *pub);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 void posting_book_fill_sent(posting_book_sent *sent, const posting_book_words *words);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);
 void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t number_bytes);
 
-posting_book_answer posting_book_out_of(const posting_book_pub *pubs, const posting_book_question *question);
-posting_book_answer posting_book_out_of_text(const posting_book_pub *pubs, const posting_book_post *post);
-posting_book_answer posting_book_out_of_message(const posting_book_pub *pubs, uint32_t slot);
-uint8_t posting_book_older_live(const posting_book_pub *pubs, const posting_book_post *post, const posting_book_answer *answer);
+__attribute__((warn_unused_result)) posting_book_answer posting_book_out_of(const posting_book_pub *pubs, const posting_book_question *question);
+__attribute__((warn_unused_result)) posting_book_answer posting_book_out_of_text(const posting_book_pub *pubs, const posting_book_post *post);
+__attribute__((warn_unused_result)) posting_book_answer posting_book_out_of_message(const posting_book_pub *pubs, uint32_t slot);
+__attribute__((warn_unused_result)) uint8_t posting_book_older_live(const posting_book_pub *pubs, const posting_book_post *post,
+                                                                    const posting_book_answer *answer);
 void posting_book_note_call(posting_book_pub *pub);
 void posting_book_note_call_ended(posting_book_pub *pub, posting_book_call end);
 void posting_book_note_settled(posting_book_pub *pub);
@@ -302,7 +307,7 @@ void posting_book_note_replaced(posting_book_pub *pubs, const uint8_t pub_id[POS
 void posting_book_note_approved(posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], bool is_change);
 
 void posting_book_start_post(posting_book_post *post, const posting_book_new_post *draft);
-bool posting_book_start_pub(posting_book_pub *pub, const posting_book_new_pub *send);
+__attribute__((warn_unused_result)) bool posting_book_start_pub(posting_book_pub *pub, const posting_book_new_pub *send);
 void posting_book_note_again(posting_book_post *posts, const posting_book_pub *pub);
 void posting_book_note_withdrawn(posting_book_pub *pubs, const posting_book_send *send, uint8_t reason);
 void posting_book_end_live(posting_book_post *post, bool stays_online);
@@ -311,8 +316,10 @@ void posting_book_note_leaving(posting_book_post *posts, const posting_book_pub 
 void posting_book_take_offline(posting_book_post *posts, const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
                                uint32_t revision);
 void posting_book_note_told_gone(posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
-uint8_t posting_book_sends_picture(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
-uint8_t posting_book_picture_online(const posting_book_post *posts, const posting_book_pub *pubs,
-                                    const uint8_t old_pub_id[POSTING_BOOK_ID_BYTES], const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) uint8_t posting_book_sends_picture(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
+                                                                       uint32_t revision);
+__attribute__((warn_unused_result)) uint8_t posting_book_picture_online(const posting_book_post *posts, const posting_book_pub *pubs,
+                                                                        const uint8_t old_pub_id[POSTING_BOOK_ID_BYTES],
+                                                                        const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 
 #endif

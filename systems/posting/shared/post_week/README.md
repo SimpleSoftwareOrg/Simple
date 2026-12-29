@@ -14,14 +14,15 @@ one bit for each seat. When the event in such a seat changes (start, end, name, 
   seat makes `post_week_is_followed` false.
 - An event of the week that is over at the approval is not agreed, and what is over before and after a change holds nothing.
 - `post_week_note_night` looks a named night up by its id, so it needs no seat. After the approval and until the post is online the post is held when
-  the night is removed, hidden or cancelled, over or not, and when its end moves while the old or the new end is not over. The caller gives what the
-  seat held before (`before`, NULL without a seat) and what the calendar says now (`after`, NULL when removed).
+  the night is removed, hidden or cancelled, over or not, and when its end moves while the old or the new end is not over. The seat, when
+  there is one, still holds what was before; `after` is what the calendar says now, NULL when the event was removed.
 - For a night that is over and stays over, another time or another name holds nothing, with or without a seat. Without a seat nobody knows
   whether a night was hidden or cancelled before: every fact that says so holds, also a repeated one. An end that was never known
   (`POST_NIGHTS_END_UNKNOWN`) counts as no change.
 - A post whose list was given up when all its nights were over (`POSTING_BOOK_NAMES_OVER`) has no ids to compare. Each night of the past that is
   removed, hidden, cancelled or moved out of the past counts as one of its own: the list has to be given again, and an approved post is held.
   `post_week_was_over`, asked before the fact is taken, says whether a night was over or removed.
+- `post_week_use_of` says how far a post is, for its row in `post_nights`: withdrawn, rejected or online is finished, a draft is a draft, all else waits.
 - Seats of agreed events are not given to others (`posting_event_book_place`).
 - `post_week_is_followed` is false when an event that may lie in the week has no seat, or a seat without its start. Such a post does not
   go out. That needs more than 64 coming events. An event that got no seat gets one only with its next fact: change it in the calendar once.

@@ -23,7 +23,7 @@ typedef struct posting_content_desk_data {
     post_local_date end_local;
 } posting_content_desk_data;
 
-bool posting_content_desk_facts(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                posting_content_desk_data *out);
+__attribute__((warn_unused_result)) bool posting_content_desk_facts(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                    posting_content_desk_data *out);
 
 #endif

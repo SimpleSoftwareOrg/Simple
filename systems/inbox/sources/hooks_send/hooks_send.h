@@ -106,10 +106,10 @@ _Static_assert(sizeof(hooks_send_state) == 2216, "hooks_send_state is 2216 bytes
 
 extern const ev_module hooks_send_module;
 
-bool hooks_send_far_id_hash(core_str_t reply_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-const hooks_send_item *hooks_send_find_reply(const hooks_send_book *book,
-                                             const uint8_t reply_id[16]);
-bool hooks_send_busy(const hooks_send_book *book);
-uint32_t hooks_send_pending_count(const hooks_send_book *book);
+__attribute__((warn_unused_result)) bool hooks_send_far_id_hash(core_str_t reply_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) const hooks_send_item *hooks_send_find_reply(const hooks_send_book *book,
+                                                                                 const uint8_t reply_id[16]);
+__attribute__((warn_unused_result)) bool hooks_send_busy(const hooks_send_book *book);
+__attribute__((warn_unused_result)) uint32_t hooks_send_pending_count(const hooks_send_book *book);
 
 #endif

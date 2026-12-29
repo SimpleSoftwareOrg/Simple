@@ -21,6 +21,6 @@ typedef struct switch_look_ask {
     uint8_t reserved[2];
 } switch_look_ask;
 
-bool switch_look_agrees(const switch_look_ask *ask, switch_list_text *text, switch_list_sum *sum);
+__attribute__((warn_unused_result)) bool switch_look_agrees(const switch_look_ask *ask, switch_list_text *text, switch_list_sum *sum);
 
 #endif

@@ -13,8 +13,8 @@ typedef struct sets_span {
     uint8_t brand;
 } sets_span;
 
-bool sets_subject_build(uint8_t kind, const sets_span *span, uint8_t *subject);
+__attribute__((warn_unused_result)) bool sets_subject_build(uint8_t kind, const sets_span *span, uint8_t *subject);
 
-bool sets_subject_read(uint8_t kind, const uint8_t *subject, sets_span *span);
+__attribute__((warn_unused_result)) bool sets_subject_read(uint8_t kind, const uint8_t *subject, sets_span *span);
 
 #endif

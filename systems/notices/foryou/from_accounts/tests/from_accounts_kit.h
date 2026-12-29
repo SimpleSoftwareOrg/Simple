@@ -15,9 +15,9 @@ enum {
     FROM_ACCOUNTS_KIT_LATER = 1900200000
 };
 
-from_accounts_fact from_accounts_kit_fact(from_accounts_state state);
-bool from_accounts_kit_read_raise(const from_accounts_out *out, notice_raise *raise, notice_texts *texts);
-bool from_accounts_kit_read_over(const from_accounts_out *out, notice_over *over);
-bool from_accounts_kit_text_is(ev_bytes text, const char *want);
+__attribute__((warn_unused_result)) from_accounts_fact from_accounts_kit_fact(from_accounts_state state);
+__attribute__((warn_unused_result)) bool from_accounts_kit_read_raise(const from_accounts_out *out, notice_raise *raise, notice_texts *texts);
+__attribute__((warn_unused_result)) bool from_accounts_kit_read_over(const from_accounts_out *out, notice_over *over);
+__attribute__((warn_unused_result)) bool from_accounts_kit_text_is(ev_bytes text, const char *want);
 
 #endif

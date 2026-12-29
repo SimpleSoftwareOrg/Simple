@@ -473,8 +473,8 @@ extern const ev_entry channels_quota_failed_entry;
 extern const ev_entry channels_story_refused_entry;
 extern const ev_catalog channels_catalog;
 
-uint8_t channels_service_of_slot(uint8_t channel_slot);
-uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]);
-bool channels_address_valid(const void *src, size_t len);
+__attribute__((warn_unused_result)) uint8_t channels_service_of_slot(uint8_t channel_slot);
+__attribute__((warn_unused_result)) uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]);
+__attribute__((warn_unused_result)) bool channels_address_valid(const void *src, size_t len);
 
 #endif

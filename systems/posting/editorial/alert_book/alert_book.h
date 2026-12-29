@@ -119,32 +119,32 @@ _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 
 void posting_alerts_init(posting_alerts_state *state);
-uint32_t posting_alerts_active(const posting_alerts_state *state);
-uint32_t posting_alerts_dropped(const posting_alerts_state *state);
-uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
-bool posting_alerts_not_sent(const posting_alert_record *record);
-bool posting_alerts_in_line(const posting_alert_record *record, uint8_t channel, int64_t now_utc);
-bool posting_alerts_leads_line(const posting_alerts_state *state, const posting_alert_record *record, int64_t now_utc);
-uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
-size_t posting_alerts_needs(const posting_alerts_state *state);
-const posting_alert_record *posting_alerts_next_need(const posting_alerts_state *state,
-                                                     const posting_alerts_need_cursor *cursor,
-                                                     posting_alerts_need_cursor *next);
-bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t channel);
-const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
-                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
-                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state *state,
-                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_alerts_is_refusal(uint8_t reason);
-const posting_alert_record *posting_alerts_refused_of(const posting_alerts_state *state,
-                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const posting_alert_record *posting_alerts_after_live(const posting_alerts_state *state,
-                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const posting_alert_record *posting_alerts_desk_of(const posting_alerts_state *state,
-                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const posting_alert_record *posting_alerts_stop_of(const posting_alerts_state *state, uint8_t channel);
-posting_alerts_key_state posting_alerts_key_of(const posting_alerts_state *state, uint32_t number);
+__attribute__((warn_unused_result)) uint32_t posting_alerts_active(const posting_alerts_state *state);
+__attribute__((warn_unused_result)) uint32_t posting_alerts_dropped(const posting_alerts_state *state);
+__attribute__((warn_unused_result)) uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
+__attribute__((warn_unused_result)) bool posting_alerts_not_sent(const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool posting_alerts_in_line(const posting_alert_record *record, uint8_t channel, int64_t now_utc);
+__attribute__((warn_unused_result)) bool posting_alerts_leads_line(const posting_alerts_state *state, const posting_alert_record *record, int64_t now_utc);
+__attribute__((warn_unused_result)) uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) size_t posting_alerts_needs(const posting_alerts_state *state);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_next_need(const posting_alerts_state *state,
+                                                                                         const posting_alerts_need_cursor *cursor,
+                                                                                         posting_alerts_need_cursor *next);
+__attribute__((warn_unused_result)) bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
+                                                                                         const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
+                                                                                       const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state *state,
+                                                                                         const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_alerts_is_refusal(uint8_t reason);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_refused_of(const posting_alerts_state *state,
+                                                                                          const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_after_live(const posting_alerts_state *state,
+                                                                                          const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_desk_of(const posting_alerts_state *state,
+                                                                                       const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const posting_alert_record *posting_alerts_stop_of(const posting_alerts_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) posting_alerts_key_state posting_alerts_key_of(const posting_alerts_state *state, uint32_t number);
 
 #endif

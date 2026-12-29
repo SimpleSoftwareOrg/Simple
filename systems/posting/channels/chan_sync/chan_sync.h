@@ -25,7 +25,7 @@ _Static_assert(CHANNELS_CALL_REF_MAX < CHAN_SYNC_CONTAINER_CAP, "container buffe
 extern const ev_module chan_sync_module;
 extern const clockwake_probe chan_sync_clock_probe;
 
-clockwake_need chan_sync_need(const chan_sync_book *book, int64_t time_us);
-clockwake_need chan_sync_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need chan_sync_need(const chan_sync_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need chan_sync_need_view(const ev_view *view, int64_t time_us);
 
 #endif

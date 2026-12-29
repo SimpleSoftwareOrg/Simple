@@ -17,6 +17,7 @@ typedef struct approval_sheet_sum {
 
 void approval_sheet_add(approval_sheet_sum *sum, const void *bytes, size_t len);
 void approval_sheet_add_pictures(approval_sheet_sum *sum, const approval_words_post *post);
-bool approval_sheet_place(const approval_words_post *post, const posting_content_approval *found, uint8_t out[APPROVAL_SHEET_SUM]);
+__attribute__((warn_unused_result)) bool approval_sheet_place(const approval_words_post *post, const posting_content_approval *found,
+                                                              uint8_t out[APPROVAL_SHEET_SUM]);
 
 #endif

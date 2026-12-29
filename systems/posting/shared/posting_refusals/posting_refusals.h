@@ -142,8 +142,8 @@ typedef struct posting_refusal {
     const char *part;
 } posting_refusal;
 
-uint32_t posting_refusals_count(void);
-posting_refusal posting_refusals_at(uint8_t tool, uint32_t index);
-uint32_t posting_refusals_find(uint8_t tool, core_str_t text);
+__attribute__((warn_unused_result)) uint32_t posting_refusals_count(void);
+__attribute__((warn_unused_result)) posting_refusal posting_refusals_at(uint8_t tool, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t posting_refusals_find(uint8_t tool, core_str_t text);
 
 #endif

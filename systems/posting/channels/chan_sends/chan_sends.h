@@ -27,6 +27,6 @@ _Static_assert(sizeof(chan_sends_state) == CHAN_SENDS_STATE_BYTES, "chan_sends_s
 
 extern const ev_module chan_sends_module;
 
-int64_t chan_sends_from(const chan_sends_state *state, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) int64_t chan_sends_from(const chan_sends_state *state, const uint8_t pub_id[CHANNELS_ID_BYTES]);
 
 #endif

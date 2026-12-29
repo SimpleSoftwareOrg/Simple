@@ -83,13 +83,13 @@ typedef struct facebook_request_result {
     core_str_t body_tpl;
 } facebook_request_result;
 
-bool facebook_request_encode_form_value(core_buf_t *out, core_str_t value);
-facebook_build_reason facebook_request_check_text(core_str_t message, const editorial_channel_desc *desc, bool is_photo);
-const char *facebook_build_reason_text(facebook_build_reason reason);
-uint32_t facebook_refuse_code(facebook_build_reason reason);
-uint32_t facebook_request_tail_bytes(const facebook_request_result *built);
+__attribute__((warn_unused_result)) bool facebook_request_encode_form_value(core_buf_t *out, core_str_t value);
+__attribute__((warn_unused_result)) facebook_build_reason facebook_request_check_text(core_str_t message, const editorial_channel_desc *desc, bool is_photo);
+__attribute__((warn_unused_result)) const char *facebook_build_reason_text(facebook_build_reason reason);
+__attribute__((warn_unused_result)) uint32_t facebook_refuse_code(facebook_build_reason reason);
+__attribute__((warn_unused_result)) uint32_t facebook_request_tail_bytes(const facebook_request_result *built);
 void facebook_request_write_tail(const facebook_request_result *built, unsigned char *tail);
-bool facebook_request_build(const facebook_request_input *input, const editorial_channel_desc *desc,
-                            facebook_request_work *work, facebook_request_result *out);
+__attribute__((warn_unused_result)) bool facebook_request_build(const facebook_request_input *input, const editorial_channel_desc *desc,
+                                                                facebook_request_work *work, facebook_request_result *out);
 
 #endif

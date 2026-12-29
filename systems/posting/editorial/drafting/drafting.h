@@ -50,13 +50,13 @@ _Static_assert(sizeof(drafting_scratch) == 34800, "drafting_scratch is 34,800 by
 
 extern const ev_module drafting_module;
 
-bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload);
-drafting_ahead drafting_look_ahead(const drafting_outlook *look);
-bool drafting_is_behind(const drafting_state *state, const posting_content_state *content,
-                        const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) drafting_ahead drafting_look_ahead(const drafting_outlook *look);
+__attribute__((warn_unused_result)) bool drafting_is_behind(const drafting_state *state, const posting_content_state *content,
+                                                            const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void drafting_put_undrafted(posting_view_buf *buf, const drafting_state *state,
                             const posting_content_state *content,
                             const uint8_t event_id[EDITORIAL_ID_BYTES]);
-uint32_t drafting_count_soon(const drafting_state *state, const posting_content_state *content, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t drafting_count_soon(const drafting_state *state, const posting_content_state *content, int64_t now_utc);
 
 #endif

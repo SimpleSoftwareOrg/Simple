@@ -97,10 +97,10 @@ _Static_assert(sizeof(nights_book) == NIGHTS_BOOK_BYTES, "the nights book is 518
 
 extern const ev_module nights_module;
 
-const nights_night *nights_find(const nights_book *book, const uint8_t *event_id);
-const nights_night *nights_next(const nights_book *book, int64_t from_s, int64_t to_s, const nights_night *after);
-bool nights_facts(const nights_night *night, uint8_t *out);
-uint8_t nights_missing(const nights_night *night);
-const nights_ok *nights_ok_of(const nights_night *night, const uint8_t *facts);
+__attribute__((warn_unused_result)) const nights_night *nights_find(const nights_book *book, const uint8_t *event_id);
+__attribute__((warn_unused_result)) const nights_night *nights_next(const nights_book *book, int64_t from_s, int64_t to_s, const nights_night *after);
+__attribute__((warn_unused_result)) bool nights_facts(const nights_night *night, uint8_t *out);
+__attribute__((warn_unused_result)) uint8_t nights_missing(const nights_night *night);
+__attribute__((warn_unused_result)) const nights_ok *nights_ok_of(const nights_night *night, const uint8_t *facts);
 
 #endif

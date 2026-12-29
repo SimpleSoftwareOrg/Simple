@@ -175,23 +175,23 @@ extern const face_states posting_columns_states;
 extern const rows_table posting_columns_waiting_table;
 extern const rows_table posting_columns_show_table;
 
-uint8_t posting_columns_state_of_group(uint8_t group);
-const char *posting_columns_state_word(uint8_t state);
-const char *posting_columns_state_short(uint8_t state);
-const char *posting_columns_state_long(uint8_t state);
-const char *posting_columns_state_waiting(uint8_t state);
-uint8_t posting_columns_state_tone(uint8_t state);
-const char *posting_columns_channel_state_word(uint8_t state);
+__attribute__((warn_unused_result)) uint8_t posting_columns_state_of_group(uint8_t group);
+__attribute__((warn_unused_result)) const char *posting_columns_state_word(uint8_t state);
+__attribute__((warn_unused_result)) const char *posting_columns_state_short(uint8_t state);
+__attribute__((warn_unused_result)) const char *posting_columns_state_long(uint8_t state);
+__attribute__((warn_unused_result)) const char *posting_columns_state_waiting(uint8_t state);
+__attribute__((warn_unused_result)) uint8_t posting_columns_state_tone(uint8_t state);
+__attribute__((warn_unused_result)) const char *posting_columns_channel_state_word(uint8_t state);
 
-core_str_t posting_columns_channel_words(core_str_t name, uint8_t channel, char *place, size_t room);
-core_str_t posting_columns_beginning(core_str_t text, char *place, size_t room);
+__attribute__((warn_unused_result)) core_str_t posting_columns_channel_words(core_str_t name, uint8_t channel, char *place, size_t room);
+__attribute__((warn_unused_result)) core_str_t posting_columns_beginning(core_str_t text, char *place, size_t room);
 
 void posting_columns_put_waiting(rows *builder, const posting_columns_waiting *waiting);
 void posting_columns_put_show(rows *builder, const posting_columns_show *show);
 void posting_columns_put_picture(rows *builder, const posting_columns_picture *picture);
 void posting_columns_put_place(rows *builder, const posting_columns_place *place);
 void posting_columns_put_note(rows *builder, const posting_columns_note *note);
-bool posting_columns_before_yes(uint16_t shape, const char *name);
-bool posting_columns_names_amount(core_str_t text);
+__attribute__((warn_unused_result)) bool posting_columns_before_yes(uint16_t shape, const char *name);
+__attribute__((warn_unused_result)) bool posting_columns_names_amount(core_str_t text);
 
 #endif
