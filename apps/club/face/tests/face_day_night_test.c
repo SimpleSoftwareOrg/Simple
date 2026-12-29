@@ -34,6 +34,7 @@ static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test
 }
 
 static void t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked(ctest_t *test) {
+    static const face_day_texts broken = {.line_up = "Aster", .about = "Slow\xFFmusic", .dress = "black", .ticket = "Early entry"};
     static const char *const blocks[] = {"tonight", "night_plan"};
     for (uint32_t index = 0; index < sizeof blocks / sizeof blocks[0]; index++) {
         face_day_kit *kit = face_day_kit_begin(blocks[index]);
@@ -44,6 +45,9 @@ static void t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked(cte
         face_day_stage_call(STAGE_TODAY, core_str_from_cstr("Slow\xFFMusic"));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
         CHECK(test, face_day_kit_says("\"title\":\"(cannot be shown)\"") && !face_day_kit_says("\xFF"));
+        kit = face_day_kit_begin(blocks[index]);
+        face_day_stage_texts(STAGE_TODAY, &broken);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"about\":\"(not readable)\"") && !face_day_kit_says("\xFF"));
     }
 }
 
