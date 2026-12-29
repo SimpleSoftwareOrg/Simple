@@ -45,7 +45,7 @@ static uint32_t draw(doc_writer *writer, uint32_t below) {
     writer->state ^= writer->state << 13;
     writer->state ^= writer->state >> 7;
     writer->state ^= writer->state << 17;
-    return below == 0 ? 0 : (uint32_t)(writer->state % below);
+    return below == 0 ? 0 : (writer->state % below);
 }
 
 static void put(doc_writer *writer, const char *text) {

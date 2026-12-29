@@ -75,8 +75,8 @@ static void drop_unused(model_call *call) {
 }
 
 void notify_ask_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
-    call->tool = (uint16_t)(tool % 2u);
-    call->unknown = (uint8_t)(selectors[0] % 6u < 3u ? selectors[0] % 6u : 0u);
+    call->tool = tool % 2u;
+    call->unknown = selectors[0] % 6u < 3u ? selectors[0] % 6u : 0u;
     call->unknown_first = (selectors[0] & 8u) != 0u;
     call->reversed_order = (selectors[0] & 16u) != 0u;
     call->status = pick(statuses, sizeof statuses / sizeof statuses[0], selectors[1]);

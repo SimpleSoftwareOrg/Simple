@@ -33,8 +33,8 @@ void outside_money_money_on_pos_category_set(outside_money_money *state, const e
     entry->order = event->order;
     entry->stand = event->stand;
     memcpy(entry->stand_name, event->stand_name, sizeof entry->stand_name);
-    entry->flags = (uint8_t)(entry->flags & ~(CATEGORY_PUT_FLAGS | POS_CATEGORY_FLAG_GONE));
-    entry->flags = (uint8_t)(entry->flags | POS_CATEGORY_FLAG_LISTED | (event->flags & CATEGORY_PUT_FLAGS));
+    entry->flags = entry->flags & ~(CATEGORY_PUT_FLAGS | POS_CATEGORY_FLAG_GONE);
+    entry->flags = entry->flags | POS_CATEGORY_FLAG_LISTED | (event->flags & CATEGORY_PUT_FLAGS);
 }
 
 void outside_money_money_on_pos_category_gone(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
@@ -42,7 +42,7 @@ void outside_money_money_on_pos_category_gone(outside_money_money *state, const 
     uint32_t slot = slot_of(&state->pos, event->group);
     if (slot == OUTSIDE_MONEY_MISSING) return;
     outside_money_category *entry = &state->pos.categories[slot];
-    entry->flags = (uint8_t)(entry->flags | POS_CATEGORY_FLAG_GONE);
+    entry->flags = entry->flags | POS_CATEGORY_FLAG_GONE;
     free_category_change(entry);
 }
 
@@ -98,7 +98,7 @@ static bool take_outside_id(outside_money_pos *pos, uint32_t slot, uint32_t pos_
     if (outside_money_group_at(pos, pos_group) != OUTSIDE_MONEY_MISSING) return false;
     move_local_refs(pos, pos->groups[slot].group, pos_group);
     pos->groups[slot].group = pos_group;
-    entry->flags = (uint8_t)(entry->flags & ~POS_CATEGORY_FLAG_LOCAL);
+    entry->flags = entry->flags & ~POS_CATEGORY_FLAG_LOCAL;
     return true;
 }
 
@@ -112,7 +112,7 @@ static void apply_category_done(outside_money_pos *pos, uint32_t slot) {
     }
     if ((entry->mask & POS_CATEGORY_FIELD_NAME) != 0) {
         memcpy(group->name, entry->want_name, sizeof group->name);
-        group->flags = (uint8_t)(group->flags & ~POS_FLAG_NAME_CUT);
+        group->flags = group->flags & ~POS_FLAG_NAME_CUT;
     }
     if ((entry->mask & POS_CATEGORY_FIELD_ORDER) != 0) entry->order = entry->want_order;
     free_category_change(entry);

@@ -5,7 +5,7 @@
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind) {
-    uint16_t slot = (uint16_t)(kind % EV_SCOPE_KINDS);
+    uint16_t slot = kind % EV_SCOPE_KINDS;
     if (kind / EV_SCOPE_KINDS != EV_SCOPE_SLOT) return kind;
     if (slot >= instance->view.slot_count || slot >= EV_MAX_SLOTS) return EV_NO_KIND;
     return instance->slots[slot];

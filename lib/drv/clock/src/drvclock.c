@@ -46,7 +46,7 @@ bool drvclock_init(drvclock *clock_driver, const drvclock_config *config) {
     clock_driver->config.bindings = clock_driver->bindings;
     clock_driver->inlet.host = config->host;
     clock_driver->inlet.bytes = clock_driver->held;
-    clock_driver->inlet.capacity = (uint32_t)sizeof clock_driver->held;
+    clock_driver->inlet.capacity = sizeof clock_driver->held;
     return true;
 }
 

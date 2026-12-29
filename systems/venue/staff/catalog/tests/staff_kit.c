@@ -44,7 +44,7 @@ static uint64_t load_unsigned(const unsigned char *bytes, uint32_t offset, uint3
 static void store(unsigned char *bytes, const ev_field *field, int64_t value) {
     uint32_t size = scalar_bytes(field->scalar);
     for (uint32_t byte = 0; byte < size; byte++) {
-        bytes[field->offset + byte] = (unsigned char)(((uint64_t)value >> (8 * byte)) & 0xFF);
+        bytes[field->offset + byte] = ((uint64_t)value >> (8 * byte)) & 0xFF;
     }
 }
 

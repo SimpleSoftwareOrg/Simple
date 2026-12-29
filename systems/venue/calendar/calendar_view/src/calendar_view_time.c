@@ -54,7 +54,7 @@ static calendar_view_civil calendar_view_civil_of(int64_t days_since_1970) {
 
 static void calendar_view_digits(char *out, int64_t value, int width) {
     for (int index = width - 1; index >= 0; index--) {
-        out[index] = (char)('0' + value % 10);
+        out[index] = '0' + value % 10;
         value /= 10;
     }
 }

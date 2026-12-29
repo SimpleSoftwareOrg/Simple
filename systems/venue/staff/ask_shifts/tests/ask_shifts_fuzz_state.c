@@ -163,7 +163,7 @@ static void open_once(void) {
 
 void fuzz_prepare(const uint8_t *data) {
     uint64_t state = 0;
-    uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
+    uint8_t stored = data[15] % (STORED_MAX + 1u);
     memcpy(&state, data + 24, sizeof state);
     open_once();
     work = base_roster;

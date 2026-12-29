@@ -28,7 +28,7 @@ void signin_fetch_doc_modulus(uint32_t seed, uint8_t *modulus) {
     for (uint32_t index = 0; index < SIGNIN_FETCH_DOC_MODULUS; index++) {
         modulus[index] = (uint8_t)(seed * 37u + index * 11u + 5u);
     }
-    modulus[0] = (uint8_t)(0xC1u + seed % 16u);
+    modulus[0] = 0xC1u + seed % 16u;
     modulus[SIGNIN_FETCH_DOC_MODULUS - 1u] |= 1u;
 }
 

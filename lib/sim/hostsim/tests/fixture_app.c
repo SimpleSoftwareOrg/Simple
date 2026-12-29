@@ -48,7 +48,7 @@ static unsigned char *put_text(unsigned char *place, core_str_t text) {
 
 static unsigned char *put_number(unsigned char *place, uint32_t value, uint32_t width) {
     for (uint32_t index = width; index > 0; index--) {
-        place[index - 1u] = (unsigned char)('0' + value % 10u);
+        place[index - 1u] = '0' + value % 10u;
         value /= 10u;
     }
     return place + width;
@@ -98,8 +98,8 @@ static void on_received(const ev_view *view, const ev_head *head, const unsigned
     (void)view;
     memcpy(&fixed, payload, sizeof fixed);
     present = (char)('0' + (fixed.check.present > 9 ? 9 : fixed.check.present));
-    verdict[0] = (char)('0' + fixed.check.verdict / 10u % 10u);
-    verdict[1] = (char)('0' + fixed.check.verdict % 10u);
+    verdict[0] = '0' + fixed.check.verdict / 10u % 10u;
+    verdict[1] = '0' + fixed.check.verdict % 10u;
     parts[0] = core_str_from_cstr("present ");
     parts[1] = (core_str_t){&present, FLAG_BYTES};
     parts[2] = core_str_from_cstr(" verdict ");

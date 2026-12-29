@@ -110,9 +110,9 @@ static void fill_system(uint16_t system) {
 }
 
 static void fill_route(uint16_t index) {
-    uint16_t from = (uint16_t)(index % WIDE_SYSTEMS);
-    uint16_t into = (uint16_t)((from + 1u + (index / WIDE_SYSTEMS) % (WIDE_SYSTEMS - 1u)) % WIDE_SYSTEMS);
-    uint16_t counted = (uint16_t)(1u + index / ((WIDE_SYSTEMS - 1u) * WIDE_SYSTEMS));
+    uint16_t from = index % WIDE_SYSTEMS;
+    uint16_t into = (from + 1u + (index / WIDE_SYSTEMS) % (WIDE_SYSTEMS - 1u)) % WIDE_SYSTEMS;
+    uint16_t counted = 1u + index / ((WIDE_SYSTEMS - 1u) * WIDE_SYSTEMS);
     uint16_t scope = index == WIDE_ROUTES - 1u ? WIDE_SUBSYSTEMS : counted;
     uint16_t kind = (uint16_t)(scope * EV_SCOPE_KINDS);
     wide_routes[index] = (ev_route){from, kind, into, kind, &wide_entries[scope - 1u], false};

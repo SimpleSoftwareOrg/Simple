@@ -63,7 +63,7 @@ static void answer_waiting(const model_run *run, model_expect *want) {
 static void confidence_of(uint32_t packed, uint8_t confidence[INVOICES_FIELDS]) {
     for (uint32_t shift = 0; shift < 32u; shift += 16u) {
         uint32_t field = packed >> shift & 0xFFu;
-        if (field != 0u) confidence[field - 1u] = (uint8_t)(packed >> (shift + 8u) & 0xFFu);
+        if (field != 0u) confidence[field - 1u] = packed >> (shift + 8u) & 0xFFu;
     }
 }
 

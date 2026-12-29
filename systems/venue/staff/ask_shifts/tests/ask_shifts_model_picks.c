@@ -239,7 +239,7 @@ const char *model_tool_after(uint16_t tool) {
 void model_choose(model_call *call, uint16_t tool, const uint8_t *selectors, uint8_t shape) {
     const model_tool *chosen = &tools[tool % (sizeof tools / sizeof tools[0])];
     memset(call, 0, sizeof *call);
-    call->tool = (uint16_t)(tool % (sizeof tools / sizeof tools[0]));
+    call->tool = tool % (sizeof tools / sizeof tools[0]);
     call->unknown = (shape & 7u) == 0u;
     call->reversed = (shape & 8u) != 0u;
     call->person = (shape & 0x70u) == 0u ? 0u : 1u;

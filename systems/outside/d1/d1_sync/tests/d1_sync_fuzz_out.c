@@ -81,7 +81,7 @@ static bool ended_matches(const d1_sync_sync *sync, const outcall_done *done, co
     memset(&want, 0, sizeof want);
     want.call = sync->call;
     want.operation = sync->operation;
-    want.outcome = done->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : done->outcome;
+    want.outcome = done->outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : done->outcome;
     want.retry_after_s = (uint16_t)(done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP);
     want.http_status = done->http_status <= HTTP_TOP ? done->http_status : 0u;
     want.commands = done->commands;

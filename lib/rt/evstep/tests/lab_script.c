@@ -126,7 +126,7 @@ static void op_fold(script_run *run) {
     uint8_t choice = next_byte(run);
     if (!lab_remembered.cheats) return;
     lab_remembered.cheat = CHEAT_WRITE;
-    lab_remembered.fold_target = (uint16_t)(FOLD_OTHER_STATE + choice % (FOLD_COUNT - FOLD_OTHER_STATE));
+    lab_remembered.fold_target = FOLD_OTHER_STATE + choice % (FOLD_COUNT - FOLD_OTHER_STATE);
 }
 
 static void op_other_state(script_run *run) {

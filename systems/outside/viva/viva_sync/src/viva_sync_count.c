@@ -12,7 +12,7 @@ uint32_t viva_sync_add(uint32_t total, uint32_t more) {
 }
 
 uint8_t viva_sync_up(uint8_t streak) {
-    return streak < VIVA_SYNC_STREAK_MAX ? (uint8_t)(streak + 1u) : (uint8_t)VIVA_SYNC_STREAK_MAX;
+    return streak < VIVA_SYNC_STREAK_MAX ? (uint8_t)(streak + 1u) : VIVA_SYNC_STREAK_MAX;
 }
 
 static uint16_t bit_of(uint32_t count) {
@@ -22,13 +22,13 @@ static uint16_t bit_of(uint32_t count) {
 void viva_sync_set_count(viva_sync_sync *sync, uint32_t count, uint32_t seconds) {
     if (count >= VIVA_SYNC_COUNTS) return;
     sync->left_s[count] = seconds;
-    sync->fresh = (uint16_t)(sync->fresh | bit_of(count));
+    sync->fresh = sync->fresh | bit_of(count);
 }
 
 void viva_sync_set_plain(viva_sync_sync *sync, uint32_t count, uint32_t seconds) {
     if (count >= VIVA_SYNC_COUNTS) return;
     sync->left_s[count] = seconds;
-    sync->fresh = (uint16_t)(sync->fresh & ~bit_of(count));
+    sync->fresh = sync->fresh & ~bit_of(count);
 }
 
 uint32_t viva_sync_left_after(const viva_sync_sync *sync, uint32_t count, uint32_t step_s) {
@@ -58,7 +58,7 @@ uint32_t viva_sync_step_of(uint32_t missed) {
 }
 
 uint8_t viva_sync_outcome_of(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 bool viva_sync_operation_known(uint16_t operation) {

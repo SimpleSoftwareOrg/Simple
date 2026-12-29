@@ -11,7 +11,7 @@ static void begin_failing(viva_sync_sync *sync, const ev_head *head) {
         sync->failing = 1;
         sync->failing_age_s = 0;
         sync->night_known = 0;
-        sync->fresh = (uint16_t)(sync->fresh | VIVA_SYNC_FRESH_AGE);
+        sync->fresh = sync->fresh | VIVA_SYNC_FRESH_AGE;
     }
     if (sync->night_known != 0 || moment <= 0) return;
     sync->failing_night = eutime_night(moment, VIVA_SYNC_UTC_OFFSET_S);

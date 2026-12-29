@@ -19,7 +19,7 @@ static uint8_t going_of(const d1_sync_stream *stream, uint8_t stream_at, const u
     d1_arg_changed changed;
     memcpy(&changed, arg, sizeof changed);
     if (!first_page(stream_at, arg)) {
-        return stream->going != D1_SYNC_GOING_NO ? stream->going : (uint8_t)D1_SYNC_GOING_PAGES;
+        return stream->going != D1_SYNC_GOING_NO ? stream->going : D1_SYNC_GOING_PAGES;
     }
     if (stream_at == D1_SYNC_STREAM_RESV_CHANGED && changed.from_ms == 0) return D1_SYNC_GOING_WHOLE_TABLE;
     return D1_SYNC_GOING_PAGES;
@@ -39,7 +39,7 @@ static void start_push(d1_sync_sync *sync, const d1_started *started) {
     memcpy(&change, started->arg, sizeof change);
     sync->push_change = change.change;
     sync->push_rounds = change.rounds;
-    sync->push_phase = started->operation == D1_OP_PUSH ? (uint8_t)D1_SYNC_PHASE_PUSH : (uint8_t)D1_SYNC_PHASE_CHECK;
+    sync->push_phase = started->operation == D1_OP_PUSH ? D1_SYNC_PHASE_PUSH : D1_SYNC_PHASE_CHECK;
     d1_sync_set_count(sync, D1_SYNC_COUNT_PUSH, 0);
 }
 

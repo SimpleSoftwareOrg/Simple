@@ -113,7 +113,7 @@ void world_eik_of(uint32_t seed, char eik[MONTHEND_EIK_BYTES]) {
     unsigned check;
     memset(eik, 0, MONTHEND_EIK_BYTES);
     for (int position = EIK_BODY - 1; position >= 0; position--) {
-        eik[position] = (char)('0' + body % DECIMAL);
+        eik[position] = '0' + body % DECIMAL;
         body /= DECIMAL;
     }
     check = weighted(eik, eik_first);

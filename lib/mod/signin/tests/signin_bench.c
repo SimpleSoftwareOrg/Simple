@@ -183,8 +183,8 @@ void signin_bench_keys_of(unsigned char *keys, uint32_t count, uint32_t seed) {
         memset(&key, 0, sizeof key);
         key.kid_len = 6;
         memcpy(key.kid, "kid-", 4);
-        key.kid[4] = (char)('a' + seed % 26u);
-        key.kid[5] = (char)('0' + index % 10u);
+        key.kid[4] = 'a' + seed % 26u;
+        key.kid[5] = '0' + index % 10u;
         key.key.n_len = 256;
         key.key.e = 65537;
         memset(key.key.n, (int)(seed + index + 1u), key.key.n_len);

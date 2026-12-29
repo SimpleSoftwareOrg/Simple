@@ -38,10 +38,10 @@ static pos_put_item put_of(uint32_t pos_id, int32_t price_cents, uint32_t group)
     put.groups[0] = group;
     put.n_groups = group == 0u ? 0u : 1u;
     put.inv[0] = 'P';
-    put.inv[1] = (char)('0' + pos_id / 1000u % 10u);
-    put.inv[2] = (char)('0' + pos_id / 100u % 10u);
-    put.inv[3] = (char)('0' + pos_id / 10u % 10u);
-    put.inv[4] = (char)('0' + pos_id % 10u);
+    put.inv[1] = '0' + pos_id / 1000u % 10u;
+    put.inv[2] = '0' + pos_id / 100u % 10u;
+    put.inv[3] = '0' + pos_id / 10u % 10u;
+    put.inv[4] = '0' + pos_id % 10u;
     return put;
 }
 

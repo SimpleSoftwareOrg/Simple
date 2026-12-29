@@ -36,7 +36,7 @@ uint32_t fiscal_fuzz_pick(fuzz_draw *draw, uint32_t count) {
     value = (value ^ (value >> 30)) * mix_first;
     value = (value ^ (value >> 27)) * mix_second;
     value ^= value >> MIX_SHIFT;
-    return count == 0 ? 0 : (uint32_t)(value % count);
+    return count == 0 ? 0 : (value % count);
 }
 
 int32_t fiscal_fuzz_month(fuzz_draw *draw) {
@@ -82,7 +82,7 @@ static void spoil_texts(fuzz_draw *draw, books_fiscal_device_set *device, uint32
     case 7: device->serial[device->serial_len + 1u] = 'Q'; break;
     case 8: fiscal_bench_text(device->label, BOOKS_DEVICE_LABEL_MAX, &device->label_len, odd_labels[fiscal_fuzz_pick(draw, 2)]); break;
     case 9: fiscal_bench_text(device->memory, BOOKS_MEMORY_MAX, &device->memory_len, "5000-0"); break;
-    case 10: device->label_len = (uint8_t)(fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : BOOKS_DEVICE_LABEL_MAX + 1); break;
+    case 10: device->label_len = fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : BOOKS_DEVICE_LABEL_MAX + 1; break;
     default: device->reserved[fiscal_fuzz_pick(draw, sizeof device->reserved)] = 1; break;
     }
 }
@@ -136,9 +136,9 @@ static void clean_report(fuzz_draw *draw, books_fiscal_report_set *report) {
 
 static void spoil_figures(fuzz_draw *draw, books_fiscal_report_set *report, uint32_t spoil) {
     switch (spoil) {
-    case 8: report->rates[fiscal_fuzz_pick(draw, BOOKS_RATES)] = (uint16_t)(fiscal_fuzz_pick(draw, 2) == 0 ? 900 : 2501); break;
+    case 8: report->rates[fiscal_fuzz_pick(draw, BOOKS_RATES)] = fiscal_fuzz_pick(draw, 2) == 0 ? 900 : 2501; break;
     case 9: report->first_z = report->last_z + 1u; break;
-    case 10: report->z_count = (uint8_t)(fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : 0); break;
+    case 10: report->z_count = fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : 0; break;
     default: report->amounts[fiscal_fuzz_pick(draw, BOOKS_AMOUNTS)] = past_limit[fiscal_fuzz_pick(draw, 4)]; break;
     }
 }

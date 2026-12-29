@@ -27,7 +27,7 @@ static void make_add(const uint8_t *record, unsigned char *payload, fuzz_input *
 }
 
 static void tidy_change(pos_request_change *request) {
-    request->mask = (uint8_t)(request->mask & 15u);
+    request->mask = request->mask & 15u;
     if ((request->mask & POS_FIELD_NAME) == 0) memset(request->name, 0, sizeof request->name);
     if ((request->mask & POS_FIELD_PRICE) == 0) request->price_cents = 0;
     if ((request->mask & POS_FIELD_GROUP) == 0) request->group = 0;
@@ -40,7 +40,7 @@ static void make_change(const uint8_t *record, unsigned char *payload, fuzz_inpu
     pos_request_change request = {.call = call_of(POS_TOOL_UPDATE_PRODUCT, record[1]),
                                   .key = record[2] % 4u == 0 ? changes_fuzz_id(record[2]) : 1u + record[2] % 6u,
                                   .price_cents = prices[record[3] % 8u], .group = changes_fuzz_id(record[4]),
-                                  .mask = (uint8_t)(record[5] % 17u), .forbid = record[6] % 3u};
+                                  .mask = record[5] % 17u, .forbid = record[6] % 3u};
     fuzz_name(request.name, sizeof request.name, record[7], false);
     if (record[8] % 16u != 0) tidy_change(&request);
     input->bytes = sizeof request;
@@ -50,10 +50,10 @@ static void make_change(const uint8_t *record, unsigned char *payload, fuzz_inpu
 static void make_category_add(const uint8_t *record, unsigned char *payload, fuzz_input *input) {
     static const uint32_t orders[] = {0, 1, 12, 9999, 10000, 65535};
     pos_request_category_add add = {.call = call_of(POS_TOOL_ADD_CATEGORY, record[1]), .order = orders[record[2] % 6u],
-                                    .mask = (uint8_t)(record[3] % 5u)};
+                                    .mask = record[3] % 5u};
     fuzz_name(add.name, sizeof add.name, record[4], false);
     if (record[5] % 16u != 0) {
-        add.mask = (uint8_t)(1u + record[3] % 3u);
+        add.mask = 1u + record[3] % 3u;
         if ((add.mask & POS_CATEGORY_FIELD_ORDER) == 0) add.order = 0;
     }
     input->bytes = sizeof add;
@@ -64,10 +64,10 @@ static void make_category_change(const uint8_t *record, unsigned char *payload, 
     static const uint16_t orders[] = {0, 1, 4, 9999, 10000, 65535};
     pos_request_category_change request = {.call = call_of(POS_TOOL_UPDATE_CATEGORY, record[1]),
                                            .group = record[2] % 4u == 0 ? changes_fuzz_id(record[2]) : (uint32_t[]){5, 7, 9, 0x80000001u}[record[2] % 4u],
-                                           .order = orders[record[3] % 6u], .mask = (uint8_t)(record[4] % 5u)};
+                                           .order = orders[record[3] % 6u], .mask = record[4] % 5u};
     fuzz_name(request.name, sizeof request.name, record[5], false);
     if (record[6] % 16u != 0) {
-        request.mask = (uint8_t)(1u + record[4] % 3u);
+        request.mask = 1u + record[4] % 3u;
         if ((request.mask & POS_CATEGORY_FIELD_NAME) == 0) memset(request.name, 0, sizeof request.name);
         if ((request.mask & POS_CATEGORY_FIELD_ORDER) == 0) request.order = 0;
     }
@@ -97,8 +97,8 @@ static void make_refused(const uint8_t *record, unsigned char *payload, fuzz_inp
 }
 
 static void make_name(const uint8_t *record, unsigned char *payload, fuzz_input *input) {
-    pos_group put_name = {.group = changes_fuzz_id(record[1]), .flags = (uint8_t)(record[2] % 3u == 0 ? 1u : 0u),
-                          .reserved = {0, 0, (uint8_t)(record[3] % 32u == 0 ? 1u : 0u)}};
+    pos_group put_name = {.group = changes_fuzz_id(record[1]), .flags = record[2] % 3u == 0 ? 1u : 0u,
+                          .reserved = {0, 0, record[3] % 32u == 0 ? 1u : 0u}};
     fuzz_name(put_name.name, sizeof put_name.name, record[4], false);
     input->bytes = sizeof put_name;
     put(payload, &put_name, sizeof put_name);
@@ -106,7 +106,7 @@ static void make_name(const uint8_t *record, unsigned char *payload, fuzz_input 
 
 static void make_listing(const uint8_t *record, unsigned char *payload, fuzz_input *input) {
     pos_put_category listing = {.group = changes_fuzz_id(record[1]), .prev_group = changes_fuzz_id(record[2]), .order = (int32_t)(record[3] % 14u) - 2,
-                                .stand = record[4] % 3u == 0 ? 0u : changes_fuzz_id(record[5]) % 5u, .flags = (uint8_t)(record[6] % 13u)};
+                                .stand = record[4] % 3u == 0 ? 0u : changes_fuzz_id(record[5]) % 5u, .flags = record[6] % 13u};
     fuzz_name(listing.stand_name, sizeof listing.stand_name, record[7], false);
     if (record[8] % 4u != 0) memset(listing.stand_name, 0, sizeof listing.stand_name);
     input->bytes = sizeof listing;

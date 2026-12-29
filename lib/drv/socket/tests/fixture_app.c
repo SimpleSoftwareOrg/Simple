@@ -30,7 +30,7 @@ void kit_answer_bytes(uint64_t conn, kit_span span, unsigned char *into) {
         if (place < head_len) {
             into[index] = head[place];
         } else {
-            into[index] = (unsigned char)('a' + (place + (conn & 0xFFu)) % 26u);
+            into[index] = 'a' + (place + (conn & 0xFFu)) % 26u;
         }
     }
 }
@@ -43,7 +43,7 @@ uint32_t kit_answer_head(uint32_t total, unsigned char *into) {
     body = total - head_len;
     memcpy(into, text, head_len);
     for (uint32_t digit = 0; digit < 7u; digit++) {
-        into[39u - digit] = (unsigned char)('0' + body % 10u);
+        into[39u - digit] = '0' + body % 10u;
         body /= 10u;
     }
     return head_len;
@@ -145,7 +145,7 @@ static void on_refused(const ev_view *view, const ev_head *head, const unsigned 
 }
 
 static uint32_t counter_of(uint64_t conn) {
-    uint32_t counter = (uint32_t)(conn & 0xFFFFFFFFu);
+    uint32_t counter = conn & 0xFFFFFFFFu;
     return counter < FIXTURE_CONNS ? counter : 0u;
 }
 

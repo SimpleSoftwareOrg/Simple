@@ -219,7 +219,7 @@ int32_t fx_run_words(const char *const *words, int32_t count) {
 int32_t fx_serve(uint32_t turns) {
     fx_turns_left = turns;
     hosting.application = fx_serving;
-    return fx_run_words(SERVE_WORDS, (int)(sizeof SERVE_WORDS / sizeof SERVE_WORDS[0]));
+    return fx_run_words(SERVE_WORDS, sizeof SERVE_WORDS / sizeof SERVE_WORDS[0]);
 }
 
 bool fx_data_has(const char *name) {

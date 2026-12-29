@@ -8,7 +8,7 @@ static void add_gone(model_result *result, const wallet_payee *payee) {
     memcpy(gone.account, payee->account, BANK_ID_BYTES);
     memcpy(gone.iban, payee->iban, BANK_IBAN_MAX);
     gone.iban_len = payee->iban_len;
-    gone.flags = (uint8_t)((payee->flags & BANK_BENEFICIARY_ARCHIVED) | BANK_BENEFICIARY_GONE);
+    gone.flags = (payee->flags & BANK_BENEFICIARY_ARCHIVED) | BANK_BENEFICIARY_GONE;
     gone.currency = payee->currency;
     model_add_fact(result, BANK_WALLET_BENEFICIARY_SET, &gone, sizeof gone);
 }

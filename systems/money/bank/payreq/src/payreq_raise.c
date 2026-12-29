@@ -17,7 +17,7 @@ static void title_number(payreq_title *title, uint32_t number) {
     char digits[PAYREQ_DIGITS_MAX];
     size_t count = 0;
     do {
-        digits[PAYREQ_DIGITS_MAX - 1u - count] = (char)('0' + number % PAYREQ_DECIMAL);
+        digits[PAYREQ_DIGITS_MAX - 1u - count] = '0' + number % PAYREQ_DECIMAL;
         number /= PAYREQ_DECIMAL;
         count++;
     } while (number != 0 && count < PAYREQ_DIGITS_MAX);
