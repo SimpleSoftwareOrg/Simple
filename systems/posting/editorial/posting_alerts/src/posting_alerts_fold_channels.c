@@ -180,7 +180,8 @@ static void key_waits(posting_stops *stops, const channels_ended *event) {
     else if (ended_with_its_key(event)) posting_stops_key_came(stops, event->channel);
 }
 
-void posting_alerts_list_on_store_seen(posting_alerts_state *state, const channels_store_seen *event) {
+void posting_alerts_list_on_store_seen(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event) {
+    (void)head;
     if (!channels_store_seen_valid(event)) return;
     if (event->state == CHANNELS_STORE_OPEN) posting_stops_key_store_open(&state->stops);
     else posting_stops_key_all(&state->stops, event->state == CHANNELS_STORE_LOCKED ? POSTING_STOPS_KEY_LOCKED : POSTING_STOPS_KEY_AWAY);

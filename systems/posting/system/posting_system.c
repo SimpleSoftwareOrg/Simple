@@ -148,7 +148,7 @@ static const ev_bind posting_alerts_binds[] = {
     {4, ASSIST_MANUAL_OPENED}, {5, ASSIST_MANUAL_ALERTED}, {6, ASSIST_MANUAL_LINK_RECORDED},
     {7, ASSIST_MANUAL_CLOSED}, {8, ASSIST_JOB_OPENED}, {9, ASSIST_JOB_REPORTED}, {10, ASSIST_LEASE_EXPIRED},
     {11, ASSIST_DESK_SITE_SET}, {12, CHANNELS_STORY_REFUSED}, {13, CHANNELS_NOTICE_ENDED},
-    {14, CHANNELS_KEY_CHANGED},
+    {14, CHANNELS_KEY_CHANGED}, {15, CHANNELS_STORE_SEEN},
 };
 
 static const ev_bind posting_notices_binds[] = {
@@ -172,7 +172,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
-     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 15},
+     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 16},
     {.module = &posting_view_module},
     {.module = &posting_watch_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,

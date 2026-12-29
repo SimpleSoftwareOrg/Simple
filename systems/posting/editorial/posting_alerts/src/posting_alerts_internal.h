@@ -28,7 +28,8 @@ enum {
     POSTING_ALERTS_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
     POSTING_ALERTS_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 13,
     POSTING_ALERTS_SLOT_KEY_CHANGED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 14,
-    POSTING_ALERTS_SLOTS = 15
+    POSTING_ALERTS_SLOT_STORE_SEEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 15,
+    POSTING_ALERTS_SLOTS = 16
 };
 
 void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
@@ -85,7 +86,7 @@ void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_
                                           const channels_story_refused *event);
 void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event);
-void posting_alerts_list_on_store_seen(posting_alerts_state *state, const channels_store_seen *event);
+void posting_alerts_list_on_store_seen(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event);
 void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head, const channels_ended *event);
 void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev_head *head,
                                                      const channels_confirmed *event);

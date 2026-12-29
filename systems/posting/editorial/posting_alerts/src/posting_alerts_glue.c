@@ -152,9 +152,8 @@ static void posting_alerts_list_thunk_story_refused(void *state, const ev_head *
 
 static void posting_alerts_list_thunk_store_seen(void *state, const ev_head *head, const unsigned char *payload) {
     channels_store_seen event;
-    (void)head;
     memcpy(&event, payload, sizeof event);
-    posting_alerts_list_on_store_seen(state, &event);
+    posting_alerts_list_on_store_seen(state, head, &event);
 }
 
 static void posting_alerts_list_thunk_chan_ended(void *state, const ev_head *head, const unsigned char *payload) {
@@ -330,7 +329,7 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_pub_follow_closed_entry, .fold = posting_alerts_list_thunk_follow_closed},
     {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .least = sizeof(editorial_week_batch_released),
      .entry = &editorial_week_batch_released_entry, .fold = posting_alerts_list_thunk_week_batch_released},
-    {.kind = CHANNELS_STORE_SEEN, .least = sizeof(channels_store_seen),
+    {.kind = POSTING_ALERTS_SLOT_STORE_SEEN, .least = sizeof(channels_store_seen),
      .entry = &channels_store_seen_entry, .fold = posting_alerts_list_thunk_store_seen},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .fold = posting_alerts_list_thunk_channel_set},

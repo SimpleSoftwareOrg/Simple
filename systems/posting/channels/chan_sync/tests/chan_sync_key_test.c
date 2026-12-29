@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { ONE = 1, OTHER = 2, PLACE = 3, LOOK_S = 58, NET_S = 900, HOUR_S = 3600, LIMIT_S = 21600, POSTS = 3, GAP_S = 120, GROWTH = 9 };
+enum { ONE = 1, OTHER = 2, PLACE = 3, LOOK_S = 59, NET_S = 900, HOUR_S = 3600, LIMIT_S = 21600, POSTS = 3, GAP_S = 120, GROWTH = 9 };
 
 static void key_open(ctest_t *test) {
     CHECK(test, chan_sync_bench_open());
@@ -15,7 +15,7 @@ static void key_open(ctest_t *test) {
 }
 
 static void key_wants(ctest_t *test, uint32_t missed, uint32_t wants) {
-    CHECK(test, bench_tick(missed));
+    CHECK(test, bench_tick_or_idle(missed));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), wants);
 }
 

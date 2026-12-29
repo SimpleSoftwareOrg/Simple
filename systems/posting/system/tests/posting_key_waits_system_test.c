@@ -29,7 +29,7 @@ static void waits_due(ctest_t *test) {
 }
 
 static bool waits_page(ctest_t *test, const char *words) {
-    return approval_kit_tool(test, POSTING_TOOL_WAITING_ALL, "{}") && approval_kit_says(words);
+    return approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says(words);
 }
 
 static void waits_goes_out_once(ctest_t *test, uint32_t calls) {
@@ -72,7 +72,8 @@ static void t_after_a_day_a_person_is_asked(ctest_t *test) {
     waits_store(test, CHANNELS_STORE_OPEN, 1u);
     for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1u);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("alerts: 0"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("waiting: 0"));
+    CHECK(test, !approval_kit_says("the key store"));
 }
 
 CTEST_SUITE("posting_key_waits_system",

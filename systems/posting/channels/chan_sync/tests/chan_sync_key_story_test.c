@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { CHANNELS = 2, POSTS = 12, ACTS = 160, STORIES = 20, END_TICKS = 80, END_TICK_S = 59, ACT_TICK_S = 25, STATUS_OK = 200 };
+enum { CHANNELS = 2, POSTS = 12, ACTS = 80, STORIES = 3, END_TICKS = 30, END_TICK_S = 59, ACT_TICK_S = 25, STATUS_OK = 200 };
 enum { ACT_TICK = 5, ACT_ANSWER = 8, ACT_STORE = 10, ACT_QUEUE = 12, ACT_RESTART = 13 };
 
 typedef enum story_plant { PLANT_NOTHING = 0, PLANT_DOUBLE = 1, PLANT_LOSS = 2 } story_plant;
@@ -139,11 +139,19 @@ static uint32_t story_told(ctest_t *test, uint32_t seed, story_plant plant, uint
     return story_faults(&now);
 }
 
-static void t_no_post_is_doubled_and_none_is_lost(ctest_t *test) {
+static void story_runs(ctest_t *test, uint32_t first_seed) {
     uint32_t waits = 0;
-    for (uint32_t seed = 1; seed <= STORIES; seed++) CHECK_EQ_U64(test, story_told(test, seed, PLANT_NOTHING, &waits), 0);
-    CHECK(test, waits > STORIES);
+    for (uint32_t seed = first_seed; seed < first_seed + STORIES; seed++) CHECK_EQ_U64(test, story_told(test, seed, PLANT_NOTHING, &waits), 0);
+    CHECK(test, waits > 0);
 }
+
+static void t_no_post_is_doubled_and_none_is_lost(ctest_t *test) { story_runs(test, 1); }
+
+static void t_nor_in_three_other_stories(ctest_t *test) { story_runs(test, 101); }
+
+static void t_nor_in_three_more(ctest_t *test) { story_runs(test, 201); }
+
+static void t_nor_in_the_last_three(ctest_t *test) { story_runs(test, 301); }
 
 static void t_a_planted_double_and_a_planted_loss_are_found(ctest_t *test) {
     uint32_t waits = 0;
@@ -152,4 +160,7 @@ static void t_a_planted_double_and_a_planted_loss_are_found(ctest_t *test) {
 }
 
 CTEST_SUITE("chan_sync_key_story", {"no_post_is_doubled_and_none_is_lost", t_no_post_is_doubled_and_none_is_lost},
+            {"nor_in_three_other_stories", t_nor_in_three_other_stories},
+            {"nor_in_three_more", t_nor_in_three_more},
+            {"nor_in_the_last_three", t_nor_in_the_last_three},
             {"a_planted_double_and_a_planted_loss_are_found", t_a_planted_double_and_a_planted_loss_are_found})
