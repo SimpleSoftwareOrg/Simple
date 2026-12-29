@@ -57,6 +57,7 @@ __attribute__((warn_unused_result)) bool bench_row_is(uint32_t nth, uint8_t row_
 __attribute__((warn_unused_result)) uint32_t declare_bench_outputs(void);
 __attribute__((warn_unused_result)) bool bench_same_progress(const declare_progress *before);
 __attribute__((warn_unused_result)) uint32_t bench_waiting(void);
+__attribute__((warn_unused_result)) uint32_t bench_written(void);
 
 __attribute__((warn_unused_result)) bench_set bench_current(void);
 __attribute__((warn_unused_result)) bool bench_begin(bench_set set);

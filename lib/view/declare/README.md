@@ -42,6 +42,9 @@ tail holds exactly `16 + sum of the lengths` bytes. All numbers are little-endia
 Example, the endpoint of section 5.5 (`/mcp`, `POST`, MCP, order 0), 20 bytes:
 `04 00 00 00 00 00 00 00 00 00 00 00 00 00 01 01 2f 6d 63 70`.
 
+A tool row may also name its `digest`, the hash of its own wire as a constant (32 bytes); it is not in the wire, and
+`declare_digest_is` compares a hash with it. NULL: no constant.
+
 `declare_wire_hash` is SHA-256 of the tail (mbedTLS). The bytes are a pure function of the row's fields, so
 `declare.rows` and `endpoints.table` compare rows by this hash.
 
