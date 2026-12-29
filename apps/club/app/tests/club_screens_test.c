@@ -11,7 +11,7 @@
 #include "systems/front/system/front_table.h"
 #include "systems/screens/book/screens_ask/screens_club.h"
 
-enum { TEXT_BYTES = 32768, REPLY_BYTES = 65536, BEFORE_SYSTEMS = 8, BEFORE_ROUTES = CLUB_ROUTES - 9, BEFORE_BINDINGS = CLUB_BINDINGS - 3 };
+enum { TEXT_BYTES = 61440, REPLY_BYTES = 65536, BEFORE_SYSTEMS = 8, BEFORE_ROUTES = CLUB_ROUTES - 9, BEFORE_BINDINGS = CLUB_BINDINGS - 3 };
 enum { BEFORE_ACTIONS = FRONT_ACTIONS - SCREENS_TOOLS, BEFORE_BINDS = FRONT_SERVE_BINDS + FRONT_BLOB_BINDS - 1, SERVE = 1, DECLARE = 5 };
 
 typedef struct club_before {
@@ -117,6 +117,21 @@ static const char *trying(const char *title, uint32_t made_from) {
     return written > 0 && (size_t)written < sizeof arguments ? arguments : "";
 }
 
+static const char *as_a_text(uint32_t bytes) {
+    core_str_t text = standard_block("earlier_nights");
+    int head = snprintf(arguments, sizeof arguments, "\"action\":\"try\",\"kind\":\"block\",\"name\":\"earlier_nights\",\"reason\":\"Long\","
+                                                     "\"made_from\":0,\"document\":\"");
+    size_t place = head > 0 ? (size_t)head : sizeof arguments;
+    for (uint32_t index = 0; index < bytes; index++) {
+        char byte = index < text.len ? text.ptr[index] : ' ';
+        if (place + 4 > sizeof arguments) return "";
+        if (byte == '"' || byte == '\\') arguments[place++] = '\\';
+        arguments[place++] = byte;
+    }
+    memcpy(arguments + place, "\"", 2);
+    return arguments;
+}
+
 static uint32_t standing(void) {
     uint32_t bytes = 0;
     const screenbook_book *book = hostsim_state(&club_sim_host, CLUB_SCREENS, screenbook_state_name, &bytes);
@@ -136,6 +151,17 @@ static void t_try_look_keep_undo(ctest_t *test) {
     CHECK(test, does("\"action\":\"undo\",\"kind\":\"block\",\"name\":\"earlier_nights\"", "is again the one in the program (0)."));
     CHECK_EQ_U64(test, standing(), 0);
     CHECK(test, does("\"action\":\"history\",\"kind\":\"block\",\"name\":\"earlier_nights\"", "taken away"));
+    CHECK(test, club_sim_replays_same());
+}
+
+static void t_the_longest_document_goes_all_the_way(ctest_t *test) {
+    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, refuses(as_a_text(SCREENBOOK_TEXT_BYTES + 1), "document is longer than 32768 bytes. Nothing was stored."));
+    CHECK(test, does(as_a_text(SCREENBOOK_TEXT_BYTES), "Try 1 of the block earlier_nights is stored."));
+    CHECK(test, does("\"action\":\"keep\",\"number\":1,\"confirm\":true,\"seen\":0", "Done. It stands now."));
+    CHECK(test, does("\"action\":\"show\",\"number\":1", "The next part: the same call with from 30000"));
+    CHECK(test, does("\"action\":\"show\",\"number\":1,\"from\":30000", "It is the last one"));
+    CHECK_EQ_U64(test, standing(), 1);
     CHECK(test, club_sim_replays_same());
 }
 
@@ -210,6 +236,7 @@ static void t_the_standard_ones_pass_their_own_check(ctest_t *test) {
 }
 
 CTEST_SUITE("club_screens", {"try_look_keep_undo", t_try_look_keep_undo},
+            {"the_longest_document_goes_all_the_way", t_the_longest_document_goes_all_the_way},
             {"an_outdated_change_is_refused", t_an_outdated_change_is_refused},
             {"a_fault_is_told_with_its_place", t_a_fault_is_told_with_its_place},
             {"who_is_no_owner_gets_nothing", t_who_is_no_owner_gets_nothing},

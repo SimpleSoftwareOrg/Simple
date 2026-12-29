@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/screens/book/screens_ask/tests/screens_ask_bench.h"
 
-enum { ASK_ROOM = CALL_ARGS_MAX + 1, HEAD_BYTES = 9, END_BYTES = 2, SHOWN = 30000, STORED_WHOLE = SCREENBOOK_STORE_BYTES / SCREENBOOK_TEXT_BYTES };
+enum { ASK_ROOM = CALL_ARGS_MAX + 1, HEAD_BYTES = 9, END_BYTES = 2, STORED_WHOLE = SCREENBOOK_STORE_BYTES / SCREENBOOK_TEXT_BYTES };
 
 static char asking[ASK_ROOM];
 static char document[SCREENBOOK_TEXT_BYTES + 64];
@@ -12,8 +12,7 @@ static char document[SCREENBOOK_TEXT_BYTES + 64];
 static void write_document(uint32_t bytes, const char *piece) {
     uint32_t length = (uint32_t)strlen(piece);
     uint32_t place = HEAD_BYTES;
-    memcpy(document, "{\"row\":[\"", HEAD_BYTES + 1);
-    place++;
+    memcpy(document, "{\"row\":[\"", HEAD_BYTES);
     for (; place + length + END_BYTES + 1 <= bytes; place += length) memcpy(document + place, piece, length);
     while (place + END_BYTES + 1 < bytes) document[place++] = 'x';
     memcpy(document + place, "\"]}", END_BYTES + 2);
@@ -44,7 +43,7 @@ static bool holds(uint32_t number, const char *text) {
 }
 
 static void t_the_largest_document_goes_in_with_its_escapes(ctest_t *test) {
-    static const char *const pieces[] = {"\\\\", "\\\"", "\xD0\x96", "a\\n"};
+    static const char *const pieces[] = {"\\\\", "\\\"", "\xD0\x96", "\\u000a"};
     CHECK(test, bench_reset());
     for (uint32_t index = 0; index < sizeof pieces / sizeof pieces[0]; index++) {
         write_document(SCREENBOOK_TEXT_BYTES, pieces[index]);
@@ -74,16 +73,16 @@ static void t_a_long_one_is_shown_in_two_parts(ctest_t *test) {
     write_document(SCREENBOOK_TEXT_BYTES, "\xD0\x96");
     CHECK(test, bench_done(SCREENS_TOOL_TRY, ask_as_object("month", 0), "Try 1"));
     const char *reply = bench_ask(SCREENS_TOOL_SHOW, "{\"number\":1}");
-    CHECK(test, bench_says(reply, "This is a part, bytes 0 to 30000 of 32768. The next part: the same call with from 30000"));
+    CHECK(test, bench_says(reply, "This is a part, bytes 0 to 29999 of 32768. The next part: the same call with from 29999"));
     if (!bench_says(reply, "\n\n")) return;
     (void)snprintf(part, sizeof part, "%s", strstr(reply, "\n\n") + 2);
     (void)snprintf(next, sizeof next, "{\"number\":1,\"from\":%u}", (unsigned)strlen(part));
     reply = bench_ask(SCREENS_TOOL_SHOW, next);
-    CHECK(test, bench_says(reply, "bytes 30000 to 32768 of 32768. It is the last one"));
+    CHECK(test, bench_says(reply, "bytes 29999 to 32768 of 32768. It is the last one"));
     if (!bench_says(reply, "\n\n")) return;
     strcat(part, strstr(reply, "\n\n") + 2);
     CHECK(test, strcmp(part, document) == 0);
-    CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":30001}", "from is a number the part before gave"));
+    CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":30000}", "from is a number the part before gave"));
     CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1,\"from\":32768}", "from is a number the part before gave"));
 }
 
@@ -123,8 +122,18 @@ static void t_the_oldest_try_is_named_when_it_leaves(ctest_t *test) {
     CHECK(test, bench_refused(SCREENS_TOOL_SHOW, "{\"number\":1}", "no such number"));
 }
 
+static void t_a_line_break_counts_six_bytes_in_an_object_and_two_in_a_text(ctest_t *test) {
+    CHECK(test, bench_reset());
+    write_document(SCREENBOOK_TEXT_BYTES / 2, "\\n");
+    CHECK(test, bench_refused(SCREENS_TOOL_TRY, ask_as_object("month", 0), "longer than 32768 bytes"));
+    CHECK(test, ask_as_text("month"));
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, asking, "Try 1"));
+    CHECK(test, holds(1, document));
+}
+
 CTEST_SUITE("screens_ask_full", {"the_largest_document_goes_in_with_its_escapes", t_the_largest_document_goes_in_with_its_escapes},
             {"as_a_text_it_goes_in_with_two_quotes_in_three", t_as_a_text_it_goes_in_with_two_quotes_in_three},
+            {"a_line_break_counts_six_bytes_in_an_object_and_two_in_a_text", t_a_line_break_counts_six_bytes_in_an_object_and_two_in_a_text},
             {"a_long_one_is_shown_in_two_parts", t_a_long_one_is_shown_in_two_parts},
             {"a_full_store_says_what_to_drop", t_a_full_store_says_what_to_drop},
             {"the_oldest_try_is_named_when_it_leaves", t_the_oldest_try_is_named_when_it_leaves})

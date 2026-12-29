@@ -18,8 +18,8 @@ typedef struct blocks_case {
 } blocks_case;
 
 static const char BLOCKS_ON[] = "PAGE_BLOCKS=on\n";
-static const char BLOCKS_AT_BAR[] = "\"position\":\"Bar\"";
-static const char BLOCKS_AT_DOOR[] = "\"position\":\"Door\"";
+static const char BLOCKS_AT_BAR[] = "\"position_name\":\"Bar\"";
+static const char BLOCKS_AT_DOOR[] = "\"position_name\":\"Door\"";
 static const char BLOCKS_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
                                    "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const BLOCKS_CLUB[] = {"Masks and Mirrors", "Velvet Saturday", "Paper Lanterns", "Red Thread", "Owner Example", "Bar Example",
@@ -193,7 +193,7 @@ static void t_the_page_is_smaller_than_before(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
     now_bytes = strlen(page_kit_reply);
-    CHECK(test, now_bytes > 0u && now_bytes < before_bytes);
+    CHECK_EQ_U64(test, now_bytes < before_bytes ? 0 : now_bytes, 0);
 }
 
 static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {

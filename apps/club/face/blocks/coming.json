@@ -12,7 +12,8 @@
   "icon": "calendarToday",
   "settings": [{"key": "rows", "title": "How many", "counts": "nights", "first": "5", "least": 3, "most": 40, "step": 1},
     {"key": "later", "title": "Begin after", "counts": "nights", "first": "0", "choices": ["0", "1"]}],
-  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": {"param": "rows"}, "later": {"param": "later"}}, "also": ["id"]}],
+  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": {"param": "rows"}, "later": {"param": "later"}}, "also": ["id"],
+    "words": {"name": "The coming nights", "area": "the calendar", "calm": [{"setting": "later", "is": "1", "text": "No event after tonight in the calendar."}, {"text": "No coming event in the calendar."}], "one": "event", "many": "events"}}],
   "weight": [25, 6400, 40],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "nights"]},

@@ -113,6 +113,19 @@ a path, a `${...}`, a picture, a label for readers, a value of a press, a list i
 Two sources of one read are marked apart; `screendoc_part.source` says to which source a part in rows belongs. A table has at most 256 columns and 64 lists; `screendoc_rules_sound` is false above that, and past
 the last mark nothing counts as shown.
 
+## Forms a person fills
+
+An action with `screendoc_press.fields` takes named fields. Its button sends an event with the name of the action, and the context gives its fields: each a value
+written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of an input of the same screen.
+
+- All of the first `take_count` fields must be there, of the others any; a name the action does not have is refused, and so is an unknown action.
+- `/form/<name>` needs an input that fills it. Inputs are `TextField`, `MoneyInput`, `Select`, `CheckBox` and `DateTimeInput`; they stand outside lists. A field of
+  money (`screendoc_press.money`) is filled only by a `MoneyInput`, which gives whole cents.
+- Put each input in a `FormItem`. It has a label, and its `error` is the text at `/form/faults/<name>` of the input inside, never of another one: there the
+  server's words appear.
+- The button says exactly the word of the action.
+- `form` is therefore no name of a source.
+
 ## Forms that are the same
 
 A part has one place: it is judged with the rows it stands in, so two lists never name one form in the document. When all is judged, `screendoc_forms` compares

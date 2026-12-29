@@ -60,7 +60,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
     {.name = "posting.not_sent_posts", .table = &posting_sheets_not_sent_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_posts", .table = &posting_sheets_waiting_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
-    {.name = "posting.waiting_count", .table = &posting_waiting_count_table, .says = "text"},
+    {.name = "posting.waiting_count", .table = &posting_waiting_count_table},
     {.name = "posting.key_store", .table = &keycard_table, .says = "title", .arguments = pages_keys_asks, .argument_count = 1},
     {.name = "posting.planned_posts", .table = &posting_sheets_planned_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.one_post", .table = &posting_sheets_post_table, .says = "title", .arguments = pages_post_asks, .argument_count = 1},
@@ -74,7 +74,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "club.night_plan", .table = &night_table, .says = NULL},
     {.name = "club.month", .table = &month_table, .says = NULL},
     {.name = "club.reading", .table = &reading_table, .says = "headline"},
-    {.name = "club.waits", .table = &waits_table, .says = "title"},
+    {.name = "club.waits", .table = &waits_table},
     {.name = "club.approval", .table = &face_approval_table, .says = "yes_words"},
 };
 
