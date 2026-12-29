@@ -123,15 +123,12 @@ states the caller hands in by name; it looks only, and keeps nothing. No right i
 `tonight_drawn` says that the page shows tonight in full. Then `days` counts from the next night, and before it stands only what the block of tonight
 does not tell: a shift that is not over and whose event was removed, or began the night before and does not take place or has ended.
 
-Two of these answers are joined before they are drawn. `night/` makes one night of the calendar and the own shifts (`club.night`). `mine/` serves two
-tables: `club.shifts` (`mine_table`, `mine_lead.c`) picks the first open non-cancelled shift into `lead` and puts the rest into `later` (at most 20 rows,
-rest counted), with cancelled notes in `err` and others in `warn`; `mine_lead_find` and `mine_lead_emit_later` each make one forward pass over `shifts`
-and `mine_lead_emit_notes` reads each emitted row's own disjoint note slice once. `club.next_shift` (`mine_next_table`, `mine_next.c`) picks the next
-shift after tonight into `open` or `gone`, with the same 14 columns and 4 lists as before. Only a row of `lead` or `open` has a button and an arrow.
+One of these answers is joined before it is drawn: `night/` makes one night of the calendar and the own shifts (`club.night`). The own shifts come as they
+are: `leads` marks the first shift that takes place, `next` asks for the one shift after tonight, and the documents choose the card and the words.
 
 False, and so "could not be read just now": a state that is missing or has another size, also the texts of the events; an argument of the wrong kind or
-outside its limits; `night` together with `days`; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
-overlap, so its note is never missing without a word. Only `calendar.upcoming` goes on after a row; the others say `gone`.
+outside its limits; two of `night`, `days` and `next` together; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
+overlap, so its note is never missing without a word. `calendar.upcoming` and `shifts.mine` go on after a row; the others say `gone`.
 
 ## The reads of the bar (`bar.c`, `face_collect_bar.h`)
 
