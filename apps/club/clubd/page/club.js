@@ -74,7 +74,7 @@ let busy = 0;
 let me = null;
 let older = false;
 let nag = 0;
-let mark = null;
+let mark;
 
 const byId = (name) => document.getElementById(name);
 const coarse = () => matchMedia("(pointer:coarse)").matches;
@@ -575,15 +575,17 @@ async function press(sent, tag, { named, kind }) {
   return release(here, tag, end === "done");
 }
 
+async function filled(action) {
+  const { fill } = await import("./form.js");
+  fill(action, { request, feed, say, hex, over: refused, here: top(), look: () => look(goal) });
+}
+
 function acted({ action, error }) {
   const { name = "", context } = action ?? {};
+  if (/^[a-z]+\./.test(name)) filled(action);
   if (name === "_again") look();
-  if (name === "_next" || name === "_first") listed(name, context);
+  if (/^_(next|first)$/.test(name)) listed(name, context);
   if (name === "_signin") reload();
-  if (name === "_note") {
-    const [, tap, thing, seen] = /^(screens\.keep)\.(\d+)\.(\d+)$/.exec(context.press) ?? [];
-    if (tap) press({ tap, thing, seen, number: hex() }, "", { kind: "Your try" });
-  }
   if (name.startsWith("_go")) go(name.slice(4) || context.to);
   if (name.startsWith("_back")) goBack(name.slice(6));
   if (name === "_press") {

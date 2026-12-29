@@ -7,6 +7,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/club_emoji.h"
+#include "apps/club/clubd/club_form.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
@@ -17,6 +18,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
+#include "apps/club/clubd/press_form/press_form.h"
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_keys.h"
@@ -64,13 +66,14 @@ typedef struct blocks_desk {
 } blocks_desk;
 
 static const char BLOCKS_AREA[] = "/?area=";
-static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications"};
-static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL};
+static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money"};
+static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
 static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on, .is_marked_for = press_ends_marked};
 static const press_ends_host blocks_ends = {.state = clubd_page_state, .rights = clubd_page_rights, .is_off = clubd_plan_page_off,
                                             .is_on = clubd_page_press_on};
+static const press_form_host blocks_forms = {.state = clubd_page_state, .rights = clubd_page_rights};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -93,6 +96,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     desk->press_bits = facts->press;
     clubd_press_told(facts->host, &blocks_press_rules);
     press_ends_told(&blocks_ends, facts->memory, &desk->scratch);
+    press_form_told(&blocks_forms, facts->memory);
     clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
@@ -493,6 +497,7 @@ static const pageserve_file blocks_files[] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style_wide, .len = CLUBD_CLUB_WIDE_BYTES},
     {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
+    {.name = "form.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_form, .len = CLUBD_CLUB_FORM_BYTES},
 };
 
 const root_club_page clubd_blocks_page = {

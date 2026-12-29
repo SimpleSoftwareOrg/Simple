@@ -47,8 +47,6 @@ static bool try_button(const clubd_try *tried, clubd_try_note *room, blockpage_n
     if (!core_buf_init(&action, room->action, sizeof room->action)) return false;
     core_buf_put_str(&action, core_str_from_cstr("screens.keep."));
     core_buf_put_u64(&action, tried->number);
-    core_buf_put_char(&action, '.');
-    core_buf_put_u64(&action, tried->stands);
     note->buttons[0] = (blockpage_button){.words = core_str_from_cstr("Keep"), .action = core_buf_str(&action)};
     return !core_buf_overflow(&action);
 }

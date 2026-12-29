@@ -5,6 +5,14 @@ static const char *const setting_template[] = {"path", "componentId"};
 static void setting_choice(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
     screendoc_names choices = screendoc_names_text(setting->choices, setting->choice_count);
     if (json_type(given) == JSON_STRING && screendoc_names_have(&choices, screendoc_text(given))) return;
+    if (setting->computed && screendoc_get(given, "@call") != NULL) {
+        screendoc_chosen(spot, setting, given);
+        return;
+    }
+    if (setting->bound && screendoc_get(given, "@path") != NULL) {
+        screendoc_words(spot, given);
+        return;
+    }
     screendoc_refuse(spot->judge, spot->where,
                      &(screendoc_reason){.before = "is chosen by name in the screen, never taken from the data. Possible: ", .after = "", .names = choices});
 }
@@ -121,18 +129,15 @@ static void (*const setting_judges[])(const screendoc_spot *, const json_value_t
     [SCREENDOC_CHILDREN] = setting_children,
     [SCREENDOC_PRESS] = screendoc_press_judge,
     [SCREENDOC_FLAG] = setting_flag,
+    [SCREENDOC_DAY] = screendoc_day,
+    [SCREENDOC_SHOWN] = screendoc_shown_when,
+    [SCREENDOC_FIELD] = screendoc_field_judge,
+    [SCREENDOC_FAULT] = screendoc_fault_judge,
+    [SCREENDOC_WRITTEN] = screendoc_written_judge,
 };
 
-static bool setting_calendar_path(const screendoc_spot *spot) {
-    if (!screendoc_is(spot->part->value, "Calendar")) return false;
-    return core_str_eq(spot->where.setting, core_str_from_cstr("value")) ||
-           core_str_eq(spot->where.setting, core_str_from_cstr("today"));
-}
-
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
-    if (setting_calendar_path(spot)) {
-        screendoc_path_only(spot, given);
-    } else if (setting->kind == SCREENDOC_CHOICE) {
+    if (setting->kind == SCREENDOC_CHOICE) {
         setting_choice(spot, setting, given);
     } else if (setting->kind == SCREENDOC_NUMBER) {
         setting_number(spot, setting, given);

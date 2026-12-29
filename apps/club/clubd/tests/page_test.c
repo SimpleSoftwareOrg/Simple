@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/club_emoji.h"
+#include "apps/club/clubd/club_form.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -68,7 +69,8 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
     CHECK(test, clubd_blocks_page.asks.places == PAGESERVE_CONNECTIONS && clubd_blocks_page.viewers);
     CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page);
     CHECK_EQ_U64(test, clubd_blocks_page.shell.len, clubd_club_page_len);
-    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 3);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 4);
+    CHECK(test, strcmp(clubd_blocks_page.files[3].name, "form.js") == 0 && clubd_blocks_page.files[3].len == clubd_club_form_len);
     CHECK(test, page_test_has_emoji(&clubd_blocks_page));
     CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
     CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);

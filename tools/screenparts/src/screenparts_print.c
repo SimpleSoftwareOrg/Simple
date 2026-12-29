@@ -2,7 +2,7 @@
 
 static const char *const print_kinds[] = {
     "", "SCREENDOC_WORDS", "SCREENDOC_PICTURE", "SCREENDOC_ICON", "SCREENDOC_CHOICE", "SCREENDOC_CHILD", "SCREENDOC_CHILDREN", "SCREENDOC_PRESS",
-    "SCREENDOC_NUMBER", "SCREENDOC_FLAG",
+    "SCREENDOC_NUMBER", "SCREENDOC_FLAG",    "SCREENDOC_DAY",  "SCREENDOC_SHOWN", "SCREENDOC_FIELD", "SCREENDOC_FAULT", "SCREENDOC_WRITTEN",
 };
 
 static void print_text(core_buf_t *source, const char *text) {
@@ -52,6 +52,8 @@ static void print_choice_field(core_buf_t *source, const screenparts_part *part,
     core_buf_put_char(source, '_');
     print_small(source, setting->name);
     print_field(source, "choice_count", json_len(setting->chosen));
+    if (screenparts_takes(setting->schema, "FunctionCall")) print_text(source, ", .computed = true");
+    if (screenparts_takes(setting->schema, "DataBinding")) print_text(source, ", .bound = true");
 }
 
 static void print_setting(const screenparts_job *job, const screenparts_part *part, const screenparts_setting *setting) {

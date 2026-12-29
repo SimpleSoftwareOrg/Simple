@@ -156,7 +156,7 @@ static const char *document_written(screenfile_work *work, const json_value_t *r
     document_head(&out, root);
     document_part_list(&out, all);
     if (!core_buf_overflow(&out)) return screenfile_kept(work, core_buf_str(&out));
-    screenfile_say(work, "document", "is longer than 16384 bytes.");
+    screenfile_say(work, "document", "is longer than 32768 bytes.");
     return "";
 }
 

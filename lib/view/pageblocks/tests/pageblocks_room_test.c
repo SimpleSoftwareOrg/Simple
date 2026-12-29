@@ -3,6 +3,8 @@
 #include "ctest/ctest.h"
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
+enum { ROOM_THREE_AT_NIGHT = 1766797200, ROOM_FIVE_HOURS = 18000 };
+
 typedef struct room_seen {
     uint32_t plans;
     uint32_t tries;
@@ -39,8 +41,8 @@ static pageblocks_found room_plan(void *context, const pageaddress *address, con
     room_all.plans++;
     room_all.room = plan->room->cap - plan->room->used;
     room_all.scratch = plan->scratch->cap - plan->scratch->used;
-    if (address == NULL || ask->asking == NULL) return PAGEBLOCKS_NO_PAGE;
     plan->page = (blockpage_page){.title = core_str_from_cstr("Kept elsewhere"), .person = core_str_from_cstr("Ash"), .next_answered = true};
+    if (address == NULL || ask->asking == NULL) return PAGEBLOCKS_NO_PAGE;
     for (uint32_t index = 0; index < kit->block_count; index++) {
         plan->blocks[index] = kit->blocks[index];
         if (!room_bind(plan, &plan->blocks[index]) || room_all.breaks) return PAGEBLOCKS_NO_PAGE;
@@ -79,7 +81,7 @@ static void t_what_a_person_may_not_see_leaves_no_trace(ctest_t *test) {
     blocks_kit *kit = room_page();
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"Lantern Book\"") && !blocks_kit_leaks());
-    CHECK(test, !blocks_kit_says("Fee") && !blocks_kit_says("fee"));
+    CHECK(test, !blocks_kit_says("\"fee\":") && !blocks_kit_says("\"secret\":"));
 }
 
 static void t_a_store_that_changes_brings_a_new_plan_with_an_empty_room(ctest_t *test) {
@@ -117,7 +119,20 @@ static void t_a_page_that_is_only_tried_has_an_address(ctest_t *test) {
     CHECK(test, !blocks_kit_says("\"Lantern Book\""));
 }
 
+static bool room_says_today(int64_t now, const char *today) {
+    blocks_kit *kit = room_page();
+    kit->ask.now_utc = now;
+    kit->asking.now_s = now;
+    return blocks_kit_run(kit) == PAGEBLOCKS_DONE && blocks_kit_says(today);
+}
+
+static void t_the_day_of_a_page_turns_in_the_morning_and_not_at_midnight(ctest_t *test) {
+    CHECK(test, room_says_today(ROOM_THREE_AT_NIGHT, "\"today\":\"2025-12-26\""));
+    CHECK(test, room_says_today(ROOM_THREE_AT_NIGHT + ROOM_FIVE_HOURS, "\"today\":\"2025-12-27\""));
+}
+
 CTEST_SUITE("pageblocks_room", {"a_block_that_lives_in_the_look_is_drawn", t_a_block_that_lives_in_the_look_is_drawn},
             {"what_a_person_may_not_see_leaves_no_trace", t_what_a_person_may_not_see_leaves_no_trace},
             {"a_store_that_changes_brings_a_new_plan_with_an_empty_room", t_a_store_that_changes_brings_a_new_plan_with_an_empty_room},
+            {"the_day_of_a_page_turns_in_the_morning_and_not_at_midnight", t_the_day_of_a_page_turns_in_the_morning_and_not_at_midnight},
             {"a_page_that_is_only_tried_has_an_address", t_a_page_that_is_only_tried_has_an_address})

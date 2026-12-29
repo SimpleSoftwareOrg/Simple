@@ -57,7 +57,7 @@ static bool bind_document(bind_work *work) {
     core_str_t text = core_str_from_cstr(work->drawn->document);
     char *said = core_arena_alloc(work->arena, SCREENDOC_REASONS_BYTES, 1);
     screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = &work->documents, .arena = work->arena};
-    if (text.len > PAGEBLOCKS_DOCUMENT_BYTES) return bind_refuse(work, "document: is longer than 16384 bytes.");
+    if (text.len > PAGEBLOCKS_DOCUMENT_BYTES) return bind_refuse(work, "document: is longer than 32768 bytes.");
     work->doc = core_arena_alloc(work->arena, sizeof *work->doc, _Alignof(screendoc));
     if (said == NULL || work->doc == NULL || !core_buf_init(&reasons, said, SCREENDOC_REASONS_BYTES)) return false;
     if (screendoc_check(work->doc, &input, &reasons) && work->doc->part_count <= PAGEBLOCKS_DOCUMENT_PARTS) return true;

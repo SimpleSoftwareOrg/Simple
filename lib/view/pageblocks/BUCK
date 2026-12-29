@@ -29,6 +29,7 @@ c_library(
         "//lib/view/pageblocks/holds:holds",
         "//lib/view/pageblocks/moment:moment",
         "//lib/view/pagelook:pagelook",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -59,7 +60,7 @@ c_library(
     ],
     deps = ["//lib/mod/call/catalog:catalog"],
     exported_deps = [":pageblocks"],
-    visibility = ["//lib/view/pageblocks/..."],
+    visibility = ["//lib/view/pageblocks/...", "//lib/view/screenfile/..."],
 )
 
 c_test(name = "pageblocks_test", srcs = ["tests/pageblocks_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])

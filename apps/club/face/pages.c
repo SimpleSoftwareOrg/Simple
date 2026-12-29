@@ -5,6 +5,7 @@
 #include "apps/club/face/approval/approval.h"
 #include "apps/club/face/mine/mine.h"
 #include "apps/club/face/month/month.h"
+#include "apps/club/face/presses/club_presses.h"
 #include "apps/club/face/night/night.h"
 #include "apps/club/face/reading/reading.h"
 #include "apps/club/face/waits/waits.h"
@@ -89,7 +90,8 @@ static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {
 
 static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site", "store", "key_1", "key_2", "key_3"};
 
-const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .read_count = PAGES_READS,
+const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .presses = club_presses,
+                                        .read_count = PAGES_READS, .press_count = CLUB_PRESSES,
                                         .parameter_count = PAGES_PARAMETERS, .link_count = PAGES_LINKS, .moves = true};
 
 const screenblock_need club_class_needs[SCREENBLOCK_CLASSES] = {

@@ -124,6 +124,7 @@ c_library(
         "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
+        "//apps/club/face/presses:presses",
         "//apps/club/face/reading:reading",
         "//apps/club/face/waits:waits",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -183,6 +184,7 @@ c_library(
     srcs = ["tests/face_day_kit.c"],
     headers = ["tests/face_day_kit.h"],
     deps = [
+        ":bar_words",
         ":collect_day",
         ":day_words",
         ":money_stage",

@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "screenfile",
@@ -31,3 +31,16 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screenfile_kit.c"],
+    headers = ["tests/screenfile_kit.h"],
+    deps = ["//lib/view/pageblocks:kit"],
+    exported_deps = [":screenfile"],
+    visibility = ["//lib/view/screenfile/..."],
+)
+
+c_test(name = "screenfile_test", srcs = ["tests/screenfile_test.c"], deps = [":kit"])
+
+c_fuzz(name = "screenfile_fuzz", srcs = ["tests/screenfile_fuzz.c"], deps = [":kit"])
