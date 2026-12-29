@@ -84,6 +84,5 @@ c_test(
 c_fuzz(
     name = "approval_words_fuzz",
     srcs = ["tests/approval_words_fuzz.c"],
-    corpus = glob(["tests/seeds/**"]),
     deps = [":approval_words"],
 )
