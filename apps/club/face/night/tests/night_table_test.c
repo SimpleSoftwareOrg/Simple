@@ -81,13 +81,13 @@ static bool table_has_u64_le(const night_kit_buf *buf, uint64_t value) {
 }
 
 static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
-    static const char *const forbidden[9] = {
+    static const char *const forbidden[8] = {
         "MARK_CAL_ROOT_ID", "MARK_TEXTS", "MARK_SHIFT_TITLE", "MARK_SHIFT_DAY",
         "MARK_SHIFT_TIME", "MARK_POSITION", "MARK_SHIFT_TO", "MARK_SHIFT_WORK"
     };
     static const uint64_t marks[4] = {13371337, 24482448, 35593559, 46604660};
     CHECK(test, table_run_marked());
-    for (uint32_t index = 0; index < 9; index++) {
+    for (uint32_t index = 0; index < 8; index++) {
         CHECK(test, !night_kit_bytes_contain(&table_out, forbidden[index]));
     }
     for (uint32_t index = 0; index < 4; index++) {

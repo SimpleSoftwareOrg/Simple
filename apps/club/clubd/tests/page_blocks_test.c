@@ -177,7 +177,7 @@ static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
-    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);
+    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "\"leads\":true"), 1);
 }
 
 static void t_no_page_has_empty_text(ctest_t *test) {

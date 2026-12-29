@@ -48,7 +48,7 @@ static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1
 
 static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 3},
-    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "event_title", .arguments = pages_mine_asks, .argument_count = 3},
     {.name = "pos.list_categories", .table = &view_categories_page_table, .says = "name", .arguments = pages_group_asks, .argument_count = 1},
     {.name = "pos.list_products", .table = &view_products_page_table, .says = "name", .arguments = pages_category_asks, .argument_count = 1},

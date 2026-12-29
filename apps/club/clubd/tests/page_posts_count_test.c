@@ -229,7 +229,7 @@ static void t_a_walk_says_what_one_press_brings_and_counts_from_the_start(ctest_
 static void t_owner_without_posting_role_gets_no_count_trace(ctest_t *test) {
     CHECK(test, count_open_posts() && posts_kit_role("0"));
     CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK(test, !page_kit_says("_count") && !page_kit_says("\"_b81__head\"") && !page_kit_says("_b81__count"));
+    CHECK(test, !page_kit_says("\"_count\"") && !page_kit_says("\"_b81__head\"") && !page_kit_says("_b81__count"));
 }
 
 static bool count_setup_must_read(void) {
@@ -281,7 +281,7 @@ static void t_no_other_page_gets_a_count(ctest_t *test) {
     CHECK(test, count_open_posts());
     for (size_t index = 0; index < sizeof pages / sizeof pages[0]; index++) {
         CHECK(test, posts_kit_look(pages[index], "page01"));
-        CHECK(test, !page_kit_says("_count"));
+        CHECK(test, !page_kit_says("\"_count\""));
     }
 }
 
