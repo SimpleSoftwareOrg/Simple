@@ -8,8 +8,6 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/face/reach:reach",
         "//apps/club/face:collect_day",
-        "//apps/club/face:bar_words",
-        "//apps/club/face:day_words",
         "//apps/club/face:pages",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",

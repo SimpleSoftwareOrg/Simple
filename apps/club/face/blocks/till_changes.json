@@ -12,8 +12,10 @@
   "leads": ["change not in the till yet", "changes not in the till yet"],
   "icon": "refresh",
   "settings": [],
-  "sources": [{"name": "groups", "read": "pos.waiting_groups", "also": ["id"]},
-    {"name": "changes", "read": "pos.check_changes", "also": ["id"]}],
+  "sources": [{"name": "groups", "read": "pos.waiting_groups", "also": ["id"],
+    "words": {"name": "Groups that wait for the till", "area": "the menu", "calm": "The till has every group.", "one": "group", "many": "groups"}},
+    {"name": "changes", "read": "pos.check_changes", "also": ["id"],
+      "words": {"name": "What waits for the till", "area": "the menu", "calm": "The till has every change.", "one": "change", "many": "changes"}}],
   "weight": [15, 1984, 20],
   "document": [
     {"id": "root", "component": "Column", "juiRows": true, "children": ["groups", "changes"]},

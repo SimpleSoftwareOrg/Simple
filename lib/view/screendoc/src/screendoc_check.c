@@ -37,7 +37,8 @@ static bool check_each_weight(screendoc_judge *judge, screenweight *weight) {
         const screendoc_part *part = &judge->doc->parts[index];
         if (screenweight_add(weight, part->value)) continue;
         screendoc_say(judge, (screendoc_where){.what = "part", .name = part->name},
-                      "is too much for one part: one setting has more than 768 steps, or all of them weigh more than 16384 bytes. Make two parts.");
+                      "is too much for one part: one setting has more than 768 steps, or all of them weigh more than 16384 bytes, or lists and "
+                      "functions stand inside each other more than 16 deep. Make two parts.");
         return false;
     }
     return true;
