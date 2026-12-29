@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "compute",
+    srcs = [
+        "src/screendoc_branch.c",
+        "src/screendoc_expression.c",
+        "src/screendoc_functions.c",
+        "src/screendoc_judge.c",
+        "src/screendoc_rule.c",
+        "src/screendoc_sized.c",
+        "src/screendoc_stands.c",
+        "src/screendoc_target.c",
+        "src/screendoc_tree.c",
+    ],
+    headers = [
+        "screendoc_compute.h",
+        "src/screendoc_compute_internal.h",
+    ],
+    deps = [],
+    exported_deps = ["//lib/view/screendoc/judge:judge"],
+    visibility = ["//lib/view/screendoc/..."],
+)

@@ -26,6 +26,17 @@ const screendoc_press *screendoc_move_named(core_str_t name) {
     return NULL;
 }
 
+static core_str_t press_name_at(const void *list, uint32_t index) {
+    const screendoc_rules *rules = list;
+    if (index < rules->press_count) return core_str_from_cstr(rules->presses[index].name);
+    return core_str_from_cstr(screendoc_moves[index - rules->press_count].name);
+}
+
+screendoc_names screendoc_names_presses(const screendoc_rules *rules) {
+    uint32_t moves = rules->moves ? screendoc_move_count : 0;
+    return (screendoc_names){.named = press_name_at, .list = rules, .count = rules->press_count + moves};
+}
+
 const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name) {
     for (uint32_t index = 0; index < rules->press_count; index++) {
         if (core_str_eq(name, core_str_from_cstr(rules->presses[index].name))) return &rules->presses[index];

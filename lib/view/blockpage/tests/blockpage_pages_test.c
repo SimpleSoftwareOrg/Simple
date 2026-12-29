@@ -261,7 +261,7 @@ static void pages_forty_check_dropped(ctest_t *test, size_t says_len) {
     CHECK(test, blockpage_kit_build()->pages_plain);
     CHECK(test, blockpage_kit_part(kit, "_page__0__s") == NULL);
     CHECK(test, blockpage_kit_part(kit, "_page__11__s") == NULL);
-    CHECK(test, blockpage_kit_build()->room.kept <= 24576);
+    CHECK(test, blockpage_kit_build()->room.kept <= SCREENFRAME_ROOM_KEPT);
 }
 
 static void pages_forty_check_edge(ctest_t *test) {
