@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/screens/clubd_screens.h"
@@ -129,6 +130,33 @@ static void t_nobody_else_reads_a_post(ctest_t *test) {
     }
 }
 
+static bool posts_told(const char *block, uint8_t flags, bool has_posts, char *told, size_t bytes) {
+    face_day_kit *kit = posts_kit(block, POSTING_ROLE_NONE);
+    if (kit == NULL) return false;
+    kit->person.flags = flags;
+    kit->thing = face_posts_stage_hex(0);
+    if (!has_posts) {
+        memset(posting_view_bench_posts(), 0, sizeof(posts_state));
+        memset(posting_view_bench_pubs(), 0, sizeof(publications_book));
+        memset(posting_view_bench_content(), 0, sizeof(posting_content_state));
+    }
+    if (!face_day_kit_run(kit)) return false;
+    return (size_t)snprintf(told, bytes, "%s", face_day_kit_lines()) < bytes;
+}
+
+static void t_who_has_no_role_cannot_tell_that_posts_are_there(ctest_t *test) {
+    static const char *const blocks[] = {"posts_waiting", "posts_planned", "posts_not_sent", "post", "post_approval"};
+    static const uint8_t people[] = {MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_IS_ACTIVE};
+    static char with[PAGEBLOCKS_LINES_BYTES];
+    static char without[PAGEBLOCKS_LINES_BYTES];
+    for (size_t index = 0; index < 2 * sizeof blocks / sizeof blocks[0]; index++) {
+        const char *block = blocks[index / 2];
+        CHECK(test, posts_told(block, people[index % 2], true, with, sizeof with));
+        CHECK(test, posts_told(block, people[index % 2], false, without, sizeof without));
+        CHECK(test, with[0] != '\0' && strcmp(with, without) == 0);
+    }
+}
+
 static uint32_t posts_str_pos(const char *haystack, const char *needle) {
     const char *found = strstr(haystack, needle);
     if (found == NULL) return UINT32_MAX;
@@ -240,6 +268,7 @@ CTEST_SUITE("face_posts_blocks", {"every_block_of_the_table_binds", t_every_bloc
             {"an_owner_without_the_role_is_told_how", t_an_owner_without_the_role_is_told_how},
             {"empty_lists_say_so", t_empty_lists_say_so}, {"one_post_and_an_unknown_one", t_one_post_and_an_unknown_one},
             {"nobody_else_reads_a_post", t_nobody_else_reads_a_post},
+            {"who_has_no_role_cannot_tell_that_posts_are_there", t_who_has_no_role_cannot_tell_that_posts_are_there},
             {"no_words_stand_twice", t_no_words_stand_twice},
             {"a_post_with_nothing_but_text_has_no_empty_card", t_a_post_with_nothing_but_text_has_no_empty_card},
             {"a_warning_stands_above_the_text", t_a_warning_stands_above_the_text},
