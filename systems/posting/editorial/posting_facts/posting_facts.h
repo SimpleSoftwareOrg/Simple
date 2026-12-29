@@ -132,8 +132,7 @@ void posting_facts_put_unseen(posting_view_buf *buf, const posting_view_facts *f
 __attribute__((warn_unused_result)) bool posting_facts_all_present(const posting_view_facts *facts);
 __attribute__((warn_unused_result)) posting_when_plan posting_facts_proposal_of(const posting_view_facts *facts, rules_state *plan_room, int64_t now_us,
                                                                                 const posts_entry *entry);
-__attribute__((warn_unused_result)) bool posting_facts_is_near(const posting_view_facts *facts, rules_state *plan_room, int64_t now_us,
-                                                               const posts_entry *entry);
+__attribute__((warn_unused_result)) bool posting_facts_is_near(const posting_view_facts *facts, rules_state *room, int64_t now_us, const posts_entry *entry);
 
 __attribute__((warn_unused_result)) bool posting_facts_all_days_quiet(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
@@ -156,8 +155,7 @@ void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts
 __attribute__((warn_unused_result)) post_stand posting_facts_stand(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record);
 __attribute__((warn_unused_result)) posting_facts_missing posting_facts_missing_beside(const posting_view_facts *facts, const posts_entry *held);
-__attribute__((warn_unused_result)) bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
-                                                                      week_batch_counts *counts);
+__attribute__((warn_unused_result)) bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry, week_batch_counts *counts);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 __attribute__((warn_unused_result)) bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
@@ -173,13 +171,11 @@ void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *f
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entry *entry);
-void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
-                                posting_view_buf *buf);
+void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed, posting_view_buf *buf);
 __attribute__((warn_unused_result)) lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry *entry);
-void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
-                           const posting_view_labels *labels);
+void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_view_labels *labels);
 
 __attribute__((warn_unused_result)) uint8_t posting_facts_send_gate(const posting_view_facts *facts, uint8_t channel);
 void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *facts, uint8_t channel);

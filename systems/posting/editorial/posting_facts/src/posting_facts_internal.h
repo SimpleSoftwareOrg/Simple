@@ -39,8 +39,7 @@ __attribute__((warn_unused_result)) lost_words_step posting_facts_text_next(cons
 __attribute__((warn_unused_result)) lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const posts_entry *entry);
-void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
-                                 bool is_picture);
+void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, bool is_picture);
 void posting_facts_put_not_sent_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_not_sent_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 __attribute__((warn_unused_result)) lost_words_step posting_facts_not_sent_step(const posting_view_facts *facts, const posts_entry *entry);

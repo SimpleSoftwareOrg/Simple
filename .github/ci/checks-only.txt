@@ -18,13 +18,6 @@ tools/checks/known.tsv
 tools/crew/**/*.py
 tools/debt/baseline.tsv
 tools/debt/newer.tsv
-tools/debt/unmarked_apps.tsv
-tools/debt/unmarked_apps_tests.tsv
-tools/debt/unmarked_lib.tsv
-tools/debt/unmarked_lib_tests.tsv
-tools/debt/unmarked_money.tsv
-tools/debt/unmarked_systems.tsv
-tools/debt/unmarked_systems_tests.tsv
 tools/debtcheck.sh
 tools/evborders.py
 tools/evlimits.py
