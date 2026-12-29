@@ -52,6 +52,8 @@ static blockpage_columns own_columns(const blockpage *build) {
         const blockpage_piece *piece = &build->pieces[index];
         columns.keys[index] = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
         columns.beside |= (piece->beside ? 1U : 0U) << index;
+        columns.aside |= (piece->aside ? 1U : 0U) << index;
+        columns.empty |= (piece->nothing != 0 ? 1U : 0U) << index;
     }
     return columns;
 }
@@ -89,7 +91,8 @@ static void own_tail_parts(blockpage_work *work) {
 
 static void own_parts(blockpage_work *work) {
     blockpage_columns columns = own_columns(work->build);
-    uint32_t most = blockpage_columns_two(&columns) ? BLOCKPAGE_ROOM_PAIR : BLOCKPAGE_ROOM_MOST;
+    uint32_t most = blockpage_room_one(&work->build->page);
+    if (blockpage_columns_two(&columns)) most = blockpage_columns_thirds(&columns) ? BLOCKPAGE_ROOM_THIRDS : BLOCKPAGE_ROOM_PAIR;
     own_root(work, most);
     own_scroll(work, &columns, most);
     blockpage_columns_parts(&work->parts, &columns);

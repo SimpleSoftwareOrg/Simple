@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/room.h"
 #include "lib/base/core/str.h"
 
 /* Treat as opaque; use only through the functions below. */
@@ -29,6 +30,13 @@ typedef struct core_buf_t {
  * cap >= 1, stores a NUL in storage[0]. Returns true on success. Returns false and changes nothing
  * when `b` is NULL or (`storage` is NULL and cap > 0). `storage == NULL` with cap == 0 is valid. */
 bool core_buf_init(core_buf_t *b, char *storage, size_t cap);
+
+/* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
+ * A pointer or an array without a byte does not compile. A NULL `builder`: no effect. */
+#define CORE_BUF_START(builder, room) (core_buf_start_sized((builder), (room), CORE_ROOM_SIZE(char, room)))
+
+/* What CORE_BUF_START calls; not for other use. */
+void core_buf_start_sized(core_buf_t *builder, char *storage, size_t cap);
 
 /* Append n bytes from p. n == 0 is a successful no-op (p may then be NULL). p == NULL with n > 0
  * counts as a failed append (overflow set, nothing written). NULL `b`: no effect. */

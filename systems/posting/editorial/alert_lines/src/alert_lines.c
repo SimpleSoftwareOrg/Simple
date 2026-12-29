@@ -46,6 +46,12 @@ static void put_halt_step(posting_view_buf *buf, const posting_alert_record *rec
     posting_view_buf_put_again(buf);
 }
 
+static void put_right_advice(posting_view_buf *buf, const posting_alert_record *record) {
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
+    posting_view_buf_cstr(buf, "; then the channel goes on by itself");
+}
+
 static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *record) {
     const bool names_key = record->reason == POSTING_HALT_NOT_CONFIGURED;
     put_halt_step(buf, record);
@@ -85,7 +91,8 @@ void posting_alerts_put_halted_deletion(posting_view_buf *buf, const posting_ale
 
 void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
     put_named_action(buf, record);
-    if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED && record->reason == POSTING_HALT_NO_RIGHT_TO_KEY) put_right_advice(buf, record);
+    else if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
     if (posting_alerts_advice(record->kind) == NULL) return;
     posting_view_buf_cstr(buf, " do=");

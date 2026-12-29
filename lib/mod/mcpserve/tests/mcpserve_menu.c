@@ -136,7 +136,7 @@ static bool oracle_call(void *context, const json_value_t *args, core_buf_t *tex
     (void)text;
     *is_error = false;
     oracle_tool_index = (uint32_t)index;
-    core_buf_init(&oracle_args_buf, oracle_args, sizeof oracle_args);
+    CORE_BUF_START(&oracle_args_buf, oracle_args);
     if (oracle_mode != NULL && oracle_mode->admit == MENU_ORACLE_FAIL) return false;
     return json_write(&oracle_args_buf, args);
 }
@@ -212,7 +212,7 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
     mcp_out_t out = {0, false};
     oracle_mode = mode;
     oracle_tool_index = UINT32_MAX;
-    core_buf_init(&oracle_args_buf, oracle_args, sizeof oracle_args);
+    CORE_BUF_START(&oracle_args_buf, oracle_args);
     if (!core_arena_init(&arena, oracle_arena, sizeof oracle_arena) ||
         !core_buf_init(&text, oracle_text, sizeof oracle_text) || !core_buf_init(&body, oracle_body, sizeof oracle_body)) {
         return 0;

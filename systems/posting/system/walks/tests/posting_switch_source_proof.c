@@ -49,24 +49,6 @@ static switch_proof_tally switch_proof_counts;
 static int64_t switch_proof_final_now;
 static uint32_t switch_proof_look_calls;
 
-static bool switch_proof_play(ctest_t *test, const char *story, char *failed) {
-    char head[SWITCH_STORY_BYTES];
-    const size_t prefix = switch_stories_prefix(story);
-    *failed = '\0';
-    memcpy(head, story, prefix);
-    head[prefix] = '\0';
-    if (!walk_play(test, head)) {
-        *failed = prefix == 0u ? '\0' : story[prefix - 1u];
-        return false;
-    }
-    for (const char *step = story + prefix; *step != '\0'; step++) {
-        if (walk_act(test, *step)) continue;
-        *failed = *step;
-        return false;
-    }
-    return true;
-}
-
 static void switch_proof_id_hex(const uint8_t *bytes, char out[33]) {
     static const char digits[16] = "0123456789abcdef";
     for (uint32_t index = 0u; index < POSTING_BOOK_ID_BYTES; index++) {
@@ -390,7 +372,7 @@ void posting_switch_source_proof_reset(void) {
 bool posting_switch_source_proof_begin(ctest_t *test, const char *story) {
     char failed;
     (void)snprintf(switch_proof_story, sizeof switch_proof_story, "%s", story);
-    if (!switch_proof_play(test, story, &failed)) {
+    if (!walk_play_until(test, story, &failed)) {
         switch_proof_counts.refused++;
         switch_proof_counts.refused_letter[(unsigned char)failed]++;
         return false;

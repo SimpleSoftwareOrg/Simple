@@ -44,13 +44,13 @@ static core_str_t text_value(pagediff_fill *fill, core_str_t word) {
     core_str_t shown;
     if (side->state != PAGEDIFF_READ) return (core_str_t){NULL, 0};
     if (found != 0 && (side->values[found].kind == JP_BEGIN_OBJ || side->values[found].kind == JP_BEGIN_ARR)) {
-        pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+        pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
         return (core_str_t){NULL, 0};
     }
     shown = pagediff_shown(side, found);
     side->work += shown.len;
     if (side->work > PAGEDIFF_WORK_MOST) {
-        pagediff_fail(side, PAGEDIFF_TOO_MANY);
+        pagediff_mark(side, PAGEDIFF_TOO_MANY);
         return (core_str_t){NULL, 0};
     }
     return shown;
@@ -158,7 +158,7 @@ static void text_inside(text_scan *scan) {
 
 void pagediff_put_text(pagediff_fill *fill, core_str_t pattern) {
     text_scan scan = {.fill = fill, .pattern = pattern};
-    core_buf_init(&fill->text, fill->text_bytes, sizeof fill->text_bytes);
+    CORE_BUF_START(&fill->text, fill->text_bytes);
     fill->side->work += pattern.len;
     while (scan.pos < pattern.len && fill->side->state == PAGEDIFF_READ) {
         if (scan.open == 0) {
@@ -169,7 +169,7 @@ void pagediff_put_text(pagediff_fill *fill, core_str_t pattern) {
     }
     if (fill->side->state != PAGEDIFF_READ) return;
     if (core_buf_overflow(&fill->text)) {
-        pagediff_fail(fill->side, PAGEDIFF_TOO_MANY);
+        pagediff_mark(fill->side, PAGEDIFF_TOO_MANY);
         return;
     }
     json_w_string(&fill->writer, core_buf_str(&fill->text));

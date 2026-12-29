@@ -20,7 +20,7 @@ enum {
     NOTICE_SEND_PATH_MAX = 128
 };
 
-enum { OUTCALL_DRIVER_NO_SECRET = 6, OUTCALL_DRIVER_AGAIN = 9 };
+enum { OUTCALL_DRIVER_NO_SECRET = 6, OUTCALL_DRIVER_AGAIN = 9, OUTCALL_DRIVER_KEY_LOCKED = 12, OUTCALL_DRIVER_KEY_AWAY = 13 };
 
 typedef struct notice_send_state {
     int64_t chat_id;

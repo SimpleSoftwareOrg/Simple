@@ -55,7 +55,7 @@ static const ev_field channels_ended_fields[] = {
     {.name = "result", .scalar = EV_U8, .offset = offsetof(channels_ended, result), .count = 1,
      .bounded = true, .low = CHANNELS_RESULT_LIVE, .high = CHANNELS_RESULT_MAX},
     {.name = "outcall_outcome", .scalar = EV_U8, .offset = offsetof(channels_ended, outcall_outcome), .count = 1,
-     .bounded = true, .low = 0, .high = OUTCALL_OUTCOME_MAX},
+     .bounded = true, .low = 0, .high = OUTCALL_OUTCOME_STORED_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(channels_ended, reason), .count = 1,
      .bounded = true, .low = CHANNELS_UNKNOWN_NONE, .high = CHANNELS_UNKNOWN_MAX},
     {.name = "step", .scalar = EV_U8, .offset = offsetof(channels_ended, step), .count = 1,
@@ -397,6 +397,7 @@ static const ev_entry *const channels_entries[] = {
     &channels_picture_wanted_entry,
     &channels_picture_said_entry,
     &channels_switch_asked_entry,
+    &channels_store_seen_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {

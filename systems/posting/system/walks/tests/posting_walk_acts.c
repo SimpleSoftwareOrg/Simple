@@ -463,7 +463,7 @@ static void walk_open_world(ctest_t *test, uint8_t channel, uint8_t kind) {
     approval_kit_open(test, channel, world->flags);
 }
 
-static void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin) {
+void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin) {
     walk_open_world(test, channel, kind);
     if (kind == WALK_BY_HAND) approval_kit_schedule(test, walk_now()->channel, POSTING_BENCH_START_UTC + 50);
     if (walk_is_in_a_week()) walk_open_the_week(test);
@@ -474,27 +474,4 @@ static void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twi
     if (kind != WALK_BY_HAND) walk_plan(test);
     posting_kit_true(test, walk_has_arrived(0), __LINE__);
     walk_read_log();
-}
-
-static bool walk_is_a_start(uint8_t channel, uint8_t kind) {
-    return channel != WALK_GOOGLE || (kind != WALK_NO_EVENT && kind != WALK_WEEK_NO_EVENT);
-}
-
-static uint8_t walk_channel_of(char first) {
-    if (first == '3') return WALK_GOOGLE;
-    return first == '4' ? WALK_FACEBOOK : WALK_TELEGRAM;
-}
-
-bool walk_play(ctest_t *test, const char *story) {
-    const uint8_t channel = walk_channel_of(story[0]);
-    const bool has_twin = story[0] == '2';
-    if (channel != WALK_TELEGRAM || has_twin) story++;
-    const bool has_kind = story[0] != '\0' && strchr("hnWQZ", story[0]) != NULL;
-    const uint8_t kind = has_kind ? (uint8_t)story[0] : 0u;
-    if (!walk_is_a_start(channel, kind)) return false;
-    walk_open(test, channel, kind, has_twin);
-    for (const char *step = story + (has_kind ? 1 : 0); *step != '\0'; step++) {
-        if (!walk_act(test, *step)) return false;
-    }
-    return true;
 }

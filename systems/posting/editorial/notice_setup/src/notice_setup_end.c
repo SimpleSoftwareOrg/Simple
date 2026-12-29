@@ -20,6 +20,7 @@ static const char *const ENDS[CHANNELS_NOTICE_WHY_MAX + 1] = {
     [CHANNELS_NOTICE_WHY_OTHER_CHAT] = "It may be in another chat: the answer names a different one. Look into the chat, then check the number.",
     [CHANNELS_NOTICE_WHY_NOT_A_GROUP] = "It went to a chat that is no private group. Look into the chat, then set the staff group.",
     [CHANNELS_NOTICE_WHY_MOVED] = "It was not sent: the group has a new number.",
+    [CHANNELS_NOTICE_WHY_KEY_WAITS] = "It was not sent: the key store is locked or cannot be reached.",
 };
 
 void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts) {

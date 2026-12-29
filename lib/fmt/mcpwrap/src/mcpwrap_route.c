@@ -15,7 +15,7 @@ static bool route_usable(const mcpwrap_server *server, const mcp_in_t *request, 
 }
 
 static mcpwrap_rc failed(mcpwrap_out *out) {
-    mcpwrap_refuse(out);
+    mcpwrap_mark_failed(out);
     return MCPWRAP_FAILED;
 }
 

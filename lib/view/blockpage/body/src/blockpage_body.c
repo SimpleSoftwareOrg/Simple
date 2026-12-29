@@ -57,7 +57,7 @@ static bool blockpage_body_parts(blockpage_body_out *out, const blockpage_body_i
         if (!blockpage_body_part(parts, part)) return false;
         if (core_str_eq(frame_key(part, "variant"), core_str_from_cstr("primary"))) filled++;
         core_buf_put_char(out->parts, ',');
-        json_write(out->parts, part);
+        frame_put_value(out->parts, part);
     }
     return filled <= 1;
 }
@@ -76,7 +76,7 @@ static void blockpage_body_member(blockpage_body_out *out, core_str_t name, cons
     core_buf_put_str(data, name);
     frame_put(data, "':", name);
     size_t second = core_buf_len(data);
-    json_write(data, value);
+    frame_put_value(data, value);
     screenframe_member *member = &out->members[out->member_count];
     member->name = (core_str_t){.ptr = out->data_bytes + base + from, .len = name.len};
     member->value = (core_str_t){.ptr = out->data_bytes + base + second, .len = core_buf_len(data) - second};

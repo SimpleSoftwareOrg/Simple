@@ -73,8 +73,8 @@ static void put_verdict(landsim *sim) {
     const uint32_t records = sim->records;
     const bool may_act = landsim_put(sim);
     if (fact->kind != LANDLINE_LEFT || sim->records == records) return;
-    landscore_sent_back(sim->score, sim->world, fact->change & UINT16_MAX);
-    if (may_act) landworld_send_back(sim->world, fact->change);
+    if (!landscore_sent_back(sim->score, sim->world, fact->change & UINT16_MAX)) sim->stuck = true;
+    if (may_act && !landworld_send_back(sim->world, fact->change)) sim->stuck = true;
 }
 
 static void do_answer(landsim *sim, const red_check *red, const landblame_answer *answer) {

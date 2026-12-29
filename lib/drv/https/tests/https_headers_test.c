@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/drv/https/tests/fixture.h"
+#include "lib/drv/https/tests/store_kit.h"
 
 enum { HH_MAX_REQ = HTTPS_REQUEST_MAX };
 
@@ -25,14 +25,15 @@ static unsigned char https_headers_payload[HH_MAX_REQ];
 static https_headers_call https_headers_request;
 static fx_template https_headers_template;
 
-static bool https_headers_start(const char *credentials) {
+static bool https_headers_open(void) {
     https_config config;
-    if (!fx_start_with(credentials)) return false;
     https_fx_kinds[0].header_request_kind = FIRST_HEADER_REQUEST;
     https_fx_kinds[0].header_answered_kind = FIRST_HEADER_ANSWERED;
     config = https_fx_config();
     return https_init(&fx_driver, &config);
 }
+
+static bool https_headers_start(const char *credentials) { return fx_start_with(credentials) && https_headers_open(); }
 
 static uint32_t https_headers_append(uint32_t offset, core_str_t part) {
     if (part.len > 0) memcpy(https_headers_payload + offset, part.ptr, part.len);
@@ -330,6 +331,35 @@ static void t_a_header_request_shorter_than_the_fixed_part_is_dropped(ctest_t *t
     CHECK_EQ_U64(test, fx_driver.count, 0);
 }
 
+static const char HTTPS_HEADERS_KEY[] = "made-up-value-one-7391-abcdefgh";
+static const keybook_rule HTTPS_HEADERS_RULES[] = {
+    {.number = 1, .name = "MADE_ONE", .host_count = 1, .hosts = {"alpha.example"}, .form = KEYBOOK_FORM_LONG_KEY,
+     .service = "One", .title = "Key", .hint = ""}};
+
+static bool https_headers_store_start(void) {
+    if (!https_kit_start(HTTPS_HEADERS_RULES, 1, "OTHER_LINE=nothing\n") || !https_headers_open()) return false;
+    https_kit_made.entries[0] = (made_entry){.path = "made-one", .value = HTTPS_HEADERS_KEY, .version = 1, .there = true};
+    https_headers_get(1);
+    https_headers_add(0, "X-Key", fx_secret(&https_headers_template, "MADE_ONE"), 1);
+    return true;
+}
+
+static bool https_headers_store_turn(const char *body, uint8_t outcome) {
+    if (!https_headers_serve(body) || !fx_answer_is(FIRST, outcome, 1)) return false;
+    return core_str_eq(fx_wire.header_values[0], https_fx_text(HTTPS_HEADERS_KEY)) && https_kit_nothing_held(HTTPS_HEADERS_KEY);
+}
+
+static void t_a_key_of_the_store_in_a_header_is_sent_and_wiped(ctest_t *test) {
+    CHECK(test, https_headers_store_start());
+    CHECK(test, https_headers_store_turn("{}", HTTPS_ANSWERED));
+    CHECK(test, https_headers_store_turn("{\"part\":\"value-one-7391\"}", HTTPS_BAD_ANSWER));
+    https_kit_made.sealed = true;
+    fx_wire.exchanges = 0;
+    CHECK(test, https_headers_serve("{}"));
+    CHECK(test, https_headers_refused_unsent(HTTPS_KEY_LOCKED));
+    https_fx_keystore = NULL;
+}
+
 CTEST_SUITE("https_headers",
     {"four_literal_headers_reach_the_wire_in_order", t_four_literal_headers_reach_the_wire_in_order},
     {"a_secret_header_expands_and_a_literal_marker_stays_literal",
@@ -347,4 +377,5 @@ CTEST_SUITE("https_headers",
     {"an_encoded_header_secret_form_echo_is_refused", t_an_encoded_header_secret_form_echo_is_refused},
     {"header_kinds_rows_are_checked", t_header_kinds_rows_are_checked},
     {"a_header_request_shorter_than_the_fixed_part_is_dropped",
-     t_a_header_request_shorter_than_the_fixed_part_is_dropped})
+     t_a_header_request_shorter_than_the_fixed_part_is_dropped},
+            {"a_key_of_the_store_in_a_header_is_sent_and_wiped", t_a_key_of_the_store_in_a_header_is_sent_and_wiped})

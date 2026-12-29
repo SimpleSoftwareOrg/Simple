@@ -20,6 +20,7 @@ typedef struct form_seen {
 } form_seen;
 
 static form_seen form_all;
+static uint32_t form_rooms[FORM_CASES];
 static face_source form_sources[1];
 static screenblock_drawn form_drawn;
 static pageblocks_part form_part;
@@ -29,6 +30,7 @@ static bool form_write(void *context, const pageblocks_ask *ask, const pageblock
     const face_source *source = &form->part->drawn->sources[0];
     face_list_ask list = {.table = source->look->thing, .rows = 5, .room = form->room, .opens = "open",
                           .classes_left_out = form_all.forgets ? 0 : form->classes_left_out};
+    if (form_all.asked < FORM_CASES) form_rooms[form_all.asked] = form->room;
     form_all.asked++;
     form_all.room = form->room;
     form_all.classes_left_out = form->classes_left_out;
@@ -117,7 +119,7 @@ static void t_a_document_is_asked_for_once_with_the_room(ctest_t *test) {
         bool labels;
         uint8_t reserved[3];
     } rooms[FORM_CASES] = {{.wide = 390, .room = 360}, {.wide = 599, .room = 560}, {.wide = 600, .room = 600, .labels = true},
-                             {.wide = 1280, .room = 840, .labels = true}};
+                             {.wide = 1280, .room = 720, .labels = true}};
     for (uint32_t index = 0; index < FORM_CASES; index++) {
         blocks_kit *kit = form_page(rooms[index].wide);
         CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
@@ -126,6 +128,20 @@ static void t_a_document_is_asked_for_once_with_the_room(ctest_t *test) {
         CHECK_EQ_STR(test, form_all.key, "b1");
         CHECK(test, blocks_kit_says("\"Book\"") == rooms[index].labels && blocks_kit_says("\"Lantern Book\""));
     }
+}
+
+static void t_a_block_in_the_narrow_column_takes_its_narrow_form(ctest_t *test) {
+    blocks_kit *kit = form_page(1200);
+    kit->block_count = 2;
+    kit->blocks[1] = kit->blocks[0];
+    kit->blocks[1].key = core_str_from_cstr("b2");
+    kit->blocks[1].aside = true;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, form_all.asked, 2);
+    CHECK_EQ_U64(test, form_rooms[0], 600);
+    CHECK_EQ_U64(test, form_rooms[1], 280);
+    CHECK_EQ_U64(test, blocks_kit_count("\"Book\""), 1);
+    CHECK(test, blocks_kit_says("\"b1\"") && blocks_kit_says("\"b2\""));
 }
 
 static void t_two_blocks_of_one_part_have_a_form_each(ctest_t *test) {
@@ -211,6 +227,7 @@ CTEST_SUITE("pageblocks_form", {"a_list_with_links_is_drawn", t_a_list_with_link
             {"a_list_that_leads_to_a_closed_page_is_words", t_a_list_that_leads_to_a_closed_page_is_words},
             {"a_class_left_out_leaves_no_trace", t_a_class_left_out_leaves_no_trace},
             {"a_document_is_asked_for_once_with_the_room", t_a_document_is_asked_for_once_with_the_room},
+            {"a_block_in_the_narrow_column_takes_its_narrow_form", t_a_block_in_the_narrow_column_takes_its_narrow_form},
             {"two_blocks_of_one_part_have_a_form_each", t_two_blocks_of_one_part_have_a_form_each},
             {"rights_that_change_bring_a_new_form", t_rights_that_change_bring_a_new_form},
             {"a_document_that_does_not_come_fails_its_block", t_a_document_that_does_not_come_fails_its_block},

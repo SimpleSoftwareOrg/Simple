@@ -1,0 +1,86 @@
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
+
+enum { ONE = 1, LOOK_EVERY_S = 600, LIMIT_S = 21600, DAY_S = 86400 };
+
+static void refused_open(ctest_t *test) {
+    CHECK(test, chan_sync_bench_open());
+    CHECK(test, bench_set_gap(ONE, 0));
+    CHECK(test, bench_set_switch(ONE, 1));
+    CHECK(test, bench_queue_pub(1, ONE, EDITORIAL_MODE_API));
+}
+
+static uint32_t refused_leaves(ctest_t *test) {
+    outcall_want want = {0};
+    CHECK(test, bench_tick_or_idle(0));
+    if (bench_count_kind(CHANNELS_OUTCALL_WANT) == 0) return 0;
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK(test, bench_leaves(ONE));
+    return want.call;
+}
+
+static void refused_stops(ctest_t *test) {
+    const channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_NOT_SENT};
+    const uint32_t call = refused_leaves(test);
+    outcall_done done = bench_make_done(call, ONE, CHANNELS_OP_SEND, OUTCALL_OUTCOME_NOT_CONFIGURED);
+    CHECK(test, call != 0);
+    done.http_status = 0;
+    done = bench_done_with_arg(&done, &arg);
+    CHECK(test, bench_answer(&done));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1);
+}
+
+static bool refused_seen(uint8_t state, uint8_t held) {
+    const channels_store_seen event = {.at_utc = 1, .state = state, .held = {held, CHANNELS_STORE_KEY_THERE * (held != 0)}};
+    return bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
+}
+
+static void refused_then_repaired(ctest_t *test, uint8_t state, uint8_t held) {
+    refused_open(test);
+    CHECK(test, refused_seen(state, held));
+    refused_stops(test);
+    for (uint32_t look = 0; look < 3; look++) {
+        CHECK(test, refused_seen(state, held));
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0);
+        CHECK_EQ_U64(test, refused_leaves(test), 0);
+        CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).reason, CHAN_WAIT_HALTED);
+    }
+    CHECK(test, refused_seen(CHANNELS_STORE_LOCKED, 0));
+    CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE));
+    CHECK(test, refused_leaves(test) != 0);
+}
+
+static void t_a_refused_right_alerts_once_and_its_repair_frees_the_channel(ctest_t *test) {
+    refused_then_repaired(test, CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_REFUSED);
+    refused_then_repaired(test, CHANNELS_STORE_REFUSES, CHANNELS_STORE_KEY_NOT_KNOWN);
+}
+
+static void t_a_missing_key_waits_for_a_person_also_when_the_store_is_open(ctest_t *test) {
+    refused_open(test);
+    refused_stops(test);
+    CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_MISSING));
+    CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE));
+    CHECK_EQ_U64(test, refused_leaves(test), 0);
+}
+
+static void t_a_late_post_is_told_although_every_look_says_locked(ctest_t *test) {
+    uint32_t passed_s = 0;
+    channels_ended ended = {0};
+    refused_open(test);
+    CHECK(test, bench_store_seen(CHANNELS_STORE_LOCKED));
+    while (passed_s < DAY_S && !bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended)) {
+        CHECK(test, bench_store_seen(CHANNELS_STORE_LOCKED));
+        CHECK(test, bench_tick_or_idle(LOOK_EVERY_S - 1));
+        passed_s += LOOK_EVERY_S;
+    }
+    CHECK(test, passed_s >= LIMIT_S && passed_s <= LIMIT_S + 2 * LOOK_EVERY_S);
+    CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_CONTENT_REFUSED);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 0);
+}
+
+CTEST_SUITE("chan_sync_key_refused",
+            {"a_refused_right_alerts_once_and_its_repair_frees_the_channel", t_a_refused_right_alerts_once_and_its_repair_frees_the_channel},
+            {"a_missing_key_waits_for_a_person_also_when_the_store_is_open", t_a_missing_key_waits_for_a_person_also_when_the_store_is_open},
+            {"a_late_post_is_told_although_every_look_says_locked", t_a_late_post_is_told_although_every_look_says_locked})
