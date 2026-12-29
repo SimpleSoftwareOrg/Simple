@@ -206,7 +206,7 @@ static pagelook_ask clubd_page_ask(clubd_page_desk *desk, const pageserve_ask *a
     size_t clock_len = words_clock_text(ask->now_utc, CLUB_UTC_OFFSET_S, desk->clock, sizeof desk->clock);
     return (pagelook_ask){.route = ask->address, .title = clubd_page_title(desk, ask), .read_at = {desk->clock, clock_len},
                           .person = clubd_page_asker(desk, ask), .now_utc = ask->now_utc, .number = ask->person.number,
-                          .held = ask->holds.len > 0};
+                          .base_offset_s = CLUB_UTC_OFFSET_S, .held = ask->holds.len > 0};
 }
 
 static uint64_t clubd_page_now(const clubd_page_desk *desk) {
