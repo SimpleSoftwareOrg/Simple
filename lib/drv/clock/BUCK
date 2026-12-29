@@ -17,6 +17,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evhost:evhost",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

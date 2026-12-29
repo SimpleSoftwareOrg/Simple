@@ -6,7 +6,7 @@
 
 void rows_store_le(unsigned char *place, uint64_t value, uint32_t width) {
     for (uint32_t position = 0; position < width; position++) {
-        place[position] = (unsigned char)(value >> (8u * position));
+        place[position] = (value >> (8u * position)) & UINT8_MAX;
     }
 }
 

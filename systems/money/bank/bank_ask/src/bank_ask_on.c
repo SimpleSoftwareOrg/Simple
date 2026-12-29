@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/bank_ask/src/bank_ask_glue.h"
 
@@ -26,10 +27,10 @@ static bool bank_ask_answers_card(uint16_t tool) {
 static void bank_ask_card_text(const call_request *call, bank_answered_card *answered, core_str_t text, ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = bank_ask_emit_bank_answered_card(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = bank_ask_emit_bank_answered_card(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -37,10 +38,10 @@ static void bank_ask_requests_text(const call_request *call, bank_answered_reque
                                    ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = bank_ask_emit_bank_answered_requests(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = bank_ask_emit_bank_answered_requests(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
