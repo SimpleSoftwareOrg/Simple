@@ -48,7 +48,8 @@ static evstep_engine engine_of(const evtest *bench, const evtest_kit_config *win
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench->config.scratch,
                             .scratch_bytes = bench->config.scratch_bytes, .check_states = true,
                             .blobs = window == NULL ? NULL : window->blobs,
-                            .blob_context = window == NULL ? NULL : window->blob_context};
+                            .blob_context = window == NULL ? NULL : window->blob_context,
+                            .pages = bench->config.pages, .page_count = bench->config.page_count};
     return engine;
 }
 
