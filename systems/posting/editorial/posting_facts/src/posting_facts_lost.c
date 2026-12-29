@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
@@ -246,7 +245,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     step = posting_facts_text_next(facts, entry);
     post_known_rule_step(&books, entry, &step);
     note_rule_all_quiet(facts, entry, &step);
-    return posting_answer_lines_is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0
+    return posting_answer_lines_is_waiting_draft(record, entry) && core_str_same(step.action, "approve")
                ? (lost_words_step){0} : step;
 }
 

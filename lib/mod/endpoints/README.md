@@ -84,7 +84,7 @@ replaced.
 | endpoint path | 64 | 4 |
 | tools, families, actions, endpoints | 320, 32, 320, 8 | 238, 22, 238, 1 (the start prints them: `tools 238 of 320`) |
 | texts (`ENDPOINTS_TEXT_MAX`) | 524,288 | about 125,000 |
-| list strings (`ENDPOINTS_LIST_MAX`: schemas, family and action strings) | 131,072 | about 90,000, printed at the start |
+| list strings (`ENDPOINTS_LIST_MAX`: schemas, family and action strings) | 196,608 | about 130,000, printed at the start; the answer is about as long and has to fit `MCPSERVE_BODY_BYTES`, `clubd/tests/descriptions_test.c` keeps watch |
 
 ## Who reads the table
 

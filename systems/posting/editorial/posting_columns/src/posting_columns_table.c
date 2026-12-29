@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/posting_columns/src/posting_columns_internal.h"
 
 static const rows_field posting_columns_waiting_fields[] = {
@@ -217,7 +216,7 @@ bool posting_columns_before_yes(uint16_t shape, const char *name) {
     }
     for (size_t index = 0u; index < total; index++) {
         if (posting_columns_must_see_rows[index].shape == shape &&
-            strcmp(posting_columns_must_see_rows[index].name, name) == 0) {
+            core_str_same(posting_columns_must_see_rows[index].name, name)) {
             return true;
         }
     }

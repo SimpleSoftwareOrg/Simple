@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_glue.h"
 
 enum { RETRY_AFTER_MOST = 3600 };
@@ -120,7 +121,7 @@ void viva_parse_walk_on_parse_next(viva_parse_walk *state, const ev_head *head, 
     slices = state->walking != 0 && state->next.go_seq == event->go_seq ? state->slices : 0;
     state->next = *event;
     state->walking = 1;
-    state->slices = slices < UINT8_MAX ? (uint8_t)(slices + 1u) : UINT8_MAX;
+    state->slices = core_at_most_u8(slices + 1u, UINT8_MAX);
 }
 
 void viva_parse_walk_on_parse_slice(viva_parse_walk *state, const ev_head *head, const viva_parse_slice *event) {

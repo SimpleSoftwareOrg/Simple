@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
@@ -173,7 +172,7 @@ bool posting_answer_lines_read_approver(args_reader *reader, editorial_posting_a
 
 void posting_answer_lines_put_tail_parts(posting_view_buf *buf, const char *channel_label,
                                          core_str_t channel, bool is_test) {
-    posting_part channel_part = strcmp(channel_label, " channel=") == 0 ? POSTING_PART_CHANNEL : POSTING_PART_OTHER;
+    posting_part channel_part = core_str_same(channel_label, " channel=") ? POSTING_PART_CHANNEL : POSTING_PART_OTHER;
     if (channel.len > 0u) {
         posting_view_buf_part(buf, channel_part, channel_label);
         posting_view_buf_plain(buf, channel.ptr, channel.len);

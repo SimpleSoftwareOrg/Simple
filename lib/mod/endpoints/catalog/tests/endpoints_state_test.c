@@ -259,7 +259,7 @@ static void t_text_reference_at_the_end_of_the_store_fits_its_cap(ctest_t *test)
 }
 
 static void t_string_caps_and_menu_constants_equal_the_plan(ctest_t *test) {
-    CHECK_EQ_I64(test, ENDPOINTS_LIST_MAX, 131072);
+    CHECK_EQ_I64(test, ENDPOINTS_LIST_MAX, 196608);
     CHECK_EQ_I64(test, ENDPOINTS_NAME_MAX, 64);
     CHECK_EQ_I64(test, ENDPOINTS_TITLE_MAX, 128);
     CHECK_EQ_I64(test, ENDPOINTS_DESCRIPTION_MAX, 8192);

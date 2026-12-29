@@ -25,7 +25,7 @@ static void mark_step(evlink *links, const rawfile_record *record) {
 }
 
 static evlink_rc apply_received(evlink *links, const rawfile_record *record) {
-    uint16_t target = (uint16_t)(record->system - 1u);
+    uint16_t target = ev_system_place(record->system);
     evlink_rc result;
     if (in_range(links)) return EVLINK_OK;
     if (record->system == 0) return EVLINK_SYSTEMS;

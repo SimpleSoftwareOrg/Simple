@@ -17,6 +17,7 @@ checks	untested	.github/ci/needs-check.sh
 checks	untested	.github/ci/way-test.sh
 checks	untested	.github/ci/fuzz-test.sh
 checks	untested	.github/ci/downloads-test.sh
+checks	untested	.github/ci/results-test.sh
 checks	untested	.github/ci/timings-test.sh
 checks	untested	.github/ci/width-test.sh
 checks	untested	sh tools/librarysheet/tests/librarysheet_test.sh

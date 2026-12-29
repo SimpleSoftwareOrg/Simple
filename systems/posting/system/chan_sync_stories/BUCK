@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "story_kit",
+    srcs = [
+        "tests/story_answers.c",
+        "tests/story_deck.c",
+        "tests/story_hear.c",
+        "tests/story_judge.c",
+        "tests/story_moves.c",
+        "tests/story_stage.c",
+        "tests/story_world.c",
+    ],
+    headers = [
+        "tests/story_answers.h",
+        "tests/story_moves.h",
+        "tests/story_stage.h",
+        "tests/story_world.h",
+    ],
+    exported_deps = ["//systems/posting/channels/chan_sync:bench"],
+    deps = [
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/posting/shared/posting_calls:posting_calls",
+    ],
+)
+
+c_test(
+    name = "chan_sync_story_test",
+    srcs = ["tests/chan_sync_story_test.c"],
+    deps = [":story_kit"],
+)
