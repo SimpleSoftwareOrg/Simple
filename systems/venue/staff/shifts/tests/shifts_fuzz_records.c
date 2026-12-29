@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_fuzz.h"
 
 _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
@@ -147,7 +148,7 @@ static uint32_t lines_into(unsigned char *place, const uint8_t *seed, uint16_t c
                             .end_offset = offset_edge(seed[(9u + index) % 16u])};
         memcpy(place + index * sizeof line, &line, sizeof line);
     }
-    return (uint32_t)(count * sizeof(shifts_line));
+    return testfit_u32(count * sizeof(shifts_line));
 }
 
 static uint32_t defaults_set_record(const uint8_t *seed) {

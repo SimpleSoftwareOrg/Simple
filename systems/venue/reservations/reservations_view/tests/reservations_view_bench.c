@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
 enum {
@@ -93,15 +94,15 @@ void view_bench_event_id(uint8_t identity[16], unsigned number) {
     static const uint8_t base[16] = {0x6f, 0x1c, 0x2d, 0x3e, 0x4a, 0x5b, 0x4c, 0x6d,
                                      0x8e, 0x7f, 0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x00};
     memcpy(identity, base, 16);
-    identity[15] = (uint8_t)number;
+    identity[15] = testfit_u8(number);
 }
 
 void view_bench_resv_id(uint8_t identity[16], unsigned number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x00, 0x00};
     memcpy(identity, base, 16);
-    identity[14] = (uint8_t)(0x4a + (number >> 8));
-    identity[15] = (uint8_t)number;
+    identity[14] = testfit_u8(0x4a + (number >> 8));
+    identity[15] = number & UINT8_MAX;
 }
 
 static const char *uuid_text(const uint8_t identity[16]) {
@@ -228,11 +229,11 @@ reservations_answered reserve_view_bench_answered(uint16_t tool, uint8_t outcome
 }
 
 evtest_rc view_bench_deliver(const reservations_answered *answered, const char *tail, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     reservations_answered fixed = *answered;
     evtest_event event = {.kind = RESERVATIONS_ANSWERED, .len = RESERVATIONS_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);

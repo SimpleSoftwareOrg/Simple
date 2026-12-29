@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_model.h"
 
 typedef struct model_text {
@@ -43,13 +44,13 @@ void model_book_request(const model_call *call, model_expect *want) {
     memset(want->payload, 0, sizeof want->payload);
     model_id(request.event, true, model_book_event(call));
     model_table(request.table, call->chosen[2]);
-    request.party = (uint8_t)call->chosen[3]->number;
-    request.arrival_min = (uint16_t)call->chosen[4]->number;
+    request.party = testfit_signed_u8(call->chosen[3]->number);
+    request.arrival_min = testfit_signed_u16(call->chosen[4]->number);
     memcpy(request.lang, reserve_ask_model_given(call->chosen[9]) ? model_value(call->chosen[9]).ptr : "en", 2);
-    request.name_bytes = (uint16_t)model_value(call->chosen[5]).len;
-    request.phone_bytes = (uint16_t)model_value(call->chosen[6]).len;
-    request.email_bytes = (uint16_t)model_value(call->chosen[7]).len;
-    request.notes_bytes = (uint16_t)model_value(call->chosen[8]).len;
+    request.name_bytes = testfit_u16(model_value(call->chosen[5]).len);
+    request.phone_bytes = testfit_u16(model_value(call->chosen[6]).len);
+    request.email_bytes = testfit_u16(model_value(call->chosen[7]).len);
+    request.notes_bytes = testfit_u16(model_value(call->chosen[8]).len);
     for (size_t member = 5; member <= 8u; member++) used = model_append(want, used, call->chosen[member]);
     memcpy(want->payload, &request, sizeof request);
     want->kind = RESERVATIONS_BOOK;
@@ -73,9 +74,9 @@ static void model_update(const model_call *call, model_expect *want) {
     model_id(request.reservation, false, 1);
     request.fields = model_fields(call);
     if (reserve_ask_model_given(call->chosen[1])) model_table(request.table, call->chosen[1]);
-    request.party = (uint8_t)call->chosen[2]->number;
-    request.arrival_min = (uint16_t)call->chosen[3]->number;
-    request.notes_bytes = (uint16_t)model_value(call->chosen[4]).len;
+    request.party = testfit_signed_u8(call->chosen[2]->number);
+    request.arrival_min = testfit_signed_u16(call->chosen[3]->number);
+    request.notes_bytes = testfit_u16(model_value(call->chosen[4]).len);
     used = model_append(want, used, call->chosen[4]);
     memcpy(want->payload, &request, sizeof request);
     want->kind = RESERVATIONS_UPDATE;
@@ -86,7 +87,7 @@ static void model_cancel(const model_call *call, model_expect *want) {
     reservations_cancel request;
     memset(&request, 0, sizeof request);
     model_id(request.reservation, false, 1);
-    request.reason_bytes = (uint16_t)model_value(call->chosen[1]).len;
+    request.reason_bytes = testfit_u16(model_value(call->chosen[1]).len);
     want->bytes = model_append(want, RESERVATIONS_CANCEL_BYTES, call->chosen[1]);
     memcpy(want->payload, &request, sizeof request);
     want->kind = RESERVATIONS_CANCEL;

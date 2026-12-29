@@ -36,7 +36,7 @@ uint16_t labourwatch_fuzz_kind(fuzz_reader *input) {
                                      NOTIFY_KIND_LABOUR_FINDING, NOTIFY_KIND_COVERAGE, NOTIFY_KIND_PAYMENT_OVERDUE,
                                      0, UINT16_MAX};
     uint8_t choice = labourwatch_fuzz_byte(input);
-    if (choice / 8u % 4u == 3u) return (uint16_t)(labourwatch_fuzz_byte(input) | (uint16_t)labourwatch_fuzz_byte(input) << 8);
+    if (choice / 8u % 4u == 3u) return (labourwatch_fuzz_byte(input) | (uint16_t)labourwatch_fuzz_byte(input) << 8) & UINT16_MAX;
     return kinds[choice % 8u];
 }
 
@@ -84,7 +84,7 @@ static void fill_pending(fuzz_reader *input, labourwatch_raises *raises) {
         uint8_t choice = labourwatch_fuzz_byte(input);
         pending->used = marks[choice % 4u];
         pending->seq = slot % SMALL_SEQS;
-        fuzz_world_subject((uint8_t)(slot + choice), &pending->pair.kind, pending->pair.subject);
+        fuzz_world_subject((slot + choice) & UINT8_MAX, &pending->pair.kind, pending->pair.subject);
         if (choice / 4u % 4u == 1u) pending->pair.subject[NOTIFY_SUBJECT_BYTES - 1u] = 1;
         if (choice / 4u % 4u == 2u) pending->pair.kind = NOTIFY_KIND_CARD_GAP;
         if (choice / 4u % 4u == 3u && slot % 2u == 0u) pending->used = 0;

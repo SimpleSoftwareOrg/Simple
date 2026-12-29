@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/reservations_view/tests/reservations_view_bench.h"
 
 enum { PAYLOAD_BYTES = 2048 };
@@ -50,7 +51,7 @@ static uint32_t place_texts(unsigned char *tail, uint16_t *lengths[RESV_TEXT_FIE
     uint32_t used = 0;
     for (size_t field = 0; field < RESV_TEXT_FIELDS; field++) {
         size_t length = text[field] == NULL ? 0 : strlen(text[field]);
-        *lengths[field] = (uint16_t)length;
+        *lengths[field] = testfit_u16(length);
         if (length > 0) memcpy(tail + used, text[field], length);
         used += (uint32_t)length;
     }

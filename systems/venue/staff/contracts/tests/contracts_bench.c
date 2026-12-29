@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/contracts/tests/contracts_bench.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
@@ -171,9 +172,9 @@ bool bench_fold_planned(const staff_planned *planned, const staff_schedule_row *
 void contracts_bench_event_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = (uint8_t)number;
-    identity[2] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[1] = number & UINT8_MAX;
+    identity[2] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static venue_calendar_entry *calendar_slot(unsigned number) {
@@ -230,7 +231,7 @@ static uint8_t next_slot(unsigned event, uint8_t position) {
             if (entry->row[row].position == position) taken++;
         }
     }
-    return (uint8_t)(taken + 1u);
+    return testfit_u8(taken + 1u);
 }
 
 bool bench_shift_at(unsigned event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who) {

@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/assign/tests/assign_fuzz.h"
 
 _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
@@ -150,9 +151,9 @@ static uint32_t note_tail(const uint8_t *seed, staff_put_shift *put) {
     size_t bytes = strlen(text);
     if (seed[9] % 11u == 0u) return 0;
     put->note_given = seed[9] % 11u == 1u ? 0 : 1;
-    put->note_bytes = (uint16_t)(seed[9] % 13u == 2u ? bytes + 1u : bytes);
+    put->note_bytes = testfit_u16(seed[9] % 13u == 2u ? bytes + 1u : bytes);
     memcpy(fuzz_payload + sizeof *put, text, bytes);
-    return (uint32_t)bytes;
+    return testfit_u32(bytes);
 }
 
 static uint32_t shift_record(const uint8_t *seed, uint16_t kind) {

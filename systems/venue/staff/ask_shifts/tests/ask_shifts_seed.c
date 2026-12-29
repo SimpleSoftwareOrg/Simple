@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
 
 enum { UUID_TEXT_BYTES = 36, HEX_BASE = 16, MINUTE_S = 60, FOLD_BYTES = 512 };
@@ -35,7 +36,7 @@ bool bench_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
         high = hex_value(text[place]);
         low = hex_value(text[place + 1u]);
         if (high < 0 || low < 0) return false;
-        identity[index] = (uint8_t)(high * HEX_BASE + low);
+        identity[index] = testfit_signed_u8(high * HEX_BASE + low);
         place += 2u;
     }
     return true;
@@ -128,7 +129,7 @@ bool ask_shifts_bench_row(const char *event, const staff_shift_row *row) {
 }
 
 bool ask_shifts_bench_note(const char *event, uint8_t position, uint8_t slot, const char *text) {
-    staff_note note = {.position = position, .slot = slot, .note_bytes = (uint16_t)strlen(text)};
+    staff_note note = {.position = position, .slot = slot, .note_bytes = testfit_u16(strlen(text))};
     if (!bench_uuid(event, note.event) || sizeof note + note.note_bytes > sizeof folded) return false;
     memset(folded, 0, sizeof folded);
     memcpy(folded, &note, sizeof note);
