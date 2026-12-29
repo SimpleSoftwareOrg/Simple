@@ -63,7 +63,7 @@ bool cbind_check_text(core_str_t text, uint32_t *out_key_events, uint32_t *out_u
     return bad == 0u;
 }
 
-static bool cbind_decoded_key_at(core_str_t decoded, uint32_t key_index,
+__attribute__((noinline)) static bool cbind_decoded_key_at(core_str_t decoded, uint32_t key_index,
                                  uint16_t *out_key_code, uint8_t *out_pressed) {
     key_plan_step steps[KEY_PLAN_STEPS_MAX];
     uint32_t cursor = 0u;

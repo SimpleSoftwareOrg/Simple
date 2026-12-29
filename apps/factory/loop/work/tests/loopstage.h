@@ -119,6 +119,9 @@ typedef struct loopstage {
     bool patch_is_lost;
     bool memory_is_short;
     const char *strange_box;
+    uint32_t stays_created;
+    uint32_t start_seconds;
+    int64_t docker_ms;
     char boxes[LOOPSTAGE_NOTE];
     const char *check_box;
     const char *check_said;
@@ -147,6 +150,8 @@ typedef struct loopstage {
     const char *refused;
     int32_t factory_code;
     ports_kfs_t opened;
+    const char *order_in_round;
+    char said[LOOPSTAGE_TEXT];
     char check_command[LOOPSTAGE_TEXT];
     char base_command[LOOPSTAGE_TEXT];
     char look_command[LOOPSTAGE_TEXT];
@@ -174,6 +179,8 @@ bool loopstage_did(const loopstage *stage, const char *steps);
 loopstage_run *loopstage_find(loopstage *stage, int64_t run);
 void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]);
 void loopstage_patch_of(int64_t run, core_buf_t *into);
+const char *loopstage_new_box(loopstage *stage, loopworld_answer *answer);
+core_str_t loopstage_say_box(loopstage *stage, const char *box, const char *command);
 bool loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
 bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
 

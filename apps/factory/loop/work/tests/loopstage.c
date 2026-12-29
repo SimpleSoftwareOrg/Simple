@@ -193,8 +193,9 @@ static void loopstage_start_check(loopstage *stage, const loopcommand *command, 
         return;
     }
     loopstage_note(stage, "run", core_str_from_cstr(base ? "base" : "patch"));
+    stage->start_seconds = command->seconds;
     loopstage_keep_command(base ? stage->base_command : stage->check_command, command);
-    *(base ? &stage->base_box : &stage->check_box) = "running:Up 3 seconds";
+    *(base ? &stage->base_box : &stage->check_box) = loopstage_new_box(stage, answer);
     *(base ? &stage->counts.bases : &stage->counts.checks) += 1u;
 }
 
@@ -241,9 +242,10 @@ static void loopstage_drop_box(loopstage *stage, const loopcommand *command, loo
 }
 
 static void loopstage_look_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const char *made = loopstage_is_base(command) ? stage->base_command : stage->check_command;
     if (!loopstage_is_base(command)) loopstage_keep_command(stage->look_command, command);
     answer->code = stage->look_code;
-    if (answer->code == 0) answer->out = core_str_from_cstr(loopstage_box_of(stage, command));
+    if (answer->code == 0) answer->out = loopstage_say_box(stage, loopstage_box_of(stage, command), made);
 }
 
 static void loopstage_stop_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
@@ -310,14 +312,16 @@ static bool loopstage_check(loopstage *stage, const loopcommand *command, loopwo
 
 static void loopstage_docker(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     static const char boxes[] = "[{\"Mounts\":[{\"Source\":\"d/runs\"},{\"Source\":\"/runs/20\"}]}]";
+    stage->now += stage->docker_ms;
     if (loopstage_check(stage, command, answer)) return;
     answer->out = core_str_from_cstr(stage->mounted ? "box\n" : "");
     if (strcmp(command->word[1], "inspect") == 0) answer->out = core_str_from_cstr(boxes);
 }
 
 static bool loopstage_print(void *context, core_str_t text) {
-    (void)context;
-    (void)text;
+    loopstage *stage = context;
+    const size_t used = strlen(stage->said);
+    looptext_fit(stage->said + used, sizeof stage->said - used, text);
     return true;
 }
 

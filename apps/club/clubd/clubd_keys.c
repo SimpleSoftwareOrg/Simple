@@ -89,3 +89,16 @@ const root_key_page clubd_key_page = {
     .screen = {.context = NULL, .write = clubd_key_screen},
     .shell = {.bytes = clubd_keys_shell, .len = CLUBD_KEYS_SHELL_BYTES},
 };
+
+static uint32_t clubd_store_seen(const keystore_news *news, unsigned char *bytes, uint32_t capacity) {
+    (void)news;
+    (void)bytes;
+    (void)capacity;
+    return 0;
+}
+
+const root_key_store clubd_key_store = {
+    .rules = posting_key_rules,
+    .folder = "posting",
+    .events = {.system = CLUB_POSTING, .write = clubd_store_seen},
+};

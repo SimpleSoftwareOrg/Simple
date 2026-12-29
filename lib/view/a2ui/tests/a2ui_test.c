@@ -270,8 +270,8 @@ static void test_data_removal_diff(ctest_t *test) {
 }
 
 static void test_data_ancestor_to_descendant(ctest_t *test) {
-    a2ui_view_surface_t prev_surface;
-    a2ui_view_surface_t next_surface;
+    static a2ui_view_surface_t prev_surface;
+    static a2ui_view_surface_t next_surface;
     core_buf_t out;
     init_surface(&prev_surface, &arena_prev);
     init_surface(&next_surface, &arena_next);
@@ -291,8 +291,8 @@ static void test_data_ancestor_to_descendant(ctest_t *test) {
 }
 
 static void test_data_descendant_to_ancestor_object(ctest_t *test) {
-    a2ui_view_surface_t prev_surface;
-    a2ui_view_surface_t next_surface;
+    static a2ui_view_surface_t prev_surface;
+    static a2ui_view_surface_t next_surface;
     core_buf_t out;
     init_surface(&prev_surface, &arena_prev);
     init_surface(&next_surface, &arena_next);

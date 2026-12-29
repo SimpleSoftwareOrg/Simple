@@ -182,7 +182,7 @@ bool approval_words_picture_too_long(const posting_content_state *content, const
 
 _Static_assert((int)POSTING_PICTURE_FORM_FORMATS == ((int)EDITORIAL_MEDIA_JPEG | (int)EDITORIAL_MEDIA_ANY), "one number for each format");
 
-static uint8_t form_of_picture(const posting_content_state *content, const posting_content_picture *picture,
+__attribute__((noinline)) static uint8_t form_of_picture(const posting_content_state *content, const posting_content_picture *picture,
                                const editorial_channel_desc *desc) {
     posting_picture_form_rule rule = {.formats = desc->media_formats, .service = desc->service};
     posting_route_address address;

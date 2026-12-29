@@ -167,7 +167,7 @@ static void show_ask_change_place(void) {
 }
 
 static void t_show_approve_hash_accepted_then_place_changed(ctest_t *test) {
-    posting_view_facts facts;
+    static posting_view_facts facts;
     posting_view_buf buf = {.data = show_ask_sheet, .cap = sizeof show_ask_sheet - 1u, .parts = &show_ask_spans};
     uint8_t post_id[EDITORIAL_ID_BYTES];
     core_str_t hash_part;

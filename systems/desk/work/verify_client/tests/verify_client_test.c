@@ -226,29 +226,29 @@ static void verify_client_test_step_request(ctest_t *test, outcall_request_blobs
 static void verify_client_test_step_replied(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    const work_verify_replied *replied;
+    work_verify_replied replied;
     CHECK(test, verify_client_bench_find_last(&test_bench, WORK_VERIFY_REPLIED, &head, &payload));
     if (payload == NULL) return;
-    replied = (const work_verify_replied *)payload;
-    CHECK_EQ_U64(test, replied->run_id, 7);
-    CHECK_EQ_U64(test, replied->step_index, 2);
-    CHECK_EQ_U64(test, replied->question_code, WORK_QID_SCREEN_MATCHES);
-    CHECK_EQ_U64(test, replied->question_kind, WORK_QKIND_STEP);
-    CHECK_EQ_U64(test, replied->answer_code, WORK_VERIFY_YES);
-    CHECK_EQ_MEM(test, replied->frame_hash, WORK_HASH_BYTES, test_frame_hash, WORK_HASH_BYTES);
+    memcpy(&replied, payload, sizeof replied);
+    CHECK_EQ_U64(test, replied.run_id, 7);
+    CHECK_EQ_U64(test, replied.step_index, 2);
+    CHECK_EQ_U64(test, replied.question_code, WORK_QID_SCREEN_MATCHES);
+    CHECK_EQ_U64(test, replied.question_kind, WORK_QKIND_STEP);
+    CHECK_EQ_U64(test, replied.answer_code, WORK_VERIFY_YES);
+    CHECK_EQ_MEM(test, replied.frame_hash, WORK_HASH_BYTES, test_frame_hash, WORK_HASH_BYTES);
 }
 
 static void verify_client_test_step_usage(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    const work_verify_usage *usage;
+    work_verify_usage usage;
     CHECK(test, verify_client_bench_find_last(&test_bench, WORK_VERIFY_USAGE, &head, &payload));
     if (payload == NULL) return;
-    usage = (const work_verify_usage *)payload;
-    CHECK_EQ_U64(test, usage->tokens_in, 12);
-    CHECK_EQ_U64(test, usage->tokens_out, 5);
-    CHECK_EQ_U64(test, usage->answer_code, WORK_VERIFY_YES);
-    CHECK_EQ_U64(test, usage->run_id, 7);
+    memcpy(&usage, payload, sizeof usage);
+    CHECK_EQ_U64(test, usage.tokens_in, 12);
+    CHECK_EQ_U64(test, usage.tokens_out, 5);
+    CHECK_EQ_U64(test, usage.answer_code, WORK_VERIFY_YES);
+    CHECK_EQ_U64(test, usage.run_id, 7);
 }
 
 static void t_verify_client_step_question_request_and_answer_usage(ctest_t *test) {
@@ -279,13 +279,13 @@ static void verify_client_test_check_preview_fixed(ctest_t *test, const outcall_
 static void verify_client_test_preview_reply(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    const work_verify_replied *replied;
+    work_verify_replied replied;
     CHECK(test, verify_client_bench_find_last(&test_bench, WORK_VERIFY_REPLIED, &head, &payload));
     if (payload == NULL) return;
-    replied = (const work_verify_replied *)payload;
-    CHECK_EQ_U64(test, replied->question_kind, WORK_QKIND_PREVIEW);
-    CHECK_EQ_U64(test, replied->question_code, WORK_QID_PREVIEW_MATCHES);
-    CHECK_EQ_U64(test, replied->answer_code, WORK_VERIFY_YES);
+    memcpy(&replied, payload, sizeof replied);
+    CHECK_EQ_U64(test, replied.question_kind, WORK_QKIND_PREVIEW);
+    CHECK_EQ_U64(test, replied.question_code, WORK_QID_PREVIEW_MATCHES);
+    CHECK_EQ_U64(test, replied.answer_code, WORK_VERIFY_YES);
 }
 
 static void t_verify_client_preview_question_uses_field_blob_part(ctest_t *test) {
@@ -309,13 +309,13 @@ static void t_verify_client_preview_question_uses_field_blob_part(ctest_t *test)
 static void verify_client_test_readback_reply(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    const work_verify_replied *replied;
+    work_verify_replied replied;
     CHECK(test, verify_client_bench_find_last(&test_bench, WORK_VERIFY_REPLIED, &head, &payload));
     if (payload == NULL) return;
-    replied = (const work_verify_replied *)payload;
-    CHECK_EQ_U64(test, replied->question_kind, WORK_QKIND_READBACK);
-    CHECK_EQ_U64(test, replied->question_code, WORK_QID_READBACK_OUTCOME);
-    CHECK_EQ_U64(test, replied->answer_code, WORK_VERIFY_PRESENT);
+    memcpy(&replied, payload, sizeof replied);
+    CHECK_EQ_U64(test, replied.question_kind, WORK_QKIND_READBACK);
+    CHECK_EQ_U64(test, replied.question_code, WORK_QID_READBACK_OUTCOME);
+    CHECK_EQ_U64(test, replied.answer_code, WORK_VERIFY_PRESENT);
 }
 
 static void t_verify_client_readback_question_answers_present(ctest_t *test) {

@@ -18,7 +18,8 @@ enum {
     LOOPSYS_TEST_RUN = 20,
     LOOPSYS_TEST_SECONDS = 9,
     LOOPSYS_TEST_TURNS = 400,
-    LOOPSYS_TEST_TURN_MS = 10
+    LOOPSYS_TEST_TURN_MS = 10,
+    LOOPSYS_TEST_ENDED_WITH = 20
 };
 
 static loopsys loopsys_test_system;
@@ -92,6 +93,16 @@ static void an_answer_that_is_too_long_is_said(ctest_t *test) {
     CHECK(test, looptext_is(answer.out, "short\n"));
 }
 
+static loopworld_tree loopsys_test_look(const loopworld_output *output) {
+    const loopworld *world = &loopsys_test_system.world;
+    loopworld_tree tree = world->ops->look(world->context, output);
+    for (uint32_t turn = 0; turn < LOOPSYS_TEST_TURNS && tree == LOOPWORLD_USED; turn++) {
+        (void)world->ops->rest(world->context, LOOPSYS_TEST_TURN_MS);
+        tree = world->ops->look(world->context, output);
+    }
+    return tree;
+}
+
 static void a_build_output_with_an_open_file_is_used(ctest_t *test) {
     enum { RUN = 20 };
     const loopworld *world = &loopsys_test_system.world;
@@ -104,13 +115,13 @@ static void a_build_output_with_an_open_file_is_used(ctest_t *test) {
     (void)snprintf(loopsys_test_text, sizeof loopsys_test_text, "cd %.200s && mkdir -p 20/buck-out && echo one > 20/buck-out/one", loopsys_test_path);
     CHECK(test, loopsys_test_shell(loopsys_test_text, 9, none, &answer));
     CHECK_EQ_I64(test, answer.code, 0);
-    CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_PLAIN);
+    CHECK_EQ_I64(test, loopsys_test_look(&output), LOOPWORLD_PLAIN);
     (void)snprintf(loopsys_test_place, sizeof loopsys_test_place, "%.200s/20/buck-out/one", loopsys_test_path);
     file = open(loopsys_test_place, O_RDONLY);
     CHECK(test, file >= 0);
     CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_USED);
     CHECK_EQ_I64(test, close(file), 0);
-    CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_PLAIN);
+    CHECK_EQ_I64(test, loopsys_test_look(&output), LOOPWORLD_PLAIN);
 }
 
 static bool loopsys_test_does(const char *words) {
@@ -189,8 +200,18 @@ static void a_clearing_that_ends_in_another_way_is_no_success(ctest_t *test) {
     CHECK_EQ_I64(test, loopsys_test_end(&bytes), LOOPWORLD_BROKEN);
 }
 
+static int32_t loopsys_test_clear_here(char *const *words) {
+    const loopworld *world = &loopsys_test_system.world;
+    int32_t ended = loopsys_clear_here(&loopsys_test_system, words);
+    for (uint32_t turn = 0; turn < LOOPSYS_TEST_TURNS && ended == LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_USED; turn++) {
+        (void)world->ops->rest(world->context, LOOPSYS_TEST_TURN_MS);
+        ended = loopsys_clear_here(&loopsys_test_system, words);
+    }
+    return ended;
+}
+
 static void the_program_beside_clears_one_run_and_no_other(ctest_t *test) {
-    enum { ENDED_WITH = 20, WORDS = 4 };
+    enum { WORDS = 4 };
     static char program[] = "factory-loop";
     static char clears[] = "clears-for-the-loop";
     static char run[] = "20";
@@ -200,13 +221,13 @@ static void the_program_beside_clears_one_run_and_no_other(ctest_t *test) {
     CHECK(test, loopsys_is_beside(WORDS, words));
     CHECK(test, !loopsys_is_beside(WORDS - 1, words));
     CHECK(test, loopsys_test_does("mkdir -p 20/buck-out/a 20/kept 30/buck-out && echo one > 20/buck-out/a/one"));
-    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_TAKEN);
+    CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_TAKEN);
     CHECK(test, loopsys_test_does("test ! -e 20/buck-out && test -d 20/kept && test -d 30/buck-out"));
-    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_NOTHING);
+    CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_NOTHING);
     CHECK(test, loopsys_test_does("ln -s ../30/buck-out 20/buck-out"));
-    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_REFUSED);
+    CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_REFUSED);
     words[WORDS - 1] = wrong;
-    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_BROKEN);
+    CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_BROKEN);
     CHECK(test, loopsys_test_does("test -d 30/buck-out"));
 }
 

@@ -70,12 +70,11 @@ static bool ways_book(void) {
 }
 
 static bool ways_mine(int64_t now_utc, int32_t from_night, int32_t to_night) {
-    size_t scratch_bytes = 0;
     uint32_t bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
                                   .now_utc = now_utc, .person = VB_SAM, .rows = WAYS_ROWS,
                                   .from_night = from_night, .to_night = to_night};
-    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    read.scratch = vb_view_scratch();
     if (!view_shifts_mine_collect(&read, ways_place, sizeof ways_place, &bytes)) return false;
     return ways_written(ways_place, bytes, &view_shifts_mine_table, ways_json);
 }

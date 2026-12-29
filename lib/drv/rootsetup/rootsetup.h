@@ -20,6 +20,7 @@
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
+#include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
@@ -27,6 +28,7 @@
 #include "lib/edge/access/access.h"
 #include "lib/edge/tokencheck/tokencheck.h"
 #include "lib/io/posix_listen/posix_listen.h"
+#include "lib/io/posix_unix/posix_unix.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -101,6 +103,8 @@ typedef struct root_world {
     plis_t *keys_listener;
     plis_t *pages_listener;
     root_exchanger transport;
+    const punix_sys_t *local;
+    void *local_context;
 } root_world;
 
 typedef struct root_console {
@@ -168,6 +172,14 @@ typedef struct root_keys {
     char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
 } root_keys;
 
+typedef struct root_vault {
+    keystore store;
+    root_driver_spec table[DRVLOOP_DRIVERS];
+    uint8_t table_count;
+    bool used;
+    uint8_t reserved[6];
+} root_vault;
+
 typedef struct root_pages {
     const root_club_page *page;
     pageserve server;
@@ -212,6 +224,7 @@ typedef struct root_memory {
     root_media media;
     root_hooks hooks;
     root_keys keys;
+    root_vault vault;
     root_pages pages;
     root_console console;
     root_crew crew;

@@ -219,7 +219,7 @@ uint64_t explorebook_test_open_simple_case(explorebook_test_run *run, const expl
                                          .came_back = args->came_back, .end = EXPLORE_END_ALL_RUNS, .finished = 1,
                                          .digest_mark = 11, .list_bytes = 222};
     uint32_t before = explorebook_test_count_slot(run, EXPLOREBOOK_BIND_CASE_OPENED);
-    explorebook_test_opened_out out;
+    static explorebook_test_opened_out out;
     (void)explorebook_test_checked(run, &chk);
     if (explorebook_test_count_slot(run, EXPLOREBOOK_BIND_CASE_OPENED) == before) return 0;
     return explorebook_test_last_opened(run, &out) ? out.head.seq : 0;

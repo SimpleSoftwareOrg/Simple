@@ -195,7 +195,7 @@ static void club_calls_outer_token(club_outer_scan *scan, const jpull_tok_t *tok
     }
 }
 
-static bool club_calls_outer_loop(jpull_t *parser, club_outer_scan *scan) {
+__attribute__((noinline)) static bool club_calls_outer_loop(jpull_t *parser, club_outer_scan *scan) {
     jpull_tok_t tok;
     for (;;) {
         jpull_kind_t kind = jpull_next(parser, &tok);

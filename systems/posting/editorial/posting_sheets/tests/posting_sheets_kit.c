@@ -38,6 +38,7 @@ static const posting_ask_access kit_access = {.approvers = {{.person = SHEETS_KI
 posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
 static posting_view_scratch kit_scratch;
 static char kit_digits[ROWS_DIGITS_BYTES];
+static rows_fill_fn kit_post_filled;
 
 static posting_view_facts kit_facts(void) {
     posting_sheets_kit_viewer.posts = posting_view_bench_posts();
@@ -50,12 +51,16 @@ static posting_view_facts kit_facts(void) {
                                 .messages = posting_view_bench_state(), .now_utc = SHEETS_KIT_NOW};
 }
 
+text_look_out *posting_sheets_kit_look_room(void) {
+    return &kit_scratch.look_room;
+}
+
 static void fill_list_sheet(rows *builder, const void *subject) {
     posting_sheets_fill_waiting(builder, subject, &posting_sheets_kit_viewer);
 }
 
 static void fill_post_sheet(rows *builder, const void *subject) {
-    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer);
+    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer, &kit_scratch.look_room);
 }
 
 void posting_sheets_kit_write(posting_sheets_kit_pair *pair, const void *source, rows_fill_fn sheet, rows_fill_fn claude) {
@@ -73,7 +78,7 @@ static void kit_visit_list(const posting_page_wait_source *source, const void *u
 
 static void kit_visit_post(const posting_page_show_source *source, const void *user) {
     posting_sheets_kit_pair *const *pair = user;
-    posting_sheets_kit_write(*pair, source, fill_post_sheet, posting_page_fill_show);
+    posting_sheets_kit_write(*pair, source, kit_post_filled, posting_page_fill_show);
 }
 
 void posting_sheets_kit_list(posting_sheets_kit_pair *pair, const uint8_t *after, uint32_t rows) {
@@ -83,13 +88,18 @@ void posting_sheets_kit_list(posting_sheets_kit_pair *pair, const uint8_t *after
     posting_view_visit_waiting(&facts, &kit_scratch, &ask);
 }
 
-bool posting_sheets_kit_post(posting_sheets_kit_pair *pair, uint32_t number) {
+bool posting_sheets_kit_post_as(posting_sheets_kit_pair *pair, uint32_t number, rows_fill_fn sheet) {
     const posting_view_facts facts = kit_facts();
     uint8_t post_id[EDITORIAL_ID_BYTES];
     const posting_view_show_ask ask = {.post_id = post_id, .visit = kit_visit_post, .user = &pair};
     memset(pair, 0, sizeof *pair);
     posting_view_bench_id(post_id, 0x10u, number);
+    kit_post_filled = sheet;
     return posting_view_visit_show(&facts, &kit_scratch, &ask);
+}
+
+bool posting_sheets_kit_post(posting_sheets_kit_pair *pair, uint32_t number) {
+    return posting_sheets_kit_post_as(pair, number, fill_post_sheet);
 }
 
 static const rows_table *kit_table(const posting_sheets_kit_twin *twin, bool is_sheet) {
