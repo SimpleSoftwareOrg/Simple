@@ -28,6 +28,7 @@ static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
     {.pattern = "/knowhow", .sample = "/knowhow", .child = "/knowhow/7", .second_child = NULL},
     {.pattern = "/posts", .sample = "/posts", .child = "/posts/abc", .second_child = NULL},
     {.pattern = "/night/{night}/money", .sample = "/night/2027-01-16/money", .child = "/night/2027-01-16/sold", .second_child = NULL},
+    {.pattern = "/money/{month}", .sample = "/money", .child = "/money/2027-01", .second_child = NULL},
 };
 
 static const char *const switch_people[SWITCH_PEOPLE] = {"page01", "page02"};
@@ -150,7 +151,7 @@ static void switch_check_case(ctest_t *test, const switch_case *item) {
 
 static bool switch_is_allowed_row(const pageaddress_row *row) {
     if (strcmp(row->pattern, "/") == 0 || strcmp(row->pattern, "/menu") == 0) return false;
-    return strchr(row->pattern, '{') == NULL;
+    return strcmp(row->pattern, "/money") != 0 && strchr(row->pattern, '{') == NULL;
 }
 
 static bool switch_is_a_case(const char *pattern) {

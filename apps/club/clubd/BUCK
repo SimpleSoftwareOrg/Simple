@@ -55,17 +55,20 @@ c_library(
     srcs = [
         "clubd_page.c",
         "clubd_page_blocks.c",
+        "clubd_page_kept.c",
         "clubd_page_keys.c",
         "clubd_page_switches.c",
     ],
     headers = [
         "clubd_page.h",
         "clubd_page_blocks.h",
+        "clubd_page_kept.h",
         "clubd_page_keys.h",
         "clubd_page_switches.h",
     ],
     deps = [
         "//apps/club/face/keycard:keycard",
+        "//systems/money/money/view_month:view_month",
         "//systems/posting/system:system",
         "//lib/drv/keystore:keystore",
         "//apps/club/clubd/plan:plan",
@@ -81,7 +84,10 @@ c_library(
         "//apps/club/clubd/press_ends:press_ends",
         "//apps/club/clubd/press_form:press_form",
         "//apps/club/face:collect_day",
+        "//apps/club/face:looks",
         "//apps/club/face/night:night",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
         "//lib/view/pageswitch:pageswitch",
@@ -256,6 +262,10 @@ c_test(
         ":page",
         ":page_kit",
         "//apps/club/clubd/plan:plan",
+        "//apps/club/face:collect_day",
+        "//apps/club/face:looks",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/trade/mix/mix_sales:mix_sales",
     ],
@@ -278,6 +288,14 @@ c_library(
     srcs = ["tests/till_kit.c"],
     headers = ["tests/till_kit.h"],
     exported_deps = [":page_kit"],
+)
+
+c_library(
+    name = "month_kit",
+    srcs = ["tests/month_kit.c"],
+    headers = ["tests/month_kit.h"],
+    deps = [":page_kit"],
+    exported_deps = ["//lib/view/screenframe:screenframe"],
 )
 
 c_library(
@@ -828,3 +846,22 @@ c_library(
 c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit"])
 
 c_test(name = "page_keys_course_test", srcs = ["tests/page_keys_course_test.c"], deps = [":store_kit"])
+
+c_test(
+    name = "page_kept_test",
+    srcs = ["tests/page_kept_test.c"],
+    deps = [":page", "//apps/club/face:collect_day", "//apps/club/face:looks", "//lib/fmt/eutime:eutime",
+            "//lib/view/pageblocks:pageblocks", "//systems/money/money/view_month:view_month"],
+)
+
+c_test(
+    name = "page_month_test",
+    srcs = ["tests/page_month_test.c"],
+    deps = [":month_kit", ":page", ":page_kit"],
+)
+
+c_test(
+    name = "page_month_goods_test",
+    srcs = ["tests/page_month_goods_test.c"],
+    deps = [":month_kit", ":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+)

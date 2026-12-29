@@ -1,0 +1,14 @@
+{
+  "name": "money_month",
+  "title": "Money",
+  "family": "money",
+  "address": "/money/{month}",
+  "thing": "money_month",
+  "need": ["owner"],
+  "blocks": [
+    {"block": "month_left"},
+    {"block": "month_nights"},
+    {"block": "month_lines"},
+    {"block": "month_below"}
+  ]
+}

@@ -96,7 +96,7 @@ static bool collected(const face_look *look, bool owner, bool viewer, face_day_a
     const face_day_from from = {.state = face_money_stage_state, .scratch = &scratch};
     face_day_ask ask = {.look = look, .owner = owner, .viewer = viewer, .lead = collected_leads, .now_utc = 1800000000};
     if (!core_arena_init(&arena, bytes, sizeof bytes)) return false;
-    if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\"}"), NULL, &arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\",\"month\":\"2027-01\"}"), NULL, &arguments, NULL) != JSON_OK) return false;
     ask.arguments = arguments;
     *answer = (face_day_answer){.place = place, .capacity = sizeof place};
     return face_collect_day(&from, &ask, answer);
@@ -124,6 +124,16 @@ static void t_the_look_only_login_gets_the_income(ctest_t *test) {
     CHECK(test, collected(&club_look_money_night, true, true, &answer));
     CHECK(test, holds(&answer, "All receipts are in."));
     CHECK_EQ_U64(test, face_money_stage_asked(), 2);
+}
+
+static void t_the_month_is_read_for_an_owner_alone(ctest_t *test) {
+    face_day_answer answer;
+    face_money_stage_begin();
+    CHECK(test, !collected(&club_look_money_month, true, true, &answer));
+    CHECK_EQ_U64(test, answer.bytes, 0);
+    CHECK_EQ_U64(test, face_money_stage_asked(), 0);
+    (void)collected(&club_look_money_month, true, false, &answer);
+    CHECK(test, face_money_stage_asked() > 0);
 }
 
 static void t_what_was_sold_is_read_for_an_owner_alone(ctest_t *test) {
@@ -205,6 +215,7 @@ CTEST_SUITE("face_money_blocks", {"a_failed_read_has_its_card", t_a_failed_read_
             {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
             {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
+            {"the_month_is_read_for_an_owner_alone", t_the_month_is_read_for_an_owner_alone},
             {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
             {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},
             {"the_block_is_drawn_wide_and_narrow", t_the_block_is_drawn_wide_and_narrow},

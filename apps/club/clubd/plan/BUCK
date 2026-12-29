@@ -10,6 +10,7 @@ c_library(
         "//apps/club/face:collect_day",
         "//apps/club/face:pages",
         "//lib/fmt/eutime:eutime",
+        "//systems/money/money/view_month:view_month",
         "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/venue/calendar/calendar_view:calendar_view",

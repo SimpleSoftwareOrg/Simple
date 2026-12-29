@@ -1,6 +1,7 @@
 #include "apps/club/face/looks.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
+#include "systems/money/money/view_month/view_month_sheet.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
 
@@ -47,6 +48,20 @@ const face_look club_look_money_night_tips = {
     .thing = &view_money_sheet_tips_table,
     .arguments = money_night_arguments,
     .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+static const face_argument money_month_arguments[] = {
+    {.name = "month", .kind = FACE_ARGUMENT_MONTH, .required = true},
+    {.name = "card", .least = VIEW_MONTH_CARD_COSTS, .most = VIEW_MONTH_CARD_NIGHTS, .kind = FACE_ARGUMENT_NUMBER},
+};
+
+const face_look club_look_money_month = {
+    .read = "money.month",
+    .thing = &view_month_sheet_table,
+    .arguments = money_month_arguments,
+    .argument_count = 2,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };
