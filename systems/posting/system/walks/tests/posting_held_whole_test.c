@@ -5,6 +5,9 @@
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
+static const char HELD_BOTH_DOORS[] = "action=channel_set channel=1 do=switch the channel on in its settings with channel_set and "
+                                      "switch publishing on with switch_set";
+
 static void held_key(ctest_t *test, uint32_t change, bool there) {
     channels_key_changed event = {.at_utc = POSTING_BENCH_START_UTC + (int64_t)change, .change = change,
                                   .key = POSTING_KEYS_TELEGRAM_BOT_LIVE, .person = 1u,
@@ -105,6 +108,8 @@ static void held_enabled(ctest_t *test, uint8_t enabled) {
     memcpy(room, &item, sizeof item);
     memcpy(room + sizeof item, "chan", 4u);
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+    walk_now()->is_off = enabled == 0u ? 1u : 0u;
+    if (enabled != 0u) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), walk_now()->channel, 1u), EVSTEP_DONE);
 }
 
 static void held_deletion_row(ctest_t *test, uint16_t tool, const char *step) {
@@ -140,8 +145,8 @@ static void t_a_deletion_behind_a_disabled_channel(ctest_t *test) {
     CHECK(test, walk_play(test, "l"));
     held_enabled(test, 0u);
     CHECK(test, walk_act(test, 'z'));
-    held_deletion_row(test, POSTING_TOOL_ALERTS, "action=channel_set channel=1 do=enable the channel again");
-    held_deletion_row(test, POSTING_TOOL_WAITING, "action=channel_set channel=1 do=enable the channel again");
+    held_deletion_row(test, POSTING_TOOL_ALERTS, HELD_BOTH_DOORS);
+    held_deletion_row(test, POSTING_TOOL_WAITING, HELD_BOTH_DOORS);
     const uint32_t calls = approval_kit_calls();
     held_enabled(test, 1u);
     held_deletion_leaves(test, calls);
@@ -167,7 +172,7 @@ static void t_a_deletion_without_a_key_behind_a_disabled_channel(ctest_t *test) 
     held_enabled(test, 0u);
     CHECK(test, walk_act(test, 'z'));
     static const char *const BOTH = "action=channel_set channel=1 do=switch the channel on in its settings with channel_set and "
-                                    "put the key for this channel in place on the server";
+                                    "put the key for this channel in place on the server and switch publishing on with switch_set";
     held_deletion_row(test, POSTING_TOOL_ALERTS, BOTH);
     held_deletion_row(test, POSTING_TOOL_WAITING, BOTH);
     held_enabled(test, 1u);

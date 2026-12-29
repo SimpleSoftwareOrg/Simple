@@ -133,7 +133,7 @@ static void t_the_order_of_two_equal_kinds_matters(ctest_t *test) {
 static void t_the_first_wrong_difference_is_named(ctest_t *test) {
     reljudge_kit_fee before[] = {reljudge_kit_fee_of(KIT_FRANCE, 1, 10), reljudge_kit_fee_of(KIT_FRANCE, 1, 20)};
     reljudge_kit_fee after[] = {before[0], before[1]};
-    reljudge_difference first = {20, 21, RELJUDGE_VALUE, KIT_FEE_FEE, 8, KIT_FEE};
+    static const reljudge_difference first = {20, 21, RELJUDGE_VALUE, KIT_FEE_FEE, 8, KIT_FEE};
     reljudge_answer answer;
     after[1].fee++;
     answer = fee_pairs(before, after, true);

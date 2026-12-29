@@ -136,7 +136,7 @@ static const char *leaving_action(change_held_why why) {
 
 static const char *leaving_todo(change_held_why why) {
     if (why == CHANGE_HELD_NO_KEY) return "put the key for this channel in place on the server";
-    return why == CHANGE_HELD_DISABLED ? "enable the channel again" : "switch publishing on with switch_set";
+    return why == CHANGE_HELD_DISABLED ? "enable the channel again, then switch it on with switch_set" : "switch publishing on with switch_set";
 }
 
 void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait) {

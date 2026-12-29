@@ -304,6 +304,14 @@ static uint8_t flags_of_said(const source_run *run) {
     return flags;
 }
 
+costs_source costs_entry_source(const money_costs_entry_set *said) {
+    costs_source source = {.from = COSTS_FROM_ENTRY, .fact = said->fact,
+                           .number = said->has_number != 0 ? said->number : 0, .counted = true};
+    source = with_vat(source, said->amount_cents, said->vat);
+    source.estimated = said->state == MONEY_COSTS_ENTRY_ESTIMATED;
+    return source;
+}
+
 static bool said_source(const source_run *run, costs_source *source) {
     uint32_t fact = 0;
     const money_costs_bill_row *row = costs_billed_in(run->book, run->around->picked, run->place, &fact);
@@ -316,10 +324,7 @@ static bool said_source(const source_run *run, costs_source *source) {
     }
     entry = costs_entered_in(run->book, run->around->picked, run->place);
     if (entry == NULL) return false;
-    *source = (costs_source){.from = COSTS_FROM_ENTRY, .fact = entry->said.fact,
-                             .number = entry->said.has_number != 0 ? entry->said.number : 0};
-    *source = with_vat(*source, entry->said.amount_cents, entry->said.vat);
-    source->estimated = entry->said.state == MONEY_COSTS_ENTRY_ESTIMATED;
+    *source = costs_entry_source(&entry->said);
     source->counted = !source->estimated || !run->around->gone;
     source->flags = flags_of_said(run);
     return true;

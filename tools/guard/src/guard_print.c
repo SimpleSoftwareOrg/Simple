@@ -90,7 +90,7 @@ static uint32_t count_of(const guard_work *work, uint32_t count, guardfiles_answ
     return times;
 }
 
-static bool print_needs(guard_work *work, uint32_t other_files, const guard_sink *sink) {
+__attribute__((noinline)) static bool print_needs(guard_work *work, uint32_t other_files, const guard_sink *sink) {
     const judgechange_question question = {.before = {.gate = {{1}}, .toolchain = {{1}}, .policy = {{1}}, .image = {{1}}},
                                            .after = {.gate = {{2}}, .toolchain = {{1}}, .policy = {{1}}, .image = {{1}}},
                                            .changed_tree = {{1}},

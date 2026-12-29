@@ -57,7 +57,7 @@ source.
 | `gone.json`: renamed and removed blocks, when there are some | `screens/screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
 | | `drawn/face_blocks_<n>.c`, `drawn/face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
 
-`tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
+`tools/screenblocks.py check` says which files would change; the job `checks` of the CI runs it on every change.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),

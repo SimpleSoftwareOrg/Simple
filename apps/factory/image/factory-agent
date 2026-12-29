@@ -3,14 +3,15 @@ set -euo pipefail
 engine=opencode
 model="${1:-opencode-go/deepseek-v4.1-flash}"
 brief=/work/brief/brief.md
-keyfile=/run/factory/model.key
 login=/run/factory/agy-login
 out=/run/factory/out
+keyfile=/run/factory/model.key
 store=/work/repo/gate/toolchains/prefetched
 tools=$store/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
 claude_login=/run/factory/claude-token
-answers=oauth2.googleapis.com
+answers=opencode.ai
+life=(factory-life 60000 /sys/fs/cgroup/cpu.stat)
 counted=""
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
@@ -22,12 +23,14 @@ ended() {
     69) echo "factory-agent: $engine ended with 69; that is passed on as 1, because 69 says here that there is no way out" >&2 ;;
     75) echo "factory-agent: $engine ended with 75; that is passed on as 1, because 75 says here that the hour's requests are used up" >&2 ;;
     76) echo "factory-agent: $engine ended with 76; that is passed on as 1, because 76 says here that the sign-in server gave no answer" >&2 ;;
+    77) fail 77 "$engine went silent: for 12 minutes it wrote nothing and its box did next to no work, so it was ended" ;;
     *) exit "$1" ;;
   esac
   exit 1
 }
 if [ "${1:-}" = agy ]; then
   engine=agy
+  answers=oauth2.googleapis.com
   model="${2:-}"
   [ "$#" = 2 ] && [[ "$model" =~ ^gemini-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent agy gemini-MODEL"
 elif [ "${1:-}" = claude ]; then
@@ -61,15 +64,18 @@ places() {
   cd /work/repo
 }
 with_opencode() {
-  local secret="" codes
-  [ -r "$keyfile" ] || fail 66 "no model key at $keyfile"
-  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the model key file is empty"
-  secret="${secret#OPENCODE_API_KEY=}"
-  [ -n "$secret" ] || fail 66 "the model key file is empty"
+  local secret="" codes temp=/run/factory/tmp
+  [ -S "$out/out.sock" ] || fail 69 "no way out at $out"
+  [ -r "$keyfile" ] || fail 66 "no stand-in for the model key at $keyfile"
+  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the stand-in for the model key is empty"
+  [[ "$secret" == stand-in-* ]] || fail 66 "a model key is in this box, and not its stand-in"
   places
-  export OPENCODE_CONFIG=/etc/factory/opencode.json
+  own_disks "$temp"
+  starts "$temp" || fail 66 "nothing built in $temp can be started"
+  bridge
+  export TMPDIR="$temp" OPENCODE_CONFIG=/etc/factory/opencode.json NODE_EXTRA_CA_CERTS="$out/ca.crt"
   set +e
-  OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
+  OPENCODE_API_KEY="$secret" "${life[@]}" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
     | OPENCODE_API_KEY="$secret" factory-log
   codes=("${PIPESTATUS[@]}")
   ended "${codes[0]}"
@@ -131,7 +137,7 @@ with_agy() {
   (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e
-  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
+  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 "${life[@]}" agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
     --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$login/$token"
   codes=("${PIPESTATUS[@]}")
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
@@ -153,7 +159,7 @@ with_claude() {
   bridge
   export TMPDIR="$temp" CLAUDE_CONFIG_DIR="$HOME/.claude" NODE_EXTRA_CA_CERTS="$out/ca.crt"
   set +e
-  CLAUDE_CODE_OAUTH_TOKEN="$secret" claude -p "$prompt" --verbose --output-format stream-json --permission-mode dontAsk --model "$model" \
+  CLAUDE_CODE_OAUTH_TOKEN="$secret" "${life[@]}" claude -p "$prompt" --verbose --output-format stream-json --permission-mode dontAsk --model "$model" \
     --settings /etc/factory/claude.json < /dev/null 2> "$held/stderr" | factory-log --claude-login "$claude_login"
   codes=("${PIPESTATUS[@]}")
   sed -E 's/sk-ant-[A-Za-z0-9_-]+/[login]/g' "$held/stderr" | tail -n 5 | cut -c 1-400 >&2

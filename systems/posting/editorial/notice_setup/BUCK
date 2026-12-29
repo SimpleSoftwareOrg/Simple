@@ -10,10 +10,13 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/notices:notices",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/staff_chat:staff_chat",
+        "//systems/posting/editorial/switch_look:switch_look",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -32,6 +35,7 @@ c_library(
         ":notice_setup",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/notices:bench",
         "//systems/posting/editorial/posting_setup:posting_setup",
     ],
@@ -41,6 +45,15 @@ c_test(
     name = "notice_setup_test",
     srcs = ["tests/notice_setup_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "notice_setup_switch_test",
+    srcs = ["tests/notice_setup_switch_test.c"],
+    deps = [
+        ":bench",
+        "//systems/posting/editorial/switch_source:switch_source_kit",
+    ],
 )
 
 c_fuzz(

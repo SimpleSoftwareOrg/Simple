@@ -73,7 +73,7 @@ static void put_channel_step(posting_view_buf *buf, const stopped_words_case *it
     posting_view_buf_u64(buf, item->channel);
     if (!is_disabled) return;
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, "enable the channel again: then ");
+    posting_view_buf_cstr(buf, "enable the channel again, then switch it on with switch_set: then ");
     posting_view_buf_cstr(buf, item->is_for_a_person ? "`alerts` says what a person has to do" : "it goes out by itself");
     if (!item->is_for_a_person) put_unless_late(buf, item);
 }

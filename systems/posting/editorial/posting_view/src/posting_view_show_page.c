@@ -37,7 +37,7 @@ static void show_scan_pubs(const posting_view_facts *facts, const posts_entry *e
     const post_known_books books = posting_facts_books(facts);
     size_t post_slot = (size_t)(entry - facts->posts->entries);
     bool sent = entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE;
-    input->base.group = post_slot < POSTS_CAP ? facts->order->post_waits[post_slot] : 0u;
+    input->base.group = post_slot < POSTS_CAP ? posting_groups_on_page(facts->order->post_waits[post_slot], entry->state) : 0u;
     input->pub_state = 0u;
     show_note_channel(facts, entry, input);
     if (post_known_missed_of(&books, entry) != NULL) {
@@ -182,6 +182,8 @@ bool posting_view_visit_show(const posting_view_facts *facts, void *room, const 
     if (entry == NULL) return false;
     ctx.facts.order = &scratch->order;
     ctx.facts.approve_ask = &scratch->approve_ask;
+    ctx.look_apart = 1u;
+    scratch->look_room = (text_look_out){0};
     posting_approve_reset(&scratch->approve_ask);
     show_page_visit(&ctx, entry, ask->visit, ask->user);
     return true;

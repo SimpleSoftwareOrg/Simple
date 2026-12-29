@@ -26,11 +26,11 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 | `/work/repo` | the run's clone, read-write |
 | `/cache` | the run's cache: temporary files, OpenCode's data, Buck2's client copy |
 | `/work/brief/brief.md` | the run's brief, read-only; line 3 names the base commit (40 hex) |
-| `/run/factory/model.key` | the model key, read-only, for `factory-agent` only: the bare key, or one `OPENCODE_API_KEY=KEY` line |
+| `/run/factory/model.key` | the stand-in for the model key that the way out made (`stand-in-…`), read-only, for `factory-agent` with OpenCode only |
 | `/run/factory/agy-login` | in place of the key, for `factory-agent agy` only: the folder with agy's login, read-only |
 | `/run/factory/claude-token` | in place of the key, for `factory-agent claude` only: the file with its login, read-only |
-| `/run/factory/out`, `/etc/hosts` | for `factory-agent agy` and `claude` only: the way out and the names that lead to it, read-only |
-| `/run/factory/tmp` | for `factory-agent agy` and `claude` only: `TMPDIR`, a memory disk on which programs start |
+| `/run/factory/out`, `/etc/hosts` | the way out of this engine and the names that lead to it, read-only |
+| `/run/factory/tmp` | `TMPDIR`, a memory disk on which programs start |
 | `/work/repo/gate/toolchains/prefetched` | prefetched toolchain trees, read-only. Make the directory in the clone first, else Docker makes it as root |
 
 ## One base for each project, one layer for all
@@ -91,8 +91,9 @@ JUI's web tests look there for the bundled SwiftShader driver.
 
 ## factory-agent [opencode-go/MODEL]
 
-Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief or no key;
-otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
+Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief, or no
+stand-in for the key; 69: no way out; 75: the runs before used up this hour's requests; 77: it went silent; otherwise OpenCode's
+exit code, but 1 when that is 69, 75, 76 or 77 (see below).
 
 - stdout: the agent's JSON event stream, one event per line, unchanged.
 - stderr: one short line per event (`factory-log` reads both OpenCode `type` lines and agy `event` lines; step starts, `ACTIVE`
@@ -102,16 +103,31 @@ otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
 For both engines `JUI_TOOLS_CACHE` is `/cache/jui-tools`, a folder of this run alone. For each folder below `jui-tools/` of the mounted toolchains
 folder that holds a program (`../launch/tools-folder` makes them) it holds a link, so JUI's checks use that program and download nothing; through
 the link nothing can be changed, because the mount is read-only. Any other version JUI's script downloads beside it, into the run's cache, which a
-discard removes. That needs a container with a network: in a run of agy the two checks that need esbuild fail when the folder is outdated.
+discard removes. No engine's container has a network, so the two checks that need esbuild fail when the folder is outdated.
 
-The key is in OpenCode's environment, so the agent's own shell commands can read it, as they can read the mounted file.
+The container has no network and does not hold the key: `/run/factory/model.key` is a stand-in, and `apps/factory/out` puts the real key into the one
+request that OpenCode needs. A file there that is no stand-in is refused (66) before anything starts. The way out is opened and asked as for agy
+(below), and `TMPDIR` is the same memory disk; OpenCode trusts the way's certificate through `NODE_EXTRA_CA_CERTS`.
+OpenCode also asks for its list of models, for its account's settings and for a title by another model. None of the three gets out; it goes on
+with the list that it brings along and asks the run's own model for the title (measured with 2.2.0).
+
+## factory-life LOOK-MS CPU-STAT PROGRAM [ARGUMENT]...
+
+`factory-agent` starts every engine through it, with one look a minute (60,000 ms). A sign of life is a byte
+from the agent, or at least a twentieth of one processor used by the whole box (`usage_usec` of `cpu.stat`) since the last look. After 12
+looks without one it ends the agent and exits with 77; every sign starts the count anew. So a command that prints nothing for long goes on
+while it works, and one that hangs is ended too. When `cpu.stat` cannot be read, nothing is ended. The clock is in the box, so nothing outside the
+box resets it. The agent's own end is passed on, but 77 as 1.
+
+Measured on the last 100 runs: up to 72 s without a line while no command was open, up to 964 s during one; a closing check used 0.6 to 6
+processors, a waiting box less than a hundredth of one.
 
 ## factory-agent agy gemini-MODEL
 
 Runs agy once on the same brief. `FACTORY_ENGINE=agy` starts it. Exit 64: bad arguments; 66: no brief or no
 login; 69: no way out; 70: the event stream could not be read; 75: the runs before used up this hour's
-requests; 76: agy failed and the sign-in server gave no answer; otherwise agy's exit code. 69 comes only from the check
-before the start, because the page tells what to do about it: when the agent itself ends with 69, 75 or 76, that is passed on as 1 and the log has the true one.
+requests; 76: agy failed and the sign-in server gave no answer; 77: it went silent; otherwise agy's exit code. 69 comes only from the check
+before the start, because the page tells what to do about it: when the agent itself ends with 69, 75, 76 or 77, that is passed on as 1 and the log has the true one.
 
 - **No answer is not a refused login.** agy says "authentication failed" also when its sign-in got a 502. So the start and a failed
   end ask the way out what it counted: sign-ins asked, waiting since the last answer, and refused. 76 means that between the two
@@ -149,8 +165,8 @@ whoever starts it.
 ## factory-agent claude claude-MODEL
 
 Runs Claude Code once on the same brief, with the words of `lib/fmt/agentrow`. Exit 64: bad arguments; 66: no brief, no login, or the vendor
-refused the login; 69 and 75: the way out, as for agy; 70: the event stream could not be read; otherwise the exit code of
-Claude Code, but 1 when that is 69, 75 or 76.
+refused the login; 69 and 75: the way out, as for agy; 70: the event stream could not be read; 77: it went silent; otherwise the
+exit code of Claude Code, but 1 when that is 69, 75, 76 or 77.
 
 - **The login** is one line in the mounted file `/run/factory/claude-token`, a token that `claude setup-token` makes. It reaches the program as an
   environment value, never as an argument. Claude Code does not pass it on to the commands it starts, but they can read the file.

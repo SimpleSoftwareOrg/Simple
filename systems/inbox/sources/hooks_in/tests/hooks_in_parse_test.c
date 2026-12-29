@@ -184,7 +184,7 @@ static void t_attachment_only_emits_zero_text_with_flag(ctest_t *test) {
         "{\"sender\":{\"id\":\"guest_904\"},\"recipient\":{\"id\":\"page_acct_101\"},"
         "\"timestamp\":1700000101000,\"message\":{\"mid\":\"mid_att_2\",\"text\":\"\"}}]}]}";
     uint8_t empty_hash[32];
-    sources_message_ready ready;
+    static sources_message_ready ready;
     sources_text_span span;
     sources_hook_seen seen;
     sources_hook_ended ended;

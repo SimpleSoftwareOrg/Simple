@@ -135,6 +135,10 @@ bool sheet_kit_find(const char *title, char out_id[POSTS_KIT_DIGITS + 1]) {
     return sheet_kit_keep((core_str_t){last + strlen("post "), POSTS_KIT_DIGITS}, out_id, POSTS_KIT_DIGITS + 1);
 }
 
+bool sheet_kit_switch_on(void) {
+    return sheet_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true");
+}
+
 bool sheet_kit_event(char out_id[POSTS_KIT_DIGITS + 1]) {
     static const char channel[] =
         "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":5,\"enabled\":true,"
@@ -145,7 +149,7 @@ bool sheet_kit_event(char out_id[POSTS_KIT_DIGITS + 1]) {
     static const char rhythm[] =
         "\"action\":\"rule_set\",\"kind\":\"cadence\",\"channel\":1,\"lead_s\":86400,\"min_gap_s\":0,\"max_per_day\":3,"
         "\"pref_hour\":10,\"pref_minute\":30,\"quiet_weekdays\":0,\"forbid_prices\":false,\"order_rank\":0";
-    if (!sheet_kit_call(channel) || !sheet_kit_call(places) || !sheet_kit_run(SHEET_KIT_HOUR_MS)) return false;
+    if (!sheet_kit_call(channel) || !sheet_kit_call(places) || !sheet_kit_switch_on() || !sheet_kit_run(SHEET_KIT_HOUR_MS)) return false;
     if (!sheet_kit_call(rhythm) || !sheet_kit_run(SHEET_KIT_TWO_MINUTES_MS)) return false;
     return sheet_kit_find("title=Paper Lanterns", out_id);
 }

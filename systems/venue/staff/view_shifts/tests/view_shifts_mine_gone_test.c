@@ -35,11 +35,10 @@ static const char *gone_written(void) {
 }
 
 static const char *gone_read_at(int64_t now_utc, int32_t from_night, int32_t to_night) {
-    size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
                                   .now_utc = now_utc, .person = VB_SAM, .rows = GONE_ROWS,
                                   .from_night = from_night, .to_night = to_night};
-    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    read.scratch = vb_view_scratch();
     if (!view_shifts_mine_collect(&read, gone_place, sizeof gone_place, &gone_bytes)) return "not collected";
     return gone_written();
 }
@@ -75,11 +74,10 @@ static void t_an_event_removed_after_it_ended_stands_on_its_night(ctest_t *test)
 }
 
 static const char *gone_named_at(int64_t now_utc, int32_t from_night, int32_t to_night) {
-    size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
                                   .now_utc = now_utc, .person = VB_SAM, .rows = GONE_ROWS, .names_lost = true,
                                   .from_night = from_night, .to_night = to_night};
-    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    read.scratch = vb_view_scratch();
     if (!view_shifts_mine_collect(&read, gone_place, sizeof gone_place, &gone_bytes)) return "not collected";
     return gone_written();
 }

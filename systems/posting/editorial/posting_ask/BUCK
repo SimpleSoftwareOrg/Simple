@@ -72,7 +72,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/posting_ask_bench.c", "tests/posting_ask_bench_refusal.c"],
-    headers = ["tests/posting_ask_bench.h", "tests/posting_ask_bench_refusal.h"],
+    headers = ["tests/posting_ask_audit_kit.h", "tests/posting_ask_bench.h", "tests/posting_ask_bench_refusal.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcat:evcat",

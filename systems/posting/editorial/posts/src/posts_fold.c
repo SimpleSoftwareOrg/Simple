@@ -149,6 +149,8 @@ static void mark_approved_entry(posts_entry *entry, const editorial_post_approve
     entry->state = EDITORIAL_POST_APPROVED_STATE;
     entry->wanted_revision = approved->revision;
     entry->approver = approved->person;
+    entry->yes_person = approved->person;
+    entry->yes_us = head->time_us;
     entry->hash_version = hash_version;
     memcpy(entry->approved_hash, approved->content_hash, EDITORIAL_HASH_BYTES);
     entry->updated_us = head->time_us;

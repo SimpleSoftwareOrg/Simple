@@ -32,6 +32,8 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
 - 13 `route_ids_set` (`posting_route_ids_set`): `{route_id: 0..64, channel: 1..16, destinations: 0..4 of {kind: 1..8, value: printable ASCII 1..64}}`.
   A page (kind 2) must be digits; an account, a location and a user (kinds 3, 4, 7) may hold only letters, digits, `-` and `_`.
   With a staff chat set (`editorial.notices_set`, folded as `staff_chat`) a chat destination that is this chat, or a name, is refused.
+  The answer names each approved post that waited only for this place, with its time or `at once`, and the call that stops it
+  (`posting_out_gets_its_place` decides, `channel_side_put_first` has the words). A channel that is off says `switch_set` instead of "by themselves".
   Service 6 belongs to the messages about alerts and is refused in a channel descriptor.
 - 14 `image_base_set` (`posting_image_base_set`): `{base_url: "" or https:// printable 9..256}`.
 - 15 `limits_set` (`posting_limits_set`): `{missed_limit_s?: 60..604800, planning_window_days?: 1..365}` (at least one required).

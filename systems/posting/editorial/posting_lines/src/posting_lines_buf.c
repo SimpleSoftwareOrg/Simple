@@ -197,11 +197,12 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
 static void put_words_of(posting_view_buf *buf, uint8_t closed) {
     static const char *const words[] = {"switch the channel on in its settings with channel_set", "switch publishing on with switch_set",
                                         "put the key for this channel in place on the server", "switch the channel on again"};
+    static const uint8_t switch_comes_last[] = {0u, 2u, 1u, 3u};
     const char *join = "";
-    for (uint32_t index = 0u; index < sizeof words / sizeof words[0]; index++) {
-        if ((closed >> index & 1u) == 0u) continue;
+    for (uint32_t index = 0u; index < sizeof switch_comes_last; index++) {
+        if ((closed >> switch_comes_last[index] & 1u) == 0u) continue;
         posting_view_buf_cstr(buf, join);
-        posting_view_buf_cstr(buf, words[index]);
+        posting_view_buf_cstr(buf, words[switch_comes_last[index]]);
         join = " and ";
     }
 }
