@@ -13,6 +13,6 @@ typedef struct desk_root_https {
     char incoming[HTTPSX_IN_BYTES];
 } desk_root_https;
 
-https_outcome desk_root_https_exchange(void *context, const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) https_outcome desk_root_https_exchange(void *context, const https_exchange *call, https_reply *reply);
 
 #endif

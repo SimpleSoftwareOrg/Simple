@@ -5,7 +5,7 @@
 
 #include "apps/club/face/face_collect_day.h"
 
-bool face_is_money(const face_look *look);
-bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
+__attribute__((warn_unused_result)) bool face_is_money(const face_look *look);
+__attribute__((warn_unused_result)) bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
 
 #endif

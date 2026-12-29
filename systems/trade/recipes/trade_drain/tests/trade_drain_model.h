@@ -22,10 +22,10 @@ typedef struct trade_drain_model_bytes {
     size_t used;
 } trade_drain_model_bytes;
 
-uint8_t trade_drain_model_byte(trade_drain_model_bytes *bytes);
+__attribute__((warn_unused_result)) uint8_t trade_drain_model_byte(trade_drain_model_bytes *bytes);
 void trade_drain_model_decode(const uint8_t *data, size_t size, trade_drain_model_case *made);
-trade_drain_rc trade_drain_model_expect(const trade_drain_input *input, trade_drain_output *expected);
-bool trade_drain_model_input_valid(const trade_drain_input *input);
-bool trade_drain_model_check(const uint8_t *data, size_t size);
+__attribute__((warn_unused_result)) trade_drain_rc trade_drain_model_expect(const trade_drain_input *input, trade_drain_output *expected);
+__attribute__((warn_unused_result)) bool trade_drain_model_input_valid(const trade_drain_input *input);
+__attribute__((warn_unused_result)) bool trade_drain_model_check(const uint8_t *data, size_t size);
 
 #endif

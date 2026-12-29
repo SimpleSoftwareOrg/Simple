@@ -28,31 +28,31 @@ enum {
 typedef work_step run_step;
 
 
-bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
-                       uint32_t step_count);
-uint8_t run_step_modifiers(const run_state *state, uint16_t step_index);
+__attribute__((warn_unused_result)) bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
+                                                           uint32_t step_count);
+__attribute__((warn_unused_result)) uint8_t run_step_modifiers(const run_state *state, uint16_t step_index);
 
-bool run_is_active(const run_state *state);
-uint32_t run_active_id(const run_state *state);
-uint16_t run_current_step(const run_state *state);
-uint8_t run_current_phase(const run_state *state);
-uint8_t run_current_state(const run_state *state);
-uint8_t run_last_result(const run_state *state);
-uint8_t run_last_stop_reason(const run_state *state);
-uint16_t run_last_stop_detail(const run_state *state);
-uint8_t run_last_next_action(const run_state *state);
-bool run_waiting_readback(const run_state *state);
-uint32_t run_readback_wait_limit(const run_state *state);
-uint32_t run_verify_timeout_limit(const run_state *state);
-uint32_t run_verify_wait_ticks(const run_state *state);
-bool run_monitor_is_down(const run_state *state);
-bool run_input_is_done(const run_state *state);
-bool run_gate_is_open(const run_state *state);
-bool run_console_is_locked(const run_state *state);
-uint32_t run_step_attempts(const run_state *state);
-uint32_t run_steps_taken(const run_state *state);
-uint32_t run_step_wait_ticks(const run_state *state);
-uint32_t run_total_wait_ticks(const run_state *state);
+__attribute__((warn_unused_result)) bool run_is_active(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_active_id(const run_state *state);
+__attribute__((warn_unused_result)) uint16_t run_current_step(const run_state *state);
+__attribute__((warn_unused_result)) uint8_t run_current_phase(const run_state *state);
+__attribute__((warn_unused_result)) uint8_t run_current_state(const run_state *state);
+__attribute__((warn_unused_result)) uint8_t run_last_result(const run_state *state);
+__attribute__((warn_unused_result)) uint8_t run_last_stop_reason(const run_state *state);
+__attribute__((warn_unused_result)) uint16_t run_last_stop_detail(const run_state *state);
+__attribute__((warn_unused_result)) uint8_t run_last_next_action(const run_state *state);
+__attribute__((warn_unused_result)) bool run_waiting_readback(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_readback_wait_limit(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_verify_timeout_limit(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_verify_wait_ticks(const run_state *state);
+__attribute__((warn_unused_result)) bool run_monitor_is_down(const run_state *state);
+__attribute__((warn_unused_result)) bool run_input_is_done(const run_state *state);
+__attribute__((warn_unused_result)) bool run_gate_is_open(const run_state *state);
+__attribute__((warn_unused_result)) bool run_console_is_locked(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_step_attempts(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_steps_taken(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_step_wait_ticks(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_total_wait_ticks(const run_state *state);
 
 extern const ev_module run_module;
 

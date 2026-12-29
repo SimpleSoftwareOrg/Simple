@@ -59,9 +59,9 @@ _Static_assert(CARDPAY_NIGHT_RECEIPTS_MAX <= UINT16_MAX, "a pair index fits 16 b
 
 extern const ev_module cardpay_module;
 
-bool cardpay_match_night(const money_bank_bank *bank, const money_sales_shared_sales *sales, int32_t night,
-                         cardpay_match *match);
-bool cardpay_gap(const money_bank_bank *bank, const money_sales_shared_sales *sales, int32_t night,
-                 int64_t *gap_cents);
+__attribute__((warn_unused_result)) bool cardpay_match_night(const money_bank_bank *bank, const money_sales_shared_sales *sales, int32_t night,
+                                                             cardpay_match *match);
+__attribute__((warn_unused_result)) bool cardpay_gap(const money_bank_bank *bank, const money_sales_shared_sales *sales, int32_t night,
+                                                     int64_t *gap_cents);
 
 #endif

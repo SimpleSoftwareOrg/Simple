@@ -36,10 +36,10 @@ typedef struct club_life_before {
     club_life_before_post posts[CLUB_LIFE_BEFORE_POSTS];
 } club_life_before;
 
-int64_t club_life_before_world(uint32_t number);
-bool club_life_before_play(club_life_before *before);
-bool club_life_before_write(const club_life_before *before, FILE *notes);
-bool club_life_before_read(core_str_t notes, club_life_before *before);
-bool club_life_before_open(club_life_before *before, uint32_t has, uint32_t down_s);
+__attribute__((warn_unused_result)) int64_t club_life_before_world(uint32_t number);
+__attribute__((warn_unused_result)) bool club_life_before_play(club_life_before *before);
+__attribute__((warn_unused_result)) bool club_life_before_write(const club_life_before *before, FILE *notes);
+__attribute__((warn_unused_result)) bool club_life_before_read(core_str_t notes, club_life_before *before);
+__attribute__((warn_unused_result)) bool club_life_before_open(club_life_before *before, uint32_t has, uint32_t down_s);
 
 #endif

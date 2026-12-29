@@ -163,25 +163,25 @@ extern const rows_table night_cal_note_table;
 extern const rows_table night_shift_table;
 extern const rows_table night_shift_note_table;
 
-core_str_t night_read_cell(const night_ctx *ctx, night_slot slot, const char *name,
-                           char digits[ROWS_DIGITS_BYTES]);
-bool night_read_parse_i64(core_str_t text, int64_t *out);
-bool night_read_parse_range(core_str_t text, int32_t low, int32_t high, int32_t *out);
-bool night_read_start_utc(const night_ctx *ctx, night_slot slot, int32_t shown_night, int64_t *out);
-bool night_read_shift_meta(const night_ctx *ctx, night_slot slot, night_shift_meta *out);
-bool night_read_takes_place(const night_ctx *ctx, night_slot slot);
-bool night_read_event_is_over(const night_ctx *ctx, night_slot slot);
-size_t night_read_utf8_cut(core_str_t body, size_t room);
+__attribute__((warn_unused_result)) core_str_t night_read_cell(const night_ctx *ctx, night_slot slot, const char *name,
+                                                               char digits[ROWS_DIGITS_BYTES]);
+__attribute__((warn_unused_result)) bool night_read_parse_i64(core_str_t text, int64_t *out);
+__attribute__((warn_unused_result)) bool night_read_parse_range(core_str_t text, int32_t low, int32_t high, int32_t *out);
+__attribute__((warn_unused_result)) bool night_read_start_utc(const night_ctx *ctx, night_slot slot, int32_t shown_night, int64_t *out);
+__attribute__((warn_unused_result)) bool night_read_shift_meta(const night_ctx *ctx, night_slot slot, night_shift_meta *out);
+__attribute__((warn_unused_result)) bool night_read_takes_place(const night_ctx *ctx, night_slot slot);
+__attribute__((warn_unused_result)) bool night_read_event_is_over(const night_ctx *ctx, night_slot slot);
+__attribute__((warn_unused_result)) size_t night_read_utf8_cut(core_str_t body, size_t room);
 void night_read_put_signed(rows *builder, uint8_t key, core_str_t text);
 void night_read_put_prefix_masked(rows *builder, uint8_t key, core_str_t prefix, core_str_t body);
 void night_read_put_suffix_cut(rows *builder, uint8_t key, core_str_t body, core_str_t suffix);
 
-bool night_join_bit(uint64_t mask, uint32_t index);
-uint64_t night_join_with_bit(uint64_t mask, uint32_t index);
-bool night_join_open_inner(night_slot parent, const rows_table *table, rows_data *inner);
-bool night_join_shift_other_day(const night_ctx *ctx, const night_shift_meta *shift);
-bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_t title);
-bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe);
+__attribute__((warn_unused_result)) bool night_join_bit(uint64_t mask, uint32_t index);
+__attribute__((warn_unused_result)) uint64_t night_join_with_bit(uint64_t mask, uint32_t index);
+__attribute__((warn_unused_result)) bool night_join_open_inner(night_slot parent, const rows_table *table, rows_data *inner);
+__attribute__((warn_unused_result)) bool night_join_shift_other_day(const night_ctx *ctx, const night_shift_meta *shift);
+__attribute__((warn_unused_result)) bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_t title);
+__attribute__((warn_unused_result)) bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe);
 
 enum {
     NIGHT_LEAD_EVENTS_MAX = 8,
@@ -235,17 +235,17 @@ typedef struct night_lead_state {
 
 struct lead_facts;
 struct lead_shift;
-size_t night_lead_long_day(const night_ctx *ctx, int64_t day, char place[32]);
-core_str_t night_lead_strip_since(core_str_t text);
-bool night_lead_next_day_eq(int64_t day, core_str_t wanted);
-bool night_lead_is_calm_same(core_str_t text);
-bool night_lead_parse_calm(core_str_t text, core_str_t *name_out, core_str_t *day_out);
-bool night_lead_find_calm_next(const night_ctx *ctx, core_str_t *name_out, core_str_t *day_out);
-bool night_lead_match_next(const night_ctx *ctx, const night_lead_state *state, rows_place place, int64_t *night_out);
-size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]);
+__attribute__((warn_unused_result)) size_t night_lead_long_day(const night_ctx *ctx, int64_t day, char place[32]);
+__attribute__((warn_unused_result)) core_str_t night_lead_strip_since(core_str_t text);
+__attribute__((warn_unused_result)) bool night_lead_next_day_eq(int64_t day, core_str_t wanted);
+__attribute__((warn_unused_result)) bool night_lead_is_calm_same(core_str_t text);
+__attribute__((warn_unused_result)) bool night_lead_parse_calm(core_str_t text, core_str_t *name_out, core_str_t *day_out);
+__attribute__((warn_unused_result)) bool night_lead_find_calm_next(const night_ctx *ctx, core_str_t *name_out, core_str_t *day_out);
+__attribute__((warn_unused_result)) bool night_lead_match_next(const night_ctx *ctx, const night_lead_state *state, rows_place place, int64_t *night_out);
+__attribute__((warn_unused_result)) size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]);
 void night_lead_parse_work(core_str_t work, struct lead_shift *shift);
-bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, struct lead_facts *facts);
-bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link, const night_ctx *none_takes_place);
+__attribute__((warn_unused_result)) bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, struct lead_facts *facts);
+__attribute__((warn_unused_result)) bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link, const night_ctx *none_takes_place);
 void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *facts, night_lead_skip *skip);
 
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);

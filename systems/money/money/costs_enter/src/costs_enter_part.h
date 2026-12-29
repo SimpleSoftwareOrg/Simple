@@ -35,18 +35,18 @@ typedef struct costs_enter_call {
     bool at_source;
 } costs_enter_call;
 
-bool costs_enter_read(costs_enter_call *call);
+__attribute__((warn_unused_result)) bool costs_enter_read(costs_enter_call *call);
 
-bool costs_enter_place(costs_enter_call *call);
+__attribute__((warn_unused_result)) bool costs_enter_place(costs_enter_call *call);
 void costs_enter_digits(core_buf_t *text, const uint8_t event[MONEY_COSTS_ID_BYTES]);
-bool costs_enter_digits_are(const uint8_t event[MONEY_COSTS_ID_BYTES], core_str_t given);
+__attribute__((warn_unused_result)) bool costs_enter_digits_are(const uint8_t event[MONEY_COSTS_ID_BYTES], core_str_t given);
 void costs_enter_choice(costs_enter_call *call, const uint8_t event[MONEY_COSTS_ID_BYTES]);
 
-bool costs_enter_build(costs_enter_call *call);
+__attribute__((warn_unused_result)) bool costs_enter_build(costs_enter_call *call);
 
 void costs_enter_describe(costs_enter_call *call);
 void costs_enter_settle(costs_enter_call *call);
-bool costs_enter_sure(costs_enter_call *call);
+__attribute__((warn_unused_result)) bool costs_enter_sure(costs_enter_call *call);
 void costs_enter_put_events(costs_enter_call *call);
 void costs_enter_refused(costs_enter_call *call, uint8_t why);
 void costs_enter_entry_name(core_buf_t *text, uint32_t fact);

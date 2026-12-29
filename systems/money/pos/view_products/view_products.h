@@ -99,14 +99,15 @@ typedef struct view_products_read {
     uint8_t reserved[2];
 } view_products_read;
 
-bool view_products_list_collect(const view_products_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool view_products_list_before(const view_products_read *read, core_str_t after, uint32_t *before);
-bool view_products_changes_collect(const view_products_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool view_products_changes_before(const view_products_read *read, core_str_t after, uint32_t *before);
-bool view_products_one_collect(const view_products_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool view_products_group_from_text(core_str_t text, uint32_t *group);
-bool view_products_product_from_text(const items_menu *menu, core_str_t text, uint32_t *product);
+__attribute__((warn_unused_result)) bool view_products_list_collect(const view_products_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_products_list_before(const view_products_read *read, core_str_t after, uint32_t *before);
+__attribute__((warn_unused_result)) bool view_products_changes_collect(const view_products_read *read, unsigned char *place, uint32_t capacity,
+                                                                       uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_products_changes_before(const view_products_read *read, core_str_t after, uint32_t *before);
+__attribute__((warn_unused_result)) bool view_products_one_collect(const view_products_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_products_group_from_text(core_str_t text, uint32_t *group);
+__attribute__((warn_unused_result)) bool view_products_product_from_text(const items_menu *menu, core_str_t text, uint32_t *product);
 
-size_t view_products_asked_words(const items_menu *menu, const items_change_info *change, core_buf_t *buffer);
+__attribute__((warn_unused_result)) size_t view_products_asked_words(const items_menu *menu, const items_change_info *change, core_buf_t *buffer);
 
 #endif

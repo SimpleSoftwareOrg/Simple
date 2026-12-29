@@ -108,19 +108,19 @@ _Static_assert(sizeof(requests_filter) == 8, "requests_filter has no implicit pa
 
 extern const ev_module requests_module;
 
-bool requests_is_open(uint8_t status);
-uint32_t requests_count(const requests_book *book);
-const requests_entry *requests_get(const requests_book *book, uint32_t request);
-bool requests_title_complete(const requests_book *book, uint32_t request);
-core_str_t requests_title(const requests_book *book, uint32_t request);
-bool requests_body_complete(const requests_book *book, uint32_t request);
-core_str_t requests_body(const requests_book *book, uint32_t request);
-bool requests_comment_complete(const requests_comment_entry *comment);
-core_str_t requests_comment_text(const requests_book *book, const requests_comment_entry *comment);
-size_t requests_list(const requests_book *book, const requests_filter *filter, uint32_t *out, requests_page *page);
-size_t requests_changes(const requests_book *book, uint32_t request, const requests_change **out, requests_page *page);
-size_t requests_comments_of(const requests_book *book, uint32_t request, const requests_comment_entry **out,
-                            requests_page *page);
-bool requests_text_ok(core_str_t text, bool breaks_allowed);
+__attribute__((warn_unused_result)) bool requests_is_open(uint8_t status);
+__attribute__((warn_unused_result)) uint32_t requests_count(const requests_book *book);
+__attribute__((warn_unused_result)) const requests_entry *requests_get(const requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) bool requests_title_complete(const requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) core_str_t requests_title(const requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) bool requests_body_complete(const requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) core_str_t requests_body(const requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) bool requests_comment_complete(const requests_comment_entry *comment);
+__attribute__((warn_unused_result)) core_str_t requests_comment_text(const requests_book *book, const requests_comment_entry *comment);
+__attribute__((warn_unused_result)) size_t requests_list(const requests_book *book, const requests_filter *filter, uint32_t *out, requests_page *page);
+__attribute__((warn_unused_result)) size_t requests_changes(const requests_book *book, uint32_t request, const requests_change **out, requests_page *page);
+__attribute__((warn_unused_result)) size_t requests_comments_of(const requests_book *book, uint32_t request, const requests_comment_entry **out,
+                                                                requests_page *page);
+__attribute__((warn_unused_result)) bool requests_text_ok(core_str_t text, bool breaks_allowed);
 
 #endif

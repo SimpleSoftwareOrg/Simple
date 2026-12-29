@@ -75,6 +75,6 @@ extern const ev_module recipes_ask_module;
 extern const rows_table recipes_ask_product_table;
 extern const rows_table recipes_ask_page_table;
 
-bool recipes_ask_product_collect(const recipes_book *book, uint32_t product, recipes_ask_place *place);
+__attribute__((warn_unused_result)) bool recipes_ask_product_collect(const recipes_book *book, uint32_t product, recipes_ask_place *place);
 
 #endif

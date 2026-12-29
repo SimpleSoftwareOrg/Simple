@@ -29,9 +29,9 @@ enum {
     BANK_LINES_ID_BYTES = 16
 };
 
-int64_t bank_lines_clamped_moment(int64_t utc);
-int64_t bank_lines_sum(int64_t first, int64_t second);
-uint32_t bank_lines_limit(uint32_t start);
+__attribute__((warn_unused_result)) int64_t bank_lines_clamped_moment(int64_t utc);
+__attribute__((warn_unused_result)) int64_t bank_lines_sum(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) uint32_t bank_lines_limit(uint32_t start);
 void bank_lines_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset);
 void bank_lines_put_account(rows *builder, const uint8_t account[BANK_LINES_ID_BYTES]);
 

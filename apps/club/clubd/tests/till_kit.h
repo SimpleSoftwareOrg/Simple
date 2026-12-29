@@ -8,6 +8,6 @@
 extern const char till_kit_lines[];
 extern const char *till_kit_refuses;
 
-bool till_kit_club(const char *more);
+__attribute__((warn_unused_result)) bool till_kit_club(const char *more);
 
 #endif

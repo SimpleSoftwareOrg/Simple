@@ -5,6 +5,6 @@
 
 #include "lib/view/pageblocks/pageblocks.h"
 
-const pageblocks_words *face_posts_words_of(const char *block, bool reads_posts);
+__attribute__((warn_unused_result)) const pageblocks_words *face_posts_words_of(const char *block, bool reads_posts);
 
 #endif

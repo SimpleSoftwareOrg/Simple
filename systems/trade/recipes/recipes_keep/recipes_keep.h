@@ -89,15 +89,16 @@ _Static_assert(RECIPES_PARTS_MAX == TRADE_DRAIN_PARTS_MAX, "a recipe holds as ma
 
 extern const ev_module recipes_keep_module;
 
-const trade_drain_recipe *recipes_book_recipe(const recipes_book *book, uint32_t product);
-const trade_drain_size *recipes_book_size(const recipes_book *book, uint32_t stock);
-const recipes_item *recipes_book_item(const recipes_book *book, uint32_t pos_id);
-const recipes_category *recipes_book_category(const recipes_book *book, uint32_t group);
-bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
-uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
-const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product);
-bool recipes_keep_links(const supply_article_set *event);
-trade_drain_size recipes_book_pack(const recipes_book *book, uint32_t stock);
-trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count, recipes_tables *tables);
+__attribute__((warn_unused_result)) const trade_drain_recipe *recipes_book_recipe(const recipes_book *book, uint32_t product);
+__attribute__((warn_unused_result)) const trade_drain_size *recipes_book_size(const recipes_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) const recipes_item *recipes_book_item(const recipes_book *book, uint32_t pos_id);
+__attribute__((warn_unused_result)) const recipes_category *recipes_book_category(const recipes_book *book, uint32_t group);
+__attribute__((warn_unused_result)) bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
+__attribute__((warn_unused_result)) uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product);
+__attribute__((warn_unused_result)) bool recipes_keep_links(const supply_article_set *event);
+__attribute__((warn_unused_result)) trade_drain_size recipes_book_pack(const recipes_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count,
+                                                                          recipes_tables *tables);
 
 #endif

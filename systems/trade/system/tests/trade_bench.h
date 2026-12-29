@@ -46,7 +46,7 @@ typedef struct trade_bench {
 extern const ev_route trade_bench_routes[TRADE_BENCH_ROUTES];
 
 void trade_bench_describe(trade_bench *bench);
-evwire_finding trade_bench_check(const trade_bench *bench, evwire_mode mode, evwire_report *report);
-evplan_rc trade_bench_build(trade_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding trade_bench_check(const trade_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc trade_bench_build(trade_bench *bench, evwire_mode mode, evwire_report *report);
 
 #endif

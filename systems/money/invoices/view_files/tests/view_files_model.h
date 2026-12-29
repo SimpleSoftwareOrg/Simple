@@ -51,26 +51,26 @@ void fmodel_put_count(fmodel_text *text, uint64_t count, const char *one, const 
 void fmodel_put_or(fmodel_text *text, core_str_t value, bool missing, const char *fallback);
 void fmodel_put_person(fmodel_text *text, const fmodel_world *world, uint32_t person);
 void fmodel_put_names(fmodel_text *text, uint32_t fields);
-core_str_t fmodel_field_name(uint8_t field);
-core_str_t fmodel_slot_text(const fmodel_world *world, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) core_str_t fmodel_field_name(uint8_t field);
+__attribute__((warn_unused_result)) core_str_t fmodel_slot_text(const fmodel_world *world, uint32_t invoice, uint8_t field);
 
-uint8_t fmodel_request_status(const fmodel_world *world, uint32_t request);
-bool fmodel_entry_live(const fmodel_world *world, uint32_t entry);
-uint8_t fmodel_pay_state(const fmodel_world *world, uint32_t invoice);
+__attribute__((warn_unused_result)) uint8_t fmodel_request_status(const fmodel_world *world, uint32_t request);
+__attribute__((warn_unused_result)) bool fmodel_entry_live(const fmodel_world *world, uint32_t entry);
+__attribute__((warn_unused_result)) uint8_t fmodel_pay_state(const fmodel_world *world, uint32_t invoice);
 void fmodel_put_state(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_pay(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_due(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
-bool fmodel_missing_text(const fmodel_world *world, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) bool fmodel_missing_text(const fmodel_world *world, uint32_t invoice, uint8_t field);
 
 void fmodel_put_file_line(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_invoice_line(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_checks(fmodel_text *text, const fmodel_world *world, uint32_t invoice);
 void fmodel_put_warning(fmodel_text *text, const fmodel_world *world);
 
-bool fmodel_reply(const fmodel_call *call, fmodel_text *text, bool *is_error);
-bool fmodel_broken_text(fmodel_text *text);
-bool fmodel_waiting(const fmodel_call *call, fmodel_text *text);
-bool fmodel_file(const fmodel_call *call, fmodel_text *text);
-bool fmodel_reading(const fmodel_call *call, fmodel_text *text);
+__attribute__((warn_unused_result)) bool fmodel_reply(const fmodel_call *call, fmodel_text *text, bool *is_error);
+__attribute__((warn_unused_result)) bool fmodel_broken_text(fmodel_text *text);
+__attribute__((warn_unused_result)) bool fmodel_waiting(const fmodel_call *call, fmodel_text *text);
+__attribute__((warn_unused_result)) bool fmodel_file(const fmodel_call *call, fmodel_text *text);
+__attribute__((warn_unused_result)) bool fmodel_reading(const fmodel_call *call, fmodel_text *text);
 
 #endif

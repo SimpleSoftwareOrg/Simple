@@ -21,10 +21,10 @@ typedef struct clubd_press_rules {
 } clubd_press_rules;
 
 void clubd_press_told(evhost *host, const clubd_press_rules *rules);
-const press_book *clubd_press_book(void);
+__attribute__((warn_unused_result)) const press_book *clubd_press_book(void);
 void clubd_press_ports(const ports_clock_t *mono, const ports_random_t *random);
-bool clubd_press_begin(void *context, const pageserve_press *press);
-pageserve_step clubd_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
+__attribute__((warn_unused_result)) bool clubd_press_begin(void *context, const pageserve_press *press);
+__attribute__((warn_unused_result)) pageserve_step clubd_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
 void clubd_press_drop(void *context, const pageserve_press_handle *handle);
 
 #endif

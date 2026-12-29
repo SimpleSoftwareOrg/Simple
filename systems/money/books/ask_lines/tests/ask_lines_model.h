@@ -68,15 +68,15 @@ enum { MODEL_LINES_SLOT = 2, MODEL_ARRAY = 2, MODEL_TOOL_BATCH = 3 };
 extern const model_tool ask_lines_model_tools[MODEL_TOOLS];
 extern const model_slot model_line_slots[MODEL_SLOTS];
 
-int32_t model_day(const char *text);
+__attribute__((warn_unused_result)) int32_t model_day(const char *text);
 void model_hex(const char *hex, uint8_t *bytes, size_t count);
 void ask_lines_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t ask_lines_model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t ask_lines_model_json(const model_call *call, char *json, size_t capacity);
 void ask_lines_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
 
 void ask_lines_model_fail(model_run *run, const char *text);
-bool model_walk(model_run *run, const model_pick *const *picks, uint8_t from, uint8_t upto);
-bool ask_lines_model_given(const model_pick *pick);
+__attribute__((warn_unused_result)) bool model_walk(model_run *run, const model_pick *const *picks, uint8_t from, uint8_t upto);
+__attribute__((warn_unused_result)) bool ask_lines_model_given(const model_pick *pick);
 void ask_lines_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
 void ask_lines_model_append(model_expect *want, const void *bytes, size_t length);
 void ask_lines_model_answer(const model_run *run, model_expect *want, const books_answered *answered);

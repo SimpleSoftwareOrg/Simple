@@ -200,31 +200,31 @@ _Static_assert(sizeof(money_invoices_space) == 16, "a space record is 16 bytes")
 
 extern const ev_module money_invoices_module;
 
-const money_invoices_record *money_invoices_record_of(const money_invoices_slice *slice, uint32_t invoice);
-bool money_invoices_exists(const money_invoices_slice *slice, uint32_t invoice);
-uint32_t money_invoices_count(const money_invoices_slice *slice);
-uint32_t money_invoices_by_checksum(const money_invoices_slice *slice, const uint8_t checksum[INVOICES_CHECKSUM_BYTES]);
-uint8_t money_invoices_state_of(const money_invoices_slice *slice, uint32_t invoice);
-int64_t money_invoices_gross_cents(const money_invoices_slice *slice, uint32_t invoice);
-core_str_t money_invoices_iban_of(const money_invoices_slice *slice, uint32_t invoice);
-core_str_t money_invoices_code(const money_invoices_slice *slice, uint32_t invoice, uint8_t field);
-core_str_t money_invoices_text_of(const money_invoices_slice *slice, uint32_t invoice, uint8_t field);
-uint32_t money_invoices_text_capacity(const money_invoices_slice *slice, uint32_t invoice, uint8_t field);
-int32_t money_invoices_found_day(const money_invoices_slice *slice, uint32_t invoice);
-int32_t money_invoices_date(const money_invoices_slice *slice, uint32_t invoice);
-int32_t money_invoices_due_day(const money_invoices_slice *slice, uint32_t invoice);
-uint32_t money_invoices_twin(const money_invoices_slice *slice, uint32_t invoice);
-uint16_t money_invoices_check_fields(const money_invoices_slice *slice, uint32_t invoice);
-uint32_t money_invoices_problems(const money_invoices_slice *slice, uint32_t invoice);
-bool money_invoices_notify_dates_hold(const money_invoices_slice *slice, uint32_t invoice, int32_t today);
-bool money_invoices_link_live(const money_invoices_slice *slice, uint32_t invoice, const money_invoices_link *link);
-uint8_t money_invoices_pay_state(const money_invoices_slice *slice, uint32_t invoice, const money_invoices_link *link);
-bool money_invoices_should_notify(const money_invoices_slice *slice, uint32_t invoice, int32_t today,
-                                  const money_invoices_link *link);
-size_t money_invoices_waiting(const money_invoices_slice *slice, bool include_unreadable, money_invoices_page *page);
-size_t money_invoices_of_request(const money_invoices_slice *slice, uint32_t request, uint32_t *ids, size_t capacity);
-size_t money_invoices_of_ledger_entry(const money_invoices_slice *slice, uint32_t entry, uint32_t *ids, size_t capacity);
-bool money_invoices_space_of(const money_invoices_slice *slice, money_invoices_space *space);
-core_str_t money_invoices_kind_name(uint8_t kind);
+__attribute__((warn_unused_result)) const money_invoices_record *money_invoices_record_of(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) bool money_invoices_exists(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) uint32_t money_invoices_count(const money_invoices_slice *slice);
+__attribute__((warn_unused_result)) uint32_t money_invoices_by_checksum(const money_invoices_slice *slice, const uint8_t checksum[INVOICES_CHECKSUM_BYTES]);
+__attribute__((warn_unused_result)) uint8_t money_invoices_state_of(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) int64_t money_invoices_gross_cents(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) core_str_t money_invoices_iban_of(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) core_str_t money_invoices_code(const money_invoices_slice *slice, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) core_str_t money_invoices_text_of(const money_invoices_slice *slice, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) uint32_t money_invoices_text_capacity(const money_invoices_slice *slice, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) int32_t money_invoices_found_day(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) int32_t money_invoices_date(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) int32_t money_invoices_due_day(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) uint32_t money_invoices_twin(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) uint16_t money_invoices_check_fields(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) uint32_t money_invoices_problems(const money_invoices_slice *slice, uint32_t invoice);
+__attribute__((warn_unused_result)) bool money_invoices_notify_dates_hold(const money_invoices_slice *slice, uint32_t invoice, int32_t today);
+__attribute__((warn_unused_result)) bool money_invoices_link_live(const money_invoices_slice *slice, uint32_t invoice, const money_invoices_link *link);
+__attribute__((warn_unused_result)) uint8_t money_invoices_pay_state(const money_invoices_slice *slice, uint32_t invoice, const money_invoices_link *link);
+__attribute__((warn_unused_result)) bool money_invoices_should_notify(const money_invoices_slice *slice, uint32_t invoice, int32_t today,
+                                                                      const money_invoices_link *link);
+__attribute__((warn_unused_result)) size_t money_invoices_waiting(const money_invoices_slice *slice, bool include_unreadable, money_invoices_page *page);
+__attribute__((warn_unused_result)) size_t money_invoices_of_request(const money_invoices_slice *slice, uint32_t request, uint32_t *ids, size_t capacity);
+__attribute__((warn_unused_result)) size_t money_invoices_of_ledger_entry(const money_invoices_slice *slice, uint32_t entry, uint32_t *ids, size_t capacity);
+__attribute__((warn_unused_result)) bool money_invoices_space_of(const money_invoices_slice *slice, money_invoices_space *space);
+__attribute__((warn_unused_result)) core_str_t money_invoices_kind_name(uint8_t kind);
 
 #endif

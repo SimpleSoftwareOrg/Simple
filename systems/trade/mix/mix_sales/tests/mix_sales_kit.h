@@ -21,9 +21,9 @@ typedef struct mix_kit_receipt {
     const mix_kit_line *lines;
 } mix_kit_receipt;
 
-mix_sales_book *kit_reset(void);
+__attribute__((warn_unused_result)) mix_sales_book *kit_reset(void);
 void kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
-uint8_t kit_line_status(uint8_t flags);
+__attribute__((warn_unused_result)) uint8_t kit_line_status(uint8_t flags);
 void kit_lines(const mix_kit_receipt *receipt);
 void kit_refund(const mix_kit_receipt *receipt, int32_t total_cents);
 void kit_refund_at(const mix_kit_receipt *receipt, int32_t total_cents, int32_t unit_cents);
@@ -35,6 +35,6 @@ void kit_item(const char *inventory, uint32_t pos_id, uint32_t group);
 void kit_item_groups(const char *inventory, uint32_t pos_id, uint8_t count, const uint32_t *groups);
 void kit_item_name(uint32_t pos_id, const char *name);
 void kit_category(uint32_t group, const char *name);
-int64_t kit_utc(int32_t night, int32_t hour);
+__attribute__((warn_unused_result)) int64_t kit_utc(int32_t night, int32_t hour);
 
 #endif

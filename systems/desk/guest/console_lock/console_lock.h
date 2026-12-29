@@ -91,12 +91,12 @@ _Static_assert(sizeof(console_lock_state) == CONSOLE_STATE_HEADER_BYTES + CONSOL
 _Static_assert(sizeof(console_lock_status) == 32, "console_lock_status is 32 bytes");
 
 void console_lock_get_status(const console_lock_state *state, console_lock_status *out_status);
-bool console_lock_work_allowed(const console_lock_state *state);
-uint8_t console_lock_reason(const console_lock_state *state);
-uint64_t console_lock_connect_count(const console_lock_state *state);
-uint64_t console_lock_held_ticks(const console_lock_state *state);
-int64_t console_lock_last_change_time(const console_lock_state *state);
-uint8_t console_lock_last_landmark(const console_lock_state *state);
+__attribute__((warn_unused_result)) bool console_lock_work_allowed(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint8_t console_lock_reason(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint64_t console_lock_connect_count(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint64_t console_lock_held_ticks(const console_lock_state *state);
+__attribute__((warn_unused_result)) int64_t console_lock_last_change_time(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint8_t console_lock_last_landmark(const console_lock_state *state);
 
 extern const ev_module console_lock_module;
 

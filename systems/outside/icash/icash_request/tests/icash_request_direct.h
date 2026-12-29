@@ -21,15 +21,15 @@ typedef struct direct_output {
 } direct_output;
 
 void icash_request_direct_open(void);
-icash_request_session *direct_session(void);
-const outside_money_money *icash_request_direct_money(void);
+__attribute__((warn_unused_result)) icash_request_session *direct_session(void);
+__attribute__((warn_unused_result)) const outside_money_money *icash_request_direct_money(void);
 void direct_set_money(const outside_money_money *money);
 void direct_fold_money(uint16_t kind, const void *payload, uint32_t length);
 void direct_fold_session(uint16_t kind, const void *payload, uint32_t length);
-bool icash_request_direct_go(const outcall_go *outgoing, const direct_setup *setup);
-uint32_t direct_outputs(void);
-direct_output direct_output_at(uint32_t index);
-bool icash_request_direct_refused(void);
-bool icash_request_direct_sent(bench_sent *sent);
+__attribute__((warn_unused_result)) bool icash_request_direct_go(const outcall_go *outgoing, const direct_setup *setup);
+__attribute__((warn_unused_result)) uint32_t direct_outputs(void);
+__attribute__((warn_unused_result)) direct_output direct_output_at(uint32_t index);
+__attribute__((warn_unused_result)) bool icash_request_direct_refused(void);
+__attribute__((warn_unused_result)) bool icash_request_direct_sent(bench_sent *sent);
 
 #endif

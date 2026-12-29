@@ -40,10 +40,10 @@ typedef struct vb_trace {
     vb_record items[VB_TRACE_MAX];
 } vb_trace;
 
-bool vb_open(void);
-evtest_kit *vb_kit(void);
-const verify_state *vb_state(void);
-bool vb_preset(const verify_state *state);
+__attribute__((warn_unused_result)) bool vb_open(void);
+__attribute__((warn_unused_result)) evtest_kit *vb_kit(void);
+__attribute__((warn_unused_result)) const verify_state *vb_state(void);
+__attribute__((warn_unused_result)) bool vb_preset(const verify_state *state);
 void vb_fill(uint8_t *dest, uint32_t count, uint8_t seed);
 void vb_make_step(work_step *step, uint8_t kind, uint8_t flags);
 
@@ -54,38 +54,38 @@ typedef struct vb_ask {
     uint8_t qid;
 } vb_ask;
 
-evtest_rc vb_step_raw(uint16_t kind, const void *payload, uint32_t len);
-evtest_rc vb_load_playbook(const work_step *steps, uint16_t count, uint16_t gate_step);
-evtest_rc vb_load_readback(const work_step *steps, uint16_t count, uint16_t max_tries, uint16_t spacing);
-evtest_rc vb_start_run(uint32_t run_id, uint8_t flags, uint8_t content_seed);
-evtest_rc vb_typed(uint32_t run_id, uint16_t step_index, uint8_t content_seed);
-evtest_rc vb_typed_fields(uint32_t run_id, uint16_t step_index, const uint8_t *fields, uint16_t count);
-evtest_rc vb_preview(vb_ask ask, const uint8_t *fields, uint16_t count);
-evtest_rc vb_answer(vb_ask ask, uint8_t code);
-evtest_rc vb_replied(vb_ask ask, uint8_t qkind, uint8_t code);
-evtest_rc vb_step_started(uint32_t run_id, uint16_t step_index, uint8_t phase);
-evtest_rc vb_step_ended(uint32_t run_id, uint16_t step_index, uint8_t result);
-evtest_rc vb_run_ended(uint32_t run_id, uint8_t result, uint8_t next_action);
-evtest_rc vb_tick(uint32_t count);
-evtest_rc vb_clock_tick(uint32_t at_s, uint32_t missed);
-evtest_rc vb_verify_timeout_set(uint32_t timeout_ticks);
-evtest_rc vb_rb_wait_set(uint32_t wait_ticks);
-evtest_rc vb_frame(uint8_t seed, uint32_t step_num);
-evtest_rc vb_address(uint32_t run_id, uint16_t step_index, const char *url);
-evtest_rc vb_lock(void);
-evtest_rc vb_unlock(void);
-evtest_rc vb_restart(void);
+__attribute__((warn_unused_result)) evtest_rc vb_step_raw(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc vb_load_playbook(const work_step *steps, uint16_t count, uint16_t gate_step);
+__attribute__((warn_unused_result)) evtest_rc vb_load_readback(const work_step *steps, uint16_t count, uint16_t max_tries, uint16_t spacing);
+__attribute__((warn_unused_result)) evtest_rc vb_start_run(uint32_t run_id, uint8_t flags, uint8_t content_seed);
+__attribute__((warn_unused_result)) evtest_rc vb_typed(uint32_t run_id, uint16_t step_index, uint8_t content_seed);
+__attribute__((warn_unused_result)) evtest_rc vb_typed_fields(uint32_t run_id, uint16_t step_index, const uint8_t *fields, uint16_t count);
+__attribute__((warn_unused_result)) evtest_rc vb_preview(vb_ask ask, const uint8_t *fields, uint16_t count);
+__attribute__((warn_unused_result)) evtest_rc vb_answer(vb_ask ask, uint8_t code);
+__attribute__((warn_unused_result)) evtest_rc vb_replied(vb_ask ask, uint8_t qkind, uint8_t code);
+__attribute__((warn_unused_result)) evtest_rc vb_step_started(uint32_t run_id, uint16_t step_index, uint8_t phase);
+__attribute__((warn_unused_result)) evtest_rc vb_step_ended(uint32_t run_id, uint16_t step_index, uint8_t result);
+__attribute__((warn_unused_result)) evtest_rc vb_run_ended(uint32_t run_id, uint8_t result, uint8_t next_action);
+__attribute__((warn_unused_result)) evtest_rc vb_tick(uint32_t count);
+__attribute__((warn_unused_result)) evtest_rc vb_clock_tick(uint32_t at_s, uint32_t missed);
+__attribute__((warn_unused_result)) evtest_rc vb_verify_timeout_set(uint32_t timeout_ticks);
+__attribute__((warn_unused_result)) evtest_rc vb_rb_wait_set(uint32_t wait_ticks);
+__attribute__((warn_unused_result)) evtest_rc vb_frame(uint8_t seed, uint32_t step_num);
+__attribute__((warn_unused_result)) evtest_rc vb_address(uint32_t run_id, uint16_t step_index, const char *url);
+__attribute__((warn_unused_result)) evtest_rc vb_lock(void);
+__attribute__((warn_unused_result)) evtest_rc vb_unlock(void);
+__attribute__((warn_unused_result)) evtest_rc vb_restart(void);
 
-uint32_t vb_outputs(void);
-uint16_t vb_out_kind(uint32_t index);
-const unsigned char *vb_out_payload(uint32_t index);
-uint32_t vb_out_len(uint32_t index);
-bool vb_has_kind(uint16_t kind);
-bool vb_out_gate_refused(uint8_t reason);
-bool vb_out_gate_result(uint8_t result, uint8_t sub_reason, uint8_t frame_seed);
-bool vb_out_preview_ended(uint8_t passed, uint8_t stop_reason, uint8_t field_code);
-bool vb_out_rb_ended(uint8_t result, uint8_t next_action, uint8_t stop_reason, uint16_t tries);
+__attribute__((warn_unused_result)) uint32_t vb_outputs(void);
+__attribute__((warn_unused_result)) uint16_t vb_out_kind(uint32_t index);
+__attribute__((warn_unused_result)) const unsigned char *vb_out_payload(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t vb_out_len(uint32_t index);
+__attribute__((warn_unused_result)) bool vb_has_kind(uint16_t kind);
+__attribute__((warn_unused_result)) bool vb_out_gate_refused(uint8_t reason);
+__attribute__((warn_unused_result)) bool vb_out_gate_result(uint8_t result, uint8_t sub_reason, uint8_t frame_seed);
+__attribute__((warn_unused_result)) bool vb_out_preview_ended(uint8_t passed, uint8_t stop_reason, uint8_t field_code);
+__attribute__((warn_unused_result)) bool vb_out_rb_ended(uint8_t result, uint8_t next_action, uint8_t stop_reason, uint16_t tries);
 void vb_record_outputs(vb_trace *trace);
-bool vb_any_submit_emitted(void);
+__attribute__((warn_unused_result)) bool vb_any_submit_emitted(void);
 
 #endif
