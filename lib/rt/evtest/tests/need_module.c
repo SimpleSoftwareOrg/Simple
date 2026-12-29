@@ -128,6 +128,11 @@ static void post_set(ev_out *out, const evtest_need *need) {
     if (need_mode == NEED_MODE_SET_TWICE) emit_wake(out, after_s, from_s);
 }
 
+static void leave_open(ev_out *out, uint16_t kind, uint32_t bytes) {
+    unsigned char *left_open = ev_reserve(out, kind, bytes);
+    if (left_open != NULL) *left_open = 0;
+}
+
 static void on_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     need_state before = state_of(view);
     need_state after = before;
@@ -137,7 +142,7 @@ static void on_set(const ev_view *view, const ev_head *head, const unsigned char
     need_apply_set(&after, &order);
     need = need_of(&after, head->time_us != INT64_MIN);
     if (set_posts(&before, &need)) post_set(out, &need);
-    if (order.refuse != 0) ev_reserve(out, NEED_SET, sizeof(need_set));
+    if (order.refuse != 0) leave_open(out, NEED_SET, sizeof(need_set));
 }
 
 static void post_tick(ev_out *out, const evtest_need *need, uint32_t at_s) {

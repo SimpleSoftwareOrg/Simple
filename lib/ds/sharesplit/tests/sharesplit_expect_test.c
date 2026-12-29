@@ -60,11 +60,11 @@ static void t_only_the_last_twenty_count(ctest_t *test) {
 }
 
 static void t_more_than_twice_the_usual_is_not_explained(ctest_t *test) {
-    sharesplit_kit_book(5, 2 * PRICE, 101);
+    CHECK(test, sharesplit_kit_book(5, 2 * PRICE, 101) != NULL);
     check_rest(test, 100, 0);
     check_rest(test, 101, 0);
     check_rest(test, 102, 1);
-    sharesplit_kit_book(5, 2 * PRICE, 101);
+    CHECK(test, sharesplit_kit_book(5, 2 * PRICE, 101) != NULL);
     check_rest(test, 1000, 899);
 }
 

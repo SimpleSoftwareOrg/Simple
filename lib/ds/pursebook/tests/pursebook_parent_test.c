@@ -7,7 +7,7 @@
 enum { UNKNOWN = 99 };
 
 static void t_the_parent_stops_the_child(ctest_t *test) {
-    pursebook_kit_family(1000, 800);
+    CHECK(test, pursebook_kit_family(1000, 800) != NULL);
     CHECK_EQ_U64(test, pursebook_kit_reserve(KIT_RUN, KIT_KEY, 700), PURSEBOOK_APPLIED);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).reserved, 700);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).own_room, 800);
@@ -28,7 +28,7 @@ static void t_a_parent_without_a_limit_stops_the_child(ctest_t *test) {
 }
 
 static void t_uses_and_ends_reach_the_parent(ctest_t *test) {
-    pursebook_kit_family(1000, 800);
+    CHECK(test, pursebook_kit_family(1000, 800) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 700);
     pursebook_kit_reserve(KIT_RUN + 1, KIT_OTHER, 200);
     pursebook_kit_use(KIT_RUN, 1, 50);
@@ -41,7 +41,7 @@ static void t_uses_and_ends_reach_the_parent(ctest_t *test) {
 }
 
 static void t_a_use_above_the_reservation_leaves_the_parent_open_while_it_fits(ctest_t *test) {
-    pursebook_kit_family(1000, 800);
+    CHECK(test, pursebook_kit_family(1000, 800) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
     pursebook_kit_reserve(KIT_RUN + 1, KIT_OTHER, 200);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 1, 800), PURSEBOOK_APPLIED_AND_CLOSED);
@@ -55,7 +55,7 @@ static void t_a_use_above_the_reservation_leaves_the_parent_open_while_it_fits(c
 }
 
 static void t_a_purse_says_that_the_one_above_is_shut(ctest_t *test) {
-    pursebook_kit_family(KIT_LIMIT, 800);
+    CHECK(test, pursebook_kit_family(KIT_LIMIT, 800) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_ABOVE, 100);
     pursebook_kit_use(KIT_RUN, 1, 101);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_ABOVE).state, PURSEBOOK_ABOVE_RESERVATION);
@@ -71,7 +71,7 @@ static void t_a_purse_says_that_the_one_above_is_shut(ctest_t *test) {
 }
 
 static void t_the_next_month_of_the_one_above_opens_those_below(ctest_t *test) {
-    pursebook_kit_family(500, 800);
+    CHECK(test, pursebook_kit_family(500, 800) != NULL);
     pursebook_kit_note(KIT_KEY, 1, 501);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_OTHER).state, PURSEBOOK_PARENT_CLOSED);
     CHECK_EQ_U64(test, pursebook_kit_look_at(KIT_OTHER, KIT_JANUARY).state, PURSEBOOK_OPEN);
@@ -79,7 +79,7 @@ static void t_the_next_month_of_the_one_above_opens_those_below(ctest_t *test) {
 }
 
 static void t_a_run_above_its_reservation_is_the_stronger_reason(ctest_t *test) {
-    pursebook_kit_family(200, 250);
+    CHECK(test, pursebook_kit_family(200, 250) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 170);
     pursebook_kit_use(KIT_RUN, 1, 160);
     pursebook_kit_note(KIT_OTHER, 1, 41);

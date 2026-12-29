@@ -3,8 +3,10 @@
 # builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh), in
 # as many jobs as let each end in about the same few minutes (.github/ci/width.sh); the merge queue, main and the nightly the whole tree.
 # Every green merge group refreshes the timings the shards are cut by. The nightly
-# (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice.
+# (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice. A full run of main (the input `full`,
+# started by main-full.yml) is the nightly with seed 1 and without an attestation; after both, `main red` opens or closes the issue `main:red`.
 name: ci
+run-name: ${{ inputs.full && 'full run' || '' }} # empty: GitHub's own name for the event. full-runs.sh knows a full run by it
 on:
   pull_request:
     branches: [main, wave5]
@@ -20,10 +22,14 @@ on:
         description: Run as the nightly (its times join those the shards are cut by)
         type: boolean
         default: false
+      full:
+        description: A full run, as main-full.yml starts it for main; red opens the issue main:red (on another branch, a trial)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || inputs.full && format('full-{0}', github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FUZZ_RUNS: 20000
@@ -441,6 +447,11 @@ jobs:
         run: |
           .github/ci/when.sh --here select-second .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
             .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh second
+      - name: When a full run of main starts, and what its issue main:red says (.github/ci/main-red-test.sh, when it or what it tests changed)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh main-red-test .github/ci/main-red-test.sh .github/ci/main-red.sh .github/ci/main-red-reach.sh .github/ci/full-run.sh .github/ci/full-runs.sh \
+            .github/ci/fuzz-report.sh .github/ci/fuzz-seconds.sh .github/workflows -- .github/ci/main-red-test.sh
 
   checks-git:
     needs: plan
@@ -522,6 +533,9 @@ jobs:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-plan
       queue: max
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -534,6 +548,10 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - name: The seconds that the last full run of main measured, over those of fuzz-seconds.tsv (.github/ci/fuzz-seconds.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
       - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
@@ -618,11 +636,28 @@ jobs:
           if [ -z "$FUZZ_NAMES_ONLY" ]; then # the action of the nightly makes one try: its seconds say nothing
             echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
             jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
-              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" || true
+              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" | tee "$RUNNER_TEMP/fuzz/out.seconds" || true
             echo "::endgroup::"
           fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
           exit "$code"
+      - name: What a full run leaves for the issue main:red and the table of seconds (.github/ci/fuzz-report.sh)
+        if: always() && (github.event_name == 'schedule' || inputs.full)
+        env:
+          TARGETS: ${{ matrix.targets }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # shellcheck disable=SC2086 # TARGETS is a list of targets, each with its seeds
+          .github/ci/fuzz-report.sh "$RUNNER_TEMP/fuzz/out" "$RUNNER_TEMP/report" "$SHARD" $TARGETS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (github.event_name == 'schedule' || inputs.full)
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: report-fuzz-${{ matrix.shard }}
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && github.event_name != 'schedule' && !inputs.nightly
         continue-on-error: true
@@ -667,15 +702,18 @@ jobs:
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest
+        if: ${{ !inputs.full }} # nobody deploys the binary of a full run, so nothing vouches for it
         with:
           subject-path: ${{ runner.temp }}/clubd/clubd
       - name: The provenance bundle goes with the binary (the VM verifies it offline)
+        if: ${{ !inputs.full }}
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           [ "$(jq -s length "$BUNDLE")" = 1 ]
           cp "$BUNDLE" "$RUNNER_TEMP/clubd/clubd.sigstore.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.full }}
         with:
           name: clubd
           path: |
@@ -739,8 +777,8 @@ jobs:
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
 
   timings:
-    needs: test
-    if: always() && needs.test.result != 'skipped' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || inputs.nightly)
+    needs: [test, fuzz]
+    if: always() && needs.test.result != 'skipped' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || inputs.nightly || inputs.full)
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
@@ -773,6 +811,20 @@ jobs:
         with:
           name: timings
           path: ${{ runner.temp }}/timings/timings.tsv
+          retention-days: 90
+          if-no-files-found: error
+      - name: The same for the seconds of the fuzz targets, which only a full run measures for all of them (.github/ci/fuzz-seconds.sh)
+        if: inputs.full
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
+          .github/ci/fuzz-seconds.sh join .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/timings/fuzz-seconds.tsv" "$RUNNER_TEMP"/report/*.seconds
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.full
+        with:
+          name: fuzz-seconds
+          path: ${{ runner.temp }}/timings/fuzz-seconds.tsv
           retention-days: 90
           if-no-files-found: error
 
@@ -848,6 +900,59 @@ jobs:
           path: ${{ runner.temp }}/timings/timings.tsv
           retention-days: 90
           if-no-files-found: ignore
+
+  # After a full run: red opens or updates the issue main:red, green closes it. Not after a run that somebody cancelled. The one job that may write
+  # issues beside the deploy jobs; it checks out the commit of the run, which is main's, or that of the branch somebody with the right to push started it on.
+  main-red:
+    name: main red
+    needs: ci-green
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full) }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-pr-checks-2
+      queue: max
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      GREEN: ${{ needs.ci-green.result }}
+      EVENT: ${{ github.event_name }}
+      REF: ${{ github.ref }}
+      SHA: ${{ github.sha }}
+      RUN: ${{ github.run_id }}
+      ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: What failed, and the last green full run (.github/ci/main-red.sh find)
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/ci/main-red.sh find "$RUNNER_TEMP/red"
+          if [ -s "$RUNNER_TEMP/red/targets" ] && [ -s "$RUNNER_TEMP/red/green" ]; then echo ask=true >> "$GITHUB_OUTPUT"; fi
+      - name: Which merges since then reach a red target (.github/ci/main-red-reach.sh; no token, and no answer stops nothing)
+        if: steps.find.outputs.ask == 'true'
+        run: |
+          read -r green _ < "$RUNNER_TEMP/red/green"
+          start=$SECONDS
+          if .github/ci/setup.sh && BUCK2_BIN="$RUNNER_TEMP/buck2" timeout 480 .github/ci/main-red-reach.sh "$green" "$SHA" "$RUNNER_TEMP/red/targets" > "$RUNNER_TEMP/red/asked"; then
+            mv "$RUNNER_TEMP/red/asked" "$RUNNER_TEMP/red/reached"
+          else echo "::warning title=main red::which merges reach the red targets could not be told"; fi
+          echo "asked in $((SECONDS - start)) s"
+      - name: The issue main:red (.github/ci/main-red.sh write)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/main-red.sh write "$RUNNER_TEMP/red"
 
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

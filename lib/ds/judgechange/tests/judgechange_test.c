@@ -17,7 +17,7 @@ static void says(ctest_t *test, judgechange_state state, uint32_t changed, uint3
 }
 
 static void t_a_judge_alone_with_both_answers_lands(ctest_t *test) {
-    judgechange_kit_begin_both(&g_kit);
+    CHECK(test, judgechange_kit_begin_both(&g_kit));
     says(test, JUDGECHANGE_LANDS, JUDGECHANGE_GATE, 0);
     judgechange_kit_begin(&g_kit);
     g_kit.question.merged_tree = g_kit.question.changed_tree;
@@ -27,7 +27,7 @@ static void t_a_judge_alone_with_both_answers_lands(ctest_t *test) {
 }
 
 static void t_a_judge_with_one_other_file_does_not_land(ctest_t *test) {
-    judgechange_kit_begin_both(&g_kit);
+    CHECK(test, judgechange_kit_begin_both(&g_kit));
     g_kit.question.other_files = 1;
     says(test, JUDGECHANGE_MISSING, JUDGECHANGE_GATE, JUDGECHANGE_OTHER_FILES);
     g_kit.question.other_files = UINT32_MAX;
@@ -51,7 +51,7 @@ static void t_each_judge_has_his_own_tree(ctest_t *test) {
 }
 
 static void t_main_moved_so_ask_again(ctest_t *test) {
-    judgechange_kit_begin_both(&g_kit);
+    CHECK(test, judgechange_kit_begin_both(&g_kit));
     g_kit.question.merged_tree = judgechange_kit_digest(OTHER_TREE);
     says(test, JUDGECHANGE_MISSING, JUDGECHANGE_GATE, JUDGECHANGE_ASK_NEW);
     judgechange_kit_new(&g_kit);
@@ -119,7 +119,7 @@ static void t_an_ordinary_change_is_no_change_of_the_judge(ctest_t *test) {
 
 static void t_a_digest_that_is_not_known_is_no_question(ctest_t *test) {
     for (uint32_t part = 0; part < JUDGECHANGE_KIT_PARTS; part++) {
-        judgechange_kit_begin_both(&g_kit);
+        CHECK(test, judgechange_kit_begin_both(&g_kit));
         g_kit.question.after = g_kit.question.before;
         *judgechange_kit_part(&g_kit.question.after, part) = judgechange_kit_digest(0);
         says(test, JUDGECHANGE_NO_QUESTION, 1u << part, 0);
@@ -131,10 +131,10 @@ static void t_a_digest_that_is_not_known_is_no_question(ctest_t *test) {
 }
 
 static void t_a_tree_that_is_not_known_is_no_question(ctest_t *test) {
-    judgechange_kit_begin_both(&g_kit);
+    CHECK(test, judgechange_kit_begin_both(&g_kit));
     g_kit.question.changed_tree = judgechange_kit_digest(0);
     says(test, JUDGECHANGE_NO_QUESTION, JUDGECHANGE_GATE, 0);
-    judgechange_kit_begin_both(&g_kit);
+    CHECK(test, judgechange_kit_begin_both(&g_kit));
     g_kit.question.merged_tree = judgechange_kit_digest(0);
     says(test, JUDGECHANGE_NO_QUESTION, JUDGECHANGE_GATE, 0);
 }

@@ -12,12 +12,11 @@ unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t 
     return bytes + sizeof *event;
 }
 
-bool probe_emit_second(ev_out *out, const probe_second *event) {
+void probe_emit_second(ev_out *out, const probe_second *event) {
     unsigned char *bytes = ev_reserve(out, PROBE_SECOND, sizeof *event);
-    if (bytes == NULL) return false;
+    if (bytes == NULL) return;
     memcpy(bytes, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 uint16_t probe_seen_count(const ev_view *view) {
@@ -52,7 +51,8 @@ static void act_thunk_note(const ev_view *view, const ev_head *head, const unsig
     (void)head;
     second.index = (uint32_t)(event.value % (INDEX_HIGH + 1u));
     second.seen = probe_seen_count(view);
-    if (!probe_emit_second(out, &second) || event.value != NOTE_TWICE) return;
+    probe_emit_second(out, &second);
+    if (event.value != NOTE_TWICE) return;
     probe_emit_second(out, &second);
 }
 

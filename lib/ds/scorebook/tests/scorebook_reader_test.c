@@ -24,9 +24,9 @@ static void read_items(uint64_t from, uint64_t last, scorebook_figures figures) 
     }
 }
 
-static void begin(uint64_t count) {
+static void begin(ctest_t *test, uint64_t count) {
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, count, 0);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, count, 0));
 }
 
 static void check_too_few(ctest_t *test, uint32_t pieces, uint32_t of) {
@@ -55,17 +55,17 @@ static void check_shown(ctest_t *test, scorebook_measure measure, uint32_t share
 }
 
 static void t_sent_back_and_landed(ctest_t *test) {
-    begin(40);
-    scorebook_kit_tell_all(SCOREBOOK_SENT_BACK, MODEL, 5, 1);
+    begin(test, 40);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_SENT_BACK, MODEL, 5, 1));
     CHECK_EQ_U64(test, scorebook_kit_look(MODEL, SCOREBOOK_NEVER_SENT_BACK, 1).pieces, 5);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_SENT_BACK, MODEL, 5, 1), SCOREBOOK_NOTHING_NEW);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 30, 1);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 30, 1));
     check_hits(test, SCOREBOOK_NEVER_SENT_BACK, 25, 30);
     check_shown(test, SCOREBOOK_NEVER_SENT_BACK, 833333, (scorebook_range){664353, 926635});
 }
 
 static void t_what_a_reader_found(ctest_t *test) {
-    begin(40);
+    begin(test, 40);
     read_items(1, 29, g_usual);
     check_too_few(test, 29, 116);
     read_items(30, 30, g_usual);
@@ -76,7 +76,7 @@ static void t_what_a_reader_found(ctest_t *test) {
 }
 
 static void t_few_findings_are_too_few(ctest_t *test) {
-    begin(30);
+    begin(test, 30);
     read_items(1, 30, (scorebook_figures){0});
     check_too_few(test, 30, 0);
     read_items(1, 10, (scorebook_figures){.findings = 1, .right = 1});
@@ -88,7 +88,7 @@ static void t_few_findings_are_too_few(ctest_t *test) {
 }
 
 static void t_the_newest_figures_of_a_reader_count(ctest_t *test) {
-    begin(1);
+    begin(test, 1);
     read_items(1, 1, (scorebook_figures){2, 1, 1});
     read_items(1, 1, (scorebook_figures){4, 3, 2});
     check_hits(test, SCOREBOOK_RIGHT_FINDINGS, 3, 4);
@@ -97,7 +97,7 @@ static void t_the_newest_figures_of_a_reader_count(ctest_t *test) {
 
 static void t_an_unknown_question_gets_nothing(ctest_t *test) {
     scorebook_share share;
-    begin(30);
+    begin(test, 30);
     read_items(1, 30, g_usual);
     share = scorebook_kit_look(MODEL, SCOREBOOK_FAULTS_NAMED + 1, 1);
     CHECK_EQ_U64(test, share.pieces, 0);

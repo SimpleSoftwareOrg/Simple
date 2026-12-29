@@ -112,7 +112,7 @@ extern const ev_subsystem fixture_subsystem;
 extern const ev_subsystem fixture_loop_subsystem;
 extern const ev_instance fixture_overlap_shared[];
 
-bool fixture_emit(ev_out *out, uint16_t kind, const void *fixed, uint32_t bytes);
+void fixture_emit(ev_out *out, uint16_t kind, const void *fixed, uint32_t bytes);
 evtest_config fixture_config(const char *module);
 
 evtest_rc fixture_deliver_add(evtest *bench, uint32_t counter, int32_t amount);

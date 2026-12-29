@@ -118,7 +118,7 @@ static void step_tear(fuzz_cursor *cursor) {
     made = evfollow_kit_put_event(g_staged, sizeof g_staged, 9000, 16);
     if (!evfollow_kit_file_value(&commit.value)) return;
     commit.group_bytes = made;
-    evfollow_kit_put_commit(g_staged + made, &commit);
+    require(evfollow_kit_put_commit(g_staged + made, &commit));
     length = length % (made + RAWFILE_COMMIT_BYTES);
     if (length == 0) length = 1;
     require(evfollow_kit_append_raw(g_staged, length));

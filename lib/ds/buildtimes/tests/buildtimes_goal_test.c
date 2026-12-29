@@ -48,8 +48,8 @@ static void t_nine_of_ten_is_counted_at_the_edge(ctest_t *test) {
     };
     for (uint32_t index = 0; index < EDGES; index++) {
         begin();
-        buildtimes_kit_feed(&g_series, rows[index].first_count, rows[index].first_ms);
-        buildtimes_kit_feed(&g_series, rows[index].second_count, rows[index].second_ms);
+        CHECK(test, buildtimes_kit_feed(&g_series, rows[index].first_count, rows[index].first_ms));
+        CHECK(test, buildtimes_kit_feed(&g_series, rows[index].second_count, rows[index].second_ms));
         check_answer(test, &rows[index].answer);
     }
 }
@@ -59,14 +59,14 @@ static void t_few_builds_say_so(ctest_t *test) {
     static const buildtimes_answer enough = {0, 0, 20, 1000, 100, 100, BUILDTIMES_REACHED};
     static const buildtimes_answer late = {20, 0, 20, 50, 500, 500, BUILDTIMES_MISSED};
     begin();
-    buildtimes_kit_feed(&g_series, 19, 100);
+    CHECK(test, buildtimes_kit_feed(&g_series, 19, 100));
     check_answer(test, &few);
-    buildtimes_kit_feed(&g_series, 1, 100);
+    CHECK(test, buildtimes_kit_feed(&g_series, 1, 100));
     check_answer(test, &enough);
     begin();
-    buildtimes_kit_feed(&g_series, 19, 500);
+    CHECK(test, buildtimes_kit_feed(&g_series, 19, 500));
     check_answer(test, &few);
-    buildtimes_kit_feed(&g_series, 1, 100);
+    CHECK(test, buildtimes_kit_feed(&g_series, 1, 100));
     check_answer(test, &late);
 }
 
@@ -74,10 +74,10 @@ static void t_middle_and_nine_of_ten_are_real_times(ctest_t *test) {
     static const buildtimes_answer even = {0, 0, 20, 1000, 10, 18, BUILDTIMES_REACHED};
     static const buildtimes_answer odd = {0, 0, 21, 1000, 11, 19, BUILDTIMES_REACHED};
     begin();
-    for (uint32_t time_ms = 1; time_ms <= 20; time_ms++) buildtimes_kit_feed(&g_series, 1, time_ms);
+    for (uint32_t time_ms = 1; time_ms <= 20; time_ms++) CHECK(test, buildtimes_kit_feed(&g_series, 1, time_ms));
     check_answer(test, &even);
     begin();
-    for (uint32_t time_ms = 21; time_ms > 0; time_ms--) buildtimes_kit_feed(&g_series, 1, time_ms);
+    for (uint32_t time_ms = 21; time_ms > 0; time_ms--) CHECK(test, buildtimes_kit_feed(&g_series, 1, time_ms));
     check_answer(test, &odd);
 }
 
@@ -85,9 +85,9 @@ static void t_only_the_last_512_count(ctest_t *test) {
     static const buildtimes_answer full = {112, 0, 512, 195, 256, 461, BUILDTIMES_MISSED};
     static const buildtimes_answer later = {112, 0, 512, 23, 344, 549, BUILDTIMES_MISSED};
     begin();
-    for (uint32_t time_ms = 1; time_ms <= KEPT; time_ms++) buildtimes_kit_feed(&g_series, 1, time_ms);
+    for (uint32_t time_ms = 1; time_ms <= KEPT; time_ms++) CHECK(test, buildtimes_kit_feed(&g_series, 1, time_ms));
     check_answer(test, &full);
-    for (uint32_t time_ms = KEPT + 1; time_ms <= ALL; time_ms++) buildtimes_kit_feed(&g_series, 1, time_ms);
+    for (uint32_t time_ms = KEPT + 1; time_ms <= ALL; time_ms++) CHECK(test, buildtimes_kit_feed(&g_series, 1, time_ms));
     check_answer(test, &later);
 }
 
@@ -117,8 +117,8 @@ static void t_a_machine_fault_does_not_make_us_faster(ctest_t *test) {
     static const buildtimes_answer before = {20, 0, 20, 850, 100, 500, BUILDTIMES_MISSED};
     static const buildtimes_answer after = {20, FAULTS, 20, 850, 100, 500, BUILDTIMES_MISSED};
     begin();
-    buildtimes_kit_feed(&g_series, 17, 100);
-    buildtimes_kit_feed(&g_series, 3, 500);
+    CHECK(test, buildtimes_kit_feed(&g_series, 17, 100));
+    CHECK(test, buildtimes_kit_feed(&g_series, 3, 500));
     check_answer(test, &before);
     for (uint32_t index = 0; index < FAULTS; index++) {
         buildtimes_line line = buildtimes_kit_line(30 + index, 1);

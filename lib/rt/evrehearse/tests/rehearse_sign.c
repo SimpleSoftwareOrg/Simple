@@ -170,7 +170,8 @@ static void hall_on_row(const ev_view *view, const ev_head *head, const unsigned
     if (row.text == SIGN_DEAF) return;
     verdict = (sign_verdict){.text = row.text, .taken = row.text == SIGN_NOT_TAKEN ? 0 : 1};
     if (row.text == SIGN_BROKEN) {
-        ev_reserve(out, HALL_ROW, sizeof row);
+        unsigned char *left_open = ev_reserve(out, HALL_ROW, sizeof row);
+        if (left_open != NULL) *left_open = 0;
         return;
     }
     sign_emit(out, HALL_VERDICT, &verdict, sizeof verdict);
