@@ -105,5 +105,6 @@ c_library(
 c_fuzz(
     name = "money_sales_shared_fuzz",
     srcs = ["tests/money_sales_shared_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [":model"],
 )
