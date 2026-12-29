@@ -6,6 +6,7 @@ The pages of the club: what their blocks are built from.
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
+- `approval/`: shapes the `posting.one_yes` row into the `club.approval` card of the `post_approval` block.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
   `/night/{night}/money` (the money of one night, for owners; the night page leads there from the income card),
   `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`,
@@ -190,15 +191,17 @@ and says so. When `may_press` is off (or for the viewer), the page writes nothin
 | `posting.key_store` | `show` 0, 1 or 2 | the card about the keys for posting (`keycard/`): what is wrong, that all is fine, or what stops posts now; owners only, never the look-only login |
 | `posting.planned_posts` | `limit` 1 to 40 | the posts that go out by themselves, the next one first, and it goes on after a row |
 | `posting.one_post` | `post`, required | one post with its text, pictures and places |
+| `posting.one_yes` | `post`, required | one post's approval row, with the words of its state |
 
 Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page says
 so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
 
 The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent` (quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row
-(night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
+(night and optional channel when more than one channel is present, `title_short`, toned state or planned time, reasons in their list, plus warnings when present); `post` has
 the block `post` (three cards: first the state with its icon and tone, the channel, the times, the warnings, what cannot be read here and the facts, among
-them the next step; then the text; then what else there is to say: about, pictures, places, notes and hints). They only show; nothing
+them the next step; then the text; then what else there is to say: about, pictures, places, notes and hints) and the block `post_approval` (the approval of
+`posting.one_yes` shaped by `club.approval`: the state in words, who approved it and when, and the clause when it ended; with no row it says `Not known who approved this.`). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
 reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).

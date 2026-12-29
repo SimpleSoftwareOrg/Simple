@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { POSTS_WORDS_BLOCKS = 4 };
+enum { POSTS_WORDS_BLOCKS = 5 };
 
 typedef struct posts_words_row {
     const char *block;
@@ -28,6 +28,9 @@ static const posts_words_row posts_words_rows[POSTS_WORDS_BLOCKS] = {
     {.block = "post",
      .reads = {{.name = "This post", .area = "the posts", .calm = "This post is not here."}},
      .closed = {{.name = "This post", .area = "the posts", .calm = posts_words_role}}},
+    {.block = "post_approval",
+     .reads = {{.name = "The approval", .area = "the posts", .calm = "Not known who approved this."}},
+     .closed = {{.name = "The approval", .area = "the posts", .calm = posts_words_role}}},
 };
 
 const pageblocks_words *face_posts_words_of(const char *block, bool reads_posts) {

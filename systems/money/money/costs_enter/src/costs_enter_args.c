@@ -43,7 +43,8 @@ static bool read_when(costs_enter_call *call) {
     bool monthly = call->how == MONEY_COSTS_PER_MONTH;
     if (monthly && given(call, "date")) return fail(call, "this line is per month: give month, not date.");
     if (!monthly && given(call, "month")) return fail(call, "this line is not per month: give date, not month.");
-    if (!read_night(call, monthly ? "month" : "date", &call->said.day)) return false;
+    if (!read_night(call, monthly ? "month" : "date", &call->night)) return false;
+    call->said.day = call->night;
     call->moved = given(call, "moved_from");
     return !call->moved || read_night(call, "moved_from", &call->moved_from);
 }

@@ -2,6 +2,7 @@
 
 #include "apps/club/face/keycard/keycard.h"
 #include "apps/club/face/looks.h"
+#include "apps/club/face/approval/approval.h"
 #include "apps/club/face/mine/mine.h"
 #include "apps/club/face/month/month.h"
 #include "apps/club/face/night/night.h"
@@ -15,11 +16,12 @@
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
+#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 29, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 31, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -70,6 +72,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "posting.key_store", .table = &keycard_table, .says = "title", .arguments = pages_keys_asks, .argument_count = 1},
     {.name = "posting.planned_posts", .table = &posting_sheets_planned_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.one_post", .table = &posting_sheets_post_table, .says = "title", .arguments = pages_post_asks, .argument_count = 1},
+    {.name = "posting.one_yes", .table = &yes_sheet_table, .says = "yes_words", .arguments = pages_post_asks, .argument_count = 1},
     {.name = "money.night", .table = &view_money_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_bar", .table = &mix_views_bar_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
@@ -82,6 +85,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "club.month", .table = &month_table, .says = "headline"},
     {.name = "club.reading", .table = &reading_table, .says = "headline"},
     {.name = "club.waits", .table = &waits_table, .says = "title"},
+    {.name = "club.approval", .table = &face_approval_table, .says = "yes_words"},
 };
 
 static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {

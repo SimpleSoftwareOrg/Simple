@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "systems/venue/shared/venue_people/venue_people.h"
+
 typedef struct stage_state_row {
     const char *name;
     const void *state;
@@ -13,6 +15,7 @@ static posting_ask_access stage_access;
 static posting_setup_state stage_owners;
 static const char *stage_without;
 static char stage_hex[POSTS_STAGE_HEX_BYTES];
+static venue_people_people stage_people;
 
 static const void *stage_find(const stage_state_row *rows, uint32_t count, const char *name, size_t bytes) {
     if (stage_without != NULL && strcmp(stage_without, name) == 0) return NULL;
@@ -36,7 +39,8 @@ const void *face_posts_stage_state(void *context, const char *name, size_t bytes
         {"editorial.schedule", posting_view_bench_schedule(), sizeof(schedule_state)},
         {"editorial.posting_view_messages", posting_view_bench_state(), sizeof(posting_facts_state)},
         {"editorial.setup_owners", &stage_owners, sizeof(posting_setup_state)},
-        {"editorial.posting_access", &stage_access, sizeof stage_access}};
+        {"editorial.posting_access", &stage_access, sizeof stage_access},
+        {"venue.people", &stage_people, sizeof(stage_people)}};
     (void)context;
     return stage_find(rows, POSTS_STAGE_STATES, name, bytes);
 }
@@ -56,6 +60,7 @@ static void stage_not_sent(uint32_t number, uint32_t slot, int64_t start_after_s
 bool face_posts_stage_begin(uint8_t role) {
     if (!posting_view_wait_kit_open(&stage_bench)) return false;
     stage_without = NULL;
+    memset(&stage_people, 0, sizeof stage_people);
     stage_access = (posting_ask_access){.approvers = {{.person = POSTS_STAGE_OWNER, .enabled = 1u, .used = 1u}},
                                         .editors = {{.person = POSTS_STAGE_OWNER, .role = role, .used = 1u}},
                                         .approver_count = 1u,
@@ -76,6 +81,10 @@ void face_posts_stage_no_approver(void) {
 
 void face_posts_stage_without(const char *state) {
     stage_without = state;
+}
+
+venue_people_people *face_posts_stage_people(void) {
+    return &stage_people;
 }
 
 const char *face_posts_stage_hex(uint32_t place) {

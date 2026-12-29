@@ -72,3 +72,7 @@ source day 4 calendar.line_up_due
 source day 5 posting.waiting_count
 block posting 85 post_approval
 source posting 85 posting.one_yes
+block posting 86 keys_fine
+source posting 86 posting.key_store
+block posting 87 keys_now
+block posting 88 keys_wrong

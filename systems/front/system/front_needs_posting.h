@@ -52,6 +52,7 @@ static const may_need front_needs_posting[] = {
     {.action = "posting.key_store", .kind = MAY_OWNER},
     {.action = "posting.planned_posts", .kind = MAY_OWNER},
     {.action = "posting.one_post", .kind = MAY_OWNER},
+    {.action = "posting.one_yes", .kind = MAY_OWNER},
 };
 
 static const front_why front_whys_posting[] = {
@@ -103,6 +104,7 @@ static const front_why front_whys_posting[] = {
     {.action = "posting.waiting_count", .why = "How many posts wait for somebody."},
     {.action = "posting.planned_posts", .why = "The posts that go out by themselves."},
     {.action = "posting.one_post", .why = "One post as it goes out, with its text."},
+    {.action = "posting.one_yes", .why = "Who approved one post, and when."},
 };
 
 #endif
