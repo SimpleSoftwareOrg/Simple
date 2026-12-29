@@ -28,6 +28,10 @@ const char *posting_answer_lines_key_step(const posting_alerts_state *alerts, ui
     return posting_halt_step(stop->reason, stop->http_status);
 }
 
+bool posting_answer_lines_stays_off(const posting_alerts_state *alerts, uint8_t channel) {
+    return posting_alerts_stop_next(alerts, posting_alerts_stop_of(alerts, channel)) == POSTING_HALT_NEXT_STAYS_OFF;
+}
+
 void posting_answer_lines_name_stop(const posting_alerts_state *alerts, const posting_group *group, posting_group_line *line) {
     if (group->count == 0u || posting_answer_lines_key_step(alerts, group->channel) == NULL) return;
     line->action = "none";

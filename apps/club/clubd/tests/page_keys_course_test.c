@@ -37,13 +37,16 @@ static void t_a_post_goes_by_itself_once_the_key_is_added(ctest_t *test) {
     CHECK(test, posts_kit_look("/", "page01") && !page_kit_says("Posts to Telegram wait"));
 }
 
+static bool course_promises_nothing(const char *address, const char *words) {
+    return posts_kit_look(address, "page01") && page_kit_says(words) && !page_kit_says("go out at once");
+}
+
 static void t_a_channel_switched_off_by_hand_stays_off(ctest_t *test) {
     static const char words[] = "Posts to Telegram wait until it is added. The channel stays off until a person switches it on.";
     if (!course_stops(test)) return;
     const uint32_t before = keys_kit_sent.posts;
     CHECK(test, posts_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":false"));
-    CHECK(test, posts_kit_look("/", "page01") && page_kit_says(words) && !page_kit_says("go out at once"));
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("The channel stays off") && !page_kit_says("go out at once"));
+    CHECK(test, course_promises_nothing("/", words) && course_promises_nothing("/posts", "The channel stays off"));
     course_add(STORE_KIT_LIVE);
     CHECK(test, store_kit_settle() && course_runs(1));
     CHECK_EQ_U64(test, keys_kit_sent.posts, before);
