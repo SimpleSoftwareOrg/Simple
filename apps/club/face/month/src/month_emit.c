@@ -89,7 +89,7 @@ static void month_emit_night(rows *builder, uint16_t shape, const month_night *n
     uint64_t start = 0;
     rows_begin(builder, shape);
     month_copy_words(builder, MONTH_KEY_ROW, night, "id");
-    month_copy_words(builder, MONTH_KEY_TITLE, night, shape == MONTH_SHAPE_LATER ? "title_short" : "title");
+    month_copy_words(builder, MONTH_KEY_TITLE, night, night->short_title ? "title_short" : "title");
     rows_unsigned_data(builder, MONTH_KEY_NIGHT_DAY, (uint64_t)night->slot.day);
     if (core_parse_u64(rows_data_text(night->data, month_place_of(night->slot), core_str_from_cstr("start_at"), digits), &start)) {
         month_put_clock(builder, (int64_t)(start & INT64_MAX));
@@ -109,7 +109,7 @@ void month_merge_entries(rows *builder, const month_list *past, const month_list
     while (past_index < past->count || coming_index < coming->count) {
         bool take_past = coming_index >= coming->count ||
                          (past_index < past->count && past->items[past_index].day <= coming->items[coming_index].day);
-        month_night night = {.data = past->data};
+        month_night night = {.data = past->data, .short_title = true};
         if (take_past) {
             night.slot = past->items[past_index];
             past_index += 1u;
@@ -125,6 +125,7 @@ static void month_emit_later(rows *builder, const month_list *coming, const mont
     int32_t next_month = eutime_month_next(eutime_month_first(head->chosen_day));
     for (uint32_t index = 0; index < coming->count; index++) {
         month_night night = month_coming_night(coming, index, head->due_bits);
+        night.short_title = true;
         if (night.slot.day >= next_month) month_emit_night(builder, MONTH_SHAPE_LATER, &night);
     }
 }
