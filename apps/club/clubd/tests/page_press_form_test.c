@@ -21,6 +21,7 @@ typedef struct form_typed {
 static const char FORM_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,money\n";
 static const char FORM_AND_POSTS[] = "PAGE_BLOCKS=on\nPAGE_PRESS=posting,money\n";
 static const char form_unable[] = "{\"outcome\":\"not_done\",\"words\":\"No question could be opened just now. Try again.\"}";
+static const char form_next_number[] = "42434445464748494a4b4c4d4e4f5051";
 static const char FORM_HEAD[] =
     "{\"surfaceId\":\"x\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":"
     "{\"simple_screen\":{\"title\":\"Enter\",\"icon\":\"edit\",\"sources\":{}}}},\"components\":";
@@ -123,7 +124,7 @@ static void t_a_form_that_is_only_a_document_is_asked(ctest_t *test) {
 
 static void t_a_form_that_is_only_a_document_is_done_after_the_yes(ctest_t *test) {
     CHECK(test, form_asked());
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
     const money_sales_shared_night *night = form_night_now();
@@ -136,7 +137,7 @@ static void t_a_yes_counts_once_and_not_too_early(ctest_t *test) {
     CHECK(test, form_asked());
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"early\""));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"done\""));
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
@@ -148,11 +149,11 @@ static void t_a_question_lapses_and_can_be_put_away(ctest_t *test) {
     CHECK(test, form_asked());
     CHECK_EQ_U64(test, page_ask_no(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"closed\""));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
     CHECK(test, form_asked());
-    page_ask_clock_ms += PAGE_ASK_LIFE_MS + 1;
+    page_ask_pass(PAGE_ASK_LIFE_MS + 1);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
     CHECK(test, form_nothing_written());
@@ -168,20 +169,22 @@ static void t_no_question_opens_when_drawing_a_number_fails(ctest_t *test) {
     CHECK(test, page_ask_start(FORM_ON));
     page_ask_random_fail = true;
     form_asks_nothing(test, page_ask_send(form_press(form_night), "page01"));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
-    CHECK_EQ_U64(test, page_ask_yes("00000000000000000000000000000000", "page01"), 200);
+    page_ask_pass(PAGE_ASK_WAIT_MS);
+    CHECK_EQ_U64(test, page_ask_yes("00000000000000000000000000000000", "page01"), 400);
+    CHECK_EQ_U64(test, page_ask_yes(form_next_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
     CHECK(test, form_nothing_written());
     page_ask_random_fail = false;
     CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page01"), 200);
-    CHECK(test, page_kit_says("{\"outcome\":\"ask\",\"number\":\""));
+    CHECK(test, page_ask_read_number(page_ask_number));
+    CHECK_EQ_STR(test, page_ask_number, form_next_number);
 }
 
 static void t_a_repeated_draw_gives_no_second_question(ctest_t *test) {
     CHECK(test, form_asked());
     page_ask_random_repeats = true;
     form_asks_nothing(test, page_ask_send(form_press(form_night), "page01"));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
     CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page01"), 200);
@@ -215,7 +218,7 @@ static void t_faults_stand_at_their_fields(ctest_t *test) {
 
 static void t_a_person_without_the_right_changes_nothing(ctest_t *test) {
     CHECK(test, form_asked());
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
     CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page02"), 200);
@@ -227,7 +230,7 @@ static void t_a_person_without_the_right_changes_nothing(ctest_t *test) {
 static void t_what_changed_meanwhile_takes_no_yes(ctest_t *test) {
     CHECK(test, form_asked());
     CHECK(test, keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":1,\"door\":2"));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Something changed meanwhile, so nothing was done. "
                                        "Press the button again to see how it stands now.\"}");
@@ -274,7 +277,7 @@ static void t_a_cost_is_shown_before_it_is_saved(ctest_t *test) {
     CHECK_EQ_U64(test, form_cost("{\"line\":\"Cleaning\",\"date\":\"2027-01-13\",\"amount\":6000,\"vat\":\"20\"}"), 200);
     CHECK(test, page_kit_says("\"title\":\"Save the cost?\"") && page_kit_says("\"Amount: 60.00 euro\"") && !page_kit_says("confirm"));
     CHECK(test, page_ask_read_number(page_ask_number));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
 }

@@ -20,7 +20,7 @@ static void t_a_new_page_kept_by_a_press_opens_for_everybody_who_may(ctest_t *te
     CHECK(test, press_shows(page, "page02", "There is no such page for you."));
     CHECK_EQ_U64(test, page_ask_send(press_keep, "page01"), 200);
     CHECK(test, page_ask_read_number(page_ask_number));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, press_shows(page, "page02", "To order"));
     CHECK(test, !page_kit_says("There is no such page for you."));
