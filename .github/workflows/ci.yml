@@ -35,6 +35,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FUZZ_RUNS: 20000
+  # A git download that is silent for 30 s ends and is tried again (actions/checkout three times, setup.sh too). Without this a hosted machine
+  # now and then waited 5 to 8 minutes in it (29 December 2026: 5 of 1,229 jobs), and with it the whole merge group.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
