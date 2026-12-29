@@ -58,7 +58,7 @@ static void guestmon_take_move(guestmon *driver, const evhost_delivery *delivery
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (!guestmon_finish_encode(driver, qmp_cmd_abs_move(&out, guestmon_next_id(driver), req.pos_x, req.pos_y),
                                 req.request_num, &out))
         return;
@@ -78,7 +78,7 @@ static void guestmon_take_button(guestmon *driver, const evhost_delivery *delive
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (!guestmon_finish_encode(driver, qmp_cmd_button(&out, guestmon_next_id(driver), mapped, req.pressed != 0u),
                                 req.request_num, &out))
         return;
@@ -97,7 +97,7 @@ static void guestmon_take_key(guestmon *driver, const evhost_delivery *delivery)
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (!guestmon_finish_encode(driver, qmp_cmd_key(&out, guestmon_next_id(driver), core_str_from_cstr(qcode),
                                                     req.pressed != 0u), req.request_num, &out))
         return;
@@ -119,7 +119,7 @@ static void guestmon_take_shot(guestmon *driver, const evhost_delivery *delivery
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     qmp_codec_rc enc = qmp_cmd_screendump(&out, guestmon_next_id(driver), (core_str_t){full_path, path_len});
     if (guestmon_finish_encode(driver, enc, req.request_num, &out))
         guestmon_launch_flight(driver, GUESTMON_REQ_SHOT, req.request_num, core_buf_len(&out));

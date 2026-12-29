@@ -41,7 +41,7 @@ core_str_t testrows_behind(core_str_t text, size_t place) {
 
 core_str_t testrows_first_word(core_str_t text) {
     core_str_t word = text;
-    (void)core_str_split_once(text, core_str_from_cstr(" "), &word, NULL);
+    core_str_halve(text, core_str_from_cstr(" "), &word, NULL);
     return word;
 }
 

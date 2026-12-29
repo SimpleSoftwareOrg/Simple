@@ -66,7 +66,7 @@ static void signs_of_cookie(wipe_job *job) {
     bool more = true;
     while (more && !job->signs_known) {
         more = core_str_split_once(tail, core_str_from_cstr("\n"), &line, &tail);
-        (void)core_str_split_once(line, core_str_from_cstr("\r"), &line, NULL);
+        core_str_halve(line, core_str_from_cstr("\r"), &line, NULL);
         if (is_cookie_line(line)) {
             signs_of_line(job, line);
         }

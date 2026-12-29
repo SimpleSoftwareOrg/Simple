@@ -331,7 +331,7 @@ static void posting_setup_bench_capture_reply(posting_setup_bench *bench, const 
     memset(bench->reply_text, 0, sizeof bench->reply_text);
     if (tail_len > 0u && tail_len < sizeof bench->reply_text) {
         core_buf_t rendered;
-        (void)core_buf_init(&rendered, bench->reply_text, sizeof bench->reply_text);
+        CORE_BUF_START(&rendered, bench->reply_text);
         if (rows_render(payload + fixed_len, tail_len, &rendered) == ROWS_RENDERED) {
             (void)posting_setup_bench_u32(core_buf_len(&rendered), &bench->reply_len);
         }

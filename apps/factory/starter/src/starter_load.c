@@ -25,7 +25,7 @@ starter_act starter_act_now(starter *self, uint64_t who, const char *reason) {
 
 void starter_says(starter *self, const char *text, const char *more) {
     core_buf_t into;
-    (void)core_buf_init(&into, self->said, sizeof self->said);
+    CORE_BUF_START(&into, self->said);
     core_buf_put_str(&into, core_str_from_cstr(text));
     if (more != NULL) core_buf_put_str(&into, core_str_from_cstr(more));
     (void)fprintf(stderr, "starter: %s\n", self->said);
@@ -33,7 +33,7 @@ void starter_says(starter *self, const char *text, const char *more) {
 
 bool starter_path(starter *self, char path[STARTER_PATH], const char *one, const char *two) {
     core_buf_t into;
-    (void)core_buf_init(&into, path, STARTER_PATH);
+    core_buf_start(&into, path, STARTER_PATH);
     core_buf_put_str(&into, core_str_from_cstr(self->folder));
     core_buf_put_char(&into, '/');
     core_buf_put_str(&into, core_str_from_cstr(one));
@@ -87,7 +87,7 @@ bool starter_note_keep(starter *self) {
     const ports_kfs_t files = posix_fs_port(&self->folders[0]);
     core_buf_t into;
     core_str_t text;
-    (void)core_buf_init(&into, self->scratch, STARTER_NOTE_BYTES);
+    core_buf_start(&into, self->scratch, STARTER_NOTE_BYTES);
     if (!starter_note_write(&self->note, &into)) return false;
     text = core_buf_str(&into);
     return files.ops->replace(files.ctx, core_str_from_cstr(note_name), text.ptr, text.len, NOTE_MODE) == PORTS_KFS_OK;

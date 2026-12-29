@@ -175,8 +175,8 @@ shell_rc shell_change(shell_screens *screens, const shell_wish *wish, shell_room
     screens->said = SHELL_SAID_NOTHING;
     if (!core_str_starts_with(wish->change, shell_str("screen "))) told = screens_layout(screens, wish, room);
     else {
-        (void)core_str_split_once(wish->change, shell_str(" "), NULL, &line);
-        (void)core_str_split_once(line, shell_str(" "), NULL, &place);
+        core_str_halve(wish->change, shell_str(" "), NULL, &line);
+        core_str_halve(line, shell_str(" "), NULL, &place);
         told = core_str_starts_with(line, shell_str("open ")) ? screens_open(screens, place) : screens_arrange(screens, line, wish, room);
     }
     if (told == SHELL_DONE) screens->revision++;

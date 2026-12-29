@@ -6,7 +6,7 @@ static bool next_word(relplan_cursor *cursor, core_str_t *line, core_str_t *word
     if (line->len == 0u) {
         return relplan_refuse(cursor, RELPLAN_MISSING, (core_str_t){0});
     }
-    (void)core_str_split_once(*line, core_str_from_cstr(" "), word, line);
+    core_str_halve(*line, core_str_from_cstr(" "), word, line);
     if (word->len == 0u) {
         return relplan_refuse(cursor, RELPLAN_BAD_SPACE, (core_str_t){0});
     }
@@ -84,7 +84,7 @@ static bool read_figure(relplan_cursor *cursor, core_str_t word, core_str_t name
 
 static bool read_figure_value(relplan_cursor *cursor, core_str_t word, core_str_t key, relplan_step *step) {
     core_str_t value;
-    (void)core_str_split_once(word, core_str_from_cstr("="), NULL, &value);
+    core_str_halve(word, core_str_from_cstr("="), NULL, &value);
     if (step->figure_count == 0u) {
         return relplan_refuse(cursor, RELPLAN_OUT_OF_PLACE, word);
     }
@@ -102,7 +102,7 @@ static bool read_figure_value(relplan_cursor *cursor, core_str_t word, core_str_
 static bool read_pair(relplan_cursor *cursor, core_str_t word, relplan_step *step) {
     core_str_t key;
     core_str_t value;
-    (void)core_str_split_once(word, core_str_from_cstr("="), &key, &value);
+    core_str_halve(word, core_str_from_cstr("="), &key, &value);
     if (relplan_same(key, "errors")) {
         return read_figure(cursor, word, value, step);
     }

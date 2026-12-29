@@ -16,7 +16,7 @@ bool loopwork_call(loopwork *work) {
     loopworld_answer *answer = &work->answer;
     core_buf_t step;
     char text[LOOPBOOK_ID_BYTES];
-    (void)core_buf_init(&step, text, sizeof text);
+    CORE_BUF_START(&step, text);
     looptext_put(&step, "gh ");
     looptext_put(&step, work->command.word[1]);
     if (!loopcommand_run(work->world, &work->command, answer)) return loopwork_fail(work, core_buf_cstr(&step), answer->err);
@@ -106,7 +106,7 @@ bool loopwork_may_land(loopwork *work) {
     core_buf_t local;
     core_str_t deploy;
     char text[LOOPBOOK_ID_BYTES];
-    (void)core_buf_init(&local, text, sizeof text);
+    CORE_BUF_START(&local, text);
     if (!work->world->ops->local(work->world->context, "%Y-%m-%dT%H:%M", &local)) {
         return loopwork_fail(work, "waits to land", core_str_from_cstr("the hour is not known"));
     }

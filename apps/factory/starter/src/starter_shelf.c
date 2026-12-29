@@ -92,7 +92,7 @@ static bool keep(starter_shelf *shelf, const verstore_note *note) {
     verstore_table table = {.versions = shelf->versions, .count = name_versions(shelf)};
     verstore_rc said = VERSTORE_TOO_LARGE;
     core_buf_t into;
-    (void)core_buf_init(&into, shelf->text, sizeof shelf->text);
+    CORE_BUF_START(&into, shelf->text);
     if (verbook_write(&shelf->next, &into)) {
         table.text = core_buf_str(&into);
         said = verstore_change(&shelf->store, note, &table);

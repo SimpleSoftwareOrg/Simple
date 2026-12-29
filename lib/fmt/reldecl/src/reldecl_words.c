@@ -76,7 +76,7 @@ bool reldecl_line_ok(const reldecl_cursor *cursor) {
 bool reldecl_next_word(reldecl_cursor *cursor, core_str_t *word) {
     *word = (core_str_t){0};
     if (cursor->rest.len == 0) return reldecl_refuse(cursor, RELDECL_MISSING, *word);
-    (void)core_str_split_once(cursor->rest, core_str_from_cstr(" "), word, &cursor->rest);
+    core_str_halve(cursor->rest, core_str_from_cstr(" "), word, &cursor->rest);
     return word->len > 0 || reldecl_refuse(cursor, RELDECL_BAD_SPACE, *word);
 }
 

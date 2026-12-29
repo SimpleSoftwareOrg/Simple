@@ -5,7 +5,7 @@ enum { LOOPCLEAN_MEASURE_SECONDS = 60 };
 
 static void loopclean_add_folder(loopclean *clean, core_str_t runs, const char *between, int64_t run) {
     core_buf_t folder;
-    (void)core_buf_init(&folder, clean->place, sizeof clean->place);
+    CORE_BUF_START(&folder, clean->place);
     core_buf_put_str(&folder, runs);
     looptext_put(&folder, between);
     core_buf_put_u64(&folder, (uint64_t)run);

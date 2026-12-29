@@ -100,7 +100,7 @@ static viewerscreens_rc answer_unit(viewerscreens_answer *answer, viewerscreens_
     core_buf_t unit;
     size_t len;
     if (!answer->waiting) return VIEWERSCREENS_NONE;
-    (void)core_buf_init(&unit, out->bytes, out->cap);
+    core_buf_start(&unit, out->bytes, out->cap);
     if (a2ui_encode_answered(&unit, &answer->press) != A2UI_OUT_OK) return VIEWERSCREENS_ROOM;
     len = core_buf_len(&unit);
     if (len > out->room) return VIEWERSCREENS_ROOM;
@@ -118,7 +118,7 @@ viewerscreens_rc viewerscreens_next(viewerscreens *screens, uint32_t slot, viewe
     pick.slot_ptr = &screens->config.slots[slot];
     for (uint32_t index = 0u; index < screens->config.surface_count; index++) {
         pick.index = index;
-        (void)core_buf_init(&unit, out->bytes, out->cap);
+        core_buf_start(&unit, out->bytes, out->cap);
         said = surface_unit(&pick, out);
         if (said != VIEWERSCREENS_NONE) return said;
     }

@@ -37,7 +37,7 @@ static size_t landquestion_row_of(core_str_t line) {
     if (core_str_eq(line, core_str_from_cstr(landquestion_rows[0].mark))) {
         return 0;
     }
-    (void)core_str_split_once(line, core_str_from_cstr(" "), &mark, NULL);
+    core_str_halve(line, core_str_from_cstr(" "), &mark, NULL);
     while (row < LANDQUESTION_ROWS && !core_str_eq(mark, core_str_from_cstr(landquestion_rows[row].mark))) {
         row++;
     }
@@ -72,11 +72,11 @@ static landquestion_refusal landquestion_row_take(core_str_t line, landquestion 
     core_str_t rest;
     landquestion_refusal refusal;
     core_str_t space = core_str_from_cstr(" ");
-    (void)core_str_split_once(line, space, NULL, &rest);
+    core_str_halve(line, space, NULL, &rest);
     if (row->parts[1].shape == LANDQUESTION_AS_NOTHING) {
         return landquestion_value_take(rest, question, row->parts[0]);
     }
-    (void)core_str_split_once(rest, space, &line, &rest);
+    core_str_halve(rest, space, &line, &rest);
     refusal = landquestion_value_take(line, question, row->parts[0]);
     return refusal == LANDQUESTION_FINE ? landquestion_value_take(rest, question, row->parts[1]) : refusal;
 }

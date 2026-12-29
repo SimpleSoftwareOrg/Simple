@@ -100,7 +100,7 @@ static void calendar_view_night_line_up(rows *builder, const calendar_view_night
     size_t count = read->content == NULL ? 0
                                          : venue_calendar_content_djs(read->content, event->core.event_id, names,
                                                                       CALENDAR_DJS_COUNT_MAX);
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     if (count == 0) core_buf_put_str(&out, core_str_from_cstr("Not in the calendar yet"));
     else if (!calendar_view_night_names_valid(names, count)) core_buf_put_str(&out, core_str_from_cstr(night_unreadable));
     else calendar_view_night_put_line_up(&out, names, count);
@@ -111,7 +111,7 @@ static void calendar_view_night_put_field(rows *builder, const calendar_view_nig
     char place[CALENDAR_VIEW_BEGINNING_BYTES + 1];
     core_buf_t out;
     core_str_t text = field->english.len > 0 ? field->english : field->bulgarian;
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     if (text.len == 0) core_buf_put_str(&out, core_str_from_cstr(field->none));
     else calendar_view_night_put_cut(&out, calendar_view_night_shown(text), field->limit);
     rows_text_data(builder, field->key, core_buf_str(&out));
@@ -155,7 +155,7 @@ static void calendar_view_night_ticket_name(rows *builder, const calendar_ticket
     core_str_t bulgarian = calendar_view_night_stored(ticket->name_bg, ticket->bg_len, sizeof ticket->name_bg);
     core_str_t name = english.len > 0 ? english : bulgarian;
     if (name.len == 0) {
-        (void)core_buf_init(&out, numbered, sizeof numbered);
+        CORE_BUF_START(&out, numbered);
         core_buf_put_str(&out, core_str_from_cstr("Ticket "));
         core_buf_put_u64(&out, place);
         name = core_buf_str(&out);
@@ -169,7 +169,7 @@ static void calendar_view_night_ticket_price(rows *builder, const calendar_ticke
     face_words words = {.base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
     int64_t cents = ticket->price < 0 ? 0 : ticket->price;
     rows_cents_data(builder, CALENDAR_VIEW_KEY_PRICE, cents);
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     core_buf_put_str(&out, face_words_money(&words, cents));
     if (ticket->per_couple != 0u) core_buf_put_str(&out, core_str_from_cstr(" for two"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_PRICE_WORDS, core_buf_str(&out));
@@ -180,7 +180,7 @@ static void calendar_view_night_ticket(rows *builder, const venue_calendar_entry
     char identity[NIGHT_TICKET_ID_BYTES];
     char uuid[WORDS_UUID_BYTES];
     core_buf_t out;
-    (void)core_buf_init(&out, identity, sizeof identity);
+    CORE_BUF_START(&out, identity);
     core_buf_put_str(&out, (core_str_t){uuid, words_uuid_text(event->core.event_id, uuid, sizeof uuid)});
     core_buf_put_char(&out, '.');
     core_buf_put_u64(&out, place);

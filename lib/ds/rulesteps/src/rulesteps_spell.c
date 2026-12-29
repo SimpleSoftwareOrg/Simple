@@ -17,7 +17,7 @@ core_str_t rulesteps_finish_buf(rulesteps_words *words, const core_buf_t *buffer
 core_str_t rulesteps_save_str(rulesteps_words *words, core_str_t text) {
     core_buf_t buffer = {0};
     size_t room = RULESTEPS_TEXT_BYTES - words->text_bytes;
-    (void)core_buf_init(&buffer, words->texts + words->text_bytes, room);
+    core_buf_start(&buffer, words->texts + words->text_bytes, room);
     core_buf_put_str(&buffer, text);
     return rulesteps_finish_buf(words, &buffer);
 }
@@ -29,7 +29,7 @@ core_str_t rulesteps_save_cstr(rulesteps_words *words, const char *text) {
 core_str_t rulesteps_save_u64(rulesteps_words *words, uint64_t number) {
     core_buf_t buffer = {0};
     size_t room = RULESTEPS_TEXT_BYTES - words->text_bytes;
-    (void)core_buf_init(&buffer, words->texts + words->text_bytes, room);
+    core_buf_start(&buffer, words->texts + words->text_bytes, room);
     core_buf_put_u64(&buffer, number);
     return rulesteps_finish_buf(words, &buffer);
 }

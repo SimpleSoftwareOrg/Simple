@@ -50,7 +50,7 @@ static void put_number(page_rows *pen, uint32_t number) {
     char room[PAGE_NUMBER_MAX];
     core_buf_t text;
     if (pen->digits == 0u) return;
-    (void)core_buf_init(&text, room, sizeof room);
+    CORE_BUF_START(&text, room);
     if (number > 0u) core_buf_put_u64(&text, number);
     put_blanks(pen, 1u + pen->digits - (core_buf_len(&text) & UINT32_MAX));
     put(pen, core_buf_cstr(&text), core_buf_len(&text));
@@ -91,7 +91,7 @@ static void put_code(page_rows *pen, const char *before, uint32_t code, uint32_t
     core_buf_t text;
     uint32_t count = least;
     while (count < 2u * sizeof code && code >> (PAGE_NIBBLE_BITS * count) != 0u) count++;
-    (void)core_buf_init(&text, room, sizeof room);
+    CORE_BUF_START(&text, room);
     core_buf_put_str(&text, core_str_from_cstr(before));
     for (uint32_t left = count; left > 0u; left--) {
         core_buf_put_char(&text, digits[(code >> (PAGE_NIBBLE_BITS * (left - 1u))) & PAGE_NIBBLE_MASK]);

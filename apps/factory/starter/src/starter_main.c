@@ -96,7 +96,7 @@ static int32_t order(starter *self, char **words) {
     char line[STARTER_ORDER_BYTES];
     core_buf_t into;
     core_buf_t answer;
-    (void)core_buf_init(&into, line, sizeof line);
+    CORE_BUF_START(&into, line);
     core_buf_put_str(&into, core_str_from_cstr(words[2]));
     if (words[FIRST_WORD] != NULL) {
         core_buf_put_char(&into, ' ');
@@ -104,7 +104,7 @@ static int32_t order(starter *self, char **words) {
     }
     if (core_buf_overflow(&into) || starter_order_read(core_buf_str(&into)).call == STARTER_NO_CALL) return CODE_WRONG;
     static char text[STARTER_ANSWER];
-    (void)core_buf_init(&answer, text, sizeof text);
+    CORE_BUF_START(&answer, text);
     if (!starter_ask(self, words[1], core_buf_str(&into), &answer)) {
         (void)fputs("starter: no answer: wrong folder, or a starter that begins or ends now\n", stderr);
         return CODE_REFUSED;

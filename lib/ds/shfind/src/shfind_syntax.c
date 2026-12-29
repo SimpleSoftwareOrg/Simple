@@ -68,7 +68,7 @@ static uint32_t names_used(core_str_t whole) {
     uint32_t uses = 0;
     core_str_t name = {0};
     while (core_str_split_once(whole, core_str_from_cstr("[:"), NULL, &whole)) {
-        (void)core_str_split_once(whole, core_str_from_cstr(":]"), &name, NULL);
+        core_str_halve(whole, core_str_from_cstr(":]"), &name, NULL);
         if (shfind_is(name, "digit") || shfind_is(name, "xdigit")) continue;
         uses |= shfind_is(name, "space") ? SHFIND_USES_SPACES : SHFIND_USES_NAMES;
     }

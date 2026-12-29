@@ -140,7 +140,7 @@ bool d1_request_bench_built(uint16_t operation, const void *arg, bench_sent *sen
 const char *bench_body_of(const char *sql, const char *params) {
     static char room[BENCH_BODY_ROOM];
     core_buf_t body;
-    (void)core_buf_init(&body, room, sizeof room - 1);
+    core_buf_start(&body, room, sizeof room - 1);
     core_buf_put_str(&body, core_str_from_cstr("{\"sql\":\""));
     core_buf_put_str(&body, core_str_from_cstr(sql));
     core_buf_put_str(&body, core_str_from_cstr("\",\"params\":["));

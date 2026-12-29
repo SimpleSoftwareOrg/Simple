@@ -92,7 +92,7 @@ static void loopstage_note(loopstage *stage, const char *verb, core_str_t object
     const size_t length = strlen(stage->did);
     core_buf_t into;
     if (sizeof stage->did - length <= object.len + LOOPSTAGE_LIST) return;
-    (void)core_buf_init(&into, stage->did + length, sizeof stage->did - length);
+    core_buf_start(&into, stage->did + length, sizeof stage->did - length);
     looptext_put(&into, verb);
     core_buf_put_char(&into, ' ');
     core_buf_put_str(&into, object);
@@ -179,7 +179,7 @@ static bool loopstage_is_base(const loopcommand *command) {
 
 static void loopstage_keep_command(char *kept, const loopcommand *command) {
     core_buf_t into;
-    (void)core_buf_init(&into, kept, LOOPSTAGE_TEXT);
+    core_buf_start(&into, kept, LOOPSTAGE_TEXT);
     for (uint32_t index = 0; index < command->words; index++) {
         looptext_put(&into, command->word[index]);
         core_buf_put_char(&into, '\n');
@@ -220,7 +220,7 @@ static void loopstage_list_box(core_buf_t *into, const char *box, const char *co
 
 static core_str_t loopstage_list_boxes(loopstage *stage) {
     core_buf_t into;
-    (void)core_buf_init(&into, stage->boxes, sizeof stage->boxes);
+    CORE_BUF_START(&into, stage->boxes);
     loopstage_list_box(&into, stage->check_box, stage->check_command);
     loopstage_list_box(&into, stage->base_box, stage->base_command);
     looptext_put(&into, stage->strange_box == NULL ? "" : stage->strange_box);
@@ -336,7 +336,7 @@ static core_str_t loopstage_entry(const loopstage *stage, const char *tree, cons
     core_buf_t into;
     if (stage->base_has_no_check && strcmp(path, ".github/factory/check.sh") == 0) return core_str_from_cstr("");
     if (stage->base_has_no_list && strcmp(tree, "base") == 0 && strcmp(path, "tools/guard/files.tsv") == 0) return core_str_from_cstr("");
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     looptext_put(&into, "100644 blob ");
     looptext_put(&into, tree);
     looptext_put(&into, "\t");
@@ -406,7 +406,7 @@ void loopstage_answer(loopstage *stage, const char *file, const loopstage_verdic
 void loopstage_answer_for(loopstage *stage, int64_t run, const char *file, const loopstage_verdict *said) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     loopstage_put_answer(stage, &into, said);
     loopstage_lay_answer(stage, run, file, core_buf_str(&into));
 }
@@ -417,9 +417,9 @@ void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char
     char name[PORTS_KFS_NAME_MAX + 1u];
     core_buf_t into;
     core_buf_t file;
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     loopstage_put_answer(stage, &into, &said);
-    (void)core_buf_init(&file, name, sizeof name);
+    CORE_BUF_START(&file, name);
     looptext_put(&file, word);
     core_buf_put_char(&file, '.');
     core_buf_put_str(&file, looptext_cut_bytes(core_str_from_cstr(digest), LOOPSTAGE_NAMED));
@@ -470,7 +470,7 @@ static void loopstage_put_settings(core_buf_t *into, bool own_pause) {
 void loopstage_add_settings(loopstage *stage, const char *settings) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     looptext_put(&into, "{");
     looptext_put(&into, settings);
     looptext_put(&into, ",");
@@ -484,8 +484,8 @@ void loopstage_take_two(loopstage *stage) {
     core_str_t head;
     core_str_t tail;
     core_buf_t into;
-    (void)core_buf_init(&into, text, sizeof text);
-    (void)core_str_split_once(core_str_from_cstr(loopstage_conf), core_str_from_cstr(places), &head, &tail);
+    CORE_BUF_START(&into, text);
+    core_str_halve(core_str_from_cstr(loopstage_conf), core_str_from_cstr(places), &head, &tail);
     core_buf_put_str(&into, head);
     looptext_put(&into, places);
     looptext_put(&into, "2");

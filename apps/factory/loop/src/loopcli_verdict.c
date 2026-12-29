@@ -52,7 +52,7 @@ static bool loopcli_read_words(const loopcli_words *more, loopcli_verdict_words 
 static bool loopcli_open_reading(const loopcli *cli, core_str_t run, ports_kfs_t *files) {
     loopwork *work = cli->work;
     core_buf_t path;
-    (void)core_buf_init(&path, work->words_text, sizeof work->words_text);
+    CORE_BUF_START(&path, work->words_text);
     core_buf_put_str(&path, cli->world->home_path);
     looptext_put(&path, "/readings/");
     core_buf_put_str(&path, run);
@@ -105,8 +105,8 @@ static bool loopcli_write_verdict(const loopcli *cli, const ports_kfs_t *files, 
     core_buf_t name;
     core_str_t text;
     char name_text[PORTS_KFS_NAME_MAX + 1u];
-    (void)core_buf_init(&name, name_text, sizeof name_text);
-    (void)core_buf_init(&into, cli->work->patch, sizeof cli->work->patch);
+    CORE_BUF_START(&name, name_text);
+    CORE_BUF_START(&into, cli->work->patch);
     (void)json_w_init(&writer, &into);
     loopcli_put_verdict(&writer, said, note);
     text = core_buf_str(&into);
@@ -133,7 +133,7 @@ static bool loopcli_check_reader(const loopcli_verdict_words *said, const char *
 
 static bool loopcli_read_note(const loopcli *cli, const loopcli_verdict_words *said, core_buf_t *note, const char **trouble) {
     size_t length;
-    (void)core_buf_init(note, cli->work->runs_text, sizeof cli->work->runs_text);
+    CORE_BUF_START(note, cli->work->runs_text);
     if (said->file != NULL && !cli->world->ops->read(cli->world->context, core_str_from_cstr(said->file), note)) {
         return loopcli_say(trouble, "the note cannot be read");
     }

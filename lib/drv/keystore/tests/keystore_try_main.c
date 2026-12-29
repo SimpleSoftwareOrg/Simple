@@ -66,7 +66,7 @@ static uint64_t now_ms(void) {
 
 static void forget_value(void) {
     memset(value_bytes, 0, sizeof value_bytes);
-    (void)core_buf_init(&value, value_bytes, sizeof value_bytes);
+    CORE_BUF_START(&value, value_bytes);
 }
 
 static keystore_rc fetch_one(const char *name, const char *host) {

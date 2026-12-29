@@ -111,7 +111,7 @@ static void screensheet_empty(screensheet *sheet) {
     core_buf_t kept = sheet->kept;
     memset(sheet, 0, sizeof *sheet);
     sheet->kept = kept;
-    (void)core_buf_init(&sheet->kept, kept.data, kept.cap);
+    core_buf_start(&sheet->kept, kept.data, kept.cap);
 }
 
 static bool screensheet_read_lines(screensheet *sheet, core_str_t text) {

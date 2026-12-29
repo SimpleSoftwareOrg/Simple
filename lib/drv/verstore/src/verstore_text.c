@@ -74,7 +74,7 @@ static void put_reason(core_buf_t *into, core_str_t reason) {
 
 size_t verstore_line(char line[VERSTORE_LINE_BYTES], uint64_t number, const verstore_note *note, verstore_rc result) {
     core_buf_t into;
-    (void)core_buf_init(&into, line, VERSTORE_LINE_BYTES);
+    core_buf_start(&into, line, VERSTORE_LINE_BYTES);
     put_number(&into, number);
     put_number(&into, note->time_ms);
     put_word(&into, acts[note->act]);
@@ -89,7 +89,7 @@ size_t verstore_line(char line[VERSTORE_LINE_BYTES], uint64_t number, const vers
 
 size_t verstore_row(char text[VERSTORE_ROW_BYTES], const verstore_version *row) {
     core_buf_t into;
-    (void)core_buf_init(&into, text, VERSTORE_ROW_BYTES);
+    core_buf_start(&into, text, VERSTORE_ROW_BYTES);
     put_word(&into, roles[row->role]);
     put_word(&into, states[row->state]);
     put_number(&into, row->bytes);

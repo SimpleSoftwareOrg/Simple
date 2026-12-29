@@ -60,7 +60,7 @@ static a2ui_view_rc_t draw_main_comps(const viewerlook_state *state, viewerscree
 static a2ui_view_rc_t draw_person_data(const viewerscreens_draw *draw) {
     char num_room[32];
     core_buf_t num_buf;
-    (void)core_buf_init(&num_buf, num_room, sizeof num_room);
+    CORE_BUF_START(&num_buf, num_room);
     core_buf_put_u64(&num_buf, draw->viewer->person);
     return a2ui_view_set_data_json(draw->out, draw->scratch, text_of("/person"), core_buf_str(&num_buf));
 }

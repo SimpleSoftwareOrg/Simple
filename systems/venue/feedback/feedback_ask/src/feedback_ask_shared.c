@@ -37,7 +37,7 @@ uint32_t feedback_ask_texts_bytes(const feedback_ask_texts *texts) {
 static void feedback_ask_unknown(args_reader *reader, const char *name, uint32_t request) {
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(": there is no request R-"));
     core_buf_put_u64(&text, request);
@@ -58,7 +58,7 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
     args_field field = *bounds;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr(bounds->name));
     core_buf_put_str(&text, core_str_from_cstr(" must be an integer from "));
     core_buf_put_u64(&text, (uint64_t)bounds->low);

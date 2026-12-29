@@ -170,7 +170,7 @@ static void chan_keys_bench_take(chan_keys_bench *bench, const ev_head *head, co
     memcpy(&fixed, payload, sizeof fixed);
     bench->replies += 1u;
     bench->is_error = fixed.is_error;
-    (void)core_buf_init(&text, bench->reply, sizeof bench->reply);
+    CORE_BUF_START(&text, bench->reply);
     if (rows_render(payload + sizeof fixed, head->len - CALL_REPLY_BYTES, &text) != ROWS_RENDERED) {
         memset(bench->reply, 0, sizeof bench->reply);
     }

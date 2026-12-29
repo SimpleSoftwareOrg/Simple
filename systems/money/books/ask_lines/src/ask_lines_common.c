@@ -14,7 +14,7 @@ enum { ASK_LINES_JOINED_PARTS = 3 };
 
 static void ask_lines_join(char *room, size_t room_bytes, const char *const *parts) {
     core_buf_t text;
-    (void)core_buf_init(&text, room, room_bytes);
+    core_buf_start(&text, room, room_bytes);
     for (size_t part = 0; part < ASK_LINES_JOINED_PARTS; part++) core_buf_put_str(&text, core_str_from_cstr(parts[part]));
     (void)core_buf_cstr(&text);
 }

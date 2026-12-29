@@ -1,7 +1,7 @@
 #include "lib/fmt/reldecl/tests/reldecl_kit.h"
 
 void reldecl_kit_start(reldecl_kit_text *into) {
-    (void)core_buf_init(&into->buf, into->room, sizeof into->room);
+    CORE_BUF_START(&into->buf, into->room);
 }
 
 void reldecl_kit_put(reldecl_kit_text *into, const char *text) {

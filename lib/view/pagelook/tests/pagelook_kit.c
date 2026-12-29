@@ -152,7 +152,7 @@ pagelook_turn look_kit_run(look_kit *kit, size_t capacity) {
     pagelook *look = look_kit_look(capacity);
     pagelook_turn turn = PAGELOOK_MORE;
     memset(kit_lines, 0, sizeof kit_lines);
-    (void)core_buf_init(&kit->lines, kit_lines, sizeof kit_lines);
+    CORE_BUF_START(&kit->lines, kit_lines);
     kit->steps = 0;
     kit->most_calls = 0;
     if (!pagelook_begin(look, &kit->page, &kit->ask, &kit->asks)) return PAGELOOK_BROKEN;

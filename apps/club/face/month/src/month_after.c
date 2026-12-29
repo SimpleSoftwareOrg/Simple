@@ -16,7 +16,7 @@ static void month_emit_after(rows *builder, int32_t chosen) {
     char place[MONTH_AFTER_BYTES];
     core_buf_t words;
     size_t length = words_long_day_text(chosen, long_day, sizeof long_day);
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     core_buf_put_str(&words, core_str_from_cstr("After "));
     core_buf_put_str(&words, month_name_in((core_str_t){.ptr = long_day, .len = length}));
     rows_begin(builder, MONTH_SHAPE_AFTER);

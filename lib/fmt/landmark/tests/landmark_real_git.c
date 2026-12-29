@@ -37,7 +37,7 @@ static core_str_t read_offer_case(void) {
         "Landing-breaks: lib/fmt/alpha\n"
         "Co-Authored-By: Bob <bob@example.invalid>\n"
         "Landing-breaks: tools/beta\n";
-    (void)core_buf_init(&author_buf, author_room, sizeof author_room);
+    CORE_BUF_START(&author_buf, author_room);
     (void)landmark_read_offer(core_str_from_cstr(offer), &mark, &author_buf);
     fill_figures();
     return core_buf_str(&author_buf);
@@ -63,7 +63,7 @@ static core_str_t prepare_case(const char *mode) {
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "basic";
     core_str_t message = prepare_case(mode);
-    (void)core_buf_init(&output_buf, output_room, sizeof output_room);
+    CORE_BUF_START(&output_buf, output_room);
     landmark_refusal refusal = landmark_write(message, &mark, &output_buf);
     if (refusal.fault != LANDMARK_FINE) {
         fprintf(stderr, "landmark_real_git: %s (line %u)\n", landmark_fault_text(refusal.fault), refusal.line);

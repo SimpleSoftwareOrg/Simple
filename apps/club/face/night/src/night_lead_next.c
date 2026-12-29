@@ -156,7 +156,7 @@ static void night_lead_fill_event(const night_ctx *ctx, const night_lead_state *
         night_lead_fill_running(ctx, slot, event, bufs);
         return;
     }
-    (void)core_str_split_once(night_read_cell(ctx, slot, "time_words", bufs->time_digits),
+    core_str_halve(night_read_cell(ctx, slot, "time_words", bufs->time_digits),
                               core_str_from_cstr(" to "), &event->from, &event->until);
     if (!ctx->cal_has_night || !night_read_parse_range(ctx->cal_night, WORDS_FIRST_DAY, WORDS_LAST_DAY, &shown_night)) return;
     event->day_words = (core_str_t){bufs->day_text, night_lead_long_day(ctx, shown_night, bufs->day_text)};

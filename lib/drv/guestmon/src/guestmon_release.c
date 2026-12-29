@@ -28,7 +28,7 @@ static void guestmon_chunk_add(guestmon_chunk *chunk, uint16_t place, bool keep_
 
 static size_t guestmon_release_step_away(guestmon *driver) {
     core_buf_t out;
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     driver->flight.moved_away = true;
     qmp_codec_rc status = qmp_cmd_abs_move(&out, guestmon_next_id(driver), GUESTMON_NEUTRAL_X, GUESTMON_NEUTRAL_Y);
     return status == QMP_CODEC_OK ? core_buf_len(&out) : 0u;
@@ -44,7 +44,7 @@ static size_t guestmon_release_encode(guestmon *driver) {
         place++;
     }
     driver->flight.released = place;
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     qmp_ups ups = {.keys = chunk.keys, .buttons = chunk.buttons, .key_count = chunk.key_count, .button_count = chunk.button_count};
     qmp_codec_rc status = qmp_cmd_ups(&out, guestmon_next_id(driver), &ups);
     return status == QMP_CODEC_OK ? core_buf_len(&out) : 0u;

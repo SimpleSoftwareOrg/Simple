@@ -66,7 +66,7 @@ static void data_more_words(const rowspanel_work *work, json_writer_t *writer) {
     core_str_t before;
     core_str_t after;
     if (!core_buf_init(&line, bytes, sizeof bytes)) return;
-    (void)core_str_split_once(work->list->more, core_str_from_cstr("#"), &before, &after);
+    core_str_halve(work->list->more, core_str_from_cstr("#"), &before, &after);
     rowspanel_clean(before, ROWSPANEL_NAME_MAX, &line);
     core_buf_put_u64(&line, work->list->total - work->shown);
     rowspanel_clean(after, ROWSPANEL_NAME_MAX, &line);

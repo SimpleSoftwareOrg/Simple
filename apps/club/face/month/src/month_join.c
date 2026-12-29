@@ -67,7 +67,7 @@ void month_insert_sorted(month_slot_info *items, uint32_t count, month_slot_info
 
 static void month_format_headline(const month_coming_head *head, bool coming_ready, char place[MONTH_HEADLINE_BYTES], core_str_t *out) {
     core_buf_t buf;
-    (void)core_buf_init(&buf, place, MONTH_HEADLINE_BYTES);
+    core_buf_start(&buf, place, MONTH_HEADLINE_BYTES);
     if (!coming_ready) {
         core_buf_put_str(&buf, core_str_from_cstr("The coming nights could not be read just now."));
     } else if (head->cut) {

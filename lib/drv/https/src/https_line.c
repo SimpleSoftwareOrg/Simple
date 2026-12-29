@@ -48,7 +48,7 @@ static void put_text(core_buf_t *line, const char *text) {
 }
 
 static void line_begin(core_buf_t *line, char *storage, core_str_t host) {
-    (void)core_buf_init(line, storage, HTTPS_LINE_BYTES);
+    core_buf_start(line, storage, HTTPS_LINE_BYTES);
     put_text(line, "https: ");
     put_printable(line, host);
     put_text(line, ": ");
@@ -185,7 +185,7 @@ void https_line_own_key(const https *driver, core_str_t host) {
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     put_text(&line, "https: a request of system ");
     core_buf_put_u64(&line, system);
     put_text(&line, " kind ");
@@ -198,7 +198,7 @@ void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, con
 void https_line_malformed(const https *driver, uint16_t system) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     put_text(&line, "https: a request of system ");
     core_buf_put_u64(&line, system);
     put_text(&line, " is malformed; answered as no secret");

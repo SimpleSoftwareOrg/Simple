@@ -176,7 +176,7 @@ static void print_list(core_buf_t *out, const char *prefix, const core_str_t *li
 static void print_step_head(core_buf_t *out, const rulesteps *steps, uint32_t index) {
     char label_bytes[256];
     core_buf_t label_buf = {0};
-    (void)core_buf_init(&label_buf, label_bytes, sizeof label_bytes);
+    CORE_BUF_START(&label_buf, label_bytes);
     core_buf_put_str(out, core_str_from_cstr("step "));
     core_buf_put_u64(out, index);
     core_buf_put_char(out, ' ');
@@ -236,7 +236,7 @@ bool rulesteps_kit_has_str(const core_str_t *list, uint32_t count, const char *w
 bool rulesteps_kit_same_label(const buildgraph *graph, uint32_t node, const char *wanted) {
     char bytes[256];
     core_buf_t buffer = {0};
-    (void)core_buf_init(&buffer, bytes, sizeof bytes);
+    CORE_BUF_START(&buffer, bytes);
     return core_str_eq(rulesteps_kit_label(graph, node, &buffer), core_str_from_cstr(wanted));
 }
 

@@ -28,7 +28,7 @@ bool loopbox_is_on(const loopconf *conf) {
 
 static bool loopbox_fail(loopbox *box, const char *step, core_str_t said) {
     core_buf_t into;
-    (void)core_buf_init(&into, box->trouble, sizeof box->trouble);
+    CORE_BUF_START(&into, box->trouble);
     looptext_put(&into, step);
     if (said.len > 0) looptext_put(&into, ": ");
     core_buf_put_str(&into, looptext_cut(said, LOOPBOX_TROUBLE_SAID));
@@ -36,7 +36,7 @@ static bool loopbox_fail(loopbox *box, const char *step, core_str_t said) {
 }
 
 static void loopbox_begin_words(loopbox *box, const char *words) {
-    (void)core_buf_init(&box->words, box->words_text, sizeof box->words_text);
+    CORE_BUF_START(&box->words, box->words_text);
     looptext_put(&box->words, words);
 }
 
@@ -71,7 +71,7 @@ bool loopbox_base_has_check(loopbox *box, bool *has) {
 
 static void loopbox_add_joined(loopbox *box, const char *before, core_str_t text, const char *after) {
     core_buf_t into;
-    (void)core_buf_init(&into, box->line, sizeof box->line);
+    CORE_BUF_START(&into, box->line);
     looptext_put(&into, before);
     core_buf_put_str(&into, text);
     looptext_put(&into, after);

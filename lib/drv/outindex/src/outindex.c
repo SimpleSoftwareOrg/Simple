@@ -13,7 +13,7 @@ _Static_assert(OUTINDEX_PLACES <= TENS * TENS && OUTINDEX_SLOTS <= TENS * TENS, 
 
 core_str_t outindex_name(char text[OUTINDEX_NAME_BYTES], const char *word, uint32_t number) {
     core_buf_t into;
-    (void)core_buf_init(&into, text, OUTINDEX_NAME_BYTES);
+    core_buf_start(&into, text, OUTINDEX_NAME_BYTES);
     core_buf_put_str(&into, core_str_from_cstr(word));
     core_buf_put_char(&into, '-');
     core_buf_put_u64(&into, number / TENS);
@@ -24,7 +24,7 @@ core_str_t outindex_name(char text[OUTINDEX_NAME_BYTES], const char *word, uint3
 outindex_rc outindex_lock(outindex *index, ports_lock_t lock, core_str_t name, uint64_t wait_ms) {
     const uint64_t deadline_ms = index->ports.clock.ops->now_ms(index->ports.clock.ctx) + wait_ms;
     core_buf_t into;
-    (void)core_buf_init(&into, index->path + index->folder_bytes, sizeof index->path - index->folder_bytes);
+    core_buf_start(&into, index->path + index->folder_bytes, sizeof index->path - index->folder_bytes);
     core_buf_put_char(&into, '/');
     core_buf_put_str(&into, name);
     core_buf_put_str(&into, core_str_from_cstr(".lock"));
