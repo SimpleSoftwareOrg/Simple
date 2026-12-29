@@ -62,9 +62,9 @@ typedef struct landmark_mark {
     core_str_t breaks[LANDMARK_BREAKS_MOST];
 } landmark_mark;
 
-landmark_refusal landmark_write(core_str_t message, const landmark_mark *mark, core_buf_t *into);
-landmark_refusal landmark_read(core_str_t message, landmark_mark *mark);
-landmark_refusal landmark_read_offer(core_str_t message, landmark_mark *mark, core_buf_t *author);
-const char *landmark_fault_text(landmark_fault fault);
+__attribute__((warn_unused_result)) landmark_refusal landmark_write(core_str_t message, const landmark_mark *mark, core_buf_t *into);
+__attribute__((warn_unused_result)) landmark_refusal landmark_read(core_str_t message, landmark_mark *mark);
+__attribute__((warn_unused_result)) landmark_refusal landmark_read_offer(core_str_t message, landmark_mark *mark, core_buf_t *author);
+__attribute__((warn_unused_result)) const char *landmark_fault_text(landmark_fault fault);
 
 #endif

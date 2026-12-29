@@ -21,13 +21,13 @@ typedef enum {
 } jtok_kind_t;
 
 /* The kind of value that starts with byte `c`. */
-jtok_kind_t jtok_kind(unsigned char c);
+__attribute__((warn_unused_result)) jtok_kind_t jtok_kind(unsigned char c);
 
 /* The offset of the first byte of s[pos..n) that is not whitespace (n if none). pos <= n. */
-size_t jtok_skip_ws(const unsigned char *s, size_t n, size_t pos);
+__attribute__((warn_unused_result)) size_t jtok_skip_ws(const unsigned char *s, size_t n, size_t pos);
 
 /* Is s[pos] (pos < n) the byte `ch`? False at and past the end. */
-bool jtok_byte_is(const unsigned char *s, size_t n, size_t pos, unsigned char ch);
+__attribute__((warn_unused_result)) bool jtok_byte_is(const unsigned char *s, size_t n, size_t pos, unsigned char ch);
 
 /* The rest of a literal: text[0..len). */
 typedef struct jtok_rest_t {
@@ -45,6 +45,6 @@ typedef struct jtok_lit_result_t {
 /* Matches rest.text[0..rest.len) against s at `pos` (the offset just past the literal's first letter, which the
  * caller has already matched; pos <= n). True: res->end = pos + rest.len. False: res->err = the offset of the first
  * byte that differs, or n when the input ends first; the other result field is untouched. */
-bool jtok_literal(const unsigned char *s, size_t n, size_t pos, jtok_rest_t rest, jtok_lit_result_t *res);
+__attribute__((warn_unused_result)) bool jtok_literal(const unsigned char *s, size_t n, size_t pos, jtok_rest_t rest, jtok_lit_result_t *res);
 
 #endif

@@ -16,11 +16,11 @@ typedef struct verwirekit_head {
     uint64_t number;
 } verwirekit_head;
 
-uint32_t verwirekit_fixed(uint32_t type);
+__attribute__((warn_unused_result)) uint32_t verwirekit_fixed(uint32_t type);
 void verwirekit_sample(verwire_type type, verwire_message *message);
-uint32_t verwirekit_seal(uint8_t *bytes, const verwirekit_head *head, uint32_t body);
-uint32_t verwirekit_force(const verwire_message *message, uint8_t *bytes);
-bool verwirekit_same(const verwire_message *left, const verwire_message *right);
-bool verwirekit_zeros(const verwire_message *message);
+__attribute__((warn_unused_result)) uint32_t verwirekit_seal(uint8_t *bytes, const verwirekit_head *head, uint32_t body);
+__attribute__((warn_unused_result)) uint32_t verwirekit_force(const verwire_message *message, uint8_t *bytes);
+__attribute__((warn_unused_result)) bool verwirekit_same(const verwire_message *left, const verwire_message *right);
+__attribute__((warn_unused_result)) bool verwirekit_zeros(const verwire_message *message);
 
 #endif

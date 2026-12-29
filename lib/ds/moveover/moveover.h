@@ -75,10 +75,10 @@ typedef struct moveover_pen {
     uint32_t number;
 } moveover_pen;
 
-moveover_rc moveover_apply(moveover *book, const moveover_fact *fact);
-moveover_view moveover_look(const moveover *book, moveover_part part, uint32_t today);
-moveover_pen moveover_writer(const moveover *book, moveover_part part);
-bool moveover_may_write(const moveover *book, moveover_part part, const moveover_pen *pen);
+__attribute__((warn_unused_result)) moveover_rc moveover_apply(moveover *book, const moveover_fact *fact);
+__attribute__((warn_unused_result)) moveover_view moveover_look(const moveover *book, moveover_part part, uint32_t today);
+__attribute__((warn_unused_result)) moveover_pen moveover_writer(const moveover *book, moveover_part part);
+__attribute__((warn_unused_result)) bool moveover_may_write(const moveover *book, moveover_part part, const moveover_pen *pen);
 void moveover_put(core_buf_t *into, const moveover_view *view);
 
 #endif

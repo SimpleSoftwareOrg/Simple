@@ -94,11 +94,11 @@ typedef struct relline_difference {
     relline_list lost;
 } relline_difference;
 
-bool relline_begin(relline *line, uint32_t app);
-relline_answer relline_cut(relline *line, const relline_order *order);
-relline_rc relline_forget(relline *line);
-const relline_release *relline_find(const relline *line, uint32_t number);
-const relline_change *relline_unapproved(const relline_release *release, uint32_t place);
-relline_rc relline_between(const relline *line, uint32_t before, uint32_t after, relline_difference *difference);
+__attribute__((warn_unused_result)) bool relline_begin(relline *line, uint32_t app);
+__attribute__((warn_unused_result)) relline_answer relline_cut(relline *line, const relline_order *order);
+__attribute__((warn_unused_result)) relline_rc relline_forget(relline *line);
+__attribute__((warn_unused_result)) const relline_release *relline_find(const relline *line, uint32_t number);
+__attribute__((warn_unused_result)) const relline_change *relline_unapproved(const relline_release *release, uint32_t place);
+__attribute__((warn_unused_result)) relline_rc relline_between(const relline *line, uint32_t before, uint32_t after, relline_difference *difference);
 
 #endif

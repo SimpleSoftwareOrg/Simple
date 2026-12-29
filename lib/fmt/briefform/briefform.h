@@ -88,6 +88,6 @@ typedef struct briefform_brief {
     briefform_reason reason;
 } briefform_brief;
 
-briefform_brief briefform_write(const briefform_parts *parts, char room[BRIEFFORM_ROOM]);
+__attribute__((warn_unused_result)) briefform_brief briefform_write(const briefform_parts *parts, char room[BRIEFFORM_ROOM]);
 
 #endif

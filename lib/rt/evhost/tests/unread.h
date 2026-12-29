@@ -17,7 +17,7 @@ enum {
 
 extern uint32_t evhost_unread_wanted[UNREAD_KINDS];
 
-const ev_application *evhost_unread_newer(void);
-const ev_application *evhost_unread_wider(void);
+__attribute__((warn_unused_result)) const ev_application *evhost_unread_newer(void);
+__attribute__((warn_unused_result)) const ev_application *evhost_unread_wider(void);
 
 #endif

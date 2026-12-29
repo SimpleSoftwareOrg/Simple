@@ -26,11 +26,11 @@ typedef struct rehearse_done {
     rehearse_seen seen;
 } rehearse_done;
 
-evrehearse_config rehearse_kit_config(const ev_application *application);
-evrehearse_rc rehearse_kit_run(const evrehearse_config *config);
-evrehearse_rc rehearse_kit_app(const ev_application *application);
-rehearse_done *rehearse_kit_done(void);
-bool rehearse_kit_silent(uint16_t system, const char *kind, const char *module);
-bool rehearse_kit_holds(const unsigned char *needle, uint32_t bytes);
+__attribute__((warn_unused_result)) evrehearse_config rehearse_kit_config(const ev_application *application);
+__attribute__((warn_unused_result)) evrehearse_rc rehearse_kit_run(const evrehearse_config *config);
+__attribute__((warn_unused_result)) evrehearse_rc rehearse_kit_app(const ev_application *application);
+__attribute__((warn_unused_result)) rehearse_done *rehearse_kit_done(void);
+__attribute__((warn_unused_result)) bool rehearse_kit_silent(uint16_t system, const char *kind, const char *module);
+__attribute__((warn_unused_result)) bool rehearse_kit_holds(const unsigned char *needle, uint32_t bytes);
 
 #endif

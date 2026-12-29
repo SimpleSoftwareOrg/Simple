@@ -5,5 +5,5 @@
 
 enum { CLAIMS_NOT_SEXTET = 64 };
 
-uint8_t claims_sextet(uint8_t byte);
+__attribute__((warn_unused_result)) uint8_t claims_sextet(uint8_t byte);
 #endif

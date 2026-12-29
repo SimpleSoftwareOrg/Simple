@@ -23,9 +23,9 @@ typedef struct buildask_line {
     size_t count;
 } buildask_line;
 
-bool buildask_put(core_buf_t *into, const void *record, buildask_line line);
-bool buildask_take(core_str_t *rest, void *record, buildask_line line);
-bool buildask_digest_set(const buildask_digest *digest);
-bool buildask_digest_same(const buildask_digest *left, const buildask_digest *right);
+__attribute__((warn_unused_result)) bool buildask_put(core_buf_t *into, const void *record, buildask_line line);
+__attribute__((warn_unused_result)) bool buildask_take(core_str_t *rest, void *record, buildask_line line);
+__attribute__((warn_unused_result)) bool buildask_digest_set(const buildask_digest *digest);
+__attribute__((warn_unused_result)) bool buildask_digest_same(const buildask_digest *left, const buildask_digest *right);
 
 #endif

@@ -240,8 +240,8 @@ typedef struct playbook_t {
     playbook_readback_t readbacks[PLAYBOOK_READBACKS_MAX];
 } playbook_t;
 
-playbook_rc playbook_parse(core_str_t text, playbook_t *out, playbook_error_t *err);
-bool playbook_hash(core_str_t text, uint8_t out[PLAYBOOK_HASH_BYTES]);
-playbook_rc playbook_write(const playbook_t *book, core_buf_t *out);
+__attribute__((warn_unused_result)) playbook_rc playbook_parse(core_str_t text, playbook_t *out, playbook_error_t *err);
+__attribute__((warn_unused_result)) bool playbook_hash(core_str_t text, uint8_t out[PLAYBOOK_HASH_BYTES]);
+__attribute__((warn_unused_result)) playbook_rc playbook_write(const playbook_t *book, core_buf_t *out);
 
 #endif

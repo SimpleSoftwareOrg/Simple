@@ -20,8 +20,8 @@ typedef struct desknames_range_t {
     uint32_t last;
 } desknames_range_t;
 
-desknames_letter_t desknames_letter(core_str_t text, size_t start);
-bool desknames_in_ranges(uint32_t code, const desknames_range_t *ranges, size_t count);
-bool desknames_is_hidden(core_str_t name, size_t pos, size_t len);
+__attribute__((warn_unused_result)) desknames_letter_t desknames_letter(core_str_t text, size_t start);
+__attribute__((warn_unused_result)) bool desknames_in_ranges(uint32_t code, const desknames_range_t *ranges, size_t count);
+__attribute__((warn_unused_result)) bool desknames_is_hidden(core_str_t name, size_t pos, size_t len);
 
 #endif

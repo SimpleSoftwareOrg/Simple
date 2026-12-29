@@ -6,7 +6,7 @@
 
 #include "lib/ds/scorebook/scorebook.h"
 
-bool scorebook_has(const scorebook_piece *piece, uint32_t marks);
-uint64_t scorebook_plus(uint64_t left, uint64_t right);
+__attribute__((warn_unused_result)) bool scorebook_has(const scorebook_piece *piece, uint32_t marks);
+__attribute__((warn_unused_result)) uint64_t scorebook_plus(uint64_t left, uint64_t right);
 
 #endif

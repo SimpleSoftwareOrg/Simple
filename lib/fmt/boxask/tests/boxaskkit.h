@@ -12,6 +12,6 @@ extern const char boxaskkit_ask[];
 extern const char boxaskkit_policy[];
 extern const char boxaskkit_image[];
 
-bool boxaskkit_with(char text[BOXASKKIT_TEXT], const char *sample, const char *old, const char *next);
+__attribute__((warn_unused_result)) bool boxaskkit_with(char text[BOXASKKIT_TEXT], const char *sample, const char *old, const char *next);
 
 #endif

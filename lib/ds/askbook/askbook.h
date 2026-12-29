@@ -237,16 +237,16 @@ _Static_assert(sizeof(askbook_ask) == 248, "an ask is 248 bytes without a gap");
 _Static_assert(sizeof(askbook_grant) == 600, "a standing yes is 600 bytes without a gap");
 _Static_assert(sizeof(askbook) == 292368, "a book is 292,368 bytes without a gap");
 
-askbook_rc askbook_apply(askbook *book, const askbook_fact *fact);
-askbook_rc askbook_give(askbook *book, const askbook_giving *fact);
-askbook_rc askbook_take_grant_back(askbook *book, const askbook_grant_back *fact);
-const askbook_ask *askbook_find(const askbook *book, const askbook_key *ask);
-const askbook_grant *askbook_grant_find(const askbook *book, uint64_t number);
-askbook_grant_end askbook_grant_ended(const askbook_grant *grant, uint64_t time_s);
-const askbook_ask *askbook_named(const askbook *book, const askbook_question *question);
-const askbook_ask *askbook_alone(const askbook *book, uint64_t since_s, uint64_t after);
-const askbook_ask *askbook_due(const askbook *book, uint64_t time_s);
-bool askbook_waits(const askbook_question *question);
-bool askbook_has_way_back(const askbook_ask *ask);
+__attribute__((warn_unused_result)) askbook_rc askbook_apply(askbook *book, const askbook_fact *fact);
+__attribute__((warn_unused_result)) askbook_rc askbook_give(askbook *book, const askbook_giving *fact);
+__attribute__((warn_unused_result)) askbook_rc askbook_take_grant_back(askbook *book, const askbook_grant_back *fact);
+__attribute__((warn_unused_result)) const askbook_ask *askbook_find(const askbook *book, const askbook_key *ask);
+__attribute__((warn_unused_result)) const askbook_grant *askbook_grant_find(const askbook *book, uint64_t number);
+__attribute__((warn_unused_result)) askbook_grant_end askbook_grant_ended(const askbook_grant *grant, uint64_t time_s);
+__attribute__((warn_unused_result)) const askbook_ask *askbook_named(const askbook *book, const askbook_question *question);
+__attribute__((warn_unused_result)) const askbook_ask *askbook_alone(const askbook *book, uint64_t since_s, uint64_t after);
+__attribute__((warn_unused_result)) const askbook_ask *askbook_due(const askbook *book, uint64_t time_s);
+__attribute__((warn_unused_result)) bool askbook_waits(const askbook_question *question);
+__attribute__((warn_unused_result)) bool askbook_has_way_back(const askbook_ask *ask);
 
 #endif

@@ -36,11 +36,11 @@ typedef struct alarmline_look {
     uint32_t count;
 } alarmline_look;
 
-bool alarmline_read(core_str_t text, alarmline *alarm);
-bool alarmline_read_look(core_str_t text, alarmline_look *look);
-bool alarmline_next(core_str_t *rest, alarmline *alarm);
-bool alarmline_write(core_buf_t *into, const alarmline *alarm);
-bool alarmline_write_head(core_buf_t *into, const alarmline_look *look);
-bool alarmline_cause(core_str_t kind, core_str_t subject, uint8_t cause[ALARMLINE_CAUSE_BYTES]);
+__attribute__((warn_unused_result)) bool alarmline_read(core_str_t text, alarmline *alarm);
+__attribute__((warn_unused_result)) bool alarmline_read_look(core_str_t text, alarmline_look *look);
+__attribute__((warn_unused_result)) bool alarmline_next(core_str_t *rest, alarmline *alarm);
+__attribute__((warn_unused_result)) bool alarmline_write(core_buf_t *into, const alarmline *alarm);
+__attribute__((warn_unused_result)) bool alarmline_write_head(core_buf_t *into, const alarmline_look *look);
+__attribute__((warn_unused_result)) bool alarmline_cause(core_str_t kind, core_str_t subject, uint8_t cause[ALARMLINE_CAUSE_BYTES]);
 
 #endif

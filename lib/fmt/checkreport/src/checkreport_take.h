@@ -3,8 +3,8 @@
 
 #include "lib/fmt/checkreport/src/checkreport_rules.h"
 
-bool checkreport_take_hash(core_str_t text, uint8_t hash[CHECKREPORT_HASH_BYTES]);
-checkreport_reason checkreport_take_single(core_str_t rest, checkreport_word word, checkreport *report);
-checkreport_reason checkreport_take_listed(core_str_t rest, checkreport_word word, checkreport *report, uint32_t line);
+__attribute__((warn_unused_result)) bool checkreport_take_hash(core_str_t text, uint8_t hash[CHECKREPORT_HASH_BYTES]);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_take_single(core_str_t rest, checkreport_word word, checkreport *report);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_take_listed(core_str_t rest, checkreport_word word, checkreport *report, uint32_t line);
 
 #endif

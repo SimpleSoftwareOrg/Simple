@@ -122,20 +122,20 @@ typedef struct doortalk_result {
     uint16_t status;
 } doortalk_result;
 
-bool doortalk_read(core_str_t body, const doortalk_fields *fields, doortalk_work *work);
-bool doortalk_number(core_str_t text, uint64_t *number);
-bool doortalk_bytes(core_str_t text, uint8_t *bytes, size_t room, size_t *size);
-size_t doortalk_text(const uint8_t *bytes, size_t size, char *text);
+__attribute__((warn_unused_result)) bool doortalk_read(core_str_t body, const doortalk_fields *fields, doortalk_work *work);
+__attribute__((warn_unused_result)) bool doortalk_number(core_str_t text, uint64_t *number);
+__attribute__((warn_unused_result)) bool doortalk_bytes(core_str_t text, uint8_t *bytes, size_t room, size_t *size);
+__attribute__((warn_unused_result)) size_t doortalk_text(const uint8_t *bytes, size_t size, char *text);
 void doortalk_person(uint32_t person, uint8_t bytes[DOORTALK_PERSON_BYTES]);
 
-bool doortalk_open_add(doortalk_table *table, const doortalk_open *row, int64_t now_us);
-bool doortalk_open_take(doortalk_table *table, const doortalk_ticket *ticket, doortalk_open *row);
-int64_t doortalk_open_end(int64_t now_us);
+__attribute__((warn_unused_result)) bool doortalk_open_add(doortalk_table *table, const doortalk_open *row, int64_t now_us);
+__attribute__((warn_unused_result)) bool doortalk_open_take(doortalk_table *table, const doortalk_ticket *ticket, doortalk_open *row);
+__attribute__((warn_unused_result)) int64_t doortalk_open_end(int64_t now_us);
 
 void doortalk_start(doortalk_result *result);
 void doortalk_answer(doortalk_result *result, uint16_t status);
 void doortalk_answer_text(doortalk_result *result, uint16_t status, core_str_t text);
-bool doortalk_answer_open(doortalk_result *result, core_buf_t *out, json_writer_t *json);
+__attribute__((warn_unused_result)) bool doortalk_answer_open(doortalk_result *result, core_buf_t *out, json_writer_t *json);
 void doortalk_answer_close(doortalk_result *result, const json_writer_t *json, const core_buf_t *out);
 void doortalk_put_bytes(json_writer_t *json, doortalk_work *work, core_str_t bytes);
 void doortalk_put_key(json_writer_t *json, const char *name);
@@ -144,9 +144,9 @@ void doortalk_put_question(json_writer_t *json, doortalk_work *work, const doort
 void doortalk_say(doortalk_result *result, const ev_entry *entry, const void *fixed);
 void doortalk_say_more(doortalk_result *result, core_str_t bytes);
 void doortalk_refused(doortalk_result *result, const passkeys_refused *refused);
-uint8_t doortalk_reason(passkeycheck_code code);
+__attribute__((warn_unused_result)) uint8_t doortalk_reason(passkeycheck_code code);
 
-bool doortalk_session_may(const doortalk_session *session);
+__attribute__((warn_unused_result)) bool doortalk_session_may(const doortalk_session *session);
 void doortalk_session_open(const doortalk_session *session, doortalk_result *result);
 
 #endif

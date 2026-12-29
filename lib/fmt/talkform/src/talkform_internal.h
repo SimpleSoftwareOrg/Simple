@@ -17,9 +17,9 @@ extern const char *const talkform_words[TALKFORM_FIELDS];
 extern const char *const talkform_kind_words[TALKFORM_KINDS];
 extern const talkform_slot talkform_slots[TALKFORM_KINDS][TALKFORM_SLOTS];
 
-bool talkform_same(core_str_t text, const char *word);
-bool talkform_is_receiver(core_str_t name);
-size_t talkform_bad_byte(core_str_t text);
-talkform_reason talkform_keep(talkform *form, talkform_field field, core_str_t value);
+__attribute__((warn_unused_result)) bool talkform_same(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool talkform_is_receiver(core_str_t name);
+__attribute__((warn_unused_result)) size_t talkform_bad_byte(core_str_t text);
+__attribute__((warn_unused_result)) talkform_reason talkform_keep(talkform *form, talkform_field field, core_str_t value);
 
 #endif

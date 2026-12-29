@@ -108,8 +108,8 @@ typedef enum rulesteps_code {
     RULESTEPS_FULL
 } rulesteps_code;
 
-rulesteps_code rulesteps_make(rulesteps *steps, const rulesteps_ask *ask, rulesteps_work *work);
-bool rulesteps_spell(const rulesteps *steps, uint32_t step, rulesteps_work *work, rulesteps_words *words);
-uint32_t rulesteps_hidden(const rulesteps *steps, uint32_t step, rulesteps_work *work);
+__attribute__((warn_unused_result)) rulesteps_code rulesteps_make(rulesteps *steps, const rulesteps_ask *ask, rulesteps_work *work);
+__attribute__((warn_unused_result)) bool rulesteps_spell(const rulesteps *steps, uint32_t step, rulesteps_work *work, rulesteps_words *words);
+__attribute__((warn_unused_result)) uint32_t rulesteps_hidden(const rulesteps *steps, uint32_t step, rulesteps_work *work);
 
 #endif

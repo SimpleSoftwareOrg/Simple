@@ -25,9 +25,9 @@ typedef struct findingformkit_text {
 void findingformkit_pair(uint8_t *bytes, size_t count, uint32_t first, uint32_t second);
 void findingformkit_change(findingform_change *change);
 void findingformkit_sample(findingform *form);
-core_str_t findingformkit_write(findingformkit_text *text, const findingform *form);
-core_str_t findingformkit_with(findingformkit_text *text, core_str_t written, const char *old, const char *fresh);
-bool findingformkit_refused(core_str_t text, findingform_reason reason, uint32_t line);
-findingform_answer findingformkit_judge(const findingform *form);
+__attribute__((warn_unused_result)) core_str_t findingformkit_write(findingformkit_text *text, const findingform *form);
+__attribute__((warn_unused_result)) core_str_t findingformkit_with(findingformkit_text *text, core_str_t written, const char *old, const char *fresh);
+__attribute__((warn_unused_result)) bool findingformkit_refused(core_str_t text, findingform_reason reason, uint32_t line);
+__attribute__((warn_unused_result)) findingform_answer findingformkit_judge(const findingform *form);
 
 #endif

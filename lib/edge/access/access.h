@@ -71,8 +71,8 @@ typedef struct edge_out {
     uint32_t len;
 } edge_out;
 
-bool edge_access_ready(const edge_access_config *config);
+__attribute__((warn_unused_result)) bool edge_access_ready(const edge_access_config *config);
 
-edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, uint64_t conn, edge_out *out);
+__attribute__((warn_unused_result)) edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, uint64_t conn, edge_out *out);
 
 #endif

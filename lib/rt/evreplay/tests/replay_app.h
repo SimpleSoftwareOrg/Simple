@@ -92,9 +92,9 @@ extern const ev_application replay_app_skewed;
 extern const ev_application replay_app_broken;
 extern const ev_application replay_app_padded;
 
-desk_book *app_book(void);
-count_totals *app_totals(void);
-unsigned char *app_pad(void);
-int64_t app_blob_total(const unsigned char *blob, uint32_t bytes);
+__attribute__((warn_unused_result)) desk_book *app_book(void);
+__attribute__((warn_unused_result)) count_totals *app_totals(void);
+__attribute__((warn_unused_result)) unsigned char *app_pad(void);
+__attribute__((warn_unused_result)) int64_t app_blob_total(const unsigned char *blob, uint32_t bytes);
 
 #endif

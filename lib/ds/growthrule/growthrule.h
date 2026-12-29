@@ -79,9 +79,9 @@ typedef struct growthrule_ahead {
     growthrule_verdict verdict;
 } growthrule_ahead;
 
-growthrule_rule growthrule_usual(void);
+__attribute__((warn_unused_result)) growthrule_rule growthrule_usual(void);
 void growthrule_add_job(growthrule_waits *waits, const growthrule_job *job, uint64_t now_ms);
-growthrule_now growthrule_now_of(const growthrule_rule *rule, const growthrule_hour *hour, growthrule_verdict before);
-growthrule_ahead growthrule_ahead_of(growthrule_table *table, const growthrule_hours *hours);
+__attribute__((warn_unused_result)) growthrule_now growthrule_now_of(const growthrule_rule *rule, const growthrule_hour *hour, growthrule_verdict before);
+__attribute__((warn_unused_result)) growthrule_ahead growthrule_ahead_of(growthrule_table *table, const growthrule_hours *hours);
 
 #endif

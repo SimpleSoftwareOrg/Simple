@@ -36,10 +36,10 @@ typedef struct evhandback_desk_state {
 extern uint32_t evhandback_app_emit_notes;
 extern uint32_t evhandback_app_emit_notes_two;
 
-const ev_application *evhandback_app_old(void);
-const ev_application *evhandback_app_new(void);
-evhandback_desk_state *evhandback_app_old_state(void);
-evhandback_desk_state *evhandback_app_new_state(void);
+__attribute__((warn_unused_result)) const ev_application *evhandback_app_old(void);
+__attribute__((warn_unused_result)) const ev_application *evhandback_app_new(void);
+__attribute__((warn_unused_result)) evhandback_desk_state *evhandback_app_old_state(void);
+__attribute__((warn_unused_result)) evhandback_desk_state *evhandback_app_new_state(void);
 void evhandback_app_reset(void);
 
 #endif

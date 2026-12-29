@@ -14,9 +14,9 @@ typedef struct evlink_saved_next {
     uint64_t offset;
 } evlink_saved_next;
 
-bool evlink_saved_fresh(evlink *links, const evplan *plan, const rawfile *file);
-bool evlink_saved_apply(evlink *links, uint64_t from, uint64_t until);
-bool evlink_saved_same(const evlink *left, const evlink *right);
-uint32_t evlink_saved_pending(evlink *links, evlink_saved_next *list, uint32_t cap);
+__attribute__((warn_unused_result)) bool evlink_saved_fresh(evlink *links, const evplan *plan, const rawfile *file);
+__attribute__((warn_unused_result)) bool evlink_saved_apply(evlink *links, uint64_t from, uint64_t until);
+__attribute__((warn_unused_result)) bool evlink_saved_same(const evlink *left, const evlink *right);
+__attribute__((warn_unused_result)) uint32_t evlink_saved_pending(evlink *links, evlink_saved_next *list, uint32_t cap);
 
 #endif

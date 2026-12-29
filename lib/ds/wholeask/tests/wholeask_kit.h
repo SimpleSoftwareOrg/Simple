@@ -28,19 +28,19 @@ typedef struct wholeask_kit {
 
 extern const uint32_t wholeask_kit_real[WHOLEASK_KIT_REAL];
 
-wholeask_kit *wholeask_kit_case(const wholeask_time *times, uint32_t count);
-wholeask_kit *wholeask_kit_three(void);
-bool wholeask_kit_list(wholeask_kit *kit, uint32_t count, uint32_t digits);
-bool wholeask_kit_key(buildask_question *question);
-bool wholeask_kit_cut(wholeask_kit *kit, uint32_t parts);
-core_str_t wholeask_kit_words(const wholeask_kit *kit, uint32_t place);
-uint64_t wholeask_kit_next(core_str_t *words);
-uint64_t wholeask_kit_pairs(const wholeask_kit *kit, uint32_t place);
-bool wholeask_kit_holds(const wholeask_kit *kit, uint32_t place, const char *digits);
+__attribute__((warn_unused_result)) wholeask_kit *wholeask_kit_case(const wholeask_time *times, uint32_t count);
+__attribute__((warn_unused_result)) wholeask_kit *wholeask_kit_three(void);
+__attribute__((warn_unused_result)) bool wholeask_kit_list(wholeask_kit *kit, uint32_t count, uint32_t digits);
+__attribute__((warn_unused_result)) bool wholeask_kit_key(buildask_question *question);
+__attribute__((warn_unused_result)) bool wholeask_kit_cut(wholeask_kit *kit, uint32_t parts);
+__attribute__((warn_unused_result)) core_str_t wholeask_kit_words(const wholeask_kit *kit, uint32_t place);
+__attribute__((warn_unused_result)) uint64_t wholeask_kit_next(core_str_t *words);
+__attribute__((warn_unused_result)) uint64_t wholeask_kit_pairs(const wholeask_kit *kit, uint32_t place);
+__attribute__((warn_unused_result)) bool wholeask_kit_holds(const wholeask_kit *kit, uint32_t place, const char *digits);
 void wholeask_kit_answer(wholeask_kit *kit, uint32_t place);
-bool wholeask_kit_ask(wholeask_kit *kit, uint32_t place, const char *digits, uint32_t modes);
+__attribute__((warn_unused_result)) bool wholeask_kit_ask(wholeask_kit *kit, uint32_t place, const char *digits, uint32_t modes);
 void wholeask_kit_red(buildask_answer *answer, uint64_t count, const char *name);
-buildask_check_row wholeask_kit_check(const char *name, buildask_said said);
-buildask_judged wholeask_kit_join(wholeask_kit *kit);
+__attribute__((warn_unused_result)) buildask_check_row wholeask_kit_check(const char *name, buildask_said said);
+__attribute__((warn_unused_result)) buildask_judged wholeask_kit_join(wholeask_kit *kit);
 
 #endif

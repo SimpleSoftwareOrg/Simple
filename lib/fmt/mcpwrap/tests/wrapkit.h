@@ -38,20 +38,20 @@ typedef struct wrapkit_scratch {
     mcpwrap_out out;
 } wrapkit_scratch;
 
-mcp_in_t wrapkit_in(const char *version, const char *method, const char *name, const char *body);
+__attribute__((warn_unused_result)) mcp_in_t wrapkit_in(const char *version, const char *method, const char *name, const char *body);
 void wrapkit_sizes(size_t arena, size_t text, size_t body);
 void wrapkit_section_sizes(void);
-const mcp_server_t *wrapkit_oracle(void);
-mcpwrap_server *wrapkit_view(void);
+__attribute__((warn_unused_result)) const mcp_server_t *wrapkit_oracle(void);
+__attribute__((warn_unused_result)) mcpwrap_server *wrapkit_view(void);
 void wrapkit_fill_view(mcpwrap_server *view, const mcp_server_t *oracle);
-wrapkit_scratch *wrapkit_fresh_scratch(void);
-wrapkit_verdict wrapkit_compare(const mcp_in_t *request);
-wrapkit_answer wrapkit_one_pass(void);
-wrapkit_answer wrapkit_two_pass(void);
-mcpwrap_rc wrapkit_routed(void);
-unsigned wrapkit_admissions(void);
-bool wrapkit_body_is(wrapkit_answer answer, const char *want);
-core_str_t wrapkit_bad_id_answer(void);
-size_t wrapkit_id_text_length(core_str_t body);
+__attribute__((warn_unused_result)) wrapkit_scratch *wrapkit_fresh_scratch(void);
+__attribute__((warn_unused_result)) wrapkit_verdict wrapkit_compare(const mcp_in_t *request);
+__attribute__((warn_unused_result)) wrapkit_answer wrapkit_one_pass(void);
+__attribute__((warn_unused_result)) wrapkit_answer wrapkit_two_pass(void);
+__attribute__((warn_unused_result)) mcpwrap_rc wrapkit_routed(void);
+__attribute__((warn_unused_result)) unsigned wrapkit_admissions(void);
+__attribute__((warn_unused_result)) bool wrapkit_body_is(wrapkit_answer answer, const char *want);
+__attribute__((warn_unused_result)) core_str_t wrapkit_bad_id_answer(void);
+__attribute__((warn_unused_result)) size_t wrapkit_id_text_length(core_str_t body);
 
 #endif

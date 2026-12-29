@@ -13,8 +13,8 @@ void boxargskit_script(boxargs *box);
 void boxargskit_step(boxargs *box);
 void boxargskit_bare(boxargs *box);
 void boxargskit_turn(boxargs *box);
-size_t boxargskit_find(const boxargs_list *list, const char *option);
-bool boxargskit_is_sealed(const boxargs_list *list, size_t *mounts);
-const char *boxargskit_lines(char text[BOXARGSKIT_TEXT], const boxargs_list *list);
+__attribute__((warn_unused_result)) size_t boxargskit_find(const boxargs_list *list, const char *option);
+__attribute__((warn_unused_result)) bool boxargskit_is_sealed(const boxargs_list *list, size_t *mounts);
+__attribute__((warn_unused_result)) const char *boxargskit_lines(char text[BOXARGSKIT_TEXT], const boxargs_list *list);
 
 #endif

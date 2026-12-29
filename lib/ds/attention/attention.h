@@ -54,9 +54,9 @@ typedef struct attention_report {
     bool is_queue;
 } attention_report;
 
-attention_rule attention_usual(void);
-bool attention_add(attention *person, const attention_sign *sign);
-attention_spent attention_on(const attention *person, uint32_t day);
-attention_report attention_week(const attention_rule *rule, const attention *person);
+__attribute__((warn_unused_result)) attention_rule attention_usual(void);
+__attribute__((warn_unused_result)) bool attention_add(attention *person, const attention_sign *sign);
+__attribute__((warn_unused_result)) attention_spent attention_on(const attention *person, uint32_t day);
+__attribute__((warn_unused_result)) attention_report attention_week(const attention_rule *rule, const attention *person);
 
 #endif

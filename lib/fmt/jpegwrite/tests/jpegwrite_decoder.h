@@ -64,11 +64,11 @@ typedef struct jpegwrite_dec_state_t {
     jpegwrite_dec_stats_t stats;
 } jpegwrite_dec_state_t;
 
-uint32_t jpegwrite_dec_record_marker(jpegwrite_dec_state_t *state, uint8_t marker);
-uint32_t jpegwrite_dec_dispatch(jpegwrite_dec_state_t *state, uint8_t marker);
-uint32_t jpegwrite_dec_headers(jpegwrite_dec_state_t *state);
-uint32_t jpegwrite_dec_check_tables(const jpegwrite_dec_state_t *state);
-uint32_t jpegwrite_dec_decode(jpegwrite_dec_state_t *state, const uint8_t *bytes,
-                              size_t length, uint8_t *rgb_out);
+__attribute__((warn_unused_result)) uint32_t jpegwrite_dec_record_marker(jpegwrite_dec_state_t *state, uint8_t marker);
+__attribute__((warn_unused_result)) uint32_t jpegwrite_dec_dispatch(jpegwrite_dec_state_t *state, uint8_t marker);
+__attribute__((warn_unused_result)) uint32_t jpegwrite_dec_headers(jpegwrite_dec_state_t *state);
+__attribute__((warn_unused_result)) uint32_t jpegwrite_dec_check_tables(const jpegwrite_dec_state_t *state);
+__attribute__((warn_unused_result)) uint32_t jpegwrite_dec_decode(jpegwrite_dec_state_t *state, const uint8_t *bytes,
+                                                                  size_t length, uint8_t *rgb_out);
 
 #endif

@@ -77,10 +77,11 @@ typedef struct usemark_fields {
     uint8_t mark[USEMARK_MARK_BYTES];
 } usemark_fields;
 
-usemark_switch usemark_switch_of(const usemark_settings *settings, uint8_t person_class);
+__attribute__((warn_unused_result)) usemark_switch usemark_switch_of(const usemark_settings *settings, uint8_t person_class);
 
-usemark_answer usemark_ticket(const uint8_t key[USEMARK_KEY_BYTES], const usemark_wish *wish, char text[USEMARK_TICKET_SIGNS]);
+__attribute__((warn_unused_result)) usemark_answer usemark_ticket(const uint8_t key[USEMARK_KEY_BYTES], const usemark_wish *wish,
+                                                                  char text[USEMARK_TICKET_SIGNS]);
 
-usemark_answer usemark_open(const uint8_t key[USEMARK_KEY_BYTES], core_str_t text, usemark_fields *fields);
+__attribute__((warn_unused_result)) usemark_answer usemark_open(const uint8_t key[USEMARK_KEY_BYTES], core_str_t text, usemark_fields *fields);
 
 #endif

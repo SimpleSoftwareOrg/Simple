@@ -41,24 +41,24 @@ typedef struct jpegwrite_block_pos_t {
     uint32_t channel;
 } jpegwrite_block_pos_t;
 
-const uint8_t *jpegwrite_zigzag_table(void);
-uint8_t jpegwrite_byte(uint32_t value);
+__attribute__((warn_unused_result)) const uint8_t *jpegwrite_zigzag_table(void);
+__attribute__((warn_unused_result)) uint8_t jpegwrite_byte(uint32_t value);
 void jpegwrite_build_quant(uint32_t quality, uint8_t luma[JPEGWRITE_QUANT_VALUES],
                            uint8_t chroma[JPEGWRITE_QUANT_VALUES]);
-jpegwrite_huff_table_t jpegwrite_dht_entry(uint32_t index);
-jpegwrite_huff_code_t jpegwrite_dc_code(bool is_chroma, uint32_t category);
-jpegwrite_huff_code_t jpegwrite_ac_code(bool is_chroma, uint32_t symbol);
+__attribute__((warn_unused_result)) jpegwrite_huff_table_t jpegwrite_dht_entry(uint32_t index);
+__attribute__((warn_unused_result)) jpegwrite_huff_code_t jpegwrite_dc_code(bool is_chroma, uint32_t category);
+__attribute__((warn_unused_result)) jpegwrite_huff_code_t jpegwrite_ac_code(bool is_chroma, uint32_t symbol);
 
 void jpegwrite_fill_block(const jpegwrite_work_t *work, jpegwrite_block_pos_t pos,
                           int32_t block[JPEGWRITE_BLOCK_VALUES]);
 void jpegwrite_dct_quantize(int32_t block[JPEGWRITE_BLOCK_VALUES],
                             const uint8_t quant[JPEGWRITE_QUANT_VALUES]);
 
-bool jpegwrite_emit_byte(jpegwrite_work_t *work, uint8_t value);
-bool jpegwrite_emit_be16(jpegwrite_work_t *work, uint32_t value);
-bool jpegwrite_emit_bits(jpegwrite_work_t *work, uint32_t bits, uint32_t count);
-bool jpegwrite_flush_bits(jpegwrite_work_t *work);
-bool jpegwrite_write_headers(jpegwrite_work_t *work);
-bool jpegwrite_write_eoi(jpegwrite_work_t *work);
+__attribute__((warn_unused_result)) bool jpegwrite_emit_byte(jpegwrite_work_t *work, uint8_t value);
+__attribute__((warn_unused_result)) bool jpegwrite_emit_be16(jpegwrite_work_t *work, uint32_t value);
+__attribute__((warn_unused_result)) bool jpegwrite_emit_bits(jpegwrite_work_t *work, uint32_t bits, uint32_t count);
+__attribute__((warn_unused_result)) bool jpegwrite_flush_bits(jpegwrite_work_t *work);
+__attribute__((warn_unused_result)) bool jpegwrite_write_headers(jpegwrite_work_t *work);
+__attribute__((warn_unused_result)) bool jpegwrite_write_eoi(jpegwrite_work_t *work);
 
 #endif

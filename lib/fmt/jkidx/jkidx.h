@@ -27,6 +27,6 @@ typedef struct jkidx_node {
  * and the index still holds every earlier key (it may have been rebalanced on the way down). Both pointers are
  * non-NULL. The tree stays a valid red-black tree: black root, no red node with a red child, every path to a
  * missing child crosses the same number of black nodes. */
-bool jkidx_insert(jkidx_node_t **root, jkidx_node_t *nn);
+__attribute__((warn_unused_result)) bool jkidx_insert(jkidx_node_t **root, jkidx_node_t *nn);
 
 #endif

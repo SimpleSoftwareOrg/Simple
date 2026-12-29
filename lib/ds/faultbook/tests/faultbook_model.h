@@ -59,20 +59,20 @@ typedef struct faultbook_model_pair {
     const faultbook_model_fault *second;
 } faultbook_model_pair;
 
-uint32_t faultbook_model_id(faultbook_item item);
-faultbook_item faultbook_model_item(uint32_t ident);
-faultbook_fact faultbook_model_draw(const faultbook_model *model, uint64_t bits);
-faultbook_rc faultbook_model_apply(faultbook_model *model, const faultbook_fact *fact);
-faultbook_rc faultbook_model_judge(const faultbook_model *model, const faultbook_model_fault *fault);
-bool faultbook_model_is_held(const faultbook_model_fault *fault);
-bool faultbook_model_is_answered(const faultbook_model_fault *fault);
-faultbook_control faultbook_model_control(const faultbook_model_fault *fault);
-faultbook_landing faultbook_model_landing(const faultbook_model *model, uint32_t ident);
-uint32_t faultbook_model_guard(const faultbook_model *model, const faultbook_model_fault *fault);
-bool faultbook_model_counts(const faultbook_model_fault *fault, uint64_t kind);
-bool faultbook_model_pairs(const faultbook_model *model, uint64_t kind, uint32_t project, faultbook_model_pair *pair);
-bool faultbook_model_agrees(const faultbook_model *model, const faultbook *book);
-bool faultbook_model_step(faultbook_model *model, faultbook *book, const faultbook_fact *fact);
-bool faultbook_model_replays(const faultbook_model *model, const faultbook *book);
+__attribute__((warn_unused_result)) uint32_t faultbook_model_id(faultbook_item item);
+__attribute__((warn_unused_result)) faultbook_item faultbook_model_item(uint32_t ident);
+__attribute__((warn_unused_result)) faultbook_fact faultbook_model_draw(const faultbook_model *model, uint64_t bits);
+__attribute__((warn_unused_result)) faultbook_rc faultbook_model_apply(faultbook_model *model, const faultbook_fact *fact);
+__attribute__((warn_unused_result)) faultbook_rc faultbook_model_judge(const faultbook_model *model, const faultbook_model_fault *fault);
+__attribute__((warn_unused_result)) bool faultbook_model_is_held(const faultbook_model_fault *fault);
+__attribute__((warn_unused_result)) bool faultbook_model_is_answered(const faultbook_model_fault *fault);
+__attribute__((warn_unused_result)) faultbook_control faultbook_model_control(const faultbook_model_fault *fault);
+__attribute__((warn_unused_result)) faultbook_landing faultbook_model_landing(const faultbook_model *model, uint32_t ident);
+__attribute__((warn_unused_result)) uint32_t faultbook_model_guard(const faultbook_model *model, const faultbook_model_fault *fault);
+__attribute__((warn_unused_result)) bool faultbook_model_counts(const faultbook_model_fault *fault, uint64_t kind);
+__attribute__((warn_unused_result)) bool faultbook_model_pairs(const faultbook_model *model, uint64_t kind, uint32_t project, faultbook_model_pair *pair);
+__attribute__((warn_unused_result)) bool faultbook_model_agrees(const faultbook_model *model, const faultbook *book);
+__attribute__((warn_unused_result)) bool faultbook_model_step(faultbook_model *model, faultbook *book, const faultbook_fact *fact);
+__attribute__((warn_unused_result)) bool faultbook_model_replays(const faultbook_model *model, const faultbook *book);
 
 #endif
