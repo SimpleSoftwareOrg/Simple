@@ -67,6 +67,7 @@ static void withdraw(void) {
     follow_world *world = follow_now();
     const uint32_t before = world->read_to;
     if (world->has_draft == 0) return;
+    follow_wish_down(true);
     follow_take_back();
     if (!ask(POSTING_TOOL_WITHDRAW, "") && world->read_to == before) follow_tell("nothing to withdraw", 0, 0);
 }
@@ -133,12 +134,17 @@ static void rename_event(void) {
     approval_kit_name(world->test, name);
 }
 
+static void event_ends(void) {
+    follow_wish_down(false);
+    follow_take_back();
+}
+
 static void set_event(follow_event status) {
     follow_world *world = follow_now();
     if (world->status == status) return;
     world->status = status;
     if (status != FOLLOW_EVENT_PUBLISHED) world->has_approval = 0;
-    if (status == FOLLOW_EVENT_CANCELLED && world->has_draft != 0) follow_take_back();
+    if (status == FOLLOW_EVENT_CANCELLED && world->has_draft != 0) event_ends();
     approval_kit_event(world->test, POSTING_BENCH_START_UTC + 20 * MOVE_DAY_S, status & UINT8_MAX);
 }
 
@@ -146,7 +152,7 @@ static void remove_event(void) {
     follow_world *world = follow_now();
     if (world->status == FOLLOW_EVENT_REMOVED) return;
     world->status = FOLLOW_EVENT_REMOVED;
-    if (world->has_draft != 0) follow_take_back();
+    if (world->has_draft != 0) event_ends();
     approval_kit_remove_event(world->test);
 }
 
@@ -229,6 +235,7 @@ static void play_answer(follow_move move) {
 }
 
 static void play_channel(follow_move move) {
+    if (move >= FOLLOW_MOVE_BY_HAND && move != FOLLOW_MOVE_RESTART) follow_let_messages_be();
     if (move == FOLLOW_MOVE_SWITCH_OFF) set_switch(0);
     if (move == FOLLOW_MOVE_SWITCH_ON) set_switch(1);
     if (move == FOLLOW_MOVE_BY_HAND) work_by_hand();

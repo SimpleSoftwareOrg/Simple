@@ -117,6 +117,7 @@ void follow_answer(follow_call *call, follow_end end, bool was_done) {
         status = 429;
         (void)snprintf(body, sizeof body, "{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":50}}");
     }
+    if (end == FOLLOW_END_DONE && call->operation == CHANNELS_OP_SEND) follow_message_of(call->number)->is_number_known = 1;
     follow_tell("answered: operation, end", call->operation, end);
     send_answer(call->go_seq, status, body);
     follow_hear();

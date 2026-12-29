@@ -29,3 +29,26 @@ about the state of a module.
 The event is set, changed, cancelled, hidden, shown again or removed. A person approves, edits, rejects, withdraws, answers "online" or
 "not online", types a number, switches a channel off, on or to work by hand, and gives a route another place. The other side takes,
 refuses, loses or delays each send, edit and deletion, and loses a message by itself. The program restarts.
+
+## Rules added after the past repairs were read
+
+| Name | What must hold | From |
+|---|---|---|
+| `asked_for_nothing` | No row of `alerts` or `waiting` asks for a message that is gone and whose every lost answer a person settled. | "until nothing is left" |
+| `not_taken_down` | A withdrawal asks for the deletion of every message of this place that Simple numbered, may delete and never asked for before. A cancelled or removed event does it for a message that nobody wished gone before. | "Cancelled or removed event" |
+
+What these two find is counted apart from the first count, because they were written with the repairs in view.
+
+The first twelve rules changed in three points since. `online_twice` counts every message that is online, also one that was wished gone.
+A story is judged at every pause of a minute, not only at its end. Every second story starts with a post that is online.
+
+## Faults of today that these stories show
+
+They are reported, not repaired and not excused in the rules. The fixed stories of the test do not meet them.
+
+1. Withdrawn while a correction is out, and the right to delete is lost before the deletion leaves: the message stays and the alert for
+   it is closed at once by the answer to the correction.
+2. The route names another place while the send is out, then the event is renamed, then the send is done: nobody hears that the message
+   shows the old name.
+3. A correction is out, a person writes a newer text and rejects it, then the event is renamed, then the correction is done: nobody
+   hears that the message shows the old name.

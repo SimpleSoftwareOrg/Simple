@@ -100,22 +100,33 @@ static void judge_newest(const follow_message *newest) {
     follow_break(FOLLOW_RULE_APPROVED_BUT_OLD, "an approved text is not online and nobody knows");
 }
 
-static bool is_all_known(void) {
+static bool is_known_gone(uint32_t number) {
     const follow_world *world = follow_now();
-    for (uint32_t index = 0; index < world->message_count; index++) {
-        if (world->messages[index].is_online != 0 || world->messages[index].has_vanished != 0) return false;
-    }
+    const follow_message *message = follow_message_of(number);
+    if (message == NULL || message->is_online != 0 || message->has_vanished != 0) return false;
     for (uint32_t index = 0; index < world->call_count; index++) {
-        if (world->calls[index].end == FOLLOW_END_LOST && world->calls[index].is_settled == 0) return false;
+        const follow_call *call = &world->calls[index];
+        if (call->number == number && call->end == FOLLOW_END_LOST && call->is_settled == 0) return false;
     }
     return true;
 }
 
-static void judge_alerts(void) {
-    ctest_t *test = follow_now()->test;
-    if (follow_now()->is_withdrawn == 0 || !is_all_known()) return;
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
-    if (answer_names_a_message()) follow_break(FOLLOW_RULE_ASKED_FOR_NOTHING, "an alert asks for a message and nothing is left online");
+static void judge_rows(uint16_t tool) {
+    const follow_world *world = follow_now();
+    posting_kit_true(world->test, approval_kit_tool(world->test, tool, "{}"), __LINE__);
+    for (uint32_t index = 0; index < world->call_count; index++) {
+        const follow_call *call = &world->calls[index];
+        if (is_known_gone(call->number) && approval_kit_says(call->pub)) follow_break(FOLLOW_RULE_ASKED_FOR_NOTHING, "a row asks for a message that is gone");
+    }
+}
+
+static void judge_taken_down(void) {
+    const follow_world *world = follow_now();
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        const follow_message *message = &world->messages[index];
+        if (world->is_withdrawn == 0 || message->due_down_since == 0 || message->is_online == 0) continue;
+        if (message->last_delete < message->due_down_since) follow_break(FOLLOW_RULE_NOT_TAKEN_DOWN, "a withdrawn message could be deleted and nobody asked for it");
+    }
 }
 
 void follow_judge_rest(void) {
@@ -123,7 +134,9 @@ void follow_judge_rest(void) {
     const follow_message *newest = NULL;
     uint32_t online = 0;
     if (world->broken != FOLLOW_RULE_NONE) return;
-    judge_alerts();
+    judge_taken_down();
+    judge_rows(POSTING_TOOL_ALERTS);
+    judge_rows(POSTING_TOOL_WAITING);
     if (world->broken != FOLLOW_RULE_NONE || follow_is_told()) return;
     for (uint32_t index = 0; index < world->message_count; index++) {
         if (world->messages[index].is_online != 0 || world->messages[index].has_vanished != 0) newest = &world->messages[index];

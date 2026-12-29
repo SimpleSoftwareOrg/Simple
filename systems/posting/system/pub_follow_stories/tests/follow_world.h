@@ -24,6 +24,7 @@ typedef enum follow_rule {
     FOLLOW_RULE_NEVER_QUIET,
     FOLLOW_RULE_BOOK_DIFFERS,
     FOLLOW_RULE_ASKED_FOR_NOTHING,
+    FOLLOW_RULE_NOT_TAKEN_DOWN,
     FOLLOW_RULES
 } follow_rule;
 
@@ -52,10 +53,12 @@ typedef struct follow_message {
     follow_text shows;
     uint32_t number;
     uint32_t last_delete;
+    uint32_t due_down_since;
     uint8_t is_online;
     uint8_t is_wished_gone;
     uint8_t is_number_typed;
     uint8_t has_vanished;
+    uint8_t is_number_known;
 } follow_message;
 
 typedef struct follow_call {
@@ -110,7 +113,9 @@ __attribute__((warn_unused_result)) follow_world *follow_now(void);
 void follow_open(ctest_t *test, uint16_t flags);
 void follow_set_channel(uint8_t mode, uint16_t flags);
 void follow_restart(void);
+void follow_wish_down(bool is_by_person);
 void follow_take_back(void);
+void follow_let_messages_be(void);
 void follow_start_clocks(void);
 void follow_wait(uint32_t seconds);
 void follow_settle(void);

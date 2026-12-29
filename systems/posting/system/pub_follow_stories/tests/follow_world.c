@@ -11,7 +11,7 @@ enum { WORLD_DAY_S = 86400, WORLD_ROUTE = 7, WORLD_ROUNDS = 400, WORLD_NEVER = U
 static const uint16_t world_ticks[FOLLOW_CLOCKS] = {EDITORIAL_CLOCK_TICK, CHANNELS_CLOCK_TICK, ASSIST_CLOCK_TICK};
 static const char *const world_rules[FOLLOW_RULES] = {
     "none", "online_twice", "untold_after_withdrawal", "untold_after_hiding", "untold_after_change", "sent_unapproved", "approved_but_old",
-    "touched_foreign", "asked_twice", "untrue_word", "person_overwritten", "never_quiet", "book_differs", "asked_for_nothing"};
+    "touched_foreign", "asked_twice", "untrue_word", "person_overwritten", "never_quiet", "book_differs", "asked_for_nothing", "not_taken_down"};
 
 static follow_world world;
 
@@ -144,6 +144,23 @@ void follow_set_channel(uint8_t mode, uint16_t flags) {
 
 void follow_start_clocks(void) {
     for (uint32_t clock = 0; clock < FOLLOW_CLOCKS; clock++) world.wake_at_s[clock] = approval_kit_bench()->tick_at_s;
+}
+
+static bool can_be_deleted(const follow_message *message) {
+    if (message->is_online == 0 || message->is_number_known == 0 || message->is_number_typed != 0 || message->last_delete != 0) return false;
+    return (world.flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && message->shows.place == world.place && world.is_by_hand == 0;
+}
+
+void follow_let_messages_be(void) {
+    for (uint32_t index = 0; index < world.message_count; index++) world.messages[index].due_down_since = 0;
+}
+
+void follow_wish_down(bool is_by_person) {
+    for (uint32_t index = 0; index < world.message_count && world.is_withdrawn == 0; index++) {
+        follow_message *message = &world.messages[index];
+        const bool is_first_wish = is_by_person || message->is_wished_gone == 0;
+        message->due_down_since = is_first_wish && can_be_deleted(message) ? world.turn + 1u : 0;
+    }
 }
 
 void follow_take_back(void) {
