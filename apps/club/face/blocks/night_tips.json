@@ -20,7 +20,7 @@
     {"id": "tips", "component": "Column", "juiRows": true, "children": ["till_tip", "terminal_tip"]},
     {"id": "till_tip", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "till_tip_cents"}}}, "juiRows": true, "children": ["till_tip_row"]},
     {"id": "till_tip_row", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["till_tip_name", "till_tip_sum"]},
-    {"id": "till_tip_name", "component": "Text", "weight": 1, "text": "At the till"},
+    {"id": "till_tip_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "formatString", "args": {"value": "At the till${juiChoose(if: final, then: '', else: ' so far')}"}}},
     {"id": "till_tip_sum", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${juiMoney(value: till_tip_cents, currency: 'EUR')}"}}},
     {"id": "terminal_tip", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "terminal_tip_cents"}}}, "juiRows": true, "children": ["terminal_tip_row"]},
     {"id": "terminal_tip_row", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["terminal_tip_name", "terminal_tip_sum"]},

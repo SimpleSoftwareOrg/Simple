@@ -97,7 +97,7 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
         {"night_money", "\"title\":\"Money\"", "\"title\":\"Money\",\"script\":\"x\"", "script"},
         {"night_money", "\"title\":\"Money\"", "\"title\":7", "title"},
         {"night_money", "\"title\":\"Money\"", "\"title\":\"A title that has more than the forty bytes of a title\"", "title"},
-        {"night_money", "\"id\":\"total\"", "\"id\":\"sum\"", "twice"},
+        {"night_money", "\"id\":\"total\"", "\"id\":\"parts\"", "twice"},
         {"night_money", "\"component\":\"Column\"", "\"component\":\"Window\"", "Window"},
         {"categories", "\"aside\":true", "\"aside\":true,\"beside\":true", "beside"},
         {"categories", "\"name\":\"groups\"", "\"name\":\"page\"", "page"},

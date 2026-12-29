@@ -104,6 +104,7 @@ static void fill_tips(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
     put_night(builder, read);
     put_source(builder, record_of(read));
+    rows_unsigned(builder, VIEW_MONEY_SHEET_KEY_FINAL, money_sales_shared_night_final(read->sales, read->night));
     put_tips(builder, read);
 }
 
