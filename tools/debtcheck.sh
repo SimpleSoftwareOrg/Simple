@@ -36,8 +36,9 @@
 # The view at the base is always whole. A judge run of only the packages that such a finding names would credit too much: the receiver of a
 # callback, a shorter path or a conversion of the pointer's type can be in any other touched package of the base, and no finding says so.
 # What costs is the scan, and most sources read the same in both trees: the facts of such a source are taken from the run before. A source
-# reads the same when it and every file it includes hold the same bytes and the preprocessor makes the same text of it from the same
-# files, found in the same places. Whatever cannot be compared is scanned. The targets are combined and judged again, all of them.
+# reads the same when it and every file it includes at the base hold the same bytes now. A file that only one of the trees has can stand
+# before another one or answer __has_include: when the name of such a file is in what the source reads, the preprocessor must make the
+# same text in both trees as well. Whatever cannot be compared is scanned. The targets are combined and judged again, all of them.
 set -uo pipefail
 export LC_ALL=C
 
@@ -356,12 +357,14 @@ same_reading() { # same_reading SOURCE SCRATCH COMPILER...: SOURCE reads the sam
     local source="$1" scratch="$2" now="$DEBTCHECK_SCANS.now" base="$DEBTCHECK_SCANS.base"
     shift 2
     cmp -s -- "$now/tree/$source" "$base/tree/$source" || return 1
-    reads "$base/tree" "$source" "$scratch.base" "$@" && reads "$now/tree" "$source" "$scratch.now" "${@//"$base"/"$now"}" || return 1
-    sed "s|$now/|$base/|g" "$scratch.now" | cmp -s - "$scratch.base" || return 1
+    reads "$base/tree" "$source" "$scratch.base" "$@" || return 1
     sed -n 's/^# [0-9][0-9]* "\([^"<][^"]*\)".*/\1/p' "$scratch.base" | sort -u > "$scratch.files" && [ -s "$scratch.files" ] || return 1
-    contents "$base/tree" "$scratch.files" "$scratch.base" || return 1
-    sed "s|^$base/|$now/|" "$scratch.files" > "$scratch.there" && contents "$now/tree" "$scratch.there" "$scratch.now" || return 1
-    sed "s|^==> $now/|==> $base/|" "$scratch.now" | cmp -s - "$scratch.base"
+    contents "$base/tree" "$scratch.files" "$scratch.old" || return 1
+    sed "s|^$base/|$now/|" "$scratch.files" > "$scratch.there" && contents "$now/tree" "$scratch.there" "$scratch.new" || return 1
+    sed "s|^==> $now/|==> $base/|" "$scratch.new" | cmp -s - "$scratch.old" || return 1
+    grep -qaF -f "$DEBTCHECK_SCANS.lone" "$scratch.old"
+    case $? in 0) ;; 1) return 0 ;; *) return 1 ;; esac
+    reads "$now/tree" "$source" "$scratch.now" "${@//"$base"/"$now"}" && sed "s|$now/|$base/|g" "$scratch.now" | cmp -s - "$scratch.base"
 }
 
 scan_or_take() { # scan_or_take ARGUMENT...: the gate's rigor-scan at the base; the facts of a source that reads the same are taken
@@ -383,6 +386,16 @@ scan_or_take() { # scan_or_take ARGUMENT...: the gate's rigor-scan at the base; 
     "$DEBTCHECK_PROGRAMS/rigor-scan" "$@"
 }
 
+lone_names() { # the names of the files that only one of the trees has; an empty one, which is in every text, when a c_embed can be new or gone
+    local name
+    { git -C "$root" diff --name-only --no-renames --diff-filter=ADT "$base" -- && git -C "$root" ls-files --others; } |
+        sed '/^buck-out\//d; s|.*/||; s|"$||' || return 1
+    while IFS= read -r name; do
+        case "$name" in */BUCK) ;; *) continue ;; esac
+        if { git -C "$root" show "$base:$name"; cat -- "$root/$name"; } 2>/dev/null | grep -c c_embed > /dev/null; then echo; fi
+    done < "$work/changed"
+}
+
 programs_of_the_base() { # the gate's programs, with scan_or_take in the place of rigor-scan
     local program
     mkdir "$work/programs" || return 1
@@ -391,6 +404,7 @@ programs_of_the_base() { # the gate's programs, with scan_or_take in the place o
     DEBTCHECK_PROGRAMS="$(realpath -- "$programs")" && DEBTCHECK_SCANS="$(realpath -- "$work")/scans" || return 1
     export DEBTCHECK_PROGRAMS DEBTCHECK_SCANS
     export -f scan_or_take same_reading reads contents
+    lone_names | sort -u > "$work/scans.lone" || return 1
     programs="$work/programs"
 }
 
