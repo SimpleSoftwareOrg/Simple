@@ -15,6 +15,11 @@ static void waits_store(ctest_t *test, uint8_t state, uint32_t version) {
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_STORE_SEEN, &seen, sizeof seen), EVSTEP_DONE);
 }
 
+static void waits_store_opens(ctest_t *test, uint32_t version) {
+    waits_store(test, CHANNELS_STORE_OPEN, version);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("the key store"));
+}
+
 static void waits_driver(ctest_t *test, uint8_t outcome) {
     const e2e_answer_spec answer = {.outcome = outcome, .body = ""};
     CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &answer), EVSTEP_DONE);
@@ -51,7 +56,7 @@ static void t_a_locked_store_keeps_the_post_and_the_page_says_why(ctest_t *test)
     CHECK_EQ_U64(test, approval_kit_calls(), 1u);
     approval_kit_restart(test);
     CHECK(test, waits_page(test, "waits, the key store is locked"));
-    waits_store(test, CHANNELS_STORE_OPEN, 1u);
+    waits_store_opens(test, 1u);
     waits_goes_out_once(test, 1u);
 }
 
@@ -61,7 +66,7 @@ static void t_a_silent_store_is_named_and_a_new_key_changes_nothing_else(ctest_t
     CHECK(test, waits_page(test, "waits, the key store gives no answer"));
     waits_store(test, CHANNELS_STORE_LOCKED, 0u);
     CHECK(test, waits_page(test, "waits, the key store is locked"));
-    waits_store(test, CHANNELS_STORE_OPEN, 2u);
+    waits_store_opens(test, 2u);
     waits_goes_out_once(test, 1u);
 }
 
@@ -86,7 +91,7 @@ static void t_after_a_day_a_person_is_asked(ctest_t *test) {
     waits_due_before_a_far_event(test);
     waits_driver(test, DRIVER_LOCKED);
     waits_a_day(test);
-    waits_store(test, CHANNELS_STORE_OPEN, 1u);
+    waits_store_opens(test, 1u);
     for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1u);
     CHECK(test, waits_page(test, "waiting: 1"));
