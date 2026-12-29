@@ -55,7 +55,7 @@ static void t_a_check_that_left_makes_room(ctest_t *test) {
 
 static void t_the_last_row_takes_the_free_place(ctest_t *test) {
     checkfigures_row *rows = fill(test, 4);
-    checkfigures_kit_leave(FIRST + 1);
+    (void)checkfigures_kit_leave(FIRST + 1);
     CHECK_EQ_U64(test, rows[0].check, FIRST);
     CHECK_EQ_U64(test, rows[1].check, FIRST + 3);
     CHECK_EQ_U64(test, rows[2].check, FIRST + 2);
@@ -64,7 +64,7 @@ static void t_the_last_row_takes_the_free_place(ctest_t *test) {
 
 static void t_a_check_leaves_in_every_corner(ctest_t *test) {
     checkfigures_row *rows = checkfigures_kit_begin(ROWS);
-    for (uint32_t index = 0; index < ROWS; index++) checkfigures_kit_put_check(FIRST + index % 2, index);
+    for (uint32_t index = 0; index < ROWS; index++) (void)checkfigures_kit_put_check(FIRST + index % 2, index);
     CHECK_EQ_U64(test, checkfigures_kit_leave(FIRST), CHECKFIGURES_APPLIED);
     CHECK_EQ_U64(test, checkfigures_count(rows, ROWS), ROWS / 2);
     for (uint32_t index = 0; index < ROWS; index++) {
@@ -76,10 +76,10 @@ static void t_a_check_leaves_in_every_corner(ctest_t *test) {
 
 static void t_a_check_that_comes_back_starts_empty(ctest_t *test) {
     checkfigures_totals month = checkfigures_kit_month();
-    checkfigures_kit_begin(ROWS);
-    checkfigures_kit_put(&month);
-    checkfigures_kit_miss();
-    checkfigures_kit_back();
+    (void)checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_put(&month);
+    (void)checkfigures_kit_miss();
+    (void)checkfigures_kit_back();
     CHECK_EQ_U64(test, checkfigures_kit_leave(month.check), CHECKFIGURES_APPLIED);
     month.version++;
     month.series = 1;

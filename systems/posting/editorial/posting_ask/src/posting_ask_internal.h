@@ -46,57 +46,58 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
 void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
                                       const editorial_posting_edit_blob *event, ev_out *out);
 
-const posting_ask_access *posting_ask_read_access(const ev_view *view);
-const posts_state *posting_ask_read_posts(const ev_view *view);
-const publications_book *posting_ask_read_pubs(const ev_view *view);
-const drafting_state *posting_ask_read_drafting(const ev_view *view);
-const rules_state *posting_ask_read_rules(const ev_view *view);
-const posting_content_state *posting_ask_read_content(const ev_view *view);
-const schedule_state *posting_ask_read_schedule(const ev_view *view);
-const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
-const pub_follow_state *posting_ask_read_follow(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_ask_access *posting_ask_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *posting_ask_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const publications_book *posting_ask_read_pubs(const ev_view *view);
+__attribute__((warn_unused_result)) const drafting_state *posting_ask_read_drafting(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *posting_ask_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *posting_ask_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const schedule_state *posting_ask_read_schedule(const ev_view *view);
+__attribute__((warn_unused_result)) const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_follow_state *posting_ask_read_follow(const ev_view *view);
 
-bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
-bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
-unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
-bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
-unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
-unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
-unsigned char *posting_ask_emit_follow_op(ev_out *out, const editorial_pub_follow_op *event, uint32_t tail_bytes);
-bool posting_ask_emit_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
-bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
-bool posting_ask_emit_pub_due_wanted(ev_out *out, const editorial_pub_due_wanted *event);
-unsigned char *posting_ask_emit_pub_live(ev_out *out, const editorial_pub_live_report *event, uint32_t tail_bytes);
-bool posting_ask_emit_pub_failed(ev_out *out, const editorial_pub_failed_report *event);
-bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event);
-unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_posting_answered *event,
-                                                 uint32_t tail_bytes);
-bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event);
-bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event);
+__attribute__((warn_unused_result)) bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+__attribute__((warn_unused_result)) bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
+__attribute__((warn_unused_result)) unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
+__attribute__((warn_unused_result)) unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *posting_ask_emit_follow_op(ev_out *out, const editorial_pub_follow_op *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posting_ask_emit_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
+__attribute__((warn_unused_result)) bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
+__attribute__((warn_unused_result)) bool posting_ask_emit_pub_due_wanted(ev_out *out, const editorial_pub_due_wanted *event);
+__attribute__((warn_unused_result)) unsigned char *posting_ask_emit_pub_live(ev_out *out, const editorial_pub_live_report *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posting_ask_emit_pub_failed(ev_out *out, const editorial_pub_failed_report *event);
+__attribute__((warn_unused_result)) bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event);
+__attribute__((warn_unused_result)) unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_posting_answered *event,
+                                                                                     uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event);
+__attribute__((warn_unused_result)) bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event);
 
 void posting_ask_emit_reply(const posting_ask_run *run, const posting_ask_answer_spec *spec);
 void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint8_t outcome, uint8_t reason);
 void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_id, uint8_t reason,
                                const posting_view_buf *words);
-posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
+__attribute__((warn_unused_result)) posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-approval_words_post posting_ask_words_post_of(const posting_ask_facts *facts, const posts_entry *entry);
-schedule_choice_facts posting_ask_choice_facts(const posting_ask_run *run);
-correct_words_case posting_ask_correction_of(const posting_ask_facts *facts, const posts_entry *entry);
-uint8_t posting_ask_may_edit_flag(const posting_ask_run *run, const posts_entry *entry);
-bool posting_ask_correction_lost_of(const posting_ask_facts *facts, const posting_content_approval *approval,
-                                    const posts_entry *entry);
-bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
-const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const posts_entry *entry);
-uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request_pair *pair);
-answer_words_refusal posting_ask_refused_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
-uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry);
-bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead);
-const pub_marks_state *posting_ask_read_marks(const ev_view *view);
-const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
-change_held_facts posting_ask_held_facts(const posting_ask_run *run);
-const posting_when_promise *posting_ask_promise_of(const posting_ask_run *run, const goes_out_plan *plan);
-bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
+__attribute__((warn_unused_result)) approval_words_post posting_ask_words_post_of(const posting_ask_facts *facts, const posts_entry *entry);
+__attribute__((warn_unused_result)) schedule_choice_facts posting_ask_choice_facts(const posting_ask_run *run);
+__attribute__((warn_unused_result)) correct_words_case posting_ask_correction_of(const posting_ask_facts *facts, const posts_entry *entry);
+__attribute__((warn_unused_result)) uint8_t posting_ask_may_edit_flag(const posting_ask_run *run, const posts_entry *entry);
+__attribute__((warn_unused_result)) bool posting_ask_correction_lost_of(const posting_ask_facts *facts, const posting_content_approval *approval,
+                                                                        const posts_entry *entry);
+__attribute__((warn_unused_result)) bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
+__attribute__((warn_unused_result)) const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const posts_entry *entry);
+__attribute__((warn_unused_result)) uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request_pair *pair);
+__attribute__((warn_unused_result)) answer_words_refusal posting_ask_refused_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                                  uint8_t reason);
+__attribute__((warn_unused_result)) uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry);
+__attribute__((warn_unused_result)) bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead);
+__attribute__((warn_unused_result)) const pub_marks_state *posting_ask_read_marks(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
+__attribute__((warn_unused_result)) change_held_facts posting_ask_held_facts(const posting_ask_run *run);
+__attribute__((warn_unused_result)) const posting_when_promise *posting_ask_promise_of(const posting_ask_run *run, const goes_out_plan *plan);
+__attribute__((warn_unused_result)) bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);
 
@@ -125,15 +126,15 @@ typedef struct posting_ask_unclear {
 
 void posting_ask_why_no(const posting_ask_run *run, posting_ask_unclear *item, resolve_words_no why, uint8_t reason);
 void posting_ask_answer_settled(const posting_ask_run *run, const posting_ask_unclear *item);
-resolve_words_no posting_ask_read_number(const posting_ask_run *run, posting_ask_unclear *item, bool is_missing);
-bool posting_ask_emit_online(const posting_ask_run *run, const posting_ask_unclear *item, int64_t live_utc, bool bare);
+__attribute__((warn_unused_result)) resolve_words_no posting_ask_read_number(const posting_ask_run *run, posting_ask_unclear *item, bool is_missing);
+__attribute__((warn_unused_result)) bool posting_ask_emit_online(const posting_ask_run *run, const posting_ask_unclear *item, int64_t live_utc, bool bare);
 void posting_ask_settle_clear(const posting_ask_run *run, posting_ask_unclear *item, resolve_words_no clear_why);
 void posting_ask_do_resolve(const posting_ask_run *run);
-const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record);
-uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
-bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record);
+__attribute__((warn_unused_result)) uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
+__attribute__((warn_unused_result)) bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

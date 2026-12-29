@@ -656,6 +656,21 @@ def without_braces(tokens):
     return kept
 
 
+def without_attributes(tokens):
+    """The tokens without every `__attribute__((...))`: it names neither the function nor the object it stands before."""
+    kept, depth, inside = [], 0, False
+    for token in tokens:
+        if token.text == "__attribute__" and not inside:
+            inside = True
+            continue
+        if not inside:
+            kept.append(token)
+            continue
+        depth += (token.text == "(") - (token.text == ")")
+        inside = depth != 0
+    return kept
+
+
 def declarator_name(tokens):
     """The function or object one declarator names, or None: `struct s`, `enum { A }` and the like name neither."""
     texts = evlock.words(tokens)
@@ -676,8 +691,9 @@ def is_scalar_constant(texts):
 def declared_names(statement, header):
     """The functions and tables a top-level statement of a catalog file makes known outside it; a static one is
     known outside its file only from a header."""
+    statement = without_attributes(statement)
     texts = evlock.words(statement)
-    if texts[0] in ("typedef", "_Static_assert") or ("static" in texts[:3] and not header) or is_scalar_constant(texts):
+    if not texts or texts[0] in ("typedef", "_Static_assert") or ("static" in texts[:3] and not header) or is_scalar_constant(texts):
         return set()
     return {declarator_name(part) for part in evlock.split_top(without_braces(statement), ",")} - {None}
 

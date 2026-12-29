@@ -44,7 +44,7 @@ A changed block or page of the club (`apps/club/face/blocks`, `standard`) withou
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 
 **The switch.** The repository variable `CI_QUEUE_SELECTS` decides what the merge queue and a ready pull request test. Only the value `on` turns the new way on;
-any other value, or no variable, is the way described above. `.github/ci/way.sh` reads it in `plan` of every run. With `on`:
+any other value, or no variable, is the way described above. It is on since 29 December 2026. `.github/ci/way.sh` reads it in `plan` of every run. With `on`:
 
 - A merge group tests what differs from the entry before it, its first parent, chosen by the same `select.sh`. It still builds clubd twice and attests it.
   This is enough because the queue groups with `ALLGREEN`: an entry merges only when its own group and the groups of all entries before it are green, and when

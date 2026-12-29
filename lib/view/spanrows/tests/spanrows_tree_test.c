@@ -56,8 +56,8 @@ static void t_a_tap_over_browser_server_and_store(ctest_t *test) {
 
 static void t_a_cause_that_is_missing_is_named(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 99, 10, 20);
-    spanrows_kit_add(2, 0, 5, 8);
+    (void)spanrows_kit_add(1, 99, 10, 20);
+    (void)spanrows_kit_add(2, 0, 5, 8);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_U64(test, spanrows_kit_rows.count, 2);
     CHECK_EQ_STR(test, spanrows_kit_lines(0, 2), "0 2 0-3 3 0 1 step\n0 1 5-15 10 9 1 step");
@@ -65,11 +65,11 @@ static void t_a_cause_that_is_missing_is_named(ctest_t *test) {
 
 static void t_a_ring_ends_and_is_named(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 3, 50, 60);
-    spanrows_kit_add(2, 1, 20, 40);
-    spanrows_kit_add(3, 2, 30, 45);
-    spanrows_kit_add(4, 4, 10, 15);
-    spanrows_kit_add(5, 2, 70, 80);
+    (void)spanrows_kit_add(1, 3, 50, 60);
+    (void)spanrows_kit_add(2, 1, 20, 40);
+    (void)spanrows_kit_add(3, 2, 30, 45);
+    (void)spanrows_kit_add(4, 4, 10, 15);
+    (void)spanrows_kit_add(5, 2, 70, 80);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_U64(test, spanrows_kit_rows.rings, 2);
     CHECK_EQ_U64(test, spanrows_kit_rows.count, 5);
@@ -79,9 +79,9 @@ static void t_a_ring_ends_and_is_named(ctest_t *test) {
 
 static void t_the_first_of_a_ring_with_one_start_stands_on_top(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(5, 6, 10, 20);
-    spanrows_kit_add(6, 7, 10, 20);
-    spanrows_kit_add(7, 5, 10, 20);
+    (void)spanrows_kit_add(5, 6, 10, 20);
+    (void)spanrows_kit_add(6, 7, 10, 20);
+    (void)spanrows_kit_add(7, 5, 10, 20);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_U64(test, spanrows_kit_rows.rings, 1);
     CHECK_EQ_STR(test, spanrows_kit_lines(0, 3), "0 5 0-10 10 10 1 step\n1 7 0-10 10 8 1 step\n2 6 0-10 10 8 1 step");
@@ -89,10 +89,10 @@ static void t_the_first_of_a_ring_with_one_start_stands_on_top(ctest_t *test) {
 
 static void t_a_child_before_its_cause_is_moved(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 0, 100, 200);
-    spanrows_kit_add(2, 1, 90, 130);
-    spanrows_kit_add(3, 2, 95, 96);
-    spanrows_kit_add(4, 1, 100, 110);
+    (void)spanrows_kit_add(1, 0, 100, 200);
+    (void)spanrows_kit_add(2, 1, 90, 130);
+    (void)spanrows_kit_add(3, 2, 95, 96);
+    (void)spanrows_kit_add(4, 1, 100, 110);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_STR(test, spanrows_kit_lines(0, 4), "0 1 0-100 100 8 1 step\n1 2 0-40 40 12 1 step\n2 3 0-1 1 12 1 step\n1 4 0-10 10 0 1 step");
 }
@@ -109,19 +109,19 @@ static void t_a_running_span_lasts_until_now(ctest_t *test) {
 
 static void t_on_a_tie_the_first_child_is_slowest(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 0, 0, 100);
-    spanrows_kit_add(2, 1, 0, 50);
-    spanrows_kit_add(3, 1, 50, 100);
+    (void)spanrows_kit_add(1, 0, 0, 100);
+    (void)spanrows_kit_add(2, 1, 0, 50);
+    (void)spanrows_kit_add(3, 1, 50, 100);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_STR(test, spanrows_kit_lines(0, 3), "0 1 0-100 100 8 1 step\n1 2 0-50 50 8 1 step\n1 3 50-100 50 0 1 step");
 }
 
 static void t_nested_time_counts_once(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 0, 0, 100);
-    spanrows_kit_add(2, 1, 0, 60);
-    spanrows_kit_add(3, 1, 60, 100);
-    spanrows_kit_add(4, 3, 60, 100);
+    (void)spanrows_kit_add(1, 0, 0, 100);
+    (void)spanrows_kit_add(2, 1, 0, 60);
+    (void)spanrows_kit_add(3, 1, 60, 100);
+    (void)spanrows_kit_add(4, 3, 60, 100);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_STR(test, spanrows_kit_lines(0, 4),
                  "0 1 0-100 100 8 1 step\n1 2 0-60 60 8 1 step\n1 3 60-100 40 0 1 step\n2 4 60-100 40 0 1 step");
@@ -129,10 +129,10 @@ static void t_nested_time_counts_once(ctest_t *test) {
 
 static void t_later_work_counts_for_its_cause(ctest_t *test) {
     spanrows_kit_clear();
-    spanrows_kit_add(1, 0, 0, 100);
-    spanrows_kit_add(2, 1, 0, 50);
-    spanrows_kit_add(3, 1, 0, 10);
-    spanrows_kit_add(4, 3, 40, 70);
+    (void)spanrows_kit_add(1, 0, 0, 100);
+    (void)spanrows_kit_add(2, 1, 0, 50);
+    (void)spanrows_kit_add(3, 1, 0, 10);
+    (void)spanrows_kit_add(4, 3, 40, 70);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_STR(test, spanrows_kit_lines(0, 4),
                  "0 1 0-100 100 8 1 step\n1 2 0-50 50 0 1 step\n1 3 0-10 10 8 1 step\n2 4 40-70 30 8 1 step");
@@ -141,8 +141,8 @@ static void t_later_work_counts_for_its_cause(ctest_t *test) {
 static void t_equal_starts_keep_their_order(ctest_t *test) {
     static const uint64_t keys[] = {1, 7, 5, 6};
     spanrows_kit_clear();
-    spanrows_kit_add(1, 0, 0, 9);
-    for (uint32_t index = 1; index < 4; index++) spanrows_kit_add(keys[index], 1, 3, 4);
+    (void)spanrows_kit_add(1, 0, 0, 9);
+    for (uint32_t index = 1; index < 4; index++) (void)spanrows_kit_add(keys[index], 1, 3, 4);
     CHECK_EQ_U64(test, spanrows_kit_look(0).status, SPANROWS_READY);
     CHECK_EQ_U64(test, spanrows_kit_rows.count, 4);
     for (uint32_t index = 0; index < 4; index++) CHECK_EQ_U64(test, spanrows_kit_rows.rows[index].key, keys[index]);

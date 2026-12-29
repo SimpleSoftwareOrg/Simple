@@ -128,7 +128,7 @@ static void check_sum(uint32_t bytes, int64_t bar_cents) {
     if (!rows_data_open(&data, tail, bytes, &mix_views_bar_table) || !rows_data_next(&data, &row)) abort();
     if (!core_buf_init(&buffer, json, sizeof json) || !json_w_init(&writer, &buffer)) abort();
     if (!rows_data_write(&data, row, &words, &writer)) abort();
-    core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
+    (void)core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
     check_amounts(night, bar_cents);
 }

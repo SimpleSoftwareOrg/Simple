@@ -15,21 +15,21 @@ static void twelve_lines(void) {
         if (index == 11) result = MONEY_COSTS_IS_INVESTMENT;
         line[index] = kit_line(how[index], result);
     }
-    kit_rate(line[0], 5000, 0);
-    kit_position(line[0], KIT_BAR);
-    kit_rate(line[1], 4000, 0);
-    kit_position(line[1], KIT_DOORMAN);
-    kit_rate(line[2], 800, 0);
-    kit_position(line[2], KIT_CLEANER);
-    kit_rate(line[3], 2500, 0);
-    kit_rate(line[4], 100000, 0);
-    kit_rate(line[5], 1000, 0);
-    kit_rate(line[6], 1200, 2000);
-    kit_entry((kit_said){line[7], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 3000});
-    kit_bill((kit_said){line[8], KIT_DAY, 0, 0, 0, 4500});
-    kit_entry((kit_said){line[9], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 700});
-    kit_rate(line[10], 300, 0);
-    kit_entry((kit_said){line[11], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 99000});
+    (void)kit_rate(line[0], 5000, 0);
+    (void)kit_position(line[0], KIT_BAR);
+    (void)kit_rate(line[1], 4000, 0);
+    (void)kit_position(line[1], KIT_DOORMAN);
+    (void)kit_rate(line[2], 800, 0);
+    (void)kit_position(line[2], KIT_CLEANER);
+    (void)kit_rate(line[3], 2500, 0);
+    (void)kit_rate(line[4], 100000, 0);
+    (void)kit_rate(line[5], 1000, 0);
+    (void)kit_rate(line[6], 1200, 2000);
+    (void)kit_entry((kit_said){line[7], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 3000});
+    (void)kit_bill((kit_said){line[8], KIT_DAY, 0, 0, 0, 4500});
+    (void)kit_entry((kit_said){line[9], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 700});
+    (void)kit_rate(line[10], 300, 0);
+    (void)kit_entry((kit_said){line[11], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 99000});
 }
 
 static void full_night(void) {
@@ -44,7 +44,7 @@ static void full_night(void) {
     kit_shift(2, KIT_BAR, 1, 5000);
     kit_shift(2, KIT_DOORMAN, 4, 4000);
     kit_shift(2, KIT_CLEANER, 6, 4800);
-    kit_vat(900, 1000, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
+    (void)kit_vat(900, 1000, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
     kit_sales(KIT_DAY, 109000, 22000, 0);
 }
 
@@ -84,7 +84,7 @@ static void t_one_missing_rate_hides_left_and_keeps_the_sum(ctest_t *test) {
     uint32_t line;
     full_night();
     line = kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
-    kit_position(line, KIT_UNNAMED);
+    (void)kit_position(line, KIT_UNNAMED);
     kit_shift(1, KIT_UNNAMED, 7, -1);
     night = kit_reckon(KIT_DAY);
     CHECK(test, !kit_row(night, line)->known);
@@ -98,7 +98,7 @@ static void t_one_missing_rate_hides_left_and_keeps_the_sum(ctest_t *test) {
 static void t_no_line_leaves_the_income(ctest_t *test) {
     const costs_night *night;
     kit_reset();
-    kit_vat(900, 1000, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
+    (void)kit_vat(900, 1000, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
     kit_sales(KIT_DAY, 109000, 0, 0);
     night = kit_reckon(KIT_DAY);
     CHECK(test, !night->has_lines);
@@ -113,7 +113,7 @@ static void t_vat_and_sales_have_three_states(ctest_t *test) {
     CHECK_EQ_U64(test, night->income.state, COSTS_NIGHT_SALES_ABSENT);
     CHECK_EQ_U64(test, night->reasons, COSTS_NIGHT_LEFT_NO_SALES);
     kit_sales(KIT_DAY, 109000, 22000, 0);
-    kit_vat(900, 0, MONEY_COSTS_INCOME_BAR);
+    (void)kit_vat(900, 0, MONEY_COSTS_INCOME_BAR);
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_U64(test, night->income.state, COSTS_NIGHT_SALES_NO_VAT);
     CHECK_EQ_I64(test, night->income.gross_cents, 131000);
@@ -121,7 +121,7 @@ static void t_vat_and_sales_have_three_states(ctest_t *test) {
     CHECK(test, !night->income.till[COSTS_NIGHT_DOOR].net_known);
     CHECK(test, night->income.till[COSTS_NIGHT_OTHER].net_known);
     CHECK_EQ_U64(test, night->reasons, COSTS_NIGHT_LEFT_NO_VAT);
-    kit_vat(0, 1000, MONEY_COSTS_INCOME_DOOR);
+    (void)kit_vat(0, 1000, MONEY_COSTS_INCOME_DOOR);
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_U64(test, night->income.state, COSTS_NIGHT_SALES_KNOWN);
     CHECK_EQ_I64(test, night->income.net_cents, 120000);
@@ -132,8 +132,8 @@ static void t_a_credit_note_and_a_loss_are_negative(ctest_t *test) {
     uint32_t line;
     kit_reset();
     line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
-    kit_bill((kit_said){line, KIT_DAY, 0, 0, 0, 5000});
-    kit_bill((kit_said){line, KIT_DAY, 0, 1, 0, -800});
+    (void)kit_bill((kit_said){line, KIT_DAY, 0, 0, 0, 5000});
+    (void)kit_bill((kit_said){line, KIT_DAY, 0, 1, 0, -800});
     kit_sales(KIT_DAY, 0, 0, 0);
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_I64(test, kit_row(night, line)->cents, 4200);
@@ -170,8 +170,8 @@ static void t_one_night_and_the_whole_month_pick_the_same(ctest_t *test) {
     costs_night_input input = {&kit_book, &kit_venue, &kit_sales_state, &month, KIT_DAY};
     const costs_night *alone;
     full_night();
-    kit_entry((kit_said){8, KIT_DAY + 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 11});
-    kit_bill((kit_said){9, KIT_DAY + 2, 0, 0, 0, 12});
+    (void)kit_entry((kit_said){8, KIT_DAY + 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 11});
+    (void)kit_bill((kit_said){9, KIT_DAY + 2, 0, 0, 0, 12});
     alone = kit_reckon(KIT_DAY);
     costs_pick(&kit_book, KIT_DAY - 20, KIT_DAY + 10, &month);
     costs_night_reckon(&input, &scratch, &answer);

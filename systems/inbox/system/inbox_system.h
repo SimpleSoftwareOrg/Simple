@@ -21,6 +21,6 @@ enum {
 
 extern const ev_system inbox_system;
 
-uint32_t inbox_blob_fate(const void *context, const unsigned char *hash);
+__attribute__((warn_unused_result)) uint32_t inbox_blob_fate(const void *context, const unsigned char *hash);
 
 #endif

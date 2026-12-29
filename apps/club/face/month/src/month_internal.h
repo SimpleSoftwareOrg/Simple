@@ -70,11 +70,11 @@ typedef struct month_header_info {
     uint8_t reserved[7];
 } month_header_info;
 
-bool month_read_ready(uint8_t state, const rows_data *data);
-bool month_row_valid(const rows_data *data, rows_place place, month_row_info *out_info, char digits[ROWS_DIGITS_BYTES]);
-bool month_make_slot(rows_place place, int32_t day, month_slot_info *out_slot);
-rows_place month_place_of(month_slot_info info);
-bool month_event_in(const month_list *list, int32_t day, core_str_t event_id);
+__attribute__((warn_unused_result)) bool month_read_ready(uint8_t state, const rows_data *data);
+__attribute__((warn_unused_result)) bool month_row_valid(const rows_data *data, rows_place place, month_row_info *out_info, char digits[ROWS_DIGITS_BYTES]);
+__attribute__((warn_unused_result)) bool month_make_slot(rows_place place, int32_t day, month_slot_info *out_slot);
+__attribute__((warn_unused_result)) rows_place month_place_of(month_slot_info info);
+__attribute__((warn_unused_result)) bool month_event_in(const month_list *list, int32_t day, core_str_t event_id);
 void month_insert_sorted(month_slot_info *items, uint32_t count, month_slot_info added);
 void month_finish_header(rows *builder, const month_ask *ask, const month_coming_head *head, const month_header_info *base);
 void month_emit_past_trouble(rows *builder);
@@ -85,7 +85,7 @@ void month_merge_entries(rows *builder, const month_list *past, const month_list
 void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen, uint64_t due_bits);
 void month_emit_with_coming(rows *builder, const month_ask *ask, const month_list *coming, const month_coming_head *head);
 void month_mark_due(const month_ask *ask, const month_list *coming, month_coming_head *head);
-bool month_due_is_marked(uint64_t due_bits, uint32_t index);
+__attribute__((warn_unused_result)) bool month_due_is_marked(uint64_t due_bits, uint32_t index);
 void month_emit_need(rows *builder, uint32_t due_nights);
 void month_emit_entry_state(rows *builder, core_str_t state_words, bool is_due);
 void month_emit_later_miss(rows *builder, bool is_due);

@@ -63,7 +63,7 @@ static void take(ctest_t *test, walk *story, core_str_t line) {
 
 static bool next_number(core_str_t *rest, uint64_t *number) {
     core_str_t part;
-    core_str_split_once(*rest, word(" "), &part, rest);
+    (void)core_str_split_once(*rest, word(" "), &part, rest);
     return core_parse_u64(part, number);
 }
 
@@ -84,7 +84,7 @@ static void put_word(core_buf_t *into, core_str_t text, uint64_t turn) {
         return;
     }
     size_t digits = digits_at_end(head);
-    core_parse_u64((core_str_t){head.ptr + head.len - digits, digits}, &first);
+    (void)core_parse_u64((core_str_t){head.ptr + head.len - digits, digits}, &first);
     core_buf_put_str(into, (core_str_t){head.ptr, head.len - digits});
     core_buf_put_u64(into, first + turn * each);
 }
@@ -96,7 +96,7 @@ static core_str_t line_of(const repeated *from, uint64_t turn) {
     core_buf_put_u64(&into, from->first + turn * from->stride);
     while (rest.len > 0) {
         core_str_t part;
-        core_str_split_once(rest, word(" "), &part, &rest);
+        (void)core_str_split_once(rest, word(" "), &part, &rest);
         put_word(&into, part, turn);
     }
     return core_buf_overflow(&into) ? (core_str_t){0} : core_buf_str(&into);

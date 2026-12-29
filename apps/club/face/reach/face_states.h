@@ -7,6 +7,6 @@
 
 enum { FACE_STATES = 14 };
 
-uint32_t face_states_of(const face_look *look, const char *const **names);
+__attribute__((warn_unused_result)) uint32_t face_states_of(const face_look *look, const char *const **names);
 
 #endif

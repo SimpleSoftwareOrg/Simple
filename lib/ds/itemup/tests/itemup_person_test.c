@@ -71,15 +71,15 @@ static void t_a_finished_part_is_repaired_after_the_person(ctest_t *test) {
     itemup_kit_close(6, ITEMBOOK_DONE);
     itemup_kit_rests(itemup_kit_agree(ITEMUP_RULE, ITEMUP_KIT_PERSON, true), 6);
     itemup_kit_other_event(5);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts("....CR......"));
     CHECK(test, itemup_kit_waits(".....W......"));
 }
 
 static void t_a_change_is_a_question_although_nothing_rests_on_it(ctest_t *test) {
     itemup_trouble trouble = raised(5);
-    itemup_kit_agree(ITEMUP_RULE, ITEMUP_KIT_PERSON, true);
-    itemup_kit_agree(ITEMUP_RULE, ITEMUP_KIT_PERSON, true);
+    (void)itemup_kit_agree(ITEMUP_RULE, ITEMUP_KIT_PERSON, true);
+    (void)itemup_kit_agree(ITEMUP_RULE, ITEMUP_KIT_PERSON, true);
     itemup_kit_other_event(5);
     CHECK_EQ_U64(test, itemup_kit_redesign(&trouble)->question_count, 2);
     CHECK_EQ_U64(test, itemup_kit_redesign(&trouble)->questions[1], 1);

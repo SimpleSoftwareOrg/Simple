@@ -9,8 +9,8 @@ enum { ROWS = 8, FRESH = 50, LOOK_DAY = 200, OTHERS = 7, WAIT_MS = 2000, CHANCE 
 
 static checkfigures_totals begin(void) {
     checkfigures_totals month = checkfigures_kit_month();
-    checkfigures_kit_begin(ROWS);
-    checkfigures_kit_put(&month);
+    (void)checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_put(&month);
     checkfigures_kit_remember();
     return month;
 }
@@ -84,7 +84,7 @@ static void t_a_higher_series_may_be_smaller(ctest_t *test) {
     checkfigures_totals month = begin();
     checkfigures_totals fewer = {.check = month.check, .version = month.version, .corner = month.corner, .runs = FRESH, .series = month.series + 1u};
     checkfigures_row row;
-    checkfigures_kit_miss();
+    (void)checkfigures_kit_miss();
     CHECK_EQ_U64(test, checkfigures_kit_put(&fewer), CHECKFIGURES_APPLIED);
     row = checkfigures_kit_look();
     CHECK_EQ_U64(test, row.series, fewer.series);
@@ -135,7 +135,7 @@ static void put_runs(checkfigures_totals *totals, uint32_t runs) {
     totals->runs = runs;
     totals->wait_timed = runs;
     totals->wait_ms = (uint64_t)runs * WAIT_MS;
-    checkfigures_kit_put(totals);
+    (void)checkfigures_kit_put(totals);
 }
 
 static void needs_300_new_runs(ctest_t *test, checkfigures_totals *totals) {
@@ -151,7 +151,7 @@ static void t_runs_of_an_old_version_that_comes_back_do_not_count(ctest_t *test)
     checkfigures_totals first = checkfigures_kit_month();
     checkfigures_totals second = first;
     second.version++;
-    checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_begin(ROWS);
     put_runs(&first, 400);
     CHECK_EQ_U64(test, ask().state, CHECKRULE_DRAWN);
     put_runs(&second, FRESH);
@@ -161,7 +161,7 @@ static void t_runs_of_an_old_version_that_comes_back_do_not_count(ctest_t *test)
 
 static void t_runs_before_a_higher_series_do_not_count(ctest_t *test) {
     checkfigures_totals totals = checkfigures_kit_month();
-    checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_begin(ROWS);
     put_runs(&totals, 1000);
     totals.series++;
     needs_300_new_runs(test, &totals);

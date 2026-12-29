@@ -17,7 +17,7 @@ static faultbook g_book;
 static uint32_t fault_in(uint64_t fault, uint64_t kind, uint32_t project) {
     faultbook_fact fact = faultbook_kit_opening(fault, 0);
     fact.project = project;
-    faultbook_kit_try(&g_book, &fact);
+    (void)faultbook_kit_try(&g_book, &fact);
     return faultbook_kit_kind(&g_book, fault, kind);
 }
 
@@ -139,7 +139,7 @@ static void t_a_lost_sweep_rests_while_no_fault_lies_in_its_project(ctest_t *tes
     asked(HERE, NOW);
     asked(THERE, NOW);
     lost(THERE);
-    faultbook_kit_kind(&g_book, FIRST, OTHER_KIND);
+    (void)faultbook_kit_kind(&g_book, FIRST, OTHER_KIND);
     CHECK(test, asks_for_nothing(NOW + DAY));
     CHECK_EQ_U64(test, fault_in(THIRD, KIND, HERE), FAULTBOOK_YES);
     CHECK(test, asks_for_nothing(NOW + DAY));
@@ -154,11 +154,11 @@ static void t_a_lost_sweep_rests_while_no_fault_lies_in_its_project(ctest_t *tes
 static void t_a_pair_is_made_of_the_faults_that_still_have_the_kind(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
     for (uint64_t fault = FIRST; fault <= FOURTH; fault++) fault_of(fault, KIND);
-    faultbook_kit_kind(&g_book, SECOND, OTHER_KIND);
+    (void)faultbook_kit_kind(&g_book, SECOND, OTHER_KIND);
     next_is(test, HERE, FIRST, FOURTH);
-    faultbook_kit_kind(&g_book, FIRST, OTHER_KIND + 1);
+    (void)faultbook_kit_kind(&g_book, FIRST, OTHER_KIND + 1);
     next_is(test, HERE, THIRD, FOURTH);
-    faultbook_kit_double(&g_book, FOURTH, THIRD);
+    (void)faultbook_kit_double(&g_book, FOURTH, THIRD);
     CHECK(test, asks_for_nothing(NOW));
     CHECK_EQ_U64(test, asked(HERE, NOW), FAULTBOOK_NO_SWEEP_WANTED);
 }

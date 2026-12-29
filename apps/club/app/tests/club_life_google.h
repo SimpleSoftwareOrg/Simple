@@ -51,10 +51,10 @@ typedef struct club_life_google_far {
 extern club_life_google_far club_life_google;
 extern const char club_life_google_keys[];
 
-bool club_life_google_serves(const https_exchange *call);
-https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply);
-bool club_life_google_setup(void);
-uint32_t club_life_google_online(const char *words);
+__attribute__((warn_unused_result)) bool club_life_google_serves(const https_exchange *call);
+__attribute__((warn_unused_result)) https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) bool club_life_google_setup(void);
+__attribute__((warn_unused_result)) uint32_t club_life_google_online(const char *words);
 void club_life_google_by_hand(const char *words);
 void club_life_google_time(int64_t wall_s, char *out, size_t room);
 

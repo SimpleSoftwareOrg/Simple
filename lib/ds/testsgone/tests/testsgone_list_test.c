@@ -73,7 +73,7 @@ static void t_a_word_for_another_test_explains_nothing(ctest_t *test) {
     say_moved(TESTSGONE_KIT_B1);
     check_report(test, testsgone_kit_look(&g_kit), (testsgone_report){TESTSGONE_LOOKED, 0, 1, 1});
     testsgone_kit_begin(&g_kit, TESTSGONE_KIT_OLD, TESTSGONE_KIT_NEW);
-    testsgone_kit_say(&g_kit, TESTSGONE_KIT_A1, TESTSGONE_NO_KIND);
+    (void)testsgone_kit_say(&g_kit, TESTSGONE_KIT_A1, TESTSGONE_NO_KIND);
     say_moved(TESTSGONE_KIT_A2);
     check_report(test, testsgone_kit_look(&g_kit), (testsgone_report){TESTSGONE_LOOKED, 0, 1, 0});
 }

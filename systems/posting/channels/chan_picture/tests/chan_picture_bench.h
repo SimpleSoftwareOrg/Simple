@@ -34,6 +34,6 @@ void pic_bench_go(pic_bench *bench, const outcall_want *want);
 void pic_bench_answer(pic_bench *bench, uint16_t status, uint8_t outcome);
 void pic_bench_done(pic_bench *bench, uint8_t outcome);
 void pic_bench_round(pic_bench *bench, uint16_t status);
-bool pic_bench_find(const pic_bench *bench, const char *words);
+__attribute__((warn_unused_result)) bool pic_bench_find(const pic_bench *bench, const char *words);
 
 #endif

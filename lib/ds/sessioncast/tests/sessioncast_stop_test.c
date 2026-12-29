@@ -50,11 +50,11 @@ static void t_a_stopped_run_teaches_at_least_this_much(ctest_t *test) {
 static void t_an_unknown_figure_of_a_stopped_run_teaches_nothing(ctest_t *test) {
     sessioncast_kit_begin(8);
     add_runs(test, LINES, 5000, 3);
-    sessioncast_kit_add(sessioncast_kit_who(LINES), sessioncast_kit_only(SESSIONCAST_PEAK_KIB, 8000), true);
+    (void)sessioncast_kit_add(sessioncast_kit_who(LINES), sessioncast_kit_only(SESSIONCAST_PEAK_KIB, 8000), true);
     careful_is(test, LINES, 5000, false);
     CHECK_EQ_U64(test, sessioncast_kit_peak(LINES).careful, 10000);
     CHECK(test, sessioncast_kit_stop(LINES, 6000));
-    sessioncast_kit_add(sessioncast_kit_who(LINES), sessioncast_kit_only(SESSIONCAST_PEAK_KIB, 7000), true);
+    (void)sessioncast_kit_add(sessioncast_kit_who(LINES), sessioncast_kit_only(SESSIONCAST_PEAK_KIB, 7000), true);
     careful_is(test, LINES, 6000, true);
 }
 

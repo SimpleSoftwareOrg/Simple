@@ -10,6 +10,6 @@ typedef struct keys_look_part {
     const char *json;
 } keys_look_part;
 
-const keys_look_part *keys_look_part_at(size_t index);
+__attribute__((warn_unused_result)) const keys_look_part *keys_look_part_at(size_t index);
 
 #endif

@@ -15,7 +15,7 @@ typedef struct text_signs_step {
     uint8_t reserved[7];
 } text_signs_step;
 
-text_signs_step text_signs_at(core_str_t text, size_t place);
-bool text_signs_nobody_sees(const unsigned char *bytes, size_t width);
+__attribute__((warn_unused_result)) text_signs_step text_signs_at(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) bool text_signs_nobody_sees(const unsigned char *bytes, size_t width);
 
 #endif

@@ -9,6 +9,6 @@ enum {
 
 extern const char club_life_certain_show[];
 
-bool club_life_certain_live(void);
+__attribute__((warn_unused_result)) bool club_life_certain_live(void);
 
 #endif

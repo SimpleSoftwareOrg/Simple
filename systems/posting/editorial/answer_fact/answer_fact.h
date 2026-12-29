@@ -38,9 +38,9 @@ typedef struct answer_fact_counts {
     uint8_t reserved;
 } answer_fact_counts;
 
-answer_fact_spec answer_fact_period(int64_t from_utc, int64_t to_utc, const answer_fact_counts *counts, const char *tail);
-answer_fact_spec answer_fact_desk(const uint8_t *post_id, const posting_desk_json_result *found);
-editorial_posting_answered answer_fact_answered(const answer_fact_call *asked, const answer_fact_spec *spec);
-editorial_posting_audited answer_fact_audited(const answer_fact_call *asked, const answer_fact_spec *spec);
+__attribute__((warn_unused_result)) answer_fact_spec answer_fact_period(int64_t from_utc, int64_t to_utc, const answer_fact_counts *counts, const char *tail);
+__attribute__((warn_unused_result)) answer_fact_spec answer_fact_desk(const uint8_t *post_id, const posting_desk_json_result *found);
+__attribute__((warn_unused_result)) editorial_posting_answered answer_fact_answered(const answer_fact_call *asked, const answer_fact_spec *spec);
+__attribute__((warn_unused_result)) editorial_posting_audited answer_fact_audited(const answer_fact_call *asked, const answer_fact_spec *spec);
 
 #endif

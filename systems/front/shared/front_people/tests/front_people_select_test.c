@@ -6,11 +6,11 @@
 #include "systems/front/shared/front_people/tests/front_people_bench.h"
 
 static const front_people_people *start(void) {
-    front_people_bench_open();
-    front_people_bench_added(1, "Ana Example", "ana@example.com");
-    front_people_bench_added(2, "Old Example", "old@example.com");
-    front_people_bench_added(3, "Иван Пример", "");
-    front_people_bench_removed(2);
+    (void)front_people_bench_open();
+    (void)front_people_bench_added(1, "Ana Example", "ana@example.com");
+    (void)front_people_bench_added(2, "Old Example", "old@example.com");
+    (void)front_people_bench_added(3, "Иван Пример", "");
+    (void)front_people_bench_removed(2);
     return front_people_bench_people();
 }
 

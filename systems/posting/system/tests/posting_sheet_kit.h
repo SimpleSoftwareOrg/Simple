@@ -14,7 +14,7 @@ enum {
     SHEET_KIT_CAN = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE
 };
 
-const char *sheet_kit_hash(void);
+__attribute__((warn_unused_result)) const char *sheet_kit_hash(void);
 void sheet_kit_done(ctest_t *test, evstep_rc code);
 void sheet_kit_chat(ctest_t *test, uint8_t channel);
 void sheet_kit_bot(ctest_t *test, uint8_t channel);
@@ -41,8 +41,8 @@ void sheet_kit_zone(ctest_t *test, uint8_t channel);
 void sheet_kit_name(ctest_t *test, uint8_t channel);
 void sheet_kit_text(ctest_t *test, uint8_t channel);
 void sheet_kit_event_gone(ctest_t *test, uint8_t channel);
-bool sheet_kit_look(ctest_t *test, char *text);
+__attribute__((warn_unused_result)) bool sheet_kit_look(ctest_t *test, char *text);
 void sheet_kit_read(ctest_t *test, char *text);
-bool sheet_kit_give_back(ctest_t *test, const char *hash, bool in_period);
+__attribute__((warn_unused_result)) bool sheet_kit_give_back(ctest_t *test, const char *hash, bool in_period);
 
 #endif

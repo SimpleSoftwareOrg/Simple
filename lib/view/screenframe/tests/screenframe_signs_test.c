@@ -24,7 +24,7 @@ static void signs_put(core_buf_t *room, const char *words) {
 static const char *signs_with(const char *faces) {
     static char file[SIGNS_TEXT_BYTES];
     core_buf_t room;
-    core_buf_init(&room, file, sizeof file);
+    (void)core_buf_init(&room, file, sizeof file);
     signs_put(&room, "{\"version\":1,\"drawnAsSpace\":[],\"drawnAsNothing\":[],\"drawnOnlyAtBreaks\":[],\"faces\":[");
     signs_put(&room, faces);
     signs_put(&room, "]}");
@@ -34,7 +34,7 @@ static const char *signs_with(const char *faces) {
 static const char *signs_face_with(const char *ranges, const char *kerning) {
     static char face[SIGNS_TEXT_BYTES / 2];
     core_buf_t room;
-    core_buf_init(&room, face, sizeof face);
+    (void)core_buf_init(&room, face, sizeof face);
     signs_put(&room, "{\"family\":\"plain\",\"weight\":\"regular\",\"unitsPerEm\":1000,\"ranges\":[");
     signs_put(&room, ranges);
     signs_put(&room, "],\"maxKerning\":[");
@@ -105,7 +105,7 @@ static const char signs_one_face[] = "\"faces\":[{\"family\":\"plain\",\"weight\
 static const char *signs_headed(const char *head) {
     static char file[512];
     core_buf_t room;
-    core_buf_init(&room, file, sizeof file);
+    (void)core_buf_init(&room, file, sizeof file);
     signs_put(&room, "{");
     signs_put(&room, head);
     signs_put(&room, signs_one_face);
@@ -118,7 +118,7 @@ static void t_another_version_gives_no_list(ctest_t *test) {
     core_buf_t room;
     CHECK(test, signs_take(signs_headed("\"version\":1,\"drawnAsSpace\":[],\"drawnAsNothing\":[],\"drawnOnlyAtBreaks\":[],")));
     for (size_t index = 0; index < sizeof versions / sizeof *versions; index++) {
-        core_buf_init(&room, head, sizeof head);
+        (void)core_buf_init(&room, head, sizeof head);
         signs_put(&room, versions[index]);
         signs_put(&room, "\"drawnAsSpace\":[],\"drawnAsNothing\":[],\"drawnOnlyAtBreaks\":[],");
         CHECK(test, signs_refused(signs_headed(core_buf_cstr(&room))));
@@ -174,7 +174,7 @@ static void t_ranges_must_be_in_order(ctest_t *test) {
 static const char *signs_many(size_t count) {
     static char ranges[SIGNS_TEXT_BYTES / 2];
     core_buf_t room;
-    core_buf_init(&room, ranges, sizeof ranges);
+    (void)core_buf_init(&room, ranges, sizeof ranges);
     signs_put(&room, "{\"first\":65,\"advances\":[500");
     for (size_t index = 1; index < count; index++) signs_put(&room, ",500");
     signs_put(&room, "]}");

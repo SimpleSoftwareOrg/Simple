@@ -22,8 +22,8 @@ posting_when_plan posting_facts_proposal_of(const posting_view_facts *facts, rul
     return posting_view_plan_for(&asked, entry);
 }
 
-bool posting_facts_is_near(const posting_view_facts *facts, rules_state *plan_room, int64_t now_us, const posts_entry *entry) {
-    posting_when_plan plan = posting_facts_proposal_of(facts, plan_room, now_us, entry);
+bool posting_facts_is_near(const posting_view_facts *facts, rules_state *room, int64_t now_us, const posts_entry *entry) {
+    posting_when_plan plan = posting_facts_proposal_of(facts, room, now_us, entry);
     int64_t leaves_utc = plan.kind == POSTING_WHEN_PLAN_NONE ? entry->event_start_utc : plan.leaves.utc;
     if (plan.has_whole_week != 0) leaves_utc = plan.whole_week.utc;
     return plan.kind == POSTING_WHEN_PLAN_NO_TIME || leaves_utc - facts->now_utc <= (int64_t)posting_missed_limit(facts->alerts->missed_limit_s);

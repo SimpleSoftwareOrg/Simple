@@ -111,8 +111,8 @@ static void make_said(void) {
         if (same_place(&told[index].said, &next.said)) return;
     told[n_told] = next;
     n_told++;
-    if (next.billed) kit_bill(next.said);
-    else kit_entry(next.said);
+    if (next.billed) (void)kit_bill(next.said);
+    else (void)kit_entry(next.said);
 }
 
 static int32_t newest_day(const kit_said *one) {
@@ -175,7 +175,7 @@ static uint32_t one_story(uint32_t story) {
     seed = 0x9E3779B97F4A7C15u * (story + 1);
     for (uint32_t line = 0; line < LINES; line++) {
         uint8_t how = (line == 0 ? 2 : 1 + draw(6)) & UINT8_MAX;
-        kit_line(how, (1 + draw(4)) & UINT8_MAX);
+        (void)kit_line(how, (1 + draw(4)) & UINT8_MAX);
     }
     for (uint8_t number = 1; number <= EVENTS; number++) make_event(number);
     for (uint32_t index = 0; index < SAIDS; index++) make_said();

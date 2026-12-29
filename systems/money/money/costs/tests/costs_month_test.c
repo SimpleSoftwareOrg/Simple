@@ -44,10 +44,10 @@ static kit_night night;
 
 static void write_line(const month_line *said) {
     uint32_t line = kit_line_of(&book, said->how, said->result);
-    kit_rate_said(&book, (kit_rate){.line = line, .since = KIT_DECEMBER_FIRST, .days = KIT_EVERY_DAY,
+    (void)kit_rate_said(&book, (kit_rate){.line = line, .since = KIT_DECEMBER_FIRST, .days = KIT_EVERY_DAY,
                                     .cents = said->cents, .estimated = said->about});
     for (uint8_t series = 1; said->people != 0 && series <= MONTH_NIGHTS; series++)
-        kit_usual(&book, line, series, said->people);
+        (void)kit_usual(&book, line, series, said->people);
 }
 
 static void write_month(void) {
@@ -121,7 +121,7 @@ static void t_the_facts_alone_give_every_night_and_the_month(ctest_t *test) {
 static uint32_t said_once(uint8_t how, uint8_t result, int64_t cents) {
     uint32_t line = kit_line_of(&book, how, result);
     int32_t day = how == MONEY_COSTS_PER_MONTH ? KIT_DECEMBER_FIRST : KIT_THURSDAY;
-    kit_entry_said(&book, (kit_entry){.line = line, .day = day, .cents = cents});
+    (void)kit_entry_said(&book, (kit_entry){.line = line, .day = day, .cents = cents});
     return line;
 }
 

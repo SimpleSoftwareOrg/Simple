@@ -98,15 +98,15 @@ _Static_assert(sizeof(instagram_carousel_table) == 616, "instagram_carousel_tabl
 _Static_assert(sizeof(instagram_calls) == 1024, "instagram_calls is 1024 bytes");
 _Static_assert(sizeof(instagram_state) == 1024, "instagram_state is 1024 bytes");
 
-core_str_t instagram_api_host(void);
-core_str_t instagram_api_version(void);
-core_str_t instagram_secret_access_token(void);
-core_str_t instagram_identity_user_id(void);
+__attribute__((warn_unused_result)) core_str_t instagram_api_host(void);
+__attribute__((warn_unused_result)) core_str_t instagram_api_version(void);
+__attribute__((warn_unused_result)) core_str_t instagram_secret_access_token(void);
+__attribute__((warn_unused_result)) core_str_t instagram_identity_user_id(void);
 
-instagram_limits instagram_limits_from_desc(const editorial_channel_desc *desc);
-instagram_caption_stats instagram_measure_caption(core_str_t caption);
-instagram_refuse_reason instagram_check_caption(core_str_t caption, const instagram_limits *limits);
-bool instagram_form_encode_pair(core_buf_t *out, core_str_t key, core_str_t value, bool first);
+__attribute__((warn_unused_result)) instagram_limits instagram_limits_from_desc(const editorial_channel_desc *desc);
+__attribute__((warn_unused_result)) instagram_caption_stats instagram_measure_caption(core_str_t caption);
+__attribute__((warn_unused_result)) instagram_refuse_reason instagram_check_caption(core_str_t caption, const instagram_limits *limits);
+__attribute__((warn_unused_result)) bool instagram_form_encode_pair(core_buf_t *out, core_str_t key, core_str_t value, bool first);
 
 typedef struct instagram_request_dest {
     instagram_request_scratch *scratch;
@@ -118,9 +118,9 @@ typedef struct instagram_request_dest {
     const instagram_carousel_table *carousel;
 } instagram_request_dest;
 
-uint32_t instagram_refuse_code(instagram_refuse_reason reason);
-instagram_refuse_reason instagram_build_request(const posting_content_view *content, const ev_head *head,
-                                                const outcall_go *event, instagram_request_dest *dest);
+__attribute__((warn_unused_result)) uint32_t instagram_refuse_code(instagram_refuse_reason reason);
+__attribute__((warn_unused_result)) instagram_refuse_reason instagram_build_request(const posting_content_view *content, const ev_head *head,
+                                                                                    const outcall_go *event, instagram_request_dest *dest);
 
 extern const ev_module instagram_module;
 extern const ev_module instagram_2_module;

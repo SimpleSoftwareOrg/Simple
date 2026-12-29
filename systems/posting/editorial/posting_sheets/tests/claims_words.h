@@ -17,7 +17,7 @@ typedef enum claims_words_kind {
 
 typedef bool (*claims_words_fn)(const char *part);
 
-bool claims_words_said(claims_words_kind kind, claims_words_fn says);
-bool claims_words_in(claims_words_kind kind, const char *text);
+__attribute__((warn_unused_result)) bool claims_words_said(claims_words_kind kind, claims_words_fn says);
+__attribute__((warn_unused_result)) bool claims_words_in(claims_words_kind kind, const char *text);
 
 #endif

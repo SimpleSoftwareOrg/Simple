@@ -7,7 +7,7 @@ static placesim_result g_result;
 
 static placesim_machine *begin(uint32_t keep_s) {
     placesim_machine *machine;
-    placesim_moving_begin();
+    (void)placesim_moving_begin();
     machine = placesim_moving_machine((placesim_pace){.link_kib_per_s = LINK, .keep_s = keep_s});
     placesim_moving_set(SIZE);
     return machine;
@@ -21,8 +21,8 @@ static void ends_are(ctest_t *test, const uint64_t *ended_ms, uint64_t moved_byt
 
 static void two_jobs(uint32_t keep_s, uint64_t second_ms) {
     begin(keep_s);
-    placesim_moving_job(0, 1, 0);
-    placesim_moving_job(second_ms, 1, 0);
+    (void)placesim_moving_job(0, 1, 0);
+    (void)placesim_moving_job(second_ms, 1, 0);
 }
 
 static void second_ends(ctest_t *test, uint64_t end_ms, uint64_t moved_bytes) {
@@ -33,7 +33,7 @@ static void second_ends(ctest_t *test, uint64_t end_ms, uint64_t moved_bytes) {
 static void t_the_first_job_brings_its_files_before_it_runs(ctest_t *test) {
     static const uint64_t ended_ms[] = {6000};
     begin(0);
-    placesim_moving_job(0, 1, 0);
+    (void)placesim_moving_job(0, 1, 0);
     ends_are(test, ended_ms, SIZE_BYTES);
     CHECK_EQ_U64(test, g_result.longest_wait_ms, 0);
 }
@@ -62,7 +62,7 @@ static void t_files_stay_until_exactly_their_time_is_over(ctest_t *test) {
 static void t_each_use_starts_the_time_anew(ctest_t *test) {
     static const uint64_t ended_ms[] = {6000, 61000, 121000};
     begin(KEEP_S);
-    for (uint32_t index = 0; index < 3; index++) placesim_moving_job((uint64_t)index * 60000, 1, 0);
+    for (uint32_t index = 0; index < 3; index++) (void)placesim_moving_job((uint64_t)index * 60000, 1, 0);
     ends_are(test, ended_ms, SIZE_BYTES);
 }
 
@@ -70,8 +70,8 @@ static void t_two_moves_share_the_link(ctest_t *test) {
     static const uint64_t ended_ms[] = {11000, 11000};
     begin(0);
     placesim_moving_set(SIZE);
-    placesim_moving_job(0, 1, 0);
-    placesim_moving_job(0, 2, 0);
+    (void)placesim_moving_job(0, 1, 0);
+    (void)placesim_moving_job(0, 2, 0);
     ends_are(test, ended_ms, 2 * SIZE_BYTES);
 }
 
@@ -80,7 +80,7 @@ static void t_a_move_slows_a_job_that_uses_the_link(ctest_t *test) {
     begin(0);
     placesim_moving_set(LINK);
     placesim_moving_job(0, 0, 0)->network_kib = LINK;
-    placesim_moving_job(0, 2, 0);
+    (void)placesim_moving_job(0, 2, 0);
     ends_are(test, ended_ms, 1024000);
     CHECK_EQ_U64(test, placesim_moving_loads()->disk_lost_ms, 0);
 }
@@ -89,12 +89,12 @@ static void t_an_empty_set_and_a_link_without_limit_take_no_time(ctest_t *test) 
     static const uint64_t ended_ms[] = {1000};
     begin(0);
     placesim_moving_set(0);
-    placesim_moving_job(0, 2, 0);
+    (void)placesim_moving_job(0, 2, 0);
     ends_are(test, ended_ms, 0);
-    placesim_moving_begin();
-    placesim_moving_machine((placesim_pace){0});
+    (void)placesim_moving_begin();
+    (void)placesim_moving_machine((placesim_pace){0});
     placesim_moving_set(SIZE);
-    placesim_moving_job(0, 1, 0);
+    (void)placesim_moving_job(0, 1, 0);
     ends_are(test, ended_ms, SIZE_BYTES);
 }
 
@@ -128,7 +128,7 @@ static void t_held_space_whose_time_is_over_drives_no_files_out(ctest_t *test) {
     machine->held_s = 5;
     placesim_moving_job(0, 0, 0)->space_kib = 6000;
     placesim_moving_job(0, 1, 0)->run_ms = 9000;
-    placesim_moving_job(15000, 1, 0);
+    (void)placesim_moving_job(15000, 1, 0);
     ends_are(test, ended_ms, SIZE_BYTES);
 }
 
@@ -136,21 +136,21 @@ static void t_without_a_held_time_an_ended_job_drives_no_files_out(ctest_t *test
     static const uint64_t ended_ms[] = {6000, 8000};
     begin(LONG_S)->size.space_kib = ROOM;
     placesim_moving_job(0, 1, 0)->space_kib = 6000;
-    placesim_moving_job(7000, 1, 0);
+    (void)placesim_moving_job(7000, 1, 0);
     ends_are(test, ended_ms, SIZE_BYTES);
 }
 
 static void t_the_files_used_longest_ago_leave_first(ctest_t *test) {
     static const uint64_t ended_ms[] = {5000, 10000, 13000, 15000, 25000};
-    placesim_moving_begin();
+    (void)placesim_moving_begin();
     placesim_moving_machine((placesim_pace){.link_kib_per_s = LINK, .keep_s = LONG_S})->size.space_kib = ROOM;
     placesim_moving_set(SMALL);
     placesim_moving_set(SMALL);
-    placesim_moving_job(0, 1, 0);
-    placesim_moving_job(5000, 2, 0);
+    (void)placesim_moving_job(0, 1, 0);
+    (void)placesim_moving_job(5000, 2, 0);
     placesim_moving_job(12000, 0, 0)->space_kib = 3000;
-    placesim_moving_job(14000, 2, 0);
-    placesim_moving_job(20000, 1, 0);
+    (void)placesim_moving_job(14000, 2, 0);
+    (void)placesim_moving_job(20000, 1, 0);
     ends_are(test, ended_ms, 12288000);
 }
 
@@ -159,7 +159,7 @@ static void t_files_in_use_never_leave(ctest_t *test) {
     begin(0)->size.space_kib = ROOM;
     placesim_moving_job(0, 1, 0)->run_ms = 9000;
     placesim_moving_job(6000, 0, 0)->space_kib = 9000;
-    placesim_moving_job(8000, 1, 0);
+    (void)placesim_moving_job(8000, 1, 0);
     ends_are(test, ended_ms, SIZE_BYTES);
 }
 

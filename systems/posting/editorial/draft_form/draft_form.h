@@ -67,16 +67,16 @@ typedef struct draft_form_draft {
     uint8_t reserved[2];
 } draft_form_draft;
 
-draft_form_status draft_form_build(const draft_form_request *request, draft_form_room *room, draft_form_draft *out);
-bool draft_form_source_hash(const draft_form_request *request, uint8_t out[EDITORIAL_HASH_BYTES]);
-uint16_t draft_form_used_fields(const draft_form_request *request, uint8_t image_count);
-uint16_t draft_form_language_cut(uint16_t mask, bool bulgarian);
-uint16_t draft_form_text_min(const editorial_route_form_set *form);
+__attribute__((warn_unused_result)) draft_form_status draft_form_build(const draft_form_request *request, draft_form_room *room, draft_form_draft *out);
+__attribute__((warn_unused_result)) bool draft_form_source_hash(const draft_form_request *request, uint8_t out[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint16_t draft_form_used_fields(const draft_form_request *request, uint8_t image_count);
+__attribute__((warn_unused_result)) uint16_t draft_form_language_cut(uint16_t mask, bool bulgarian);
+__attribute__((warn_unused_result)) uint16_t draft_form_text_min(const editorial_route_form_set *form);
 
-draft_form_status draft_form_build_for(const draft_form_aim *aim, draft_form_room *room, draft_form_draft *out);
-bool draft_form_source_hash_for(const draft_form_aim *aim, uint8_t out[EDITORIAL_HASH_BYTES]);
-uint16_t draft_form_used_fields_for(const draft_form_aim *aim, uint8_t image_count);
+__attribute__((warn_unused_result)) draft_form_status draft_form_build_for(const draft_form_aim *aim, draft_form_room *room, draft_form_draft *out);
+__attribute__((warn_unused_result)) bool draft_form_source_hash_for(const draft_form_aim *aim, uint8_t out[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint16_t draft_form_used_fields_for(const draft_form_aim *aim, uint8_t image_count);
 void draft_form_fill(const draft_form_draft *draft, editorial_draft_wanted *wanted);
-draft_form_status draft_form_check_for(const draft_form_aim *aim);
+__attribute__((warn_unused_result)) draft_form_status draft_form_check_for(const draft_form_aim *aim);
 
 #endif

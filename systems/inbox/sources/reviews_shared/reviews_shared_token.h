@@ -21,7 +21,7 @@ typedef struct reviews_shared_token {
     char tail[REVIEWS_SHARED_TOKEN_TAIL_MAX];
 } reviews_shared_token;
 
-bool reviews_shared_token_build(const outcall_go *going, uint64_t go_seq, reviews_shared_token *token);
-bool reviews_shared_put_target(cred_writer *writer, reviews_shared_target target);
+__attribute__((warn_unused_result)) bool reviews_shared_token_build(const outcall_go *going, uint64_t go_seq, reviews_shared_token *token);
+__attribute__((warn_unused_result)) bool reviews_shared_put_target(cred_writer *writer, reviews_shared_target target);
 
 #endif

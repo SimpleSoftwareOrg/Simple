@@ -61,8 +61,8 @@ _Static_assert(sizeof(inbox_setup_scratch) == INBOX_SETUP_SCRATCH_BYTES, "inbox_
 
 extern const ev_module inbox_setup_module;
 
-uint32_t inbox_setup_audit_held(const inbox_setup_audit_book *audit, bool refused);
-const inbox_setup_audit_row *inbox_setup_audit_newest(const inbox_setup_audit_book *audit, bool refused,
-                                                      uint32_t back);
+__attribute__((warn_unused_result)) uint32_t inbox_setup_audit_held(const inbox_setup_audit_book *audit, bool refused);
+__attribute__((warn_unused_result)) const inbox_setup_audit_row *inbox_setup_audit_newest(const inbox_setup_audit_book *audit, bool refused,
+                                                                                          uint32_t back);
 
 #endif

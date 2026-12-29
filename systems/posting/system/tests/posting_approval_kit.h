@@ -14,8 +14,8 @@ enum {
 extern const char APPROVAL_KIT_BASE[];
 extern const char APPROVAL_KIT_OTHER_BASE[];
 
-posting_bench *approval_kit_bench(void);
-size_t approval_kit_parts(posting_bench_part *parts, size_t cap);
+__attribute__((warn_unused_result)) posting_bench *approval_kit_bench(void);
+__attribute__((warn_unused_result)) size_t approval_kit_parts(posting_bench_part *parts, size_t cap);
 void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags);
 void approval_kit_mode(ctest_t *test, uint8_t mode);
 void approval_kit_address(ctest_t *test, const char *base);
@@ -39,16 +39,16 @@ void approval_kit_draft_pictures(ctest_t *test, uint8_t channel, uint8_t count);
 void approval_kit_schedule_pictures(ctest_t *test, uint8_t channel, uint8_t count, int64_t due_utc);
 void approval_kit_run_to_call(ctest_t *test);
 void approval_kit_answer(ctest_t *test, const char *body);
-uint32_t approval_kit_calls(void);
-bool approval_kit_repeat_call(uint16_t operation);
-uint32_t approval_kit_count(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t approval_kit_calls(void);
+__attribute__((warn_unused_result)) bool approval_kit_repeat_call(uint16_t operation);
+__attribute__((warn_unused_result)) uint32_t approval_kit_count(uint16_t kind);
 
-bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args);
-bool approval_kit_post_tool(ctest_t *test, uint16_t tool, const char *more);
-bool approval_kit_approve(ctest_t *test);
-bool approval_kit_deleted_by_hand(ctest_t *test);
-bool approval_kit_says(const char *needle);
-const char *approval_kit_reply(void);
-const posts_entry *approval_kit_post(void);
+__attribute__((warn_unused_result)) bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args);
+__attribute__((warn_unused_result)) bool approval_kit_post_tool(ctest_t *test, uint16_t tool, const char *more);
+__attribute__((warn_unused_result)) bool approval_kit_approve(ctest_t *test);
+__attribute__((warn_unused_result)) bool approval_kit_deleted_by_hand(ctest_t *test);
+__attribute__((warn_unused_result)) bool approval_kit_says(const char *needle);
+__attribute__((warn_unused_result)) const char *approval_kit_reply(void);
+__attribute__((warn_unused_result)) const posts_entry *approval_kit_post(void);
 
 #endif

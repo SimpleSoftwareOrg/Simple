@@ -49,7 +49,7 @@ static void t_a_refused_landing_leaves_the_line_as_it_was(ctest_t *test) {
 
 static void t_the_next_landing_may_be_another_one(ctest_t *test) {
     begin(test);
-    kit_landing(&g_line, landline_digest(&g_line, LANDS));
+    (void)kit_landing(&g_line, landline_digest(&g_line, LANDS));
     CHECK_EQ_U64(test, refuse(landline_digest(&g_line, LANDS)), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_landing(&g_line, landline_digest(&g_line, 1)), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_landed(&g_line, landline_digest(&g_line, 1)), LANDLINE_APPLIED);
@@ -57,7 +57,7 @@ static void t_the_next_landing_may_be_another_one(ctest_t *test) {
 
 static void t_a_refused_landing_opens_the_order(ctest_t *test) {
     begin(test);
-    kit_landing(&g_line, landline_digest(&g_line, 1));
+    (void)kit_landing(&g_line, landline_digest(&g_line, 1));
     CHECK_EQ_U64(test, kit_join(&g_line, STACK + 1), LANDLINE_LANDING_OPEN);
     CHECK_EQ_U64(test, refuse(landline_digest(&g_line, 1)), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_join(&g_line, STACK + 1), LANDLINE_APPLIED);
@@ -72,7 +72,7 @@ static void t_only_the_open_landing_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, refuse(digest), LANDLINE_NO_LANDING);
     CHECK_EQ_U64(test, refuse(0), LANDLINE_NO_LANDING);
     as_before(test);
-    kit_landing(&g_line, digest);
+    (void)kit_landing(&g_line, digest);
     remember();
     CHECK_EQ_U64(test, refuse(landline_digest(&g_line, LANDS - 1)), LANDLINE_OTHER_DIGEST);
     CHECK_EQ_U64(test, refuse(landline_digest(&g_line, 0)), LANDLINE_OTHER_DIGEST);

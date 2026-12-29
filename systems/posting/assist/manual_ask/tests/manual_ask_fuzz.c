@@ -100,7 +100,7 @@ static void manual_ask_audit_fuzz_seed_access(const uint8_t *data) {
     if ((data[0] & 8u) != 0u) {
         manual_ask_bench_seed_approver(MANUAL_ASK_BENCH_APPROVER, (data[1] & 8u) != 0u ? 0u : 1u);
     }
-    if ((data[0] & 16u) != 0u) manual_ask_audit_seed_person_only(5u, "staff@venue-example.test");
+    if ((data[0] & 16u) != 0u) (void)manual_ask_audit_seed_person_only(5u, "staff@venue-example.test");
 }
 
 static void manual_ask_audit_fuzz_seed_pack(const uint8_t *data) {

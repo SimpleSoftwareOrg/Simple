@@ -49,9 +49,9 @@ static void t_a_later_start_asks_for_both_again(ctest_t *test) {
 
 static void t_a_start_keeps_what_was_told_before(ctest_t *test) {
     CHECK(test, landdoor_kit_open(&g_door));
-    landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, FIRST);
-    landdoor_kit_begin(&g_door, LANDDOOR_STOPPED, FIRST);
-    landdoor_kit_start(&g_door, SECOND);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, FIRST);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_STOPPED, FIRST);
+    (void)landdoor_kit_start(&g_door, SECOND);
     check_held(test, LANDDOOR_OTHER_WRITER, LANDDOOR_NOT_TOLD, SECOND);
     check_held(test, LANDDOOR_ONE_COPY, LANDDOOR_HOLDS, FIRST);
     check_held(test, LANDDOOR_STOPPED, LANDDOOR_HOLDS, FIRST);
@@ -59,7 +59,7 @@ static void t_a_start_keeps_what_was_told_before(ctest_t *test) {
 
 static void t_what_was_not_told_begins_when_it_is_told(ctest_t *test) {
     memset(&g_door, 0, sizeof g_door);
-    landdoor_kit_start(&g_door, FIRST);
+    (void)landdoor_kit_start(&g_door, FIRST);
     CHECK_EQ_U64(test, landdoor_kit_begin(&g_door, LANDDOOR_OTHER_WRITER, SECOND), LANDDOOR_APPLIED);
     check_held(test, LANDDOOR_OTHER_WRITER, LANDDOOR_HOLDS, SECOND);
 }
@@ -76,8 +76,8 @@ static void t_each_of_six_reasons_shuts_the_door(ctest_t *test) {
 
 static void t_two_reasons_need_two_openings(ctest_t *test) {
     CHECK(test, landdoor_kit_open(&g_door));
-    landdoor_kit_begin(&g_door, LANDDOOR_OLD_NUMBER, FIRST);
-    landdoor_kit_begin(&g_door, LANDDOOR_STOPPED, SECOND);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_OLD_NUMBER, FIRST);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_STOPPED, SECOND);
     CHECK_EQ_U64(test, landdoor_kit_person(&g_door, LANDDOOR_STOPPED), LANDDOOR_APPLIED);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_SHUT);
     check_held(test, LANDDOOR_OLD_NUMBER, LANDDOOR_HOLDS, FIRST);
@@ -89,7 +89,7 @@ static void t_the_machine_cannot_open_what_a_person_must_open(ctest_t *test) {
     static const landdoor_reason reasons[] = {LANDDOOR_STOPPED, LANDDOOR_WRONG_TREE};
     for (uint32_t index = 0; index < sizeof reasons / sizeof reasons[0]; index++) {
         CHECK(test, landdoor_kit_open(&g_door));
-        landdoor_kit_begin(&g_door, reasons[index], FIRST);
+        (void)landdoor_kit_begin(&g_door, reasons[index], FIRST);
         CHECK_EQ_U64(test, landdoor_kit_gone(&g_door, reasons[index]), LANDDOOR_ONLY_A_PERSON);
         CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_SHUT);
         CHECK_EQ_U64(test, landdoor_kit_person(&g_door, reasons[index]), LANDDOOR_APPLIED);
@@ -102,11 +102,11 @@ static void t_only_repairs_when_good_is_far_behind(ctest_t *test) {
     CHECK_EQ_U64(test, landdoor_kit_begin(&g_door, LANDDOOR_GOOD_BEHIND, FIRST), LANDDOOR_APPLIED);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_ONLY_REPAIRS);
     check_held(test, LANDDOOR_GOOD_BEHIND, LANDDOOR_HOLDS, FIRST);
-    landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, SECOND);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, SECOND);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_SHUT);
-    landdoor_kit_gone(&g_door, LANDDOOR_ONE_COPY);
+    (void)landdoor_kit_gone(&g_door, LANDDOOR_ONE_COPY);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_ONLY_REPAIRS);
-    landdoor_kit_gone(&g_door, LANDDOOR_GOOD_BEHIND);
+    (void)landdoor_kit_gone(&g_door, LANDDOOR_GOOD_BEHIND);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_OPEN);
 }
 
@@ -114,7 +114,7 @@ static void t_look_gives_all_reasons_with_their_times(ctest_t *test) {
     landdoor_view view;
     CHECK(test, landdoor_kit_open(&g_door));
     for (uint32_t reason = LANDDOOR_GOOD_BEHIND; reason != LANDDOOR_NO_REASON; reason--) {
-        landdoor_kit_begin(&g_door, (landdoor_reason)reason, FIRST + reason);
+        (void)landdoor_kit_begin(&g_door, (landdoor_reason)reason, FIRST + reason);
     }
     landdoor_look(&g_door, &view);
     CHECK_EQ_U64(test, view.count, LANDDOOR_GOOD_BEHIND);
@@ -126,11 +126,11 @@ static void t_look_gives_all_reasons_with_their_times(ctest_t *test) {
 
 static void t_a_reason_that_comes_back_begins_anew(ctest_t *test) {
     CHECK(test, landdoor_kit_open(&g_door));
-    landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, FIRST);
-    landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, SECOND);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, FIRST);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, SECOND);
     check_held(test, LANDDOOR_ONE_COPY, LANDDOOR_HOLDS, FIRST);
-    landdoor_kit_gone(&g_door, LANDDOOR_ONE_COPY);
-    landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, THIRD);
+    (void)landdoor_kit_gone(&g_door, LANDDOOR_ONE_COPY);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_ONE_COPY, THIRD);
     check_held(test, LANDDOOR_ONE_COPY, LANDDOOR_HOLDS, THIRD);
     CHECK_EQ_U64(test, landdoor_kit_start(&g_door, LAST), LANDDOOR_APPLIED);
 }

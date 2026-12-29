@@ -29,8 +29,8 @@ static guardfiles_answer swapped(ctest_t *test, const real_file *real, const cha
     core_str_t tail;
     core_buf_t before;
     core_buf_t after;
-    core_buf_init(&before, g_before, sizeof g_before);
-    core_buf_init(&after, g_after, sizeof g_after);
+    (void)core_buf_init(&before, g_before, sizeof g_before);
+    (void)core_buf_init(&after, g_after, sizeof g_after);
     CHECK(test, core_str_split_once(real->text, core_str_from_cstr(old), &head, &tail));
     core_buf_put_str(&before, real->text);
     core_buf_put_str(&after, head);

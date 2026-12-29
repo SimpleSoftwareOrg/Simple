@@ -121,27 +121,28 @@ void week_watch_event_removed(week_watch_state *state, const posting_event_fact 
 
 void week_watch_text(week_watch_state *state, const week_watch_written *written);
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
                        const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
                         const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
-const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
-bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-bool week_watch_full(const week_watch_state *state, int64_t now_utc);
-bool week_watch_is_left_out(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_post_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) bool week_watch_full(const week_watch_state *state, int64_t now_utc);
+__attribute__((warn_unused_result)) bool week_watch_is_left_out(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_post_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-const week_watch_post *week_watch_find(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+__attribute__((warn_unused_result)) const week_watch_post *week_watch_find(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 
-bool week_watch_changed_after_yes(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc);
+__attribute__((warn_unused_result)) bool week_watch_changed_after_yes(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
+                                                                      int64_t now_utc);
 
-const week_watch_mark *week_watch_row_mark(const week_watch_post *post);
-const week_watch_mark *week_watch_sheet_mark(const week_watch_post *post);
-bool week_watch_sheet_sum(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc,
-                          uint8_t out[WEEK_WATCH_HASH_BYTES]);
-uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
-                            uint32_t cap);
+__attribute__((warn_unused_result)) const week_watch_mark *week_watch_row_mark(const week_watch_post *post);
+__attribute__((warn_unused_result)) const week_watch_mark *week_watch_sheet_mark(const week_watch_post *post);
+__attribute__((warn_unused_result)) bool week_watch_sheet_sum(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc,
+                                                              uint8_t out[WEEK_WATCH_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
+                                                                uint32_t cap);
 
 #endif

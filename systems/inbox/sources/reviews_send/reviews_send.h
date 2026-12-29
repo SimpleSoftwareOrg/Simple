@@ -110,9 +110,9 @@ _Static_assert(sizeof(reviews_send_state) == 2088, "reviews_send_state is 2088 b
 
 extern const ev_module reviews_send_module;
 
-const reviews_send_item *reviews_send_find_reply(const reviews_send_book *book,
-                                                 const uint8_t reply_id[16]);
-bool reviews_send_busy(const reviews_send_book *book);
-uint32_t reviews_send_pending_count(const reviews_send_book *book);
+__attribute__((warn_unused_result)) const reviews_send_item *reviews_send_find_reply(const reviews_send_book *book,
+                                                                                     const uint8_t reply_id[16]);
+__attribute__((warn_unused_result)) bool reviews_send_busy(const reviews_send_book *book);
+__attribute__((warn_unused_result)) uint32_t reviews_send_pending_count(const reviews_send_book *book);
 
 #endif

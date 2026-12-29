@@ -99,7 +99,7 @@ static bool step_take(const docs_step *step) {
     row = agreed == docsbook_now()->last_paper.number ? &docsbook_now()->last_paper : row;
     writer = row->paper.author_kind;
     if (agreed == 0) return true;
-    docsbook_take(agreed);
+    (void)docsbook_take(agreed);
     require(docsbook_now()->counts.all <= all + 1);
     require(docsbook_now()->counts.all == all || docs_book_line(docsbook_now(), all + 1)->version == 1);
     return true;

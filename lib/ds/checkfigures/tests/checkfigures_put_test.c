@@ -30,7 +30,7 @@ static void check_month(ctest_t *test, const checkfigures_row *row) {
 static void t_the_same_totals_twice_change_nothing(ctest_t *test) {
     checkfigures_totals month = checkfigures_kit_month();
     checkfigures_row row;
-    checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_begin(ROWS);
     CHECK_EQ_U64(test, checkfigures_kit_put(&month), CHECKFIGURES_APPLIED);
     row = checkfigures_kit_look();
     check_month(test, &row);
@@ -42,8 +42,8 @@ static void t_a_day_that_was_not_sent_repairs_itself(ctest_t *test) {
     checkfigures_totals month = checkfigures_kit_month();
     checkfigures_totals later = month;
     checkfigures_row row;
-    checkfigures_kit_begin(ROWS);
-    checkfigures_kit_put(&month);
+    (void)checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_put(&month);
     later.runs = 900;
     later.catches = 31;
     later.last_day = 133;
@@ -57,8 +57,8 @@ static void t_a_day_that_was_not_sent_repairs_itself(ctest_t *test) {
 
 static void t_the_first_day_is_the_one_of_the_last_totals(ctest_t *test) {
     checkfigures_totals month = checkfigures_kit_month();
-    checkfigures_kit_begin(ROWS);
-    checkfigures_kit_put(&month);
+    (void)checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_put(&month);
     month.first_day = 98;
     CHECK_EQ_U64(test, checkfigures_kit_put(&month), CHECKFIGURES_APPLIED);
     CHECK_EQ_U64(test, checkfigures_kit_look().first_day, 98);
@@ -78,7 +78,7 @@ static void t_a_new_version_starts_again_and_keeps_its_misses(ctest_t *test) {
                                  .series = month.series};
     checkfigures_row *rows = checkfigures_kit_begin(ROWS);
     checkfigures_row row;
-    checkfigures_kit_put(&month);
+    (void)checkfigures_kit_put(&month);
     CHECK_EQ_U64(test, checkfigures_kit_miss(), CHECKFIGURES_APPLIED);
     CHECK_EQ_U64(test, checkfigures_kit_miss(), CHECKFIGURES_APPLIED);
     CHECK_EQ_U64(test, checkfigures_kit_back(), CHECKFIGURES_APPLIED);
@@ -97,11 +97,11 @@ static void t_a_new_version_starts_again_and_keeps_its_misses(ctest_t *test) {
 static void t_the_runs_at_the_return_stay_until_the_next_one(ctest_t *test) {
     checkfigures_totals month = checkfigures_kit_month();
     checkfigures_row *rows = checkfigures_kit_begin(ROWS);
-    checkfigures_kit_put(&month);
+    (void)checkfigures_kit_put(&month);
     CHECK_EQ_U64(test, rows[0].back_runs, 0);
     CHECK_EQ_U64(test, checkfigures_kit_back(), CHECKFIGURES_APPLIED);
     month.runs = 450;
-    checkfigures_kit_put(&month);
+    (void)checkfigures_kit_put(&month);
     CHECK_EQ_U64(test, rows[0].back_runs, 400);
     CHECK_EQ_U64(test, checkfigures_kit_back(), CHECKFIGURES_APPLIED);
     CHECK_EQ_U64(test, rows[0].back_runs, 450);
@@ -111,7 +111,7 @@ static void t_the_runs_at_the_return_stay_until_the_next_one(ctest_t *test) {
 static void t_a_miss_before_the_first_totals_is_kept(ctest_t *test) {
     checkfigures_totals month = checkfigures_kit_month();
     checkfigures_row row;
-    checkfigures_kit_begin(ROWS);
+    (void)checkfigures_kit_begin(ROWS);
     CHECK_EQ_U64(test, checkfigures_kit_miss(), CHECKFIGURES_APPLIED);
     row = checkfigures_kit_look();
     CHECK_EQ_U64(test, row.misses, 1);
@@ -123,10 +123,10 @@ static void t_a_miss_before_the_first_totals_is_kept(ctest_t *test) {
 
 static void t_misses_stop_at_the_largest_number(ctest_t *test) {
     checkfigures_row *rows = checkfigures_kit_begin(ROWS);
-    checkfigures_kit_miss();
+    (void)checkfigures_kit_miss();
     rows[0].misses = UINT32_MAX - 1u;
-    checkfigures_kit_miss();
-    checkfigures_kit_miss();
+    (void)checkfigures_kit_miss();
+    (void)checkfigures_kit_miss();
     CHECK_EQ_U64(test, checkfigures_kit_look().misses, UINT32_MAX);
 }
 

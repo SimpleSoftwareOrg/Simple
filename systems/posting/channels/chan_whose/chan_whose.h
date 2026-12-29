@@ -17,7 +17,7 @@ typedef struct chan_whose_look {
     const uint8_t *pub_id;
 } chan_whose_look;
 
-chan_whose_kind chan_whose_of(const chan_whose_look *look, core_str_t remote_id);
-int64_t chan_whose_event_start(const chan_whose_look *look);
+__attribute__((warn_unused_result)) chan_whose_kind chan_whose_of(const chan_whose_look *look, core_str_t remote_id);
+__attribute__((warn_unused_result)) int64_t chan_whose_event_start(const chan_whose_look *look);
 
 #endif

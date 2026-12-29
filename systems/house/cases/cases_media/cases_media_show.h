@@ -9,7 +9,7 @@
 
 enum { CASES_MEDIA_SHOW_FILES = 20 };
 
-uint32_t cases_media_case_files(const cases_media_book *book, uint32_t case_id);
+__attribute__((warn_unused_result)) uint32_t cases_media_case_files(const cases_media_book *book, uint32_t case_id);
 void cases_media_show_files(rows *builder, const cases_media_book *book, const house_roles_book *roles, uint32_t case_id);
 
 #endif

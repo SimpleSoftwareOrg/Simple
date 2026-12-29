@@ -12,7 +12,7 @@ typedef struct post_step_rule {
     uint8_t when[POST_STEP_FACTS];
 } post_step_rule;
 
-const post_step_rule *post_step_never(size_t *count);
-const post_step_rule *post_step_promises(size_t *count);
+__attribute__((warn_unused_result)) const post_step_rule *post_step_never(size_t *count);
+__attribute__((warn_unused_result)) const post_step_rule *post_step_promises(size_t *count);
 
 #endif

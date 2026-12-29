@@ -22,8 +22,8 @@ typedef enum posting_halt_next {
 __attribute__((warn_unused_result)) bool posting_halt_ends_by_itself(uint8_t reason);
 __attribute__((warn_unused_result)) posting_halt_next posting_halt_next_of(uint8_t reason, bool is_switched_on);
 __attribute__((warn_unused_result)) const char *posting_halt_next_words(posting_halt_next next);
-const char *posting_halt_word(uint8_t reason, uint16_t http_status);
-const char *posting_halt_step(uint8_t reason, uint16_t http_status);
-const char *posting_halt_bot(uint8_t reason, bool is_test);
+__attribute__((warn_unused_result)) const char *posting_halt_word(uint8_t reason, uint16_t http_status);
+__attribute__((warn_unused_result)) const char *posting_halt_step(uint8_t reason, uint16_t http_status);
+__attribute__((warn_unused_result)) const char *posting_halt_bot(uint8_t reason, bool is_test);
 
 #endif

@@ -21,11 +21,11 @@ typedef enum posting_page_fact {
     POSTING_PAGE_FACT_MORE_PUBS = 15
 } posting_page_fact;
 
-bool posting_page_pub_parse_head(core_str_t line, uint8_t pub_id[EDITORIAL_ID_BYTES], uint32_t *revision);
-bool posting_page_said_check_part(const posting_columns_show *show, uint8_t target, core_str_t body);
-bool posting_page_said_check_fact(const posting_page_said_context *ctx, uint8_t fact,
-                                  core_str_t line, core_str_t body);
-size_t posting_page_line_end(const posting_view_buf *sheet, size_t start);
-bool posting_page_eq_cstr(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool posting_page_pub_parse_head(core_str_t line, uint8_t pub_id[EDITORIAL_ID_BYTES], uint32_t *revision);
+__attribute__((warn_unused_result)) bool posting_page_said_check_part(const posting_columns_show *show, uint8_t target, core_str_t body);
+__attribute__((warn_unused_result)) bool posting_page_said_check_fact(const posting_page_said_context *ctx, uint8_t fact,
+                                                                      core_str_t line, core_str_t body);
+__attribute__((warn_unused_result)) size_t posting_page_line_end(const posting_view_buf *sheet, size_t start);
+__attribute__((warn_unused_result)) bool posting_page_eq_cstr(core_str_t text, const char *word);
 
 #endif

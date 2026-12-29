@@ -138,6 +138,6 @@ void resolve_words_missing_online(posting_view_buf *buf, const resolve_words_cas
 void resolve_words_missing_look(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_missing_refuse(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_missing_closed(posting_view_buf *buf);
-bool resolve_words_missing_say(posting_view_buf *buf, const resolve_words_case *item, bool is_closed, bool is_look);
+__attribute__((warn_unused_result)) bool resolve_words_missing_say(posting_view_buf *buf, const resolve_words_case *item, bool is_closed, bool is_look);
 
 #endif
