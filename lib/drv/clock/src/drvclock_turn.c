@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/clock/drvclock.h"
 #include "lib/drv/clock/src/drvclock_internal.h"
 
@@ -93,7 +94,7 @@ static uint32_t wait_until(const drvclock *clock_driver, uint32_t second, uint64
     uint64_t span = (uint64_t)second * DRVCLOCK_SECOND_MS;
     uint64_t start = span > UINT64_MAX - clock_driver->origin_ms ? UINT64_MAX : clock_driver->origin_ms + span;
     if (start <= reading) return 0;
-    return start - reading > UINT32_MAX ? UINT32_MAX : (uint32_t)(start - reading);
+    return core_at_most_u32(start - reading, UINT32_MAX);
 }
 
 uint32_t drvclock_idle_ms(const void *self) {

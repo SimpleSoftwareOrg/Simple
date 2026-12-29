@@ -838,8 +838,6 @@
 1	0	discarded-result	//systems/inbox/sources/telegram_send:telegram_send	systems/inbox/sources/telegram_send/src/telegram_send_request.c	telegram_send_put_bytes	{}
 2	0	discarded-result	//systems/inbox/sources/telegram_send:telegram_send	systems/inbox/sources/telegram_send/src/telegram_send_sync.c	telegram_send_emit_item_want	{}
 3	0	discarded-result	//systems/inbox/sources/telegram_send:telegram_send	systems/inbox/sources/telegram_send/src/telegram_send_sync.c	telegram_send_emit_wake	{}
-1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_card.c	args_u64	{}
-1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_list.c	args_u64	{}
 1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c	argnum_euro_9	{}
 1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c	argtext_printable	{}
 1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_wallet.c	args_bool	{}
