@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
+
+c_library(
+    name = "posix_dl",
+    srcs = ["src/open.c", "src/source.c", "src/steps.c", "src/sys.c"],
+    headers = ["posix_dl.h", "src/steps.h", "src/sys.h"],
+    system_libs = ["dl"],
+    deps = [":alone", "//lib/fmt/sha256:sha256"],
+    visibility = ["//systems/demo_tally/system/..."],
+)
+
+c_library(name = "alone", srcs = ["src/alone.c"], headers = ["src/alone.h"])
+
+c_library(name = "part", headers = ["tests/part.h"])
+
+c_library(name = "part_add", srcs = ["tests/part_add.c"], deps = [":part"])
+
+c_library(name = "part_times", srcs = ["tests/part_times.c"], deps = [":part"])
+
+c_shared(name = "add_file", deps = [":part_add"], symbol = "part_shown", max_bytes = 8192)
+
+c_shared(name = "times_file", deps = [":part_times"], symbol = "part_shown", max_bytes = 8192)
+
+c_library(
+    name = "dl_kit",
+    srcs = ["tests/dl_kit.c"],
+    headers = ["tests/dl_kit.h"],
+    system_libs = ["dl"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        ":add_file_bytes",
+        ":part",
+        ":times_file_bytes",
+    ],
+    exported_deps = [":posix_dl"],
+    visibility = ["//systems/demo_tally/system/..."],
+)
+
+_DEPS = [":dl_kit", ":posix_dl", ":part"]
+
+c_test(name = "open_test", srcs = ["tests/open_test.c"], deps = _DEPS)
+
+c_test(name = "steps_test", srcs = ["tests/steps_test.c"], deps = _DEPS)
+
+c_test(name = "source_test", srcs = ["tests/source_test.c"], deps = _DEPS)
+
+c_test(name = "alone_test", srcs = ["tests/alone_test.c"], deps = [":alone", ":dl_kit", ":posix_dl"])
