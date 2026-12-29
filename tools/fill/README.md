@@ -28,6 +28,9 @@ their counter. The size of the state is compared, so a list that no longer fits 
 the audits, sold nights, receipts, mail, posts) are not listed: they are full on purpose. Where such a table can still lose something, its
 counter of losses is listed (`FILL_LOST`), as for the posts and publications of posting and for the sold nights.
 
+`d1.seen contents` refuses nothing that anybody would see: when it is full, the texts, tickets and pictures of a further event are not
+remembered as read, and are stored again at every pull. An event that is over keeps its row until it is removed.
+
 The books of posting let events go that are over, and their counters of dropped events count those too. So neither the places nor the counters
 are listed, only the events that are still to come (`events.coming`, for the book of the drafts, which has the same places and the same rule as
 the others): when those fill the book, the next one stays out.

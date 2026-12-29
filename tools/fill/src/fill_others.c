@@ -28,6 +28,8 @@ static const fill_table tables[] = {
      sizeof(((const d1_seen_rows *)0)->rows[0]), sizeof(((const d1_seen_rows *)0)->rows), FILL_PLACES, NULL},
     {"outside", "d1.seen", "bookings", sizeof(d1_seen_rows), offsetof(d1_seen_rows, bookings),
      sizeof(((const d1_seen_rows *)0)->bookings[0]), sizeof(((const d1_seen_rows *)0)->bookings), FILL_PLACES, NULL},
+    {"outside", "d1.seen", "contents", sizeof(d1_seen_rows), offsetof(d1_seen_rows, contents),
+     sizeof(((const d1_seen_rows *)0)->contents[0]), sizeof(((const d1_seen_rows *)0)->contents), FILL_PLACES, NULL},
     {"outside", "viva.config", "terminals", sizeof(viva_parse_config), offsetof(viva_parse_config, terminals),
      sizeof(((const viva_parse_config *)0)->terminals[0]), sizeof(((const viva_parse_config *)0)->terminals), FILL_PLACES, NULL},
     {"house", "knowhow.book", "articles", sizeof(knowhow_book), offsetof(knowhow_book, articles),
