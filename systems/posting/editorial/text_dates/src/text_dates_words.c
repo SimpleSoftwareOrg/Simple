@@ -81,6 +81,11 @@ static int32_t text_dates_row_local(text_dates_ctx *ctx, const text_dates_year_p
     return text_dates_piece_day(ctx, &piece);
 }
 
+static bool text_dates_pick_right_ok(text_dates_ctx *ctx, const text_dates_year_pick *pick) {
+    if (pick->has_year != 0u) return text_dates_year_right_ok(ctx, pick->end);
+    return text_dates_right_ok(ctx, pick->end);
+}
+
 static size_t text_dates_row_overflow(text_dates_ctx *ctx, size_t cursor) {
     size_t after = text_dates_skip_space(ctx, cursor);
     if (after == cursor) {
@@ -95,12 +100,8 @@ static size_t text_dates_row_overflow(text_dates_ctx *ctx, size_t cursor) {
     if (!text_dates_word_year(ctx, month_end, &pick)) {
         return 0u;
     }
+    if (text_dates_pick_right_ok(ctx, &pick) && !text_dates_refused_after(ctx, pick.end)) ctx->out->is_cut = 1u;
     return pick.end;
-}
-
-static bool text_dates_pick_right_ok(text_dates_ctx *ctx, const text_dates_year_pick *pick) {
-    if (pick->has_year != 0u) return text_dates_year_right_ok(ctx, pick->end);
-    return text_dates_right_ok(ctx, pick->end);
 }
 
 static size_t text_dates_finish_row(text_dates_ctx *ctx, text_dates_row *row, uint32_t month, size_t month_end) {

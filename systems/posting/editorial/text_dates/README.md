@@ -7,8 +7,8 @@ No events, no clock, no allocation, no writable static data.
 ## Public API (`text_dates.h`)
 
 - `text_dates_find(ask, out)`: scans `ask->text` left to right around `ask->near_day`. It writes at
-  most 8 distinct days into `out->finds` in text order, sets `out->count`, `out->is_cut` when a
-  ninth different day appears, and counts the bytes it looked at in `out->looks`.
+  most 8 distinct days into `out->finds` in text order, sets `out->count`, `out->is_cut` when it left
+  out days of the text (a ninth different day, or a row of 5 days), and counts the bytes it looked at in `out->looks`.
 - `local_day` is the number of `posting_zone_day_from_civil`.
 
 ## Rules
@@ -24,7 +24,7 @@ No events, no clock, no allocation, no writable static data.
    Bulgarian short forms with their full stop. A month name alone is never a date.
 3. A row of up to 4 written day numbers before one month (`30 and 31 December`, `30, 31 December`,
    `30-31 December`, `30–31 December`, `30 и 31 декември`, `28.12 - 31.12`) gives one find per
-   written number; the days between are not added. A row of 5 numbers is refused whole.
+   written number; the days between are not added. A row of 5 numbers before a month gives no find and sets `is_cut`.
 4. Without a year the nearest year to `near_day` is chosen, the later year on a tie. A written
    2-digit year means `2000 + value` and counts in numeric forms only (`31 December 22:00` is a time); a 4-digit year must be 1970 to 2199. Dates outside that
    range are no date. A year-less `29.02` counts only leap years.

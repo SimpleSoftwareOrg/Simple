@@ -426,7 +426,8 @@ Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc"
 **Which events hold a hand-written post.** The approval covers the public events of the seven days from `start_utc` and the events named in
 `events`. When one of them moves, ends at another time, gets another name, is cancelled, hidden or removed after the approval, the post is
 held until it is approved again. `show` names them in its `week:` line. A night that the text names and that is neither in these seven days
-nor in the list is not followed.
+nor in the list is not followed: `compose`, `edit` and `show` ask for it when they find its day in the text. They check at most 8 different
+days and say so when the text has more dates.
 `edit` with `events` replaces the whole list, `[]` empties it, without `events` it stays. Only a public event that is not over can be
 named, and only for a post without an event of its own. While a named event is hidden or was removed, the post cannot be approved: publish
 the event, or call `edit` with a list without it. A named event that is over does nothing any more. When 32 hand-written posts are watched

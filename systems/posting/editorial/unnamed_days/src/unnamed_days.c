@@ -7,9 +7,13 @@
 
 enum { UNNAMED_DAYS_SAID = 3 };
 
+static const char UNNAMED_DAYS_CUT[] =
+    "The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.";
+
 typedef struct unnamed_days_found {
     int32_t days[TEXT_DATES_MOST];
     uint32_t count;
+    bool is_cut;
 } unnamed_days_found;
 
 static int64_t unnamed_local_day(const week_watch_state *week, int64_t utc) {
@@ -55,6 +59,7 @@ __attribute__((noinline)) static void unnamed_find(const unnamed_days_ask *ask, 
     text_dates_out dates;
     text_dates_find(&question, &dates);
     found->count = 0;
+    found->is_cut = dates.is_cut != 0u;
     for (uint32_t index = 0; index < dates.count && index < TEXT_DATES_MOST; index++) {
         if (unnamed_is_followed(ask, dates.finds[index].local_day)) continue;
         found->days[found->count] = dates.finds[index].local_day;
@@ -80,15 +85,21 @@ static void unnamed_put_days(posting_view_buf *words, const unnamed_days_found *
     if (found->count > said) posting_view_buf_cstr(words, " and of more days");
 }
 
+static void unnamed_put_question(posting_view_buf *words, const unnamed_days_found *found) {
+    posting_view_buf_cstr(words, "The text speaks of ");
+    unnamed_put_days(words, found);
+    posting_view_buf_cstr(words, found->count == 1u ? ". Name that night with `events`, or nobody is told when it changes."
+                                                    : ". Name those nights with `events`, or nobody is told when they change.");
+}
+
 bool unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask) {
     unnamed_days_found found;
     if (ask->week == NULL || ask->text.len == 0 || ask->start_utc <= 0) return false;
     unnamed_find(ask, &found);
-    if (found.count == 0) return false;
+    if (found.count == 0 && !found.is_cut) return false;
     posting_view_buf_cstr(words, ask->lead);
-    posting_view_buf_cstr(words, "The text speaks of ");
-    unnamed_put_days(words, &found);
-    posting_view_buf_cstr(words, found.count == 1u ? ". Name that night with `events`, or nobody is told when it changes."
-                                                   : ". Name those nights with `events`, or nobody is told when they change.");
+    if (found.count > 0) unnamed_put_question(words, &found);
+    if (found.count > 0 && found.is_cut) posting_view_buf_cstr(words, " ");
+    if (found.is_cut) posting_view_buf_cstr(words, UNNAMED_DAYS_CUT);
     return true;
 }
