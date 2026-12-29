@@ -49,9 +49,11 @@ static uint32_t grid_start(uint32_t count, uint64_t first_word) {
 uint64_t evstep_cached_sum(const evstep_cache *cache, const unsigned char *bytes, uint32_t count, uint64_t first_word) {
     uint32_t index = grid_start(count, first_word);
     uint64_t sum = evstep_lifted_blocks(bytes, index, first_word);
-    for (; count - index >= EVSTEP_ZERO_PAGE; index += EVSTEP_ZERO_PAGE) {
-        if (evstep_zero(bytes + index, EVSTEP_ZERO_PAGE)) continue;
+    index += evstep_zero_ahead(bytes + index, count - index);
+    while (count - index >= EVSTEP_ZERO_PAGE) {
         sum += page_sum(cache, bytes + index, first_word + index / sizeof(uint64_t));
+        index += EVSTEP_ZERO_PAGE;
+        index += evstep_zero_ahead(bytes + index, count - index);
     }
     return sum + evstep_lifted_blocks(bytes + index, count - index, first_word + index / sizeof(uint64_t));
 }
