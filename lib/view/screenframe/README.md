@@ -83,8 +83,7 @@ first: at most 480 components, 1,000 values and 24,576 bytes. Each value counts 
 and its length, rounded up to 4. One text has at most 8,192 bytes and one key 255, as in the renderer.
 
 The components have a weight of their own (`lib/view/screenweight`): the renderer takes 147,456 bytes in one
-message, of which we take 110,592. For the settings we take 46,080 bytes of its 61,440. These numbers are provisional and wait for the JUI of branch `screens/compute`. The JUI we
-measured kept 32,768. Our count is never below the renderer's. Measured with JUI 43def93c1, the first page of each kind that was not shown whole:
+message, of which we take 110,592. For the settings we take 46,080 bytes of its 61,440. That JUI is d3cc3ad8c (jui#2438) or newer; an older one keeps 32,768. Our count is never below the renderer's. Measured with JUI 43def93c1, the first page of each kind that was not shown whole:
 
 | Kind of component | Components | We count |
 |---|---|---|

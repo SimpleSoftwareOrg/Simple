@@ -107,7 +107,7 @@ one away: the page below stays when it fits beside the new one. `build->below` s
 | drawn words the renderer writes itself (numbers, days, money, templates) | 24,576 bytes |
 | descriptions and labels for a reader | 5,600 bytes |
 | values | 1,000 |
-| settings of all parts, as the renderer keeps them | 46,080 bytes (provisional: it waits for the JUI that takes it) |
+| settings of all parts, as the renderer keeps them | 46,080 bytes of the 61,440 of JUI d3cc3ad8c |
 | everything else the renderer counts | `screenframe_room_enough`, `screenframe_room_at_once` |
 | drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
 
