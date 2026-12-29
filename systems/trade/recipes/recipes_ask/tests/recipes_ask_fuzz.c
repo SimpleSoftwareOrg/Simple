@@ -222,66 +222,27 @@ static bool page_parse_u32(core_str_t text, size_t *pos, uint32_t *out) {
     return true;
 }
 
-static uint32_t page_note_users(const rows_data *data, rows_place note) {
+static uint32_t page_count_of(const rows_data *data, rows_place row, const char *name) {
     char digits[ROWS_DIGITS_BYTES];
-    core_str_t words = rows_data_text(data, note, core_str_from_cstr("words"), digits);
-    const char mark[] = "used by ";
-    size_t mark_len = sizeof mark - 1u;
     size_t pos = 0;
-    uint32_t users = 0;
-    while (pos + mark_len <= words.len && memcmp(words.ptr + pos, mark, mark_len) != 0) pos++;
-    require(pos + mark_len <= words.len);
-    pos += mark_len;
-    require(page_parse_u32(words, &pos, &users));
-    return users;
+    uint32_t count = 0;
+    core_str_t said = rows_data_text(data, row, core_str_from_cstr(name), digits);
+    require(page_parse_u32(said, &pos, &count) && pos == said.len);
+    return count;
 }
 
-static uint32_t page_more_rest(const rows_data *data, rows_place part) {
+static bool page_child_drinks(const rows_data *data, rows_place child, uint32_t shape) {
     char digits[ROWS_DIGITS_BYTES];
-    core_str_t amount = rows_data_text(data, part, core_str_from_cstr("amount"), digits);
-    core_str_t name = rows_data_text(data, part, core_str_from_cstr("name"), digits);
-    core_str_t open = rows_data_text(data, part, core_str_from_cstr("open"), digits);
-    size_t pos = 4u;
-    uint32_t rest = 0;
-    require(open.ptr == NULL && open.len == 0u);
-    require(core_str_eq(name, core_str_from_cstr("more")));
-    require(amount.len > pos && memcmp(amount.ptr, "and ", pos) == 0);
-    require(page_parse_u32(amount, &pos, &rest) && pos == amount.len && rest > 0u);
-    return rest;
-}
-
-typedef struct page_stock_seen {
-    uint32_t note_users;
-    uint32_t notes;
-    uint32_t drinks;
-    uint32_t rest;
-    bool saw_more;
-} page_stock_seen;
-
-static void check_page_child(const rows_data *data, rows_place child, uint32_t shape, page_stock_seen *seen) {
-    char digits[ROWS_DIGITS_BYTES];
-    core_str_t part_id;
-    if (shape == RECIPES_ASK_SHAPE_PAGE_NOTE) {
-        seen->note_users = page_note_users(data, child);
-        seen->notes++;
-        return;
-    }
-    if (shape != RECIPES_ASK_SHAPE_PAGE_PART && shape != RECIPES_ASK_SHAPE_PAGE_PLAIN) return;
-    core_str_t open = rows_data_text(data, child, core_str_from_cstr("open"), digits);
+    if (shape != RECIPES_ASK_SHAPE_PAGE_PART && shape != RECIPES_ASK_SHAPE_PAGE_PLAIN) return false;
+    core_str_t open = rows_data_text(data, child, core_str_from_cstr("to_product"), digits);
     require((open.len > 0u) == (shape == RECIPES_ASK_SHAPE_PAGE_PART));
-    part_id = rows_data_text(data, child, core_str_from_cstr("id"), digits);
-    if (core_str_eq(part_id, core_str_from_cstr("more"))) {
-        require(!seen->saw_more && seen->drinks == 20u);
-        seen->rest = page_more_rest(data, child);
-        seen->saw_more = true;
-        return;
-    }
-    require(!seen->saw_more);
-    seen->drinks++;
+    require(core_str_eq(rows_data_text(data, child, core_str_from_cstr("role"), digits), core_str_from_cstr("user")));
+    return true;
 }
 
 static void check_page_stock_rows(const rows_data *data, rows_place row, uint32_t expected) {
-    page_stock_seen seen = {0};
+    uint32_t drinks = 0;
+    uint32_t more = page_count_of(data, row, "more_users_count");
     uint32_t offset = row.start + 3u;
     while (offset < row.end) {
         if (data->tail[offset] != ROWS_TAG_ROW) {
@@ -291,10 +252,10 @@ static void check_page_stock_rows(const rows_data *data, rows_place row, uint32_
         uint32_t shape = (uint32_t)data->tail[offset + 1u] | ((uint32_t)data->tail[offset + 2u] << 8u);
         rows_place child = {.start = offset, .end = page_child_end(data, offset, row.end)};
         offset = child.end;
-        check_page_child(data, child, shape, &seen);
+        drinks += page_child_drinks(data, child, shape) ? 1u : 0u;
     }
-    require(seen.notes == 1u && seen.note_users == expected && seen.drinks + seen.rest == seen.note_users);
-    require(seen.saw_more == (seen.note_users > 20u));
+    require(page_count_of(data, row, "used_by_count") == expected && drinks + more == expected);
+    require(drinks <= 20u && (more == 0u || drinks == 20u));
 }
 
 static void check_page(uint32_t product) {
