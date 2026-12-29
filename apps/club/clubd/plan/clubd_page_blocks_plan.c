@@ -2,8 +2,6 @@
 
 #include <string.h>
 
-#include "apps/club/face/face_day_words.h"
-#include "apps/club/face/face_knowhow_words.h"
 #include "apps/club/face/reach/face_costs.h"
 #include "apps/club/face/reach/face_viewer.h"
 #include "apps/club/screens/clubd_screens.h"
@@ -222,37 +220,11 @@ static void blocks_values(const screenfile_entry *entry, const screenblock_row *
     }
 }
 
-static core_str_t blocks_held(const pageblocks_block *block, const char *name) {
-    for (uint32_t index = 0; index < block->value_count; index++) {
-        if (core_str_eq(block->values[index].name, core_str_from_cstr(name))) return block->values[index].value;
-    }
-    return (core_str_t){0};
-}
-
-static uint32_t blocks_days(const pageblocks_block *block) {
-    core_str_t held = blocks_held(block, "days");
-    uint32_t days = 0;
-    for (size_t place = 0; place < held.len; place++) days = days * 10 + ((unsigned char)held.ptr[place] - '0');
-    return days;
-}
-
-static bool blocks_viewer_words(pageblocks_block *block, const char *name) {
-    if (blocks_named(name, "my_shifts")) block->words = face_words_viewer_shifts;
-    if (blocks_named(name, "must_read")) block->words = face_words_viewer_must_read;
-    return !blocks_named(name, "coming");
-}
-
-static void blocks_words(const blocks_work *work, const char *name, pageblocks_block *block) {
+static void blocks_words(const blocks_work *work, const screenfile_block *found, pageblocks_block *block) {
     const clubd_plan_facts *facts = work->asked->facts;
-    uint32_t place = work->plan->block_count;
-    core_buf_t calm;
-    if (facts->viewer && blocks_viewer_words(block, name)) return;
-    if (blocks_named(name, "coming") && core_str_eq(blocks_held(block, "later"), core_str_from_cstr("1"))) block->words = face_words_coming_later;
-    if (!blocks_named(name, "my_shifts") || !core_buf_init(&calm, work->room->calm_text[place], CLUBD_BLOCKS_CALM_BYTES)) return;
-    if (!face_day_no_shift(blocks_days(block), facts->works_tonight, &calm)) return;
-    work->room->calm[place] = face_words_my_shifts[0];
-    work->room->calm[place].calm = core_buf_cstr(&calm);
-    block->words = &work->room->calm[place];
+    const screenfile_now now = {.values = block->values, .value_count = block->value_count, .viewer = facts->viewer, .closed = facts->posts_closed,
+                                .tonight = facts->works_tonight};
+    block->words = screenfile_words_now(found, &now, work->plan->room);
 }
 
 static core_str_t blocks_title(const blocks_work *work, const screenfile_entry *entry, const screenblock_row *row) {
@@ -284,7 +256,7 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
     block->counts = found->counts || entry->counts;
     if (row.quiet) block->quiet = BLOCKPAGE_QUIET_UNNAMED;
     blocks_values(entry, &row, block);
-    if (!found->own_words) blocks_words(work, row.name, block);
+    blocks_words(work, found, block);
     work->plan->block_count++;
 }
 

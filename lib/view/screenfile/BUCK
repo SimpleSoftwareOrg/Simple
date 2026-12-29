@@ -4,6 +4,7 @@ c_library(
     name = "screenfile",
     srcs = [
         "src/screenfile_block.c",
+        "src/screenfile_calm.c",
         "src/screenfile_document.c",
         "src/screenfile_page.c",
         "src/screenfile_settings.c",

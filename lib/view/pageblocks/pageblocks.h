@@ -67,11 +67,6 @@ typedef struct pageblocks_moment {
     may_person person;
 } pageblocks_moment;
 
-typedef struct pageblocks_value {
-    core_str_t name;
-    core_str_t value;
-} pageblocks_value;
-
 typedef struct pageblocks_block {
     const pageblocks_bound *bound;
     const pageblocks_words *words;

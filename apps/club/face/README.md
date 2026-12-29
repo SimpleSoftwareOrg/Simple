@@ -78,6 +78,10 @@ source.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`, `extra` (left out in silence for whoever may not read it). The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
+- **`words`** of a source, or of the `join`: what the block says when there is nothing, or when something cannot be read: `name`, `area`, `calm`, `one`,
+  `many`, `more`. `calm` is one text or a list of 1 to 6 cases, and the first one that fits is shown: `{"when": "viewer", "text": ...}` (`viewer`: a login that
+  is no person, `closed`: no role that reads posts, `tonight`: the person works tonight), `{"setting": "later", "is": "1", "text": ...}`, and last
+  `{"text": ...}` alone. `${days}` in a text is the value of that setting. The cases choose words only; who may read what is decided by the server.
 - **A page** has `name`, `title`, `family`, `need`, `most`, and `sheet`, its lines in the order `order`, `set`, `size`.
 - `since` in the table is, for a block, the place of its line among the blocks of the lock, and for a page the number of blocks when it came.
   A block without a document has the weight 0, 0, 0.
@@ -199,8 +203,7 @@ The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sen
 the block `post` (three cards: first the state with its icon and tone, the channel, the times, the warnings, what cannot be read here and the facts, among
 them the next step; then the text; then what else there is to say: about, pictures, places, notes and hints) and the block `post_approval` (the approval of
 `posting.one_yes` shaped by `club.approval`: the state in words, who approved it and when, and the clause when it ended; with no row it says `Not known who approved this.`). They only show; nothing
-on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
-reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
+on them approves or changes a post, and the words for Claude stand beside. An owner without a role in posting gets the sentence how to get it: the case `closed` of `words` in the block's file. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).
 
 ## The states of a read (`face_states.h`)

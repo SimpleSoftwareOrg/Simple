@@ -248,6 +248,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
     desk->facts.knowhow_pressed = clubd_page_press_on(CLUBD_PRESS_KNOWHOW);
+    desk->facts.posts_closed = !blocks_reads_posts(desk, ask);
     desk->facts.tried = blocks_tried(desk, ask);
     blocks_seat_of(desk)->plans++;
     keycard_ask keys;
@@ -257,7 +258,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.keys = NULL;
     if (found != PAGEBLOCKS_PAGE) return found;
     blocks_plan_keys(shown, plan);
-    if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
+    if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, !desk->facts.posts_closed);
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
     return found;

@@ -15,7 +15,8 @@
     {"name": "articles", "read": "knowhow.list", "arguments": {"to_read": 1}},
     {"name": "posts", "read": "posting.waiting_count", "extra": true}
   ],
-  "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_waits", "table": "waits_table", "name": "waits", "read": "club.waits", "rows": 1},
+  "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_waits", "table": "waits_table", "name": "waits", "read": "club.waits", "rows": 1,
+    "words": {"name": "What waits for you", "area": "the know-how", "calm": "You have read everything you must read."}},
   "weight": [15, 3840, 15],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/waits/rows", "componentId": "card"}},

@@ -12,7 +12,8 @@
   "aside": true,
   "icon": "event",
   "settings": [],
-  "sources": [{"name": "shifts", "read": "shifts.mine", "arguments": {"next": 1}, "rows": 1}],
+  "sources": [{"name": "shifts", "read": "shifts.mine", "arguments": {"next": 1}, "rows": 1,
+    "words": {"name": "Your shifts", "area": "the shifts", "calm": "No shift in the next days.", "one": "shift", "many": "shifts"}}],
   "weight": [25, 13760, 25],
   "document": [
     {"id": "root", "component": "Column", "juiRows": true, "children": {"path": "/shifts/rows", "componentId": "shift"}},
