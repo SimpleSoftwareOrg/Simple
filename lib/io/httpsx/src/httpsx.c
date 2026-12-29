@@ -6,6 +6,7 @@
 enum { VENDORED_BUNDLE_MAX = 229377 };
 
 static const uint32_t k_magic = 0x68747378u;
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
 
 _Static_assert(sizeof(httpsx_obj_t) <= sizeof(httpsx_t), "httpsx_obj_t fits HTTPSX_STATE_BYTES");
 _Static_assert(HTTPSX_HEAP_BYTES >= TLS_STREAM_HEAP_BYTES(VENDORED_BUNDLE_MAX), "the arena holds the bundle");
@@ -143,9 +144,9 @@ static httpsx_rc_t run(httpsx_obj_t *o, const httpsx_request_t *rq, const httpsx
 static void wipe(httpsx_obj_t *o)
 {
     tls_stream_deinit(&o->tls);
-    memset(o->cfg.out, 0, o->cfg.out_cap);
-    memset(o->cfg.in, 0, o->cfg.in_cap);
-    memset(o->cfg.heap, 0, o->cfg.heap_size);
+    (void) wipe_with(o->cfg.out, 0, o->cfg.out_cap);
+    (void) wipe_with(o->cfg.in, 0, o->cfg.in_cap);
+    (void) wipe_with(o->cfg.heap, 0, o->cfg.heap_size);
     memset(&o->parser, 0, sizeof o->parser);
 }
 
