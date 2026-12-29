@@ -26,10 +26,15 @@ static void back_owner(ctest_t *test) {
                                             (uint32_t)(sizeof owners + sizeof words - 6u)), EVSTEP_DONE);
 }
 
+static bool back_and_on(ctest_t *test, uint8_t mode, bool is_taken) {
+    if (mode == EDITORIAL_MODE_API) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), BACK_BOT, 1u), EVSTEP_DONE);
+    return is_taken;
+}
+
 static bool back_switch(ctest_t *test, uint8_t mode) {
     char args[96];
     (void)snprintf(args, sizeof args, "{\"channel\":1,\"mode\":%u,\"enabled\":true,\"lang_count\":1,\"name\":\"chan\"}", (unsigned)mode);
-    return approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args);
+    return back_and_on(test, mode, approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args));
 }
 
 static bool back_desc(ctest_t *test, uint8_t mode) {
@@ -38,7 +43,7 @@ static bool back_desc(ctest_t *test, uint8_t mode) {
                                       "\"image_max\":4,\"flags\":3,\"media_formats\":1,\"text_max_chars\":2200,\"caption_max_chars\":1024,"
                                       "\"image_max_bytes\":5242880,\"sched_max_s\":86400,\"langs\":[\"en\"],\"name\":\"chan\"}",
                    (unsigned)mode, mode == EDITORIAL_MODE_API ? 1u : 0u);
-    return approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 2u, args);
+    return back_and_on(test, mode, approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 2u, args));
 }
 
 static void back_open(ctest_t *test) {
@@ -57,6 +62,7 @@ static void t_hand_back_names_what_goes_out(ctest_t *test) {
     back_open(test);
     CHECK(test, back_switch(test, EDITORIAL_MODE_API) && approval_kit_says("Updated channel.\n"));
     CHECK(test, approval_kit_says(BACK_LINE) && approval_kit_says(BACK_STOP));
+    CHECK(test, approval_kit_says("Publishing is switched off on this channel now. To switch it on call switch_set: it shows first what goes out.\n"));
     CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves"));
     back_settles(test, 1);
 }
@@ -121,7 +127,7 @@ static void t_hand_back_a_post_on_a_quiet_day_is_named_as_held(ctest_t *test) {
 static void t_hand_back_what_was_due_before_waits_for_a_person(ctest_t *test) {
     back_open(test);
     simclock_advance(&approval_kit_bench()->clock, 1000u * 1000u);
-    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves again"));
+    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves once"));
     CHECK(test, approval_kit_says(BACK_STAYS) && approval_kit_says("to send it after all call schedule with at=\"now\""));
     back_settles(test, 0);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(BACK_WHY));
@@ -157,7 +163,7 @@ static void back_first_side_says_who_holds_it(ctest_t *test, bool is_descriptor_
 static void back_second_side_ends_it(ctest_t *test, bool is_descriptor_left) {
     CHECK(test, back_first_side(test, !is_descriptor_left));
     CHECK(test, approval_kit_says("Mode that counts: API") && approval_kit_says(BACK_STAYS));
-    CHECK(test, !approval_kit_says("go out by themselves again"));
+    CHECK(test, !approval_kit_says("go out by themselves once"));
     back_settles(test, 0);
 }
 
@@ -211,7 +217,7 @@ static void t_hand_back_an_opened_pack_needs_a_new_yes(ctest_t *test) {
     back_settles(test, 0);
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
     back_open_the_pack(test);
-    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves again"));
+    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && !approval_kit_says("by themselves once"));
     CHECK(test, approval_kit_says(BACK_STAYS) && approval_kit_says("a person posts it there by hand, then calls manual_posted"));
     back_settles(test, 0);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=manual_pack"));

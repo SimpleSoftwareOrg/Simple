@@ -71,6 +71,9 @@ void chan_setup_owners_on_owners_seeded(void *state, const ev_head *head, const 
 void chan_setup_owners_on_audited(void *state, const ev_head *head, const channels_setup_audited *event);
 
 void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
+void chan_setup_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out);
+void chan_setup_on_channel_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out);
+void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const editorial_switch_agreed *event, ev_out *out);
 
 const chan_setup_state *chan_setup_read_owners(const ev_view *view);
 const chan_sync_book *chan_setup_read_sync(const ev_view *view);
@@ -78,6 +81,7 @@ const chan_watch_book *chan_setup_read_watch(const ev_view *view);
 const posting_content_state *chan_setup_read_content(const ev_view *view);
 
 bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event);
+bool chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event);
 bool chan_setup_emit_watch_config(ev_out *out, const channels_watch_config *event);
 bool chan_setup_emit_watch_until_set(ev_out *out, const channels_watch_until_set *event);
 bool chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
@@ -102,6 +106,8 @@ void chan_setup_buf_plain(chan_setup_buf *buf, const char *text, size_t len);
 
 void chan_setup_do_show(chan_setup_run *run);
 void chan_setup_do_switch(chan_setup_run *run);
+bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids);
+void chan_setup_do_agreed(chan_setup_run *run, const editorial_switch_agreed *agreed);
 void chan_setup_do_watch(chan_setup_run *run);
 void chan_setup_put_no_channel(chan_setup_buf *buf);
 void chan_setup_put_no_place(chan_setup_buf *buf, const posting_content_state *content, uint8_t channel);

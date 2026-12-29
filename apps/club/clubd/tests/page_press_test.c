@@ -166,6 +166,7 @@ static void t_what_has_no_button_is_refused_before_it_is_written(ctest_t *test) 
     press_refused(test, "{\"tap\":\"posting.approve\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
     press_refused(test, "{\"tap\":\"notifications.mark_done\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
     press_refused(test, "{\"tap\":\"cash.void\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
+    press_refused(test, "{\"tap\":\"posting.switch_set\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
     press_refused(test, "{\"tap\":\"knowhow.read\",\"thing\":\"one\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", old_page);
     press_refused(test, "{\"tap\":\"knowhow.read\",\"thing\":\"1\",\"seen\":\"0\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", old_page);
     press_refused(test, "{\"yes\":\"000102030405060708090a0b0c0d0e0f\"}",

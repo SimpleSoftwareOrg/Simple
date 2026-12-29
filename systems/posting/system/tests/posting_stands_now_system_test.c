@@ -189,6 +189,7 @@ static void stands_sys_repair_switch(ctest_t *test) {
 
 static void stands_sys_repair_enabled(ctest_t *test) {
     stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
+    stands_sys_repair_switch(test);
 }
 
 static void stands_sys_repair_place(ctest_t *test) {
@@ -366,7 +367,7 @@ static void t_two_reasons_keep_goes_out_order(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), STANDS_SYS_BOT, 0u), EVSTEP_DONE);
     stands_sys_channel(test, EDITORIAL_MODE_API, 0u, 0u);
     stands_sys_check_both(test, first_line);
-    stands_sys_repair_enabled(test);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
     stands_sys_check_both(test, second_line);
 }
 

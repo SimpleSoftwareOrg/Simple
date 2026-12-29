@@ -259,7 +259,7 @@ static const wait_rows_expect wait_rows_exp_group[POSTING_VIEW_GROUPS] = {
             "Held Back", "News", "20834", "10000000000000000000000000000002", NULL,
             "post:10000000000000000000000000000002", "Post body", "0"},
     [18] = {"switched_off", "Switched off", "The channel is switched off",
-            "enable the channel again: then it goes out by itself, if it is not more than 6 h late by then",
+            "enable the channel again, then switch it on with switch_set: then it goes out by itself, if it is not more than 6 h late by then",
             "(event not known)", "News", "20834", "10000000000000000000000000000003",
             "30000000000000000000000000000003", "post:10000000000000000000000000000003", "Post body", "0"},
     [19] = {"quiet_day", "Quiet day",

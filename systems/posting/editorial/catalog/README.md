@@ -24,6 +24,8 @@ Entries 70..72 append `editorial.notices_set`, `editorial.notice_wanted` (both e
 (internal) for `notices`, the messages that tell people about open alerts.
 Entry 73 appends `editorial.channel_account` (external): whether a channel works with its test account (1) or its live account (2).
 A channel without the entry works with its live account.
+Entry 74 appends `editorial.switch_agreed` (external): a channel may be switched on, for the call and the person of
+`channels.switch_asked`. `count` and `code` name the list that was agreed to; `count` 0 means that nothing would go out by itself.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -106,6 +108,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 71 | 4167 | `editorial.notice_wanted` | external | 16 | text 1,200 | 1,248 |
 | 72 | 4168 | `editorial.notices_told` | internal | 8 | up to 512 rows of 40: 20,480 | 20,520 |
 | 73 | 4169 | `editorial.channel_account` | external | 8 | none | 40 |
+| 74 | 4170 | `editorial.switch_agreed` | external | 40 | none | 72 |
 
 ## Decisions
 

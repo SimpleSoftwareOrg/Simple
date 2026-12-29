@@ -421,7 +421,8 @@ static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *tes
                  " that waits goes out too, so look at `alerts` and `waiting` first.");
     told.held_by = "the channel is disabled";
     told.is_disabled = 1;
-    CHECK(test, strstr(resolve_words_told(&told), "Or let the channel run again with `channel_set`: then Simple deletes it by itself") != NULL);
+    CHECK(test, strstr(resolve_words_told(&told), "Or let the channel run again with `channel_set`, then `switch_set`:"
+                                                  " then Simple deletes it by itself") != NULL);
     told.held_by = "the channel asked for a pause";
     told.is_paused = 1;
     CHECK_EQ_STR(test, resolve_words_told(&told),

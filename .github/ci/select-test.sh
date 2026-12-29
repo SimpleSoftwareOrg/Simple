@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # .github/ci/select-test.sh: select.sh on changes committed in a throwaway tree of HEAD. The answer for a changed header of a library is held
 # to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. Then
-# what selects nothing (documentation, a file that only `checks` reads), what selects everything (gate pin, configuration, CI file, a file no target owns), and
-# a deleted source file, a new package and a comment in a BUCK file. Run from Simple's root after setup.sh; `checks` runs it when the
+# what selects nothing (documentation, a file of checks-only.txt, the tables of seconds), what selects everything (gate pin, configuration, CI file, a file
+# no target owns, a file of checks-only.txt that a source or a BUCK file names), and a deleted source file, a new package and a comment in a BUCK file. Run from Simple's root after setup.sh; `checks` runs it when the
 # selection or what it rests on changed.
 set -euo pipefail
 export LC_ALL=C GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@localhost
@@ -55,6 +55,23 @@ back
 echo changed >> docs/ci.md && change "documentation changed" none && back
 echo '# changed' >> tools/evscopes.toml && change "file that only checks reads" none && back
 echo '# changed' >> tools/evscopes.toml && echo changed > tools/unowned.txt && change "file that only checks reads, and one that no target owns" all && back
+blocks=apps/club/face/blocks block="$(git ls-files 'apps/club/face/blocks/*.json' | head -n 1)"
+echo '# changed' >> .github/ci/tool-tests.sh && change "a CI script that only checks runs" none && back
+echo >> "$block" && echo >> apps/club/clubd/tests/club_js_press_test.mjs && echo '# changed' >> lib/io/gitrun/tests/real_git.sh && change "files under three patterns" none && back
+git mv "$block" "$blocks/new_name.json" && change "a file under a pattern, new, and one deleted" none && back
+echo changed > "$blocks/unowned.txt" && echo >> "$block" && change "an unknown file beside those of a pattern" all && back
+mkdir "$blocks/deep" && echo '{}' > "$blocks/deep/new.json" && change "a file one folder below a pattern" all && back
+echo >> "$block" && echo "/* $block */" >> lib/fmt/cred/src/"$(basename "$gone")" && change "a file under a pattern that a source names" all && back
+echo >> "$block" && echo "# //$blocks:$(basename "$block")" >> lib/fmt/cred/BUCK && change "a file under a pattern that a BUCK file names" all && back
+echo >> "$block" && printf '\nc_embed(name = "read", src = "blocks/%s", symbol = "face_read")\n' "$(basename "$block")" >> apps/club/face/BUCK
+change "a file under a pattern that a target reads" some
+echo apps/club/face > "$work/want" && same "only its package" "$work/want" "$out/release"
+back
+helpers=systems/posting/editorial/drafting/tests/drafting_history_helpers.h
+echo '/* changed */' >> "$helpers" && change "a header that only tests include" some && back
+for table in fuzz-seconds timings; do sed -i 1d ".github/ci/$table.tsv" && change "$table.tsv, the table of measured seconds" none && back; done
+sed -i 1d .github/ci/fuzz-seconds.tsv && echo >> .github/ci/quarantine.txt && change "a table of seconds and another CI file" all && back
+sed -i 1d .github/ci/fuzz-seconds.tsv && echo changed > tools/unowned.txt && change "a table of seconds and a file that no target owns" all && back
 echo '# changed' >> lib/fmt/cred/BUCK && change "comment in a BUCK file" none && back
 echo '# changed' >> .buckconfig && change "root configuration changed" all && back
 echo '# changed' >> .github/ci/test.sh && change "CI file changed" all && back
