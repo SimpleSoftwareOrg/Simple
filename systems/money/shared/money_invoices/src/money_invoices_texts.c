@@ -19,7 +19,7 @@ static bool append(money_invoices_slice *slice, money_invoices_text *ref, uint32
 static uint16_t refuse(money_invoices_slice *slice, money_invoices_text *ref, uint8_t slot) {
     ref->length = 0;
     if (slice->n_refused < UINT32_MAX) slice->n_refused++;
-    return (uint16_t)(1u << slot);
+    return (1u << slot) & UINT16_MAX;
 }
 
 uint16_t money_invoices_put_text(money_invoices_slice *slice, money_invoices_record *record, uint8_t slot, ev_bytes text) {

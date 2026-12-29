@@ -145,7 +145,7 @@ c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
-    deps = ["//apps/club/app:app", "//lib/base/core:core", "//lib/mod/endpoints/catalog:complete"],
+    deps = ["//apps/club/app:app", "//lib/base/core:core", "//lib/mod/endpoints/catalog:complete", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":root",
         "//apps/club/app:disk",

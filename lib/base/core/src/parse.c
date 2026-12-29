@@ -39,7 +39,7 @@ int core_parse_hex_nibble(char c) {
 
 char core_ascii_lower(char c) {
     if (c >= 'A' && c <= 'Z') {
-        return (char)(c - 'A' + 'a');
+        return (c - 'A' + 'a') & INT8_MAX;
     }
     return c;
 }

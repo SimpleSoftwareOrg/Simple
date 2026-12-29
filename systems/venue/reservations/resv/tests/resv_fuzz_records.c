@@ -61,7 +61,7 @@ static uint32_t set_lengths(uint16_t *lengths[5], const uint8_t *seed) {
     uint32_t sum = 0;
     uint32_t bits = (uint32_t)seed[12] | ((uint32_t)seed[13] << 8) | ((uint32_t)seed[14] << 16);
     for (size_t field = 0; field < 5; field++) {
-        *lengths[field] = seed[15] % 2u == 0u ? 0 : extreme_length((uint8_t)(bits >> (3u * field)));
+        *lengths[field] = seed[15] % 2u == 0u ? 0 : extreme_length((bits >> (3u * field)) & UINT8_MAX);
         sum += *lengths[field];
     }
     return sum;

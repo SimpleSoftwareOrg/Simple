@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/demo/exit/tests/exit_check.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LINK_SYSTEMS = 2 };
 
@@ -17,7 +18,7 @@ static bool refusal_for(const exit_record *record, uint16_t target) {
     ev_step_refused refused;
     if (record->type != RAWFILE_EVENT || record->kind != EV_KIND_STEP_REFUSED || record->system == target) return false;
     memcpy(&refused, record->payload, sizeof refused);
-    return refused.origin_system == (uint16_t)(target + 1u);
+    return refused.origin_system == testfit_u16(target + 1u);
 }
 
 static bool routed_into(const exit_record *record, const ev_application *application, uint16_t target, uint16_t *kind) {

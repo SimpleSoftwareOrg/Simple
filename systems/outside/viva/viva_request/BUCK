@@ -27,6 +27,7 @@ c_library(
         "tests/viva_request_direct.c",
         "tests/viva_request_fill.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/viva_request_bench.h", "tests/viva_request_direct.h"],
     exported_deps = [
         ":viva_request",
@@ -90,7 +91,7 @@ c_library(
         "tests/viva_request_fuzz_input.h",
         "tests/viva_request_model.h",
     ],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench"],
 )
 

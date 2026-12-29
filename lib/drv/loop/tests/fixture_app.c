@@ -5,6 +5,7 @@
 
 #include "lib/drv/loop/tests/fixture.h"
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 tock_state fixture_tock;
 calm_state fixture_calm;
@@ -127,7 +128,7 @@ static void log_step(const void *state, const ev_head *head) {
     record->system = system;
     for (uint16_t other = 0; other < FIXTURE_SYSTEMS; other++) {
         uint32_t count = evinbox_count(&loop_fx_host.inboxes[other]);
-        record->waiting[other] = count > UINT8_MAX ? UINT8_MAX : (uint8_t)count;
+        record->waiting[other] = count > UINT8_MAX ? UINT8_MAX : testfit_u8(count);
     }
 }
 

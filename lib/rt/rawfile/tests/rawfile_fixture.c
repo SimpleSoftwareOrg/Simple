@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/rawfile/tests/rawfile_fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { STORE_BYTES = FIXTURE_DATA_CAP + 65536, RAW_BYTES = FIXTURE_DATA_CAP / 2 };
 
@@ -168,16 +169,16 @@ bool fixture_exists(core_str_t name) {
 
 bool fixture_flip(uint64_t offset) {
     uint64_t size = fixture_size();
-    if (size > RAW_BYTES || offset >= size || !fixture_read(0, g_raw, (uint32_t)size)) return false;
+    if (size > RAW_BYTES || offset >= size || !fixture_read(0, g_raw, testfit_u32(size))) return false;
     g_raw[offset] ^= 0x01u;
-    return fixture_replace_raw(g_raw, (uint32_t)size);
+    return fixture_replace_raw(g_raw, testfit_u32(size));
 }
 
 bool fixture_write_at(uint64_t offset, const unsigned char *bytes, uint32_t count) {
     uint64_t size = fixture_size();
-    if (size > RAW_BYTES || offset + count > size || !fixture_read(0, g_raw, (uint32_t)size)) return false;
+    if (size > RAW_BYTES || offset + count > size || !fixture_read(0, g_raw, testfit_u32(size))) return false;
     memcpy(g_raw + offset, bytes, count);
-    return fixture_replace_raw(g_raw, (uint32_t)size);
+    return fixture_replace_raw(g_raw, testfit_u32(size));
 }
 
 static ports_kfs_ops_t tear_ops;

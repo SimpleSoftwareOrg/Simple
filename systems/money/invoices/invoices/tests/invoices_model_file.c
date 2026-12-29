@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices/tests/invoices_model.h"
 
 enum { SLOT_SUPPLIER = 0, SLOT_VAT_NO = 1, SLOT_NUMBER = 2, SLOT_PATH = 3, SLOT_DRIVE_ID = 4, SLOT_NOTE = 5 };
@@ -38,8 +39,8 @@ static uint8_t model_file_problem(const model_run *run, const invoices_submit_fi
 static void model_files_answer(model_output *output, const invoices_answered_files *answer, const model_file_texts *texts) {
     invoices_answered_files made = *answer;
     model_text none = {.bytes = NULL, .length = 0};
-    made.path_len = (uint16_t)(texts->split ? texts->path.length : 0);
-    made.drive_id_len = (uint16_t)(texts->split ? texts->drive_id.length : 0);
+    made.path_len = testfit_u16(texts->split ? texts->path.length : 0);
+    made.drive_id_len = testfit_u16(texts->split ? texts->drive_id.length : 0);
     invoices_model_put(output, INVOICES_ANSWERED_FILES, &made, sizeof made);
     invoices_model_put_text(output, texts->split ? texts->path : none);
     invoices_model_put_text(output, texts->split ? texts->drive_id : none);
@@ -59,7 +60,7 @@ static bool model_top_up(const model_run *run, model_topping *topping, uint8_t s
     *room -= need;
     memset(&set, 0, sizeof set);
     set.invoice = invoice;
-    set.text_bytes = (uint16_t)text.length;
+    set.text_bytes = testfit_u16(text.length);
     set.field = slot == SLOT_PATH ? INVOICES_FIELD_PATH : INVOICES_FIELD_DRIVE_ID;
     invoices_model_put(run->output, INVOICES_TEXT_SET, &set, sizeof set);
     invoices_model_put_text(run->output, text);

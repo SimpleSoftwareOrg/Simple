@@ -59,7 +59,7 @@ static bool decode_pair(unsigned char *bytes, uint64_t index) {
                                         core_parse_hex_nibble((char)bytes[HEX_DIGITS_PER_BYTE * index + 1])};
     bool digits = nibbles[0] >= 0 && nibbles[1] >= 0;
     if (digits) {
-        bytes[index] = (unsigned char)((unsigned)nibbles[0] << NIBBLE_BITS | (unsigned)nibbles[1]);
+        bytes[index] = ((unsigned)nibbles[0] << NIBBLE_BITS | (unsigned)nibbles[1]) & UINT8_MAX;
     }
     cred_wipe(nibbles, sizeof nibbles);
     return digits;

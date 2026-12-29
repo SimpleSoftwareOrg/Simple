@@ -542,7 +542,6 @@
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c	rawfile_seal	{}
 1	0	discarded-result	//lib/rt/evhost:press	lib/rt/evhost/tests/press.c	ev_reserve	{}
 1	0	discarded-result	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_load.c	evlink_init	{}
-1	0	discarded-result	//lib/rt/evreach:evreach	lib/rt/evreach/src/evreach_links.c	evreach_system_instances	{}
 1	0	discarded-result	//lib/rt/evreplay:evreplay	lib/rt/evreplay/src/evreplay_run.c	evreplay_sums_hold	{}
 1	0	discarded-result	//lib/rt/evreplay:evreplay	lib/rt/evreplay/src/evreplay_step.c	rawfile_seal	{}
 1	0	discarded-result	//lib/rt/evreplay:replay_kit	lib/rt/evreplay/tests/replay_kit_files.c	rawfile_seal	{}
@@ -2739,7 +2738,6 @@
 1	0	fnptr-not-constant	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_handle.c	evstep_handle	{"callback":"ev_handler.handle","source":"port"}
 1	0	fnptr-not-constant	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need.c	needed	{"callback":"evtest_need_config.need","source":"port"}
 1	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_kinds.c	evwire_row_first	{"callback":"evwire_row_first:test","source":"parameter"}
-2	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_rows.c	group_twice	{"callback":"group_twice:make","source":"parameter"}
 1	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c	evwire_each_route	{"callback":"evwire_each_route:rule","source":"parameter"}
 1	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c	evwire_each_system	{"callback":"evwire_each_system:visitor","source":"parameter"}
 2	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c	handler_rows	{"source":"mutable"}
@@ -3184,10 +3182,7 @@
 1	0	fnptr-not-constant	//systems/venue/staff/view_shifts:bench	systems/venue/staff/view_shifts/tests/view_shifts_bench_reply.c	vb_direct	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_lists.c	item_window	{"callback":"item_window:item","source":"parameter"}
 1	0	fnptr-not-constant	//systems/venue/staff/view_shifts:view_shifts	systems/venue/staff/view_shifts/src/view_shifts_block.c	view_shifts_items	{"callback":"view_shifts_items:item","source":"parameter"}
-1	0	indirect-cycle-possible	//lib/view/pageaddress:pageaddress	lib/view/pageaddress/src/pageaddress_names.c	is_after	{"caller":"pageaddress_kind_accepts","caller_file":"lib/view/pageaddress/src/pageaddress_kinds.c","path":["is_after","pageaddress_kind_accepts"],"sites":["lib/view/pageaddress/src/pageaddress_kinds.c pointer"]}
 1	0	kept-stack-address	//apps/club/app:club_life_told_test	apps/club/app/tests/club_life_told_test.c	club_life_told_a_picture_in_the_calendar_repairs_it	{"callee":"club_order_world_words","into":"static storage","parameter":2,"path":["apps/club/app/tests/club_life_told_test.c club_life_told_a_picture_in_the_calendar_repairs_it","apps/club/app/tests/club_order_venue.c club_order_world_words"]}
-1	0	kept-stack-address	//apps/club/face/night:night	apps/club/face/night/src/night_lead_next.c	night_lead_run_emit	{"callee":"night_lead_fill_event","into":"the object of parameter 4","parameter":4,"path":["apps/club/face/night/src/night_lead_next.c night_lead_run_emit","apps/club/face/night/src/night_lead_next.c night_lead_fill_event"]}
-1	0	kept-stack-address	//apps/club/face/night:night	apps/club/face/night/src/night_lead_next.c	night_lead_run_emit	{"callee":"night_lead_fill_next","into":"the object of parameter 4","parameter":4,"path":["apps/club/face/night/src/night_lead_next.c night_lead_run_emit","apps/club/face/night/src/night_lead_next.c night_lead_fill_next"]}
 1	0	kept-stack-address	//apps/factory/loop/clean:looptree_test	apps/factory/loop/clean/tests/looptree_test.c	looptree_test_clear	{"callee":"looptree_clear","into":"static storage","parameter":2,"path":["apps/factory/loop/clean/tests/looptree_test.c looptree_test_clear","apps/factory/loop/clean/src/looptree.c looptree_clear","apps/factory/loop/clean/src/looptree.c looptree_find"]}
 1	0	kept-stack-address	//apps/factory/loop/clean:looptree_test	apps/factory/loop/clean/tests/looptree_test.c	looptree_test_look	{"callee":"looptree_look","into":"static storage","parameter":2,"path":["apps/factory/loop/clean/tests/looptree_test.c looptree_test_look","apps/factory/loop/clean/src/looptree.c looptree_look","apps/factory/loop/clean/src/looptree.c looptree_find"]}
 1	0	kept-stack-address	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	loopsys_clear_here	{"callee":"loopsys_look","into":"the object of parameter 1","parameter":2,"path":["apps/factory/loop/src/loopsys_beside.c loopsys_clear_here","apps/factory/loop/src/loopsys_clean.c loopsys_look","apps/factory/loop/clean/src/looptree.c looptree_look","apps/factory/loop/clean/src/looptree.c looptree_find"]}
@@ -3379,7 +3374,6 @@
 1	0	kept-stack-address	//systems/posting/assist/manual:manual_pack_test	systems/posting/assist/manual/tests/manual_pack_test.c	t_pack_one_field_matches_formatter	{"callee":"init_pack_req","into":"static storage","parameter":3,"path":["systems/posting/assist/manual/tests/manual_pack_test.c t_pack_one_field_matches_formatter","systems/posting/assist/manual/tests/manual_pack_test.c init_pack_req"]}
 1	0	kept-stack-address	//systems/posting/assist/manual:manual_pack_test	systems/posting/assist/manual/tests/manual_pack_test.c	t_pack_orders_images_and_checks_base	{"callee":"init_pack_req","into":"static storage","parameter":3,"path":["systems/posting/assist/manual/tests/manual_pack_test.c t_pack_orders_images_and_checks_base","systems/posting/assist/manual/tests/manual_pack_test.c init_pack_req"]}
 1	0	kept-stack-address	//systems/posting/assist/manual:manual_pack_test	systems/posting/assist/manual/tests/manual_pack_test.c	t_pack_two_fields_match_formatter	{"callee":"init_pack_req","into":"static storage","parameter":3,"path":["systems/posting/assist/manual/tests/manual_pack_test.c t_pack_two_fields_match_formatter","systems/posting/assist/manual/tests/manual_pack_test.c init_pack_req"]}
-1	0	kept-stack-address	//systems/posting/channels/facebook:facebook	systems/posting/channels/facebook/src/facebook_fold.c	run_go_build	{"callee":"populate_request_input","into":"the object of parameter 3","parameter":2,"path":["systems/posting/channels/facebook/src/facebook_fold.c run_go_build","systems/posting/channels/facebook/src/facebook_fold.c populate_request_input","systems/posting/channels/facebook/src/facebook_fold.c apply_post_id"]}
 3	0	kept-stack-address	//systems/posting/channels/instagram_answer:instagram_answer_parts_test	systems/posting/channels/instagram_answer/tests/instagram_answer_parts_test.c	t_instagram_answer_parse_list_body_verdicts	{"callee":"instagram_parse_list_body","into":"static storage","parameter":2,"path":["systems/posting/channels/instagram_answer/tests/instagram_answer_parts_test.c t_instagram_answer_parse_list_body_verdicts","systems/posting/channels/instagram_answer/src/instagram_parse_list.c instagram_parse_list_body"]}
 1	0	kept-stack-address	//systems/posting/channels/instagram_answer:instagram_refusal_list_test	systems/posting/channels/instagram_answer/tests/instagram_refusal_list_test.c	t_refuse_list_body_empty	{"callee":"instagram_refusal_list_call","into":"static storage","parameter":2,"path":["systems/posting/channels/instagram_answer/tests/instagram_refusal_list_test.c t_refuse_list_body_empty","systems/posting/channels/instagram_answer/tests/instagram_refusal_list_test.c instagram_refusal_list_call","systems/posting/channels/instagram_answer/src/instagram_parse_list.c instagram_parse_list_body"]}
 1	0	kept-stack-address	//systems/posting/channels/instagram_answer:instagram_refusal_list_test	systems/posting/channels/instagram_answer/tests/instagram_refusal_list_test.c	t_refuse_list_body_null_pointer	{"callee":"instagram_refusal_list_call","into":"static storage","parameter":2,"path":["systems/posting/channels/instagram_answer/tests/instagram_refusal_list_test.c t_refuse_list_body_null_pointer","systems/posting/channels/instagram_answer/tests/instagram_refusal_list_test.c instagram_refusal_list_call","systems/posting/channels/instagram_answer/src/instagram_parse_list.c instagram_parse_list_body"]}
@@ -4224,7 +4218,7 @@
 1	2	magic-literal	//systems/money/bank/view_card:view_card	systems/money/bank/view_card/src/view_card_glue.c		{}
 3	4	magic-literal	//systems/money/bank/view_requests:view_requests	systems/money/bank/view_requests/src/view_requests_glue.c		{}
 1	2	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_find.c		{}
-11	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
+8	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
 2	7	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_confirm.c		{}
 1	10	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{}
 2	3	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c		{}
@@ -4364,7 +4358,7 @@
 15	1000000	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_util.c		{}
 3	2	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_apply.c		{}
 11	255	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_key.c		{}
-5	16	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_actions.c		{}
+4	16	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_actions.c		{}
 1	2	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_glue.c		{}
 3	32	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_owners.c		{}
 14	255	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_util.c		{}
@@ -4429,8 +4423,8 @@
 5	127	magic-literal	//systems/posting/channels/viber:viber_parse	systems/posting/channels/viber/src/viber_parse_body.c		{}
 4	126	magic-literal	//systems/posting/channels/viber:viber_request	systems/posting/channels/viber/src/viber_request_check.c		{}
 4	255	magic-literal	//systems/posting/editorial/alert_book:alert_book	systems/posting/editorial/alert_book/src/alert_book_records.c		{}
-3	11	magic-literal	//systems/posting/editorial/alert_words:alert_words	systems/posting/editorial/alert_words/src/alert_words.c		{}
-14	64	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words.c		{}
+2	5	magic-literal	//systems/posting/editorial/alert_words:alert_words	systems/posting/editorial/alert_words/src/alert_words.c		{}
+12	36	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words.c		{}
 8	127	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words_item.c		{}
 6	127	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words_post.c		{}
 5	127	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words_refusal.c		{}

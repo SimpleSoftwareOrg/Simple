@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/shared/outside_money/tests/outside_money_bench.h"
 
 typedef void (*sample_fn)(outside_money_bench_sample *sample);
@@ -126,8 +127,8 @@ static const sample_fn samples[BENCH_FACT_COUNT] = {
 
 uint16_t outside_money_bench_kind(unsigned index) {
     unsigned folded = index % BENCH_FACT_COUNT;
-    if (folded < BENCH_FIRST_ITEM) return (uint16_t)(OUTSIDE_FOREIGN_POS_GROUP_SET + folded);
-    return (uint16_t)(OUTSIDE_FOREIGN_POS_ITEM_SET + folded - BENCH_FIRST_ITEM);
+    if (folded < BENCH_FIRST_ITEM) return testfit_u16(OUTSIDE_FOREIGN_POS_GROUP_SET + folded);
+    return testfit_u16(OUTSIDE_FOREIGN_POS_ITEM_SET + folded - BENCH_FIRST_ITEM);
 }
 
 void outside_money_bench_sample_of(unsigned index, outside_money_bench_sample *sample) {

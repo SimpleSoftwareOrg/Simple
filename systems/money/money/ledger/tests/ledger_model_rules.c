@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ledger/tests/ledger_model.h"
 
 #include "lib/fmt/eutime/eutime.h"
@@ -26,7 +27,7 @@ bool model_utf8(const unsigned char *text, uint32_t bytes) {
     while (place < bytes) {
         size_t length = json_utf8_seq_len(text + place, bytes - place);
         if (length == 0) return false;
-        place += (uint32_t)length;
+        place += testfit_u32(length);
     }
     return true;
 }

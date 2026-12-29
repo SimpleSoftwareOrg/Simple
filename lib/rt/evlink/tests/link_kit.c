@@ -5,6 +5,7 @@
 
 #include "lib/rt/evlink/tests/link_kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_FILES = 4,
@@ -176,10 +177,10 @@ rawfile_rc kit_end_import(kit_host *host, uint16_t systems) {
     unsigned char body[8 + 8 * EV_MAX_SYSTEMS];
     uint16_t system;
     memset(body, 0, sizeof body);
-    body[0] = (unsigned char)systems;
+    body[0] = testfit_u8(systems);
     body[2] = 2;
     for (system = 0; system < systems && system < EV_MAX_SYSTEMS; system++) {
-        body[8 + 8 * system] = (unsigned char)(host->next_seq[system] - 1u);
+        body[8 + 8 * system] = testfit_u8(host->next_seq[system] - 1u);
     }
     kit_group_begin(host);
     if (!kit_group_body(host, RAWFILE_IMPORT, body, 8u + 8u * systems)) return RAWFILE_ARG;
@@ -194,7 +195,7 @@ typedef struct kit_collect {
 
 static uint16_t refusal_origin_of(const rawfile_record *record) {
     if (record->type != RAWFILE_EVENT || record->head.kind != EV_KIND_STEP_REFUSED || record->head.len < 26) return 0;
-    return (uint16_t)(record->payload[24] | (record->payload[25] << 8));
+    return (record->payload[24] | (record->payload[25] << 8)) & UINT16_MAX;
 }
 
 static bool collect_visit(void *context, const rawfile_record *record) {

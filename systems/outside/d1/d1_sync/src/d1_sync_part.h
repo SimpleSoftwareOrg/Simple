@@ -26,7 +26,7 @@ __attribute__((warn_unused_result)) bool d1_sync_is_change(uint16_t operation);
 __attribute__((warn_unused_result)) uint8_t d1_sync_stream_of(uint16_t operation);
 __attribute__((warn_unused_result)) uint16_t d1_sync_operation_of(uint8_t stream);
 __attribute__((warn_unused_result)) uint32_t d1_sync_period_s(uint8_t stream);
-__attribute__((warn_unused_result)) int64_t d1_sync_retry_s(uint8_t rounds);
+__attribute__((warn_unused_result)) uint32_t d1_sync_retry_s(uint8_t rounds);
 __attribute__((warn_unused_result)) uint32_t d1_sync_budget_of(const d1_sync_sync *sync, uint16_t operation);
 
 __attribute__((warn_unused_result)) bool d1_sync_pick_push(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,

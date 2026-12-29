@@ -6,6 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/socket/tests/fixture.h"
 #include "lib/fmt/httproute/httproute.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { STATUS_UNSYNCED = 503, STATUS_FORBIDDEN = 403, STATUS_NOT_FOUND = 404, STATUS_NO_METHOD = 405, PLAN_DIGITS = 6 };
 
@@ -52,11 +53,11 @@ uint32_t kit_answer_head(uint32_t total, unsigned char *into) {
 uint32_t socket_kit_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room) {
     core_buf_t answer;
     if (!core_buf_init(&answer, (char *)into, room) || !httproute_write_bare(status, allow, &answer)) return 0;
-    return core_buf_overflow(&answer) ? 0 : (uint32_t)core_buf_len(&answer);
+    return core_buf_overflow(&answer) ? 0 : testfit_u32(core_buf_len(&answer));
 }
 
 static void emit_part(ev_out *out, const http_send *record, const unsigned char *bytes) {
-    unsigned char *place = ev_reserve(out, KIND_SEND, (uint32_t)sizeof *record + record->bytes);
+    unsigned char *place = ev_reserve(out, KIND_SEND, testfit_u32(sizeof *record) + record->bytes);
     if (place == NULL) return;
     memcpy(place, record, sizeof *record);
     if (record->bytes > 0) memcpy(place + sizeof *record, bytes, record->bytes);
@@ -107,7 +108,7 @@ static void on_received(const ev_view *view, const ev_head *head, const unsigned
     uint32_t before;
     (void)view;
     memcpy(&record, payload, sizeof record);
-    before = (uint32_t)sizeof record + record.path_bytes + record.kid_bytes + record.email_bytes + record.claim_bytes +
+    before = testfit_u32(sizeof record) + record.path_bytes + record.kid_bytes + record.email_bytes + record.claim_bytes +
              record.version_bytes + record.method_bytes + record.name_bytes;
     if ((uint64_t)before + record.body_bytes > head->len) return;
     answer_plan(out, record.conn, payload + before, record.body_bytes);
@@ -176,7 +177,7 @@ static void front_fold(void *state, const ev_head *head, const unsigned char *pa
     if (head->kind == KIND_CLOSED) fold_closed(front, payload);
     if (head->kind != KIND_RECEIVED && head->kind != KIND_REFUSED) return;
     memcpy(&conn, payload, sizeof conn);
-    front->order[(front->received + front->refused) % FIXTURE_CONNS] = (uint8_t)counter_of(conn);
+    front->order[(front->received + front->refused) % FIXTURE_CONNS] = testfit_u8(counter_of(conn));
     if (head->kind == KIND_RECEIVED) {
         fold_received(front, payload, counter_of(conn));
         return;

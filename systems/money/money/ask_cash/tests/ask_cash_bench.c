@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 65536,
@@ -158,7 +159,7 @@ evtest_rc cash_bench_send(const call_request *call, const void *tail, uint32_t t
 }
 
 evtest_rc cash_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = cash_bench_call(tool, length);
     return cash_bench_send(&call, arguments, length, false);
 }
@@ -178,7 +179,7 @@ bool cash_bench_output(uint32_t index, uint16_t *kind, const unsigned char **pay
 static uint32_t line_length(const char *text) {
     size_t length = text == NULL ? 0 : strlen(text);
     if (length > 0 && text[length - 1u] == '\n') length--;
-    return (uint32_t)length;
+    return testfit_u32(length);
 }
 
 typedef struct expectation {
@@ -204,16 +205,16 @@ static bool only_output(const expectation *wanted) {
 
 static bool books_is(uint16_t tool, const char *arguments, const money_answered_cash_books *answered, const char *text) {
     money_answered_cash_books fixed = *answered;
-    fixed.call = cash_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)line_length(text);
+    fixed.call = cash_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(line_length(text));
     if (cash_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return only_output(&(expectation){MONEY_ANSWERED_CASH_BOOKS, &fixed, sizeof fixed, text, NULL});
 }
 
 static bool write_is(uint16_t tool, const char *arguments, const money_answered_cash_write *answered, const char *text) {
     money_answered_cash_write fixed = *answered;
-    fixed.call = cash_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)line_length(text);
+    fixed.call = cash_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(line_length(text));
     if (cash_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return only_output(&(expectation){MONEY_ANSWERED_CASH_WRITE, &fixed, sizeof fixed, text, NULL});
 }
@@ -253,25 +254,25 @@ cash_bench_added cash_bench_entry_of(int32_t night, uint8_t direction, int32_t a
 
 bool cash_bench_adds(uint16_t tool, const char *arguments, const cash_bench_added *added) {
     money_ledger_add fixed = added->request;
-    fixed.call = cash_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.counterparty_bytes = (uint16_t)line_length(added->counterparty);
-    fixed.note_bytes = (uint16_t)line_length(added->note);
+    fixed.call = cash_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.counterparty_bytes = testfit_u16(line_length(added->counterparty));
+    fixed.note_bytes = testfit_u16(line_length(added->note));
     if (cash_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return only_output(&(expectation){MONEY_LEDGER_ADD, &fixed, sizeof fixed, added->counterparty, added->note});
 }
 
 bool cash_bench_voids(const char *arguments, const money_ledger_void *request, const char *reason) {
     money_ledger_void fixed = *request;
-    fixed.call = cash_bench_call(MONEY_TOOL_VOID_CASH_ENTRY, (uint32_t)strlen(arguments));
-    fixed.reason_bytes = (uint8_t)line_length(reason);
+    fixed.call = cash_bench_call(MONEY_TOOL_VOID_CASH_ENTRY, testfit_u32(strlen(arguments)));
+    fixed.reason_bytes = testfit_u8(line_length(reason));
     if (cash_bench_ask(MONEY_TOOL_VOID_CASH_ENTRY, arguments) != EVTEST_OK) return false;
     return only_output(&(expectation){MONEY_LEDGER_VOID, &fixed, sizeof fixed, reason, NULL});
 }
 
 bool cash_bench_counts(const char *arguments, const money_ledger_count *request, const char *note) {
     money_ledger_count fixed = *request;
-    fixed.call = cash_bench_call(MONEY_TOOL_RECORD_CASH_COUNT, (uint32_t)strlen(arguments));
-    fixed.note_bytes = (uint16_t)line_length(note);
+    fixed.call = cash_bench_call(MONEY_TOOL_RECORD_CASH_COUNT, testfit_u32(strlen(arguments)));
+    fixed.note_bytes = testfit_u16(line_length(note));
     if (cash_bench_ask(MONEY_TOOL_RECORD_CASH_COUNT, arguments) != EVTEST_OK) return false;
     return only_output(&(expectation){MONEY_LEDGER_COUNT, &fixed, sizeof fixed, note, NULL});
 }

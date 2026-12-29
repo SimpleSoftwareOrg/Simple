@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/drv/loop/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 fake_driver fake_drivers[FIXTURE_DRIVERS];
 uint8_t turn_log[TURN_LOG];
@@ -70,7 +71,7 @@ static void spin_again(fake_driver *driver, const evhost_delivery *delivery) {
 static uint8_t holding_mask(void) {
     uint8_t mask = 0;
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
-        if (drv_inlet_holding(&fake_drivers[index].inlet)) mask |= (uint8_t)(1u << index);
+        if (drv_inlet_holding(&fake_drivers[index].inlet)) mask |= testfit_u8(1u << index);
     }
     return mask;
 }

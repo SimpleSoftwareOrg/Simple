@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices_ask/tests/invoices_ask_bench.h"
 
 #include <stddef.h>
@@ -76,7 +77,7 @@ money_ledger_shared_ledger *ask_bench_ledger(void) {
 
 void ask_bench_checksum_of(uint32_t invoice, uint8_t checksum[INVOICES_CHECKSUM_BYTES]) {
     for (uint32_t index = 0; index < INVOICES_CHECKSUM_BYTES; index++) {
-        checksum[index] = (uint8_t)(invoice * 7u + index * 13u + 1u);
+        checksum[index] = (invoice * 7u + index * 13u + 1u) & UINT8_MAX;
     }
 }
 
@@ -134,7 +135,7 @@ evtest_rc invoices_ask_bench_send(const call_request *call, const void *tail, ui
 }
 
 evtest_rc invoices_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = invoices_ask_bench_call(tool, length);
     return invoices_ask_bench_send(&call, arguments, length, false);
 }
@@ -154,7 +155,7 @@ bool ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payl
 static uint32_t part_length(const char *text) {
     size_t length = text == NULL ? 0 : strlen(text);
     if (length > 0 && text[length - 1u] == '\n') length--;
-    return (uint32_t)length;
+    return testfit_u32(length);
 }
 
 bool invoices_ask_bench_only(const ask_bench_record *record) {
@@ -190,8 +191,8 @@ ask_bench_closing ask_bench_closing_of(uint16_t tool) {
 }
 
 static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
-    call_request call = invoices_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    uint16_t length = (uint16_t)part_length(text);
+    call_request call = invoices_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    uint16_t length = testfit_u16(part_length(text));
     invoices_answered_files filed = {.call = call, .outcome = outcome, .text_bytes = length};
     invoices_answered_list listed = {.call = call, .outcome = outcome, .text_bytes = length};
     invoices_answered_lines lined = {.call = call, .outcome = outcome, .text_bytes = length};

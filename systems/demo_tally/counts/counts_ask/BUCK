@@ -20,6 +20,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/counts_ask_bench.c", "tests/counts_ask_direct.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/counts_ask_bench.h"],
     exported_deps = [
         ":counts_ask",

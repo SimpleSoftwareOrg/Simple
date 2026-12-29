@@ -24,6 +24,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/notify_view_bench.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/notify_view_bench.h"],
     exported_deps = [
         ":notify_view",
@@ -105,6 +106,7 @@ c_test(
 c_library(
     name = "folded",
     srcs = ["tests/notify_view_folded.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/notify_view_folded.h"],
     exported_deps = [
         "//lib/rt/evtest:evtest",

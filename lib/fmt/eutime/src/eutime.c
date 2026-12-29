@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 
 enum {
@@ -115,7 +116,7 @@ static int64_t last_sunday_transition_utc(int32_t year, int32_t month) {
 
 static bool summer_in_force(int64_t utc) {
     int64_t at = clamp_utc(utc);
-    int32_t year = civil_from_day((int32_t)(at / SECONDS_PER_DAY)).year;
+    int32_t year = civil_from_day(core_clamp_i32(at / SECONDS_PER_DAY)).year;
     return at >= last_sunday_transition_utc(year, MARCH) && at < last_sunday_transition_utc(year, OCTOBER);
 }
 
@@ -130,12 +131,12 @@ static int64_t local_seconds(int64_t utc, int32_t base_offset_s) {
 }
 
 int32_t eutime_local_day(int64_t utc, int32_t base_offset_s) {
-    return (int32_t)floor_div(local_seconds(utc, base_offset_s), SECONDS_PER_DAY);
+    return core_clamp_i32(floor_div(local_seconds(utc, base_offset_s), SECONDS_PER_DAY));
 }
 
 int32_t eutime_night(int64_t utc, int32_t base_offset_s) {
     int64_t shifted = local_seconds(utc, base_offset_s) - EUTIME_NIGHT_STARTS_AT_S;
-    return (int32_t)floor_div(shifted, SECONDS_PER_DAY);
+    return core_clamp_i32(floor_div(shifted, SECONDS_PER_DAY));
 }
 
 int64_t eutime_night_start_utc(int32_t night, int32_t base_offset_s) {

@@ -1,4 +1,5 @@
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 #include <string.h>
@@ -86,7 +87,7 @@ evtest_rc ask_shifts_bench_send(const call_request *call, const void *tail, uint
 }
 
 evtest_rc ask_shifts_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_shifts_bench_call(tool, length);
     return ask_shifts_bench_send(&call, arguments, length, false);
 }
@@ -104,7 +105,7 @@ bool ask_shifts_bench_output(uint32_t index, uint16_t *kind, const unsigned char
 }
 
 static uint32_t text_without_newline(const char *text) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     if (length > 0u && text[length - 1u] == '\n') length--;
     return length;
 }
@@ -115,8 +116,8 @@ bool ask_shifts_bench_answered(uint16_t tool, const char *arguments, const staff
     evtest_expect want = {.kind = STAFF_ANSWERED_SHIFTS, .len = STAFF_ANSWERED_SHIFTS_BYTES + length,
                           .payload = expected};
     if (length > STAFF_ANSWERED_TEXT_MAX || ask_shifts_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = ask_shifts_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)length;
+    fixed.call = ask_shifts_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -140,7 +141,7 @@ bool ask_shifts_bench_read(uint16_t tool, const char *arguments, const staff_ans
 }
 
 bool ask_shifts_bench_requested(uint16_t tool, const char *arguments, const bench_request *request) {
-    call_request call = ask_shifts_bench_call(tool, (uint32_t)strlen(arguments));
+    call_request call = ask_shifts_bench_call(tool, testfit_u32(strlen(arguments)));
     evtest_expect want = {.kind = request->kind, .len = request->fixed_bytes + request->tail_bytes,
                           .payload = expected};
     if (request->fixed_bytes + request->tail_bytes > sizeof expected) return false;
@@ -225,10 +226,10 @@ staff_shift_key ask_shifts_bench_key(uint16_t tool, const char *event, uint8_t p
 bool bench_put_is(uint16_t tool, const char *arguments, const staff_put_shift *put, const char *note) {
     staff_put_shift fixed = *put;
     uint16_t kind = tool == STAFF_TOOL_ADD_SHIFT ? STAFF_SHIFTS_ADD : STAFF_SHIFTS_ASSIGN;
-    uint32_t note_bytes = note == NULL ? 0u : (uint32_t)strlen(note);
+    uint32_t note_bytes = note == NULL ? 0u : testfit_u32(strlen(note));
     bench_request request = {kind, &fixed, sizeof fixed, note, note_bytes};
     fixed.note_given = note == NULL ? 0u : 1u;
-    fixed.note_bytes = (uint16_t)note_bytes;
+    fixed.note_bytes = testfit_u16(note_bytes);
     return ask_shifts_bench_requested(tool, arguments, &request);
 }
 

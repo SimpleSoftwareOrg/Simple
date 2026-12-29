@@ -41,10 +41,10 @@ static void ask_lines_fail_field(const ask_lines_line_work *work, const char *na
 }
 
 static void ask_lines_short(const ask_lines_line_work *work, ask_lines_naming *naming, int64_t low, uint16_t *value) {
-    uint64_t given = 0;
+    uint16_t given = 0;
     naming->field.low = low;
     naming->field.high = ASK_LINES_SHORT_MAX;
-    if (args_u64(work->reader, &naming->field, &given) == ARGS_GIVEN) *value = (uint16_t)given;
+    if (args_u16(work->reader, &naming->field, &given) == ARGS_GIVEN) *value = given;
 }
 
 static void ask_lines_seq(const ask_lines_line_work *work) {

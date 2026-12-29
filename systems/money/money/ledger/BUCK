@@ -21,6 +21,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/ledger_bench.c", "tests/ledger_build.c", "tests/ledger_direct.c", "tests/ledger_facts.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ledger_bench.h", "tests/ledger_direct.h"],
     exported_deps = [
         ":ledger",
@@ -38,6 +39,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":bench"],
 )

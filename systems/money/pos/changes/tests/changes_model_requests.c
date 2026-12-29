@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/changes/tests/changes_model.h"
 
 typedef struct model_plan {
@@ -130,9 +131,9 @@ void changes_model_add(const model_scene *scene, const pos_request_add *add) {
     pos_answered_products answered = {.group = add->group, .tax_group = add->tax_group, .unit = add->unit};
     add_plan(scene->menu, add, &plan);
     if (plan.problem != 0) {
-        model_rejection(scene, &(pos_rejected){.reason = (uint8_t)plan.problem, .other = plan.other});
+        model_rejection(scene, &(pos_rejected){.reason = testfit_u8(plan.problem), .other = plan.other});
         answered.outcome = POS_OUTCOME_REFUSED;
-        answered.reason = (uint8_t)plan.problem;
+        answered.reason = testfit_u8(plan.problem);
         answered.other = plan.other;
         answer_products(scene, &answered);
         return;

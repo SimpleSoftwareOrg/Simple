@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/rules/tests/rules_world.h"
 
 enum { WORLD_NOON_S = 43200, WORLD_SECONDS = 1790000000 };
@@ -13,9 +14,9 @@ static bool world_put_number(money_invoices_record *record, const char *number) 
     if (bytes > UINT16_MAX || slice->text_used + bytes > MONEY_INVOICES_POOL_BYTES) return false;
     memcpy(slice->pool + slice->text_used, number, bytes);
     ref->offset = slice->text_used;
-    ref->length = (uint16_t)bytes;
-    ref->capacity = (uint16_t)bytes;
-    slice->text_used += (uint32_t)bytes;
+    ref->length = testfit_u16(bytes);
+    ref->capacity = testfit_u16(bytes);
+    slice->text_used += testfit_u32(bytes);
     return true;
 }
 
@@ -27,8 +28,8 @@ static bool world_put_iban(money_invoices_record *record, const char *iban) {
     if (bytes > INVOICES_IBAN_MAX || slice->n_ibans >= MONEY_INVOICES_IBANS_CAP) return false;
     entry = &slice->ibans[slice->n_ibans++];
     memcpy(entry->iban, iban, bytes);
-    entry->length = (uint8_t)bytes;
-    record->iban = (uint16_t)slice->n_ibans;
+    entry->length = testfit_u8(bytes);
+    record->iban = testfit_u16(slice->n_ibans);
     return true;
 }
 
@@ -81,7 +82,7 @@ uint32_t world_request(int32_t cents, const char *iban, const char *requested_da
     record->requested_utc = eutime_local_to_utc(rules_world_day(requested_day), WORLD_NOON_S, MONEY_BANK_UTC_OFFSET_S);
     record->amount_cents = cents;
     record->status = MONEY_BANK_REQUESTED;
-    record->iban_len = (uint8_t)bytes;
+    record->iban_len = testfit_u8(bytes);
     if (bytes > 0) memcpy(record->iban, iban, bytes);
     return held->n_requests;
 }

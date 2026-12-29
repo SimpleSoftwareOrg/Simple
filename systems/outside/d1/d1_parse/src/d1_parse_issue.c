@@ -33,7 +33,7 @@ static void track_order(d1_parse_walker *walker) {
     d1_parse_page *page = &walker->page;
     page->last_good = d1_row_ok(&walker->row, D1_ROW_COL_ID);
     if (!page->last_good) return;
-    if (page->has_prev && memcmp(walker->row.ident, page->prev, D1_ID_BYTES) <= 0) page->flags &= (uint8_t)~D1_PAGE_GAPS_OK;
+    if (page->has_prev && memcmp(walker->row.ident, page->prev, D1_ID_BYTES) <= 0) page->flags = page->flags & ~D1_PAGE_GAPS_OK & UINT8_MAX;
     memcpy(page->prev, walker->row.ident, D1_ID_BYTES);
     memcpy(page->last_row, walker->row.ident, D1_ID_BYTES);
     page->has_prev = true;

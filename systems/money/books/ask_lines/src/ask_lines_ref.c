@@ -87,8 +87,8 @@ static void ask_lines_digest(core_str_t text, uint8_t *ref) {
         block[ASK_LINES_BLOCK_BYTES - 1u - place] = (bits >> (ASK_LINES_BYTE_BITS * place)) & UINT8_MAX;
     }
     ask_lines_compress(state, block);
-    for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        uint32_t shift = 24u - ASK_LINES_BYTE_BITS * (uint32_t)(place % ASK_LINES_WORD_BYTES);
+    for (uint32_t place = 0; place < BOOKS_REF_BYTES; place++) {
+        uint32_t shift = 24u - ASK_LINES_BYTE_BITS * (place % ASK_LINES_WORD_BYTES);
         ref[place] = (state[place / ASK_LINES_WORD_BYTES] >> shift) & UINT8_MAX;
     }
 }

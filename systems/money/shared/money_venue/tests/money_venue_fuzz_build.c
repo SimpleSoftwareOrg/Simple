@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/shared/money_venue/tests/money_venue_fuzz.h"
 
@@ -25,7 +26,7 @@ static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct
                                .extra_brands = record[5], .status = record[6], .kind = record[7]};
     calendar_put_name head = {.text_bytes = record[2] % 60u};
     calendar_put_event_series link;
-    uint32_t present = amount(record, (uint8_t)head.text_bytes, 100, direct);
+    uint32_t present = amount(record, testfit_u8(head.text_bytes), 100, direct);
     event_identity(core.event_id, record[1]);
     memcpy(head.event_id, core.event_id, 16);
     memcpy(link.event_id, core.event_id, 16);
@@ -38,7 +39,7 @@ static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct
     if (kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) return 16;
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, record[3], present);
-    return (uint32_t)sizeof head + present;
+    return testfit_u32(sizeof head) + present;
 }
 
 static uint32_t person_of(uint8_t selector, uint32_t raw) {
@@ -88,7 +89,7 @@ static uint32_t build_defaults(const uint8_t *record, bool direct, unsigned char
     }
     memcpy(payload, &head, sizeof head);
     memcpy(payload + sizeof head, lines, present * sizeof lines[0]);
-    return (uint32_t)sizeof head + present * (uint32_t)sizeof lines[0];
+    return testfit_u32(sizeof head) + present * testfit_u32(sizeof lines[0]);
 }
 
 static uint32_t build_roster(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {

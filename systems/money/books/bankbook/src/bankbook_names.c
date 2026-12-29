@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
 enum {
@@ -11,8 +12,7 @@ enum {
     BANKBOOK_DECIMAL_BYTES = 8,
     BANKBOOK_DECIMAL_BASE = 10,
     BANKBOOK_HEX_BASE = 16,
-    BANKBOOK_BITS_PER_BYTE = 8,
-    BANKBOOK_NOT_HEX = 0xFF
+    BANKBOOK_BITS_PER_BYTE = 8
 };
 
 static const char *const bankbook_kind_words[BANKBOOK_KINDS] = {
@@ -41,19 +41,12 @@ bool bankbook_kind_from_name(core_str_t name, uint8_t *kind) {
     return false;
 }
 
-static uint8_t bankbook_hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return (uint8_t)(symbol - '0');
-    if (symbol >= 'a' && symbol <= 'f') return (uint8_t)(symbol - 'a' + BANKBOOK_DECIMAL_BASE);
-    if (symbol >= 'A' && symbol <= 'F') return (uint8_t)(symbol - 'A' + BANKBOOK_DECIMAL_BASE);
-    return BANKBOOK_NOT_HEX;
-}
-
 static bool bankbook_hex_pairs(const char *text, const uint8_t *places, uint8_t *out) {
     for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        uint8_t high = bankbook_hex_value(text[places[place]]);
-        uint8_t low = bankbook_hex_value(text[places[place] + 1u]);
-        if (high == BANKBOOK_NOT_HEX || low == BANKBOOK_NOT_HEX) return false;
-        out[place] = (uint8_t)(high * BANKBOOK_HEX_BASE + low);
+        int high = core_parse_hex_nibble(text[places[place]]);
+        int low = core_parse_hex_nibble(text[places[place] + 1u]);
+        if (high < 0 || low < 0) return false;
+        out[place] = (high * BANKBOOK_HEX_BASE + low) & UINT8_MAX;
     }
     return true;
 }

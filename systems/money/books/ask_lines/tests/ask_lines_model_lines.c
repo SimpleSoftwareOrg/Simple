@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_lines/tests/ask_lines_model.h"
 
 enum {
@@ -31,7 +32,7 @@ static void model_line_fit(model_run *run, const model_pick *const *picks) {
 
 static void model_line_text(const model_pick *pick, char *room, uint8_t *length) {
     if (!ask_lines_model_given(pick)) return;
-    *length = (uint8_t)strlen(pick->text);
+    *length = testfit_u8(strlen(pick->text));
     memcpy(room, pick->text, *length);
 }
 
@@ -51,10 +52,10 @@ static void model_line_put(const model_pick *const *picks, books_line_put *line)
     model_line_days(picks, line);
     line->amount_cents = picks[LINE_AMOUNT]->number;
     model_hex(picks[LINE_REF]->text, line->bank_ref, BOOKS_REF_BYTES);
-    line->seq = (uint16_t)picks[LINE_SEQ]->number;
+    line->seq = testfit_signed_u16(picks[LINE_SEQ]->number);
     line->balance_cents = picks[LINE_BALANCE]->number;
-    line->kind = (uint8_t)picks[LINE_KIND]->number;
-    line->rows = (uint16_t)picks[LINE_ROWS]->number;
+    line->kind = testfit_signed_u8(picks[LINE_KIND]->number);
+    line->rows = testfit_signed_u16(picks[LINE_ROWS]->number);
     model_line_text(picks[LINE_NAME], line->name, &line->name_len);
     model_line_text(picks[LINE_REFERENCE], line->reference, &line->reference_len);
     model_line_text(picks[LINE_PARTY], line->party_account, &line->party_account_len);
@@ -87,7 +88,7 @@ void model_lines_batch(model_run *run, model_expect *want) {
     memset(&batch, 0, sizeof batch);
     batch.call = *run->prefix;
     batch.statement = 1;
-    batch.account = (uint8_t)account;
+    batch.account = testfit_signed_u8(account);
     batch.line_count = run->call->line_count;
     ask_lines_model_put(want, BOOKS_SUBMIT_LINES, &batch, sizeof batch);
     ask_lines_model_append(want, model_lines, run->call->line_count * sizeof model_lines[0]);

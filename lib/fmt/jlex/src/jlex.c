@@ -125,21 +125,21 @@ static jlex_res_t esc_byte(lx_t *s, unsigned char c, uint64_t o) {
 /* Writes code point cp as UTF-8 into b; returns the byte count. */
 static size_t encode(uint32_t cp, unsigned char *b) {
     if (cp < UTF8_ONE_BYTE_LIMIT) {
-        b[0] = (unsigned char)cp;
+        b[0] = cp & UINT8_MAX;
         return 1;
     }
     if (cp < UTF8_TWO_BYTE_LIMIT) {
-        b[0] = (unsigned char)(UTF8_TWO_BYTE_LEAD | (cp >> UTF8_CONTINUATION_BITS));
+        b[0] = (UTF8_TWO_BYTE_LEAD | (cp >> UTF8_CONTINUATION_BITS)) & UINT8_MAX;
         b[1] = UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK);
         return UTF8_MULTIBYTE_MIN_LENGTH;
     }
     if (cp < UNICODE_SUPPLEMENTARY_FIRST) {
-        b[0] = (unsigned char)(UTF8_THREE_BYTE_LEAD | (cp >> UTF8_TWO_CONTINUATIONS_BITS));
+        b[0] = (UTF8_THREE_BYTE_LEAD | (cp >> UTF8_TWO_CONTINUATIONS_BITS)) & UINT8_MAX;
         b[1] = UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK);
         b[THIRD_BYTE_AT] = UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK);
         return UTF8_BMP_MAX_LENGTH;
     }
-    b[0] = (unsigned char)(UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS));
+    b[0] = (UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)) & UINT8_MAX;
     b[1] = UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK);
     b[THIRD_BYTE_AT] = UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK);
     b[FOURTH_BYTE_AT] = UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK);

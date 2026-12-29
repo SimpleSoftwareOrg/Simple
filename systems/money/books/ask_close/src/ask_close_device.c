@@ -38,9 +38,7 @@ static void ask_close_kinds(const ask_close_run *run, books_monthend_set_device 
 static void ask_close_pos(const ask_close_run *run, books_monthend_set_device *request) {
     args_field field = {.name = "pos_register", .wrong = "pos_register: give a whole number from 1 to 65535.", .low = 1,
                         .high = UINT16_MAX};
-    uint64_t given = 0;
-    if (args_u64(run->reader, &field, &given) != ARGS_GIVEN) return;
-    request->pos_register = (uint16_t)given;
+    if (args_u16(run->reader, &field, &request->pos_register) != ARGS_GIVEN) return;
     request->given |= BOOKS_DEVICE_GIVEN_POS_REGISTER;
 }
 

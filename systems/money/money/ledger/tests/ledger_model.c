@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ledger/tests/ledger_model.h"
 
 #include <string.h>
@@ -106,7 +107,7 @@ static void model_void(const model_run *run, const money_ledger_void *voiding, m
     memset(&voided, 0, sizeof voided);
     voided.entry = voiding->entry;
     voided.voided_by = voiding->call.ticket.person;
-    voided.number = (uint16_t)(run->ledger->n_voids + 1u);
+    voided.number = testfit_u16(run->ledger->n_voids + 1u);
     voided.flags = voiding->flags;
     voided.reason_bytes = voiding->reason_bytes;
     model_tail(model_push(output, MONEY_LEDGER_ENTRY_VOIDED, &voided, sizeof voided), run->tail, run->tail_bytes);
@@ -119,7 +120,7 @@ static void model_correction(const money_ledger_count_recorded *recorded, int64_
     correction.entry = recorded->correction_entry;
     correction.night = recorded->night;
     correction.recorded_by = recorded->recorded_by;
-    correction.amount_cents = (int32_t)(difference < 0 ? -difference : difference);
+    correction.amount_cents = testfit_signed_i32(difference < 0 ? -difference : difference);
     correction.direction = difference < 0 ? LEDGER_SHARED_OUT : LEDGER_SHARED_IN;
     correction.kind = LEDGER_SHARED_KIND_CORRECTION;
     correction.category = LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION;

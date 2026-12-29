@@ -70,13 +70,12 @@ static void notify_ask_status(const notify_ask_run *run, notify_answered *answer
 }
 
 void notify_ask_list(const notify_ask_run *run) {
-    uint64_t offset = 0;
     notify_answered answered = {.show = NOTIFY_SHOW_OPEN};
     args_known(run->reader, &notify_ask_list_keys);
     notify_ask_status(run, &answered);
     notify_ask_dates(run, &answered);
-    (void)args_u64(run->reader, &notify_ask_offset_field, &offset);
-    if (args_failing(run->reader)) {
+    args_rc paged = args_u16(run->reader, &notify_ask_offset_field, &answered.offset);
+    if (paged == ARGS_FAILED || args_failing(run->reader)) {
         notify_ask_refuse(run);
         return;
     }
@@ -84,7 +83,6 @@ void notify_ask_list(const notify_ask_run *run) {
         notify_ask_broken(run->call, run->out);
         return;
     }
-    answered.offset = (uint16_t)offset;
     notify_ask_read(run, &answered);
 }
 

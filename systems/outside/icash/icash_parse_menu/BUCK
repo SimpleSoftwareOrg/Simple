@@ -31,6 +31,7 @@ c_library(
         "tests/icash_parse_menu_bench_doc.c",
         "tests/icash_parse_menu_bench_records.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_menu_bench.h"],
     exported_deps = [
         ":icash_parse_menu",
@@ -136,6 +137,7 @@ c_library(
         "tests/icash_parse_menu_fuzz_host.c",
         "tests/icash_parse_menu_fuzz_model.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_menu_fuzz.h"],
     exported_deps = [":bench", "//lib/rt/evcat:evcat"],
 )

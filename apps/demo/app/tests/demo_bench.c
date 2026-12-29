@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/demo/app/tests/demo_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 void demo_bench_describe(demo_bench *bench) {
     memset(bench, 0, sizeof *bench);
@@ -26,8 +27,8 @@ void demo_bench_swap_systems(demo_bench *bench, bool renumber_routes) {
     bench->systems[1] = first;
     if (!renumber_routes) return;
     for (uint16_t route = 0; route < bench->application.route_count; route++) {
-        bench->routes[route].from = (uint16_t)(1 - bench->routes[route].from);
-        bench->routes[route].into = (uint16_t)(1 - bench->routes[route].into);
+        bench->routes[route].from = testfit_signed_u16(1 - bench->routes[route].from);
+        bench->routes[route].into = testfit_signed_u16(1 - bench->routes[route].into);
     }
 }
 
