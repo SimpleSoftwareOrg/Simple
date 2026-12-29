@@ -57,7 +57,7 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
-outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback"}
+outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "main-red"}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
 for name in (name for name in jobs if name.startswith("checks")): # their steps: checks-steps-test.sh
@@ -88,7 +88,7 @@ places = "rb-legs-${{ " + " || ".join(f"matrix.place == {at} && '{at}'" for at i
 for name in ("test", "fuzz"):
     if jobs[name]["concurrency"] != {"group": places, "queue": "max"}:
         bad.append(f"{name} must take one of the 43 places of rb-legs, by matrix.place")
-uploads = {"test": ("report-", "failed-"), "fuzz": ("fuzz-failed-",)}
+uploads = {"test": ("report-", "failed-"), "fuzz": ("report-", "fuzz-failed-")}
 for name, job in jobs.items():
     if "continue-on-error" in job:
         bad.append(f"job {name} must count: no continue-on-error on a job")
