@@ -71,6 +71,8 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
         info->halted++;
     } else if (chan->switch_on == 0) {
         info->switch_off++;
+    } else if (chan->key_hold != CHAN_KEY_FREE) {
+        info->key++;
     } else if (flying) {
         info->busy++;
     } else if (chan->wait_s > 0 || item->wait_s > 0) {
@@ -79,6 +81,10 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
     } else {
         info->ready++;
     }
+}
+
+static bool waits_for_the_key(const chan_sync_channel *chan, const chan_sync_waiting_info *info) {
+    return chan->key_hold != CHAN_KEY_FREE && (info->checking > 0 || chan->switch_on != 0);
 }
 
 static chan_sync_wait_reason due_wait_reason(const chan_sync_waiting_info *info) {
@@ -92,6 +98,7 @@ static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const
     if (chan->has_desc == 0) return CHAN_WAIT_NO_DESC;
     if (chan->enabled == 0 || chan->mode != CHAN_SYNC_MODE_API) return CHAN_WAIT_DISABLED;
     if (chan->halted != 0) return CHAN_WAIT_HALTED;
+    if (waits_for_the_key(chan, info)) return chan->key_hold == CHAN_KEY_LOCKED ? CHAN_WAIT_KEY_LOCKED : CHAN_WAIT_KEY_AWAY;
     if (info->checking > 0) return CHAN_WAIT_CHECKING;
     if (chan->switch_on == 0) return CHAN_WAIT_SWITCH_OFF;
     if (info->busy > 0) return CHAN_WAIT_BUSY;

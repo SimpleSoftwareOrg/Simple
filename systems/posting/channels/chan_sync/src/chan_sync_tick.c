@@ -135,6 +135,7 @@ static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *ou
     const chan_sync_channel *chan = &after->book.channels[channel - 1];
     if (chan_sync_chan_flying(&after->book, channel)) return;
     if (chan_sync_hand_over(after, channel, out) || chan_sync_is_by_hand(chan)) return;
+    if (chan_sync_key_holds(chan)) return;
     if (chan_sync_refresh_due(chan)) {
         start_refresh_item(after, channel, out);
         return;

@@ -74,6 +74,26 @@ static bool waits_for_refresh(const chan_sync_book *book, const chan_sync_channe
     return chan_sync_refresh_due(chan) || !chan_sync_token_held(chan, now_utc);
 }
 
+static uint32_t need_with_key(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
+    const chan_sync_channel *chan = &book->channels[channel - 1];
+    if (waits_for_refresh(book, chan, now_utc)) return no_need;
+    if (refresh_pending_ready(chan, ready)) return 0;
+    if (!chan_sync_chan_usable(chan)) return no_need;
+    return least(look_need(chan, now_utc, ready), items_need(book, channel, now_utc, ready));
+}
+
+static uint32_t need_behind_key(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
+    const uint32_t left_s = book->channels[channel - 1].key_left_s;
+    bool open = false;
+    uint32_t found = need_with_key(book, channel, now_utc, &open);
+    if (!chan_sync_key_holds(&book->channels[channel - 1])) {
+        if (open) *ready = true;
+        return found;
+    }
+    if (open) return left_s;
+    return found == no_need || found > left_s ? found : left_s;
+}
+
 static uint32_t channel_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
     const chan_sync_channel *chan = &book->channels[channel - 1];
     if (chan_sync_chan_flying(book, channel)) return no_need;
@@ -81,11 +101,7 @@ static uint32_t channel_need(const chan_sync_book *book, uint8_t channel, int64_
         *ready = true;
         return no_need;
     }
-    if (chan_sync_is_by_hand(chan)) return no_need;
-    if (waits_for_refresh(book, chan, now_utc)) return no_need;
-    if (refresh_pending_ready(chan, ready)) return 0;
-    if (!chan_sync_chan_usable(chan)) return no_need;
-    return least(look_need(chan, now_utc, ready), items_need(book, channel, now_utc, ready));
+    return chan_sync_is_by_hand(chan) ? no_need : need_behind_key(book, channel, now_utc, ready);
 }
 
 clockwake_need chan_sync_need(const chan_sync_book *book, int64_t time_us) {

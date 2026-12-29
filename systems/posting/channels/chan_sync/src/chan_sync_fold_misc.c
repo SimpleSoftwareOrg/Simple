@@ -32,6 +32,7 @@ void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, con
         chan_sync_channel *chan = &book->channels[index];
         tick_timer(&chan->wait_s, &chan->fresh, step_s);
         tick_room_hold(chan, step_s);
+        chan_sync_key_tick(chan, step_s);
         if (chan->wait_s == 0) chan->wait_is_quota = 0;
     }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
@@ -39,6 +40,11 @@ void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, con
         if (item->phase == CHAN_PHASE_FREE) continue;
         tick_timer(&item->wait_s, &item->fresh, step_s);
     }
+}
+
+void chan_sync_book_on_store_seen(chan_sync_book *book, const ev_head *head, const channels_store_seen *event) {
+    (void)head;
+    chan_sync_key_on_store(book, event);
 }
 
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event) {
