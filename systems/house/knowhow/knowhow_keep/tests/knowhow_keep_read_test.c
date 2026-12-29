@@ -420,6 +420,27 @@ static void t_every_row_tells_how_many_are_to_read(ctest_t *test) {
     }
 }
 
+static void knowhow_read_test_check_cut(ctest_t *test, uint32_t before, uint64_t left_out) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, KNOWHOW_WORLD_STAFF, 0, 2);
+    rows_data data;
+    rows_place place = {0};
+    uint32_t bytes = 0;
+    uint32_t rows = 0;
+    read.to_read = KNOWHOW_KEEP_WANT_TO_READ;
+    read.before = before;
+    CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &data));
+    for (; rows_data_next(&data, &place); rows++) CHECK(test, knowhow_world_cell_is(&data, place, "to_read_count", "3"));
+    CHECK_EQ_U64(test, rows, before == 0u ? 2 : 1);
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){.end = data.bytes}, data.table->shape), left_out);
+}
+
+static void t_a_list_that_was_cut_still_counts_all_that_is_to_read(ctest_t *test) {
+    knowhow_read_test_seed_twelve();
+    knowhow_read_test_check_cut(test, 0, 1);
+    knowhow_read_test_check_cut(test, 2, 0);
+}
+
 CTEST_SUITE("knowhow_keep_read",
             {"waiting_and_the_rest_are_everything_once", t_waiting_and_the_rest_are_everything_once},
             {"an_article_moves_from_one_list_to_the_other_after_the_press",
@@ -430,6 +451,7 @@ CTEST_SUITE("knowhow_keep_read",
             {"another_year_is_told", knowhow_read_test_another_year_is_told},
             {"every_column_is_a_fact", knowhow_read_test_every_column_is_a_fact},
             {"every_row_tells_how_many_are_to_read", t_every_row_tells_how_many_are_to_read},
+            {"a_list_that_was_cut_still_counts_all_that_is_to_read", t_a_list_that_was_cut_still_counts_all_that_is_to_read},
             {"who_sees_what", knowhow_read_test_who_sees_what},
             {"title", knowhow_read_test_title},
             {"staff_blind_to_owners_only", knowhow_read_test_staff_blind_to_owners_only},

@@ -289,6 +289,13 @@ static void know_check_articles_next(ctest_t *test) {
     CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 1);
 }
 
+static void t_the_headline_takes_the_count_and_not_the_rows(ctest_t *test) {
+    static const char count[] = "{\"@call\":\"juiLargest\",\"args\":{\"values\":{\"@path\":\"/unread/rows\"},\"field\":\"to_read_count\"}}";
+    const screenfile_block *found = face_day_kit_read("must_read", SCREENFILE_WIDE);
+    CHECK(test, found != NULL && strstr(found->drawn.document, count) != NULL);
+    CHECK(test, found != NULL && strstr(found->drawn.document, "juiCount") == NULL);
+}
+
 static void t_forty_one_to_read_are_all_counted(ctest_t *test) {
     face_day_kit *kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_FULL));
@@ -396,6 +403,7 @@ static void t_the_article_block_fits_a_page(ctest_t *test) {
 CTEST_SUITE("face_know_blocks",
             {"nothing_to_read_leaves_no_card_and_no_headline", t_nothing_to_read_leaves_no_card_and_no_headline},
             {"a_failed_read_is_never_calm", t_a_failed_read_is_never_calm},
+            {"the_headline_takes_the_count_and_not_the_rows", t_the_headline_takes_the_count_and_not_the_rows},
             {"forty_one_to_read_are_all_counted", t_forty_one_to_read_are_all_counted},
             {"an_article_without_text_or_links_draws_no_empty_card", t_an_article_without_text_or_links_draws_no_empty_card},
             {"a_title_of_70_letters_stays_whole", t_a_title_of_70_letters_stays_whole},
