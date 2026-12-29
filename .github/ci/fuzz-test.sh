@@ -188,6 +188,35 @@ one="$("$here/fuzz-cut.sh" "$work/all" "$work/one" 20 "$work/times" | cut -f1 | 
 five="$("$here/fuzz-cut.sh" "$work/all" "$work/five" 20 "$work/times" | cut -f1 | tail -n 1)"
 [ "$five" -gt "$one" ] || { echo "fuzz-test: more seeds took $five jobs, one seed $one"; fail=1; }
 
+# The table of seconds divides the work and decides nothing else: whatever stands in it, each target is in one job, with 1 to 5 seeds.
+planned_() { # planned_ NAME TABLE ALL SELECTED: the plan of fuzz-plan's two scripts holds SELECTED once, in the jobs 1 to at most 8
+  local have=wrong
+  if [ -s "$4" ] && "$here/fuzz-seeds.sh" "$3" "$4" 8 "$2" > "$work/plan.seeds" 2> /dev/null && "$here/fuzz-cut.sh" "$3" "$work/plan.seeds" 8 "$2" > "$work/plan.cut" 2> /dev/null &&
+    [ "$(cut -f2 "$work/plan.cut" | sort)" = "$(sort "$4")" ] && [ "$(cut -f1 "$work/plan.seeds")" = "$(cat "$4")" ] &&
+    awk -F'\t' '$2 !~ /^[1-5]$/ { exit 1 }' "$work/plan.seeds"; then
+    have="$(cut -f1 "$work/plan.cut" | uniq | awk '$1 != NR || NR > 8 { print "wrong"; exit }')"
+  fi
+  if [ -z "$have" ]; then echo "fuzz-test: planned with $1: ok"; else echo "fuzz-test: planned with $1: not every target in one job, or a wrong number of jobs or seeds"; fail=1; fi
+}
+head -n 3 "$work/all" > "$work/some"
+printf 'a\t-500\nb\t-1\nc\t-70\nd\t9\n' > "$work/table.negative"
+printf 'a\tmany\nb\nc\t\n\td\n\n\t\n' > "$work/table.torn"
+printf 'a\tnan\nb\tinf\nc\t-inf\nd\t+nan\ne\t1e999\nf\t9%0400d\n' 0 > "$work/table.huge"
+printf 'a\t5\r\nb\t6\r\na\t70\na\t800\n' > "$work/table.twice"
+printf 'gone\t10\nalso gone\t3000\n' > "$work/table.others"
+printf 'a\t0\nb\t0\n' > "$work/table.zeros"
+: > "$work/table.empty"
+for table in "$work"/table.*; do
+  planned_ "a table of ${table##*.}, all targets" "$table" "$work/all" "$work/all"
+  planned_ "a table of ${table##*.}, three targets" "$table" "$work/all" "$work/some"
+done
+seconds="$here/fuzz-seconds.tsv"
+if [ ! -s "$seconds" ] || ! awk -F'\t' '!(NF == 2 && $1 ~ /^simple\/\/[^ :]+:[^ :]+$/ && $2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000 && !seen[$1]++) { print "fuzz-test: fuzz-seconds.tsv, line " NR ": " $0; bad = 1 } END { exit bad }' "$seconds"; then
+  echo "fuzz-test: fuzz-seconds.tsv must have lines \"TARGET<TAB>SECONDS\", each target once"; fail=1
+fi
+{ cut -f1 "$seconds"; echo simple//made/up:new_fuzz; } | sort > "$work/real"
+planned_ "fuzz-seconds.tsv, its targets and a new one" "$seconds" "$work/real" "$work/real"
+
 if RUNNER_ENVIRONMENT=self-hosted "$here/addresses.sh" > "$work/log" 2>&1; then echo "fuzz-test: addresses.sh ran on a self-hosted runner"; fail=1; fi
 want_ "addresses.sh refuses a machine that is not thrown away" 'guard: not a standard free hosted runner'
 if grep -q 'load addresses fixed' "$work/log"; then echo "fuzz-test: addresses.sh changed a machine it refused"; fail=1; fi
