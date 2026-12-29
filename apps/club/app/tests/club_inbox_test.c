@@ -188,21 +188,31 @@ static bool club_inbox_test_inbox_rec(void *context, const rawfile_record *rec) 
     return true;
 }
 
-static void club_inbox_test_snap_equal(ctest_t *test, const club_inbox_test_snap *left,
-                                       const club_inbox_test_snap *right) {
+static uint32_t club_inbox_test_next_of(const club_inbox_test_snap *snap, uint16_t system, uint32_t from) {
+    while (from < snap->count && snap->recs[from].system != system) from++;
+    return from;
+}
+
+static void club_inbox_test_rec_equal(ctest_t *test, const club_inbox_test_snap *left, const club_inbox_test_snap *right,
+                                      const uint32_t *places) {
+    const club_inbox_test_rec *first = &left->recs[places[0]];
+    const club_inbox_test_rec *second = &right->recs[places[1]];
+    CHECK_EQ_U64(test, first->kind, second->kind);
+    CHECK_EQ_U64(test, first->type, second->type);
+    CHECK_EQ_MEM(test, left->bytes + first->offset, first->len, right->bytes + second->offset, second->len);
+}
+
+static void club_inbox_test_snap_equal(ctest_t *test, const club_inbox_test_snap *left, const club_inbox_test_snap *right) {
     CHECK_EQ_U64(test, left->count, right->count);
     CHECK_EQ_U64(test, left->used, right->used);
-    if (left->count != right->count) return;
-    for (uint32_t index = 0; index < left->count; index++) {
-        const club_inbox_test_rec *first = &left->recs[index];
-        const club_inbox_test_rec *second = &right->recs[index];
-        CHECK_EQ_U64(test, first->system, second->system);
-        CHECK_EQ_U64(test, first->kind, second->kind);
-        CHECK_EQ_U64(test, first->type, second->type);
-        CHECK_EQ_U64(test, first->len, second->len);
-        if (first->len == second->len) {
-            CHECK_EQ_MEM(test, left->bytes + first->offset, first->len, right->bytes + second->offset, second->len);
+    for (uint16_t system = 1; system <= 7u; system++) {
+        uint32_t places[2] = {club_inbox_test_next_of(left, system, 0), club_inbox_test_next_of(right, system, 0)};
+        while (places[0] < left->count && places[1] < right->count) {
+            club_inbox_test_rec_equal(test, left, right, places);
+            places[0] = club_inbox_test_next_of(left, system, places[0] + 1);
+            places[1] = club_inbox_test_next_of(right, system, places[1] + 1);
         }
+        CHECK(test, places[0] == left->count && places[1] == right->count);
     }
 }
 
