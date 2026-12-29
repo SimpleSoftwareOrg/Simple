@@ -12,16 +12,16 @@ static const night_copy events_cells[] = {
     {.name = "line_up_more_count", .key = NIGHT_KEY_LINE_UP_MORE, .number = true},
     {.name = "about", .key = NIGHT_KEY_ABOUT},
     {.name = "dress", .key = NIGHT_KEY_DRESS},
-    {.name = NULL},
 };
+static const night_cells events_cells_all = {events_cells, sizeof events_cells / sizeof *events_cells, {0}};
 
 static const night_copy events_ticket_cells[] = {
     {.name = "id", .key = NIGHT_KEY_ROW},
     {.name = "name", .key = NIGHT_KEY_TITLE},
     {.name = "number_count", .key = NIGHT_KEY_NUMBER, .number = true},
     {.name = "for_two", .key = NIGHT_KEY_FOR_TWO, .number = true},
-    {.name = NULL},
 };
+static const night_cells events_ticket_cells_all = {events_ticket_cells, sizeof events_ticket_cells / sizeof *events_ticket_cells, {0}};
 
 static const night_copy events_mine_cells[] = {
     {.name = "position_name", .key = NIGHT_KEY_POSITION},
@@ -33,8 +33,8 @@ static const night_copy events_mine_cells[] = {
     {.name = "overlap_title", .key = NIGHT_KEY_OVERLAP_TITLE},
     {.name = "overlap_start_at", .key = NIGHT_KEY_OVERLAP_START_AT, .number = true},
     {.name = "overlap_end_at", .key = NIGHT_KEY_OVERLAP_END_AT, .number = true},
-    {.name = NULL},
 };
+static const night_cells events_mine_cells_all = {events_mine_cells, sizeof events_mine_cells / sizeof *events_mine_cells, {0}};
 
 typedef struct events_one {
     night_slot slot;
@@ -75,7 +75,7 @@ static void events_put_tickets(rows *builder, const night_ctx *ctx, night_slot e
         night_slot slot = {&tickets, place};
         if (night_read_cell(ctx, slot, "id", digits).len == 0) continue;
         rows_begin(builder, NIGHT_SHAPE_TICKET);
-        night_put_cells(builder, ctx, slot, events_ticket_cells);
+        night_put_cells(builder, ctx, slot, &events_ticket_cells_all);
         if (events_cents(night_read_cell(ctx, slot, "price_cents", digits), &cents)) rows_cents_data(builder, NIGHT_KEY_PRICE, cents);
     }
 }
@@ -92,14 +92,14 @@ static void events_put_mine(rows *builder, const night_ctx *ctx, const events_on
         if (!core_str_eq(night_read_cell(ctx, slot, "event", digits), event_id)) continue;
         rows_begin(builder, NIGHT_SHAPE_MINE);
         rows_text_data(builder, NIGHT_KEY_ROW, night_read_cell(ctx, slot, "id", digits));
-        night_put_cells(builder, ctx, slot, events_mine_cells);
+        night_put_cells(builder, ctx, slot, &events_mine_cells_all);
         night_put_switch(builder, NIGHT_KEY_LEADS, lead->shift_prio != NIGHT_PRIO_NONE && lead->shift_place.start == place.start);
     }
 }
 
 static void events_put_one(rows *builder, const night_ctx *ctx, const events_one *event, const night_lead *lead) {
     rows_begin(builder, NIGHT_SHAPE_EVENT);
-    night_put_cells(builder, ctx, event->slot, events_cells);
+    night_put_cells(builder, ctx, event->slot, &events_cells_all);
     night_put_word(builder, NIGHT_KEY_WHAT, event->what);
     night_put_switch(builder, NIGHT_KEY_FIRST, event->first);
     night_put_switch(builder, NIGHT_KEY_LEADS, event->leads);
