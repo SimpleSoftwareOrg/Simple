@@ -35,14 +35,8 @@ static core_str_t fact_shown(void *context, uint8_t kind, core_str_t text) {
 
 static core_str_t fact_told(void *context, uint8_t kind, int64_t value) {
     (void)context;
-    (void)kind;
-    (void)value;
-    return core_str_from_cstr("told");
-}
-
-static core_str_t fact_plain(void *context, uint8_t kind, int64_t value) {
-    (void)context;
-    if (kind != ROWS_COLUMN_DAY || value != 5) return (core_str_t){NULL, 0};
+    if (kind < ROWS_PLAIN_DAY) return core_str_from_cstr("told");
+    if (kind != ROWS_PLAIN_DAY || value != 5) return (core_str_t){NULL, 0};
     return core_str_from_cstr("1970-01-06");
 }
 
@@ -59,7 +53,7 @@ static rows fact_begin(void) {
 
 static const char *fact_json_left_out(const rows *builder, uint32_t classes_left_out) {
     rows_words words = {.place = fact_masked, .capacity = sizeof fact_masked, .shown = fact_shown, .broken = core_str_from_cstr("(broken)"),
-                        .told = fact_told, .plain = fact_plain, .led = fact_led};
+                        .told = fact_told, .led = fact_led};
     rows_bound bound = {.columns = {FACT_ALL}, .rows = 1, .classes_left_out = classes_left_out};
     json_writer_t writer;
     rows_data data;

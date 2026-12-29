@@ -47,12 +47,16 @@ static const char *keep_by_claude(const char *more) {
     return keys_kit_call("caller01", "screens", core_buf_cstr(&text)) ? "it was done" : keys_kit_reply;
 }
 
-static void t_an_owner_keeps_a_new_page_by_a_press(ctest_t *test) {
+static void t_an_owner_is_asked_before_a_new_page_is_kept(ctest_t *test) {
     CHECK(test, keep_asked());
     CHECK(test, page_kit_says("\"title\":\"Keep for everybody?\",\"lines\":[\"Number: 1\"]"));
     CHECK(test, page_kit_says("\"more\":[\"Try 1 of the page to_order is new.\",\"Everybody who may open it sees it so at once.\","
                               "\"Why: One list to order from\"]"));
     CHECK(test, keep_nothing_stands());
+}
+
+static void t_an_owner_keeps_a_new_page_by_a_press_and_only_once(ctest_t *test) {
+    CHECK(test, keep_asked());
     page_ask_clock_ms += PAGE_ASK_WAIT_MS;
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("{\"outcome\":\"done\""));
@@ -124,7 +128,8 @@ static void t_a_try_thrown_away_meanwhile_is_not_kept(ctest_t *test) {
 }
 
 CTEST_SUITE("page_press_keep",
-            {"an_owner_keeps_a_new_page_by_a_press", t_an_owner_keeps_a_new_page_by_a_press},
+            {"an_owner_is_asked_before_a_new_page_is_kept", t_an_owner_is_asked_before_a_new_page_is_kept},
+            {"an_owner_keeps_a_new_page_by_a_press_and_only_once", t_an_owner_keeps_a_new_page_by_a_press_and_only_once},
             {"claude_never_keeps_a_new_page", t_claude_never_keeps_a_new_page},
             {"a_question_open_on_a_page_helps_no_other_way_in", t_a_question_open_on_a_page_helps_no_other_way_in},
             {"who_is_no_owner_keeps_nothing", t_who_is_no_owner_keeps_nothing},
