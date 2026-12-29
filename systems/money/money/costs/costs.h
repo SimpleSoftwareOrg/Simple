@@ -4,6 +4,8 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/money/costs_rules/costs_rules.h"
 
+enum { COSTS_UTC_OFFSET_S = 7200 };
+
 typedef struct costs_state {
     costs_book book;
 } costs_state;

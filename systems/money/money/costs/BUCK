@@ -4,7 +4,10 @@ c_library(
     name = "costs",
     srcs = glob(["src/*.c"]),
     headers = ["costs.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
@@ -21,6 +24,8 @@ c_library(
 )
 
 c_test(name = "costs_fold_test", srcs = ["tests/costs_fold_test.c"], deps = [":kit"])
+
+c_test(name = "costs_added_day_test", srcs = ["tests/costs_added_day_test.c"], deps = [":kit"])
 
 c_test(name = "costs_entry_test", srcs = ["tests/costs_entry_test.c"], deps = [":kit"])
 

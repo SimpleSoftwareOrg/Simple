@@ -60,6 +60,7 @@ _Static_assert(offsetof(money_costs_bill_set, reason) == 32, "money_costs_bill_s
 
 typedef struct costs_line {
     uint32_t fact;
+    int32_t added_day;
     uint8_t how;
     uint8_t result;
     uint16_t name_bytes;

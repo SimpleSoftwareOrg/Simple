@@ -40,7 +40,7 @@ static void t_the_state_sizes_of_the_shared_modules_are_pinned(ctest_t *test) {
 
 static void t_the_state_sizes_of_the_domain_modules_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, forecast_module.state_bytes, 57352);
-    CHECK_EQ_U64(test, costs_module.state_bytes, 4569008);
+    CHECK_EQ_U64(test, costs_module.state_bytes, 4569200);
     CHECK_EQ_U64(test, items_module.state_bytes, 117296);
     CHECK_EQ_U64(test, wallet_module.state_bytes, 316320);
     CHECK_EQ_U64(test, payreq_module.state_bytes, 54512);
