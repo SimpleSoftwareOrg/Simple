@@ -49,6 +49,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/demo_bench.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/demo_bench.h"],
     exported_deps = [
         ":app",
@@ -67,6 +68,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":app",

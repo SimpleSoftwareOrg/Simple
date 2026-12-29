@@ -26,7 +26,7 @@ _Static_assert(BOOKS_AMOUNTS == 5 && BOOKS_RATES == 4, "five amounts and four ra
 
 static void ask_close_keep_pair(books_monthend_submit_fiscal_report *request, const argpick_pair *pair) {
     if (pair->index >= BOOKS_AMOUNTS + BOOKS_RATES) return;
-    request->figures_given |= (uint16_t)(1u << pair->index);
+    request->figures_given |= (1u << pair->index) & UINT16_MAX;
     if (pair->index < BOOKS_AMOUNTS) {
         request->amounts[pair->index] = pair->amount;
         return;
@@ -72,13 +72,13 @@ static void ask_close_z_numbers(const ask_close_run *run, books_monthend_submit_
 static void ask_close_file(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {
     args_field field = {.name = "file_id", .wrong = "file_id: give a whole number from 1 to 8192.", .low = 1,
                         .high = BOOKS_FILES_MAX};
-    uint64_t file = 0;
-    if (args_u64(run->reader, &field, &file) != ARGS_GIVEN) return;
-    if (!money_invoices_exists(run->reads->invoices, (uint32_t)file)) {
+    uint32_t file = 0;
+    if (args_u32(run->reader, &field, &file) != ARGS_GIVEN) return;
+    if (!money_invoices_exists(run->reads->invoices, file)) {
         ask_close_fail_number(run, "file_id: no file ", file, ".");
     }
     if (request->source == BOOKS_REPORT_ZSUM) args_fail(run->reader, "file_id: not with source zsum.");
-    request->file = (uint32_t)file;
+    request->file = file;
 }
 
 static void ask_close_review(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {
@@ -90,7 +90,7 @@ static void ask_close_review(const ask_close_run *run, books_monthend_submit_fis
                          .distinct = 1};
     if (argpick_names(run->reader, &field, &list) != ARGS_GIVEN) return;
     for (uint32_t place = 0; place < list.used; place++) {
-        if (list.chosen[place] < BOOKS_AMOUNTS) request->review |= (uint8_t)(1u << list.chosen[place]);
+        if (list.chosen[place] < BOOKS_AMOUNTS) request->review |= (1u << list.chosen[place]) & UINT8_MAX;
     }
 }
 

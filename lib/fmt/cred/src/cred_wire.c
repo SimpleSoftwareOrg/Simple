@@ -11,7 +11,7 @@ bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment)
     }
     segment->kind = raw[offset];
     segment->operands = raw[offset + 1];
-    segment->bytes = (uint16_t)(raw[offset + HEADER_SIZE_AT] | (unsigned)raw[offset + HEADER_SIZE_AT + 1] << CRED_BYTE_BITS);
+    segment->bytes = (raw[offset + HEADER_SIZE_AT] | (unsigned)raw[offset + HEADER_SIZE_AT + 1] << CRED_BYTE_BITS) & UINT16_MAX;
     return true;
 }
 

@@ -42,7 +42,7 @@ void viva_parse_fx_id(const char *uuid, uint8_t ident[16]) {
     memset(ident, 0, 16);
     for (size_t index = 0; uuid[index] != '\0' && place < HEX_DIGITS; index++) {
         if (uuid[index] == '-') continue;
-        ident[place / 2] = (uint8_t)(ident[place / 2] | hex_value(uuid[index]) << (place % 2 == 0 ? 4 : 0));
+        ident[place / 2] = (ident[place / 2] | hex_value(uuid[index]) << (place % 2 == 0 ? 4 : 0)) & UINT8_MAX;
         place++;
     }
 }

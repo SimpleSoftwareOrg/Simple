@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
 #include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
@@ -22,7 +23,7 @@ static const uint32_t periods[D1_SYNC_STREAMS] = {D1_SYNC_RESV_PERIOD_S, D1_SYNC
 
 static uint16_t plus(uint16_t count, uint16_t more) {
     uint32_t sum = (uint32_t)count + more;
-    return sum < UINT16_MAX ? (uint16_t)sum : UINT16_MAX;
+    return sum < UINT16_MAX ? testfit_u16(sum) : UINT16_MAX;
 }
 
 static void abandon(model_turn *turn) {
@@ -33,7 +34,7 @@ static void abandon(model_turn *turn) {
 static void failure(model_turn *turn, uint32_t retry_after_s) {
     d1_sync_sync *sync = turn->sync;
     if (sync->streak < UINT8_MAX) sync->streak++;
-    fuzz_set(sync, D1_SYNC_COUNT_RETRY, (uint32_t)fuzz_wait(sync->streak, retry_after_s));
+    fuzz_set(sync, D1_SYNC_COUNT_RETRY, testfit_signed_u32(fuzz_wait(sync->streak, retry_after_s)));
     abandon(turn);
 }
 
@@ -123,7 +124,7 @@ static void change_verdict(model_turn *turn, uint8_t verdict) {
         clear_push(sync);
     } else if (sync->operation == D1_OP_CHECK && verdict == D1_DONE_NOT_APPLIED) {
         sync->push_phase = D1_SYNC_PHASE_PUSH;
-        fuzz_set(sync, D1_SYNC_COUNT_PUSH, sync->push_rounds == 0 ? 0u : (uint32_t)fuzz_retry(sync->push_rounds));
+        fuzz_set(sync, D1_SYNC_COUNT_PUSH, sync->push_rounds == 0 ? 0u : testfit_signed_u32(fuzz_retry(sync->push_rounds)));
     } else if (sync->operation == D1_OP_PUSH && verdict == D1_DONE_UNSURE) {
         sync->push_phase = D1_SYNC_PHASE_CHECK;
         if (sync->push_rounds < UINT8_MAX) sync->push_rounds++;
@@ -154,7 +155,7 @@ static void failed(model_turn *turn, uint8_t outcome, uint32_t retry_after_s) {
     if (outcome == OUTCALL_OUTCOME_UNAUTHORIZED) {
         fuzz_set(turn->sync, D1_SYNC_COUNT_RETRY, capped > D1_SYNC_UNAUTHORIZED_WAIT_S ? capped : D1_SYNC_UNAUTHORIZED_WAIT_S);
     } else if (outcome == OUTCALL_OUTCOME_LIMITED) {
-        fuzz_set(turn->sync, D1_SYNC_COUNT_RETRY, (uint32_t)(wait > D1_SYNC_LIMITED_WAIT_S ? wait : D1_SYNC_LIMITED_WAIT_S));
+        fuzz_set(turn->sync, D1_SYNC_COUNT_RETRY, testfit_signed_u32(wait > D1_SYNC_LIMITED_WAIT_S ? wait : D1_SYNC_LIMITED_WAIT_S));
     }
 }
 

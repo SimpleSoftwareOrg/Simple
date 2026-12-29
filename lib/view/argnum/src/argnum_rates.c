@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/argnum/src/argnum_internal.h"
 
 enum { DECIMAL_BASE = 10, RATE_TEXT_MIN = 4, RATE_TEXT_MAX = 5, RATE_POINT_FROM_END = 3 };
@@ -41,8 +42,9 @@ static args_rc read_small(args_reader *reader, const args_field *field, uint16_t
     uint64_t number = 0;
     args_rc given = value == NULL ? argnum_broken(reader) : argnum_member_text(reader, field, rule->types, &text);
     if (given != ARGS_GIVEN) return given;
-    if (!rule->parse(text, &number) || !argnum_within((int64_t)number, field)) return argnum_refuse(reader, field);
-    *value = (uint16_t)number;
+    if (!rule->parse(text, &number) || !argnum_within((int64_t)number, field) || !core_narrow_u16(number, value)) {
+        return argnum_refuse(reader, field);
+    }
     return ARGS_GIVEN;
 }
 

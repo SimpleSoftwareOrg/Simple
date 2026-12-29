@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/notify/alerts/tests/alerts_model.h"
 
 #include <string.h>
@@ -143,7 +144,7 @@ static bool model_raise_allowed(const model_list *list, const model_raise_in *in
 void alerts_model_raise(const model_list *list, const model_raise_in *input, model_output *out) {
     const notify_raise *raise = input->raise;
     const model_entry *existing;
-    notify_opened opened = {.kind = raise->kind, .title_bytes = (uint16_t)input->title_bytes, .night = raise->night,
+    notify_opened opened = {.kind = raise->kind, .title_bytes = testfit_u16(input->title_bytes), .night = raise->night,
                             .amount_cents = raise->amount_cents};
     out->count = 0;
     if (raise->kind < NOTIFY_KIND_FIRST || raise->kind > NOTIFY_KIND_LAST) return;
@@ -186,7 +187,7 @@ static void model_answer(model_output *out, const model_mark_in *input, uint8_t 
 void alerts_model_mark(const model_list *list, const model_mark_in *input, model_output *out) {
     uint8_t problem = model_mark_problem(list, input);
     notify_done done = {.notification = input->mark->notification, .person = input->mark->call.ticket.person,
-                        .note_bytes = (uint16_t)input->note_bytes};
+                        .note_bytes = testfit_u16(input->note_bytes)};
     notify_refused refused = {.notification = input->mark->notification, .request = NOTIFY_REQUEST_MARK_DONE,
                               .reason = problem};
     out->count = 0;
@@ -209,7 +210,7 @@ static int64_t model_seconds(int64_t time_us) {
 static void model_fold_opened(model_list *list, const model_record *record, int64_t time_us) {
     notify_opened opened;
     const char *title = (const char *)record->bytes + sizeof opened;
-    uint32_t tail_bytes = record->length - (uint32_t)sizeof opened;
+    uint32_t tail_bytes = record->length - testfit_u32(sizeof opened);
     notify_raise as_raise;
     model_entry *entry;
     memcpy(&opened, record->bytes, sizeof opened);
@@ -226,7 +227,7 @@ static void model_fold_opened(model_list *list, const model_record *record, int6
     entry->kind = opened.kind;
     memcpy(entry->subject, opened.subject, sizeof entry->subject);
     memcpy(entry->title, title, tail_bytes);
-    entry->title_bytes = (uint8_t)tail_bytes;
+    entry->title_bytes = testfit_u8(tail_bytes);
     entry->night = opened.night;
     entry->amount = opened.amount_cents;
     entry->state = ALERTS_STATE_OPEN;
@@ -236,7 +237,7 @@ static void model_fold_opened(model_list *list, const model_record *record, int6
 
 static void model_keep_note(model_list *list, model_entry *entry, const model_record *record) {
     notify_done done;
-    uint32_t tail_bytes = record->length - (uint32_t)sizeof done;
+    uint32_t tail_bytes = record->length - testfit_u32(sizeof done);
     memcpy(&done, record->bytes, sizeof done);
     if (done.note_bytes == 0u) return;
     if (done.note_bytes > MODEL_NOTE || tail_bytes != done.note_bytes || list->note_used > MODEL_POOL ||

@@ -164,7 +164,7 @@ static void enqueue(https *driver, uint8_t row, uint8_t mode, const evhost_deliv
     slot->reserved[HTTPS_ROW_FIELD] = row;
     slot->reserved[HTTPS_BLOB_FLAG_FIELD] = slot_flags(mode);
     slot->len = delivery->head.len;
-    slot->used = (uint32_t)driver->config.mono.ops->now_ms(driver->config.mono.ctx);
+    slot->used = driver->config.mono.ops->now_ms(driver->config.mono.ctx) & UINT32_MAX;
     memcpy(slot->bytes, delivery->payload, delivery->head.len);
     driver->count++;
 }

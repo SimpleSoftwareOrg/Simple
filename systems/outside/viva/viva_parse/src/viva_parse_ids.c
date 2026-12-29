@@ -11,7 +11,7 @@ bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *len
         char byte = raw.ptr[place];
         if (byte == ' ') continue;
         if (kept == BANK_IBAN_MAX) return false;
-        clean[kept++] = byte >= 'a' && byte <= 'z' ? (char)(byte - 'a' + 'A') : byte;
+        clean[kept++] = byte >= 'a' && byte <= 'z' ? byte & ~('a' - 'A') : byte;
     }
     if (!argcode_iban_valid((core_str_t){clean, kept})) return false;
     memset(out, 0, BANK_IBAN_MAX);

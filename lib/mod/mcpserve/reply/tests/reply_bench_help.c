@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/mcpserve/reply/tests/reply_bench.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 
 enum { PAYLOAD_ROOM = 70000 };
@@ -30,8 +31,8 @@ bench_pending bench_parked(uint64_t conn) {
 }
 
 static uint32_t put(unsigned char *payload, uint32_t used, const char *text, uint16_t *bytes) {
-    uint32_t length = text == NULL ? 0u : (uint32_t)strlen(text);
-    *bytes = (uint16_t)length;
+    uint32_t length = text == NULL ? 0u : testfit_u32(strlen(text));
+    *bytes = testfit_u16(length);
     if (length > 0u) memcpy(payload + used, text, length);
     return used + length;
 }
@@ -84,7 +85,7 @@ uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned ch
 evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, uint32_t tail_bytes) {
     memcpy(payload_room, fixed, sizeof *fixed);
     if (tail_bytes > 0u) memcpy(payload_room + sizeof *fixed, tail, tail_bytes);
-    return reply_bench_step_at(BENCH_REPLY, payload_room, (uint32_t)sizeof *fixed + tail_bytes, reply_bench_time());
+    return reply_bench_step_at(BENCH_REPLY, payload_room, testfit_u32(sizeof *fixed) + tail_bytes, reply_bench_time());
 }
 
 evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error) {

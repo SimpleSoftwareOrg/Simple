@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_lines/tests/ask_lines_bench.h"
 
 enum { LINES_BYTES = BOOKS_SUBMIT_LINES_MAX * sizeof(books_line_put) };
@@ -9,24 +10,24 @@ static _Alignas(8) unsigned char batch_bytes[sizeof(books_submit_lines) + LINES_
 
 bool bench_sends_account(const char *arguments, const books_set_account *request) {
     books_set_account fixed = *request;
-    fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SET_ACCOUNT, (uint32_t)strlen(arguments));
+    fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SET_ACCOUNT, testfit_u32(strlen(arguments)));
     if (ask_lines_bench_ask(ASK_LINES_TOOL_SET_ACCOUNT, arguments) != EVTEST_OK) return false;
     return bench_only(BOOKS_SET_ACCOUNT, &fixed, sizeof fixed, NULL);
 }
 
 bool bench_sends_statement(const char *arguments, const books_submit_statement *request) {
     books_submit_statement fixed = *request;
-    fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SUBMIT_STATEMENT, (uint32_t)strlen(arguments));
+    fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SUBMIT_STATEMENT, testfit_u32(strlen(arguments)));
     if (ask_lines_bench_ask(ASK_LINES_TOOL_SUBMIT_STATEMENT, arguments) != EVTEST_OK) return false;
     return bench_only(BOOKS_SUBMIT_STATEMENT, &fixed, sizeof fixed, NULL);
 }
 
 bool bench_sends_lines(const char *arguments, const books_submit_lines *batch, const books_line_put *lines) {
     books_submit_lines fixed = *batch;
-    uint32_t tail = (uint32_t)(batch->line_count * sizeof(books_line_put));
-    evtest_expect want = {.kind = BOOKS_SUBMIT_LINES, .payload = batch_bytes, .len = (uint32_t)sizeof fixed + tail};
+    uint32_t tail = testfit_u32(batch->line_count * sizeof(books_line_put));
+    evtest_expect want = {.kind = BOOKS_SUBMIT_LINES, .payload = batch_bytes, .len = testfit_u32(sizeof fixed) + tail};
     if (batch->line_count > BOOKS_SUBMIT_LINES_MAX) return false;
-    fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SUBMIT_LINES, (uint32_t)strlen(arguments));
+    fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SUBMIT_LINES, testfit_u32(strlen(arguments)));
     memcpy(batch_bytes, &fixed, sizeof fixed);
     memcpy(batch_bytes + sizeof fixed, lines, tail);
     if (ask_lines_bench_ask(ASK_LINES_TOOL_SUBMIT_LINES, arguments) != EVTEST_OK) return false;

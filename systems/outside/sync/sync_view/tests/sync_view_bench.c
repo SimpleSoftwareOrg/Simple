@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
@@ -151,7 +152,7 @@ static evtest_rc deliver_sized(const sync_answered *answered, const unsigned cha
     sync_answered fixed = *answered;
     evtest_event event = {.kind = SYNC_ANSWERED, .len = SYNC_ANSWERED_BYTES + length, .payload = sent, .time_us = 1000,
                           .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, text, length);
@@ -163,7 +164,7 @@ evtest_rc sync_view_bench_deliver_bytes(const sync_answered *answered, const uns
 }
 
 evtest_rc sync_view_bench_deliver(const sync_answered *answered, const char *text, bool stored) {
-    return deliver_sized(answered, (const unsigned char *)text, (uint32_t)strlen(text), stored);
+    return deliver_sized(answered, (const unsigned char *)text, testfit_u32(strlen(text)), stored);
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {

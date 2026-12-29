@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/argnum/tests/kit.h"
 
 #include <string.h>
@@ -74,7 +75,7 @@ const char *kit_small_rows(const kit_small_table *table) {
     for (size_t index = 0; index < table->count; index++) {
         const kit_row *row = &table->rows[index];
         args_reader *reader = argnum_kit_open(row->json);
-        uint16_t value = (uint16_t)kit_untouched;
+        uint16_t value = testfit_signed_u16(kit_untouched);
         args_rc result = table->read(reader, table->field, &value);
         kit_judge(row, reader, result, value);
     }

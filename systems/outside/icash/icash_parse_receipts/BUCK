@@ -29,6 +29,7 @@ c_library(
         "tests/icash_parse_receipts_bench_doc.c",
         "tests/icash_parse_receipts_bench_records.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_receipts_bench.h"],
     exported_deps = [
         ":icash_parse_receipts",
@@ -120,6 +121,7 @@ c_library(
         "tests/icash_parse_receipts_fuzz_host.c",
         "tests/icash_parse_receipts_fuzz_model.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_receipts_fuzz.h"],
     exported_deps = [":bench", "//lib/rt/evcat:evcat"],
 )

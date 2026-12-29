@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/fiscal/tests/fiscal_model.h"
 
 enum { UNIX_SHIFT = 719468, ERA_DAYS = 146097, ERA_YEARS = 400, MONTHS_A_YEAR = 12 };
@@ -14,9 +15,9 @@ model_date model_civil(int32_t day) {
     int64_t of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     int64_t shifted_month = (5 * of_year + 2) / 153;
     int64_t month = shifted_month < 10 ? shifted_month + 3 : shifted_month - 9;
-    model_date date = {.year = (int32_t)(year_of_era + era * ERA_YEARS + (month <= 2 ? 1 : 0)),
-                       .month = (int32_t)month,
-                       .day = (int32_t)(of_year - (153 * shifted_month + 2) / 5 + 1)};
+    model_date date = {.year = testfit_signed_i32(year_of_era + era * ERA_YEARS + (month <= 2 ? 1 : 0)),
+                       .month = testfit_signed_i32(month),
+                       .day = testfit_signed_i32(of_year - (153 * shifted_month + 2) / 5 + 1)};
     return date;
 }
 
@@ -26,7 +27,7 @@ int32_t model_day_of(model_date date) {
     int64_t year_of_era = year - era * ERA_YEARS;
     int64_t of_year = (153 * (date.month > 2 ? date.month - 3 : date.month + 9) + 2) / 5 + date.day - 1;
     int64_t of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + of_year;
-    return (int32_t)(era * ERA_DAYS + of_era - UNIX_SHIFT);
+    return testfit_signed_i32(era * ERA_DAYS + of_era - UNIX_SHIFT);
 }
 
 bool model_first_of_month(int32_t day) {

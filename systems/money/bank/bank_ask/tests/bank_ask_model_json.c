@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_model.h"
 
 static const char long_key_shown[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -309,5 +310,5 @@ uint32_t bank_ask_model_json(const model_call *call, char *json, size_t capacity
     if (call->invoices.shape != MODEL_ABSENT) member_text(&writer, "\"invoice_ids\"", call->invoices.json);
     unknown_member(&writer, call, false);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

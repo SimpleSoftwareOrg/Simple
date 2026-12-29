@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/demo_tally/counts/counts_members/tests/members_bench.h"
 
 #include <string.h>
@@ -38,8 +39,8 @@ const counts_members_book *members_bench_book_state(void) {
 }
 
 evtest_rc members_bench_ask_bytes(const void *email, uint32_t email_bytes, const char *name) {
-    uint32_t name_bytes = (uint32_t)strlen(name);
-    caller_ask ask = {.conn = members_bench_conn(), .email_bytes = (uint16_t)email_bytes, .name_bytes = (uint16_t)name_bytes};
+    uint32_t name_bytes = testfit_u32(strlen(name));
+    caller_ask ask = {.conn = members_bench_conn(), .email_bytes = testfit_u16(email_bytes), .name_bytes = testfit_u16(name_bytes)};
     evtest_event event = {.kind = COUNTS_CALLER_ASK, .len = CALLER_ASK_BYTES + email_bytes + name_bytes,
                           .payload = sent, .time_us = 1000};
     if (email_bytes + name_bytes > MEMBERS_BENCH_EMAIL_TEXT) return EVTEST_ARG;
@@ -51,11 +52,11 @@ evtest_rc members_bench_ask_bytes(const void *email, uint32_t email_bytes, const
 }
 
 evtest_rc members_bench_ask(const char *email) {
-    return members_bench_ask_bytes(email, (uint32_t)strlen(email), "Name");
+    return members_bench_ask_bytes(email, testfit_u32(strlen(email)), "Name");
 }
 
 evtest_rc members_bench_fold_known(uint32_t person, const void *email, uint32_t email_bytes, bool stored) {
-    caller_known known = {.conn = members_bench_conn(), .person = person, .email_bytes = (uint16_t)email_bytes};
+    caller_known known = {.conn = members_bench_conn(), .person = person, .email_bytes = testfit_u16(email_bytes)};
     evtest_event event = {.kind = COUNTS_CALLER_KNOWN, .len = CALLER_KNOWN_BYTES + email_bytes, .payload = sent,
                           .time_us = 900, .stored = stored};
     if (email_bytes > MEMBERS_BENCH_EMAIL_TEXT) return EVTEST_ARG;
@@ -77,23 +78,23 @@ static uint32_t prepare(const void *fixed, uint32_t fixed_bytes, const void *tai
 }
 
 bool members_bench_only_known(uint32_t person, const char *email) {
-    uint32_t length = (uint32_t)strlen(email);
-    caller_known known = {.conn = members_bench_conn(), .person = person, .email_bytes = (uint16_t)length};
+    uint32_t length = testfit_u32(strlen(email));
+    caller_known known = {.conn = members_bench_conn(), .person = person, .email_bytes = testfit_u16(length)};
     evtest_expect want = {.kind = COUNTS_CALLER_KNOWN, .len = prepare(&known, sizeof known, email, length),
                           .payload = expected};
     return evtest_only_output(&kit.bench, &want);
 }
 
 bool members_bench_only_refused(const void *email, uint32_t email_bytes, uint8_t reason) {
-    caller_refused refused = {.conn = members_bench_conn(), .email_bytes = (uint16_t)email_bytes, .reason = reason};
+    caller_refused refused = {.conn = members_bench_conn(), .email_bytes = testfit_u16(email_bytes), .reason = reason};
     evtest_expect want = {.kind = COUNTS_CALLER_REFUSED, .len = prepare(&refused, sizeof refused, email, email_bytes),
                           .payload = expected};
     return evtest_only_output(&kit.bench, &want);
 }
 
 bool members_bench_is_known(uint32_t index, uint64_t conn, uint32_t person, const char *email) {
-    uint32_t length = (uint32_t)strlen(email);
-    caller_known known = {.conn = conn, .person = person, .email_bytes = (uint16_t)length};
+    uint32_t length = testfit_u32(strlen(email));
+    caller_known known = {.conn = conn, .person = person, .email_bytes = testfit_u16(length)};
     evtest_expect want = {.kind = COUNTS_CALLER_KNOWN, .len = CALLER_KNOWN_BYTES + length, .payload = expected};
     memset(expected, 0, sizeof expected);
     memcpy(expected, &known, sizeof known);

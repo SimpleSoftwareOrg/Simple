@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/socket/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 uint32_t net_ready_cost_ms;
 uint32_t net_idle_waits;
@@ -122,7 +123,7 @@ static int64_t sys_recv(void *context, int handle, void *buffer, size_t cap) {
     if (give == 0 && !broken(conn) && !ended(conn)) return -NET_AGAIN;
     moves++;
     if (give == 0) return broken(conn) ? -NET_RESET : 0;
-    if (give > cap) give = (uint32_t)cap;
+    if (give > cap) give = testfit_u32(cap);
     memcpy(buffer, conn->inbound + conn->in_taken, give);
     conn->in_taken += give;
     return give;
@@ -147,7 +148,7 @@ static int64_t sys_send(void *context, int handle, const void *buffer, size_t le
     moves++;
     if (len > room) len = (size_t)room;
     memcpy(conn->out + conn->out_len, buffer, len);
-    conn->out_len += (uint32_t)len;
+    conn->out_len += testfit_u32(len);
     return (int64_t)len;
 }
 
@@ -286,7 +287,7 @@ net_conn *net_arrive(uint64_t at_ms) {
 }
 
 uint32_t net_index(const net_conn *conn) {
-    return (uint32_t)(conn - socket_kit_net);
+    return testfit_signed_u32(conn - socket_kit_net);
 }
 
 void net_give_at(net_conn *conn, uint64_t at_ms, const void *bytes, uint32_t len) {

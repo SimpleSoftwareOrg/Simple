@@ -4,9 +4,10 @@
 #include <string.h>
 
 #include "lib/rt/evstep/tests/lab.h"
+#include "lib/sim/testfit/testfit.h"
 
 unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes) {
-    unsigned char *bytes = ev_reserve(out, PROBE_FIRST, (uint32_t)sizeof *event + note_bytes);
+    unsigned char *bytes = ev_reserve(out, PROBE_FIRST, testfit_u32(sizeof *event) + note_bytes);
     if (bytes == NULL) return NULL;
     memcpy(bytes, event, sizeof *event);
     return bytes + sizeof *event;
@@ -22,7 +23,7 @@ void probe_emit_second(ev_out *out, const probe_second *event) {
 uint16_t probe_seen_count(const ev_view *view) {
     const probe_seen *seen = ev_view_state(view, 0, sizeof(probe_seen));
     if (seen == NULL) return UINT16_MAX;
-    return seen->count > UINT16_MAX ? UINT16_MAX : (uint16_t)seen->count;
+    return seen->count > UINT16_MAX ? UINT16_MAX : testfit_u16(seen->count);
 }
 
 static void remember_handled(const ev_head *head, const unsigned char *payload) {

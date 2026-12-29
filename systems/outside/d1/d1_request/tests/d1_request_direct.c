@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_direct.h"
 
 static outside_venue_state venue_state;
@@ -99,7 +100,7 @@ bool d1_request_direct_sent(bench_sent *sent) {
     if (output_count != 1 || output_kind != D1_OUTCALL_REQUEST || output_bytes < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, area, sizeof sent->fixed);
     if (sent->fixed.go_seq != DIRECT_GO_SEQ) return false;
-    if (!d1_request_bench_parts_of(area + sizeof sent->fixed, output_bytes - (uint32_t)sizeof sent->fixed, &sent->fixed, &sent->parts)) {
+    if (!d1_request_bench_parts_of(area + sizeof sent->fixed, output_bytes - testfit_u32(sizeof sent->fixed), &sent->fixed, &sent->parts)) {
         return false;
     }
     return d1_request_bench_fill_sent(sent);
@@ -112,10 +113,10 @@ bool direct_request(reservations_requested *fixed, const core_str_t texts[BENCH_
     uint32_t length = sizeof *fixed;
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) {
         size_t len = texts == NULL || texts[field].len > UINT16_MAX ? 0 : texts[field].len;
-        *lengths[field] = (uint16_t)len;
+        *lengths[field] = testfit_u16(len);
         if (len > 0) memcpy(room + length, texts[field].ptr, len);
-        if (len > 0) fixed->texts |= (uint8_t)(1u << field);
-        length += (uint32_t)len;
+        if (len > 0) fixed->texts |= testfit_u8(1u << field);
+        length += testfit_u32(len);
     }
     memcpy(room, fixed, sizeof *fixed);
     d1_request_direct_fold(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, room, length, time_us);

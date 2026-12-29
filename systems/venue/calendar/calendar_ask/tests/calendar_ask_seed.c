@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_bench.h"
 
 enum { TAIL_BYTES = 128, EVENT_MARK = 0xc0 };
@@ -7,33 +8,33 @@ enum { TAIL_BYTES = 128, EVENT_MARK = 0xc0 };
 void ask_bench_series_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     identity[0] = ASK_BENCH_SERIES_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static void event_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[15] = (uint8_t)number;
+    identity[15] = testfit_u8(number);
 }
 
 bool ask_bench_brand(uint8_t brand, const char *name) {
     unsigned char buffer[TAIL_BYTES] = {0};
     size_t length = strlen(name);
-    calendar_brand_set fixed = {.brand = brand, .name_bytes = (uint8_t)length};
+    calendar_brand_set fixed = {.brand = brand, .name_bytes = testfit_u8(length)};
     memcpy(buffer, &fixed, sizeof fixed);
     memcpy(buffer + sizeof fixed, name, length);
-    return ask_bench_fold(CALENDAR_BRAND_SET, buffer, (uint32_t)(sizeof fixed + length), false) == EVTEST_OK;
+    return ask_bench_fold(CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
 }
 
 bool ask_bench_series(unsigned number, const char *name) {
     unsigned char buffer[TAIL_BYTES] = {0};
     size_t length = strlen(name);
-    calendar_put_series fixed = {.name_bytes = (uint16_t)length};
+    calendar_put_series fixed = {.name_bytes = testfit_u16(length)};
     ask_bench_series_id(fixed.series_id, number);
     memcpy(buffer, &fixed, sizeof fixed);
     memcpy(buffer + sizeof fixed, name, length);
-    return ask_bench_fold(CALENDAR_SERIES_SET, buffer, (uint32_t)(sizeof fixed + length), false) == EVTEST_OK;
+    return ask_bench_fold(CALENDAR_SERIES_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
 }
 
 bool calendar_ask_bench_event(uint32_t number, uint32_t series) {

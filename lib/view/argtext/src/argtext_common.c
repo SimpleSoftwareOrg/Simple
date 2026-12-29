@@ -1,7 +1,8 @@
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/argtext/src/argtext_internal.h"
 
-enum { HEX_LETTER_BASE = 10, NIBBLE_BITS = 4 };
+enum { NIBBLE_BITS = 4 };
 
 args_rc argtext_broken(args_reader *reader) {
     args_fail(reader, NULL);
@@ -61,18 +62,11 @@ bool argtext_digit(char symbol) {
     return symbol >= '0' && symbol <= '9';
 }
 
-static uint8_t hex_value(char symbol) {
-    if (argtext_digit(symbol)) return (uint8_t)(symbol - '0');
-    if (symbol >= 'a' && symbol <= 'f') return (uint8_t)(symbol - 'a' + HEX_LETTER_BASE);
-    if (symbol >= 'A' && symbol <= 'F') return (uint8_t)(symbol - 'A' + HEX_LETTER_BASE);
-    return ARGTEXT_NOT_HEX;
-}
-
 bool argtext_hex_pair(const char *pair, uint8_t *byte) {
-    uint8_t high = hex_value(pair[0]);
-    uint8_t low = hex_value(pair[1]);
-    if (high == ARGTEXT_NOT_HEX || low == ARGTEXT_NOT_HEX) return false;
-    *byte = (uint8_t)((high << NIBBLE_BITS) | low);
+    int high = core_parse_hex_nibble(pair[0]);
+    int low = core_parse_hex_nibble(pair[1]);
+    if (high < 0 || low < 0) return false;
+    *byte = ((high << NIBBLE_BITS) | low) & UINT8_MAX;
     return true;
 }
 

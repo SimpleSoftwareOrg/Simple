@@ -95,7 +95,7 @@ c_library(
     name = "model",
     srcs = ["tests/money_sales_shared_model.c"],
     headers = ["tests/money_sales_shared_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":bench",
         "//lib/ds/slotindex:kit",
@@ -105,5 +105,6 @@ c_library(
 c_fuzz(
     name = "money_sales_shared_fuzz",
     srcs = ["tests/money_sales_shared_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [":model"],
 )

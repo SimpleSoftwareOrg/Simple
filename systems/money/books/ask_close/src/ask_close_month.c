@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/args/args.h"
 #include "lib/view/argtext/argtext.h"
@@ -61,8 +62,8 @@ void ask_close_pnl(const ask_close_run *run) {
 static void ask_close_offset(const ask_close_run *run, uint32_t *offset) {
     args_field field = {.name = "offset", .wrong = "offset: give a whole number from 0 to 65535.", .low = 0,
                         .high = ASK_CLOSE_OFFSET_MAX};
-    uint64_t given = 0;
-    if (args_u64(run->reader, &field, &given) == ARGS_GIVEN) *offset = (uint32_t)given;
+    uint32_t given = 0;
+    if (args_u32(run->reader, &field, &given) == ARGS_GIVEN) *offset = given;
 }
 
 static void ask_close_export_answer(const ask_close_run *run, books_answered *answered) {
@@ -140,7 +141,7 @@ void ask_close_reopen(const ask_close_run *run) {
     }
     request.call = *run->call;
     request.month_day = month.month_day;
-    request.reason_len = (uint8_t)reason.len;
-    memcpy(request.reason, reason.ptr, reason.len);
+    if (!core_narrow_u8(reason.len, &request.reason_len)) return;
+    memcpy(request.reason, reason.ptr, request.reason_len);
     ask_close_emit_books_monthend_reopen(run->out, &request);
 }

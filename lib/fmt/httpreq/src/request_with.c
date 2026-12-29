@@ -73,7 +73,8 @@ static bool token_ok(core_str_t s, bool full_token_set) {
 }
 
 static char fold(char c) {
-    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+    if (c >= 'A' && c <= 'Z') return c | ('a' - 'A');
+    return c;
 }
 
 bool httpreq_name_is(core_str_t n, core_str_t lower) {

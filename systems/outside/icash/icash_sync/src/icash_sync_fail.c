@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
 static uint32_t window_left(const icash_sync_sync *sync, int64_t seconds) {
@@ -5,7 +6,7 @@ static uint32_t window_left(const icash_sync_sync *sync, int64_t seconds) {
     if (seconds <= 0 || sync->detail_window_utc < seconds - ICASH_SYNC_DETAIL_WINDOW_S) return 0;
     if (sync->detail_window_utc > seconds) return ICASH_SYNC_DETAIL_WINDOW_S;
     left = sync->detail_window_utc + ICASH_SYNC_DETAIL_WINDOW_S - seconds;
-    return (uint32_t)left;
+    return core_at_most_u32((uint64_t)left, ICASH_SYNC_DETAIL_WINDOW_S);
 }
 
 static void back_off_limited(icash_sync_sync *sync, uint16_t operation, uint32_t retry_after_s, int64_t seconds) {

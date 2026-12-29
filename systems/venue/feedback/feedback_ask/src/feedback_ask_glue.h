@@ -55,7 +55,6 @@ void feedback_ask_status(const feedback_ask_run *run);
 void feedback_ask_refuse(const feedback_ask_run *run);
 void feedback_ask_answer_read(const feedback_ask_run *run, feedback_answered *answered);
 void feedback_ask_put_texts(unsigned char *tail, const feedback_ask_texts *texts);
-__attribute__((warn_unused_result)) uint32_t feedback_ask_texts_bytes(const feedback_ask_texts *texts);
 __attribute__((warn_unused_result)) args_rc feedback_ask_request(const feedback_ask_run *run, const args_field *field, uint32_t *request);
 void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, int64_t *value);
 __attribute__((warn_unused_result)) bool feedback_ask_settled(const feedback_ask_run *run, uint32_t request, uint32_t duplicate_of);
