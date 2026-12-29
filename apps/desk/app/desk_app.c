@@ -220,6 +220,10 @@ static void desk_app_mark_framecheck_kinds(desk_app *app) {
     }
 }
 
+static bool desk_app_outlet(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    return desk_app_deliver(outlet->context, delivery);
+}
+
 static evhost_rc desk_app_open_host(desk_app *app) {
     evhost_config host_cfg;
     if (!desk_system_bind(&app->memory->sys_binding, DESK_APP_SYSTEM + 1u)) return EVHOST_ARG;
@@ -229,7 +233,7 @@ static evhost_rc desk_app_open_host(desk_app *app) {
         .application = &app->memory->bound_app, .files = app->config.data_files,
         .file_name = app->config.event_file_name, .lock = app->config.lock,
         .lock_key = app->config.lock_key, .wall = app->config.wall, .random = app->config.random,
-        .outlet = {.context = app, .deliver = desk_app_deliver}, .guard = &app->guard,
+        .outlet = {.context = app, .deliver = desk_app_outlet}, .guard = &app->guard,
         .tables = {.kinds = app->memory->kinds, .kind_cap = DESK_APP_PLAN_KINDS, .refs = app->memory->refs,
                    .ref_cap = DESK_APP_PLAN_REFS, .instances = app->memory->instances, .instance_cap = DESK_APP_PLAN_INSTANCES},
         .memory = {.bytes = app->memory->host_bytes, .size = sizeof app->memory->host_bytes},

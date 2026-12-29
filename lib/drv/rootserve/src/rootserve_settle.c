@@ -18,6 +18,7 @@ static int32_t push_issuer(const root_crew *crew, uint16_t issuer_kind) {
     }
     memory->issuer_inlet = (drv_inlet){.host = &memory->host, .bytes = memory->issuer_held, .capacity = ROOT_ISSUER_BYTES};
     if (drv_inlet_push(&memory->issuer_inlet, &input) == DRV_STOPPED) {
+        evhost_close(&memory->host);
         return root_fail(crew, "the issuer could not be pushed into the front system");
     }
     return ROOT_GOING;

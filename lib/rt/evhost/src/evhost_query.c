@@ -23,8 +23,16 @@ evhost_rc evhost_fail(evhost *host, evhost_rc result) {
     return result;
 }
 
+void evhost_stop(evhost *host) {
+    if (host == NULL || !host->open || host->delivering) return;
+    host->open = false;
+    host->stopping = true;
+}
+
 void evhost_close(evhost *host) {
     if (host == NULL || host->delivering) return;
+    if (host->stopping) host->open = true;
+    host->stopping = false;
     evhost_flush(host);
     evhost_shut(host);
 }

@@ -76,7 +76,9 @@ static evhost_rc open_sequence(evhost *host, evhost_report *report) {
 
 evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report) {
     evhost_report local;
-    evhost_rc result = open_checks(host, config);
+    evhost_rc result;
+    if (host != NULL && host->stopping) evhost_close(host);
+    result = open_checks(host, config);
     memset(&local, 0, sizeof local);
     local.system = EVHOST_NONE;
     if (result == EVHOST_OK) {
