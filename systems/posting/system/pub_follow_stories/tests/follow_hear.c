@@ -32,7 +32,7 @@ static void hear_draft(const rawfile_record *record) {
     follow_text text;
     if (record->head.len < sizeof draft) return;
     memcpy(&draft, record->payload, sizeof draft);
-    text = follow_read_text((const char *)record->payload + sizeof draft, record->head.len - (uint32_t)sizeof draft);
+    text = follow_read_text((const char *)record->payload + sizeof draft, posting_kit_u32(record->head.len - sizeof draft));
     name_id(world->post, draft.post_id);
     follow_tell("drafted: revision, night", draft.revision, text.night);
     if (draft.origin != EDITORIAL_ORIGIN_PERSON && world->has_draft != 0 && world->draft.own != 0) {

@@ -80,7 +80,7 @@ static void send_answer(uint64_t go_seq, uint16_t status, const char *body) {
     const outcall_answered answer = {.go_seq = go_seq, .status = status, .exchanged = 1, .body_bytes = length};
     memcpy(room, &answer, sizeof answer);
     memcpy(room + sizeof answer, body, length);
-    posting_kit_i64(follow_now()->test, posting_bench_step(approval_kit_bench(), CHANNELS_OUTCALL_ANSWERED, room, (uint32_t)sizeof answer + length),
+    posting_kit_i64(follow_now()->test, posting_bench_step(approval_kit_bench(), CHANNELS_OUTCALL_ANSWERED, room, posting_kit_u32(sizeof answer + length)),
                     EVSTEP_DONE, __LINE__);
 }
 

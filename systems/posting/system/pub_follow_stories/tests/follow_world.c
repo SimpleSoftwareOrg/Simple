@@ -6,7 +6,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 
-enum { WORLD_DAY_S = 86400, WORLD_ROUTE = 7, WORLD_ROUNDS = 400, WORLD_NEVER = UINT32_MAX };
+enum { WORLD_DAY_S = 86400, WORLD_ROUTE = 7, WORLD_ROUNDS = 400, WORLD_NEVER = INT32_MAX };
 
 static const uint16_t world_ticks[FOLLOW_CLOCKS] = {EDITORIAL_CLOCK_TICK, CHANNELS_CLOCK_TICK, ASSIST_CLOCK_TICK};
 static const char *const world_rules[FOLLOW_RULES] = {

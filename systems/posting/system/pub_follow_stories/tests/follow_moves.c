@@ -22,23 +22,28 @@ static bool ask(uint16_t tool, const char *more) {
     return is_taken;
 }
 
+static void note_approval(const follow_text *shown) {
+    follow_world *world = follow_now();
+    world->approved = *shown;
+    world->has_approval = 1;
+    world->is_withdrawn = 0;
+    if (!ask(POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"")) follow_tell("not planned", 0, 0);
+}
+
 static void approve(void) {
     static const char label[] = "content_hash: ";
     follow_world *world = follow_now();
     char more[MOVE_ARGS];
     follow_text shown = world->draft;
     const char *found;
-    (void)ask(POSTING_TOOL_SHOW, "");
+    if (!ask(POSTING_TOOL_SHOW, "")) return;
     found = strstr(approval_kit_reply(), label);
     if (found == NULL) return;
     (void)snprintf(more, sizeof more, ",\"content_hash\":\"%.64s\"", found + strlen(label));
     if (shown.own != 0) shown.night = world->nights;
     shown.place = world->place;
     if (!ask(POSTING_TOOL_APPROVE, more)) return;
-    world->approved = shown;
-    world->has_approval = 1;
-    world->is_withdrawn = 0;
-    (void)ask(POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+    note_approval(&shown);
 }
 
 static void edit(void) {
@@ -122,7 +127,7 @@ static bool resolve_from(uint16_t tool) {
     static char row[MOVE_ROW];
     const char *found;
     follow_call *call;
-    (void)approval_kit_tool(follow_now()->test, tool, "{}");
+    if (!approval_kit_tool(follow_now()->test, tool, "{}")) return false;
     found = strstr(approval_kit_reply(), move_step);
     if (found == NULL) return false;
     while (found > approval_kit_reply() && found[-1] != '\n') found--;
@@ -134,7 +139,7 @@ static bool resolve_from(uint16_t tool) {
 }
 
 static void resolve(void) {
-    if (!resolve_from(POSTING_TOOL_ALERTS)) (void)resolve_from(POSTING_TOOL_WAITING);
+    if (!resolve_from(POSTING_TOOL_ALERTS) && !resolve_from(POSTING_TOOL_WAITING)) follow_tell("nothing to answer", 0, 0);
 }
 
 static void rename_event(void) {
