@@ -131,7 +131,7 @@ static void t_a_changed_page_fits_and_keeps_where_it_stands(ctest_t *test) {
         {"nights", "\"block\":\"month\"", "\"block\":\"Month!\"", "blocks[0].block: is no name of a block."},
         {"nights", "\"block\":\"month\"", "\"block\":\"month\",\"width\":\"huge\"", "width"},
         {"nights", "\"place\":2", "\"place\":0", "menu.place"},
-        {"nights", "\"icon\":\"calendarToday\"", "\"icon\":\"no_such\"", "icon"},
+        {"nights", "\"icon\":\"calendarToday\"", "\"icon\":\"no_such\"", "menu.icon: is no icon"},
         {"night", "\"need\":[\"basic\"]", "\"need\":[\"basic\"],\"menu\":{\"place\":9,\"icon\":\"home\"}", "menu"},
         {"shifts", "\"days\":\"31\"", "\"days\":31", "settings"},
     };
