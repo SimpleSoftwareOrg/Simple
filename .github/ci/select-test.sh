@@ -87,9 +87,9 @@ git config --file .gitmodules submodule.gate.ignore all && git add .gitmodules &
 first="$start" start="$(git rev-parse HEAD)"
 git update-index --cacheinfo 160000,0123456789012345678901234567890123456789,gate && echo changed >> docs/ci.md
 change "gate pin and documentation changed on a base with a setting for the submodule" all
-asks="$(sed -nE 's/^ *if (git diff .* gate); then$/\1/p' .github/workflows/ci.yml)"
-code=0 && BASE="$start" bash -c "${asks:-exit 9}" || code=$?
-if [ "$code" = 1 ]; then say ok "ci.yml starts this test then"; else say no "ci.yml starts this test then" "exit $code of: $asks"; fi
+asks="$(sed -e ':a' -e '/\\$/N; s/ *\\\n */ /; ta' .github/workflows/ci.yml | sed -nE 's#^ *(\.github/ci/when\.sh --here select-test .* -- )\.github/ci/select-test\.sh$#\1#p')"
+ran="$(BASE="$start" EVENT=pull_request bash -c "${asks:-exit 9 #} echo it-starts" | tail -n 1)" || ran="exit $?"
+if [ "$ran" = it-starts ]; then say ok "ci.yml starts this test then"; else say no "ci.yml starts this test then" "$ran of: $asks"; fi
 back
 start="$first" && back
 exit "$bad"
