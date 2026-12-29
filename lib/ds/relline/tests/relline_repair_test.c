@@ -82,17 +82,17 @@ static void t_a_change_that_landed_twice_is_listed_twice(ctest_t *test) {
         {.change = {.approval = 1, .number = 1, .version = 1}, .apps = 1},
         {.change = {.approval = 1, .number = 1, .version = 3}, .apps = 1},
     };
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, cut(rows, 2, relline_kit_order(NULL, 0, 2, 0)).rc, RELLINE_DONE);
     CHECK_EQ_U64(test, cut(rows, 2, relline_kit_order(NULL, 1, 3, 0)).rc, RELLINE_DONE);
     check_versions(test, 1, (const uint32_t[]){1, 0}, (const uint32_t[]){0});
     check_versions(test, 2, (const uint32_t[]){3, 0}, (const uint32_t[]){0});
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     refused(test, rows, 2, relline_kit_order(NULL, 0, 3, 0));
 }
 
 static void begin_landings(ctest_t *test) {
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, cut(g_landings, 1, relline_kit_order(NULL, 0, 1, 0)).rc, RELLINE_DONE);
     CHECK_EQ_U64(test, cut(g_landings, 1, relline_kit_order(NULL, 1, 0, 1)).rc, RELLINE_DONE);
     CHECK(test, cut(g_landings, 2, relline_kit_order(NULL, 2, 6, 0)).complete);

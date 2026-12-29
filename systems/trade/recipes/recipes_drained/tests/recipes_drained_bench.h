@@ -26,9 +26,9 @@ typedef struct drained_bench_run {
 } drained_bench_run;
 
 void drained_bench_reset(void);
-recipes_book *drained_bench_recipes(void);
-recipes_sold_book *drained_bench_sold(void);
-recipes_drained_book *drained_bench_book(void);
+__attribute__((warn_unused_result)) recipes_book *drained_bench_recipes(void);
+__attribute__((warn_unused_result)) recipes_sold_book *drained_bench_sold(void);
+__attribute__((warn_unused_result)) recipes_drained_book *drained_bench_book(void);
 
 void drained_bench_menu(void);
 void drained_bench_recipe(uint32_t product, uint32_t stock, int32_t amount_milli);
@@ -37,10 +37,11 @@ void drained_bench_night_sold(int32_t night, int64_t time_s);
 void drained_bench_article(uint32_t product, int32_t pack_milli, int64_t time_s);
 void drained_bench_change(uint16_t kind, uint32_t key, int64_t time_s);
 
-const drained_bench_run *drained_bench_handle(uint16_t handler, int64_t time_s);
-const drained_bench_run *drained_bench_tick(int64_t time_s);
-uint32_t drained_bench_sent(const drained_bench_run *run);
-bool drained_bench_night(const drained_bench_run *run, uint32_t index, recipes_night_drained *head, recipes_drained_stock *first);
-bool drained_bench_wake(const drained_bench_run *run, clock_wake *wake);
+__attribute__((warn_unused_result)) const drained_bench_run *drained_bench_handle(uint16_t handler, int64_t time_s);
+__attribute__((warn_unused_result)) const drained_bench_run *drained_bench_tick(int64_t time_s);
+__attribute__((warn_unused_result)) uint32_t drained_bench_sent(const drained_bench_run *run);
+__attribute__((warn_unused_result)) bool drained_bench_night(const drained_bench_run *run, uint32_t index, recipes_night_drained *head,
+                                                             recipes_drained_stock *first);
+__attribute__((warn_unused_result)) bool drained_bench_wake(const drained_bench_run *run, clock_wake *wake);
 
 #endif

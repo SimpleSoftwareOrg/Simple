@@ -31,16 +31,16 @@ typedef struct signin_line_input {
     uint32_t reserved;
 } signin_line_input;
 
-bool signin_logged(const caller_check *check);
-uint8_t signin_wanted_reason(const caller_check *check);
-bool signin_limiter_take(signin_limiter *limiter, uint32_t *shown);
+__attribute__((warn_unused_result)) bool signin_logged(const caller_check *check);
+__attribute__((warn_unused_result)) uint8_t signin_wanted_reason(const caller_check *check);
+__attribute__((warn_unused_result)) bool signin_limiter_take(signin_limiter *limiter, uint32_t *shown);
 void signin_limiter_count(signin_limiter *limiter, uint32_t missed);
-core_str_t signin_part(const unsigned char *tail, uint32_t tail_bytes, uint32_t offset, uint32_t bytes);
-bool signin_issuer_readable(const signin_issuer *event, ev_bytes tail);
-bool signin_issuer_held(const signin_store *state, core_str_t issuer);
-bool signin_fetch_taken(const signin_store *state, const signin_keys_fetched *event, ev_bytes tail);
-uint32_t signin_age_next(const signin_store *keys, const ev_head *head, uint32_t missed);
-int64_t signin_whole_seconds(int64_t time_us);
-bool signin_line_write(const signin_line_input *input, core_buf_t *line);
+__attribute__((warn_unused_result)) core_str_t signin_part(const unsigned char *tail, uint32_t tail_bytes, uint32_t offset, uint32_t bytes);
+__attribute__((warn_unused_result)) bool signin_issuer_readable(const signin_issuer *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool signin_issuer_held(const signin_store *state, core_str_t issuer);
+__attribute__((warn_unused_result)) bool signin_fetch_taken(const signin_store *state, const signin_keys_fetched *event, ev_bytes tail);
+__attribute__((warn_unused_result)) uint32_t signin_age_next(const signin_store *keys, const ev_head *head, uint32_t missed);
+__attribute__((warn_unused_result)) int64_t signin_whole_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) bool signin_line_write(const signin_line_input *input, core_buf_t *line);
 
 #endif

@@ -34,6 +34,6 @@ typedef struct apprules_shop_prices {
 
 extern const apprules_rule apprules_shop_table[APPRULES_SHOP_RULES];
 
-rawfile_record apprules_shop_record(uint64_t seq, apprules_shop_kind kind, const apprules_shop_fact *fact);
+__attribute__((warn_unused_result)) rawfile_record apprules_shop_record(uint64_t seq, apprules_shop_kind kind, const apprules_shop_fact *fact);
 
 #endif

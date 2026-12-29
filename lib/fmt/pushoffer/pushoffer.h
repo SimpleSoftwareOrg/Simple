@@ -103,11 +103,11 @@ typedef struct pushoffer_place {
 } pushoffer_place;
 
 void pushoffer_start(pushoffer_reader *reader);
-pushoffer_state pushoffer_feed(pushoffer_reader *reader, core_str_t bytes);
-pushoffer_refusal pushoffer_judge(const pushoffer_reader *reader, pushoffer_offer *offer);
-const char *pushoffer_reason(pushoffer_refusal refusal);
-bool pushoffer_greet(const pushoffer_reader *reader, core_buf_t *into);
-bool pushoffer_take(const pushoffer_reader *reader, const pushoffer_place *place, core_buf_t *into);
-bool pushoffer_refuse(const pushoffer_reader *reader, core_str_t reason, core_buf_t *into);
+__attribute__((warn_unused_result)) pushoffer_state pushoffer_feed(pushoffer_reader *reader, core_str_t bytes);
+__attribute__((warn_unused_result)) pushoffer_refusal pushoffer_judge(const pushoffer_reader *reader, pushoffer_offer *offer);
+__attribute__((warn_unused_result)) const char *pushoffer_reason(pushoffer_refusal refusal);
+__attribute__((warn_unused_result)) bool pushoffer_greet(const pushoffer_reader *reader, core_buf_t *into);
+__attribute__((warn_unused_result)) bool pushoffer_take(const pushoffer_reader *reader, const pushoffer_place *place, core_buf_t *into);
+__attribute__((warn_unused_result)) bool pushoffer_refuse(const pushoffer_reader *reader, core_str_t reason, core_buf_t *into);
 
 #endif

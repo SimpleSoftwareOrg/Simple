@@ -134,18 +134,18 @@ _Static_assert(sizeof(resv_tally) == 16, "resv_tally has no implicit padding");
 
 extern const ev_module resv_module;
 
-bool resv_view(const resv_book *book, const uint8_t identity[16], resv_view_row *out);
-size_t resv_list_event(const resv_book *book, const resv_filter *filter, resv_view_row *out, size_t cap);
-core_str_t resv_view_text(const resv_book *book, const uint8_t identity[16], uint8_t field);
-size_t resv_history(const resv_book *book, const uint8_t identity[16], const resv_entry **out, size_t cap);
-const resv_entry *resv_entry_of(const resv_book *book, uint32_t change);
-bool resv_next_outbound(const resv_book *book, resv_outbound *out);
-bool resv_outbound_of(const resv_book *book, uint32_t change, resv_outbound *out);
+__attribute__((warn_unused_result)) bool resv_view(const resv_book *book, const uint8_t identity[16], resv_view_row *out);
+__attribute__((warn_unused_result)) size_t resv_list_event(const resv_book *book, const resv_filter *filter, resv_view_row *out, size_t cap);
+__attribute__((warn_unused_result)) core_str_t resv_view_text(const resv_book *book, const uint8_t identity[16], uint8_t field);
+__attribute__((warn_unused_result)) size_t resv_history(const resv_book *book, const uint8_t identity[16], const resv_entry **out, size_t cap);
+__attribute__((warn_unused_result)) const resv_entry *resv_entry_of(const resv_book *book, uint32_t change);
+__attribute__((warn_unused_result)) bool resv_next_outbound(const resv_book *book, resv_outbound *out);
+__attribute__((warn_unused_result)) bool resv_outbound_of(const resv_book *book, uint32_t change, resv_outbound *out);
 void resv_counts(const resv_book *book, resv_tally *out);
-size_t resv_record_ids(const resv_book *book, const uint8_t after[16], uint8_t out[][16], size_t cap);
-bool resv_table_taken(const resv_book *book, const uint8_t self[16], const uint8_t event[16], const char table[16]);
-bool resv_booking_room(const resv_book *book);
-const resv_entry *resv_forgettable(const resv_book *book);
-uint8_t resv_first_misfit(const resv_book *book, uint32_t freed_change, const uint16_t lengths[RESV_TEXT_FIELDS]);
+__attribute__((warn_unused_result)) size_t resv_record_ids(const resv_book *book, const uint8_t after[16], uint8_t out[][16], size_t cap);
+__attribute__((warn_unused_result)) bool resv_table_taken(const resv_book *book, const uint8_t self[16], const uint8_t event[16], const char table[16]);
+__attribute__((warn_unused_result)) bool resv_booking_room(const resv_book *book);
+__attribute__((warn_unused_result)) const resv_entry *resv_forgettable(const resv_book *book);
+__attribute__((warn_unused_result)) uint8_t resv_first_misfit(const resv_book *book, uint32_t freed_change, const uint16_t lengths[RESV_TEXT_FIELDS]);
 
 #endif

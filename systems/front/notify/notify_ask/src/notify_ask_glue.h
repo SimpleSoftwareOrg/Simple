@@ -17,9 +17,9 @@ typedef struct notify_ask_run {
     ev_out *out;
 } notify_ask_run;
 
-unsigned char *notify_ask_emit_notify_mark_done(ev_out *out, const notify_mark_done *event, uint32_t tail_bytes);
-unsigned char *notify_ask_emit_notify_answered(ev_out *out, const notify_answered *event, uint32_t tail_bytes);
-const alerts_list *notify_ask_read_list(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *notify_ask_emit_notify_mark_done(ev_out *out, const notify_mark_done *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *notify_ask_emit_notify_answered(ev_out *out, const notify_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const alerts_list *notify_ask_read_list(const ev_view *view);
 
 void notify_ask_on_call_request(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 

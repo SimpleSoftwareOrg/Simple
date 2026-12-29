@@ -57,15 +57,15 @@ extern const char agebox_kit_opener_one[];
 extern const char agebox_kit_opener_two[];
 extern const char agebox_kit_opener_three[];
 
-agebox_kit_state *agebox_kit_begin(uint64_t seed);
+__attribute__((warn_unused_result)) agebox_kit_state *agebox_kit_begin(uint64_t seed);
 void agebox_kit_add_defaults(void);
 void agebox_kit_add_program(const simproc_program *program);
-agebox_config agebox_kit_config(void);
-agebox_rc agebox_kit_init(void);
+__attribute__((warn_unused_result)) agebox_config agebox_kit_config(void);
+__attribute__((warn_unused_result)) agebox_rc agebox_kit_init(void);
 void agebox_kit_pause(void *context, uint64_t milliseconds);
-uint64_t agebox_kit_now(void);
-bool agebox_kit_zero(const void *bytes, size_t len);
-bool agebox_kit_open_flags_clean(void);
-agebox_openers agebox_kit_three(void);
+__attribute__((warn_unused_result)) uint64_t agebox_kit_now(void);
+__attribute__((warn_unused_result)) bool agebox_kit_zero(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool agebox_kit_open_flags_clean(void);
+__attribute__((warn_unused_result)) agebox_openers agebox_kit_three(void);
 
 #endif

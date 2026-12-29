@@ -62,16 +62,16 @@ _Static_assert(sizeof(venue_calendar_content_state) == sizeof(venue_calendar_con
 
 extern const ev_module venue_calendar_content_module;
 
-const venue_calendar_content_entry *venue_calendar_content_of(const venue_calendar_content *state,
-                                                              const uint8_t event_id[16]);
-size_t venue_calendar_content_djs(const venue_calendar_content *state, const uint8_t event_id[16], core_str_t *out,
-                                  size_t cap);
-size_t venue_calendar_content_tickets(const venue_calendar_content *state, const uint8_t event_id[16],
-                                      calendar_ticket_row *out, size_t cap);
-size_t venue_calendar_content_images(const venue_calendar_content *state, const uint8_t event_id[16],
-                                     calendar_image_row *out, size_t cap);
-const calendar_image_row *venue_calendar_content_image_by_variant(const venue_calendar_content *state,
-                                                                  const uint8_t event_id[16], const char *variant);
-uint16_t venue_calendar_content_cut(const venue_calendar_content *state, const uint8_t event_id[16]);
+__attribute__((warn_unused_result)) const venue_calendar_content_entry *venue_calendar_content_of(const venue_calendar_content *state,
+                                                                                                  const uint8_t event_id[16]);
+__attribute__((warn_unused_result)) size_t venue_calendar_content_djs(const venue_calendar_content *state, const uint8_t event_id[16], core_str_t *out,
+                                                                      size_t cap);
+__attribute__((warn_unused_result)) size_t venue_calendar_content_tickets(const venue_calendar_content *state, const uint8_t event_id[16],
+                                                                          calendar_ticket_row *out, size_t cap);
+__attribute__((warn_unused_result)) size_t venue_calendar_content_images(const venue_calendar_content *state, const uint8_t event_id[16],
+                                                                         calendar_image_row *out, size_t cap);
+__attribute__((warn_unused_result)) const calendar_image_row *venue_calendar_content_image_by_variant(const venue_calendar_content *state,
+                                                                                                      const uint8_t event_id[16], const char *variant);
+__attribute__((warn_unused_result)) uint16_t venue_calendar_content_cut(const venue_calendar_content *state, const uint8_t event_id[16]);
 
 #endif

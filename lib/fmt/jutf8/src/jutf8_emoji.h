@@ -5,8 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-bool jutf8_takes_look(uint32_t point);
-bool jutf8_joins_the_next(uint32_t point);
-bool jutf8_joins_the_one_before(uint32_t point);
+__attribute__((warn_unused_result)) bool jutf8_takes_look(uint32_t point);
+__attribute__((warn_unused_result)) bool jutf8_joins_the_next(uint32_t point);
+__attribute__((warn_unused_result)) bool jutf8_joins_the_one_before(uint32_t point);
 
 #endif

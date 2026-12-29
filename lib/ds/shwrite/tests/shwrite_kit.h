@@ -17,16 +17,16 @@ typedef struct shwrite_kit_state {
 } shwrite_kit_state;
 
 void shwrite_kit_open(void);
-bool shwrite_kit_usual(void);
-bool shwrite_kit_set(const char *path, treerows_mode mode, const char *text);
-bool shwrite_kit_folder(const char *path);
+__attribute__((warn_unused_result)) bool shwrite_kit_usual(void);
+__attribute__((warn_unused_result)) bool shwrite_kit_set(const char *path, treerows_mode mode, const char *text);
+__attribute__((warn_unused_result)) bool shwrite_kit_folder(const char *path);
 void shwrite_kit_hide_contents(void);
-const treerows_port *shwrite_kit_port(void);
-const shwrite_kit_state *shwrite_kit_ask(const char *words, const char *input);
-const shwrite_kit_state *shwrite_kit_ask_str(const char *words, core_str_t input);
-const shwrite_kit_state *shwrite_kit_store(const char *word, const shwrite_save *save);
-const shwrite_change *shwrite_kit_find(const char *path);
-bool shwrite_kit_after(const char *path, core_str_t *out, treerows_mode *mode);
-shwrite_list *shwrite_kit_list(void);
+__attribute__((warn_unused_result)) const treerows_port *shwrite_kit_port(void);
+__attribute__((warn_unused_result)) const shwrite_kit_state *shwrite_kit_ask(const char *words, const char *input);
+__attribute__((warn_unused_result)) const shwrite_kit_state *shwrite_kit_ask_str(const char *words, core_str_t input);
+__attribute__((warn_unused_result)) const shwrite_kit_state *shwrite_kit_store(const char *word, const shwrite_save *save);
+__attribute__((warn_unused_result)) const shwrite_change *shwrite_kit_find(const char *path);
+__attribute__((warn_unused_result)) bool shwrite_kit_after(const char *path, core_str_t *out, treerows_mode *mode);
+__attribute__((warn_unused_result)) shwrite_list *shwrite_kit_list(void);
 
 #endif

@@ -172,13 +172,13 @@ typedef struct guestmon {
     _Alignas(16) unsigned char shot_buf[GUESTMON_SHOT_MAX_BYTES];
 } guestmon;
 
-bool guestmon_init(guestmon *driver, const guestmon_config *config);
-drv guestmon_driver(guestmon *driver);
-const char *guestmon_key_qcode(uint16_t key_code);
-bool guestmon_button_to_qmp(uint8_t button, qmp_button *out_button);
-uint32_t guestmon_backoff_delay(uint32_t step);
-guestmon_state guestmon_session_state(const guestmon *driver);
-bool guestmon_in_flight(const guestmon *driver);
-guestmon_counts guestmon_get_counts(const guestmon *driver);
+__attribute__((warn_unused_result)) bool guestmon_init(guestmon *driver, const guestmon_config *config);
+__attribute__((warn_unused_result)) drv guestmon_driver(guestmon *driver);
+__attribute__((warn_unused_result)) const char *guestmon_key_qcode(uint16_t key_code);
+__attribute__((warn_unused_result)) bool guestmon_button_to_qmp(uint8_t button, qmp_button *out_button);
+__attribute__((warn_unused_result)) uint32_t guestmon_backoff_delay(uint32_t step);
+__attribute__((warn_unused_result)) guestmon_state guestmon_session_state(const guestmon *driver);
+__attribute__((warn_unused_result)) bool guestmon_in_flight(const guestmon *driver);
+__attribute__((warn_unused_result)) guestmon_counts guestmon_get_counts(const guestmon *driver);
 
 #endif

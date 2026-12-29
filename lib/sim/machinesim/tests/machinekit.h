@@ -15,11 +15,11 @@ typedef struct machinekit {
     machinesim machine;
 } machinekit;
 
-bool machinekit_open(machinekit *kit, uint64_t seed);
-uint64_t machinekit_mono(machinekit *kit);
-ports_wall_time_t machinekit_wall(machinekit *kit);
-ports_kfs_err_t machinekit_replace(machinekit *kit, const char *name, const char *text);
-ports_kfs_err_t machinekit_append(machinekit *kit, const char *name, const char *text);
-bool machinekit_holds(machinekit *kit, const char *name, const char *text);
+__attribute__((warn_unused_result)) bool machinekit_open(machinekit *kit, uint64_t seed);
+__attribute__((warn_unused_result)) uint64_t machinekit_mono(machinekit *kit);
+__attribute__((warn_unused_result)) ports_wall_time_t machinekit_wall(machinekit *kit);
+__attribute__((warn_unused_result)) ports_kfs_err_t machinekit_replace(machinekit *kit, const char *name, const char *text);
+__attribute__((warn_unused_result)) ports_kfs_err_t machinekit_append(machinekit *kit, const char *name, const char *text);
+__attribute__((warn_unused_result)) bool machinekit_holds(machinekit *kit, const char *name, const char *text);
 
 #endif

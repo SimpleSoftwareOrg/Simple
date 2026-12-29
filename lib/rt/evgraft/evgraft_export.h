@@ -46,25 +46,25 @@ typedef struct evgraft_export {
     const ev_system *system;
 } evgraft_export;
 
-static inline bool evgraft_export_decl_sizes_ok(const evgraft_export *exported) {
+__attribute__((warn_unused_result)) static inline bool evgraft_export_decl_sizes_ok(const evgraft_export *exported) {
     return exported->head_bytes == EVGRAFT_HEAD_BYTES && exported->entry_bytes == EVGRAFT_ENTRY_BYTES &&
            exported->field_bytes == EVGRAFT_FIELD_BYTES && exported->catalog_bytes == EVGRAFT_CATALOG_BYTES &&
            exported->handler_bytes == EVGRAFT_HANDLER_BYTES && exported->emit_bytes == EVGRAFT_EMIT_BYTES &&
            exported->fold_bytes == EVGRAFT_FOLD_BYTES && exported->read_bytes == EVGRAFT_READ_BYTES;
 }
 
-static inline bool evgraft_export_wire_sizes_ok(const evgraft_export *exported) {
+__attribute__((warn_unused_result)) static inline bool evgraft_export_wire_sizes_ok(const evgraft_export *exported) {
     return exported->selector_bytes == EVGRAFT_SELECTOR_BYTES && exported->module_bytes == EVGRAFT_MODULE_BYTES &&
            exported->bind_bytes == EVGRAFT_BIND_BYTES && exported->instance_bytes == EVGRAFT_INSTANCE_BYTES &&
            exported->subsystem_bytes == EVGRAFT_SUBSYSTEM_BYTES &&
            exported->kind_ref_bytes == EVGRAFT_KIND_REF_BYTES && exported->system_bytes == EVGRAFT_SYSTEM_BYTES;
 }
 
-static inline bool evgraft_export_sizes_ok(const evgraft_export *exported) {
+__attribute__((warn_unused_result)) static inline bool evgraft_export_sizes_ok(const evgraft_export *exported) {
     return evgraft_export_decl_sizes_ok(exported) && evgraft_export_wire_sizes_ok(exported);
 }
 
-static inline bool evgraft_export_ok(const evgraft_export *exported) {
+__attribute__((warn_unused_result)) static inline bool evgraft_export_ok(const evgraft_export *exported) {
     if (exported == NULL || exported->system == NULL) return false;
     if (exported->contract != EVGRAFT_CONTRACT) return false;
     return evgraft_export_sizes_ok(exported);

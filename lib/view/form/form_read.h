@@ -67,20 +67,20 @@ typedef struct form_picked {
     uint8_t reserved[7];
 } form_picked;
 
-form_rc form_read_money(core_str_t typed, const form_range *cents_range, int64_t *cents, form_sentence *said);
-form_rc form_read_decimal(core_str_t typed, const form_decimal_rule *rule, int64_t *thousandths, form_sentence *said);
-form_rc form_read_number(core_str_t typed, const form_range *range, int64_t *number, form_sentence *said);
-bool form_money_show(int64_t cents, core_buf_t *shown);
+__attribute__((warn_unused_result)) form_rc form_read_money(core_str_t typed, const form_range *cents_range, int64_t *cents, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_decimal(core_str_t typed, const form_decimal_rule *rule, int64_t *thousandths, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_number(core_str_t typed, const form_range *range, int64_t *number, form_sentence *said);
+__attribute__((warn_unused_result)) bool form_money_show(int64_t cents, core_buf_t *shown);
 
-form_rc form_read_day(core_str_t typed, bool required, int32_t *day, form_sentence *said);
-form_rc form_read_clock(core_str_t typed, bool required, uint32_t *minute, form_sentence *said);
-form_rc form_moment_at(const form_wall *local, int32_t base_offset_s, int64_t *utc, form_sentence *said);
-form_rc form_read_moment(core_str_t typed, const form_moment_rule *rule, int64_t *utc, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_day(core_str_t typed, bool required, int32_t *day, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_clock(core_str_t typed, bool required, uint32_t *minute, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_moment_at(const form_wall *local, int32_t base_offset_s, int64_t *utc, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_moment(core_str_t typed, const form_moment_rule *rule, int64_t *utc, form_sentence *said);
 
-form_rc form_read_words(core_str_t typed, const form_words_rule *rule, core_buf_t *clean, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_words(core_str_t typed, const form_words_rule *rule, core_buf_t *clean, form_sentence *said);
 
-form_rc form_read_choice(core_str_t typed, const form_choice_rule *rule, uint8_t *picked, form_sentence *said);
-form_rc form_read_choices(const form_picked *typed, const form_choice_rule *rule, uint32_t *mask, form_sentence *said);
-form_rc form_read_yes(core_str_t typed, bool *yes, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_choice(core_str_t typed, const form_choice_rule *rule, uint8_t *picked, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_choices(const form_picked *typed, const form_choice_rule *rule, uint32_t *mask, form_sentence *said);
+__attribute__((warn_unused_result)) form_rc form_read_yes(core_str_t typed, bool *yes, form_sentence *said);
 
 #endif

@@ -28,7 +28,7 @@ static void t_a_fact_without_a_kind(ctest_t *test) {
 
 static void t_a_seat_is_never_used_again(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
-    kit_leave(&g_line, STACK);
+    (void)kit_leave(&g_line, STACK);
     remember();
     refused(test, kit_join(&g_line, STACK), LANDLINE_SEAT_USED);
     refused(test, kit_join(&g_line, 1), LANDLINE_SEAT_USED);
@@ -40,7 +40,7 @@ static void t_a_change_waits_once(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
     remember();
     refused(test, kit_join_version(&g_line, STACK + 1, KIT_CHANGE + STACK), LANDLINE_CHANGE_WAITS);
-    kit_leave(&g_line, STACK);
+    (void)kit_leave(&g_line, STACK);
     CHECK_EQ_U64(test, kit_join_version(&g_line, STACK + 1, KIT_CHANGE + STACK), LANDLINE_APPLIED);
 }
 
@@ -50,7 +50,7 @@ static void t_a_full_line_refuses_joined(ctest_t *test) {
     remember();
     refused(test, kit_join(&g_line, LANDLINE_CHANGES + 1), LANDLINE_FULL);
     refused(test, kit_join_repair(&g_line, LANDLINE_CHANGES + 1), LANDLINE_FULL);
-    kit_leave(&g_line, 1);
+    (void)kit_leave(&g_line, 1);
     CHECK_EQ_U64(test, kit_join_repair(&g_line, LANDLINE_CHANGES + 1), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, g_line.count, LANDLINE_CHANGES);
 }
@@ -66,7 +66,7 @@ static void t_only_a_present_stack_with_a_change_can_land(ctest_t *test) {
     uint64_t old;
     CHECK(test, kit_begin(&g_line, STACK));
     old = landline_digest(&g_line, STACK);
-    kit_leave(&g_line, 1);
+    (void)kit_leave(&g_line, 1);
     remember();
     refused(test, kit_landing(&g_line, old), LANDLINE_NO_SUCH_STACK);
     refused(test, kit_landing(&g_line, landline_digest(&g_line, 0)), LANDLINE_NO_SUCH_STACK);
@@ -75,7 +75,7 @@ static void t_only_a_present_stack_with_a_change_can_land(ctest_t *test) {
 
 static void t_one_landing_at_a_time(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
-    kit_landing(&g_line, landline_digest(&g_line, LANDINGS));
+    (void)kit_landing(&g_line, landline_digest(&g_line, LANDINGS));
     remember();
     refused(test, kit_landing(&g_line, landline_digest(&g_line, 1)), LANDLINE_LANDING_OPEN);
 }
@@ -84,7 +84,7 @@ static void t_only_the_meant_digest_lands(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
     remember();
     refused(test, kit_landed(&g_line, landline_digest(&g_line, LANDINGS)), LANDLINE_NO_LANDING);
-    kit_landing(&g_line, landline_digest(&g_line, LANDINGS));
+    (void)kit_landing(&g_line, landline_digest(&g_line, LANDINGS));
     remember();
     refused(test, kit_landed(&g_line, landline_digest(&g_line, 1)), LANDLINE_OTHER_DIGEST);
     CHECK_EQ_U64(test, kit_landed(&g_line, landline_digest(&g_line, LANDINGS)), LANDLINE_APPLIED);
@@ -104,7 +104,7 @@ static void t_a_seventeenth_mark_is_refused(ctest_t *test) {
     remember();
     refused(test, kit_main_red(&g_line, LANDLINE_MARKS), LANDLINE_MARKS_FULL);
     refused(test, kit_main_red(&g_line, LANDLINE_MARKS - 1), LANDLINE_ALREADY_MARKED);
-    kit_main_green(&g_line, 0);
+    (void)kit_main_green(&g_line, 0);
     CHECK_EQ_U64(test, kit_main_red(&g_line, LANDLINE_MARKS), LANDLINE_APPLIED);
 }
 
@@ -112,7 +112,7 @@ static void t_a_green_needs_a_mark(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
     remember();
     refused(test, kit_main_green(&g_line, 0), LANDLINE_NOT_MARKED);
-    kit_main_red(&g_line, 1);
+    (void)kit_main_red(&g_line, 1);
     remember();
     refused(test, kit_main_green(&g_line, NOBODY), LANDLINE_NOT_MARKED);
 }

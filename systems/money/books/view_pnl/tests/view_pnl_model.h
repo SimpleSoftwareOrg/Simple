@@ -60,23 +60,23 @@ typedef struct model_figures {
     uint8_t reserved[1];
 } model_figures;
 
-model_reply view_pnl_model_answered(const model_state *state, const model_call *call);
-model_reply view_pnl_model_month(const model_state *state, const books_answered *answered);
-model_reply model_class(const model_state *state, const books_answered *answered, core_str_t eik);
+__attribute__((warn_unused_result)) model_reply view_pnl_model_answered(const model_state *state, const model_call *call);
+__attribute__((warn_unused_result)) model_reply view_pnl_model_month(const model_state *state, const books_answered *answered);
+__attribute__((warn_unused_result)) model_reply model_class(const model_state *state, const books_answered *answered, core_str_t eik);
 
 void view_pnl_model_put(model_text *out, const char *text);
 void model_put_cents(model_text *out, int64_t cents);
 void view_pnl_model_put_number(model_text *out, uint64_t value);
 void model_put_month(model_text *out, int64_t day);
-int64_t model_add(int64_t first, int64_t second);
-int64_t model_negate(int64_t value);
-int64_t model_sub(int64_t first, int64_t second);
-size_t model_eik_length(const money_invoices_record *record);
-uint8_t model_class_of(const model_state *state, const money_invoices_record *record);
-bool model_counted(const model_state *state, uint32_t invoice, int32_t month);
-bool view_pnl_model_euro(const money_invoices_record *record, bool gross, int64_t *euro);
+__attribute__((warn_unused_result)) int64_t model_add(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t model_negate(int64_t value);
+__attribute__((warn_unused_result)) int64_t model_sub(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) size_t model_eik_length(const money_invoices_record *record);
+__attribute__((warn_unused_result)) uint8_t model_class_of(const model_state *state, const money_invoices_record *record);
+__attribute__((warn_unused_result)) bool model_counted(const model_state *state, uint32_t invoice, int32_t month);
+__attribute__((warn_unused_result)) bool view_pnl_model_euro(const money_invoices_record *record, bool gross, int64_t *euro);
 void model_figures_of(const model_state *state, int32_t month, model_figures *figures);
-char *model_buffer(void);
+__attribute__((warn_unused_result)) char *model_buffer(void);
 void model_rows(model_text *out, uint8_t view, const model_figures *figures);
 void model_notes(const model_state *state, model_text *out, const books_answered *answered, const model_figures *figures);
 

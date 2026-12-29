@@ -23,13 +23,13 @@ typedef struct boxrun {
     boxkeep keep;
 } boxrun;
 
-bool boxrun_read_call(boxrun *run, int32_t count, char *const *words);
-int32_t boxrun_open(boxrun *run, boxkeep_config *config);
-int32_t boxrun_begin(boxrun *run);
-int32_t boxrun_turns(boxrun *run);
-int32_t boxrun_detach(boxrun *run);
-bool boxrun_halted(const boxrun *run);
-bool boxrun_own_signals(void);
+__attribute__((warn_unused_result)) bool boxrun_read_call(boxrun *run, int32_t count, char *const *words);
+__attribute__((warn_unused_result)) int32_t boxrun_open(boxrun *run, boxkeep_config *config);
+__attribute__((warn_unused_result)) int32_t boxrun_begin(boxrun *run);
+__attribute__((warn_unused_result)) int32_t boxrun_turns(boxrun *run);
+__attribute__((warn_unused_result)) int32_t boxrun_detach(boxrun *run);
+__attribute__((warn_unused_result)) bool boxrun_halted(const boxrun *run);
+__attribute__((warn_unused_result)) bool boxrun_own_signals(void);
 void boxrun_forget_environment(void);
 
 #endif

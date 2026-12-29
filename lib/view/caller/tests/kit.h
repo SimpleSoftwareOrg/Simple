@@ -42,11 +42,11 @@ extern const char kit_reserved[];
 extern const char kit_service_email[];
 extern const char kit_person_email[];
 
-uint8_t kit_class(uint8_t verdict);
-caller_check kit_check(uint8_t mode, uint8_t verdict, uint8_t identity);
-core_str_t caller_kit_text(const char *text);
-caller_parts kit_parts(const char *email, const char *claim);
-bool caller_kit_is(core_str_t text, const char *expected);
-bool kit_passes(caller_admission admission);
+__attribute__((warn_unused_result)) uint8_t kit_class(uint8_t verdict);
+__attribute__((warn_unused_result)) caller_check kit_check(uint8_t mode, uint8_t verdict, uint8_t identity);
+__attribute__((warn_unused_result)) core_str_t caller_kit_text(const char *text);
+__attribute__((warn_unused_result)) caller_parts kit_parts(const char *email, const char *claim);
+__attribute__((warn_unused_result)) bool caller_kit_is(core_str_t text, const char *expected);
+__attribute__((warn_unused_result)) bool kit_passes(caller_admission admission);
 
 #endif

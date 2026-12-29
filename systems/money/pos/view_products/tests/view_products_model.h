@@ -42,6 +42,6 @@ void vm_requested(vm_model *model, const items_change_info *change);
 void vm_refusal(vm_model *model);
 void vm_list(vm_model *model);
 void vm_change(vm_model *model);
-bool view_products_vm_fits(const vm_model *model, size_t left_after);
+__attribute__((warn_unused_result)) bool view_products_vm_fits(const vm_model *model, size_t left_after);
 
 #endif

@@ -185,7 +185,7 @@ static void instagram_audit_fuzz_run_module(core_str_t body) {
     answer.go_seq = 90;
     answer.body_bytes = posting_media_to_u32(body.len);
     ans_head.len = sizeof answer;
-    bench_host_run_handler(&instagram_audit_fuzz_host, &instagram_2_module, &ans_head, &answer);
+    (void)bench_host_run_handler(&instagram_audit_fuzz_host, &instagram_2_module, &ans_head, &answer);
     instagram_audit_fuzz_require(instagram_audit_fuzz_host.count <= 2u);
 }
 

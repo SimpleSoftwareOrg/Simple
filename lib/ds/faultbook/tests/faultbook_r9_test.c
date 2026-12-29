@@ -16,9 +16,9 @@ static faultbook g_book;
 
 static void begin(void) {
     memset(&g_book, 0, sizeof g_book);
-    faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
-    faultbook_kit_item_fact(&g_book, FAULTBOOK_ITEM_GOES_TO_LANDING, FIRST);
-    faultbook_kit_wait(&g_book, FIRST);
+    (void)faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
+    (void)faultbook_kit_item_fact(&g_book, FAULTBOOK_ITEM_GOES_TO_LANDING, FIRST);
+    (void)faultbook_kit_wait(&g_book, FIRST);
 }
 
 static void t_a_repair_alone_does_not_close_a_fault(ctest_t *test) {
@@ -58,7 +58,7 @@ static void t_an_exception_without_a_yes_or_without_an_end_is_refused(ctest_t *t
 
 static void t_at_exactly_the_moment_the_exception_is_over(ctest_t *test) {
     begin();
-    faultbook_kit_excuse(&g_book, FIRST, YES, END);
+    (void)faultbook_kit_excuse(&g_book, FIRST, YES, END);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, NOW), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_BY_EXCEPTION);
     CHECK(test, !faultbook_is_open(faultbook_find(&g_book, FIRST), END - 1));
@@ -79,15 +79,15 @@ static void t_at_exactly_the_moment_the_exception_is_over(ctest_t *test) {
 
 static void t_an_exception_that_ended_before_the_asking_closes_nothing(ctest_t *test) {
     begin();
-    faultbook_kit_excuse(&g_book, FIRST, YES, END);
+    (void)faultbook_kit_excuse(&g_book, FIRST, YES, END);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, END), FAULTBOOK_ENDED);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, END - 1), FAULTBOOK_YES);
 }
 
 static void t_a_newer_exception_moves_the_end(ctest_t *test) {
     begin();
-    faultbook_kit_excuse(&g_book, FIRST, YES, END);
-    faultbook_kit_close(&g_book, FIRST, NOW);
+    (void)faultbook_kit_excuse(&g_book, FIRST, YES, END);
+    (void)faultbook_kit_close(&g_book, FIRST, NOW);
     CHECK_EQ_U64(test, faultbook_kit_excuse(&g_book, FIRST, YES + 1, END + 1), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->yes, YES + 1);
     CHECK(test, faultbook_next_to_open(&g_book, END) == NULL);
@@ -96,8 +96,8 @@ static void t_a_newer_exception_moves_the_end(ctest_t *test) {
 
 static void t_a_control_proven_during_an_exception_closes_for_good(ctest_t *test) {
     begin();
-    faultbook_kit_excuse(&g_book, FIRST, YES, END);
-    faultbook_kit_close(&g_book, FIRST, NOW);
+    (void)faultbook_kit_excuse(&g_book, FIRST, YES, END);
+    (void)faultbook_kit_close(&g_book, FIRST, NOW);
     CHECK_EQ_U64(test, g_book.held, 1);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, FIRST, CHECK), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_BY_EXCEPTION);
@@ -111,8 +111,8 @@ static void t_a_control_proven_during_an_exception_closes_for_good(ctest_t *test
 
 static void t_a_proven_control_counts_after_the_exception_has_ended(ctest_t *test) {
     begin();
-    faultbook_kit_excuse(&g_book, FIRST, YES, END);
-    faultbook_kit_prove(&g_book, FIRST, CHECK);
+    (void)faultbook_kit_excuse(&g_book, FIRST, YES, END);
+    (void)faultbook_kit_prove(&g_book, FIRST, CHECK);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, END), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_BY_CONTROL);
 }
@@ -121,7 +121,7 @@ static void t_a_proof_belongs_to_the_answer_that_was_chosen(ctest_t *test) {
     begin();
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, FIRST, OTHER), FAULTBOOK_OTHER_CHECK);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, FIRST, 0), FAULTBOOK_OTHER_CHECK);
-    faultbook_kit_prove(&g_book, FIRST, CHECK);
+    (void)faultbook_kit_prove(&g_book, FIRST, CHECK);
     CHECK_EQ_U64(test, faultbook_may_close(&g_book, FIRST, NOW), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_choose(&g_book, FIRST, FAULTBOOK_NEW_CHECK, OTHER), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_may_close(&g_book, FIRST, NOW), FAULTBOOK_NOT_PROVEN);
@@ -131,7 +131,7 @@ static void t_a_proof_belongs_to_the_answer_that_was_chosen(ctest_t *test) {
 static void t_a_late_proof_of_an_older_answer_counts_nothing(ctest_t *test) {
     faultbook_fact answer = faultbook_kit_answer(FIRST, CHECK, FIRST);
     begin();
-    faultbook_kit_prove(&g_book, FIRST, CHECK);
+    (void)faultbook_kit_prove(&g_book, FIRST, CHECK);
     answer.answered++;
     CHECK_EQ_U64(test, faultbook_kit_try(&g_book, &answer), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_may_close(&g_book, FIRST, NOW), FAULTBOOK_NOT_PROVEN);
@@ -156,10 +156,10 @@ static void t_only_the_three_answers_that_are_tests_need_a_check(ctest_t *test) 
 static void t_first_the_kind_then_the_answer_then_the_proof(ctest_t *test) {
     faultbook_fact answer = faultbook_kit_answer(SECOND, CHECK, 0);
     begin();
-    faultbook_kit_open(&g_book, SECOND, 0);
+    (void)faultbook_kit_open(&g_book, SECOND, 0);
     CHECK_EQ_U64(test, faultbook_kit_choose(&g_book, SECOND, FAULTBOOK_LIMIT, 0), FAULTBOOK_NO_KIND);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, SECOND, CHECK), FAULTBOOK_NOTHING_CHOSEN);
-    faultbook_kit_kind(&g_book, SECOND, KIND);
+    (void)faultbook_kit_kind(&g_book, SECOND, KIND);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, SECOND, CHECK), FAULTBOOK_NOTHING_CHOSEN);
     CHECK_EQ_U64(test, faultbook_kit_choose(&g_book, SECOND, FAULTBOOK_NO_ANSWER, 0), FAULTBOOK_INCOMPLETE);
     CHECK_EQ_U64(test, faultbook_kit_choose(&g_book, SECOND, (faultbook_answer)(FAULTBOOK_REHEARSAL + 1), 0), FAULTBOOK_INCOMPLETE);
@@ -172,9 +172,9 @@ static void t_first_the_kind_then_the_answer_then_the_proof(ctest_t *test) {
 
 static void t_a_fault_with_a_guard_takes_nothing_more(ctest_t *test) {
     begin();
-    faultbook_kit_open(&g_book, SECOND, 0);
-    faultbook_kit_prove(&g_book, FIRST, CHECK);
-    faultbook_kit_close(&g_book, FIRST, NOW);
+    (void)faultbook_kit_open(&g_book, SECOND, 0);
+    (void)faultbook_kit_prove(&g_book, FIRST, CHECK);
+    (void)faultbook_kit_close(&g_book, FIRST, NOW);
     CHECK_EQ_U64(test, faultbook_kit_kind(&g_book, FIRST, KIND + 1), FAULTBOOK_ALREADY_CLOSED);
     CHECK_EQ_U64(test, faultbook_kit_choose(&g_book, FIRST, FAULTBOOK_LIMIT, 0), FAULTBOOK_ALREADY_CLOSED);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, FIRST, CHECK), FAULTBOOK_ALREADY_CLOSED);

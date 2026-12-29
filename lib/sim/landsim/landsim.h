@@ -99,8 +99,8 @@ typedef struct landsim {
     landsim_job jobs[LANDSIM_JOBS];
 } landsim;
 
-bool landsim_fold(landsim_state *state, const landsim_record *record);
-bool landsim_is_out(const landsim_state *state, uint32_t machines, uint32_t machine);
-bool landsim_run(landsim *sim, landworld *world, const landsim_setup *setup, landscore *score);
+__attribute__((warn_unused_result)) bool landsim_fold(landsim_state *state, const landsim_record *record);
+__attribute__((warn_unused_result)) bool landsim_is_out(const landsim_state *state, uint32_t machines, uint32_t machine);
+__attribute__((warn_unused_result)) bool landsim_run(landsim *sim, landworld *world, const landsim_setup *setup, landscore *score);
 
 #endif

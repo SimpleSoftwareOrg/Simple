@@ -93,7 +93,7 @@ typedef struct guardfiles_space {
     uint32_t rule_count;
 } guardfiles_space;
 
-guardfiles_answer guardfiles_judge(guardfiles_space *space, const guardfiles_input *input, guardfiles_answer *answers);
-guardfiles_ask guardfiles_asks(guardfiles_answer answer);
+__attribute__((warn_unused_result)) guardfiles_answer guardfiles_judge(guardfiles_space *space, const guardfiles_input *input, guardfiles_answer *answers);
+__attribute__((warn_unused_result)) guardfiles_ask guardfiles_asks(guardfiles_answer answer);
 
 #endif

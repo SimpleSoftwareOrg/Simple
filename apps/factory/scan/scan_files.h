@@ -3,6 +3,6 @@
 
 #include <stdint.h>
 
-uint8_t scan_files(int32_t count, char *const *words);
+__attribute__((warn_unused_result)) uint8_t scan_files(int32_t count, char *const *words);
 
 #endif

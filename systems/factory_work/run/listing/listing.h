@@ -26,7 +26,7 @@ typedef struct listing_list {
 _Static_assert(LISTING_ROWS_MAX * LISTING_ROW_MAX <= LISTING_TEXT_MAX, "forty full rows fit the text");
 
 void listing_read(const unsigned char *bytes, size_t len, listing_list *list);
-size_t listing_next(core_str_t text, size_t from, listing_row *row);
-core_str_t listing_title(core_str_t text, uint32_t issue);
+__attribute__((warn_unused_result)) size_t listing_next(core_str_t text, size_t from, listing_row *row);
+__attribute__((warn_unused_result)) core_str_t listing_title(core_str_t text, uint32_t issue);
 
 #endif

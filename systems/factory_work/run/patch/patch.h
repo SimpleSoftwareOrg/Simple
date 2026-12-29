@@ -61,9 +61,9 @@ extern const char *const patch_agent_names[PATCH_AGENT_NAMES];
 extern const char patch_guard_list_path[];
 
 void patch_guard(const patch_guard_ask *ask, patch_guard_room *room);
-uint8_t patch_check(const unsigned char *bytes, size_t len, patch_sum *sum);
-bool patch_hunk(const char *line, size_t len, uint32_t *old_lines, uint32_t *new_lines);
-bool patch_path_ok(const char *path, size_t len);
-bool patch_path_denied(const char *path, size_t len);
+__attribute__((warn_unused_result)) uint8_t patch_check(const unsigned char *bytes, size_t len, patch_sum *sum);
+__attribute__((warn_unused_result)) bool patch_hunk(const char *line, size_t len, uint32_t *old_lines, uint32_t *new_lines);
+__attribute__((warn_unused_result)) bool patch_path_ok(const char *path, size_t len);
+__attribute__((warn_unused_result)) bool patch_path_denied(const char *path, size_t len);
 
 #endif

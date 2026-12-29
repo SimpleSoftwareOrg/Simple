@@ -18,7 +18,7 @@ static core_buf_t data_out;
 static void data_begin(const char *parts, const char *data) {
     pagediff_kit_loose(NULL);
     pagediff_kit_weights(PAGEDIFF_PROMISE | PAGEDIFF_DETAIL);
-    core_buf_init(&data_out, data_bytes, sizeof data_bytes);
+    (void)core_buf_init(&data_out, data_bytes, sizeof data_bytes);
     core_buf_put_str(&data_out, pagediff_kit_page(1, parts, data));
 }
 
@@ -76,7 +76,7 @@ static void t_a_null_in_a_list_keeps_the_place(ctest_t *test) {
 static void t_rows_that_come_one_by_one_are_one_list(ctest_t *test) {
     static char whole_bytes[DATA_ROOM];
     core_buf_t whole;
-    core_buf_init(&whole, whole_bytes, sizeof whole_bytes);
+    (void)core_buf_init(&whole, whole_bytes, sizeof whole_bytes);
     core_buf_put_str(&whole, core_str_from_cstr("{\"lines\":["));
     data_begin(data_rows, "{}");
     for (uint32_t index = 0; index < DATA_ROWS; index++) {
@@ -84,10 +84,10 @@ static void t_rows_that_come_one_by_one_are_one_list(ctest_t *test) {
         char row_bytes[32];
         core_buf_t path;
         core_buf_t row;
-        core_buf_init(&path, path_bytes, sizeof path_bytes);
+        (void)core_buf_init(&path, path_bytes, sizeof path_bytes);
         core_buf_put_str(&path, core_str_from_cstr("/lines/"));
         core_buf_put_u64(&path, index);
-        core_buf_init(&row, row_bytes, sizeof row_bytes);
+        (void)core_buf_init(&row, row_bytes, sizeof row_bytes);
         core_buf_put_str(&row, core_str_from_cstr("{\"name\":"));
         core_buf_put_u64(&row, index);
         core_buf_put_char(&row, '}');

@@ -41,11 +41,11 @@ typedef struct looprules_next {
 extern const char looprules_only_starts[];
 extern const char looprules_ends_runs[];
 
-const char *looprules_name(looprules_kind kind);
-looprules_kind looprules_kind_of(core_str_t name);
-bool looprules_together(looprules_kind kind);
-looprules_kind looprules_ending(const loopread_view *view);
-looprules_next looprules_rule(looprules_kind kind, uint32_t before);
-bool looprules_publish_again(core_str_t state, uint32_t before);
+__attribute__((warn_unused_result)) const char *looprules_name(looprules_kind kind);
+__attribute__((warn_unused_result)) looprules_kind looprules_kind_of(core_str_t name);
+__attribute__((warn_unused_result)) bool looprules_together(looprules_kind kind);
+__attribute__((warn_unused_result)) looprules_kind looprules_ending(const loopread_view *view);
+__attribute__((warn_unused_result)) looprules_next looprules_rule(looprules_kind kind, uint32_t before);
+__attribute__((warn_unused_result)) bool looprules_publish_again(core_str_t state, uint32_t before);
 
 #endif

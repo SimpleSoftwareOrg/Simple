@@ -12,7 +12,7 @@ static const char *g_many[FOLDERHOLD_PATHS_MOST] = {"a00", "a01", "a02", "a03", 
 
 static folderhold *begin_held(void) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "lib/ds/item");
+    (void)folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "lib/ds/item");
     folderhold_kit_remember();
     return book;
 }
@@ -48,7 +48,7 @@ static void t_a_name_that_only_begins_the_same_is_free(ctest_t *test) {
 
 static void t_all_or_nothing(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "held/here");
+    (void)folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "held/here");
     folderhold_kit_remember();
     g_many[LAST] = "held";
     check_same(test, folderhold_kit_list(OTHER, FOLDERHOLD_RESERVED, g_many, FOLDERHOLD_PATHS_MOST), held_by(HOLDER, "held/here", LAST));
@@ -60,10 +60,10 @@ static void t_all_or_nothing(ctest_t *test) {
 
 static void t_the_first_held_path_is_named(ctest_t *test) {
     static const char *const wanted[] = {"x", "c", "b"};
-    folderhold_kit_begin();
-    folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "a");
-    folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "b");
-    folderhold_kit_take(THIRD, FOLDERHOLD_RESERVED, "c");
+    (void)folderhold_kit_begin();
+    (void)folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "a");
+    (void)folderhold_kit_take(HOLDER, FOLDERHOLD_RESERVED, "b");
+    (void)folderhold_kit_take(THIRD, FOLDERHOLD_RESERVED, "c");
     folderhold_kit_remember();
     check_same(test, folderhold_kit_list(OTHER, FOLDERHOLD_RESERVED, wanted, 3), held_by(THIRD, "c", 1));
 }
@@ -85,12 +85,12 @@ static void t_the_same_path_twice_is_one_row(ctest_t *test) {
 }
 
 static void t_the_rows_of_an_owner_stand_together_in_their_order(ctest_t *test) {
-    folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_RESERVED, "a");
-    folderhold_kit_take(2, FOLDERHOLD_RESERVED, "b");
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "c");
-    folderhold_kit_take(2, FOLDERHOLD_RESERVED, "d");
-    folderhold_kit_take(2, FOLDERHOLD_RESERVED, "e");
+    (void)folderhold_kit_begin();
+    (void)folderhold_kit_take(1, FOLDERHOLD_RESERVED, "a");
+    (void)folderhold_kit_take(2, FOLDERHOLD_RESERVED, "b");
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "c");
+    (void)folderhold_kit_take(2, FOLDERHOLD_RESERVED, "d");
+    (void)folderhold_kit_take(2, FOLDERHOLD_RESERVED, "e");
     CHECK(test, folderhold_kit_row_is(0, 1, FOLDERHOLD_RESERVED, "a"));
     CHECK(test, folderhold_kit_row_is(1, 1, FOLDERHOLD_EXPECTED, "c"));
     CHECK(test, folderhold_kit_row_is(2, 2, FOLDERHOLD_RESERVED, "b"));

@@ -140,12 +140,12 @@ typedef enum {
     PURSEBOOK_BILL_TOO_OLD
 } pursebook_rc;
 
-pursebook_rc pursebook_name(pursebook *book, uint64_t purse, uint64_t parent);
-pursebook_rc pursebook_limit(pursebook *book, const pursebook_word *word);
-pursebook_rc pursebook_reserve(pursebook *book, const pursebook_wish *wish);
-pursebook_rc pursebook_use(pursebook *book, const pursebook_answer *answer);
-pursebook_rc pursebook_note(pursebook *book, const pursebook_bill *bill);
-pursebook_rc pursebook_release(pursebook *book, const pursebook_end *end);
-pursebook_view pursebook_look(const pursebook *book, uint64_t purse, uint64_t time_s);
+__attribute__((warn_unused_result)) pursebook_rc pursebook_name(pursebook *book, uint64_t purse, uint64_t parent);
+__attribute__((warn_unused_result)) pursebook_rc pursebook_limit(pursebook *book, const pursebook_word *word);
+__attribute__((warn_unused_result)) pursebook_rc pursebook_reserve(pursebook *book, const pursebook_wish *wish);
+__attribute__((warn_unused_result)) pursebook_rc pursebook_use(pursebook *book, const pursebook_answer *answer);
+__attribute__((warn_unused_result)) pursebook_rc pursebook_note(pursebook *book, const pursebook_bill *bill);
+__attribute__((warn_unused_result)) pursebook_rc pursebook_release(pursebook *book, const pursebook_end *end);
+__attribute__((warn_unused_result)) pursebook_view pursebook_look(const pursebook *book, uint64_t purse, uint64_t time_s);
 
 #endif

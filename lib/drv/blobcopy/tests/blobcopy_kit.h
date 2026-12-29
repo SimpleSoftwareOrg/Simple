@@ -113,7 +113,7 @@ extern blobcopy_kit blobcopy_kit_world;
 
 void blobcopy_kit_reset(void);
 
-bool blobcopy_kit_restart(uint32_t side, uint32_t room_bytes);
+__attribute__((warn_unused_result)) bool blobcopy_kit_restart(uint32_t side, uint32_t room_bytes);
 
 typedef struct blobcopy_kit_spec {
     size_t size;
@@ -122,25 +122,28 @@ typedef struct blobcopy_kit_spec {
 
 void blobcopy_kit_fill(unsigned char *out, size_t size, uint32_t seed);
 
-bool blobcopy_kit_file(uint32_t side, uint32_t folder, blobcopy_kit_spec spec, unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool blobcopy_kit_file(uint32_t side, uint32_t folder, blobcopy_kit_spec spec,
+                                                           unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_kit_has(uint32_t side, uint32_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool blobcopy_kit_has(uint32_t side, uint32_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_kit_equal(uint32_t side, uint32_t folder, blobcopy_kit_spec spec, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool blobcopy_kit_equal(uint32_t side, uint32_t folder, blobcopy_kit_spec spec,
+                                                            const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_kit_remove(uint32_t side, uint32_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool blobcopy_kit_remove(uint32_t side, uint32_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-bool blobcopy_kit_empty_disk(uint32_t side, uint32_t disk);
+__attribute__((warn_unused_result)) bool blobcopy_kit_empty_disk(uint32_t side, uint32_t disk);
 
 void blobcopy_kit_hex(char out[65], const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-blobcopy_kit_record *blobcopy_kit_add_plain(uint32_t list);
+__attribute__((warn_unused_result)) blobcopy_kit_record *blobcopy_kit_add_plain(uint32_t list);
 
-blobcopy_kit_record *blobcopy_kit_add_blob(uint32_t list, const unsigned char digest[LISTFRAME_DIGEST_BYTES], uint64_t bytes, uint8_t outcome);
+__attribute__((warn_unused_result)) blobcopy_kit_record *blobcopy_kit_add_blob(uint32_t list, const unsigned char digest[LISTFRAME_DIGEST_BYTES],
+                                                                               uint64_t bytes, uint8_t outcome);
 
-blobcopy_kit_record *blobcopy_kit_add_alt(uint32_t list, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) blobcopy_kit_record *blobcopy_kit_add_alt(uint32_t list, const unsigned char digest[LISTFRAME_DIGEST_BYTES]);
 
-blobcopy_rc blobcopy_kit_feed(uint32_t side, const blobcopy_kit_record *rec);
+__attribute__((warn_unused_result)) blobcopy_rc blobcopy_kit_feed(uint32_t side, const blobcopy_kit_record *rec);
 
 void blobcopy_kit_walk_no_over(uint32_t side);
 
@@ -150,7 +153,7 @@ void blobcopy_kit_round(void);
 
 void blobcopy_kit_rounds(uint32_t count);
 
-uint32_t blobcopy_kit_told_count(uint32_t side, blobcopy_says what);
+__attribute__((warn_unused_result)) uint32_t blobcopy_kit_told_count(uint32_t side, blobcopy_says what);
 
 void blobcopy_kit_clear_stats(void);
 

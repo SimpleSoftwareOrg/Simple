@@ -86,26 +86,26 @@ extern const ev_application kit_app;
 extern kit_env pageread_kit;
 
 void pageread_kit_reset(void);
-bool pageread_kit_start(void);
-bool pageread_kit_restart(void);
-bool pageread_kit_run(void);
+__attribute__((warn_unused_result)) bool pageread_kit_start(void);
+__attribute__((warn_unused_result)) bool pageread_kit_restart(void);
+__attribute__((warn_unused_result)) bool pageread_kit_run(void);
 void pageread_kit_turn(void);
-const kit_panel_state *pageread_kit_state(void);
+__attribute__((warn_unused_result)) const kit_panel_state *pageread_kit_state(void);
 void pageread_kit_clear_panel(void);
-bool pageread_kit_push(uint16_t kind, const void *payload, uint32_t len);
-bool pageread_kit_deliver(uint16_t kind, const void *payload, uint32_t len, bool again);
-bool pageread_kit_store(const char *text, unsigned char hash[PAGEREAD_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool pageread_kit_push(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool pageread_kit_deliver(uint16_t kind, const void *payload, uint32_t len, bool again);
+__attribute__((warn_unused_result)) bool pageread_kit_store(const char *text, unsigned char hash[PAGEREAD_HASH_BYTES]);
 
-kit_ask pageread_kit_question(uint8_t kind, uint8_t role, const char *name);
-uint32_t pageread_kit_wire(const kit_ask *ask, uint64_t request_num, unsigned char *out);
-bool pageread_kit_ask_now(const kit_ask *ask, uint64_t request_num);
-bool pageread_kit_cancel(void);
-uint32_t pageread_kit_number(void);
-bool pageread_kit_say_page(uint32_t number, const char *url, const char *items);
-bool pageread_kit_answered(uint64_t request_num, uint8_t outcome);
-const pageread_done *pageread_kit_last(void);
-const char *pageread_kit_item(const char *role, const char *name, const char *box, const char *more);
-const char *pageread_kit_page(const char *one, const char *two, const char *three);
-uint8_t pageread_kit_judge(const kit_ask *ask, const char *url, const char *items);
+__attribute__((warn_unused_result)) kit_ask pageread_kit_question(uint8_t kind, uint8_t role, const char *name);
+__attribute__((warn_unused_result)) uint32_t pageread_kit_wire(const kit_ask *ask, uint64_t request_num, unsigned char *out);
+__attribute__((warn_unused_result)) bool pageread_kit_ask_now(const kit_ask *ask, uint64_t request_num);
+__attribute__((warn_unused_result)) bool pageread_kit_cancel(void);
+__attribute__((warn_unused_result)) uint32_t pageread_kit_number(void);
+__attribute__((warn_unused_result)) bool pageread_kit_say_page(uint32_t number, const char *url, const char *items);
+__attribute__((warn_unused_result)) bool pageread_kit_answered(uint64_t request_num, uint8_t outcome);
+__attribute__((warn_unused_result)) const pageread_done *pageread_kit_last(void);
+__attribute__((warn_unused_result)) const char *pageread_kit_item(const char *role, const char *name, const char *box, const char *more);
+__attribute__((warn_unused_result)) const char *pageread_kit_page(const char *one, const char *two, const char *three);
+__attribute__((warn_unused_result)) uint8_t pageread_kit_judge(const kit_ask *ask, const char *url, const char *items);
 
 #endif

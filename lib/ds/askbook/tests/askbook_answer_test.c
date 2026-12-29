@@ -12,7 +12,7 @@ static askbook g_before;
 
 static void begin(askbook_kind kind) {
     memset(&g_book, 0, sizeof g_book);
-    kit_ask_kind(&g_book, FIRST, kind);
+    (void)kit_ask_kind(&g_book, FIRST, kind);
     memcpy(&g_before, &g_book, sizeof g_before);
 }
 
@@ -60,7 +60,7 @@ static void begin_for(askbook_kind kind, uint32_t project) {
     askbook_question question = kit_question(FIRST, kind);
     question.project = project;
     memset(&g_book, 0, sizeof g_book);
-    kit_ask(&g_book, &question);
+    (void)kit_ask(&g_book, &question);
     memcpy(&g_before, &g_book, sizeof g_before);
 }
 

@@ -37,9 +37,9 @@ typedef struct invented_family {
 extern const invented_person invented_people[INVENTED_ASKERS];
 extern const invented_family *const invented_families[];
 
-core_str_t invented_name(invented_words words);
-core_str_t invented_word(invented_words words);
-core_str_t invented_sentence(invented_words words, uint32_t bytes_max, core_buf_t *room);
-core_str_t invented_hostile(uint32_t number, uint32_t bytes_max, core_buf_t *room);
-core_str_t invented_day(int64_t base_night_s, int32_t offset, core_buf_t *room);
+__attribute__((warn_unused_result)) core_str_t invented_name(invented_words words);
+__attribute__((warn_unused_result)) core_str_t invented_word(invented_words words);
+__attribute__((warn_unused_result)) core_str_t invented_sentence(invented_words words, uint32_t bytes_max, core_buf_t *room);
+__attribute__((warn_unused_result)) core_str_t invented_hostile(uint32_t number, uint32_t bytes_max, core_buf_t *room);
+__attribute__((warn_unused_result)) core_str_t invented_day(int64_t base_night_s, int32_t offset, core_buf_t *room);
 #endif

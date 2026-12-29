@@ -46,12 +46,12 @@ typedef struct factname_run {
     factname_line line;
 } factname_run;
 
-bool factname_event_write(char text[FACTNAME_TEXT_BYTES], const factname_event *event);
-bool factname_run_write(char text[FACTNAME_TEXT_BYTES], const factname_run *run);
-bool factname_event_read(core_str_t text, factname_event *event);
-bool factname_run_read(core_str_t text, factname_run *run);
-factname_part factname_event_other(const factname_event *left, const factname_event *right);
-factname_part factname_run_other(const factname_run *left, const factname_run *right);
-bool factname_key(core_str_t name, uint8_t key[FACTNAME_KEY_BYTES]);
+__attribute__((warn_unused_result)) bool factname_event_write(char text[FACTNAME_TEXT_BYTES], const factname_event *event);
+__attribute__((warn_unused_result)) bool factname_run_write(char text[FACTNAME_TEXT_BYTES], const factname_run *run);
+__attribute__((warn_unused_result)) bool factname_event_read(core_str_t text, factname_event *event);
+__attribute__((warn_unused_result)) bool factname_run_read(core_str_t text, factname_run *run);
+__attribute__((warn_unused_result)) factname_part factname_event_other(const factname_event *left, const factname_event *right);
+__attribute__((warn_unused_result)) factname_part factname_run_other(const factname_run *left, const factname_run *right);
+__attribute__((warn_unused_result)) bool factname_key(core_str_t name, uint8_t key[FACTNAME_KEY_BYTES]);
 
 #endif

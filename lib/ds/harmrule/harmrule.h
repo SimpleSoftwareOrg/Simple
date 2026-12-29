@@ -64,10 +64,10 @@ typedef struct harmrule_wear {
     harmrule_answer answer;
 } harmrule_wear;
 
-harmrule_heat_rule harmrule_processor_usual(void);
-harmrule_heat_rule harmrule_disk_usual(void);
-harmrule_wear_rule harmrule_wear_usual(void);
-harmrule_answer harmrule_heat_look(const harmrule_heat_rule *rule, harmrule_heat *heat, const harmrule_heat_sample *sample);
-harmrule_answer harmrule_wear_look(const harmrule_wear_rule *rule, harmrule_wear *wear, const harmrule_wear_sample *sample);
+__attribute__((warn_unused_result)) harmrule_heat_rule harmrule_processor_usual(void);
+__attribute__((warn_unused_result)) harmrule_heat_rule harmrule_disk_usual(void);
+__attribute__((warn_unused_result)) harmrule_wear_rule harmrule_wear_usual(void);
+__attribute__((warn_unused_result)) harmrule_answer harmrule_heat_look(const harmrule_heat_rule *rule, harmrule_heat *heat, const harmrule_heat_sample *sample);
+__attribute__((warn_unused_result)) harmrule_answer harmrule_wear_look(const harmrule_wear_rule *rule, harmrule_wear *wear, const harmrule_wear_sample *sample);
 
 #endif

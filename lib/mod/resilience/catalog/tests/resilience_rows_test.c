@@ -51,7 +51,7 @@ static void t_each_entry_has_its_name_and_its_place(ctest_t *test) {
     for (uint32_t place = 0; place < RESILIENCE_KIT_ENTRIES; place++) {
         core_str_t name = word(resilience_library.entries[place]->name);
         CHECK(test, core_str_starts_with(name, word("resilience.")));
-        resilience_kit_next(&name, ".");
+        (void)resilience_kit_next(&name, ".");
         CHECK(test, core_str_eq(name, layout->names[place]));
     }
 }

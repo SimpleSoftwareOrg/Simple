@@ -256,16 +256,16 @@ _Static_assert(sizeof(costs_bill) == 32, "a bill is 32 bytes");
 
 extern const ev_module costs_module;
 
-const costs_run *costs_find_run(const costs_book *book, uint64_t run);
-bool costs_run_view_of(const costs_book *book, uint64_t run, costs_run_view *out);
-const costs_goal *costs_find_goal(const costs_book *book, uint64_t goal);
-bool costs_goal_waits(const costs_book *book, uint64_t goal);
-const costs_window *costs_find_window(const costs_book *book, costs_window_key key);
-uint64_t costs_not_explained_ppm(const costs_book *book, costs_window_key key);
-bool costs_person_day_of(const costs_book *book, uint64_t person, uint32_t day, costs_figures_view *out);
-bool costs_talk_of(const costs_book *book, uint64_t talk, costs_figures_view *out);
-uint64_t costs_bill_of(const costs_book *book, uint64_t purse, uint32_t year_month);
-uint32_t costs_day_from_us(int64_t time_us);
-uint32_t costs_month_from_us(int64_t time_us);
+__attribute__((warn_unused_result)) const costs_run *costs_find_run(const costs_book *book, uint64_t run);
+__attribute__((warn_unused_result)) bool costs_run_view_of(const costs_book *book, uint64_t run, costs_run_view *out);
+__attribute__((warn_unused_result)) const costs_goal *costs_find_goal(const costs_book *book, uint64_t goal);
+__attribute__((warn_unused_result)) bool costs_goal_waits(const costs_book *book, uint64_t goal);
+__attribute__((warn_unused_result)) const costs_window *costs_find_window(const costs_book *book, costs_window_key key);
+__attribute__((warn_unused_result)) uint64_t costs_not_explained_ppm(const costs_book *book, costs_window_key key);
+__attribute__((warn_unused_result)) bool costs_person_day_of(const costs_book *book, uint64_t person, uint32_t day, costs_figures_view *out);
+__attribute__((warn_unused_result)) bool costs_talk_of(const costs_book *book, uint64_t talk, costs_figures_view *out);
+__attribute__((warn_unused_result)) uint64_t costs_bill_of(const costs_book *book, uint64_t purse, uint32_t year_month);
+__attribute__((warn_unused_result)) uint32_t costs_day_from_us(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t costs_month_from_us(int64_t time_us);
 
 #endif

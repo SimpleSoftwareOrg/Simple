@@ -26,6 +26,6 @@ typedef struct club_page_size {
     uint32_t reserved;
 } club_page_size;
 
-bool club_page_compose(const root_memory *memory, const club_page_wish *wish, core_buf_t *lines, club_page_size *size);
+__attribute__((warn_unused_result)) bool club_page_compose(const root_memory *memory, const club_page_wish *wish, core_buf_t *lines, club_page_size *size);
 
 #endif

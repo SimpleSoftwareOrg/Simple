@@ -216,22 +216,22 @@ typedef struct evhost {
     ev_version versions[EV_MAX_SYSTEMS];
 } evhost;
 
-size_t evhost_memory_bytes(const evhost_config *config);
-uint64_t evhost_drain_bytes(const evhost_config *config);
+__attribute__((warn_unused_result)) size_t evhost_memory_bytes(const evhost_config *config);
+__attribute__((warn_unused_result)) uint64_t evhost_drain_bytes(const evhost_config *config);
 void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);
-const unsigned char *evhost_blob(const evhost *host, const unsigned char *hash, uint32_t *bytes);
-evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report);
-evhost_rc evhost_push(evhost *host, const evhost_input *input);
-evhost_rc evhost_run(evhost *host, evhost_ran *ran);
-evhost_rc evhost_swap(evhost *host, const evhost_swap_args *args, evhost_swapped *report);
+__attribute__((warn_unused_result)) const unsigned char *evhost_blob(const evhost *host, const unsigned char *hash, uint32_t *bytes);
+__attribute__((warn_unused_result)) evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report);
+__attribute__((warn_unused_result)) evhost_rc evhost_push(evhost *host, const evhost_input *input);
+__attribute__((warn_unused_result)) evhost_rc evhost_run(evhost *host, evhost_ran *ran);
+__attribute__((warn_unused_result)) evhost_rc evhost_swap(evhost *host, const evhost_swap_args *args, evhost_swapped *report);
 void evhost_close(evhost *host);
-bool evhost_is_open(const evhost *host);
-bool evhost_has_input(const evhost *host);
-uint64_t evhost_starts(const evhost *host);
-uint64_t evhost_next_seq(const evhost *host, uint16_t system);
-uint64_t evhost_synced_end(const evhost *host);
-uint16_t evhost_selector(const evhost *host, uint16_t system, const char *name);
-const void *evhost_state(const evhost *host, uint16_t system, uint16_t selector, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool evhost_is_open(const evhost *host);
+__attribute__((warn_unused_result)) bool evhost_has_input(const evhost *host);
+__attribute__((warn_unused_result)) uint64_t evhost_starts(const evhost *host);
+__attribute__((warn_unused_result)) uint64_t evhost_next_seq(const evhost *host, uint16_t system);
+__attribute__((warn_unused_result)) uint64_t evhost_synced_end(const evhost *host);
+__attribute__((warn_unused_result)) uint16_t evhost_selector(const evhost *host, uint16_t system, const char *name);
+__attribute__((warn_unused_result)) const void *evhost_state(const evhost *host, uint16_t system, uint16_t selector, uint32_t *bytes);
 
 typedef struct evhost_space {
     uint64_t free_bytes;
@@ -239,7 +239,7 @@ typedef struct evhost_space {
     uint64_t push_mark;
 } evhost_space;
 
-bool evhost_space_read(const evhost *host, evhost_space *space);
-evhost_rc evhost_scan(evhost *host, rawfile_visit_fn visit, void *context);
+__attribute__((warn_unused_result)) bool evhost_space_read(const evhost *host, evhost_space *space);
+__attribute__((warn_unused_result)) evhost_rc evhost_scan(evhost *host, rawfile_visit_fn visit, void *context);
 
 #endif

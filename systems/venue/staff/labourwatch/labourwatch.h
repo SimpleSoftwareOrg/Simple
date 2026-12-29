@@ -80,14 +80,14 @@ enum {
 
 extern const ev_module labourwatch_module;
 extern const clockwake_probe labourwatch_clock_probe;
-clockwake_need labourwatch_need(const labourwatch_world *world, int64_t time_us);
-clockwake_need labourwatch_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need labourwatch_need(const labourwatch_world *world, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need labourwatch_need_view(const ev_view *view, int64_t time_us);
 
-bool labourwatch_labour_kind(uint16_t kind);
-bool labourwatch_subject_fits(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
-uint32_t labourwatch_raised_count(const labourwatch_raises *raises);
-bool labourwatch_raised(const labourwatch_raises *raises, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
-bool labourwatch_waiting(const labourwatch_raises *raises, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) bool labourwatch_labour_kind(uint16_t kind);
+__attribute__((warn_unused_result)) bool labourwatch_subject_fits(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) uint32_t labourwatch_raised_count(const labourwatch_raises *raises);
+__attribute__((warn_unused_result)) bool labourwatch_raised(const labourwatch_raises *raises, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) bool labourwatch_waiting(const labourwatch_raises *raises, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 void labourwatch_finding_subject(const contracts_finding *finding, uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 void labourwatch_day_subject(int32_t day, uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 

@@ -38,27 +38,27 @@ typedef struct limits_line {
     crew_limit_seen seen;
 } limits_line;
 
-bool limits_is_whole(core_str_t table);
-bool limits_next_line(core_str_t *rest, limits_line *line);
-bool limits_name_of(uint8_t vendor, core_str_t text, limits_name *name);
-bool limits_has_whole(uint8_t vendor);
+__attribute__((warn_unused_result)) bool limits_is_whole(core_str_t table);
+__attribute__((warn_unused_result)) bool limits_next_line(core_str_t *rest, limits_line *line);
+__attribute__((warn_unused_result)) bool limits_name_of(uint8_t vendor, core_str_t text, limits_name *name);
+__attribute__((warn_unused_result)) bool limits_has_whole(uint8_t vendor);
 
-uint32_t limits_place(const limits_account *account, uint8_t window, uint8_t group);
-bool limits_is_empty_row(const limits_row *row, int64_t now_us);
-bool limits_is_due(const limits_book *book, int64_t now_us);
-bool limits_held_ends(const limits_held *held, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t limits_place(const limits_account *account, uint8_t window, uint8_t group);
+__attribute__((warn_unused_result)) bool limits_is_empty_row(const limits_row *row, int64_t now_us);
+__attribute__((warn_unused_result)) bool limits_is_due(const limits_book *book, int64_t now_us);
+__attribute__((warn_unused_result)) bool limits_held_ends(const limits_held *held, int64_t now_us);
 
 void limits_take_table(limits_turn *turn, core_str_t table);
 void limits_take_refusal(limits_turn *turn, const crew_seat_ended *event);
 void limits_say(const limits_turn *turn);
 
-const limits_book *limits_read_book(const ev_view *view);
-unsigned char *limits_emit_wanted(ev_out *out, const proc_start_wanted *event, uint32_t tail_bytes);
-bool limits_emit_seen(ev_out *out, const crew_limit_seen *event);
-bool limits_emit_pace(ev_out *out, const crew_pace_changed *event);
-bool limits_emit_held(ev_out *out, const crew_reset_held *event);
-bool limits_emit_answered(ev_out *out, const crew_answered *event);
-bool limits_emit_kill(ev_out *out, const proc_kill_wanted *event);
+__attribute__((warn_unused_result)) const limits_book *limits_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *limits_emit_wanted(ev_out *out, const proc_start_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool limits_emit_seen(ev_out *out, const crew_limit_seen *event);
+__attribute__((warn_unused_result)) bool limits_emit_pace(ev_out *out, const crew_pace_changed *event);
+__attribute__((warn_unused_result)) bool limits_emit_held(ev_out *out, const crew_reset_held *event);
+__attribute__((warn_unused_result)) bool limits_emit_answered(ev_out *out, const crew_answered *event);
+__attribute__((warn_unused_result)) bool limits_emit_kill(ev_out *out, const proc_kill_wanted *event);
 
 void limits_on_asked(const ev_view *view, const ev_head *head, const crew_asked *event, ev_out *out);
 void limits_on_seat_ended(const ev_view *view, const ev_head *head, const crew_seat_ended *event, ev_out *out);

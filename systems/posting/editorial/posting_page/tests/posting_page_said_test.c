@@ -117,7 +117,7 @@ static const json_value_t *said_test_render_sheet(ctest_t *test, const posting_v
     CHECK(test, core_buf_init(&out, said_test_json, sizeof said_test_json));
     CHECK(test, json_w_init(&said_test_writer, &out));
     CHECK(test, rows_data_write(data, place, &words, &said_test_writer));
-    core_arena_init(arena, said_test_arena_mem, sizeof said_test_arena_mem);
+    (void)core_arena_init(arena, said_test_arena_mem, sizeof said_test_arena_mem);
     CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
     return root;
 }

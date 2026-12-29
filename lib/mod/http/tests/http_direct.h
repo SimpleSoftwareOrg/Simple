@@ -33,6 +33,6 @@ typedef struct http_direct_scene {
 } http_direct_scene;
 
 void http_direct_run(const http_direct_scene *scene, uint32_t handler, const void *event, http_direct_book *book);
-bool http_direct_sent(const http_direct_book *book, uint64_t conn, const char *bytes);
+__attribute__((warn_unused_result)) bool http_direct_sent(const http_direct_book *book, uint64_t conn, const char *bytes);
 
 #endif

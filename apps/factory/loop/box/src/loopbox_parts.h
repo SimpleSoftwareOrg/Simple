@@ -7,12 +7,12 @@ typedef enum loopbox_state { LOOPBOX_NONE = 0, LOOPBOX_CREATED, LOOPBOX_WORKS, L
 
 typedef enum loopbox_which { LOOPBOX_PATCH = 0, LOOPBOX_BASE } loopbox_which;
 
-bool loopbox_base_has_check(loopbox *box, bool *has);
-bool loopbox_start(loopbox *box, loopbox_which which);
-bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state);
-bool loopbox_list(loopbox *box, core_str_t *runs);
-bool loopbox_drop(loopbox *box);
-core_str_t loopbox_last_line(core_str_t said);
+__attribute__((warn_unused_result)) bool loopbox_base_has_check(loopbox *box, bool *has);
+__attribute__((warn_unused_result)) bool loopbox_start(loopbox *box, loopbox_which which);
+__attribute__((warn_unused_result)) bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state);
+__attribute__((warn_unused_result)) bool loopbox_list(loopbox *box, core_str_t *runs);
+__attribute__((warn_unused_result)) bool loopbox_drop(loopbox *box);
+__attribute__((warn_unused_result)) core_str_t loopbox_last_line(core_str_t said);
 void loopbox_keep_said(loopbox *box, core_str_t said, bool only_red);
 
 #endif

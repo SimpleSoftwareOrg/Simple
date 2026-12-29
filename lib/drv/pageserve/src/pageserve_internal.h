@@ -50,23 +50,23 @@ typedef struct pageserve_reply {
 } pageserve_reply;
 
 void pageserve_wipe(void *memory, size_t bytes);
-core_str_t pageserve_host_of(core_str_t origin);
-uint64_t pageserve_now(const pageserve *driver);
-uint64_t pageserve_later(uint64_t moment, uint64_t span);
-bool pageserve_wall(const pageserve *driver, int64_t *seconds);
+__attribute__((warn_unused_result)) core_str_t pageserve_host_of(core_str_t origin);
+__attribute__((warn_unused_result)) uint64_t pageserve_now(const pageserve *driver);
+__attribute__((warn_unused_result)) uint64_t pageserve_later(uint64_t moment, uint64_t span);
+__attribute__((warn_unused_result)) bool pageserve_wall(const pageserve *driver, int64_t *seconds);
 
-bool pageserve_files_sound(const pageserve_config *config);
-bool pageserve_shell_write(pageserve *driver);
-pageserve_place pageserve_file_place(const pageserve *driver, webhead_bytes rest);
-webhead_bytes pageserve_path_part(webhead_bytes target);
-pageserve_route pageserve_path_route(webhead_bytes path);
-pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target);
+__attribute__((warn_unused_result)) bool pageserve_files_sound(const pageserve_config *config);
+__attribute__((warn_unused_result)) bool pageserve_shell_write(pageserve *driver);
+__attribute__((warn_unused_result)) pageserve_place pageserve_file_place(const pageserve *driver, webhead_bytes rest);
+__attribute__((warn_unused_result)) webhead_bytes pageserve_path_part(webhead_bytes target);
+__attribute__((warn_unused_result)) pageserve_route pageserve_path_route(webhead_bytes path);
+__attribute__((warn_unused_result)) pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target);
 
 __attribute__((warn_unused_result)) bool pageserve_query_read(webhead_bytes query, pageserve_target *target);
 
 __attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
 
-bool pageserve_viewing(const pageserve_slot *slot);
+__attribute__((warn_unused_result)) bool pageserve_viewing(const pageserve_slot *slot);
 __attribute__((warn_unused_result)) uint16_t pageserve_viewer_status(pageserve *driver, pageserve_slot *slot, pageserve_route route, uint16_t status);
 
 void pageserve_tally_roll(pageserve *driver, int64_t now_utc);
@@ -80,9 +80,9 @@ void pageserve_tally_slow_minute(pageserve *driver);
 void pageserve_tally_press(pageserve *driver);
 void pageserve_tally_press_strange(pageserve *driver);
 
-bool pageserve_presses_on(const pageserve_presses *presses);
-bool pageserve_presses_sound(const pageserve_presses *presses);
-uint16_t pageserve_press_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields, size_t *body_len);
+__attribute__((warn_unused_result)) bool pageserve_presses_on(const pageserve_presses *presses);
+__attribute__((warn_unused_result)) bool pageserve_presses_sound(const pageserve_presses *presses);
+__attribute__((warn_unused_result)) uint16_t pageserve_press_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields, size_t *body_len);
 void pageserve_press_enter(pageserve *driver, uint32_t index, size_t head_bytes, size_t body_len);
 void pageserve_read_body(pageserve *driver, uint32_t index);
 void pageserve_press_late(pageserve *driver, uint32_t index);
@@ -93,8 +93,8 @@ void pageserve_press_drop(pageserve *driver, uint32_t index);
 void pageserve_look_enter(pageserve *driver, uint32_t index);
 void pageserve_look_late(pageserve *driver, uint32_t index);
 void pageserve_look_work(pageserve *driver);
-bool pageserve_looking(const pageserve_slot *slot);
-bool pageserve_look_due(const pageserve *driver);
+__attribute__((warn_unused_result)) bool pageserve_looking(const pageserve_slot *slot);
+__attribute__((warn_unused_result)) bool pageserve_look_due(const pageserve *driver);
 void pageserve_turn_to(const pageserve *driver, uint32_t index);
 
 void pageserve_accept(pageserve *driver);
@@ -102,7 +102,7 @@ void pageserve_close(pageserve *driver, uint32_t index);
 void pageserve_close_all(pageserve *driver);
 void pageserve_restart(pageserve *driver, uint64_t starts);
 void pageserve_service(pageserve *driver, uint32_t index);
-bool pageserve_discard_ended(pageserve *driver, uint32_t index);
+__attribute__((warn_unused_result)) bool pageserve_discard_ended(pageserve *driver, uint32_t index);
 
 void pageserve_read_head(pageserve *driver, uint32_t index);
 

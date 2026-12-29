@@ -35,17 +35,17 @@ static core_str_t file_text(void) {
 
 static core_str_t next_part(core_str_t *rest, const char *mark) {
     core_str_t part;
-    core_str_split_once(*rest, word(mark), &part, rest);
+    (void)core_str_split_once(*rest, word(mark), &part, rest);
     return part;
 }
 
 static core_str_t section(const char *title) {
     core_str_t rest = {(const char *)checks_book_readme, checks_book_readme_len};
     core_str_t table_text;
-    core_str_split_once(rest, word(title), NULL, &rest);
-    core_str_split_once(rest, word("|---"), NULL, &rest);
-    core_str_split_once(rest, word("\n"), NULL, &rest);
-    core_str_split_once(rest, word("\n\n"), &table_text, NULL);
+    (void)core_str_split_once(rest, word(title), NULL, &rest);
+    (void)core_str_split_once(rest, word("|---"), NULL, &rest);
+    (void)core_str_split_once(rest, word("\n"), NULL, &rest);
+    (void)core_str_split_once(rest, word("\n\n"), &table_text, NULL);
     return table_text;
 }
 

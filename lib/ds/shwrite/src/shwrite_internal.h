@@ -81,62 +81,62 @@ typedef struct shwrite_patch_flags {
     core_str_t new_path;
 } shwrite_patch_flags;
 
-bool shwrite_is(core_str_t text, const char *word);
-bool shwrite_begins(core_str_t text, char byte);
-core_str_t shwrite_behind(core_str_t text, size_t bytes);
-bool shwrite_is_option(core_str_t word);
-bool shwrite_sign_ok(core_str_t sign);
-bool shwrite_line_next(core_str_t text, size_t *offset, shwrite_line *line);
+__attribute__((warn_unused_result)) bool shwrite_is(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool shwrite_begins(core_str_t text, char byte);
+__attribute__((warn_unused_result)) core_str_t shwrite_behind(core_str_t text, size_t bytes);
+__attribute__((warn_unused_result)) bool shwrite_is_option(core_str_t word);
+__attribute__((warn_unused_result)) bool shwrite_sign_ok(core_str_t sign);
+__attribute__((warn_unused_result)) bool shwrite_line_next(core_str_t text, size_t *offset, shwrite_line *line);
 
 void shwrite_say_begin(shwrite_work *work);
 void shwrite_say_put(shwrite_work *work, const char *text);
 void shwrite_say_str(shwrite_work *work, core_str_t text);
 void shwrite_say_num(shwrite_work *work, uint64_t value);
 void shwrite_say_end(shwrite_work *work);
-bool shwrite_refuse(shwrite_work *work, const char *text);
-bool shwrite_refuse_path(shwrite_work *work, core_str_t path, const char *after);
-bool shwrite_other(shwrite_work *work);
-bool shwrite_other_text(shwrite_work *work, const char *text);
-bool shwrite_other_path(shwrite_work *work, core_str_t path, const char *after);
-bool shwrite_other_quoted(shwrite_work *work, core_str_t word, const char *after);
-bool shwrite_refuse_option(shwrite_work *work, core_str_t word, const char *after);
-core_str_t shwrite_clip(core_str_t text);
+__attribute__((warn_unused_result)) bool shwrite_refuse(shwrite_work *work, const char *text);
+__attribute__((warn_unused_result)) bool shwrite_refuse_path(shwrite_work *work, core_str_t path, const char *after);
+__attribute__((warn_unused_result)) bool shwrite_other(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_other_text(shwrite_work *work, const char *text);
+__attribute__((warn_unused_result)) bool shwrite_other_path(shwrite_work *work, core_str_t path, const char *after);
+__attribute__((warn_unused_result)) bool shwrite_other_quoted(shwrite_work *work, core_str_t word, const char *after);
+__attribute__((warn_unused_result)) bool shwrite_refuse_option(shwrite_work *work, core_str_t word, const char *after);
+__attribute__((warn_unused_result)) core_str_t shwrite_clip(core_str_t text);
 
-bool shwrite_ends_slash(core_str_t word);
-core_str_t shwrite_base(core_str_t path);
-bool shwrite_names_file(const shwrite_work *work, core_str_t word);
-bool shwrite_path(shwrite_work *work, core_str_t word, core_str_t *out);
-uint8_t shwrite_look(const shwrite_work *work, core_str_t path, treerows_entry *entry);
-bool shwrite_read_bytes(shwrite_work *work, core_str_t path, const treerows_row *row, core_str_t *out);
-bool shwrite_join(core_str_t folder, core_str_t name, char out[TREEROWS_PATH_ROOM], core_str_t *slice);
+__attribute__((warn_unused_result)) bool shwrite_ends_slash(core_str_t word);
+__attribute__((warn_unused_result)) core_str_t shwrite_base(core_str_t path);
+__attribute__((warn_unused_result)) bool shwrite_names_file(const shwrite_work *work, core_str_t word);
+__attribute__((warn_unused_result)) bool shwrite_path(shwrite_work *work, core_str_t word, core_str_t *out);
+__attribute__((warn_unused_result)) uint8_t shwrite_look(const shwrite_work *work, core_str_t path, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool shwrite_read_bytes(shwrite_work *work, core_str_t path, const treerows_row *row, core_str_t *out);
+__attribute__((warn_unused_result)) bool shwrite_join(core_str_t folder, core_str_t name, char out[TREEROWS_PATH_ROOM], core_str_t *slice);
 
-shwrite_change *shwrite_find_change(shwrite_list *list, core_str_t path);
-shwrite_change *shwrite_add(shwrite_work *work, shwrite_kind kind, core_str_t path);
-bool shwrite_settle(shwrite_work *work);
-core_str_t shwrite_made_from(const shwrite_list *list, size_t start);
+__attribute__((warn_unused_result)) shwrite_change *shwrite_find_change(shwrite_list *list, core_str_t path);
+__attribute__((warn_unused_result)) shwrite_change *shwrite_add(shwrite_work *work, shwrite_kind kind, core_str_t path);
+__attribute__((warn_unused_result)) bool shwrite_settle(shwrite_work *work);
+__attribute__((warn_unused_result)) core_str_t shwrite_made_from(const shwrite_list *list, size_t start);
 
 void shwrite_walk_begin(shwrite_work *work, core_str_t folder);
-bool shwrite_walk_next(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_walk_next(shwrite_work *work);
 
 void shwrite_learn(shwrite_search *search, uint32_t *steps);
-bool shwrite_next(shwrite_search *search, size_t *place);
+__attribute__((warn_unused_result)) bool shwrite_next(shwrite_search *search, size_t *place);
 void shwrite_near(shwrite_work *work, core_str_t text, core_str_t wanted);
-size_t shwrite_count_lines(core_str_t text, size_t limit);
+__attribute__((warn_unused_result)) size_t shwrite_count_lines(core_str_t text, size_t limit);
 
-bool shwrite_run_write(shwrite_work *work);
-bool shwrite_run_replace(shwrite_work *work);
-bool shwrite_run_patch(shwrite_work *work);
-bool shwrite_run_tee(shwrite_work *work);
-bool shwrite_run_remove(shwrite_work *work);
-bool shwrite_run_move(shwrite_work *work);
-bool shwrite_run_copy(shwrite_work *work);
-bool shwrite_run_mkdir(shwrite_work *work);
-bool shwrite_run_touch(shwrite_work *work);
-bool shwrite_run_chmod(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_write(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_replace(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_patch(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_tee(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_remove(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_move(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_copy(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_mkdir(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_touch(shwrite_work *work);
+__attribute__((warn_unused_result)) bool shwrite_run_chmod(shwrite_work *work);
 
-bool shwrite_hunk_head(core_str_t line, size_t line_num, shwrite_hunk *hunk, bool *matched);
-bool shwrite_hunk_body(shwrite_work *work, core_str_t input, size_t *offset, shwrite_hunk *hunk);
-bool shwrite_hunk_apply(shwrite_work *work, core_str_t input, shwrite_hunk_state *state, const shwrite_hunk *hunk);
-bool shwrite_hunk_finish(shwrite_work *work, shwrite_hunk_state *state);
+__attribute__((warn_unused_result)) bool shwrite_hunk_head(core_str_t line, size_t line_num, shwrite_hunk *hunk, bool *matched);
+__attribute__((warn_unused_result)) bool shwrite_hunk_body(shwrite_work *work, core_str_t input, size_t *offset, shwrite_hunk *hunk);
+__attribute__((warn_unused_result)) bool shwrite_hunk_apply(shwrite_work *work, core_str_t input, shwrite_hunk_state *state, const shwrite_hunk *hunk);
+__attribute__((warn_unused_result)) bool shwrite_hunk_finish(shwrite_work *work, shwrite_hunk_state *state);
 
 #endif

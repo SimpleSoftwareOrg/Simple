@@ -145,7 +145,7 @@ static void t_a_new_one_goes_before_other_modes(ctest_t *test) {
 
 static void t_other_modes_go_before_another_project(ctest_t *test) {
     slotpick_kit_begin(&g_case);
-    slotpick_kit_add(&g_case, SLOTPICK_KIT_SOUTH, 100);
+    (void)slotpick_kit_add(&g_case, SLOTPICK_KIT_SOUTH, 100);
     north(9999, 9)->modes = 2;
     CHECK(test, takes(SLOTPICK_OTHER_MODES, 1));
 }
@@ -156,7 +156,7 @@ static void t_sixteen_slots_are_the_most(ctest_t *test) {
     g_case.question.room = true;
     while (g_case.count < SLOTPICK_SLOTS - 1) slotpick_kit_add(&g_case, SLOTPICK_KIT_SOUTH, 9999)->busy = true;
     CHECK(test, makes(SLOTPICK_NO_WARM_ONE));
-    slotpick_kit_add(&g_case, SLOTPICK_KIT_WEST, 9999);
+    (void)slotpick_kit_add(&g_case, SLOTPICK_KIT_WEST, 9999);
     CHECK(test, waits(SLOTPICK_KEPT_FOR_OTHERS));
     CHECK_EQ_U64(test, slotpick_choose(&table, &g_case.question).reason, SLOTPICK_TOO_MANY);
     CHECK_EQ_U64(test, slotpick_choose(&table, &g_case.question).kind, SLOTPICK_WAIT);

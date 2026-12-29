@@ -75,18 +75,18 @@ typedef struct icash_seen_category {
 
 extern const ev_module icash_seen_module;
 
-uint64_t icash_seen_digest(const void *bytes, size_t count);
-const icash_seen_row *icash_seen_find(const icash_seen_rows *seen, uint32_t pos_id);
-uint32_t icash_seen_between(const icash_seen_rows *seen, uint32_t low, uint32_t high);
-uint32_t icash_seen_live_between(const outside_money_money *money, uint32_t low, uint32_t high);
-bool icash_seen_live(const outside_money_money *money, uint32_t pos_id);
-bool icash_seen_open(const icash_seen_view *seen, uint32_t listed);
-bool icash_seen_same(const icash_seen_view *seen, const pos_put_item *put, const pos_put_name *name);
-const icash_seen_group *icash_seen_group_find(const icash_seen_rows *seen, uint32_t group);
-bool icash_seen_group_told(const icash_seen_view *seen, const pos_group *put);
-bool icash_seen_category_same(const icash_seen_view *seen, const icash_seen_category *put);
-bool icash_seen_taken(const icash_seen_row *row, const pos_put_item *put);
-bool icash_seen_lately(int64_t put_at_us, int64_t now_us);
-uint32_t icash_seen_copies(const icash_seen_view *seen, const pos_put_item *put);
+__attribute__((warn_unused_result)) uint64_t icash_seen_digest(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) const icash_seen_row *icash_seen_find(const icash_seen_rows *seen, uint32_t pos_id);
+__attribute__((warn_unused_result)) uint32_t icash_seen_between(const icash_seen_rows *seen, uint32_t low, uint32_t high);
+__attribute__((warn_unused_result)) uint32_t icash_seen_live_between(const outside_money_money *money, uint32_t low, uint32_t high);
+__attribute__((warn_unused_result)) bool icash_seen_live(const outside_money_money *money, uint32_t pos_id);
+__attribute__((warn_unused_result)) bool icash_seen_open(const icash_seen_view *seen, uint32_t listed);
+__attribute__((warn_unused_result)) bool icash_seen_same(const icash_seen_view *seen, const pos_put_item *put, const pos_put_name *name);
+__attribute__((warn_unused_result)) const icash_seen_group *icash_seen_group_find(const icash_seen_rows *seen, uint32_t group);
+__attribute__((warn_unused_result)) bool icash_seen_group_told(const icash_seen_view *seen, const pos_group *put);
+__attribute__((warn_unused_result)) bool icash_seen_category_same(const icash_seen_view *seen, const icash_seen_category *put);
+__attribute__((warn_unused_result)) bool icash_seen_taken(const icash_seen_row *row, const pos_put_item *put);
+__attribute__((warn_unused_result)) bool icash_seen_lately(int64_t put_at_us, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t icash_seen_copies(const icash_seen_view *seen, const pos_put_item *put);
 
 #endif

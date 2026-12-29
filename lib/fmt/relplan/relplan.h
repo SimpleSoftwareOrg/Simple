@@ -122,11 +122,11 @@ typedef struct relplan_names {
     uint32_t count;
 } relplan_names;
 
-bool relplan_read(core_str_t text, relplan_way way, relplan *plan, relplan_refusal *why);
-bool relplan_after(const relplan_request *request, relplan *plan, relplan_refusal *why);
-bool relplan_check(const relplan *plan, const relplan_names *names, relplan_refusal *why);
-bool relplan_fits(const relplan *plan, core_str_t reason, relplan_refusal *why);
-relplan_wait relplan_waits(const relplan *plan, uint32_t place);
-bool relplan_write(const relplan *plan, core_buf_t *into);
+__attribute__((warn_unused_result)) bool relplan_read(core_str_t text, relplan_way way, relplan *plan, relplan_refusal *why);
+__attribute__((warn_unused_result)) bool relplan_after(const relplan_request *request, relplan *plan, relplan_refusal *why);
+__attribute__((warn_unused_result)) bool relplan_check(const relplan *plan, const relplan_names *names, relplan_refusal *why);
+__attribute__((warn_unused_result)) bool relplan_fits(const relplan *plan, core_str_t reason, relplan_refusal *why);
+__attribute__((warn_unused_result)) relplan_wait relplan_waits(const relplan *plan, uint32_t place);
+__attribute__((warn_unused_result)) bool relplan_write(const relplan *plan, core_buf_t *into);
 
 #endif

@@ -73,8 +73,8 @@ typedef struct appwire_line {
     bool unchecked;
 } appwire_line;
 
-appwire_reason appwire_read(core_str_t text, appwire_side side, appwire_line *line);
-bool appwire_write(core_buf_t *into, const appwire_line *line);
-const char *appwire_reason_text(appwire_reason reason);
+__attribute__((warn_unused_result)) appwire_reason appwire_read(core_str_t text, appwire_side side, appwire_line *line);
+__attribute__((warn_unused_result)) bool appwire_write(core_buf_t *into, const appwire_line *line);
+__attribute__((warn_unused_result)) const char *appwire_reason_text(appwire_reason reason);
 
 #endif

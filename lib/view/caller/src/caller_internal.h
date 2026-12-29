@@ -22,8 +22,8 @@ enum {
 
 enum { CALLER_VERDICT_OK = 0, CALLER_VERDICTS = HTTP_VERDICT_MAX + 1 };
 
-uint8_t caller_class_of_verdict(uint8_t verdict);
-bool caller_text_readable(core_str_t text);
-core_str_t caller_empty(void);
+__attribute__((warn_unused_result)) uint8_t caller_class_of_verdict(uint8_t verdict);
+__attribute__((warn_unused_result)) bool caller_text_readable(core_str_t text);
+__attribute__((warn_unused_result)) core_str_t caller_empty(void);
 
 #endif

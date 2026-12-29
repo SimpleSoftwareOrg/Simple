@@ -73,21 +73,21 @@ extern kit_world linelink_kit;
 extern uint16_t linelink_kit_refuse_kind;
 
 void linelink_kit_app_reset(void);
-const kit_log *linelink_kit_log(void);
-unsigned char linelink_kit_byte(uint32_t from, uint64_t number, uint32_t index);
+__attribute__((warn_unused_result)) const kit_log *linelink_kit_log(void);
+__attribute__((warn_unused_result)) unsigned char linelink_kit_byte(uint32_t from, uint64_t number, uint32_t index);
 
-linelink_config linelink_kit_config(void);
+__attribute__((warn_unused_result)) linelink_config linelink_kit_config(void);
 void linelink_kit_reset(void);
-bool linelink_kit_start(void);
+__attribute__((warn_unused_result)) bool linelink_kit_start(void);
 void linelink_kit_crash(void);
-bool linelink_kit_turn(void);
-bool linelink_kit_turns(uint32_t count, uint32_t each_ms);
+__attribute__((warn_unused_result)) bool linelink_kit_turn(void);
+__attribute__((warn_unused_result)) bool linelink_kit_turns(uint32_t count, uint32_t each_ms);
 void linelink_kit_link_only(void);
-bool linelink_kit_host_only(void);
-bool linelink_kit_ask(uint32_t connection, uint64_t number, uint32_t length);
+__attribute__((warn_unused_result)) bool linelink_kit_host_only(void);
+__attribute__((warn_unused_result)) bool linelink_kit_ask(uint32_t connection, uint64_t number, uint32_t length);
 
 void linelink_helper_step(kit_helper *helper);
 void linelink_helper_cut(kit_helper *helper);
-uint32_t linelink_raw(const void *bytes, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t linelink_raw(const void *bytes, uint32_t len);
 
 #endif

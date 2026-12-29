@@ -3,8 +3,8 @@
 
 #include "lib/drv/linelink/linelink.h"
 
-bool linelink_can_push(const linelink *link);
-bool linelink_opening(const linelink *link, uint32_t connection);
+__attribute__((warn_unused_result)) bool linelink_can_push(const linelink *link);
+__attribute__((warn_unused_result)) bool linelink_opening(const linelink *link, uint32_t connection);
 void linelink_push(linelink *link, uint16_t kind, const void *fixed, uint32_t len);
 void linelink_doom(linelink_slot *slot, uint8_t reason);
 void linelink_read(linelink *link, uint32_t index);

@@ -9,7 +9,7 @@ static void priced(scorebook_key key, uint64_t item, uint64_t price) {
     scorebook_fact fact = scorebook_kit_fact(SCOREBOOK_TRIED, key.model, item, 0);
     fact.key = key;
     fact.price = price;
-    scorebook_kit_note(&fact);
+    (void)scorebook_kit_note(&fact);
 }
 
 static void check_price(ctest_t *test, uint32_t model, uint64_t price, scorebook_from from) {

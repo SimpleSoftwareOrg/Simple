@@ -14,9 +14,9 @@ static void refused(ctest_t *test, itembook_rc answer, itembook_rc wanted) {
 }
 
 static void open_two(void) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
-    itembook_kit_open(2, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
+    (void)itembook_kit_open(2, 0);
 }
 
 static void t_two_stages_are_open_at_once(ctest_t *test) {
@@ -35,14 +35,14 @@ static void t_two_stages_are_open_at_once(ctest_t *test) {
 
 static void t_the_same_stage_twice_is_refused(ctest_t *test) {
     open_two();
-    itembook_kit_begin_stage(1, 0);
-    itembook_kit_begin_stage(1, LAST);
+    (void)itembook_kit_begin_stage(1, 0);
+    (void)itembook_kit_begin_stage(1, LAST);
     itembook_kit_remember();
     refused(test, itembook_kit_begin_stage(1, KIT_STAGE), ITEMBOOK_SAME_STAGE);
     refused(test, itembook_kit_begin_stage(1, 0), ITEMBOOK_SAME_STAGE);
     refused(test, itembook_kit_begin_stage(1, LAST), ITEMBOOK_SAME_STAGE);
     refused(test, itembook_kit_end_stage(1, 1), ITEMBOOK_STAGE_NOT_OPEN);
-    itembook_kit_end_stage(1, LAST);
+    (void)itembook_kit_end_stage(1, LAST);
     itembook_kit_remember();
     refused(test, itembook_kit_end_stage(1, LAST), ITEMBOOK_STAGE_NOT_OPEN);
 }
@@ -60,8 +60,8 @@ static void t_an_unknown_stage_or_item_is_refused(ctest_t *test) {
 
 static void t_a_closed_item_keeps_the_stages_it_had(ctest_t *test) {
     open_two();
-    itembook_kit_begin_stage(1, LAST);
-    itembook_kit_close(1);
+    (void)itembook_kit_begin_stage(1, LAST);
+    (void)itembook_kit_close(1);
     CHECK_EQ_U64(test, itembook_kit_stages(1), first_bit | UINT64_C(1) << LAST);
 }
 

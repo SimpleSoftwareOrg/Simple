@@ -33,10 +33,10 @@ typedef struct shread_kit_said {
     char errors[SHREAD_KIT_ROOM];
 } shread_kit_said;
 
-bool shread_kit_open(void);
-bool shread_kit_set(const char *path, treerows_mode mode, const char *text);
+__attribute__((warn_unused_result)) bool shread_kit_open(void);
+__attribute__((warn_unused_result)) bool shread_kit_set(const char *path, treerows_mode mode, const char *text);
 void shread_kit_hide_contents(void);
-const treerows_port *shread_kit_port(void);
+__attribute__((warn_unused_result)) const treerows_port *shread_kit_port(void);
 void shread_kit_call(const shread_call *call, size_t budget, size_t room, shread_kit_said *said);
 void shread_kit_run(const shread_kit_asked *asked, shread_kit_said *said);
 

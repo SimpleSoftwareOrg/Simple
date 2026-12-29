@@ -31,40 +31,40 @@ enum { KEYRING_BENCH_SECOND = 1000000, KEYRING_BENCH_OWNER = 1, KEYRING_BENCH_PU
 
 extern const int64_t keyring_bench_t0;
 
-bool keyring_bench_open(bool judge_wakes);
-bool keyring_bench_open_alone(void);
-bool keyring_bench_open_ready(void);
-evtest_kit *keyring_bench_kit(void);
-const keyring_state *keyring_bench_state(void);
-int64_t keyring_bench_now(void);
+__attribute__((warn_unused_result)) bool keyring_bench_open(bool judge_wakes);
+__attribute__((warn_unused_result)) bool keyring_bench_open_alone(void);
+__attribute__((warn_unused_result)) bool keyring_bench_open_ready(void);
+__attribute__((warn_unused_result)) evtest_kit *keyring_bench_kit(void);
+__attribute__((warn_unused_result)) const keyring_state *keyring_bench_state(void);
+__attribute__((warn_unused_result)) int64_t keyring_bench_now(void);
 void keyring_bench_at(int64_t time_us);
-bool keyring_bench_step(uint16_t kind, const void *payload, uint32_t length);
-bool keyring_bench_start(uint64_t starts);
-bool keyring_bench_tick(void);
+__attribute__((warn_unused_result)) bool keyring_bench_step(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool keyring_bench_start(uint64_t starts);
+__attribute__((warn_unused_result)) bool keyring_bench_tick(void);
 
-keyring_opener_asked keyring_bench_asking(uint8_t kind, uint16_t machine, uint16_t replaces);
+__attribute__((warn_unused_result)) keyring_opener_asked keyring_bench_asking(uint8_t kind, uint16_t machine, uint16_t replaces);
 void keyring_bench_public(uint32_t seed, char public_part[KEYRING_BENCH_PUBLIC]);
-bool keyring_bench_ask(const keyring_opener_asked *event, uint32_t seed);
-bool keyring_bench_yes(acts_accepted *yes);
-acts_accepted keyring_bench_yes_out(uint16_t opener, uint8_t why);
-bool keyring_bench_accept(const acts_accepted *yes);
-uint32_t keyring_bench_agree(const acts_accepted *yes);
-uint32_t keyring_bench_let_in(const keyring_opener_asked *event, uint32_t seed);
-uint32_t keyring_bench_take_out(uint16_t opener, uint8_t why);
+__attribute__((warn_unused_result)) bool keyring_bench_ask(const keyring_opener_asked *event, uint32_t seed);
+__attribute__((warn_unused_result)) bool keyring_bench_yes(acts_accepted *yes);
+__attribute__((warn_unused_result)) acts_accepted keyring_bench_yes_out(uint16_t opener, uint8_t why);
+__attribute__((warn_unused_result)) bool keyring_bench_accept(const acts_accepted *yes);
+__attribute__((warn_unused_result)) uint32_t keyring_bench_agree(const acts_accepted *yes);
+__attribute__((warn_unused_result)) uint32_t keyring_bench_let_in(const keyring_opener_asked *event, uint32_t seed);
+__attribute__((warn_unused_result)) uint32_t keyring_bench_take_out(uint16_t opener, uint8_t why);
 
-keyring_key_changed keyring_bench_changing(uint16_t key, uint32_t version, uint8_t action);
-bool keyring_bench_change_named(const keyring_key_changed *event, const char *name);
-bool keyring_bench_change_with(const keyring_key_changed *event);
-bool keyring_bench_change(uint16_t key, uint32_t version, uint8_t action);
-bool keyring_bench_use(uint16_t key, uint16_t place, uint32_t version, int64_t last_us);
-bool keyring_bench_lock(uint64_t number, uint32_t openers);
-bool keyring_bench_copy(uint64_t number, uint16_t machine);
-bool keyring_bench_not_locked(uint64_t number, uint8_t reason);
-const keyring_key *keyring_bench_key(uint16_t key);
-const keyring_opener *keyring_bench_opener(uint16_t opener);
+__attribute__((warn_unused_result)) keyring_key_changed keyring_bench_changing(uint16_t key, uint32_t version, uint8_t action);
+__attribute__((warn_unused_result)) bool keyring_bench_change_named(const keyring_key_changed *event, const char *name);
+__attribute__((warn_unused_result)) bool keyring_bench_change_with(const keyring_key_changed *event);
+__attribute__((warn_unused_result)) bool keyring_bench_change(uint16_t key, uint32_t version, uint8_t action);
+__attribute__((warn_unused_result)) bool keyring_bench_use(uint16_t key, uint16_t place, uint32_t version, int64_t last_us);
+__attribute__((warn_unused_result)) bool keyring_bench_lock(uint64_t number, uint32_t openers);
+__attribute__((warn_unused_result)) bool keyring_bench_copy(uint64_t number, uint16_t machine);
+__attribute__((warn_unused_result)) bool keyring_bench_not_locked(uint64_t number, uint8_t reason);
+__attribute__((warn_unused_result)) const keyring_key *keyring_bench_key(uint16_t key);
+__attribute__((warn_unused_result)) const keyring_opener *keyring_bench_opener(uint16_t opener);
 
-uint32_t keyring_bench_count(uint16_t kind);
-bool keyring_bench_said(uint16_t kind, uint32_t which, void *event, uint32_t bytes);
-const char *keyring_bench_text(uint32_t *length);
+__attribute__((warn_unused_result)) uint32_t keyring_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) bool keyring_bench_said(uint16_t kind, uint32_t which, void *event, uint32_t bytes);
+__attribute__((warn_unused_result)) const char *keyring_bench_text(uint32_t *length);
 
 #endif

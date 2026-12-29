@@ -53,33 +53,33 @@ typedef struct evfollow_kit_commit {
     uint64_t value;
 } evfollow_kit_commit;
 
-bool evfollow_kit_start(uint64_t seed);
+__attribute__((warn_unused_result)) bool evfollow_kit_start(uint64_t seed);
 void evfollow_kit_use(ports_kfs_t port);
-simfs_t *evfollow_kit_disk(void);
-ports_kfs_t evfollow_kit_port(void);
-ports_random_t evfollow_kit_random(void);
-core_str_t evfollow_kit_name(void);
-unsigned char *evfollow_kit_buffer(void);
-unsigned char *evfollow_kit_group(void);
-unsigned char *evfollow_kit_window(void);
+__attribute__((warn_unused_result)) simfs_t *evfollow_kit_disk(void);
+__attribute__((warn_unused_result)) ports_kfs_t evfollow_kit_port(void);
+__attribute__((warn_unused_result)) ports_random_t evfollow_kit_random(void);
+__attribute__((warn_unused_result)) core_str_t evfollow_kit_name(void);
+__attribute__((warn_unused_result)) unsigned char *evfollow_kit_buffer(void);
+__attribute__((warn_unused_result)) unsigned char *evfollow_kit_group(void);
+__attribute__((warn_unused_result)) unsigned char *evfollow_kit_window(void);
 
-bool evfollow_kit_open_writer(rawfile *writer, rawfile_guard *guard);
-bool evfollow_kit_open_reader(evfollow *reader, const evfollow_place *from);
-rawfile_rc evfollow_kit_read_whole(evfollow_visit visit, rawfile_opened *opened);
-bool evfollow_kit_same_lists(const evfollow_kit_list *first, const evfollow_kit_list *second);
-evfollow_visit evfollow_kit_visit(evfollow_kit_list *list);
-bool evfollow_kit_record(void *context, const rawfile_record *record);
+__attribute__((warn_unused_result)) bool evfollow_kit_open_writer(rawfile *writer, rawfile_guard *guard);
+__attribute__((warn_unused_result)) bool evfollow_kit_open_reader(evfollow *reader, const evfollow_place *from);
+__attribute__((warn_unused_result)) rawfile_rc evfollow_kit_read_whole(evfollow_visit visit, rawfile_opened *opened);
+__attribute__((warn_unused_result)) bool evfollow_kit_same_lists(const evfollow_kit_list *first, const evfollow_kit_list *second);
+__attribute__((warn_unused_result)) evfollow_visit evfollow_kit_visit(evfollow_kit_list *list);
+__attribute__((warn_unused_result)) bool evfollow_kit_record(void *context, const rawfile_record *record);
 void evfollow_kit_fill_payload(unsigned char *into, uint64_t seq, uint32_t length);
-uint32_t evfollow_kit_put_event(unsigned char *where, uint32_t room, uint64_t seq, uint32_t length);
-uint32_t evfollow_kit_put_received(unsigned char *where, uint32_t room, const rawfile_origin *origin, uint32_t length);
-bool evfollow_kit_commit_events(rawfile *writer, uint64_t first_seq, uint32_t count, uint32_t length);
-bool evfollow_kit_append_raw(const unsigned char *bytes, uint32_t count);
-bool evfollow_kit_truncate(uint64_t size);
-uint64_t evfollow_kit_size(void);
-bool evfollow_kit_read_raw(uint64_t offset, unsigned char *into, uint32_t count);
-bool evfollow_kit_replace_raw(const unsigned char *bytes, uint32_t count);
-bool evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fields);
-bool evfollow_kit_file_value(uint64_t *value);
-uint32_t evfollow_kit_group_crc(const unsigned char *group, uint32_t bytes);
+__attribute__((warn_unused_result)) uint32_t evfollow_kit_put_event(unsigned char *where, uint32_t room, uint64_t seq, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t evfollow_kit_put_received(unsigned char *where, uint32_t room, const rawfile_origin *origin, uint32_t length);
+__attribute__((warn_unused_result)) bool evfollow_kit_commit_events(rawfile *writer, uint64_t first_seq, uint32_t count, uint32_t length);
+__attribute__((warn_unused_result)) bool evfollow_kit_append_raw(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) bool evfollow_kit_truncate(uint64_t size);
+__attribute__((warn_unused_result)) uint64_t evfollow_kit_size(void);
+__attribute__((warn_unused_result)) bool evfollow_kit_read_raw(uint64_t offset, unsigned char *into, uint32_t count);
+__attribute__((warn_unused_result)) bool evfollow_kit_replace_raw(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) bool evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fields);
+__attribute__((warn_unused_result)) bool evfollow_kit_file_value(uint64_t *value);
+__attribute__((warn_unused_result)) uint32_t evfollow_kit_group_crc(const unsigned char *group, uint32_t bytes);
 
 #endif

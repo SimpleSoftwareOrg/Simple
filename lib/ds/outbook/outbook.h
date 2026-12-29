@@ -75,14 +75,14 @@ typedef struct outbook_order {
 } outbook_order;
 
 void outbook_init(outbook *book, const outbook_memory *memory, const uint64_t limits[OUTBOOK_PLACES]);
-outbook_rc outbook_put(outbook *book, const outbook_output *output);
-bool outbook_use(outbook *book, const outbook_digest *digest, uint64_t workspace, uint64_t now_s);
-bool outbook_pin(outbook *book, const outbook_digest *digest);
-bool outbook_unpin(outbook *book, const outbook_digest *digest);
-uint32_t outbook_done(outbook *book, uint64_t workspace, const outbook_digest *keep, uint32_t keep_count);
-bool outbook_next(const outbook *book, uint64_t now_s, outbook_order *order);
-bool outbook_carried(outbook *book, const outbook_order *order);
-bool outbook_lose(outbook *book, const outbook_digest *digest);
-const outbook_row *outbook_find(const outbook *book, const outbook_digest *digest);
+__attribute__((warn_unused_result)) outbook_rc outbook_put(outbook *book, const outbook_output *output);
+__attribute__((warn_unused_result)) bool outbook_use(outbook *book, const outbook_digest *digest, uint64_t workspace, uint64_t now_s);
+__attribute__((warn_unused_result)) bool outbook_pin(outbook *book, const outbook_digest *digest);
+__attribute__((warn_unused_result)) bool outbook_unpin(outbook *book, const outbook_digest *digest);
+__attribute__((warn_unused_result)) uint32_t outbook_done(outbook *book, uint64_t workspace, const outbook_digest *keep, uint32_t keep_count);
+__attribute__((warn_unused_result)) bool outbook_next(const outbook *book, uint64_t now_s, outbook_order *order);
+__attribute__((warn_unused_result)) bool outbook_carried(outbook *book, const outbook_order *order);
+__attribute__((warn_unused_result)) bool outbook_lose(outbook *book, const outbook_digest *digest);
+__attribute__((warn_unused_result)) const outbook_row *outbook_find(const outbook *book, const outbook_digest *digest);
 
 #endif

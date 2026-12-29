@@ -33,10 +33,10 @@ typedef struct shfind_kit_said {
     char errors[SHFIND_KIT_ROOM];
 } shfind_kit_said;
 
-bool shfind_kit_open(void);
-bool shfind_kit_set(const char *path, treerows_mode mode, core_str_t text);
+__attribute__((warn_unused_result)) bool shfind_kit_open(void);
+__attribute__((warn_unused_result)) bool shfind_kit_set(const char *path, treerows_mode mode, core_str_t text);
 void shfind_kit_hide_contents(void);
-const treerows_port *shfind_kit_port(void);
+__attribute__((warn_unused_result)) const treerows_port *shfind_kit_port(void);
 void shfind_kit_split(const char *line, core_str_t *words, shfind_call *call);
 void shfind_kit_call(const shfind_call *call, size_t budget, size_t room, shfind_kit_said *said);
 void shfind_kit_run(const shfind_kit_asked *asked, shfind_kit_said *said);

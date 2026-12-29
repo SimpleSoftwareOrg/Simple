@@ -78,7 +78,7 @@ static void blame(goodline_row *row, simrng_t *random) {
     if (has_false_step(&span)) row->has_false_step = true;
     answer = ask(row, &span);
     if (answer.kind != LANDBLAME_CHANGE) return;
-    goodline_kit_mark(&g_line, CHECK_ONE, span.landings[answer.step]);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, span.landings[answer.step]);
     row->marked = goodline_kit_of(&g_line, CHECK_ONE).fault;
     if (row->repair != 0) return;
     row->repair = g_line.newest + 1u + (uint32_t)simrng_below(random, REPAIR_AFTER);
@@ -100,7 +100,7 @@ static void end_build(goodline_row *row, simrng_t *random) {
     goodline_red red = {.check = CHECK_ONE};
     uint32_t landing = g_line.building;
     bool says_red = is_red(row, landing) != turns_wrong(row, random);
-    goodline_kit_end(&g_line, landing, &red, says_red ? 1 : 0);
+    (void)goodline_kit_end(&g_line, landing, &red, says_red ? 1 : 0);
 }
 
 static void withdraw_wrong(goodline_row *row, simrng_t *random) {
@@ -113,10 +113,10 @@ static void move_by_hand(goodline_row *row, simrng_t *random) {
     uint32_t newest = g_line.newest;
     uint32_t good = (uint32_t)simrng_below(random, row->fault);
     if (!row->has_moves) return;
-    if (simrng_below(random, BY_HAND_ONE_IN) == 0) goodline_kit_outside(&g_line, newest + 1u + (uint32_t)simrng_below(random, FARTHEST_JUMP));
+    if (simrng_below(random, BY_HAND_ONE_IN) == 0) (void)goodline_kit_outside(&g_line, newest + 1u + (uint32_t)simrng_below(random, FARTHEST_JUMP));
     if (newest < row->fault && g_line.newest > row->fault) row->fault = g_line.newest;
     row->last = larger(row->last, row->fault + 1u);
-    if (simrng_below(random, BY_HAND_ONE_IN) == 0) goodline_kit_good(&g_line, good, SIGN);
+    if (simrng_below(random, BY_HAND_ONE_IN) == 0) (void)goodline_kit_good(&g_line, good, SIGN);
 }
 
 static void land_more(const goodline_row *row, uint32_t more) {
@@ -143,7 +143,7 @@ static goodline_row play(simrng_t *random, goodline_row row) {
     memset(&g_line, 0, sizeof g_line);
     memset(g_was_wrong, 0, sizeof g_was_wrong);
     goodline_kit_land_to(&g_line, 1);
-    goodline_kit_green(&g_line, 1);
+    (void)goodline_kit_green(&g_line, 1);
     for (uint32_t round = 0; round < ROUNDS && step(&row, random); round++) continue;
     return row;
 }
@@ -186,7 +186,7 @@ static void t_moves_by_hand_hide_no_fault(ctest_t *test) {
 static void begin(uint32_t good, uint32_t newest) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, good);
-    goodline_kit_green(&g_line, good);
+    (void)goodline_kit_green(&g_line, good);
     goodline_kit_land_to(&g_line, newest);
 }
 
@@ -202,35 +202,35 @@ static uint32_t found(uint32_t fault) {
 
 static void t_a_fault_under_a_withdrawn_green_is_found(ctest_t *test) {
     begin(5, 10);
-    goodline_kit_green(&g_line, 10);
+    (void)goodline_kit_green(&g_line, 10);
     goodline_kit_land_to(&g_line, 20);
-    goodline_kit_start(&g_line, 20);
-    goodline_kit_withdraw(&g_line, 10);
-    goodline_kit_end(&g_line, 20, &(goodline_red){.check = CHECK_ONE}, 1);
+    (void)goodline_kit_start(&g_line, 20);
+    (void)goodline_kit_withdraw(&g_line, 10);
+    (void)goodline_kit_end(&g_line, 20, &(goodline_red){.check = CHECK_ONE}, 1);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).landings[0], 5);
     CHECK_EQ_U64(test, found(8), 8);
 }
 
 static void t_a_fault_whose_repair_was_withdrawn_is_found_again(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_red(&g_line, 9, CHECK_ONE);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_red(&g_line, 9, CHECK_ONE);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     goodline_kit_land_to(&g_line, 12);
-    goodline_kit_green(&g_line, 12);
-    goodline_kit_withdraw(&g_line, 12);
-    goodline_kit_red(&g_line, 12, CHECK_ONE);
+    (void)goodline_kit_green(&g_line, 12);
+    (void)goodline_kit_withdraw(&g_line, 12);
+    (void)goodline_kit_red(&g_line, 12, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).landings[0], 4);
     CHECK_EQ_U64(test, found(7), 7);
 }
 
 static void t_a_fault_after_a_withdrawn_red_is_found(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_red(&g_line, 9, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 9, CHECK_ONE);
     goodline_kit_land_to(&g_line, 12);
-    goodline_kit_withdraw(&g_line, 9);
-    goodline_kit_red(&g_line, 12, CHECK_ONE);
+    (void)goodline_kit_withdraw(&g_line, 9);
+    (void)goodline_kit_red(&g_line, 12, CHECK_ONE);
     goodline_kit_land_to(&g_line, 16);
-    goodline_kit_red(&g_line, 16, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 16, CHECK_ONE);
     CHECK_EQ_U64(test, found(11), 11);
     CHECK_EQ_U64(test, goodline_kit_mark(&g_line, CHECK_ONE, 11), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 10);
@@ -238,8 +238,8 @@ static void t_a_fault_after_a_withdrawn_red_is_found(ctest_t *test) {
 
 static void break_and_repair(void) {
     begin(4, 10);
-    goodline_kit_red(&g_line, 10, CHECK_ONE);
-    goodline_kit_mark(&g_line, CHECK_ONE, 6);
+    (void)goodline_kit_red(&g_line, 10, CHECK_ONE);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 6);
     goodline_kit_land_to(&g_line, 13);
 }
 
@@ -263,14 +263,14 @@ static void t_a_tree_that_owes_another_check_is_a_first_step(ctest_t *test) {
     break_and_repair();
     CHECK_EQ_U64(test, goodline_kit_owed(&g_line, 13, CHECK_TWO), GOODLINE_APPLIED);
     goodline_kit_land_to(&g_line, 18);
-    goodline_kit_start(&g_line, 18);
+    (void)goodline_kit_start(&g_line, 18);
     CHECK_EQ_U64(test, goodline_kit_end(&g_line, 18, reds, 2), GOODLINE_APPLIED);
     check_second_fault(test);
 }
 
 static void t_a_newest_tree_that_owes_this_check_is_no_first_step(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_owed(&g_line, 9, CHECK_ONE);
+    (void)goodline_kit_owed(&g_line, 9, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 7, CHECK_ONE), GOODLINE_APPLIED);
     goodline_kit_land_to(&g_line, 14);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 14, CHECK_ONE), GOODLINE_APPLIED);

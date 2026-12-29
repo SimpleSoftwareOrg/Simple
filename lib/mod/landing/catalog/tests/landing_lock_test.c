@@ -43,9 +43,9 @@ static void t_landing_lock_names_each_entry_in_its_place(ctest_t *test) {
         core_str_t number;
         core_str_t name;
         uint64_t place = 0;
-        core_str_split_once(line, word(" "), &number, &name);
+        (void)core_str_split_once(line, word(" "), &number, &name);
         if (!core_parse_u64(number, &place) || next == LANDING_KIT_ENTRIES) continue;
-        core_str_split_once(name, word(" "), &name, NULL);
+        (void)core_str_split_once(name, word(" "), &name, NULL);
         CHECK_EQ_U64(test, place, next);
         CHECK(test, core_str_eq(name, word(landing_library.entries[next]->name)));
         next++;

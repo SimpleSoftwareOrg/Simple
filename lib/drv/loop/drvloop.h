@@ -56,10 +56,10 @@ typedef struct drvloop {
     bool work_left;
 } drvloop;
 
-bool drvloop_init(drvloop *loop, const drvloop_config *config);
-bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
-bool drvloop_deliver(void *context, const evhost_delivery *delivery);
-drvloop_rc drvloop_turn(drvloop *loop);
-uint32_t drvloop_wait_ms(const drvloop *loop);
+__attribute__((warn_unused_result)) bool drvloop_init(drvloop *loop, const drvloop_config *config);
+__attribute__((warn_unused_result)) bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
+__attribute__((warn_unused_result)) bool drvloop_deliver(void *context, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) drvloop_rc drvloop_turn(drvloop *loop);
+__attribute__((warn_unused_result)) uint32_t drvloop_wait_ms(const drvloop *loop);
 
 #endif

@@ -49,8 +49,8 @@ typedef struct knowhow_pieces {
 _Static_assert(sizeof(knowhow_piece) == 16, "knowhow_piece must be 16 bytes");
 
 void knowhow_pieces_open(knowhow_pieces *walk, core_str_t steps, core_str_t body);
-bool knowhow_pieces_next(knowhow_pieces *walk, knowhow_piece *piece);
-bool knowhow_pieces_cut(const knowhow_pieces *walk);
-size_t knowhow_pieces_plain(core_str_t source, char *place, size_t room);
+__attribute__((warn_unused_result)) bool knowhow_pieces_next(knowhow_pieces *walk, knowhow_piece *piece);
+__attribute__((warn_unused_result)) bool knowhow_pieces_cut(const knowhow_pieces *walk);
+__attribute__((warn_unused_result)) size_t knowhow_pieces_plain(core_str_t source, char *place, size_t room);
 
 #endif

@@ -57,13 +57,13 @@ static void note_is(ctest_t *test, uint32_t place, choice_note wanted) {
 
 static void t_the_rule_sees_what_is_missing_and_what_the_link_has_left(ctest_t *test) {
     placesim_moving_begin()->place = note_and_take_the_first;
-    placesim_moving_machine((placesim_pace){.link_kib_per_s = LINK, .keep_s = 60});
-    placesim_moving_machine((placesim_pace){.keep_s = 60});
+    (void)placesim_moving_machine((placesim_pace){.link_kib_per_s = LINK, .keep_s = 60});
+    (void)placesim_moving_machine((placesim_pace){.keep_s = 60});
     placesim_moving_set(5000);
-    placesim_moving_job(0, 1, 0);
-    placesim_moving_job(2000, 1, 0);
-    placesim_moving_job(66000, 1, 0);
-    placesim_moving_job(66000, 0, 0);
+    (void)placesim_moving_job(0, 1, 0);
+    (void)placesim_moving_job(2000, 1, 0);
+    (void)placesim_moving_job(66000, 1, 0);
+    (void)placesim_moving_job(66000, 0, 0);
     g_noted = 0;
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, g_noted, 4);
@@ -91,7 +91,7 @@ static void invented_day(void) {
 }
 
 static void t_moverule_beats_the_blind_choice_when_files_are_large(ctest_t *test) {
-    placesim_moving_begin();
+    (void)placesim_moving_begin();
     invented_day();
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, g_result.mean_ms, 166965);
@@ -111,7 +111,7 @@ static void random_list(uint64_t seed, uint32_t limits) {
     simrng_t random;
     uint64_t asked_ms = 0;
     simrng_seed(&random, seed);
-    placesim_moving_begin();
+    (void)placesim_moving_begin();
     for (uint32_t set = 0; set < PLACESIM_MOVING_SETS; set++) placesim_moving_set(below(&random, 3000));
     for (uint32_t index = 0; index < 3; index++) {
         placesim_pace pace;
@@ -160,17 +160,17 @@ static void t_without_limits_and_sets_nothing_changes(ctest_t *test) {
 }
 
 static placesim_rc one_reader(uint32_t disk_kib, uint32_t disk_kib_per_s, uint32_t jobs) {
-    placesim_moving_begin();
-    placesim_moving_machine((placesim_pace){.disk_kib_per_s = disk_kib_per_s});
+    (void)placesim_moving_begin();
+    (void)placesim_moving_machine((placesim_pace){.disk_kib_per_s = disk_kib_per_s});
     for (uint32_t index = 0; index < jobs; index++) placesim_moving_reader(0, disk_kib);
     return placesim_moving_run(&g_result);
 }
 
 static void t_a_plan_with_wrong_sets_or_endless_reading_is_refused(ctest_t *test) {
     placesim_moving *moving = placesim_moving_begin();
-    placesim_moving_machine((placesim_pace){0});
+    (void)placesim_moving_machine((placesim_pace){0});
     placesim_moving_set(5);
-    placesim_moving_job(0, 2, 0);
+    (void)placesim_moving_job(0, 2, 0);
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_E_JOB);
     placesim_moving_set(5);
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_OK);
@@ -191,8 +191,8 @@ static void no_loads(ctest_t *test) {
 }
 
 static void run_with_loads(ctest_t *test) {
-    placesim_moving_begin();
-    placesim_moving_machine((placesim_pace){.disk_kib_per_s = 1000, .link_kib_per_s = LINK});
+    (void)placesim_moving_begin();
+    (void)placesim_moving_machine((placesim_pace){.disk_kib_per_s = 1000, .link_kib_per_s = LINK});
     placesim_moving_set(5000);
     placesim_moving_job(0, 1, 7)->disk_kib = 2000;
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_OK);
@@ -207,7 +207,7 @@ static void t_an_empty_or_refused_plan_keeps_no_loads_of_the_run_before(ctest_t 
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_OK);
     no_loads(test);
     run_with_loads(test);
-    placesim_moving_job(0, 2, 0);
+    (void)placesim_moving_job(0, 2, 0);
     CHECK_EQ_U64(test, placesim_moving_run(&g_result), PLACESIM_E_JOB);
     no_loads(test);
 }

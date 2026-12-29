@@ -10,7 +10,7 @@ typedef struct landworld_truth {
     uint64_t unsteady[LANDWORLD_CHECKS / LANDWORLD_SET_BITS];
 } landworld_truth;
 
-bool landworld_has(const uint64_t *set, uint32_t check);
+__attribute__((warn_unused_result)) bool landworld_has(const uint64_t *set, uint32_t check);
 void landworld_put(uint64_t *set, uint32_t check);
 void landworld_find(const landworld *world, const landworld_stack *stack, landworld_truth *truth);
 

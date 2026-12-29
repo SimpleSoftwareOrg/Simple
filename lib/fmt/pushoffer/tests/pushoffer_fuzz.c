@@ -56,7 +56,7 @@ static void check_fine_offer(const pushoffer_reader *reader, const pushoffer_off
     fuzz_require(reader->command_count == 1);
     fuzz_require(offer->word >= PUSHOFFER_ITEM && offer->word <= PUSHOFFER_PUSH);
     fuzz_require(offer->number >= 1);
-    core_buf_init(&builder, expected, sizeof expected);
+    (void)core_buf_init(&builder, expected, sizeof expected);
     core_buf_put_str(&builder, core_str_from_cstr("refs/for/latest/"));
     core_buf_put_str(&builder, core_str_from_cstr(words[offer->word]));
     core_buf_put_u64(&builder, offer->number);
@@ -82,14 +82,14 @@ static void compare_readers(void) {
 
 static void check_answers(const pushoffer_place *place) {
     core_str_t reason = core_str_from_cstr("no");
-    core_buf_init(&buf_whole, answer_whole, sizeof answer_whole);
-    core_buf_init(&buf_piece, answer_piece, sizeof answer_piece);
+    (void)core_buf_init(&buf_whole, answer_whole, sizeof answer_whole);
+    (void)core_buf_init(&buf_piece, answer_piece, sizeof answer_piece);
     check_answer_pair(pushoffer_greet(&whole_reader, &buf_whole), pushoffer_greet(&piece_reader, &buf_piece));
-    core_buf_init(&buf_whole, answer_whole, sizeof answer_whole);
-    core_buf_init(&buf_piece, answer_piece, sizeof answer_piece);
+    (void)core_buf_init(&buf_whole, answer_whole, sizeof answer_whole);
+    (void)core_buf_init(&buf_piece, answer_piece, sizeof answer_piece);
     check_answer_pair(pushoffer_take(&whole_reader, place, &buf_whole), pushoffer_take(&piece_reader, place, &buf_piece));
-    core_buf_init(&buf_whole, answer_whole, sizeof answer_whole);
-    core_buf_init(&buf_piece, answer_piece, sizeof answer_piece);
+    (void)core_buf_init(&buf_whole, answer_whole, sizeof answer_whole);
+    (void)core_buf_init(&buf_piece, answer_piece, sizeof answer_piece);
     check_answer_pair(pushoffer_refuse(&whole_reader, reason, &buf_whole), pushoffer_refuse(&piece_reader, reason, &buf_piece));
 }
 
@@ -98,11 +98,11 @@ static void run_case(core_str_t input, size_t step) {
     pushoffer_refusal refusal_whole;
     pushoffer_refusal refusal_piece;
     pushoffer_start(&whole_reader);
-    pushoffer_feed(&whole_reader, input);
+    (void)pushoffer_feed(&whole_reader, input);
     pushoffer_start(&piece_reader);
     for (size_t offset = 0; offset < input.len; offset += step) {
         size_t take = input.len - offset < step ? input.len - offset : step;
-        pushoffer_feed(&piece_reader, (core_str_t){input.ptr + offset, take});
+        (void)pushoffer_feed(&piece_reader, (core_str_t){input.ptr + offset, take});
     }
     compare_readers();
     refusal_whole = pushoffer_judge(&whole_reader, &whole_offer);

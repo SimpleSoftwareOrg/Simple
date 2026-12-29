@@ -7,6 +7,6 @@
 #include "lib/base/core/str.h"
 
 void posting_refusals_guard_text(uint16_t tool, core_str_t text);
-bool posting_refusals_guard_reply(uint16_t tool, const char *text, bool is_ok);
+__attribute__((warn_unused_result)) bool posting_refusals_guard_reply(uint16_t tool, const char *text, bool is_ok);
 
 #endif

@@ -45,6 +45,6 @@ _Static_assert(sizeof(access_view_taken) == 24584, "who took whom in is 24,584 b
 
 extern const ev_module access_view_module;
 
-const rows_table *access_view_table_of(uint16_t tool);
+__attribute__((warn_unused_result)) const rows_table *access_view_table_of(uint16_t tool);
 
 #endif

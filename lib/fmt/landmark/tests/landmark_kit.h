@@ -18,9 +18,9 @@ typedef struct landmark_kit_output {
 extern const char landmark_kit_question_hex[LANDMARK_QUESTION_HEX + 1];
 
 void landmark_kit_fill_mark(landmark_mark *mark);
-bool landmark_kit_marks_equal(const landmark_mark *left, const landmark_mark *right);
-bool landmark_kit_changes_equal(const landmark_mark *left, const landmark_mark *right);
-bool landmark_kit_breaks_equal(const landmark_mark *left, const landmark_mark *right);
-core_str_t landmark_kit_write(landmark_kit_output *output, core_str_t message, const landmark_mark *mark);
+__attribute__((warn_unused_result)) bool landmark_kit_marks_equal(const landmark_mark *left, const landmark_mark *right);
+__attribute__((warn_unused_result)) bool landmark_kit_changes_equal(const landmark_mark *left, const landmark_mark *right);
+__attribute__((warn_unused_result)) bool landmark_kit_breaks_equal(const landmark_mark *left, const landmark_mark *right);
+__attribute__((warn_unused_result)) core_str_t landmark_kit_write(landmark_kit_output *output, core_str_t message, const landmark_mark *mark);
 
 #endif

@@ -59,9 +59,9 @@ _Static_assert(MONTHCHANGE_RAISED_WORDS * 64 == MONTHCHANGE_CLOSES * MONTHCHECK_
 extern const ev_module monthchange_module;
 extern const clockwake_probe monthchange_clock_probe;
 
-bool monthchange_raised(const monthchange_raises *raises, int32_t month, uint8_t closes);
-bool monthchange_waiting(const monthchange_raises *raises, int32_t month, uint8_t closes);
-clockwake_need monthchange_need(const monthchange_world *world, int64_t time_us);
-clockwake_need monthchange_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) bool monthchange_raised(const monthchange_raises *raises, int32_t month, uint8_t closes);
+__attribute__((warn_unused_result)) bool monthchange_waiting(const monthchange_raises *raises, int32_t month, uint8_t closes);
+__attribute__((warn_unused_result)) clockwake_need monthchange_need(const monthchange_world *world, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need monthchange_need_view(const ev_view *view, int64_t time_us);
 
 #endif

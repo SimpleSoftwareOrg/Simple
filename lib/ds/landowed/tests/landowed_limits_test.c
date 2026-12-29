@@ -20,9 +20,9 @@ static void begin(uint32_t rows) {
     const landowed_build build = {&first, g_reds, 1, rows};
     memset(&g_table, 0, sizeof g_table);
     for (uint32_t index = 0; index <= LANDOWED_ROWS; index++) g_reds[index] = (landowed_red){FOLDER, CHECK + index};
-    landowed_kit_name(&g_table, first, FOLDER, 1);
-    landowed_kit_agree(&g_table, first);
-    if (rows != 0) landowed_kit_land(&g_table, 1, &build);
+    (void)landowed_kit_name(&g_table, first, FOLDER, 1);
+    (void)landowed_kit_agree(&g_table, first);
+    if (rows != 0) (void)landowed_kit_land(&g_table, 1, &build);
 }
 
 static void remember(void) {
@@ -35,8 +35,8 @@ static void refused(ctest_t *test, landowed_rc answer, landowed_rc wanted) {
 }
 
 static void name_second(void) {
-    landowed_kit_name(&g_table, second, FOLDER, 1);
-    landowed_kit_agree(&g_table, second);
+    (void)landowed_kit_name(&g_table, second, FOLDER, 1);
+    (void)landowed_kit_agree(&g_table, second);
     remember();
 }
 
@@ -63,8 +63,8 @@ static void t_one_check_in_two_folders_needs_two_rows(ctest_t *test) {
     const landowed_red two[] = {{FOLDER, CHECK + LANDOWED_ROWS}, {FOLDER + 1, CHECK + LANDOWED_ROWS}};
     const landowed_build build = {&second, two, 1, 2};
     begin(LANDOWED_ROWS - 1);
-    landowed_kit_name(&g_table, second, FOLDER, 2);
-    landowed_kit_agree(&g_table, second);
+    (void)landowed_kit_name(&g_table, second, FOLDER, 2);
+    (void)landowed_kit_agree(&g_table, second);
     remember();
     CHECK_EQ_U64(test, g_table.row_count, LANDOWED_ROWS - 1);
     CHECK_EQ_U64(test, landowed_may_land(&g_table, &build), LANDOWED_ROWS_FULL);
@@ -88,14 +88,14 @@ static void t_the_33rd_folder_is_refused(ctest_t *test) {
     refused(test, landowed_kit_name(&g_table, second, FOLDER, LANDOWED_FOLDERS + 1), LANDOWED_TOO_MANY_FOLDERS);
     refused(test, landowed_kit_name(&g_table, second, FOLDER, 0), LANDOWED_NO_FOLDERS);
     CHECK_EQ_U64(test, landowed_kit_name(&g_table, second, FOLDER, LANDOWED_FOLDERS), LANDOWED_APPLIED);
-    landowed_kit_agree(&g_table, second);
+    (void)landowed_kit_agree(&g_table, second);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 2, second, (landowed_red){FOLDER + LANDOWED_FOLDERS, CHECK}), LANDOWED_RED_NOT_NAMED);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, 2, second, (landowed_red){FOLDER + LANDOWED_FOLDERS - 1, CHECK}), LANDOWED_APPLIED);
 }
 
 static void t_the_65th_offer_is_refused(ctest_t *test) {
     memset(&g_table, 0, sizeof g_table);
-    for (uint32_t change = 1; change <= LANDOWED_OFFERS; change++) landowed_kit_name(&g_table, (landowed_change){change, 1}, FOLDER, 1);
+    for (uint32_t change = 1; change <= LANDOWED_OFFERS; change++) (void)landowed_kit_name(&g_table, (landowed_change){change, 1}, FOLDER, 1);
     CHECK_EQ_U64(test, g_table.offer_count, LANDOWED_OFFERS);
     remember();
     refused(test, landowed_kit_name(&g_table, (landowed_change){LANDOWED_OFFERS + 1, 1}, FOLDER, 1), LANDOWED_OFFERS_FULL);

@@ -10,30 +10,30 @@
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 #include "systems/outside/foreign/outside_foreign.h"
 
-const d1_parse_walk *d1_parse_read_walk(const ev_view *view);
-const d1_parse_brands *d1_parse_read_brands(const ev_view *view);
-const d1_seen_rows *d1_parse_read_seen(const ev_view *view);
-const outside_venue_venue *d1_parse_read_venue(const ev_view *view);
-const d1_content_base *d1_parse_read_image_base(const ev_view *view);
+__attribute__((warn_unused_result)) const d1_parse_walk *d1_parse_read_walk(const ev_view *view);
+__attribute__((warn_unused_result)) const d1_parse_brands *d1_parse_read_brands(const ev_view *view);
+__attribute__((warn_unused_result)) const d1_seen_rows *d1_parse_read_seen(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_venue_venue *d1_parse_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const d1_content_base *d1_parse_read_image_base(const ev_view *view);
 
-bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event);
-unsigned char *d1_parse_emit_calendar_put_name(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
-unsigned char *d1_parse_emit_calendar_put_slug(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
-unsigned char *d1_parse_emit_calendar_put_brand(ev_out *out, const calendar_put_brand *event, uint32_t tail_bytes);
-bool d1_parse_emit_calendar_put_event_series(ev_out *out, const calendar_put_event_series *event);
-unsigned char *d1_parse_emit_calendar_put_series(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes);
-bool d1_parse_emit_calendar_drop_event_gap(ev_out *out, const calendar_drop_event_gap *event);
-bool d1_parse_emit_calendar_drop_series_gap(ev_out *out, const calendar_drop_event_gap *event);
-unsigned char *d1_parse_emit_reservations_put(ev_out *out, const reservations_core *event, uint32_t tail_bytes);
-bool d1_parse_emit_reservations_put_cancelled(ev_out *out, const reservations_cancelled *event);
-bool d1_parse_emit_reservations_drop(ev_out *out, const reservations_removal *event);
-unsigned char *d1_parse_emit_calendar_put_content(ev_out *out, const calendar_put_content *event, uint32_t tail_bytes);
-unsigned char *d1_parse_emit_calendar_put_tickets(ev_out *out, const calendar_put_tickets *event, uint32_t tail_bytes);
-unsigned char *d1_parse_emit_calendar_put_images(ev_out *out, const calendar_put_images *event, uint32_t tail_bytes);
-bool d1_parse_emit_result(ev_out *out, const outcall_result *event);
-bool d1_parse_emit_parse_next(ev_out *out, const d1_parse_next *event);
-bool d1_parse_emit_pull_again(ev_out *out, const d1_pull_again *event);
-bool d1_parse_emit_parse_slice(ev_out *out, const d1_parse_slice *event);
+__attribute__((warn_unused_result)) bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_name(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_slug(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_brand(ev_out *out, const calendar_put_brand *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool d1_parse_emit_calendar_put_event_series(ev_out *out, const calendar_put_event_series *event);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_series(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool d1_parse_emit_calendar_drop_event_gap(ev_out *out, const calendar_drop_event_gap *event);
+__attribute__((warn_unused_result)) bool d1_parse_emit_calendar_drop_series_gap(ev_out *out, const calendar_drop_event_gap *event);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_reservations_put(ev_out *out, const reservations_core *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool d1_parse_emit_reservations_put_cancelled(ev_out *out, const reservations_cancelled *event);
+__attribute__((warn_unused_result)) bool d1_parse_emit_reservations_drop(ev_out *out, const reservations_removal *event);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_content(ev_out *out, const calendar_put_content *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_tickets(ev_out *out, const calendar_put_tickets *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *d1_parse_emit_calendar_put_images(ev_out *out, const calendar_put_images *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool d1_parse_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) bool d1_parse_emit_parse_next(ev_out *out, const d1_parse_next *event);
+__attribute__((warn_unused_result)) bool d1_parse_emit_pull_again(ev_out *out, const d1_pull_again *event);
+__attribute__((warn_unused_result)) bool d1_parse_emit_parse_slice(ev_out *out, const d1_parse_slice *event);
 
 typedef struct d1_parse_room {
     d1_parse_walker walker;
@@ -46,7 +46,7 @@ typedef struct d1_parse_room {
 
 _Static_assert(sizeof(d1_parse_room) <= D1_PARSE_SCRATCH_BYTES, "the walker and a copy of the walk fit the scratch");
 
-d1_parse_room *d1_parse_room_of(ev_out *out);
+__attribute__((warn_unused_result)) d1_parse_room *d1_parse_room_of(ev_out *out);
 void d1_parse_after_slice(ev_out *out, const d1_parse_slice *event);
 void d1_parse_after_pull_again(ev_out *out, const d1_pull_again *event);
 void d1_parse_after_result(ev_out *out, const outcall_result *event);

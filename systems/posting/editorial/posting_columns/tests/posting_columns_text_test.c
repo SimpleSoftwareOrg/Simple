@@ -226,7 +226,7 @@ static const json_value_t *posting_columns_text_test_dom(ctest_t *test, const po
     CHECK(test, json_w_init(&posting_columns_text_test_writer, &out));
     CHECK(test, rows_data_write(&data, place, &words, &posting_columns_text_test_writer));
     CHECK(test, json_w_done(&posting_columns_text_test_writer));
-    core_arena_init(arena, posting_columns_text_test_arena_mem, sizeof posting_columns_text_test_arena_mem);
+    (void)core_arena_init(arena, posting_columns_text_test_arena_mem, sizeof posting_columns_text_test_arena_mem);
     CHECK_EQ_U64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
     return root;
 }

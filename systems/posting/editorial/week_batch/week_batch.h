@@ -108,17 +108,17 @@ _Static_assert(WEEK_BATCH_STATE_BYTES <= EV_MAX_STATE_BYTES, "week_batch_state f
 extern const ev_module week_batch_module;
 
 void week_batch_init(week_batch_state *state);
-bool week_batch_fold(week_batch_state *state, const ev_head *head, const void *payload);
-uint32_t week_batch_count(const week_batch_state *state);
-uint32_t week_batch_unapplied(const week_batch_state *state);
-bool week_batch_is_released(const week_batch_state *state, uint8_t channel, int32_t week_day);
-const week_batch_record *week_batch_find_record(const week_batch_state *state, uint8_t channel, int32_t week_day);
-bool week_batch_post_held(const week_batch_query *query, week_batch_counts *out);
-const posts_entry *week_batch_missing_beside(const week_batch_query *query);
-bool week_batch_group_counts(const week_batch_query *query, uint8_t channel, int32_t week_day, week_batch_counts *out);
+__attribute__((warn_unused_result)) bool week_batch_fold(week_batch_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) uint32_t week_batch_count(const week_batch_state *state);
+__attribute__((warn_unused_result)) uint32_t week_batch_unapplied(const week_batch_state *state);
+__attribute__((warn_unused_result)) bool week_batch_is_released(const week_batch_state *state, uint8_t channel, int32_t week_day);
+__attribute__((warn_unused_result)) const week_batch_record *week_batch_find_record(const week_batch_state *state, uint8_t channel, int32_t week_day);
+__attribute__((warn_unused_result)) bool week_batch_post_held(const week_batch_query *query, week_batch_counts *out);
+__attribute__((warn_unused_result)) const posts_entry *week_batch_missing_beside(const week_batch_query *query);
+__attribute__((warn_unused_result)) bool week_batch_group_counts(const week_batch_query *query, uint8_t channel, int32_t week_day, week_batch_counts *out);
 void week_batch_take_turns(const week_batch_query *query, const week_batch_approvals *approvals, const week_batch_turns *asked);
 void week_batch_outlook_of(const week_batch_query *query, const week_batch_approvals *approvals,
                            week_batch_outlook *answer);
-bool week_batch_waits(const week_batch_query *query, int64_t now_us, int64_t *out_latest_utc);
+__attribute__((warn_unused_result)) bool week_batch_waits(const week_batch_query *query, int64_t now_us, int64_t *out_latest_utc);
 
 #endif

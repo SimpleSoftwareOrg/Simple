@@ -26,12 +26,12 @@ typedef struct testrows_kit_file {
     core_str_t text;
 } testrows_kit_file;
 
-testrows_kit_file testrows_kit_file_at(size_t number);
-core_str_t testrows_kit_wanted(void);
-testrows_given testrows_kit_given(void);
+__attribute__((warn_unused_result)) testrows_kit_file testrows_kit_file_at(size_t number);
+__attribute__((warn_unused_result)) core_str_t testrows_kit_wanted(void);
+__attribute__((warn_unused_result)) testrows_given testrows_kit_given(void);
 void testrows_kit_put(core_buf_t *into, testrows_form form, core_str_t text, size_t piece);
-const char *testrows_kit_rows(testrows_form form, core_str_t text, size_t piece);
-uint64_t testrows_kit_left(void);
+__attribute__((warn_unused_result)) const char *testrows_kit_rows(testrows_form form, core_str_t text, size_t piece);
+__attribute__((warn_unused_result)) uint64_t testrows_kit_left(void);
 void testrows_kit_try(testrows_form form, const uint8_t *data, size_t size);
 
 #endif

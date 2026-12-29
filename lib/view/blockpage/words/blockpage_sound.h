@@ -8,8 +8,8 @@
 
 enum { BLOCKPAGE_KEY = 8, BLOCKPAGE_ADDRESS_BYTES = 200 };
 
-bool blockpage_key_sound(core_str_t key);
-bool blockpage_address_sound(core_str_t address);
-bool blockpage_icon_known(core_str_t icon);
+__attribute__((warn_unused_result)) bool blockpage_key_sound(core_str_t key);
+__attribute__((warn_unused_result)) bool blockpage_address_sound(core_str_t address);
+__attribute__((warn_unused_result)) bool blockpage_icon_known(core_str_t icon);
 
 #endif

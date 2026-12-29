@@ -59,9 +59,9 @@ typedef struct textpool {
 } textpool;
 
 void textpool_init(textpool *pool, const textpool_memory *memory);
-textpool_rc textpool_put(textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES], textpool_text text);
-bool textpool_use(textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES]);
-bool textpool_drop(textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES]);
-bool textpool_get(const textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES], textpool_text *view);
+__attribute__((warn_unused_result)) textpool_rc textpool_put(textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES], textpool_text text);
+__attribute__((warn_unused_result)) bool textpool_use(textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool textpool_drop(textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool textpool_get(const textpool *pool, const uint8_t digest[TEXTPOOL_DIGEST_BYTES], textpool_text *view);
 
 #endif

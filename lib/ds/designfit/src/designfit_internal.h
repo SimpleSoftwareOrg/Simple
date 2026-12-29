@@ -3,8 +3,8 @@
 
 #include "lib/ds/designfit/designfit.h"
 
-bool designfit_tree_valid(const designfit_tree *tree);
-bool designfit_has_child(const designfit_tree *tree, uint32_t part);
+__attribute__((warn_unused_result)) bool designfit_tree_valid(const designfit_tree *tree);
+__attribute__((warn_unused_result)) bool designfit_has_child(const designfit_tree *tree, uint32_t part);
 void designfit_add(designfit_report *report, designfit_finding finding);
 void designfit_check_circles(const designfit_tree *tree, designfit_report *report);
 void designfit_check_parts(const designfit_tree *tree, designfit_report *report);

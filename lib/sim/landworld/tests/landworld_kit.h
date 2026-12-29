@@ -10,9 +10,9 @@ extern landworld_plan kit_plan;
 extern landworld kit_world;
 
 void kit_plan_small(void);
-bool kit_start_small(void);
-landworld_stack kit_stack(uint32_t count, const uint16_t *changes);
-bool kit_build(uint32_t count, const uint16_t *changes, uint32_t slots, landworld_answer *answer);
-bool kit_build_and_keep(uint32_t count, const uint16_t *changes, landworld_answer *answer);
+__attribute__((warn_unused_result)) bool kit_start_small(void);
+__attribute__((warn_unused_result)) landworld_stack kit_stack(uint32_t count, const uint16_t *changes);
+__attribute__((warn_unused_result)) bool kit_build(uint32_t count, const uint16_t *changes, uint32_t slots, landworld_answer *answer);
+__attribute__((warn_unused_result)) bool kit_build_and_keep(uint32_t count, const uint16_t *changes, landworld_answer *answer);
 
 #endif

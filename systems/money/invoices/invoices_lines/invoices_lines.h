@@ -57,8 +57,8 @@ typedef struct invoices_lines_ref {
     uint8_t reserved[3];
 } invoices_lines_ref;
 
-int64_t invoices_lines_seconds_of(int64_t time_us);
-int64_t invoices_lines_add(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) int64_t invoices_lines_seconds_of(int64_t time_us);
+__attribute__((warn_unused_result)) int64_t invoices_lines_add(int64_t left, int64_t right);
 void invoices_lines_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void invoices_lines_put_number(rows *builder, uint64_t value);
 void invoices_lines_put_id(rows *builder, uint64_t value);
@@ -74,25 +74,25 @@ void invoices_lines_put_or(rows *builder, core_str_t value, bool missing, const 
 void invoices_lines_put_person(rows *builder, const invoices_lines_world *world, uint32_t person);
 void invoices_lines_put_field_names(rows *builder, uint32_t fields);
 
-core_str_t invoices_lines_field_name(uint8_t field);
-core_str_t invoices_lines_method_name(uint8_t method);
-core_str_t invoices_lines_kind_name(uint8_t kind);
-core_str_t invoices_lines_mime_name(uint8_t mime);
-core_str_t invoices_lines_currency_code(uint16_t currency);
-uint16_t invoices_lines_missing_bit(uint8_t field);
-size_t invoices_lines_text_limit(uint8_t field);
-uint32_t invoices_lines_incomplete_fields(uint16_t text_missing);
+__attribute__((warn_unused_result)) core_str_t invoices_lines_field_name(uint8_t field);
+__attribute__((warn_unused_result)) core_str_t invoices_lines_method_name(uint8_t method);
+__attribute__((warn_unused_result)) core_str_t invoices_lines_kind_name(uint8_t kind);
+__attribute__((warn_unused_result)) core_str_t invoices_lines_mime_name(uint8_t mime);
+__attribute__((warn_unused_result)) core_str_t invoices_lines_currency_code(uint16_t currency);
+__attribute__((warn_unused_result)) uint16_t invoices_lines_missing_bit(uint8_t field);
+__attribute__((warn_unused_result)) size_t invoices_lines_text_limit(uint8_t field);
+__attribute__((warn_unused_result)) uint32_t invoices_lines_incomplete_fields(uint16_t text_missing);
 
-core_str_t invoices_lines_text(const invoices_lines_world *world, uint32_t invoice, uint8_t field);
-bool invoices_lines_text_missing(const invoices_lines_world *world, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) core_str_t invoices_lines_text(const invoices_lines_world *world, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) bool invoices_lines_text_missing(const invoices_lines_world *world, uint32_t invoice, uint8_t field);
 void invoices_lines_put_note(rows *builder, const invoices_lines_world *world, uint32_t invoice, uint8_t field);
 void invoices_lines_put_text_field(rows *builder, const invoices_lines_world *world, invoices_lines_ref ref, const char *fallback);
 void invoices_lines_put_code(rows *builder, const invoices_lines_world *world, uint32_t invoice, uint8_t field);
 
-money_invoices_link invoices_lines_link_of(const invoices_lines_world *world, uint32_t invoice);
-uint8_t invoices_lines_request_status(const invoices_lines_world *world, uint32_t request);
-bool invoices_lines_entry_live(const invoices_lines_world *world, uint32_t entry);
-uint8_t invoices_lines_pay_state(const invoices_lines_world *world, uint32_t invoice);
+__attribute__((warn_unused_result)) money_invoices_link invoices_lines_link_of(const invoices_lines_world *world, uint32_t invoice);
+__attribute__((warn_unused_result)) uint8_t invoices_lines_request_status(const invoices_lines_world *world, uint32_t request);
+__attribute__((warn_unused_result)) bool invoices_lines_entry_live(const invoices_lines_world *world, uint32_t entry);
+__attribute__((warn_unused_result)) uint8_t invoices_lines_pay_state(const invoices_lines_world *world, uint32_t invoice);
 void invoices_lines_put_request_word(rows *builder, uint8_t status);
 void invoices_lines_put_state(rows *builder, const invoices_lines_world *world, uint32_t invoice);
 void invoices_lines_put_pay(rows *builder, const invoices_lines_world *world, uint32_t invoice);
@@ -102,7 +102,7 @@ void invoices_lines_put_file_line(rows *builder, const invoices_lines_world *wor
 void invoices_lines_put_invoice_line(rows *builder, const invoices_lines_world *world, uint32_t invoice);
 void invoices_lines_put_checks(rows *builder, const invoices_lines_world *world, uint32_t invoice);
 void invoices_lines_put_warning(rows *builder, const invoices_lines_world *world);
-uint32_t invoices_lines_warning_bytes(rows *builder, const invoices_lines_world *world);
+__attribute__((warn_unused_result)) uint32_t invoices_lines_warning_bytes(rows *builder, const invoices_lines_world *world);
 void invoices_lines_put_iban_warning(rows *builder);
 
 #endif

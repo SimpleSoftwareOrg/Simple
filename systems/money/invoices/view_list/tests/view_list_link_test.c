@@ -30,12 +30,12 @@ static invoices_answered_list linked(uint32_t entry) {
 static void t_a_cash_link_that_does_not_add_up_is_warned(ctest_t *test) {
     invoices_answered_list answered = linked(1);
     CHECK(test, opened() && vlb_pay(1, INVOICES_PAID_BY_LEDGER, 1, NULL));
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK_EQ_STR(test, vlb_line(0), "Linked invoice 1 to cash entry 1: paid in cash.");
     CHECK_EQ_STR(test, vlb_line(2), "Cash entry 1: out 50.00 EUR on 2026-11-20 | Lemon Stall; it pays invoices 1.");
     CHECK_EQ_STR(test, vlb_line(3), "Warning: cash entry 1 is 50.00 EUR but the invoices linked to it come to 45.30 EUR.");
     answered.result = INVOICES_RESULT_UNCHANGED;
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK(test, vlb_starts("Already linked; nothing changed.\ninvoice 1 |"));
     CHECK(test, vlb_has("| paid in cash (cash entry 1)\n"));
 }
@@ -45,7 +45,7 @@ static void t_a_live_link_refuses_another(ctest_t *test) {
     invoices_answered_list again = vlb_refused(VIEW_LIST_TOOL_LINK, 1, INVOICES_REJECT_ALREADY_LINKED);
     invoices_answered_list mark = vlb_refused(VIEW_LIST_TOOL_MARK, 1, INVOICES_REJECT_LINKED);
     CHECK(test, opened() && vlb_pay(1, INVOICES_PAID_ELSEWHERE, 0, "owner's card"));
-    vlb_ok(&marked);
+    (void)vlb_ok(&marked);
     CHECK(test, vlb_starts("Marked invoice 1 as paid elsewhere.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | "
                            "45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid elsewhere: owner's card\n"));
     CHECK_EQ_STR(test, vlb_error(&again),
@@ -60,7 +60,7 @@ static void t_unlinking_names_what_the_link_was(ctest_t *test) {
     invoices_answered_list none = vlb_refused(VIEW_LIST_TOOL_UNLINK, 1, INVOICES_REJECT_NOT_LINKED);
     unlinked.pay_before = INVOICES_PAY_PAID;
     CHECK(test, opened() && vlb_pay(1, INVOICES_PAID_ELSEWHERE, 0, "owner's card") && vlb_pay(1, INVOICES_PAID_BY_NONE, 0, NULL));
-    vlb_ok(&unlinked);
+    (void)vlb_ok(&unlinked);
     CHECK(test, vlb_starts("Unlinked invoice 1; it was paid elsewhere: owner's card.\ninvoice 1 |"));
     CHECK_EQ_STR(test, vlb_error(&none), "Refused: invoice 1 has no payment link; nothing changed.\n");
 }
@@ -91,7 +91,7 @@ static void t_a_standing_request_cannot_be_unlinked_but_a_cancelled_one_can(ctes
     CHECK(test, vlb_set_request(1, MONEY_BANK_CANCELLED) && vlb_pay(1, INVOICES_PAID_BY_NONE, 0, NULL));
     unlinked.pay_before = INVOICES_PAY_UNPAID;
     unlinked.request = 1u;
-    vlb_ok(&unlinked);
+    (void)vlb_ok(&unlinked);
     CHECK(test, vlb_starts("Unlinked invoice 1; it was unpaid; request 1 was cancelled.\n"));
 }
 
@@ -99,7 +99,7 @@ static void t_a_mark_is_refused_once_marked(ctest_t *test) {
     invoices_answered_list done = vlb_done(VIEW_LIST_TOOL_MARK, 1);
     invoices_answered_list again = vlb_refused(VIEW_LIST_TOOL_MARK, 1, INVOICES_REJECT_ALREADY_MARKED);
     CHECK(test, opened() && vlb_mark(1, VLB_BORIS, "dup"));
-    vlb_ok(&done);
+    (void)vlb_ok(&done);
     CHECK(test, vlb_starts("Marked invoice 1 as not an invoice.\ninvoice 1 | found 2026-12-01 10:00 | not an invoice, marked by "
                            "Boris Kolev 2026-12-01 10:00: dup | pdf |"));
     CHECK_EQ_STR(test, vlb_error(&again),
@@ -126,10 +126,10 @@ static void t_a_note_that_was_not_recorded_completely_is_named(ctest_t *test) {
     vlb_record(1)->text[MONEY_INVOICES_SLOT_PERSON_NOTE].length = 0;
     done.flags = INVOICES_LIST_TEXT_INCOMPLETE;
     link.flags = INVOICES_LIST_TEXT_INCOMPLETE;
-    vlb_ok(&done);
+    (void)vlb_ok(&done);
     CHECK(test, vlb_has(": (incomplete) | pdf |"));
     CHECK(test, vlb_has("Warning: the reason was not recorded completely.\n"));
-    vlb_ok(&link);
+    (void)vlb_ok(&link);
     CHECK(test, vlb_has("Warning: the note was not recorded completely.\n"));
 }
 

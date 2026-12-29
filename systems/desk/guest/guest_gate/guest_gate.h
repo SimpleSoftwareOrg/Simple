@@ -47,18 +47,18 @@ typedef struct guest_gate_state {
 
 _Static_assert(sizeof(guest_gate_state) == 8, "guest_gate_state is 8 bytes");
 
-uint32_t guest_gate_launch_arguments(const guest_launch_settings *settings, char *buffer,
+__attribute__((warn_unused_result)) uint32_t guest_gate_launch_arguments(const guest_launch_settings *settings, char *buffer,
                                     uint32_t buffer_bytes, uint32_t *arg_count);
-bool guest_gate_is_locked(const guest_gate_state *state);
-uint8_t guest_gate_held_mods(const guest_gate_state *state);
+__attribute__((warn_unused_result)) bool guest_gate_is_locked(const guest_gate_state *state);
+__attribute__((warn_unused_result)) uint8_t guest_gate_held_mods(const guest_gate_state *state);
 void guest_gate_number_pressed(guest_gate_number *number, uint8_t key_kind);
 void guest_gate_number_done(guest_gate_number *number, uint8_t key_kind);
 void guest_gate_number_refused(guest_gate_number *number, uint8_t key_kind);
 void guest_gate_number_unknown(guest_gate_number *number);
-bool guest_gate_closing_escape_allowed(const guest_gate_number *number);
-bool guest_gate_number_half_typed(const guest_gate_number *number);
-uint16_t guest_gate_number_close_key(void);
-bool guest_gate_file_key_allowed(uint16_t key_code);
+__attribute__((warn_unused_result)) bool guest_gate_closing_escape_allowed(const guest_gate_number *number);
+__attribute__((warn_unused_result)) bool guest_gate_number_half_typed(const guest_gate_number *number);
+__attribute__((warn_unused_result)) uint16_t guest_gate_number_close_key(void);
+__attribute__((warn_unused_result)) bool guest_gate_file_key_allowed(uint16_t key_code);
 
 extern const ev_module guest_gate_module;
 

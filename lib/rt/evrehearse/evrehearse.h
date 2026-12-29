@@ -169,11 +169,11 @@ typedef struct evrehearse {
     bool waits;
 } evrehearse;
 
-size_t evrehearse_memory_bytes(uint32_t group_bytes);
-uint32_t evrehearse_row_count(evdry *const *systems, uint16_t system_count);
-evrehearse_rc evrehearse_run(evrehearse *run, const evrehearse_config *config, evrehearse_report *report);
-const evrehearse_row *evrehearse_row_of(const evrehearse *run, uint16_t system, uint16_t kind);
-bool evrehearse_never(const evrehearse *run, uint32_t index, evrehearse_silent *silent);
-uint64_t evrehearse_time_ns(const evrehearse_row *row, uint32_t per_mille);
+__attribute__((warn_unused_result)) size_t evrehearse_memory_bytes(uint32_t group_bytes);
+__attribute__((warn_unused_result)) uint32_t evrehearse_row_count(evdry *const *systems, uint16_t system_count);
+__attribute__((warn_unused_result)) evrehearse_rc evrehearse_run(evrehearse *run, const evrehearse_config *config, evrehearse_report *report);
+__attribute__((warn_unused_result)) const evrehearse_row *evrehearse_row_of(const evrehearse *run, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evrehearse_never(const evrehearse *run, uint32_t index, evrehearse_silent *silent);
+__attribute__((warn_unused_result)) uint64_t evrehearse_time_ns(const evrehearse_row *row, uint32_t per_mille);
 
 #endif

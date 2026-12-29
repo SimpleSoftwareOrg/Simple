@@ -5,6 +5,6 @@
 
 #include "lib/fmt/agentrow/agentrow.h"
 
-bool imagesigns_say(core_buf_t *into, core_str_t program, core_str_t output);
+__attribute__((warn_unused_result)) bool imagesigns_say(core_buf_t *into, core_str_t program, core_str_t output);
 
 #endif

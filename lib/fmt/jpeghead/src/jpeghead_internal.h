@@ -48,14 +48,14 @@ typedef struct jpeghead_segment_t {
     size_t length;
 } jpeghead_segment_t;
 
-uint32_t jpeghead_load_be16(const uint8_t *bytes);
-jpeghead_rc_t jpeghead_take_segment(jpeghead_state_t *state, jpeghead_segment_t *segment);
-jpeghead_rc_t jpeghead_check_app0(jpeghead_state_t *state, const jpeghead_segment_t *segment);
-jpeghead_rc_t jpeghead_check_dri(jpeghead_state_t *state, const jpeghead_segment_t *segment);
-jpeghead_rc_t jpeghead_check_sof(jpeghead_state_t *state, const jpeghead_segment_t *segment,
-                                 bool progressive);
-jpeghead_rc_t jpeghead_check_dqt(jpeghead_state_t *state, const jpeghead_segment_t *segment);
-jpeghead_rc_t jpeghead_check_dht(jpeghead_state_t *state, const jpeghead_segment_t *segment);
-jpeghead_rc_t jpeghead_handle_sos(jpeghead_state_t *state);
+__attribute__((warn_unused_result)) uint32_t jpeghead_load_be16(const uint8_t *bytes);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_take_segment(jpeghead_state_t *state, jpeghead_segment_t *segment);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_check_app0(jpeghead_state_t *state, const jpeghead_segment_t *segment);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_check_dri(jpeghead_state_t *state, const jpeghead_segment_t *segment);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_check_sof(jpeghead_state_t *state, const jpeghead_segment_t *segment,
+                                                                     bool progressive);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_check_dqt(jpeghead_state_t *state, const jpeghead_segment_t *segment);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_check_dht(jpeghead_state_t *state, const jpeghead_segment_t *segment);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_handle_sos(jpeghead_state_t *state);
 
 #endif

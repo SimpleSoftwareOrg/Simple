@@ -28,13 +28,13 @@ typedef struct outstore_real {
     uint8_t room[OUTSTORE_REAL_ROOM_BYTES];
 } outstore_real;
 
-bool outstore_real_begin(const char *tag);
-bool outstore_real_end(void);
-const char *outstore_real_folder(uint32_t kind);
-bool outstore_real_open(outstore_real *real, uint64_t memory_limit, uint64_t disk_limit);
-bool outstore_real_open_sys(outstore_real *real, const posix_fs_sys_t *memory_sys, void *memory_ctx);
+__attribute__((warn_unused_result)) bool outstore_real_begin(const char *tag);
+__attribute__((warn_unused_result)) bool outstore_real_end(void);
+__attribute__((warn_unused_result)) const char *outstore_real_folder(uint32_t kind);
+__attribute__((warn_unused_result)) bool outstore_real_open(outstore_real *real, uint64_t memory_limit, uint64_t disk_limit);
+__attribute__((warn_unused_result)) bool outstore_real_open_sys(outstore_real *real, const posix_fs_sys_t *memory_sys, void *memory_ctx);
 void outstore_real_close(outstore_real *real);
-bool outstore_real_has_tmp(const char *folder);
-uint32_t outstore_real_count_files(const char *folder);
+__attribute__((warn_unused_result)) bool outstore_real_has_tmp(const char *folder);
+__attribute__((warn_unused_result)) uint32_t outstore_real_count_files(const char *folder);
 
 #endif

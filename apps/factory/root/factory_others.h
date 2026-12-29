@@ -27,8 +27,8 @@ typedef struct factory_others {
     char why[FACTORY_OTHERS_WHY];
 } factory_others;
 
-bool factory_others_specs(factory_others *others, const projects_list *list, const factory_agent *agent,
-                          const factory_programs_spec *first);
-const char *factory_others_refusal(factory_others *others, const factory_dirs *dirs);
+__attribute__((warn_unused_result)) bool factory_others_specs(factory_others *others, const projects_list *list, const factory_agent *agent,
+                                                              const factory_programs_spec *first);
+__attribute__((warn_unused_result)) const char *factory_others_refusal(factory_others *others, const factory_dirs *dirs);
 
 #endif

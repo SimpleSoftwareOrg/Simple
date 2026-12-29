@@ -27,8 +27,8 @@ typedef struct landscore {
     landscore_fate fates[LANDWORLD_ROWS];
 } landscore;
 
-bool landscore_landed(landscore *score, const landworld *world, const landworld_stack *stack);
-bool landscore_sent_back(landscore *score, const landworld *world, uint16_t change);
+__attribute__((warn_unused_result)) bool landscore_landed(landscore *score, const landworld *world, const landworld_stack *stack);
+__attribute__((warn_unused_result)) bool landscore_sent_back(landscore *score, const landworld *world, uint16_t change);
 void landscore_built(landscore *score, const landworld_answer *answer);
 void landscore_ran(landscore *score, const landworld_answer *answer);
 void landscore_end(landscore *score, const landworld *world);

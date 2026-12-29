@@ -24,7 +24,7 @@ static itembook_answer enter_cause(uint64_t seq, uint64_t parent, uint64_t cause
 static void enter_private(uint64_t seq, uint64_t parent) {
     itembook_item item = itembook_kit_item(seq, parent);
     item.sight = ITEMBOOK_PRIVATE;
-    itembook_kit_enter(&item);
+    (void)itembook_kit_enter(&item);
 }
 
 static itembook_item full_item(void) {
@@ -55,7 +55,7 @@ static void t_an_item_keeps_all_that_was_said(ctest_t *test) {
     const itembook *book = itembook_kit_begin(KIT_FEW);
     itembook_item item = full_item();
     const itembook_row *row;
-    itembook_kit_open(4, 0);
+    (void)itembook_kit_open(4, 0);
     CHECK_EQ_U64(test, itembook_kit_enter(&item).rc, ITEMBOOK_APPLIED);
     row = itembook_find(book, &item.key);
     CHECK(test, row != NULL);
@@ -100,7 +100,7 @@ static void t_keys_in_one_bucket_are_told_apart(ctest_t *test) {
     while (bucket_of(&others[0], sizeof first) != bucket) others[0].cluster++;
     while (bucket_of(&others[1], sizeof first) != bucket) others[1].epoch++;
     while (bucket_of(&others[2], sizeof first) != bucket) others[2].seq++;
-    itembook_kit_open(9, 0);
+    (void)itembook_kit_open(9, 0);
     for (uint32_t index = 0; index < 3; index++) CHECK(test, itembook_find(book, &others[index]) == NULL);
 }
 
@@ -108,7 +108,7 @@ static void t_a_key_and_two_causes_share_one_bucket(ctest_t *test) {
     itembook_key key = itembook_kit_key(9);
     uint64_t cause = cause_in_bucket(bucket_of(&key, sizeof key), 0);
     uint64_t second = cause_in_bucket(bucket_of(&key, sizeof key), cause);
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     CHECK_EQ_U64(test, enter_cause(1, 0, cause).rc, ITEMBOOK_APPLIED);
     CHECK(test, itembook_kit_row(9) == NULL);
     CHECK_EQ_U64(test, itembook_kit_open(9, 0), ITEMBOOK_APPLIED);
@@ -119,7 +119,7 @@ static void t_a_key_and_two_causes_share_one_bucket(ctest_t *test) {
 
 static void t_a_title_of_201_bytes_is_refused(ctest_t *test) {
     itembook_item item = full_item();
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     item.parent = itembook_kit_key(0);
     item.title_length = ITEMBOOK_TITLE_BYTES + 1;
     itembook_kit_remember();
@@ -129,7 +129,7 @@ static void t_a_title_of_201_bytes_is_refused(ctest_t *test) {
 static void t_bytes_without_a_meaning_are_not_kept(ctest_t *test) {
     g_items[0] = itembook_kit_item(9, 0);
     g_wanted = g_items[0];
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     memset(g_items[0].title, 'x', sizeof g_items[0].title);
     g_items[0].reserved = FILL;
     g_items[0].title_length = 2;
@@ -140,7 +140,7 @@ static void t_bytes_without_a_meaning_are_not_kept(ctest_t *test) {
 }
 
 static void t_unknown_values_are_refused(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     for (uint32_t index = 0; index < 6; index++) g_items[index] = itembook_kit_item(1, 0);
     g_items[0].kind = (itembook_kind)0;
     g_items[1].kind = (itembook_kind)(ITEMBOOK_FAILED_TEST + 1);
@@ -154,18 +154,18 @@ static void t_unknown_values_are_refused(ctest_t *test) {
 }
 
 static void t_a_key_is_used_once(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
     itembook_kit_remember();
     refused(test, itembook_kit_open(1, 0), ITEMBOOK_KEY_USED);
-    itembook_kit_close(1);
+    (void)itembook_kit_close(1);
     itembook_kit_remember();
     refused(test, itembook_kit_open(1, 0), ITEMBOOK_KEY_USED);
 }
 
 static void t_a_parent_must_be_there(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
     itembook_kit_remember();
     refused(test, itembook_kit_open(2, 7), ITEMBOOK_NO_SUCH_PARENT);
     refused(test, itembook_kit_open(2, 2), ITEMBOOK_NO_SUCH_PARENT);
@@ -173,15 +173,15 @@ static void t_a_parent_must_be_there(ctest_t *test) {
 
 static void t_one_cause_is_one_open_item(ctest_t *test) {
     itembook_answer answer;
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
     CHECK_EQ_U64(test, enter_cause(2, 1, CAUSE).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, enter_cause(3, 0, CAUSE + 1).rc, ITEMBOOK_APPLIED);
     itembook_kit_remember();
     answer = enter_cause(4, 0, CAUSE);
     refused(test, answer.rc, ITEMBOOK_CAUSE_IS_OPEN);
     CHECK_EQ_U64(test, answer.there.seq, 2);
-    itembook_kit_close(2);
+    (void)itembook_kit_close(2);
     CHECK_EQ_U64(test, enter_cause(4, 0, CAUSE).rc, ITEMBOOK_APPLIED);
     answer = enter_cause(5, 0, CAUSE);
     CHECK_EQ_U64(test, answer.rc, ITEMBOOK_CAUSE_IS_OPEN);
@@ -189,29 +189,29 @@ static void t_one_cause_is_one_open_item(ctest_t *test) {
 }
 
 static void t_no_cause_is_no_double(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     CHECK_EQ_U64(test, enter_cause(1, 0, 0).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, enter_cause(2, 0, 0).rc, ITEMBOOK_APPLIED);
 }
 
 static void t_a_child_of_a_private_item_is_private(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     enter_private(1, 0);
-    itembook_kit_open(2, 1);
-    itembook_kit_open(3, 2);
+    (void)itembook_kit_open(2, 1);
+    (void)itembook_kit_open(3, 2);
     CHECK_EQ_U64(test, itembook_kit_row(2)->item.sight, ITEMBOOK_PRIVATE);
     CHECK_EQ_U64(test, itembook_kit_row(3)->item.sight, ITEMBOOK_PRIVATE);
-    itembook_kit_open(4, 0);
+    (void)itembook_kit_open(4, 0);
     enter_private(5, 4);
-    itembook_kit_open(6, 4);
+    (void)itembook_kit_open(6, 4);
     CHECK_EQ_U64(test, itembook_kit_row(4)->item.sight, ITEMBOOK_PUBLIC);
     CHECK_EQ_U64(test, itembook_kit_row(5)->item.sight, ITEMBOOK_PRIVATE);
     CHECK_EQ_U64(test, itembook_kit_row(6)->item.sight, ITEMBOOK_PUBLIC);
 }
 
 static void t_an_item_moves_to_another_table(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
     itembook_kit_remember();
     refused(test, itembook_kit_move(1, 0), ITEMBOOK_SAME_TABLE);
     refused(test, itembook_kit_move(UNKNOWN, OTHER_TABLE), ITEMBOOK_NO_SUCH_ITEM);

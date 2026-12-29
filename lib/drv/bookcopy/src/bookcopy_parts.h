@@ -29,14 +29,14 @@ typedef struct bookcopy_wire {
 
 _Static_assert(sizeof(bookcopy_wire) == BOOKCOPY_WIRE_BYTES, "wire frame is 64 bytes");
 
-bool bookcopy_book_sound(const bookcopy_book *book);
-bool bookcopy_book_zero(const bookcopy_book *book);
-bool bookcopy_same_book(const bookcopy_book *left, const bookcopy_book *right);
-bool bookcopy_digest_matches(const unsigned char *bytes, uint32_t count, const uint8_t digest[BOOKCOPY_DIGEST_BYTES]);
-bool bookcopy_config_sound(const bookcopy_config *config);
-uint32_t bookcopy_peer_of(const bookcopy_config *config, uint16_t machine);
-uint32_t bookcopy_wire_write(unsigned char *frame, uint16_t kind, const bookcopy_book *book);
-uint16_t bookcopy_wire_read(const unsigned char *frame, uint32_t length, bookcopy_book *book);
-bool bookcopy_store(bookcopy_receiver *receiver);
+__attribute__((warn_unused_result)) bool bookcopy_book_sound(const bookcopy_book *book);
+__attribute__((warn_unused_result)) bool bookcopy_book_zero(const bookcopy_book *book);
+__attribute__((warn_unused_result)) bool bookcopy_same_book(const bookcopy_book *left, const bookcopy_book *right);
+__attribute__((warn_unused_result)) bool bookcopy_digest_matches(const unsigned char *bytes, uint32_t count, const uint8_t digest[BOOKCOPY_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool bookcopy_config_sound(const bookcopy_config *config);
+__attribute__((warn_unused_result)) uint32_t bookcopy_peer_of(const bookcopy_config *config, uint16_t machine);
+__attribute__((warn_unused_result)) uint32_t bookcopy_wire_write(unsigned char *frame, uint16_t kind, const bookcopy_book *book);
+__attribute__((warn_unused_result)) uint16_t bookcopy_wire_read(const unsigned char *frame, uint32_t length, bookcopy_book *book);
+__attribute__((warn_unused_result)) bool bookcopy_store(bookcopy_receiver *receiver);
 
 #endif

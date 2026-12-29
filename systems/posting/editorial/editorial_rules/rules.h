@@ -207,44 +207,44 @@ typedef struct rules_state editorial_rules_state;
 extern const ev_module editorial_rules_module;
 
 void rules_state_init(rules_state *state);
-bool rules_refuse_text(const void *rules, core_str_t text, uint8_t channel);
-bool rules_fold(rules_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool rules_refuse_text(const void *rules, core_str_t text, uint8_t channel);
+__attribute__((warn_unused_result)) bool rules_fold(rules_state *state, const ev_head *head, const void *payload);
 
-uint8_t rules_apply_zone(rules_state *state, const rules_zone_set *zone);
-uint8_t rules_apply_cadence(rules_state *state, const rules_cadence_set *cadence);
-uint8_t rules_apply_quiet_date_add(rules_state *state, const rules_quiet_date_set *date);
-uint8_t rules_apply_quiet_date_remove(rules_state *state, const rules_quiet_date_set *date);
-uint8_t rules_apply_term_add(rules_state *state, const uint8_t *bytes, size_t length);
-uint8_t rules_apply_term_remove(rules_state *state, const uint8_t *bytes, size_t length);
-uint8_t rules_apply_slot_set(rules_state *state, const rules_slot_set *slot);
-uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel);
-uint8_t rules_apply_week_batch(rules_state *state, uint8_t channel, uint8_t enabled);
+__attribute__((warn_unused_result)) uint8_t rules_apply_zone(rules_state *state, const rules_zone_set *zone);
+__attribute__((warn_unused_result)) uint8_t rules_apply_cadence(rules_state *state, const rules_cadence_set *cadence);
+__attribute__((warn_unused_result)) uint8_t rules_apply_quiet_date_add(rules_state *state, const rules_quiet_date_set *date);
+__attribute__((warn_unused_result)) uint8_t rules_apply_quiet_date_remove(rules_state *state, const rules_quiet_date_set *date);
+__attribute__((warn_unused_result)) uint8_t rules_apply_term_add(rules_state *state, const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) uint8_t rules_apply_term_remove(rules_state *state, const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) uint8_t rules_apply_slot_set(rules_state *state, const rules_slot_set *slot);
+__attribute__((warn_unused_result)) uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t rules_apply_week_batch(rules_state *state, uint8_t channel, uint8_t enabled);
 
-bool rules_zone_valid(const rules_zone_set *zone);
-bool rules_day_from_ymd(int32_t year, uint8_t month, uint8_t day, int32_t *out_day);
-bool rules_ymd_from_day(int32_t local_day, int32_t *year, uint8_t *month, uint8_t *day);
-uint8_t rules_weekday(int32_t local_day);
-int32_t rules_offset_s(const rules_zone_set *zone, int64_t utc);
+__attribute__((warn_unused_result)) bool rules_zone_valid(const rules_zone_set *zone);
+__attribute__((warn_unused_result)) bool rules_day_from_ymd(int32_t year, uint8_t month, uint8_t day, int32_t *out_day);
+__attribute__((warn_unused_result)) bool rules_ymd_from_day(int32_t local_day, int32_t *year, uint8_t *month, uint8_t *day);
+__attribute__((warn_unused_result)) uint8_t rules_weekday(int32_t local_day);
+__attribute__((warn_unused_result)) int32_t rules_offset_s(const rules_zone_set *zone, int64_t utc);
 void rules_setup_sum(const rules_state *state, const rules_setup_ask *ask, uint8_t out[RULES_SETUP_SUM_BYTES]);
-int32_t rules_local_day(const rules_zone_set *zone, int64_t utc);
-bool rules_utc_to_local(const rules_zone_set *zone, int64_t utc, rules_local_time *out);
-uint8_t rules_local_to_utc(const rules_zone_set *zone, const rules_local_time *local, rules_utc_match *out);
+__attribute__((warn_unused_result)) int32_t rules_local_day(const rules_zone_set *zone, int64_t utc);
+__attribute__((warn_unused_result)) bool rules_utc_to_local(const rules_zone_set *zone, int64_t utc, rules_local_time *out);
+__attribute__((warn_unused_result)) uint8_t rules_local_to_utc(const rules_zone_set *zone, const rules_local_time *local, rules_utc_match *out);
 
-const rules_cadence_set *rules_channel_of(const rules_state *state, uint8_t channel);
-bool rules_quiet_date_has(const rules_state *state, int32_t local_day);
-uint64_t rules_quiet_at(const rules_state *state, uint8_t channel, int32_t local_day);
-bool rules_week_batch_enabled(const rules_state *state, uint8_t channel);
-bool rules_week_day(const rules_state *state, int64_t utc, int32_t *out_week_day);
-uint32_t rules_channel_lead_s(const rules_state *state, uint8_t channel);
-uint32_t rules_day_post_count(const rules_state *state, uint8_t channel, int32_t local_day);
-uint8_t rules_post_reject_reason(uint8_t reason);
+__attribute__((warn_unused_result)) const rules_cadence_set *rules_channel_of(const rules_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) bool rules_quiet_date_has(const rules_state *state, int32_t local_day);
+__attribute__((warn_unused_result)) uint64_t rules_quiet_at(const rules_state *state, uint8_t channel, int32_t local_day);
+__attribute__((warn_unused_result)) bool rules_week_batch_enabled(const rules_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) bool rules_week_day(const rules_state *state, int64_t utc, int32_t *out_week_day);
+__attribute__((warn_unused_result)) uint32_t rules_channel_lead_s(const rules_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t rules_day_post_count(const rules_state *state, uint8_t channel, int32_t local_day);
+__attribute__((warn_unused_result)) uint8_t rules_post_reject_reason(uint8_t reason);
 
 void rules_schedule_post(const rules_state *state, const rules_post_req *request, rules_schedule_answer *out);
 void rules_check_text(const rules_state *state, const uint8_t *bytes, size_t length, rules_text_answer *out);
 void rules_check_prices(const uint8_t *bytes, size_t length, rules_text_answer *out);
 void rules_check_post_text(const rules_state *state, const rules_post_text_req *request, rules_text_answer *out);
-bool rules_found_in_text(const rules_state *state, const uint8_t *bytes, size_t length,
-                         const rules_text_answer *found);
-uint8_t rules_posting_reason(uint8_t rules_reason);
+__attribute__((warn_unused_result)) bool rules_found_in_text(const rules_state *state, const uint8_t *bytes, size_t length,
+                                                             const rules_text_answer *found);
+__attribute__((warn_unused_result)) uint8_t rules_posting_reason(uint8_t rules_reason);
 
 #endif

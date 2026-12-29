@@ -7,6 +7,6 @@
 
 enum { AGENTS_PARTS = 1 + PARTS_HEAD + 1 + PARTS_LIST };
 
-uint32_t agents_draw(panels_pen *pen, const void *facts);
+__attribute__((warn_unused_result)) uint32_t agents_draw(panels_pen *pen, const void *facts);
 
 #endif

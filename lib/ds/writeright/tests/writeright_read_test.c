@@ -51,7 +51,7 @@ static void t_a_wrong_line_refuses_the_whole_table(ctest_t *test) {
 
 static const char *many_lines(uint32_t count) {
     core_buf_t lines;
-    core_buf_init(&lines, g_lines, sizeof g_lines);
+    (void)core_buf_init(&lines, g_lines, sizeof g_lines);
     for (uint32_t index = 0; index < count; index++) {
         core_buf_put_char(&lines, 'a');
         core_buf_put_u64(&lines, index);

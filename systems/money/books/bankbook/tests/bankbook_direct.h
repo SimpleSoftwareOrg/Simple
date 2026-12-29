@@ -13,9 +13,9 @@ typedef struct direct_sink {
 } direct_sink;
 
 void bankbook_direct_reset(void);
-bankbook_book *bankbook_direct_book(void);
+__attribute__((warn_unused_result)) bankbook_book *bankbook_direct_book(void);
 void bankbook_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink);
 void direct_handle_blind(const bench_record *request, direct_sink *sink);
-bool bankbook_direct_fold(const bench_record *record, int64_t time_us);
+__attribute__((warn_unused_result)) bool bankbook_direct_fold(const bench_record *record, int64_t time_us);
 
 #endif

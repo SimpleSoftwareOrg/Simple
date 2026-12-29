@@ -15,14 +15,14 @@ typedef struct trade_drain_kit {
     trade_drain_output other;
 } trade_drain_kit;
 
-trade_drain_kit *trade_drain_kit_reset(void);
-trade_drain_recipe *trade_drain_kit_recipe(trade_drain_kit *kit, uint32_t product);
+__attribute__((warn_unused_result)) trade_drain_kit *trade_drain_kit_reset(void);
+__attribute__((warn_unused_result)) trade_drain_recipe *trade_drain_kit_recipe(trade_drain_kit *kit, uint32_t product);
 void trade_drain_kit_part(trade_drain_recipe *recipe, uint32_t stock, int32_t amount_milli);
 void trade_drain_kit_size(trade_drain_kit *kit, uint32_t stock, uint8_t unit, int32_t size_milli);
 void trade_drain_kit_sold(trade_drain_kit *kit, uint32_t product, int32_t quantity_milli);
-trade_drain_rc trade_drain_kit_run(trade_drain_kit *kit);
-const trade_drain_line *trade_drain_kit_line(const trade_drain_output *output, uint32_t stock);
-bool trade_drain_kit_same(const trade_drain_output *first, const trade_drain_output *second);
-const trade_drain_missing *trade_drain_kit_missing(const trade_drain_output *output, uint32_t product);
+__attribute__((warn_unused_result)) trade_drain_rc trade_drain_kit_run(trade_drain_kit *kit);
+__attribute__((warn_unused_result)) const trade_drain_line *trade_drain_kit_line(const trade_drain_output *output, uint32_t stock);
+__attribute__((warn_unused_result)) bool trade_drain_kit_same(const trade_drain_output *first, const trade_drain_output *second);
+__attribute__((warn_unused_result)) const trade_drain_missing *trade_drain_kit_missing(const trade_drain_output *output, uint32_t product);
 
 #endif

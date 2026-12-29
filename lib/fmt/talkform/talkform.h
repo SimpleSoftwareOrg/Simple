@@ -89,8 +89,8 @@ typedef struct talkform_refusal {
     uint32_t column;
 } talkform_refusal;
 
-bool talkform_read(core_str_t text, talkform *form, talkform_refusal *why);
-bool talkform_write(const talkform *form, core_buf_t *into);
-const char *talkform_field_word(talkform_field field);
+__attribute__((warn_unused_result)) bool talkform_read(core_str_t text, talkform *form, talkform_refusal *why);
+__attribute__((warn_unused_result)) bool talkform_write(const talkform *form, core_buf_t *into);
+__attribute__((warn_unused_result)) const char *talkform_field_word(talkform_field field);
 
 #endif

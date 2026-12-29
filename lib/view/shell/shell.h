@@ -164,12 +164,12 @@ typedef struct shell_press_room {
     _Alignas(8) unsigned char bytes[SHELL_PRESS_BYTES];
 } shell_press_room;
 
-bool shell_begin(shell_screens *screens, const shell_standards *standards, shell_room *room);
-bool shell_follow(shell_screens *screens, const shell_standards *standards, shell_room *room);
-shell_rc shell_change(shell_screens *screens, const shell_wish *wish, shell_room *room);
+__attribute__((warn_unused_result)) bool shell_begin(shell_screens *screens, const shell_standards *standards, shell_room *room);
+__attribute__((warn_unused_result)) bool shell_follow(shell_screens *screens, const shell_standards *standards, shell_room *room);
+__attribute__((warn_unused_result)) shell_rc shell_change(shell_screens *screens, const shell_wish *wish, shell_room *room);
 
-a2ui_view_rc_t shell_draw(const shell_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
+__attribute__((warn_unused_result)) a2ui_view_rc_t shell_draw(const shell_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
 void shell_sentence(const shell_page *page, core_buf_t *words);
-shell_pressed shell_read(const a2ui_in_event_t *event, core_str_t line, shell_press_room *room, shell_press *press);
+__attribute__((warn_unused_result)) shell_pressed shell_read(const a2ui_in_event_t *event, core_str_t line, shell_press_room *room, shell_press *press);
 
 #endif

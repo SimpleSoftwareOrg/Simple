@@ -24,7 +24,7 @@ typedef struct club_bench {
 
 void club_bench_describe(club_bench *bench);
 void club_bench_remove_route(club_bench *bench, uint16_t index);
-evwire_finding club_bench_check(const club_bench *bench, evwire_mode mode, evwire_report *report);
-evplan_rc club_bench_build(club_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding club_bench_check(const club_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc club_bench_build(club_bench *bench, evwire_mode mode, evwire_report *report);
 
 #endif

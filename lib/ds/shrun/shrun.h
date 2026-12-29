@@ -216,13 +216,13 @@ typedef struct shrun_said {
 } shrun_said;
 
 void shrun_begin(shrun *run, const shrun_call *call);
-shrun_answer shrun_turn(shrun *run, size_t budget);
-shrun_said shrun_result(const shrun *run);
-size_t shrun_change_count(const shrun *run);
-bool shrun_change_at(const shrun *run, size_t index, shrun_change *change);
+__attribute__((warn_unused_result)) shrun_answer shrun_turn(shrun *run, size_t budget);
+__attribute__((warn_unused_result)) shrun_said shrun_result(const shrun *run);
+__attribute__((warn_unused_result)) size_t shrun_change_count(const shrun *run);
+__attribute__((warn_unused_result)) bool shrun_change_at(const shrun *run, size_t index, shrun_change *change);
 void shrun_show(const shrun_said *said, shrun_text *into);
-bool shrun_tree_find(shrun *run, core_str_t path, treerows_entry *entry);
-bool shrun_tree_list(shrun *run, core_str_t folder, treerows_cursor *cursor, treerows_entry *entry);
-bool shrun_tree_bytes(shrun *run, const treerows_row *row, core_str_t *bytes);
+__attribute__((warn_unused_result)) bool shrun_tree_find(shrun *run, core_str_t path, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool shrun_tree_list(shrun *run, core_str_t folder, treerows_cursor *cursor, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool shrun_tree_bytes(shrun *run, const treerows_row *row, core_str_t *bytes);
 
 #endif

@@ -124,18 +124,18 @@ extern const char brief_dir[];
 extern const char brief_file[];
 extern const char brief_rules_tree[];
 
-bool brief_run_id_ok(uint64_t run_id);
-uint64_t brief_step_id(uint64_t run_id, uint8_t step);
-bool brief_is_step(uint64_t run_id);
-uint8_t brief_step_of(uint64_t run_id);
-uint64_t brief_target_of(uint64_t run_id);
-uint8_t brief_program_of(uint8_t step);
-const char *brief_program_name(uint8_t step);
+__attribute__((warn_unused_result)) bool brief_run_id_ok(uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t brief_step_id(uint64_t run_id, uint8_t step);
+__attribute__((warn_unused_result)) bool brief_is_step(uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t brief_step_of(uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t brief_target_of(uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t brief_program_of(uint8_t step);
+__attribute__((warn_unused_result)) const char *brief_program_name(uint8_t step);
 void brief_hex(const uint8_t *hash, char *hex);
-bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card);
-bool brief_note_ok(const char *note, size_t len);
-bool brief_done_find(const char *body, size_t len, brief_done *done);
-bool brief_rules_read(const char *bytes, size_t len, brief_rules *rules);
-uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len);
+__attribute__((warn_unused_result)) bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card);
+__attribute__((warn_unused_result)) bool brief_note_ok(const char *note, size_t len);
+__attribute__((warn_unused_result)) bool brief_done_find(const char *body, size_t len, brief_done *done);
+__attribute__((warn_unused_result)) bool brief_rules_read(const char *bytes, size_t len, brief_rules *rules);
+__attribute__((warn_unused_result)) uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len);
 
 #endif

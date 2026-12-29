@@ -61,12 +61,14 @@ typedef struct pageblocks_bound {
     pageblocks_bound_source sources[SCREENBLOCK_SOURCES];
 } pageblocks_bound;
 
-bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents, core_arena_t *arena);
-bool pageblocks_joined(const pageblocks_bound *bound);
-uint32_t pageblocks_shown(const pageblocks_part *part);
-const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
-bool pageblocks_documents(screendoc_rules *all, const pageblocks_part *part, const screendoc_rules *page, core_arena_t *arena);
-const screenblock_setting *pageblocks_setting_named(const pageblocks_part *part, core_str_t name);
-bool pageblocks_setting_takes(const screenblock_setting *setting, core_str_t value);
+__attribute__((warn_unused_result)) bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents,
+                                                         core_arena_t *arena);
+__attribute__((warn_unused_result)) bool pageblocks_joined(const pageblocks_bound *bound);
+__attribute__((warn_unused_result)) uint32_t pageblocks_shown(const pageblocks_part *part);
+__attribute__((warn_unused_result)) const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
+__attribute__((warn_unused_result)) bool pageblocks_documents(screendoc_rules *all, const pageblocks_part *part, const screendoc_rules *page,
+                                                              core_arena_t *arena);
+__attribute__((warn_unused_result)) const screenblock_setting *pageblocks_setting_named(const pageblocks_part *part, core_str_t name);
+__attribute__((warn_unused_result)) bool pageblocks_setting_takes(const screenblock_setting *setting, core_str_t value);
 
 #endif

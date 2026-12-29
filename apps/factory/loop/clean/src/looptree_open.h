@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-int32_t looptree_open_top(const char *path);
-int32_t looptree_open_below(int32_t above, const char *name);
-int32_t looptree_open_whole(int32_t above, const char *name);
+__attribute__((warn_unused_result)) int32_t looptree_open_top(const char *path);
+__attribute__((warn_unused_result)) int32_t looptree_open_below(int32_t above, const char *name);
+__attribute__((warn_unused_result)) int32_t looptree_open_whole(int32_t above, const char *name);
 
 #endif

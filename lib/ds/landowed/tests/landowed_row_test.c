@@ -33,10 +33,10 @@ static void t_a_repair_closes_only_its_own_row(ctest_t *test) {
     static const landowed_red reds[] = {{FOLDER + 1, CHECK}, {FOLDER, CHECK}, {FOLDER, CHECK + 1}};
     const landowed_build build = {&first, reds, 1, 3};
     begin();
-    landowed_kit_name(&g_table, first, FOLDER, 2);
-    landowed_kit_agree(&g_table, first);
+    (void)landowed_kit_name(&g_table, first, FOLDER, 2);
+    (void)landowed_kit_agree(&g_table, first);
     CHECK_EQ_U64(test, landowed_kit_land(&g_table, 1, &build), LANDOWED_APPLIED);
-    landowed_kit_land(&g_table, 2, &nothing_red);
+    (void)landowed_kit_land(&g_table, 2, &nothing_red);
     CHECK_EQ_U64(test, g_table.row_count, 3);
     CHECK_EQ_U64(test, landowed_kit_green(&g_table, 2, red), LANDOWED_APPLIED);
     CHECK_EQ_U64(test, g_table.row_count, 2);
@@ -48,28 +48,28 @@ static void t_a_repair_closes_only_its_own_row(ctest_t *test) {
 
 static void t_a_green_counts_only_after_the_last_red(ctest_t *test) {
     begin();
-    landowed_kit_break(&g_table, OPENED, first, red);
+    (void)landowed_kit_break(&g_table, OPENED, first, red);
     CHECK_EQ_U64(test, landowed_kit_green(&g_table, OPENED, red), LANDOWED_OLD_GREEN);
     CHECK_EQ_U64(test, landowed_kit_land_one(&g_table, OPENED + 1, second, red), LANDOWED_APPLIED);
     CHECK_EQ_U64(test, landowed_kit_green(&g_table, OPENED + 1, red), LANDOWED_OLD_GREEN);
     CHECK_EQ_U64(test, landowed_kit_green(&g_table, OPENED + 2, red), LANDOWED_NO_SUCH_LANDING);
-    landowed_kit_land(&g_table, OPENED + 2, &nothing_red);
+    (void)landowed_kit_land(&g_table, OPENED + 2, &nothing_red);
     CHECK_EQ_U64(test, landowed_kit_green(&g_table, OPENED + 2, red), LANDOWED_APPLIED);
     CHECK_EQ_U64(test, g_table.row_count, 0);
 }
 
 static void t_good_stays_before_the_landing_that_opened_a_row(ctest_t *test) {
     begin();
-    landowed_kit_break(&g_table, OPENED, first, red);
-    landowed_kit_break(&g_table, OPENED + 1, second, other_folder);
-    landowed_kit_land(&g_table, REPAIRED, &nothing_red);
+    (void)landowed_kit_break(&g_table, OPENED, first, red);
+    (void)landowed_kit_break(&g_table, OPENED + 1, second, other_folder);
+    (void)landowed_kit_land(&g_table, REPAIRED, &nothing_red);
     CHECK(test, !landowed_holds_good(&g_table, OPENED - 1));
     CHECK(test, landowed_holds_good(&g_table, OPENED));
     CHECK(test, landowed_holds_good(&g_table, REPAIRED));
-    landowed_kit_green(&g_table, REPAIRED, red);
+    (void)landowed_kit_green(&g_table, REPAIRED, red);
     CHECK(test, !landowed_holds_good(&g_table, OPENED));
     CHECK(test, landowed_holds_good(&g_table, OPENED + 1));
-    landowed_kit_green(&g_table, REPAIRED, other_folder);
+    (void)landowed_kit_green(&g_table, REPAIRED, other_folder);
     CHECK(test, !landowed_holds_good(&g_table, REPAIRED));
 }
 
@@ -82,8 +82,8 @@ static void t_a_row_is_overdue_after_a_day(ctest_t *test) {
 
 static void t_the_clock_of_a_row_does_not_begin_again(ctest_t *test) {
     begin();
-    landowed_kit_break(&g_table, 1, first, red);
-    landowed_kit_land_one(&g_table, DAY_S, second, red);
+    (void)landowed_kit_break(&g_table, 1, first, red);
+    (void)landowed_kit_land_one(&g_table, DAY_S, second, red);
     CHECK(test, landowed_overdue(&g_table.rows[0], LANDOWED_KIT_TIME + 1 + DAY_S));
 }
 

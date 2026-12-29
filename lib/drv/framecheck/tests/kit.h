@@ -50,14 +50,14 @@ extern const ev_application kit_app;
 extern kit_env framecheck_kit;
 
 void framecheck_kit_reset(void);
-bool framecheck_kit_start(void);
-bool framecheck_kit_run(void);
+__attribute__((warn_unused_result)) bool framecheck_kit_start(void);
+__attribute__((warn_unused_result)) bool framecheck_kit_run(void);
 void framecheck_kit_turn(void);
-bool framecheck_kit_push_wanted(const framecheck_wanted *wanted);
-bool framecheck_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len, bool again);
-bool framecheck_kit_store_bytes(const unsigned char *bytes, size_t len,
-                                unsigned char hash[FRAMECHECK_HASH_BYTES]);
-const kit_panel_state *framecheck_kit_state(void);
+__attribute__((warn_unused_result)) bool framecheck_kit_push_wanted(const framecheck_wanted *wanted);
+__attribute__((warn_unused_result)) bool framecheck_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len, bool again);
+__attribute__((warn_unused_result)) bool framecheck_kit_store_bytes(const unsigned char *bytes, size_t len,
+                                                                    unsigned char hash[FRAMECHECK_HASH_BYTES]);
+__attribute__((warn_unused_result)) const kit_panel_state *framecheck_kit_state(void);
 void framecheck_kit_clear_panel(void);
 void framecheck_kit_fill_wanted(framecheck_wanted *wanted, uint64_t request_num,
                                 const unsigned char frame_hash[FRAMECHECK_HASH_BYTES],

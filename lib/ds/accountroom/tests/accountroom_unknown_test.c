@@ -36,7 +36,7 @@ static void t_an_unknown_share_is_not_room(ctest_t *test) {
 static void t_one_unknown_window_makes_all_unknown(ctest_t *test) {
     accountroom_answer answer;
     accountroom_kit_empty();
-    accountroom_kit_add(600000, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(600000, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     accountroom_kit_add(600000, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE)->left_known = false;
     answer = accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR);
     check_unknown(test, answer);
@@ -101,13 +101,13 @@ static void t_a_reset_after_the_window_is_unknown(ctest_t *test) {
 
 static void t_a_figure_above_its_limit_is_unknown(ctest_t *test) {
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM + 1, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM + 1, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     check_all_unset(test, accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR));
     accountroom_kit_empty();
     accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE)->fresh_ppm = ACCOUNTROOM_WHOLE_PPM + 1;
     check_all_unset(test, accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR));
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, ACCOUNTROOM_HOUR_MOST_PPM + 1, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, ACCOUNTROOM_HOUR_MOST_PPM + 1, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     check_all_unset(test, accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR));
     accountroom_kit_empty();
     accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE)->length_us = ACCOUNTROOM_LENGTH_MOST_US + 1;
@@ -117,12 +117,12 @@ static void t_a_figure_above_its_limit_is_unknown(ctest_t *test) {
 static void t_a_figure_at_its_limit_is_taken(ctest_t *test) {
     accountroom_answer answer;
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, ACCOUNTROOM_HOUR_MOST_PPM, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, ACCOUNTROOM_HOUR_MOST_PPM, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     answer = accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR);
     CHECK_EQ_U64(test, answer.verdict, ACCOUNTROOM_FULL);
     CHECK_EQ_U64(test, answer.agent_ms[0], 3600);
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 100000, ACCOUNTROOM_KIT_FIVE, 144000);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 100000, ACCOUNTROOM_KIT_FIVE, 144000);
     answer = accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR);
     CHECK_EQ_U64(test, answer.verdict, ACCOUNTROOM_ROOM);
     CHECK_EQ_U64(test, answer.side_by_side, 10);
@@ -131,13 +131,13 @@ static void t_a_figure_at_its_limit_is_taken(ctest_t *test) {
 static void t_a_share_of_nothing_counts_as_the_smallest(ctest_t *test) {
     accountroom_answer answer;
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 0, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 0, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     answer = accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR);
     CHECK_EQ_U64(test, answer.verdict, ACCOUNTROOM_ROOM);
     CHECK_EQ_U64(test, answer.side_by_side, 1000000);
     CHECK_EQ_U64(test, answer.agent_ms[0], 3600000000000);
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 1, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 1, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     answer = accountroom_kit_ask(ACCOUNTROOM_KIT_HOUR);
     CHECK_EQ_U64(test, answer.verdict, ACCOUNTROOM_ROOM);
     CHECK_EQ_U64(test, answer.side_by_side, 1000000);
@@ -148,7 +148,7 @@ static void t_a_run_without_a_length_is_unknown(ctest_t *test) {
     accountroom_question question = accountroom_kit_run(ACCOUNTROOM_KIT_HOUR);
     accountroom_answer answer;
     accountroom_kit_empty();
-    accountroom_kit_add(600000, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
+    (void)accountroom_kit_add(600000, 100000, ACCOUNTROOM_KIT_FIVE, ACCOUNTROOM_KIT_FIVE);
     question.run_us = 0;
     answer = accountroom_of(accountroom_kit_account(), &question);
     check_unknown(test, answer);
@@ -166,13 +166,13 @@ static void t_the_longest_run_does_not_overflow(ctest_t *test) {
     accountroom_answer answer;
     question.run_us = ACCOUNTROOM_LENGTH_MOST_US;
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 1, 144000, 144000);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, 1, 144000, 144000);
     answer = accountroom_of(accountroom_kit_account(), &question);
     CHECK_EQ_U64(test, answer.verdict, ACCOUNTROOM_ROOM);
     CHECK_EQ_U64(test, answer.side_by_side, 416);
     CHECK_EQ_U64(test, answer.agent_ms[0], 3600000000000);
     accountroom_kit_empty();
-    accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, ACCOUNTROOM_HOUR_MOST_PPM, 144000, 144000);
+    (void)accountroom_kit_add(ACCOUNTROOM_WHOLE_PPM, ACCOUNTROOM_HOUR_MOST_PPM, 144000, 144000);
     answer = accountroom_of(accountroom_kit_account(), &question);
     CHECK_EQ_U64(test, answer.verdict, ACCOUNTROOM_FULL);
     CHECK_EQ_U64(test, answer.side_by_side, 0);

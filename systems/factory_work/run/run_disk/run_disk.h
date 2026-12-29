@@ -54,7 +54,7 @@ _Static_assert(offsetof(run_disk_state, look) == DISK_BOOK_BYTES, "run_disk_stat
 extern const ev_module run_disk_module;
 extern const clockwake_probe run_disk_clock_probe;
 
-clockwake_need run_disk_need(const run_disk_state *state);
-disk_words_view run_disk_view(const run_disk_state *state, int64_t now_us);
+__attribute__((warn_unused_result)) clockwake_need run_disk_need(const run_disk_state *state);
+__attribute__((warn_unused_result)) disk_words_view run_disk_view(const run_disk_state *state, int64_t now_us);
 
 #endif

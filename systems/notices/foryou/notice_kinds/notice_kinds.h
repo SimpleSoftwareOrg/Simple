@@ -91,8 +91,8 @@ typedef struct notice_kind_row {
     bool may_propose;
 } notice_kind_row;
 
-const notice_kind_row *notice_kinds_by_number(uint16_t number);
-const notice_kind_row *notice_kinds_all(size_t *count);
-bool notice_kinds_row_ok(const notice_kind_row *row);
+__attribute__((warn_unused_result)) const notice_kind_row *notice_kinds_by_number(uint16_t number);
+__attribute__((warn_unused_result)) const notice_kind_row *notice_kinds_all(size_t *count);
+__attribute__((warn_unused_result)) bool notice_kinds_row_ok(const notice_kind_row *row);
 
 #endif

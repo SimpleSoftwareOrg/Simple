@@ -117,18 +117,18 @@ typedef struct verbook {
 _Static_assert(sizeof(verbook_row) == 120, "a row has no hidden bytes");
 _Static_assert(sizeof(verbook) == 15392, "a table has no hidden bytes");
 
-verbook_rc verbook_take_order(verbook *book, const verbook_setup *setup, const verbook_order *order, uint64_t now_s);
-verbook_rc verbook_make_current(verbook *book, const verbook_setup *setup, uint64_t now_s);
-verbook_rc verbook_go_back(verbook *book, const verbook_digest *to, uint64_t now_s);
-verbook_rc verbook_lift_hold(verbook *book, uint64_t person);
-verbook_rc verbook_bar(verbook *book, const verbook_digest *digest, uint64_t now_s);
-verbook_rc verbook_freeze(verbook *book, verbook_freezer freezer, uint64_t person);
-verbook_rc verbook_thaw(verbook *book, verbook_freezer freezer, uint64_t person);
+__attribute__((warn_unused_result)) verbook_rc verbook_take_order(verbook *book, const verbook_setup *setup, const verbook_order *order, uint64_t now_s);
+__attribute__((warn_unused_result)) verbook_rc verbook_make_current(verbook *book, const verbook_setup *setup, uint64_t now_s);
+__attribute__((warn_unused_result)) verbook_rc verbook_go_back(verbook *book, const verbook_digest *to, uint64_t now_s);
+__attribute__((warn_unused_result)) verbook_rc verbook_lift_hold(verbook *book, uint64_t person);
+__attribute__((warn_unused_result)) verbook_rc verbook_bar(verbook *book, const verbook_digest *digest, uint64_t now_s);
+__attribute__((warn_unused_result)) verbook_rc verbook_freeze(verbook *book, verbook_freezer freezer, uint64_t person);
+__attribute__((warn_unused_result)) verbook_rc verbook_thaw(verbook *book, verbook_freezer freezer, uint64_t person);
 
-const verbook_row *verbook_first(const verbook *book, verbook_state state);
-bool verbook_may_delete(const verbook *book, const verbook_digest *digest);
+__attribute__((warn_unused_result)) const verbook_row *verbook_first(const verbook *book, verbook_state state);
+__attribute__((warn_unused_result)) bool verbook_may_delete(const verbook *book, const verbook_digest *digest);
 
-bool verbook_write(const verbook *book, core_buf_t *into);
-bool verbook_read(core_str_t text, verbook *book);
+__attribute__((warn_unused_result)) bool verbook_write(const verbook *book, core_buf_t *into);
+__attribute__((warn_unused_result)) bool verbook_read(core_str_t text, verbook *book);
 
 #endif

@@ -16,10 +16,10 @@ typedef struct history_kit_fact {
 } history_kit_fact;
 
 void history_kit_start(uint64_t seed);
-const history_kit_fact *history_kit_next(void);
+__attribute__((warn_unused_result)) const history_kit_fact *history_kit_next(void);
 void history_kit_id(uint8_t out[16], uint32_t event);
-uint32_t history_kit_stamp(uint32_t event, posting_event_fact_kind kind);
-int64_t history_kit_start_utc(uint32_t stamp);
+__attribute__((warn_unused_result)) uint32_t history_kit_stamp(uint32_t event, posting_event_fact_kind kind);
+__attribute__((warn_unused_result)) int64_t history_kit_start_utc(uint32_t stamp);
 void history_kit_text(char out[HISTORY_KIT_STAMP_BYTES], uint32_t stamp);
 
 #endif

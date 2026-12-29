@@ -14,7 +14,7 @@ typedef struct flip_tally {
     bool ready;
 } flip_tally;
 
-flip_tally flip_raw_part(uint32_t part);
-flip_tally flip_sealed_part(uint32_t part);
+__attribute__((warn_unused_result)) flip_tally flip_raw_part(uint32_t part);
+__attribute__((warn_unused_result)) flip_tally flip_sealed_part(uint32_t part);
 
 #endif

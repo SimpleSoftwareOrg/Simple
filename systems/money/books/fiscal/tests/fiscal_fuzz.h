@@ -18,11 +18,11 @@ typedef struct fuzz_draw {
     uint64_t state;
 } fuzz_draw;
 
-fuzz_draw fuzz_start(const uint8_t *seed);
-uint32_t fiscal_fuzz_pick(fuzz_draw *draw, uint32_t count);
-int32_t fiscal_fuzz_month(fuzz_draw *draw);
-int32_t fiscal_fuzz_day(fuzz_draw *draw);
-int64_t fuzz_amount(fuzz_draw *draw);
+__attribute__((warn_unused_result)) fuzz_draw fuzz_start(const uint8_t *seed);
+__attribute__((warn_unused_result)) uint32_t fiscal_fuzz_pick(fuzz_draw *draw, uint32_t count);
+__attribute__((warn_unused_result)) int32_t fiscal_fuzz_month(fuzz_draw *draw);
+__attribute__((warn_unused_result)) int32_t fiscal_fuzz_day(fuzz_draw *draw);
+__attribute__((warn_unused_result)) int64_t fuzz_amount(fuzz_draw *draw);
 void fiscal_fuzz_prelude(fiscal_book *book, uint8_t selector);
 void fiscal_fuzz_stored(const uint8_t *seed, fuzz_record *record);
 void fuzz_input(const uint8_t *seed, fuzz_record *record);

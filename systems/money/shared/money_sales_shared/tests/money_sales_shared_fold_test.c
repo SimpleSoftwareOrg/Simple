@@ -231,13 +231,13 @@ static void fold_every_state_fact(void) {
     bench_given_receipt given = {.receipt = 12, .night = OTHER_NIGHT, .status = MONEY_RECEIPT_OPEN,
                                  .kind = MONEY_RECEIPT_REFUND, .reg = MONEY_REG_DOOR};
     money_sales_receipt open = bench_receipt(&given);
-    bench_put(&sale);
-    bench_put(&open);
-    bench_totals(NIGHT + 5, 100, 200);
-    bench_visitors(NIGHT + 5, 40);
-    bench_totals(NIGHT + 6, 300, 400);
-    bench_dropped(NIGHT + 6);
-    sales_shared_bench_mark(MARK_LATER);
+    (void)bench_put(&sale);
+    (void)bench_put(&open);
+    (void)bench_totals(NIGHT + 5, 100, 200);
+    (void)bench_visitors(NIGHT + 5, 40);
+    (void)bench_totals(NIGHT + 6, 300, 400);
+    (void)bench_dropped(NIGHT + 6);
+    (void)sales_shared_bench_mark(MARK_LATER);
 }
 
 static void t_every_state_fact_applied_twice_equals_once(ctest_t *test) {

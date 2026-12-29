@@ -30,7 +30,7 @@ typedef enum {
     JSONRPC_INVALID_REQUEST = -32600
 } jsonrpc_rc_t;
 
-jsonrpc_rc_t jsonrpc_parse(core_arena_t *scratch, core_str_t body, jsonrpc_req_t *out);
+__attribute__((warn_unused_result)) jsonrpc_rc_t jsonrpc_parse(core_arena_t *scratch, core_str_t body, jsonrpc_req_t *out);
 
 void jsonrpc_result_begin(json_writer_t *w, const jsonrpc_id_t *id);
 void jsonrpc_result_end(json_writer_t *w);

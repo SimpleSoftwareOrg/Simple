@@ -12,11 +12,11 @@ typedef struct club_rows {
     const declare_state *state;
 } club_rows;
 
-const ev_entry *club_entry_of(const ev_system *system, uint16_t kind);
-bool club_outlet_of(const ev_system *system, uint16_t kind);
-bool club_input_of(const ev_system *system, uint16_t kind);
-bool club_binding_fits(const root_binding *binding);
-bool club_bound(uint16_t system, uint16_t kind);
-uint16_t club_rows_find(club_rows *found, uint16_t capacity);
+__attribute__((warn_unused_result)) const ev_entry *club_entry_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool club_outlet_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool club_input_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool club_binding_fits(const root_binding *binding);
+__attribute__((warn_unused_result)) bool club_bound(uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) uint16_t club_rows_find(club_rows *found, uint16_t capacity);
 
 #endif

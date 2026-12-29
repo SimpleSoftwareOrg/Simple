@@ -29,6 +29,6 @@ typedef struct landplain {
     bool stuck;
 } landplain;
 
-bool landplain_run(landplain *now, landworld *world, const landplain_rule *rule, landscore *score);
+__attribute__((warn_unused_result)) bool landplain_run(landplain *now, landworld *world, const landplain_rule *rule, landscore *score);
 
 #endif

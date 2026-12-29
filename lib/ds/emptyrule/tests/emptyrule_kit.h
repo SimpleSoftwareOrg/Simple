@@ -7,7 +7,7 @@
 
 enum { EMPTYRULE_KIT_HOUR_MS = 3600000 };
 
-emptyrule_time emptyrule_kit_after(int64_t ms);
-emptyrule_question emptyrule_kit_question(const emptyrule_need *needs, uint32_t count);
+__attribute__((warn_unused_result)) emptyrule_time emptyrule_kit_after(int64_t ms);
+__attribute__((warn_unused_result)) emptyrule_question emptyrule_kit_question(const emptyrule_need *needs, uint32_t count);
 
 #endif

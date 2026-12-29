@@ -17,19 +17,19 @@ typedef struct copybook_source {
     uint32_t count;
 } copybook_source;
 
-bool copybook_places(copybook_source *source);
-bool copybook_mixed(copybook_source *source);
-bool copybook_small(copybook_source *source, uint32_t groups);
-uint32_t copybook_end(const copybook_source *source, uint32_t groups);
+__attribute__((warn_unused_result)) bool copybook_places(copybook_source *source);
+__attribute__((warn_unused_result)) bool copybook_mixed(copybook_source *source);
+__attribute__((warn_unused_result)) bool copybook_small(copybook_source *source, uint32_t groups);
+__attribute__((warn_unused_result)) uint32_t copybook_end(const copybook_source *source, uint32_t groups);
 
-bool copybook_put(const copybook_source *source, uint32_t bytes);
-bool copybook_file_is(const copybook_source *source, uint32_t bytes);
-rawfile_rc copybook_open(rawfile *file, rawfile_guard *guard, rawfile_opened *opened);
-bool copybook_begin(const copybook_source *source, rawfile *file, rawfile_guard *guard);
-rawfile_rc copybook_take(rawfile *file, const copybook_source *source, uint32_t from, uint32_t until);
-rawfile_rc copybook_take_bytes(rawfile *file, const unsigned char *bytes, uint32_t count);
-rawfile_rc copybook_aside(rawfile *file, uint64_t offset, uint64_t *records);
-core_str_t copybook_side_name(void);
-core_str_t copybook_mark_name(void);
+__attribute__((warn_unused_result)) bool copybook_put(const copybook_source *source, uint32_t bytes);
+__attribute__((warn_unused_result)) bool copybook_file_is(const copybook_source *source, uint32_t bytes);
+__attribute__((warn_unused_result)) rawfile_rc copybook_open(rawfile *file, rawfile_guard *guard, rawfile_opened *opened);
+__attribute__((warn_unused_result)) bool copybook_begin(const copybook_source *source, rawfile *file, rawfile_guard *guard);
+__attribute__((warn_unused_result)) rawfile_rc copybook_take(rawfile *file, const copybook_source *source, uint32_t from, uint32_t until);
+__attribute__((warn_unused_result)) rawfile_rc copybook_take_bytes(rawfile *file, const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) rawfile_rc copybook_aside(rawfile *file, uint64_t offset, uint64_t *records);
+__attribute__((warn_unused_result)) core_str_t copybook_side_name(void);
+__attribute__((warn_unused_result)) core_str_t copybook_mark_name(void);
 
 #endif

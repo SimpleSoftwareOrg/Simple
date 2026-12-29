@@ -160,7 +160,7 @@ static void take_any(const uint8_t *data, size_t size, uint32_t entry) {
 
 static void check_record(void) {
     if (record.length < book_kit_layouts[record.entry].fixed_bytes) return;
-    book_kit_is_sound(&record);
+    (void)book_kit_is_sound(&record);
     if (!book_kit_is_valid(&record)) return;
     if (record.entry == BOOK_KIT_KNOWN) check_known();
     if (record.entry == BOOK_KIT_COUNTED) check_counted();

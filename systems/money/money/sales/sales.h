@@ -32,6 +32,6 @@ _Static_assert(MONEY_FIGURE_HOURS == MONEY_SALES_SHARED_LANES * MONEY_SALES_SHAR
 
 extern const ev_module sales_module;
 
-bool sales_night_figures_of(const money_sales_shared_sales *part, int32_t night, sales_figures *figures);
+__attribute__((warn_unused_result)) bool sales_night_figures_of(const money_sales_shared_sales *part, int32_t night, sales_figures *figures);
 
 #endif

@@ -32,6 +32,6 @@ typedef struct rowedit_answer {
     size_t count;
 } rowedit_answer;
 
-rowedit_answer rowedit_apply(core_buf_t *into, core_str_t text, const rowedit_row *row);
+__attribute__((warn_unused_result)) rowedit_answer rowedit_apply(core_buf_t *into, core_str_t text, const rowedit_row *row);
 
 #endif

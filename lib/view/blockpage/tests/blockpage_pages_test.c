@@ -348,8 +348,8 @@ static void t_the_lower_bar_keeps_every_byte(ctest_t *test) {
     static char with_bytes[2048];
     core_buf_t without_buf;
     core_buf_t with_buf;
-    core_buf_init(&without_buf, without_bytes, sizeof without_bytes);
-    core_buf_init(&with_buf, with_bytes, sizeof with_bytes);
+    (void)core_buf_init(&without_buf, without_bytes, sizeof without_bytes);
+    (void)core_buf_init(&with_buf, with_bytes, sizeof with_bytes);
     blockpage_kit *kit = pages_kit(0, 390);
     kit->page.lists_pages = false;
     CHECK(test, blockpage_kit_write(kit));

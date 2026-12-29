@@ -41,8 +41,8 @@ typedef struct fleetlist {
     fleetlist_rc result;
 } fleetlist;
 
-bool fleetlist_line(const ev_head *head, const unsigned char *payload, char line[FLEETLIST_LINE_BYTES]);
-fleetlist_rc fleetlist_run(fleetlist *list, const fleetlist_args *args);
-int32_t fleetlist_main(int32_t count, char **words, FILE *output, FILE *errors);
+__attribute__((warn_unused_result)) bool fleetlist_line(const ev_head *head, const unsigned char *payload, char line[FLEETLIST_LINE_BYTES]);
+__attribute__((warn_unused_result)) fleetlist_rc fleetlist_run(fleetlist *list, const fleetlist_args *args);
+__attribute__((warn_unused_result)) int32_t fleetlist_main(int32_t count, char **words, FILE *output, FILE *errors);
 
 #endif

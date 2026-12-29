@@ -144,16 +144,19 @@ typedef struct answerbar_sheet {
 } answerbar_sheet;
 
 void answerbar_init(answerbar_bar *bar, screenasks_book *book);
-bool answerbar_show(answerbar_bar *bar, const answerbar_decision *decision, const answerbar_moment *moment);
+__attribute__((warn_unused_result)) bool answerbar_show(answerbar_bar *bar, const answerbar_decision *decision, const answerbar_moment *moment);
 void answerbar_close(answerbar_bar *bar, const answerbar_moment *moment);
 
-bool answerbar_read(const a2ui_in_event_t *event, core_str_t line, answerbar_press *press);
-answerbar_told answerbar_take(answerbar_bar *bar, const answerbar_press *press, const answerbar_moment *moment, answerbar_given *given);
-answerbar_told answerbar_touched(answerbar_bar *bar, const answerbar_touch *touch, const answerbar_moment *moment, answerbar_given *given);
-answerbar_told answerbar_stored(answerbar_bar *bar, const screenasks_number *number, bool stored, const answerbar_moment *moment);
+__attribute__((warn_unused_result)) bool answerbar_read(const a2ui_in_event_t *event, core_str_t line, answerbar_press *press);
+__attribute__((warn_unused_result)) answerbar_told answerbar_take(answerbar_bar *bar, const answerbar_press *press, const answerbar_moment *moment,
+                                                                  answerbar_given *given);
+__attribute__((warn_unused_result)) answerbar_told answerbar_touched(answerbar_bar *bar, const answerbar_touch *touch, const answerbar_moment *moment,
+                                                                     answerbar_given *given);
+__attribute__((warn_unused_result)) answerbar_told answerbar_stored(answerbar_bar *bar, const screenasks_number *number, bool stored,
+                                                                    const answerbar_moment *moment);
 
-a2ui_view_rc_t answerbar_draw(const answerbar_bar *bar, const answerbar_decision *decision, answerbar_sheet *sheet);
-bool answerbar_waits(const answerbar_decision *decision);
-bool answerbar_layout_fits(const layout *tree);
+__attribute__((warn_unused_result)) a2ui_view_rc_t answerbar_draw(const answerbar_bar *bar, const answerbar_decision *decision, answerbar_sheet *sheet);
+__attribute__((warn_unused_result)) bool answerbar_waits(const answerbar_decision *decision);
+__attribute__((warn_unused_result)) bool answerbar_layout_fits(const layout *tree);
 
 #endif

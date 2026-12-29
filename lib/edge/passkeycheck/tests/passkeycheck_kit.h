@@ -47,15 +47,15 @@ extern const passkeycheck_wish passkeycheck_kit_good_touch;
 
 extern const passkeycheck_wish passkeycheck_kit_good_new;
 
-size_t passkeycheck_kit_bytes(const char *digits, uint8_t *bytes, size_t room);
+__attribute__((warn_unused_result)) size_t passkeycheck_kit_bytes(const char *digits, uint8_t *bytes, size_t room);
 
 void passkeycheck_kit_build(const passkeycheck_wish *wish);
 
 void passkeycheck_kit_sign(void);
 
-passkeycheck_code passkeycheck_kit_touch(void);
+__attribute__((warn_unused_result)) passkeycheck_code passkeycheck_kit_touch(void);
 
-passkeycheck_code passkeycheck_kit_new(void);
+__attribute__((warn_unused_result)) passkeycheck_code passkeycheck_kit_new(void);
 
 void passkeycheck_kit_used_example(const passkeycheck_example *example);
 

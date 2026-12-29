@@ -88,7 +88,7 @@ extern const fuzz_date fuzz_closable[FUZZ_CLOSED_MAX];
 
 void fuzz_read_stored(const uint8_t *seed, uint32_t matches_used, fuzz_stored *record);
 void fuzz_read_input(const uint8_t *seed, uint32_t matches_used, fuzz_input *record);
-int32_t fuzz_days(fuzz_date date);
-int32_t fuzz_month_first(int32_t day);
+__attribute__((warn_unused_result)) int32_t fuzz_days(fuzz_date date);
+__attribute__((warn_unused_result)) int32_t fuzz_month_first(int32_t day);
 
 #endif

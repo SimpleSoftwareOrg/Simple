@@ -41,23 +41,23 @@ void model_put_id(model_text *out, uint32_t request);
 void feedback_view_model_put_date(model_text *out, int64_t utc);
 void feedback_view_model_put_time(model_text *out, int64_t utc);
 void model_put_name(const model_case *current, model_text *out, uint32_t person);
-size_t model_name_bytes(const model_case *current, uint32_t person);
-const char *model_status_name(uint8_t kind, uint8_t status);
+__attribute__((warn_unused_result)) size_t model_name_bytes(const model_case *current, uint32_t person);
+__attribute__((warn_unused_result)) const char *model_status_name(uint8_t kind, uint8_t status);
 void model_put_status(model_text *out, const requests_entry *entry);
-const requests_entry *feedback_view_model_find(const model_case *current, uint32_t request);
-bool model_title_whole(const requests_entry *entry);
-bool model_body_whole(const requests_book *book, const requests_entry *entry);
+__attribute__((warn_unused_result)) const requests_entry *feedback_view_model_find(const model_case *current, uint32_t request);
+__attribute__((warn_unused_result)) bool model_title_whole(const requests_entry *entry);
+__attribute__((warn_unused_result)) bool model_body_whole(const requests_book *book, const requests_entry *entry);
 void model_put_line(const model_case *current, model_text *out, uint32_t request);
 void model_put_indented(model_text *out, const char *bytes, size_t length);
-size_t model_indented_bytes(const char *bytes, size_t length);
+__attribute__((warn_unused_result)) size_t model_indented_bytes(const char *bytes, size_t length);
 
-uint32_t model_comment_total(const model_case *current, uint32_t request);
+__attribute__((warn_unused_result)) uint32_t model_comment_total(const model_case *current, uint32_t request);
 void model_get(const model_case *current, model_text *out);
 void model_collect(const model_case *current, model_ids *ids);
-const char *model_filter_name(uint8_t word);
+__attribute__((warn_unused_result)) const char *model_filter_name(uint8_t word);
 void model_list(const model_case *current, model_text *out);
 
 void model_reply(const model_case *current, model_text *out);
-bool feedback_view_model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error);
+__attribute__((warn_unused_result)) bool feedback_view_model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error);
 
 #endif

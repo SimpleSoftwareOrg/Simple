@@ -79,7 +79,7 @@ static void t_a_forecast_becomes_a_session(ctest_t *test) {
     sessioncast_kit_begin(8);
     for (uint32_t index = 1; index <= 3; index++) {
         sessioncast_figures used = {{index * 1000, index * 300, index * 10, index * 400, index * 7, index * 9}};
-        sessioncast_kit_add(sessioncast_kit_who(1), used, false);
+        (void)sessioncast_kit_add(sessioncast_kit_who(1), used, false);
     }
     answer = sessioncast_kit_ask(sessioncast_kit_who(1), sessioncast_kit_all(DEMAND_UNKNOWN));
     session = sessioncast_session_of(&answer);

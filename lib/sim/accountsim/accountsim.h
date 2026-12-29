@@ -140,14 +140,15 @@ typedef struct accountsim {
     accountsim_session sessions[ACCOUNTSIM_SESSIONS];
 } accountsim;
 
-bool accountsim_init(accountsim *sim, const accountsim_setup *setup);
-accountsim_rc accountsim_start(accountsim *sim, uint32_t session, const accountsim_script *script, const accountsim_place *place);
-accountsim_rc accountsim_go_on(accountsim *sim, uint32_t session, const accountsim_place *place);
-bool accountsim_stop(accountsim *sim, uint32_t session);
-bool accountsim_box_ended(accountsim *sim, uint32_t session, uint64_t at_ms);
+__attribute__((warn_unused_result)) bool accountsim_init(accountsim *sim, const accountsim_setup *setup);
+__attribute__((warn_unused_result)) accountsim_rc accountsim_start(accountsim *sim, uint32_t session, const accountsim_script *script,
+                                                                   const accountsim_place *place);
+__attribute__((warn_unused_result)) accountsim_rc accountsim_go_on(accountsim *sim, uint32_t session, const accountsim_place *place);
+__attribute__((warn_unused_result)) bool accountsim_stop(accountsim *sim, uint32_t session);
+__attribute__((warn_unused_result)) bool accountsim_box_ended(accountsim *sim, uint32_t session, uint64_t at_ms);
 void accountsim_advance(accountsim *sim, uint64_t now_ms);
-uint64_t accountsim_next_ms(const accountsim *sim);
-accountsim_state accountsim_state_of(const accountsim *sim, uint32_t session);
-accountsim_level accountsim_look(const accountsim *sim, uint32_t account, uint32_t window);
+__attribute__((warn_unused_result)) uint64_t accountsim_next_ms(const accountsim *sim);
+__attribute__((warn_unused_result)) accountsim_state accountsim_state_of(const accountsim *sim, uint32_t session);
+__attribute__((warn_unused_result)) accountsim_level accountsim_look(const accountsim *sim, uint32_t account, uint32_t window);
 
 #endif

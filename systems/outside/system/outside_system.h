@@ -24,7 +24,7 @@ enum { OUTSIDE_STEP_BYTES = 1048576, OUTSIDE_INBOX_BYTES = 196608, OUTSIDE_INBOX
 
 extern const ev_system outside_system;
 
-size_t outside_settle_icash(unsigned char *bytes, size_t len);
-size_t outside_settle_d1(unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) size_t outside_settle_icash(unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) size_t outside_settle_d1(unsigned char *bytes, size_t len);
 
 #endif

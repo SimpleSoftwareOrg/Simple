@@ -85,7 +85,7 @@ static void t_a_list_it_cannot_read_leaves_nothing_known(ctest_t *test) {
 static void t_a_list_holds_256_lines(ctest_t *test) {
     static char text[LONG_LIST];
     core_buf_t lines;
-    core_buf_init(&lines, text, sizeof text);
+    (void)core_buf_init(&lines, text, sizeof text);
     core_buf_put_str(&lines, core_str_from_cstr("# a comment is no line\n"));
     for (uint64_t index = 0; index < GUARDFILES_LIST_LINES; index++) {
         core_buf_put_char(&lines, 'p');

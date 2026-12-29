@@ -38,9 +38,9 @@ typedef struct press_ask_yes_out {
 
 void press_ask_reset(void);
 void press_ask_ports(const ports_clock_t *mono, const ports_random_t *random);
-press_ask_tap_status press_ask_tap(press_ask_tap_ask *ask);
-screenasks_answer press_ask_yes(const pageserve_press *press, press_ask_yes_out *out);
-screenasks_answer press_ask_no(const pageserve_press *press);
-uint32_t press_ask_action_of(uint16_t family, uint16_t action);
+__attribute__((warn_unused_result)) press_ask_tap_status press_ask_tap(press_ask_tap_ask *ask);
+__attribute__((warn_unused_result)) screenasks_answer press_ask_yes(const pageserve_press *press, press_ask_yes_out *out);
+__attribute__((warn_unused_result)) screenasks_answer press_ask_no(const pageserve_press *press);
+__attribute__((warn_unused_result)) uint32_t press_ask_action_of(uint16_t family, uint16_t action);
 
 #endif

@@ -61,21 +61,21 @@ typedef struct posts_schedule_req {
 
 extern const ev_module posts_module;
 
-bool posts_create(const posts_state *state, const posts_draft_req *request, editorial_post_drafted *fact,
-                  editorial_rejected *rejected);
-bool posts_edit(const posts_state *state, const posts_draft_req *request, editorial_post_drafted *fact,
-                editorial_rejected *rejected);
-bool posts_approve(const posts_state *state, const posts_approve_req *request, editorial_post_approved *fact,
-                   editorial_rejected *rejected);
-bool posts_reject(const posts_state *state, const posts_reject_req *request, editorial_post_rejected *fact,
-                  editorial_rejected *rejected);
-bool posts_withdraw(const posts_state *state, const posts_withdraw_req *request, editorial_post_withdrawn *fact,
-                    editorial_rejected *rejected);
-bool posts_mark_stale(const posts_state *state, const posts_stale_req *request, editorial_post_stale *fact,
-                      editorial_rejected *rejected);
-bool posts_schedule(const posts_state *state, const posts_schedule_req *request, editorial_post_scheduled *fact,
-                    editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_create(const posts_state *state, const posts_draft_req *request, editorial_post_drafted *fact,
+                                                      editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_edit(const posts_state *state, const posts_draft_req *request, editorial_post_drafted *fact,
+                                                    editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_approve(const posts_state *state, const posts_approve_req *request, editorial_post_approved *fact,
+                                                       editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_reject(const posts_state *state, const posts_reject_req *request, editorial_post_rejected *fact,
+                                                      editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_withdraw(const posts_state *state, const posts_withdraw_req *request, editorial_post_withdrawn *fact,
+                                                        editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_mark_stale(const posts_state *state, const posts_stale_req *request, editorial_post_stale *fact,
+                                                          editorial_rejected *rejected);
+__attribute__((warn_unused_result)) bool posts_schedule(const posts_state *state, const posts_schedule_req *request, editorial_post_scheduled *fact,
+                                                        editorial_rejected *rejected);
 
-bool posts_fold(posts_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool posts_fold(posts_state *state, const ev_head *head, const void *payload);
 
 #endif

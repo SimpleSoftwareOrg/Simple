@@ -93,18 +93,18 @@ typedef struct access_view_pick {
     uint32_t index;
 } access_view_pick;
 
-const people_members *access_view_read_members(const ev_view *view);
-const people_teams *access_view_read_teams(const ev_view *view);
-const people_invites *access_view_read_invites(const ev_view *view);
-const passkeys_keys *access_view_read_keys(const ev_view *view);
-const passkeys_sessions *access_view_read_sessions(const ev_view *view);
-const acts_waiting *access_view_read_waiting(const ev_view *view);
-const keyring_keys *access_view_read_book(const ev_view *view);
-const keyring_openers *access_view_read_openers(const ev_view *view);
-const access_view_pending *access_view_read_pending(const ev_view *view);
-const access_view_taken *access_view_read_taken(const ev_view *view);
+__attribute__((warn_unused_result)) const people_members *access_view_read_members(const ev_view *view);
+__attribute__((warn_unused_result)) const people_teams *access_view_read_teams(const ev_view *view);
+__attribute__((warn_unused_result)) const people_invites *access_view_read_invites(const ev_view *view);
+__attribute__((warn_unused_result)) const passkeys_keys *access_view_read_keys(const ev_view *view);
+__attribute__((warn_unused_result)) const passkeys_sessions *access_view_read_sessions(const ev_view *view);
+__attribute__((warn_unused_result)) const acts_waiting *access_view_read_waiting(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_keys *access_view_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_openers *access_view_read_openers(const ev_view *view);
+__attribute__((warn_unused_result)) const access_view_pending *access_view_read_pending(const ev_view *view);
+__attribute__((warn_unused_result)) const access_view_taken *access_view_read_taken(const ev_view *view);
 
-unsigned char *access_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *access_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void access_view_on_access_answered(const ev_view *view, const ev_head *head, const access_answered *event, ev_out *out);
 void access_view_on_acts_asked(const ev_view *view, const ev_head *head, const acts_asked *event, ev_out *out);
@@ -119,18 +119,18 @@ void access_view_pending_on_looks_noted(access_view_pending *state, const ev_hea
 void access_view_taken_on_acts_accepted(access_view_taken *state, const ev_head *head, const acts_accepted *event);
 void access_view_taken_on_team_left(access_view_taken *state, const ev_head *head, const people_team_left *event);
 
-bool access_view_answers_act(const access_view_pending *pending, const ev_head *head, const acts_asked *event);
-bool access_view_answers_look(const access_view_pending *pending, const looks_noted *event);
+__attribute__((warn_unused_result)) bool access_view_answers_act(const access_view_pending *pending, const ev_head *head, const acts_asked *event);
+__attribute__((warn_unused_result)) bool access_view_answers_look(const access_view_pending *pending, const looks_noted *event);
 
-sight_asker access_view_who(const access_view_world *world, const call_request *call);
-bool access_view_sees(const sight_asker *asker, sight_kind kind, uint32_t whose);
-bool access_view_sees_act(const access_view_subject *subject, const acts_open *act);
+__attribute__((warn_unused_result)) sight_asker access_view_who(const access_view_world *world, const call_request *call);
+__attribute__((warn_unused_result)) bool access_view_sees(const sight_asker *asker, sight_kind kind, uint32_t whose);
+__attribute__((warn_unused_result)) bool access_view_sees_act(const access_view_subject *subject, const acts_open *act);
 void access_view_pick_step(access_view_pick *best, uint64_t after, uint64_t value, uint32_t index);
-bool access_view_moment_known(int64_t time_us);
-uint32_t access_view_cut(uint32_t count, uint32_t limit);
-uint64_t access_view_team_ref(uint32_t person, uint32_t project);
-const access_view_took *access_view_took_of(const access_view_taken *taken, uint64_t act, uint64_t reference);
-bool access_view_budget_ok(const rows *builder);
+__attribute__((warn_unused_result)) bool access_view_moment_known(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t access_view_cut(uint32_t count, uint32_t limit);
+__attribute__((warn_unused_result)) uint64_t access_view_team_ref(uint32_t person, uint32_t project);
+__attribute__((warn_unused_result)) const access_view_took *access_view_took_of(const access_view_taken *taken, uint64_t act, uint64_t reference);
+__attribute__((warn_unused_result)) bool access_view_budget_ok(const rows *builder);
 
 void access_view_put_moment(rows *builder, uint8_t key, int64_t time_us);
 void access_view_put_more(rows *builder, uint32_t hidden, uint64_t last);
@@ -164,10 +164,10 @@ void access_view_data_acts(rows *builder, const void *subject);
 void access_view_data_keys(rows *builder, const void *subject);
 void access_view_data_openers(rows *builder, const void *subject);
 
-const char *access_view_act_kind_name(uint16_t kind);
-const char *access_view_session_where(uint8_t kind);
-const char *access_view_act_class_name(uint8_t asker_class);
-const char *access_view_key_state(const keyring_key *key);
+__attribute__((warn_unused_result)) const char *access_view_act_kind_name(uint16_t kind);
+__attribute__((warn_unused_result)) const char *access_view_session_where(uint8_t kind);
+__attribute__((warn_unused_result)) const char *access_view_act_class_name(uint8_t asker_class);
+__attribute__((warn_unused_result)) const char *access_view_key_state(const keyring_key *key);
 void access_view_put_key_name(rows *builder, const keyring_key *key, bool data);
 void access_view_put_key_mark(rows *builder, const keyring_key *key, bool data);
 

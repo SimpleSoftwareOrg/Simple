@@ -7,10 +7,10 @@
 
 #include "lib/fmt/alarmline/alarmline.h"
 
-bool alarmline_name_ok(core_str_t name);
-bool alarmline_text_ok(core_str_t text, size_t least, size_t most);
-bool alarmline_ok(const alarmline *alarm);
-bool alarmline_take_fields(core_str_t *rest, core_str_t *fields, uint32_t count);
-bool alarmline_number(core_str_t field, uint64_t *number);
+__attribute__((warn_unused_result)) bool alarmline_name_ok(core_str_t name);
+__attribute__((warn_unused_result)) bool alarmline_text_ok(core_str_t text, size_t least, size_t most);
+__attribute__((warn_unused_result)) bool alarmline_ok(const alarmline *alarm);
+__attribute__((warn_unused_result)) bool alarmline_take_fields(core_str_t *rest, core_str_t *fields, uint32_t count);
+__attribute__((warn_unused_result)) bool alarmline_number(core_str_t field, uint64_t *number);
 
 #endif

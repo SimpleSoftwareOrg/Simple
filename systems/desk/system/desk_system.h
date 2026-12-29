@@ -24,7 +24,7 @@ typedef struct desk_system_binding {
     ev_system system;
 } desk_system_binding;
 
-bool desk_system_bind(desk_system_binding *binding, uint16_t system_number);
+__attribute__((warn_unused_result)) bool desk_system_bind(desk_system_binding *binding, uint16_t system_number);
 
 extern const ev_system desk_system;
 

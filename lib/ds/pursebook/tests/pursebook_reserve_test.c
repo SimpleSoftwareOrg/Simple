@@ -25,7 +25,7 @@ static void t_two_runs_cannot_reserve_the_same_money(ctest_t *test) {
 
 static void t_used_money_is_not_reserved_again(ctest_t *test) {
     CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
-    pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
+    (void)pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 1, 250), PURSEBOOK_APPLIED);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).used, 250);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).reserved, 350);
@@ -37,7 +37,7 @@ static void t_used_money_is_not_reserved_again(ctest_t *test) {
 
 static void t_a_run_reserves_and_ends_once(ctest_t *test) {
     CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
-    pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
+    (void)pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     pursebook_kit_remember();
     refused(test, pursebook_kit_reserve(KIT_RUN, KIT_KEY, 1), PURSEBOOK_RUN_KNOWN);
     CHECK_EQ_U64(test, pursebook_kit_end(KIT_RUN), PURSEBOOK_APPLIED);
@@ -66,7 +66,7 @@ static void t_64_runs_are_live_and_the_first_ended_goes(ctest_t *test) {
         if (run % PURSEBOOK_LIVE_MOST != 0) continue;
         pursebook_kit_remember();
         refused(test, pursebook_kit_reserve(run + 1, KIT_KEY, 1), PURSEBOOK_RUNS_FULL);
-        for (uint64_t back = 0; back < PURSEBOOK_LIVE_MOST; back++) pursebook_kit_end(run - back);
+        for (uint64_t back = 0; back < PURSEBOOK_LIVE_MOST; back++) (void)pursebook_kit_end(run - back);
     }
     CHECK_EQ_U64(test, pursebook_kit_reserve(PURSEBOOK_RUN_ROWS + 1, KIT_KEY, 1), PURSEBOOK_APPLIED);
     CHECK_EQ_U64(test, pursebook_kit_end(PURSEBOOK_LIVE_MOST), PURSEBOOK_NO_SUCH_RUN);

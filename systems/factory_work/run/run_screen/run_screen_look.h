@@ -18,9 +18,9 @@ typedef viewlog_cursor run_screen_cursor;
 typedef viewlog_out run_screen_out;
 
 void run_screen_say_first(core_buf_t *into, core_str_t stored);
-a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw);
+__attribute__((warn_unused_result)) a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw);
 
-run_screen_said run_screen_append(const run_view *view, run_screen_cursor *cursor, run_screen_out *out);
+__attribute__((warn_unused_result)) run_screen_said run_screen_append(const run_view *view, run_screen_cursor *cursor, run_screen_out *out);
 void run_screen_forget(run_screen_cursor *cursor);
 
 #endif

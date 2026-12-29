@@ -9,9 +9,9 @@ extern spanrows_room spanrows_kit_room;
 extern spanrows spanrows_kit_rows;
 
 void spanrows_kit_clear(void);
-spanrows_span *spanrows_kit_add(uint64_t key, uint64_t cause, uint64_t start_us, uint64_t end_us);
-spanrows_answer spanrows_kit_look(uint64_t now_us);
-const char *spanrows_kit_row(uint32_t index);
-const char *spanrows_kit_lines(uint32_t first, uint32_t count);
+__attribute__((warn_unused_result)) spanrows_span *spanrows_kit_add(uint64_t key, uint64_t cause, uint64_t start_us, uint64_t end_us);
+__attribute__((warn_unused_result)) spanrows_answer spanrows_kit_look(uint64_t now_us);
+__attribute__((warn_unused_result)) const char *spanrows_kit_row(uint32_t index);
+__attribute__((warn_unused_result)) const char *spanrows_kit_lines(uint32_t first, uint32_t count);
 
 #endif

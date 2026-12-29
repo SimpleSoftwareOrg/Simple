@@ -199,7 +199,7 @@ typedef struct cut_list {
 
 static bool list_is_cut(const cut_list *list) {
     core_buf_t buffer;
-    core_buf_init(&buffer, g_expected, sizeof g_expected);
+    (void)core_buf_init(&buffer, g_expected, sizeof g_expected);
     core_buf_put_str(&buffer, core_str_from_cstr(list->head));
     for (uint32_t index = 0; index < list->shown; index++) {
         core_buf_put_str(&buffer, core_str_from_cstr(list->first));

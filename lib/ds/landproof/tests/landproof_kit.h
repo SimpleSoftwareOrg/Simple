@@ -24,14 +24,14 @@ typedef struct landproof_kit {
     char text[LANDPROOF_KIT_BYTES];
 } landproof_kit;
 
-core_str_t landproof_kit_name(uint64_t red);
+__attribute__((warn_unused_result)) core_str_t landproof_kit_name(uint64_t red);
 void landproof_kit_question(landproof_kit *kit, uint64_t variant);
 void landproof_kit_order(landproof_kit *kit);
 void landproof_kit_answer(landproof_kit *kit, uint64_t number);
 void landproof_kit_begin(landproof_kit *kit);
 void landproof_kit_red(landproof_kit *kit, uint64_t reds);
 void landproof_kit_line(landproof_kit *kit, uint64_t red, landproof_why why);
-landproof_result landproof_kit_judge(landproof_kit *kit);
-bool landproof_kit_lands(const landproof_kit *kit);
+__attribute__((warn_unused_result)) landproof_result landproof_kit_judge(landproof_kit *kit);
+__attribute__((warn_unused_result)) bool landproof_kit_lands(const landproof_kit *kit);
 
 #endif

@@ -21,11 +21,11 @@ typedef struct attemptkit_records {
     attemptfile_closed closed;
 } attemptkit_records;
 
-size_t attemptkit_length(uint32_t record);
+__attribute__((warn_unused_result)) size_t attemptkit_length(uint32_t record);
 void attemptkit_sample(attemptkit_records *records);
-bool attemptkit_write(attemptkit_file *file, const attemptkit_records *records, uint32_t record);
-bool attemptkit_read(const attemptkit_file *file, attemptkit_records *records, uint32_t record);
-bool attemptkit_seal(attemptkit_file *file);
-bool attemptkit_zeros(const attemptkit_records *records, uint32_t record);
+__attribute__((warn_unused_result)) bool attemptkit_write(attemptkit_file *file, const attemptkit_records *records, uint32_t record);
+__attribute__((warn_unused_result)) bool attemptkit_read(const attemptkit_file *file, attemptkit_records *records, uint32_t record);
+__attribute__((warn_unused_result)) bool attemptkit_seal(attemptkit_file *file);
+__attribute__((warn_unused_result)) bool attemptkit_zeros(const attemptkit_records *records, uint32_t record);
 
 #endif

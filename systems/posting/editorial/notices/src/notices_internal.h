@@ -16,18 +16,18 @@ enum {
     NOTICES_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5
 };
 
-const posting_alerts_state *notices_read_alerts(const ev_view *view);
-const posting_content_state *notices_read_content(const ev_view *view);
-const posts_state *notices_read_posts(const ev_view *view);
-const publications_book *notices_read_pubs(const ev_view *view);
-const drafting_state *notices_read_drafting(const ev_view *view);
-const rules_state *notices_read_rules(const ev_view *view);
-const pub_follow_state *notices_read_follow(const ev_view *view);
-const pub_marks_state *notices_read_marks(const ev_view *view);
-const posting_ask_access *notices_read_access(const ev_view *view);
-const notices_state *notices_read_notices(const ev_view *view);
-unsigned char *notices_emit_notices_told(ev_out *out, const editorial_notices_told *event, uint32_t tail_bytes);
-unsigned char *notices_emit_notice_wanted(ev_out *out, const editorial_notice_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const posting_alerts_state *notices_read_alerts(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *notices_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *notices_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const publications_book *notices_read_pubs(const ev_view *view);
+__attribute__((warn_unused_result)) const drafting_state *notices_read_drafting(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *notices_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_follow_state *notices_read_follow(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_marks_state *notices_read_marks(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_ask_access *notices_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const notices_state *notices_read_notices(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *notices_emit_notices_told(ev_out *out, const editorial_notices_told *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *notices_emit_notice_wanted(ev_out *out, const editorial_notice_wanted *event, uint32_t tail_bytes);
 
 void notices_note_wanted(notices_state *state, const editorial_notice_wanted *event);
 void notices_note_set(notices_state *state, const editorial_notices_set *event);

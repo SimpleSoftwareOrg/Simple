@@ -64,30 +64,30 @@ typedef struct cred_rule {
     uint8_t dot;
 } cred_rule;
 
-bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment);
-bool cred_is_leaf(uint8_t kind);
-bool cred_is_plain(uint8_t kind);
-bool cred_is_operation(uint8_t kind);
-uint8_t cred_arity(uint8_t kind);
-bool cred_name_ok(core_str_t name);
-bool cred_path_ok(core_str_t name);
-uint64_t cred_payload_bytes(cred_segment segment);
-core_str_t cred_payload(core_str_t bytes, uint64_t offset, cred_segment segment);
-cred_rc cred_segment_rc(core_str_t bytes, uint64_t offset, cred_segment segment, cred_role role);
-bool cred_read_rule(core_str_t bytes, uint64_t offset, cred_rule *rule);
-core_str_t cred_rule_parent(const cred_rule *rule);
-core_str_t cred_rule_child(const cred_rule *rule);
+__attribute__((warn_unused_result)) bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment);
+__attribute__((warn_unused_result)) bool cred_is_leaf(uint8_t kind);
+__attribute__((warn_unused_result)) bool cred_is_plain(uint8_t kind);
+__attribute__((warn_unused_result)) bool cred_is_operation(uint8_t kind);
+__attribute__((warn_unused_result)) uint8_t cred_arity(uint8_t kind);
+__attribute__((warn_unused_result)) bool cred_name_ok(core_str_t name);
+__attribute__((warn_unused_result)) bool cred_path_ok(core_str_t name);
+__attribute__((warn_unused_result)) uint64_t cred_payload_bytes(cred_segment segment);
+__attribute__((warn_unused_result)) core_str_t cred_payload(core_str_t bytes, uint64_t offset, cred_segment segment);
+__attribute__((warn_unused_result)) cred_rc cred_segment_rc(core_str_t bytes, uint64_t offset, cred_segment segment, cred_role role);
+__attribute__((warn_unused_result)) bool cred_read_rule(core_str_t bytes, uint64_t offset, cred_rule *rule);
+__attribute__((warn_unused_result)) core_str_t cred_rule_parent(const cred_rule *rule);
+__attribute__((warn_unused_result)) core_str_t cred_rule_child(const cred_rule *rule);
 
 void cred_walk_start(cred_walk *walk, core_str_t bytes);
-cred_rc cred_walk_step(cred_walk *walk);
-bool cred_walk_done(const cred_walk *walk);
+__attribute__((warn_unused_result)) cred_rc cred_walk_step(cred_walk *walk);
+__attribute__((warn_unused_result)) bool cred_walk_done(const cred_walk *walk);
 
 void cred_base64(core_str_t input, bool url, core_buf_t *sink);
 void cred_hex_upper(core_str_t input, core_buf_t *sink);
-bool cred_hex_decode(unsigned char *bytes, uint64_t length, uint64_t *decoded);
-bool cred_json_string(core_str_t input, core_buf_t *sink);
+__attribute__((warn_unused_result)) bool cred_hex_decode(unsigned char *bytes, uint64_t length, uint64_t *decoded);
+__attribute__((warn_unused_result)) bool cred_json_string(core_str_t input, core_buf_t *sink);
 
-cred_rc cred_apply(cred_area *area, const cred_frame *frame);
+__attribute__((warn_unused_result)) cred_rc cred_apply(cred_area *area, const cred_frame *frame);
 
 void cred_wipe(void *bytes, uint64_t length);
 

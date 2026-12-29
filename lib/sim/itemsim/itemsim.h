@@ -338,30 +338,30 @@ typedef struct itemsim_rule_status {
     const char *label;
 } itemsim_rule_status;
 
-const itemsim_fact_spec *itemsim_fact_specs(void);
-size_t itemsim_fact_count(void);
-const itemsim_fact_spec *itemsim_fact_spec_of(itemsim_fact_kind kind);
-itemsim_error itemsim_check_facts(const itemsim_fact_spec *specs, size_t count);
+__attribute__((warn_unused_result)) const itemsim_fact_spec *itemsim_fact_specs(void);
+__attribute__((warn_unused_result)) size_t itemsim_fact_count(void);
+__attribute__((warn_unused_result)) const itemsim_fact_spec *itemsim_fact_spec_of(itemsim_fact_kind kind);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_facts(const itemsim_fact_spec *specs, size_t count);
 
 void itemsim_state_init(itemsim_state *state);
-itemsim_error itemsim_fold(itemsim_state *state, const itemsim_fact *fact, itemsim_runner *scratch);
-itemsim_error itemsim_check_invariants(const itemsim_state *state);
-itemsim_error itemsim_check_closed(const itemsim_state *before, const itemsim_state *after);
-itemsim_error itemsim_check_table(const stagetable *table);
-itemsim_error itemsim_check_approval_page(uint32_t examples_count, uint32_t results_count);
-itemsim_error itemsim_check_screen_start(bool has_screen, bool looked, uint32_t asked_minute, uint32_t now_minute);
-itemsim_error itemsim_check_program_report(bool has_report, stagetable_answer answer);
-itemsim_error itemsim_check_rule_gate(uint32_t rules_count, uint32_t checked_count, uint32_t reasoned_count);
-bool itemsim_approval_waits(askbook_kind kind, uint32_t elapsed_minutes);
+__attribute__((warn_unused_result)) itemsim_error itemsim_fold(itemsim_state *state, const itemsim_fact *fact, itemsim_runner *scratch);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_invariants(const itemsim_state *state);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_closed(const itemsim_state *before, const itemsim_state *after);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_table(const stagetable *table);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_approval_page(uint32_t examples_count, uint32_t results_count);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_screen_start(bool has_screen, bool looked, uint32_t asked_minute, uint32_t now_minute);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_program_report(bool has_report, stagetable_answer answer);
+__attribute__((warn_unused_result)) itemsim_error itemsim_check_rule_gate(uint32_t rules_count, uint32_t checked_count, uint32_t reasoned_count);
+__attribute__((warn_unused_result)) bool itemsim_approval_waits(askbook_kind kind, uint32_t elapsed_minutes);
 
-size_t itemsim_case_count(void);
-const itemsim_case *itemsim_case_of(uint32_t number);
-itemsim_result itemsim_run_case(itemsim_runner *runner, const itemsim_case *entry);
-uint32_t itemsim_run_all(itemsim_runner *runner, itemsim_result *results, size_t capacity);
-itemsim_end_kind itemsim_end_of(const itemsim_state *state, uint64_t item);
-uint32_t itemsim_rule_coverage(const itemsim_case *cases, size_t count, itemsim_rule_status *out);
+__attribute__((warn_unused_result)) size_t itemsim_case_count(void);
+__attribute__((warn_unused_result)) const itemsim_case *itemsim_case_of(uint32_t number);
+__attribute__((warn_unused_result)) itemsim_result itemsim_run_case(itemsim_runner *runner, const itemsim_case *entry);
+__attribute__((warn_unused_result)) uint32_t itemsim_run_all(itemsim_runner *runner, itemsim_result *results, size_t capacity);
+__attribute__((warn_unused_result)) itemsim_end_kind itemsim_end_of(const itemsim_state *state, uint64_t item);
+__attribute__((warn_unused_result)) uint32_t itemsim_rule_coverage(const itemsim_case *cases, size_t count, itemsim_rule_status *out);
 
-const char *itemsim_error_name(itemsim_error error);
-const char *itemsim_end_name(itemsim_end_kind end_kind);
+__attribute__((warn_unused_result)) const char *itemsim_error_name(itemsim_error error);
+__attribute__((warn_unused_result)) const char *itemsim_end_name(itemsim_end_kind end_kind);
 
 #endif

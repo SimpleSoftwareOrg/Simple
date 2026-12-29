@@ -73,7 +73,7 @@ static void t_a_longer_stack_ends_in_front_of_it(ctest_t *test) {
     begin_with_alone(test, 12, 11, 11);
     starts(test, 4);
     starts(test, 8);
-    rulekit_end(&g_line, starts(test, 10), LANDLINE_DONE, 0);
+    (void)rulekit_end(&g_line, starts(test, 10), LANDLINE_DONE, 0);
     nothing(test);
     lands(test, 10);
     starts(test, 1);
@@ -81,7 +81,7 @@ static void t_a_longer_stack_ends_in_front_of_it(ctest_t *test) {
 
 static void t_what_stands_behind_waits_until_it_left(ctest_t *test) {
     begin_with_alone(test, STACK, 1, 1);
-    rulekit_end(&g_line, starts(test, 1), LANDLINE_DONE, 1);
+    (void)rulekit_end(&g_line, starts(test, 1), LANDLINE_DONE, 1);
     nothing(test);
     waits(test, LANDRULE_RED_OPEN);
     CHECK_EQ_U64(test, rulekit_leave(&g_line, 1), LANDLINE_APPLIED);

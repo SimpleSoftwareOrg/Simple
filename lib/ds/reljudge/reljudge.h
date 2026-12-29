@@ -107,6 +107,6 @@ typedef struct reljudge_answer {
     uint64_t shown;
 } reljudge_answer;
 
-reljudge_answer reljudge_judge(const reljudge_book *book, const reljudge_step *step);
+__attribute__((warn_unused_result)) reljudge_answer reljudge_judge(const reljudge_book *book, const reljudge_step *step);
 
 #endif

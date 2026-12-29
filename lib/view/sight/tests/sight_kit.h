@@ -17,8 +17,8 @@ typedef enum {
 
 extern const char *const sight_kit_wanted[SIGHT_ROWS][SIGHT_ASKERS];
 
-sight_thing sight_kit_thing(sight_kind kind, uint32_t fact);
-sight_thing sight_kit_all(sight_kind kind);
-sight_answer sight_kit_answer(char sign);
+__attribute__((warn_unused_result)) sight_thing sight_kit_thing(sight_kind kind, uint32_t fact);
+__attribute__((warn_unused_result)) sight_thing sight_kit_all(sight_kind kind);
+__attribute__((warn_unused_result)) sight_answer sight_kit_answer(char sign);
 
 #endif

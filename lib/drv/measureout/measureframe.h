@@ -26,7 +26,8 @@ typedef struct measureframe_record {
     uint32_t len;
 } measureframe_record;
 
-measureframe_rc measureframe_write(unsigned char frame[MEASUREFRAME_MOST_BYTES], uint32_t *len, const measureframe_record *record);
-measureframe_rc measureframe_read(const unsigned char *frame, uint32_t len, measureframe_record *record);
+__attribute__((warn_unused_result)) measureframe_rc measureframe_write(unsigned char frame[MEASUREFRAME_MOST_BYTES], uint32_t *len,
+                                                                       const measureframe_record *record);
+__attribute__((warn_unused_result)) measureframe_rc measureframe_read(const unsigned char *frame, uint32_t len, measureframe_record *record);
 
 #endif

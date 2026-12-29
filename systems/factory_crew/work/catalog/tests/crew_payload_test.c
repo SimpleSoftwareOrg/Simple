@@ -49,7 +49,7 @@ static void t_spare_bytes_must_be_zero(ctest_t *test) {
 }
 
 static void expect_refused(ctest_t *test, const ev_entry *entry, const ev_field *field, uint64_t value) {
-    crew_work_sample(entry, true, payload);
+    (void)crew_work_sample(entry, true, payload);
     crew_work_put(payload, field, value);
     CHECK_EQ_I64(test, evcat_values(entry, payload, entry->fixed_bytes), EVCAT_OUT_OF_RANGE);
 }

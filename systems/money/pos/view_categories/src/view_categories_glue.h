@@ -39,10 +39,10 @@ typedef struct view_categories_run {
     size_t count;
 } view_categories_run;
 
-const items_menu *view_categories_read_menu(const ev_view *view);
-unsigned char *view_categories_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const items_menu *view_categories_read_menu(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_categories_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 void view_categories_on_answered(const ev_view *view, const ev_head *head, const pos_answered_categories *event, ev_out *out);
-view_categories_plan view_categories_plan_for(const view_categories_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_categories_plan view_categories_plan_for(const view_categories_subject *subject, uint32_t tail_bytes);
 
 void view_categories_put_user(rows *builder, uint8_t key, core_str_t text);
 void view_categories_put_product_id(rows *builder, uint32_t pos_id, uint32_t key);
@@ -56,13 +56,13 @@ void view_categories_put_label(rows *builder, const items_category_info *info);
 void view_categories_put_category_line(rows *builder, const items_category_info *info);
 void view_categories_put_group_line(rows *builder, const items_menu *menu, uint32_t group);
 
-size_t view_categories_put_lines(rows *builder, const view_categories_run *run);
+__attribute__((warn_unused_result)) size_t view_categories_put_lines(rows *builder, const view_categories_run *run);
 void view_categories_put_key_row(rows *builder, const view_categories_subject *subject, uint32_t key);
 void view_categories_put_more(rows *builder, size_t left, const char *tail);
 void view_categories_put_refusal(rows *builder, const view_categories_subject *subject);
 
-size_t view_categories_listed(const items_menu *menu, uint32_t *groups);
-bool view_categories_id_is(uint32_t group, core_str_t text);
+__attribute__((warn_unused_result)) size_t view_categories_listed(const items_menu *menu, uint32_t *groups);
+__attribute__((warn_unused_result)) bool view_categories_id_is(uint32_t group, core_str_t text);
 void view_categories_fill_list(rows *builder, const void *subject);
 void view_categories_data_list(rows *builder, const void *subject);
 void view_categories_data_append_id(core_buf_t *buffer, uint32_t group);

@@ -52,8 +52,8 @@ typedef struct noticesend_answer {
     bool too_many;
 } noticesend_answer;
 
-noticesend_habits noticesend_usual(void);
-noticesend_answer noticesend_next(const noticesend_habits *habits, const noticesend_open *open, const noticesend_before *before,
-                                  const noticesend_clock *clock);
+__attribute__((warn_unused_result)) noticesend_habits noticesend_usual(void);
+__attribute__((warn_unused_result)) noticesend_answer noticesend_next(const noticesend_habits *habits, const noticesend_open *open,
+                                                                      const noticesend_before *before, const noticesend_clock *clock);
 
 #endif

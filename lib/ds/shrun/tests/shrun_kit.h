@@ -28,16 +28,16 @@ typedef struct shrun_kit_said {
     char changes[SHRUN_KIT_ROOM];
 } shrun_kit_said;
 
-bool shrun_kit_open(void);
-bool shrun_kit_set(const char *path, treerows_mode mode, const char *text);
-bool shrun_kit_set_bytes(const char *path, treerows_mode mode, core_str_t bytes);
-const treerows_port *shrun_kit_port(void);
+__attribute__((warn_unused_result)) bool shrun_kit_open(void);
+__attribute__((warn_unused_result)) bool shrun_kit_set(const char *path, treerows_mode mode, const char *text);
+__attribute__((warn_unused_result)) bool shrun_kit_set_bytes(const char *path, treerows_mode mode, core_str_t bytes);
+__attribute__((warn_unused_result)) const treerows_port *shrun_kit_port(void);
 void shrun_kit_use_extras(bool extras);
 void shrun_kit_run(const char *line, size_t budget, shrun_kit_said *said);
 void shrun_kit_run_with(const char *line, core_str_t input, size_t budget, shrun_kit_said *said);
 void shrun_kit_run_line(const shline *line, const core_str_t *input, size_t budget, shrun_kit_said *said);
 void shrun_kit_run_custom(const char *line, const shrun_call *spec, size_t budget, shrun_kit_said *said);
-const shrun *shrun_kit_last_run(void);
-const shrun_word *shrun_words_table(bool extras, size_t *count);
+__attribute__((warn_unused_result)) const shrun *shrun_kit_last_run(void);
+__attribute__((warn_unused_result)) const shrun_word *shrun_words_table(bool extras, size_t *count);
 
 #endif

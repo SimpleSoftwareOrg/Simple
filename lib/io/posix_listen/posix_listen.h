@@ -194,32 +194,32 @@ typedef struct plis_t {
 
 /* Initialise over `sys`/`sys_ctx`: not listening, every slot free. Returns false and leaves *p untouched when
  * `p` or `sys` is NULL or any of the eleven functions is NULL. */
-bool plis_init(plis_t *p, const plis_sys_t *sys, void *sys_ctx);
+__attribute__((warn_unused_result)) bool plis_init(plis_t *p, const plis_sys_t *sys, void *sys_ctx);
 
 /* plis_init(p, &plis_sys_libc, NULL): false only when `p` is NULL. */
-bool plis_init_real(plis_t *p);
+__attribute__((warn_unused_result)) bool plis_init_real(plis_t *p);
 
 /* True iff p is non-NULL and listening. */
-bool plis_is_listening(const plis_t *p);
+__attribute__((warn_unused_result)) bool plis_is_listening(const plis_t *p);
 
 /* True iff p is non-NULL and slot `conn` holds an open connection. */
-bool plis_conn_open(const plis_t *p, uint32_t conn);
+__attribute__((warn_unused_result)) bool plis_conn_open(const plis_t *p, uint32_t conn);
 
-plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
+__attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 
 /* *port in-out: the port to bind (0 = kernel picks) on entry, the bound port on PLIS_OK; see above. */
-plis_rc_t plis_listen(plis_t *p, uint16_t *port);
-plis_rc_t plis_accept(plis_t *p, uint32_t *conn);
-plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n);
-plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n);
-plis_rc_t plis_close_conn(plis_t *p, uint32_t conn);
-plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms);
+__attribute__((warn_unused_result)) plis_rc_t plis_listen(plis_t *p, uint16_t *port);
+__attribute__((warn_unused_result)) plis_rc_t plis_accept(plis_t *p, uint32_t *conn);
+__attribute__((warn_unused_result)) plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n);
+__attribute__((warn_unused_result)) plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n);
+__attribute__((warn_unused_result)) plis_rc_t plis_close_conn(plis_t *p, uint32_t conn);
+__attribute__((warn_unused_result)) plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms);
 
 enum { PLIS_WATCH_LISTENER = 1u << PLIS_ROOM_CONN };
 
-plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms);
+__attribute__((warn_unused_result)) plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms);
 
-plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t timeout_ms);
-plis_rc_t plis_close(plis_t *p);
+__attribute__((warn_unused_result)) plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t timeout_ms);
+__attribute__((warn_unused_result)) plis_rc_t plis_close(plis_t *p);
 
 #endif

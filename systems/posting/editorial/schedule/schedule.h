@@ -136,31 +136,33 @@ _Static_assert(SCHEDULE_FIRED_CAP <= UINT16_MAX, "fired slot fits uint16_t");
 extern const ev_module schedule_module;
 
 void schedule_init(schedule_state *state);
-bool schedule_set_missed_limit(schedule_state *state, uint32_t limit_s);
-uint32_t schedule_missed_limit(const schedule_state *state);
+__attribute__((warn_unused_result)) bool schedule_set_missed_limit(schedule_state *state, uint32_t limit_s);
+__attribute__((warn_unused_result)) uint32_t schedule_missed_limit(const schedule_state *state);
 
-bool schedule_fold(schedule_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool schedule_fold(schedule_state *state, const ev_head *head, const void *payload);
 void schedule_fold_tick(schedule_state *state, const ev_head *head, const clock_tick *tick);
 void schedule_fold_wake(schedule_state *state, const clock_wake *wake);
-bool schedule_mark_missed(schedule_state *state, const schedule_missed_item *item);
+__attribute__((warn_unused_result)) bool schedule_mark_missed(schedule_state *state, const schedule_missed_item *item);
 
-bool schedule_request(const schedule_state *state, const schedule_req *request, schedule_result *result);
-bool schedule_on_tick(const schedule_state *state, const ev_head *head, const clock_tick *tick,
-                      schedule_tick_result *result);
-bool schedule_tick_with(const schedule_sources *sources, const ev_head *head, const clock_tick *tick, schedule_tick_result *result);
+__attribute__((warn_unused_result)) bool schedule_request(const schedule_state *state, const schedule_req *request, schedule_result *result);
+__attribute__((warn_unused_result)) bool schedule_on_tick(const schedule_state *state, const ev_head *head, const clock_tick *tick,
+                                                          schedule_tick_result *result);
+__attribute__((warn_unused_result)) bool schedule_tick_with(const schedule_sources *sources, const ev_head *head, const clock_tick *tick,
+                                                            schedule_tick_result *result);
 
-const schedule_entry *schedule_find(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-uint64_t schedule_planned_at(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool schedule_day_turned_quiet(const schedule_state *state, const rules_state *rules, const schedule_entry *entry, int64_t at_utc);
-bool schedule_due_utc(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], int64_t *out_due_utc);
-bool schedule_earliest_due(const schedule_state *state, int64_t *out_due_utc);
-bool schedule_want_wake(const schedule_state *state, schedule_wake *out_wake);
-bool schedule_more_waiting(const schedule_state *state);
-uint32_t schedule_scheduled_count(const schedule_state *state);
-uint32_t schedule_fired_count(const schedule_state *state);
-uint32_t schedule_missed_count(const schedule_state *state);
-uint32_t schedule_unapplied_count(const schedule_state *state);
-bool schedule_has_fired(const schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-uint8_t schedule_channel_mode(const schedule_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) const schedule_entry *schedule_find(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint64_t schedule_planned_at(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool schedule_day_turned_quiet(const schedule_state *state, const rules_state *rules, const schedule_entry *entry,
+                                                                   int64_t at_utc);
+__attribute__((warn_unused_result)) bool schedule_due_utc(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], int64_t *out_due_utc);
+__attribute__((warn_unused_result)) bool schedule_earliest_due(const schedule_state *state, int64_t *out_due_utc);
+__attribute__((warn_unused_result)) bool schedule_want_wake(const schedule_state *state, schedule_wake *out_wake);
+__attribute__((warn_unused_result)) bool schedule_more_waiting(const schedule_state *state);
+__attribute__((warn_unused_result)) uint32_t schedule_scheduled_count(const schedule_state *state);
+__attribute__((warn_unused_result)) uint32_t schedule_fired_count(const schedule_state *state);
+__attribute__((warn_unused_result)) uint32_t schedule_missed_count(const schedule_state *state);
+__attribute__((warn_unused_result)) uint32_t schedule_unapplied_count(const schedule_state *state);
+__attribute__((warn_unused_result)) bool schedule_has_fired(const schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint8_t schedule_channel_mode(const schedule_state *state, uint8_t channel);
 
 #endif

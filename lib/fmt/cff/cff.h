@@ -92,10 +92,10 @@ typedef struct cff_face_t {
     cff_index_t local_subrs;
 } cff_face_t;
 
-int32_t cff_subr_bias(uint32_t count);
+__attribute__((warn_unused_result)) int32_t cff_subr_bias(uint32_t count);
 
-cff_rc_t cff_open(cff_face_t *face, const uint8_t *table, size_t length);
+__attribute__((warn_unused_result)) cff_rc_t cff_open(cff_face_t *face, const uint8_t *table, size_t length);
 
-cff_rc_t cff_outline(const cff_face_t *face, uint32_t glyph, cff_outline_t *outline);
+__attribute__((warn_unused_result)) cff_rc_t cff_outline(const cff_face_t *face, uint32_t glyph, cff_outline_t *outline);
 
 #endif

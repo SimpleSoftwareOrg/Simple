@@ -43,7 +43,7 @@ static void t_openers_and_one_machine_key(ctest_t *test) {
 
 static bool one_key_is(const char *change) {
     core_buf_t buffer;
-    core_buf_init(&buffer, g_keys_text, sizeof g_keys_text);
+    (void)core_buf_init(&buffer, g_keys_text, sizeof g_keys_text);
     core_buf_put_str(&buffer, core_str_from_cstr("1 key.\nKey 3, MAIL_KEY, version 2, fingerprint 01020304, "));
     core_buf_put_str(&buffer, core_str_from_cstr(change));
     core_buf_put_str(&buffer, core_str_from_cstr(" on 2026-12-23 10:00 UTC.\n  used at place 2, last on 2026-12-24 10:00 UTC\n"));

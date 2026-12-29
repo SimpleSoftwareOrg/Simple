@@ -47,12 +47,12 @@ typedef struct posting_page_said_buf {
     size_t used;
 } posting_page_said_buf;
 
-bool posting_page_said_place_says(core_str_t line, core_str_t address, posting_page_said_buf *dest);
-uint32_t posting_page_said_index_pubs(const posting_view_buf *sheet, posting_page_said_pub_span *spans, uint32_t cap);
+__attribute__((warn_unused_result)) bool posting_page_said_place_says(core_str_t line, core_str_t address, posting_page_said_buf *dest);
+__attribute__((warn_unused_result)) uint32_t posting_page_said_index_pubs(const posting_view_buf *sheet, posting_page_said_pub_span *spans, uint32_t cap);
 void posting_page_said_walk(const posting_view_buf *sheet, const posting_page_said_context *ctx,
                             posting_page_said_out *out);
-char posting_page_upper_ascii(char letter);
-bool posting_page_said_starts(core_str_t text, const char *prefix);
-core_str_t posting_page_find_line(const posting_view_buf *sheet, const char *prefix);
+__attribute__((warn_unused_result)) char posting_page_upper_ascii(char letter);
+__attribute__((warn_unused_result)) bool posting_page_said_starts(core_str_t text, const char *prefix);
+__attribute__((warn_unused_result)) core_str_t posting_page_find_line(const posting_view_buf *sheet, const char *prefix);
 
 #endif

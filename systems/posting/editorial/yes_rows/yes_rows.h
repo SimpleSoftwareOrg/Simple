@@ -40,7 +40,7 @@ typedef struct yes_rows_ask {
     uint8_t reserved[7];
 } yes_rows_ask;
 
-yes_rows_decision yes_rows_decide(const yes_rows_facts *facts);
+__attribute__((warn_unused_result)) yes_rows_decision yes_rows_decide(const yes_rows_facts *facts);
 void yes_rows_put(rows *builder, const yes_rows_ask *ask);
 
 #endif

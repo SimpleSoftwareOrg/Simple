@@ -13,13 +13,13 @@ typedef struct fuzz_input {
     size_t place;
 } fuzz_input;
 
-uint8_t viva_request_fuzz_byte(fuzz_input *input);
-uint16_t viva_request_fuzz_u16(fuzz_input *input);
-uint64_t viva_request_fuzz_u64(fuzz_input *input);
-int64_t fuzz_moment(fuzz_input *input, int64_t near);
-viva_parse_config fuzz_config(fuzz_input *input);
-viva_arg fuzz_arg(fuzz_input *input);
-outcall_go fuzz_go(fuzz_input *input);
-outcall_go fuzz_stored_go(fuzz_input *input);
+__attribute__((warn_unused_result)) uint8_t viva_request_fuzz_byte(fuzz_input *input);
+__attribute__((warn_unused_result)) uint16_t viva_request_fuzz_u16(fuzz_input *input);
+__attribute__((warn_unused_result)) uint64_t viva_request_fuzz_u64(fuzz_input *input);
+__attribute__((warn_unused_result)) int64_t fuzz_moment(fuzz_input *input, int64_t near);
+__attribute__((warn_unused_result)) viva_parse_config fuzz_config(fuzz_input *input);
+__attribute__((warn_unused_result)) viva_arg fuzz_arg(fuzz_input *input);
+__attribute__((warn_unused_result)) outcall_go fuzz_go(fuzz_input *input);
+__attribute__((warn_unused_result)) outcall_go fuzz_stored_go(fuzz_input *input);
 
 #endif

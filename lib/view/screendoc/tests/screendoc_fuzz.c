@@ -72,7 +72,7 @@ static bool fuzz_row_named(const rows_table *table, uint32_t shape) {
 
 static void fuzz_button(const screendoc_part *part) {
     core_str_t component = {0};
-    json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
+    (void)json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
     if (part->scope != 1 || !core_str_eq(component, core_str_from_cstr("Button"))) return;
     uint32_t shape = part->shape;
     screendoc_fuzz_require(fuzz_row_named(part->table, shape));

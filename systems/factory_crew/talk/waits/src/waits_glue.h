@@ -26,23 +26,23 @@ typedef struct waits_match {
     uint64_t result;
 } waits_match;
 
-waits_run *waits_run_mut(waits_book *book, uint64_t run);
-waits_run *waits_ensure_run(waits_book *book, uint64_t run);
-waits_slot *waits_find_key(waits_run *entry, uint64_t key);
-bool waits_asked_before(const waits_book *book, uint64_t run, uint64_t key);
-const waits_happened *waits_find_match(const waits_book *book, const waits_run *entry, const waits_slot *slot);
-bool waits_find_open_match(const waits_book *book, waits_match *found);
-bool waits_find_earliest_due(const waits_book *book, int64_t now_us, waits_match *found);
-bool waits_matches_place(const waits_book *book, const waits_run *entry, const waits_slot *slot, uint32_t place);
-uint32_t waits_place_of(const waits_book *book, uint64_t seq);
-int64_t waits_add_seconds(int64_t base_us, uint32_t seconds);
-uint32_t waits_elapsed_seconds(int64_t start_us, int64_t now_us);
-waitrule_answer waits_ask_rule(const waits_slot *slot, int64_t now_us);
-bool waits_has_ready_match(const waits_book *book);
-bool waits_answer_holds(const crew_talk_answered *event);
+__attribute__((warn_unused_result)) waits_run *waits_run_mut(waits_book *book, uint64_t run);
+__attribute__((warn_unused_result)) waits_run *waits_ensure_run(waits_book *book, uint64_t run);
+__attribute__((warn_unused_result)) waits_slot *waits_find_key(waits_run *entry, uint64_t key);
+__attribute__((warn_unused_result)) bool waits_asked_before(const waits_book *book, uint64_t run, uint64_t key);
+__attribute__((warn_unused_result)) const waits_happened *waits_find_match(const waits_book *book, const waits_run *entry, const waits_slot *slot);
+__attribute__((warn_unused_result)) bool waits_find_open_match(const waits_book *book, waits_match *found);
+__attribute__((warn_unused_result)) bool waits_find_earliest_due(const waits_book *book, int64_t now_us, waits_match *found);
+__attribute__((warn_unused_result)) bool waits_matches_place(const waits_book *book, const waits_run *entry, const waits_slot *slot, uint32_t place);
+__attribute__((warn_unused_result)) uint32_t waits_place_of(const waits_book *book, uint64_t seq);
+__attribute__((warn_unused_result)) int64_t waits_add_seconds(int64_t base_us, uint32_t seconds);
+__attribute__((warn_unused_result)) uint32_t waits_elapsed_seconds(int64_t start_us, int64_t now_us);
+__attribute__((warn_unused_result)) waitrule_answer waits_ask_rule(const waits_slot *slot, int64_t now_us);
+__attribute__((warn_unused_result)) bool waits_has_ready_match(const waits_book *book);
+__attribute__((warn_unused_result)) bool waits_answer_holds(const crew_talk_answered *event);
 
-const waits_book *waits_read_book(const ev_view *view);
-bool waits_emit_over(ev_out *out, const crew_wait_over *event);
+__attribute__((warn_unused_result)) const waits_book *waits_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool waits_emit_over(ev_out *out, const crew_wait_over *event);
 
 void waits_on_asked(const ev_view *view, const ev_head *head, const crew_wait_asked *event, ev_out *out);
 void waits_on_said(const ev_view *view, const ev_head *head, const crew_talk_said *event, ev_out *out);

@@ -80,9 +80,9 @@ typedef struct findingform_change {
     uint8_t patch[FINDINGFORM_PATCH_BYTES];
 } findingform_change;
 
-findingform_reason findingform_write(const findingform *form, core_buf_t *into);
-bool findingform_read(core_str_t text, findingform *form, findingform_refusal *refusal);
-findingform_answer findingform_judge(const findingform *form, const findingform_change *change);
-bool findingform_short(const findingform *form, core_buf_t *into);
+__attribute__((warn_unused_result)) findingform_reason findingform_write(const findingform *form, core_buf_t *into);
+__attribute__((warn_unused_result)) bool findingform_read(core_str_t text, findingform *form, findingform_refusal *refusal);
+__attribute__((warn_unused_result)) findingform_answer findingform_judge(const findingform *form, const findingform_change *change);
+__attribute__((warn_unused_result)) bool findingform_short(const findingform *form, core_buf_t *into);
 
 #endif

@@ -40,9 +40,9 @@ extern uint32_t reader_window_calls;
 extern unsigned char reader_contents[READER_HASHES][READER_BLOB_BYTES];
 extern unsigned char reader_hashes[READER_HASHES][IO_HASH_BYTES];
 
-bool reader_open(void);
-bool reader_put_three(void);
-bool reader_ask(uint32_t reads);
-const reader_book *reader_kept_book(void);
+__attribute__((warn_unused_result)) bool reader_open(void);
+__attribute__((warn_unused_result)) bool reader_put_three(void);
+__attribute__((warn_unused_result)) bool reader_ask(uint32_t reads);
+__attribute__((warn_unused_result)) const reader_book *reader_kept_book(void);
 
 #endif

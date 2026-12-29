@@ -71,17 +71,17 @@ typedef struct viewerlook_setup {
     uint32_t surface_count;
 } viewerlook_setup;
 
-bool viewerlook_init(viewerlook_room *room, viewerscreens *screens, const viewerlook_setup *setup);
-a2ui_view_rc_t viewerlook_draw(const viewerlook_state *state, viewerscreens_draw *draw);
-core_str_t viewerlook_pad(char *room, uint32_t pad, int64_t count);
+__attribute__((warn_unused_result)) bool viewerlook_init(viewerlook_room *room, viewerscreens *screens, const viewerlook_setup *setup);
+__attribute__((warn_unused_result)) a2ui_view_rc_t viewerlook_draw(const viewerlook_state *state, viewerscreens_draw *draw);
+__attribute__((warn_unused_result)) core_str_t viewerlook_pad(char *room, uint32_t pad, int64_t count);
 void viewerlook_reset_calls(void);
-uint32_t viewerlook_calls(void);
-uint32_t viewerlook_slot_calls(uint32_t slot);
-uint32_t viewerlook_answered_calls(void);
+__attribute__((warn_unused_result)) uint32_t viewerlook_calls(void);
+__attribute__((warn_unused_result)) uint32_t viewerlook_slot_calls(uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t viewerlook_answered_calls(void);
 void viewerlook_init_arena(a2ui_view_surface_t *surface, viewerlook_arena *arena);
-bool viewerlook_has_bytes(const void *hay, size_t hay_len, const char *needle);
-bool viewerlook_all_zero(const void *bytes, size_t len);
-bool viewerlook_arena_clean(const viewerlook_arena *arena);
-bool viewerlook_surface_clean(const a2ui_view_surface_t *surface);
+__attribute__((warn_unused_result)) bool viewerlook_has_bytes(const void *hay, size_t hay_len, const char *needle);
+__attribute__((warn_unused_result)) bool viewerlook_all_zero(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool viewerlook_arena_clean(const viewerlook_arena *arena);
+__attribute__((warn_unused_result)) bool viewerlook_surface_clean(const a2ui_view_surface_t *surface);
 
 #endif

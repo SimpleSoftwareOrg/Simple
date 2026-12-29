@@ -141,10 +141,10 @@ struct fleetsim {
     netsim net;
 };
 
-bool fleetsim_init(fleetsim *fleet, const fleetsim_setup *setup);
-bool fleetsim_start(fleetsim *fleet, uint16_t host);
+__attribute__((warn_unused_result)) bool fleetsim_init(fleetsim *fleet, const fleetsim_setup *setup);
+__attribute__((warn_unused_result)) bool fleetsim_start(fleetsim *fleet, uint16_t host);
 void fleetsim_kill(fleetsim *fleet, uint16_t host);
-uint64_t fleetsim_ask(fleetsim *fleet, const nodework_job_wanted *wanted);
-bool fleetsim_run_to(fleetsim *fleet, uint64_t world_ms);
+__attribute__((warn_unused_result)) uint64_t fleetsim_ask(fleetsim *fleet, const nodework_job_wanted *wanted);
+__attribute__((warn_unused_result)) bool fleetsim_run_to(fleetsim *fleet, uint64_t world_ms);
 
 #endif

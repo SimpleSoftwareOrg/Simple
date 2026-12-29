@@ -27,7 +27,7 @@ static void weight_put(const char *words, uint32_t number, const char *rest) {
 }
 
 static void weight_begin(void) {
-    core_buf_init(&weight_parts.text, weight_parts.room, sizeof weight_parts.room);
+    (void)core_buf_init(&weight_parts.text, weight_parts.room, sizeof weight_parts.room);
 }
 
 static const char *weight_reasons(void) {
