@@ -62,8 +62,12 @@ static void t_notices_do_not_try_for_ever(ctest_t *test) {
 
 static void t_notices_a_locked_key_uses_up_no_try(ctest_t *test) {
     const ev_head head = {.time_us = (int64_t)END_SENT * 1000000};
-    notices_state state = {.number = 1u, .is_waiting = 1u, .tries = 1u};
+    static notices_state state;
     channels_notice_ended ended = {.number = 1u, .result = CHANNELS_NOTICE_NOT_SENT, .why = CHANNELS_NOTICE_WHY_KEY_WAITS};
+    memset(&state, 0, sizeof state);
+    state.number = 1u;
+    state.is_waiting = 1u;
+    state.tries = 1u;
     notices_state_on_notice_ended(&state, &head, &ended);
     CHECK_EQ_U64(test, state.tries, 1u);
     CHECK_EQ_I64(test, state.hold_us, head.time_us);

@@ -44,7 +44,7 @@ void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, con
 
 void chan_sync_book_on_store_seen(chan_sync_book *book, const ev_head *head, const channels_store_seen *event) {
     (void)head;
-    chan_sync_key_on_store(book, event);
+    if (channels_store_seen_valid(event)) chan_sync_key_on_store(book, event);
 }
 
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event) {

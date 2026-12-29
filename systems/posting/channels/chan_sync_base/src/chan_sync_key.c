@@ -59,7 +59,6 @@ void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event) {
 }
 
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event) {
-    if (!channels_store_seen_valid(event)) return;
     if (event->state != CHANNELS_STORE_OPEN) {
         hold_everything(book, event->state == CHANNELS_STORE_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY);
         return;

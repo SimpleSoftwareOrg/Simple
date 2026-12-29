@@ -113,6 +113,14 @@ static void t_a_lost_store_seen_costs_at_most_the_net(ctest_t *test) {
     CHECK(test, bench_refold());
 }
 
+static void key_stays_locked(ctest_t *test, uint32_t nets) {
+    outcall_want want;
+    for (uint32_t net = 0; net < nets; net++) {
+        want = key_leaves(test, NET_S - 1, ONE);
+        key_answers(test, &want, ONE, OUTCALL_OUTCOME_KEY_LOCKED);
+    }
+}
+
 static void t_after_an_hour_they_go_in_order_and_at_the_usual_pace(ctest_t *test) {
     outcall_want want;
     CHECK(test, chan_sync_bench_open());
@@ -120,10 +128,7 @@ static void t_after_an_hour_they_go_in_order_and_at_the_usual_pace(ctest_t *test
     CHECK(test, bench_set_switch(ONE, 1));
     CHECK(test, bench_store_seen(CHANNELS_STORE_LOCKED));
     for (uint32_t post = 1; post <= POSTS; post++) CHECK(test, bench_queue_pub(post, ONE, EDITORIAL_MODE_API));
-    for (uint32_t net = 0; net < HOUR_S / NET_S; net++) {
-        want = key_leaves(test, NET_S - 1, ONE);
-        key_answers(test, &want, ONE, OUTCALL_OUTCOME_KEY_LOCKED);
-    }
+    key_stays_locked(test, HOUR_S / NET_S);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     for (uint32_t post = 1; post <= POSTS; post++) {
         uint8_t expected[CHANNELS_ID_BYTES];

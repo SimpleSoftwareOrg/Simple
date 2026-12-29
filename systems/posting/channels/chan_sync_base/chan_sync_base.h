@@ -237,6 +237,7 @@ void chan_sync_picture_on_wanted(chan_sync_picture *row, const ev_head *head, co
 void chan_sync_picture_on_said(chan_sync_picture *row, const ev_head *head, const channels_picture_said *event);
 void chan_sync_picture_on_ended(chan_sync_picture *row, const channels_ended *event);
 uint32_t chan_sync_picture_hold_s(const chan_sync_book *book, uint8_t channel, int64_t now_us);
+uint32_t chan_sync_channel_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready);
 bool chan_sync_key_holds(const chan_sync_channel *chan);
 bool chan_sync_ended_for_a_key(const channels_ended *event);
 void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event);

@@ -59,19 +59,21 @@ static void parts_answered(ctest_t *test, const outcall_want *want, const part_s
     CHECK(test, bench_answer(&done));
 }
 
+static outcall_want parts_after_the_lock(ctest_t *test, const outcall_want *want, const part_step *step, bool restarted) {
+    parts_locked(test, want, restarted ? OUTCALL_OUTCOME_KEY_AWAY : OUTCALL_OUTCOME_KEY_LOCKED);
+    if (restarted) CHECK(test, chan_sync_bench_start(2));
+    CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
+    CHECK(test, bench_tick(0));
+    return parts_leave(test, step);
+}
+
 static void parts_story(ctest_t *test, uint32_t locked_step, bool restarted) {
     parts_open(test);
     for (uint32_t index = 0; index < STEPS; index++) {
         outcall_want want;
         CHECK(test, bench_tick(0));
         want = parts_leave(test, &STEP_ROWS[index]);
-        if (index == locked_step) {
-            parts_locked(test, &want, restarted ? OUTCALL_OUTCOME_KEY_AWAY : OUTCALL_OUTCOME_KEY_LOCKED);
-            if (restarted) CHECK(test, chan_sync_bench_start(2));
-            CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
-            CHECK(test, bench_tick(0));
-            want = parts_leave(test, &STEP_ROWS[index]);
-        }
+        if (index == locked_step) want = parts_after_the_lock(test, &want, &STEP_ROWS[index], restarted);
         parts_answered(test, &want, &STEP_ROWS[index]);
     }
     CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ALBUM).total, 0);

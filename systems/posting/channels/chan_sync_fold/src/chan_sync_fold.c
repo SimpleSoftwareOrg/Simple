@@ -376,21 +376,24 @@ static void fold_ended_for_a_key(chan_sync_book *book, const channels_ended *eve
     else item_waits_for_key(&book->items[index], event);
 }
 
+static bool ended_apart(chan_sync_book *book, const channels_ended *event) {
+    if (ended_tells_of_room(event)) {
+        fold_room(&book->channels[event->channel - 1], event->operation);
+        return true;
+    }
+    chan_sync_key_on_ended(book, event);
+    if (!chan_sync_ended_for_a_key(event)) return false;
+    fold_ended_for_a_key(book, event);
+    return true;
+}
+
 void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const channels_ended *event, ev_bytes tail) {
     uint32_t index;
     chan_sync_channel *chan;
     if (!valid_channel(event->channel)) return;
     chan_sync_picture_on_ended(&book->pictures[event->channel - 1], event);
     chan = &book->channels[event->channel - 1];
-    if (ended_tells_of_room(event)) {
-        fold_room(chan, event->operation);
-        return;
-    }
-    chan_sync_key_on_ended(book, event);
-    if (chan_sync_ended_for_a_key(event)) {
-        fold_ended_for_a_key(book, event);
-        return;
-    }
+    if (ended_apart(book, event)) return;
     record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
     fold_token(chan, event);
     index = chan_sync_find_by_pub(book, event->pub_id);
