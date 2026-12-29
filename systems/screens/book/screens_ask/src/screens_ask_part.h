@@ -33,7 +33,7 @@ typedef struct screens_ask_stands {
 
 typedef struct screens_ask_move {
     screenbook_name name;
-    screenbook_found to;
+    screenbook_found held;
     core_str_t reason;
     uint32_t seen;
     uint8_t reserved[4];

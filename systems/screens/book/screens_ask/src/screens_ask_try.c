@@ -70,6 +70,16 @@ static bool send_tried(screens_ask_run *run, const try_ask *ask) {
     return true;
 }
 
+static void tell_way(const screens_ask_run *run, const try_ask *ask, uint32_t number) {
+    if (ask->name.kind == SCREENBOOK_PAGE && !ask->stands.stored && !ask->stands.built_in) {
+        screens_ask_say(run, "\nIt is a new page: an owner keeps it by pressing Keep at that address.");
+        return;
+    }
+    screens_ask_say(run, "\nTo put it there for everybody: keep with number ");
+    screens_ask_number(run, number);
+    screens_ask_say(run, ".");
+}
+
 static void tell(const screens_ask_run *run, const try_ask *ask) {
     uint32_t number = screenbook_next_number(run->book);
     screens_ask_say(run, "Try ");
@@ -85,13 +95,7 @@ static void tell(const screens_ask_run *run, const try_ask *ask) {
     } else {
         screens_ask_say(run, "nothing has changed; it is new.");
     }
-    if (ask->name.kind == SCREENBOOK_PAGE && !ask->stands.stored && !ask->stands.built_in) {
-        screens_ask_say(run, "\nIt is a new page: an owner keeps it by pressing Keep at that address.");
-        return;
-    }
-    screens_ask_say(run, "\nTo put it there for everybody: keep with number ");
-    screens_ask_number(run, number);
-    screens_ask_say(run, ".");
+    tell_way(run, ask, number);
 }
 
 void screens_ask_try(screens_ask_run *run) {

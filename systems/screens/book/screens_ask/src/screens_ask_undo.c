@@ -40,9 +40,9 @@ static bool seen_holds(screens_ask_run *run, const undo_ask *ask) {
 
 static bool go_to_version(screens_ask_run *run, undo_ask *ask) {
     screens_ask_move *move = &ask->move;
-    bool held = screenbook_a_version(run->book, ask->target, &move->to) && move->to.version->kept;
+    bool held = screenbook_a_version(run->book, ask->target, &move->held) && move->held.version->kept;
     if (held) {
-        const screenbook_name name = screens_ask_name_of(&move->to);
+        const screenbook_name name = screens_ask_name_of(&move->held);
         held = name.kind == move->name.kind && core_str_eq(name.name, move->name.name);
     }
     if (!held) {
@@ -51,7 +51,29 @@ static bool go_to_version(screens_ask_run *run, undo_ask *ask) {
         screens_ask_say(run, " is no kept version of this one that is still here. See history. Nothing changed.");
         return false;
     }
-    return screens_ask_fits(run, &move->name, move->to.text) && screens_ask_send_kept(run, move);
+    return screens_ask_fits(run, &move->name, move->held.text) && screens_ask_send_kept(run, move);
+}
+
+static bool go_back(screens_ask_run *run, undo_ask *ask) {
+    if (ask->target != 0) return go_to_version(run, ask);
+    return screens_ask_send_dropped(run, &ask->move, SCREENBOOK_DROPPED_STORED);
+}
+
+static void tell(const screens_ask_run *run, const undo_ask *ask) {
+    bool gone = ask->target == 0 && !ask->stands.built_in;
+    screens_ask_say(run, "Done. The ");
+    screens_ask_thing(run, &ask->move.name);
+    if (gone) {
+        screens_ask_say(run, " is taken away: it is not in the program, so nothing stands now");
+    } else {
+        screens_ask_say(run, " is again ");
+        screens_ask_standing(run, ask->target);
+    }
+    screens_ask_say(run, ".");
+    if (ask->stands.number == 0) return;
+    screens_ask_say(run, "\nForward again: undo with number ");
+    screens_ask_number(run, ask->stands.number);
+    screens_ask_say(run, ".");
 }
 
 void screens_ask_undo(screens_ask_run *run) {
@@ -62,16 +84,5 @@ void screens_ask_undo(screens_ask_run *run) {
     ask.move.reason = screens_ask_why(run, NULL);
     ask.stands = screens_ask_stands_now(run, &ask.move.name);
     ask.move.seen = ask.stands.number;
-    if (!find_target(run, &ask) || !seen_holds(run, &ask)) return;
-    bool done = ask.target != 0 ? go_to_version(run, &ask) : screens_ask_send_dropped(run, &ask.move, SCREENBOOK_DROPPED_STORED);
-    if (!done) return;
-    screens_ask_say(run, "Done. The ");
-    screens_ask_thing(run, &ask.move.name);
-    screens_ask_say(run, ask.target == 0 && !ask.stands.built_in ? " is taken away: it is not in the program, so nothing stands now" : " is again ");
-    if (ask.target != 0 || ask.stands.built_in) screens_ask_standing(run, ask.target);
-    screens_ask_say(run, ".");
-    if (ask.stands.number == 0) return;
-    screens_ask_say(run, "\nForward again: undo with number ");
-    screens_ask_number(run, ask.stands.number);
-    screens_ask_say(run, ".");
+    if (find_target(run, &ask) && seen_holds(run, &ask) && go_back(run, &ask)) tell(run, &ask);
 }

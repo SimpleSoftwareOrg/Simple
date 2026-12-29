@@ -21,7 +21,7 @@ static void describe(const screens_ask_run *run, const screens_ask_move *move, c
     screens_ask_say(run, "The ");
     screens_ask_thing(run, &move->name);
     screens_ask_say(run, ": try ");
-    screens_ask_number(run, move->to.number);
+    screens_ask_number(run, move->held.number);
     if (stands->stored || stands->built_in) {
         screens_ask_say(run, " takes the place of ");
         screens_ask_standing(run, stands->number);
@@ -41,9 +41,9 @@ static bool press_is_there(screens_ask_run *run, const screens_ask_move *move, c
 }
 
 static bool still_newest(screens_ask_run *run, const screens_ask_move *move, const screens_ask_stands *stands) {
-    if (move->to.version->made_from == stands->number) return true;
+    if (move->held.version->made_from == stands->number) return true;
     screens_ask_refuse(run, "Refused: not the newest state. This try was made from ");
-    screens_ask_number(run, move->to.version->made_from);
+    screens_ask_number(run, move->held.version->made_from);
     screens_ask_say(run, ", and meanwhile ");
     screens_ask_standing(run, stands->number);
     screens_ask_say(run, " stands. Show that, put your change into it and try again. Nothing changed.");
@@ -77,13 +77,13 @@ void screens_ask_keep(screens_ask_run *run) {
     static const char *const names[] = {"number", "reason", "confirm", "seen"};
     screens_ask_move move = {0};
     screens_ask_known(run, names, sizeof names / sizeof names[0]);
-    if (!find_try(run, &move.to)) return;
-    move.name = screens_ask_name_of(&move.to);
+    if (!find_try(run, &move.held)) return;
+    move.name = screens_ask_name_of(&move.held);
     move.reason = screens_ask_why(run, NULL);
-    if (move.reason.len == 0) move.reason = move.to.reason;
+    if (move.reason.len == 0) move.reason = move.held.reason;
     const screens_ask_stands stands = screens_ask_stands_now(run, &move.name);
     if (!press_is_there(run, &move, &stands) || !still_newest(run, &move, &stands)) return;
-    if (!screens_ask_fits(run, &move.name, move.to.text)) return;
+    if (!screens_ask_fits(run, &move.name, move.held.text)) return;
     describe(run, &move, &stands);
     settle(run, &move, stands.number);
 }
@@ -92,9 +92,9 @@ void screens_ask_drop(screens_ask_run *run) {
     static const char *const names[] = {"number"};
     screens_ask_move move = {0};
     screens_ask_known(run, names, 1);
-    if (!find_try(run, &move.to)) return;
-    move.name = screens_ask_name_of(&move.to);
-    move.seen = move.to.number;
+    if (!find_try(run, &move.held)) return;
+    move.name = screens_ask_name_of(&move.held);
+    move.seen = move.held.number;
     if (!screens_ask_send_dropped(run, &move, SCREENBOOK_DROPPED_TRY)) return;
     screens_ask_say(run, "Try ");
     screens_ask_number(run, move.seen);

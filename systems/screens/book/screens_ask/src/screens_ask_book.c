@@ -57,20 +57,20 @@ static void put_tail(unsigned char *tail, const screens_ask_move *move, core_str
 }
 
 bool screens_ask_send_kept(screens_ask_run *run, const screens_ask_move *move) {
-    const screenbook_version *version = move->to.version;
-    const screenbook_kept event = {.standard = screens_ask_stands_now(run, &move->name).standard, .number = move->to.number,
+    const screenbook_version *version = move->held.version;
+    const screenbook_kept event = {.standard = screens_ask_stands_now(run, &move->name).standard, .number = move->held.number,
                                    .seen = move->seen, .made_from = version->made_from, .whose = move->name.whose,
                                    .person = run->call->ticket.person, .kind = move->name.kind, .doer = screens_ask_doer(run),
                                    .how = version->kept ? SCREENBOOK_KEPT_AGAIN : SCREENBOOK_KEPT_TRY,
                                    .name_bytes = move->name.name.len & UINT16_MAX, .reason_bytes = move->reason.len & UINT16_MAX,
-                                   .text_bytes = move->to.text.len & UINT16_MAX};
+                                   .text_bytes = move->held.text.len & UINT16_MAX};
     uint32_t bytes = (uint32_t)event.name_bytes + event.reason_bytes + event.text_bytes;
     unsigned char *tail = screens_ask_emit_kept(run->out, &event, bytes);
     if (tail == NULL) {
         screens_ask_refuse(run, "Failed: there is no room to write this now. Nothing changed.");
         return false;
     }
-    put_tail(tail, move, move->to.text);
+    put_tail(tail, move, move->held.text);
     ev_commit(run->out);
     return true;
 }

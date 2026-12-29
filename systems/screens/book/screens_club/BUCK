@@ -9,3 +9,10 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "example",
+    srcs = ["tests/screens_example_club.c"],
+    exported_deps = [":screens_club"],
+    visibility = ["PUBLIC"],
+)
