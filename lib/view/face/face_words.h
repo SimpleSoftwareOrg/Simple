@@ -20,5 +20,6 @@ __attribute__((warn_unused_result)) core_str_t face_words_day(face_words *words,
 __attribute__((warn_unused_result)) core_str_t face_words_clock(face_words *words, int64_t minutes);
 __attribute__((warn_unused_result)) core_str_t face_words_moment(face_words *words, int64_t utc);
 __attribute__((warn_unused_result)) core_str_t face_words_told(void *context, uint8_t kind, int64_t value);
+__attribute__((warn_unused_result)) core_str_t face_words_plain(void *context, uint8_t kind, int64_t value);
 
 #endif
