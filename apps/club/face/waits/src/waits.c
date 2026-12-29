@@ -57,6 +57,12 @@ static waits_tally waits_of_articles(const waits_ask *ask) {
     return tally;
 }
 
+static void waits_put_articles(rows *builder, const waits_tally *articles) {
+    if (!articles->known) return;
+    rows_unsigned_data(builder, WAITS_KEY_ARTICLES_COUNT, articles->count);
+    rows_unsigned_data(builder, WAITS_KEY_ARTICLES_MORE, articles->more ? 1 : 0);
+}
+
 void waits_fill(rows *builder, const waits_ask *ask) {
     if (builder == NULL || ask == NULL) return;
     waits_tally posts = waits_of_posts(ask);
@@ -65,8 +71,7 @@ void waits_fill(rows *builder, const waits_ask *ask) {
     rows_begin(builder, WAITS_SHAPE);
     rows_text_data(builder, WAITS_KEY_ID, core_str_from_cstr("waits"));
     if (posts.known) rows_unsigned_data(builder, WAITS_KEY_POSTS_COUNT, posts.count);
-    if (articles.known) rows_unsigned_data(builder, WAITS_KEY_ARTICLES_COUNT, articles.count);
-    if (articles.known) rows_unsigned_data(builder, WAITS_KEY_ARTICLES_MORE, articles.more ? 1 : 0);
+    waits_put_articles(builder, &articles);
     if (posts.count > 0) rows_text_data(builder, WAITS_KEY_TO_POSTS, core_str_from_cstr("page_posts:all"));
     if (articles.count > 0) rows_text_data(builder, WAITS_KEY_TO_ARTICLES, core_str_from_cstr("page_knowhow:all"));
 }

@@ -8,7 +8,18 @@ enum { TEST_FAR_NIGHTS = 28, TEST_COMING = 22 };
 
 static const char test_sheet[] = "Some shifts may be missing. The shift sheet is the one that counts.";
 
+static void test_all_said(ctest_t *test, const char *const *said, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK_EQ_STR(test, face_day_kit_says(said[index]) ? said[index] : "", said[index]);
+}
+
+static void test_none_said(ctest_t *test, const char *const *said, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK_EQ_STR(test, face_day_kit_says(said[index]) ? said[index] : "", "");
+}
+
 static void t_the_next_shifts_stand_with_day_time_place_and_event(ctest_t *test) {
+    static const char *const said[] = {
+        "Glass Harbour", "\"to_night\":\"/night/2027-01-16\"", "\"overlap_title\":\"Quiet Garden\",\"overlap_start_at\":\"2027-01-16T23:00\"",
+        "\"overlap_title\":\"Velvet Hour\",\"overlap_start_at\":\"2027-01-16T20:00\",\"overlap_end_at\":\"2027-01-17T00:00\""};
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
         face_day_kit *kit = face_day_kit_begin("my_shifts");
         kit->ask.wide = face_day_kit_widths[index];
@@ -16,11 +27,8 @@ static void t_the_next_shifts_stand_with_day_time_place_and_event(ctest_t *test)
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Velvet Hour\""), 1);
         CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-16T20:00\"") && face_day_kit_says("\"end_at\":\"2027-01-17T00:00\""));
-        CHECK(test, face_day_kit_says("Glass Harbour"));
         CHECK(test, !face_day_kit_says("Lantern Night"));
-        CHECK(test, face_day_kit_says("\"to_night\":\"/night/2027-01-16\""));
-        CHECK(test, face_day_kit_says("\"overlap_title\":\"Quiet Garden\",\"overlap_start_at\":\"2027-01-16T23:00\""));
-        CHECK(test, face_day_kit_says("\"overlap_title\":\"Velvet Hour\",\"overlap_start_at\":\"2027-01-16T20:00\",\"overlap_end_at\":\"2027-01-17T00:00\""));
+        test_all_said(test, said, sizeof said / sizeof said[0]);
         CHECK_EQ_U64(test, face_day_kit_count(test_sheet), 1);
     }
 }
@@ -128,14 +136,10 @@ static void t_who_is_not_known_or_not_active_gets_no_shift(ctest_t *test) {
 }
 
 static void t_what_the_block_does_not_show_is_not_sent(ctest_t *test) {
+    static const char *const never[] = {"90125", "You work:", "\"work_words\"", "\"notes\":\"", "\"day_words\"", "\"position\":", "\"event\":\"0", "Boris"};
     face_day_kit *kit = face_day_kit_begin("my_shifts");
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, !face_day_kit_says("90125"));
-    CHECK(test, !face_day_kit_says("You work:"));
-    CHECK(test, !face_day_kit_says("\"work_words\"") && !face_day_kit_says("\"notes\":\""));
-    CHECK(test, !face_day_kit_says("\"day_words\"") && !face_day_kit_says("\"position\":"));
-    CHECK(test, !face_day_kit_says("\"event\":\"0"));
-    CHECK(test, !face_day_kit_says("Boris"));
+    test_none_said(test, never, sizeof never / sizeof never[0]);
 }
 
 static void t_many_nights_fit_on_every_width_and_the_rest_is_counted(ctest_t *test) {

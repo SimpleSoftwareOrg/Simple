@@ -240,14 +240,18 @@ static void blocks_night_page(blocks_desk *desk, const pageaddress *address, con
     clubd_page_night_around(&asked, plan, &blocks_seat_of(desk)->night);
 }
 
-static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    blocks_desk *desk = context;
+static void blocks_plan_facts(blocks_desk *desk, const pageblocks_ask *ask) {
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
     desk->facts.knowhow_pressed = clubd_page_press_on(CLUBD_PRESS_KNOWHOW);
     desk->facts.posts_closed = !blocks_reads_posts(desk, ask);
     desk->facts.tried = blocks_tried(desk, ask);
+}
+
+static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    blocks_desk *desk = context;
+    blocks_plan_facts(desk, ask);
     blocks_seat_of(desk)->plans++;
     keycard_ask keys;
     desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
