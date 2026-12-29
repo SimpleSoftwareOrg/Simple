@@ -64,15 +64,15 @@ static uint32_t menu_weight(const blockpage_kit *kit, const char *name) {
     return (uint32_t)(weight & UINT16_MAX);
 }
 
-static void t_a_wide_page_is_one_column_of_720_beside_the_menu(ctest_t *test) {
+static void t_a_wide_page_is_one_column_beside_the_menu(ctest_t *test) {
     static const struct {
         uint32_t entries;
         uint32_t wide;
         uint32_t column;
         uint32_t free;
         uint32_t edges;
-    } pages[] = {{4, 390, 1, 0, 1},    {4, 768, 1, 0, 0},  {4, 1135, 18, 3, 0}, {4, 1136, 18, 4, 0},
-                 {4, 1440, 18, 11, 0}, {1, 879, 18, 3, 0}, {1, 880, 18, 4, 0},  {1, 1280, 18, 14, 0}};
+    } pages[] = {{4, 390, 1, 0, 1},    {4, 768, 1, 0, 0},  {4, 1135, 1, 0, 0},  {4, 1136, 21, 1, 0},
+                 {4, 1440, 18, 11, 0}, {1, 879, 1, 0, 1},  {1, 880, 21, 1, 0},  {1, 1280, 18, 14, 0}};
     for (size_t index = 0; index < sizeof pages / sizeof *pages; index++) {
         blockpage_kit *kit = menu_page(pages[index].entries, pages[index].wide);
         CHECK(test, blockpage_kit_write(kit));
@@ -373,7 +373,7 @@ static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, "arrowForward"));
 }
 
-static void t_one_column_is_at_most_720(ctest_t *test) {
+static void t_one_column_is_at_most_720_from_1200(ctest_t *test) {
     blockpage_kit *kit = menu_page(4, 1280);
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), 18);
@@ -403,7 +403,8 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
         uint32_t wide;
         uint32_t room;
     } rooms[] = {{4, 390, 360}, {4, 599, 560}, {4, 600, 320}, {4, 856, 600}, {4, 855, 560},
-                 {4, 975, 680}, {4, 976, 720}, {4, 1096, 720}, {4, 9999, 720}, {1, 600, 600}, {1, 841, 720}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
+                 {4, 975, 680}, {4, 976, 720}, {4, 1096, 840}, {4, 1199, 840}, {4, 1200, 720},
+                 {4, 9999, 720}, {1, 600, 600}, {1, 841, 840}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
     for (uint32_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
         const blockpage_kit *kit = menu_page(rooms[index].entries, rooms[index].wide);
         CHECK_EQ_U64(test, blockpage_room(&kit->page), rooms[index].room);
@@ -412,8 +413,8 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
 
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
-            {"a_wide_page_is_one_column_of_720_beside_the_menu", t_a_wide_page_is_one_column_of_720_beside_the_menu},
-            {"one_column_is_at_most_720", t_one_column_is_at_most_720},
+            {"a_wide_page_is_one_column_beside_the_menu", t_a_wide_page_is_one_column_beside_the_menu},
+            {"one_column_is_at_most_720_from_1200", t_one_column_is_at_most_720_from_1200},
             {"the_list_of_a_phone_stands_alone_in_the_page", t_the_list_of_a_phone_stands_alone_in_the_page},
             {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
             {"a_page_outside_the_menu_lights_where_it_belongs", t_a_page_outside_the_menu_lights_where_it_belongs},

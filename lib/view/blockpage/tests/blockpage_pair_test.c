@@ -73,7 +73,7 @@ static void pair_check_thirds_narrow(ctest_t *test) {
     blockpage_kit *kit = pair_kit_flags(3, 0, 2, 1199);
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _b2 _b3 _quiet _who _answers");
-    CHECK(test, pair_weighs(kit, "_scroll", 18));
+    CHECK(test, pair_weighs(kit, "_scroll", 21));
     CHECK(test, blockpage_kit_part(kit, "_pair") == NULL);
     CHECK(test, blockpage_kit_part(kit, "_b2__rule") != NULL);
 }
