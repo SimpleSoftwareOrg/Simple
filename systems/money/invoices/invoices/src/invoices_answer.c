@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/invoices/invoices/src/invoices_glue.h"
 
 bool invoices_reject(ev_out *out, const invoices_request *request, uint8_t reason) {
@@ -21,18 +22,24 @@ bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts
     return true;
 }
 
-bool invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts) {
+static bool invoices_file_texts_fit(const invoices_texts *texts) {
+    if (texts == NULL || texts->count != INVOICES_FILE_TEXTS) return false;
+    return texts->part[0].len <= INVOICES_PATH_MAX && texts->part[1].len <= INVOICES_DRIVE_ID_MAX;
+}
+
+void invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts) {
     invoices_texts shown = {.count = 0};
     invoices_answered_files made = *answer;
-    if (texts != NULL && texts->count == 2u && texts->part[0].len <= INVOICES_PATH_MAX &&
-        texts->part[1].len <= INVOICES_DRIVE_ID_MAX) {
+    unsigned char *tail = NULL;
+    made.invoice = invoices_shown(made.invoice, INVOICES_ID_MAX);
+    made.path_len = 0;
+    made.drive_id_len = 0;
+    if (invoices_file_texts_fit(texts) && core_narrow_u16(texts->part[0].len, &made.path_len) &&
+        core_narrow_u16(texts->part[1].len, &made.drive_id_len)) {
         shown = *texts;
     }
-    made.invoice = invoices_shown(made.invoice, INVOICES_ID_MAX);
-    made.path_len = (uint16_t)shown.part[0].len;
-    made.drive_id_len = (uint16_t)shown.part[1].len;
-    return invoices_commit_tail(out, invoices_emit_answered_files(out, &made, (uint32_t)made.path_len + made.drive_id_len),
-                                &shown);
+    tail = invoices_emit_answered_files(out, &made, (uint32_t)made.path_len + made.drive_id_len);
+    if (!invoices_commit_tail(out, tail, &shown)) return;
 }
 
 bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem) {
