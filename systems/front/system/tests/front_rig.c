@@ -227,8 +227,8 @@ static void keep_part(const evhost_delivery *delivery) {
     part_count++;
 }
 
-static bool deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     if (delivery->system != RIG_FRONT) return true;
     if (delivery->head.kind == MCP_HTTP_SEND) keep_part(delivery);
     return true;

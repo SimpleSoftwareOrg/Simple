@@ -266,8 +266,8 @@ static void kill_program(const unsigned char *payload) {
     add_job(1, ORDER_WORLD_KILLED, &ended, sizeof ended);
 }
 
-static bool deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     if (!order_notes_take(delivery)) world.refused++;
     switch (delivery->head.kind) {
         case ORDER_WORLD_BLOB_PART: take_part(delivery->payload); break;

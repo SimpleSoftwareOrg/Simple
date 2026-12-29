@@ -95,19 +95,34 @@ static void t_outlet_deliver_false_closes_after_the_commit(ctest_t *test) {
     CHECK_EQ_U64(test, kit_outlet.seen[2].value, 2);
 }
 
-static void t_outlet_run_inside_deliver_is_arg_and_close_does_nothing(ctest_t *test) {
+static void t_outlet_every_deliver_sees_the_mark_of_a_delivery(ctest_t *test) {
     open_pair(test);
-    kit_outlet.run_and_close = true;
-    kit_outlet.ran_inside = EVHOST_OK;
     CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(2, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_outlet.ran_inside, EVHOST_ARG);
     CHECK_EQ_U64(test, kit_outlet.count, 2);
+    for (uint32_t index = 0; index < kit_outlet.count; index++) CHECK(test, kit_outlet.seen[index].delivering);
+    CHECK(test, !kit_host.delivering);
+    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
+}
+
+static void t_outlet_under_the_mark_run_is_arg_and_stop_and_close_do_nothing(ctest_t *test) {
+    uint64_t size;
+    open_pair(test);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
+    size = kit_file_size();
+    kit_host.delivering = true;
+    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_ARG);
+    evhost_stop(&kit_host);
+    evhost_close(&kit_host);
     CHECK(test, evhost_is_open(&kit_host));
     CHECK(test, kit_lock_held());
-    kit_outlet.run_and_close = false;
-    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
+    CHECK(test, kit_host.delivering);
+    CHECK_EQ_U64(test, kit_file_size(), size);
+    CHECK_EQ_U64(test, kit_outlet.count, 0);
+    kit_host.delivering = false;
+    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
+    CHECK_EQ_U64(test, kit_outlet.count, 1);
 }
 
 static void t_outlet_effect_is_counted_once_and_never_again_in_one_process(ctest_t *test) {
@@ -177,8 +192,9 @@ CTEST_SUITE("evhost_outlet",
              t_outlet_is_delivered_after_the_second_sync_with_again_false},
             {"outlet_order_is_the_file_order_of_the_group", t_outlet_order_is_the_file_order_of_the_group},
             {"outlet_deliver_false_closes_after_the_commit", t_outlet_deliver_false_closes_after_the_commit},
-            {"outlet_run_inside_deliver_is_arg_and_close_does_nothing",
-             t_outlet_run_inside_deliver_is_arg_and_close_does_nothing},
+            {"outlet_every_deliver_sees_the_mark_of_a_delivery", t_outlet_every_deliver_sees_the_mark_of_a_delivery},
+            {"outlet_under_the_mark_run_is_arg_and_stop_and_close_do_nothing",
+             t_outlet_under_the_mark_run_is_arg_and_stop_and_close_do_nothing},
             {"outlet_effect_is_counted_once_and_never_again_in_one_process",
              t_outlet_effect_is_counted_once_and_never_again_in_one_process},
             {"blobs_set_before_open_reach_the_engine", t_blobs_set_before_open_reach_the_engine},
