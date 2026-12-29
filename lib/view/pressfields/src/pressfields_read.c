@@ -22,18 +22,22 @@ static void read_number(const pressfields_field *field, const json_value_t *valu
     if (typed->sound) typed->text = core_buf_str(&room);
 }
 
+static bool read_nothing(const json_value_t *value) {
+    return value == NULL || json_type(value) == JSON_NULL || (json_type(value) == JSON_ARRAY && json_len(value) == 0);
+}
+
+static void read_yes(const pressfields_field *field, bool yes, read_typed *typed) {
+    typed->text = core_str_from_cstr(yes ? "true" : "false");
+    typed->sound = field->kind == PRESSFIELDS_YES;
+}
+
 static void read_typed_of(const pressfields_field *field, const json_value_t *value, read_typed *typed) {
     bool yes = false;
     const json_value_t *one = json_type(value) == JSON_ARRAY && json_len(value) == 1 ? json_at(value, 0) : value;
     *typed = (read_typed){.sound = true};
-    if (value == NULL || json_type(value) == JSON_NULL || (json_type(value) == JSON_ARRAY && json_len(value) == 0)) return;
-    if (json_get_str(one, &typed->text)) return;
-    if (json_get_bool(one, &yes)) {
-        typed->text = core_str_from_cstr(yes ? "true" : "false");
-        typed->sound = field->kind == PRESSFIELDS_YES;
-        return;
-    }
-    if (json_type(one) == JSON_NUMBER) read_number(field, one, typed);
+    if (read_nothing(value) || json_get_str(one, &typed->text)) return;
+    if (json_get_bool(one, &yes)) read_yes(field, yes, typed);
+    else if (json_type(one) == JSON_NUMBER) read_number(field, one, typed);
     else typed->sound = false;
 }
 

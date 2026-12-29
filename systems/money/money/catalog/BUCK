@@ -97,6 +97,7 @@ c_test(
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_cash",
         "//tools/e2e/golden:rows_money",
+        "//tools/e2e/golden:schema",
     ],
 )
 

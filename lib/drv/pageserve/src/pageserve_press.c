@@ -141,8 +141,7 @@ static pressbody_form pageserve_press_form_of(uint8_t value) {
     return PRESSBODY_NONE;
 }
 
-static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
-    pageserve_slot *slot = &driver->slots[index];
+static pageserve_press pageserve_press_whole(const pageserve *driver, const pageserve_slot *slot) {
     const pageserve_press_room *room = &driver->press_rooms[slot->place];
     const pressbody *parsed = &room->parsed;
     pageserve_press press = {.handle = room->handle,
@@ -157,6 +156,12 @@ static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
                              .has_who = parsed->has_who};
     memcpy(press.number, parsed->number, sizeof press.number);
     memcpy(press.who, parsed->who, sizeof press.who);
+    return press;
+}
+
+static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    const pageserve_press press = pageserve_press_whole(driver, slot);
     pageserve_tally_press(driver);
     if (!driver->config.presses.begin(driver->config.presses.context, &press)) return false;
     slot->phase = PAGESERVE_WORKING;

@@ -56,30 +56,39 @@ static const char *sources_fixed(screenfile_work *work, const json_value_t *valu
     return screenfile_kept(work, core_buf_str(&number));
 }
 
+static bool sources_handed(screenfile_work *work, const json_value_t *pair, face_given *value) {
+    if (!sources_words(pair, SOURCES_GIVEN_WORDS)) {
+        screenfile_say(work, "given", "holds lists of two words: argument, name of the value.");
+        return false;
+    }
+    value->argument = screenfile_kept(work, screenfile_text(json_at(pair, 0)));
+    value->parameter = screenfile_kept(work, screenfile_text(json_at(pair, 1)));
+    return true;
+}
+
+static bool sources_values(screenfile_work *work, const json_value_t *asked, const json_value_t *fixed, face_given *values) {
+    const size_t first = json_len(asked);
+    for (size_t index = 0; index < first; index++) {
+        if (!sources_handed(work, json_at(asked, index), &values[index])) return false;
+    }
+    for (size_t index = 0; json_type(fixed) == JSON_OBJECT && index < json_len(fixed); index++) {
+        values[first + index].argument = screenfile_kept(work, json_key_at(fixed, index));
+        values[first + index].fixed = sources_fixed(work, json_at(fixed, index));
+    }
+    return true;
+}
+
 static void sources_given(screenfile_work *work, const json_value_t *given, face_source *source) {
     const json_value_t *asked = screenfile_list(work, given, "given", PAGEBLOCKS_GIVEN);
     const json_value_t *fixed = screenfile_get(given, "arguments");
-    size_t first = json_len(asked);
-    size_t count = first + (json_type(fixed) == JSON_OBJECT ? json_len(fixed) : 0);
+    size_t count = json_len(asked) + (json_type(fixed) == JSON_OBJECT ? json_len(fixed) : 0);
     if (count == 0) return;
     if (count > PAGEBLOCKS_GIVEN) {
         screenfile_say(work, "given", "and 'arguments' hold more than 8 values.");
         return;
     }
     face_given *values = screenfile_room(work, count * sizeof *values, _Alignof(face_given));
-    if (values == NULL) return;
-    for (size_t index = 0; index < count; index++) {
-        if (index >= first) {
-            values[index].argument = screenfile_kept(work, json_key_at(fixed, index - first));
-            values[index].fixed = sources_fixed(work, json_at(fixed, index - first));
-        } else if (sources_words(json_at(asked, index), SOURCES_GIVEN_WORDS)) {
-            values[index].argument = screenfile_kept(work, screenfile_text(json_at(json_at(asked, index), 0)));
-            values[index].parameter = screenfile_kept(work, screenfile_text(json_at(json_at(asked, index), 1)));
-        } else {
-            screenfile_say(work, "given", "holds lists of two words: argument, name of the value.");
-            return;
-        }
-    }
+    if (values == NULL || !sources_values(work, asked, fixed, values)) return;
     source->given = values;
     source->given_count = count & UINT16_MAX;
 }

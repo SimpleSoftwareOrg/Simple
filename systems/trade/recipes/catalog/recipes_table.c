@@ -6,11 +6,11 @@ static const char recipes_list_schema[] =
     "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":[\"string\",\"integer\"],\"description\":\"Only products of this "
     "POS category, by its name or number.\"},\"missing_only\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Only menu "
     "products that have no recipe yet.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Skip this "
-    "many products. A list cut at the size limit ends with the offset of the next product.\"}},\"additionalProperties\":false}";
+    "many products. A list cut at the size limit ends with the offset of the next product.\"}}}";
 
 static const char recipes_get_schema[] =
     "{\"type\":\"object\",\"properties\":{\"product\":{\"type\":[\"integer\",\"string\"],\"description\":\"The POS product id.\"}},"
-    "\"required\":[\"product\"],\"additionalProperties\":false}";
+    "\"required\":[\"product\"]}";
 
 static const char recipes_set_schema[] =
     "{\"type\":\"object\",\"properties\":{\"product\":{\"type\":[\"integer\",\"string\"],\"description\":\"The POS product id of the "
@@ -21,23 +21,22 @@ static const char recipes_set_schema[] =
     "1000000000.\"},\"amount\":{\"type\":[\"number\","
     "\"string\"],\"description\":\"Millilitres or pieces, more than 0, at most 10000, at most three decimals.\"},\"unit\":{\"type\":"
     "\"string\",\"enum\":[\"ml\",\"piece\"],\"description\":\"Must be the unit of the stock item's size when given.\"}},\"required\":"
-    "[\"stock\",\"amount\"],\"additionalProperties\":false}}},\"required\":[\"product\",\"components\"],\"additionalProperties\":false}";
+    "[\"stock\",\"amount\"],\"additionalProperties\":false}}},\"required\":[\"product\",\"components\"]}";
 
 static const char recipes_remove_schema[] =
     "{\"type\":\"object\",\"properties\":{\"product\":{\"type\":[\"integer\",\"string\"],\"description\":\"The POS product id.\"}},"
-    "\"required\":[\"product\"],\"additionalProperties\":false}";
+    "\"required\":[\"product\"]}";
 
 static const char recipes_size_schema[] =
     "{\"type\":\"object\",\"properties\":{\"stock\":{\"type\":[\"integer\",\"string\"],\"description\":\"The POS product id of a stock "
     "item.\"},\"size\":{\"type\":[\"number\",\"string\"],\"description\":\"The bottle or pack: more than 0, at most 100000, at most "
-    "three decimals.\"},\"unit\":{\"type\":\"string\",\"enum\":[\"ml\",\"piece\"]}},\"required\":[\"stock\",\"size\",\"unit\"],"
-    "\"additionalProperties\":false}";
+    "three decimals.\"},\"unit\":{\"type\":\"string\",\"enum\":[\"ml\",\"piece\"]}},\"required\":[\"stock\",\"size\",\"unit\"]}";
 
 static const char recipes_nights_schema[] =
     "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"One night, YYYY-MM-DD (the night "
     "that starts on that day). Instead of from_date and to_date.\"},\"from_date\":{\"type\":\"string\",\"description\":\"The first night, "
     "YYYY-MM-DD.\"},\"to_date\":{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 400 nights after from_date."
-    "\"}},\"additionalProperties\":false}";
+    "\"}}}";
 
 const declare_tool recipes_rows[RECIPES_TOOLS] = {
     {.name = "list_recipes",
