@@ -12,7 +12,8 @@ typedef struct blocks_file {
 
 static const blocks_file blocks_files[] = {
     {face_blocks_1, FACE_BLOCKS_1}, {face_blocks_2, FACE_BLOCKS_2}, {face_blocks_3, FACE_BLOCKS_3},
-    {face_blocks_4, FACE_BLOCKS_4},
+    {face_blocks_4, FACE_BLOCKS_4}, {face_blocks_5, FACE_BLOCKS_5}, {face_blocks_6, FACE_BLOCKS_6},
+    {face_blocks_7, FACE_BLOCKS_7},
 };
 
 const screenblock_drawn *face_block_at(uint32_t index) {
