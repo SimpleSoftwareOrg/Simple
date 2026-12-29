@@ -31,6 +31,7 @@ typedef struct pageaddress_step {
 } pageaddress_step;
 
 __attribute__((warn_unused_result)) bool pageaddress_kind_accepts(uint8_t kind, core_str_t text);
+__attribute__((warn_unused_result)) bool pageaddress_is_name(core_str_t text);
 __attribute__((warn_unused_result)) uint16_t pageaddress_kind_longest(uint8_t kind);
 __attribute__((warn_unused_result)) bool pageaddress_kinds_overlap(uint8_t first, uint8_t second);
 __attribute__((warn_unused_result)) bool pageaddress_kind_find(core_str_t word, uint8_t *kind);
