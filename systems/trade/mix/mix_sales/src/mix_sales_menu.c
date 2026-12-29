@@ -16,7 +16,6 @@ static uint32_t find_inventory(const mix_sales_book *book, const char *inventory
     return 0;
 }
 
-/* Fills the first MIX_INVENTORY_BYTES - 1 bytes: the name, then zeros. */
 static void keep_inventory(char *kept, const char *inventory) {
     core_str_t name = core_str_from_bounded(inventory, MIX_INVENTORY_BYTES - 1);
     if (name.len != 0) memcpy(kept, name.ptr, name.len);
