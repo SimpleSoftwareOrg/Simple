@@ -73,17 +73,18 @@ static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     check_bound(test, text, "system 6 house step_bytes 1048576 inbox_inputs 4 bound 706048");
     check_bound(test, text, "system 7 posting step_bytes 4194304 inbox_inputs 8 bound 3930888");
     check_bound(test, text, "system 8 inbox step_bytes 4194304 inbox_inputs 8 bound 2521720");
+    check_bound(test, text, "system 9 screens step_bytes 524288 inbox_inputs 4 bound 263168");
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
     core_str_t text = printed();
-    CHECK_EQ_U64(test, marks.floor, 29254136);
-    CHECK_EQ_U64(test, marks.step, 33456672);
-    CHECK_EQ_U64(test, marks.drain, 145063936);
-    CHECK_EQ_U64(test, marks.push, 178520608);
-    CHECK(test, has_line(text, "marks floor 29254136 step 33456672 drain 145063936 push 178520608"));
+    CHECK_EQ_U64(test, marks.floor, 28729848);
+    CHECK_EQ_U64(test, marks.step, 32932384);
+    CHECK_EQ_U64(test, marks.drain, 142966784);
+    CHECK_EQ_U64(test, marks.push, 175899168);
+    CHECK(test, has_line(text, "marks floor 28729848 step 32932384 drain 142966784 push 175899168"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 

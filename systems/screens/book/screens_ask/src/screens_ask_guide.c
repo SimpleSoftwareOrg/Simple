@@ -11,7 +11,11 @@ static const char guide_way[] =
     "(that number) and a reason. Every fault comes back with its place. 4. Look at the address try gives; only the owners see it. "
     "5. keep shows what would change, and with confirm and seen it stands for everybody at once. 6. undo goes one step back at once.\n"
     "Rights never come from a document: every read checks the person, and what somebody may not see stays out. A new page is kept only by "
-    "an owner's own press on Keep.\n";
+    "an owner's own press on Keep.\n"
+    "Arguments: name is small letters, digits and _; one that exists changes that one, another makes a new one. document is the whole one, as "
+    "an object or its text. made_from is 0 for the one in the program. reason says what changes and why, at most 200 bytes, and stays in the "
+    "history. keep needs confirm true and seen, the number the look named. show with built_in gives the one in the program also when "
+    "another stands; a document over 30000 bytes comes in parts, and from gives the next. drop makes room when the store is full.\n";
 
 static const char guide_block[] =
     "\nA block, keys in any order:\n"
