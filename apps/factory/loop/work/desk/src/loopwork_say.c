@@ -20,6 +20,11 @@ bool loopwork_held(loopwork *work) {
     return false;
 }
 
+void loopwork_put_issue(core_buf_t *into, int64_t issue) {
+    core_buf_put_char(into, '#');
+    core_buf_put_u64(into, (uint64_t)issue);
+}
+
 int64_t loopwork_now(const loopwork *work) {
     return work->world->ops->now_ms(work->world->context) / LOOPWORK_SECOND;
 }

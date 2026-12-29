@@ -88,6 +88,7 @@ typedef struct loopbook_ticket {
 typedef struct loopbook_word {
     int64_t issue;
     bool first;
+    bool held;
 } loopbook_word;
 
 typedef struct loopbook_run {
@@ -132,5 +133,6 @@ bool loopbook_has_seen(const loopbook *book, int64_t run);
 int64_t loopbook_late(const loopbook *book, int64_t now, int64_t minutes);
 uint32_t loopbook_starts_after(const loopbook *book, int64_t when);
 const loopbook_word *loopbook_word_of(const loopbook *book, int64_t issue);
+bool loopbook_is_held(const loopbook *book, int64_t issue);
 
 #endif

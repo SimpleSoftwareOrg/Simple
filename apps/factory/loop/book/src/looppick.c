@@ -38,7 +38,8 @@ static int64_t looppick_fresh(const loopread_rows *rows, const loopbook *book) {
     int64_t count = 0;
     for (uint32_t index = 0; index < book->tickets; index++) {
         const loopbook_ticket *ticket = &book->ticket[index];
-        count += ticket->state == LOOPBOOK_WORKS && !looppick_listed(rows, ticket->run) ? 1 : 0;
+        const bool is_new = ticket->state == LOOPBOOK_WORKS && !looppick_listed(rows, ticket->run);
+        count += is_new && !loopbook_is_held(book, ticket->issue) ? 1 : 0;
     }
     return count;
 }
@@ -53,7 +54,10 @@ static bool looppick_is_checked(const loopread_rows *rows, const loopbook_ticket
 
 static int64_t looppick_checked(const loopread_rows *rows, const loopbook *book) {
     int64_t count = 0;
-    for (uint32_t index = 0; index < book->tickets; index++) count += looppick_is_checked(rows, &book->ticket[index]) ? 1 : 0;
+    for (uint32_t index = 0; index < book->tickets; index++) {
+        const loopbook_ticket *ticket = &book->ticket[index];
+        count += looppick_is_checked(rows, ticket) && !loopbook_is_held(book, ticket->issue) ? 1 : 0;
+    }
     return count;
 }
 
@@ -62,14 +66,18 @@ static int64_t looppick_waiting(const loopbook *book) {
     for (uint32_t index = 0; index < book->tickets; index++) {
         const loopbook_state state = book->ticket[index].state;
         const bool lands = state == LOOPBOOK_PRESSED || state == LOOPBOOK_PULL || state == LOOPBOOK_QUEUED;
-        count += lands || state == LOOPBOOK_READING || state == LOOPBOOK_YES ? 1 : 0;
+        const bool waits = lands || state == LOOPBOOK_READING || state == LOOPBOOK_YES;
+        count += waits && !loopbook_is_held(book, book->ticket[index].issue) ? 1 : 0;
     }
     return count;
 }
 
 static int64_t looppick_unread(const loopbook *book) {
     int64_t count = 0;
-    for (uint32_t index = 0; index < book->tickets; index++) count += book->ticket[index].state == LOOPBOOK_READING ? 1 : 0;
+    for (uint32_t index = 0; index < book->tickets; index++) {
+        const loopbook_ticket *ticket = &book->ticket[index];
+        count += ticket->state == LOOPBOOK_READING && !loopbook_is_held(book, ticket->issue) ? 1 : 0;
+    }
     return count;
 }
 

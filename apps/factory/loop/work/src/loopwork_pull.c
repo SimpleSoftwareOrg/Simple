@@ -3,12 +3,12 @@
 
 enum { LOOPWORK_REFUSED_SAID = 150, LOOPWORK_NAMES_ASKED = 200, LOOPWORK_FALLS = 3, LOOPWORK_THOUSANDTHS = 1000 };
 
-static bool loopwork_tell_pull(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
-    loopwork_event(work, what, ticket)->number[LOOPEVENT_PULL_NUMBER] = ticket->pull;
+static bool loopwork_tell_pull(loopwork *work, loopevent_what what, const loopbook_ticket *ticket, int64_t pull) {
+    loopwork_event(work, what, ticket)->number[LOOPEVENT_PULL_NUMBER] = pull;
     return loopwork_tell(work);
 }
 
-static bool loopwork_done(loopwork *work, loopbook_ticket *ticket) {
+static bool loopwork_done(loopwork *work, loopbook_ticket *ticket, int64_t pull) {
     if (!loopwork_mark(work, ticket, false)) return false;
     if (ticket->closes) {
         loopwork_github(work, "issue close");
@@ -18,7 +18,7 @@ static bool loopwork_done(loopwork *work, loopbook_ticket *ticket) {
         loopcommand_add_words(&work->command, "--reason completed");
         if (!loopwork_call(work)) return false;
     }
-    if (!loopwork_tell_pull(work, LOOPEVENT_DONE, ticket)) return false;
+    if (!loopwork_tell_pull(work, LOOPEVENT_DONE, ticket, pull)) return false;
     loopwork_begin_ask(work, "DONE", ticket);
     looptext_put(&work->asks, " with pull request #");
     core_buf_put_u64(&work->asks, (uint64_t)ticket->pull);
@@ -99,12 +99,12 @@ static bool loopwork_queue(loopwork *work, const loopbook_ticket *ticket) {
     loopcommand_add_pair(&work->command, core_str_from_cstr("p="), work->pull.node);
     loopcommand_add_words(&work->command, "-f");
     loopcommand_add_pair(&work->command, core_str_from_cstr("h="), core_str_from_cstr(ticket->head));
-    return loopwork_call(work) && loopwork_tell_pull(work, LOOPEVENT_QUEUED, ticket);
+    return loopwork_call(work) && loopwork_tell_pull(work, LOOPEVENT_QUEUED, ticket, ticket->pull);
 }
 
 static bool loopwork_pull_step(loopwork *work, loopbook_ticket *ticket) {
     switch (looppick_pull_step(ticket, &work->pull, work->conf.number[LOOPCONF_RERUNS], loopwork_now(work))) {
-        case LOOPPICK_DONE: return loopwork_done(work, ticket);
+        case LOOPPICK_DONE: return loopwork_done(work, ticket, ticket->pull);
         case LOOPPICK_PERSON: return loopwork_leave(work, ticket, true);
         case LOOPPICK_MOVED: return loopwork_leave(work, ticket, false);
         case LOOPPICK_CONFLICT: return loopwork_conflict(work, ticket);
@@ -131,7 +131,7 @@ static bool loopwork_keep_pull(loopwork *work, const loopbook_ticket *ticket) {
 
 static bool loopwork_end_as_pull(loopwork *work, loopbook_ticket *ticket) {
     if (!loopwork_read_pull(work, ticket->pull)) return false;
-    if (looptext_is(work->pull.state, "MERGED")) return loopwork_done(work, ticket);
+    if (looptext_is(work->pull.state, "MERGED")) return loopwork_done(work, ticket, ticket->pull);
     return looptext_is(work->pull.state, "CLOSED") ? loopwork_leave(work, ticket, true) : true;
 }
 
@@ -157,4 +157,20 @@ bool loopwork_at_pull(loopwork *work, loopbook_ticket *ticket) {
         if (!loopwork_tell(work)) return false;
     }
     return loopwork_pull_step(work, ticket);
+}
+
+static bool loopwork_learn_pull(loopwork *work, const loopbook_ticket *ticket) {
+    if (ticket->run == 0 || ticket->pull > 0 || ticket->leaves > 0) return true;
+    return loopwork_look_at(work, ticket->run) && (!work->seen || loopwork_keep_pull(work, ticket));
+}
+
+bool loopwork_at_held(loopwork *work, loopbook_ticket *ticket) {
+    int64_t pull;
+    work->ended[ticket - work->book.ticket].run = 0;
+    if (ticket->state == LOOPBOOK_ASIDE || ticket->state == LOOPBOOK_DONE || !loopwork_looks_again(work, ticket)) return true;
+    if (!loopwork_learn_pull(work, ticket)) return false;
+    pull = ticket->leaves > 0 ? ticket->leaves : ticket->pull;
+    if (pull == 0) return true;
+    if (!loopwork_read_pull(work, pull)) return false;
+    return !looptext_is(work->pull.state, "MERGED") || loopwork_done(work, ticket, pull);
 }

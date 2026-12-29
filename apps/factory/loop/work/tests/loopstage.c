@@ -319,8 +319,9 @@ static void loopstage_docker(loopstage *stage, const loopcommand *command, loopw
 }
 
 static bool loopstage_print(void *context, core_str_t text) {
-    (void)context;
-    (void)text;
+    loopstage *stage = context;
+    const size_t used = strlen(stage->said);
+    looptext_fit(stage->said + used, sizeof stage->said - used, text);
     return true;
 }
 

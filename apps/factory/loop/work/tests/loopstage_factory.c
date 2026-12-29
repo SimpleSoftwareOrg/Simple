@@ -154,12 +154,18 @@ static int32_t loopstage_unknown(core_buf_t *into) {
     return 1;
 }
 
+static void loopstage_runs(loopstage *stage, core_buf_t *into) {
+    loopstage_say_list(stage, into);
+    if (stage->order_in_round != NULL) loopstage_put(stage, "orders", stage->order_in_round);
+    stage->order_in_round = NULL;
+}
+
 static void loopstage_act(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     const core_str_t action = core_str_from_cstr(command->word[LOOPSTAGE_ACTION]);
     loopstage_run *run = loopstage_find(stage, loopstage_wish(command, "run"));
     core_buf_t into;
     (void)core_buf_init(&into, stage->out, sizeof stage->out);
-    if (looptext_is(action, "runs")) loopstage_say_list(stage, &into);
+    if (looptext_is(action, "runs")) loopstage_runs(stage, &into);
     else if (looptext_is(action, "start")) answer->code = loopstage_begin_wish(stage, command, &into);
     else if (run == NULL) answer->code = loopstage_unknown(&into);
     else if (looptext_is(action, "run")) loopstage_say_run(stage, run, &into);

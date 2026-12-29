@@ -91,6 +91,22 @@ static void words_become_orders(ctest_t *test) {
     CHECK_EQ_I64(test, loopcli_test_do("what", words, 1), LOOPCLI_USAGE);
 }
 
+static void a_hold_is_only_for_a_ticket_that_is_known(ctest_t *test) {
+    static const char *const known[][1] = {{"7"}, {"8"}, {"9"}};
+    static const char *const unknown[] = {"99"};
+    loopstage_init(&loopcli_test_stage);
+    loopstage_put(&loopcli_test_stage, "journal.jsonl",
+                  "{\"at\": 1, \"what\": \"started\", \"issue\": 8, \"run\": 20}\n{\"at\": 1, \"what\": \"word\", \"for\": 9, \"word\": \"first\"}\n");
+    CHECK_EQ_I64(test, loopcli_test_do("hold", unknown, 1), LOOPCLI_WRONG);
+    CHECK(test, strstr(loopcli_test_stage.said, "no such ticket") != NULL);
+    CHECK_EQ_STR(test, loopcli_test_home("orders"), "no file");
+    CHECK_EQ_I64(test, loopcli_test_do("hold", unknown, 0), LOOPCLI_USAGE);
+    for (size_t index = 0; index < sizeof known / sizeof known[0]; index++) CHECK_EQ_I64(test, loopcli_test_do("hold", known[index], 1), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_home("orders"),
+                 "{\"what\":\"word\",\"for\":7,\"word\":\"hold\"}\n{\"what\":\"word\",\"for\":8,\"word\":\"hold\"}\n"
+                 "{\"what\":\"word\",\"for\":9,\"word\":\"hold\"}\n");
+}
+
 static void loopcli_test_ask(ports_kfs_t *files) {
     static const char request[] = "{\"digest\": \"aa\"}";
     loopstage_init(&loopcli_test_stage);
@@ -215,6 +231,7 @@ CTEST_SUITE("loopcli", {"a_question_taken_back_takes_no_answer",
             {"a_stop_says_its_words_and_go_takes_it_away", a_stop_says_its_words_and_go_takes_it_away},
             {"a_stop_has_three_kinds", a_stop_has_three_kinds},
             {"words_become_orders", words_become_orders},
+            {"a_hold_is_only_for_a_ticket_that_is_known", a_hold_is_only_for_a_ticket_that_is_known},
             {"a_verdict_is_only_for_the_digest_that_was_asked", a_verdict_is_only_for_the_digest_that_was_asked},
             {"a_yes_names_its_reader_and_a_no_is_kept_beside_it", a_yes_names_its_reader_and_a_no_is_kept_beside_it},
             {"a_no_that_comes_too_late_is_told_so", a_no_that_comes_too_late_is_told_so},
