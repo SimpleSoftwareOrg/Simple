@@ -1,0 +1,4 @@
+[module."//lib/drv/webhead:webhead"]
+callbacks = [
+    "webhead_sessions.address",
+]

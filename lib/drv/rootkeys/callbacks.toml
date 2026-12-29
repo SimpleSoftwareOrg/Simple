@@ -1,0 +1,11 @@
+[module."//lib/drv/rootkeys:rootkeys"]
+callbacks = [
+    "keyserve_asks.page",
+    "keyserve_events.page",
+    "keyserve_events.valid",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "root_key_page.rules",
+    "root_world.close",
+    "root_world.open",
+]

@@ -1,0 +1,10 @@
+[module."//lib/drv/proc:proc"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "pproc_sys_t.kill",
+]
+
+[module."//lib/drv/proc:proc_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

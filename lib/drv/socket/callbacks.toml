@@ -1,0 +1,13 @@
+[module."//lib/drv/socket:socket"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+    "sock_config.pace",
+]
+
+[module."//lib/drv/socket:socket_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.free_bytes",
+    "ports_kfs_ops_t.read_all",
+]

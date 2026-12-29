@@ -1,0 +1,5 @@
+[module."//lib/drv/rootsetup:rootsetup"]
+callbacks = [
+    "root_world.open",
+    "root_world.say",
+]
