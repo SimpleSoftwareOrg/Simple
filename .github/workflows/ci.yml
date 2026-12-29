@@ -435,7 +435,7 @@ jobs:
           df -m / /tmp
       - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
         if: steps.debt.outputs.needed == 'true'
-        run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE" debt
+        run: DEBTCHECK_BASE="$BASE" DEBTCHECK_JOBS="$(nproc)" tools/wave5-check.sh "$BASE" debt
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, second half, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |

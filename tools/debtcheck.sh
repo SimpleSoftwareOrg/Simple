@@ -10,8 +10,8 @@
 # not as many as its line `count` says (these lines come last, so a report that was cut off misses them). The report is kept in memory
 # and not in a file; the scans stay in a directory of our own until the end, so a disk that they filled is still full when we look.
 # Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), DEBTCHECK_BASELINE (one list in the
-# place of tools/debt/*.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken
-# against, default <base-rev>).
+# place of tools/debt/*.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_JOBS (scans at a time, default 3),
+# DEBTCHECK_BASE (the revision the touched set is taken against, default <base-rev>).
 # A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
 # target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
 # ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
@@ -265,7 +265,7 @@ awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 } !(key in count) { from[key] = F
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
 report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-    bash "$gate/tools/debt.sh" --work "$work/scans" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}")"
+    bash "$gate/tools/debt.sh" --work "$work/scans" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "${packages[@]}")"
 status=$?
 [ -z "$report" ] || printf '%s\n' "$report" || stop "cannot print the report"
 [ "$status" -le 1 ] || stop "the tool ended with $status: there is no result"
