@@ -148,7 +148,7 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
 static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {
     static const char *const pinned[] = {
         "calendar.night looks: basic", "calendar.line_up_due looks: owner", "pos.product looks: basic", "pos.waiting_groups looks: owner",
-        "posting.not_sent_posts looks: owner", "posting.waiting_posts looks: owner", "posting.waiting_count looks: owner",
+        "posting.not_sent_posts looks: owner", "posting.waiting_posts looks: owner", "posting.waiting_count looks: owner", "posting.key_store looks: owner",
         "posting.planned_posts looks: owner",
         "posting.one_post looks: owner", "money.night looks: owner", "money.night_bar looks: owner", "money.night_door looks: owner",
         "money.night_costs looks: owner", "money.night_tips looks: owner"};
@@ -195,7 +195,7 @@ static void t_seventeen_arguments_need_no_more_than_their_action(ctest_t *test) 
         {"calendar.night", "night"},      {"shifts.mine", "night"},            {"shifts.mine", "days"},
         {"pos.list_categories", "group"}, {"pos.list_products", "category"}, {"pos.product", "product"},  {"recipes.get", "product"},
         {"knowhow.list", "to_read"},      {"knowhow.get", "article"},          {"posting.one_post", "post"},
-        {"posting.not_sent_posts", "limit"}, {"posting.waiting_posts", "limit"}, {"posting.planned_posts", "limit"},
+        {"posting.not_sent_posts", "limit"}, {"posting.waiting_posts", "limit"}, {"posting.key_store", "show"}, {"posting.planned_posts", "limit"},
         {"money.night", "night"}};
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
     static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};

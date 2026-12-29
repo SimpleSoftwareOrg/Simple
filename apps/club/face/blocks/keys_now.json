@@ -1,0 +1,70 @@
+{
+  "name": "keys_now",
+  "title": "Keys for posting",
+  "says": "What is wrong with the keys and stops posts now.",
+  "family": "posting",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "tonight"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": true,
+  "beside": true,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {
+      "name": "keys",
+      "read": "posting.key_store",
+      "arguments": {
+        "show": 2
+      }
+    }
+  ],
+  "weight": [
+    60,
+    4000,
+    60
+  ],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
+    {"id": "card", "component": "Card", "juiTone": "warning", "child": "all"},
+    {"id": "all", "component": "Column", "children": ["title", "text", "unlock", "add_1", "add_2", "add_3", "rows"]},
+    {"id": "title", "component": "Text", "juiVerbatim": true, "variant": "h4", "juiTone": "warning", "text": {"@path": "title"}},
+    {"id": "text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+    {"id": "unlock", "component": "Column", "children": {"path": "unlock", "componentId": "unlock_go"}},
+    {"id": "unlock_go", "component": "Button", "variant": "primary", "child": "unlock_words", "action": {"event": {"name": "_go", "context": {"to": "link:unlock"}}}},
+    {"id": "unlock_words", "component": "Text", "text": "Unlock"},
+    {"id": "add_1", "component": "Column", "children": {"path": "add_1", "componentId": "add_go_1"}},
+    {"id": "add_go_1", "component": "Button", "variant": "primary", "child": "add_words", "action": {"event": {"name": "_go", "context": {"to": "link:key_1"}}}},
+    {"id": "add_2", "component": "Column", "children": {"path": "add_2", "componentId": "add_go_2"}},
+    {"id": "add_go_2", "component": "Button", "variant": "primary", "child": "add_words", "action": {"event": {"name": "_go", "context": {"to": "link:key_2"}}}},
+    {"id": "add_3", "component": "Column", "children": {"path": "add_3", "componentId": "add_go_3"}},
+    {"id": "add_go_3", "component": "Button", "variant": "primary", "child": "add_words", "action": {"event": {"name": "_go", "context": {"to": "link:key_3"}}}},
+    {"id": "add_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "label"}},
+    {"id": "rows", "component": "Column", "juiRows": true, "children": ["gone_2", "there_2", "gone_3", "there_3", "gone_1", "there_1", "bare"]},
+    {"id": "there_1", "component": "Column", "children": {"path": "there_1", "componentId": "there_go_1"}},
+    {"id": "there_go_1", "component": "Button", "variant": "borderless", "child": "there_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_1"}}}},
+    {"id": "gone_1", "component": "Column", "children": {"path": "gone_1", "componentId": "gone_go_1"}},
+    {"id": "gone_go_1", "component": "Button", "variant": "borderless", "child": "gone_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_1"}}}},
+    {"id": "there_2", "component": "Column", "children": {"path": "there_2", "componentId": "there_go_2"}},
+    {"id": "there_go_2", "component": "Button", "variant": "borderless", "child": "there_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_2"}}}},
+    {"id": "gone_2", "component": "Column", "children": {"path": "gone_2", "componentId": "gone_go_2"}},
+    {"id": "gone_go_2", "component": "Button", "variant": "borderless", "child": "gone_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_2"}}}},
+    {"id": "there_3", "component": "Column", "children": {"path": "there_3", "componentId": "there_go_3"}},
+    {"id": "there_go_3", "component": "Button", "variant": "borderless", "child": "there_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_3"}}}},
+    {"id": "gone_3", "component": "Column", "children": {"path": "gone_3", "componentId": "gone_go_3"}},
+    {"id": "gone_go_3", "component": "Button", "variant": "borderless", "child": "gone_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_3"}}}},
+    {"id": "there_line", "component": "Row", "align": "center", "children": ["name", "there_word"]},
+    {"id": "name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+    {"id": "there_word", "component": "Text", "juiTone": "quiet", "text": "Replace"},
+    {"id": "gone_line", "component": "Row", "align": "center", "children": ["name", "gone_word"]},
+    {"id": "gone_word", "component": "Text", "juiVerbatim": true, "juiTone": "warning", "text": {"@path": "word"}},
+    {"id": "bare", "component": "Column", "children": {"path": "bare", "componentId": "bare_line"}},
+    {"id": "bare_line", "component": "Text", "juiVerbatim": true, "text": {"@path": "line"}}
+  ]
+}

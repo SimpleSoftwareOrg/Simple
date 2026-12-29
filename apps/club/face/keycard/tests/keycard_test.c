@@ -65,10 +65,14 @@ static void t_keycard_no_picture_no_card(ctest_t *test) {
 
 static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
+    CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
+    ask.show = KEYCARD_SHOW_FINE;
     CHECK(test, keycard_test_says(&ask, "All keys are there."));
+    ask.held[0] = KEYCARD_HELD_NOT_KNOWN;
+    CHECK(test, keycard_test_says(&ask, "Not every key has been looked at yet."));
     CHECK(test, !keycard_test_says(&ask, "\"unlock\":[{"));
     CHECK(test, !keycard_test_says(&ask, "Add the key"));
-    ask.only_when_used = true;
+    ask.show = KEYCARD_SHOW_NOW;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
 }
 
@@ -78,7 +82,9 @@ static void t_keycard_one_missing_has_the_button(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "1 key is missing"));
     CHECK(test, keycard_test_says(&ask, "Posts to the Telegram staff group wait until it is added."));
     CHECK(test, keycard_test_says(&ask, "Add the key"));
-    ask.only_when_used = true;
+    ask.show = KEYCARD_SHOW_FINE;
+    CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
+    ask.show = KEYCARD_SHOW_NOW;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.used[2] = true;
     CHECK(test, keycard_test_says(&ask, "1 key is missing"));
@@ -105,7 +111,7 @@ static void t_keycard_locked_has_unlock_and_no_key(ctest_t *test) {
     CHECK(test, !keycard_test_says(&ask, "Telegram"));
     ask.linked = false;
     CHECK(test, !keycard_test_says(&ask, "\"unlock\":[{"));
-    ask.only_when_used = true;
+    ask.show = KEYCARD_SHOW_NOW;
     ask.used[1] = false;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
 }
@@ -131,7 +137,7 @@ static void t_keycard_a_refused_name_has_no_button(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "The keys need a look"));
     CHECK(test, keycard_test_says(&ask, "Telegram: the set-up needs a look"));
     CHECK(test, !keycard_test_says(&ask, "Add the key"));
-    ask.only_when_used = true;
+    ask.show = KEYCARD_SHOW_NOW;
     CHECK(test, keycard_test_says(&ask, "The keys need a look"));
 }
 

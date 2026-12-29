@@ -1,3 +1,4 @@
+#include "apps/club/clubd/clubd_page_keys.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
 
 #include <stdbool.h>
@@ -174,6 +175,13 @@ static core_str_t blocks_thing_title(blocks_desk *desk, const pageaddress *addre
     return (core_str_t){0};
 }
 
+static bool blocks_shows_keys(const blocks_desk *desk, const pageblocks_ask *ask) {
+    const keycard_ask keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
+    face_day_ask asker = blocks_asker(desk, ask);
+    asker.keys = &keys;
+    return face_shows_keys(&asker);
+}
+
 static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     if (address->path_count != 1) return;
     core_str_t title = blocks_thing_title(desk, address, ask);
@@ -195,6 +203,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
     if (found != PAGEBLOCKS_PAGE) return found;
+    if (!blocks_shows_keys(desk, ask)) clubd_plan_without_keys(plan);
     if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
@@ -223,7 +232,9 @@ static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask
     face_day_ask day = blocks_asker(desk, ask);
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     uint64_t since = blocks_clock(desk);
+    const keycard_ask keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
     day.look = source->look;
+    day.keys = &keys;
     day.arguments = source->arguments;
     day.after = source->after;
     day.now_utc = ask->now_utc;

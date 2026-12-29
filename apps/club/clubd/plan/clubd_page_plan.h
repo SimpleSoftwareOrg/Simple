@@ -38,6 +38,7 @@ bool clubd_plan_shows_tonight(core_str_t address);
 bool clubd_plan_shows_posts(core_str_t address);
 uint32_t clubd_plan_homes(const char *page);
 uint32_t clubd_plan_homes_at(core_str_t address);
+void clubd_plan_without_keys(pageblocks_plan *plan);
 void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts);
 
 #endif

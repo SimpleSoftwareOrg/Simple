@@ -39,6 +39,7 @@ static const states_row states_rows[] = {
      {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
       "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
       "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access"}},
+    {&club_look_posting_key_store, {"channels.keys", "posting.content"}},
     {&club_look_posting_planned_posts,
      {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
       "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",

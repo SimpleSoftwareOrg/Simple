@@ -1,3 +1,4 @@
+#include "apps/club/face/keycard/keycard.h"
 #include "apps/club/face/looks.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 
@@ -19,6 +20,7 @@ const rows_table posting_waiting_count_table = {
 };
 
 static const face_argument posts_list_arguments[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = FACE_ARGUMENT_NUMBER}};
+static const face_argument posts_keys_arguments[] = {{.name = "show", .least = KEYCARD_SHOW_WRONG, .most = KEYCARD_SHOW_NOW, .kind = FACE_ARGUMENT_NUMBER}};
 static const face_argument posts_one_arguments[] = {{.name = "post", .byte_limit = POSTS_THING_BYTES, .kind = FACE_ARGUMENT_PICK, .required = true}};
 
 const face_look club_look_posting_not_sent_posts = {
@@ -42,6 +44,15 @@ const face_look club_look_posting_waiting_posts = {
 const face_look club_look_posting_waiting_count = {
     .read = "posting.waiting_count",
     .thing = &posting_waiting_count_table,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_posting_key_store = {
+    .read = "posting.key_store",
+    .thing = &keycard_table,
+    .arguments = posts_keys_arguments,
+    .argument_count = 1,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };

@@ -22,6 +22,7 @@ extern const rows_table posting_waiting_count_table;
 extern const face_look club_look_posting_not_sent_posts;
 extern const face_look club_look_posting_waiting_posts;
 extern const face_look club_look_posting_waiting_count;
+extern const face_look club_look_posting_key_store;
 extern const face_look club_look_posting_planned_posts;
 extern const face_look club_look_posting_one_post;
 extern const face_look club_look_money_night;

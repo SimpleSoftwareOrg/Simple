@@ -61,6 +61,7 @@ c_library(
     ],
     headers = ["looks.h"],
     deps = [
+        "//apps/club/face/keycard:keycard",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -95,6 +96,7 @@ c_library(
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
+        "//apps/club/face/keycard:keycard",
         "//systems/money/money/view_costs:view_costs",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
@@ -131,6 +133,7 @@ c_library(
     headers = ["pages.h"],
     deps = [
         ":looks",
+        "//apps/club/face/keycard:keycard",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",

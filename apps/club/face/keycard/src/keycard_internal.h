@@ -24,6 +24,7 @@ typedef struct keycard_count {
     uint32_t wanting;
     uint32_t unusable;
     uint32_t refused;
+    uint32_t unknown;
     uint32_t first;
 } keycard_count;
 

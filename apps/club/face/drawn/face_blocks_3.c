@@ -278,6 +278,76 @@ static const face_source face_block_posts_not_sent_sources[] = {
     {.name = "posts", .look = &club_look_posting_not_sent_posts, .also = face_block_posts_not_sent_posts_also, .also_count = 4},
 };
 
+static const char face_block_keys_fine_document[] =
+    "{\"surfaceId\":\"keys_fine\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
+    "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\""
+    ":\"posting.key_store\",\"args\":{\"show\":1}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\""
+    ":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"child\":\"all\"},{\"id\":"
+    "\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"rows\"]},{\"id\":\"title\",\"component\":\"Text\",\""
+    "juiVerbatim\":true,\"variant\":\"h4\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerba"
+    "tim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"rows\",\"component\":\"Column\",\"juiRows\":tr"
+    "ue,\"children\":[\"there_2\",\"there_3\",\"there_1\",\"bare\"]},{\"id\":\"there_1\",\"component\":\"Column\",\"children"
+    "\":{\"path\":\"there_1\",\"componentId\":\"there_go_1\"}},{\"id\":\"there_go_1\",\"component\":\"Button\",\"variant\":\""
+    "borderless\",\"child\":\"there_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_1\"}}}},{\""
+    "id\":\"there_2\",\"component\":\"Column\",\"children\":{\"path\":\"there_2\",\"componentId\":\"there_go_2\"}},{\"id\":\""
+    "there_go_2\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"there_line\",\"action\":{\"event\":{\"name"
+    "\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"there_3\",\"component\":\"Column\",\"children\":{\"path\":\""
+    "there_3\",\"componentId\":\"there_go_3\"}},{\"id\":\"there_go_3\",\"component\":\"Button\",\"variant\":\"borderless\",\""
+    "child\":\"there_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},{\"id\":\"there_li"
+    "ne\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"name\",\"there_word\"]},{\"id\":\"name\",\"component\":"
+    "\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"there_word\",\"component\":\"Text\","
+    "\"juiTone\":\"quiet\",\"text\":\"Replace\"},{\"id\":\"bare\",\"component\":\"Column\",\"children\":{\"path\":\"bare\",\""
+    "componentId\":\"bare_line\"}},{\"id\":\"bare_line\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"li"
+    "ne\"}}]}";
+static const face_source face_block_keys_fine_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
+static const char face_block_keys_now_document[] =
+    "{\"surfaceId\":\"keys_now\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
+    "\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\":"
+    "\"posting.key_store\",\"args\":{\"show\":2}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":"
+    "{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\"warning\",\"ch"
+    "ild\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"unlock\",\"add_1\",\"add_2\","
+    "\"add_3\",\"rows\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"h4\",\"juiTone\":\"warn"
+    "ing\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\""
+    ",\"text\":{\"@path\":\"text\"}},{\"id\":\"unlock\",\"component\":\"Column\",\"children\":{\"path\":\"unlock\",\"componen"
+    "tId\":\"unlock_go\"}},{\"id\":\"unlock_go\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"unlock_words\","
+    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:unlock\"}}}},{\"id\":\"unlock_words\",\"component\":"
+    "\"Text\",\"text\":\"Unlock\"},{\"id\":\"add_1\",\"component\":\"Column\",\"children\":{\"path\":\"add_1\",\"componentId"
+    "\":\"add_go_1\"}},{\"id\":\"add_go_1\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"add_words\",\"action"
+    "\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_1\"}}}},{\"id\":\"add_2\",\"component\":\"Column\",\"chil"
+    "dren\":{\"path\":\"add_2\",\"componentId\":\"add_go_2\"}},{\"id\":\"add_go_2\",\"component\":\"Button\",\"variant\":\"pr"
+    "imary\",\"child\":\"add_words\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":"
+    "\"add_3\",\"component\":\"Column\",\"children\":{\"path\":\"add_3\",\"componentId\":\"add_go_3\"}},{\"id\":\"add_go_3\","
+    "\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"add_words\",\"action\":{\"event\":{\"name\":\"_go\",\"conte"
+    "xt\":{\"to\":\"link:key_3\"}}}},{\"id\":\"add_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\""
+    "label\"}},{\"id\":\"rows\",\"component\":\"Column\",\"juiRows\":true,\"children\":[\"gone_2\",\"there_2\",\"gone_3\",\"t"
+    "here_3\",\"gone_1\",\"there_1\",\"bare\"]},{\"id\":\"there_1\",\"component\":\"Column\",\"children\":{\"path\":\"there_1"
+    "\",\"componentId\":\"there_go_1\"}},{\"id\":\"there_go_1\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\""
+    ":\"there_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_1\"}}}},{\"id\":\"gone_1\",\"comp"
+    "onent\":\"Column\",\"children\":{\"path\":\"gone_1\",\"componentId\":\"gone_go_1\"}},{\"id\":\"gone_go_1\",\"component\""
+    ":\"Button\",\"variant\":\"borderless\",\"child\":\"gone_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to"
+    "\":\"link:key_1\"}}}},{\"id\":\"there_2\",\"component\":\"Column\",\"children\":{\"path\":\"there_2\",\"componentId\":\""
+    "there_go_2\"}},{\"id\":\"there_go_2\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"there_line\",\"act"
+    "ion\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"gone_2\",\"component\":\"Column\",\""
+    "children\":{\"path\":\"gone_2\",\"componentId\":\"gone_go_2\"}},{\"id\":\"gone_go_2\",\"component\":\"Button\",\"variant"
+    "\":\"borderless\",\"child\":\"gone_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}}"
+    ",{\"id\":\"there_3\",\"component\":\"Column\",\"children\":{\"path\":\"there_3\",\"componentId\":\"there_go_3\"}},{\"id"
+    "\":\"there_go_3\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"there_line\",\"action\":{\"event\":{\""
+    "name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},{\"id\":\"gone_3\",\"component\":\"Column\",\"children\":{\"path\""
+    ":\"gone_3\",\"componentId\":\"gone_go_3\"}},{\"id\":\"gone_go_3\",\"component\":\"Button\",\"variant\":\"borderless\",\""
+    "child\":\"gone_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},{\"id\":\"there_lin"
+    "e\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"name\",\"there_word\"]},{\"id\":\"name\",\"component\":\""
+    "Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"there_word\",\"component\":\"Text\",\""
+    "juiTone\":\"quiet\",\"text\":\"Replace\"},{\"id\":\"gone_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":"
+    "[\"name\",\"gone_word\"]},{\"id\":\"gone_word\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"te"
+    "xt\":{\"@path\":\"word\"}},{\"id\":\"bare\",\"component\":\"Column\",\"children\":{\"path\":\"bare\",\"componentId\":\"b"
+    "are_line\"}},{\"id\":\"bare_line\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"line\"}}]}";
+static const face_source face_block_keys_now_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
 const screenblock_drawn face_blocks_3[FACE_BLOCKS_3] = {
     {.name = "night_left", .document = face_block_night_left_document, .sources = face_block_night_left_sources, .number = 45, .source_count = 1},
     {.name = "night_tips", .document = face_block_night_tips_document, .sources = face_block_night_tips_sources, .number = 46, .source_count = 1},
@@ -288,4 +358,6 @@ const screenblock_drawn face_blocks_3[FACE_BLOCKS_3] = {
     {.name = "post", .document = face_block_post_document, .sources = face_block_post_sources, .number = 83, .source_count = 1},
     {.name = "posts_not_sent", .document = face_block_posts_not_sent_document, .narrow = face_block_posts_not_sent_narrow,
      .sources = face_block_posts_not_sent_sources, .number = 84, .source_count = 1},
+    {.name = "keys_fine", .document = face_block_keys_fine_document, .sources = face_block_keys_fine_sources, .number = 85, .source_count = 1},
+    {.name = "keys_now", .document = face_block_keys_now_document, .sources = face_block_keys_now_sources, .number = 86, .source_count = 1},
 };

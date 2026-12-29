@@ -17,6 +17,7 @@ keycard_count keycard_count_of(const keycard_ask *ask) {
     if (ask->state != KEYCARD_OPEN) return count;
     for (uint32_t place = 0; place < KEYCARD_KEYS; place++) {
         uint32_t key = keycard_order[place];
+        count.unknown += ask->held[key] == KEYCARD_HELD_NOT_KNOWN ? 1u : 0u;
         count.refused += ask->held[key] == KEYCARD_HELD_REFUSED ? 1u : 0u;
         if (!keycard_wants(ask->held[key])) continue;
         if (count.wanting == 0) count.first = key;
@@ -51,7 +52,8 @@ void keycard_title(const keycard_ask *ask, keycard_count count, core_buf_t *out)
 
 static void keycard_sentence_open(keycard_count count, core_buf_t *out) {
     if (count.wanting == 0) {
-        keycard_put(out, count.refused == 0 ? "All keys are there." : "Posts that need a key wait. Ask whoever set it up.");
+        const char *fine = count.unknown == 0 ? "All keys are there." : "Not every key has been looked at yet.";
+        keycard_put(out, count.refused == 0 ? fine : "Posts that need a key wait. Ask whoever set it up.");
         return;
     }
     if (count.wanting > 1) {

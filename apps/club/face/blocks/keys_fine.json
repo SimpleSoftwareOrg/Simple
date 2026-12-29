@@ -1,0 +1,51 @@
+{
+  "name": "keys_fine",
+  "title": "Keys for posting",
+  "says": "The keys for posting, when all are there.",
+  "family": "posting",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "posts"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": true,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {
+      "name": "keys",
+      "read": "posting.key_store",
+      "arguments": {
+        "show": 1
+      }
+    }
+  ],
+  "weight": [
+    60,
+    4000,
+    60
+  ],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
+    {"id": "card", "component": "Card", "child": "all"},
+    {"id": "all", "component": "Column", "children": ["title", "text", "rows"]},
+    {"id": "title", "component": "Text", "juiVerbatim": true, "variant": "h4", "text": {"@path": "title"}},
+    {"id": "text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+    {"id": "rows", "component": "Column", "juiRows": true, "children": ["there_2", "there_3", "there_1", "bare"]},
+    {"id": "there_1", "component": "Column", "children": {"path": "there_1", "componentId": "there_go_1"}},
+    {"id": "there_go_1", "component": "Button", "variant": "borderless", "child": "there_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_1"}}}},
+    {"id": "there_2", "component": "Column", "children": {"path": "there_2", "componentId": "there_go_2"}},
+    {"id": "there_go_2", "component": "Button", "variant": "borderless", "child": "there_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_2"}}}},
+    {"id": "there_3", "component": "Column", "children": {"path": "there_3", "componentId": "there_go_3"}},
+    {"id": "there_go_3", "component": "Button", "variant": "borderless", "child": "there_line", "action": {"event": {"name": "_go", "context": {"to": "link:key_3"}}}},
+    {"id": "there_line", "component": "Row", "align": "center", "children": ["name", "there_word"]},
+    {"id": "name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+    {"id": "there_word", "component": "Text", "juiTone": "quiet", "text": "Replace"},
+    {"id": "bare", "component": "Column", "children": {"path": "bare", "componentId": "bare_line"}},
+    {"id": "bare_line", "component": "Text", "juiVerbatim": true, "text": {"@path": "line"}}
+  ]
+}

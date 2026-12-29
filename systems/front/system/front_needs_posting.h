@@ -49,6 +49,7 @@ static const may_need front_needs_posting[] = {
     {.action = "posting.not_sent_posts", .kind = MAY_OWNER},
     {.action = "posting.waiting_posts", .kind = MAY_OWNER},
     {.action = "posting.waiting_count", .kind = MAY_OWNER},
+    {.action = "posting.key_store", .kind = MAY_OWNER},
     {.action = "posting.planned_posts", .kind = MAY_OWNER},
     {.action = "posting.one_post", .kind = MAY_OWNER},
 };
@@ -98,6 +99,7 @@ static const front_why front_whys_posting[] = {
     {.action = "posting.resolve", .why = "Posting knows who may say what became of a post."},
     {.action = "posting.not_sent_posts", .why = "The posts that were not sent, and why."},
     {.action = "posting.waiting_posts", .why = "The posts that wait for somebody."},
+    {.action = "posting.key_store", .why = "Whether the keys for posting are there."},
     {.action = "posting.waiting_count", .why = "How many posts wait for somebody."},
     {.action = "posting.planned_posts", .why = "The posts that go out by themselves."},
     {.action = "posting.one_post", .why = "One post as it goes out, with its text."},

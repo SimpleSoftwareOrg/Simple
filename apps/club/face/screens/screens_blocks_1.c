@@ -80,6 +80,12 @@ static const screenblock_setting screens_blocks_posts_not_sent_settings[] = {
 };
 static const char *const screens_blocks_posts_not_sent_pages[] = {"posts"};
 
+static const char *const screens_blocks_keys_fine_pages[] = {"posts"};
+
+static const char *const screens_blocks_keys_now_pages[] = {"tonight"};
+
+static const char *const screens_blocks_keys_wrong_pages[] = {"posts"};
+
 static const screenblock_row screens_blocks_rows[] = {
     {.name = "tonight", .title = "Tonight's event",
      .says = "Tonight's event, with your shift, tickets and line-up.",
@@ -245,12 +251,30 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 20, .kept = 2560, .drawn = 35}, .needs_place = "",
      .pages = screens_blocks_posts_not_sent_pages, .page_count = 1, .settings = screens_blocks_posts_not_sent_settings, .setting_count = 1},
+    {.name = "keys_fine", .title = "Keys for posting",
+     .says = "The keys for posting, when all are there.",
+     .number = 85, .since = 28, .reads = 1, .self_titled = true, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 60, .kept = 4000, .drawn = 60}, .needs_place = "",
+     .pages = screens_blocks_keys_fine_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "keys_now", .title = "Keys for posting",
+     .says = "What is wrong with the keys and stops posts now.",
+     .number = 86, .since = 29, .reads = 1, .self_titled = true, .quiet = true, .beside = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 60, .kept = 4000, .drawn = 60}, .needs_place = "",
+     .pages = screens_blocks_keys_now_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "keys_wrong", .title = "Keys for posting",
+     .says = "What is wrong with the keys for posting.",
+     .number = 87, .since = 30, .reads = 1, .self_titled = true, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 60, .kept = 4000, .drawn = 60}, .needs_place = "",
+     .pages = screens_blocks_keys_wrong_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
 };
 
 static const screenblock_page screens_blocks_pages[] = {
     {.name = "tonight", .title = "Tonight", .since = 1, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .sheet = "order tonight waits next_shift\nset coming later 1"},
+     .sheet = "order tonight keys_now waits next_shift\nset coming later 1"},
     {.name = "night", .title = "One night", .since = 2, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order night_plan night_money"},
@@ -283,7 +307,7 @@ static const screenblock_page screens_blocks_pages[] = {
      .sheet = "order night_bar night_door"},
     {.name = "posts", .title = "Posts", .since = 16, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .sheet = "order posts_waiting posts_not_sent posts_planned"},
+     .sheet = "order keys_wrong posts_waiting posts_not_sent posts_planned keys_fine"},
     {.name = "post", .title = "One post", .since = 16, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .sheet = "order post"},
@@ -294,7 +318,7 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 27,
+    .row_count = 30,
     .pages = screens_blocks_pages,
     .page_count = 14,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},

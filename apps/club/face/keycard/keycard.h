@@ -25,23 +25,25 @@ typedef enum keycard_held {
 } keycard_held;
 
 enum {
-    KEYCARD_SHAPE_OUTER = 1,
-    KEYCARD_SHAPE_NEED = 2,
-    KEYCARD_SHAPE_CALM = 3,
-    KEYCARD_SHAPE_UNLOCK = 4,
-    KEYCARD_SHAPE_ADD = 5,
+    KEYCARD_SHAPE_CARD = 1,
+    KEYCARD_SHAPE_UNLOCK = 2,
+    KEYCARD_SHAPE_ADD = 3,
     KEYCARD_SHAPE_THERE = KEYCARD_SHAPE_ADD + KEYCARD_KEYS,
     KEYCARD_SHAPE_GONE = KEYCARD_SHAPE_THERE + KEYCARD_KEYS,
-    KEYCARD_SHAPE_BARE = KEYCARD_SHAPE_GONE + KEYCARD_KEYS,
-    KEYCARD_SHAPE_STILL = KEYCARD_SHAPE_BARE + 1,
-    KEYCARD_SHAPE_CALM_BARE = KEYCARD_SHAPE_STILL + KEYCARD_KEYS
+    KEYCARD_SHAPE_BARE = KEYCARD_SHAPE_GONE + KEYCARD_KEYS
 };
+
+typedef enum keycard_show {
+    KEYCARD_SHOW_WRONG = 0,
+    KEYCARD_SHOW_FINE = 1,
+    KEYCARD_SHOW_NOW = 2
+} keycard_show;
 
 typedef struct keycard_ask {
     keycard_state state;
     keycard_held held[KEYCARD_KEYS];
     bool used[KEYCARD_KEYS];
-    bool only_when_used;
+    keycard_show show;
     bool linked;
     uint8_t reserved[3];
 } keycard_ask;
