@@ -12,7 +12,10 @@ post, the public events its week held when its text was written, and says what d
 - A new text that is rejected gives up only itself. The text online stays, so its watch and its row stay; a post that is not
   online is watched no longer.
 - An event that is hidden now is never named. An event pushed out of the 64 places is "not watched", never "removed".
-- An event that has begun by both its old and its new time gives nothing.
+- An event that is over by both its old and its new time gives nothing, but for a named night of a post that is not online: that it was
+  removed, hidden or cancelled is told, because it holds the post.
+- The row of the named nights follows the post as in the book of `posting_content`: kept from the approval until the post is online, withdrawn or
+  rejected. It is also free when the post is watched no longer (`week_watch_expire`), or online without a place here.
 - It never holds a post back and never changes one: `shared/post_week` does that.
 - `show` says it in one `week:` line, and what the line says is part of the sheet's hash
   (`week_watch_sheet_sum`): every change, also those behind "and more", in the order of the event ids. So an event that
@@ -37,5 +40,6 @@ ids, checking a zero id scans 16 bytes, and the room scan visits 64 places. The 
 1,024 gone ids, as its own README says.
 
 `week_watch_names_test` pins named nights in the mark, the 8 named and 16 week places, the week mark cut, expiry and
-full until the last named night, a later move, a new list with the same text, the sheet sum, and an empty list as none.
+full until the last named night, a later move, a new list with the same text, the sheet sum, an empty list as none, the use of
+the row through the life of a post, and what is told of a named night that is over.
 

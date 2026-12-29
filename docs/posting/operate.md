@@ -430,13 +430,18 @@ nor in the list is not followed: `compose`, `edit` and `show` ask for it when th
 days and say so when the text has more dates.
 `edit` with `events` replaces the whole list, `[]` empties it, without `events` it stays. Only a public event that is not over can be
 named, and only for a post without an event of its own. While a named event is hidden or was removed, the post cannot be approved: publish
-the event, or call `edit` with a list without it. A named event that is over does not stop the approval; when it is moved out of the past or
-removed after the approval, the post is held. A cancelled event can be named: check that the text says so. When 32 hand-written posts are watched
-already, a list for another one is refused, because `alerts` could not tell its changes. The place of a withdrawn post is given to another
-one when it is needed; then `edit` of the withdrawn post asks for `events` again (a new list, or `[]`).
+the event, or call `edit` with a list without it. A cancelled event can be named: check that the text says so.
+A named event that is over does not stop the approval, and a post whose named events are simply over goes out. When such an event is moved out
+of the past, cancelled, hidden or removed after the approval, the post is held. A new name, or another time in the past, holds nothing then.
+There are 32 places for lists. A post keeps its place while it is a draft with an event that is not over, and from its approval until it
+is online, withdrawn or rejected, whatever happens to its events. When no place is free, a list for another post is refused: withdraw a post that
+is no longer needed. A place that is free keeps its list until another post needs it. Then `show` no longer names the events, and `edit` and
+`approve` of the post without a place ask for `events` again (a new list, or `[]`). They do not ask when all its events were over and nothing in
+the past of the calendar changed since; when something there does change, an approved post of this kind is held, whichever event it was.
+A list of a post that is online is given away too when the place is needed: `alerts` then says nothing more about its named events.
 Dates that are read: `31.12`, `31/12`, `31 December`, `December 31`, `31 декември`, `31. Dezember`, two joined ones (`28.12-31.12`, `28.12/31.12`)
 and days before or after one month (`30-31.12`, `30./31.12.`, `30 and 31 December`, `January 9 and 10`). Not read: `2030-12-31`, days without
-a month, week days, and `30 and 31.12` (only the 31st).
+a month, week days, `30 and 31.12` (only the 31st), and a second day after the month when a word follows it (`January 9 and 10 at the bar`: only the 9th).
 
 To get a draft text for a weekly round-up from the calendar without storing, planning or sending anything, call
 `compose` with `week` (`YYYY-MM-DD`, the first of seven nights), `channel`, `lang` (`en` or `bg`), and optional

@@ -13,11 +13,15 @@ one bit for each seat. When the event in such a seat changes (start, end, name, 
   one of the week. `post_week_named_why` gives the first named night that is removed, hidden or without a seat; a named night without a
   seat makes `post_week_is_followed` false.
 - An event of the week that is over at the approval is not agreed, and what is over before and after a change holds nothing.
-- A named night that is over at the approval is agreed too, also when it is hidden then: its date may have been typed wrong. When it
-  moves out of the past or is removed, the post is held. The removal of a night that only the week holds counts while it is not over.
-- A named night that is over at the approval may have no seat, and then there is no bit for it. `post_week_woken` holds each approved post that
-  names it when its end moves out of the past. It is called before `post_nights_note_end` writes the new end. A removal, or a change that
-  stays in the past, is not seen without a seat; an end that was never known (`POST_NIGHTS_END_UNKNOWN`) counts as no change.
+- `post_week_note_night` looks a named night up by its id, so it needs no seat. After the approval and until the post is online the post is held when
+  the night is removed, hidden or cancelled, over or not, and when its end moves while the old or the new end is not over. The caller gives what the
+  seat held before (`before`, NULL without a seat) and what the calendar says now (`after`, NULL when removed).
+- For a night that is over and stays over, another time or another name holds nothing, with or without a seat. Without a seat nobody knows
+  whether a night was hidden or cancelled before: every fact that says so holds, also a repeated one. An end that was never known
+  (`POST_NIGHTS_END_UNKNOWN`) counts as no change.
+- A post whose list was given up when all its nights were over (`POSTING_BOOK_NAMES_OVER`) has no ids to compare. Each night of the past that is
+  removed, hidden, cancelled or moved out of the past counts as one of its own: the list has to be given again, and an approved post is held.
+  `post_week_was_over`, asked before the fact is taken, says whether a night was over or removed.
 - Seats of agreed events are not given to others (`posting_event_book_place`).
 - `post_week_is_followed` is false when an event that may lie in the week has no seat, or a seat without its start. Such a post does not
   go out. That needs more than 64 coming events. An event that got no seat gets one only with its next fact: change it in the calendar once.
@@ -27,6 +31,7 @@ The caller feeds only facts that the event book took, so a fact that arrives lat
 
 `tests/post_week_names_test.c` (suite `post_week_names`) checks the named nights: an outside night is agreed by
 name and an inside one counts once, hidden or ended nights are skipped, later, longer, renamed, cancelled or hidden
-named nights mark `POSTING_ROUTE_WEEK_CHANGED`, so do the removal of one that was over and the way out of the past without a seat, a named night without a seat is not followed, `post_week_named_why`
+named nights mark `POSTING_ROUTE_WEEK_CHANGED`, the same with and without a seat, over or not, what was off already holds nothing, only a post that
+waits is held, a list given up is asked for after a change of the past, a named night without a seat is not followed, `post_week_named_why`
 names the first off night, a missing names book names nothing and an event post agrees to nothing. Its loops scan at
-most 64 seats and 8 names once; `post_week_woken` scans 32 rows of 8 names, and the 2,048 posts once for each row that it holds.
+most 64 seats and 8 names once; `post_week_note_night` scans 32 rows of 8 names, and the 2,048 posts once for each row that it holds and once more for the lists given up.
