@@ -107,7 +107,8 @@ It is a header of its own because `evcontract.h` is frozen.
 - Every pointer from the view, from `ev_reserve`, from `ev_scratch`, and the `head` and `payload` arguments,
   is valid only during the call. A handler keeps none of them.
 - After a `NULL` from `ev_reserve` (an emit function's false or `NULL`) the step is already refused: return at
-  once.
+  once. Nothing is lost when nobody looks: the runtime remembers the refusal, takes no further event of the step and
+  stores none of it. So an emit function without a tail may be `void`; one with a tail returns where the tail goes.
 - A handler sees every state as of the event before the one it handles; the cascade is breadth first.
 - Time may be unknown (`ev_time_known`) and is not monotonic.
 - Ranges protect new input, not memory: a value used as an index, a size or a count is bounds-checked in code,

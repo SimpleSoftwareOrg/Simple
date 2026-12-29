@@ -749,6 +749,8 @@ TEMPLATES = (
     ("emit", "bool <m>_emit_<entry>(ev_out *out, const <type> *event) { unsigned char *payload = ev_reserve(out, <kind>, "
              "sizeof *event); if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); "
              "return true; }"),
+    ("emit", "void <m>_emit_<entry>(ev_out *out, const <type> *event) { unsigned char *payload = ev_reserve(out, <kind>, "
+             "sizeof *event); if (payload == NULL) return; memcpy(payload, event, sizeof *event); ev_commit(out); }"),
     ("emit", "unsigned char *<m>_emit_<entry>(ev_out *out, const <type> *event, uint32_t tail_bytes) { "
              "unsigned char *payload = ev_reserve(out, <kind>, <bytes> + tail_bytes); if (payload == NULL) return NULL; "
              "memcpy(payload, event, sizeof *event); return payload + sizeof *event; }"),
