@@ -50,12 +50,17 @@ static void faults_at(ctest_t *test, const char *sent, const char *name, const c
     CHECK_EQ_STR(test, faults.rows[0].said.text, said);
 }
 
-static void describes_what_the_schema_says(ctest_t *test) {
+static void describes_the_limits_of_an_amount(ctest_t *test) {
     core_arena_t arena;
     CHECK(test, described(&action, &arena));
     CHECK_EQ_U64(test, fields.count, 11);
     const pressfields_field *amount = pressfields_named(&fields, core_str_from_cstr("amount"));
     CHECK(test, amount != NULL && amount->required && amount->kind == PRESSFIELDS_MONEY && amount->low == 0 && amount->high == 100000);
+}
+
+static void describes_choices_lengths_and_what_a_page_cannot_give(ctest_t *test) {
+    core_arena_t arena;
+    CHECK(test, described(&action, &arena));
     const pressfields_field *paid = pressfields_named(&fields, core_str_from_cstr("paid"));
     CHECK(test, paid != NULL && !paid->required && paid->kind == PRESSFIELDS_CHOICE && json_len(paid->choices) == 2);
     const pressfields_field *note = pressfields_named(&fields, core_str_from_cstr("note"));
@@ -125,7 +130,8 @@ static void a_tapped_row_gives_its_thing_and_what_was_seen(ctest_t *test) {
 }
 
 CTEST_SUITE("pressfields",
-            {"describes_what_the_schema_says", describes_what_the_schema_says},
+            {"describes_the_limits_of_an_amount", describes_the_limits_of_an_amount},
+            {"describes_choices_lengths_and_what_a_page_cannot_give", describes_choices_lengths_and_what_a_page_cannot_give},
             {"a_wrong_description_is_refused", a_wrong_description_is_refused},
             {"typed_text_and_bound_values_are_read", typed_text_and_bound_values_are_read},
             {"a_fault_stands_at_its_field", a_fault_stands_at_its_field},

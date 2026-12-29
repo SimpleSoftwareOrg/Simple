@@ -109,7 +109,7 @@ static bool form_asked(void) {
     return page_ask_start(FORM_ON) && page_ask_send(form_press(form_night), "page01") == 200 && page_ask_read_number(page_ask_number);
 }
 
-static void t_a_form_that_is_only_a_document_is_asked_and_done(ctest_t *test) {
+static void t_a_form_that_is_only_a_document_is_asked(ctest_t *test) {
     CHECK_EQ_STR(test, form_judged(), "");
     CHECK(test, form_asked());
     CHECK(test, page_kit_says("{\"outcome\":\"ask\",\"number\":\"") && page_kit_says("\"title\":\"Save the income?\""));
@@ -117,6 +117,10 @@ static void t_a_form_that_is_only_a_document_is_asked_and_done(ctest_t *test) {
     CHECK(test, page_kit_says("\"more\":[\"Nothing is entered for this night yet.\""));
     CHECK(test, page_kit_says("\"yes\":\"Save the income\",\"no\":\"Not now\",\"wait_ms\":1500}"));
     CHECK(test, form_nothing_written());
+}
+
+static void t_a_form_that_is_only_a_document_is_done_after_the_yes(ctest_t *test) {
+    CHECK(test, form_asked());
     page_ask_clock_ms += PAGE_ASK_WAIT_MS;
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
@@ -229,7 +233,8 @@ static void t_a_cost_is_shown_before_it_is_saved(ctest_t *test) {
 }
 
 CTEST_SUITE("page_press_form",
-            {"a_form_that_is_only_a_document_is_asked_and_done", t_a_form_that_is_only_a_document_is_asked_and_done},
+            {"a_form_that_is_only_a_document_is_asked", t_a_form_that_is_only_a_document_is_asked},
+            {"a_form_that_is_only_a_document_is_done_after_the_yes", t_a_form_that_is_only_a_document_is_done_after_the_yes},
             {"a_yes_counts_once_and_not_too_early", t_a_yes_counts_once_and_not_too_early},
             {"a_question_lapses_and_can_be_put_away", t_a_question_lapses_and_can_be_put_away},
             {"faults_stand_at_their_fields", t_faults_stand_at_their_fields},
