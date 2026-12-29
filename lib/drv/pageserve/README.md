@@ -8,7 +8,7 @@ It keeps nothing: no event, no store. A restart loses only the requests that wer
 
 Every address needs somebody who is signed in for this page's own origin and audience.
 
-- `GET /look?...`: the lines of one page (`application/jsonl`), written by the callbacks.
+- `GET /look?...`: the lines of one page (JSON, one value a line, sent as `text/plain; charset=utf-8`, a type that is compressed on the way), written by the callbacks.
 - `GET /app/<mark>/<name>`: one of the files of the configuration, by its exact name.
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
 - `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.

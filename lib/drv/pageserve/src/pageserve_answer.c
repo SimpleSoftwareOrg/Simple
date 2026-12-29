@@ -40,7 +40,7 @@ static const char PAGESERVE_SHIELD[] =
 static const char PAGESERVE_NOT_KEPT[] = "Cache-Control: no-store\r\n";
 static const char PAGESERVE_KEPT[] = "Cache-Control: private, max-age=31536000, immutable\r\n";
 static const char PAGESERVE_JSON[] = "application/json";
-static const char PAGESERVE_LINES[] = "application/jsonl";
+static const char PAGESERVE_LINES[] = "text/plain; charset=utf-8";
 static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
 static const char PAGESERVE_NOTHING[] = "{}";
 static const char PAGESERVE_UNKNOWN[] = "{\"outcome\":\"unknown\"}";
