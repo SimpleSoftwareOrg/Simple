@@ -420,10 +420,10 @@ static bool sys_complete(const posix_fs_sys_t *sys) {
     return sys_file_calls_complete(sys) && sys_directory_calls_complete(sys);
 }
 
-static int64_t open_dir_retry(const posix_fs_t *f, const char *dir) {
+static int64_t open_dir_retry(posix_fs_t *f, const char *dir) {
     int64_t r;
     do { r = f->sys->open_dir(f->sys_ctx, dir); } while (r == -EINTR);
-    return r;
+    return r < 0 || core_narrow_i32(r, &f->dir_fd) ? r : -EBADF;
 }
 
 ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *ctx, const char *dir, uint16_t mode) {
@@ -444,9 +444,6 @@ ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *c
     }
     if (r < 0) {
         return posix_fs_map(r);
-    }
-    if (!core_narrow_i32(r, &fs->dir_fd)) {
-        return PORTS_KFS_E_IO;
     }
     fs->is_open = true;
     return PORTS_KFS_OK;

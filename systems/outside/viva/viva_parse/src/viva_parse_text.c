@@ -5,14 +5,13 @@ static bool is_letter(char byte) {
 }
 
 static uint8_t status_of_letter(char letter) {
-    switch (letter) {
-    case 'F': return BANK_SALE_FINISHED;
-    case 'E': return BANK_SALE_ERROR;
-    case 'A': return BANK_SALE_PENDING;
-    case 'R': return BANK_SALE_REFUNDED;
-    case 'X': return BANK_SALE_CANCELLED;
-    default: return BANK_SALE_OTHER;
+    static const char letters[] = {'F', 'E', 'A', 'R', 'X'};
+    static const uint8_t codes[sizeof letters] = {BANK_SALE_FINISHED, BANK_SALE_ERROR, BANK_SALE_PENDING,
+                                                  BANK_SALE_REFUNDED, BANK_SALE_CANCELLED};
+    for (size_t place = 0; place < sizeof letters; place++) {
+        if (letters[place] == letter) return codes[place];
     }
+    return BANK_SALE_OTHER;
 }
 
 uint8_t viva_parse_status_code(core_str_t status_id) {

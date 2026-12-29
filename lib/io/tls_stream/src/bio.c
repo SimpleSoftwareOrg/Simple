@@ -45,13 +45,12 @@ int tls_bio_send(void *ctx, const unsigned char *buf, size_t len)
 {
     tls_obj_t *o = ctx;
     for (;;) {
-        long n;
         int moved = 0;
         if (tls_deadline_passed(o)) {
             fail(o, PORTS_STREAM_E_TIMEOUT);
             return MBEDTLS_ERR_NET_SEND_FAILED;
         }
-        n = o->cfg.transport.ops->send(o->cfg.transport.ctx, buf, len);
+        long n = o->cfg.transport.ops->send(o->cfg.transport.ctx, buf, len);
         if (n > 0 && (size_t) n <= len && core_narrow_i32(n, &moved)) {
             return moved;
         }
@@ -70,13 +69,12 @@ int tls_bio_recv(void *ctx, unsigned char *buf, size_t len)
 {
     tls_obj_t *o = ctx;
     for (;;) {
-        long n;
         int moved = 0;
         if (tls_deadline_passed(o)) {
             fail(o, PORTS_STREAM_E_TIMEOUT);
             return MBEDTLS_ERR_NET_RECV_FAILED;
         }
-        n = o->cfg.transport.ops->recv(o->cfg.transport.ctx, buf, len);
+        long n = o->cfg.transport.ops->recv(o->cfg.transport.ctx, buf, len);
         if (n == 0) {
             return 0; /* transport end of file: mbedTLS reports CONN_EOF, never close_notify */
         }

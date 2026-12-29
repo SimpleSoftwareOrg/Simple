@@ -17,15 +17,14 @@ const unsigned char *blobs_window(void *context, const unsigned char *hash, uint
     unsigned char *window;
     blobs_name name;
     size_t got = 0;
-    uint32_t len = 0;
     ports_kfs_t files;
     if (bytes != NULL) *bytes = 0;
     if (store == NULL || hash == NULL || bytes == NULL || !store->ready) return NULL;
     files = store->config.files;
     window = next_window(store->config.windows);
     if (files.ops->read_all(files.ctx, blobs_final_name(&name, hash), window, BLOBS_BYTES_MAX, &got) != PORTS_KFS_OK) return NULL;
-    if (got > BLOBS_BYTES_MAX || !core_narrow_u32(got, &len) || !blobs_hash(window, len, digest)) return NULL;
+    if (got > BLOBS_BYTES_MAX || !blobs_hash(window, core_at_most_u32(got, BLOBS_BYTES_MAX), digest)) return NULL;
     if (memcmp(digest, hash, IO_HASH_BYTES) != 0) return NULL;
-    *bytes = len;
+    *bytes = core_at_most_u32(got, BLOBS_BYTES_MAX);
     return window;
 }

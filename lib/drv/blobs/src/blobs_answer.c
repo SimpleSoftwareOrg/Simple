@@ -56,10 +56,11 @@ static bool put_valid(const blobs_put_request *put) {
 bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash) {
     unsigned char digest[IO_HASH_BYTES];
     io_blob_stored record;
-    uint32_t bytes = 0;
+    uint32_t bytes;
     uint8_t row;
     if (store == NULL || put == NULL || hash == NULL || !store->ready || store->low_space) return false;
-    if (!put_valid(put) || !core_narrow_u32(put->len, &bytes)) return false;
+    if (!put_valid(put)) return false;
+    bytes = core_at_most_u32(put->len, BLOBS_BYTES_MAX);
     row = blobs_row_storing(store, put->system, put->kind);
     if (row == BLOBS_NO_ROW || !blobs_hash(put->bytes, bytes, digest)) return false;
     if (!blobs_keep(store, put->bytes, bytes, digest)) return false;

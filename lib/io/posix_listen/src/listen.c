@@ -96,11 +96,8 @@ plis_rc_t plis_accept(plis_t *p, uint32_t *conn) {
         return PLIS_AGAIN;
     }
     int64_t r = p->sys->accept(p->sys_ctx, p->lfd);
-    if (r < 0) {
+    if (r < 0 || !core_narrow_i32(r, &p->fd[slot])) {
         return map_err(r);
-    }
-    if (!core_narrow_i32(r, &p->fd[slot])) {
-        return PLIS_NET;
     }
     *conn = slot;
     return PLIS_OK;
