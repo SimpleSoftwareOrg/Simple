@@ -67,7 +67,7 @@ static const char *written(const rows_table *table, uint32_t bytes) {
     json_writer_t writer;
     static face_words told = {.base_offset_s = MONEY_SALES_SHARED_UTC_OFFSET_S};
     const rows_words words = {.place = place, .capacity = sizeof place, .shown = shown_as_is, .context = &told,
-                              .told = face_words_told, .plain = face_words_plain, .broken = core_str_from_cstr("BROKEN")};
+                              .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     if (!rows_data_open(&data, reply_bytes, bytes, table) || rows_data_unnamed(&data, &loose)) return "unnamed";
     if (rows_data_idless(&data, &loose) || !rows_data_next(&data, &row)) return "no row";
     if (!core_buf_init(&out, json_text, sizeof json_text - 1) || !json_w_init(&writer, &out)) return "no room";

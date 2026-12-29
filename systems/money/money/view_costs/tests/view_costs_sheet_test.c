@@ -30,7 +30,7 @@ static const char *sheet_written(int32_t day) {
     static char place[SHEET_WORDS_BYTES];
     static face_words told = {.base_offset_s = SHEET_OFFSET_S};
     const rows_words words = {.place = place, .capacity = sizeof place, .shown = sheet_shown, .context = &told,
-                              .told = face_words_told, .plain = face_words_plain, .broken = core_str_from_cstr("BROKEN")};
+                              .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     view_costs_sheet_read read = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state,
                                   .scratch = &sheet_scratch, .night = day};
     uint32_t bytes = 0;
