@@ -82,6 +82,12 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
         {"\"need\":[\"basic\"]", "\"need\":[\"money 3\"]", "need: is"},
         {"\"need\":[\"basic\"]", "\"need\":[\"money 1\",\"money 1\"]", "need: is"},
         {"\"need\":[\"basic\"]", "\"need\":\"basic\"", "need: is"},
+    };
+    file_all(test, false, cases, sizeof cases / sizeof cases[0]);
+}
+
+static void t_what_a_block_may_not_ask_and_draw(ctest_t *test) {
+    static const file_case cases[] = {
         {"\"first\":\"5\"", "\"first\":\"12\"", "settings[0].first"},
         {"\"counts\":\"books\"", "\"count\":\"books\"", "settings[0].count: is not known here."},
         {"library.loans", "library.secrets", "sources[0].read: is no read of this program."},
@@ -102,7 +108,8 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
 }
 
 static void t_money_is_not_for_everybody(ctest_t *test) {
-    static const file_case open[] = {{"{\"@path\":\"day\"}", "{\"@path\":\"fee\"}", "need: asks for less"}, {"library.loans", "library.case", "need: asks for less"}};
+    static const file_case open[] = {{"{\"@path\":\"day\"}", "{\"@path\":\"fee\"}", "need: asks for less"},
+                                     {"library.loans", "library.case", "need: asks for less"}};
     file_all(test, false, open, sizeof open / sizeof open[0]);
     core_str_t text = file_kit_changed(file_kit_block, "\"need\":[\"basic\"]", "\"need\":[\"money 1\"]");
     CHECK_EQ_STR(test, file_kit_check("loans", text), "");
@@ -114,9 +121,9 @@ static void t_several_faults_are_all_named(ctest_t *test) {
     CHECK(test, strstr(said, "title: ") != NULL && strstr(said, "says: ") != NULL && strstr(said, "more: ") != NULL);
 }
 
-static void file_column(core_buf_t *out, const char *id, char letter, uint32_t count) {
+static void file_column(core_buf_t *out, const char *name, char letter, uint32_t count) {
     char part[FILE_PART_BYTES];
-    (void)snprintf(part, sizeof part, "{\"id\":\"%s\",\"component\":\"Column\",\"children\":[", id);
+    (void)snprintf(part, sizeof part, "{\"id\":\"%s\",\"component\":\"Column\",\"children\":[", name);
     core_buf_put_str(out, core_str_from_cstr(part));
     for (uint32_t index = 0; index < count; index++) {
         (void)snprintf(part, sizeof part, "%s\"%c%u\"", index > 0 ? "," : "", letter, (unsigned)index);
@@ -222,6 +229,7 @@ CTEST_SUITE("screenfile", {"a_block_is_read_whole", t_a_block_is_read_whole},
             {"a_narrow_form_draws_only_the_parts_it_needs", t_a_narrow_form_draws_only_the_parts_it_needs},
             {"what_a_block_may_say", t_what_a_block_may_say},
             {"what_a_block_may_not_say", t_what_a_block_may_not_say},
+            {"what_a_block_may_not_ask_and_draw", t_what_a_block_may_not_ask_and_draw},
             {"money_is_not_for_everybody", t_money_is_not_for_everybody},
             {"several_faults_are_all_named", t_several_faults_are_all_named},
             {"a_block_has_160_parts_and_not_one_more", t_a_block_has_160_parts_and_not_one_more},

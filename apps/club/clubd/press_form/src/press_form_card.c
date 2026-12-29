@@ -98,6 +98,21 @@ static void card_title(json_writer_t *writer, const char *verb) {
     card_member(writer, "title", core_buf_str(&title));
 }
 
+static void card_lines(json_writer_t *writer, const press_form_looking *looking) {
+    json_w_key(writer, core_str_from_cstr("lines"));
+    json_w_begin_array(writer);
+    card_given(writer, looking);
+    json_w_end_array(writer);
+}
+
+static void card_more(json_writer_t *writer, core_str_t seen, const char *warning) {
+    json_w_key(writer, core_str_from_cstr("more"));
+    json_w_begin_array(writer);
+    card_seen(writer, seen);
+    if (warning != NULL) json_w_string(writer, core_str_from_cstr(warning));
+    json_w_end_array(writer);
+}
+
 bool press_form_card(const press_form_looking *looking, const front_press_name *name, const char *hex, press_ask_ready *ready) {
     json_writer_t writer;
     core_buf_t buffer;
@@ -105,15 +120,8 @@ bool press_form_card(const press_form_looking *looking, const front_press_name *
     if (deed == NULL || deed->verb == NULL || !card_start(&writer, &buffer, ready, "ask")) return false;
     card_member(&writer, "number", (core_str_t){.ptr = hex, .len = FORM_HEX_BYTES});
     card_title(&writer, deed->verb);
-    json_w_key(&writer, core_str_from_cstr("lines"));
-    json_w_begin_array(&writer);
-    card_given(&writer, looking);
-    json_w_end_array(&writer);
-    json_w_key(&writer, core_str_from_cstr("more"));
-    json_w_begin_array(&writer);
-    card_seen(&writer, core_buf_str(&looking->room->words));
-    if (deed->warning != NULL) json_w_string(&writer, core_str_from_cstr(deed->warning));
-    json_w_end_array(&writer);
+    card_lines(&writer, looking);
+    card_more(&writer, core_buf_str(&looking->room->words), deed->warning);
     card_member(&writer, "yes", core_str_from_cstr(deed->verb));
     card_member(&writer, "no", core_str_from_cstr("Not now"));
     json_w_key(&writer, core_str_from_cstr("wait_ms"));

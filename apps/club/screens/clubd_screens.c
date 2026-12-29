@@ -144,21 +144,21 @@ static core_str_t screens_home_of(const screenfile_desk *desk, core_str_t block)
     return core_str_from_cstr("/menu");
 }
 
-bool clubd_screens_try_address(uint8_t kind, core_str_t name, core_str_t text, uint32_t number, core_buf_t *out) {
+bool clubd_screens_try_address(const clubd_screens_try *tried, core_buf_t *out) {
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk desk;
-    if (number == 0) return false;
+    if (tried->number == 0) return false;
     clubd_screens_desk(&desk, &room, &scratch);
-    if (kind == SCREENBOOK_BLOCK) {
-        core_buf_put_str(out, screens_home_of(&desk, name));
+    if (tried->kind == SCREENBOOK_BLOCK) {
+        core_buf_put_str(out, screens_home_of(&desk, tried->name));
     } else {
-        const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = name, .text = text});
+        const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = tried->name, .text = tried->text});
         if (page == NULL) return false;
         core_buf_put_str(out, core_str_from_cstr(page->address.pattern));
     }
     core_buf_put_str(out, core_str_from_cstr("?try="));
-    core_buf_put_u64(out, number);
+    core_buf_put_u64(out, tried->number);
     return !core_buf_overflow(out);
 }
 

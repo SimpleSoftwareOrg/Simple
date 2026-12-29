@@ -2,17 +2,16 @@
 
 #include "systems/trade/supply/catalog/supply_catalog.h"
 
-static const char supply_none_schema[] = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
+static const char supply_none_schema[] = "{\"type\":\"object\",\"properties\":{}}";
 
 static const char supply_supplier_schema[] =
     "{\"type\":\"object\",\"properties\":{\"eik\":{\"type\":\"string\",\"description\":\"The supplier's EIK, 9 or 13 digits.\"},"
-    "\"name\":{\"type\":\"string\",\"description\":\"The supplier's name, 1 to 48 bytes.\"}},\"required\":[\"eik\",\"name\"],"
-    "\"additionalProperties\":false}";
+    "\"name\":{\"type\":\"string\",\"description\":\"The supplier's name, 1 to 48 bytes.\"}},\"required\":[\"eik\",\"name\"]}";
 
 static const char supply_articles_schema[] =
     "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},\"offset\":"
     "{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Skip this many articles. A list cut at the size limit ends "
-    "with the offset of the next article.\"}},\"required\":[\"supplier\"],\"additionalProperties\":false}";
+    "with the offset of the next article.\"}},\"required\":[\"supplier\"]}";
 
 static const char supply_article_schema[] =
     "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},\"code\":"
@@ -23,7 +22,7 @@ static const char supply_article_schema[] =
     "[\"integer\",\"string\"],\"description\":\"The POS product id of the stock item it restocks, or of the drink "
     "itself when it is sold as bought: then one sold drains one piece. What the POS does not have gets an id of your own from "
     "1000000000, for recipes to name. Absent for none.\"}},"
-    "\"required\":[\"supplier\",\"code\",\"name\",\"unit\",\"pack\"],\"additionalProperties\":false}";
+    "\"required\":[\"supplier\",\"code\",\"name\",\"unit\",\"pack\"]}";
 
 static const char supply_prices_schema[] =
     "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},\"effective\":"
@@ -31,27 +30,24 @@ static const char supply_prices_schema[] =
     "\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"The article code.\"},"
     "\"net_price\":{\"type\":[\"number\",\"string\"],\"description\":\"EUR net for one pack, at most two decimals.\"},"
     "\"vat_percent\":{\"type\":[\"number\",\"string\"],\"description\":\"0 to 100, at most one decimal.\"}},\"required\":[\"code\","
-    "\"net_price\",\"vat_percent\"],\"additionalProperties\":false}}},\"required\":[\"supplier\",\"effective\",\"rows\"],"
-    "\"additionalProperties\":false}";
+    "\"net_price\",\"vat_percent\"],\"additionalProperties\":false}}},\"required\":[\"supplier\",\"effective\",\"rows\"]}";
 
 static const char supply_get_prices_schema[] =
     "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},\"code\":"
     "{\"type\":\"string\",\"description\":\"One article's code: its price history. Without it, each priced article's latest "
     "price.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Without code: skip this many priced "
-    "articles. A list cut at the size limit ends with the offset of the next one.\"}},\"required\":[\"supplier\"],"
-    "\"additionalProperties\":false}";
+    "articles. A list cut at the size limit ends with the offset of the next one.\"}},\"required\":[\"supplier\"]}";
 
 static const char supply_range_schema[] =
     "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"One night, YYYY-MM-DD.\"},"
     "\"from_date\":{\"type\":\"string\",\"description\":\"The first night, YYYY-MM-DD; with to_date, instead of date.\"},\"to_date\":"
-    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from_date.\"}},"
-    "\"additionalProperties\":false}";
+    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from_date.\"}}}";
 
 static const char supply_order_schema[] =
     "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},"
     "\"from_date\":{\"type\":\"string\",\"description\":\"The first night whose drain to restock, YYYY-MM-DD.\"},\"to_date\":"
     "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from_date.\"}},"
-    "\"required\":[\"supplier\",\"from_date\",\"to_date\"],\"additionalProperties\":false}";
+    "\"required\":[\"supplier\",\"from_date\",\"to_date\"]}";
 
 const declare_tool supply_rows[SUPPLY_TOOLS] = {
     {.name = "list_suppliers",
