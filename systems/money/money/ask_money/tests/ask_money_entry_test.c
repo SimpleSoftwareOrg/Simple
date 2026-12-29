@@ -160,11 +160,11 @@ static void t_the_event_is_found_or_asked(ctest_t *test) {
                         "more than one event fits"));
     CHECK(test, strstr(said, "33333333 Late") != NULL);
     CHECK(test, done(COST,
-                        "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"late\",\"amount\":30,\"vat\":0", 3));
+                        "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"33333333\",\"amount\":30,\"vat\":0", 3));
     CHECK(test, done(COST,
                         "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"22222222\",\"amount\":20,\"vat\":0", 4));
     CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"take_back\":true", "more than one event fits"));
-    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"Late\",\"take_back\":true", 5));
+    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"33333333\",\"take_back\":true", 5));
 }
 
 static void t_a_wrong_event_is_said(ctest_t *test) {
@@ -259,9 +259,12 @@ static void t_an_investment_moved_or_taken_back(ctest_t *test) {
 }
 
 static const char gala_first[] = "11111111-1111-4111-8111-111111111111";
+static const char late_third[] = "33333333-3333-4333-8333-333333333333";
+static const char gala_fee[] = "\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"event\":\"11111111\",\"amount\":30,\"vat\":0";
+static const char late_fee[] = "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"33333333\",\"amount\":20,\"vat\":0";
 
 static bool gala_moved_after_its_entry(void) {
-    return lines() && done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"amount\":30,\"vat\":0", 3) &&
+    return lines() && done(COST, gala_fee, 3) &&
            ask_money_bench_event(gala_first, "2026-11-12", 23, 6);
 }
 
@@ -272,7 +275,7 @@ static void t_an_entry_follows_its_moved_event(ctest_t *test) {
     CHECK(test, looks("\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"take_back\":true",
                       "Take back entry 1 of \"Ushers\", 2026-11-12, event \"Gala\".\nNow: 30.00 EUR entered by an owner (entry 1)."
                       "\nThen: nothing. The costs of the night change by -30.00 EUR without VAT."));
-    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"take_back\":true", 4));
+    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"event\":\"11111111\",\"take_back\":true", 4));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.state, MONEY_COSTS_ENTRY_TAKEN_BACK);
     CHECK(test, ask_money_bench_costs()->entry[1].said.day == ask_money_bench_costs()->entry[0].said.day);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_refused, 0);
@@ -288,7 +291,7 @@ static void t_a_moved_event_is_corrected_where_it_is(ctest_t *test) {
     CHECK(test, looks("\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"Late\",\"amount\":30,\"vat\":0,"
                       "\"moved_from\":\"2026-11-12\"", "entry 1 moves away from 2026-11-12; there it then says: nothing."));
     CHECK(test, strstr(said, "The costs of the night change by -30.00 EUR without VAT.") != NULL);
-    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"amount\":45,\"vat\":0", 4));
+    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"event\":\"11111111\",\"amount\":45,\"vat\":0", 4));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.replaces, 1);
 }
 
@@ -299,7 +302,123 @@ static void t_an_estimate_that_does_not_count_says_why(ctest_t *test) {
                       "that does not take place. The costs of the night change by 0.00 EUR without VAT."));
 }
 
-CTEST_SUITE("ask_money_entry", {"looked_at_then_written", t_an_entry_is_looked_at_then_written},
+static const char sixth_back[] = "\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"take_back\":true";
+static const char sixth_fee[] = "\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"amount\":45,\"vat\":0";
+static const char sixth_to_early[] = "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"Early\",\"amount\":30,\"vat\":0,"
+                                     "\"moved_from\":\"2026-11-06\"";
+static char yes_told[ARGUMENTS_MAX];
+
+static size_t put_told(size_t used, const char *told, const char *name) {
+    const char *found = strstr(told, name);
+    if (found == NULL) return used;
+    return used + (size_t)snprintf(yes_told + used, sizeof yes_told - used, ",\"%.*s\":\"%.8s\"", (int)strlen(name) - 2,
+                                   name + 1, found + strlen(name));
+}
+
+static bool told(const char *arguments) {
+    const char *words = NULL;
+    const char *seen = NULL;
+    size_t used = 0;
+    if (!looks(arguments, "call again with confirm true, event ")) return false;
+    words = strstr(said, "confirm true,");
+    seen = strstr(words, " seen ");
+    if (seen == NULL) return false;
+    used = (size_t)snprintf(yes_told, sizeof yes_told, "%s", arguments);
+    if (strstr(arguments, "\"event\"") == NULL) used = put_told(used, words, " event ");
+    used = put_told(used, words, " moved_event ");
+    (void)snprintf(yes_told + used, sizeof yes_told - used, ",\"confirm\":true,\"seen\":%.1s", seen + strlen(" seen "));
+    return true;
+}
+
+static bool yes_as_told(void) {
+    return answers(COST, yes_told, MONEY_OUTCOME_CHANGED, "\nDone");
+}
+
+static bool two_fees(void) {
+    return lines() && done(COST, gala_fee, 3) && done(COST, late_fee, 4);
+}
+
+static bool gala_and_late_swap(void) {
+    return ask_money_bench_event(gala_first, "2026-11-20", 23, 6) && ask_money_bench_event(late_third, "2026-11-06", 23, 6);
+}
+
+static void t_a_yes_as_the_look_words_it_is_taken(ctest_t *test) {
+    CHECK(test, lines());
+    CHECK(test, told(sixth_fee));
+    CHECK(test, strstr(said, "confirm true, event 11111111, seen 3 and amount 45.00.") != NULL);
+    CHECK(test, yes_as_told());
+    CHECK(test, told("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"event\":\"11111111\",\"amount\":50,\"vat\":0") && yes_as_told());
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.replaces, 1);
+    CHECK(test, told(sixth_back));
+    CHECK(test, strstr(said, "confirm true, event 11111111, seen 5.") != NULL);
+    CHECK(test, yes_as_told());
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[2].said.replaces, 2);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_refused, 0);
+}
+
+static void t_a_swap_before_the_yes_takes_nothing_back(ctest_t *test) {
+    CHECK(test, two_fees() && told(sixth_back) && gala_and_late_swap());
+    CHECK(test, refuses(yes_told, "nothing is entered for this line, night and part. Nothing changed. "
+                                  "On 2026-11-06 there is now:\n33333333 Late"));
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"take_back\":true,\"confirm\":true,\"seen\":5",
+                        "confirm needs event, the 8 digits the look before gave. There is now:\n33333333 Late\n"
+                        "Look again without confirm. Nothing changed."));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 2);
+    CHECK(test, told(sixth_back) && yes_as_told());
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[2].said.replaces, 2);
+}
+
+static void t_a_swap_before_the_yes_enters_nothing(ctest_t *test) {
+    CHECK(test, lines() && told(sixth_fee) && gala_and_late_swap());
+    CHECK(test, refuses(yes_told, "has no such event. Nothing changed. On 2026-11-06 there is now:\n33333333 Late"));
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"amount\":45,\"vat\":0,\"confirm\":true,\"seen\":3",
+                        "confirm needs event"));
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"event\":\"Late\",\"amount\":45,\"vat\":0,"
+                        "\"confirm\":true,\"seen\":3", "confirm needs event"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
+}
+
+static void t_a_swap_before_the_yes_corrects_nothing(ctest_t *test) {
+    CHECK(test, two_fees() && told(sixth_fee));
+    CHECK(test, strstr(said, "Now: 30.00 EUR entered by an owner (entry 1).") != NULL);
+    CHECK(test, gala_and_late_swap() && refuses(yes_told, "On 2026-11-06 there is now:\n33333333 Late"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 2);
+}
+
+static void t_an_event_gone_before_the_yes_is_said(ctest_t *test) {
+    CHECK(test, two_fees() && told(sixth_back) && ask_money_bench_event(gala_first, "2026-11-12", 23, 6));
+    CHECK(test, refuses(yes_told, "Nothing changed. On 2026-11-06 there is no event now."));
+    CHECK(test, lines() && told(sixth_fee));
+    CHECK(test, ask_money_bench_event(gala_first, "2026-11-12", 23, 6));
+    CHECK(test, refuses(yes_told, "Nothing changed. On 2026-11-06 there is no event now."));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
+}
+
+static void t_a_move_names_the_event_it_leaves(ctest_t *test) {
+    static const char digits_missing[] = "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"22222222\",\"amount\":30,"
+                                         "\"vat\":0,\"moved_from\":\"2026-11-06\",\"confirm\":true,\"seen\":5";
+    CHECK(test, two_fees());
+    CHECK(test, looks(sixth_to_early, "confirm true, event 22222222, moved_event 11111111, seen 5 and amount 30.00."));
+    CHECK(test, refuses(digits_missing, "confirm needs moved_event, the 8 digits the look before gave. There is now:\n11111111 Gala"));
+    CHECK(test, gala_and_late_swap());
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"22222222\",\"amount\":30,\"vat\":0,"
+                        "\"moved_from\":\"2026-11-06\",\"moved_event\":\"11111111\",\"confirm\":true,\"seen\":5",
+                        "On 2026-11-06 there is now:\n33333333 Late"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 2);
+    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"22222222\",\"amount\":30,\"vat\":0,"
+                           "\"moved_from\":\"2026-11-06\",\"moved_event\":\"33333333\"", 5));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[2].said.replaces, 2);
+    CHECK(test, wrong("\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"amount\":1,\"vat\":0,\"moved_event\":\"33333333\"",
+                      "only with moved_from"));
+}
+
+CTEST_SUITE("ask_money_entry", {"yes_as_told", t_a_yes_as_the_look_words_it_is_taken},
+            {"swap_takes_nothing_back", t_a_swap_before_the_yes_takes_nothing_back},
+            {"swap_enters_nothing", t_a_swap_before_the_yes_enters_nothing},
+            {"swap_corrects_nothing", t_a_swap_before_the_yes_corrects_nothing},
+            {"event_gone_is_said", t_an_event_gone_before_the_yes_is_said},
+            {"move_names_what_it_leaves", t_a_move_names_the_event_it_leaves},
+            {"looked_at_then_written", t_an_entry_is_looked_at_then_written},
             {"the_yes_writes_once", t_the_yes_writes_it_once},
             {"two_yeses_one_seen", t_two_yeses_with_one_seen_write_once},
             {"a_rate_between", t_a_rate_between_the_look_and_the_yes},

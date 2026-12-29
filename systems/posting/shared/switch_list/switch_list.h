@@ -26,7 +26,7 @@ typedef struct switch_list_item {
     uint8_t kind;
     uint8_t waits;
     uint8_t is_under_way;
-    uint8_t reserved[1];
+    uint8_t has_no_time;
     uint64_t place_sum;
     core_str_t text;
 } switch_list_item;
