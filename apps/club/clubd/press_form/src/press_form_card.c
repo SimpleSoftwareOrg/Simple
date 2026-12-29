@@ -127,7 +127,7 @@ bool press_form_card(const press_form_looking *looking, const front_press_name *
     core_buf_t buffer;
     const face_deed *deed = press_form_deed(name);
     if (deed == NULL || deed->verb == NULL || !card_start(&writer, &buffer, ready, "ask")) return false;
-    card_member(&writer, "number", (core_str_t){.ptr = hex, .len = FORM_HEX_BYTES});
+    card_member(&writer, "number", (core_str_t){.ptr = hex, .len = PRESS_ASK_HEX_BYTES});
     card_title(&writer, deed->verb);
     card_lines(&writer, looking);
     card_more(&writer, core_buf_str(&looking->room->words), deed->warning);

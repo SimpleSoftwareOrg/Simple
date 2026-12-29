@@ -5,7 +5,7 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { FORM_BYTE_BITS = 8, FORM_SEEN_BYTES = 4, FORM_NIBBLE_BITS = 4, FORM_NIBBLE = 15, FORM_NOWHERE = SCREENASKS_OPEN_MAX };
+enum { FORM_BYTE_BITS = 8, FORM_SEEN_BYTES = 4, FORM_NOWHERE = SCREENASKS_OPEN_MAX };
 
 static const char FORM_NO_BUTTON[] = "This button does not work here. Load the page again.";
 static const char FORM_OLD_PAGE[] = "This page is old. Load it again.";
@@ -24,9 +24,6 @@ typedef struct form_kept {
 
 typedef struct form_desk {
     const root_memory *memory;
-    ports_random_t random;
-    bool has_random;
-    uint8_t reserved[7];
     screenasks_book book;
     screenasks_question question;
     form_kept kept[SCREENASKS_OPEN_MAX];
@@ -38,11 +35,6 @@ static form_desk form_place;
 void press_form_told(const root_memory *memory) {
     memset(&form_place, 0, offsetof(form_desk, room));
     form_place.memory = memory;
-}
-
-void press_form_random(const ports_random_t *random) {
-    form_place.has_random = random != NULL && random->ops != NULL && random->ops->fill != NULL;
-    form_place.random = form_place.has_random ? *random : (ports_random_t){0};
 }
 
 static press_form_step form_said(press_form_out *out, const char *words) {
@@ -176,14 +168,6 @@ static uint32_t form_free_place(uint64_t now_ms) {
     return place;
 }
 
-static void form_hex(const screenasks_number *number, char hex[FORM_HEX_BYTES]) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t index = 0; index < SCREENASKS_NUMBER_BYTES; index++) {
-        hex[index * FORM_BYTE_DIGITS] = digits[number->bytes[index] >> FORM_NIBBLE_BITS];
-        hex[index * FORM_BYTE_DIGITS + 1u] = digits[number->bytes[index] & FORM_NIBBLE];
-    }
-}
-
 static const char *form_keep(const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
     screenasks_question *question = &form_place.question;
     core_str_t args = core_buf_str(&looking->room->args);
@@ -201,14 +185,11 @@ static const char *form_keep(const press_form_looking *looking, const front_pres
 }
 
 static press_form_step form_ask(press_form_looking *looking, const front_press_name *name, press_form_out *out) {
-    screenasks_number number = {0};
-    char hex[FORM_HEX_BYTES];
-    if (!form_place.has_random) return form_said(out, FORM_UNABLE);
+    press_ask_number opened;
     if (!press_form_look(looking, name)) return form_look_refused(looking->room, out);
-    if (form_place.random.ops->fill(form_place.random.ctx, number.bytes, sizeof number.bytes) != PORTS_RANDOM_OK) return form_said(out, FORM_UNABLE);
-    form_hex(&number, hex);
-    if (!press_form_card(looking, name, hex, out->ready)) return form_said(out, FORM_UNABLE);
-    const char *words = form_keep(looking, name, &number);
+    if (!press_ask_open_one(&opened)) return form_said(out, FORM_UNABLE);
+    if (!press_form_card(looking, name, opened.hex, out->ready)) return form_said(out, FORM_UNABLE);
+    const char *words = form_keep(looking, name, &opened.number);
     if (words == NULL) return PRESS_FORM_ANSWERED;
     out->ready->len = 0;
     return form_said(out, words);

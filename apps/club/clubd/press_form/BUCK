@@ -32,7 +32,6 @@ c_library(
     exported_deps = [
         "//apps/club/clubd/press_ask:press_ask",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/drv/pageserve:pageserve",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/mod/press:press",

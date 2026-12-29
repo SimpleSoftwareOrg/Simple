@@ -73,7 +73,6 @@ void clubd_press_told(evhost *host, const clubd_press_rules *rules) {
 
 void clubd_press_ports(const ports_clock_t *mono, const ports_random_t *random) {
     press_ask_ports(mono, random);
-    press_form_random(random);
 }
 
 static void seat_clear(press_seat *seat) {
