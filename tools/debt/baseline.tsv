@@ -2720,7 +2720,6 @@
 2	0	unchecked-narrowing-cast	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c		{"cast":"narrowing","source":"long","target":"int"}
 2	0	unchecked-narrowing-cast	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c		{"cast":"narrowing","source":"long","target":"int"}
-1	0	unchecked-narrowing-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c		{"cast":"narrowing","source":"long","target":"int"}
@@ -2765,8 +2764,6 @@
 1	0	unchecked-narrowing-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 3	0	unchecked-narrowing-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-6	0	unchecked-narrowing-cast	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_send.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_send.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
