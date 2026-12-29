@@ -91,7 +91,7 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
     static const screens_case cases[] = {
         {"night_money", "\"name\":\"night_money\"", "\"name\":\"other\"", "name"},
         {"night_money", "money.night", "money.nights", "no read of this program"},
-        {"night_money", "\"@path\":\"amount\"", "\"@path\":\"amounts\"", "amounts"},
+        {"night_money", "\"@path\":\"source\"", "\"@path\":\"sources\"", "sources"},
         {"night_money", "\"need\":[\"owner\"]", "\"need\":[\"basic\"]", "need"},
         {"night_money", "\"need\":[\"owner\"]", "\"need\":[\"boss\"]", "need"},
         {"night_money", "\"title\":\"Money\"", "\"title\":\"Money\",\"script\":\"x\"", "script"},
