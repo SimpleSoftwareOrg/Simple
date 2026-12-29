@@ -105,7 +105,8 @@ bool face_know_stage_only_owners(uint32_t article, uint32_t linked_from) {
 bool face_know_stage_name_reader(uint32_t article, uint32_t person) {
     knowhow_keep_article *held = know_article_of(article);
     if (held == NULL || held->marks.reader_count >= KNOWHOW_READERS_PEOPLE) return false;
-    held->marks.readers[held->marks.reader_count++] = person;
+    held->marks.readers[held->marks.reader_count] = person;
+    held->marks.reader_count++;
     return true;
 }
 

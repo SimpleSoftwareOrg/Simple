@@ -93,10 +93,10 @@ static core_str_t knowhow_columns_page_trim(core_str_t text) {
 }
 
 static bool knowhow_columns_page_tag(core_buf_t *buffer, core_str_t tag) {
-    size_t gap = core_buf_len(buffer) > 0u ? 2u : 0u;
+    core_str_t gap = core_str_from_cstr(core_buf_len(buffer) > 0u ? ", " : "");
     if (tag.len == 0u) return true;
-    if (tag.len > KNOWHOW_COLUMNS_TAGS_SHOWN || core_buf_len(buffer) + gap > KNOWHOW_COLUMNS_TAGS_SHOWN - tag.len) return false;
-    if (gap > 0u) core_buf_put_str(buffer, core_str_from_cstr(", "));
+    if (tag.len > KNOWHOW_COLUMNS_TAGS_SHOWN || core_buf_len(buffer) + gap.len > KNOWHOW_COLUMNS_TAGS_SHOWN - tag.len) return false;
+    core_buf_put_str(buffer, gap);
     core_buf_put_str(buffer, tag);
     return true;
 }
