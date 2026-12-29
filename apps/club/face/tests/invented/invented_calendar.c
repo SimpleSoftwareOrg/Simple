@@ -172,8 +172,8 @@ static void invented_calendar_add_one_extra(venue_calendar_calendar *calendar, u
     core_buf_t name_buf;
     core_buf_t slug_buf;
     uint32_t turn = 0;
-    (void)core_buf_init(&name_buf, name, sizeof name);
-    (void)core_buf_init(&slug_buf, slug, sizeof slug);
+    CORE_BUF_START(&name_buf, name);
+    CORE_BUF_START(&slug_buf, slug);
     core_buf_put_str(&name_buf, core_str_from_cstr("Coming Example "));
     core_buf_put_u64(&name_buf, number);
     core_buf_put_str(&slug_buf, core_str_from_cstr("coming-example-"));

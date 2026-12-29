@@ -8,7 +8,7 @@
 
 core_str_t wholeask_next(core_str_t *list) {
     core_str_t word = {"", 0};
-    (void)core_str_split_once(*list, core_str_from_cstr(" "), &word, list);
+    core_str_halve(*list, core_str_from_cstr(" "), &word, list);
     return word;
 }
 

@@ -218,8 +218,8 @@ static void answer(made_store *made) {
     core_buf_t body;
     uint32_t status;
     size_t head;
-    (void)core_buf_init(&body, made_body, sizeof made_body);
-    (void)core_buf_init(&whole, made->answer, sizeof made->answer);
+    CORE_BUF_START(&body, made_body);
+    CORE_BUF_START(&whole, made->answer);
     status = begin_answer(made, &body);
     answer_head(&whole, made, status, core_buf_len(&body));
     head = core_buf_len(&whole);

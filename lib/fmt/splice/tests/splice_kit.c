@@ -35,7 +35,7 @@ splice_kind splice_kit_kind(core_str_t before, core_str_t after) {
 splice_answer splice_kit_apply(core_str_t before, const splice_change *change, core_str_t *after) {
     core_buf_t into;
     splice_answer answer;
-    (void)core_buf_init(&into, g_room, sizeof g_room);
+    CORE_BUF_START(&into, g_room);
     answer = splice_apply(before, change, &into);
     *after = core_buf_str(&into);
     return answer;

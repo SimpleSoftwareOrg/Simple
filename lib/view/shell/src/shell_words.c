@@ -108,8 +108,8 @@ static void words_undone(const shell_page *page, core_buf_t *words) {
         const words_verb *verb = &words_verbs[row];
         if (!core_str_starts_with(line, shell_str(verb->start))) continue;
         core_buf_put_str(words, shell_str(verb->words));
-        (void)core_str_split_once(line, shell_str(" "), NULL, &rest);
-        (void)core_str_split_once(rest, shell_str(" "), &rest, NULL);
+        core_str_halve(line, shell_str(" "), NULL, &rest);
+        core_str_halve(rest, shell_str(" "), &rest, NULL);
         if (verb->words[shell_str(verb->words).len - 1] == ' ') shell_put_clean(words, words_title(page->panels, rest), SHELL_LABEL_MAX);
         return;
     }

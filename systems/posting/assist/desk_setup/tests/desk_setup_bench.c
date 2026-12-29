@@ -177,7 +177,7 @@ static void desk_setup_bench_capture(desk_setup_bench *bench) {
     tail_len = head.len - fixed_len;
     bench->has_reply = 1u; bench->reply_error = fixed.is_error;
     if (tail_len == 0u || tail_len >= sizeof bench->reply_text) return;
-    (void)core_buf_init(&rendered, bench->reply_text, sizeof bench->reply_text);
+    CORE_BUF_START(&rendered, bench->reply_text);
     if (rows_render(payload + fixed_len, tail_len, &rendered) == ROWS_RENDERED) {
         (void)desk_setup_bench_u32(core_buf_len(&rendered), &bench->reply_len);
     }

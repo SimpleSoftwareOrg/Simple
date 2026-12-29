@@ -35,16 +35,30 @@ static void buffer_takes_the_whole_array(ctest_t *t) {
     CHECK(t, core_str_eq(core_buf_str(&b), core_str_from_cstr("")));
 }
 
-static void buffer_without_builder_or_memory_changes_nothing(ctest_t *t) {
+static void buffer_without_builder_changes_nothing(ctest_t *t) {
     store_t st;
-    core_buf_t b;
     store_fill(&st);
     CORE_BUF_START(NULL, st.s);
     check_untouched_from(t, &st, 0);
-    CORE_BUF_START(&b, st.s);
+    core_buf_start(NULL, st.s, sizeof st.s);
+    check_untouched_from(t, &st, 0);
+}
+
+static void buffer_without_memory_starts_overflowed(ctest_t *t) {
+    store_t st;
+    core_buf_t b;
+    store_fill(&st);
+    core_buf_start(&b, st.s, sizeof st.s);
     core_buf_put_char(&b, 'x');
-    core_buf_start_sized(&b, NULL, sizeof st.s);
-    CHECK(t, core_str_eq(core_buf_str(&b), core_str_from_cstr("x")));
+    CHECK(t, !core_buf_overflow(&b));
+    core_buf_start(&b, NULL, sizeof st.s);
+    CHECK(t, core_buf_overflow(&b));
+    core_buf_put_char(&b, 'y');
+    CHECK(t, core_buf_overflow(&b));
+    CHECK_EQ_U64(t, core_buf_len(&b), 0);
+    CHECK_EQ_STR(t, core_buf_cstr(&b), "");
+    core_buf_start(&b, NULL, 0);
+    CHECK(t, !core_buf_overflow(&b));
 }
 
 static void arena_takes_the_whole_array(ctest_t *t) {
@@ -62,5 +76,6 @@ static void arena_takes_the_whole_array(ctest_t *t) {
 
 CTEST_SUITE("start",
     {"buffer_takes_the_whole_array", buffer_takes_the_whole_array},
-    {"buffer_without_builder_or_memory_changes_nothing", buffer_without_builder_or_memory_changes_nothing},
+    {"buffer_without_builder_changes_nothing", buffer_without_builder_changes_nothing},
+    {"buffer_without_memory_starts_overflowed", buffer_without_memory_starts_overflowed},
     {"arena_takes_the_whole_array", arena_takes_the_whole_array})

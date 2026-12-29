@@ -47,7 +47,7 @@ static const invented_calendar_content_spec INVENTED_CALENDAR_CONTENTS[4] = {
 
 static void invented_calendar_put_full_djs(char *dest, uint32_t capacity, uint16_t *length) {
     core_buf_t room;
-    (void)core_buf_init(&room, dest, capacity);
+    core_buf_start(&room, dest, capacity);
     for (uint32_t index = 1u; index <= INVENTED_CALENDAR_FULL_DJS; index++) {
         if (index > 1u) {
             core_buf_put_char(&room, '\n');
@@ -78,13 +78,13 @@ static void invented_calendar_put_full_ticket(calendar_ticket_row *row, uint32_t
     core_buf_t room;
     memset(row, 0, sizeof *row);
     row->price = 1000 + (int64_t)index * 100;
-    (void)core_buf_init(&room, row->name_en, sizeof row->name_en);
+    CORE_BUF_START(&room, row->name_en);
     core_buf_put_str(&room, core_str_from_cstr("Ticket "));
     core_buf_put_u64(&room, index + 1u);
     core_buf_put_str(&room, core_str_from_cstr(" Example"));
     size_t used = core_buf_len(&room);
     row->en_len = used <= UINT8_MAX ? used & UINT8_MAX : 0u;
-    (void)core_buf_init(&room, row->name_bg, sizeof row->name_bg);
+    CORE_BUF_START(&room, row->name_bg);
     core_buf_put_str(&room, core_str_from_cstr("Билет "));
     core_buf_put_u64(&room, index + 1u);
     core_buf_put_str(&room, core_str_from_cstr(" пример"));

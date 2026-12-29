@@ -28,7 +28,7 @@ void nowtext_kit_fill(nowtext_row *rows, uint32_t count, const nowtext_row *like
 
 core_str_t nowtext_kit_text(const nowtext_question *question, nowtext_answer *answer) {
     core_buf_t into;
-    (void)core_buf_init(&into, kit_room, sizeof kit_room);
+    CORE_BUF_START(&into, kit_room);
     return nowtext_write(question, &into, answer) ? core_buf_str(&into) : (core_str_t){NULL, 0};
 }
 

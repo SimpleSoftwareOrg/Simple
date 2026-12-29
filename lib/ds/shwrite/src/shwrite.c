@@ -35,7 +35,7 @@ bool shwrite_knows(core_str_t word) {
 static void work_begin(shwrite_work *work, const shwrite_call *call, shwrite_list *list, shwrite_said *said) {
     list->count = 0;
     list->passes_on = false;
-    (void)core_buf_init(&list->made, list->room, sizeof list->room);
+    CORE_BUF_START(&list->made, list->room);
     said->exit_code = 0;
     said->length = 0;
     said->text[0] = '\0';
@@ -45,7 +45,7 @@ static void work_begin(shwrite_work *work, const shwrite_call *call, shwrite_lis
     work->name = call->count != 0 ? call->words[0] : (core_str_t){"", 0};
     work->own = false;
     work->answer = SHWRITE_DONE;
-    (void)core_buf_init(&work->text, said->text, sizeof said->text);
+    CORE_BUF_START(&work->text, said->text);
 }
 
 static shwrite_answer work_finish(shwrite_work *work) {

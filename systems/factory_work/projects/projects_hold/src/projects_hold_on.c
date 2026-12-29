@@ -54,8 +54,8 @@ static bool open_arguments(hold_turn *turn, const ev_view *view, projects_hold_s
     core_str_t object = core_str_from_cstr("{}");
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    (void)core_arena_init(&turn->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&turn->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&turn->arena, scratch->arena);
+    CORE_BUF_START(&turn->text, scratch->text);
     if (tail_bytes != turn->call->args_bytes) return false;
     if (tail_bytes > 0u) object = (core_str_t){.ptr = (const char *)tail, .len = tail_bytes};
     return args_open(&turn->reader, &turn->arena, object, &turn->text);

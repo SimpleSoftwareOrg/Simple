@@ -36,7 +36,7 @@ static void put_quote(resultsay_page *page, core_str_t text) {
     if (trimmed.len == 0u) {
         return;
     }
-    (void)core_str_split_once(trimmed, core_str_from_cstr("\n"), &first, NULL);
+    core_str_halve(trimmed, core_str_from_cstr("\n"), &first, NULL);
     resultsay_put_word(page, "> ");
     resultsay_put(page, first);
     resultsay_line_end(page);

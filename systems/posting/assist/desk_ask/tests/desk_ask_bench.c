@@ -133,7 +133,7 @@ static void desk_ask_bench_capture_reply(desk_ask_bench *bench) {
     memcpy(&reply, payload, sizeof reply);
     bench->has_reply = 1u;
     bench->reply_error = reply.is_error;
-    (void)core_buf_init(&out_buf, bench->reply_text, sizeof bench->reply_text - 1u);
+    core_buf_start(&out_buf, bench->reply_text, sizeof bench->reply_text - 1u);
     if (rows_render(payload + CALL_REPLY_BYTES, head.len - CALL_REPLY_BYTES, &out_buf) == ROWS_RENDERED) {
         bench->reply_text[out_buf.len] = '\0';
     }

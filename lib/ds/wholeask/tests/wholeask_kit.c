@@ -98,7 +98,7 @@ core_str_t wholeask_kit_words(const wholeask_kit *kit, uint32_t place) {
 uint64_t wholeask_kit_next(core_str_t *words) {
     core_str_t word = {"", 0};
     uint64_t number = 0;
-    (void)core_str_split_once(*words, core_str_from_cstr(" "), &word, words);
+    core_str_halve(*words, core_str_from_cstr(" "), &word, words);
     for (size_t place = sizeof KIT_PREFIX - 1u; place < word.len; place++) number = number * 10u + (uint64_t)(uint8_t)word.ptr[place] - '0';
     return number;
 }

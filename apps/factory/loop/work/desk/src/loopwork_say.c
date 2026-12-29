@@ -8,7 +8,7 @@ enum { LOOPWORK_SECOND = 1000, LOOPWORK_SAID = 200, LOOPWORK_BEAT_MS = 10000, LO
 
 bool loopwork_fail(loopwork *work, const char *step, core_str_t said) {
     core_buf_t into;
-    (void)core_buf_init(&into, work->trouble, sizeof work->trouble);
+    CORE_BUF_START(&into, work->trouble);
     looptext_put(&into, step);
     if (said.len > 0) looptext_put(&into, ": ");
     core_buf_put_str(&into, looptext_cut(said, LOOPWORK_SAID));
@@ -50,7 +50,7 @@ bool loopwork_read_hold(loopwork *work) {
     char text[LOOPWORK_SAID];
     size_t length = 0;
     const ports_kfs_err_t error = home->ops->read_all(home->ctx, core_str_from_cstr("STOP"), text, sizeof text, &length);
-    (void)core_buf_init(&into, work->hold, sizeof work->hold);
+    CORE_BUF_START(&into, work->hold);
     if (error == PORTS_KFS_E_NOT_FOUND) return false;
     if (error == PORTS_KFS_OK && looptext_whole((core_str_t){text, length})) core_buf_put_str(&into, core_str_trim((core_str_t){text, length}));
     if (core_buf_len(&into) == 0) looptext_put(&into, "stop");
@@ -74,7 +74,7 @@ loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ti
 
 static bool loopwork_print(loopwork *work) {
     core_buf_t into;
-    (void)core_buf_init(&into, work->line, sizeof work->line);
+    CORE_BUF_START(&into, work->line);
     if (!work->world->ops->local(work->world->context, "%d %b %H:%M:%S ", &into)) return false;
     loopevent_print(&work->event, &into);
     core_buf_put_char(&into, '\n');
@@ -85,7 +85,7 @@ static bool loopwork_keep(loopwork *work) {
     const ports_kfs_t *home = &work->world->home;
     core_buf_t into;
     core_str_t line;
-    (void)core_buf_init(&into, work->line, LOOPEVENT_LINE_BYTES);
+    core_buf_start(&into, work->line, LOOPEVENT_LINE_BYTES);
     work->event.when = loopwork_now(work);
     if (!loopevent_write(&work->event, &into)) return loopwork_fail(work, "the journal cannot say it", (core_str_t){NULL, 0});
     core_buf_put_char(&into, '\n');
@@ -121,12 +121,12 @@ bool loopwork_aside(loopwork *work, const loopbook_ticket *ticket, core_str_t wh
 }
 
 void loopwork_begin_words(loopwork *work, const char *words) {
-    (void)core_buf_init(&work->words, work->words_text, sizeof work->words_text);
+    CORE_BUF_START(&work->words, work->words_text);
     looptext_put(&work->words, words);
 }
 
 void loopwork_begin_plain(loopwork *work, const char *word) {
-    (void)core_buf_init(&work->asks, work->asks_text, sizeof work->asks_text);
+    CORE_BUF_START(&work->asks, work->asks_text);
     (void)work->world->ops->local(work->world->context, "%d %b %H:%M ", &work->asks);
     looptext_put(&work->asks, word);
 }
@@ -153,7 +153,7 @@ static void loopwork_write_works(loopwork *work, json_writer_t *writer) {
         char text[LOOPWORK_NUMBER_BYTES];
         core_buf_t number;
         if (work->book.ticket[index].state != LOOPBOOK_WORKS) continue;
-        (void)core_buf_init(&number, text, sizeof text);
+        CORE_BUF_START(&number, text);
         core_buf_put_u64(&number, (uint64_t)work->book.ticket[index].issue);
         json_w_string(writer, core_buf_str(&number));
     }
@@ -181,8 +181,8 @@ bool loopwork_alive(loopwork *work, const char *state, core_str_t why) {
     const loopworld *world = work->world;
     core_buf_t into;
     core_buf_t path;
-    (void)core_buf_init(&into, work->line, sizeof work->line);
-    (void)core_buf_init(&path, work->asks_text, sizeof work->asks_text);
+    CORE_BUF_START(&into, work->line);
+    CORE_BUF_START(&path, work->asks_text);
     if (!loopwork_write_alive(work, state, why, &into)) return false;
     core_buf_put_char(&into, '\n');
     core_buf_put_str(&path, world->home_path);

@@ -175,7 +175,7 @@ static bool walk_to_line(core_str_t content, size_t *line_num, size_t *byte_pos,
 static core_str_t collect_old(shwrite_work *work, core_str_t input, const shwrite_hunk *hunk) {
     size_t body = hunk->body_start;
     core_str_t raw = {0};
-    (void)core_buf_init(&work->list->made, work->list->room, sizeof work->list->room);
+    CORE_BUF_START(&work->list->made, work->list->room);
     while (body_next(input, &body, hunk, &raw)) {
         if (row_sign(raw) != '+') core_buf_put_str(&work->list->made, row_text(raw));
     }

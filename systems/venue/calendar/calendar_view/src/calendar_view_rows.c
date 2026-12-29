@@ -121,7 +121,7 @@ void calendar_view_data_link(rows *builder, uint8_t key, int64_t day) {
     char place[UPCOMING_LINK_BYTES];
     char date[WORDS_DATE_BYTES];
     core_buf_t link;
-    (void)core_buf_init(&link, place, sizeof place);
+    CORE_BUF_START(&link, place);
     core_buf_put_str(&link, core_str_from_cstr("night:"));
     core_buf_put_str(&link, (core_str_t){date, words_date_text(day, date, sizeof date)});
     rows_text_data(builder, key, core_buf_str(&link));
@@ -171,7 +171,7 @@ static void calendar_view_data_start(rows *builder, const venue_calendar_entry *
     int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     bool before = first < words_span_day(span, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     const calendar_view_state_word *state = calendar_view_state_of(&entry->core);
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     core_buf_put_str(&words, core_str_from_cstr(before ? "since " : ""));
     core_buf_put_str(&words, start);
     rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_buf_str(&words));
@@ -194,7 +194,7 @@ static void calendar_view_put_day_of_past(core_buf_t *words, int32_t day, int32_
 static void calendar_view_data_past_short(rows *builder, int64_t now_utc, words_span span, core_str_t start) {
     char place[UPCOMING_TEXT_BYTES];
     core_buf_t words;
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     calendar_view_put_day_of_past(&words, words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S),
                                   words_shown_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_SHORT, core_buf_str(&words));
@@ -218,7 +218,7 @@ static void calendar_view_data_day(rows *builder, const calendar_view_upcoming_r
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
     words_span span = calendar_view_span(entry);
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     calendar_view_put_first_day(&words, read, span);
     core_buf_put_str(&words, core_str_from_cstr(", "));
     core_str_t start = {clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)};

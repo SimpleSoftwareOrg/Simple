@@ -61,7 +61,7 @@ static pageserve_name pagetally_page_name(const pageserve *driver, uint32_t inde
 }
 
 static void pagetally_open(pageserve *driver, core_buf_t *line) {
-    (void)core_buf_init(line, driver->line, sizeof driver->line);
+    CORE_BUF_START(line, driver->line);
 }
 
 static void pagetally_text(core_buf_t *line, const char *text) {

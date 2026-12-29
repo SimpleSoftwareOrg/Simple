@@ -142,7 +142,7 @@ static bool desk_st_put_unlisted_site(const desk_app *app, desk_ctl_state *ctl,
     core_buf_t fbuf;
     desk_st_site_req req = *base;
     if (base->site_id == 0u || desk_st_site_listed(&ctl->active_settings, base->site_id)) return true;
-    (void)core_buf_init(&fbuf, fallback, sizeof fallback);
+    CORE_BUF_START(&fbuf, fallback);
     core_buf_put_str(&fbuf, core_str_from_cstr("site_"));
     core_buf_put_u64(&fbuf, base->site_id);
     req.name = core_buf_str(&fbuf);

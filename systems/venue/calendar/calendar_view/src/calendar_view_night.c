@@ -150,7 +150,7 @@ static void calendar_view_night_put_day_words(core_buf_t *out, face_words *words
 static void calendar_view_night_day_words(rows *builder, uint8_t key, face_words *words, int32_t day) {
     char place[NIGHT_WORDS_BYTES];
     core_buf_t out;
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     calendar_view_night_put_day_words(&out, words, day);
     rows_text_data(builder, key, core_buf_str(&out));
 }
@@ -189,7 +189,7 @@ static void calendar_view_night_put_calm(rows *builder, const calendar_view_nigh
     core_buf_t out;
     face_words words = {.today = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S),
                         .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     core_buf_put_str(&out, core_str_from_cstr("No event on this night."));
     if (next != NULL) {
         calendar_view_title title = calendar_view_night_title(next);
@@ -207,7 +207,7 @@ static void calendar_view_night_put_times(rows *builder, const calendar_event_se
     char place[NIGHT_WORDS_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t out;
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     size_t length = words_clock_text(core->start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock);
     core_buf_put_str(&out, (core_str_t){clock, length});
     core_buf_put_str(&out, core_str_from_cstr(" to "));
@@ -222,7 +222,7 @@ static void calendar_view_night_put_event_link(rows *builder, const venue_calend
     char place[NIGHT_WORDS_BYTES];
     char uuid[WORDS_UUID_BYTES];
     core_buf_t out;
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     core_buf_put_str(&out, core_str_from_cstr("event:"));
     core_buf_put_str(&out, (core_str_t){uuid, words_uuid_text(event->core.event_id, uuid, sizeof uuid)});
     rows_text_data(builder, CALENDAR_VIEW_KEY_TO, core_buf_str(&out));
@@ -266,7 +266,7 @@ static void calendar_view_night_put_more(rows *builder, const calendar_view_nigh
     char place[NIGHT_CALM_BYTES];
     char date[WORDS_DATE_BYTES];
     core_buf_t out;
-    (void)core_buf_init(&out, place, sizeof place);
+    CORE_BUF_START(&out, place);
     core_buf_put_u64(&out, more);
     core_buf_put_str(&out, core_str_from_cstr(more == 1u ? " more event of this night is" : " more events of this night are"));
     core_buf_put_str(&out, core_str_from_cstr(" not shown here. To see all of them, ask Claude: \"Show me every event on "));

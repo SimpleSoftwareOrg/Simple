@@ -49,7 +49,7 @@ static uint8_t ask_close_code(const ask_close_run *run, const char *name, int64_
     args_field field = {.name = name, .wrong = wrong, .low = least, .high = BOOKS_SERIAL_MAX};
     core_str_t code = {NULL, 0};
     core_buf_t text;
-    (void)core_buf_init(&text, wrong, sizeof wrong);
+    CORE_BUF_START(&text, wrong);
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(": give 1 to 16 letters and digits."));
     (void)core_buf_cstr(&text);
@@ -63,7 +63,7 @@ static bool ask_close_day(const ask_close_run *run, const char *name, bool empty
     args_field field = {.name = name, .wrong = wrong};
     core_str_t empty = {NULL, 0};
     core_buf_t text;
-    (void)core_buf_init(&text, wrong, sizeof wrong);
+    CORE_BUF_START(&text, wrong);
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(ask_close_day_text));
     (void)core_buf_cstr(&text);

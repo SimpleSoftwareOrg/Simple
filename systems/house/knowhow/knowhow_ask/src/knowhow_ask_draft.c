@@ -57,7 +57,7 @@ static bool read_list(args_reader *reader, const list_spec *spec, char *buffer, 
     core_buf_t joined;
     core_str_t item;
     if (member == NULL || args_failing(reader)) return false;
-    (void)core_buf_init(&joined, buffer, spec->total_max + KNOWHOW_ASK_ROOM);
+    core_buf_start(&joined, buffer, spec->total_max + KNOWHOW_ASK_ROOM);
     if (json_type(member) != JSON_ARRAY || json_len(member) > spec->most) {
         args_fail(reader, spec->wrong);
         return false;

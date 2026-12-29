@@ -294,7 +294,7 @@ static void view_bench_decode_reply(posting_view_bench *bench) {
     if (!view_bench_first(bench, EDITORIAL_CALL_REPLY, &head, &payload) || head.len < CALL_REPLY_BYTES) return;
     memcpy(&reply, payload, sizeof reply);
     bench->is_error = reply.is_error;
-    (void)core_buf_init(&out_buf, bench->rendered, sizeof bench->rendered - 1u);
+    core_buf_start(&out_buf, bench->rendered, sizeof bench->rendered - 1u);
     if (rows_render(payload + CALL_REPLY_BYTES, head.len - CALL_REPLY_BYTES, &out_buf) == ROWS_RENDERED) {
         bench->rendered_len = out_buf.len;
         bench->rendered[out_buf.len] = '\0';

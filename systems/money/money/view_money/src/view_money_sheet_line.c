@@ -4,7 +4,7 @@
 #include "systems/money/money/view_money/src/view_money_sheet_part.h"
 
 void view_money_sheet_line_open(view_money_sheet_line *line) {
-    (void)core_buf_init(&line->out, line->place, sizeof line->place);
+    CORE_BUF_START(&line->out, line->place);
 }
 
 void view_money_sheet_line_words(view_money_sheet_line *line, const char *words) {

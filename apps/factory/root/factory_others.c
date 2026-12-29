@@ -75,7 +75,7 @@ bool factory_others_specs(factory_others *others, const projects_list *list, con
 
 static const char *others_refuse(factory_others *others, uint32_t number, const char *reason) {
     core_buf_t why;
-    (void)core_buf_init(&why, others->why, sizeof others->why);
+    CORE_BUF_START(&why, others->why);
     core_buf_put_str(&why, core_str_from_cstr("factory: projects.conf: the tools of project "));
     core_buf_put_u64(&why, number);
     core_buf_put_str(&why, core_str_from_cstr(reason));

@@ -17,7 +17,7 @@ int64_t loopsys_steady_ms(loopsys *system) {
 
 static bool loopsys_try(loopsys *system, core_str_t folder, const char *name) {
     core_buf_t path;
-    (void)core_buf_init(&path, system->path, sizeof system->path);
+    CORE_BUF_START(&path, system->path);
     core_buf_put_str(&path, folder);
     core_buf_put_char(&path, '/');
     looptext_put(&path, name);

@@ -49,7 +49,7 @@ void loopgithub_put_log(core_str_t log, size_t most, core_buf_t *into) {
     core_buf_t line;
     core_str_t rest = log;
     size_t left = 0;
-    (void)core_buf_init(&line, text, sizeof text);
+    CORE_BUF_START(&line, text);
     while (loopgithub_next_line(&rest, &line)) left += core_buf_len(&line) + LOOPGITHUB_FRAME_BYTES;
     while (loopgithub_next_line(&log, &line)) {
         const bool fits = left <= most;

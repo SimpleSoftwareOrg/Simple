@@ -32,7 +32,7 @@ core_str_t worknote_kit_note(void) {
 core_str_t worknote_kit_changed(kit_text *into, const char *old, const char *put) {
     core_str_t head;
     core_str_t tail;
-    (void)core_buf_init(&into->buf, into->room, sizeof into->room);
+    CORE_BUF_START(&into->buf, into->room);
     if (core_str_split_once(worknote_kit_note(), core_str_from_cstr(old), &head, &tail)) {
         core_buf_put_str(&into->buf, head);
         core_buf_put_str(&into->buf, core_str_from_cstr(put));
@@ -42,7 +42,7 @@ core_str_t worknote_kit_changed(kit_text *into, const char *old, const char *put
 }
 
 core_str_t worknote_kit_framed(kit_text *into, const kit_frame *frame, uint32_t times) {
-    (void)core_buf_init(&into->buf, into->room, sizeof into->room);
+    CORE_BUF_START(&into->buf, into->room);
     core_buf_put_str(&into->buf, core_str_from_cstr(frame->head));
     for (uint32_t count = 0; count < times; count++) core_buf_put_str(&into->buf, core_str_from_cstr(frame->piece));
     core_buf_put_str(&into->buf, core_str_from_cstr(frame->tail));

@@ -103,7 +103,7 @@ static bool draws(uint32_t page) {
     a2ui_view_mem_t mem = {rooms[page].comps, rooms[page].props, rooms[page].data, rooms[page].words};
     uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &pages[page], .scratch = &scratch};
     (void)a2ui_view_init(&pages[page], &caps, &mem);
-    (void)core_buf_init(&out, out_room, sizeof out_room);
+    CORE_BUF_START(&out, out_room);
     return run_screen_render(&request) == A2UI_VIEW_OK;
 }
 
@@ -125,7 +125,7 @@ static bool stands_before(const char *end, const char *head, core_str_t text, co
     char mark[MARK_BYTES];
     const char *place;
     core_buf_t want;
-    (void)core_buf_init(&want, mark, sizeof mark);
+    CORE_BUF_START(&want, mark);
     core_buf_put_str(&want, core_str_from_cstr(head));
     core_buf_put_str(&want, text);
     core_buf_put_str(&want, core_str_from_cstr(tail));
