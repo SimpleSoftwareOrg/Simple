@@ -61,6 +61,14 @@ void calendar_view_data_state(rows *builder, const calendar_event_set *core);
 void calendar_view_data_series(rows *builder, const venue_calendar_calendar *calendar, const uint8_t series[16]);
 void calendar_view_data_link(rows *builder, uint8_t key, int64_t day);
 
+enum { CALENDAR_VIEW_WEEK_NONE = 0, CALENDAR_VIEW_WEEK_BEFORE = 1, CALENDAR_VIEW_WEEK_THIS = 2, CALENDAR_VIEW_WEEK_NEXT = 3, CALENDAR_VIEW_WEEK_LATER = 4 };
+
+void calendar_view_fact_day(rows *builder, uint8_t key, int64_t day);
+void calendar_view_fact_moment(rows *builder, uint8_t key, int64_t utc);
+void calendar_view_fact_kind(rows *builder, uint8_t kind);
+__attribute__((warn_unused_result)) uint8_t calendar_view_upcoming_facts(rows *builder, const calendar_view_upcoming_read *read,
+                                                                         const venue_calendar_entry *entry, uint8_t last_week);
+
 __attribute__((warn_unused_result)) core_str_t calendar_view_night_shown(core_str_t text);
 void calendar_view_night_texts(rows *builder, const calendar_view_night_read *read, const venue_calendar_entry *event);
 void calendar_view_night_tickets(rows *builder, const calendar_view_night_read *read, const venue_calendar_entry *event);

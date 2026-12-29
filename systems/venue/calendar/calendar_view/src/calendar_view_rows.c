@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 18, UPCOMING_LISTS = 3, UPCOMING_LINK_BYTES = 24 };
+enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 27, UPCOMING_LISTS = 3, UPCOMING_LINK_BYTES = 24 };
 enum { UPCOMING_DAY_SECONDS = 86400, UPCOMING_MINUTE_SECONDS = 60 };
 enum { UPCOMING_DRAFT = 0, UPCOMING_PUBLISHED = 1, UPCOMING_COMPLETED = 2, UPCOMING_CANCELLED = 3, UPCOMING_HIDDEN = 4 };
 enum {
@@ -26,6 +26,11 @@ typedef struct calendar_view_state_word {
     const char *words;
 } calendar_view_state_word;
 
+typedef struct upcoming_last {
+    uint8_t group;
+    uint8_t week;
+} upcoming_last;
+
 static const calendar_view_state_word calendar_view_states[] = {
     [UPCOMING_DRAFT] = {"draft", "Draft, not public"},
     [UPCOMING_PUBLISHED] = {"open", ""},
@@ -37,34 +42,67 @@ static const calendar_view_state_word calendar_view_states[] = {
 static const calendar_view_state_word calendar_view_state_sold_out = {"sold_out", "Sold out"};
 
 static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
+    {.name = "id", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The event"},
+    {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "Its name"},
+    {.name = "title_short", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "Its name, cut after a word at 40 letters"},
+    {.name = "night_day", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
+     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The day of its start; a day lasts from 07:00 to 07:00"},
+    {.name = "start_at", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_START_AT, .kind = ROWS_COLUMN_MOMENT,
+     .label = "Begins", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
+     .fact = "When it begins"},
+    {.name = "end_at", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END_AT, .kind = ROWS_COLUMN_MOMENT,
+     .label = "Ends", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
+     .fact = "When it ends"},
+    {.name = "near", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NEAR, .kind = ROWS_COLUMN_STATE,
+     .label = "Near", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .states = "tonight today tomorrow other",
+     .fact = "How near it is; while it runs it is of today, today begins before 18:00, tonight later"},
+    {.name = "running", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_RUNNING, .kind = ROWS_COLUMN_SWITCH,
+     .label = "Running", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "It has begun and is not over"},
+    {.name = "from_before", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_FROM_BEFORE, .kind = ROWS_COLUMN_SWITCH,
+     .label = "Since before", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "It is running and began on an earlier day than today"},
+    {.name = "week", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_WEEK, .kind = ROWS_COLUMN_STATE,
+     .label = "Week", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .states = "this next later before",
+     .fact = "Its calendar week seen from today, Monday to Sunday"},
+    {.name = "week_first", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_WEEK_FIRST, .kind = ROWS_COLUMN_SWITCH,
+     .label = "New week", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "It is the first of its week in this list"},
+    {.name = "kind", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_KIND, .kind = ROWS_COLUMN_STATE,
+     .label = "Kind", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .states = "party social class",
+     .fact = "What it is; not known: nobody entered it"},
+    {.name = "series", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_SERIES, .kind = ROWS_COLUMN_WORDS,
+     .label = "Series", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
+     .fact = "The name of its series; not known: it belongs to none"},
+    {.name = "state", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE, .kind = ROWS_COLUMN_STATE,
+     .label = "State", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "draft open completed cancelled hidden sold_out",
+     .fact = "Open is published and has tickets, hidden is not public"},
+    {.name = "to_night", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TO_NIGHT, .kind = ROWS_COLUMN_LINK,
+     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night",
+     .fact = "The page of its night"},
     {.name = "event", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_EVENT, .kind = ROWS_COLUMN_IDENTITY,
      .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
-     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "day_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "When", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "start", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_START, .kind = ROWS_COLUMN_WORDS,
      .label = "From", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "id", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "night", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "end", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END, .kind = ROWS_COLUMN_CLOCK,
      .label = "To", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "kind", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_KIND, .kind = ROWS_COLUMN_WORDS,
-     .label = "Kind", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "series", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_SERIES, .kind = ROWS_COLUMN_WORDS,
-     .label = "Series", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "state", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE, .kind = ROWS_COLUMN_STATE,
-     .label = "State", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "state_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TO, .kind = ROWS_COLUMN_LINK,
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "day_short", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_SHORT, .kind = ROWS_COLUMN_WORDS,
      .label = "Day", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "title_short", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
-     .label = "Event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "end_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Starts or status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -232,13 +270,10 @@ static void calendar_view_data_day(rows *builder, const calendar_view_upcoming_r
     calendar_view_data_day_short(builder, read->now_utc, span);
 }
 
-static void calendar_view_put_upcoming_facts(rows *builder, const venue_calendar_calendar *calendar,
-                                             const venue_calendar_entry *entry) {
+static void calendar_view_put_old_words(rows *builder, const venue_calendar_entry *entry) {
     int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
     calendar_view_data_minutes(builder, CALENDAR_VIEW_KEY_END, entry->core.end_utc);
-    calendar_view_data_kind(builder, entry->core.kind);
-    calendar_view_data_series(builder, calendar, entry->series);
     calendar_view_data_state(builder, &entry->core);
     calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO, night);
 }
@@ -253,8 +288,8 @@ static void calendar_view_put_begins(rows *builder, uint8_t group) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_str_from_cstr(calendar_view_group_words(group)));
 }
 
-static uint8_t calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
-                                              const venue_calendar_entry *entry, uint8_t last_group) {
+static void calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
+                                           const venue_calendar_entry *entry, upcoming_last *last) {
     char uuid[WORDS_UUID_BYTES];
     calendar_view_title title = calendar_view_name(entry);
     words_span span = calendar_view_span(entry);
@@ -268,9 +303,10 @@ static uint8_t calendar_view_put_upcoming_row(rows *builder, const calendar_view
     calendar_view_shorten(&title);
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, (core_str_t){title.bytes, title.len});
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
-    calendar_view_put_upcoming_facts(builder, read->calendar, entry);
-    if (group != last_group && read->days != CALENDAR_VIEW_PAST_DAYS) calendar_view_put_begins(builder, group);
-    return group;
+    calendar_view_put_old_words(builder, entry);
+    uint8_t week = calendar_view_upcoming_facts(builder, read, entry, last->week);
+    if (group != last->group && read->days != CALENDAR_VIEW_PAST_DAYS) calendar_view_put_begins(builder, group);
+    *last = (upcoming_last){.group = group, .week = week};
 }
 
 static bool calendar_view_day_asked(const calendar_view_upcoming_read *read, const venue_calendar_entry *entry) {
@@ -302,9 +338,9 @@ static void calendar_view_fill_upcoming_rows(rows *builder, const void *asked) {
     size_t total = calendar_view_asked_nights(read);
     size_t first = read->before < total ? read->before : total;
     size_t shown = total - first < read->rows ? total - first : read->rows;
-    uint8_t last_group = UPCOMING_GROUP_NONE;
+    upcoming_last last = {0};
     for (size_t index = first; index < first + shown; index++) {
-        last_group = calendar_view_put_upcoming_row(builder, read, read->scratch->events[index], last_group);
+        calendar_view_put_upcoming_row(builder, read, read->scratch->events[index], &last);
     }
     rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, total - first - shown);
 }

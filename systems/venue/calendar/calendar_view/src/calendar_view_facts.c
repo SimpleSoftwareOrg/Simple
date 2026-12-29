@@ -1,0 +1,61 @@
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/fmt/eutime/eutime.h"
+#include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
+
+enum { FACTS_DAY_SECONDS = 86400, FACTS_DAYS_IN_WEEK = 7, FACTS_THURSDAY_OFFSET = 3 };
+
+void calendar_view_fact_day(rows *builder, uint8_t key, int64_t day) {
+    if (day >= WORDS_FIRST_DAY && day <= WORDS_LAST_DAY) rows_unsigned_data(builder, key, (uint64_t)day);
+}
+
+void calendar_view_fact_moment(rows *builder, uint8_t key, int64_t utc) {
+    if (utc >= 0 && utc / FACTS_DAY_SECONDS < WORDS_LAST_DAY) rows_unsigned_data(builder, key, (uint64_t)utc);
+}
+
+void calendar_view_fact_kind(rows *builder, uint8_t kind) {
+    static const char *const words[] = {"", "party", "social", "class"};
+    if (kind > 0 && kind < sizeof words / sizeof words[0]) rows_text_data(builder, CALENDAR_VIEW_KEY_KIND, core_str_from_cstr(words[kind]));
+}
+
+static const char *facts_near(int64_t start_utc, int32_t day, int32_t shown) {
+    int32_t night = words_shown_day(start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (day == shown + 1) return "tomorrow";
+    if (day != shown) return "other";
+    return start_utc < eutime_local_to_utc(night, WORDS_EVENING_FROM_S, VENUE_CALENDAR_UTC_OFFSET_S) ? "today" : "tonight";
+}
+
+static uint8_t facts_week_of(int64_t day, int64_t shown) {
+    int64_t monday = shown - (shown + FACTS_THURSDAY_OFFSET) % FACTS_DAYS_IN_WEEK;
+    if (day < monday) return CALENDAR_VIEW_WEEK_BEFORE;
+    if (day < monday + FACTS_DAYS_IN_WEEK) return CALENDAR_VIEW_WEEK_THIS;
+    return day < monday + FACTS_DAYS_IN_WEEK + FACTS_DAYS_IN_WEEK ? CALENDAR_VIEW_WEEK_NEXT : CALENDAR_VIEW_WEEK_LATER;
+}
+
+static uint8_t facts_put_week(rows *builder, int32_t day, int32_t shown, uint8_t last_week) {
+    static const char *const words[] = {"", "before", "this", "next", "later"};
+    uint8_t week = facts_week_of(day, shown < WORDS_FIRST_DAY ? WORDS_FIRST_DAY : shown);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_WEEK, core_str_from_cstr(words[week]));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_WEEK_FIRST, week != last_week);
+    return week;
+}
+
+uint8_t calendar_view_upcoming_facts(rows *builder, const calendar_view_upcoming_read *read, const venue_calendar_entry *entry,
+                                     uint8_t last_week) {
+    words_span span = {.start_utc = entry->core.start_utc, .end_utc = entry->core.end_utc};
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t night = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t day = words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    core_str_t series = venue_calendar_series_name(read->calendar, entry->series);
+    calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, night);
+    calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_START_AT, span.start_utc);
+    calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_END_AT, span.end_utc);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_NEAR, core_str_from_cstr(facts_near(span.start_utc, day, shown)));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_RUNNING, span.start_utc <= read->now_utc && read->now_utc < span.end_utc);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_FROM_BEFORE, night < day);
+    calendar_view_fact_kind(builder, entry->core.kind);
+    if (series.len > 0) rows_text_data(builder, CALENDAR_VIEW_KEY_SERIES, series);
+    calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO_NIGHT, night);
+    return facts_put_week(builder, day, shown, last_week);
+}
