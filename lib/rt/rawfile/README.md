@@ -375,7 +375,7 @@ every cursor of it must be begun anew with `rawfile_cursor_init`, at or before t
 
 | File | Proves |
 |---|---|
-| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-8: eight bytes a step through `rawfile_load32` and eight 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`), the tail byte by byte; the output is that of the byte-wise loop for every input |
+| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-8: eight bytes a step, loaded as one little-endian word, and eight 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`), the tail byte by byte; the output is that of the byte-wise loop for every input |
 | `tests/rawfile_crc_test.c` | the CRC-32C vector `"123456789"` = `0xE3069283` and the four RFC 3720 vectors (32 zero bytes, 32 `0xFF` bytes, ascending, descending) |
 | `tests/rawfile_crc_slicing_test.c` | all eight tables regenerated from the polynomial and compared entry by entry; every length 0 to 64 at every start offset 0 to 7, constant-byte buffers, lengths up to 65,536 and every byte value at every position of two words, each against a bitwise reference kept in the test |
 | `tests/rawfile_crc_fuzz.c` | `rawfile_crc32c` of the input (from a start offset taken from its first byte) equals a bitwise reference; the function does not chain, so there is no split |
