@@ -121,7 +121,6 @@ c_library(
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
         "//apps/club/face/approval:approval",
-        "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//apps/club/face/presses:presses",
@@ -147,22 +146,6 @@ c_test(
 )
 
 c_library(
-    name = "day_words",
-    srcs = ["face_day_words.c"],
-    headers = ["face_day_words.h"],
-    exported_deps = ["//lib/base/core:core", "//lib/view/pageblocks:pageblocks"],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
-    name = "bar_words",
-    srcs = ["face_bar_words.c", "face_knowhow_words.c", "face_money_words.c", "face_posts_words.c"],
-    headers = ["face_bar_words.h", "face_knowhow_words.h", "face_money_words.h", "face_posts_words.h"],
-    exported_deps = ["//lib/view/pageblocks:pageblocks"],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
     name = "day_stage",
     srcs = ["tests/face_day_stage.c"],
     headers = ["tests/face_day_stage.h"],
@@ -184,9 +167,7 @@ c_library(
     srcs = ["tests/face_day_kit.c"],
     headers = ["tests/face_day_kit.h"],
     deps = [
-        ":bar_words",
         ":collect_day",
-        ":day_words",
         ":money_stage",
         ":posts_stage",
         "//apps/club/screens:screens",
@@ -229,7 +210,6 @@ c_test(
     deps = [
         ":collect_day",
         ":day_kit",
-        ":day_words",
         ":looks",
         ":pages",
         "//apps/club/face/reach:reach",
