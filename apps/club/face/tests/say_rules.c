@@ -74,6 +74,27 @@ static say_value say_greater(const say_call *call) {
     return say_both(call) ? say_switch(say_order(call->got[0], call->got[1]) > 0) : (say_value){0};
 }
 
+static say_value say_less(const say_call *call) {
+    return say_both(call) ? say_switch(say_order(call->got[0], call->got[1]) < 0) : (say_value){0};
+}
+
+static say_value say_reckoned(const say_call *call, bool times) {
+    say_value out = {.sort = SAY_NUMBER};
+    if (!say_both(call)) return (say_value){0};
+    if (call->got[0].sort != SAY_NUMBER || call->got[1].sort != SAY_NUMBER) return say_broken("a sum of something that is no number");
+    bool over = times ? __builtin_mul_overflow(call->got[0].number, call->got[1].number, &out.number)
+                      : __builtin_sub_overflow(call->got[0].number, call->got[1].number, &out.number);
+    return over ? say_broken("a sum that does not fit") : out;
+}
+
+static say_value say_subtract(const say_call *call) {
+    return say_reckoned(call, false);
+}
+
+static say_value say_multiply(const say_call *call) {
+    return say_reckoned(call, true);
+}
+
 static say_value say_at_most(const say_call *call) {
     return say_both(call) ? say_switch(say_order(call->got[0], call->got[1]) <= 0) : (say_value){0};
 }
@@ -117,8 +138,9 @@ static say_value say_money(const say_call *call) {
     say_value value = call->got[0];
     core_buf_t out = say_place();
     if (value.sort == SAY_NONE) return value;
-    if (value.sort != SAY_NUMBER || value.number < 0) return say_broken("an amount that is none");
-    uint64_t cents = (uint64_t)value.number;
+    if (value.sort != SAY_NUMBER || value.number == INT64_MIN) return say_broken("an amount that is none");
+    uint64_t cents = (uint64_t)(value.number < 0 ? -value.number : value.number);
+    if (value.number < 0) core_buf_put_str(&out, core_str_from_cstr("\xE2\x88\x92"));
     say_put_grouped(&out, cents / SAY_CENTS);
     core_buf_put_char(&out, '.');
     core_buf_put_u64(&out, cents / SAY_TENS % SAY_TENS);
@@ -158,6 +180,9 @@ static const say_function say_functions[] = {
     {.name = "juiPick", .takes = {"value"}, .rule = say_pick},
     {.name = "juiEqual", .takes = {"a", "b"}, .rule = say_equal},
     {.name = "juiGreater", .takes = {"a", "b"}, .rule = say_greater},
+    {.name = "juiLess", .takes = {"a", "b"}, .rule = say_less},
+    {.name = "juiSubtract", .takes = {"a", "b"}, .rule = say_subtract},
+    {.name = "juiMultiply", .takes = {"a", "b"}, .rule = say_multiply},
     {.name = "juiAtMost", .takes = {"a", "b"}, .rule = say_at_most},
     {.name = "juiCount", .takes = {"values", "where", "is"}, .rule = say_count},
     {.name = "pluralize", .takes = {"value"}, .rule = say_plural},
