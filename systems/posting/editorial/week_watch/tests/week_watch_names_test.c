@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/week_watch/week_watch.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 enum {
     WEEK_NAMES_MONDAY = 1800230400,
@@ -384,6 +385,62 @@ static void week_names_test_an_empty_list_is_as_no_list(ctest_t *test) {
     week_names_test_empty_case(test, true);
 }
 
+static uint8_t week_names_test_use(void) {
+    const post_nights_row *row = post_nights_find(&week_names_state.names, week_names_post);
+    return row == NULL ? UINT8_MAX : row->use;
+}
+
+static void week_names_test_named_post(void) {
+    week_names_test_open();
+    week_names_test_event(4u, WEEK_NAMES_MONDAY + 14 * WEEK_NAMES_DAY, WEEK_NAMES_MONDAY + 14 * WEEK_NAMES_DAY + WEEK_NAMES_HOUR, WEEK_NAMES_PUBLISHED);
+    week_names_test_names_one(4u, WEEK_NAMES_MONDAY);
+    week_names_test_write(week_names_post, 1u, WEEK_NAMES_MONDAY);
+}
+
+static void week_names_test_the_row_follows_the_post(ctest_t *test) {
+    static const uint8_t other_pub[WEEK_WATCH_ID_BYTES] = {77};
+    uint8_t pub_id[WEEK_WATCH_ID_BYTES];
+    week_names_test_named_post();
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_DRAFT);
+    week_names_test_approve();
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_WAITS);
+    week_watch_online(&week_names_state, week_names_post, other_pub);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_WAITS);
+    CHECK(test, publications_key(week_names_post, 1u, 1u, pub_id));
+    week_watch_online(&week_names_state, week_names_post, pub_id);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_FINISHED);
+    week_names_test_write(week_names_post, 2u, WEEK_NAMES_MONDAY);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_DRAFT);
+    week_watch_withdrawn(&week_names_state, week_names_post);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_FINISHED);
+    week_names_test_write(week_names_post, 2u, WEEK_NAMES_MONDAY);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_DRAFT);
+    (void)week_watch_rejected(&week_names_state, week_names_post);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_FINISHED);
+}
+
+static uint32_t week_names_test_told_when_over(uint8_t status, bool is_online) {
+    const int64_t past = WEEK_NAMES_MONDAY - 14 * WEEK_NAMES_DAY;
+    const week_watch_post *post;
+    week_names_test_named_post();
+    week_names_test_event(4u, past, past + WEEK_NAMES_HOUR, WEEK_NAMES_PUBLISHED);
+    week_names_test_approve();
+    if (is_online) week_watch_online(&week_names_state, week_names_post, week_names_post);
+    if (status == 0u) week_names_test_remove(4u);
+    else week_names_test_event(4u, past, past + WEEK_NAMES_HOUR, status);
+    post = week_watch_find(&week_names_state, week_names_post);
+    return week_names_test_changes(is_online ? &post->online : &post->sent, WEEK_NAMES_MONDAY);
+}
+
+static void week_names_test_a_named_night_that_is_over_is_told_until_the_post_is_out(ctest_t *test) {
+    static const uint8_t statuses[] = {0u, WEEK_WATCH_CANCELLED, 4u};
+    for (uint32_t index = 0u; index < sizeof statuses; index++) {
+        CHECK_EQ_U64(test, week_names_test_told_when_over(statuses[index], false), 1u);
+        CHECK_EQ_U64(test, week_names_test_told_when_over(statuses[index], true), 0u);
+    }
+    CHECK_EQ_U64(test, week_names_test_told_when_over(WEEK_WATCH_COMPLETED, false), 0u);
+}
+
 CTEST_SUITE("week_watch_names",
             {"a_named_night_outside_the_week_is_in_the_mark",
              week_names_test_a_named_night_outside_the_week_is_in_the_mark},
@@ -401,4 +458,7 @@ CTEST_SUITE("week_watch_names",
             {"a_new_list_with_the_same_text_takes_a_new_mark",
              week_names_test_a_new_list_with_the_same_text_takes_a_new_mark},
             {"the_sum_changes_with_a_named_night", week_names_test_the_sum_changes_with_a_named_night},
-            {"an_empty_list_is_as_no_list", week_names_test_an_empty_list_is_as_no_list})
+            {"an_empty_list_is_as_no_list", week_names_test_an_empty_list_is_as_no_list},
+            {"the_row_follows_the_post", week_names_test_the_row_follows_the_post},
+            {"a_named_night_that_is_over_is_told_until_the_post_is_out",
+             week_names_test_a_named_night_that_is_over_is_told_until_the_post_is_out})

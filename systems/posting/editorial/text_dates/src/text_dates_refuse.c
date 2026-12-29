@@ -10,10 +10,14 @@ static const char *const TEXT_DATES_TIME_WORDS[] = {
     "hours",
     "hour",
     "h",
+    "uhr",
+    "o'clock",
+    "\x6F\xE2\x80\x99\x63\x6C\x6F\x63\x6B",
 };
 
 static const char *const TEXT_DATES_AMOUNT_WORDS[] = {
     "euro",
+    "euros",
     "eur",
     "bgn",
     "lv",
@@ -63,6 +67,11 @@ static const char *const TEXT_DATES_VERBS_AFTER_MAY[] = {
     "still",
     "also",
     "only",
+    "dance",
+    "sit",
+    "leave",
+    "take",
+    "buy",
 };
 
 static const char *const TEXT_DATES_VERBS_AFTER_MAI[] = {
@@ -88,7 +97,9 @@ static const char *const TEXT_DATES_COUNTING_WORDS[] = {
 };
 
 static bool text_dates_word_in(text_dates_ctx *ctx, size_t pos, const char *const *words, size_t count) {
-    if (pos >= ctx->text.len) return false;
+    uint32_t first = 0u;
+    size_t width = 0u;
+    if (!text_dates_decode(ctx, pos, &first, &width) || !text_dates_is_letter_point(first)) return false;
     for (size_t idx = 0u; idx < count; idx++) {
         size_t end = 0u;
         if (text_dates_match_word(ctx, pos, words[idx], &end)) return true;
@@ -105,7 +116,7 @@ static bool text_dates_time_after(text_dates_ctx *ctx, size_t pos) {
 static bool text_dates_price_after(text_dates_ctx *ctx, size_t pos) {
     size_t cursor = text_dates_skip_space(ctx, pos);
     if (cursor >= ctx->text.len) return false;
-    if (text_dates_byte(ctx, cursor) == '%') return true;
+    if (text_dates_byte(ctx, cursor) == '%' || text_dates_byte(ctx, pos) == '+') return true;
     uint32_t point = 0u;
     size_t width = 0u;
     if (text_dates_decode(ctx, cursor, &point, &width) && text_dates_is_currency_point(point)) return true;
@@ -120,6 +131,27 @@ bool text_dates_refused_after(text_dates_ctx *ctx, size_t pos) {
 bool text_dates_clock_half_after(text_dates_ctx *ctx, size_t pos) {
     return text_dates_word_in(ctx, text_dates_skip_space(ctx, pos), TEXT_DATES_CLOCK_HALVES,
                               sizeof TEXT_DATES_CLOCK_HALVES / sizeof TEXT_DATES_CLOCK_HALVES[0]);
+}
+
+static bool text_dates_phone_starts(text_dates_ctx *ctx, size_t run_start) {
+    const uint8_t mark = run_start == 0u ? 0u : text_dates_byte(ctx, run_start - 1u);
+    if (mark == '+') return true;
+    return text_dates_byte(ctx, run_start) == '0' && mark != ':' && mark != '.' && mark != '/';
+}
+
+bool text_dates_behind_phone(text_dates_ctx *ctx, size_t pos) {
+    const size_t limit = pos > TEXT_DATES_PHONE_MOST ? pos - TEXT_DATES_PHONE_MOST : 0u;
+    size_t run = pos;
+    for (size_t place = pos; place > limit; place--) {
+        const uint8_t byte = text_dates_byte(ctx, place - 1u);
+        if (text_dates_is_digit(byte)) {
+            run = place - 1u;
+            continue;
+        }
+        if (run < pos && text_dates_phone_starts(ctx, run)) return true;
+        if (byte != ' ') return false;
+    }
+    return limit == 0u && run < pos && text_dates_phone_starts(ctx, run);
 }
 
 static bool text_dates_word_before(text_dates_ctx *ctx, size_t pos, const char *word) {

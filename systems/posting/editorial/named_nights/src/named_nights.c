@@ -11,7 +11,7 @@ static const char NAMED_FORM[] = "Refused: events must be a list of at most 8 ev
 static const char NAMED_OWN[] = "Refused: this post is about one event and follows it already; events is only for a post without an event of its own.";
 static const char NAMED_BLOB[] = "Refused: together with events give the text itself (text), not text_blob.";
 static const char NAMED_FULL[] = "Refused: 32 other hand-written posts are watched already, so nobody could be told when an event that this text names"
-                                 " changes. Nothing was stored. Try again when one of those posts is over, or withdraw one.";
+                                 " changes. Nothing was stored. Withdraw one that is no longer needed, or try again when one of them has gone out and its week is over.";
 static const char NAMED_LOST[] = "Refused: this post named nights, and their list was given up because 32 others needed the room. Nothing was stored."
                                  " Call edit again with the whole text in `text` and in `events` the ids of its nights, or [] for none.";
 
@@ -88,7 +88,7 @@ static bool named_is_new(const named_nights_ask *ask, const named_nights *given)
     const post_nights_list list = {.event_ids = event_ids, .end_utc = NULL, .post_id = ask->post_id, .count = given->fact.count};
     _Static_assert(sizeof event_ids == sizeof given->fact.event_ids, "a call names as many nights as a row holds");
     if (given->is_given == 0) return false;
-    if (posting_content_names_lost(ask->content, ask->post_id)) return true;
+    if (posting_content_names_lost(ask->content, ask->post_id) != POSTING_BOOK_NAMES_KEPT) return true;
     memcpy(event_ids, given->fact.event_ids, sizeof event_ids);
     return !post_nights_same(&ask->content->names, &list) || !post_nights_same(&ask->week->names, &list);
 }
@@ -105,7 +105,7 @@ bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, 
         posting_view_buf_cstr(words, NAMED_OWN);
         return true;
     }
-    if (given->is_given == 0 && posting_content_names_lost(ask->content, ask->post_id)) {
+    if (given->is_given == 0 && posting_content_names_lost(ask->content, ask->post_id) == POSTING_BOOK_NAMES_UNKNOWN) {
         posting_view_buf_cstr(words, NAMED_LOST);
         return true;
     }

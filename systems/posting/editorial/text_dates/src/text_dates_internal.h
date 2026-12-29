@@ -18,6 +18,8 @@ enum {
     TEXT_DATES_YEAR_LETTER = 0x0433
 };
 
+enum { TEXT_DATES_PHONE_MOST = 16, TEXT_DATES_MARKS_OUT_OF = 10 };
+
 typedef enum text_dates_month_kind {
     TEXT_DATES_MONTH_FULL = 0,
     TEXT_DATES_MONTH_SHORT = 1,
@@ -52,7 +54,7 @@ typedef struct text_dates_piece {
     uint8_t has_year;
     uint8_t is_short_month;
     uint8_t has_slash;
-    uint8_t reserved;
+    uint8_t is_short_year;
 } text_dates_piece;
 
 typedef struct text_dates_token {
@@ -68,7 +70,8 @@ typedef struct text_dates_pair {
     size_t end;
     text_dates_piece piece;
     uint8_t has_dot;
-    uint8_t reserved[7];
+    uint8_t has_slash;
+    uint8_t reserved[6];
 } text_dates_pair;
 
 typedef struct text_dates_year_pick {
@@ -133,6 +136,7 @@ int32_t text_dates_nearest(text_dates_ctx *ctx, uint32_t month, uint32_t day);
 int32_t text_dates_piece_day(text_dates_ctx *ctx, const text_dates_piece *piece);
 void text_dates_emit(text_dates_ctx *ctx, int32_t local_day, size_t start, size_t end);
 bool text_dates_refused_after(text_dates_ctx *ctx, size_t pos);
+bool text_dates_behind_phone(text_dates_ctx *ctx, size_t pos);
 bool text_dates_clock_half_after(text_dates_ctx *ctx, size_t pos);
 bool text_dates_may_is_verb(text_dates_ctx *ctx, size_t day_start, const text_dates_month *month);
 size_t text_dates_joint(text_dates_ctx *ctx, size_t pos);

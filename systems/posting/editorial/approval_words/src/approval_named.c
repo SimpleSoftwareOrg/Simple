@@ -31,7 +31,7 @@ void approval_named_say(posting_view_buf *buf, const approval_words_case *item) 
         return;
     }
     if (named.event_id == NULL) {
-        posting_view_buf_cstr(buf, "the post named nights, and their list was given up because 32 others needed the room. Call edit with the whole"
+        posting_view_buf_cstr(buf, "the post names nights, but their list was given up because 32 others needed the room. Call edit with the whole"
                                    " text in `text` and in `events` the ids of its nights, or [] for none.");
         return;
     }

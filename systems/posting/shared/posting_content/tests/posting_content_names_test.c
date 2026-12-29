@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_week_kit.h"
 
@@ -312,7 +313,7 @@ static void posting_content_names_an_empty_list_is_as_no_list(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_names_state.unapplied, 0);
 }
 
-static void posting_content_names_a_list_after_the_yes_does_not_change_what_was_agreed(ctest_t *test) {
+static void posting_content_names_a_list_after_the_yes_is_not_agreed_and_still_holds(ctest_t *test) {
     const int64_t far_start = POSTING_CONTENT_WEEK_KIT_START_UTC + 14 * POSTING_CONTENT_WEEK_KIT_DAY_SECONDS;
     posting_content_week_fact fact = posting_content_names_core_fact(1, far_start);
     uint8_t event_ids[EDITORIAL_POST_NAMES_ID_BYTES] = {0};
@@ -330,7 +331,8 @@ static void posting_content_names_a_list_after_the_yes_does_not_change_what_was_
     fact.end_utc += 3600;
     posting_content_week_tell(&posting_content_names_state, &fact);
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 0);
-    CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED, 0);
+    CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED,
+                 POSTING_ROUTE_WEEK_CHANGED);
     CHECK(test, posting_content_kit_approve(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID));
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 1);
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks, 0);
@@ -411,6 +413,66 @@ static void posting_content_names_ninety_in_order_third(ctest_t *test) {
     posting_content_names_run_ninety(test, 10, 301, false);
 }
 
+static post_nights_use posting_content_names_use(void) {
+    const post_nights_row *row = post_nights_find(&posting_content_names_state.names, POSTING_CONTENT_NAMES_POST_ID);
+    return row == NULL ? POST_NIGHTS_DRAFT : (post_nights_use)row->use;
+}
+
+__attribute__((noinline)) static void posting_content_names_open_named(ctest_t *test) {
+    uint8_t event_ids[EDITORIAL_POST_NAMES_ID_BYTES] = {0};
+    memset(&posting_content_names_state, 0, sizeof posting_content_names_state);
+    posting_content_week_event_id(1u, event_ids);
+    CHECK(test, posting_content_names_open_post());
+    posting_content_week_night_tell_names(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID, event_ids, 1);
+    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_DRAFT);
+}
+
+__attribute__((noinline)) static void posting_content_names_say_yes(void) {
+    posting_content_approval found;
+    editorial_post_approved approved = {.revision = 1u, .person = 1u};
+    const ev_head head = {.len = sizeof approved};
+    if (!posting_content_approval_of(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID, &found)) return;
+    memcpy(approved.post_id, POSTING_CONTENT_NAMES_POST_ID, sizeof approved.post_id);
+    memcpy(approved.content_hash, found.hash, sizeof approved.content_hash);
+    posting_content_book_on_appr(&posting_content_names_state, &head, &approved);
+}
+
+__attribute__((noinline)) static void posting_content_names_withdraw(void) {
+    editorial_post_withdrawn withdrawn = {.revision = 1u, .reason = EDITORIAL_WITHDRAW_PERSON};
+    const ev_head head = {.len = sizeof withdrawn};
+    memcpy(withdrawn.post_id, POSTING_CONTENT_NAMES_POST_ID, sizeof withdrawn.post_id);
+    posting_content_book_on_wdr(&posting_content_names_state, &head, &withdrawn, (ev_bytes){0});
+}
+
+__attribute__((noinline)) static void posting_content_names_reject(void) {
+    editorial_post_rejected rejected = {.revision = 1u};
+    const ev_head head = {.len = sizeof rejected};
+    memcpy(rejected.post_id, POSTING_CONTENT_NAMES_POST_ID, sizeof rejected.post_id);
+    posting_content_book_on_rej(&posting_content_names_state, &head, &rejected, (ev_bytes){0});
+}
+
+__attribute__((noinline)) static bool posting_content_names_is_written_again(void) {
+    editorial_post_drafted draft = {.event_start_utc = POSTING_CONTENT_WEEK_KIT_POST_START, .revision = 1,
+                                    .text_bytes = 4, .channel = 1, .brand = 1, .lang = {'e', 'n'}};
+    const ev_head head = {.len = sizeof draft};
+    memcpy(draft.post_id, POSTING_CONTENT_NAMES_POST_ID, sizeof draft.post_id);
+    posting_approval_mark_no_event(draft.event_id);
+    posting_content_book_on_draft(&posting_content_names_state, &head, &draft, (ev_bytes){.bytes = (const unsigned char *)"Text", .len = 4u});
+    return posting_content_names_use() == POST_NIGHTS_DRAFT;
+}
+
+static void posting_content_names_the_row_follows_the_post(ctest_t *test) {
+    posting_content_names_open_named(test);
+    posting_content_names_say_yes();
+    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_WAITS);
+    CHECK(test, posting_content_names_is_written_again());
+    posting_content_names_withdraw();
+    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_FINISHED);
+    CHECK(test, posting_content_names_is_written_again());
+    posting_content_names_reject();
+    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_FINISHED);
+}
+
 CTEST_SUITE("posting_content_names",
             {"thirty_in_order_first", posting_content_names_thirty_in_order_first},
             {"thirty_in_order_second", posting_content_names_thirty_in_order_second},
@@ -427,5 +489,6 @@ CTEST_SUITE("posting_content_names",
             {"ninety_in_order_second", posting_content_names_ninety_in_order_second},
             {"ninety_in_order_third", posting_content_names_ninety_in_order_third},
             {"an_empty_list_is_as_no_list", posting_content_names_an_empty_list_is_as_no_list},
-            {"a_list_after_the_yes_does_not_change_what_was_agreed",
-             posting_content_names_a_list_after_the_yes_does_not_change_what_was_agreed})
+            {"a_list_after_the_yes_is_not_agreed_and_still_holds",
+             posting_content_names_a_list_after_the_yes_is_not_agreed_and_still_holds},
+            {"the_row_follows_the_post", posting_content_names_the_row_follows_the_post})

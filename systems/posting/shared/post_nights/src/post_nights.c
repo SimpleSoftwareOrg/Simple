@@ -72,16 +72,16 @@ static uint32_t post_nights_free_place(const post_nights_book *book) {
     return POST_NIGHTS_ROWS;
 }
 
-static uint32_t post_nights_withdrawn_place(const post_nights_book *book) {
+static uint32_t post_nights_finished_place(const post_nights_book *book) {
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
-        if (book->rows[index].is_withdrawn != 0) return index;
+        if (book->rows[index].use == POST_NIGHTS_FINISHED) return index;
     }
     return POST_NIGHTS_ROWS;
 }
 
 static uint32_t post_nights_over_place(const post_nights_book *book, int64_t now_utc) {
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
-        if (post_nights_is_over(&book->rows[index], now_utc)) return index;
+        if (book->rows[index].use != POST_NIGHTS_WAITS && post_nights_is_over(&book->rows[index], now_utc)) return index;
     }
     return POST_NIGHTS_ROWS;
 }
@@ -89,17 +89,19 @@ static uint32_t post_nights_over_place(const post_nights_book *book, int64_t now
 static uint32_t post_nights_room_place(const post_nights_book *book, int64_t now_utc) {
     uint32_t place = post_nights_free_place(book);
     if (place < POST_NIGHTS_ROWS) return place;
-    place = post_nights_withdrawn_place(book);
+    place = post_nights_over_place(book, now_utc);
     if (place < POST_NIGHTS_ROWS) return place;
-    return post_nights_over_place(book, now_utc);
+    return post_nights_finished_place(book);
 }
 
 static bool post_nights_row_update(post_nights_row *row, const post_nights_list *list) {
+    const uint8_t use = row->use;
     if (list->count == 0) {
         post_nights_row_clear(row);
         return true;
     }
     post_nights_row_store(row, list);
+    row->use = use;
     return true;
 }
 
@@ -140,11 +142,11 @@ const post_nights_row *post_nights_gives_way(const post_nights_book *book, const
     return place < POST_NIGHTS_ROWS && book->rows[place].count != 0 ? &book->rows[place] : NULL;
 }
 
-void post_nights_withdraw(post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], bool is_withdrawn) {
+void post_nights_note_use(post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], post_nights_use use) {
     uint32_t place;
     if (book == NULL || post_id == NULL) return;
     place = post_nights_row_place(book, post_id);
-    if (place < POST_NIGHTS_ROWS) book->rows[place].is_withdrawn = is_withdrawn ? 1u : 0u;
+    if (place < POST_NIGHTS_ROWS) book->rows[place].use = (uint8_t)use;
 }
 
 static bool post_nights_row_same_ids(const post_nights_row *row, const post_nights_list *list) {

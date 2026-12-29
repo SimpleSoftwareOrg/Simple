@@ -29,11 +29,16 @@ static bool post_week_holds(const post_week_source *source, int64_t first_day, i
     return day >= first_day && day < first_day + POST_WEEK_DAYS;
 }
 
+post_week_seen post_week_told(int64_t start_utc, int64_t end_utc, uint8_t status) {
+    const bool is_public = status == POST_WEEK_PUBLISHED || status == POST_WEEK_COMPLETED || status == POST_WEEK_CANCELLED;
+    return (post_week_seen){.start_utc = start_utc, .end_utc = end_utc, .is_public = is_public ? 1u : 0u,
+                            .is_cancelled = status == POST_WEEK_CANCELLED ? 1u : 0u};
+}
+
 post_week_seen post_week_look(const posting_event_book_event *event) {
-    post_week_seen seen = {.start_utc = event->start_utc, .end_utc = event->end_utc, .name_len = event->name_len};
-    const bool is_told = event->status == POST_WEEK_PUBLISHED || event->status == POST_WEEK_COMPLETED || event->status == POST_WEEK_CANCELLED;
-    seen.is_public = event->has_core != 0 && is_told ? 1u : 0u;
-    seen.is_cancelled = event->status == POST_WEEK_CANCELLED ? 1u : 0u;
+    post_week_seen seen = post_week_told(event->start_utc, event->end_utc, event->status);
+    if (event->has_core == 0) seen.is_public = 0;
+    seen.name_len = event->name_len;
     memcpy(seen.name, event->name, sizeof seen.name);
     return seen;
 }
@@ -43,7 +48,7 @@ static const post_nights_row *post_week_names(const post_week_source *source, co
 }
 
 static bool post_week_is_agreed(const post_week_source *source, int64_t first_day, const posting_event_book_event *event, bool is_named) {
-    if (event->end_utc < posting_event_times_now(source->times)) return is_named;
+    if (event->end_utc < posting_event_times_now(source->times)) return false;
     return post_week_look(event).is_public != 0 && (is_named || post_week_holds(source, first_day, event->start_utc));
 }
 
@@ -121,16 +126,11 @@ static bool post_week_same(const post_week_seen *before, const post_week_seen *a
     return before->name_len == after->name_len && memcmp(before->name, after->name, before->name_len) == 0;
 }
 
-static bool post_week_is_named(const post_week_change *change, const posting_book_post *post) {
-    if (change->names == NULL || change->event_id == NULL) return false;
-    return post_nights_place(post_nights_find(change->names, post->post_id), change->event_id) < POST_NIGHTS_NONE;
-}
-
 static void post_week_hold(const post_week_change *change, bool is_held, bool is_gone) {
     for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
         posting_book_post *post = &change->posts[index];
         if ((post->week_events & post_week_bit(change->slot)) == 0) continue;
-        if (is_held || (is_gone && post_week_is_named(change, post))) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
+        if (is_held) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
         if (is_gone) post->week_events ^= post_week_bit(change->slot);
     }
 }
@@ -146,23 +146,47 @@ void post_week_gone(const post_week_change *change) {
     post_week_hold(change, !post_week_is_over(&change->before, change->now_utc), true);
 }
 
+static void post_week_hold_waiting(posting_book_post *post) {
+    if (post->has_approval != 0 && post->is_live == 0) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
+}
+
 static void post_week_hold_post(posting_book_post *posts, const uint8_t post_id[POST_NIGHTS_ID_BYTES]) {
+    const uint32_t slot = posting_book_find_post(posts, post_id);
+    if (slot < POSTING_BOOK_POSTS) post_week_hold_waiting(&posts[slot]);
+}
+
+static void post_week_ask_again(posting_book_post *posts) {
     for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
-        posting_book_post *post = &posts[index];
-        if (post->used == 0 || post->has_approval == 0 || memcmp(post->post_id, post_id, POST_NIGHTS_ID_BYTES) != 0) continue;
-        post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
+        if (posts[index].used == 0 || posts[index].names_lost != POSTING_BOOK_NAMES_OVER) continue;
+        posts[index].names_lost = POSTING_BOOK_NAMES_UNKNOWN;
+        post_week_hold_waiting(&posts[index]);
     }
 }
 
-void post_week_woken(posting_book_post *posts, const post_nights_book *names, const posting_event_times *times,
-                     const uint8_t event_id[POST_NIGHTS_ID_BYTES]) {
-    const int64_t now_utc = posting_event_times_now(times);
-    int64_t end_utc = 0;
-    if (!posting_event_times_end(times, event_id, &end_utc) || end_utc < now_utc) return;
+static bool post_week_turned_off(const post_week_night *night) {
+    if (night->after == NULL) return true;
+    if (night->after->is_public == 0) return night->before == NULL || night->before->is_public != 0;
+    return night->after->is_cancelled != 0 && (night->before == NULL || night->before->is_cancelled == 0);
+}
+
+static bool post_week_end_moved(const post_week_night *night, int64_t old_end_utc) {
+    if (night->after == NULL || old_end_utc == POST_NIGHTS_END_UNKNOWN || old_end_utc == night->after->end_utc) return false;
+    return old_end_utc >= night->now_utc || !post_week_is_over(night->after, night->now_utc);
+}
+
+void post_week_note_night(const post_week_night *night) {
+    const bool is_off = post_week_turned_off(night);
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
-        const post_nights_row *row = &names->rows[index];
-        const uint32_t place = post_nights_place(row, event_id);
-        if (place >= POST_NIGHTS_NONE || row->end_utc[place] == POST_NIGHTS_END_UNKNOWN) continue;
-        if (row->end_utc[place] < now_utc) post_week_hold_post(posts, row->post_id);
+        const post_nights_row *row = &night->names->rows[index];
+        const uint32_t place = post_nights_place(row, night->event_id);
+        if (place >= POST_NIGHTS_NONE) continue;
+        if (is_off || post_week_end_moved(night, row->end_utc[place])) post_week_hold_post(night->posts, row->post_id);
     }
+    if (night->was_over != 0 && (is_off || !post_week_is_over(night->after, night->now_utc))) post_week_ask_again(night->posts);
+}
+
+bool post_week_was_over(const posting_event_times *times, const uint8_t event_id[POST_NIGHTS_ID_BYTES]) {
+    int64_t end_utc = 0;
+    if (!posting_event_times_end(times, event_id, &end_utc)) return posting_event_times_removed(times, event_id);
+    return end_utc < posting_event_times_now(times);
 }

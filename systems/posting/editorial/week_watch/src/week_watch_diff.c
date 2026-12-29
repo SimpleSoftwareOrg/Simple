@@ -29,16 +29,21 @@ static bool week_watch_over(const week_watch_event *before, const week_watch_eve
     return before->end_utc < now_utc && (after == NULL || after->end_utc < now_utc);
 }
 
-static void week_watch_old_events(const week_watch_state *state, const week_watch_mark *mark, int64_t now_utc,
-                                  week_watch_list *list) {
+static bool week_watch_tells(const week_watch_state *state, const week_watch_since *since, const week_watch_change *change) {
+    if (!week_watch_over(change->before, change->after, since->now_utc)) return true;
+    if (since->mark == &since->post->online || !week_watch_is_named(state, since->post->post_id, change->before->event_id)) return false;
+    return change->kind == WEEK_WATCH_REMOVED || change->kind == WEEK_WATCH_NOT_PUBLIC || change->kind == WEEK_WATCH_CALLED_OFF;
+}
+
+static void week_watch_old_events(const week_watch_state *state, const week_watch_since *since, week_watch_list *list) {
+    const week_watch_mark *mark = since->mark;
     for (uint32_t index = 0; index < mark->count; index++) {
         const week_watch_event *before = &mark->seen[index];
         const week_watch_event *after = week_watch_current(state, before->event_id);
         week_watch_change change = {.before = before, .after = after, .kind = WEEK_WATCH_UNWATCHED};
-        if (week_watch_over(before, after, now_utc)) continue;
         if (week_watch_was_removed(state, before->event_id)) change.kind = WEEK_WATCH_REMOVED;
         if (after != NULL && after->has_core != 0) change.kind = week_watch_compare(before, after);
-        if (change.kind != WEEK_WATCH_SAME) week_watch_note(list, change);
+        if (change.kind != WEEK_WATCH_SAME && week_watch_tells(state, since, &change)) week_watch_note(list, change);
     }
 }
 
@@ -63,7 +68,7 @@ uint32_t week_watch_changes(const week_watch_state *state, const week_watch_sinc
     const week_watch_mark *mark = since->mark;
     const int64_t now_utc = since->now_utc;
     if (mark == NULL || mark->set == 0) return 0;
-    week_watch_old_events(state, mark, now_utc, &list);
+    week_watch_old_events(state, since, &list);
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
         const week_watch_event *event = &state->events[index];
         if (mark->cut != 0 && !week_watch_is_named(state, post->post_id, event->event_id)) continue;

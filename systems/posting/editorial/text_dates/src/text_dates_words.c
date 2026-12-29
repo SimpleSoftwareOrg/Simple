@@ -131,11 +131,23 @@ size_t text_dates_word_row(text_dates_ctx *ctx, size_t pos) {
     return text_dates_row_overflow(ctx, &row, cursor);
 }
 
+static bool text_dates_is_said_of(uint32_t point) {
+    if (point == '+' || point == '%' || point == '/' || text_dates_point_is_digit(point)) return true;
+    return text_dates_is_letter_point(point) || text_dates_is_currency_point(point);
+}
+
 static bool text_dates_later_is_day(text_dates_ctx *ctx, size_t end) {
     const uint8_t mark = text_dates_byte(ctx, end);
+    const size_t after = text_dates_skip_space(ctx, end);
+    uint32_t point = 0u;
+    size_t width = 0u;
+    uint32_t year = 0u;
+    size_t year_end = 0u;
     if ((mark == '.' || mark == ':') && text_dates_is_digit(text_dates_byte(ctx, end + 1u))) return false;
-    if (!text_dates_right_ok(ctx, end) || text_dates_word_follows(ctx, end)) return false;
-    return !text_dates_refused_after(ctx, end) && !text_dates_clock_half_after(ctx, end);
+    if (after > end && text_dates_parse_year(ctx, after, &year, &year_end) == TEXT_DATES_YEAR_OK) return true;
+    const size_t joined = text_dates_joint(ctx, after);
+    if (joined != 0u && text_dates_is_digit(text_dates_byte(ctx, text_dates_skip_space(ctx, joined)))) return false;
+    return !text_dates_decode(ctx, after, &point, &width) || !text_dates_is_said_of(point);
 }
 
 static size_t text_dates_later_day(text_dates_ctx *ctx, const text_dates_row *row, size_t cursor, text_dates_token *later) {

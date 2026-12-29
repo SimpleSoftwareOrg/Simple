@@ -61,6 +61,12 @@ typedef enum posting_book_change {
     POSTING_BOOK_CHANGE_UNSENT = 3
 } posting_book_change;
 
+typedef enum posting_book_names {
+    POSTING_BOOK_NAMES_KEPT = 0,
+    POSTING_BOOK_NAMES_OVER = 1,
+    POSTING_BOOK_NAMES_UNKNOWN = 2
+} posting_book_names;
+
 typedef enum posting_book_call {
     POSTING_BOOK_CALL_LEFT_NOTHING = 0,
     POSTING_BOOK_CALL_ANSWERED_LIVE = 1,

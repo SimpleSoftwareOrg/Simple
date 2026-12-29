@@ -28,6 +28,7 @@ void pc_keep_hashes_without_event(posting_content_state *state);
 int64_t pc_seconds_of(int64_t time_us);
 void pc_note_pictures(posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES], int64_t time_us);
 void pc_note_set(const posting_content_state *state, posting_content_post *post, int64_t now_utc);
+void pc_note_use(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void pc_note_held(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void pc_drop_approval(posting_content_state *state, uint32_t slot, uint8_t new_state);
 void pc_fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest);

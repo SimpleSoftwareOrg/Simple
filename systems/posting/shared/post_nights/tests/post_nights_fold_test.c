@@ -120,20 +120,54 @@ static void post_nights_fold_fill(ctest_t *test) {
     CHECK(test, !post_nights_fold_take_as(200u, 500));
 }
 
-static void post_nights_fold_a_full_book_takes_the_row_of_a_withdrawn_post(ctest_t *test) {
+static void post_nights_fold_a_full_book_takes_the_row_of_a_finished_post(ctest_t *test) {
     uint8_t sought[POST_NIGHTS_ID_BYTES];
     uint8_t given_up[POST_NIGHTS_ID_BYTES] = {0};
     post_nights_fold_fill(test);
     post_nights_fold_make_id(sought, 107u);
-    post_nights_withdraw(&post_nights_fold_book, sought, true);
-    post_nights_withdraw(&post_nights_fold_book, sought, false);
+    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_FINISHED);
+    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_DRAFT);
     CHECK(test, !post_nights_fold_take_as(200u, 500));
-    post_nights_withdraw(&post_nights_fold_book, sought, true);
+    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_FINISHED);
     CHECK(test, post_nights_find(&post_nights_fold_book, sought) != NULL && post_nights_has_room(&post_nights_fold_book, post_nights_fold_post, 500));
     CHECK(test, post_nights_takes_from(&post_nights_fold_book, &(post_nights_fact){.post_id = post_nights_fold_post, .now_utc = 500, .count = 1}, given_up));
     CHECK_EQ_MEM(test, given_up, sizeof given_up, sought, sizeof sought);
     CHECK(test, post_nights_fold_take_as(200u, 500));
     CHECK(test, post_nights_find(&post_nights_fold_book, sought) == NULL && !post_nights_fold_take_as(201u, 500));
+}
+
+static void post_nights_fold_use(uint8_t post, post_nights_use use) {
+    uint8_t post_id[POST_NIGHTS_ID_BYTES];
+    post_nights_fold_make_id(post_id, post);
+    post_nights_note_use(&post_nights_fold_book, post_id, use);
+}
+
+static uint8_t post_nights_fold_given_up(int64_t now_utc) {
+    uint8_t given_up[POST_NIGHTS_ID_BYTES] = {0};
+    post_nights_fold_make_id(post_nights_fold_post, 200u);
+    (void)post_nights_takes_from(&post_nights_fold_book, &(post_nights_fact){.post_id = post_nights_fold_post, .now_utc = now_utc, .count = 1}, given_up);
+    return given_up[0];
+}
+
+static void post_nights_fold_a_waiting_post_never_gives_its_row(ctest_t *test) {
+    post_nights_fold_fill(test);
+    for (uint8_t post = 100; post < 100 + POST_NIGHTS_ROWS; post++) post_nights_fold_use(post, POST_NIGHTS_WAITS);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(5000), 0);
+    CHECK(test, !post_nights_fold_take_as(200u, 5000));
+    CHECK(test, post_nights_fold_take_as(107u, 5000));
+    CHECK_EQ_U64(test, post_nights_fold_given_up(5000), 0);
+    post_nights_fold_use(120u, POST_NIGHTS_DRAFT);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(500), 0);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(5000), 120u);
+}
+
+static void post_nights_fold_a_row_that_is_over_goes_before_a_finished_one(ctest_t *test) {
+    post_nights_fold_fill(test);
+    post_nights_fold_use(101u, POST_NIGHTS_FINISHED);
+    post_nights_fold_book.rows[9].end_utc[0] = 400;
+    CHECK_EQ_U64(test, post_nights_fold_given_up(500), 109u);
+    post_nights_fold_use(109u, POST_NIGHTS_WAITS);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(500), 101u);
 }
 
 static void post_nights_fold_an_unknown_event_notes_nothing(ctest_t *test) {
@@ -151,7 +185,9 @@ static void post_nights_fold_an_unknown_event_notes_nothing(ctest_t *test) {
 
 CTEST_SUITE("post_nights_fold",
             {"the_ends_come_from_the_calendar", post_nights_fold_the_ends_come_from_the_calendar},
-            {"a_full_book_takes_the_row_of_a_withdrawn_post", post_nights_fold_a_full_book_takes_the_row_of_a_withdrawn_post},
+            {"a_full_book_takes_the_row_of_a_finished_post", post_nights_fold_a_full_book_takes_the_row_of_a_finished_post},
+            {"a_waiting_post_never_gives_its_row", post_nights_fold_a_waiting_post_never_gives_its_row},
+            {"a_row_that_is_over_goes_before_a_finished_one", post_nights_fold_a_row_that_is_over_goes_before_a_finished_one},
             {"an_empty_list_frees_the_row", post_nights_fold_an_empty_list_frees_the_row},
             {"more_than_eight_changes_nothing", post_nights_fold_more_than_eight_changes_nothing},
             {"a_later_end_is_noted_in_every_row", post_nights_fold_a_later_end_is_noted_in_every_row},

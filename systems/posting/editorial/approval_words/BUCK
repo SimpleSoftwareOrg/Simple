@@ -57,6 +57,7 @@ c_test(
     srcs = ["tests/approval_named_test.c"],
     deps = [
         ":approval_words",
+        "//lib/fmt/sha256:sha256",
         "//systems/posting/shared/post_nights:post_nights",
         "//systems/posting/shared/posting_event_times:posting_event_times",
     ],

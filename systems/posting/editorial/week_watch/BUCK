@@ -43,5 +43,5 @@ c_test(
 c_test(
     name = "week_watch_names_test",
     srcs = ["tests/week_watch_names_test.c"],
-    deps = [":week_watch"],
+    deps = [":week_watch", "//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
 )

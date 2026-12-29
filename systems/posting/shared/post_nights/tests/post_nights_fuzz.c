@@ -14,7 +14,7 @@ enum {
     POST_NIGHTS_FUZZ_CALL_SET = 0,
     POST_NIGHTS_FUZZ_CALL_END = 1,
     POST_NIGHTS_FUZZ_CALL_FIND = 2,
-    POST_NIGHTS_FUZZ_CALL_WITHDRAW = 3,
+    POST_NIGHTS_FUZZ_CALL_USE = 3,
     POST_NIGHTS_FUZZ_CALLS = 4,
     POST_NIGHTS_FUZZ_EARLIER = 30,
     POST_NIGHTS_FUZZ_EARLIER_FIRST = 100
@@ -39,7 +39,7 @@ typedef struct post_nights_fuzz_row {
     uint8_t event_ids[POST_NIGHTS_MOST][POST_NIGHTS_ID_BYTES];
     uint8_t post_id[POST_NIGHTS_ID_BYTES];
     uint8_t count;
-    uint8_t is_withdrawn;
+    uint8_t use;
     uint8_t reserved[6];
 } post_nights_fuzz_row;
 
@@ -129,14 +129,14 @@ static uint32_t post_nights_fuzz_model_free_place(const post_nights_fuzz_book *b
 
 static uint32_t post_nights_fuzz_model_over_place(const post_nights_fuzz_book *book, int64_t now_utc) {
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
-        if (post_nights_fuzz_model_is_over(&book->rows[index], now_utc)) return index;
+        if (book->rows[index].use != POST_NIGHTS_WAITS && post_nights_fuzz_model_is_over(&book->rows[index], now_utc)) return index;
     }
     return POST_NIGHTS_ROWS;
 }
 
-static uint32_t post_nights_fuzz_model_withdrawn_place(const post_nights_fuzz_book *book) {
+static uint32_t post_nights_fuzz_model_finished_place(const post_nights_fuzz_book *book) {
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
-        if (book->rows[index].count != 0 && book->rows[index].is_withdrawn != 0) return index;
+        if (book->rows[index].count != 0 && book->rows[index].use == POST_NIGHTS_FINISHED) return index;
     }
     return POST_NIGHTS_ROWS;
 }
@@ -144,17 +144,19 @@ static uint32_t post_nights_fuzz_model_withdrawn_place(const post_nights_fuzz_bo
 static uint32_t post_nights_fuzz_model_room_place(const post_nights_fuzz_book *book, int64_t now_utc) {
     uint32_t place = post_nights_fuzz_model_free_place(book);
     if (place < POST_NIGHTS_ROWS) return place;
-    place = post_nights_fuzz_model_withdrawn_place(book);
+    place = post_nights_fuzz_model_over_place(book, now_utc);
     if (place < POST_NIGHTS_ROWS) return place;
-    return post_nights_fuzz_model_over_place(book, now_utc);
+    return post_nights_fuzz_model_finished_place(book);
 }
 
 static bool post_nights_fuzz_model_row_update(post_nights_fuzz_row *row, const post_nights_list *list) {
+    const uint8_t use = row->use;
     if (list->count == 0) {
         post_nights_fuzz_model_row_clear(row);
         return true;
     }
     post_nights_fuzz_model_row_store(row, list);
+    row->use = use;
     return true;
 }
 
@@ -210,9 +212,9 @@ static void post_nights_fuzz_model_event_end(post_nights_fuzz_book *book, const 
     }
 }
 
-static void post_nights_fuzz_model_withdraw(post_nights_fuzz_book *book, const uint8_t *post_id, bool is_withdrawn) {
+static void post_nights_fuzz_model_note_use(post_nights_fuzz_book *book, const uint8_t *post_id, post_nights_use use) {
     const uint32_t place = post_nights_fuzz_model_row_place(book, post_id);
-    if (place < POST_NIGHTS_ROWS) book->rows[place].is_withdrawn = is_withdrawn ? 1u : 0u;
+    if (place < POST_NIGHTS_ROWS) book->rows[place].use = (uint8_t)use;
 }
 
 static const uint8_t *post_nights_fuzz_model_gives_way(const post_nights_fuzz_book *book, const uint8_t *post_id, int64_t now_utc) {
@@ -303,13 +305,14 @@ static void post_nights_fuzz_fill(post_nights_book *book, post_nights_fuzz_book 
     }
 }
 
-static void post_nights_fuzz_withdraw(post_nights_book *book, post_nights_fuzz_book *model, const uint8_t *step) {
-    const bool is_withdrawn = step[3] % 3u != 0u;
+static void post_nights_fuzz_note_use(post_nights_book *book, post_nights_fuzz_book *model, const uint8_t *step) {
+    static const post_nights_use uses[] = {POST_NIGHTS_DRAFT, POST_NIGHTS_WAITS, POST_NIGHTS_FINISHED};
+    const post_nights_use use = uses[step[3] % 3u];
     uint8_t post_id[POST_NIGHTS_ID_BYTES];
     post_nights_fuzz_earlier_id(post_id, step[2]);
     if (step[1] % 2u == 0u) memcpy(post_id, post_nights_fuzz_posts[step[2] % POST_NIGHTS_FUZZ_IDS], sizeof post_id);
-    post_nights_withdraw(book, post_id, is_withdrawn);
-    post_nights_fuzz_model_withdraw(model, post_id, is_withdrawn);
+    post_nights_note_use(book, post_id, use);
+    post_nights_fuzz_model_note_use(model, post_id, use);
 }
 
 static void post_nights_fuzz_step(post_nights_book *book, post_nights_fuzz_book *model, const uint8_t *step) {
@@ -330,8 +333,8 @@ static void post_nights_fuzz_step(post_nights_book *book, post_nights_fuzz_book 
         post_nights_fuzz_model_event_end(model, post_nights_fuzz_events[event_pick], moved_end);
     } else if (action == POST_NIGHTS_FUZZ_CALL_FIND) {
         post_nights_fuzz_check_find(book, model, post_nights_fuzz_posts[step[1] % POST_NIGHTS_FUZZ_IDS]);
-    } else if (action == POST_NIGHTS_FUZZ_CALL_WITHDRAW) {
-        post_nights_fuzz_withdraw(book, model, step);
+    } else if (action == POST_NIGHTS_FUZZ_CALL_USE) {
+        post_nights_fuzz_note_use(book, model, step);
     }
     post_nights_fuzz_check_posts(book, model, now_utc);
     post_nights_fuzz_check_same(book, model, &list);

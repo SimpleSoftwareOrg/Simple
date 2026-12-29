@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/approval_words/src/approval_named.h"
 
 enum { NAMED_START = 1800007200, NAMED_PUBLISHED = 1, NAMED_CANCELLED = 3, NAMED_HIDDEN = 4 };
 
@@ -65,6 +66,17 @@ static bool named_same(void) {
     return named_sum(1u) && memcmp(named_hash[0], named_hash[1], EDITORIAL_HASH_BYTES) == 0;
 }
 
+static void t_a_list_that_was_given_up_is_asked_for_again(ctest_t *test) {
+    named_open(0u);
+    memcpy(named_content.posts[0].post_id, named_post, sizeof named_content.posts[0].post_id);
+    named_content.posts[0].used = 1u;
+    named_content.posts[0].names_lost = POSTING_BOOK_NAMES_OVER;
+    CHECK(test, !approval_named_is_off(&(approval_words_post){.content = &named_content, .post_id = named_post}));
+    named_content.posts[0].names_lost = POSTING_BOOK_NAMES_UNKNOWN;
+    CHECK_EQ_STR(test, named_says(), "Not approved: the post names nights, but their list was given up because 32 others needed the room."
+                                     " Call edit with the whole text in `text` and in `events` the ids of its nights, or [] for none.");
+}
+
 static void t_a_hidden_night_is_named_by_its_id_and_never_by_its_day(ctest_t *test) {
     named_open(2u);
     named_night(1u, NAMED_HIDDEN);
@@ -115,6 +127,7 @@ static void t_without_a_list_the_sheet_is_the_one_from_before(ctest_t *test) {
 }
 
 CTEST_SUITE("approval_named",
+            {"a_list_that_was_given_up_is_asked_for_again", t_a_list_that_was_given_up_is_asked_for_again},
             {"a_hidden_night_is_named_by_its_id_and_never_by_its_day", t_a_hidden_night_is_named_by_its_id_and_never_by_its_day},
             {"a_removed_night_is_named_by_its_id", t_a_removed_night_is_named_by_its_id},
             {"a_night_that_is_public_again_asks_for_a_look", t_a_night_that_is_public_again_asks_for_a_look},

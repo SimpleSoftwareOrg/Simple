@@ -248,6 +248,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_names_row_story_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_names_row_story_test.c"],
+    deps = [":posting_names_story_helpers"] + _TEST_DEPS,
+)
+
+c_test(
     name = "posting_names_lock_story_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_names_lock_story_test.c"],
     deps = [":posting_names_story_helpers"] + _TEST_DEPS,

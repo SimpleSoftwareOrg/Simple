@@ -73,7 +73,11 @@ static const text_dates_joined_case TEXT_DATES_JOINED_AFTER_MONTH[] = {
     {"December 31 - 22:00", 20635, 1u, {20453, 0, 0, 0}},
     {"December 31 and 10 guests", 20635, 1u, {20453, 0, 0, 0}},
     {"January 9 and 10 February", 20635, 2u, {20462, 20494, 0, 0}},
-    {"January 1 and 2 and 3 and 4", 20635, 4u, {20454, 20455, 20456, 20457}},
+    {"January 1 and 2 and 3 and 4", 20635, 1u, {20454, 0, 0, 0}},
+    {"January 9-10 – Winter party", 20635, 2u, {20462, 20463, 0, 0}},
+    {"January 9 and 10\nTickets", 20635, 2u, {20462, 20463, 0, 0}},
+    {"January 9-10 (two nights)", 20635, 2u, {20462, 20463, 0, 0}},
+    {"January 9 and 10 2027", 20635, 2u, {20827, 20828, 0, 0}},
     {"April 29 and 31", 20635, 1u, {20572, 0, 0, 0}},
 };
 
