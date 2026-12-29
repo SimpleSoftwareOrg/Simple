@@ -222,12 +222,14 @@ static const words_case words_plan[] = {
      "\"tickets\":[{\"id\":\"1\",\"name\":\"Early entry\",\"number_count\":1,\"price_cents\":1500,\"for_two\":false},"
      "{\"id\":\"2\",\"name\":\"Pair\",\"number_count\":2,\"price_cents\":3000,\"for_two\":true},{\"id\":\"3\",\"name\":null,"
      "\"number_count\":3,\"price_cents\":0,\"for_two\":false},{\"id\":\"4\",\"name\":\"Free\",\"number_count\":4,"
-     "\"price_cents\":null,\"for_two\":false}],\"mine\":[{\"like\":\"shift\",\"position_name\":\"Bar\",\"overlap\":true,"
+     "\"price_cents\":null,\"for_two\":false},{\"id\":\"5\",\"name\":\"Table\",\"number_count\":5,\"price_cents\":125000,"
+     "\"for_two\":true}],\"mine\":[{\"like\":\"shift\",\"position_name\":\"Bar\",\"overlap\":true,"
      "\"overlap_title\":\"Quiet Garden\",\"overlap_start_at\":\"2026-12-04T23:00\","
      "\"overlap_end_at\":\"2026-12-05T05:00\"}]}]",
      "Friday 4 December, 22:00 to 06:00|Sold out|You work|Bar, 22:00 to 06:00|Overlaps Quiet Garden, from "
      "23:00.|Line-up|Aster and Birch|About|Slow music until late, two bars open.|At the door|Early entry|"
-     "15.00\xC2\xA0\xE2\x82\xAC|Pair|30.00\xC2\xA0\xE2\x82\xAC for two|Ticket 3|0.00\xC2\xA0\xE2\x82\xAC|Free|Dress: black"},
+     "15.00\xC2\xA0\xE2\x82\xAC|Pair|30.00\xC2\xA0\xE2\x82\xAC for two|Ticket 3|0.00\xC2\xA0\xE2\x82\xAC|Free|Table|1,250.00\xC2\xA0\xE2\x82\xAC for "
+     "two|Dress: black"},
     {"night_plan",
      "\"events_count\":2,\"events\":[{\"like\":\"event\"},{\"like\":\"event\",\"id\":\"e2\",\"title\":\"Paper Moon\","
      "\"start_at\":\"2026-12-04T23:00\",\"state\":\"cancelled\",\"first\":false,\"mine\":[{\"like\":\"shift\","
@@ -331,12 +333,13 @@ static const words_case words_other[] = {
      "\"dress\":\"black\",\"tickets\":[{\"id\":\"1\",\"name\":\"Early entry\",\"number_count\":1,\"price_cents\":1500,"
      "\"for_two\":false},{\"id\":\"2\",\"name\":\"Pair\",\"number_count\":2,\"price_cents\":3000,\"for_two\":true},"
      "{\"id\":\"3\",\"name\":null,\"number_count\":3,\"price_cents\":0,\"for_two\":false},{\"id\":\"4\",\"name\":\"Free\","
-     "\"number_count\":4,\"price_cents\":null,\"for_two\":false}],\"mine\":[{\"like\":\"shift\",\"position_name\":\"Bar\","
-     "\"leads\":true,\"overlap\":true,\"overlap_title\":\"Quiet Garden\",\"overlap_start_at\":\"2026-12-04T23:00\","
+     "\"number_count\":4,\"price_cents\":null,\"for_two\":false},{\"id\":\"5\",\"name\":\"Table\",\"number_count\":5,"
+     "\"price_cents\":125000,\"for_two\":true}],\"mine\":[{\"like\":\"shift\",\"position_name\":\"Bar\",\"leads\":true,"
+     "\"overlap\":true,\"overlap_title\":\"Quiet Garden\",\"overlap_start_at\":\"2026-12-04T23:00\","
      "\"overlap_end_at\":\"2026-12-05T05:00\"}]}]",
      "Friday 4 December, 22:00 to 06:00|Velvet|Opens in 10 h|You: barman, 22:00 to 06:00.|Sold out|"
      "Overlaps Quiet Garden, from 23:00.|Line-up|DJ Alpha and 2 more|Early entry|15.00\xC2\xA0\xE2\x82\xAC|Pair|30.00\xC2\xA0\xE2\x82\xAC for "
-     "two|Ticket 3|0.00\xC2\xA0\xE2\x82\xAC|Dress|black|Notes|Slow music until late, two bars open."},
+     "two|Ticket 3|0.00\xC2\xA0\xE2\x82\xAC|Table|1,250.00\xC2\xA0\xE2\x82\xAC for two|Dress|black|Notes|Slow music until late, two bars open."},
     {"tonight",
      "\"events_count\":2,\"lead\":[{\"like\":\"lead\"}],\"events\":[{\"like\":\"event\",\"leads\":true},{\"like\":\"event\","
      "\"id\":\"e2\",\"title\":\"Second\",\"state\":\"cancelled\",\"mine\":[{\"like\":\"shift\",\"state\":\"cancelled\"}]}]",

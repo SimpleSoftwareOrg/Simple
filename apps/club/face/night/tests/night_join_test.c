@@ -5,6 +5,8 @@
 #include "apps/club/face/night/tests/night_kit.h"
 #include "ctest/ctest.h"
 
+enum { JOIN_MISSING_BYTES = 40 };
+
 static night_kit_buf join_cal;
 static night_kit_buf join_shifts;
 static night_kit_buf join_out;
@@ -312,6 +314,21 @@ static void t_unknown_facts_are_not_known(ctest_t *test) {
     CHECK(test, night_kit_json_has(json, "\"line_up\":null,\"line_up_more_count\":null,\"about\":null,\"dress\":null,\"tickets\":[],\"mine\":[]"));
 }
 
+static void t_what_a_page_compares_is_always_told(ctest_t *test) {
+    static const char *const compared[] = {"what", "state", "first", "leads", "my_state", "begun", "from_before", "other_year",
+                                           "overlap", "for_two", "line_up_more_count", "events_count", "left_out_count", "over_count"};
+    char missing[JOIN_MISSING_BYTES];
+    CHECK(test, join_seed_velvet());
+    for (uint32_t index = 0; index < 2u * (sizeof compared / sizeof compared[0]); index++) {
+        const char *name = compared[index / 2u];
+        CHECK(test, join_run(index % 2u == 1u));
+        CHECK(test, snprintf(missing, sizeof missing, "\"%s\":null", name) > 0);
+        CHECK_EQ_STR(test, night_kit_json_has(night_kit_to_json(&join_out), missing) ? name : "told", "told");
+    }
+    CHECK(test, join_run(false));
+    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "\"my_state\":\"planned\""));
+}
+
 CTEST_SUITE("night_join",
             {"shift_under_event_golden", t_a_shift_under_its_event_matches_the_simple_golden},
             {"two_events_with_a_shift_at_the_second", t_two_events_with_a_shift_at_the_second},
@@ -327,4 +344,5 @@ CTEST_SUITE("night_join",
             {"open_shifts_tomorrow_and_overnight", t_open_shifts_skip_tomorrow_and_keep_running_overnight},
             {"cancelled_state_and_shift_note", t_cancelled_event_puts_state_and_shift_note},
             {"unknown_facts_are_not_known", t_unknown_facts_are_not_known},
+            {"what_a_page_compares_is_always_told", t_what_a_page_compares_is_always_told},
             {"nine_events_rest_and_ninth_shift", t_nine_events_forward_rest_and_report_ninth_shift})
