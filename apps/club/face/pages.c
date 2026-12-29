@@ -47,7 +47,7 @@ static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1
 
 static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 3},
-    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "event_title", .arguments = pages_mine_asks, .argument_count = 3},
     {.name = "pos.list_categories", .table = &view_categories_page_table, .says = "name", .arguments = pages_group_asks, .argument_count = 1},
     {.name = "pos.list_products", .table = &view_products_page_table, .says = "name", .arguments = pages_category_asks, .argument_count = 1},
@@ -69,9 +69,9 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_costs", .table = &view_costs_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
-    {.name = "club.night", .table = &night_table, .says = "day_words"},
-    {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
-    {.name = "club.month", .table = &month_table, .says = "headline"},
+    {.name = "club.night", .table = &night_table, .says = NULL},
+    {.name = "club.night_plan", .table = &night_table, .says = NULL},
+    {.name = "club.month", .table = &month_table, .says = NULL},
     {.name = "club.reading", .table = &reading_table, .says = "headline"},
     {.name = "club.waits", .table = &waits_table},
 };

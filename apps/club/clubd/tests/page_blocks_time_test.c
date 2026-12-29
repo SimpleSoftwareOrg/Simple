@@ -18,12 +18,12 @@ typedef struct time_edge {
 } time_edge;
 
 static const time_edge TIME_EDGES[] = {
-    {1800075540, "\"when\":\"The event of tonight is over. Next: Saturday 16 January", "As of 06:59"},
+    {1800075540, "\"what\":\"next\",\"title\":\"Velvet Saturday\"", "As of 06:59"},
     {1800075600, "\"title\":\"Velvet Saturday\"", "As of 07:00"},
-    {1806206340, "\"text\":\"No event tonight.", "As of 06:59"},
-    {1806206400, "\"text\":\"No event tonight.", "As of 07:00"},
-    {1824958740, "\"text\":\"No event tonight.", "As of 06:59"},
-    {1824958800, "\"text\":\"No event tonight.", "As of 07:00"},
+    {1806206340, "\"what\":\"none\"", "As of 06:59"},
+    {1806206400, "\"what\":\"none\"", "As of 07:00"},
+    {1824958740, "\"what\":\"none\"", "As of 06:59"},
+    {1824958800, "\"what\":\"none\"", "As of 07:00"},
 };
 
 static char time_lines[PAGE_KIT_REPLY_BYTES];
@@ -115,7 +115,7 @@ static void time_check_gone(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
     CHECK(test, page_kit_says("Velvet Saturday") && !page_kit_says("Slow Music"));
     CHECK_EQ_U64(test, page_kit_get("/look?at=/night/2027-01-17&wide=412&line=38", "page02"), 200);
-    CHECK(test, page_kit_says("No event on this night.") && !page_kit_says("Slow Music"));
+    CHECK(test, page_kit_says("\"events_count\":0") && !page_kit_says("Slow Music"));
     CHECK_EQ_U64(test, page_kit_get("/look?at=/shifts&wide=412&line=38", "page02"), 200);
     CHECK(test, page_kit_says("Masks and Mirrors") && !page_kit_says("Slow Music") && !page_kit_says("could not be read"));
     CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b4.e1000000-0000-0000-0000-000000000003&wide=412&line=38", "page02"), 200);

@@ -56,9 +56,9 @@ static bool links_coming_at(int64_t now_utc) {
 
 static unsigned links_followed(int64_t now_utc, unsigned *broken) {
     unsigned followed = 0;
-    for (const char *row = strstr(links_list, "{\"event\":\""); row != NULL; row = strstr(row + 1, "{\"event\":\"")) {
-        const char *link = strstr(row, "\"to\":\"night:");
-        if (link == NULL || !links_opens(link + 12, row + 10, now_utc)) (*broken)++;
+    for (const char *row = strstr(links_list, "{\"id\":\""); row != NULL; row = strstr(row + 1, "{\"id\":\"")) {
+        const char *link = strstr(row, "\"to_night\":\"night:");
+        if (link == NULL || !links_opens(link + 18, row + 7, now_utc)) (*broken)++;
         followed++;
     }
     return followed;
