@@ -42,6 +42,6 @@ that leave the machine.
 
 ## A known fault, left out by name
 
-`is_known_stop_of_a_changed_service` in `story_answers.c`: a token call is out, the channel gets a service that takes no token, and the
-token call fails without a refused key. The channel then stops with "the key has expired". Take the function out when the module is
-repaired; the stories then watch this too.
+`is_known_stop_at_a_restart` in `story_answers.c`: a token call has left, the channel gets a service that takes no token, and the
+program restarts. The queue does not keep which service was called, so the channel stops with "the key has expired" although no key was
+refused. Take the function out when the queue knows the service of its call; the stories then watch this too.
