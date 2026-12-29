@@ -3,10 +3,9 @@
 #   {"include": [{"mode": M, "shard": N, "packages": "simple//a: simple//b: ...", "seconds": S}, ...]}
 # Every package of Simple (a directory with a BUCK file, gate/ excluded) is put into SHARDS shards per mode (N for N shards in release and in
 # san, or R,S), the heaviest first, each to the lightest shard. A package weighs its seconds of action time in TIMINGS (lines
-# "MODE<TAB>PACKAGE<TAB>SECONDS", from timings.sh, joined by timings-join.sh; the lines "MODE<TAB>PACKAGE:TEST<TAB>SECONDS" say how many of them are
-# the run of each test); a
-# package TIMINGS does not have weighs its C files (one more than their number) times the seconds per C file of the packages it has. Without
-# TIMINGS every package weighs one more than its number of C files.
+# "MODE<TAB>PACKAGE<TAB>SECONDS", from timings.sh, joined by timings-join.sh; the lines "MODE<TAB>PACKAGE:TEST<TAB>SECONDS" say how many of
+# them are the run of each test). A package TIMINGS does not have weighs its C files (one more than their number) times the seconds per C file
+# of the packages it has. Without TIMINGS every package weighs one more than its number of C files.
 # SELECTED is select.sh's OUT: with the scope `some` only its packages are planned, and not in SHARDS shards but in as many as PART says,
 # "SECONDS/MOST" (240/16): the fewest with which each job is estimated to take SECONDS by the clock, and at most MOST in both modes together; when
 # MOST does not do, the least more seconds with which it does. With the scope `none` there is no shard.
