@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -24,10 +25,10 @@ static void ask_lines_emit_answer(const call_request *call, const books_answered
     books_answered fixed = *answered;
     unsigned char *tail = NULL;
     fixed.call = *call;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_lines_emit_books_answered_lines(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_lines_emit_books_answered_lines(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

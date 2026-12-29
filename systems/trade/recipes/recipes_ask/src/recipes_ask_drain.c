@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "systems/trade/recipes/recipes_ask/src/recipes_ask_glue.h"
 
 static const char stock_prefix[] = "Stock: ";
@@ -22,7 +23,7 @@ typedef struct recipes_ask_drained_view {
 } recipes_ask_drained_view;
 
 static bool stock_named(const recipes_category *category) {
-    return category != NULL && strncmp(category->name, stock_prefix, sizeof stock_prefix - 1u) == 0;
+    return category != NULL && core_str_starts_with(core_str_from_bounded(category->name, sizeof category->name), core_str_from_cstr(stock_prefix));
 }
 
 static uint32_t home_of(const recipes_book *book, uint32_t stock) {

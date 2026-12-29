@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/feedback/requests/src/requests_glue.h"
 
 static bool status_ok(uint8_t status) {
@@ -25,8 +26,8 @@ static void status_history(requests_book *book, const ev_head *head, const feedb
     change->duplicate_of = event->duplicate_of;
     change->status = event->status;
     change->from_status = event->from_status;
-    change->note_len = (uint8_t)event->note_bytes;
-    if (event->note_bytes > 0u) memcpy(change->note, tail.bytes, event->note_bytes);
+    if (!core_narrow_u8(event->note_bytes, &change->note_len)) return;
+    if (change->note_len > 0u) memcpy(change->note, tail.bytes, change->note_len);
 }
 
 void requests_book_on_status_set(requests_book *book, const ev_head *head, const feedback_status_set *event, ev_bytes tail) {

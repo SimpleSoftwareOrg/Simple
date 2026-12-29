@@ -141,11 +141,11 @@ static void t_invalid_tickets_and_images_are_rejected(ctest_t *test) {
 static void t_full_content_store_rejects_new_event_with_full(ctest_t *test) {
     uint8_t extra_id[16];
     memset(&preset_holder, 0, sizeof preset_holder);
-    for (uint8_t idx = 0; idx < 64; idx++) {
+    for (uint32_t idx = 0; idx < VENUE_CALENDAR_CONTENT_ROWS; idx++) {
         cal_bench_id(preset_holder.content.entries[idx].event_id, idx + 10u);
         preset_holder.content.entries[idx].used = 1u;
     }
-    preset_holder.content.n_entries = 64u;
+    preset_holder.content.n_entries = VENUE_CALENDAR_CONTENT_ROWS;
     cal_bench_id(extra_id, 1);
     CHECK(test, open_seeded());
     CHECK(test, cal_bench_preset_content(&preset_holder.content));

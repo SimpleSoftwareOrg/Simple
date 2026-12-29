@@ -30,8 +30,10 @@ A call through a function pointer is a finding (`fnptr-not-constant`) unless the
 `callbacks.toml` beside the `BUCK` file names, for each target, the ports (`TAG.FIELD`) and parameters (`FUNCTION:PARAMETER`) that its own files call.
 `tools/debtpolicy.sh` says the form and makes the gate's policy of it. Any function of the target may then call that port; a port that is not named is
 red, and so is a name that no call uses. A new line there says that the package reaches something new: whoever reads the change asks whether it should.
-A pointer that is not constant cannot be declared. A call in a header of another package is not declared either, its line stays in the lists. A run
-of `debt.sh` by hand needs the policy too: `tools/debtpolicy.sh PACKAGE... > FILE`, then `--policy FILE`.
+A pointer that is not constant cannot be declared. A call in the body of a header function belongs to every target that includes the header: each of
+them needs the name, and one that lacks it turns red at its next change. So call no port in a header; the old lines of such calls
+(`lib/rt/evcontract/evcontract.h`) stay in the lists. A run of `debt.sh` by hand needs the
+policy too: `tools/debtpolicy.sh PACKAGE... > FILE`, then `--policy FILE`.
 
 ## What the ratchet cannot see
 `debtcheck.sh` runs the gate on the touched packages only, so a rule across targets sees only the targets of that run:

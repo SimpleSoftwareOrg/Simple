@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/people/people_ask/src/people_ask_glue.h"
 
@@ -73,9 +74,9 @@ void people_ask_list(const call_request *call, args_reader *reader, ev_out *out)
 static void people_ask_send_add(const call_request *call, const people_ask_texts *texts, ev_out *out) {
     people_add request = {.call = *call};
     unsigned char *tail = NULL;
-    request.name_bytes = (uint16_t)texts->name.len;
-    request.email_bytes = (uint16_t)texts->email.len;
-    tail = people_ask_emit_people_add(out, &request, (uint32_t)(texts->name.len + texts->email.len));
+    if (!core_narrow_u16(texts->name.len, &request.name_bytes)) return;
+    if (!core_narrow_u16(texts->email.len, &request.email_bytes)) return;
+    tail = people_ask_emit_people_add(out, &request, (uint32_t)request.name_bytes + request.email_bytes);
     if (tail == NULL) return;
     people_ask_put_texts(tail, texts);
     ev_commit(out);
@@ -95,9 +96,9 @@ void people_ask_add(const call_request *call, args_reader *reader, ev_out *out) 
 
 static void people_ask_send_update(people_update *request, const people_ask_texts *texts, ev_out *out) {
     unsigned char *tail = NULL;
-    request->name_bytes = (uint16_t)texts->name.len;
-    request->email_bytes = (uint16_t)texts->email.len;
-    tail = people_ask_emit_people_update(out, request, (uint32_t)(texts->name.len + texts->email.len));
+    if (!core_narrow_u16(texts->name.len, &request->name_bytes)) return;
+    if (!core_narrow_u16(texts->email.len, &request->email_bytes)) return;
+    tail = people_ask_emit_people_update(out, request, (uint32_t)request->name_bytes + request->email_bytes);
     if (tail == NULL) return;
     people_ask_put_texts(tail, texts);
     ev_commit(out);

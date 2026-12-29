@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
@@ -59,7 +60,7 @@ static void reservations_ask_update_args(const reservations_ask_run *run, uint8_
     }
 }
 
-static void reservations_ask_fill_update(reservations_update *request, const reservations_ask_changed *changed) {
+static bool reservations_ask_fill_update(reservations_update *request, const reservations_ask_changed *changed) {
     if (changed->table_given == ARGS_GIVEN) {
         request->fields |= RESERVATIONS_CHANGE_TABLE;
         reservations_ask_table_into(request->table, changed->table);
@@ -72,10 +73,9 @@ static void reservations_ask_fill_update(reservations_update *request, const res
         request->fields |= RESERVATIONS_CHANGE_ARRIVAL;
         request->arrival_min = changed->values.arrival;
     }
-    if (changed->notes_given == ARGS_GIVEN) {
-        request->fields |= RESERVATIONS_CHANGE_NOTES;
-        request->notes_bytes = (uint16_t)changed->notes.len;
-    }
+    if (changed->notes_given != ARGS_GIVEN) return true;
+    request->fields |= RESERVATIONS_CHANGE_NOTES;
+    return core_narrow_u16(changed->notes.len, &request->notes_bytes);
 }
 
 static void reservations_ask_send_update(const reservations_ask_run *run, const uint8_t *identity,
@@ -83,7 +83,7 @@ static void reservations_ask_send_update(const reservations_ask_run *run, const 
     reservations_update request = {.call = *run->call};
     unsigned char *tail = NULL;
     memcpy(request.reservation, identity, RESERVATIONS_ID_BYTES);
-    reservations_ask_fill_update(&request, changed);
+    if (!reservations_ask_fill_update(&request, changed)) return;
     tail = reservations_ask_emit_reservations_update(run->out, &request, request.notes_bytes);
     if (tail == NULL) return;
     if (request.notes_bytes > 0u) memcpy(tail, changed->notes.ptr, request.notes_bytes);
@@ -120,10 +120,10 @@ void reservations_ask_cancel(const reservations_ask_run *run) {
         reservations_ask_refuse(run);
         return;
     }
-    request.reason_bytes = (uint16_t)reason.len;
+    if (!core_narrow_u16(reason.len, &request.reason_bytes)) return;
     tail = reservations_ask_emit_reservations_cancel(run->out, &request, request.reason_bytes);
     if (tail == NULL) return;
-    memcpy(tail, reason.ptr, reason.len);
+    memcpy(tail, reason.ptr, request.reason_bytes);
     ev_commit(run->out);
 }
 

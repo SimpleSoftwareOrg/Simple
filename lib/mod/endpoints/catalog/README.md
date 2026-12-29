@@ -51,7 +51,7 @@ static storage and never copies one by value.
 
 The sums add up: the menu is 16 + 80 + 192 x 72 + 24 x 64 + 192 x 72 = 29,280, the texts 8 + 524,288 = 524,296.
 `ENDPOINTS_ROWS_MAX` and `ENDPOINTS_PATH_MAX` equal `HTTPROUTE_ROWS_MAX` and `HTTPROUTE_PATH_MAX`, by
-`_Static_assert`. The other caps are `ENDPOINTS_LIST_MAX` 131,072 (the strings `tools/list` is built from) and the
+`_Static_assert`. The other caps are `ENDPOINTS_LIST_MAX` 196,608 (the strings `tools/list` is built from) and the
 string caps of the table above, named `ENDPOINTS_*_MAX` in the header.
 
 ### The state

@@ -1,16 +1,16 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
 enum { NUMBER_DIGITS = 3, DECIMAL = 10, MONTH_TEXT_BYTES = 7 };
 
 static void title_add(monthcheck_title *title, const char *text, size_t len) {
-    size_t room = sizeof title->text - title->len;
-    size_t taken = len < room ? len : room;
+    uint32_t taken = core_at_most_u32(len, NOTIFY_TITLE_MAX - title->len);
     memcpy(title->text + title->len, text, taken);
-    title->len += (uint32_t)taken;
+    title->len += taken;
 }
 
 static void title_word(monthcheck_title *title, const char *word) {
@@ -35,13 +35,13 @@ static void title_month(monthcheck_title *title, int32_t month) {
 }
 
 static void finish(monthcheck_plan *plan) {
-    plan->raise.title_bytes = (uint16_t)plan->title.len;
+    plan->raise.title_bytes = core_at_most_u16(plan->title.len, NOTIFY_TITLE_MAX);
 }
 
 void monthcheck_raise(ev_out *out, const monthcheck_plan *plan) {
-    unsigned char *tail = monthcheck_emit_notify_raise(out, &plan->raise, plan->title.len);
+    unsigned char *tail = monthcheck_emit_notify_raise(out, &plan->raise, plan->raise.title_bytes);
     if (tail == NULL) return;
-    memcpy(tail, plan->title.text, plan->title.len);
+    memcpy(tail, plan->title.text, plan->raise.title_bytes);
     ev_commit(out);
 }
 
