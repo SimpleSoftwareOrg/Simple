@@ -563,7 +563,7 @@ c_test(
         ":enter_income_form",
         ":page_press_ask_kit",
         "//apps/club/app:app",
-        "//apps/club/face/presses:presses",
+        "//apps/club/face:pages",
         "//lib/fmt/jdom:jdom",
         "//lib/view/screendoc:screendoc",
         "//systems/front/mcp/catalog:catalog",

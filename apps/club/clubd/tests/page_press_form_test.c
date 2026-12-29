@@ -4,7 +4,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/enter_income_form.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
-#include "apps/club/face/presses/club_presses.h"
+#include "apps/club/face/pages.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/screendoc/screendoc.h"
@@ -44,7 +44,6 @@ static const json_value_t *form_parts(void) {
 
 static const char *form_judged(void) {
     static char reasons[SCREENDOC_REASONS_BYTES];
-    const screendoc_rules rules = {.presses = club_presses, .press_count = CLUB_PRESSES, .moves = true};
     core_buf_t text;
     core_buf_t said;
     core_arena_t arena;
@@ -54,7 +53,7 @@ static const char *form_judged(void) {
     core_buf_put_str(&text, core_str_from_cstr(FORM_HEAD));
     if (!json_write(&text, form_parts())) return "no parts";
     core_buf_put_char(&text, '}');
-    const screendoc_input input = {.text = core_buf_str(&text), .screen = core_str_from_cstr("x"), .rules = &rules, .arena = &arena};
+    const screendoc_input input = {.text = core_buf_str(&text), .screen = core_str_from_cstr("x"), .rules = &club_documents, .arena = &arena};
     return screendoc_check(&form_doc, &input, &said) ? "" : core_buf_cstr(&said);
 }
 
