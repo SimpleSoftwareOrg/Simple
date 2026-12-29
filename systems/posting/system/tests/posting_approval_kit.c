@@ -49,6 +49,15 @@ posting_bench *approval_kit_bench(void) {
     return &approval_kit_system;
 }
 
+size_t approval_kit_parts(posting_bench_part *parts, size_t cap) {
+    const size_t count = posting_bench_parts(&approval_kit_system, parts, cap);
+    if (count == 0u || cap - count < 3u) return 0u;
+    parts[count] = (posting_bench_part){.bytes = approval_kit_reply_text, .size = sizeof approval_kit_reply_text};
+    parts[count + 1u] = (posting_bench_part){.bytes = &approval_kit_starts, .size = sizeof approval_kit_starts};
+    parts[count + 2u] = (posting_bench_part){.bytes = &approval_kit_channel, .size = sizeof approval_kit_channel};
+    return count + 3u;
+}
+
 static uint8_t approval_kit_u8(size_t value) {
     uint8_t out = 0;
     if (value <= UINT8_MAX) memcpy(&out, &value, sizeof out);
@@ -251,7 +260,7 @@ uint32_t approval_kit_count(uint16_t kind) {
 }
 
 uint32_t approval_kit_calls(void) {
-    uint32_t calls = approval_kit_count(CHANNELS_OUTCALL_REQUEST) + approval_kit_count(CHANNELS_OUTCALL_REQUEST_HEADERS);
+    uint32_t calls = e2e_area_count_either(&approval_kit_system, CHANNELS_OUTCALL_REQUEST, CHANNELS_OUTCALL_REQUEST_HEADERS);
     return calls - e2e_count_token_calls(&approval_kit_system);
 }
 

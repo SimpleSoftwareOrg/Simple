@@ -141,6 +141,30 @@ bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *r
     return true;
 }
 
+static bool bench_has_part(const posting_bench_part *parts, size_t count, const void *bytes) {
+    for (size_t index = 0; index < count; index++) {
+        if (parts[index].bytes == bytes) return true;
+    }
+    return false;
+}
+
+size_t posting_bench_parts(posting_bench *bench, posting_bench_part *parts, size_t cap) {
+    size_t count = 3u;
+    if (cap < count) return 0u;
+    parts[0] = (posting_bench_part){.bytes = bench, .size = sizeof *bench};
+    parts[1] = (posting_bench_part){.bytes = bench_area, .size = sizeof bench_area};
+    parts[2] = (posting_bench_part){.bytes = bench_scratch, .size = sizeof bench_scratch};
+    for (size_t index = 0; index < POSTING_BENCH_INSTANCES; index++) {
+        const evplan_instance *instance = &bench->instances[index];
+        if (instance->module == NULL || instance->state == NULL || instance->module->state_bytes == 0u) continue;
+        if (bench_has_part(parts, count, instance->state)) continue;
+        if (count == cap) return 0u;
+        parts[count] = (posting_bench_part){.bytes = instance->state, .size = instance->module->state_bytes};
+        count += 1u;
+    }
+    return count;
+}
+
 static void collect_records(posting_bench *bench, uint32_t start, uint32_t total) {
     uint32_t offset = start;
     uint32_t end = start + total;
