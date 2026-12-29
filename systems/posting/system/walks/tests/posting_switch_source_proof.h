@@ -6,7 +6,7 @@
 
 #include "ctest/ctest.h"
 
-enum { SWITCH_PROOF_CASES = 22 };
+enum { SWITCH_PROOF_CASES = 24 };
 
 void posting_switch_source_proof_case(ctest_t *test, uint32_t case_index);
 void posting_switch_source_proof_reset(void);

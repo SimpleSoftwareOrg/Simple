@@ -258,6 +258,47 @@ static void t_an_investment_moved_or_taken_back(ctest_t *test) {
     CHECK(test, strstr(said, "The costs of") == NULL);
 }
 
+static const char gala_first[] = "11111111-1111-4111-8111-111111111111";
+
+static bool gala_moved_after_its_entry(void) {
+    return lines() && done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"amount\":30,\"vat\":0", 3) &&
+           ask_money_bench_event(gala_first, "2026-11-12", 23, 6);
+}
+
+static void t_an_entry_follows_its_moved_event(ctest_t *test) {
+    CHECK(test, gala_moved_after_its_entry());
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"take_back\":true", "nothing is entered"));
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"amount\":45,\"vat\":0", "no such event"));
+    CHECK(test, looks("\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"take_back\":true",
+                      "Take back entry 1 of \"Ushers\", 2026-11-12, event \"Gala\".\nNow: 30.00 EUR entered by an owner (entry 1)."
+                      "\nThen: nothing. The costs of the night change by -30.00 EUR without VAT."));
+    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"take_back\":true", 4));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.state, MONEY_COSTS_ENTRY_TAKEN_BACK);
+    CHECK(test, ask_money_bench_costs()->entry[1].said.day == ask_money_bench_costs()->entry[0].said.day);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_refused, 0);
+}
+
+static void t_a_moved_event_is_corrected_where_it_is(ctest_t *test) {
+    CHECK(test, gala_moved_after_its_entry());
+    CHECK(test, looks("\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"amount\":45,\"vat\":0",
+                      "\nNow: 30.00 EUR entered by an owner (entry 1)."));
+    CHECK(test, strstr(said, "The costs of the night change by +15.00 EUR without VAT.") != NULL);
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"Late\",\"amount\":30,\"vat\":0,"
+                        "\"moved_from\":\"2026-11-06\"", "nothing is entered"));
+    CHECK(test, looks("\"line\":\"Ushers\",\"date\":\"2026-11-20\",\"event\":\"Late\",\"amount\":30,\"vat\":0,"
+                      "\"moved_from\":\"2026-11-12\"", "entry 1 moves away from 2026-11-12; there it then says: nothing."));
+    CHECK(test, strstr(said, "The costs of the night change by -30.00 EUR without VAT.") != NULL);
+    CHECK(test, done(COST, "\"line\":\"Ushers\",\"date\":\"2026-11-12\",\"amount\":45,\"vat\":0", 4));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.replaces, 1);
+}
+
+static void t_an_estimate_that_does_not_count_says_why(ctest_t *test) {
+    CHECK(test, lines());
+    CHECK(test, looks("\"line\":\"DJ\",\"date\":\"2026-11-13\",\"amount\":7.77,\"vat\":0,\"paid\":\"cash\",\"estimated\":true",
+                      "With this: about 7.77 EUR entered by an owner, VAT inside 0.00 %, paid in cash, not counted on a night "
+                      "that does not take place. The costs of the night change by 0.00 EUR without VAT."));
+}
+
 CTEST_SUITE("ask_money_entry", {"looked_at_then_written", t_an_entry_is_looked_at_then_written},
             {"the_yes_writes_once", t_the_yes_writes_it_once},
             {"two_yeses_one_seen", t_two_yeses_with_one_seen_write_once},
@@ -270,5 +311,8 @@ CTEST_SUITE("ask_money_entry", {"looked_at_then_written", t_an_entry_is_looked_a
             {"wrong_arguments", t_wrong_arguments_are_said},
             {"wrong_day_line_sum", t_a_wrong_day_line_or_sum_is_said},
             {"month_words", t_a_month_speaks_of_the_month}, {"unknown_month", t_an_unknown_month_is_said},
+            {"follows_a_moved_event", t_an_entry_follows_its_moved_event},
+            {"moved_event_corrected", t_a_moved_event_is_corrected_where_it_is},
+            {"estimate_not_counted", t_an_estimate_that_does_not_count_says_why},
             {"investment_words", t_an_investment_changes_nothing_left},
             {"investment_moved_or_back", t_an_investment_moved_or_taken_back})

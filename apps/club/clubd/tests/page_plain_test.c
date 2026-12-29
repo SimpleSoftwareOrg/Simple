@@ -91,7 +91,7 @@ static bool plain_posts(void) {
 static bool plain_post(posts_kit_which which) {
     static char address[PLAIN_TARGET_BYTES];
     (void)snprintf(address, sizeof address, "/posts/%s", posts_kit_numbers[which]);
-    return plain_of(address, posts_kit_texts[which]);
+    return plain_cards_of(address, posts_kit_texts[which]);
 }
 
 static void t_the_list_of_posts(ctest_t *test) {
