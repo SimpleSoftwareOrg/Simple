@@ -60,8 +60,8 @@ static const char *const page_posts_titles[POSTS_KIT_POSTS] = {"\"title\":\"Quiz
                                                               "\"title\":\"Film night: the", "\"title\":\"Garden breakfast"};
 
 static void t_each_post_has_its_page_and_the_way_back(ctest_t *test) {
-    static const char *const says[POSTS_KIT_POSTS] = {"I want to approve it.", "Goes out", "\"text\":\"Not sent\"",
-                                                         "Refused by the channel.", "\xf0\x9f\x8c\xb8"};
+    static const char *const says[POSTS_KIT_POSTS] = {"\"step\":\"approve\"", "\"leaves\":\"goes\"", "\"state\":\"not_sent\"",
+                                                         "\"unsaid\":\"refused\"", "\xf0\x9f\x8c\xb8"};
     CHECK(test, page_posts_open(""));
     for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) {
         CHECK(test, posts_kit_look_at(which, "page01"));
@@ -141,13 +141,13 @@ static void t_the_viewer_reads_the_posts_and_no_name(ctest_t *test) {
     CHECK(test, posts_kit_look("/posts", "service_reader") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
     CHECK_EQ_STR(test, page_posts_told(), "");
     CHECK(test, posts_kit_look(page_posts_link(POSTS_KIT_WAITING), "service_reader") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
-    CHECK(test, page_kit_says("This login only looks.") && !page_kit_says("but not approve them yet"));
+    CHECK(test, posts_kit_fact("lacks", "look_only") && !posts_kit_fact("lacks", "approver"));
     CHECK_EQ_STR(test, page_posts_told(), "");
     CHECK(test, posts_kit_look("/menu", "service_reader") && page_kit_says("_go./posts"));
 }
 
 static bool page_posts_shut(const char *address, const char *token) {
-    if (!posts_kit_look(address, token) || page_kit_says("approve")) return false;
+    if (!posts_kit_look(address, token) || posts_kit_fact("state", "") || posts_kit_fact("step", "")) return false;
     return page_kit_says(page_posts_role) && page_posts_text()[0] == '\0' && page_posts_told()[0] == '\0';
 }
 
@@ -158,7 +158,7 @@ static bool page_posts_closed(const char *address) {
 static void t_an_owner_without_the_role_reads_nothing(ctest_t *test) {
     CHECK(test, page_posts_open("") && posts_kit_role("0"));
     for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_closed(page_posts_address(index)));
-    CHECK(test, !page_kit_says("Not sent") && !page_kit_says("Planned"));
+    CHECK(test, !posts_kit_fact("id", "") && !posts_kit_fact("to_post", ""));
     CHECK(test, posts_kit_look("/menu", "page01") && page_kit_says("_go./posts"));
 }
 
@@ -187,7 +187,7 @@ static bool page_posts_second_owner(void) {
 }
 
 static void page_posts_check_second_reads(ctest_t *test) {
-    CHECK(test, posts_kit_look("/posts", "page04") && page_kit_says("Not sent") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
+    CHECK(test, posts_kit_look("/posts", "page04") && page_kit_says(page_posts_link(POSTS_KIT_NOT_SENT)) && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page04") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
     CHECK(test, posts_kit_look("/menu", "page04") && page_kit_says("_go./posts"));
 }
@@ -197,7 +197,7 @@ static void t_an_owner_who_was_removed_finds_no_page(ctest_t *test) {
     page_posts_check_second_reads(test);
     CHECK(test, keys_kit_call("caller01", "people", "\"action\":\"remove\",\"person\":4"));
     page_posts_check_closed(test, "page04");
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(page_posts_link(POSTS_KIT_NOT_SENT)));
 }
 
 static void t_who_is_no_owner_any_more_finds_no_page_with_the_role(ctest_t *test) {
@@ -205,7 +205,7 @@ static void t_who_is_no_owner_any_more_finds_no_page_with_the_role(ctest_t *test
     page_posts_check_second_reads(test);
     CHECK(test, page_posts_owners(keys_kit_owner));
     page_posts_check_closed(test, "page04");
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(page_posts_link(POSTS_KIT_NOT_SENT)));
 }
 
 static void t_the_role_taken_between_two_looks_closes_a_post(ctest_t *test) {
@@ -232,8 +232,8 @@ static void t_the_reason_stands_once_under_a_post_not_sent(ctest_t *test) {
 static void t_the_page_of_a_post_says_who_approved_it(ctest_t *test) {
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look_at(POSTS_KIT_PLANNED, "page01"));
-    CHECK(test, page_kit_says("\"yes_words\":\"Approved\""));
-    CHECK(test, page_kit_says("\"who\":[{\"text\":\"Owner Example, Fri 15 Jan, "));
+    CHECK(test, posts_kit_fact("yes", "counts"));
+    CHECK(test, posts_kit_fact("person", "Owner Example\"") && posts_kit_fact("yes_at", "2027-01-15T"));
 }
 
 static void t_an_ended_approval_says_why(ctest_t *test) {
@@ -242,17 +242,17 @@ static void t_an_ended_approval_says_why(ctest_t *test) {
     (void)snprintf(words, sizeof words, "\"action\":\"withdraw\",\"post_id\":\"%s\"", posts_kit_numbers[POSTS_KIT_PLANNED]);
     CHECK(test, posts_kit_call(words));
     CHECK(test, posts_kit_look_at(POSTS_KIT_PLANNED, "page01"));
-    CHECK(test, page_kit_says("\"yes_words\":\"That approval no longer counts.\""));
-    CHECK(test, page_kit_says("\"why\":[{\"text\":\"the post was taken back after it\"}]"));
+    CHECK(test, posts_kit_fact("yes", "ended"));
+    CHECK(test, posts_kit_fact("why", "taken_back"));
 }
 
 static void t_nobody_has_approved_is_said_only_with_a_row(ctest_t *test) {
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
-    CHECK_EQ_U64(test, page_posts_hits("Nobody has approved this text yet."), 1u);
+    CHECK_EQ_U64(test, page_posts_hits("\"yes\":\"none\""), 1u);
     CHECK(test, posts_kit_look("/posts/ffffffffffffffffffffffffffffffff", "page01"));
     CHECK(test, page_kit_says("Not known who approved this."));
-    CHECK_EQ_U64(test, page_posts_hits("Nobody has approved this text yet."), 0u);
+    CHECK_EQ_U64(test, page_posts_hits("\"yes\":\"none\""), 0u);
 }
 
 static bool page_posts_approve_as(const char *token, posts_kit_which which) {
@@ -281,9 +281,9 @@ static bool page_posts_person_left(void) {
 static void t_a_person_who_left_has_no_number_on_the_page(ctest_t *test) {
     CHECK(test, page_posts_person_left());
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
-    CHECK(test, page_kit_says("a person who is no longer in the team list"));
+    CHECK(test, page_kit_says("\"person_gone\":true"));
     CHECK(test, !page_kit_says("Coat Example"));
-    CHECK(test, !page_kit_says("\"person\":"));
+    CHECK(test, !posts_kit_fact("person", "") && !page_kit_says("\"person\":4"));
 }
 
 static void t_the_viewer_reads_when_and_no_name(ctest_t *test) {
@@ -291,14 +291,14 @@ static void t_the_viewer_reads_when_and_no_name(ctest_t *test) {
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
     CHECK(test, posts_kit_look_at(POSTS_KIT_PLANNED, "service_reader"));
-    CHECK(test, page_kit_says("\"yes_words\":\"Approved\""));
-    CHECK(test, page_kit_says("\"who\":[{\"text\":\"Fri 15 Jan, "));
+    CHECK(test, posts_kit_fact("yes", "counts"));
+    CHECK(test, posts_kit_fact("yes_at", "2027-01-15T"));
     CHECK(test, !page_kit_says("Owner Example"));
-    CHECK(test, !page_kit_says("\"person\":"));
+    CHECK(test, !posts_kit_fact("person", "") && !page_kit_says("\"person\":4"));
 }
 
 static void t_a_person_without_the_role_sees_the_sentence_and_no_card(ctest_t *test) {
-    static const char *const absent[] = {"Not sent", "Planned"};
+    static const char *const absent[] = {"\"to_post\":", "\"state\":\""};
     CHECK(test, page_posts_open("") && posts_kit_role("0"));
     CHECK(test, posts_kit_look("/posts", "page01"));
     CHECK(test, page_kit_says(page_posts_role));
@@ -352,7 +352,7 @@ static void t_the_press_stays_where_it_is(ctest_t *test) {
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
     CHECK(test, !page_kit_says("\"_press\""));
     CHECK(test, !page_kit_says("\"Approve\""));
-    CHECK(test, page_kit_says("I want to approve it."));
+    CHECK(test, posts_kit_fact("step", "approve"));
 }
 
 static bool page_posts_tonight_silent(const char *token) {

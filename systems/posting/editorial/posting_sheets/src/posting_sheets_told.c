@@ -106,8 +106,8 @@ static bool holds_what_no_page_shows(core_str_t text) {
 }
 
 const char *posting_sheets_refused(void) {
-    static const char words[] = "Refused by the channel. Ask Claude what the channel answered.";
-    return words;
+    static const char marker[] = "refused";
+    return marker;
 }
 
 const char *posting_sheets_unsaid(core_str_t text, uint8_t state) {
@@ -117,7 +117,7 @@ const char *posting_sheets_unsaid(core_str_t text, uint8_t state) {
 }
 
 core_str_t posting_sheets_more_than_a_word(core_str_t text) {
-    if (text.ptr == NULL || memchr(text.ptr, ' ', text.len) == NULL) return (core_str_t){0};
+    if (text.ptr == NULL || (text.ptr != posting_sheets_refused() && memchr(text.ptr, ' ', text.len) == NULL)) return (core_str_t){0};
     return text;
 }
 
@@ -134,17 +134,6 @@ void posting_sheets_put_said(rows *builder, posting_sheets_said_keys keys, core_
     else rows_text(builder, keys.unsaid, core_str_from_cstr(unsaid));
 }
 
-core_str_t posting_sheets_told(core_str_t text, uint8_t state) {
-    if (text.ptr == NULL || !holds_what_no_page_shows(text)) return text;
-    if (state == POSTING_COLUMNS_STATE_NOT_SENT) return core_str_from_cstr("Refused by the channel. Ask Claude what the channel answered.");
-    return core_str_from_cstr("A long number, a key or an address stands here, which this page does not show. Ask Claude for these words.");
-}
-
-core_str_t posting_sheets_says(core_str_t text, uint8_t state) {
-    if (text.ptr == NULL || memchr(text.ptr, ' ', text.len) == NULL) return (core_str_t){0};
-    return posting_sheets_told(text, state);
-}
-
 static bool needs_nobody(const posting_columns_item *item) {
     if (item->state == POSTING_COLUMNS_STATE_PLANNED) return item->leaves_words.len > 0u;
     return item->state == POSTING_COLUMNS_STATE_POSTED || item->state == POSTING_COLUMNS_STATE_SENDING ||
@@ -153,11 +142,6 @@ static bool needs_nobody(const posting_columns_item *item) {
 
 bool posting_sheets_is_to_ask(core_str_t told, const posting_columns_item *item) {
     return told.len == 0u && item->needs.len == 0u && item->step.len == 0u && !needs_nobody(item);
-}
-
-core_str_t posting_sheets_or_ask(core_str_t told, const posting_columns_item *item) {
-    if (!posting_sheets_is_to_ask(told, item)) return told;
-    return core_str_from_cstr("Ask Claude what to do with this post.");
 }
 
 static char capital_of(char sign) {

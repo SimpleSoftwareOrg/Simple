@@ -4,8 +4,6 @@
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
-enum { WHERE_BYTES = 64 };
-
 typedef struct where_range {
     uint32_t first;
     uint32_t last;
@@ -33,23 +31,9 @@ static uint32_t service_of(const posting_sheets_source *source) {
 
 void posting_sheets_put_service(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     const uint32_t service = service_of(source);
-    if (service == 0u) return;
+    if (service == 0u || item->channel.len == 0u) return;
     rows_text(builder, POSTING_ROW_KEY_SERVICE, core_str_from_cstr(WHERE_WORDS[service]));
     rows_unsigned(builder, POSTING_ROW_KEY_SERVICE_IN_NAME, core_str_starts_with(item->channel, core_str_from_cstr(WHERE_SERVICES[service])) ? 1u : 0u);
-}
-
-void posting_sheets_put_where(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
-    const uint32_t number = service_of(source);
-    const char *service = number == 0u ? NULL : WHERE_SERVICES[number];
-    char room[WHERE_BYTES];
-    posting_view_buf buf = {.data = room, .cap = sizeof room};
-    if (item->has_item_id == 0u || item->channel.len == 0u) return;
-    if (service != NULL && !core_str_starts_with(item->channel, core_str_from_cstr(service))) {
-        posting_view_buf_cstr(&buf, service);
-        posting_view_buf_cstr(&buf, ", ");
-    }
-    posting_view_buf_plain(&buf, item->channel.ptr, item->channel.len);
-    rows_text(builder, POSTING_SHEETS_KEY_WHERE, (core_str_t){room, buf.used});
 }
 
 static uint32_t point_at(core_str_t text, size_t pos, size_t bytes) {
@@ -78,14 +62,6 @@ static bool is_drawn_whole(core_str_t text) {
         pos += bytes;
     }
     return true;
-}
-
-void posting_sheets_put_signs(rows *builder, core_str_t text) {
-    if (text.ptr == NULL || is_drawn_whole(text)) return;
-    rows_begin(builder, POSTING_SHEETS_SHAPE_UNREAD);
-    rows_text(builder, POSTING_SHEETS_UNREAD_KEY_ID, core_str_from_cstr("signs"));
-    rows_text(builder, POSTING_SHEETS_UNREAD_KEY_TEXT,
-              core_str_from_cstr("A sign that this device cannot draw is an empty box or nothing here. The post itself is not changed."));
 }
 
 bool posting_sheets_has_strange_signs(core_str_t text) {

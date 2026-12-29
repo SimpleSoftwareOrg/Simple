@@ -26,16 +26,16 @@ typedef struct claims_page {
     bool is_doubted;
     bool approval_has_why;
     bool waits_unsent;
-    char state[32];
-    char label[32];
     char row[32];
+    char state[CLAIMS_WORDS];
+    char leaves[CLAIMS_WORDS];
     char reason[CLAIMS_WORDS];
-    char approval[32];
+    char approval[CLAIMS_WORDS];
     char says[CLAIMS_WORDS];
-    char held[CLAIMS_WORDS];
-    char warning[CLAIMS_WORDS];
+    char left_there[CLAIMS_WORDS];
+    char way_out[CLAIMS_WORDS];
+    char look[CLAIMS_WORDS];
     char needs[CLAIMS_WORDS];
-    char line[CLAIMS_WORDS];
     char place[CLAIMS_WORDS];
 } claims_page;
 

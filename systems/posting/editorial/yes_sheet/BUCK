@@ -5,15 +5,12 @@ c_library(
     srcs = ["src/yes_sheet.c"],
     headers = ["yes_sheet.h"],
     deps = [
-        "//lib/base/core:core",
         "//systems/posting/editorial/posting_shapes:posting_shapes",
         "//systems/posting/editorial/posting_values:posting_values",
-        "//systems/posting/editorial/yes_rows:yes_rows",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
-        "//systems/posting/editorial/posts_book:posts_book",
-        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/editorial/yes_rows:yes_rows",
     ],
     visibility = ["PUBLIC"],
 )

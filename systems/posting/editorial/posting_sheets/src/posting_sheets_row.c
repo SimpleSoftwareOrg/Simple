@@ -72,7 +72,14 @@ void posting_sheets_put_looks(rows *builder, const posting_columns_item *item, c
     if (!is_online_said && (source->dropped_warnings & POSTING_PAGE_DROPPED_ONLINE) != 0u) put_look(builder, "old_text");
 }
 
+static void put_night(rows *builder, const posting_columns_item *item, const posting_sheets_viewer *viewer) {
+    if (item->has_night == 0u) return;
+    rows_signed(builder, POSTING_ROW_KEY_NIGHT_DAY, item->night);
+    rows_unsigned(builder, POSTING_ROW_KEY_OTHER_YEAR, posting_sheets_other_year(item->night, viewer));
+}
+
 void posting_sheets_put_row(rows *builder, const posting_sheets_line *line) {
+    static const posting_sheets_moment_keys leaves = {POSTING_ROW_KEY_LEAVES_AT, POSTING_ROW_KEY_LEAVES_OTHER_YEAR};
     const posting_columns_item *item = &line->row->item;
     const char *state = posting_columns_state_word(item->state);
     if (item->has_item_id == 0u) return;
@@ -80,11 +87,11 @@ void posting_sheets_put_row(rows *builder, const posting_sheets_line *line) {
     posting_sheets_put_number(builder, POSTING_ROW_KEY_ID, item->item_id);
     put_link(builder, item);
     put_names(builder, item, line->source);
-    if (item->has_night != 0u) rows_signed(builder, POSTING_ROW_KEY_NIGHT_DAY, item->night);
+    put_night(builder, item, line->source->viewer);
     posting_sheets_put_words(builder, POSTING_ROW_KEY_CHANNEL, item->channel);
     rows_unsigned(builder, POSTING_ROW_KEY_MANY_CHANNELS, line->many_channels ? 1u : 0u);
     if (state != NULL) rows_text(builder, POSTING_ROW_KEY_STATE, core_str_from_cstr(state));
-    if (item->leaves > 0) rows_signed(builder, POSTING_ROW_KEY_LEAVES_AT, item->leaves);
+    posting_sheets_put_moment(builder, leaves, item->leaves, line->source->viewer);
     rows_unsigned(builder, POSTING_ROW_KEY_TEST, item->test != 0u ? 1u : 0u);
     put_reason(builder, item);
     posting_sheets_put_way_out(builder, item, line->source);

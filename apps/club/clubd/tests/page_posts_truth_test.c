@@ -4,7 +4,6 @@
 
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_sheets/tests/claims_words.h"
 
 enum {
     TRUTH_ACTS = 14,
@@ -42,7 +41,8 @@ typedef struct truth_seen {
     bool page_not_sent;
     bool row_online;
     bool page_online;
-    uint8_t reserved[2];
+    bool is_planned_row;
+    uint8_t reserved[1];
 } truth_seen;
 
 typedef struct truth_verb {
@@ -158,36 +158,63 @@ static bool act_say(const char *rest) {
     return true;
 }
 
+static bool says_one_of(const char *name, const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        char word[TRUTH_ID];
+        (void)snprintf(word, sizeof word, "%s\"", words[index]);
+        if (posts_kit_fact(name, word)) return true;
+    }
+    return false;
+}
+
+static bool says_a_way(const char *const *ways, size_t count) {
+    static const char *const silent[] = {"not_sure", "being_sent"};
+    static const char *const holds[] = {"waits_for_the_others", "planned", "too_long"};
+    const bool is_shown = seen.is_planned_row ? !says_one_of("state", silent, 2u) : says_one_of("state", holds, 3u);
+    return is_shown && says_one_of("way_out", ways, count);
+}
+
 static bool says_doubt(void) {
-    return claims_words_said(CLAIMS_WORDS_DOUBT, page_kit_says) || claims_words_said(CLAIMS_WORDS_IN_THE_AIR, page_kit_says);
+    static const char *const states[] = {"not_sure", "being_sent"};
+    static const char *const looks[] = {"post", "change", "deletion", "older", "lost", "settle"};
+    static const char *const ways[] = {"old_online"};
+    return says_one_of("state", states, 2u) || says_one_of("what", looks, 6u) || says_a_way(ways, 1u);
 }
 
 static bool says_online(void) {
-    return claims_words_said(CLAIMS_WORDS_STILL_ONLINE, page_kit_says);
+    static const char *const looks[] = {"old_text", "left"};
+    static const char *const states[] = {"still_online"};
+    return says_one_of("what", looks, 2u) || says_one_of("state", states, 1u) || posts_kit_fact("left_there", "");
 }
 
 static void see_either(void) {
-    seen.denies = seen.denies || claims_words_said(CLAIMS_WORDS_DENIES, page_kit_says);
-    seen.doubts_key = seen.doubts_key || claims_words_said(CLAIMS_WORDS_KEY_NOT_KNOWN, page_kit_says);
-    seen.is_later = seen.is_later || claims_words_said(CLAIMS_WORDS_LATER, page_kit_says);
-    seen.by_hand = seen.by_hand || page_kit_says("\"By hand\"") || claims_words_said(CLAIMS_WORDS_BY_HAND, page_kit_says);
-    seen.says_posted = seen.says_posted || page_kit_says("\"Posted\"");
+    static const char *const denies[] = {"disabled", "off", "stopped", "no_place", "old_online", "quiet_day", "paused", "no_yes", "too_long", "no_key", "not_allowed", "handed_over"};
+    static const char *const unchecked[] = {"unchecked"};
+    static const char *const later[] = {"later"};
+    static const char *const by_hand[] = {"by_hand", "desk"};
+    seen.denies = seen.denies || says_a_way(denies, sizeof denies / sizeof denies[0]);
+    seen.doubts_key = seen.doubts_key || says_a_way(unchecked, 1u);
+    seen.is_later = seen.is_later || says_a_way(later, 1u);
+    seen.by_hand = seen.by_hand || says_one_of("state", by_hand, 1u) || says_a_way(by_hand, 2u);
+    seen.says_posted = seen.says_posted || posts_kit_fact("state", "posted");
 }
 
 static void see_row(void) {
+    seen.is_planned_row = page_kit_says("\"leaves_at\":");
     see_either();
-    seen.promises = page_kit_says("\"holds\":[]") && !says_doubt();
+    seen.promises = seen.is_planned_row && !says_doubt() && (posts_kit_fact("way_out", "itself") || page_kit_says("\"way_out\":null"));
     seen.row_stands = page_kit_says(posts_kit_numbers[POSTS_KIT_WAITING]);
     seen.row_doubts = says_doubt();
-    seen.row_not_sent = page_kit_says("\"text\":\"Not sent\"");
+    seen.row_not_sent = seen.row_stands && page_kit_says("\"unsaid\":") && !posts_kit_fact("state", "") && !seen.is_planned_row;
     seen.row_online = says_online();
 }
 
 static void see_page(void) {
+    seen.is_planned_row = false;
     see_either();
-    seen.promises = seen.promises || page_kit_says("\"Goes out\"");
+    seen.promises = seen.promises || posts_kit_fact("leaves", "goes");
     seen.page_doubts = says_doubt();
-    seen.page_not_sent = page_kit_says("\"text\":\"Not sent\"");
+    seen.page_not_sent = posts_kit_fact("state", "not_sent");
     seen.page_online = says_online();
 }
 

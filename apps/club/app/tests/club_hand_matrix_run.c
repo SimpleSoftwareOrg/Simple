@@ -42,7 +42,7 @@ static void run_dump(const hand_matrix_cell *cell, const char *moment, uint32_t 
     char name[HAND_MATRIX_NAME_BYTES];
     hand_matrix_cell_name(cell, name);
     (void)fprintf(stderr, "CELL %s @%s faults=0x%x page=[%s|%s|%s] row=[%s|%s|%s] sends=%u edits=%u dels=%u on=%u alerts=%u\n",
-                  name, moment, (unsigned)faults, run_snap.page_state, run_snap.page_label, run_snap.page_held,
+                  name, moment, (unsigned)faults, run_snap.page_state, run_snap.page_leaves, run_snap.page_held,
                   run_snap.row_list, run_snap.row_state, run_snap.row_warning,
                   (unsigned)run_snap.sends, (unsigned)run_snap.edits, (unsigned)run_snap.deletes,
                   (unsigned)run_snap.online_count, (unsigned)run_snap.alert_count);

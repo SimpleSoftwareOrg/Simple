@@ -137,7 +137,6 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
-        "//apps/club/face/approval:approval",
         "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",

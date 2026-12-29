@@ -140,7 +140,7 @@ static uint32_t page_cost_rows(ctest_t *test) {
     rows_data data;
     char digits[ROWS_DIGITS_BYTES];
     uint32_t rows = 0u;
-    CHECK(test, rows_data_open(&data, page_cost_place, bytes, &posting_sheets_waiting_table));
+    CHECK(test, rows_data_open(&data, page_cost_place, bytes, &posting_sheets_list_table));
     while (rows_data_next(&data, &place)) {
         if (rows_data_text(&data, place, core_str_from_cstr("id"), digits).len != 0u) rows++;
     }

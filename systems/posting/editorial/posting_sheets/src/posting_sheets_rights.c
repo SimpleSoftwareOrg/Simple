@@ -2,14 +2,12 @@
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
-enum { RIGHTS_ROLE = 1, RIGHTS_YES = 2, RIGHTS_SETS = 4, RIGHTS_ACTIONS = 4, RIGHTS_WORD_BYTES = 16, RIGHTS_WORDS = 8 };
+enum { RIGHTS_ROLE = 1, RIGHTS_YES = 2, RIGHTS_ACTIONS = 4, RIGHTS_WORD_BYTES = 16, RIGHTS_WORDS = 8 };
 
 typedef struct rights_word {
     char word[RIGHTS_WORD_BYTES];
     uint8_t action;
 } rights_word;
-
-static const char *const RIGHTS_NAMES[RIGHTS_SETS] = {"", "the role of an editor", "the approver right", "the role of an editor and the approver right"};
 
 static const rights_word RIGHTS_OF_WORDS[RIGHTS_WORDS] = {
     {"withdraw", POSTING_TOOL_WITHDRAW}, {"edit", POSTING_TOOL_EDIT}, {"reject", POSTING_TOOL_REJECT}, {"schedule", POSTING_TOOL_SCHEDULE},
@@ -68,20 +66,4 @@ core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *vie
         start = pos + 1u;
     }
     return text;
-}
-
-void posting_sheets_put_lacking(posting_view_buf *buf, const char *why, uint8_t lacks) {
-    const char *name = RIGHTS_NAMES[lacks % RIGHTS_SETS];
-    posting_view_buf_cstr(buf, why);
-    posting_view_buf_cstr(buf, " you need ");
-    posting_view_buf_cstr(buf, name);
-    posting_view_buf_cstr(buf, " in posting. Tell Claude: \"Give me ");
-    posting_view_buf_cstr(buf, name);
-    posting_view_buf_cstr(buf, " in posting.\"");
-}
-
-void posting_sheets_put_no_yes(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "Read the text. You may read posts, but not approve them yet. To get that right, tell Claude: \"Give me ");
-    posting_view_buf_cstr(buf, RIGHTS_NAMES[RIGHTS_YES]);
-    posting_view_buf_cstr(buf, " in posting.\"");
 }

@@ -18,6 +18,8 @@ static const rows_field posting_row_fields[] = {
      .states = "named nameless gone none"},
     {.name = "night_day", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Night", .fact = "The day of its event"},
+    {.name = "other_year", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Other year", .fact = "Whether night_day is in another year than today"},
     {.name = "channel", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_CHANNEL, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Channel", .fact = "The name of the channel it goes to"},
     {.name = "many_channels", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_MANY_CHANNELS, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS,
@@ -26,6 +28,8 @@ static const rows_field posting_row_fields[] = {
      .class = ROWS_CLASS_OPEN, .label = "State", .fact = "Where it stands", .states = ROW_STATES},
     {.name = "leaves_at", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_LEAVES_AT, .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Goes out", .fact = "When it goes out, or was to go out"},
+    {.name = "leaves_other_year", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_LEAVES_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Other year", .fact = "Whether leaves_at is in another year than today"},
     {.name = "test", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_TEST, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Test", .fact = "Whether its channel is a test channel"},
     {.name = "said", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_SAID, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
@@ -81,8 +85,12 @@ static const rows_field posting_row_fields[] = {
      .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Channel for Claude", .fact = "The channel to say to Claude, without quotes"},
     {.name = "starts_at", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_STARTS_AT, .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Begins", .fact = "When its event begins"},
+    {.name = "starts_other_year", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_STARTS_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Other year", .fact = "Whether starts_at or event_at is in another year than today"},
     {.name = "ends_at", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_ENDS_AT, .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Ends", .fact = "When its event ends"},
+    {.name = "ends_other_year", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_ENDS_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Other year", .fact = "Whether ends_at is in another year than today"},
     {.name = "event_at", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_EVENT_AT, .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Date", .fact = "When the event was to begin, for a post whose event is no longer known in full"},
     {.name = "button", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_BUTTON, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
@@ -111,6 +119,8 @@ static const rows_field posting_row_fields[] = {
      .class = ROWS_CLASS_OPEN, .label = "State", .fact = "Where it stands on this channel", .states = ROW_STATES},
     {.name = "since_at", .shape = POSTING_SHEETS_SHAPE_PLACE, .key = POSTING_PLACE_KEY_SINCE_AT, .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Since", .fact = "Since when"},
+    {.name = "other_year", .shape = POSTING_SHEETS_SHAPE_PLACE, .key = POSTING_PLACE_KEY_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Other year", .fact = "Whether since_at is in another year than today"},
     {.name = "says", .shape = POSTING_SHEETS_SHAPE_PLACE, .key = POSTING_PLACE_KEY_SAYS, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "In detail", .fact = "What Claude says about this place, when it is not the same as says of the post"},
     {.name = "unsaid", .shape = POSTING_SHEETS_SHAPE_PLACE, .key = POSTING_PLACE_KEY_UNSAID, .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_ALWAYS,
@@ -150,7 +160,7 @@ static const rows_list posting_row_lists[] = {
     {.name = "unread", .shape = POSTING_SHEETS_SHAPE_UNREAD, .parent = POSTING_SHEETS_SHAPE_POST},
 };
 
-enum { ROW_LIST_FIELDS = 17, ROW_LIST_LISTS = 1 };
+enum { ROW_LIST_FIELDS = 19, ROW_LIST_LISTS = 1 };
 
 const rows_table posting_sheets_list_table = {
     .columns = posting_row_fields,

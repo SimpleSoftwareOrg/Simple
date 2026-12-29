@@ -145,3 +145,24 @@ uint32_t posts_kit_rest(void) {
     place = strstr(page_kit_reply, some);
     return place == NULL ? 0u : strtoul(place + strlen(some), NULL, 10) & UINT32_MAX;
 }
+
+static bool posts_find_fact(const char *from, const char *end, const char *name, const char *value) {
+    char words[POSTS_TARGET_BYTES];
+    const char *place;
+    (void)snprintf(words, sizeof words, "\"%s\":\"%s", name, value);
+    place = strstr(from, words);
+    return place != NULL && (end == NULL || place < end);
+}
+
+bool posts_kit_fact(const char *name, const char *value) {
+    return posts_find_fact(page_kit_reply, NULL, name, value);
+}
+
+bool posts_kit_fact_of(const char *number, const char *name, const char *value) {
+    static const char mark[] = "\"to_post\":\"/posts/";
+    char words[POSTS_TARGET_BYTES];
+    const char *row;
+    (void)snprintf(words, sizeof words, "%s%s", mark, number);
+    row = strstr(page_kit_reply, words);
+    return row != NULL && posts_find_fact(row, strstr(row + 1, mark), name, value);
+}

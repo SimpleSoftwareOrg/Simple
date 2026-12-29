@@ -376,7 +376,7 @@ static bool said_looks(uint8_t state, uint8_t dropped, const char *what, uint32_
     show.row.item.state = state;
     show.source.dropped_warnings = dropped;
     return said_what(&show, POSTING_SHEETS_SHAPE_LOOK, what) &&
-           posting_sheets_kit_count(&said_pair, &posting_sheets_list_table, POSTING_SHEETS_SHAPE_LOOK) == count;
+           posting_sheets_kit_count(&said_pair, POSTING_SHEETS_SHAPE_LOOK) == count;
 }
 
 static void what_is_not_known_is_to_be_looked_at(ctest_t *test) {
