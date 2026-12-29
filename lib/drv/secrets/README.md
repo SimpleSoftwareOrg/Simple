@@ -140,7 +140,7 @@ composition root uses it for every fault of the book, and decides itself whether
 the book is refused (`SECRETS_KEY_E_TWIN`); two equal ones in the credentials file do not stop the server. The withheld value is still
 found by `secrets_for_host_at` and `secrets_held_at`, so an answer that repeats it is still scrubbed.
 For a key that comes from elsewhere (`lib/drv/keystore`) the caller asks with the same table: `secrets_bot_beside(store, name, position)`
-gives the rules of the other accounts' bot tokens, `NULL` past the last, and `secrets_bot_yields(store, key, beside)` is true when an account that
+gives the rules of the bot tokens of the accounts that come first, `NULL` past the last, and `secrets_bot_yields(store, key, beside)` is true when an account that
 comes first has the bot of `key`, in this store or as `beside`.
 
 **Lookups.** A name that is in the table and has a row in the book is answered from the book alone: `secrets_for_host` only for

@@ -178,12 +178,13 @@ static bool twin_two_beside(const char *name, uint32_t first, uint32_t second) {
     return twin_beside(name, 0, first) && twin_beside(name, 1, second) && twin_beside(name, 2, 0);
 }
 
-static void t_secrets_the_bots_beside_a_bot_are_those_of_other_accounts(ctest_t *test) {
+static void t_secrets_the_bots_beside_a_bot_are_those_that_come_first(ctest_t *test) {
     CHECK(test, kit_load("NOTHING=fake\n") == SECRETS_OK);
     CHECK(test, twin_beside("BOT_TEST", 0, 0));
     secrets_keys_apart(kit_store(), twin_rules, sizeof twin_rules / sizeof twin_rules[0]);
-    CHECK(test, twin_two_beside("BOT_TEST", TWIN_LIVE, TWIN_STAFF));
-    CHECK(test, twin_two_beside("BOT_LIVE", TWIN_TEST, TWIN_STAFF));
+    CHECK(test, twin_beside("BOT_LIVE", 0, 0));
+    CHECK(test, twin_beside("BOT_TEST", 0, TWIN_LIVE) && twin_beside("BOT_TEST", 1, 0));
+    CHECK(test, twin_two_beside("BOT_STAFF", TWIN_TEST, TWIN_LIVE));
     CHECK(test, twin_beside("LONG_CODE", 0, 0) && twin_beside("NO_SUCH_NAME", 0, 0));
     CHECK(test, secrets_bot_beside(NULL, core_str_from_cstr("BOT_TEST"), 0) == NULL);
 }
@@ -201,4 +202,4 @@ CTEST_SUITE("secrets_twin",
             {"a_removed_key_cannot_bring_the_twin_of_the_file_back", t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back},
             {"a_key_from_elsewhere_yields_to_the_first_account", t_secrets_a_key_from_elsewhere_yields_to_the_first_account},
             {"a_key_from_elsewhere_stands_before_the_others", t_secrets_a_key_from_elsewhere_stands_before_the_others},
-            {"the_bots_beside_a_bot_are_those_of_other_accounts", t_secrets_the_bots_beside_a_bot_are_those_of_other_accounts})
+            {"the_bots_beside_a_bot_are_those_that_come_first", t_secrets_the_bots_beside_a_bot_are_those_that_come_first})

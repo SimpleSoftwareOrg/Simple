@@ -91,9 +91,9 @@ static void t_a_request_asks_once_for_each_of_the_three(ctest_t *test) {
     const fx_script script = fx_ok(200, "{}");
     fx_call call;
     CHECK(test, start());
-    call = fx_get("alpha.example", 1);
-    call.path = fx_secret(&path_part, "BOT_TEST");
-    call.auth = fx_secret(&auth_part, "BOT_TEST");
+    call = fx_get("beta.example", 1);
+    call.path = fx_secret(&path_part, "BOT_STAFF");
+    call.auth = fx_secret(&auth_part, "BOT_STAFF");
     CHECK(test, https_fx_serve(&call, &script));
     CHECK(test, fx_answer_is(FIRST, HTTPS_ANSWERED, 1));
     CHECK_EQ_U64(test, https_kit_made.asked[MADE_VALUE], BOTS);
@@ -106,8 +106,9 @@ static void t_a_request_asks_once_for_each_of_the_three(ctest_t *test) {
 static void t_a_bot_that_is_not_there_is_no_obstacle(ctest_t *test) {
     CHECK(test, start());
     https_kit_made.entries[LIVE].value = "";
-    https_kit_made.entries[STAFF].deleted = true;
     CHECK(test, sent("alpha.example", "BOT_TEST", BOT_TWO));
+    https_kit_made.entries[TEST].deleted = true;
+    CHECK(test, sent("beta.example", "BOT_STAFF", BOT_THREE));
     CHECK(test, no_bot_held());
 }
 
@@ -120,8 +121,18 @@ static void t_a_bot_the_store_cannot_answer_for_stops_the_request(ctest_t *test)
     CHECK(test, start());
     https_kit_made.slow_ms = SLOW_MS;
     fx_lines_begin();
-    CHECK(test, not_sent("alpha.example", "BOT_TEST"));
-    CHECK(test, strstr(fx_lines_end(), "gave no BOT_STAFF (no answer)") != NULL);
+    CHECK(test, not_sent("beta.example", "BOT_STAFF"));
+    CHECK(test, strstr(fx_lines_end(), "gave no BOT_LIVE (no answer)") != NULL);
+}
+
+static void t_the_live_bot_asks_for_no_other(ctest_t *test) {
+    CHECK(test, start());
+    https_kit_made.entries[TEST].refused = true;
+    https_kit_made.entries[STAFF].refused = true;
+    CHECK(test, sent("alpha.example", "BOT_LIVE", BOT_ONE));
+    CHECK_EQ_U64(test, https_kit_made.asked[MADE_VALUE], 1);
+    CHECK(test, not_sent("beta.example", "BOT_STAFF"));
+    CHECK(test, no_bot_held());
 }
 
 static void t_a_key_of_the_file_counts_too(ctest_t *test) {
@@ -138,14 +149,14 @@ static void t_a_key_of_the_file_counts_too(ctest_t *test) {
 static void t_a_bot_there_is_no_room_for_stops_the_request(ctest_t *test) {
     CHECK(test, start());
     fx_driver.fetched_count = HTTPS_STORE_KEYS - BOTS;
-    CHECK(test, sent("alpha.example", "BOT_TEST", BOT_TWO));
+    CHECK(test, sent("beta.example", "BOT_STAFF", BOT_THREE));
     fx_driver.fetched_count = HTTPS_STORE_KEYS - BOTS + 1;
-    CHECK(test, not_sent("alpha.example", "BOT_TEST"));
+    CHECK(test, not_sent("beta.example", "BOT_STAFF"));
 }
 
 static void t_an_answer_with_another_bot_of_the_table_is_dropped(ctest_t *test) {
     CHECK(test, start());
-    CHECK(test, ask("alpha.example", "BOT_LIVE", "{\"part\":\"second-second-second\"}"));
+    CHECK(test, ask("beta.example", "BOT_STAFF", "{\"part\":\"second-second-second\"}"));
     CHECK(test, fx_answer_is(FIRST, HTTPS_BAD_ANSWER, 1));
     CHECK(test, fx_answer_tail(FIRST).len == 0 && no_bot_held());
 }
@@ -155,6 +166,7 @@ CTEST_SUITE("https_apart",
             {"the_staff_bot_gives_way_to_a_bot_of_another_host", t_the_staff_bot_gives_way_to_a_bot_of_another_host},
             {"a_request_asks_once_for_each_of_the_three", t_a_request_asks_once_for_each_of_the_three},
             {"a_bot_that_is_not_there_is_no_obstacle", t_a_bot_that_is_not_there_is_no_obstacle},
+            {"the_live_bot_asks_for_no_other", t_the_live_bot_asks_for_no_other},
             {"a_bot_the_store_cannot_answer_for_stops_the_request", t_a_bot_the_store_cannot_answer_for_stops_the_request},
             {"a_key_of_the_file_counts_too", t_a_key_of_the_file_counts_too},
             {"a_bot_there_is_no_room_for_stops_the_request", t_a_bot_there_is_no_room_for_stops_the_request},
