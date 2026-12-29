@@ -14,9 +14,9 @@ Outer shape: `MONTH` (always one row, `id = "month"`). Every column is a fact an
 
 | Shape, list | Facts |
 |---|---|
-| `MONTH`, outer | `id`, `coming_count`, `coming_cut`, `due_count`, `today_day`, `chosen_day`, `past` (`whole`, `cut`, `unread`) |
-| `ENTRY`, `entries` | `id`, `title`, `title_short`, `day`, `start` (clock), `state`, `due`, `to` (link, thing `night`); short names, because 60 of them have to fit into one block |
-| `LATER`, `later` | the same, only the coming nights after the month of `chosen_day` |
+| `MONTH`, outer | `id`, `coming`, `coming_cut`, `due`, `today_day`, `chosen_day`, `past` (`whole`, `cut`, `unread`) |
+| `ENTRY`, `entries` | `id`, `title`, `day`, `at` (clock), `state`, `due`, `to` (link, thing `night`); short names, because 60 of them have to fit into one block |
+| `LATER`, `later` | the same, only the coming nights after the month of `chosen_day`; `title` is cut after a word at 40 letters |
 
 ## Rules
 
@@ -24,10 +24,10 @@ Outer shape: `MONTH` (always one row, `id = "month"`). Every column is a fact an
 - Coming rows are collected once into a sorted array of up to 40 `(place, day)` slots (8 bytes each); the count, the chosen day, duplicate checks and merging all use that array.
 - Past rows are collected once into a sorted array of up to 20 `(place, day)` slots. Duplicate checks compare `id` only when two rows share the same `day`; duplicates keep the `coming` row.
 - Output entries are produced by merging the two sorted arrays in ascending `day` order; on the same day the `past` entry is emitted first. A running coming event dated before the latest past event is never dropped.
-- `coming_count` counts distinct nights, one that still runs from the day before included, in `coming` whose state is not `cancelled`, `draft`, or `hidden`.
+- `coming` counts distinct nights, one that still runs from the day before included, in `coming` whose state is not `cancelled`, `draft`, or `hidden`.
 - `chosen_day` is the day of the first non-cancelled coming event, one that still runs from the day before included, else `today_day`.
 - `past` is `cut` when older nights are left out, by the read or by the bound here.
-- Failed `coming` leaves `coming_count` and `coming_cut` out (not known) and sets `chosen_day` to `today_day`. A `due` that was not asked or failed leaves `due_count` out.
+- Failed `coming` leaves `coming` and `coming_cut` out (not known) and sets `chosen_day` to `today_day`. A `due` that was not asked or failed leaves `due` out.
 - Failed `past` gives `past = unread`.
 - The grid names only the nights of the month it shows; that is why `later` repeats the ones after it.
 - Rows missing `id` or `to_night`, or with `night_day` outside `1..WORDS_LAST_DAY`, are ignored.

@@ -150,9 +150,9 @@ static void t_nights_names_every_coming_night_once(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
         CHECK(test, menu_get("/nights", width, "page02"));
-        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"coming_count\":7,"), 1);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"coming\":7,"), 1);
         for (uint32_t night = 0; night < sizeof names / sizeof names[0]; night++) {
-            (void)snprintf(cell, sizeof cell, "\"title_short\":\"%s\"", names[night]);
+            (void)snprintf(cell, sizeof cell, "\"title\":\"%s\"", names[night]);
             CHECK_EQ_U64(test, menu_count_in(page_kit_reply, cell), 1);
         }
     }
@@ -162,7 +162,7 @@ static void t_nights_opens_the_month_at_the_first_coming_night(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     CHECK(test, menu_get("/nights", 0, "page02"));
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"component\":\"Calendar\""), 1);
-    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"today\":\"2027-01-15\",\"chosen\":\"2027-01-15\""), 1);
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"today_day\":\"2027-01-15\",\"chosen_day\":\"2027-01-15\""), 1);
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"to\":\"/night/2027-01-21\""), 1);
     CHECK(test, !page_kit_says("\"This week\""));
 }
