@@ -45,18 +45,21 @@ static void put_built_in(const screens_ask_run *run, uint8_t kind) {
     }
 }
 
+static void put_one_added(const screens_ask_run *run, const screenbook_name *name) {
+    screenbook_found found;
+    core_str_t text;
+    if (screens_of_the_club.standard(name->kind, name->name, &text) || !screenbook_now(run->book, name, &found)) return;
+    screens_ask_say(run, "\n");
+    screens_ask_thing(run, name);
+    screens_ask_say(run, " | ");
+    put_kept(run, &found, 0);
+}
+
 static void put_added(const screens_ask_run *run, uint8_t kind) {
-    core_str_t names[SCREENBOOK_DOCUMENTS];
-    uint32_t count = screenbook_names(run->book, kind, names, SCREENBOOK_DOCUMENTS);
-    for (uint32_t index = 0; index < count; index++) {
-        const screenbook_name name = {.name = names[index], .whose = SCREENBOOK_THE_CLUB, .kind = kind};
-        screenbook_found found;
-        core_str_t text;
-        if (screens_of_the_club.standard(kind, name.name, &text) || !screenbook_now(run->book, &name, &found)) continue;
-        screens_ask_say(run, "\n");
-        screens_ask_thing(run, &name);
-        screens_ask_say(run, " | ");
-        put_kept(run, &found, 0);
+    for (uint32_t place = 0; place < run->book->document_count && place < SCREENBOOK_DOCUMENTS; place++) {
+        const screenbook_document *document = &run->book->documents[place];
+        const screenbook_name name = {.name = {.ptr = document->name, .len = document->name_bytes}, .whose = document->whose, .kind = kind};
+        if (document->kind == kind && document->whose == SCREENBOOK_THE_CLUB) put_one_added(run, &name);
     }
 }
 

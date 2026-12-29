@@ -38,7 +38,10 @@ static bool bench_open(void) {
                             .shared_count = 1, .module = "screens.ask", .area = area, .area_bytes = sizeof area, .scratch = &scratch,
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs, .input_count = 1};
-    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+    static evwire_report report;
+    evtest_rc rc = evtest_kit_open(&kit, &config, &extra, &report);
+    if (rc != EVTEST_OK) { __builtin_printf("DEBUG open %d finding %d kind %u other %u bytes %llu limit %llu catalog %d inst %u\n", (int)rc, (int)report.finding, report.kind, report.other, (unsigned long long)report.bytes, (unsigned long long)report.limit, (int)report.catalog.finding, report.instance); __builtin_trap(); }
+    return true;
 }
 
 static bool fold(uint16_t kind, const void *payload, size_t bytes) {
@@ -47,7 +50,7 @@ static bool fold(uint16_t kind, const void *payload, size_t bytes) {
 }
 
 static bool person(uint32_t number, const char *name, const char *email) {
-    unsigned char payload[PEOPLE_ROOM];
+    static unsigned char payload[PEOPLE_ROOM];
     people_added added = {.person = number, .name_bytes = strlen(name) & UINT16_MAX, .email_bytes = strlen(email) & UINT16_MAX};
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
@@ -57,7 +60,7 @@ static bool person(uint32_t number, const char *name, const char *email) {
 
 static bool people(void) {
     static const char emails[] = "owner@example.comother@example.com";
-    unsigned char payload[PEOPLE_ROOM];
+    static unsigned char payload[PEOPLE_ROOM];
     people_owners_seeded seeded = {.count = 2, .email_1_bytes = 17, .email_2_bytes = 17};
     memcpy(payload, &seeded, sizeof seeded);
     memcpy(payload + sizeof seeded, emails, sizeof emails - 1);
@@ -150,4 +153,12 @@ uint32_t bench_current(uint8_t kind, const char *name) {
 
 bool bench_says(const char *reply, const char *words) {
     return reply != NULL && strstr(reply, words) != NULL;
+}
+
+bool bench_done(uint16_t tool, const char *arguments, const char *words) {
+    return bench_says(bench_ask(tool, arguments), words) && !last_failed;
+}
+
+bool bench_refused(uint16_t tool, const char *arguments, const char *words) {
+    return bench_says(bench_ask(tool, arguments), words) && last_failed && bench_outputs() == 1u;
 }

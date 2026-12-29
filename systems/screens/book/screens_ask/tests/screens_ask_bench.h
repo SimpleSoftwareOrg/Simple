@@ -30,6 +30,8 @@ __attribute__((warn_unused_result)) const char *bench_ask(uint16_t tool, const c
 __attribute__((warn_unused_result)) const char *bench_press(uint16_t tool, const char *arguments);
 __attribute__((warn_unused_result)) const char *bench_ask_as(uint32_t person, uint16_t tool, const char *arguments);
 __attribute__((warn_unused_result)) bool bench_failed(void);
+__attribute__((warn_unused_result)) bool bench_done(uint16_t tool, const char *arguments, const char *words);
+__attribute__((warn_unused_result)) bool bench_refused(uint16_t tool, const char *arguments, const char *words);
 __attribute__((warn_unused_result)) uint32_t bench_current(uint8_t kind, const char *name);
 __attribute__((warn_unused_result)) bool bench_says(const char *reply, const char *words);
 
