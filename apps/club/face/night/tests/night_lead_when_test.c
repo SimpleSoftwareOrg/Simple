@@ -76,7 +76,7 @@ static void t_the_clock_change_does_not_change_the_wait(ctest_t *test) {
 }
 
 static const char when_next[] = "\"what\":\"next\",\"title\":\"Paper Lanterns\",\"night_day\":\"2027-01-22\",\"start_at\":\"2027-01-22T21:30\","
-                                "\"end_at\":\"2027-01-23T03:00\",\"to_night\":\"night:2027-01-22\",\"from_before\":null,\"begun\":null";
+                                "\"end_at\":\"2027-01-23T03:00\",\"to_night\":\"night:2027-01-22\",\"from_before\":false,\"begun\":null";
 
 static void t_no_event_tonight_leads_with_the_next_one(ctest_t *test) {
     night_kit_event_spec next = {2, "2027-01-22 21:30:00", "2027-01-23 03:00:00", "Paper Lanterns", 1, 0, {0}};

@@ -88,7 +88,7 @@ static void limits_fill_one_shift(rows *builder, const void *subject) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("sh-1"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("ev-missing"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_NAME, *title);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, *title);
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
 }
 
@@ -126,12 +126,12 @@ static void limits_fill_two_long_titles(rows *builder, const void *subject) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("sh-1"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("ev-a"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_NAME, (core_str_t){limits_text_one, 339});
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, (core_str_t){limits_text_one, 339});
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("sh-2"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("ev-b"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_NAME, (core_str_t){limits_text_two, 339});
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, (core_str_t){limits_text_two, 339});
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
 }
 
@@ -268,7 +268,7 @@ static void limits_fill_many_shifts(rows *builder, const void *subject) {
         rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
         rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, (core_str_t){single, 1});
         rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("m"));
-        rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_NAME,
+        rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE,
                        core_str_from_cstr(index < 40 ? "x" : "y"));
         rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
         if (builder->overflow) {

@@ -33,16 +33,16 @@ static bool troubles_named_before(const night_ctx *ctx, uint32_t limit, core_str
     rows_place place = {0};
     for (uint32_t index = 0; index < limit && rows_data_next(&ctx->shifts, &place); index++) {
         if (!night_bit(ctx->shift_orphan_bits, index)) continue;
-        if (core_str_eq(night_read_cell(ctx, (night_slot){&ctx->shifts, place}, "name", digits), name)) return true;
+        if (core_str_eq(night_read_cell(ctx, (night_slot){&ctx->shifts, place}, "event_title", digits), name)) return true;
     }
     return false;
 }
 
 static void troubles_elsewhere(troubles_log *log, const night_ctx *ctx, uint32_t index, rows_place place) {
-    static const night_copy title = {.name = "name", .key = NIGHT_KEY_TITLE};
+    static const night_copy title = {.name = "event_title", .key = NIGHT_KEY_TITLE};
     char digits[ROWS_DIGITS_BYTES];
     night_slot slot = {&ctx->shifts, place};
-    if (troubles_named_before(ctx, index, night_read_cell(ctx, slot, "name", digits))) return;
+    if (troubles_named_before(ctx, index, night_read_cell(ctx, slot, "event_title", digits))) return;
     troubles_put(log, "elsewhere");
     night_put_cells(log->builder, ctx, slot, &title, 1);
 }

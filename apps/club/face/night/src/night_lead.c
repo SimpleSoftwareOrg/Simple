@@ -2,7 +2,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { LEAD_DAY_SECONDS = 86400, LEAD_HOUR_SECONDS = 3600, LEAD_MINUTE_SECONDS = 60, LEAD_HOUR_MINUTES = 60 };
+enum { LEAD_HOUR_SECONDS = 3600, LEAD_MINUTE_SECONDS = 60, LEAD_HOUR_MINUTES = 60 };
 
 static const night_copy lead_event_cells[] = {
     {.name = "title", .key = NIGHT_KEY_TITLE},
@@ -12,7 +12,6 @@ static const night_copy lead_event_cells[] = {
 
 static const night_copy lead_next_cells[] = {
     {.name = "next_title", .key = NIGHT_KEY_TITLE},
-    {.name = "next_day", .key = NIGHT_KEY_NIGHT_DAY, .number = true},
     {.name = "next_start_at", .key = NIGHT_KEY_START_AT, .number = true},
     {.name = "next_end_at", .key = NIGHT_KEY_END_AT, .number = true},
     {.name = "to_next", .key = NIGHT_KEY_TO_NIGHT},
@@ -26,7 +25,7 @@ static const night_copy lead_shift_cells[] = {
 };
 
 static void lead_put_wait(rows *builder, int64_t seconds) {
-    if (seconds <= 0 || seconds >= LEAD_DAY_SECONDS) return;
+    if (seconds <= 0) return;
     rows_signed_data(builder, NIGHT_KEY_WAIT_HOURS, seconds / LEAD_HOUR_SECONDS);
     rows_signed_data(builder, NIGHT_KEY_WAIT_MINUTES, seconds / LEAD_MINUTE_SECONDS % LEAD_HOUR_MINUTES);
 }
@@ -38,7 +37,7 @@ static void lead_put_event(rows *builder, const night_ctx *ctx, const night_lead
     int64_t start = 0;
     night_put_cells(builder, ctx, slot, lead_event_cells, sizeof lead_event_cells / sizeof *lead_event_cells);
     if (from_before ? night_read_number(ctx, slot, "night_day", &night) : ctx->has_night) {
-        rows_signed_data(builder, NIGHT_KEY_NIGHT_DAY, night);
+        night_put_day(builder, ctx, night);
         night_put_night_link(builder, NIGHT_KEY_TO_NIGHT, night);
     }
     night_put_switch(builder, NIGHT_KEY_FROM_BEFORE, from_before);
@@ -52,7 +51,10 @@ static void lead_put_next(rows *builder, const night_ctx *ctx) {
     int64_t today = eutime_local_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t night = 0;
     night_put_cells(builder, ctx, slot, lead_next_cells, sizeof lead_next_cells / sizeof *lead_next_cells);
-    if (night_read_number(ctx, slot, "next_day", &night) && night >= today) rows_signed_data(builder, NIGHT_KEY_WAIT_DAYS, night - today);
+    night_put_switch(builder, NIGHT_KEY_FROM_BEFORE, false);
+    if (!night_read_number(ctx, slot, "next_day", &night)) return;
+    night_put_day(builder, ctx, night);
+    if (night >= today) rows_signed_data(builder, NIGHT_KEY_WAIT_DAYS, night - today);
 }
 
 static const char *lead_shift_state(const night_lead *lead) {

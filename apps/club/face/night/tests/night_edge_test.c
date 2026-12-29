@@ -56,7 +56,7 @@ static void edge_put_shift(rows *builder, const edge_shift_spec *spec) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr(spec->row_id));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr(spec->event_id));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_NAME, core_str_from_cstr(spec->title));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, core_str_from_cstr(spec->title));
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, spec->night_day);
     rows_text_data(builder, VIEW_SHIFTS_KEY_POSITION_NAME, core_str_from_cstr("barman"));
 }
@@ -169,7 +169,7 @@ static void edge_fill_dup_troubles(rows *builder, const void *subject) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("sh-6"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("ev-13"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_NAME, core_str_from_cstr("GoneSet"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, core_str_from_cstr("GoneSet"));
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr("gone"));
 }

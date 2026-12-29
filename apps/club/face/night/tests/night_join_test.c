@@ -11,23 +11,24 @@ static night_kit_buf join_out;
 
 static const char golden_simple[] =
     "[{\"id\":\"night\",\"night_day\":\"2026-12-04\",\"events_count\":1,\"left_out_count\":0,\"next_title\":null,\"next_day\":null,"
-    "\"next_in_days_count\":null,\"to_next\":null,\"earlier_day\":null,\"later_day\":null,\"to_earlier\":null,"
-    "\"to_later\":null,\"troubles\":[],\"lead\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
-    "\"title\":\"Velvet\",\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"state\":\"open\",\"kind\":\"party\","
-    "\"line_up\":\"DJ Alpha\",\"line_up_more_count\":0,\"about\":\"Short EN\",\"dress\":\"Black\",\"what\":\"coming\",\"first\":true,"
-    "\"leads\":false,\"night_day\":\"2026-12-04\",\"to_night\":\"night:2026-12-04\",\"series\":null,"
+    "\"next_other_year\":null,\"next_in_days_count\":null,\"to_next\":null,\"earlier_day\":null,\"later_day\":null,"
+    "\"to_earlier\":null,\"to_later\":null,\"troubles\":[],\"lead\":[],"
+    "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\",\"start_at\":\"2026-12-04T22:00\","
+    "\"end_at\":\"2026-12-05T06:00\",\"state\":\"open\",\"kind\":\"party\",\"line_up\":\"DJ Alpha\",\"line_up_more_count\":0,"
+    "\"about\":\"Short EN\",\"dress\":\"Black\",\"what\":\"coming\",\"first\":true,\"leads\":false,\"night_day\":\"2026-12-04\","
+    "\"other_year\":false,\"to_night\":\"night:2026-12-04\",\"series\":null,"
     "\"tickets\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1\",\"name\":\"Single\",\"number_count\":1,\"for_two\":false,"
     "\"price_cents\":1500},{\"id\":\"e1000000-0000-0000-0000-000000000001.2\",\"name\":\"Couple\",\"number_count\":2,"
     "\"for_two\":true,\"price_cents\":2500}],\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\","
     "\"position_name\":\"barman\",\"position_number\":1,\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\","
-    "\"state\":\"planned\",\"overlap\":false,\"leads\":false,\"other_name\":null,\"other_start_at\":null,"
-    "\"other_end_at\":null}]}]}]";
+    "\"state\":\"planned\",\"overlap\":false,\"leads\":false,\"overlap_title\":null,\"overlap_start_at\":null,"
+    "\"overlap_end_at\":null}]}]}]";
 
 static const char golden_failed[] =
-    "[{\"id\":\"night\",\"night_day\":null,\"events_count\":null,\"left_out_count\":null,"
-    "\"next_title\":null,\"next_day\":null,\"next_in_days_count\":null,\"to_next\":null,"
-    "\"earlier_day\":null,\"later_day\":null,\"to_earlier\":null,\"to_later\":null,"
-    "\"troubles\":[{\"id\":\"trouble-1\",\"why\":\"calendar_unread\",\"title\":null}],\"lead\":[],\"events\":[]}]";
+    "[{\"id\":\"night\",\"night_day\":null,\"events_count\":null,\"left_out_count\":null,\"next_title\":null,\"next_day\":null,"
+    "\"next_other_year\":null,\"next_in_days_count\":null,\"to_next\":null,\"earlier_day\":null,\"later_day\":null,"
+    "\"to_earlier\":null,\"to_later\":null,\"troubles\":[{\"id\":\"trouble-1\",\"why\":\"calendar_unread\",\"title\":null}],"
+    "\"lead\":[],\"events\":[]}]";
 
 static const char join_barman[] =
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\",\"position_name\":\"barman\",\"position_number\":1,\"start_at\":\"2026-12-04T22:00\"";
@@ -41,6 +42,7 @@ static bool join_run(bool one_night) {
         .shifts = &shift_data,
         .calendar_state = NIGHT_READ,
         .shifts_state = NIGHT_READ,
+        .now_utc = night_kit_local("2026-12-04 12:00:00"),
         .one_night = one_night,
     };
     return night_kit_run_join(&ask, &join_out) && night_kit_check_sound(&join_out);
@@ -116,8 +118,8 @@ static void t_two_shifts_at_one_event_keep_both_and_overlap_note(ctest_t *test) 
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, join_barman) && night_kit_json_has(json, "\"position_name\":\"host\""));
     CHECK_EQ_U64(test, night_kit_count(json, "\"overlap\":true"), 2);
-    CHECK(test, night_kit_json_has(json, "\"position_name\":\"host\",\"overlap\":true,\"other_name\":null,\"other_start_at\":\"2026-12-04T22:00\","
-                                         "\"other_end_at\":\"2026-12-05T06:00\""));
+    CHECK(test, night_kit_json_has(json, "\"position_name\":\"host\",\"overlap\":true,\"overlap_title\":null,\"overlap_start_at\":\"2026-12-04T22:00\","
+                                         "\"overlap_end_at\":\"2026-12-05T06:00\""));
 }
 
 static void t_no_shift_leaves_mine_empty(ctest_t *test) {

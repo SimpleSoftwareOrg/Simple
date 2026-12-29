@@ -2,7 +2,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { NIGHT_TABLE_COLUMNS = 70, NIGHT_TABLE_LISTS = 6 };
+enum { NIGHT_TABLE_COLUMNS = 73, NIGHT_TABLE_LISTS = 6 };
 
 static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
     {.name = "id", .shape = NIGHT_SHAPE_NIGHT, .key = NIGHT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
@@ -23,6 +23,9 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
     {.name = "next_day", .shape = NIGHT_SHAPE_NIGHT, .key = NIGHT_KEY_NEXT_DAY, .kind = ROWS_COLUMN_DAY,
      .label = "Next night", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "The night of that event"},
+    {.name = "next_other_year", .shape = NIGHT_SHAPE_NIGHT, .key = NIGHT_KEY_NEXT_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .label = "Next in another year", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "That day is in another year than today, so its year has to be written"},
     {.name = "next_in_days_count", .shape = NIGHT_SHAPE_NIGHT, .key = NIGHT_KEY_NEXT_IN_DAYS, .kind = ROWS_COLUMN_NUMBER,
      .label = "Days to the next", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "Days from today to that night, below zero when it has passed"},
@@ -64,6 +67,9 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
     {.name = "night_day", .shape = NIGHT_SHAPE_LEAD, .key = NIGHT_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "Its night; an event that still runs may have begun on an earlier one"},
+    {.name = "other_year", .shape = NIGHT_SHAPE_LEAD, .key = NIGHT_KEY_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .label = "Another year", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "That day is in another year than today, so its year has to be written"},
     {.name = "start_at", .shape = NIGHT_SHAPE_LEAD, .key = NIGHT_KEY_START_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Begins", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "When it begins"},
@@ -135,6 +141,9 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
     {.name = "night_day", .shape = NIGHT_SHAPE_EVENT, .key = NIGHT_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "The night on which it begins"},
+    {.name = "other_year", .shape = NIGHT_SHAPE_EVENT, .key = NIGHT_KEY_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .label = "Another year", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "That day is in another year than today, so its year has to be written"},
     {.name = "start_at", .shape = NIGHT_SHAPE_EVENT, .key = NIGHT_KEY_START_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Begins", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "When it begins"},
@@ -213,13 +222,13 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
     {.name = "overlap", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OVERLAP, .kind = ROWS_COLUMN_SWITCH,
      .label = "Overlaps", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "It overlaps another own shift"},
-    {.name = "other_name", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OTHER, .kind = ROWS_COLUMN_WORDS,
+    {.name = "overlap_title", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OVERLAP_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Other event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "The event of that other shift; not known: the same event or a gone one"},
-    {.name = "other_start_at", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OTHER_START_AT, .kind = ROWS_COLUMN_MOMENT,
+    {.name = "overlap_start_at", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OVERLAP_START_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Other from", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "When the other shift begins"},
-    {.name = "other_end_at", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OTHER_END_AT, .kind = ROWS_COLUMN_MOMENT,
+    {.name = "overlap_end_at", .shape = NIGHT_SHAPE_MINE, .key = NIGHT_KEY_OVERLAP_END_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Other until", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "When the other shift ends"},
 };

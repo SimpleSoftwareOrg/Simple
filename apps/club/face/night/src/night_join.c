@@ -110,10 +110,14 @@ static void join_put_root(rows *builder, const night_ctx *ctx) {
         {.name = "to_earlier", .key = NIGHT_KEY_TO_EARLIER},
         {.name = "to_later", .key = NIGHT_KEY_TO_LATER},
     };
+    int64_t next = 0;
     rows_begin(builder, NIGHT_SHAPE_NIGHT);
     night_put_word(builder, NIGHT_KEY_ROW, "night");
     if (ctx->calendar_state != NIGHT_READ) return;
     night_put_cells(builder, ctx, (night_slot){&ctx->root_data, ctx->root}, cells, sizeof cells / sizeof *cells);
+    if (night_read_number(ctx, (night_slot){&ctx->root_data, ctx->root}, "next_day", &next)) {
+        night_put_switch(builder, NIGHT_KEY_NEXT_OTHER_YEAR, night_other_year(ctx, next));
+    }
     rows_unsigned_data(builder, NIGHT_KEY_LEFT_OUT, ctx->rest);
 }
 

@@ -100,7 +100,7 @@ static void fuzz_fill_shifts(rows *builder, const void *subject) {
         rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
         fuzz_put_token(builder, VIEW_SHIFTS_KEY_ROW, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, VIEW_SHIFTS_KEY_EVENT, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
-        fuzz_put_token(builder, VIEW_SHIFTS_KEY_EVENT_NAME, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, VIEW_SHIFTS_KEY_STATE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         if ((fuzz_byte(&fuzz_state) & 1u) != 0) {
             fuzz_put_token(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, (uint8_t)(fuzz_byte(&fuzz_state) % 6));

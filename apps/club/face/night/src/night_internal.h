@@ -63,9 +63,11 @@ enum {
     NIGHT_KEY_PRICE = 43,
     NIGHT_KEY_FOR_TWO = 44,
     NIGHT_KEY_OVERLAP = 45,
-    NIGHT_KEY_OTHER = 46,
-    NIGHT_KEY_OTHER_START_AT = 47,
-    NIGHT_KEY_OTHER_END_AT = 48
+    NIGHT_KEY_OVERLAP_TITLE = 46,
+    NIGHT_KEY_OVERLAP_START_AT = 47,
+    NIGHT_KEY_OVERLAP_END_AT = 48,
+    NIGHT_KEY_OTHER_YEAR = 49,
+    NIGHT_KEY_NEXT_OTHER_YEAR = 50
 };
 
 enum {
@@ -194,6 +196,8 @@ typedef struct night_copy {
 
 void night_put_cells(rows *builder, const night_ctx *ctx, night_slot slot, const night_copy *cells, uint32_t count);
 void night_put_night_link(rows *builder, uint8_t key, int64_t night);
+void night_put_day(rows *builder, const night_ctx *ctx, int64_t night);
+__attribute__((warn_unused_result)) bool night_other_year(const night_ctx *ctx, int64_t day);
 void night_put_switch(rows *builder, uint8_t key, bool holds);
 void night_put_word(rows *builder, uint8_t key, const char *word);
 
