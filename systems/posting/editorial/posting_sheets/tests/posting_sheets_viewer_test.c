@@ -135,6 +135,24 @@ static void words_for_claude_name_no_step_that_is_refused(ctest_t *test) {
     CHECK(test, viewer_reads(viewer_reader, "said", "nothing") && viewer_is("step_said", "Look at the edited text, no re_edit"));
 }
 
+static uint32_t viewer_seen(viewer_rights rights, const char *words, unsigned char *place, size_t bytes) {
+    viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, words);
+    if (!viewer_reads(rights, "said", rights.role == viewer_editor.role ? "nothing" : "role") || viewer_pair.sheet_bytes > bytes) return 0u;
+    memcpy(place, viewer_pair.sheet, viewer_pair.sheet_bytes);
+    return viewer_pair.sheet_bytes;
+}
+
+static void who_lacks_the_role_cannot_tell_the_words_of_a_step(ctest_t *test) {
+    static const char open[] = "withdraw it, in other words";
+    static const char hidden[] = "withdraw it, call 088 123 45 67 89";
+    static unsigned char first[sizeof viewer_pair.sheet];
+    static unsigned char second[sizeof viewer_pair.sheet];
+    const uint32_t bytes = viewer_seen(viewer_reader_approves, open, first, sizeof first);
+    CHECK(test, bytes > 0u && viewer_seen(viewer_reader_approves, hidden, second, sizeof second) == bytes && memcmp(first, second, bytes) == 0);
+    CHECK(test, viewer_seen(viewer_editor, open, first, sizeof first) > 0u && viewer_is("step_said", "Withdraw it, in other words"));
+    CHECK(test, viewer_seen(viewer_editor, hidden, second, sizeof second) > 0u && viewer_is("step_unsaid", "private"));
+}
+
 static bool viewer_holds(const char *way_out, const char *leaves) {
     posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_row, viewer_fill_row);
     return viewer_is("way_out", way_out) && viewer_is("leaves", leaves) && viewer_is("pause_ends_at", NULL);
@@ -298,6 +316,7 @@ CTEST_SUITE("posting_sheets_viewer",
             {"who_may_not_approve_lacks_the_approver_right", who_may_not_approve_lacks_the_approver_right},
             {"who_only_looks_is_told_so", who_only_looks_is_told_so},
             {"sending_after_all_names_every_right_that_is_missing", sending_after_all_names_every_right_that_is_missing},
+            {"who_lacks_the_role_cannot_tell_the_words_of_a_step", who_lacks_the_role_cannot_tell_the_words_of_a_step},
             {"words_for_claude_name_no_step_that_is_refused", words_for_claude_name_no_step_that_is_refused},
             {"a_planned_post_says_what_holds_it", a_planned_post_says_what_holds_it},
             {"a_disabled_channel_holds_a_post_in_every_state", a_disabled_channel_holds_a_post_in_every_state},
