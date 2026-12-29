@@ -48,7 +48,7 @@ c_library(
         "//systems/posting/channels/chan_watch:chan_watch",
         "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/drafting_book:drafting_book",
-        "//systems/posting/editorial/editorial_rules:editorial_rules",
+        "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/editorial/pub_marks:pub_marks",
