@@ -12,7 +12,6 @@ c_library(
     name = "store",
     srcs = ["src/posting_keys_store.c"],
     headers = ["posting_keys_store.h"],
-    exported_deps = ["//systems/posting/channels/catalog:catalog"],
     visibility = ["PUBLIC"],
 )
 

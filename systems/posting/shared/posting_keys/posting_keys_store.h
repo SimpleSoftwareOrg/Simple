@@ -4,9 +4,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "systems/posting/channels/catalog/channels_catalog.h"
+enum { POSTING_KEYS_PLACES = 32, POSTING_KEYS_NOT_KNOWN = 0, POSTING_KEYS_THERE = 1 };
 
-uint32_t posting_keys_lacking(uint32_t lacking, const channels_store_seen *event);
-bool posting_keys_one_came(uint32_t lacking, const channels_store_seen *event);
+uint32_t posting_keys_lacking(uint32_t lacking, const uint8_t held[POSTING_KEYS_PLACES]);
+bool posting_keys_one_came(uint32_t lacking, const uint8_t held[POSTING_KEYS_PLACES]);
 
 #endif

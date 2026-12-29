@@ -58,16 +58,19 @@ static void t_another_key_that_comes_leaves_the_post_waiting(ctest_t *test) {
     CHECK_EQ_U64(test, keys_kit_sent.posts, before + 1u);
 }
 
+static bool course_locked(const char *address) {
+    return posts_kit_look(address, "page01") && page_kit_says("The keys are locked");
+}
+
 static void t_without_a_store_there_is_no_card(ctest_t *test) {
     static char lines[COURSE_LINES];
     CHECK(test, store_kit_club(LINES));
     store_kit_made.sealed = true;
-    CHECK(test, store_kit_settle());
-    CHECK(test, posts_kit_look("/", "page01") && page_kit_says("The keys are locked"));
+    CHECK(test, store_kit_settle() && course_locked("/"));
     (void)strcat(strcat(strcat(lines, page_kit_lines), keys_kit_lines), LINES);
     CHECK(test, keys_kit_credentials(keys_kit_owner, lines) && keys_kit_restart() && store_kit_settle());
-    CHECK(test, posts_kit_look("/", "page01") && !page_kit_says("The keys are locked"));
-    CHECK(test, posts_kit_look("/posts", "page01") && !page_kit_says("The keys are locked"));
+    CHECK(test, !course_locked("/") && !course_locked("/posts"));
+    CHECK(test, page_kit_says("Posts"));
 }
 
 CTEST_SUITE("page_keys_course",

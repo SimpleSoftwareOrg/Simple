@@ -122,7 +122,8 @@ static void t_keycard_the_evening_names_only_keys_in_use(ctest_t *test) {
 static void t_keycard_all_missing_has_three_rows(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
-    CHECK(test, keycard_test_says(&ask, "Posts to Telegram and the Telegram test channel wait until then. No messages to the Telegram staff group until then."));
+    CHECK(test, keycard_test_says(&ask, "Posts to Telegram and the Telegram test channel wait until then."));
+    CHECK(test, keycard_test_says(&ask, "No messages to the Telegram staff group until then."));
     CHECK(test, keycard_test_says(&ask, "Telegram: add the key") && keycard_test_says(&ask, "Telegram, test: add the key"));
     CHECK(test, !keycard_test_says(&ask, "Replace") && keycard_test_says(&ask, "No key is there yet."));
 }

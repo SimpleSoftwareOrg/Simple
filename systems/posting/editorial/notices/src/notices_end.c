@@ -4,6 +4,8 @@
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
+_Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "a key is held as the event says");
+
 enum { STAFF_PLACE = POSTING_KEYS_TELEGRAM_BOT_STAFF - 1 };
 
 static const int64_t MICROS = 1000000;
@@ -121,12 +123,13 @@ static uint32_t staff_lacking(const notices_state *state) {
 }
 
 bool notices_key_comes(const notices_state *state, const channels_store_seen *event) {
-    return state->comes_back != NOTICES_STAYS_OFF && channels_store_seen_valid(event) && posting_keys_one_came(staff_lacking(state), event);
+    return state->comes_back != NOTICES_STAYS_OFF && channels_store_seen_valid(event) && posting_keys_one_came(staff_lacking(state), event->held);
 }
 
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event) {
     (void)head;
     if (!channels_store_seen_valid(event)) return;
     if (notices_key_comes(state, event)) state->comes_back = NOTICES_COMES_NOW;
-    state->key_lacking = (posting_keys_lacking(staff_lacking(state), event) >> STAFF_PLACE & 1u) != 0u ? 1u : 0u;
+    state->key_lacking = (posting_keys_lacking(staff_lacking(state), event->held) >> STAFF_PLACE & 1u) != 0u ? 1u : 0u;
+    if (event->state == CHANNELS_STORE_REFUSES) state->key_lacking = 1u;
 }

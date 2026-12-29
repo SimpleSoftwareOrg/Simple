@@ -35,6 +35,7 @@ static uint32_t store_way(const keycard_ask *ask, uint32_t index) {
 
 size_t clubd_page_store_links(core_str_t base, const keycard_ask *ask, clubd_store_room *room, blockpage_link *links) {
     size_t count = 0;
+    if (ask == NULL) return 0;
     for (uint32_t index = 0; index < CLUBD_STORE_LINKS; index++) {
         uint32_t way = store_way(ask, index);
         core_buf_t address;

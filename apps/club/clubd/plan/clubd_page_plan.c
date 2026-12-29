@@ -338,12 +338,10 @@ static bool plan_links(const clubd_plan_facts *facts, const may_person *person, 
         const root_page_link *link = &facts->links[index];
         if (!plan_link_opens(facts, person, link)) continue;
         if (core_str_eq(link->name, core_str_from_cstr("store"))) {
-            if (facts->keys == NULL) continue;
             page->link_count += clubd_page_store_links(link->address, facts->keys, &plan_now.store, &plan_now.links[page->link_count]) & UINT32_MAX;
             continue;
         }
-        plan_now.links[page->link_count] = (blockpage_link){.name = link->name, .address = link->address};
-        page->link_count++;
+        plan_now.links[page->link_count++] = (blockpage_link){.name = link->name, .address = link->address};
         outside = outside || !core_str_eq(link->name, core_str_from_cstr("shift_sheet"));
     }
     return outside;
