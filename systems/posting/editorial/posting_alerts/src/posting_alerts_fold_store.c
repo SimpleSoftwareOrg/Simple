@@ -94,7 +94,7 @@ void posting_alerts_list_on_store_seen(posting_alerts_state *state, const ev_hea
     posting_alerts_name_stops(state);
 }
 
-void posting_alerts_list_on_channel_desc(posting_alerts_state *state, const ev_head *head, const editorial_channel_desc *event) {
+void posting_alerts_list_on_desc(posting_alerts_state *state, const ev_head *head, const editorial_channel_desc *event) {
     uint8_t last;
     (void)head;
     if (event->channel == 0u || event->channel > CHANNELS_CHANNELS_MAX || event->service > CHANNELS_SERVICES_MAX) return;
@@ -105,7 +105,7 @@ void posting_alerts_list_on_channel_desc(posting_alerts_state *state, const ev_h
     posting_alerts_name_stops(state);
 }
 
-void posting_alerts_list_on_channel_account(posting_alerts_state *state, const ev_head *head, const editorial_channel_account *event) {
+void posting_alerts_list_on_account(posting_alerts_state *state, const ev_head *head, const editorial_channel_account *event) {
     (void)head;
     if (event->channel == 0u || event->channel > CHANNELS_CHANNELS_MAX) return;
     state->test_channels = with_bit(state->test_channels, event->channel, event->account == EDITORIAL_ACCOUNT_TEST);

@@ -147,8 +147,7 @@ static uint8_t append_wait_groups(posting_view_buf *buf, const posting_view_ctx 
     }
     for (size_t index = 0; index < POSTING_ANSWER_LINES_STOPS; index++) {
         posting_group group;
-        const posting_group_line line = posting_answer_lines_read_stop(ctx->facts.alerts, index, &group);
-        missing |= put_group(buf, ctx, &group, line);
+        missing |= put_group(buf, ctx, &group, posting_answer_lines_read_stop(ctx->facts.alerts, index, &group));
     }
     return missing;
 }

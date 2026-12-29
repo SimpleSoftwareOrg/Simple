@@ -285,13 +285,13 @@ static void posting_alerts_list_thunk_follow_op(void *state, const ev_head *head
 static void posting_alerts_list_thunk_channel_desc(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_desc event;
     memcpy(&event, payload, sizeof event);
-    posting_alerts_list_on_channel_desc(state, head, &event);
+    posting_alerts_list_on_desc(state, head, &event);
 }
 
 static void posting_alerts_list_thunk_channel_account(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_account event;
     memcpy(&event, payload, sizeof event);
-    posting_alerts_list_on_channel_account(state, head, &event);
+    posting_alerts_list_on_account(state, head, &event);
 }
 
 static const ev_fold posting_alerts_list_folds[] = {
