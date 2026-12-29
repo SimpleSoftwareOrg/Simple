@@ -69,6 +69,7 @@ c_library(
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/editorial/yes_sheet:yes_sheet",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
@@ -105,6 +106,7 @@ c_library(
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/editorial/yes_sheet:yes_sheet",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
@@ -134,6 +136,7 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
+        "//apps/club/face/approval:approval",
         "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
@@ -144,6 +147,7 @@ c_library(
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/editorial/yes_sheet:yes_sheet",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
@@ -298,6 +302,7 @@ c_library(
     exported_deps = [
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:waiting_kit",
+        "//systems/venue/shared/venue_people:venue_people",
     ],
 )
 

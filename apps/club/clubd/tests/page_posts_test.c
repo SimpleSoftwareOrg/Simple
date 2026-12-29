@@ -223,6 +223,80 @@ static uint32_t page_posts_hits(const char *needle) {
     return count;
 }
 
+static void t_the_reason_stands_once_under_a_post_not_sent(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    CHECK_EQ_U64(test, page_posts_hits("A person reported that it was not posted"), 1u);
+}
+
+static void t_the_page_of_a_post_says_who_approved_it(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_PLANNED, "page01"));
+    CHECK(test, page_kit_says("\"yes_words\":\"Approved\""));
+    CHECK(test, page_kit_says("\"who\":[{\"text\":\"Owner Example, Fri 15 Jan, "));
+}
+
+static void t_an_ended_approval_says_why(ctest_t *test) {
+    char words[256];
+    CHECK(test, page_posts_open(""));
+    (void)snprintf(words, sizeof words, "\"action\":\"withdraw\",\"post_id\":\"%s\"", posts_kit_numbers[POSTS_KIT_PLANNED]);
+    CHECK(test, posts_kit_call(words));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_PLANNED, "page01"));
+    CHECK(test, page_kit_says("\"yes_words\":\"That approval no longer counts.\""));
+    CHECK(test, page_kit_says("\"why\":[{\"text\":\"the post was taken back after it\"}]"));
+}
+
+static void t_nobody_has_approved_is_said_only_with_a_row(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
+    CHECK_EQ_U64(test, page_posts_hits("Nobody has approved this text yet."), 1u);
+    CHECK(test, posts_kit_look("/posts/ffffffffffffffffffffffffffffffff", "page01"));
+    CHECK(test, page_kit_says("Not known who approved this."));
+    CHECK_EQ_U64(test, page_posts_hits("Nobody has approved this text yet."), 0u);
+}
+
+static bool page_posts_approve_as(const char *token, posts_kit_which which) {
+    static char words[PAGE_POSTS_LINES / 4];
+    static const char mark[] = "content_hash: ";
+    char hash[65];
+    int written = snprintf(words, sizeof words, "\"action\":\"show\",\"post_id\":\"%s\"", posts_kit_numbers[which]);
+    if (written <= 0 || (size_t)written >= sizeof words || !keys_kit_call(token, "posting", words)) return false;
+    const char *found = strstr(keys_kit_reply, mark);
+    if (found == NULL || strspn(found + sizeof mark - 1u, "0123456789abcdef") < 64u) return false;
+    memcpy(hash, found + sizeof mark - 1u, 64u);
+    hash[64] = '\0';
+    written = snprintf(words, sizeof words, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
+                       posts_kit_numbers[which], hash);
+    return written > 0 && (size_t)written < sizeof words && keys_kit_call(token, "posting", words);
+}
+
+static bool page_posts_person_left(void) {
+    if (!page_posts_open("") || !page_posts_owners("caller01@example.org,caller04@example.org")) return false;
+    if (!keys_kit_call("caller01", "posting", "\"action\":\"editors_set\",\"person\":4,\"role\":2")) return false;
+    if (!keys_kit_call("caller01", "posting", "\"action\":\"approvers_set\",\"person\":4,\"enabled\":true")) return false;
+    if (!page_posts_approve_as("caller04", POSTS_KIT_WAITING)) return false;
+    return keys_kit_call("caller01", "people", "\"action\":\"remove\",\"person\":4");
+}
+
+static void t_a_person_who_left_has_no_number_on_the_page(ctest_t *test) {
+    CHECK(test, page_posts_person_left());
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
+    CHECK(test, page_kit_says("a person who is no longer in the team list"));
+    CHECK(test, !page_kit_says("Coat Example"));
+    CHECK(test, !page_kit_says("\"person\":"));
+}
+
+static void t_the_viewer_reads_when_and_no_name(ctest_t *test) {
+    CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    CHECK(test, posts_kit_look_at(POSTS_KIT_PLANNED, "service_reader"));
+    CHECK(test, page_kit_says("\"yes_words\":\"Approved\""));
+    CHECK(test, page_kit_says("\"who\":[{\"text\":\"Fri 15 Jan, "));
+    CHECK(test, !page_kit_says("Owner Example"));
+    CHECK(test, !page_kit_says("\"person\":"));
+}
+
 static void t_a_person_without_the_role_sees_the_sentence_and_no_card(ctest_t *test) {
     static const char *const absent[] = {"Not sent", "Planned"};
     CHECK(test, page_posts_open("") && posts_kit_role("0"));
@@ -312,6 +386,12 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"who_is_no_owner_any_more_finds_no_page_with_the_role", t_who_is_no_owner_any_more_finds_no_page_with_the_role},
             {"the_role_taken_between_two_looks_closes_a_post", t_the_role_taken_between_two_looks_closes_a_post},
             {"a_person_without_the_role_sees_the_sentence_and_no_card", t_a_person_without_the_role_sees_the_sentence_and_no_card},
+            {"the_reason_stands_once_under_a_post_not_sent", t_the_reason_stands_once_under_a_post_not_sent},
+            {"the_page_of_a_post_says_who_approved_it", t_the_page_of_a_post_says_who_approved_it},
+            {"an_ended_approval_says_why", t_an_ended_approval_says_why},
+            {"nobody_has_approved_is_said_only_with_a_row", t_nobody_has_approved_is_said_only_with_a_row},
+            {"a_person_who_left_has_no_number_on_the_page", t_a_person_who_left_has_no_number_on_the_page},
+            {"the_viewer_reads_when_and_no_name", t_the_viewer_reads_when_and_no_name},
             {"every_post_stands_once", t_every_post_stands_once},
             {"a_stranger_sees_the_sentence_and_no_card", t_a_stranger_sees_the_sentence_and_no_card},
             {"a_post_that_is_not_there_has_no_card", t_a_post_that_is_not_there_has_no_card},
