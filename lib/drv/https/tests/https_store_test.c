@@ -143,8 +143,8 @@ static const fault_row FAULT_ROWS[FAULTS] = {
     {.name = "MADE_ONE", .said = "gave no MADE_ONE (locked)", .answer = HTTPS_KEY_LOCKED, .sealed = true},
     {.name = "MADE_ONE", .said = "(no answer)", .answer = HTTPS_KEY_AWAY, .down = true},
     {.name = "MADE_ONE", .said = "(no answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_SILENT},
-    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_KEY_AWAY, .refuses_login = true},
-    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_KEY_AWAY, .refuses_name = true},
+    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_NO_SECRET, .refuses_login = true},
+    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_NO_SECRET, .refuses_name = true},
     {.name = "MADE_ONE", .said = "(a bad answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_NOT_JSON},
     {.name = "MADE_ONE", .said = "(its value has not the form of this key)", .answer = HTTPS_NO_SECRET, .value = "two words"},
     {.name = "MADE_GONE", .said = "gave no MADE_GONE (no such key for this host)", .answer = HTTPS_NO_SECRET}};

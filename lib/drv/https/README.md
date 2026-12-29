@@ -211,8 +211,8 @@ only, never from the credentials file, also when the file has a line of that nam
   key of the store that this request does not use. It is not asked for only to search for it: the program does not have it.
 - **Captured values.** A value captured with an earlier key stays held when a person replaces that key in the store, until the
   credentials file is read again; the store tells this driver nothing about a replacement, and no key of today's table captures anything.
-- **No key.** Nothing is sent and `exchanged` is 0. A key the store does not have answers `NO_SECRET`; a locked store answers `KEY_LOCKED`,
-  and a store that refuses us, gives no answer, a bad one or has used up its share of the loop's time `KEY_AWAY`: the caller waits and counts
+- **No key.** Nothing is sent and `exchanged` is 0. A key the store does not have or does not let us read answers `NO_SECRET`: a person has to act.
+  A locked store answers `KEY_LOCKED`, and a store that gives no answer, a bad one or has used up its share of the loop's time `KEY_AWAY`: the caller waits and counts
   no try. The same holds for a key asked for only to compare. One more line says why:
   `https: <host>: the key store gave no <NAME> (locked)`. The table `OUTCOME_WITHOUT_KEY` in `src/https_store.c` is the one place that
   says which outcome each answer becomes.

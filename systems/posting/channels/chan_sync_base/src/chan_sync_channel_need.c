@@ -1,6 +1,7 @@
 #include <stdint.h>
 
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 static const uint32_t no_need = UINT32_MAX;
 
@@ -77,6 +78,32 @@ static uint32_t need_with_key(const chan_sync_book *book, uint8_t channel, int64
     return least(look_need(chan, now_utc, ready), items_need(book, channel, now_utc, ready));
 }
 
+static uint32_t seconds_past(int64_t last_utc, int64_t now_utc) {
+    uint64_t left_s;
+    if (last_utc < now_utc) return 0;
+    left_s = (uint64_t)last_utc - (uint64_t)now_utc;
+    return left_s >= no_need - 1u ? no_need : (left_s & UINT32_MAX) + 1u;
+}
+
+static uint32_t late_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc) {
+    uint32_t found = no_need;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        const chan_sync_item *item = &book->items[index];
+        if (item->channel != channel || item->phase != CHAN_PHASE_DUE || !chan_sync_is_send(item) || item->due_utc <= 0) continue;
+        found = least(found, seconds_past(posting_missed_last(item->due_utc, book->missed_limit_s), now_utc));
+    }
+    return found;
+}
+
+static uint32_t need_until_late(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
+    const chan_sync_channel *chan = &book->channels[channel - 1];
+    uint32_t found = no_need;
+    if (chan_sync_chan_usable(chan) && chan->switch_on != 0) found = late_need(book, channel, now_utc);
+    if (found != 0) return found;
+    *ready = true;
+    return no_need;
+}
+
 static uint32_t need_behind_key(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
     const uint32_t left_s = book->channels[channel - 1].key_left_s;
     bool open = false;
@@ -85,8 +112,8 @@ static uint32_t need_behind_key(const chan_sync_book *book, uint8_t channel, int
         if (open) *ready = true;
         return found;
     }
-    if (open) return left_s;
-    return found == no_need || found > left_s ? found : left_s;
+    if (open || (found != no_need && found < left_s)) found = left_s;
+    return least(found, need_until_late(book, channel, now_utc, ready));
 }
 
 uint32_t chan_sync_channel_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {

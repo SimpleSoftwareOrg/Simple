@@ -76,7 +76,8 @@ typedef enum chan_sync_wait_reason {
 typedef enum chan_sync_key_hold {
     CHAN_KEY_FREE = 0,
     CHAN_KEY_LOCKED = 1,
-    CHAN_KEY_AWAY = 2
+    CHAN_KEY_AWAY = 2,
+    CHAN_KEY_REFUSED = 3
 } chan_sync_key_hold;
 
 typedef enum chan_sync_stage {
@@ -229,6 +230,7 @@ int64_t chan_sync_helps_until(const chan_sync_book *book, const chan_sync_item *
 bool chan_sync_look_fits(int64_t until_utc, int64_t now_utc, uint32_t wait_s);
 bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc);
 uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
+uint32_t chan_sync_pick_late(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
 uint32_t chan_sync_pick_waiting(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
@@ -240,6 +242,7 @@ void chan_sync_picture_on_ended(chan_sync_picture *row, const channels_ended *ev
 uint32_t chan_sync_picture_hold_s(const chan_sync_book *book, uint8_t channel, int64_t now_us);
 uint32_t chan_sync_channel_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready);
 bool chan_sync_key_holds(const chan_sync_channel *chan);
+bool chan_sync_key_waits(const chan_sync_channel *chan);
 bool chan_sync_ended_for_a_key(const channels_ended *event);
 void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event);
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event);

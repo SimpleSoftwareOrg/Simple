@@ -219,7 +219,7 @@ uint8_t posting_alerts_stop_kind(uint8_t kind) {
 }
 
 static const char *channel_reason_text(uint8_t reason) {
-    if (reason <= POSTING_HALT_REPEATED_FAILURE) return posting_halt_word(reason, 0u);
+    if (reason <= POSTING_HALT_REPEATED_FAILURE || reason == POSTING_HALT_NO_RIGHT_TO_KEY) return posting_halt_word(reason, 0u);
     if (reason == POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
     if (reason == POSTING_ALERT_CHANNEL_POST_GONE) return "post gone";
     if (reason == POSTING_ALERT_CHANNEL_REJECTED_AFTER) return "the channel rejected the post after it had taken it";

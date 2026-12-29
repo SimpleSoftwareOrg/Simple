@@ -3,7 +3,8 @@
 enum {
     HALT_ROW_NO_RIGHT = 4,
     HALT_ROW_UNCLEAR = 5,
-    HALT_ROWS = 6,
+    HALT_ROW_NO_RIGHT_TO_KEY = 6,
+    HALT_ROWS = 7,
     HALT_HTTP_BAD_REQUEST = 400,
     HALT_HTTP_FORBIDDEN = 403
 };
@@ -22,9 +23,11 @@ static const halt_row halt_rows[HALT_ROWS] = {
      "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)"},
     {"the key, the channel's number or the right to post was refused",
      "check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel)"},
+    {"the key store does not let Simple read a key it needs", "give Simple the right to read its keys in the key store"},
 };
 
 static const halt_row *halt_row_of(uint8_t reason, uint16_t http_status) {
+    if (reason == POSTING_HALT_NO_RIGHT_TO_KEY) return &halt_rows[HALT_ROW_NO_RIGHT_TO_KEY];
     if (reason > POSTING_HALT_REPEATED_FAILURE) return &halt_rows[POSTING_HALT_NONE];
     if (reason != POSTING_HALT_KEY_REFUSED) return &halt_rows[reason];
     if (http_status == HALT_HTTP_FORBIDDEN) return &halt_rows[HALT_ROW_NO_RIGHT];
