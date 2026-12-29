@@ -84,9 +84,16 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 `PAGE_BLOCKS=on` in the credentials file puts the pages of `lib/view/pageblocks` in the place of the first page; without the line, or with `off`, everything
 above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
 
-- **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `plan/clubd_page_plan.c` lays the standard sheet of the
-  page (`apps/club/face/screens/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
-  enables heading counts only for `posts_not_sent` and `must_read` (`posts_waiting` uses `leads`); `clubd_plan_posts` clears `counts` when the owner has no posting role.
+- **Pages**: every page is a document. `apps/club/screens` puts the built-in ones and the kept ones into one table of addresses, by name; `plan/clubd_page_plan.c`
+  takes the page of the address, asks for each of its blocks whether this person may have it, and gives it its title, settings, words and key `b<number>`.
+  A new block or a new page needs no C as long as the reads and facts it names exist. A kept text that no longer fits is passed over: the built-in one of
+  the same name stands in its place, and the owners see a line that says so; a new page that does not fit has no address.
+- **A try** (`?try=<number>` behind an address, `plan/clubd_page_try.c`): the page as it would be, for the person who tried it and for owners, with the line
+  "This is a try of the block ..., not kept." and, for owners, the button Keep, which goes the way of every press (`screens.keep`). Everybody else gets the kept page.
+- **Rights stand outside the documents.** The need written in a document hides more, never less: each read, and the class of each column a document shows, is
+  judged for the person at each look, for built-in, kept and tried documents alike.
+- **Fresh without a reload**: the script asks `/look?mark` every 10 seconds; the answer is the number of the newest change of the screens. When it moved, the
+  page asks for its look again, as after any other change. The login that only looks does not get it.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
@@ -123,8 +130,8 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 The script can already move between pages of several blocks (`lib/view/pageblocks`), told by the `stamp` in the first line of an answer. The first page of
 today has none and behaves as before.
 
-- **What it follows**: only an address that fits the line `ADDRESS`, at most 128 bytes; what stands behind `#` is cut off. The line is the table
-  `apps/club/face/addresses.c` written as one expression; `page_addresses_test` compares them byte for byte. Anything else does nothing.
+- **What it follows**: only an address that fits the line `ADDRESS`, at most 128 bytes; what stands behind `#` is cut off. The line knows only the
+  shape of an address, not the pages: which address is a page, the server says, so a new page needs no new script. Anything else does nothing.
 - **Move** (`_go.<address>`, or `_go` with `to`): asks with `from` and `holds`, and changes the address bar when the answer is there. The latest press
   wins: the look before is given up, and its answer is never drawn, however late it comes. A second press on the same way asks nothing.
 - **Back** (`_back.<address>`, the key of the phone, the browser's own button): a page that lies below is there at once, where the reader left it, and is

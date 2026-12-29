@@ -26,6 +26,7 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
+        "//lib/view/blockpage/rename:rename",
         "//lib/view/pageblocks/holds:holds",
         "//lib/view/pageblocks/moment:moment",
         "//lib/view/pagelook:pagelook",

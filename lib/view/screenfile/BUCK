@@ -18,6 +18,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jdom:jdom",
+        "//lib/view/blockpage/words:words",
         "//lib/view/screenline:screenline",
     ],
     exported_deps = [

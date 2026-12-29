@@ -121,7 +121,8 @@ written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of 
 - All of the first `take_count` fields must be there, of the others any; a name the action does not have is refused, and so is an unknown action.
 - `/form/<name>` needs an input that fills it. Inputs are `TextField`, `MoneyInput`, `Select`, `CheckBox` and `DateTimeInput`; they stand outside lists. A field of
   money (`screendoc_press.money`) is filled only by a `MoneyInput`, which gives whole cents.
-- Every input stands in a `FormItem` with a label, whose `error` is the text at `/form/faults/<name>` of the same field: there the server's words appear.
+- Put each input in a `FormItem`. It has a label, and its `error` is the text at `/form/faults/<name>` of the input inside, never of another one: there the
+  server's words appear.
 - The button says exactly the word of the action.
 - `form` is therefore no name of a source.
 
