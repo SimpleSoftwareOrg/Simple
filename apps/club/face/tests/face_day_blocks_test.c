@@ -214,7 +214,7 @@ static void t_a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud(ctest
 
 static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("my_shifts", 0),
-                 "title day_words time_words position to text title day_words time_words position to day_words time_words position text text ");
+                 "?my_shifts ");
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
@@ -226,8 +226,8 @@ static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("waits", 0), "text to text to ");
-    CHECK_EQ_STR(test, test_shown("next_shift", 0), "title day_words time_words position to text day_words time_words position text ");
+    CHECK_EQ_STR(test, test_shown("waits", 0), "?waits ");
+    CHECK_EQ_STR(test, test_shown("next_shift", 0), "?next_shift ");
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
@@ -308,8 +308,8 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
         face_day_stage_call(STAGE_TOMORROW, test_text(words, number, VENUE_CALENDAR_TEXT));
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
-        CHECK(test, face_day_kit_says("20:00 to 00:00"));
-        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__u\""), 1);
+        CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-16T20:00\""));
+        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__first\""), 1);
         CHECK(test, !face_day_kit_says("could not be read"));
     }
 }
@@ -425,11 +425,11 @@ static void t_the_name_of_a_row_is_as_before(ctest_t *test) {
         fday_check_row_name(test, &fday_night_rows[index], true);
     }
     const screendoc *shifts = test_checked("my_shifts");
-    const json_value_t *gone = test_part(shifts, "g1");
+    const json_value_t *gone = test_part(shifts, "gone");
     CHECK(test, gone != NULL && test_is(gone, "component", "Column"));
-    CHECK(test, fday_child_is(gone, 0, "g2") && fday_child_is(gone, 1, "g3"));
-    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 2);
-    CHECK(test, test_is(test_part(shifts, "g2"), "component", "Text") && test_is(test_part(shifts, "g3"), "component", "Text"));
+    CHECK(test, fday_child_is(gone, 0, "gone_day") && fday_child_is(gone, 1, "gone_when") && fday_child_is(gone, 2, "gone_note"));
+    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 3);
+    CHECK(test, test_is(test_part(shifts, "gone_day"), "component", "Text") && test_is(test_part(shifts, "gone_when"), "component", "Text"));
 }
 
 static char fday_long_name[200];

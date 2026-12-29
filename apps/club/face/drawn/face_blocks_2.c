@@ -5,6 +5,33 @@
 #include "apps/club/face/joins/face_joins.h"
 #include "apps/club/face/looks.h"
 
+static const char face_block_waits_document[] =
+    "{\"surfaceId\":\"waits\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
+    "{\"extensions\":{\"simple_screen\":{\"title\":\"Waits for you\",\"icon\":\"warning\",\"sources\":{\"waits\":{\"read\":\""
+    "club.waits\",\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/waits/r"
+    "ows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\"warning\",\"child\":\"list\"},{\""
+    "id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":[\"posts_list\",\"articles_list\"]},{\"id\":\"posts"
+    "_list\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b"
+    "\":0}},\"children\":[\"posts_row\"]},{\"id\":\"posts_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\""
+    ":\"posts_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_posts\"}}}}},{\"id\":\"posts"
+    "_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"posts_words\",\"posts_go\"]},{\"id\":\"posts_words\","
+    "\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${fo"
+    "rmatNumber(value: posts_count, grouping: false)} ${pluralize(value: posts_count, one: 'post is', other: 'posts are')} wa"
+    "iting\"}}},{\"id\":\"posts_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"articl"
+    "es_list\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"articles_count\"}"
+    ",\"b\":0}},\"children\":[\"articles_row\"]},{\"id\":\"articles_row\",\"component\":\"Button\",\"variant\":\"borderless\""
+    ",\"child\":\"articles_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_articles\"}}}}}"
+    ",{\"id\":\"articles_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"articles_words\",\"articles_go\"]}"
+    ",{\"id\":\"articles_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@call\":\"formatString"
+    "\",\"args\":{\"value\":\"${juiChoose(if: articles_more, then: 'More than ', else: '')}${formatNumber(value: articles_cou"
+    "nt)} ${pluralize(value: articles_count, one: 'article', other: 'articles')} to read\"}}},{\"id\":\"articles_go\",\"compo"
+    "nent\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
+static const face_given face_block_waits_articles_given[] = {{.argument = "to_read", .fixed = "1"}};
+static const face_source face_block_waits_sources[] = {
+    {.name = "articles", .look = &club_look_knowhow_list, .given = face_block_waits_articles_given, .given_count = 1},
+    {.name = "posts", .look = &club_look_posting_waiting_count, .extra = true},
+};
+
 static const char face_block_categories_document[] =
     "{\"surfaceId\":\"categories\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
     "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"The menu\",\"icon\":\"info\",\"sources\":{\"groups\":{\"read\":\"po"
@@ -324,6 +351,8 @@ static const face_source face_block_night_costs_sources[] = {
 };
 
 const screenblock_drawn face_blocks_2[FACE_BLOCKS_2] = {
+    {.name = "waits", .document = face_block_waits_document, .sources = face_block_waits_sources, .join = face_join_waits, .joined = &waits_table,
+     .number = 10, .source_count = 2},
     {.name = "categories", .document = face_block_categories_document, .sources = face_block_categories_sources, .number = 21, .source_count = 1},
     {.name = "products", .document = face_block_products_document, .sources = face_block_products_sources, .number = 22, .source_count = 2},
     {.name = "product", .document = face_block_product_document, .sources = face_block_product_sources, .number = 23, .source_count = 2},

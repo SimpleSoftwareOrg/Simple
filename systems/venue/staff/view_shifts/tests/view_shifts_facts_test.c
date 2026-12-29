@@ -57,7 +57,7 @@ static const char *facts_of(const view_shifts_mine_read *read) {
 
 static uint32_t facts_count(const char *part) {
     uint32_t count = 0;
-    for (const char *at = strstr(facts_json, part); at != NULL; at = strstr(at + 1, part)) count++;
+    for (const char *found = strstr(facts_json, part); found != NULL; found = strstr(found + 1, part)) count++;
     return count;
 }
 
@@ -69,7 +69,7 @@ static void t_a_shift_gives_its_facts(ctest_t *test) {
     view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
     CHECK(test, facts_crew());
     CHECK(test, facts_of(&read)[0] == '[');
-    CHECK(test, facts_say("\"name\":\"Velvet Friday\",\"position_name\":\"barman\",\"position_number\":1,\"near\":\"tomorrow\",\"from_before\":false,"
+    CHECK(test, facts_say("\"event_title\":\"Velvet Friday\",\"position_name\":\"barman\",\"position_number\":1,\"near\":\"tomorrow\",\"from_before\":false,"
                           "\"night_day\":20791,\"start_at\":1796410800,\"end_at\":1796443200,\"to_night\":\"night:2026-12-04\""));
     CHECK(test, facts_say("\"near\":\"other\",\"from_before\":false,\"night_day\":20793"));
 }
@@ -78,9 +78,9 @@ static void t_an_overlap_names_the_other_shift(ctest_t *test) {
     view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
     CHECK(test, facts_crew());
     CHECK(test, facts_of(&read)[0] == '[');
-    CHECK(test, facts_say("\"other_name\":\"Late Lounge\",\"other_start_at\":1796418000,\"other_end_at\":1796432400"));
-    CHECK(test, facts_say("\"other_name\":\"Velvet Friday\",\"other_start_at\":1796410800,\"other_end_at\":1796443200"));
-    CHECK_EQ_U64(test, facts_count("\"other_name\":null"), 2);
+    CHECK(test, facts_say("\"overlap_title\":\"Late Lounge\",\"overlap_start_at\":1796418000,\"overlap_end_at\":1796432400"));
+    CHECK(test, facts_say("\"overlap_title\":\"Velvet Friday\",\"overlap_start_at\":1796410800,\"overlap_end_at\":1796443200"));
+    CHECK_EQ_U64(test, facts_count("\"overlap_title\":null"), 2);
 }
 
 static void t_a_gone_event_is_not_known_and_never_empty(ctest_t *test) {
@@ -92,7 +92,7 @@ static void t_a_gone_event_is_not_known_and_never_empty(ctest_t *test) {
     CHECK_EQ_U64(test, facts_count("\"start_at\":null"), 1);
     CHECK_EQ_U64(test, facts_count("\"end_at\":null"), 1);
     CHECK_EQ_U64(test, facts_count("\"to_night\":null"), 1);
-    CHECK_EQ_U64(test, facts_count("\"name\":null"), 1);
+    CHECK_EQ_U64(test, facts_count("\"event_title\":null"), 1);
 }
 
 static void t_the_first_shift_that_takes_place_leads(ctest_t *test) {
@@ -105,7 +105,7 @@ static void t_the_first_shift_that_takes_place_leads(ctest_t *test) {
     CHECK(test, view_shifts_vb_event(&cancelled) && vb_publish());
     CHECK(test, facts_of(&read)[0] == '[');
     CHECK_EQ_U64(test, facts_count("\"leads\":true"), 1);
-    CHECK(test, strstr(facts_json, "\"leads\":true") > strstr(facts_json, "\"name\":\"Quiet Sunday\""));
+    CHECK(test, strstr(facts_json, "\"leads\":true") > strstr(facts_json, "\"event_title\":\"Quiet Sunday\""));
 }
 
 static view_shifts_mine_read facts_next(int64_t now_utc, int32_t tonight) {
@@ -123,12 +123,12 @@ static void t_only_the_next_shift_after_tonight(ctest_t *test) {
     CHECK(test, facts_crew());
     CHECK(test, facts_of(&read)[0] == '[');
     CHECK_EQ_U64(test, facts_count("\"position_number\""), 1);
-    CHECK(test, facts_say("\"name\":\"Velvet Friday\""));
+    CHECK(test, facts_say("\"event_title\":\"Velvet Friday\""));
     CHECK(test, rows_data_open(&data, facts_place, facts_bytes, &view_shifts_mine_table));
     CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){.end = data.bytes}, VIEW_SHIFTS_SHAPE_MINE), 0);
     read = facts_next(vb_local("2026-12-04", 12, 0), 20791);
     CHECK(test, facts_of(&read)[0] == '[');
-    CHECK(test, facts_say("\"name\":\"Quiet Sunday\"") && !facts_say("Velvet Friday\",\"position_name"));
+    CHECK(test, facts_say("\"event_title\":\"Quiet Sunday\"") && !facts_say("Velvet Friday\",\"position_name"));
     read = facts_next(vb_local("2027-03-01", 12, 0), 20878);
     CHECK_EQ_STR(test, facts_of(&read), "[]");
 }
@@ -139,10 +139,10 @@ static void t_the_list_goes_on_after_a_shift(ctest_t *test) {
     view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
     CHECK(test, facts_crew());
     CHECK(test, facts_of(&read)[0] == '[');
-    const char *id = strstr(facts_json, "\"id\":\"") + sizeof "\"id\":\"" - 1;
-    size_t length = strcspn(id, "\"");
+    const char *number = strstr(facts_json, "\"id\":\"") + sizeof "\"id\":\"" - 1;
+    size_t length = strcspn(number, "\"");
     CHECK(test, length < sizeof after);
-    memcpy(after, id, length);
+    memcpy(after, number, length);
     start.after = (core_str_t){after, length};
     read.start = &start;
     CHECK(test, facts_of(&read)[0] == '[');

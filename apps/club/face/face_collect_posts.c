@@ -203,29 +203,12 @@ __attribute__((noinline)) static bool posts_collect_yes(const face_day_from *fro
     return posts_yes_answer(raw_place, people, raw_bytes, answer);
 }
 
-static core_str_t posts_count_words(uint32_t count, char room[64]) {
-    core_buf_t out;
-    if (!core_buf_init(&out, room, 64u)) return (core_str_t){0};
-    if (count == 1u) {
-        core_buf_put_str(&out, core_str_from_cstr("1 post is waiting"));
-    } else {
-        core_buf_put_u64(&out, count);
-        core_buf_put_str(&out, core_str_from_cstr(" posts are waiting"));
-    }
-    return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
-}
-
 static void posts_count_fill(rows *builder, const void *subject) {
     const uint32_t *count = subject;
-    char room[64];
-    core_str_t text;
     if (builder == NULL || count == NULL || *count == 0u) return;
-    text = posts_count_words(*count, room);
-    if (text.len == 0u) return;
     rows_begin(builder, POSTING_WAITING_COUNT_SHAPE);
     rows_text_data(builder, POSTING_WAITING_COUNT_KEY_ID, core_str_from_cstr("waiting"));
     rows_unsigned_data(builder, POSTING_WAITING_COUNT_KEY_COUNT, *count);
-    rows_text_data(builder, POSTING_WAITING_COUNT_KEY_TEXT, text);
 }
 
 static bool posts_may_approve(const face_day_from *from, const face_day_ask *ask, const posting_ask_access *access) {

@@ -76,12 +76,22 @@ static bool day_line_up_due(const face_day_from *from, const face_day_ask *ask, 
     return calendar_view_line_up_due_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
-static bool day_mine_next(const json_value_t *next, int32_t today, view_shifts_mine_read *read) {
+static bool day_mine_next(const json_value_t *next, view_shifts_mine_read *read) {
     int64_t one = 0;
     if (!day_number(next, 1, 1, &one)) return false;
     read->only_next = true;
-    read->from_night = today + 1;
-    read->to_night = today + VIEW_SHIFTS_RANGE_NIGHTS;
+    read->from_night = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + 1;
+    read->to_night = read->from_night + VIEW_SHIFTS_RANGE_NIGHTS - 1;
+    return true;
+}
+
+static bool day_mine_days(const json_value_t *days, bool tonight_drawn, view_shifts_mine_read *read) {
+    int64_t count = 0;
+    if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
+    uint8_t nights = count & UINT8_MAX;
+    read->from_night = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (tonight_drawn ? 1 : 0);
+    read->to_night = read->from_night + nights - 1;
+    read->earlier = tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;
     return true;
 }
 
@@ -89,21 +99,13 @@ static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read
     const json_value_t *night = day_given(ask, "night");
     const json_value_t *days = day_given(ask, "days");
     const json_value_t *next = day_given(ask, "next");
-    int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t count = 0;
-    uint8_t nights = 0;
-    if (next != NULL) return night == NULL && days == NULL && day_mine_next(next, today, read);
-    if (night == NULL && days == NULL) return true;
-    if (night != NULL) {
-        if (days != NULL || !day_night(night, &read->from_night)) return false;
-        read->to_night = read->from_night;
-        return true;
-    }
-    if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
-    nights = count & UINT8_MAX;
-    read->from_night = today + (ask->tonight_drawn ? 1 : 0);
-    read->to_night = read->from_night + nights - 1;
-    read->earlier = ask->tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;
+    uint32_t given = (night != NULL ? 1u : 0u) + (days != NULL ? 1u : 0u) + (next != NULL ? 1u : 0u);
+    if (given == 0) return true;
+    if (given > 1) return false;
+    if (next != NULL) return day_mine_next(next, read);
+    if (days != NULL) return day_mine_days(days, ask->tonight_drawn, read);
+    if (!day_night(night, &read->from_night)) return false;
+    read->to_night = read->from_night;
     return true;
 }
 

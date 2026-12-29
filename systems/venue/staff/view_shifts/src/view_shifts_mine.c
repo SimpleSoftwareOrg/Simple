@@ -40,7 +40,7 @@ static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "work_words", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_WORK_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Your work", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "name", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_EVENT_NAME, .kind = ROWS_COLUMN_WORDS,
+    {.name = "event_title", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_EVENT_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "The name of the event; not known: the event is gone or has no name"},
     {.name = "position_name", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_POSITION_NAME, .kind = ROWS_COLUMN_WORDS,
@@ -64,13 +64,13 @@ static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
     {.name = "from_before", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_FROM_BEFORE, .kind = ROWS_COLUMN_SWITCH,
      .label = "Still running", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "The shift runs now and its event began on an earlier day than this one"},
-    {.name = "other_name", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OTHER_NAME, .kind = ROWS_COLUMN_WORDS,
+    {.name = "overlap_title", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OVERLAP_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Overlaps", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "The event of the overlapping shift; not known: the same event, a gone one or no overlap"},
-    {.name = "other_start_at", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OTHER_START_AT, .kind = ROWS_COLUMN_MOMENT,
+    {.name = "overlap_start_at", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OVERLAP_START_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Other from", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "When the overlapping shift begins; not known: no overlap"},
-    {.name = "other_end_at", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OTHER_END_AT, .kind = ROWS_COLUMN_MOMENT,
+    {.name = "overlap_end_at", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OVERLAP_END_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Other to", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "When the overlapping shift ends; not known: no overlap"},
     {.name = "leads", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_LEADS, .kind = ROWS_COLUMN_SWITCH,
@@ -309,7 +309,7 @@ static void view_shifts_data_note(rows *builder, const char *words) {
     rows_text_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, core_str_from_cstr(words));
 }
 
-static void view_shifts_put_other_name(core_buf_t *out, const shifts_person_shift *item, const shifts_person_shift *other) {
+static void view_shifts_put_overlap_title(core_buf_t *out, const shifts_person_shift *item, const shifts_person_shift *other) {
     if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0 || other->event.calendar == NULL) return;
     view_shifts_put_name(out, other->event.calendar->name, sizeof other->event.calendar->name);
 }
@@ -323,7 +323,7 @@ __attribute__((noinline)) static void view_shifts_data_overlap(rows *builder, co
     CORE_BUF_START(&words, place);
     core_buf_put_str(&words, core_str_from_cstr("Overlaps "));
     size_t before = core_buf_len(&words);
-    view_shifts_put_other_name(&words, item, other);
+    view_shifts_put_overlap_title(&words, item, other);
     if (core_buf_len(&words) == before) {
         view_shifts_data_note(builder, "This shift overlaps another one of yours.");
         return;
@@ -340,27 +340,38 @@ static void view_shifts_data_notes(rows *builder, const char *state) {
     if (state[0] == 'g') view_shifts_data_note(builder, "This event is no longer in the calendar. Ask who plans the shifts.");
 }
 
-__attribute__((noinline)) static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item,
-                                     const view_shifts_overlaps *overlaps, bool leads) {
+typedef struct view_shifts_mine_row {
+    const shifts_person_shift *item;
+    const shifts_person_shift *other;
+    bool asked;
+    bool leads;
+    uint8_t reserved[6];
+} view_shifts_mine_row;
+
+static void view_shifts_data_event(rows *builder, const shifts_event *event) {
     char uuid[WORDS_UUID_BYTES];
-    const char *state = view_shifts_state_word(&item->event);
-    const shifts_person_shift *other = overlaps == NULL ? NULL : view_shifts_overlapping(subject, overlaps, item);
-    rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
-    size_t length = words_uuid_text(item->event.identity, uuid, sizeof uuid);
+    size_t length = words_uuid_text(event->identity, uuid, sizeof uuid);
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, (core_str_t){uuid, length});
-    view_shifts_data_title(builder, &item->event);
+    view_shifts_data_title(builder, event);
+}
+
+__attribute__((noinline)) static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const view_shifts_mine_row *row) {
+    const shifts_person_shift *item = row->item;
+    const char *state = view_shifts_state_word(&item->event);
+    rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
+    view_shifts_data_event(builder, &item->event);
     view_shifts_data_when(builder, subject, item);
     view_shifts_data_position(builder, subject, item->shift.position);
     view_shifts_data_identity(builder, item);
     view_shifts_data_clocks(builder, subject, item);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr(state));
-    if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, other != NULL ? 1u : 0u);
+    if (row->asked) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, row->other != NULL ? 1u : 0u);
     view_shifts_data_link(builder, &item->event);
     view_shifts_data_work(builder, subject, item);
-    view_shifts_facts(builder, subject, item, other);
-    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_LEADS, leads ? 1u : 0u);
+    view_shifts_facts(builder, subject, item, row->other);
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_LEADS, row->leads ? 1u : 0u);
     view_shifts_data_notes(builder, state);
-    if (other != NULL) view_shifts_data_overlap(builder, item, other);
+    if (row->other != NULL) view_shifts_data_overlap(builder, item, row->other);
 }
 
 typedef struct view_shifts_mine_asked {
@@ -439,7 +450,10 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     size_t lead = view_shifts_lead_of(scratch, shown.end);
     if (asked->overlaps != NULL) view_shifts_collect_others(asked->subject, asked->overlaps, shown.end);
     for (size_t index = shown.first; index < shown.end; index++) {
-        view_shifts_put_mine_row(builder, asked->subject, &scratch->mine[index], asked->overlaps, index == lead);
+        const shifts_person_shift *item = &scratch->mine[index];
+        view_shifts_mine_row row = {.item = item, .asked = asked->overlaps != NULL, .leads = index == lead};
+        if (row.asked) row.other = view_shifts_overlapping(asked->subject, asked->overlaps, item);
+        view_shifts_put_mine_row(builder, asked->subject, &row);
     }
     rows_rest(builder, VIEW_SHIFTS_SHAPE_MINE, shown.total - shown.end);
 }

@@ -48,9 +48,9 @@ static void facts_when(rows *builder, const view_shifts_subject *subject, const 
 }
 
 static void facts_other(rows *builder, const shifts_person_shift *item, const shifts_person_shift *other) {
-    if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) != 0) facts_name(builder, VIEW_SHIFTS_KEY_OTHER_NAME, other->event.calendar);
-    facts_moment(builder, VIEW_SHIFTS_KEY_OTHER_START_AT, other->shift.start_utc);
-    facts_moment(builder, VIEW_SHIFTS_KEY_OTHER_END_AT, other->shift.end_utc);
+    if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) != 0) facts_name(builder, VIEW_SHIFTS_KEY_OVERLAP_TITLE, other->event.calendar);
+    facts_moment(builder, VIEW_SHIFTS_KEY_OVERLAP_START_AT, other->shift.start_utc);
+    facts_moment(builder, VIEW_SHIFTS_KEY_OVERLAP_END_AT, other->shift.end_utc);
 }
 
 static void facts_link(rows *builder, const shifts_event *event) {
@@ -65,7 +65,7 @@ static void facts_link(rows *builder, const shifts_event *event) {
 }
 
 void view_shifts_facts(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item, const shifts_person_shift *other) {
-    facts_name(builder, VIEW_SHIFTS_KEY_EVENT_NAME, item->event.calendar);
+    facts_name(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, item->event.calendar);
     facts_position(builder, subject, item->shift.position);
     facts_when(builder, subject, item);
     facts_link(builder, &item->event);
