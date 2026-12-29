@@ -10,6 +10,8 @@
 
 enum { TONIGHT_NOW_OFFSET_S = 20 * 60, TONIGHT_FORTY = 40, TONIGHT_FORTY_ONE = 41 };
 
+static const char tonight_three_articles[] = "\"articles_count\":3,\"articles_more\":false";
+
 static knowhow_book tonight_extra_book;
 static knowhow_text tonight_extra_text;
 static knowhow_receipts tonight_extra_receipts;
@@ -102,16 +104,16 @@ static void t_three_articles_wait_under_the_event(ctest_t *test) {
     face_day_kit *kit = tonight_page_begin();
     tonight_set_unread_count(kit, 3u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("\"to\":\"/knowhow\""));
+    CHECK(test, face_day_kit_says(tonight_three_articles) && face_day_kit_says("\"to_articles\":\"/knowhow\""));
     CHECK(test, face_day_kit_says("\"juiTone\":\"warning\""));
-    CHECK(test, strstr(face_day_kit_lines(), "Velvet Hour") < strstr(face_day_kit_lines(), "3 articles to read"));
+    CHECK(test, strstr(face_day_kit_lines(), "Velvet Hour") < strstr(face_day_kit_lines(), tonight_three_articles));
 }
 
 static void t_one_article(ctest_t *test) {
     face_day_kit *kit = tonight_page_begin();
     tonight_set_unread_count(kit, 1u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"1 article to read\"") && face_day_kit_says("\"to\":\"/knowhow\""));
+    CHECK(test, face_day_kit_says("\"articles_count\":1,\"articles_more\":false") && face_day_kit_says("\"to_articles\":\"/knowhow\""));
 }
 
 static void t_nothing_waits_is_no_card(ctest_t *test) {
@@ -119,24 +121,24 @@ static void t_nothing_waits_is_no_card(ctest_t *test) {
     tonight_set_unread_count(kit, 0u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("\"waits\":{\"rows\":[]") && !face_day_kit_says("Nothing waits"));
-    CHECK(test, !face_day_kit_says("article to read") && !face_day_kit_says("articles to read"));
+    CHECK(test, !face_day_kit_says("\"articles_count\":") && !face_day_kit_says("\"posts_count\":"));
 }
 
 static void t_forty_and_more(ctest_t *test) {
     face_day_kit *kit = tonight_page_begin();
     tonight_set_unread_count(kit, TONIGHT_FORTY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"40 articles to read\""));
+    CHECK(test, face_day_kit_says("\"articles_count\":40,\"articles_more\":false"));
     kit = tonight_page_begin();
     tonight_set_unread_count(kit, TONIGHT_FORTY_ONE);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"More than 40 articles to read\""));
+    CHECK(test, face_day_kit_says("\"articles_count\":40,\"articles_more\":true"));
 }
 
 static void tonight_check_next_states(ctest_t *test, face_day_kit *kit) {
     face_day_stage_cancel(STAGE_IN_A_WEEK);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("Paper Lanterns (cancelled)") && face_day_kit_says("This event is cancelled."));
+    CHECK(test, face_day_kit_says("\"event_title\":\"Paper Lanterns\"") && face_day_kit_says("\"state\":\"cancelled\""));
     memset(&kit->stage->roster.event[STAGE_IN_A_WEEK], 0, sizeof kit->stage->roster.event[STAGE_IN_A_WEEK]);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, !face_day_kit_says("Paper Lanterns"));
@@ -150,8 +152,8 @@ static void t_the_next_shift_is_the_one_after_tonight(ctest_t *test) {
     tonight_put_event_day(kit, STAGE_IN_A_WEEK, "2027-01-21", "Paper Lanterns");
     kit->stage->roster.event[STAGE_IN_A_WEEK].row[0].position = STAGE_DOOR;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("Thu 21 Jan") && face_day_kit_says("\"position\":\"Door\""));
-    CHECK(test, face_day_kit_says("\"title\":\"Paper Lanterns\"") && face_day_kit_says("\"/night/2027-01-21\""));
+    CHECK(test, face_day_kit_says("\"night_day\":\"2027-01-21\"") && face_day_kit_says("\"position_name\":\"Door\""));
+    CHECK(test, face_day_kit_says("\"event_title\":\"Paper Lanterns\"") && face_day_kit_says("\"/night/2027-01-21\""));
     tonight_check_next_states(test, kit);
 }
 
@@ -179,12 +181,12 @@ static void t_a_failed_read_is_said(ctest_t *test) {
     face_day_kit *kit = tonight_page_begin();
     tonight_set_unread_count(kit, 3u);
     tonight_check_without(test, kit, "venue.calendar", "The events of this night could not be read just now.");
-    CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("Your shifts could not be read just now."));
+    CHECK(test, face_day_kit_says(tonight_three_articles) && face_day_kit_says("Your shifts could not be read just now."));
     tonight_check_without(test, kit, "knowhow.book", "What waits for you could not be read just now.");
     CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says("Glass Harbour"));
     tonight_check_without(test, kit, "staff.roster", "Your own shift could not be read just now.");
     CHECK(test, face_day_kit_says("Your shifts could not be read just now."));
-    CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says("\"3 articles to read\""));
+    CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says(tonight_three_articles));
 }
 
 static void tonight_check_role(ctest_t *test, uint32_t wide, const may_person *person, bool sees_shift) {
@@ -237,32 +239,31 @@ static void t_two_posts_and_three_articles_are_two_rows(ctest_t *test) {
     const char *posts_at;
     const char *articles_at;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"2 posts are waiting\"") && face_day_kit_says("\"to\":\"/posts\""));
-    CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("\"to\":\"/knowhow\""));
-    posts_at = strstr(face_day_kit_lines(), "\"2 posts are waiting\"");
-    articles_at = strstr(face_day_kit_lines(), "\"3 articles to read\"");
+    CHECK(test, face_day_kit_says("\"posts_count\":2") && face_day_kit_says("\"to_posts\":\"/posts\""));
+    CHECK(test, face_day_kit_says(tonight_three_articles) && face_day_kit_says("\"to_articles\":\"/knowhow\""));
+    posts_at = strstr(face_day_kit_lines(), "\"id\":\"b2__posts_words\"");
+    articles_at = strstr(face_day_kit_lines(), "\"id\":\"b2__articles_words\"");
     CHECK(test, posts_at != NULL && articles_at != NULL && posts_at < articles_at);
 }
 
 static void t_one_post(ctest_t *test) {
     face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 1u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"1 post is waiting\"") && face_day_kit_says("\"to\":\"/posts\""));
-    CHECK(test, !face_day_kit_says("posts are waiting"));
+    CHECK(test, face_day_kit_says("\"posts_count\":1") && face_day_kit_says("\"to_posts\":\"/posts\""));
 }
 
 static void t_only_posts(ctest_t *test) {
     face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 0u, 2u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"2 posts are waiting\"") && face_day_kit_says("\"to\":\"/posts\""));
-    CHECK(test, !face_day_kit_says("article to read") && !face_day_kit_says("articles to read"));
+    CHECK(test, face_day_kit_says("\"posts_count\":2") && face_day_kit_says("\"to_posts\":\"/posts\""));
+    CHECK(test, face_day_kit_says("\"articles_count\":0") && face_day_kit_says("\"to_articles\":null"));
 }
 
 static void t_only_articles(ctest_t *test) {
     face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 0u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("\"posts\":[]"));
-    CHECK(test, !face_day_kit_says("posts are waiting") && !face_day_kit_says("post is waiting"));
+    CHECK(test, face_day_kit_says(tonight_three_articles) && face_day_kit_says("\"posts_count\":0"));
+    CHECK(test, !face_day_kit_says("\"to_posts\":\"/posts\""));
 }
 
 static char tonight_saved_lines[PAGEBLOCKS_LINES_BYTES];
@@ -274,7 +275,7 @@ static void tonight_check_no_trace(ctest_t *test, uint8_t role, bool owner) {
     kit = tonight_posts_begin(role, owner, 3u, 2u);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_STR(test, face_day_kit_lines(), tonight_saved_lines);
-    CHECK(test, !face_day_kit_says("posts are waiting") && !face_day_kit_says("post is waiting"));
+    CHECK(test, !face_day_kit_says("\"posts_count\":2") && !face_day_kit_says("\"to_posts\":\"/posts\""));
 }
 
 static void t_who_may_not_see_posts_sees_no_trace(ctest_t *test) {
@@ -295,9 +296,9 @@ static void t_a_missing_book_is_said_without_a_number(ctest_t *test) {
     face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
     face_posts_stage_without("editorial.posts");
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("\"posts\":[]"));
-    CHECK(test, !face_day_kit_says("posts are waiting") && !face_day_kit_says("post is waiting"));
-    CHECK(test, !face_day_kit_says("0 post") && face_day_kit_says(tonight_partly_read));
+    CHECK(test, face_day_kit_says(tonight_three_articles) && face_day_kit_says("\"posts_count\":null"));
+    CHECK(test, !face_day_kit_says("\"to_posts\":\"/posts\""));
+    CHECK(test, face_day_kit_says(tonight_partly_read));
     face_posts_stage_without(NULL);
 }
 
@@ -314,7 +315,7 @@ static void t_who_may_not_approve_hears_nothing_of_a_missing_book(ctest_t *test)
     face_posts_stage_no_approver();
     face_posts_stage_without("editorial.posts");
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"3 articles to read\"") && !face_day_kit_says(tonight_partly_read));
+    CHECK(test, face_day_kit_says(tonight_three_articles) && !face_day_kit_says(tonight_partly_read));
     face_posts_stage_without(NULL);
 }
 
@@ -322,9 +323,9 @@ static void t_articles_failed_with_waiting_posts(ctest_t *test) {
     face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
     kit->stage->without = "knowhow.book";
     CHECK(test, face_day_kit_run(kit));
-    CHECK(test, face_day_kit_says("\"2 posts are waiting\"") && face_day_kit_says("\"to\":\"/posts\""));
+    CHECK(test, face_day_kit_says("\"posts_count\":2") && face_day_kit_says("\"to_posts\":\"/posts\""));
     CHECK(test, face_day_kit_says("Some of this could not be read just now."));
-    CHECK(test, !face_day_kit_says("articles to read"));
+    CHECK(test, !face_day_kit_says(tonight_three_articles));
 }
 
 CTEST_SUITE("face_tonight",
