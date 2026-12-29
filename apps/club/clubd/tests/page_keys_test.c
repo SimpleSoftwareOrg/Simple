@@ -10,7 +10,8 @@ enum { KEYS_REPLY_KEPT = 2048 };
 static const char KEYS_LINES[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
                                  "PAGE_LINKS=store=https://store.example.org;site=https://www.example.org\n";
 static const char KEYS_UNLINKED[] = "PAGE_BLOCKS=on\nPAGE_LINKS=site=https://www.example.org\n";
-static const char *const KEYS_SECRETS[] = {"The keys are locked", "keys there", "key is missing", "keys are missing", "store.example.org", "Unlock"};
+static const char *const KEYS_SECRETS[] = {"The keys are locked", "keys there", "key is missing", "store.example.org", "Unlock", "there_count",
+                                           "missing_count", "staff_state", "\"store\":\""};
 
 static bool keys_say(const char *address, const char *words) {
     return posts_kit_look(address, "page01") && page_kit_says(words);
@@ -40,33 +41,33 @@ static size_t keys_place(const char *words) {
 }
 
 static void t_all_there_is_calm_below_the_posts_and_not_on_tonight(ctest_t *test) {
-    static const char *const posts[] = {"3 keys there", "https://store.example.org/ui/vault/secrets/posting/list", "!Unlock", "!add the key"};
-    static const char *const tonight[] = {"!keys there", "!store.example.org"};
+    static const char *const posts[] = {"\"there_count\":3,\"unseen_count\":0,", "https://store.example.org/ui/vault/secrets/posting/list", "!Unlock", "!posting/edit/"};
+    static const char *const tonight[] = {"!there_count", "!store.example.org"};
     if (!keys_club(test, KEYS_LINES)) return;
     keys_all(test, "/posts", posts, sizeof posts / sizeof posts[0]);
-    CHECK(test, keys_place("3 keys there") > keys_place("Paper Lanterns"));
+    CHECK(test, keys_place("\"there_count\":3,") > keys_place("Paper Lanterns"));
     keys_all(test, "/", tonight, sizeof tonight / sizeof tonight[0]);
 }
 
 static void t_locked_is_above_the_posts_and_on_tonight_until_it_is_open(ctest_t *test) {
-    static const char *const locked[] = {"The keys are locked", "https://store.example.org/ui/vault/unseal", "!/secrets/posting/"};
-    static const char *const open[] = {"!The keys are locked"};
+    static const char *const locked[] = {"\"store\":\"locked\",\"linked\":true,", "https://store.example.org/ui/vault/unseal", "!/secrets/posting/"};
+    static const char *const open[] = {"!\"store\":\"locked\""};
     if (!keys_club(test, KEYS_LINES)) return;
     store_kit_made.sealed = true;
     CHECK(test, store_kit_settle());
     keys_all(test, "/posts", locked, sizeof locked / sizeof locked[0]);
-    CHECK(test, keys_place("The keys are locked") < keys_place("Paper Lanterns"));
+    CHECK(test, keys_place("\"store\":\"locked\"") < keys_place("Paper Lanterns"));
     keys_all(test, "/", locked, sizeof locked / sizeof locked[0]);
     store_kit_made.sealed = false;
     CHECK(test, store_kit_settle());
     keys_all(test, "/", open, sizeof open / sizeof open[0]);
-    CHECK(test, keys_say("/posts", "3 keys there"));
+    CHECK(test, keys_say("/posts", "\"there_count\":3,"));
 }
 
 static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test) {
-    static const char *const posts[] = {"No messages to the Telegram staff group until it is added.", "Telegram, staff group: add the key", "2 keys there",
+    static const char *const posts[] = {"\"missing_count\":1,\"unusable_count\":0,\"refused_count\":0,\"there_count\":2,", "\"posts_wait\":\"none\",\"first_state\":\"missing\",",
                                         "posting/edit/telegram-staff-bot-token", "!posting/edit/telegram-bot-token"};
-    static const char *const tonight[] = {"!key is missing", "!store.example.org"};
+    static const char *const tonight[] = {"!missing_count", "!store.example.org"};
     if (!keys_club(test, KEYS_LINES)) return;
     store_kit_made.entries[STORE_KIT_STAFF].there = false;
     CHECK(test, store_kit_settle());
@@ -75,9 +76,9 @@ static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test)
 }
 
 static void t_tonight_asks_only_for_the_key_in_use(ctest_t *test) {
-    static const char *const posts[] = {"2 keys are missing", "Telegram: add the key", "Telegram, staff group: add the key", "1 key there"};
-    static const char *const tonight[] = {"1 key is missing", "Add the key",
-                                          "Posts to Telegram wait until it is added. Posts up to 6 hours late then go out at once.",
+    static const char *const posts[] = {"\"missing_count\":2,\"unusable_count\":0,\"refused_count\":0,\"there_count\":1,", "\"posts_wait\":\"channel\",", "posting/edit/telegram-bot-token", "posting/edit/telegram-staff-bot-token"};
+    static const char *const tonight[] = {"\"late_minutes_count\":360,", "\"missing_count\":1,",
+                                          "\"posts_wait\":\"channel\",\"off\":\"none\",", "\"staff_state\":null",
                                           "posting/edit/telegram-bot-token\"", "!staff-bot-token"};
     if (!keys_club(test, KEYS_LINES)) return;
     store_kit_made.entries[STORE_KIT_STAFF].there = false;
@@ -91,15 +92,15 @@ static void t_away_has_no_button(ctest_t *test) {
     if (!keys_club(test, KEYS_LINES)) return;
     store_kit_made.down = true;
     CHECK(test, store_kit_settle());
-    CHECK(test, keys_say("/", "Load the page again in a few minutes.") && !page_kit_says("store.example.org") && keys_fit());
-    CHECK(test, keys_say("/posts", "The keys cannot be reached") && !page_kit_says("store.example.org") && keys_fit());
+    CHECK(test, keys_say("/", "\"store\":\"away\"") && !page_kit_says("store.example.org") && keys_fit());
+    CHECK(test, keys_say("/posts", "\"store\":\"away\"") && !page_kit_says("store.example.org") && keys_fit());
 }
 
 static void t_without_an_address_there_is_no_button(ctest_t *test) {
     if (!keys_club(test, KEYS_UNLINKED)) return;
     store_kit_made.entries[STORE_KIT_STAFF].there = false;
     CHECK(test, store_kit_settle());
-    CHECK(test, keys_say("/posts", "Telegram, staff group: key missing") && !page_kit_says("dd the key") && keys_fit());
+    CHECK(test, keys_say("/posts", "\"linked\":false,") && page_kit_says("\"staff_state\":\"missing\"") && !page_kit_says("posting/edit/") && keys_fit());
 }
 
 static void t_no_other_block_gives_way_in_a_wide_window(ctest_t *test) {
@@ -111,7 +112,7 @@ static void t_no_other_block_gives_way_in_a_wide_window(ctest_t *test) {
     for (size_t page = 0; page < sizeof pages / sizeof pages[0]; page++) {
         clubd_kit_sim.client_count = 0;
         CHECK_EQ_U64(test, page_kit_get(pages[page], "page01"), 200);
-        CHECK(test, page_kit_says("missing") && keys_fit());
+        CHECK(test, page_kit_says("\"missing_count\":") && keys_fit());
     }
 }
 
@@ -152,7 +153,7 @@ static void t_the_look_only_login_learns_nothing_of_the_store(ctest_t *test) {
 static void t_a_token_gets_no_page_and_no_read_of_the_card(ctest_t *test) {
     static char unknown[KEYS_REPLY_KEPT];
     if (!keys_club(test, KEYS_LINES)) return;
-    CHECK(test, !posts_kit_look("/posts", "caller01") && !page_kit_says("store") && !page_kit_says("keys there"));
+    CHECK(test, !posts_kit_look("/posts", "caller01") && !page_kit_says("store") && !page_kit_says("there_count"));
     CHECK(test, !keys_kit_call("caller01", "posting", "\"action\":\"key_stare\""));
     CHECK(test, snprintf(unknown, sizeof unknown, "%s", keys_kit_reply) > 0);
     CHECK(test, !keys_kit_call("caller01", "posting", "\"action\":\"key_store\""));
