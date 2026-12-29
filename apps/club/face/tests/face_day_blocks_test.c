@@ -221,8 +221,18 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("tonight", 0), "?");
-    CHECK_EQ_STR(test, test_shown("night_plan", 0), "?");
+    CHECK_EQ_STR(test, test_shown("tonight", 0),
+                 "night_day events_count left_out_count next_title next_day next_other_year next_in_days_count why title what "
+                 "title night_day other_year start_at end_at to_night from_before begun wait_hours_count wait_minutes_count "
+                 "wait_days_count more_count over_count cancelled_title my_state my_position my_position_number my_start_at "
+                 "my_end_at my_event_title title title what start_at end_at state leads line_up line_up_more_count about dress "
+                 "name number_count price_cents for_two position_name position_number start_at end_at state leads overlap "
+                 "overlap_title overlap_start_at overlap_end_at ");
+    CHECK_EQ_STR(test, test_shown("night_plan", 0),
+                 "night_day events_count left_out_count next_title next_day next_other_year next_in_days_count why title title "
+                 "what night_day other_year start_at end_at state first line_up line_up_more_count about dress name number_count "
+                 "price_cents for_two position_name position_number start_at end_at state overlap overlap_title overlap_start_at "
+                 "overlap_end_at ");
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
