@@ -39,11 +39,11 @@ bool sessioncast_kit_add(sessioncast_who who, sessioncast_figures used, bool sto
 }
 
 bool sessioncast_kit_run(uint32_t lines, uint32_t value) {
-    return sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), false);
+    return !sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), false);
 }
 
 bool sessioncast_kit_stop(uint32_t lines, uint32_t value) {
-    return sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), true);
+    return !sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), true);
 }
 
 sessioncast_answer sessioncast_kit_ask(sessioncast_who who, sessioncast_figures first) {
