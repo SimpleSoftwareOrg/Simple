@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/view/blockpage/words/blockpage_sound.h"
 #include "lib/view/screenfile/src/screenfile_internal.h"
 #include "lib/view/screenline/screenline.h"
 
@@ -27,6 +28,7 @@ static void page_menu(screenfile_work *work, const json_value_t *root, screenfil
     if (menu == NULL) return;
     screenfile_keys(work, menu, page_menu_keys);
     page->icon = screenfile_word(work, menu, (screenfile_field){.key = "icon", .most = SCREENFILE_NAME_BYTES, .needed = true});
+    if (page->icon[0] != '\0' && !blockpage_icon_known(core_str_from_cstr(page->icon))) screenfile_say(work, "menu.icon", "is no icon of the pages.");
     page->menu_place = screenfile_count(work, menu, "place", SCREENFILE_MENU_PLACES) & UINT16_MAX;
     if (page->menu_place == 0) screenfile_say(work, "menu.place", "is a whole number from 1.");
     if (core_str_find(core_str_from_cstr(page->address.pattern), core_str_from_cstr("{")) == CORE_NPOS) return;
