@@ -220,13 +220,15 @@ static void vp_page_test_everything_asked_for_stands_beside_the_old(ctest_t *tes
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin fizz\",\"kind\":\"change\",\"state\":\"waiting\","
                  "\"in_till\":true,\"new_name\":\"Gin fizz\",\"group_asked\":true,\"new_group\":\"Hot drinks\","
                  "\"new_group_number\":7,\"new_price_cents\":1234,\"new_sale\":\"off\",\"old_name\":\"Gin tonic\","
-                 "\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,\"old_price_cents\":650,\"till_words\":null}");
+                 "\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,\"old_price_cents\":650,"
+                 "\"till_words\":null,\"till_words_cut\":null,\"server_words\":null}");
     CHECK(test, vp_menu() && vp_retire(3, 17, 1) && vp_applied(3, vp_key_of(17), 17) && vp_retire(4, 17, 0));
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\",\"state\":\"waiting\","
                  "\"in_till\":true,\"group_asked\":false,\"new_sale\":\"on\",\"old_name\":\"Gin tonic\","
                  "\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,\"old_price_cents\":650,"
-                 "\"till_words\":null,\"new_name\":null,\"new_group\":null,\"new_group_number\":null,\"new_price_cents\":null}");
+                 "\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,\"new_name\":null,\"new_group\":null,"
+                 "\"new_group_number\":null,\"new_price_cents\":null}");
 }
 
 static void vp_page_test_a_new_product_has_no_old_values(ctest_t *test) {
@@ -234,13 +236,14 @@ static void vp_page_test_a_new_product_has_no_old_values(ctest_t *test) {
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"new-8\",\"to_product\":\"product:new-8\",\"name\":\"Тоник\",\"kind\":\"new\",\"state\":\"waiting\","
                  "\"in_till\":false,\"group_asked\":true,\"new_group\":\"Soft drinks\",\"new_group_number\":9,"
-                 "\"new_price_cents\":320,\"new_sale\":\"off\",\"till_words\":null,\"new_name\":null,\"old_name\":null,"
+                 "\"new_price_cents\":320,\"new_sale\":\"off\",\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,"
+                 "\"new_name\":null,\"old_name\":null,"
                  "\"old_group\":null,\"old_group_number\":null,\"old_groups_count\":null,\"old_price_cents\":null}");
     CHECK(test, vp_failed(1, 1, "No room"));
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"new-8\",\"to_product\":\"product:new-8\",\"name\":\"Тоник\",\"kind\":\"new\",\"state\":\"refused\","
-                 "\"till_words\":\"No room\",\"in_till\":false,\"group_asked\":true,\"new_group\":\"Soft drinks\","
-                 "\"new_group_number\":9,\"new_price_cents\":320,\"new_sale\":\"off\",\"new_name\":null,\"old_name\":null,"
+                 "\"till_words\":\"No room\",\"till_words_cut\":false,\"in_till\":false,\"group_asked\":true,\"new_group\":\"Soft drinks\","
+                 "\"new_group_number\":9,\"new_price_cents\":320,\"new_sale\":\"off\",\"server_words\":null,\"new_name\":null,\"old_name\":null,"
                  "\"old_group\":null,\"old_group_number\":null,\"old_groups_count\":null,\"old_price_cents\":null}");
     CHECK(test, vp_menu() && vp_add_tonic(0));
     CHECK(test, strstr(vp_page_waiting(), "\"new_sale\":null") != NULL);
@@ -252,25 +255,28 @@ static void vp_page_test_a_refusal_has_the_answer_of_the_till_only_when_there_is
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\",\"state\":\"waiting\","
                  "\"in_till\":true,\"group_asked\":false,\"new_price_cents\":5,\"old_name\":\"Gin tonic\","
                  "\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,\"old_price_cents\":650,"
-                 "\"till_words\":null,\"new_name\":null,\"new_group\":null,\"new_group_number\":null,\"new_sale\":null}");
+                 "\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,\"new_name\":null,\"new_group\":null,"
+                 "\"new_group_number\":null,\"new_sale\":null}");
     CHECK(test, vp_failed(2, 1, "Too cheap"));
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\",\"state\":\"refused\","
-                 "\"till_words\":\"Too cheap\",\"in_till\":true,\"group_asked\":false,\"new_price_cents\":5,"
+                 "\"till_words\":\"Too cheap\",\"till_words_cut\":false,\"in_till\":true,\"group_asked\":false,\"new_price_cents\":5,"
                  "\"old_name\":\"Gin tonic\",\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,"
-                 "\"old_price_cents\":650,\"new_name\":null,\"new_group\":null,\"new_group_number\":null,\"new_sale\":null}");
+                 "\"old_price_cents\":650,\"server_words\":null,\"new_name\":null,\"new_group\":null,\"new_group_number\":null,\"new_sale\":null}");
     CHECK(test, vp_menu() && vp_update(2, 17, POS_FIELD_PRICE, 5) && vp_failed(2, 1, ""));
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\",\"state\":\"refused\","
                  "\"in_till\":true,\"group_asked\":false,\"new_price_cents\":5,\"old_name\":\"Gin tonic\","
                  "\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,\"old_price_cents\":650,"
-                 "\"till_words\":null,\"new_name\":null,\"new_group\":null,\"new_group_number\":null,\"new_sale\":null}");
+                 "\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,\"new_name\":null,\"new_group\":null,"
+                 "\"new_group_number\":null,\"new_sale\":null}");
     CHECK(test, vp_menu() && vp_update(2, 17, POS_FIELD_PRICE, 5) && vp_held(2, "No answer"));
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\",\"state\":\"waiting\","
                  "\"in_till\":true,\"group_asked\":false,\"new_price_cents\":5,\"old_name\":\"Gin tonic\","
                  "\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,\"old_price_cents\":650,"
-                 "\"till_words\":null,\"new_name\":null,\"new_group\":null,\"new_group_number\":null,\"new_sale\":null}");
+                 "\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,\"new_name\":null,\"new_group\":null,"
+                 "\"new_group_number\":null,\"new_sale\":null}");
 }
 
 static void vp_page_test_a_change_that_waits_for_its_group_says_so(ctest_t *test) {
@@ -282,15 +288,26 @@ static void vp_page_test_a_change_that_waits_for_its_group_says_so(ctest_t *test
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\","
                  "\"state\":\"group_waits\",\"in_till\":true,\"group_asked\":true,\"new_group\":\"Summer\","
                  "\"old_name\":\"Gin tonic\",\"old_group\":\"Cocktails\",\"old_group_number\":5,\"old_groups_count\":1,"
-                 "\"old_price_cents\":650,\"till_words\":null,\"new_name\":null,\"new_group_number\":null,"
+                 "\"old_price_cents\":650,\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,\"new_name\":null,"
+                 "\"new_group_number\":null,"
                  "\"new_price_cents\":null,\"new_sale\":null}");
     CHECK(test, vp_category_failed(1, "Denied"));
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"17\",\"to_product\":\"product:17\",\"name\":\"Gin tonic\",\"kind\":\"change\","
-                 "\"state\":\"group_refused\",\"till_words\":\"Denied\",\"in_till\":true,\"group_asked\":true,"
+                 "\"state\":\"group_refused\",\"till_words\":\"Denied\",\"till_words_cut\":false,\"in_till\":true,\"group_asked\":true,"
                  "\"new_group\":\"Summer\",\"old_name\":\"Gin tonic\",\"old_group\":\"Cocktails\",\"old_group_number\":5,"
-                 "\"old_groups_count\":1,\"old_price_cents\":650,\"new_name\":null,\"new_group_number\":null,"
+                 "\"old_groups_count\":1,\"old_price_cents\":650,\"server_words\":null,\"new_name\":null,\"new_group_number\":null,"
                  "\"new_price_cents\":null,\"new_sale\":null}");
+}
+
+static void vp_page_test_our_words_and_a_cut_answer_are_told_apart(ctest_t *test) {
+    CHECK(test, vp_menu() && vp_update(2, 17, POS_FIELD_PRICE, 5));
+    CHECK(test, vp_failed(2, 1, "iCash didn't answer twice; check iCash, then change it again"));
+    CHECK(test, strstr(vp_page_waiting(), "\"server_words\":\"iCash didn't answer twice; check iCash, then change it again\"") != NULL);
+    CHECK(test, strstr(vp_page_waiting(), "\"till_words\":null,\"till_words_cut\":null") != NULL);
+    CHECK(test, vp_menu() && vp_update(2, 17, POS_FIELD_PRICE, 5));
+    CHECK(test, vp_failed(2, 1, "\xD0\xA6\xD0\xB5\xD0\xBD\xD0\xB0: a long answer of the till that does not fit into its place"));
+    CHECK(test, strstr(vp_page_waiting(), "into its p\",\"till_words_cut\":true") != NULL);
 }
 
 static bool vp_page_seed_four_groups(void) {
@@ -313,7 +330,8 @@ static void vp_page_test_the_groups_of_the_till_are_counted(ctest_t *test) {
     CHECK_EQ_STR(test, vp_page_waiting(),
                  "{\"id\":\"81\",\"to_product\":\"product:81\",\"name\":\"Filled\",\"kind\":\"change\",\"state\":\"waiting\","
                  "\"in_till\":true,\"new_name\":\"Filled\",\"group_asked\":true,\"new_group\":\"Hot drinks\","
-                 "\"new_group_number\":7,\"old_groups_count\":0,\"old_price_cents\":400,\"till_words\":null,\"old_name\":null,"
+                 "\"new_group_number\":7,\"old_groups_count\":0,\"old_price_cents\":400,\"till_words\":null,"
+                 "\"till_words_cut\":null,\"server_words\":null,\"old_name\":null,"
                  "\"old_group\":null,\"old_group_number\":null,\"new_price_cents\":null,\"new_sale\":null}");
 }
 
@@ -337,6 +355,7 @@ CTEST_SUITE("view_products_page",
             {"everything_asked_for_stands_beside_the_old", vp_page_test_everything_asked_for_stands_beside_the_old},
             {"a_new_product_has_no_old_values", vp_page_test_a_new_product_has_no_old_values},
             {"a_refusal_has_the_answer_of_the_till_only_when_there_is_one", vp_page_test_a_refusal_has_the_answer_of_the_till_only_when_there_is_one},
+            {"our_words_and_a_cut_answer_are_told_apart", vp_page_test_our_words_and_a_cut_answer_are_told_apart},
             {"a_change_that_waits_for_its_group_says_so", vp_page_test_a_change_that_waits_for_its_group_says_so},
             {"the_groups_of_the_till_are_counted", vp_page_test_the_groups_of_the_till_are_counted},
             {"every_column_is_a_fact", vp_page_test_every_column_is_a_fact})

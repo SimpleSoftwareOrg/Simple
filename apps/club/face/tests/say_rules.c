@@ -2,7 +2,7 @@
 
 #include "apps/club/face/tests/say_kit_internal.h"
 
-enum { SAY_CENTS = 100, SAY_TENS = 10 };
+enum { SAY_CENTS = 100, SAY_TENS = 10, SAY_GROUPED = 100000 };
 
 say_value say_text(core_str_t text) {
     return (say_value){.sort = SAY_TEXT, .text = text};
@@ -113,6 +113,44 @@ static say_value say_amount(const say_call *call) {
     return say_text(core_buf_str(&out));
 }
 
+static say_value say_money(const say_call *call) {
+    say_value value = call->got[0];
+    if (value.sort == SAY_NUMBER && value.number >= SAY_GROUPED) return say_broken("an amount with thousands");
+    return say_amount(call);
+}
+
+static say_value say_whole_number(int64_t number) {
+    return (say_value){.sort = SAY_NUMBER, .number = number};
+}
+
+static bool say_numbers(const say_call *call) {
+    return call->got[0].sort == SAY_NUMBER && call->got[1].sort == SAY_NUMBER;
+}
+
+static say_value say_divide(const say_call *call) {
+    if (!say_both(call)) return (say_value){0};
+    if (!say_numbers(call) || call->got[1].number == 0) return say_broken("a division of something that is no number");
+    if (call->got[0].number % call->got[1].number != 0) return say_broken("a division with a rest");
+    return say_whole_number(call->got[0].number / call->got[1].number);
+}
+
+static say_value say_subtract(const say_call *call) {
+    if (!say_both(call)) return (say_value){0};
+    return say_numbers(call) ? say_whole_number(call->got[0].number - call->got[1].number) : say_broken("a difference of something that is no number");
+}
+
+static say_value say_largest(const say_call *call) {
+    const json_value_t *rows = call->got[0].list;
+    say_value largest = {0};
+    for (size_t index = 0; index < json_len(rows); index++) {
+        const say_row row = {.root = call->scene->root, .row = json_at(rows, index)};
+        say_value value = say_look(&row, call->got[1].text);
+        if (value.sort == SAY_NONE) return value;
+        if (index == 0 || say_order(value, largest) > 0) largest = value;
+    }
+    return largest;
+}
+
 static say_value say_day(const say_call *call) {
     return say_date(call->got[0], call->got[1].text);
 }
@@ -135,6 +173,10 @@ static const say_function say_functions[] = {
     {.name = "formatDate", .takes = {"value", "format"}, .rule = say_day},
     {.name = "formatNumber", .takes = {"value"}, .rule = say_number},
     {.name = "formatMinorUnits", .takes = {"value"}, .rule = say_amount},
+    {.name = "juiMoney", .takes = {"value"}, .rule = say_money},
+    {.name = "juiDivide", .takes = {"a", "b"}, .rule = say_divide},
+    {.name = "juiSubtract", .takes = {"a", "b"}, .rule = say_subtract},
+    {.name = "juiLargest", .takes = {"values", "field"}, .rule = say_largest},
     {.name = "juiKnown", .takes = {"value"}, .rule = say_known},
     {.name = "required", .takes = {"value"}, .rule = say_required},
     {.name = "not", .takes = {"value"}, .rule = say_not},

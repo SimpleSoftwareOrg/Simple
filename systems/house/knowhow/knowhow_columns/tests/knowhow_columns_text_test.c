@@ -164,6 +164,8 @@ static const rows_field row_test_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "title"},
     {.name = "tags", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_TAGS, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "tags"},
+    {.name = "more_tags", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_MORE_TAGS, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "more_tags"},
     {.name = "changed_day", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_CHANGED, .kind = ROWS_COLUMN_DAY,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "changed_day"},
     {.name = "version_number", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_VERSION, .kind = ROWS_COLUMN_NUMBER,
@@ -186,7 +188,7 @@ static void knowhow_columns_text_fill_page_row(rows *builder, const void *subjec
     knowhow_columns_put_page_row(builder, subject);
 }
 
-static bool knowhow_columns_text_tags_are(const char *tags, const char *want) {
+static bool knowhow_columns_text_tags_are(const char *tags, const char *want, const char *more) {
     knowhow_columns_article item = {.article = 1, .version = 1, .has_text = 1, .changed_day = 1, .tags = core_str_from_cstr(tags)};
     rows_reply reply = {.fill = knowhow_columns_text_fill_page_row, .subject = &item};
     rows_data data;
@@ -198,7 +200,9 @@ static bool knowhow_columns_text_tags_are(const char *tags, const char *want) {
     if (!rows_data_open(&data, text_test_tail, bytes, &row_test_table) || rows_data_unnamed(&data, &unnamed)) return false;
     if (!rows_data_next(&data, &place)) return false;
     core_str_t said = rows_data_text(&data, place, core_str_from_cstr("tags"), digits);
-    return want == NULL ? said.ptr == NULL : core_str_eq(said, core_str_from_cstr(want));
+    if (want == NULL ? said.ptr != NULL : !core_str_eq(said, core_str_from_cstr(want))) return false;
+    said = rows_data_text(&data, place, core_str_from_cstr("more_tags"), digits);
+    return more == NULL ? said.ptr == NULL : core_str_eq(said, core_str_from_cstr(more));
 }
 
 static void t_the_tags_of_a_page_are_whole_tags(ctest_t *test) {
@@ -206,14 +210,15 @@ static void t_the_tags_of_a_page_are_whole_tags(ctest_t *test) {
     static char many[400];
     static char whole[400];
     size_t used = 0;
-    CHECK(test, knowhow_columns_text_tags_are("", NULL));
-    CHECK(test, knowhow_columns_text_tags_are(" , ,", NULL));
-    CHECK(test, knowhow_columns_text_tags_are("bar,  evening ,cash", "bar, evening, cash"));
+    CHECK(test, knowhow_columns_text_tags_are("", NULL, NULL));
+    CHECK(test, knowhow_columns_text_tags_are(" , ,", NULL, "0"));
+    CHECK(test, knowhow_columns_text_tags_are("bar,  evening ,cash", "bar, evening, cash", "0"));
     CHECK(test, knowhow_columns_text_tags_are("\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80",
-                                              "\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80"));
+                                              "\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80", "0"));
     for (uint32_t index = 0; index < 7u; index++) used += (size_t)snprintf(many + used, sizeof many - used, index == 0u ? "%s" : ", %s", tag);
     (void)snprintf(whole, sizeof whole, "%s, %s, %s, %s, %s", tag, tag, tag, tag, tag);
-    CHECK(test, strlen(whole) <= KNOWHOW_COLUMNS_TAGS_SHOWN && knowhow_columns_text_tags_are(many, whole));
+    CHECK(test, strlen(whole) <= KNOWHOW_COLUMNS_TAGS_SHOWN && knowhow_columns_text_tags_are(many, whole, "1"));
+    CHECK(test, knowhow_columns_text_tags_are(whole, whole, "0"));
 }
 
 CTEST_SUITE("knowhow_columns_text", {"head_and_tags", knowhow_columns_text_head_and_tags},

@@ -52,7 +52,7 @@ T644b depends on this module. It handles the requests, `change_done`, `change_re
 | Groups | `items_group_name`, `items_group_by_name`, `items_group_describe`, `items_group_list`, `items_group_is_local` |
 | Changes | `items_change_of`, `items_change_get`, `items_changes`, `items_change_counts` |
 | Categories | `items_category_describe`, `items_category_wished` (what the last change asked for, also after a refusal), `items_category_of_key`, `items_category_change_counts` |
-| Text | `items_text_ok`, `items_fold_equal` |
+| Text | `items_text_ok`, `items_fold_equal`, `items_said_of` (whose words a reason is: the till's, and whether they were cut, or this server's) |
 
 ## Deviations (T1)
 
@@ -91,6 +91,7 @@ also false for a group that was made here and whose name was not read from the t
 |---|---|
 | Behaviour and selectors | 13 `c_test` targets |
 | Stored records | `items_stored_test`: extreme stored values, saturating counters, gone runs at `UINT32_MAX` |
+| Whose words a reason is | `items_said_test` |
 | Descriptor | `items_module_test` |
 | Fuzz | `items_fuzz` |
 

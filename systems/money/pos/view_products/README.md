@@ -160,7 +160,8 @@ number, link, name, price in cents, `sale` (`on`, `off`, `deleted`, `gone`, `lea
 that waits (class `money`, so only an owner gets it). The table is not the one of the tools, on purpose:
 
 What waits has a table of its own, `view_products_waiting_table`: `kind` (`new` or `change`), `state` (`waiting`, `refused`, `unclear`, and `group_waits`
-or `group_refused` when its new group is not there), the words of the till in `till_words`, and beside each value asked for the one the till
+or `group_refused` when its new group is not there), the words of the till in `till_words` (`till_words_cut`: the till said more than the 64 bytes
+that are kept), what this server found out itself in `server_words` (`items_said_of` tells the two apart), and beside each value asked for the one the till
 has now. Both tables hold facts only; the sentences stand in the documents of the pages. The tools keep `view_products_changes_table`.
 
 | On a page | Why |

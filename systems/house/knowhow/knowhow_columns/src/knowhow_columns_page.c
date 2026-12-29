@@ -105,13 +105,15 @@ static void knowhow_columns_page_tags(rows *builder, core_str_t tags) {
     char storage[KNOWHOW_COLUMNS_PAGE_TAGS_ROOM];
     core_buf_t buffer;
     size_t start = 0;
+    bool more = false;
     if (tags.ptr == NULL || tags.len == 0u || !core_buf_init(&buffer, storage, sizeof storage)) return;
-    for (size_t place = 0; place <= tags.len; place++) {
+    for (size_t place = 0; place <= tags.len && !more; place++) {
         if (place < tags.len && tags.ptr[place] != ',') continue;
-        if (!knowhow_columns_page_tag(&buffer, knowhow_columns_page_trim((core_str_t){tags.ptr + start, place - start}))) break;
+        more = !knowhow_columns_page_tag(&buffer, knowhow_columns_page_trim((core_str_t){tags.ptr + start, place - start}));
         start = place + 1u;
     }
     if (core_buf_len(&buffer) > 0u) rows_text_masked(builder, KNOWHOW_COLUMNS_KEY_TAGS, core_buf_str(&buffer), ROWS_MASK_SPACE);
+    rows_unsigned_data(builder, KNOWHOW_COLUMNS_FACT_MORE_TAGS, more);
 }
 
 static void knowhow_columns_page_title(rows *builder, bool has_text, core_str_t title) {

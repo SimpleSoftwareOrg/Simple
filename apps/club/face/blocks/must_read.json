@@ -27,7 +27,7 @@
     {"id": "article_line", "component": "Row", "align": "center", "children": ["article_words", "article_go"]},
     {"id": "article_words", "component": "Column", "weight": 1, "children": ["article_title", "article_sub"]},
     {"id": "article_title", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "title"}, "otherwise": "(text not available)"}}},
-    {"id": "article_sub", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: tags, otherwise: '')}${juiChoose(if: required(value: tags), then: ' \u00b7 ', else: '')}${juiChoose(if: owners_only, then: 'Owners only \u00b7 ', else: '')}${juiChoose(if: other_year, then: formatDate(value: changed_day, format: 'd MMM yyyy'), else: formatDate(value: changed_day, format: 'd MMM'))}"}}},
+    {"id": "article_sub", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: tags, otherwise: '')}${juiChoose(if: more_tags, then: ' ...', else: '')}${juiChoose(if: required(value: tags), then: ' \u00b7 ', else: '')}${juiChoose(if: owners_only, then: 'Owners only \u00b7 ', else: '')}${juiChoose(if: other_year, then: formatDate(value: changed_day, format: 'd MMM yyyy'), else: formatDate(value: changed_day, format: 'd MMM'))}"}}},
     {"id": "article_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
     {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you have said that you read it."}
   ],

@@ -254,7 +254,7 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
     CHECK_EQ_STR(test, test_shown("product", 1),
                  "stock recipe size_milli unit used_by_count more_users_count to_product role name amount_milli unit role name article_code "
                  "product_number amount_milli unit ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "to_group name kind state till_words new_name old_name in_till ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "to_group name kind state till_words till_words_cut server_words new_name old_name in_till ");
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {

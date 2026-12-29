@@ -19,6 +19,12 @@ static const rows_field waits_columns[] = {
      .fact = "What became of the change at the till; the group states mean that its new group is not there yet"},
     {.name = "till_words", .shape = VIEW_PRODUCTS_SHAPE_WAITING, .key = VIEW_PRODUCTS_FACT_TILL_WORDS, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "Answer of the till", .fact = "What the till answered; not known when it said nothing"},
+    {.name = "till_words_cut", .shape = VIEW_PRODUCTS_SHAPE_WAITING, .key = VIEW_PRODUCTS_FACT_TILL_WORDS_CUT,
+     .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .label = "Answer cut", .fact = "Whether the till said more than is kept; not known when it said nothing"},
+    {.name = "server_words", .shape = VIEW_PRODUCTS_SHAPE_WAITING, .key = VIEW_PRODUCTS_FACT_SERVER_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .label = "What went wrong", .fact = "What this server found out itself, in its own words; not known when it is nothing"},
     {.name = "in_till", .shape = VIEW_PRODUCTS_SHAPE_WAITING, .key = VIEW_PRODUCTS_FACT_IN_TILL, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .label = "In the till", .fact = "Whether the till has the product already"},
     {.name = "new_name", .shape = VIEW_PRODUCTS_SHAPE_WAITING, .key = VIEW_PRODUCTS_FACT_NEW_NAME, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
@@ -60,6 +66,12 @@ static void waits_word(rows *builder, uint8_t key, const char *word) {
 
 static void waits_text(rows *builder, uint8_t key, core_str_t text) {
     if (text.len > 0u) view_products_put_user(builder, key, text);
+}
+
+static void waits_said(rows *builder, items_said said) {
+    waits_text(builder, VIEW_PRODUCTS_FACT_TILL_WORDS, said.till);
+    if (said.till.len > 0u) rows_unsigned_data(builder, VIEW_PRODUCTS_FACT_TILL_WORDS_CUT, said.cut);
+    waits_text(builder, VIEW_PRODUCTS_FACT_SERVER_WORDS, said.own);
 }
 
 static core_str_t waits_state(rows *builder, const items_menu *menu, const items_change_info *change) {
@@ -113,7 +125,7 @@ void view_products_waits_row(rows *builder, const items_menu *menu, uint32_t cha
     view_products_data_put_id_open(builder, change.pos_id, change.key);
     waits_text(builder, VIEW_PRODUCTS_PAGE_KEY_NAME, view_products_data_change_name(menu, &change));
     waits_word(builder, VIEW_PRODUCTS_FACT_KIND, change.kind == POS_CHANGE_ADD ? "new" : "change");
-    waits_text(builder, VIEW_PRODUCTS_FACT_TILL_WORDS, waits_state(builder, menu, &change));
+    waits_said(builder, items_said_of(POS_STATE_FAILED, waits_state(builder, menu, &change)));
     rows_unsigned(builder, VIEW_PRODUCTS_FACT_IN_TILL, in_till);
     waits_asked(builder, menu, &change);
     if (in_till) waits_old(builder, menu, &till);

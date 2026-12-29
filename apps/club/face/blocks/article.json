@@ -19,7 +19,7 @@
     {"id": "lw", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "article", "component": "Column", "children": {"path": "/article/rows", "componentId": "aa"}},
     {"id": "aa", "component": "Column", "children": ["tg", "notes", "tc", "again", "asked", "warned", "ways", "also"]},
-    {"id": "tg", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "tags"}},
+    {"id": "tg", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiChoose", "args": {"if": {"@path": "more_tags"}, "then": {"@call": "formatString", "args": {"value": "${tags} ..."}}, "else": {"@path": "tags"}}}},
     {"id": "notes", "component": "Column", "children": ["archived_note", "owners_note", "whom_note", "changed_note", "tell_note"]},
     {"id": "archived_note", "component": "Column", "juiShown": {"@path": "archived"}, "children": ["archived_words"]},
     {"id": "archived_words", "component": "Text", "juiVerbatim": true, "text": "Archived"},

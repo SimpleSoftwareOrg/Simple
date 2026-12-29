@@ -153,6 +153,7 @@ static const all_page all_bar[] = {
      "b24.changes.rows.to_product b24.changes.rows.name b24.changes.rows.kind b24.changes.rows.state b24.changes.rows.in_till "
      "b24.changes.rows.group_asked b24.changes.rows.new_price_cents b24.changes.rows.old_name b24.changes.rows.old_group "
      "b24.changes.rows.old_group_number b24.changes.rows.old_groups_count b24.changes.rows.old_price_cents b24.changes.rows.till_words "
+     "b24.changes.rows.till_words_cut b24.changes.rows.server_words "
      "b24.changes.rows.new_name b24.changes.rows.new_group b24.changes.rows.new_group_number b24.changes.rows.new_sale b21._title "
      "b21.groups.rows.id b21.groups.rows.to_group b21.groups.rows.name b21.groups.rows.on_sale_count b21.groups.rows.waits"},
     {"/bar/group/10",
@@ -172,12 +173,13 @@ static const all_page all_bar[] = {
      "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"},
     {"/knowhow",
      "_.title _.as_of _.again page.today page.now nav.route b26.unread.none.text b25._title b25.articles.rows.id b25.articles.rows.to_article "
-     "b25.articles.rows.title b25.articles.rows.changed_day b25.articles.rows.owners_only b25.articles.rows.other_year b25.articles.rows.tags"}};
+     "b25.articles.rows.title b25.articles.rows.changed_day b25.articles.rows.owners_only b25.articles.rows.other_year b25.articles.rows.tags "
+     "b25.articles.rows.more_tags"}};
 static const char all_article_columns[] =
     "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id b27.article.rows.version_number b27.article.rows.owners_only "
     "b27.article.rows.article_number b27.article.rows.say_title b27.article.rows.archived b27.article.rows.for_everyone b27.article.rows.for_you "
     "b27.article.rows.for_bar b27.article.rows.for_door b27.article.rows.for_positions b27.article.rows.changed_since b27.article.rows.confirm "
-    "b27.article.rows.tags b27.article.rows.to_confirm b27.article.rows.tap b27.article.rows.thing b27.article.rows.seen "
+    "b27.article.rows.tags b27.article.rows.more_tags b27.article.rows.to_confirm b27.article.rows.tap b27.article.rows.thing b27.article.rows.seen "
     "b27.article.rows.to_next b27.article.rows.to_start b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again page.today page.now nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id "
@@ -385,7 +387,8 @@ static const all_page all_drawn[] = {
      "my_shifts: id state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
      "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
-     "till_changes: id to_group name kind state till_words new_name old_name in_till: id to_product name kind state till_words in_till new_name "
+     "till_changes: id to_group name kind state till_words till_words_cut server_words new_name old_name in_till: id to_product name kind state "
+     "till_words till_words_cut server_words in_till new_name "
      "old_name group_asked new_group new_group_number old_group old_group_number old_groups_count new_price_cents old_price_cents new_sale; "
      "categories: id to_group name on_sale_count waits; "},
     {"/bar/group/10",
@@ -394,10 +397,11 @@ static const all_page all_drawn[] = {
      "product: price_cents sale waits: id stock recipe size_milli unit used_by_count more_users_count id to_product role name amount_milli unit "
      "id role name article_code product_number amount_milli unit; "},
     {"/knowhow",
-     "must_read: id to_article title tags changed_day owners_only other_year to_read_count; articles: id to_article title tags changed_day "
+     "must_read: id to_article title tags more_tags changed_day owners_only other_year to_read_count; articles: id to_article title tags more_tags "
+     "changed_day "
      "owners_only other_year; "},
     {"/knowhow/1",
-     "article: id tags version_number owners_only article_number say_title archived for_everyone for_you for_bar for_door for_positions "
+     "article: id tags more_tags version_number owners_only article_number say_title archived for_everyone for_you for_bar for_door for_positions "
      "changed_since confirm to_confirm tap thing seen to_next to_start words id to_article title; "},
     {"/posts",
      "posts_waiting: id to_post name_short event night_day other_year channel many_channels state said unsaid way_out "

@@ -2,8 +2,6 @@
 
 #include "systems/money/pos/changes/src/changes_part.h"
 
-const char changes_reason_unknown_value[POS_REASON_BYTES] = "the POS answer carried a value this server does not know";
-
 void changes_put_change_set(const changes_reply *reply, const pos_change_set *event) {
     changes_emit_change_set(reply->out, event);
 }

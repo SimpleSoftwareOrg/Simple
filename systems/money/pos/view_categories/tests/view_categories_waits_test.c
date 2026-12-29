@@ -55,16 +55,29 @@ static void vc_waits_test_a_new_group_waits_or_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "");
     CHECK(test, vc_local_category(3, 1, "Ciders"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"to_group\":\"group:new-1\",\"name\":\"Ciders\",\"kind\":\"new\",\"state\":\"waiting\","
-                 "\"in_till\":false,\"till_words\":null,\"new_name\":null,\"old_name\":null,\"new_place_number\":null}\n");
+                 "\"in_till\":false,\"till_words\":null,\"till_words_cut\":null,\"server_words\":null,\"new_name\":null,"
+                 "\"old_name\":null,\"new_place_number\":null}\n");
     CHECK(test, vc_category_failed(3, "Too many groups"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"to_group\":\"group:new-1\",\"name\":\"Ciders\",\"kind\":\"new\",\"state\":\"refused\","
-                 "\"till_words\":\"Too many groups\",\"in_till\":false,\"new_name\":null,\"old_name\":null,\"new_place_number\":null}\n");
+                 "\"till_words\":\"Too many groups\",\"till_words_cut\":false,\"in_till\":false,\"server_words\":null,"
+                 "\"new_name\":null,\"old_name\":null,\"new_place_number\":null}\n");
 }
 
 static void vc_waits_test_a_till_that_did_not_answer_is_told(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_local_category(3, 1, "Ciders") && vc_category_held(3, "No answer"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"to_group\":\"group:new-1\",\"name\":\"Ciders\",\"kind\":\"new\",\"state\":\"waiting\","
-                 "\"till_words\":\"No answer\",\"in_till\":false,\"new_name\":null,\"old_name\":null,\"new_place_number\":null}\n");
+                 "\"server_words\":\"No answer\",\"in_till\":false,\"till_words\":null,\"till_words_cut\":null,\"new_name\":null,"
+                 "\"old_name\":null,\"new_place_number\":null}\n");
+}
+
+static void vc_waits_test_our_words_and_a_cut_answer_are_told_apart(ctest_t *test) {
+    CHECK(test, vc_listed_menu() && vc_local_category(3, 1, "Ciders"));
+    CHECK(test, vc_category_failed(3, "the POS gave it a number another category has"));
+    CHECK(test, strstr(vc_waits_says(0, 40), "\"state\":\"refused\",\"server_words\":\"the POS gave it a number another category has\"") != NULL);
+    CHECK(test, strstr(vc_waits_says(0, 40), "\"till_words\":null,\"till_words_cut\":null") != NULL);
+    CHECK(test, vc_listed_menu() && vc_local_category(3, 1, "Ciders"));
+    CHECK(test, vc_category_failed(3, "Sixty-four letters fill the place that is kept for the answer it"));
+    CHECK(test, strstr(vc_waits_says(0, 40), "for the answer it\",\"till_words_cut\":true") != NULL);
 }
 
 static bool vc_waits_ask(uint8_t mask, uint16_t order, const char *name) {
@@ -76,20 +89,24 @@ static void vc_waits_test_a_new_name_waits_or_is_refused(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_waits_ask(POS_CATEGORY_FIELD_NAME, 0, "Hot things"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"to_group\":\"group:7\",\"name\":\"Hot things\",\"kind\":\"change\",\"state\":\"waiting\","
                  "\"new_name\":\"Hot things\",\"old_name\":\"Hot drinks\",\"in_till\":true,\"till_words\":null,"
+                 "\"till_words_cut\":null,\"server_words\":null,"
                  "\"new_place_number\":null}\n");
     CHECK(test, vc_category_failed(4, "This name is taken"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"to_group\":\"group:7\",\"name\":\"Hot drinks\",\"kind\":\"change\",\"state\":\"refused\","
-                 "\"till_words\":\"This name is taken\",\"new_name\":\"Hot things\",\"old_name\":\"Hot drinks\",\"in_till\":true,"
-                 "\"new_place_number\":null}\n");
+                 "\"till_words\":\"This name is taken\",\"till_words_cut\":false,\"new_name\":\"Hot things\","
+                 "\"old_name\":\"Hot drinks\",\"in_till\":true,"
+                 "\"server_words\":null,\"new_place_number\":null}\n");
 }
 
 static void vc_waits_test_a_place_is_told_and_a_missing_reason_is_not_known(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_waits_ask(POS_CATEGORY_FIELD_ORDER, 12, ""));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"to_group\":\"group:7\",\"name\":\"Hot drinks\",\"kind\":\"change\",\"state\":\"waiting\","
-                 "\"old_name\":\"Hot drinks\",\"in_till\":true,\"new_place_number\":12,\"till_words\":null,\"new_name\":null}\n");
+                 "\"old_name\":\"Hot drinks\",\"in_till\":true,\"new_place_number\":12,\"till_words\":null,"
+                 "\"till_words_cut\":null,\"server_words\":null,\"new_name\":null}\n");
     CHECK(test, vc_category_failed(4, ""));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"to_group\":\"group:7\",\"name\":\"Hot drinks\",\"kind\":\"change\",\"state\":\"refused\","
-                 "\"old_name\":\"Hot drinks\",\"in_till\":true,\"new_place_number\":12,\"till_words\":null,\"new_name\":null}\n");
+                 "\"old_name\":\"Hot drinks\",\"in_till\":true,\"new_place_number\":12,\"till_words\":null,"
+                 "\"till_words_cut\":null,\"server_words\":null,\"new_name\":null}\n");
 }
 
 static bool vc_waits_three(void) {
@@ -215,6 +232,7 @@ CTEST_SUITE("view_categories_waits",
             {"long_names_stand_whole", vc_waits_test_long_names_stand_whole},
             {"a_new_group_waits_or_is_refused", vc_waits_test_a_new_group_waits_or_is_refused},
             {"a_till_that_did_not_answer_is_told", vc_waits_test_a_till_that_did_not_answer_is_told},
+            {"our_words_and_a_cut_answer_are_told_apart", vc_waits_test_our_words_and_a_cut_answer_are_told_apart},
             {"a_new_name_waits_or_is_refused", vc_waits_test_a_new_name_waits_or_is_refused},
             {"a_place_is_told_and_a_missing_reason_is_not_known", vc_waits_test_a_place_is_told_and_a_missing_reason_is_not_known},
             {"the_list_goes_on_after_a_group", vc_waits_test_the_list_goes_on_after_a_group},

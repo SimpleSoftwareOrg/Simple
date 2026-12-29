@@ -290,12 +290,13 @@ static void knowhow_read_test_facts_of_a_row(ctest_t *test) {
     knowhow_keep_article *article = knowhow_world_add_article(&page_world_full, 401, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
     CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL),
                  "{\"id\":\"401\",\"to_article\":\"article:401\",\"changed_day\":20798,\"version_number\":1,\"owners_only\":false,"
-                 "\"to_read\":false,\"other_year\":false,\"to_read_count\":0,\"title\":null,\"tags\":null}");
+                 "\"to_read\":false,\"other_year\":false,\"to_read_count\":0,\"title\":null,\"tags\":null,\"more_tags\":null}");
     knowhow_world_set_text(&page_world_full, &spec);
     article->access = KNOWHOW_ACCESS_OWNERS;
     article->marks.everyone = 1;
     CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL),
-                 "{\"id\":\"401\",\"to_article\":\"article:401\",\"title\":\"Barrel\",\"tags\":\"bar, evening\",\"changed_day\":20798,"
+                 "{\"id\":\"401\",\"to_article\":\"article:401\",\"title\":\"Barrel\",\"tags\":\"bar, evening\",\"more_tags\":false,"
+                 "\"changed_day\":20798,"
                  "\"version_number\":1,\"owners_only\":true,\"to_read\":true,\"other_year\":false,\"to_read_count\":1}");
     CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_REST), "");
 }

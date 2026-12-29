@@ -69,7 +69,8 @@ For the pages of the club. They hold facts and no sentence of ours: the document
 stands in them. This package writes the cells; `knowhow_keep` fills the rows and owns the tables, because the club may use modules only.
 The tables say in `fact` what each column means; what is not plain from there:
 
-- `title` is not known when the text of the article is not kept. `tags` holds whole tags only, up to 240 bytes.
+- `title` is not known when the text of the article is not kept. `tags` holds whole tags only, up to 240 bytes;
+  `more_tags` says whether some were left out.
 - `to_read_count` is the same in every row of a list: all that this person still must read, in this answer or not.
 - `say_title` is the title as a person can say it to Claude: only Latin and Cyrillic letters and the signs of a keyboard, no quotation mark,
   no double blank. Otherwise it is not known, and `article_number` is said instead. An old version is refused by `mark_knowhow_read`.

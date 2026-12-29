@@ -1,8 +1,7 @@
 #include <string.h>
 
+#include "systems/money/pos/catalog/pos_reasons.h"
 #include "systems/money/pos/changes/src/changes_part.h"
-
-static const char changes_reason_taken[] = "the POS gave it a number another category has";
 
 static uint32_t waiting_slot(const items_menu *menu, uint32_t change) {
     uint32_t slot = changes_category_at_change(menu, change);
@@ -50,7 +49,7 @@ static void emit_applied(const changes_reply *reply, const pos_category_done *do
 static void end_unknown(const changes_reply *reply, uint32_t slot) {
     if (slot == CHANGES_MISSING) return;
     changes_put_category_failed(reply, reply->menu->categories.entries[slot].change, reply->menu->categories.entries[slot].rev,
-                                 changes_reason_unknown_value);
+                                 POS_REASON_UNKNOWN_VALUE);
 }
 
 void changes_category_done(const changes_reply *reply, const pos_category_done *done) {
@@ -64,7 +63,7 @@ void changes_category_done(const changes_reply *reply, const pos_category_done *
         return;
     }
     if (taken) {
-        changes_put_category_failed(reply, done->change, reply->menu->categories.entries[slot].rev, changes_reason_taken);
+        changes_put_category_failed(reply, done->change, reply->menu->categories.entries[slot].rev, POS_REASON_TAKEN);
         return;
     }
     emit_applied(reply, done, slot);

@@ -114,7 +114,6 @@ void changes_put_item_dropped(const changes_reply *reply, uint32_t key);
 void changes_put_group_dropped(const changes_reply *reply, uint32_t group);
 void changes_put_category_change_set(const changes_reply *reply, const pos_category_change_set *event);
 void changes_put_category_dropped(const changes_reply *reply, uint32_t group);
-extern const char changes_reason_unknown_value[POS_REASON_BYTES];
 
 void changes_put_category_failure(const changes_reply *reply, const pos_failure *event);
 void changes_put_category_failed(const changes_reply *reply, uint32_t change, uint32_t rev, const char *reason);
