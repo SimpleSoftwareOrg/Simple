@@ -115,6 +115,7 @@ __attribute__((warn_unused_result)) bool invoices_ask_keys(const invoices_ask_ru
 __attribute__((warn_unused_result)) bool invoices_ask_bound(const invoices_ask_run *run);
 __attribute__((warn_unused_result)) args_rc invoices_ask_u32(const invoices_ask_run *run, const args_field *field, uint32_t *value);
 __attribute__((warn_unused_result)) args_rc invoices_ask_pick(args_reader *reader, const args_field *field, const args_keys *words, uint8_t *value);
+void invoices_ask_misfit(const invoices_ask_run *run);
 __attribute__((warn_unused_result)) uint16_t invoices_ask_u16(const invoices_ask_run *run, uint64_t value);
 void invoices_ask_invoice(const invoices_ask_run *run, const char *missing, uint32_t *invoice);
 void invoices_ask_offset(const invoices_ask_run *run, uint32_t *offset);

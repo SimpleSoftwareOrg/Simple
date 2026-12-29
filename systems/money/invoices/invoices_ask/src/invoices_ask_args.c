@@ -44,9 +44,13 @@ args_rc invoices_ask_pick(args_reader *reader, const args_field *field, const ar
     return ARGS_FAILED;
 }
 
+void invoices_ask_misfit(const invoices_ask_run *run) {
+    args_fail(run->reader, "A value is too long for its place; nothing was changed.");
+}
+
 uint16_t invoices_ask_u16(const invoices_ask_run *run, uint64_t value) {
     uint16_t narrowed = 0;
-    if (!core_narrow_u16(value, &narrowed)) args_fail(run->reader, "");
+    if (!core_narrow_u16(value, &narrowed)) invoices_ask_misfit(run);
     return narrowed;
 }
 

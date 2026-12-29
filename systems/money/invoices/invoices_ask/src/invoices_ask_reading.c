@@ -127,7 +127,7 @@ static void invoices_ask_reading_values(const invoices_ask_run *run, const invoi
     if (!invoices_ask_copy_code(request->eik, &request->eik_len, values->words[INVOICES_FIELD_EIK - 1], INVOICES_EIK_MAX) ||
         !invoices_ask_copy_code(request->bic, &request->bic_len, values->words[INVOICES_FIELD_BIC - 1], INVOICES_BIC_MAX) ||
         !invoices_ask_copy_code(request->iban, &request->iban_len, values->words[INVOICES_FIELD_IBAN - 1], INVOICES_IBAN_MAX)) {
-        args_fail(run->reader, "");
+        invoices_ask_misfit(run);
     }
 }
 
