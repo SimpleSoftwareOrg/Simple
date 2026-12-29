@@ -22,7 +22,8 @@
       "arguments": {
         "show": 0
       },
-      "rows": 1
+      "rows": 1,
+      "words": {"name": "The card about the keys for posting", "area": "the posts", "calm": "Nothing about the keys now."}
     }
   ],
   "weight": [15, 2688, 15],

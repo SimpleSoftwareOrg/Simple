@@ -11,7 +11,8 @@
   "card": true,
   "icon": "warning",
   "settings": [{"key": "rows", "title": "How many", "counts": "posts", "first": "5", "least": 3, "most": 10, "step": 1}],
-  "sources": [{"name": "posts", "read": "posting.not_sent_posts", "arguments": {"limit": {"param": "rows"}}, "also": ["id", "warnings/id", "state_bad/id", "channels/id", "reasons/id"]}],
+  "sources": [{"name": "posts", "read": "posting.not_sent_posts", "arguments": {"limit": {"param": "rows"}}, "also": ["id", "warnings/id", "state_bad/id", "channels/id", "reasons/id"],
+    "words": {"name": "The posts that were not sent", "area": "the posts", "calm": [{"when": "closed", "text": "These posts open with the same role."}, {"text": "No post is left unsent."}], "one": "post", "many": "posts"}}],
   "weight": [20, 2752, 35],
   "document": [
     {"id": "root", "component": "Column", "children": ["posts"]},

@@ -14,7 +14,7 @@ typedef struct test_clock {
 
 static const test_clock test_changes[TEST_CHANGES] = {{.eve = "2027-03-27", .day = "2027-03-28", .hours = 10},
                                                       {.eve = "2027-10-30", .day = "2027-10-31", .hours = 12}};
-static const char test_still[] = "\"day_words\":\"Still running, until 09:00\"";
+static const char test_still[] = "\"from_before\":true";
 
 static face_day_kit *test_at_eight(const char *block) {
     face_day_kit *kit = face_day_kit_begin(block);
@@ -34,20 +34,21 @@ static void t_a_shift_that_still_runs_is_the_first_of_my_shifts(ctest_t *test) {
         kit->ask.wide = face_day_kit_widths[index];
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK_EQ_U64(test, face_day_kit_count(test_still), 1);
-        CHECK(test, test_before(test_still, "\"title\":\"Lantern Night\""));
-        CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\"") && face_day_kit_says("22:00 to 09:00"));
-        CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-14\""));
+        CHECK(test, test_before(test_still, "\"event_title\":\"Lantern Night\""));
+        CHECK(test, face_day_kit_says("\"event_title\":\"Paper Moon\""));
+        CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-14T22:00\",\"end_at\":\"2027-01-15T09:00\""));
+        CHECK(test, face_day_kit_says("\"to_night\":\"/night/2027-01-14\""));
     }
 }
 
 static void t_a_shift_is_marked_only_while_it_runs_after_seven(ctest_t *test) {
     face_day_kit *kit = test_at_eight("my_shifts");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 6);
-    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Paper Moon") && !face_day_kit_says("Still running"));
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Paper Moon") && !face_day_kit_says(test_still));
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 7);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_says(test_still));
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 9);
-    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Paper Moon") && !face_day_kit_says("Still running"));
+    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Paper Moon") && !face_day_kit_says(test_still));
 }
 
 static void t_a_page_with_tonight_tells_the_running_shift_once(ctest_t *test) {
@@ -68,7 +69,7 @@ static void t_what_tonight_does_not_tell_stands_in_my_shifts(ctest_t *test) {
     kit->tonight_drawn = true;
     face_day_stage_cancel(STAGE_YESTERDAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says(test_still) && face_day_kit_says("Paper Moon (cancelled)"));
+    CHECK(test, face_day_kit_says(test_still) && face_day_kit_says("\"state\":\"cancelled\""));
     kit = test_at_eight("tonight");
     face_day_kit_block(kit, "my_shifts");
     kit->tonight_drawn = true;
@@ -111,11 +112,12 @@ static void t_tonight_is_right_on_both_nights_of_the_clock_change(ctest_t *test)
 
 static void test_my_shifts_around_seven(ctest_t *test, const test_clock *change) {
     face_day_kit *kit = test_change("my_shifts", change, 6);
-    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Still running"));
-    CHECK_EQ_U64(test, face_day_kit_count("22:00 to 09:00") + face_day_kit_count("22:00 to 04:00"), 2);
+    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says(test_still));
+    CHECK_EQ_U64(test, face_day_kit_count("T22:00\",\"end_at\":\"2027-"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("T09:00\"") + face_day_kit_count("T04:00\""), 2);
     kit = test_change("my_shifts", change, 7);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, test_before(test_still, "\"title\":\"Lantern Night\""));
+    CHECK(test, test_before(test_still, "\"event_title\":\"Lantern Night\""));
 }
 
 static void t_my_shifts_are_right_on_both_nights_of_the_clock_change(ctest_t *test) {
@@ -193,7 +195,7 @@ static void t_nobody_sees_the_running_shift_of_another(ctest_t *test) {
     face_day_kit *kit = test_at_eight("my_shifts");
     kit->person = (may_person){.person = STAGE_BORIS, .flags = MAY_IS_ACTIVE};
     CHECK(test, face_day_kit_run(kit));
-    CHECK(test, !face_day_kit_says("Paper Moon") && !face_day_kit_says("Still running"));
+    CHECK(test, !face_day_kit_says("Paper Moon") && !face_day_kit_says(test_still));
 }
 
 CTEST_SUITE("face_day_running", {"a_shift_that_still_runs_is_the_first_of_my_shifts", t_a_shift_that_still_runs_is_the_first_of_my_shifts},

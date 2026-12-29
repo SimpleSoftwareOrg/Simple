@@ -11,7 +11,7 @@
 #include "lib/view/pageblocks/pageblocks.h"
 #include "lib/view/screenfile/screenfile.h"
 
-enum { CLUBD_BLOCKS_NOTES = 3, CLUBD_BLOCKS_KEY_BYTES = 12, CLUBD_BLOCKS_CALM_BYTES = 64, CLUBD_BLOCKS_NOTE_BYTES = 256 };
+enum { CLUBD_BLOCKS_NOTES = 3, CLUBD_BLOCKS_KEY_BYTES = 12, CLUBD_BLOCKS_NOTE_BYTES = 256 };
 
 typedef struct clubd_choice {
     const screenbook_book *book;
@@ -31,8 +31,6 @@ typedef struct clubd_blocks_ask {
 
 typedef struct clubd_blocks_room {
     screenfile_entry entries[BLOCKPAGE_BLOCKS];
-    pageblocks_words calm[BLOCKPAGE_BLOCKS];
-    char calm_text[BLOCKPAGE_BLOCKS][CLUBD_BLOCKS_CALM_BYTES];
     char keys[BLOCKPAGE_BLOCKS][CLUBD_BLOCKS_KEY_BYTES];
     char note_names[CLUBD_BLOCKS_NOTES][CLUBD_BLOCKS_KEY_BYTES];
     char note_words[CLUBD_BLOCKS_NOTES][CLUBD_BLOCKS_NOTE_BYTES];

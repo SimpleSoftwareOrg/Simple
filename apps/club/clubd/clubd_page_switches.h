@@ -1,0 +1,15 @@
+#ifndef APPS_CLUB_CLUBD_CLUBD_PAGE_SWITCHES_H
+#define APPS_CLUB_CLUBD_CLUBD_PAGE_SWITCHES_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "apps/club/clubd/press/clubd_press.h"
+#include "lib/base/core/str.h"
+
+__attribute__((warn_unused_result)) bool clubd_switch_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
+__attribute__((warn_unused_result)) bool clubd_switch_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
+__attribute__((warn_unused_result)) bool clubd_switch_press_on(uint64_t bits, clubd_press_family family);
+
+#endif

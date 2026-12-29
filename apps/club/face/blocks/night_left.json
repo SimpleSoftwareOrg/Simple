@@ -11,7 +11,8 @@
   "card": false,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "costs", "read": "money.night_costs", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "sources": [{"name": "costs", "read": "money.night_costs", "arguments": {"night": {"param": "night"}}, "rows": 1,
+    "words": {"name": "What is left of this night", "area": "the money", "calm": "Nothing is known about what is left of this night."}}],
   "weight": [40, 4672, 80],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/costs/rows", "componentId": "night"}},

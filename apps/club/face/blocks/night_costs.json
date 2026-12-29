@@ -11,7 +11,8 @@
   "card": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "costs", "read": "money.night_costs", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "sources": [{"name": "costs", "read": "money.night_costs", "arguments": {"night": {"param": "night"}}, "rows": 1,
+    "words": {"name": "The costs of this night", "area": "the money", "calm": "Nothing is known about the costs of this night."}}],
   "weight": [15, 1664, 100],
   "beside": true,
   "document": [

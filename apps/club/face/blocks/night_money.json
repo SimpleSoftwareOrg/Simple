@@ -11,7 +11,8 @@
   "card": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "money", "read": "money.night", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "sources": [{"name": "money", "read": "money.night", "arguments": {"night": {"param": "night"}}, "rows": 1,
+    "words": {"name": "The money of this night", "area": "the money", "calm": "Nothing is known about the money of this night."}}],
   "weight": [25, 3456, 40],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "night"}},

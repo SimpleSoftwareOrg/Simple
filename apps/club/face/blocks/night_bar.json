@@ -12,7 +12,8 @@
   "beside": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "sold", "read": "money.night_bar", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "sources": [{"name": "sold", "read": "money.night_bar", "arguments": {"night": {"param": "night"}}, "rows": 1,
+    "words": {"name": "What the bar sold", "area": "the money", "calm": "Nothing is known about the bar of this night."}}],
   "weight": [24, 2624, 60],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/sold/rows", "componentId": "night"}},

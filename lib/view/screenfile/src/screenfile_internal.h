@@ -4,7 +4,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/screenfile/screenfile.h"
 
-enum { SCREENFILE_PATH_BYTES = 96, SCREENFILE_TITLE_BYTES = 40, SCREENFILE_SAYS_BYTES = 80, SCREENFILE_WORDS_BYTES = 200 };
+enum { SCREENFILE_CALMS = 6, SCREENFILE_PATH_BYTES = 96, SCREENFILE_TITLE_BYTES = 40, SCREENFILE_SAYS_BYTES = 80, SCREENFILE_WORDS_BYTES = 200 };
 
 typedef struct screenfile_work {
     const screenfile_desk *desk;
@@ -38,6 +38,7 @@ __attribute__((warn_unused_result)) const face_look *screenfile_look_of(const sc
 void screenfile_settings(screenfile_work *work, const json_value_t *root, screenfile_block *block);
 void screenfile_sources(screenfile_work *work, const json_value_t *root, screenfile_block *block);
 void screenfile_words(screenfile_work *work, const json_value_t *root, screenfile_block *block);
+void screenfile_calms_read(screenfile_work *work, const json_value_t *given, const screenblock_row *row, screenfile_calms *calms);
 __attribute__((warn_unused_result)) const char *screenfile_document(screenfile_work *work, const json_value_t *root, uint32_t form);
 
 #endif

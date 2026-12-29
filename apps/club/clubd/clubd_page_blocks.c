@@ -12,6 +12,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_ways.h"
@@ -26,7 +27,6 @@
 #include "apps/club/face/face_collect_posts.h"
 #include "apps/club/screens/clubd_screens.h"
 #include "lib/mod/call/catalog/call_catalog.h"
-#include "lib/view/pageswitch/pageswitch.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum {
@@ -66,8 +66,6 @@ typedef struct blocks_desk {
 } blocks_desk;
 
 static const char BLOCKS_AREA[] = "/?area=";
-static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money", "screens"};
-static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL, NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
 static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on, .is_marked_for = press_ends_marked};
@@ -242,13 +240,18 @@ static void blocks_night_page(blocks_desk *desk, const pageaddress *address, con
     clubd_page_night_around(&asked, plan, &blocks_seat_of(desk)->night);
 }
 
-static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    blocks_desk *desk = context;
+static void blocks_plan_facts(blocks_desk *desk, const pageblocks_ask *ask) {
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
     desk->facts.knowhow_pressed = clubd_page_press_on(CLUBD_PRESS_KNOWHOW);
+    desk->facts.posts_closed = !blocks_reads_posts(desk, ask);
     desk->facts.tried = blocks_tried(desk, ask);
+}
+
+static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    blocks_desk *desk = context;
+    blocks_plan_facts(desk, ask);
     blocks_seat_of(desk)->plans++;
     keycard_ask keys;
     desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
@@ -257,7 +260,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.keys = NULL;
     if (found != PAGEBLOCKS_PAGE) return found;
     blocks_plan_keys(shown, plan);
-    if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
+    if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, !desk->facts.posts_closed);
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
     return found;
@@ -465,32 +468,8 @@ bool clubd_blocks_free(void) {
     return true;
 }
 
-static bool blocks_switch_said(const pageswitch_result *result, uint64_t *bits, char *bad) {
-    *bits = result->bits;
-    if (result->understood) return true;
-    memcpy(bad, result->bad, result->bad_len);
-    bad[result->bad_len] = '\0';
-    return false;
-}
-
-static bool blocks_read_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
-    pageswitch_result result;
-    if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
-    (void)pageswitch_read_known(line, clubd_plan_off_names, CLUBD_PLAN_OFF_NAMES, &result);
-    return blocks_switch_said(&result, bits, bad);
-}
-
-static bool blocks_read_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
-    pageswitch_result result;
-    if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
-    (void)pageswitch_read(line, blocks_press_names, CLUBD_PRESS_COUNT, &result);
-    return blocks_switch_said(&result, bits, bad);
-}
-
 bool clubd_page_press_on(clubd_press_family family) {
-    uint32_t bit = (uint32_t)family;
-    if (bit >= CLUBD_PRESS_COUNT || clubd_plan_page_off(blocks_press_pages[bit])) return false;
-    return (blocks_place.press_bits & (UINT64_C(1) << bit)) != 0;
+    return clubd_switch_press_on(blocks_place.press_bits, family);
 }
 
 static const pageserve_file blocks_files[] = {
@@ -507,8 +486,8 @@ const root_club_page clubd_blocks_page = {
     .told = blocks_told,
     .owned = blocks_owned,
     .need_of = clubd_page_need_of,
-    .read_off = blocks_read_off,
-    .read_press = blocks_read_press,
+    .read_off = clubd_switch_off,
+    .read_press = clubd_switch_press,
     .presses = {.context = NULL, .begin = clubd_press_begin, .step = clubd_press_step, .drop = clubd_press_drop},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = blocks_files,

@@ -51,18 +51,25 @@ static bool describe_bound(const json_value_t *property, const char *key, int64_
     return given == NULL || json_get_i64(given, bound);
 }
 
-static bool describe_limits(pressfields_field *field, const json_value_t *property) {
-    bool amount = field->kind == PRESSFIELDS_DECIMAL || field->kind == PRESSFIELDS_MONEY;
+static bool describe_range(pressfields_field *field, const json_value_t *property) {
+    return describe_bound(property, "minimum", &field->low) && describe_bound(property, "maximum", &field->high) && field->low <= field->high;
+}
+
+static bool describe_amount(pressfields_field *field, const json_value_t *property) {
     int64_t unit = field->kind == PRESSFIELDS_MONEY ? PRESSFIELDS_CENTS : PRESSFIELDS_THOUSANDTHS;
-    field->low = amount ? -DESCRIBE_AMOUNT_MOST : 0;
-    field->high = amount ? DESCRIBE_AMOUNT_MOST : UINT32_MAX;
-    if (field->kind != PRESSFIELDS_NUMBER && !amount) return true;
-    if (!describe_bound(property, "minimum", &field->low) || !describe_bound(property, "maximum", &field->high) || field->low > field->high) return false;
-    if (!amount) return true;
-    if (field->low < -DESCRIBE_AMOUNT_MOST || field->high > DESCRIBE_AMOUNT_MOST) return false;
+    field->low = -DESCRIBE_AMOUNT_MOST;
+    field->high = DESCRIBE_AMOUNT_MOST;
+    if (!describe_range(field, property) || field->low < -DESCRIBE_AMOUNT_MOST || field->high > DESCRIBE_AMOUNT_MOST) return false;
     field->low *= unit;
     field->high *= unit;
     return true;
+}
+
+static bool describe_limits(pressfields_field *field, const json_value_t *property) {
+    if (field->kind == PRESSFIELDS_DECIMAL || field->kind == PRESSFIELDS_MONEY) return describe_amount(field, property);
+    field->low = 0;
+    field->high = UINT32_MAX;
+    return field->kind != PRESSFIELDS_NUMBER || describe_range(field, property);
 }
 
 static bool describe_length(const json_value_t *property, const char *key, uint32_t *bytes) {
@@ -80,22 +87,31 @@ static bool describe_choices_sound(const json_value_t *choices) {
     return choices == NULL || json_len(choices) > 0;
 }
 
-static bool describe_one(pressfields_field *field, const json_value_t *property, const pressfields_hint *hint) {
-    uint8_t declared;
-    field->choices = describe_get(property, "enum");
-    declared = describe_kind(describe_get(property, "type"), field->choices);
-    field->kind = declared;
-    field->byte_limit = PRESSFIELDS_WORDS_BYTES;
-    if (hint != NULL) {
-        if (!describe_kind_fits(declared, hint->kind) || hint->filled > PRESSFIELDS_SERVER) return false;
-        if (hint->kind != PRESSFIELDS_AS_DECLARED) field->kind = hint->kind;
-        if (hint->byte_limit > 0) field->byte_limit = hint->byte_limit;
-        field->read = hint->read;
-        field->filled = hint->filled;
-    }
-    if (!describe_choices_sound(field->choices) || !describe_limits(field, property)) return false;
-    if (!describe_length(property, "maxLength", &field->byte_limit) || !describe_length(property, "minLength", &field->byte_least)) return false;
+static bool describe_hinted(pressfields_field *field, const pressfields_hint *hint) {
+    if (hint == NULL) return true;
+    if (!describe_kind_fits(field->kind, hint->kind) || hint->filled > PRESSFIELDS_SERVER) return false;
+    if (hint->kind != PRESSFIELDS_AS_DECLARED) field->kind = hint->kind;
+    if (hint->byte_limit > 0) field->byte_limit = hint->byte_limit;
+    field->read = hint->read;
+    field->filled = hint->filled;
+    return true;
+}
+
+static bool describe_sizes(pressfields_field *field, const json_value_t *property) {
+    return describe_choices_sound(field->choices) && describe_limits(field, property) &&
+           describe_length(property, "maxLength", &field->byte_limit) && describe_length(property, "minLength", &field->byte_least);
+}
+
+static void describe_least(pressfields_field *field, const pressfields_hint *hint) {
     if (hint != NULL && field->kind == PRESSFIELDS_NUMBER && hint->least > field->low) field->low = hint->least;
+}
+
+static bool describe_one(pressfields_field *field, const json_value_t *property, const pressfields_hint *hint) {
+    field->choices = describe_get(property, "enum");
+    field->kind = describe_kind(describe_get(property, "type"), field->choices);
+    field->byte_limit = PRESSFIELDS_WORDS_BYTES;
+    if (!describe_hinted(field, hint) || !describe_sizes(field, property)) return false;
+    describe_least(field, hint);
     if (field->filled == PRESSFIELDS_THING || field->filled == PRESSFIELDS_SEEN) field->required = true;
     return field->kind != PRESSFIELDS_NOT_HERE || !field->required;
 }
