@@ -4,8 +4,8 @@ static bool admit_and_record(void *context, size_t toolset, size_t tool, core_bu
     mcpwrap_work *work = context;
     (void)text;
     if (work != NULL && work->out != NULL && work->phase == MCPWRAP_PHASE_ROUTE) {
-        work->out->toolset = toolset < MCPWRAP_TOOLSETS ? (uint16_t)toolset : UINT16_MAX;
-        work->out->tool = tool < MCPWRAP_TOOLS ? (uint16_t)tool : UINT16_MAX;
+        work->out->toolset = toolset < MCPWRAP_TOOLSETS ? toolset & UINT16_MAX : UINT16_MAX;
+        work->out->tool = tool < MCPWRAP_TOOLS ? tool & UINT16_MAX : UINT16_MAX;
     }
     return true;
 }

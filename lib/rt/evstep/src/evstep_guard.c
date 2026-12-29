@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 bool evstep_area_clear(const evstep_area *area) {
@@ -29,14 +30,10 @@ static bool region_holds(const evstep_work *work, uint32_t upto) {
     return region_digest(work, &fresh, upto) == work->guard.steps;
 }
 
-static uint32_t nearer(uint64_t left, uint32_t right) {
-    return left < right ? (uint32_t)left : right;
-}
-
 static bool window_clean(evstep_work *work) {
     const unsigned char *bytes = work->area->bytes;
-    uint32_t last = nearer((uint64_t)work->end + EVSTEP_GUARD_BYTES, work->area->cap);
-    uint32_t known = nearer(work->guard.clean_to > work->end ? work->guard.clean_to : work->end, last);
+    uint32_t last = core_at_most_u32((uint64_t)work->end + EVSTEP_GUARD_BYTES, work->area->cap);
+    uint32_t known = core_at_most_u32(work->guard.clean_to > work->end ? work->guard.clean_to : work->end, last);
     if (!evstep_zero(bytes + work->end, known - work->end)) return false;
     work->guard.unnamed = !evstep_zero(bytes + known, last - known);
     if (work->guard.unnamed) return false;

@@ -12,7 +12,7 @@ typedef struct pool_plan {
 
 static void owner_of(uint8_t owner[OUTSIDE_VENUE_ID_BYTES], uint32_t change) {
     memset(owner, 0, OUTSIDE_VENUE_ID_BYTES);
-    for (size_t index = 0; index < CHANGE_BYTES; index++) owner[index] = (uint8_t)(change >> (8u * index));
+    for (size_t index = 0; index < CHANGE_BYTES; index++) owner[index] = (change >> (8u * index)) & UINT8_MAX;
 }
 
 static uint16_t length_at(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {

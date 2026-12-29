@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 typedef struct evplan_use {
@@ -99,7 +100,7 @@ static void walk_refs(evplan_work *work) {
 static uint32_t rows_used(const evplan *plan) {
     uint64_t rows = 0;
     for (uint16_t system = 0; system < plan->system_count; system++) rows += evplan_system_rows(&plan->systems[system]);
-    return rows > plan->tables.kind_cap ? plan->tables.kind_cap : (uint32_t)rows;
+    return core_at_most_u32(rows, plan->tables.kind_cap);
 }
 
 static bool assign_offsets(evplan *plan) {
