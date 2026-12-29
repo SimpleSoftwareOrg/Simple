@@ -87,11 +87,11 @@ typedef struct loopevent {
     loopevent_answer flag[LOOPEVENT_FLAGS];
 } loopevent;
 
-const char *loopevent_name(loopevent_what what);
-loopevent_answer loopevent_flag_of(bool value);
-bool loopevent_read(core_arena_t *arena, core_str_t line, loopevent *event);
-bool loopevent_read_order(core_arena_t *arena, core_str_t line, loopevent *event);
-bool loopevent_write(const loopevent *event, core_buf_t *into);
+__attribute__((warn_unused_result)) const char *loopevent_name(loopevent_what what);
+__attribute__((warn_unused_result)) loopevent_answer loopevent_flag_of(bool value);
+__attribute__((warn_unused_result)) bool loopevent_read(core_arena_t *arena, core_str_t line, loopevent *event);
+__attribute__((warn_unused_result)) bool loopevent_read_order(core_arena_t *arena, core_str_t line, loopevent *event);
+__attribute__((warn_unused_result)) bool loopevent_write(const loopevent *event, core_buf_t *into);
 void loopevent_print(const loopevent *event, core_buf_t *into);
 
 #endif

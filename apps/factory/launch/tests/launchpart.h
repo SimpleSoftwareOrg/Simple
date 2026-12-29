@@ -3,6 +3,6 @@
 
 #include <stdbool.h>
 
-bool launchpart_passes(const char *part);
+__attribute__((warn_unused_result)) bool launchpart_passes(const char *part);
 
 #endif

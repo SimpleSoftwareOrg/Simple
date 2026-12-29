@@ -34,6 +34,6 @@ typedef struct mix_views_bar_read {
 
 extern const rows_table mix_views_bar_table;
 
-bool mix_views_bar_collect(const mix_views_bar_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool mix_views_bar_collect(const mix_views_bar_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 #endif

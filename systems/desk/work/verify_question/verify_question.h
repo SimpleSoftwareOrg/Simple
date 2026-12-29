@@ -34,7 +34,7 @@ typedef struct verify_question_output {
     size_t suffix_bytes;
 } verify_question_output;
 
-verify_question_rc verify_question_build(uint8_t question_id, const playbook_rect_t *region,
+__attribute__((warn_unused_result)) verify_question_rc verify_question_build(uint8_t question_id, const playbook_rect_t *region,
                                           const verify_question_target *target,
                                           verify_question_output *out);
 

@@ -11,7 +11,7 @@ typedef struct disk_args_t {
     char *const *dirs;
 } disk_args_t;
 
-bool disk_cli_parse(int32_t count, char *const *words, disk_args_t *args);
-size_t disk_cli_clean_chunk(const char *dir, size_t offset, char *out, size_t cap);
+__attribute__((warn_unused_result)) bool disk_cli_parse(int32_t count, char *const *words, disk_args_t *args);
+__attribute__((warn_unused_result)) size_t disk_cli_clean_chunk(const char *dir, size_t offset, char *out, size_t cap);
 
 #endif

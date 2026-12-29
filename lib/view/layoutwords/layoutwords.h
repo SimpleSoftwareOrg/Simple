@@ -74,10 +74,11 @@ typedef struct layoutwords_result {
 _Static_assert(sizeof(layoutwords_room) == 2856, "the room for a change is 2,856 bytes");
 _Static_assert(sizeof(layoutwords_result) == 672, "a result is 672 bytes");
 
-bool layoutwords_show(const layoutwords_screen *screen, layoutwords_room *room, core_buf_t *text);
+__attribute__((warn_unused_result)) bool layoutwords_show(const layoutwords_screen *screen, layoutwords_room *room, core_buf_t *text);
 void layoutwords_change(const layoutwords_screen *screen, const layoutwords_wish *wish, layoutwords_room *room, layoutwords_result *result);
-bool layoutwords_answer(const layoutwords_screen *screen, const layoutwords_result *result, const layoutwords_room *room, core_buf_t *text);
-bool layoutwords_note(const layoutwords_screen *screen, const layoutwords_result *result, core_buf_t *text);
-bool layoutwords_mark(core_str_t person, core_buf_t *text);
+__attribute__((warn_unused_result)) bool layoutwords_answer(const layoutwords_screen *screen, const layoutwords_result *result, const layoutwords_room *room,
+                                                            core_buf_t *text);
+__attribute__((warn_unused_result)) bool layoutwords_note(const layoutwords_screen *screen, const layoutwords_result *result, core_buf_t *text);
+__attribute__((warn_unused_result)) bool layoutwords_mark(core_str_t person, core_buf_t *text);
 
 #endif

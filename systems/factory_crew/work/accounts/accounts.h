@@ -95,13 +95,13 @@ _Static_assert(sizeof(accounts_book) == ACCOUNTS_BOOK_BYTES, "the book is 31,696
 extern const ev_module accounts_module;
 extern const clockwake_probe accounts_clock_probe;
 
-const accounts_row *accounts_find(const accounts_book *book, uint64_t number);
-const accounts_binding *accounts_bound(const accounts_book *book, const accounts_wish *wish);
-const crew_vendor_rule *accounts_rule(const accounts_book *book, uint8_t vendor);
-bool accounts_owns_factory(const accounts_book *book, uint64_t person);
-bool accounts_loan_holds(const accounts_loan *loan, int64_t now_us);
-bool accounts_may_use(const accounts_book *book, const accounts_use *use);
-uint8_t accounts_word(const accounts_row *row, int64_t now_us);
-clockwake_need accounts_need(const accounts_book *book, int64_t now_us);
+__attribute__((warn_unused_result)) const accounts_row *accounts_find(const accounts_book *book, uint64_t number);
+__attribute__((warn_unused_result)) const accounts_binding *accounts_bound(const accounts_book *book, const accounts_wish *wish);
+__attribute__((warn_unused_result)) const crew_vendor_rule *accounts_rule(const accounts_book *book, uint8_t vendor);
+__attribute__((warn_unused_result)) bool accounts_owns_factory(const accounts_book *book, uint64_t person);
+__attribute__((warn_unused_result)) bool accounts_loan_holds(const accounts_loan *loan, int64_t now_us);
+__attribute__((warn_unused_result)) bool accounts_may_use(const accounts_book *book, const accounts_use *use);
+__attribute__((warn_unused_result)) uint8_t accounts_word(const accounts_row *row, int64_t now_us);
+__attribute__((warn_unused_result)) clockwake_need accounts_need(const accounts_book *book, int64_t now_us);
 
 #endif

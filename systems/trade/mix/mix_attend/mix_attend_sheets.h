@@ -52,6 +52,6 @@ typedef struct mix_attend_door_read {
 
 extern const rows_table mix_attend_door_table;
 
-bool mix_attend_door_collect(const mix_attend_door_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool mix_attend_door_collect(const mix_attend_door_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 #endif

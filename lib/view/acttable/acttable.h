@@ -114,14 +114,15 @@ typedef struct acttable_fault {
     uint32_t row;
 } acttable_fault;
 
-const acttable_row *acttable_find(const acttable *table, const char *name);
-acttable_answer acttable_may(const acttable_row *row, const acttable_asker *asker, const acttable_facts *facts);
-acttable_answer acttable_question_may(acttable_question question, uint32_t act, const acttable_asker *asker, const acttable_facts *facts);
-const acttable_rule *acttable_rule_of(acttable_question question, uint32_t act);
-const acttable_rule *acttable_rule_at(uint32_t index);
-acttable_level acttable_level_of(uint32_t act);
-bool acttable_standing_may(acttable_question question, acttable_why why);
-bool acttable_ok(const acttable *table, acttable_fault *fault);
-const char *acttable_covers(const acttable *table, const declare_table *declared);
+__attribute__((warn_unused_result)) const acttable_row *acttable_find(const acttable *table, const char *name);
+__attribute__((warn_unused_result)) acttable_answer acttable_may(const acttable_row *row, const acttable_asker *asker, const acttable_facts *facts);
+__attribute__((warn_unused_result)) acttable_answer acttable_question_may(acttable_question question, uint32_t act, const acttable_asker *asker,
+                                                                          const acttable_facts *facts);
+__attribute__((warn_unused_result)) const acttable_rule *acttable_rule_of(acttable_question question, uint32_t act);
+__attribute__((warn_unused_result)) const acttable_rule *acttable_rule_at(uint32_t index);
+__attribute__((warn_unused_result)) acttable_level acttable_level_of(uint32_t act);
+__attribute__((warn_unused_result)) bool acttable_standing_may(acttable_question question, acttable_why why);
+__attribute__((warn_unused_result)) bool acttable_ok(const acttable *table, acttable_fault *fault);
+__attribute__((warn_unused_result)) const char *acttable_covers(const acttable *table, const declare_table *declared);
 
 #endif

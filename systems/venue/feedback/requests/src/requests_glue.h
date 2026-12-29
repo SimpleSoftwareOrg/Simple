@@ -27,14 +27,14 @@ typedef struct requests_problem {
     uint8_t field;
 } requests_problem;
 
-const requests_book *requests_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const requests_book *requests_read_book(const ev_view *view);
 
-unsigned char *requests_emit_opened(ev_out *out, const feedback_opened *event, uint32_t tail_bytes);
-unsigned char *requests_emit_edited(ev_out *out, const feedback_edited *event, uint32_t tail_bytes);
-unsigned char *requests_emit_status_set(ev_out *out, const feedback_status_set *event, uint32_t tail_bytes);
-unsigned char *requests_emit_commented(ev_out *out, const feedback_commented *event, uint32_t tail_bytes);
-bool requests_emit_rejected(ev_out *out, const feedback_rejected *event);
-unsigned char *requests_emit_answered(ev_out *out, const feedback_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *requests_emit_opened(ev_out *out, const feedback_opened *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *requests_emit_edited(ev_out *out, const feedback_edited *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *requests_emit_status_set(ev_out *out, const feedback_status_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *requests_emit_commented(ev_out *out, const feedback_commented *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool requests_emit_rejected(ev_out *out, const feedback_rejected *event);
+__attribute__((warn_unused_result)) unsigned char *requests_emit_answered(ev_out *out, const feedback_answered *event, uint32_t tail_bytes);
 
 void requests_on_open(const ev_view *view, const ev_head *head, const feedback_open *event, ev_out *out);
 void requests_on_edit(const ev_view *view, const ev_head *head, const feedback_edit *event, ev_out *out);
@@ -47,26 +47,26 @@ void requests_book_on_status_set(requests_book *book, const ev_head *head, const
 void requests_book_on_commented(requests_book *book, const ev_head *head, const feedback_commented *event, ev_bytes tail);
 void requests_book_on_rejected(requests_book *book, const ev_head *head, const feedback_rejected *event);
 
-int64_t requests_seconds(int64_t time_us);
-uint32_t requests_known(const requests_book *book);
-requests_entry *requests_entry_at(requests_book *book, uint32_t request);
-bool requests_zero(const void *bytes, size_t count);
-bool requests_tail_is(ev_bytes tail, uint32_t first_bytes, uint32_t second_bytes);
+__attribute__((warn_unused_result)) int64_t requests_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t requests_known(const requests_book *book);
+__attribute__((warn_unused_result)) requests_entry *requests_entry_at(requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) bool requests_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool requests_tail_is(ev_bytes tail, uint32_t first_bytes, uint32_t second_bytes);
 void requests_count_unapplied(requests_book *book);
-bool requests_call_holds(const call_request *call);
-bool requests_split(const ev_view *view, uint32_t first_bytes, uint32_t second_bytes, requests_ask *ask);
-uint8_t requests_status_of(const requests_entry *entry);
-bool requests_body_fits(const requests_book *book, uint32_t freed, uint32_t added);
-bool requests_comment_fits(const requests_book *book, uint32_t added);
+__attribute__((warn_unused_result)) bool requests_call_holds(const call_request *call);
+__attribute__((warn_unused_result)) bool requests_split(const ev_view *view, uint32_t first_bytes, uint32_t second_bytes, requests_ask *ask);
+__attribute__((warn_unused_result)) uint8_t requests_status_of(const requests_entry *entry);
+__attribute__((warn_unused_result)) bool requests_body_fits(const requests_book *book, uint32_t freed, uint32_t added);
+__attribute__((warn_unused_result)) bool requests_comment_fits(const requests_book *book, uint32_t added);
 
 void requests_body_store(requests_book *book, requests_entry *entry, const unsigned char *bytes, uint32_t count);
 void requests_body_append(requests_book *book, requests_entry *entry, const unsigned char *bytes, uint32_t count);
 
-requests_problem requests_problem_of(uint8_t reason, uint8_t field);
-requests_problem requests_text_problem(core_str_t text, uint8_t field);
-bool requests_refuse(ev_out *out, const requests_ask *ask, uint32_t subject, const requests_problem *problem);
-bool requests_answer(ev_out *out, const requests_ask *ask, const feedback_answered *shape);
-bool requests_changed(ev_out *out, const requests_ask *ask, uint32_t request);
+__attribute__((warn_unused_result)) requests_problem requests_problem_of(uint8_t reason, uint8_t field);
+__attribute__((warn_unused_result)) requests_problem requests_text_problem(core_str_t text, uint8_t field);
+__attribute__((warn_unused_result)) bool requests_refuse(ev_out *out, const requests_ask *ask, uint32_t subject, const requests_problem *problem);
+__attribute__((warn_unused_result)) bool requests_answer(ev_out *out, const requests_ask *ask, const feedback_answered *shape);
+__attribute__((warn_unused_result)) bool requests_changed(ev_out *out, const requests_ask *ask, uint32_t request);
 void requests_put_tail(unsigned char *tail, const requests_ask *ask);
 void requests_start(requests_ask *ask, const ev_view *view, const ev_head *head, const call_request *call);
 

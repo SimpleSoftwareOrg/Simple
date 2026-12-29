@@ -22,11 +22,11 @@ typedef struct served_rows {
     const declare_state *state;
 } served_rows;
 
-evplan_rc served_bench_build(served_bench *bench, evwire_mode mode);
-const ev_entry *served_entry_of(const ev_system *system, uint16_t kind);
-bool served_outlet_of(const ev_system *system, uint16_t kind);
-bool served_input_of(const ev_system *system, uint16_t kind);
-bool served_binding_fits(const root_binding *binding);
-uint16_t served_rows_find(served_rows *found, uint16_t capacity);
+__attribute__((warn_unused_result)) evplan_rc served_bench_build(served_bench *bench, evwire_mode mode);
+__attribute__((warn_unused_result)) const ev_entry *served_entry_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool served_outlet_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool served_input_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool served_binding_fits(const root_binding *binding);
+__attribute__((warn_unused_result)) uint16_t served_rows_find(served_rows *found, uint16_t capacity);
 
 #endif

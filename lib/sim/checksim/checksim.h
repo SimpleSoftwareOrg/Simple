@@ -113,7 +113,7 @@ typedef struct checksim {
     checksim_report report;
 } checksim;
 
-uint32_t checksim_index(uint32_t corner, uint32_t place);
+__attribute__((warn_unused_result)) uint32_t checksim_index(uint32_t corner, uint32_t place);
 void checksim_init(checksim *sim, const checksim_plan *plan);
 void checksim_day(checksim *sim);
 void checksim_year(checksim *sim, const checksim_plan *plan);

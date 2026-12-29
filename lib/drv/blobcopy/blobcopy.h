@@ -160,11 +160,11 @@ typedef struct blobcopy {
     listframe work;
 } blobcopy;
 
-bool blobcopy_init(blobcopy *copy, const blobcopy_config *config);
+__attribute__((warn_unused_result)) bool blobcopy_init(blobcopy *copy, const blobcopy_config *config);
 
-bool blobcopy_source(blobcopy *copy, uint32_t list, uint32_t machine);
+__attribute__((warn_unused_result)) bool blobcopy_source(blobcopy *copy, uint32_t list, uint32_t machine);
 
-blobcopy_rc blobcopy_look(blobcopy *copy, const blobcopy_event *event);
+__attribute__((warn_unused_result)) blobcopy_rc blobcopy_look(blobcopy *copy, const blobcopy_event *event);
 
 void blobcopy_passed(blobcopy *copy, uint32_t list, uint64_t place);
 
@@ -172,12 +172,12 @@ void blobcopy_look_over(blobcopy *copy, uint32_t list);
 
 void blobcopy_cut(blobcopy *copy, uint32_t list, uint64_t place);
 
-uint64_t blobcopy_complete(const blobcopy *copy, uint32_t list);
+__attribute__((warn_unused_result)) uint64_t blobcopy_complete(const blobcopy *copy, uint32_t list);
 
-uint32_t blobcopy_missing(const blobcopy *copy, uint32_t list, blobcopy_file *files, uint32_t room);
+__attribute__((warn_unused_result)) uint32_t blobcopy_missing(const blobcopy *copy, uint32_t list, blobcopy_file *files, uint32_t room);
 
 void blobcopy_frame(blobcopy *copy, uint32_t machine, const listframe *frame);
 
-uint32_t blobcopy_turn(blobcopy *copy, uint64_t now_ms, uint32_t frames);
+__attribute__((warn_unused_result)) uint32_t blobcopy_turn(blobcopy *copy, uint64_t now_ms, uint32_t frames);
 
 #endif

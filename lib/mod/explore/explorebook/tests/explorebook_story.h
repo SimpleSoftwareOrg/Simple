@@ -22,9 +22,9 @@ typedef struct explorebook_story_record {
     unsigned char bytes[EXPLOREBOOK_STORY_BYTES];
 } explorebook_story_record;
 
-size_t explorebook_story_repeats(core_str_t line, core_str_t *block);
-bool explorebook_story_expand(core_str_t block, size_t place, char room[EXPLOREBOOK_STORY_LINE], core_str_t *line);
-bool explorebook_story_read(core_str_t line, explorebook_story_record *record);
-const ev_field *explorebook_story_field(const ev_entry *entry, const char *name);
+__attribute__((warn_unused_result)) size_t explorebook_story_repeats(core_str_t line, core_str_t *block);
+__attribute__((warn_unused_result)) bool explorebook_story_expand(core_str_t block, size_t place, char room[EXPLOREBOOK_STORY_LINE], core_str_t *line);
+__attribute__((warn_unused_result)) bool explorebook_story_read(core_str_t line, explorebook_story_record *record);
+__attribute__((warn_unused_result)) const ev_field *explorebook_story_field(const ev_entry *entry, const char *name);
 
 #endif

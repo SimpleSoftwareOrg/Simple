@@ -24,25 +24,25 @@ typedef struct verbench {
     uint64_t now_ms;
 } verbench;
 
-bool verbench_open(verbench *bench);
-bool verbench_again(verbench *bench);
-bool verbench_fault(verbench *bench, simfs_fault_kind_t kind, uint64_t step);
+__attribute__((warn_unused_result)) bool verbench_open(verbench *bench);
+__attribute__((warn_unused_result)) bool verbench_again(verbench *bench);
+__attribute__((warn_unused_result)) bool verbench_fault(verbench *bench, simfs_fault_kind_t kind, uint64_t step);
 
-core_str_t verbench_program(const verbench *bench, size_t which);
-verstore_rc verbench_put(verbench *bench, size_t which);
-verstore_note verbench_note(verbench *bench, verstore_act act, size_t which);
-verstore_rc verbench_change(verbench *bench, size_t current, size_t kept);
+__attribute__((warn_unused_result)) core_str_t verbench_program(const verbench *bench, size_t which);
+__attribute__((warn_unused_result)) verstore_rc verbench_put(verbench *bench, size_t which);
+__attribute__((warn_unused_result)) verstore_note verbench_note(verbench *bench, verstore_act act, size_t which);
+__attribute__((warn_unused_result)) verstore_rc verbench_change(verbench *bench, size_t current, size_t kept);
 
-size_t verbench_current(verbench *bench);
-bool verbench_starts(verbench *bench, size_t which);
-verstore_version verbench_row(verbench *bench, size_t which);
+__attribute__((warn_unused_result)) size_t verbench_current(verbench *bench);
+__attribute__((warn_unused_result)) bool verbench_starts(verbench *bench, size_t which);
+__attribute__((warn_unused_result)) verstore_version verbench_row(verbench *bench, size_t which);
 
-bool verbench_write(verbench *bench, const char *name, core_str_t bytes);
-bool verbench_spoil(verbench *bench, size_t which);
-bool verbench_erase(verbench *bench, size_t which);
-core_str_t verbench_name(const verbench *bench, size_t which, char text[VERSTORE_ROW_BYTES]);
-bool verbench_forge(verbench *bench, core_str_t rest);
-const char *verbench_journal(verbench *bench);
-size_t verbench_lines(verbench *bench, const char *part);
+__attribute__((warn_unused_result)) bool verbench_write(verbench *bench, const char *name, core_str_t bytes);
+__attribute__((warn_unused_result)) bool verbench_spoil(verbench *bench, size_t which);
+__attribute__((warn_unused_result)) bool verbench_erase(verbench *bench, size_t which);
+__attribute__((warn_unused_result)) core_str_t verbench_name(const verbench *bench, size_t which, char text[VERSTORE_ROW_BYTES]);
+__attribute__((warn_unused_result)) bool verbench_forge(verbench *bench, core_str_t rest);
+__attribute__((warn_unused_result)) const char *verbench_journal(verbench *bench);
+__attribute__((warn_unused_result)) size_t verbench_lines(verbench *bench, const char *part);
 
 #endif

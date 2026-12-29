@@ -28,27 +28,27 @@ extern const int64_t passkeys_bench_t0;
 extern const int64_t passkeys_bench_day_us;
 extern const int64_t passkeys_bench_month_us;
 
-bool passkeys_bench_open(bool judge_wakes);
-evtest_kit *passkeys_bench_kit(void);
-const passkeys_keys *passkeys_bench_keys(void);
-const passkeys_sessions *passkeys_bench_sessions(void);
-uint32_t passkeys_bench_wake_s(void);
-evtest_rc passkeys_bench_step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+__attribute__((warn_unused_result)) bool passkeys_bench_open(bool judge_wakes);
+__attribute__((warn_unused_result)) evtest_kit *passkeys_bench_kit(void);
+__attribute__((warn_unused_result)) const passkeys_keys *passkeys_bench_keys(void);
+__attribute__((warn_unused_result)) const passkeys_sessions *passkeys_bench_sessions(void);
+__attribute__((warn_unused_result)) uint32_t passkeys_bench_wake_s(void);
+__attribute__((warn_unused_result)) evtest_rc passkeys_bench_step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 
-passkeys_id passkeys_bench_id(uint32_t number);
-passkeys_added passkeys_bench_adding(uint32_t key, uint32_t person);
-evtest_rc passkeys_bench_add_with(const passkeys_added *event, passkeys_id key_id, const char *name);
-bool passkeys_bench_add(uint32_t key, uint32_t person);
-bool passkeys_bench_remove(uint32_t key, uint32_t person, uint8_t why);
-bool passkeys_bench_refuse(uint32_t key, uint32_t times, int64_t time_us);
-bool passkeys_bench_sign_in(uint32_t session, uint32_t key, int64_t time_us);
-bool passkeys_bench_sign_in_until(uint32_t session, uint32_t key, int64_t time_us, int64_t until_us);
-bool passkeys_bench_keep(uint32_t session, int64_t until_us, int64_t time_us);
-bool passkeys_bench_end(uint32_t session, uint8_t how);
-bool passkeys_bench_remove_person(uint32_t person);
-bool passkeys_bench_tick(int64_t time_us);
-bool passkeys_bench_signed_in(uint32_t session);
-uint32_t passkeys_bench_said(uint32_t session);
-uint32_t passkeys_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) passkeys_id passkeys_bench_id(uint32_t number);
+__attribute__((warn_unused_result)) passkeys_added passkeys_bench_adding(uint32_t key, uint32_t person);
+__attribute__((warn_unused_result)) evtest_rc passkeys_bench_add_with(const passkeys_added *event, passkeys_id key_id, const char *name);
+__attribute__((warn_unused_result)) bool passkeys_bench_add(uint32_t key, uint32_t person);
+__attribute__((warn_unused_result)) bool passkeys_bench_remove(uint32_t key, uint32_t person, uint8_t why);
+__attribute__((warn_unused_result)) bool passkeys_bench_refuse(uint32_t key, uint32_t times, int64_t time_us);
+__attribute__((warn_unused_result)) bool passkeys_bench_sign_in(uint32_t session, uint32_t key, int64_t time_us);
+__attribute__((warn_unused_result)) bool passkeys_bench_sign_in_until(uint32_t session, uint32_t key, int64_t time_us, int64_t until_us);
+__attribute__((warn_unused_result)) bool passkeys_bench_keep(uint32_t session, int64_t until_us, int64_t time_us);
+__attribute__((warn_unused_result)) bool passkeys_bench_end(uint32_t session, uint8_t how);
+__attribute__((warn_unused_result)) bool passkeys_bench_remove_person(uint32_t person);
+__attribute__((warn_unused_result)) bool passkeys_bench_tick(int64_t time_us);
+__attribute__((warn_unused_result)) bool passkeys_bench_signed_in(uint32_t session);
+__attribute__((warn_unused_result)) uint32_t passkeys_bench_said(uint32_t session);
+__attribute__((warn_unused_result)) uint32_t passkeys_bench_count(uint16_t kind);
 
 #endif

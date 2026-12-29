@@ -37,16 +37,16 @@ extern _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
 void assign_fuzz_require(bool holds);
 void assign_fuzz_outputs_of_kit(void);
 void assign_fuzz_outputs_of_sink(const direct_sink *sink);
-uint32_t assign_fuzz_out_count(void);
-uint16_t assign_fuzz_out_kind(uint32_t index);
-const unsigned char *assign_fuzz_out_payload(uint32_t index);
-uint64_t assign_fuzz_u64(const uint8_t *bytes);
+__attribute__((warn_unused_result)) uint32_t assign_fuzz_out_count(void);
+__attribute__((warn_unused_result)) uint16_t assign_fuzz_out_kind(uint32_t index);
+__attribute__((warn_unused_result)) const unsigned char *assign_fuzz_out_payload(uint32_t index);
+__attribute__((warn_unused_result)) uint64_t assign_fuzz_u64(const uint8_t *bytes);
 void assign_fuzz_event_id(uint8_t index, uint8_t identity[STAFF_ID_BYTES]);
-fuzz_record assign_fuzz_fold_record(const uint8_t *seed);
-fuzz_record fuzz_request_record(const uint8_t *seed);
+__attribute__((warn_unused_result)) fuzz_record assign_fuzz_fold_record(const uint8_t *seed);
+__attribute__((warn_unused_result)) fuzz_record fuzz_request_record(const uint8_t *seed);
 void fuzz_setup(const uint8_t *seed);
 
-fuzz_expect fuzz_model(const shifts_roster *before, const fuzz_record *record);
+__attribute__((warn_unused_result)) fuzz_expect fuzz_model(const shifts_roster *before, const fuzz_record *record);
 void fuzz_check(const shifts_roster *before, const fuzz_record *record, bool folded);
 
 #endif

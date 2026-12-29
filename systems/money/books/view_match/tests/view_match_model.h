@@ -66,7 +66,7 @@ typedef struct model_why {
     uint32_t payee;
 } model_why;
 
-model_reply match_model_answered(const model_state *state, const model_call *call);
+__attribute__((warn_unused_result)) model_reply match_model_answered(const model_state *state, const model_call *call);
 
 void match_model_reset(void);
 void match_model_put(const char *literal);
@@ -78,14 +78,14 @@ void match_model_month(int64_t day);
 void match_model_money(int64_t cents, uint16_t currency);
 void model_eur(int64_t cents);
 void match_model_count(uint64_t count, const char *one, const char *many);
-size_t match_model_length(void);
+__attribute__((warn_unused_result)) size_t match_model_length(void);
 void match_model_truncate(size_t length);
-const char *match_model_chars(void);
-int64_t match_model_add(int64_t first, int64_t second);
-int64_t match_model_subtract(int64_t first, int64_t second);
-int64_t model_magnitude(int64_t value);
+__attribute__((warn_unused_result)) const char *match_model_chars(void);
+__attribute__((warn_unused_result)) int64_t match_model_add(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t match_model_subtract(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t model_magnitude(int64_t value);
 void model_label(const bankbook_book *book, uint32_t account);
-uint16_t match_model_currency(const bankbook_book *book, uint32_t account);
+__attribute__((warn_unused_result)) uint16_t match_model_currency(const bankbook_book *book, uint32_t account);
 void model_of_label(const bankbook_book *book, uint32_t account);
 
 void model_item(uint8_t kind, uint32_t ref);
@@ -101,7 +101,7 @@ void model_warning(const rules_plan *plan, uint32_t member, uint8_t note, uint8_
 void model_removed(const rules_plan *plan, uint32_t member, uint8_t note, uint32_t match);
 void model_removal_warning(const rules_plan *plan, uint32_t member, uint8_t note, uint8_t code);
 void model_plan_of(rules_plan *plan, const recon_member *const *members, size_t count);
-size_t model_members(const model_state *state, uint32_t match, const recon_member **members);
+__attribute__((warn_unused_result)) size_t model_members(const model_state *state, uint32_t match, const recon_member **members);
 
 void match_model_refusal(const model_failure *failure);
 void model_failure_words(const model_failure *failure);

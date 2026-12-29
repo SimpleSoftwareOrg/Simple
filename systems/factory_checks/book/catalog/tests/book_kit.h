@@ -100,11 +100,11 @@ typedef struct book_kit_change {
 extern const char *const book_kit_good[BOOK_KIT_GOOD];
 extern const book_kit_layout book_kit_layouts[BOOK_KIT_ENTRIES];
 
-uint32_t book_kit_width(ev_scalar scalar);
+__attribute__((warn_unused_result)) uint32_t book_kit_width(ev_scalar scalar);
 void book_kit_set(unsigned char *place, uint32_t width, uint64_t value);
-bool book_kit_read(core_str_t line, book_kit_record *record);
-bool book_kit_apply(book_kit_record *record, const book_kit_change *change);
-bool book_kit_is_valid(const book_kit_record *record);
-bool book_kit_is_sound(const book_kit_record *record);
+__attribute__((warn_unused_result)) bool book_kit_read(core_str_t line, book_kit_record *record);
+__attribute__((warn_unused_result)) bool book_kit_apply(book_kit_record *record, const book_kit_change *change);
+__attribute__((warn_unused_result)) bool book_kit_is_valid(const book_kit_record *record);
+__attribute__((warn_unused_result)) bool book_kit_is_sound(const book_kit_record *record);
 
 #endif

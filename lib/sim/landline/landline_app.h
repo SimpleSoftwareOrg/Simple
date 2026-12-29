@@ -65,8 +65,8 @@ typedef struct order_app_guest {
 } order_app_guest;
 
 void order_app_invite(const order_app_guest *guest);
-const ev_application *order_app(const hands_projects *homes, const order_projects *projects);
-const order_app_states *order_app_now(void);
-const ev_entry *order_app_entry(uint16_t kind);
+__attribute__((warn_unused_result)) const ev_application *order_app(const hands_projects *homes, const order_projects *projects);
+__attribute__((warn_unused_result)) const order_app_states *order_app_now(void);
+__attribute__((warn_unused_result)) const ev_entry *order_app_entry(uint16_t kind);
 
 #endif

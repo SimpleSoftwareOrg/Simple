@@ -3,6 +3,6 @@
 
 #include "lib/sim/apprules/apprules.h"
 
-bool apprules_table_fits(const apprules_config *config);
+__attribute__((warn_unused_result)) bool apprules_table_fits(const apprules_config *config);
 
 #endif

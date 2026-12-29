@@ -19,6 +19,6 @@ typedef struct scriptbox {
     const char *script;
 } scriptbox;
 
-scriptbox_end scriptbox_run(const scriptbox *box, const char *part);
+__attribute__((warn_unused_result)) scriptbox_end scriptbox_run(const scriptbox *box, const char *part);
 
 #endif

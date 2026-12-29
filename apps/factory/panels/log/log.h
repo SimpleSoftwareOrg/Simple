@@ -9,7 +9,7 @@
 
 enum { LOG_PARTS = 1 + PARTS_HEAD + 3 + 1 + 1 };
 
-bool log_lines(const log_facts *facts, viewlog_text *lines);
-uint32_t log_draw(panels_pen *pen, const void *facts);
+__attribute__((warn_unused_result)) bool log_lines(const log_facts *facts, viewlog_text *lines);
+__attribute__((warn_unused_result)) uint32_t log_draw(panels_pen *pen, const void *facts);
 
 #endif

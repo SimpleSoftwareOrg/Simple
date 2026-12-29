@@ -56,10 +56,10 @@ typedef struct view_products_range {
     size_t rows;
 } view_products_range;
 
-const items_menu *view_products_read_menu(const ev_view *view);
-unsigned char *view_products_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const items_menu *view_products_read_menu(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_products_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 void view_products_on_answered(const ev_view *view, const ev_head *head, const pos_answered_products *event, ev_out *out);
-view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes);
 
 enum { VIEW_PRODUCTS_END_LIMIT = 120, VIEW_PRODUCTS_END_ROOM = 128 };
 
@@ -84,7 +84,7 @@ void view_products_put_key_line(rows *builder, const items_menu *menu, uint32_t 
 void view_products_put_requested(rows *builder, const items_menu *menu, const items_change_info *change);
 void view_products_put_refusal(rows *builder, const view_products_subject *subject);
 
-size_t view_products_put_lines(rows *builder, const view_products_run *run);
+__attribute__((warn_unused_result)) size_t view_products_put_lines(rows *builder, const view_products_run *run);
 void view_products_put_more(rows *builder, size_t left, size_t next, const char *tail);
 void view_products_put_key_row(rows *builder, const view_products_subject *subject, uint32_t key);
 
@@ -98,7 +98,7 @@ void view_products_data_put_product_base(rows *builder, const items_menu *menu, 
 void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change);
 void view_products_waits_row(rows *builder, const items_menu *menu, uint32_t change_id);
 void view_products_page_row(rows *builder, const view_products_read *read, uint32_t key);
-bool view_products_waits_for_category(const items_change_info *change);
+__attribute__((warn_unused_result)) bool view_products_waits_for_category(const items_change_info *change);
 
 void view_products_fill_list(rows *builder, const void *subject);
 void view_products_data_list(rows *builder, const void *subject);

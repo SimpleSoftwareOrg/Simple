@@ -27,23 +27,23 @@ extern const int64_t looks_bench_day_us;
 extern const ev_subsystem looks_bench_subsystem;
 extern const ev_kind_ref looks_bench_inputs[LOOKS_BENCH_INPUTS];
 
-bool looks_bench_open(void);
-bool looks_bench_open_with_people(void);
-evtest_kit *looks_bench_kit(void);
-const looks_day *looks_bench_day(void);
-const people_members *looks_bench_members(void);
+__attribute__((warn_unused_result)) bool looks_bench_open(void);
+__attribute__((warn_unused_result)) bool looks_bench_open_with_people(void);
+__attribute__((warn_unused_result)) evtest_kit *looks_bench_kit(void);
+__attribute__((warn_unused_result)) const looks_day *looks_bench_day(void);
+__attribute__((warn_unused_result)) const people_members *looks_bench_members(void);
 void looks_bench_forget(void);
-evtest_rc looks_bench_step(const evtest_event *event);
+__attribute__((warn_unused_result)) evtest_rc looks_bench_step(const evtest_event *event);
 
 void looks_bench_pack_person(unsigned char *payload, uint32_t person);
-bool looks_bench_add(uint32_t person, bool owner);
-bool looks_bench_remove(uint32_t person);
-bool looks_bench_crowd_asks(uint32_t person, uint32_t count, int64_t time_us);
+__attribute__((warn_unused_result)) bool looks_bench_add(uint32_t person, bool owner);
+__attribute__((warn_unused_result)) bool looks_bench_remove(uint32_t person);
+__attribute__((warn_unused_result)) bool looks_bench_crowd_asks(uint32_t person, uint32_t count, int64_t time_us);
 
-looks_asked looks_bench_question(uint32_t person, uint64_t event);
-bool looks_bench_noted(uint32_t index, looks_noted *noted);
-uint32_t looks_bench_answer(const looks_asked *asked, int64_t time_us);
-uint32_t looks_bench_open_many(uint32_t person, uint32_t count, int64_t time_us);
-uint32_t looks_bench_opened(uint32_t person);
+__attribute__((warn_unused_result)) looks_asked looks_bench_question(uint32_t person, uint64_t event);
+__attribute__((warn_unused_result)) bool looks_bench_noted(uint32_t index, looks_noted *noted);
+__attribute__((warn_unused_result)) uint32_t looks_bench_answer(const looks_asked *asked, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t looks_bench_open_many(uint32_t person, uint32_t count, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t looks_bench_opened(uint32_t person);
 
 #endif

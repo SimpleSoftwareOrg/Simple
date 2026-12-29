@@ -13,6 +13,6 @@ enum {
     BOXRUN_REFUSED = 16
 };
 
-int32_t boxrun_main(int32_t count, char *const *words);
+__attribute__((warn_unused_result)) int32_t boxrun_main(int32_t count, char *const *words);
 
 #endif

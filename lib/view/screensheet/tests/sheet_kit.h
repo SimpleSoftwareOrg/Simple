@@ -25,11 +25,11 @@ typedef struct sheet_kit_try {
     size_t kept_room;
 } sheet_kit_try;
 
-const char *sheet_kit_shown(const sheet_kit_page *page);
-uint16_t sheet_kit_apply(const sheet_kit_try *how);
-const char *sheet_kit_block(size_t index);
-const char *sheet_kit_out(void);
-const char *sheet_kit_sentence(void);
-const screensheet_room *sheet_kit_room(void);
+__attribute__((warn_unused_result)) const char *sheet_kit_shown(const sheet_kit_page *page);
+__attribute__((warn_unused_result)) uint16_t sheet_kit_apply(const sheet_kit_try *how);
+__attribute__((warn_unused_result)) const char *sheet_kit_block(size_t index);
+__attribute__((warn_unused_result)) const char *sheet_kit_out(void);
+__attribute__((warn_unused_result)) const char *sheet_kit_sentence(void);
+__attribute__((warn_unused_result)) const screensheet_room *sheet_kit_room(void);
 
 #endif

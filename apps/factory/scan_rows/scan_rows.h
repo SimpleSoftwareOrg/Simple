@@ -29,6 +29,6 @@ extern const char scan_rows_program[];
 extern const char scan_rows_publish_program[];
 extern const char scan_rows_text_program[];
 
-bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows);
+__attribute__((warn_unused_result)) bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows);
 
 #endif

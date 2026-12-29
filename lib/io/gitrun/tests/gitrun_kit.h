@@ -17,15 +17,15 @@ typedef struct gitrun_kit {
     gitrun_id zero;
 } gitrun_kit;
 
-bool gitrun_kit_setup(gitrun_kit *kit, gitrun *git, uint32_t time_ms, size_t output_bytes);
-bool gitrun_kit_script(const gitrun_kit *kit, const char *body);
-bool gitrun_kit_folder(const gitrun_kit *kit, const char *name, char *out_path, size_t capacity);
-bool gitrun_kit_write_file(const char *path, const char *bytes, size_t length);
-size_t gitrun_kit_read_file(const char *path, char *buffer, size_t capacity);
-bool gitrun_kit_exists(const char *path);
-bool gitrun_kit_id_zero(const gitrun_id *identifier);
-bool gitrun_kit_joined_zero(const gitrun_joined *joined);
-bool gitrun_kit_path_of(const gitrun_kit *kit, const char *name, char *out_path, size_t capacity);
+__attribute__((warn_unused_result)) bool gitrun_kit_setup(gitrun_kit *kit, gitrun *git, uint32_t time_ms, size_t output_bytes);
+__attribute__((warn_unused_result)) bool gitrun_kit_script(const gitrun_kit *kit, const char *body);
+__attribute__((warn_unused_result)) bool gitrun_kit_folder(const gitrun_kit *kit, const char *name, char *out_path, size_t capacity);
+__attribute__((warn_unused_result)) bool gitrun_kit_write_file(const char *path, const char *bytes, size_t length);
+__attribute__((warn_unused_result)) size_t gitrun_kit_read_file(const char *path, char *buffer, size_t capacity);
+__attribute__((warn_unused_result)) bool gitrun_kit_exists(const char *path);
+__attribute__((warn_unused_result)) bool gitrun_kit_id_zero(const gitrun_id *identifier);
+__attribute__((warn_unused_result)) bool gitrun_kit_joined_zero(const gitrun_joined *joined);
+__attribute__((warn_unused_result)) bool gitrun_kit_path_of(const gitrun_kit *kit, const char *name, char *out_path, size_t capacity);
 void gitrun_kit_fill_id(gitrun_id *identifier, char digit);
 typedef struct gitrun_kit_buf {
     char *data;
@@ -33,9 +33,9 @@ typedef struct gitrun_kit_buf {
     size_t used;
 } gitrun_kit_buf;
 
-bool gitrun_kit_append_line(gitrun_kit_buf *target, const char *line);
-bool gitrun_kit_append_pair(gitrun_kit_buf *target, const char *first, const char *second);
+__attribute__((warn_unused_result)) bool gitrun_kit_append_line(gitrun_kit_buf *target, const char *line);
+__attribute__((warn_unused_result)) bool gitrun_kit_append_pair(gitrun_kit_buf *target, const char *first, const char *second);
 void gitrun_kit_add_common_words(gitrun_kit_buf *target);
-bool gitrun_kit_env_common_ok(const char *text, size_t length, const char *home);
+__attribute__((warn_unused_result)) bool gitrun_kit_env_common_ok(const char *text, size_t length, const char *home);
 
 #endif

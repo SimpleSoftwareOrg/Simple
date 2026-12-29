@@ -58,11 +58,11 @@ typedef struct boxgroup {
     char text[BOXGROUP_TEXT_BYTES];
 } boxgroup;
 
-bool boxgroup_init(boxgroup *group, const boxgroup_config *config, const attemptfile_key *key);
-boxgroup_rc boxgroup_open(boxgroup *group);
-boxgroup_rc boxgroup_enter(boxgroup *group);
-boxgroup_rc boxgroup_leave(boxgroup *group);
-attemptfile_cause boxgroup_cause(boxgroup *group);
-boxgroup_rc boxgroup_close(boxgroup *group);
+__attribute__((warn_unused_result)) bool boxgroup_init(boxgroup *group, const boxgroup_config *config, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxgroup_rc boxgroup_open(boxgroup *group);
+__attribute__((warn_unused_result)) boxgroup_rc boxgroup_enter(boxgroup *group);
+__attribute__((warn_unused_result)) boxgroup_rc boxgroup_leave(boxgroup *group);
+__attribute__((warn_unused_result)) attemptfile_cause boxgroup_cause(boxgroup *group);
+__attribute__((warn_unused_result)) boxgroup_rc boxgroup_close(boxgroup *group);
 
 #endif

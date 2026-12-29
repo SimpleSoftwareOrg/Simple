@@ -76,7 +76,7 @@ typedef struct treeput {
     char names[TREEPUT_LISTINGS][TREEPUT_LISTING_BYTES];
 } treeput;
 
-bool treeput_init(treeput *folder, const treeput_config *config);
-treeput_rc treeput_to(treeput *folder, const treerows_view *held, const treerows_view *wanted);
+__attribute__((warn_unused_result)) bool treeput_init(treeput *folder, const treeput_config *config);
+__attribute__((warn_unused_result)) treeput_rc treeput_to(treeput *folder, const treerows_view *held, const treerows_view *wanted);
 
 #endif

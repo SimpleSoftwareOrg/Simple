@@ -95,8 +95,8 @@ typedef struct boxkeep {
     boxout out;
 } boxkeep;
 
-boxkeep_rc boxkeep_begin(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
-boxkeep_rc boxkeep_settle(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
-boxkeep_rc boxkeep_turn(boxkeep *keep, uint32_t *wait_ms);
+__attribute__((warn_unused_result)) boxkeep_rc boxkeep_begin(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxkeep_rc boxkeep_settle(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxkeep_rc boxkeep_turn(boxkeep *keep, uint32_t *wait_ms);
 
 #endif

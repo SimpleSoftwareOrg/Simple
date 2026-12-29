@@ -109,14 +109,14 @@ typedef struct nastyserve {
     uint32_t reserved;
 } nastyserve;
 
-bool nastyserve_init(nastyserve *serve, const nastyserve_config *config);
+__attribute__((warn_unused_result)) bool nastyserve_init(nastyserve *serve, const nastyserve_config *config);
 
-https_outcome nastyserve_serve(void *context, const https_exchange *call, https_reply *reply);
-bool nastyserve_message(nastyserve *serve, core_str_t host, nastyserve_delivery *delivery);
+__attribute__((warn_unused_result)) https_outcome nastyserve_serve(void *context, const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) bool nastyserve_message(nastyserve *serve, core_str_t host, nastyserve_delivery *delivery);
 
-const char *nastyserve_unknown(const nastyserve *serve);
-const nastyserve_work *nastyserve_done_twice(const nastyserve *serve, uint32_t index);
-const nastyserve_order *nastyserve_log_at(const nastyserve *serve, uint32_t index);
-bool nastyserve_keeps_json(nastyserve_kind kind);
+__attribute__((warn_unused_result)) const char *nastyserve_unknown(const nastyserve *serve);
+__attribute__((warn_unused_result)) const nastyserve_work *nastyserve_done_twice(const nastyserve *serve, uint32_t index);
+__attribute__((warn_unused_result)) const nastyserve_order *nastyserve_log_at(const nastyserve *serve, uint32_t index);
+__attribute__((warn_unused_result)) bool nastyserve_keeps_json(nastyserve_kind kind);
 
 #endif

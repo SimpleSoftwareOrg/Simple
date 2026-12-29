@@ -110,16 +110,17 @@ typedef struct newmark_sheet {
     char line[NEWMARK_LINE_MAX];
 } newmark_sheet;
 
-bool newmark_sound(const newmark_change *change);
-bool newmark_any(const newmark_marks *marks);
-bool newmark_has(const newmark_marks *marks, core_str_t place);
+__attribute__((warn_unused_result)) bool newmark_sound(const newmark_change *change);
+__attribute__((warn_unused_result)) bool newmark_any(const newmark_marks *marks);
+__attribute__((warn_unused_result)) bool newmark_has(const newmark_marks *marks, core_str_t place);
 
-a2ui_view_rc_t newmark_sign(const newmark_marks *marks, core_str_t place, const char *part, newmark_sheet *sheet);
-a2ui_view_rc_t newmark_line(const newmark_marks *marks, const newmark_view *view, newmark_sheet *sheet);
+__attribute__((warn_unused_result)) a2ui_view_rc_t newmark_sign(const newmark_marks *marks, core_str_t place, const char *part, newmark_sheet *sheet);
+__attribute__((warn_unused_result)) a2ui_view_rc_t newmark_line(const newmark_marks *marks, const newmark_view *view, newmark_sheet *sheet);
 
-bool newmark_read(const a2ui_in_event_t *event, core_str_t line, newmark_press *press);
-newmark_told newmark_take(newmark_view *view, const newmark_marks *marks, const newmark_press *press);
-bool newmark_decision(const newmark_marks *marks, const newmark_view *view, newmark_asked *asked);
-newmark_told newmark_answer(newmark_view *view, const newmark_marks *marks, const answerbar_given *given, newmark_record *record);
+__attribute__((warn_unused_result)) bool newmark_read(const a2ui_in_event_t *event, core_str_t line, newmark_press *press);
+__attribute__((warn_unused_result)) newmark_told newmark_take(newmark_view *view, const newmark_marks *marks, const newmark_press *press);
+__attribute__((warn_unused_result)) bool newmark_decision(const newmark_marks *marks, const newmark_view *view, newmark_asked *asked);
+__attribute__((warn_unused_result)) newmark_told newmark_answer(newmark_view *view, const newmark_marks *marks, const answerbar_given *given,
+                                                                newmark_record *record);
 
 #endif

@@ -6,6 +6,6 @@
 
 /* Every signal of this number calls `handler` from now on, not only the first. A system call that waits returns EINTR
  * (no SA_RESTART). False when the system refuses the number. */
-bool posix_signal_catch(int32_t signal_number, void (*handler)(int32_t signal_number));
+__attribute__((warn_unused_result)) bool posix_signal_catch(int32_t signal_number, void (*handler)(int32_t signal_number));
 
 #endif

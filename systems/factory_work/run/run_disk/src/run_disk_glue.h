@@ -54,24 +54,24 @@ typedef struct run_disk_scratch {
     uint32_t found_sent;
 } run_disk_scratch;
 
-const run_disk_state *run_disk_read_state(const ev_view *view);
-const run_ledger_book *run_disk_read_ledger(const ev_view *view);
-run_disk_scratch *run_disk_begin(const ev_view *view, ev_out *out);
-unsigned char *run_disk_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-unsigned char *run_disk_emit_free(ev_out *out, const run_disk_free *event, uint32_t tail_bytes);
-unsigned char *run_disk_emit_size(ev_out *out, const run_disk_size *event, uint32_t tail_bytes);
-unsigned char *run_disk_emit_same(ev_out *out, const run_disk_same *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const run_disk_state *run_disk_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const run_ledger_book *run_disk_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) run_disk_scratch *run_disk_begin(const ev_view *view, ev_out *out);
+__attribute__((warn_unused_result)) unsigned char *run_disk_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *run_disk_emit_free(ev_out *out, const run_disk_free *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *run_disk_emit_size(ev_out *out, const run_disk_size *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *run_disk_emit_same(ev_out *out, const run_disk_same *event, uint32_t tail_bytes);
 
-bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *head);
-clockwake_need run_disk_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *head);
+__attribute__((warn_unused_result)) clockwake_need run_disk_need_view(const ev_view *view, int64_t time_us);
 
-bool run_disk_active_step(const run_disk_state *state, uint64_t step_id);
-bool run_disk_exited_good(const proc_exited *event);
-bool run_disk_root_active(const disk_book_root *root);
-bool run_disk_found_differs(const disk_book_row *row, const diskline *line);
+__attribute__((warn_unused_result)) bool run_disk_active_step(const run_disk_state *state, uint64_t step_id);
+__attribute__((warn_unused_result)) bool run_disk_exited_good(const proc_exited *event);
+__attribute__((warn_unused_result)) bool run_disk_root_active(const disk_book_root *root);
+__attribute__((warn_unused_result)) bool run_disk_found_differs(const disk_book_row *row, const diskline *line);
 void run_disk_rest(run_disk_look *look, uint32_t left_s);
-bool run_disk_learns(const run_disk_look *look);
-uint32_t run_disk_fail_wait(uint8_t failures);
+__attribute__((warn_unused_result)) bool run_disk_learns(const run_disk_look *look);
+__attribute__((warn_unused_result)) uint32_t run_disk_fail_wait(uint8_t failures);
 void run_disk_end_look(run_disk_state *state, uint64_t step_id, bool good);
 void run_disk_send_free(ev_out *out, run_disk_scratch *scratch, const ev_head *head, const run_disk_free *record);
 void run_disk_send_size(ev_out *out, run_disk_scratch *scratch, const ev_head *head, const run_disk_size *record);

@@ -96,11 +96,11 @@ typedef struct diffrows_target {
     uint32_t line;
 } diffrows_target;
 
-diffrows_result diffrows_index(diffrows *rows, core_str_t patch);
-uint32_t diffrows_window(const diffrows *rows, uint32_t first, uint32_t count, diffrows_line *lines);
-bool diffrows_unfold(diffrows *rows, uint32_t row);
-bool diffrows_place(const diffrows *rows, uint32_t row, diffrows_target *target);
-bool diffrows_row(const diffrows *rows, const diffrows_target *target, uint32_t *row);
-bool diffrows_path(const diffrows *rows, const diffrows_target *target, core_buf_t *path);
+__attribute__((warn_unused_result)) diffrows_result diffrows_index(diffrows *rows, core_str_t patch);
+__attribute__((warn_unused_result)) uint32_t diffrows_window(const diffrows *rows, uint32_t first, uint32_t count, diffrows_line *lines);
+__attribute__((warn_unused_result)) bool diffrows_unfold(diffrows *rows, uint32_t row);
+__attribute__((warn_unused_result)) bool diffrows_place(const diffrows *rows, uint32_t row, diffrows_target *target);
+__attribute__((warn_unused_result)) bool diffrows_row(const diffrows *rows, const diffrows_target *target, uint32_t *row);
+__attribute__((warn_unused_result)) bool diffrows_path(const diffrows *rows, const diffrows_target *target, core_buf_t *path);
 
 #endif

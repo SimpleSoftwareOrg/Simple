@@ -105,16 +105,16 @@ extern const model_slot model_confirm_slots[];
 extern const model_till model_tills[MODEL_DEVICES];
 
 void ask_close_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t ask_close_model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t ask_close_model_json(const model_call *call, char *json, size_t capacity);
 void ask_close_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
 
-const model_pick *model_picked(const model_run *run, uint8_t slot);
-bool ask_close_model_given(const model_run *run, uint8_t slot);
+__attribute__((warn_unused_result)) const model_pick *model_picked(const model_run *run, uint8_t slot);
+__attribute__((warn_unused_result)) bool ask_close_model_given(const model_run *run, uint8_t slot);
 void ask_close_model_fail(model_run *run, const char *text);
-bool model_formats(model_run *run, uint8_t from, uint8_t upto);
+__attribute__((warn_unused_result)) bool model_formats(model_run *run, uint8_t from, uint8_t upto);
 void ask_close_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
 void ask_close_model_append(model_expect *want, const void *bytes, size_t length);
-uint16_t model_answer_kind(uint16_t tool);
+__attribute__((warn_unused_result)) uint16_t model_answer_kind(uint16_t tool);
 void model_answer(const model_run *run, const books_answered *answered, const char *tail, size_t length);
 
 void ask_close_model_confirm(model_run *run);

@@ -42,6 +42,6 @@ _Static_assert(sizeof(icash_parse_lines_gos) == 72, "icash.lines is 72 bytes");
 
 extern const ev_module icash_parse_lines_module;
 
-const icash_parse_lines_go *icash_parse_lines_go_of(const icash_parse_lines_gos *gos, uint64_t seq);
+__attribute__((warn_unused_result)) const icash_parse_lines_go *icash_parse_lines_go_of(const icash_parse_lines_gos *gos, uint64_t seq);
 
 #endif

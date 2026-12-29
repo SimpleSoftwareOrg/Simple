@@ -22,7 +22,7 @@ typedef struct said_rows {
 
 extern const char said_rows_program[];
 
-bool said_rows_beside(const char *scan, char *into, size_t cap);
-bool said_rows_build(const said_rows_spec *spec, said_rows *rows);
+__attribute__((warn_unused_result)) bool said_rows_beside(const char *scan, char *into, size_t cap);
+__attribute__((warn_unused_result)) bool said_rows_build(const said_rows_spec *spec, said_rows *rows);
 
 #endif

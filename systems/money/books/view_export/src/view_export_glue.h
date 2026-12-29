@@ -60,18 +60,18 @@ typedef void (*view_export_part)(view_export_csv *csv);
 
 extern const books_labels_keys view_export_label_keys;
 
-const monthend_months *view_export_read_months(const ev_view *view);
-const bankbook_book *view_export_read_book(const ev_view *view);
-const recon_matches *view_export_read_matches(const ev_view *view);
-const fiscal_book *view_export_read_fiscal(const ev_view *view);
-const money_ledger_shared_ledger *view_export_read_ledger(const ev_view *view);
-const money_invoices_slice *view_export_read_invoices(const ev_view *view);
-const money_sales_shared_sales *view_export_read_sales(const ev_view *view);
-const money_venue_venue *view_export_read_venue(const ev_view *view);
-unsigned char *view_export_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const monthend_months *view_export_read_months(const ev_view *view);
+__attribute__((warn_unused_result)) const bankbook_book *view_export_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const recon_matches *view_export_read_matches(const ev_view *view);
+__attribute__((warn_unused_result)) const fiscal_book *view_export_read_fiscal(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_export_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *view_export_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *view_export_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *view_export_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_export_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void view_export_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
-view_export_plan view_export_plan_for(const view_export_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_export_plan view_export_plan_for(const view_export_subject *subject, uint32_t tail_bytes);
 
 void view_export_fill_text(rows *builder, const void *subject);
 void view_export_fill_broken(rows *builder, const void *subject);
@@ -96,11 +96,11 @@ void view_export_put_account(rows *builder, const bankbook_book *book, uint32_t 
 void view_export_put_device(rows *builder, const fiscal_book *book, uint8_t device);
 void view_export_put_extension(rows *builder, const view_export_inputs *reads, uint32_t file);
 void view_export_put_target(rows *builder, const view_export_inputs *reads, uint32_t invoice);
-core_str_t view_export_eik_of(const money_invoices_record *record);
-uint8_t view_export_class_of(const view_export_inputs *reads, const money_invoices_record *record);
+__attribute__((warn_unused_result)) core_str_t view_export_eik_of(const money_invoices_record *record);
+__attribute__((warn_unused_result)) uint8_t view_export_class_of(const view_export_inputs *reads, const money_invoices_record *record);
 void view_export_explain(core_buf_t *text, const view_export_inputs *reads, recon_ref subject);
 void view_export_put_explained(view_export_csv *csv, recon_ref subject);
-int64_t view_export_cash_without_documents(const view_export_inputs *reads, int32_t month);
+__attribute__((warn_unused_result)) int64_t view_export_cash_without_documents(const view_export_inputs *reads, int32_t month);
 void view_export_put_both_held(rows *builder, const view_export_inputs *reads, uint8_t device, int32_t month);
 
 void view_export_manifest(rows *builder, const view_export_inputs *reads, int32_t month);

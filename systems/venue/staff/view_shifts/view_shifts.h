@@ -96,7 +96,7 @@ typedef struct view_shifts_mine_read {
 
 extern const rows_table view_shifts_mine_table;
 
-bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 extern const ev_module view_shifts_module;
 

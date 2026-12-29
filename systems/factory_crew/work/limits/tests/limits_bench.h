@@ -27,34 +27,34 @@ typedef struct bench_line {
     bool has_no_pace;
 } bench_line;
 
-bool limits_bench_open(void);
-const limits_book *limits_bench_book(void);
-int64_t limits_bench_now(void);
+__attribute__((warn_unused_result)) bool limits_bench_open(void);
+__attribute__((warn_unused_result)) const limits_book *limits_bench_book(void);
+__attribute__((warn_unused_result)) int64_t limits_bench_now(void);
 void limits_bench_pass(int64_t seconds);
 void limits_bench_lose_time(void);
-bool limits_bench_restart(void);
-bool limits_bench_folds_again(void);
+__attribute__((warn_unused_result)) bool limits_bench_restart(void);
+__attribute__((warn_unused_result)) bool limits_bench_folds_again(void);
 
-bool limits_bench_add(uint64_t account, uint64_t person, uint8_t vendor);
-bool limits_bench_change(uint64_t account, uint8_t what, uint32_t value, int64_t until_us);
-uint8_t limits_bench_hold(const crew_asked *asked);
-bool limits_bench_refuse(uint64_t account, int64_t resets_us);
+__attribute__((warn_unused_result)) bool limits_bench_add(uint64_t account, uint64_t person, uint8_t vendor);
+__attribute__((warn_unused_result)) bool limits_bench_change(uint64_t account, uint8_t what, uint32_t value, int64_t until_us);
+__attribute__((warn_unused_result)) uint8_t limits_bench_hold(const crew_asked *asked);
+__attribute__((warn_unused_result)) bool limits_bench_refuse(uint64_t account, int64_t resets_us);
 
 void limits_bench_line(const bench_line *line);
 void limits_bench_text(const char *text, size_t length);
-const char *limits_bench_table(size_t *length);
-bool limits_bench_tick(void);
-bool limits_bench_ask(void);
+__attribute__((warn_unused_result)) const char *limits_bench_table(size_t *length);
+__attribute__((warn_unused_result)) bool limits_bench_tick(void);
+__attribute__((warn_unused_result)) bool limits_bench_ask(void);
 void limits_bench_end(uint32_t lines);
-bool limits_bench_store(uint64_t run, uint8_t stream);
-bool limits_bench_read(void);
-bool limits_bench_see(const bench_line *line);
+__attribute__((warn_unused_result)) bool limits_bench_store(uint64_t run, uint8_t stream);
+__attribute__((warn_unused_result)) bool limits_bench_read(void);
+__attribute__((warn_unused_result)) bool limits_bench_see(const bench_line *line);
 
-bool limits_bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
-uint32_t limits_bench_count(uint16_t kind);
-uint32_t limits_bench_outputs(void);
-uint32_t limits_bench_total(uint16_t kind);
-const limits_row *limits_bench_row(uint64_t account, uint8_t window, uint8_t group);
-uint8_t limits_bench_pace(uint64_t account, uint8_t window, uint8_t group);
+__attribute__((warn_unused_result)) bool limits_bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) uint32_t limits_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t limits_bench_outputs(void);
+__attribute__((warn_unused_result)) uint32_t limits_bench_total(uint16_t kind);
+__attribute__((warn_unused_result)) const limits_row *limits_bench_row(uint64_t account, uint8_t window, uint8_t group);
+__attribute__((warn_unused_result)) uint8_t limits_bench_pace(uint64_t account, uint8_t window, uint8_t group);
 
 #endif

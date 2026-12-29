@@ -38,15 +38,15 @@ typedef struct guardhost_log {
     stepguard_many last_many;
 } guardhost_log;
 
-bool guardhost_new(void);
-bool guardhost_open(void);
-bool guardhost_is_open(void);
-bool guardhost_ask_push(void);
-evhost_rc guardhost_drain(void);
-evhost_rc guardhost_seconds(uint32_t count);
-ports_kfs_t guardhost_files(void);
-evplan_tables guardhost_tables(guardhost_room *room);
-bool guardhost_read(guardhost_log *log);
-bool guardhost_replay_is_same(void);
+__attribute__((warn_unused_result)) bool guardhost_new(void);
+__attribute__((warn_unused_result)) bool guardhost_open(void);
+__attribute__((warn_unused_result)) bool guardhost_is_open(void);
+__attribute__((warn_unused_result)) bool guardhost_ask_push(void);
+__attribute__((warn_unused_result)) evhost_rc guardhost_drain(void);
+__attribute__((warn_unused_result)) evhost_rc guardhost_seconds(uint32_t count);
+__attribute__((warn_unused_result)) ports_kfs_t guardhost_files(void);
+__attribute__((warn_unused_result)) evplan_tables guardhost_tables(guardhost_room *room);
+__attribute__((warn_unused_result)) bool guardhost_read(guardhost_log *log);
+__attribute__((warn_unused_result)) bool guardhost_replay_is_same(void);
 
 #endif

@@ -9,9 +9,9 @@
 #include "systems/outside/sync/catalog/sync_catalog.h"
 #include "systems/outside/sync/sync_ask/sync_ask.h"
 
-bool sync_ask_emit_sync_run_wanted(ev_out *out, const sync_run_wanted *event);
-bool sync_ask_emit_signin_fetch_now(ev_out *out, const signin_fetch_now *event);
-unsigned char *sync_ask_emit_sync_answered(ev_out *out, const sync_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool sync_ask_emit_sync_run_wanted(ev_out *out, const sync_run_wanted *event);
+__attribute__((warn_unused_result)) bool sync_ask_emit_signin_fetch_now(ev_out *out, const signin_fetch_now *event);
+__attribute__((warn_unused_result)) unsigned char *sync_ask_emit_sync_answered(ev_out *out, const sync_answered *event, uint32_t tail_bytes);
 
 void sync_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 

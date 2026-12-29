@@ -12,17 +12,17 @@ typedef struct docs_source {
     uint16_t parts;
 } docs_source;
 
-bool docs_key_is_whole(const docs_item *item);
-bool docs_why_fits(uint8_t seal, uint16_t bytes);
-bool docs_source_fits(const docs_source *source);
-bool docs_moved_in_fits(uint8_t moved_in, uint8_t source_author, uint8_t origin);
-bool docs_folder_fits(ev_bytes folder);
+__attribute__((warn_unused_result)) bool docs_key_is_whole(const docs_item *item);
+__attribute__((warn_unused_result)) bool docs_why_fits(uint8_t seal, uint16_t bytes);
+__attribute__((warn_unused_result)) bool docs_source_fits(const docs_source *source);
+__attribute__((warn_unused_result)) bool docs_moved_in_fits(uint8_t moved_in, uint8_t source_author, uint8_t origin);
+__attribute__((warn_unused_result)) bool docs_folder_fits(ev_bytes folder);
 
-bool docs_text_wanted_fits(const docs_text_wanted *event);
-bool docs_text_taken_fits(const docs_text_taken *event);
-bool docs_paper_fits(const docs_paper_agreed *paper);
-bool docs_paper_waits_fits(const docs_paper_waits *event);
-bool docs_linked_fits(const docs_linked *event);
-bool docs_folders_landed_fits(const docs_folders_landed *event);
+__attribute__((warn_unused_result)) bool docs_text_wanted_fits(const docs_text_wanted *event);
+__attribute__((warn_unused_result)) bool docs_text_taken_fits(const docs_text_taken *event);
+__attribute__((warn_unused_result)) bool docs_paper_fits(const docs_paper_agreed *paper);
+__attribute__((warn_unused_result)) bool docs_paper_waits_fits(const docs_paper_waits *event);
+__attribute__((warn_unused_result)) bool docs_linked_fits(const docs_linked *event);
+__attribute__((warn_unused_result)) bool docs_folders_landed_fits(const docs_folders_landed *event);
 
 #endif

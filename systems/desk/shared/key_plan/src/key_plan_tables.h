@@ -9,7 +9,7 @@ typedef struct key_plan_key {
     bool shift;
 } key_plan_key;
 
-bool key_plan_ascii_key(uint32_t code_point, key_plan_key *key);
-bool key_plan_alt_key(uint32_t code_point, key_plan_key *key);
+__attribute__((warn_unused_result)) bool key_plan_ascii_key(uint32_t code_point, key_plan_key *key);
+__attribute__((warn_unused_result)) bool key_plan_alt_key(uint32_t code_point, key_plan_key *key);
 
 #endif

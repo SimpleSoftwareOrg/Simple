@@ -26,10 +26,10 @@ typedef struct desk_release {
 void desk_keys_sent(desk_app_keys *down, desk_release *release, uint16_t code, uint8_t pressed);
 void desk_keys_done(desk_app_keys *down, desk_release *release);
 void desk_keys_failed(desk_release *release);
-uint16_t desk_keys_next(const desk_app_keys *down);
-uint16_t desk_keys_release_with(desk_release *release, uint16_t code, bool on_field, uint8_t *pressed);
+__attribute__((warn_unused_result)) uint16_t desk_keys_next(const desk_app_keys *down);
+__attribute__((warn_unused_result)) uint16_t desk_keys_release_with(desk_release *release, uint16_t code, bool on_field, uint8_t *pressed);
 void desk_app_keys_set(desk_app_keys *keys, uint16_t driver_key, bool down);
-bool desk_app_keys_any(const desk_app_keys *keys);
-uint16_t desk_app_keys_first(const desk_app_keys *keys);
+__attribute__((warn_unused_result)) bool desk_app_keys_any(const desk_app_keys *keys);
+__attribute__((warn_unused_result)) uint16_t desk_app_keys_first(const desk_app_keys *keys);
 
 #endif

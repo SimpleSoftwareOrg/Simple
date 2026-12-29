@@ -42,17 +42,17 @@ typedef struct diffrows_reader {
     uint32_t new_floor;
 } diffrows_reader;
 
-core_str_t diffrows_text_at(core_str_t patch, size_t place);
-size_t diffrows_after(core_str_t patch, size_t place);
-bool diffrows_digit(char letter, uint32_t base, uint32_t *digit);
-bool diffrows_take_word(core_str_t *rest, const char *word);
-diffrows_step diffrows_next(core_str_t patch, diffrows_cursor *cursor);
+__attribute__((warn_unused_result)) core_str_t diffrows_text_at(core_str_t patch, size_t place);
+__attribute__((warn_unused_result)) size_t diffrows_after(core_str_t patch, size_t place);
+__attribute__((warn_unused_result)) bool diffrows_digit(char letter, uint32_t base, uint32_t *digit);
+__attribute__((warn_unused_result)) bool diffrows_take_word(core_str_t *rest, const char *word);
+__attribute__((warn_unused_result)) diffrows_step diffrows_next(core_str_t patch, diffrows_cursor *cursor);
 
-diffrows_span *diffrows_add_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor);
-bool diffrows_read_header(diffrows_reader *reader);
-bool diffrows_read_hunk(diffrows_reader *reader);
+__attribute__((warn_unused_result)) diffrows_span *diffrows_add_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor);
+__attribute__((warn_unused_result)) bool diffrows_read_header(diffrows_reader *reader);
+__attribute__((warn_unused_result)) bool diffrows_read_hunk(diffrows_reader *reader);
 
-bool diffrows_read_name(core_str_t patch, core_str_t text, diffrows_name *name);
+__attribute__((warn_unused_result)) bool diffrows_read_name(core_str_t patch, core_str_t text, diffrows_name *name);
 void diffrows_put_name(core_str_t patch, const diffrows_name *name, core_buf_t *path);
 
 void diffrows_put_text(diffrows_line *line, core_str_t text);

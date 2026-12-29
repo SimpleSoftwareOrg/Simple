@@ -3,6 +3,6 @@
 
 #include "apps/factory/keyfiles/factory_model.h"
 
-const char *factory_leaks_refusal(const factory_model_port *port, const char *scan);
+__attribute__((warn_unused_result)) const char *factory_leaks_refusal(const factory_model_port *port, const char *scan);
 
 #endif

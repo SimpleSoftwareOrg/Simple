@@ -97,18 +97,18 @@ typedef struct gitrun_move_order {
     const gitrun_id *into;
 } gitrun_move_order;
 
-bool gitrun_open(gitrun *git, const gitrun_setup *setup);
-bool gitrun_id_from(core_str_t text, gitrun_id *out_id);
-gitrun_result gitrun_tree_of(gitrun *git, const gitrun_id *commit, gitrun_id *tree);
-gitrun_result gitrun_id_of(gitrun *git, core_str_t name, gitrun_id *out_id);
-gitrun_result gitrun_is_before(gitrun *git, const gitrun_id *older, const gitrun_id *newer, bool *before);
-gitrun_result gitrun_join(gitrun *git, const gitrun_join_order *order, gitrun_joined *joined);
-bool gitrun_next_path(core_str_t *paths, core_str_t *path);
-gitrun_result gitrun_lay(gitrun *git, const gitrun_id *tree, const char *folder);
-gitrun_result gitrun_commit(gitrun *git, const gitrun_commit_order *order, gitrun_id *commit);
-gitrun_result gitrun_move(gitrun *git, const gitrun_move_order *order);
-int32_t gitrun_code(const gitrun *git);
-core_str_t gitrun_said(const gitrun *git);
-bool gitrun_read_joined(core_str_t answer, bool conflict, gitrun_joined *joined);
+__attribute__((warn_unused_result)) bool gitrun_open(gitrun *git, const gitrun_setup *setup);
+__attribute__((warn_unused_result)) bool gitrun_id_from(core_str_t text, gitrun_id *out_id);
+__attribute__((warn_unused_result)) gitrun_result gitrun_tree_of(gitrun *git, const gitrun_id *commit, gitrun_id *tree);
+__attribute__((warn_unused_result)) gitrun_result gitrun_id_of(gitrun *git, core_str_t name, gitrun_id *out_id);
+__attribute__((warn_unused_result)) gitrun_result gitrun_is_before(gitrun *git, const gitrun_id *older, const gitrun_id *newer, bool *before);
+__attribute__((warn_unused_result)) gitrun_result gitrun_join(gitrun *git, const gitrun_join_order *order, gitrun_joined *joined);
+__attribute__((warn_unused_result)) bool gitrun_next_path(core_str_t *paths, core_str_t *path);
+__attribute__((warn_unused_result)) gitrun_result gitrun_lay(gitrun *git, const gitrun_id *tree, const char *folder);
+__attribute__((warn_unused_result)) gitrun_result gitrun_commit(gitrun *git, const gitrun_commit_order *order, gitrun_id *commit);
+__attribute__((warn_unused_result)) gitrun_result gitrun_move(gitrun *git, const gitrun_move_order *order);
+__attribute__((warn_unused_result)) int32_t gitrun_code(const gitrun *git);
+__attribute__((warn_unused_result)) core_str_t gitrun_said(const gitrun *git);
+__attribute__((warn_unused_result)) bool gitrun_read_joined(core_str_t answer, bool conflict, gitrun_joined *joined);
 
 #endif

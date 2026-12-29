@@ -16,26 +16,26 @@ enum {
     EVIDENCE_USEC_PER_SEC = 1000000
 };
 
-const evidence_state *evidence_read_state(const ev_view *view);
-bool evidence_emit_frame_removed(ev_out *out, const work_frame_removed *event);
+__attribute__((warn_unused_result)) const evidence_state *evidence_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) bool evidence_emit_frame_removed(ev_out *out, const work_frame_removed *event);
 
-uint64_t evidence_add_u64_sat(uint64_t base, uint64_t delta);
-uint32_t evidence_add_u32_sat(uint32_t base, uint32_t delta);
-bool evidence_is_older(int64_t now_us, int64_t captured_us, uint32_t span_s);
-bool evidence_valid_class(uint8_t retention_class);
-uint32_t evidence_effective_short_span(const evidence_state *state);
-uint32_t evidence_effective_keep_span(const evidence_state *state);
+__attribute__((warn_unused_result)) uint64_t evidence_add_u64_sat(uint64_t base, uint64_t delta);
+__attribute__((warn_unused_result)) uint32_t evidence_add_u32_sat(uint32_t base, uint32_t delta);
+__attribute__((warn_unused_result)) bool evidence_is_older(int64_t now_us, int64_t captured_us, uint32_t span_s);
+__attribute__((warn_unused_result)) bool evidence_valid_class(uint8_t retention_class);
+__attribute__((warn_unused_result)) uint32_t evidence_effective_short_span(const evidence_state *state);
+__attribute__((warn_unused_result)) uint32_t evidence_effective_keep_span(const evidence_state *state);
 
-evidence_playbook *evidence_find_playbook(evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
-const evidence_playbook *evidence_find_playbook_const(const evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
-evidence_playbook *evidence_alloc_playbook(evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) evidence_playbook *evidence_find_playbook(evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) const evidence_playbook *evidence_find_playbook_const(const evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) evidence_playbook *evidence_alloc_playbook(evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
 
-evidence_run *evidence_find_run(evidence_state *state, uint32_t run_id);
-const evidence_run *evidence_find_run_const(const evidence_state *state, uint32_t run_id);
-bool evidence_evict_one_run(evidence_state *state, bool need_frame, bool need_exchange);
-evidence_run *evidence_alloc_run(evidence_state *state, uint32_t run_id);
-evidence_frame *evidence_alloc_frame(evidence_state *state);
-evidence_exchange *evidence_alloc_exchange(evidence_state *state, const evidence_run *target);
+__attribute__((warn_unused_result)) evidence_run *evidence_find_run(evidence_state *state, uint32_t run_id);
+__attribute__((warn_unused_result)) const evidence_run *evidence_find_run_const(const evidence_state *state, uint32_t run_id);
+__attribute__((warn_unused_result)) bool evidence_evict_one_run(evidence_state *state, bool need_frame, bool need_exchange);
+__attribute__((warn_unused_result)) evidence_run *evidence_alloc_run(evidence_state *state, uint32_t run_id);
+__attribute__((warn_unused_result)) evidence_frame *evidence_alloc_frame(evidence_state *state);
+__attribute__((warn_unused_result)) evidence_exchange *evidence_alloc_exchange(evidence_state *state, const evidence_run *target);
 void evidence_touch_run_seq(evidence_run *run, uint64_t seq);
 
 void evidence_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);

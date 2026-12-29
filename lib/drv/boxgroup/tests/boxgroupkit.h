@@ -43,14 +43,14 @@ extern const char boxgroupkit_parent[];
 extern const char boxgroupkit_box[];
 extern const boxgroup_limits boxgroupkit_limits;
 
-boxgroupkit *boxgroupkit_world(void);
-boxgroup *boxgroupkit_begin(const char *controllers, bool must);
-boxgroup *boxgroupkit_again(void);
-boxgroupkit_folder *boxgroupkit_find(const char *path);
-bool boxgroupkit_add(const char *path, uint32_t programs);
-const boxgroupkit_folder *boxgroupkit_start_program(void);
+__attribute__((warn_unused_result)) boxgroupkit *boxgroupkit_world(void);
+__attribute__((warn_unused_result)) boxgroup *boxgroupkit_begin(const char *controllers, bool must);
+__attribute__((warn_unused_result)) boxgroup *boxgroupkit_again(void);
+__attribute__((warn_unused_result)) boxgroupkit_folder *boxgroupkit_find(const char *path);
+__attribute__((warn_unused_result)) bool boxgroupkit_add(const char *path, uint32_t programs);
+__attribute__((warn_unused_result)) const boxgroupkit_folder *boxgroupkit_start_program(void);
 void boxgroupkit_programs_end(void);
-const char *boxgroupkit_text(const boxgroupkit_folder *folder, const char *file);
-const char *boxgroupkit_caller(void);
+__attribute__((warn_unused_result)) const char *boxgroupkit_text(const boxgroupkit_folder *folder, const char *file);
+__attribute__((warn_unused_result)) const char *boxgroupkit_caller(void);
 
 #endif

@@ -30,9 +30,9 @@ typedef struct blockpage_rest_out {
 } blockpage_rest_out;
 
 void blockpage_rest_parts(core_buf_t *out);
-uint64_t blockpage_rest_batch(const json_value_t *source_value, uint32_t asked);
+__attribute__((warn_unused_result)) uint64_t blockpage_rest_batch(const json_value_t *source_value, uint32_t asked);
 void blockpage_rest_button_words(core_buf_t *out, uint64_t left, uint64_t batch, bool known);
 void blockpage_rest_sentence(core_buf_t *out, const screenframe_source *rows, uint64_t left, bool known);
-uint64_t blockpage_rest_write(const blockpage_rest_ask *ask, blockpage_rest_out *out);
+__attribute__((warn_unused_result)) uint64_t blockpage_rest_write(const blockpage_rest_ask *ask, blockpage_rest_out *out);
 
 #endif

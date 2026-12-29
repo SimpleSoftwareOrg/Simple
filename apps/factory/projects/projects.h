@@ -42,7 +42,7 @@ typedef struct projects_list {
 
 extern const char projects_file[];
 
-bool projects_read(core_str_t bytes, projects_list *list, core_buf_t *why);
-const projects_row *projects_find(const projects_list *list, uint32_t number);
+__attribute__((warn_unused_result)) bool projects_read(core_str_t bytes, projects_list *list, core_buf_t *why);
+__attribute__((warn_unused_result)) const projects_row *projects_find(const projects_list *list, uint32_t number);
 
 #endif

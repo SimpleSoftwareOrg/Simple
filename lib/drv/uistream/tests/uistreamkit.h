@@ -35,12 +35,12 @@ typedef struct uistreamkit_run {
 
 extern uistreamkit_run uistreamkit;
 
-bool uistreamkit_start(uint32_t unit_len);
+__attribute__((warn_unused_result)) bool uistreamkit_start(uint32_t unit_len);
 void uistreamkit_watch(bool noted, bool moved);
-uint32_t uistreamkit_client(uint64_t offset, const char *text);
-bool uistreamkit_more(uint32_t client, uint64_t offset, const char *text);
-bool uistreamkit_go(uint64_t millis);
-uint32_t uistreamkit_unit_len(uint64_t number);
-uint64_t uistreamkit_delivered(uint32_t client);
+__attribute__((warn_unused_result)) uint32_t uistreamkit_client(uint64_t offset, const char *text);
+__attribute__((warn_unused_result)) bool uistreamkit_more(uint32_t client, uint64_t offset, const char *text);
+__attribute__((warn_unused_result)) bool uistreamkit_go(uint64_t millis);
+__attribute__((warn_unused_result)) uint32_t uistreamkit_unit_len(uint64_t number);
+__attribute__((warn_unused_result)) uint64_t uistreamkit_delivered(uint32_t client);
 
 #endif

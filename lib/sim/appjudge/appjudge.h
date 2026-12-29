@@ -148,28 +148,28 @@ typedef struct appjudge {
     _Alignas(16) unsigned char window[APPJUDGE_WINDOW_BYTES];
 } appjudge;
 
-bool appjudge_init(appjudge *judge, const appjudge_config *config);
+__attribute__((warn_unused_result)) bool appjudge_init(appjudge *judge, const appjudge_config *config);
 
-bool appjudge_begin(appjudge *judge, hostsim *sim);
-int32_t appjudge_end(appjudge *judge, hostsim *sim);
-int32_t appjudge_rest(appjudge *judge, hostsim *sim);
+__attribute__((warn_unused_result)) bool appjudge_begin(appjudge *judge, hostsim *sim);
+__attribute__((warn_unused_result)) int32_t appjudge_end(appjudge *judge, hostsim *sim);
+__attribute__((warn_unused_result)) int32_t appjudge_rest(appjudge *judge, hostsim *sim);
 
-uint32_t appjudge_press_count(const appjudge *judge);
-const appjudge_press *appjudge_press_at(const appjudge *judge, uint32_t index);
-bool appjudge_pressed(appjudge *judge, const appjudge_press *press, core_str_t lines);
+__attribute__((warn_unused_result)) uint32_t appjudge_press_count(const appjudge *judge);
+__attribute__((warn_unused_result)) const appjudge_press *appjudge_press_at(const appjudge *judge, uint32_t index);
+__attribute__((warn_unused_result)) bool appjudge_pressed(appjudge *judge, const appjudge_press *press, core_str_t lines);
 
 void appjudge_rounds(appjudge *judge, core_str_t screen);
-bool appjudge_round(appjudge *judge, core_str_t screen);
+__attribute__((warn_unused_result)) bool appjudge_round(appjudge *judge, core_str_t screen);
 
-bool appjudge_visit(appjudge *judge, hostsim *sim);
-bool appjudge_screen(appjudge *judge, hostsim *sim, core_str_t screen);
-bool appjudge_back(appjudge *judge, hostsim *sim, core_str_t screen);
+__attribute__((warn_unused_result)) bool appjudge_visit(appjudge *judge, hostsim *sim);
+__attribute__((warn_unused_result)) bool appjudge_screen(appjudge *judge, hostsim *sim, core_str_t screen);
+__attribute__((warn_unused_result)) bool appjudge_back(appjudge *judge, hostsim *sim, core_str_t screen);
 
-int32_t appjudge_stop(appjudge *judge, hostsim *sim);
-bool appjudge_replay(appjudge *judge, hostsim *sim);
+__attribute__((warn_unused_result)) int32_t appjudge_stop(appjudge *judge, hostsim *sim);
+__attribute__((warn_unused_result)) bool appjudge_replay(appjudge *judge, hostsim *sim);
 
-const appjudge_row *appjudge_row_of(const appjudge *judge, appjudge_rule rule);
-const appjudge_reason *appjudge_reason_at(const appjudge *judge, uint32_t index);
-uint32_t appjudge_broken(const appjudge *judge);
+__attribute__((warn_unused_result)) const appjudge_row *appjudge_row_of(const appjudge *judge, appjudge_rule rule);
+__attribute__((warn_unused_result)) const appjudge_reason *appjudge_reason_at(const appjudge *judge, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t appjudge_broken(const appjudge *judge);
 
 #endif

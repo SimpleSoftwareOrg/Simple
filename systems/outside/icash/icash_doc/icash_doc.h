@@ -47,22 +47,22 @@ typedef struct icash_doc_survey {
     char reason[ICASH_REASON_BYTES];
 } icash_doc_survey;
 
-bool icash_doc_open(icash_doc_reader *reader, core_str_t body);
-bool icash_doc_resume(icash_doc_reader *reader, core_str_t body, uint32_t offset);
-uint32_t icash_doc_prefix_bytes(void);
-jpull_kind_t icash_doc_next(icash_doc_reader *reader);
-bool icash_doc_skip(icash_doc_reader *reader, jpull_kind_t first);
-uint8_t icash_doc_key_index(const jpull_tok_t *token, const char *const *keys, uint8_t count);
-bool icash_doc_u32(const icash_doc_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *value);
-bool icash_doc_cents(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *cents);
-bool icash_doc_units(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *units);
-bool icash_doc_string(const icash_doc_reader *reader, jpull_kind_t kind, core_str_t *text);
-bool icash_doc_blank(const icash_doc_reader *reader, jpull_kind_t kind);
-bool icash_doc_zero(const icash_doc_reader *reader, jpull_kind_t kind);
+__attribute__((warn_unused_result)) bool icash_doc_open(icash_doc_reader *reader, core_str_t body);
+__attribute__((warn_unused_result)) bool icash_doc_resume(icash_doc_reader *reader, core_str_t body, uint32_t offset);
+__attribute__((warn_unused_result)) uint32_t icash_doc_prefix_bytes(void);
+__attribute__((warn_unused_result)) jpull_kind_t icash_doc_next(icash_doc_reader *reader);
+__attribute__((warn_unused_result)) bool icash_doc_skip(icash_doc_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) uint8_t icash_doc_key_index(const jpull_tok_t *token, const char *const *keys, uint8_t count);
+__attribute__((warn_unused_result)) bool icash_doc_u32(const icash_doc_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *value);
+__attribute__((warn_unused_result)) bool icash_doc_cents(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *cents);
+__attribute__((warn_unused_result)) bool icash_doc_units(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *units);
+__attribute__((warn_unused_result)) bool icash_doc_string(const icash_doc_reader *reader, jpull_kind_t kind, core_str_t *text);
+__attribute__((warn_unused_result)) bool icash_doc_blank(const icash_doc_reader *reader, jpull_kind_t kind);
+__attribute__((warn_unused_result)) bool icash_doc_zero(const icash_doc_reader *reader, jpull_kind_t kind);
 
-bool icash_doc_text_is(core_str_t text, const char *literal);
-uint8_t icash_doc_message_class(core_str_t text);
-uint8_t icash_doc_reason(core_str_t text, char reason[ICASH_REASON_BYTES]);
-bool icash_doc_read_survey(icash_doc_reader *reader, core_str_t body, icash_doc_survey *survey);
+__attribute__((warn_unused_result)) bool icash_doc_text_is(core_str_t text, const char *literal);
+__attribute__((warn_unused_result)) uint8_t icash_doc_message_class(core_str_t text);
+__attribute__((warn_unused_result)) uint8_t icash_doc_reason(core_str_t text, char reason[ICASH_REASON_BYTES]);
+__attribute__((warn_unused_result)) bool icash_doc_read_survey(icash_doc_reader *reader, core_str_t body, icash_doc_survey *survey);
 
 #endif

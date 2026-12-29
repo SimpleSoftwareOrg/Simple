@@ -5,8 +5,8 @@
 
 extern const screendoc_rules screendoc_kit_address_rules;
 
-const char *screendoc_kit_source(const screendoc_rules *rules, const char *given);
-const char *screendoc_kit_shown(const screendoc_rules *rules, const char *column);
-const char *screendoc_kit_button(const screendoc_rules *rules, const char *event);
+__attribute__((warn_unused_result)) const char *screendoc_kit_source(const screendoc_rules *rules, const char *given);
+__attribute__((warn_unused_result)) const char *screendoc_kit_shown(const screendoc_rules *rules, const char *column);
+__attribute__((warn_unused_result)) const char *screendoc_kit_button(const screendoc_rules *rules, const char *event);
 
 #endif

@@ -19,14 +19,14 @@ typedef struct check_plant_file {
 extern const evhost_input check_plant_press;
 extern const evhost_input check_plant_new;
 
-const evhost_config *check_plant_other_field(void);
-const evhost_config *check_plant_new_kind(void);
-const evhost_config *check_plant_text(uint32_t bytes);
-const evhost_config *check_plant_asks_blob(void);
-bool check_plant_has_blobs(const check_plant *plant);
-bool check_plant_cut(const check_plant *plant, uint32_t bytes);
-bool check_plant_begin(check_plant *plant);
-bool check_plant_record(const check_plant *plant, const check_plant_file *file);
-bool check_plant_blob(const check_plant *plant, const char *name, const char *text);
+__attribute__((warn_unused_result)) const evhost_config *check_plant_other_field(void);
+__attribute__((warn_unused_result)) const evhost_config *check_plant_new_kind(void);
+__attribute__((warn_unused_result)) const evhost_config *check_plant_text(uint32_t bytes);
+__attribute__((warn_unused_result)) const evhost_config *check_plant_asks_blob(void);
+__attribute__((warn_unused_result)) bool check_plant_has_blobs(const check_plant *plant);
+__attribute__((warn_unused_result)) bool check_plant_cut(const check_plant *plant, uint32_t bytes);
+__attribute__((warn_unused_result)) bool check_plant_begin(check_plant *plant);
+__attribute__((warn_unused_result)) bool check_plant_record(const check_plant *plant, const check_plant_file *file);
+__attribute__((warn_unused_result)) bool check_plant_blob(const check_plant *plant, const char *name, const char *text);
 
 #endif

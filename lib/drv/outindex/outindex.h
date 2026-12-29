@@ -99,27 +99,27 @@ typedef struct outindex {
     outindex_pinfile other;
 } outindex;
 
-outindex_rc outindex_open(outindex *index, const outindex_ports *ports);
+__attribute__((warn_unused_result)) outindex_rc outindex_open(outindex *index, const outindex_ports *ports);
 void outindex_close(outindex *index);
 
-outindex_rc outindex_hold(outindex *index);
+__attribute__((warn_unused_result)) outindex_rc outindex_hold(outindex *index);
 void outindex_release(outindex *index);
 
-bool outindex_find(const outindex *index, const outindex_digest *key, outindex_result *result);
-uint32_t outindex_count(const outindex *index);
-bool outindex_at(const outindex *index, uint32_t number, outindex_result *result);
+__attribute__((warn_unused_result)) bool outindex_find(const outindex *index, const outindex_digest *key, outindex_result *result);
+__attribute__((warn_unused_result)) uint32_t outindex_count(const outindex *index);
+__attribute__((warn_unused_result)) bool outindex_at(const outindex *index, uint32_t number, outindex_result *result);
 
-outindex_rc outindex_add(outindex *index, const outindex_result *results, size_t count);
-outindex_rc outindex_use(outindex *index, const outindex_digest *keys, size_t count, uint32_t hour);
-outindex_rc outindex_drop(outindex *index, const outindex_digest *keys, size_t count);
+__attribute__((warn_unused_result)) outindex_rc outindex_add(outindex *index, const outindex_result *results, size_t count);
+__attribute__((warn_unused_result)) outindex_rc outindex_use(outindex *index, const outindex_digest *keys, size_t count, uint32_t hour);
+__attribute__((warn_unused_result)) outindex_rc outindex_drop(outindex *index, const outindex_digest *keys, size_t count);
 
-outindex_rc outindex_slots(outindex *index, outindex_slot slots[OUTINDEX_SLOTS]);
-outindex_rc outindex_slot_take(outindex *index, uint32_t number, outindex_slot *slot);
-outindex_rc outindex_slot_write(outindex *index, const outindex_slot *slot);
-outindex_rc outindex_slot_leave(outindex *index);
+__attribute__((warn_unused_result)) outindex_rc outindex_slots(outindex *index, outindex_slot slots[OUTINDEX_SLOTS]);
+__attribute__((warn_unused_result)) outindex_rc outindex_slot_take(outindex *index, uint32_t number, outindex_slot *slot);
+__attribute__((warn_unused_result)) outindex_rc outindex_slot_write(outindex *index, const outindex_slot *slot);
+__attribute__((warn_unused_result)) outindex_rc outindex_slot_leave(outindex *index);
 
-outindex_rc outindex_pin(outindex *index, const outindex_digest *digests, size_t count);
-outindex_rc outindex_unpin(outindex *index, const outindex_digest *digests, size_t count);
-outindex_rc outindex_pins(outindex *index, uint32_t place, outindex_pinned *pinned);
+__attribute__((warn_unused_result)) outindex_rc outindex_pin(outindex *index, const outindex_digest *digests, size_t count);
+__attribute__((warn_unused_result)) outindex_rc outindex_unpin(outindex *index, const outindex_digest *digests, size_t count);
+__attribute__((warn_unused_result)) outindex_rc outindex_pins(outindex *index, uint32_t place, outindex_pinned *pinned);
 
 #endif

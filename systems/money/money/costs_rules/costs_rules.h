@@ -199,61 +199,62 @@ typedef struct costs_weight {
     bool known;
 } costs_weight;
 
-uint8_t costs_weekday(int32_t day);
-costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when);
-bool costs_rate_reaches(const costs_book *book, uint32_t line, const costs_when *when);
-bool costs_line_ended(const costs_book *book, uint32_t line, int32_t day);
-int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
-bool costs_comes_once(const costs_book *book, uint32_t line);
-bool costs_below_result(const costs_line *line);
-bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day);
-costs_income costs_income_vat(const costs_book *book, int32_t day);
-bool costs_person_salaried(const costs_book *book, uint32_t whom, int32_t day);
-bool costs_person_salaried_after(const costs_book *book, const money_costs_person_set *next, int32_t day);
-bool costs_person_stands(const costs_book *book, const money_costs_person_set *said);
+__attribute__((warn_unused_result)) uint8_t costs_weekday(int32_t day);
+__attribute__((warn_unused_result)) costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when);
+__attribute__((warn_unused_result)) bool costs_rate_reaches(const costs_book *book, uint32_t line, const costs_when *when);
+__attribute__((warn_unused_result)) bool costs_line_ended(const costs_book *book, uint32_t line, int32_t day);
+__attribute__((warn_unused_result)) int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
+                                                                  int32_t day);
+__attribute__((warn_unused_result)) bool costs_comes_once(const costs_book *book, uint32_t line);
+__attribute__((warn_unused_result)) bool costs_below_result(const costs_line *line);
+__attribute__((warn_unused_result)) bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day);
+__attribute__((warn_unused_result)) costs_income costs_income_vat(const costs_book *book, int32_t day);
+__attribute__((warn_unused_result)) bool costs_person_salaried(const costs_book *book, uint32_t whom, int32_t day);
+__attribute__((warn_unused_result)) bool costs_person_salaried_after(const costs_book *book, const money_costs_person_set *next, int32_t day);
+__attribute__((warn_unused_result)) bool costs_person_stands(const costs_book *book, const money_costs_person_set *said);
 void costs_pick(const costs_book *book, int32_t first_day, int32_t last_day, costs_picked *picked);
-const money_costs_bill_row *costs_billed_in(const costs_book *book, const costs_picked *picked, const costs_place *place,
-                                            uint32_t *fact);
-const costs_entry *costs_entered_in(const costs_book *book, const costs_picked *picked, const costs_place *place);
-bool costs_other_part_in(const costs_book *book, const costs_picked *picked, const costs_place *place);
-bool costs_credit_loose(const costs_book *book, uint32_t fact);
-bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day);
-uint32_t costs_position_owner(const costs_book *book, uint8_t position, int32_t day);
-uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t position, int32_t since_day);
-bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
+__attribute__((warn_unused_result)) const money_costs_bill_row *costs_billed_in(const costs_book *book, const costs_picked *picked, const costs_place *place,
+                                                                                uint32_t *fact);
+__attribute__((warn_unused_result)) const costs_entry *costs_entered_in(const costs_book *book, const costs_picked *picked, const costs_place *place);
+__attribute__((warn_unused_result)) bool costs_other_part_in(const costs_book *book, const costs_picked *picked, const costs_place *place);
+__attribute__((warn_unused_result)) bool costs_credit_loose(const costs_book *book, uint32_t fact);
+__attribute__((warn_unused_result)) bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day);
+__attribute__((warn_unused_result)) uint32_t costs_position_owner(const costs_book *book, uint8_t position, int32_t day);
+__attribute__((warn_unused_result)) uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t position, int32_t since_day);
+__attribute__((warn_unused_result)) bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
 
-costs_rate_answer costs_rate_with(const costs_book *book, const money_costs_rate_set *extra, uint32_t line,
-                                  const costs_when *when);
-costs_rate_answer costs_rate_own(const costs_book *book, uint32_t line, const costs_when *when);
-bool costs_rate_stands(const costs_book *book, const money_costs_rate_set *rate);
-costs_usual_answer costs_usual_with(const costs_book *book, const money_costs_usual_set *extra, uint32_t line,
-                                    const costs_when *when);
-bool costs_usual_own(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
-bool costs_usual_stands(const costs_book *book, const money_costs_usual_set *usual);
-costs_income costs_income_with(const costs_book *book, const money_costs_income_vat_set *extra, int32_t day);
-bool costs_income_stands(const costs_book *book, const money_costs_income_vat_set *said, uint8_t which);
+__attribute__((warn_unused_result)) costs_rate_answer costs_rate_with(const costs_book *book, const money_costs_rate_set *extra, uint32_t line,
+                                                                      const costs_when *when);
+__attribute__((warn_unused_result)) costs_rate_answer costs_rate_own(const costs_book *book, uint32_t line, const costs_when *when);
+__attribute__((warn_unused_result)) bool costs_rate_stands(const costs_book *book, const money_costs_rate_set *rate);
+__attribute__((warn_unused_result)) costs_usual_answer costs_usual_with(const costs_book *book, const money_costs_usual_set *extra, uint32_t line,
+                                                                        const costs_when *when);
+__attribute__((warn_unused_result)) bool costs_usual_own(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
+__attribute__((warn_unused_result)) bool costs_usual_stands(const costs_book *book, const money_costs_usual_set *usual);
+__attribute__((warn_unused_result)) costs_income costs_income_with(const costs_book *book, const money_costs_income_vat_set *extra, int32_t day);
+__attribute__((warn_unused_result)) bool costs_income_stands(const costs_book *book, const money_costs_income_vat_set *said, uint8_t which);
 
-bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]);
-bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]);
-const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact);
-const costs_entry *costs_entered(const costs_book *book, const costs_place *place);
+__attribute__((warn_unused_result)) bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]);
+__attribute__((warn_unused_result)) bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]);
+__attribute__((warn_unused_result)) const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact);
+__attribute__((warn_unused_result)) const costs_entry *costs_entered(const costs_book *book, const costs_place *place);
 
-uint8_t costs_entry_refused(const costs_book *book, const money_costs_entry_set *said);
-uint32_t costs_entry_last(const costs_book *book);
-uint32_t costs_entry_newest(const costs_book *book, uint32_t line);
-const costs_entry *costs_entry_living(const costs_book *book, uint32_t line, uint32_t fact);
-uint32_t costs_entry_holder(const costs_book *book, const costs_place *place);
-costs_source costs_entry_source(const money_costs_entry_set *said);
+__attribute__((warn_unused_result)) uint8_t costs_entry_refused(const costs_book *book, const money_costs_entry_set *said);
+__attribute__((warn_unused_result)) uint32_t costs_entry_last(const costs_book *book);
+__attribute__((warn_unused_result)) uint32_t costs_entry_newest(const costs_book *book, uint32_t line);
+__attribute__((warn_unused_result)) const costs_entry *costs_entry_living(const costs_book *book, uint32_t line, uint32_t fact);
+__attribute__((warn_unused_result)) uint32_t costs_entry_holder(const costs_book *book, const costs_place *place);
+__attribute__((warn_unused_result)) costs_source costs_entry_source(const money_costs_entry_set *said);
 
-bool costs_other_part(const costs_book *book, const costs_place *place);
-bool costs_month_start(int32_t day);
-costs_source costs_source_of(const costs_book *book, const costs_place *place, const costs_around *around);
+__attribute__((warn_unused_result)) bool costs_other_part(const costs_book *book, const costs_place *place);
+__attribute__((warn_unused_result)) bool costs_month_start(int32_t day);
+__attribute__((warn_unused_result)) costs_source costs_source_of(const costs_book *book, const costs_place *place, const costs_around *around);
 
-uint8_t costs_shares(int64_t net_cents, const costs_weight *weights, uint32_t count, int64_t *shares);
-uint32_t costs_bill_twice(const money_costs_bill_row *rows, uint32_t count);
-uint32_t costs_bill_covered(const costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint32_t count);
-bool costs_bill_has_invoice(const costs_book *book, uint32_t line, uint32_t invoice);
-int64_t costs_invoice_billed(const costs_book *book, uint32_t invoice);
-bool costs_invoice_holds(const costs_book *book, uint32_t invoice, int64_t invoice_net, int64_t net);
+__attribute__((warn_unused_result)) uint8_t costs_shares(int64_t net_cents, const costs_weight *weights, uint32_t count, int64_t *shares);
+__attribute__((warn_unused_result)) uint32_t costs_bill_twice(const money_costs_bill_row *rows, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t costs_bill_covered(const costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint32_t count);
+__attribute__((warn_unused_result)) bool costs_bill_has_invoice(const costs_book *book, uint32_t line, uint32_t invoice);
+__attribute__((warn_unused_result)) int64_t costs_invoice_billed(const costs_book *book, uint32_t invoice);
+__attribute__((warn_unused_result)) bool costs_invoice_holds(const costs_book *book, uint32_t invoice, int64_t invoice_net, int64_t net);
 
 #endif

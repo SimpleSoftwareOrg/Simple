@@ -49,7 +49,7 @@ typedef struct money_bench {
 extern const ev_route money_bench_routes[MONEY_BENCH_ROUTES];
 
 void money_bench_describe(money_bench *bench);
-evplan_rc money_bench_build(money_bench *bench, evwire_mode mode);
-const evplan_instance *money_bench_find(const money_bench *bench, uint16_t subsystem, const char *module);
+__attribute__((warn_unused_result)) evplan_rc money_bench_build(money_bench *bench, evwire_mode mode);
+__attribute__((warn_unused_result)) const evplan_instance *money_bench_find(const money_bench *bench, uint16_t subsystem, const char *module);
 
 #endif

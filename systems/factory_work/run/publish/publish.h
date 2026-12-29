@@ -69,13 +69,13 @@ _Static_assert(PATCH_ROWS_BYTES + REPORT_CHECKS * (REPORT_COMMAND + 8) + REPORT_
 extern const char publish_branch_prefix[];
 extern const char *const publish_programs[PUBLISH_PROGRAMS];
 
-const char *publish_unfinished(uint8_t outcome, uint8_t cause);
-size_t publish_name(const publish_card *card, char *text, size_t cap);
-size_t publish_title(const publish_card *card, char *text, size_t cap);
-size_t publish_message(const publish_card *card, char *text, size_t cap);
-size_t publish_request(const publish_card *card, publish_room *room);
-bool publish_read_ref(const unsigned char *bytes, size_t len, const char *name, char *head);
-bool publish_read_head(const unsigned char *bytes, size_t len, char *head);
-bool publish_read_number(const unsigned char *bytes, size_t len, uint32_t *number);
+__attribute__((warn_unused_result)) const char *publish_unfinished(uint8_t outcome, uint8_t cause);
+__attribute__((warn_unused_result)) size_t publish_name(const publish_card *card, char *text, size_t cap);
+__attribute__((warn_unused_result)) size_t publish_title(const publish_card *card, char *text, size_t cap);
+__attribute__((warn_unused_result)) size_t publish_message(const publish_card *card, char *text, size_t cap);
+__attribute__((warn_unused_result)) size_t publish_request(const publish_card *card, publish_room *room);
+__attribute__((warn_unused_result)) bool publish_read_ref(const unsigned char *bytes, size_t len, const char *name, char *head);
+__attribute__((warn_unused_result)) bool publish_read_head(const unsigned char *bytes, size_t len, char *head);
+__attribute__((warn_unused_result)) bool publish_read_number(const unsigned char *bytes, size_t len, uint32_t *number);
 
 #endif
