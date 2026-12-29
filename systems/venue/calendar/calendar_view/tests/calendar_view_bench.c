@@ -24,6 +24,7 @@ static venue_calendar_state calendar_state;
 static venue_calendar_content_state content_state;
 static venue_calendar_calendar staged;
 static venue_calendar_content staged_content;
+static bool content_lent;
 static int64_t now_us;
 static evtest_kit kit;
 
@@ -44,6 +45,7 @@ bool vb_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES};
     memset(&staged, 0, sizeof staged);
     memset(&staged_content, 0, sizeof staged_content);
+    content_lent = false;
     now_us = 0;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -55,7 +57,7 @@ bool vb_reset(void) {
         return opened;
     }
     memset(&staged, 0, sizeof staged);
-    memset(&staged_content, 0, sizeof staged_content);
+    if (content_lent) memset(&staged_content, 0, sizeof staged_content);
     now_us = 0;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
@@ -71,6 +73,7 @@ venue_calendar_calendar *vb_staged(void) {
 }
 
 venue_calendar_content *vb_staged_content(void) {
+    content_lent = true;
     return &staged_content;
 }
 
@@ -79,7 +82,7 @@ evtest_rc calendar_view_vb_publish(void) {
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
     first = evtest_kit_preset(&kit, "venue.calendar", &staged, sizeof staged);
-    if (first != EVTEST_OK) return first;
+    if (first != EVTEST_OK || !content_lent) return first;
     return evtest_kit_preset(&kit, "venue.calendar_content", &staged_content, sizeof staged_content);
 }
 
