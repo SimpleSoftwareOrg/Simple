@@ -123,8 +123,8 @@ static void all_see(ctest_t *test, const all_page *page) {
 
 static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.night_day b1.night.rows.events_count "
-     "b1.night.rows.next_title b1.night.rows.next_day b1.night.rows.next_in_days_count b1.night.rows.next_other_year "
-     "b1.night.rows.left_out_count b1.night.rows.lead.id b1.night.rows.lead.what b1.night.rows.lead.title "
+     "b1.night.rows.left_out_count b1.night.rows.next_title b1.night.rows.next_day b1.night.rows.next_other_year b1.night.rows.next_in_days_count "
+     "b1.night.rows.lead.id b1.night.rows.lead.what b1.night.rows.lead.title "
      "b1.night.rows.lead.start_at b1.night.rows.lead.end_at b1.night.rows.lead.night_day b1.night.rows.lead.other_year "
      "b1.night.rows.lead.to_night b1.night.rows.lead.from_before b1.night.rows.lead.begun b1.night.rows.lead.wait_hours_count "
      "b1.night.rows.lead.wait_minutes_count b1.night.rows.lead.my_state b1.night.rows.lead.more_count "
@@ -139,8 +139,8 @@ static const all_page all_day[] = {{"/",
      "b8.month.rows.entries.title b8.month.rows.entries.day b8.month.rows.entries.at b8.month.rows.entries.state "
      "b8.month.rows.entries.due b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
      "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id "
-     "b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.next_title b2.night.rows.next_day "
-     "b2.night.rows.next_in_days_count b2.night.rows.next_other_year b2.night.rows.left_out_count b2.night.rows.events.id "
+     "b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.left_out_count b2.night.rows.next_title b2.night.rows.next_day "
+     "b2.night.rows.next_other_year b2.night.rows.next_in_days_count b2.night.rows.events.id "
      "b2.night.rows.events.title b2.night.rows.events.start_at b2.night.rows.events.end_at b2.night.rows.events.state "
      "b2.night.rows.events.what b2.night.rows.events.first b2.night.rows.events.night_day b2.night.rows.events.other_year "
      "b2.night.rows.events.line_up b2.night.rows.events.line_up_more_count b2.night.rows.events.about b2.night.rows.events.dress "
