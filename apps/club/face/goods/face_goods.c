@@ -128,15 +128,15 @@ __attribute__((noinline)) static void take_cover(const face_goods_states *states
     }
 }
 
-static uint32_t whole_drinks(int64_t milli) {
-    int64_t drinks = milli / GOODS_MILLI;
-    return drinks < UINT32_MAX ? (uint32_t)drinks : UINT32_MAX;
+static uint32_t whole_units(int64_t milli) {
+    int64_t units = milli / GOODS_MILLI;
+    return units < UINT32_MAX ? (uint32_t)units : UINT32_MAX;
 }
 
 static void say_cover(const face_goods_scratch *scratch, costs_month_goods *goods) {
-    goods->drinks_sold = whole_drinks(scratch->sold_milli + GOODS_MILLI - 1);
-    goods->drinks_covered = whole_drinks(scratch->covered_milli);
-    if (scratch->covered_milli == scratch->sold_milli) goods->drinks_covered = goods->drinks_sold;
+    goods->units_sold = whole_units(scratch->sold_milli + GOODS_MILLI - 1);
+    goods->units_covered = whole_units(scratch->covered_milli);
+    if (scratch->covered_milli == scratch->sold_milli) goods->units_covered = goods->units_sold;
     goods->known = scratch->covered_milli > 0 || (scratch->sold_milli == 0 && goods->nights_without == 0u);
     if (!goods->known) goods->net_cents = 0;
 }

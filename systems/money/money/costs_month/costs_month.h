@@ -19,8 +19,8 @@ enum {
 
 typedef struct costs_month_goods {
     int64_t net_cents;
-    uint32_t drinks_sold;
-    uint32_t drinks_covered;
+    uint32_t units_sold;
+    uint32_t units_covered;
     uint32_t nights_without;
     uint32_t items_without_price;
     uint32_t products_without_recipe;

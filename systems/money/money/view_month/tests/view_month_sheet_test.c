@@ -51,7 +51,7 @@ static void sheet_test_picture(void) {
     (void)view_month_test_line("Kitchen equipment", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
     sheet_test_picture_rows(month);
     sheet_test_picture_nights(month);
-    month->goods = (costs_month_goods){.net_cents = 431000, .drinks_sold = 1920, .drinks_covered = 1874, .items_without_price = 3, .known = true};
+    month->goods = (costs_month_goods){.net_cents = 431000, .units_sold = 1920, .units_covered = 1874, .items_without_price = 3, .known = true};
     month->gross_cents = 2964000;
     month->net_cents = 2470000;
     month->tip_cents = 121240;
@@ -86,7 +86,7 @@ static void sheet_test_check_picture_rows(ctest_t *test, const char *json) {
     CHECK(test, view_month_test_says(json, "\"warn\":[{\"text\":\"1 night is not complete\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Goods used\","
                                              "\"amount\":\"\xE2\x88\x92" "4,310.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"by recipe, for 1,874 of 1,920 drinks sold, 3 items have no price\"}]"));
+                                             "\"about\":[{\"text\":\"by recipe, for 1874 of 1920 products sold, 3 items have no price, it can become more\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Costs of the month\","
                                              "\"amount\":\"\xE2\x88\x92" "6,540.00\xC2\xA0\xE2\x82\xAC\","
                                              "\"about\":[{\"text\":\"the whole month\"}]"));
@@ -311,7 +311,7 @@ static void sheet_test_big_month(void) {
     sheet_test_fill_big_nights(month, event_name);
     month->goods = (costs_month_goods){.net_cents = INT64_MAX, .nights_without = UINT32_MAX,
                                        .items_without_price = UINT32_MAX, .products_without_recipe = UINT32_MAX,
-                                       .drinks_sold = UINT32_MAX, .drinks_covered = UINT32_MAX - 1u,
+                                       .units_sold = UINT32_MAX, .units_covered = UINT32_MAX - 1u,
                                        .known = true};
     month->gross_cents = INT64_MAX;
     month->net_cents = INT64_MAX;

@@ -141,23 +141,24 @@ static const char *branch_test_goods_part(uint32_t items, uint32_t products, uin
 
 static void t_goods_items_without_price_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(branch_test_goods_part(3, 0, 0),
-                                     "\"about\":[{\"text\":\"by recipe, 3 items have no price\"}]"));
+                                     "\"about\":[{\"text\":\"by recipe, 3 items have no price, it can become more\"}]"));
 }
 
 static void t_goods_products_without_recipe_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(branch_test_goods_part(0, 2, 0),
-                                     "\"about\":[{\"text\":\"by recipe, 2 products have no recipe\"}]"));
+                                     "\"about\":[{\"text\":\"by recipe, 2 products have no recipe, it can become more\"}]"));
 }
 
 static void t_goods_nights_without_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(branch_test_goods_part(0, 0, 1),
-                                     "\"warn\":[{\"text\":\"1 night is missing goods\"}]"));
+                                     "\"warn\":[{\"text\":\"1 night is not counted\"}]"));
 }
 
 static const char *branch_test_goods_left(costs_month_goods goods) {
     costs_month *month;
     view_month_test_reset(BRANCH_FIRST);
     month = view_month_test_month();
+    month->n_with_income = 1;
     month->left_cents = 100000;
     month->has_lines = true;
     month->estimated = true;
@@ -173,30 +174,30 @@ static void branch_test_in_part(ctest_t *test, costs_month_goods goods, const ch
     CHECK(test, view_month_test_says(json, named));
 }
 
-static void t_all_drinks_covered_ends_known_so_far(ctest_t *test) {
-    const char *json = branch_test_goods_left((costs_month_goods){.net_cents = 900, .drinks_sold = 52, .drinks_covered = 52, .known = true});
-    CHECK(test, view_month_test_says(json, "by recipe, for all 52 drinks sold\""));
+static void t_all_units_covered_ends_known_so_far(ctest_t *test) {
+    const char *json = branch_test_goods_left((costs_month_goods){.net_cents = 900, .units_sold = 52, .units_covered = 52, .known = true});
+    CHECK(test, view_month_test_says(json, "by recipe, for all 52 products sold\""));
     CHECK(test, view_month_test_says(json, "\"good\":[{") && !view_month_test_says(json, "so far"));
     json = branch_test_goods_left((costs_month_goods){.known = true});
-    CHECK(test, view_month_test_says(json, "by recipe, no drinks sold\"") && !view_month_test_says(json, "so far"));
+    CHECK(test, view_month_test_says(json, "by recipe, no products sold\"") && !view_month_test_says(json, "so far"));
 }
 
 static void t_a_part_of_the_goods_keeps_the_month_known_so_far(ctest_t *test) {
-    costs_month_goods goods = {.net_cents = 900, .drinks_sold = 52, .drinks_covered = 38, .known = true};
-    branch_test_in_part(test, goods, "by recipe, for 38 of 52 drinks sold\"");
+    costs_month_goods goods = {.net_cents = 900, .units_sold = 52, .units_covered = 38, .known = true};
+    branch_test_in_part(test, goods, "by recipe, for 38 of 52 products sold, it can become more\"");
     goods.products_without_recipe = 2;
-    branch_test_in_part(test, goods, "by recipe, for 38 of 52 drinks sold, 2 products have no recipe\"");
-    goods = (costs_month_goods){.net_cents = 900, .drinks_sold = 52, .drinks_covered = 52, .nights_without = 2, .known = true};
-    branch_test_in_part(test, goods, "by recipe, for 52 drinks sold\"");
-    branch_test_in_part(test, goods, "2 nights are missing goods");
-    goods = (costs_month_goods){.net_cents = 900, .drinks_sold = 1, .drinks_covered = 1, .items_without_price = 1, .known = true};
-    branch_test_in_part(test, goods, "by recipe, for 1 drink sold, 1 item has no price\"");
+    branch_test_in_part(test, goods, "by recipe, for 38 of 52 products sold, 2 products have no recipe, it can become more\"");
+    goods = (costs_month_goods){.net_cents = 900, .units_sold = 52, .units_covered = 52, .nights_without = 2, .known = true};
+    branch_test_in_part(test, goods, "by recipe, for 52 products sold, it can become more\"");
+    branch_test_in_part(test, goods, "2 nights are not counted");
+    goods = (costs_month_goods){.net_cents = 900, .units_sold = 1, .units_covered = 1, .items_without_price = 1, .known = true};
+    branch_test_in_part(test, goods, "by recipe, for 1 product sold, 1 item has no price, it can become more\"");
 }
 
-static void t_no_drink_covered_shows_no_amount(ctest_t *test) {
-    costs_month_goods goods = {.drinks_sold = 7, .products_without_recipe = 1};
+static void t_no_product_covered_shows_no_amount(ctest_t *test) {
+    costs_month_goods goods = {.units_sold = 7, .products_without_recipe = 1};
     branch_test_in_part(test, goods, "\"name\":\"Goods used\",\"amount\":\"\","
-                                     "\"about\":[{\"text\":\"by recipe, for 0 of 7 drinks sold, 1 product has no recipe\"}]");
+                                     "\"about\":[{\"text\":\"by recipe, for 0 of 7 products sold, 1 product has no recipe\"}]");
     branch_test_in_part(test, goods, "\"gap\":[{\"text\":\"not known\"}]");
 }
 
@@ -356,9 +357,9 @@ CTEST_SUITE("view_month_sheet_branch",
             {"goods_items_without_price_alone", t_goods_items_without_price_alone},
             {"goods_products_without_recipe_alone", t_goods_products_without_recipe_alone},
             {"goods_nights_without_alone", t_goods_nights_without_alone},
-            {"all_drinks_covered_ends_known_so_far", t_all_drinks_covered_ends_known_so_far},
+            {"all_units_covered_ends_known_so_far", t_all_units_covered_ends_known_so_far},
             {"a_part_of_the_goods_keeps_the_month_known_so_far", t_a_part_of_the_goods_keeps_the_month_known_so_far},
-            {"no_drink_covered_shows_no_amount", t_no_drink_covered_shows_no_amount},
+            {"no_product_covered_shows_no_amount", t_no_product_covered_shows_no_amount},
             {"four_and_more_incomplete_nights", t_four_and_more_incomplete_nights},
             {"two_and_three_events_on_a_day", t_two_and_three_events_on_a_day},
             {"a_day_without_a_night", t_a_day_without_a_night},

@@ -264,11 +264,11 @@ static void t_more_products_than_fit_are_not_known(ctest_t *test) {
         for (uint32_t product = 0; product < RECIPES_SOLD_PRODUCTS; product++) sell(first + night, 1000u + (uint32_t)night * 256u + product);
     }
     CHECK(test, !month_at(first + 9).known);
-    CHECK(test, month_at(first + 3).drinks_sold == FACE_GOODS_PRODUCTS && month_at(first + 3).products_without_recipe == FACE_GOODS_PRODUCTS);
+    CHECK(test, month_at(first + 3).units_sold == FACE_GOODS_PRODUCTS && month_at(first + 3).products_without_recipe == FACE_GOODS_PRODUCTS);
 }
 
 static bool covers(costs_month_goods got, uint32_t part, uint32_t whole) {
-    return got.drinks_covered == part && got.drinks_sold == whole && costs_month_goods_whole(&got) == (part == whole && got.known);
+    return got.units_covered == part && got.units_sold == whole && costs_month_goods_whole(&got) == (part == whole && got.known);
 }
 
 static void sell_many(int32_t night, uint32_t product, int32_t quantity_milli) {
@@ -277,7 +277,7 @@ static void sell_many(int32_t night, uint32_t product, int32_t quantity_milli) {
     record->lines[record->count - 1u].quantity_milli = quantity_milli;
 }
 
-static void t_every_drink_covered_is_the_whole_month(ctest_t *test) {
+static void t_every_unit_covered_is_the_whole_month(ctest_t *test) {
     reset();
     entry_menu();
     sale(first, MONEY_SOURCE_RECEIPTS);
@@ -298,7 +298,7 @@ static void t_a_product_without_a_recipe_is_sold_and_not_covered(ctest_t *test) 
     CHECK(test, month_at(first + 9).known);
 }
 
-static void t_a_part_without_a_price_or_a_line_leaves_the_drink_out(ctest_t *test) {
+static void t_a_part_without_a_price_or_a_line_leaves_the_product_out(ctest_t *test) {
     supply_night *kept;
     reset();
     sale(first, MONEY_SOURCE_RECEIPTS);
@@ -357,9 +357,9 @@ static void t_the_last_night_belongs_to_its_month_after_midnight(ctest_t *test) 
 CTEST_SUITE("face_goods",
             {"a_held_night_with_a_sale_the_till_could_not_name_is_not_whole",
              t_a_held_night_with_a_sale_the_till_could_not_name_is_not_whole},
-            {"every_drink_covered_is_the_whole_month", t_every_drink_covered_is_the_whole_month},
+            {"every_unit_covered_is_the_whole_month", t_every_unit_covered_is_the_whole_month},
             {"a_product_without_a_recipe_is_sold_and_not_covered", t_a_product_without_a_recipe_is_sold_and_not_covered},
-            {"a_part_without_a_price_or_a_line_leaves_the_drink_out", t_a_part_without_a_price_or_a_line_leaves_the_drink_out},
+            {"a_part_without_a_price_or_a_line_leaves_the_product_out", t_a_part_without_a_price_or_a_line_leaves_the_product_out},
             {"a_price_that_comes_later_covers_only_the_later_night", t_a_price_that_comes_later_covers_only_the_later_night},
             {"nothing_covered_is_not_known_and_says_how_many", t_nothing_covered_is_not_known_and_says_how_many},
             {"a_month_without_sales_used_nothing", t_a_month_without_sales_used_nothing},

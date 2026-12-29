@@ -26,7 +26,7 @@ static void forget_sums(costs_month *out) {
 
 bool costs_month_goods_whole(const costs_month_goods *goods) {
     bool counted = goods->nights_without == 0 && goods->items_without_price == 0 && goods->products_without_recipe == 0;
-    return goods->known && counted && goods->drinks_covered >= goods->drinks_sold;
+    return goods->known && counted && goods->units_covered >= goods->units_sold;
 }
 
 static void take_goods(const costs_month_input *input, costs_month *out) {

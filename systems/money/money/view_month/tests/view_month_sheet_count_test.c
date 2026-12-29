@@ -95,12 +95,12 @@ static void t_one_and_two_of_each_count(ctest_t *test) {
     count_test_came_in(test, 2, "\"name\":\"Came in, 2 nights, without VAT\"");
     count_test_nights(test, 1, "\"warn\":[{\"text\":\"1 night is not complete\"}]");
     count_test_nights(test, 2, "\"warn\":[{\"text\":\"2 nights are not complete\"}]");
-    CHECK(test, view_month_test_says(count_test_goods(1, 0, 0), "\"about\":[{\"text\":\"by recipe, 1 item has no price\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(2, 0, 0), "\"about\":[{\"text\":\"by recipe, 2 items have no price\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 1, 0), "\"about\":[{\"text\":\"by recipe, 1 product has no recipe\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 2, 0), "\"about\":[{\"text\":\"by recipe, 2 products have no recipe\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 0, 1), "\"warn\":[{\"text\":\"1 night is missing goods\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 0, 2), "\"warn\":[{\"text\":\"2 nights are missing goods\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(1, 0, 0), "\"about\":[{\"text\":\"by recipe, 1 item has no price, it can become more\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(2, 0, 0), "\"about\":[{\"text\":\"by recipe, 2 items have no price, it can become more\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(0, 1, 0), "\"about\":[{\"text\":\"by recipe, 1 product has no recipe, it can become more\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(0, 2, 0), "\"about\":[{\"text\":\"by recipe, 2 products have no recipe, it can become more\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(0, 0, 1), "\"warn\":[{\"text\":\"1 night is not counted\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(0, 0, 2), "\"warn\":[{\"text\":\"2 nights are not counted\"}]"));
     count_test_unknown(test, 1, "\"warn\":[{\"text\":\"1 cost is not known\"}]");
     count_test_unknown(test, 2, "\"warn\":[{\"text\":\"2 costs are not known\"}]");
     count_test_more(test, 4, "\"1 more night is not complete.\"");

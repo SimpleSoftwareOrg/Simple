@@ -42,7 +42,7 @@ static const screendoc_argument pages_upcoming_asks[] = {
 static const screendoc_argument pages_night_asks[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}};
 static const screendoc_argument pages_month_asks[] = {
     {.name = "month", .kind = SCREENDOC_ARGUMENT_MONTH},
-    {.name = "card", .least = VIEW_MONTH_CARD_COSTS, .most = VIEW_MONTH_CARD_APART, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+    {.name = "card", .least = VIEW_MONTH_CARD_COSTS, .most = VIEW_MONTH_CARD_NIGHTS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_mine_asks[] = {
     {.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT},
     {.name = "days", .least = 1, .most = VIEW_SHIFTS_MINE_NIGHTS, .kind = SCREENDOC_ARGUMENT_NUMBER},
