@@ -12,6 +12,10 @@ UNTESTED = "env.TESTED != 'true'"
 CONDITION = {"always": None, "untested": UNTESTED, "reads": UNTESTED, "itself": UNTESTED, "ratchet": "steps.debt.outputs.needed == 'true'"}
 ITSELF = re.compile(r'^\s*case "\$EVENT" in pull_request \| merge_group\) (\S+) "\$BASE" ;; \*\) \1( all)? ;; esac$', re.MULTILINE)
 
+ASK = {"env": {"GH_TOKEN": "${{ github.token }}", "REF": "${{ github.ref }}", "SHA": "${{ github.sha }}", "BEFORE": "${{ github.event.before }}",
+               "QUEUE_SELECTS": "${{ vars.CI_QUEUE_SELECTS }}"},
+       "run": '.github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE" | sed \'s/^tested=/TESTED=/\' >> "$GITHUB_ENV"'}
+
 
 def faults(jobs):
     names = [name for name in jobs if name.split("-")[0] == "checks"]
@@ -19,10 +23,12 @@ def faults(jobs):
     for name in names:
         if name not in jobs["ci-green"]["needs"]:
             found.append(f"ci green does not need {name}")
-        if jobs[name].get("needs") != "plan" or "if" in jobs[name]:
-            found.append(f"{name} must need plan and always run")
-        if jobs[name].get("env", {}) != {"TESTED": "${{ needs.plan.outputs.tested }}", "EVENT": "${{ github.event_name }}"}:
-            found.append(f"{name} must take TESTED from plan and EVENT from the run")
+        if "needs" in jobs[name] or "if" in jobs[name]:
+            found.append(f"{name} must wait for no job and always run")
+        if jobs[name].get("env", {}) != {"EVENT": "${{ github.event_name }}"}:
+            found.append(f"{name} must take EVENT from the run, and TESTED from nothing but tested.sh")
+        if len(jobs[name]["steps"]) < 3 or {key: value for key, value in jobs[name]["steps"][2].items() if key != "name"} != ASK:
+            found.append(f"{name} must ask tested.sh right after guard.sh whether the merge queue tested this push")
         guard = jobs[name]["steps"][1]
         if not jobs[name]["steps"][0].get("uses", "").startswith("actions/checkout@") or guard.get("run") != ".github/ci/guard.sh":
             found.append(f"{name} must begin with the checkout and guard.sh")
@@ -75,6 +81,9 @@ CASES = {
     "a security check behind when.sh": lambda jobs: step_of(jobs, "checks", "labels.sh").update({"run": ".github/ci/when.sh x a -- .github/ci/labels.sh"}),
     "a script that chooses in the nightly too": lambda jobs: step_of(jobs, "checks-git", "run.sh").update({"run": 'tools/realgit/run.sh "$BASE"'}),
     "a check that may fail": lambda jobs: step_of(jobs, "checks", "reads.sh").update({"continue-on-error": True}),
+    "a checks job that waits for plan": lambda jobs: jobs["checks-git"].update({"needs": "plan"}),
+    "a checks job that calls itself tested": lambda jobs: jobs["checks"]["env"].update({"TESTED": "true"}),
+    "a checks job that asks for another event": lambda jobs: step_of(jobs, "checks-tools", "tested.sh").update({"env": dict(ASK["env"], EVENT="push")}),
     "a job without guard.sh": lambda jobs: jobs["checks-debt"]["steps"].pop(1),
 }
 for name, change in CASES.items():
