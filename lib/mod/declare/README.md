@@ -92,7 +92,7 @@ A start writes every accepted row into the scratch and hashes it, to see that it
 the same for a row whose table names no `digest`. A tool row may name one (`declare_tool.digest`, the 32 bytes of the hash
 of its wire, a constant of the build): then a tick compares the accepted hash with it and writes and hashes the row only
 when the two differ. A test of the system that owns the table has to hold every digest against the text of its row
-(`posting_tool_rows_test` does); a digest that does not fit costs a hash at every tick, or hides a changed row until the
+(`posting_tool_rows_test` does, and names the new 64 digits when a text has changed); a digest that does not fit costs a hash at every tick, or hides a changed row until the
 next start. The need of the next wake writes a waiting row only when that row would lower it. The wake need adds no second pass: when the tick or start sent nothing, the send scan has just
 shown that every accepted row still has the table's hash, so the need skips them (`hashes_checked`); the bench's need
 hook leaves it off and hashes every row, so the kit checks the shortcut.

@@ -37,12 +37,10 @@ static void t_posting_tool_rows_fit_one_application(ctest_t *test) {
 static void posting_tool_rows_put_digest(const uint8_t *digest, char *line) {
     static const char digits[] = "0123456789abcdef";
     for (uint32_t place = 0; place < DECLARE_HASH_BYTES; place++) {
-        line[4u * place] = '\\';
-        line[4u * place + 1u] = 'x';
-        line[4u * place + 2u] = digits[digest[place] >> 4];
-        line[4u * place + 3u] = digits[digest[place] & 15u];
+        line[2u * place] = digits[digest[place] >> 4];
+        line[2u * place + 1u] = digits[digest[place] & 15u];
     }
-    line[4u * DECLARE_HASH_BYTES] = '\0';
+    line[2u * DECLARE_HASH_BYTES] = '\0';
 }
 
 static void posting_tool_rows_check_digests(ctest_t *test, const declare_table *table) {
@@ -50,8 +48,8 @@ static void posting_tool_rows_check_digests(ctest_t *test, const declare_table *
     for (uint16_t row = 0; row < table->tool_count; row++) {
         const declare_ref ref = {.row_kind = DECLARE_TOOL, .reserved = 0, .row = row};
         uint8_t hash[DECLARE_HASH_BYTES];
-        char written[4 * DECLARE_HASH_BYTES + 1];
-        char wanted[4 * DECLARE_HASH_BYTES + 1];
+        char written[2 * DECLARE_HASH_BYTES + 1];
+        char wanted[2 * DECLARE_HASH_BYTES + 1];
         const uint32_t bytes = declare_wire_write(table, ref, wire, sizeof wire);
         CHECK(test, bytes > 0u && table->tools[row].digest != NULL);
         if (bytes == 0u || table->tools[row].digest == NULL) continue;
