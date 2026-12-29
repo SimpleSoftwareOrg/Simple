@@ -80,13 +80,12 @@ static void bank_ask_card_range(const bank_ask_run *run, bank_ask_card_query *qu
 void bank_ask_card_income(const bank_ask_run *run) {
     bank_answered_card answered = {.outcome = BANK_OUTCOME_READ};
     bank_ask_card_query query = {.night = 0, .from_night = 0, .to_night = 0};
-    uint64_t offset = 0;
     bank_ask_known(run, bank_ask_card_names, 4);
     query.dated = argday_day_2000(run->reader, &bank_ask_date_field, &query.night);
     query.from_given = argday_day_2000(run->reader, &bank_ask_from_field, &query.from_night);
     query.to_given = argday_day_2000(run->reader, &bank_ask_to_field, &query.to_night);
     bank_ask_card_range(run, &query);
-    (void)args_u64(run->reader, &bank_ask_card_offset_field, &offset);
+    (void)args_u32(run->reader, &bank_ask_card_offset_field, &answered.offset);
     if (bank_ask_refused(run)) return;
     if (query.dated == ARGS_GIVEN) {
         answered.night = query.night;
@@ -94,6 +93,5 @@ void bank_ask_card_income(const bank_ask_run *run) {
         answered.from_day = query.from_night;
         answered.to_day = query.to_night;
     }
-    answered.offset = (uint32_t)offset;
     bank_ask_answer_card(run, &answered);
 }

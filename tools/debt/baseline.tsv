@@ -2965,15 +2965,6 @@
 1	0	unchecked-narrowing-cast	//systems/front/system:golden	systems/front/system/tests/golden_rows.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/front/system:rig	systems/front/system/tests/front_rig.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/front/system:rig	systems/front/system/tests/front_standin.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_card.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_list.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c		{"cast":"narrowing","source":"long","target":"int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_text.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 7	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bench	systems/money/bank/bank_ask/tests/bank_ask_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bench	systems/money/bank/bank_ask/tests/bank_ask_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bench	systems/money/bank/bank_ask/tests/bank_ask_world.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
@@ -2989,9 +2980,6 @@
 2	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/cardpay:cardpay	systems/money/bank/cardpay/src/cardpay_pair.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/money/bank/cardpay:cardpay	systems/money/bank/cardpay/src/cardpay_pair.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/cardpay:cardpay	systems/money/bank/cardpay/src/cardpay_pair.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/money/bank/cardpay:model	systems/money/bank/cardpay/tests/cardpay_model_match.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/catalog:kit	systems/money/bank/catalog/tests/bank_kit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:bench	systems/money/bank/payreq/tests/payreq_bench_world.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
@@ -3002,10 +2990,6 @@
 1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_fuzz_world.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_model_fold.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_model_watch.c		{"cast":"narrowing","source":"unsigned long","target":"int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:payreq	systems/money/bank/payreq/src/payreq_answer.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/money/bank/payreq:payreq	systems/money/bank/payreq/src/payreq_raise.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:payreq	systems/money/bank/payreq/src/payreq_raise.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/payreq:payreq	systems/money/bank/payreq/src/payreq_reasons.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/view_card:bench	systems/money/bank/view_card/tests/view_card_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 4	0	unchecked-narrowing-cast	//systems/money/bank/view_card:bench	systems/money/bank/view_card/tests/view_card_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//systems/money/bank/view_card:bench	systems/money/bank/view_card/tests/view_card_seed.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
@@ -3023,12 +3007,6 @@
 1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_fuzz_records.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_fuzz_records.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 3	0	unchecked-narrowing-cast	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_fuzz_records.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_check.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{"cast":"narrowing","source":"int","target":"char"}
-4	0	unchecked-narrowing-cast	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{"cast":"narrowing","source":"unsigned long","target":"int"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_payee_fold.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_common.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_common.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 3	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_confirm.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
