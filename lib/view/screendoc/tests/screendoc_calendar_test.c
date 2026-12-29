@@ -93,6 +93,12 @@ static void t_calendar_children_and_entry_placement_are_closed(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(calendar_judge(entry_root), "stands only in the children of a Calendar, never as the root."));
 }
 
+static void t_the_days_are_signs_or_boxes(ctest_t *test) {
+    CHECK_EQ_STR(test, calendar_edit("\"today\":", "\"days\":\"boxes\",\"today\":"), "");
+    CHECK_EQ_STR(test, calendar_edit("\"today\":", "\"days\":\"signs\",\"today\":"), "");
+    CHECK(test, screendoc_kit_holds(calendar_edit("\"today\":", "\"days\":\"rings\",\"today\":"), "part outer, days: "));
+}
+
 static void t_calendar_value_and_today_must_be_paths(ctest_t *test) {
     const char *literal_value = calendar_edit("\"value\":{\"@path\":\"chosen\"}", "\"value\":\"2027-01-16\"");
     CHECK(test, screendoc_kit_holds(literal_value, "part outer, value: must be a path to a column, {\"@path\":\"...\"}, never fixed text."));
@@ -131,6 +137,7 @@ CTEST_SUITE("screendoc_calendar",
             {"a_calendar_with_entries_passes_and_counts", t_a_calendar_with_entries_passes_and_counts},
             {"calendar_requires_form_catalog_and_needed_settings", t_calendar_requires_form_catalog_and_needed_settings},
             {"calendar_children_and_entry_placement_are_closed", t_calendar_children_and_entry_placement_are_closed},
+            {"the_days_are_signs_or_boxes", t_the_days_are_signs_or_boxes},
             {"calendar_value_and_today_must_be_paths", t_calendar_value_and_today_must_be_paths},
             {"calendar_entry_action_follows_button_go_rules", t_calendar_entry_action_follows_button_go_rules},
             {"calendar_entry_accepts_tone_path", t_calendar_entry_accepts_tone_path},

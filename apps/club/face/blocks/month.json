@@ -24,7 +24,7 @@
     "read": "club.month",
     "rows": 1
   },
-  "weight": [30, 4032, 55],
+  "weight": [30, 4096, 55],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/month/rows", "componentId": "m"}},
     {"id": "m", "component": "Column", "children": ["h", "d", "t", "c", "a"]},
@@ -35,7 +35,7 @@
     {"id": "r", "component": "Row", "align": "start", "children": ["w", "x"]},
     {"id": "w", "component": "Icon", "name": "warning", "juiTone": "warning"},
     {"id": "x", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "weight": 1},
-    {"id": "c", "component": "Calendar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "value": {"@path": "chosen"}, "today": {"@path": "today"}, "emptyText": {"@path": "empty_words"}, "children": {"path": "entries", "componentId": "e"}},
+    {"id": "c", "component": "Calendar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "value": {"@path": "chosen"}, "today": {"@path": "today"}, "emptyText": {"@path": "empty_words"}, "days": "boxes", "children": {"path": "entries", "componentId": "e"}},
     {"id": "e", "component": "CalendarEntry", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "day": {"@path": "day"}, "text": {"@path": "text"}, "time": {"@path": "time"}, "state": {"@path": "state"}, "juiTone": {"@path": "tone"}, "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
     {"id": "a", "component": "Column", "children": {"path": "after", "componentId": "ac"}},
     {"id": "ac", "component": "Card", "child": "ai"},
