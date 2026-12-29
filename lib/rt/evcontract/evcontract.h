@@ -14,6 +14,7 @@ enum {
     EV_SCOPE_KINDS = 4096,
     EV_SCOPE_SLOT = 14,
     EV_NO_KIND = 0xFFFF,
+    EV_NO_SYSTEM = 0xFFFF,
     EV_BLOB_HASH_BYTES = 32
 };
 
@@ -105,6 +106,15 @@ __attribute__((warn_unused_result)) static inline uint16_t ev_view_kind(const ev
 
 __attribute__((warn_unused_result)) static inline uint16_t ev_view_base(const ev_view *view) {
     return view->base;
+}
+
+/* A record holds the number of its system: the place of the system in the tables plus 1, and 0 for no system. */
+__attribute__((warn_unused_result)) static inline uint16_t ev_system_place(uint16_t number) {
+    return number == 0 ? EV_NO_SYSTEM : (number - 1u) & UINT16_MAX;
+}
+
+__attribute__((warn_unused_result)) static inline uint16_t ev_system_number(uint16_t place) {
+    return place == EV_NO_SYSTEM ? 0 : (place + 1u) & UINT16_MAX;
 }
 
 __attribute__((warn_unused_result)) static inline uint16_t ev_view_system(const ev_view *view) {

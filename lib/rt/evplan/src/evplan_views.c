@@ -11,7 +11,7 @@ static void point_view(evplan_instance *instance) {
                                .host = NULL, .tail_bytes = 0, .reserved = 0};
     instance->view.read_count = evplan_listed(module->reads, module->read_count, EV_MAX_READS);
     instance->view.slot_count = evplan_listed(module->slots, module->slot_count, EV_MAX_SLOTS);
-    instance->view.system = (uint16_t)(instance->system + 1u);
+    instance->view.system = ev_system_number(instance->system);
     instance->view.base = (uint16_t)(instance->scope * EV_SCOPE_KINDS);
 }
 

@@ -56,7 +56,7 @@ static evhost_rc check_known(const evhost *host, const rawfile_record *record, u
 }
 
 static evhost_rc check_event(const evhost *host, const rawfile_record *record, bool *skip) {
-    uint16_t system = (uint16_t)(record->system - 1u);
+    uint16_t system = ev_system_place(record->system);
     evhost_rc result = EVHOST_OK;
     *skip = false;
     if (record->system == 0) return EVHOST_SYSTEMS;
@@ -76,7 +76,7 @@ static evhost_rc skip_event(evhost_walk *walk, uint16_t system, uint16_t kind) {
 
 static evhost_rc recover_event(evhost_walk *walk, const rawfile_record *record) {
     evhost *host = walk->host;
-    uint16_t system = (uint16_t)(record->system - 1u);
+    uint16_t system = ev_system_place(record->system);
     ev_head head = evstep_head_of(record);
     bool skip = false;
     evhost_rc result = check_event(host, record, &skip);
@@ -95,7 +95,7 @@ static bool visit(void *context, const rawfile_record *record) {
     evhost_rc result = stepped ? recover_event(walk, record) : apply_link(walk, record);
     if (result == EVHOST_OK) return true;
     walk->result = result;
-    walk->report->system = record->system == 0 ? EVHOST_NONE : (uint16_t)(record->system - 1u);
+    walk->report->system = ev_system_place(record->system);
     walk->report->seq = stepped ? record->head.seq : 0;
     walk->report->offset = record->offset;
     return false;

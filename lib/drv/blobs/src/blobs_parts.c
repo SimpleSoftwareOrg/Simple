@@ -20,7 +20,7 @@ static blobs_stream *free_slot(blobs *store) {
 }
 
 static core_str_t staging_name(blobs_name *name, const blobs_stream *slot) {
-    return blobs_part_name(name, (uint16_t)(slot->system + 1u), slot->stream);
+    return blobs_part_name(name, ev_system_number(slot->system), slot->stream);
 }
 
 static ports_kfs_err_t drop_staging(blobs *store, const blobs_stream *slot) {

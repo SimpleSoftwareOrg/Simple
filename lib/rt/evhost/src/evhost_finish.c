@@ -11,12 +11,12 @@ bool evhost_is_outlet(const evhost *host, const rawfile_record *record) {
     const evplan_kind *kind;
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return false;
     if (record->system == 0) return false;
-    kind = evplan_kind_of(&host->plan, (uint16_t)(record->system - 1u), record->head.kind);
+    kind = evplan_kind_of(&host->plan, ev_system_place(record->system), record->head.kind);
     return kind != NULL && (kind->flags & EVPLAN_OUTLET) != 0;
 }
 
 bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again) {
-    evhost_delivery delivery = {.system = (uint16_t)(record->system - 1u), .again = again, .head = record->head,
+    evhost_delivery delivery = {.system = ev_system_place(record->system), .again = again, .head = record->head,
                                 .payload = record->payload};
     const evhost_outlet *outlet = &host->config.outlet;
     bool taken;
