@@ -801,18 +801,7 @@
 1	0	identifier-collision	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_glue.c	ask_labour_emit_staff_contracts_put_role	{"clashes":"ask_labour_emit_staff_contracts_approve"}
 1	0	identifier-collision	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c	ask_shifts_emit_staff_shifts_put_defaults	{"clashes":"ask_shifts_emit_staff_shifts_put_position"}
 1	0	identifier-collision	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c	ask_shifts_emit_staff_shifts_put_position	{"clashes":"ask_shifts_emit_staff_shifts_put_defaults"}
-1	0	indirect-cycle-possible	//lib/drv/root:root	lib/drv/root/src/root_main.c	on_signal	{"caller":"on_signal","caller_file":"lib/drv/root/src/root_main.c","path":["on_signal"],"sites":["lib/drv/root/src/root_main.c callback:__sysv_signal"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_close	{"caller":"memo_close","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_close"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_connect	{"caller":"memo_connect","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_connect"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_now	{"caller":"memo_now","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_now"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_poll	{"caller":"memo_poll","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_poll"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_recv	{"caller":"memo_recv","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_recv"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_resolve	{"caller":"memo_resolve","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_resolve"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_send	{"caller":"memo_send","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_send"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_so_error	{"caller":"memo_so_error","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_so_error"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
-1	0	indirect-cycle-possible	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_socket	{"caller":"memo_socket","caller_file":"lib/io/httpsx/src/memo.c","path":["memo_socket"],"sites":["lib/io/httpsx/src/memo.c pointer"]}
 1	0	indirect-cycle-possible	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"caller":"s_thread_create","caller_file":"lib/io/osal/src/sys.c","path":["s_thread_create"],"sites":["lib/io/osal/src/sys.c callback:pthread_create"]}
-1	0	indirect-cycle-possible	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	kit_deliver	{"caller":"evhost_deliver_record","caller_file":"lib/rt/evhost/src/evhost_finish.c","path":["kit_deliver","act_inside","evhost_run","run_group","evhost_group_finish","deliver_group","evhost_deliver_record"],"sites":["lib/rt/evhost/src/evhost_finish.c pointer"]}
 1	165	line-length	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	216	line-length	//lib/fmt/hmac:wipe_test	lib/fmt/hmac/tests/wipe_test.c		{"limit":160}
 1	196	line-length	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c		{"limit":160}
