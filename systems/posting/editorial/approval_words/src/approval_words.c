@@ -6,11 +6,13 @@
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 _Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), "a zone entry is copied as it is");
+_Static_assert(POSTING_EVENT_SEATS == 128, "the words give the places of the event books");
 static const char AGAIN[] = " To post it after all, call edit, then approve, then schedule.";
 
 static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is a quiet day.";
@@ -144,10 +146,10 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_WHYS] = {
                                           " without it.",
     [POSTING_APPROVAL_NO_ROUTE] = "no rule sends this event to this channel any more (its brand or kind changed, or the rule was"
                                   " switched off). To post it all the same, write it with compose.",
-    [POSTING_APPROVAL_EVENT_NO_ROOM] = "an event of this post is in the calendar, but posting has no room for it (it holds 64). Once fewer are coming,"
+    [POSTING_APPROVAL_EVENT_NO_ROOM] = "an event of this post is in the calendar, but posting has no room for it (it holds 128). Once fewer are coming,"
                                        " change that event in the calendar: then it is taken in.",
     [POSTING_APPROVAL_EVENT_UNKNOWN] = "posting does not hold this event; it may have been removed, or there was no room for it"
-                                       " (it holds 64).",
+                                       " (it holds 128).",
     [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",
     [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
     [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",

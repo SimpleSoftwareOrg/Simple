@@ -6,6 +6,8 @@
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
+_Static_assert((int)WEEK_TEXT_EVENTS_MAX >= (int)DRAFTING_EVENTS_CAP, "a round-up has room for every event of the book");
+
 static const char *const COMPOSE_WEEK_DAYS[WEEK_TEXT_DAYS] = {
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
 static const char *const COMPOSE_WEEK_MONTHS[12] = {

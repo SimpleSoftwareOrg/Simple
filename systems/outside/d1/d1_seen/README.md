@@ -45,7 +45,7 @@ The module is pure and changes state only in the folds of records (AE1).
   full, so one changed text puts the texts of that event and no ticket. A text changed away and back is put both times.
   An event that ends or leaves the list keeps its row, as Venue keeps its content. When Venue removes the event it
   clears the content too, so `calendar.event_removed` forgets the row and makes the next listing full: a place in Venue
-  is free then, and what Venue refused for want of room (`FULL`, 64 events) gets in.
+  is free then, and what Venue refused for want of room (`FULL`, 512 events, as many as its calendar) gets in.
 - **Content Venue refused** cannot be told here: Venue's content facts are not routed to Outside. It is put again at the
   next full listing, at most six hours later, and at once after a change, a requested sync or a removed event. An event
   past the 512th row is not noted and always put.

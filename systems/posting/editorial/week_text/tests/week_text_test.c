@@ -14,7 +14,7 @@ enum {
 static char test_room[TEST_ROOM_BYTES + 16];
 static char test_words[512];
 static char test_long_line[301];
-static week_text_event test_many_items[65];
+static week_text_event test_many_items[WEEK_TEXT_EVENTS_MAX + 1u];
 
 static week_text_event test_make_event(uint8_t marker, const char *title, post_local_date start, const char *link) {
     week_text_event event = {0};
@@ -197,24 +197,24 @@ static void t_week_text_short_form_names_the_own_day(ctest_t *test) {
     test_check_text(test, &out, expected);
 }
 
-static void t_week_text_sixty_four_and_sixty_five(ctest_t *test) {
+static void t_week_text_all_places_and_one_more(ctest_t *test) {
     week_text_ask ask;
     week_text_out out;
     size_t index;
-    for (index = 0u; index < 65u; index++) {
+    for (index = 0u; index < WEEK_TEXT_EVENTS_MAX + 1u; index++) {
         test_many_items[index] = test_make_event(
             (uint8_t)(index + 1u), "Night",
             (post_local_date){.year = 2027, .month = 1, .day = 4, .hour = 18, .minute = 0}, NULL);
     }
-    ask = test_base_ask((post_local_date){.year = 2027, .month = 1, .day = 4}, test_many_items, 64u);
+    ask = test_base_ask((post_local_date){.year = 2027, .month = 1, .day = 4}, test_many_items, WEEK_TEXT_EVENTS_MAX);
     out = test_run_build(&ask, TEST_ROOM_BYTES);
     CHECK_EQ_I64(test, out.outcome, WEEK_TEXT_OK);
-    CHECK_EQ_U64(test, out.event_count, 64u);
-    CHECK_EQ_U64(test, out.used, 18u + 64u * 11u + 63u);
-    ask.event_count = 65u;
+    CHECK_EQ_U64(test, out.event_count, WEEK_TEXT_EVENTS_MAX);
+    CHECK_EQ_U64(test, out.used, 18u + WEEK_TEXT_EVENTS_MAX * 11u + WEEK_TEXT_EVENTS_MAX - 1u);
+    ask.event_count = WEEK_TEXT_EVENTS_MAX + 1u;
     out = test_run_build(&ask, TEST_ROOM_BYTES);
     CHECK_EQ_I64(test, out.outcome, WEEK_TEXT_TOO_MANY_EVENTS);
-    test_check_words(test, &out, "More than 64 events were given; at most 64 fit in one round-up.");
+    test_check_words(test, &out, "More than 128 events were given; at most 128 fit in one round-up.");
 }
 
 static void t_week_text_empty_and_cancelled(ctest_t *test) {
@@ -360,7 +360,7 @@ CTEST_SUITE("week_text",
             {"dst_spring_and_fall", t_week_text_dst_spring_and_fall},
             {"new_year_en_and_bg", t_week_text_new_year_en_and_bg},
             {"short_form_names_the_own_day", t_week_text_short_form_names_the_own_day},
-            {"sixty_four_and_sixty_five", t_week_text_sixty_four_and_sixty_five},
+            {"all_places_and_one_more", t_week_text_all_places_and_one_more},
             {"empty_and_cancelled", t_week_text_empty_and_cancelled},
             {"duplicate_id_refused", t_week_text_duplicate_id_refused},
             {"bad_text_and_lines", t_week_text_bad_text_and_lines},

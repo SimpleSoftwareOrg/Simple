@@ -9,9 +9,10 @@
 #include "lib/fmt/post/post.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 
 enum {
-    WEEK_TEXT_EVENTS_MAX = 64,
+    WEEK_TEXT_EVENTS_MAX = POSTING_EVENT_SEATS,
     WEEK_TEXT_LINE_MAX = 300,
     WEEK_TEXT_DAYS = 7,
     WEEK_TEXT_NIGHT_END_HOUR = 6
