@@ -8,6 +8,8 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/week_watch/week_watch.h"
 
+enum { UNNAMED_DAYS_BYTES = 384 };
+
 typedef struct unnamed_days_ask {
     const week_watch_state *week;
     const uint8_t *event_ids;

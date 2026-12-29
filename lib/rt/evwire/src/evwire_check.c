@@ -69,6 +69,12 @@ evwire_finding evwire_check(const evwire_args *args, evwire_report *report) {
     return finding;
 }
 
+bool evwire_declared(const evwire_args *args) {
+    evwire_walk walk;
+    evwire_walk_start(&walk, args);
+    return args_hold(args) && evwire_find_arg(&walk) == EVWIRE_OK;
+}
+
 const char *evwire_finding_name(evwire_finding finding) {
     if ((uint32_t)finding > (uint32_t)EVWIRE_INBOX) return UNKNOWN_NAME;
     return NAMES[finding];

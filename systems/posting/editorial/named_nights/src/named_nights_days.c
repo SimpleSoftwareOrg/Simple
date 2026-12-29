@@ -6,6 +6,14 @@
 
 enum { NAMED_SECOND_US = 1000000 };
 
+static const char NAMED_CANCELLED_LEAD[] = "The post names ";
+static const char NAMED_CANCELLED_MORE[] = " and more cancelled events";
+static const char NAMED_CANCELLED_CHECK[] = ": check that the text says so.\n";
+
+_Static_assert(sizeof NAMED_CANCELLED_LEAD + WEEK_WORDS_NIGHT_BYTES + sizeof NAMED_CANCELLED_MORE + sizeof NAMED_CANCELLED_CHECK +
+                       UNNAMED_DAYS_BYTES + 1u <= NAMED_NIGHTS_WORDS_BYTES,
+               "a cancelled night and the longest question about unnamed days fit the room that the header promises");
+
 named_nights_ask named_nights_ask_of(const posting_content_state *content, const week_watch_state *week, const posts_entry *entry, int64_t now_us) {
     return (named_nights_ask){.content = content, .week = week, .post_id = entry->post_id, .event_id = entry->event_id,
                               .now_utc = now_us / NAMED_SECOND_US, .start_utc = entry->event_start_utc};
@@ -23,11 +31,11 @@ static void named_put_cancelled(posting_view_buf *words, const named_nights_ask 
         if (!named_is_cancelled(ask, event_id)) continue;
         count += 1u;
         if (count > 1u) continue;
-        posting_view_buf_cstr(words, "The post names ");
+        posting_view_buf_cstr(words, NAMED_CANCELLED_LEAD);
         week_words_put_night(words, ask->week, ask->post_id, event_id);
     }
-    if (count > 1u) posting_view_buf_cstr(words, " and more cancelled events");
-    if (count > 0u) posting_view_buf_cstr(words, ": check that the text says so.\n");
+    if (count > 1u) posting_view_buf_cstr(words, NAMED_CANCELLED_MORE);
+    if (count > 0u) posting_view_buf_cstr(words, NAMED_CANCELLED_CHECK);
 }
 
 void named_nights_put_days(posting_view_buf *words, const named_nights_ask *ask, const named_nights *given, core_str_t text) {

@@ -6,6 +6,19 @@
 
 enum { WEEK_LINES_CHANGES = 8 };
 
+static const char WEEK_NIGHT_UNNAMED[] = "an event";
+static const char WEEK_NIGHT_ON[] = " on ";
+static const char WEEK_NIGHT_HIDDEN[] = " that is not published in the calendar";
+static const char WEEK_NIGHT_CANCELLED[] = " (cancelled)";
+static const char WEEK_NIGHT_REMOVED[] = "an event that is no longer in the calendar";
+static const char WEEK_NIGHT_NO_ROOM[] = "an event that has no room here (the 64 nearest are followed)";
+
+_Static_assert(WEEK_WATCH_NAME_MAX + sizeof WEEK_NIGHT_ON + POSTING_WHEN_TIME_BYTES + sizeof WEEK_NIGHT_CANCELLED <= WEEK_WORDS_NIGHT_BYTES &&
+                   sizeof WEEK_NIGHT_UNNAMED + sizeof WEEK_NIGHT_ON + POSTING_WHEN_TIME_BYTES + sizeof WEEK_NIGHT_HIDDEN <= WEEK_WORDS_NIGHT_BYTES &&
+                   sizeof WEEK_NIGHT_REMOVED <= WEEK_WORDS_NIGHT_BYTES && sizeof WEEK_NIGHT_NO_ROOM <= WEEK_WORDS_NIGHT_BYTES,
+               "the longest words for one night fit the room that the header promises");
+_Static_assert(sizeof WEEK_NIGHT_UNNAMED <= WEEK_WATCH_NAME_MAX, "the words for a night without a name are no longer than a name");
+
 static posting_when_moment week_moment(const week_watch_state *week, int64_t utc) {
     post_local_date local;
     if (!posting_zone_local_date(&week->zone, utc, &local)) return (posting_when_moment){.utc = utc};
@@ -28,7 +41,7 @@ static int64_t week_noon(const week_watch_state *week, int64_t day) {
 }
 
 static void week_put_name(posting_view_buf *buf, const week_watch_event *event) {
-    if (event->name_len == 0) posting_view_buf_cstr(buf, "an event");
+    if (event->name_len == 0) posting_view_buf_cstr(buf, WEEK_NIGHT_UNNAMED);
     else posting_view_buf_plain(buf, event->name, event->name_len);
 }
 
@@ -50,19 +63,18 @@ static const week_watch_event *week_public_before(const week_watch_state *week, 
 }
 
 static void week_put_hidden(posting_view_buf *buf, const week_watch_state *week, const week_watch_event *before) {
-    posting_view_buf_cstr(buf, "an event");
+    posting_view_buf_cstr(buf, WEEK_NIGHT_UNNAMED);
     if (before != NULL) {
-        posting_view_buf_cstr(buf, " on ");
+        posting_view_buf_cstr(buf, WEEK_NIGHT_ON);
         week_put_time(buf, week, before->start_utc);
     }
-    posting_view_buf_cstr(buf, " that is not published in the calendar");
+    posting_view_buf_cstr(buf, WEEK_NIGHT_HIDDEN);
 }
 
 void week_words_put_night(posting_view_buf *buf, const week_watch_state *week, const uint8_t *post_id, const uint8_t *event_id) {
     const week_watch_event *event = week_event_of(week, event_id);
     if (event == NULL) {
-        posting_view_buf_cstr(buf, posting_event_times_removed(&week->times, event_id) ? "an event that is no longer in the calendar"
-                                                                                       : "an event that has no room here (the 64 nearest are followed)");
+        posting_view_buf_cstr(buf, posting_event_times_removed(&week->times, event_id) ? WEEK_NIGHT_REMOVED : WEEK_NIGHT_NO_ROOM);
         return;
     }
     if (event->status < WEEK_WATCH_PUBLISHED || event->status > WEEK_WATCH_CANCELLED) {
@@ -70,9 +82,9 @@ void week_words_put_night(posting_view_buf *buf, const week_watch_state *week, c
         return;
     }
     week_put_name(buf, event);
-    posting_view_buf_cstr(buf, " on ");
+    posting_view_buf_cstr(buf, WEEK_NIGHT_ON);
     week_put_time(buf, week, event->start_utc);
-    if (event->status == WEEK_WATCH_CANCELLED) posting_view_buf_cstr(buf, " (cancelled)");
+    if (event->status == WEEK_WATCH_CANCELLED) posting_view_buf_cstr(buf, WEEK_NIGHT_CANCELLED);
 }
 
 static void week_put_named(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {

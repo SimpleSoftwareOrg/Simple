@@ -124,6 +124,21 @@ void text_signs_say_refused(posting_view_buf *buf, core_str_t text, const text_s
                                " and send the text again; put a normal line break or a space where one is missing.");
 }
 
+static const char CHANGED_LEAD[] = "changed: ";
+static const char CHANGED_TAB[] = " tab became a space";
+static const char CHANGED_TABS[] = " tabs became spaces";
+static const char CHANGED_AND[] = ", ";
+static const char CHANGED_BREAK[] = " line end CR LF became a line break";
+static const char CHANGED_BREAKS[] = " line ends CR LF became line breaks";
+static const char CHANGED_END[] = ".\n";
+
+enum { CHANGED_COUNT_BYTES = sizeof "4294967295" - 1u };
+
+_Static_assert(sizeof CHANGED_TAB <= sizeof CHANGED_TABS && sizeof CHANGED_BREAK <= sizeof CHANGED_BREAKS, "the words for many are the longer ones");
+_Static_assert(sizeof CHANGED_LEAD + sizeof CHANGED_TABS + sizeof CHANGED_AND + sizeof CHANGED_BREAKS + sizeof CHANGED_END +
+                       2u * CHANGED_COUNT_BYTES <= TEXT_SIGNS_CHANGED_BYTES,
+               "the longest line about changed signs fits the room that the header promises");
+
 static void put_counted(posting_view_buf *buf, uint32_t count, const char *one, const char *many) {
     posting_view_buf_u64(buf, count);
     posting_view_buf_cstr(buf, count == 1u ? one : many);
@@ -131,13 +146,13 @@ static void put_counted(posting_view_buf *buf, uint32_t count, const char *one, 
 
 void text_signs_say_changed(posting_view_buf *buf, const text_signs_found *found) {
     if (found->tabs + found->breaks == 0u) return;
-    posting_view_buf_cstr(buf, "changed: ");
-    if (found->tabs > 0u) put_counted(buf, found->tabs, " tab became a space", " tabs became spaces");
-    if (found->tabs > 0u && found->breaks > 0u) posting_view_buf_cstr(buf, ", ");
+    posting_view_buf_cstr(buf, CHANGED_LEAD);
+    if (found->tabs > 0u) put_counted(buf, found->tabs, CHANGED_TAB, CHANGED_TABS);
+    if (found->tabs > 0u && found->breaks > 0u) posting_view_buf_cstr(buf, CHANGED_AND);
     if (found->breaks > 0u) {
-        put_counted(buf, found->breaks, " line end CR LF became a line break", " line ends CR LF became line breaks");
+        put_counted(buf, found->breaks, CHANGED_BREAK, CHANGED_BREAKS);
     }
-    posting_view_buf_cstr(buf, ".\n");
+    posting_view_buf_cstr(buf, CHANGED_END);
 }
 
 void text_signs_put_stored(posting_view_buf *buf, core_str_t text) {

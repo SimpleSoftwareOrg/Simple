@@ -8,7 +8,12 @@
 #include "systems/money/money/costs_enter/costs_enter.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-enum { ASK_MONEY_MICROSECONDS = 1000000 };
+enum { ASK_MONEY_MICROSECONDS = 1000000, ASK_MONEY_SHIFTS_BYTES = MONEY_VENUE_PER_EVENT * sizeof(money_venue_shifts_shift) };
+
+_Static_assert(sizeof(costs_ask_plan) + ASK_MONEY_SHIFTS_BYTES + 2u * CORE_ARENA_MAX_ALIGN <= ASK_MONEY_ARENA_BYTES / 2u,
+               "half the arena holds the work of a costs tool, so only very long arguments can leave no room");
+
+static const char ask_money_no_room[] = "Refused: the arguments are too long to work with; send shorter ones. Nothing changed.";
 
 static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_ask_plan *plan, uint32_t index,
                                         uint32_t tail_bytes) {
@@ -44,8 +49,12 @@ void ask_money_costs(const ask_money_run *run) {
                        .tool = run->call->ticket.tool};
     costs_ask_plan *plan = core_arena_alloc(run->arena, sizeof *plan, _Alignof(costs_ask_plan));
     money_answered_money answered = {.call = *run->call};
-    input.shifts = core_arena_alloc(run->arena, MONEY_VENUE_PER_EVENT * sizeof *input.shifts, _Alignof(money_venue_shifts_shift));
-    if (plan == NULL || input.shifts == NULL) return;
+    input.shifts = core_arena_alloc(run->arena, ASK_MONEY_SHIFTS_BYTES, _Alignof(money_venue_shifts_shift));
+    if (plan == NULL || input.shifts == NULL) {
+        answered.outcome = MONEY_OUTCOME_REFUSED;
+        ask_money_answer(&answered, core_str_from_cstr(ask_money_no_room), run->out);
+        return;
+    }
     if (input.tool == MONEY_TOOL_SET_COST) costs_enter_plan_tool(&input, plan);
     else costs_ask_plan_tool(&input, plan);
     if (ask_money_refused(run)) return;

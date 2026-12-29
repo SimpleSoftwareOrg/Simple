@@ -64,6 +64,7 @@ typedef struct evwire_args {
 } evwire_args;
 
 __attribute__((warn_unused_result)) evwire_finding evwire_check(const evwire_args *args, evwire_report *report);
+__attribute__((warn_unused_result)) bool evwire_declared(const evwire_args *args);
 __attribute__((warn_unused_result)) const char *evwire_finding_name(evwire_finding finding);
 __attribute__((warn_unused_result)) const ev_instance *evwire_instance(const ev_application *application, const evwire_place *place);
 __attribute__((warn_unused_result)) const ev_entry *evwire_kind_entry(const ev_application *application, uint16_t system, uint16_t kind);
