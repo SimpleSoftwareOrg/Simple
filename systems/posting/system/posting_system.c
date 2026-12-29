@@ -2,6 +2,7 @@
 
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/src/posting_key_look.h"
 #include "systems/posting/system/src/posting_key_rows.h"
 #include "systems/posting/system/src/posting_system_tables.h"
 
@@ -147,7 +148,7 @@ static const ev_bind posting_alerts_binds[] = {
     {4, ASSIST_MANUAL_OPENED}, {5, ASSIST_MANUAL_ALERTED}, {6, ASSIST_MANUAL_LINK_RECORDED},
     {7, ASSIST_MANUAL_CLOSED}, {8, ASSIST_JOB_OPENED}, {9, ASSIST_JOB_REPORTED}, {10, ASSIST_LEASE_EXPIRED},
     {11, ASSIST_DESK_SITE_SET}, {12, CHANNELS_STORY_REFUSED}, {13, CHANNELS_NOTICE_ENDED},
-    {14, CHANNELS_KEY_CHANGED},
+    {14, CHANNELS_KEY_CHANGED}, {15, CHANNELS_STORE_SEEN},
 };
 
 static const ev_bind posting_notices_binds[] = {
@@ -171,7 +172,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
-     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 15},
+     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 16},
     {.module = &posting_view_module},
     {.module = &posting_watch_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
@@ -304,6 +305,7 @@ static const ev_kind_ref posting_inputs[] = {
     {CHANNELS_OUTCALL_ANSWERED_HEADERS, &outcall_answered_headers_entry},
     {CHANNELS_KEY_CHANGED, &channels_key_changed_entry},
     {CHANNELS_KEY_PAGE, &channels_key_page_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
@@ -347,6 +349,16 @@ uint32_t posting_key_change(const void *context, uint32_t number) {
 core_str_t posting_key_page(const void *context) {
     (void)context;
     return chan_keys_page_of(&posting_channels_keys_state);
+}
+
+_Static_assert((uint32_t)POSTING_KEY_STORE_REFUSES == CHANNELS_STORE_REFUSES, "the page counts the states of the store as the event does");
+_Static_assert((uint32_t)POSTING_KEY_HELD_REFUSED == CHANNELS_STORE_KEY_REFUSED, "and those of a key as well");
+
+bool posting_key_look_of(const void *context, uint32_t number, posting_key_look *look) {
+    const posting_key_sources sources = {.keys = &posting_channels_keys_state, .book = &posting_chan_sync_state.book,
+                                         .content = &posting_content_shared_state};
+    (void)context;
+    return posting_key_look_from(&sources, number, look);
 }
 
 const keybook_rule *posting_key_rules(size_t *count) {

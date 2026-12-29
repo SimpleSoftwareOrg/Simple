@@ -115,9 +115,11 @@ static void t_result_status_at_and_past_its_top(ctest_t *test) {
 }
 
 static void t_result_outcome_at_and_past_its_top(ctest_t *test) {
-    step_result(test, 200, OUTCALL_OUTCOME_MAX, 0);
+    step_result(test, 200, 10, 0);
     CHECK_EQ_U64(test, outcall_bench_done_at(0).outcome, OUTCALL_OUTCOME_LOST);
-    step_result(test, 200, OUTCALL_OUTCOME_MAX + 1u, 0);
+    step_result(test, 200, 12, 0);
+    CHECK_EQ_U64(test, outcall_bench_done_at(0).outcome, OUTCALL_OUTCOME_KEY_AWAY);
+    step_result(test, 200, 13, 0);
     CHECK_EQ_U64(test, outcall_bench_done_at(0).outcome, OUTCALL_OUTCOME_UNKNOWN);
 }
 

@@ -75,6 +75,7 @@ static const ev_kind_ref bench_inputs[] = {
     {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
     {CHANNELS_OUTCALL_DONE, &outcall_done_entry},
     {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
     {BENCH_PUB_DUE_KIND, &editorial_pub_due_entry},
     {BENCH_CHANNEL_DESC_KIND, &editorial_channel_desc_entry},
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
@@ -110,7 +111,7 @@ bool chan_sync_bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 10,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 11,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&bench_content_state, 0, sizeof bench_content_state);
@@ -194,6 +195,10 @@ bool bench_tick(uint32_t missed) {
     return bench_step(CHANNELS_CLOCK_TICK, &tick, sizeof tick);
 }
 
+bool bench_tick_or_idle(uint32_t missed) {
+    return bench_tick(missed) || evtest_kit_need_fault(&kit) == EVTEST_NEED_TICK_IDLE;
+}
+
 void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number) {
     memset(out_id, 0, CHANNELS_ID_BYTES);
     memcpy(out_id, &number, sizeof number);
@@ -252,6 +257,11 @@ bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class
     memcpy(buf, &desc, sizeof desc);
     memcpy(buf + sizeof desc, "non1", 4);
     return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+}
+
+bool bench_store_seen(uint8_t state) {
+    const channels_store_seen event = {.at_utc = 1, .state = state};
+    return bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
 }
 
 bool bench_set_switch(uint8_t channel, uint8_t enabled) {

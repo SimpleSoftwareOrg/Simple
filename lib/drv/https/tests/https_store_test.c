@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/https/tests/store_kit.h"
 
-enum { FAULTS = 7, ENDINGS = 6 };
+enum { FAULTS = 8, ENDINGS = 6, SLOW_MS = 100 };
 
 static const char KEY_ONE[] = "made-up-value-one-7391-abcdefgh";
 static const char KEY_TWO[] = "other-made-up-key-5520-zyxwvuts";
@@ -130,7 +130,9 @@ static void t_an_echoed_key_is_dropped(ctest_t *test) {
 typedef struct fault_row {
     const char *name;
     const char *said;
+    const char *value;
     made_fault fault;
+    uint8_t answer;
     bool sealed;
     bool down;
     bool refuses_login;
@@ -138,18 +140,20 @@ typedef struct fault_row {
 } fault_row;
 
 static const fault_row FAULT_ROWS[FAULTS] = {
-    {.name = "MADE_ONE", .said = "gave no MADE_ONE (locked)", .sealed = true},
-    {.name = "MADE_ONE", .said = "(no answer)", .down = true},
-    {.name = "MADE_ONE", .said = "(no answer)", .fault = MADE_SILENT},
-    {.name = "MADE_ONE", .said = "(it refuses us)", .refuses_login = true},
-    {.name = "MADE_ONE", .said = "(it refuses us)", .refuses_name = true},
-    {.name = "MADE_ONE", .said = "(a bad answer)", .fault = MADE_NOT_JSON},
-    {.name = "MADE_GONE", .said = "gave no MADE_GONE (no such key for this host)"}};
+    {.name = "MADE_ONE", .said = "gave no MADE_ONE (locked)", .answer = HTTPS_KEY_LOCKED, .sealed = true},
+    {.name = "MADE_ONE", .said = "(no answer)", .answer = HTTPS_KEY_AWAY, .down = true},
+    {.name = "MADE_ONE", .said = "(no answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_SILENT},
+    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_NO_SECRET, .refuses_login = true},
+    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_NO_SECRET, .refuses_name = true},
+    {.name = "MADE_ONE", .said = "(a bad answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_NOT_JSON},
+    {.name = "MADE_ONE", .said = "(its value has not the form of this key)", .answer = HTTPS_NO_SECRET, .value = "two words"},
+    {.name = "MADE_GONE", .said = "gave no MADE_GONE (no such key for this host)", .answer = HTTPS_NO_SECRET}};
 
 static bool nothing_sent(const fault_row *row) {
     const fx_script script = fx_ok(200, "{}");
     bool asked;
     if (!start()) return false;
+    if (row->value != NULL) https_kit_made.entries[0].value = row->value;
     https_kit_made.sealed = row->sealed;
     https_kit_made.down = row->down;
     https_kit_made.refuses_login = row->refuses_login;
@@ -159,11 +163,27 @@ static bool nothing_sent(const fault_row *row) {
     fx_lines_begin();
     asked = ask("alpha.example", row->name, &script);
     if (strstr(fx_lines_end(), row->said) == NULL) return false;
-    return asked && fx_answer_is(FIRST, HTTPS_NO_SECRET, 0) && fx_wire.exchanges == 0 && https_kit_nothing_held(KEY_ONE);
+    return asked && fx_answer_is(FIRST, row->answer, 0) && fx_wire.exchanges == 0 && https_kit_nothing_held(KEY_ONE);
 }
 
 static void t_a_store_without_a_key_sends_nothing(ctest_t *test) {
     for (uint32_t row = 0; row < FAULTS; row++) CHECK(test, nothing_sent(&FAULT_ROWS[row]));
+}
+
+static void t_a_burst_that_a_slow_store_cannot_serve_waits(ctest_t *test) {
+    const fx_script script = fx_ok(200, "{}");
+    uint32_t served = 0;
+    uint32_t away = 0;
+    CHECK(test, start());
+    https_kit_made.slow_ms = SLOW_MS;
+    for (uint32_t request = 0; request < HTTPS_QUEUE; request++) {
+        CHECK(test, ask("alpha.example", "MADE_ONE", &script));
+        if (fx_answer_is(FIRST, HTTPS_ANSWERED, 1)) served += 1;
+        if (fx_answer_is(FIRST, HTTPS_KEY_AWAY, 0)) away += 1;
+        CHECK(test, https_kit_nothing_held(KEY_ONE));
+    }
+    CHECK(test, served > 0 && away > 0);
+    CHECK_EQ_U64(test, served + away, HTTPS_QUEUE);
 }
 
 static void t_every_ending_leaves_no_key(ctest_t *test) {
@@ -218,6 +238,7 @@ CTEST_SUITE("https_store",
             {"another_host_gets_nothing", t_another_host_gets_nothing},
             {"an_echoed_key_is_dropped", t_an_echoed_key_is_dropped},
             {"a_store_without_a_key_sends_nothing", t_a_store_without_a_key_sends_nothing},
+            {"a_burst_that_a_slow_store_cannot_serve_waits", t_a_burst_that_a_slow_store_cannot_serve_waits},
             {"every_ending_leaves_no_key", t_every_ending_leaves_no_key},
             {"a_second_key_that_fails_leaves_no_first_key", t_a_second_key_that_fails_leaves_no_first_key},
             {"a_request_has_room_for_four_keys", t_a_request_has_room_for_four_keys},
