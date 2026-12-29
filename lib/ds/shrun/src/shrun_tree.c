@@ -2,7 +2,7 @@
 
 #include "lib/ds/shrun/src/shrun_internal.h"
 
-int shrun_tree_order(core_str_t left, core_str_t right) {
+int32_t shrun_tree_order(core_str_t left, core_str_t right) {
     size_t shared = left.len < right.len ? left.len : right.len;
     int cmp = shared == 0 ? 0 : memcmp(left.ptr, right.ptr, shared);
     if (cmp != 0) return cmp < 0 ? -1 : 1;
@@ -24,7 +24,7 @@ static uint32_t overlay_seek(const treerows_overlay *overlay, core_str_t path) {
     uint32_t high = overlay->count;
     while (low < high) {
         uint32_t mid = low + (high - low) / 2u;
-        int order = shrun_tree_order(overlay_path(overlay, mid), path);
+        int32_t order = shrun_tree_order(overlay_path(overlay, mid), path);
         if (order < 0) low = mid + 1u;
         else high = mid;
     }

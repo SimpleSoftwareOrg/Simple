@@ -23,8 +23,8 @@ const notice_book *keep_read_book(const ev_view *view);
 const notice_keep_table *keep_read_table(const ev_view *view);
 const notice_keep_heard *keep_read_heard(const ev_view *view);
 unsigned char *keep_emit_kept(ev_out *out, const notice_kept *event, uint32_t tail_bytes);
-void keep_emit_closed(ev_out *out, const notice_closed *event);
-void keep_emit_refused(ev_out *out, const notice_refused *event);
+bool keep_emit_closed(ev_out *out, const notice_closed *event);
+bool keep_emit_refused(ev_out *out, const notice_refused *event);
 
 void keep_on_raise(const ev_view *view, const ev_head *head, const notice_raise *event, ev_out *out);
 void keep_on_over(const ev_view *view, const ev_head *head, const notice_over *event, ev_out *out);

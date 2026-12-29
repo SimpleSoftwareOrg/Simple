@@ -152,10 +152,7 @@ static bool step_literal(shrun *run, shrun_glob_state *state, core_str_t part) {
 
 static bool skip_active(shrun *run, core_str_t part, core_str_t name) {
     if (name.len != 0 && name.ptr[0] == '.' && part.ptr[0] != '.') return true;
-    if (has_wide_name(name) && has_qmark_or_class(part)) {
-        shrun_other(run);
-        return true;
-    }
+    if (has_wide_name(name) && has_qmark_or_class(part)) return !shrun_other(run);
     return !shrun_match(part, name);
 }
 

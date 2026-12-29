@@ -170,16 +170,18 @@ unsigned char *keep_emit_kept(ev_out *out, const notice_kept *event, uint32_t ta
     return payload + sizeof *event;
 }
 
-void keep_emit_closed(ev_out *out, const notice_closed *event) {
+bool keep_emit_closed(ev_out *out, const notice_closed *event) {
     unsigned char *payload = ev_reserve(out, KEEP_SLOT_CLOSED, sizeof *event);
-    if (payload == NULL) return;
+    if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
+    return true;
 }
 
-void keep_emit_refused(ev_out *out, const notice_refused *event) {
+bool keep_emit_refused(ev_out *out, const notice_refused *event) {
     unsigned char *payload = ev_reserve(out, KEEP_SLOT_REFUSED, sizeof *event);
-    if (payload == NULL) return;
+    if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
+    return true;
 }
