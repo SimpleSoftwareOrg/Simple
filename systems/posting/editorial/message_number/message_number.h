@@ -42,11 +42,12 @@ typedef struct message_number {
     uint8_t len;
 } message_number;
 
-message_number_why message_number_read(const message_number_place *place, const message_number_given *given, message_number *dest);
-bool message_number_keep(core_str_t number, message_number *dest);
-core_str_t message_number_text(const message_number *number);
-core_str_t message_number_home(core_str_t stored);
-core_str_t message_number_shown(core_str_t stored);
-bool message_number_same(core_str_t left, core_str_t right, bool one_place);
+__attribute__((warn_unused_result)) message_number_why message_number_read(const message_number_place *place, const message_number_given *given,
+                                                                           message_number *dest);
+__attribute__((warn_unused_result)) bool message_number_keep(core_str_t number, message_number *dest);
+__attribute__((warn_unused_result)) core_str_t message_number_text(const message_number *number);
+__attribute__((warn_unused_result)) core_str_t message_number_home(core_str_t stored);
+__attribute__((warn_unused_result)) core_str_t message_number_shown(core_str_t stored);
+__attribute__((warn_unused_result)) bool message_number_same(core_str_t left, core_str_t right, bool one_place);
 
 #endif

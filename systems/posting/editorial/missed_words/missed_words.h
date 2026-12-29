@@ -40,7 +40,7 @@ typedef struct missed_words_held {
 void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s);
 void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old);
 void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held);
-const char *missed_words_over(uint8_t phase);
-const char *missed_words_unclear(bool looks);
+__attribute__((warn_unused_result)) const char *missed_words_over(uint8_t phase);
+__attribute__((warn_unused_result)) const char *missed_words_unclear(bool looks);
 
 #endif

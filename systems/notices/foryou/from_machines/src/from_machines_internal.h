@@ -43,10 +43,11 @@ void fm_writer_text(fm_writer *writer, const char *text);
 void fm_writer_u64(fm_writer *writer, uint64_t value);
 void fm_writer_clean(fm_writer *writer, const char *raw, size_t raw_len);
 
-from_machines_result fm_check_call(const from_machines_meta *meta, const void *fact, from_machines_out *out);
-from_machines_result fm_start_titled(from_machines_out *out, const fm_parts *parts, fm_writer *writer);
-from_machines_result fm_finish_raise(const from_machines_meta *meta, const fm_header *header, fm_writer *writer, from_machines_out *out);
-from_machines_result fm_emit_over(const from_machines_meta *meta, uint16_t kind, const uint8_t subject[NOTICE_SUBJECT_BYTES],
-                                  from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result fm_check_call(const from_machines_meta *meta, const void *fact, from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result fm_start_titled(from_machines_out *out, const fm_parts *parts, fm_writer *writer);
+__attribute__((warn_unused_result)) from_machines_result fm_finish_raise(const from_machines_meta *meta, const fm_header *header, fm_writer *writer,
+                                                                         from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result fm_emit_over(const from_machines_meta *meta, uint16_t kind,
+                                                                      const uint8_t subject[NOTICE_SUBJECT_BYTES], from_machines_out *out);
 
 #endif

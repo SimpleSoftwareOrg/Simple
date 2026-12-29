@@ -19,12 +19,12 @@ typedef struct posting_channel_mode_change {
     uint8_t reserved[6];
 } posting_channel_mode_change;
 
-uint8_t posting_channel_mode_by_setting(uint8_t said, uint8_t mode);
-uint8_t posting_channel_mode_by_descriptor(uint8_t said, uint8_t mode);
-uint8_t posting_channel_mode_of(uint8_t said);
-uint8_t posting_channel_mode_service(uint8_t last, uint8_t mode, uint8_t named);
-posting_channel_mode_side posting_channel_mode_held_by(uint8_t said);
-bool posting_channel_mode_hands_over(uint8_t mode);
-bool posting_channel_mode_keeps_back(const posting_channel_mode_change *change, int64_t due_utc);
+__attribute__((warn_unused_result)) uint8_t posting_channel_mode_by_setting(uint8_t said, uint8_t mode);
+__attribute__((warn_unused_result)) uint8_t posting_channel_mode_by_descriptor(uint8_t said, uint8_t mode);
+__attribute__((warn_unused_result)) uint8_t posting_channel_mode_of(uint8_t said);
+__attribute__((warn_unused_result)) uint8_t posting_channel_mode_service(uint8_t last, uint8_t mode, uint8_t named);
+__attribute__((warn_unused_result)) posting_channel_mode_side posting_channel_mode_held_by(uint8_t said);
+__attribute__((warn_unused_result)) bool posting_channel_mode_hands_over(uint8_t mode);
+__attribute__((warn_unused_result)) bool posting_channel_mode_keeps_back(const posting_channel_mode_change *change, int64_t due_utc);
 
 #endif

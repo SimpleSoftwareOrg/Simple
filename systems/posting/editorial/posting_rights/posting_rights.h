@@ -57,26 +57,26 @@ _Static_assert(sizeof(posting_ask_editor) == 8, "posting_ask_editor is 8 bytes")
 _Static_assert(sizeof(posting_ask_access) == POSTING_ASK_ACCESS_BYTES, "posting_ask_access is 3616 bytes");
 
 void posting_ask_init(posting_ask_access *access);
-bool posting_ask_fold(posting_ask_access *access, const ev_head *head, const void *payload);
-bool posting_ask_is_approver(const posting_ask_access *access, uint32_t person);
-uint8_t posting_ask_role_of(const posting_ask_access *access, uint32_t person);
-uint32_t posting_ask_approver_count(const posting_ask_access *access);
-uint32_t posting_ask_editor_count(const posting_ask_access *access);
-uint32_t posting_ask_audit_total(const posting_ask_access *access);
-const editorial_posting_audited *posting_ask_audit_last(const posting_ask_access *access);
-uint32_t posting_ask_unapplied_count(const posting_ask_access *access);
+__attribute__((warn_unused_result)) bool posting_ask_fold(posting_ask_access *access, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool posting_ask_is_approver(const posting_ask_access *access, uint32_t person);
+__attribute__((warn_unused_result)) uint8_t posting_ask_role_of(const posting_ask_access *access, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t posting_ask_approver_count(const posting_ask_access *access);
+__attribute__((warn_unused_result)) uint32_t posting_ask_editor_count(const posting_ask_access *access);
+__attribute__((warn_unused_result)) uint32_t posting_ask_audit_total(const posting_ask_access *access);
+__attribute__((warn_unused_result)) const editorial_posting_audited *posting_ask_audit_last(const posting_ask_access *access);
+__attribute__((warn_unused_result)) uint32_t posting_ask_unapplied_count(const posting_ask_access *access);
 void posting_ask_access_on_approver_set(posting_ask_access *access, const ev_head *head,
                                         const editorial_posting_approver_set *event);
 void posting_ask_access_on_editor_set(posting_ask_access *access, const ev_head *head,
                                       const editorial_posting_editor_set *event);
 void posting_ask_access_on_audited(posting_ask_access *access, const ev_head *head,
                                    const editorial_posting_audited *event);
-bool posting_ask_ticket_valid(const call_request *event);
-bool posting_ask_tool_known(uint16_t tool);
-bool posting_ask_answered_elsewhere(uint16_t tool);
-uint8_t posting_ask_authorize(const posting_ask_access *access, const call_ticket *ticket, uint8_t action);
-uint8_t posting_rights_missing_action(const posting_rights_ask *ask, const char *action);
-uint8_t posting_rights_missing_span(const posting_rights_ask *ask, const char *action, size_t len);
-core_str_t posting_rights_note(uint8_t missing);
+__attribute__((warn_unused_result)) bool posting_ask_ticket_valid(const call_request *event);
+__attribute__((warn_unused_result)) bool posting_ask_tool_known(uint16_t tool);
+__attribute__((warn_unused_result)) bool posting_ask_answered_elsewhere(uint16_t tool);
+__attribute__((warn_unused_result)) uint8_t posting_ask_authorize(const posting_ask_access *access, const call_ticket *ticket, uint8_t action);
+__attribute__((warn_unused_result)) uint8_t posting_rights_missing_action(const posting_rights_ask *ask, const char *action);
+__attribute__((warn_unused_result)) uint8_t posting_rights_missing_span(const posting_rights_ask *ask, const char *action, size_t len);
+__attribute__((warn_unused_result)) core_str_t posting_rights_note(uint8_t missing);
 
 #endif

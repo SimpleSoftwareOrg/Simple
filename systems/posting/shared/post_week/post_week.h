@@ -35,10 +35,10 @@ typedef struct post_week_change {
     uint8_t reserved[4];
 } post_week_change;
 
-uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post);
-bool post_week_is_followed(const post_week_source *source, const posting_book_post *post);
+__attribute__((warn_unused_result)) uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool post_week_is_followed(const post_week_source *source, const posting_book_post *post);
 
-post_week_seen post_week_look(const posting_event_book_event *event);
+__attribute__((warn_unused_result)) post_week_seen post_week_look(const posting_event_book_event *event);
 void post_week_changed(const post_week_change *change, const posting_event_book_event *event);
 void post_week_gone(const post_week_change *change);
 

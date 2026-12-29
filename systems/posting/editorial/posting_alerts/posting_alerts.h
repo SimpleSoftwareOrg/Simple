@@ -20,7 +20,7 @@ _Static_assert(POSTING_ALERTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting alerts
 
 extern const ev_module posting_alerts_module;
 
-bool posting_alerts_fold(posting_alerts_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool posting_alerts_fold(posting_alerts_state *state, const ev_head *head, const void *payload);
 void posting_alerts_put_week(posting_view_buf *buf, const posting_alert_record *record);
 
 #endif

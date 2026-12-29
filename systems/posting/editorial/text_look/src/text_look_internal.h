@@ -23,25 +23,25 @@ typedef struct text_look_ctx {
     uint8_t reserved[2];
 } text_look_ctx;
 
-bool text_look_is_ascii_alpha(uint8_t byte);
-bool text_look_is_ascii_digit(uint8_t byte);
-uint8_t text_look_ascii_lower(uint8_t byte);
-bool text_look_is_dom_char(uint8_t byte);
-bool text_look_bad_prev(const uint8_t *bytes, size_t pos);
-bool text_look_latin_before(const uint8_t *bytes, size_t pos);
-bool text_look_is_horiz_space(const uint8_t *bytes, size_t width, uint32_t point);
-bool text_look_is_unseen(const uint8_t *bytes, size_t len, size_t pos, size_t width);
-size_t text_look_decode(const uint8_t *bytes, size_t len, size_t pos, uint32_t *point);
-size_t text_look_prev_width(const uint8_t *bytes, size_t cur);
-bool text_look_word_start(const uint8_t *bytes, size_t pos);
-size_t text_look_scan_domain(text_look_ctx *ctx, size_t pos, size_t *last_start, uint32_t *dots);
-size_t text_look_letters(const uint8_t *bytes, size_t start, size_t end);
-bool text_look_label_ok(const uint8_t *bytes, size_t start, size_t end);
-bool text_look_match_scheme(text_look_ctx *ctx, size_t pos, size_t *out_end);
-bool text_look_match_www_or_bare(text_look_ctx *ctx, size_t pos, size_t *out_end);
-bool text_look_match_mail(text_look_ctx *ctx, size_t pos, size_t *out_end);
-bool text_look_match_handle(text_look_ctx *ctx, size_t pos, size_t *out_end);
-bool text_look_match_phone(text_look_ctx *ctx, size_t pos, size_t *out_end);
-bool text_look_match_dash(text_look_ctx *ctx, size_t pos, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_look_is_ascii_alpha(uint8_t byte);
+__attribute__((warn_unused_result)) bool text_look_is_ascii_digit(uint8_t byte);
+__attribute__((warn_unused_result)) uint8_t text_look_ascii_lower(uint8_t byte);
+__attribute__((warn_unused_result)) bool text_look_is_dom_char(uint8_t byte);
+__attribute__((warn_unused_result)) bool text_look_bad_prev(const uint8_t *bytes, size_t pos);
+__attribute__((warn_unused_result)) bool text_look_latin_before(const uint8_t *bytes, size_t pos);
+__attribute__((warn_unused_result)) bool text_look_is_horiz_space(const uint8_t *bytes, size_t width, uint32_t point);
+__attribute__((warn_unused_result)) bool text_look_is_unseen(const uint8_t *bytes, size_t len, size_t pos, size_t width);
+__attribute__((warn_unused_result)) size_t text_look_decode(const uint8_t *bytes, size_t len, size_t pos, uint32_t *point);
+__attribute__((warn_unused_result)) size_t text_look_prev_width(const uint8_t *bytes, size_t cur);
+__attribute__((warn_unused_result)) bool text_look_word_start(const uint8_t *bytes, size_t pos);
+__attribute__((warn_unused_result)) size_t text_look_scan_domain(text_look_ctx *ctx, size_t pos, size_t *last_start, uint32_t *dots);
+__attribute__((warn_unused_result)) size_t text_look_letters(const uint8_t *bytes, size_t start, size_t end);
+__attribute__((warn_unused_result)) bool text_look_label_ok(const uint8_t *bytes, size_t start, size_t end);
+__attribute__((warn_unused_result)) bool text_look_match_scheme(text_look_ctx *ctx, size_t pos, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_look_match_www_or_bare(text_look_ctx *ctx, size_t pos, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_look_match_mail(text_look_ctx *ctx, size_t pos, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_look_match_handle(text_look_ctx *ctx, size_t pos, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_look_match_phone(text_look_ctx *ctx, size_t pos, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_look_match_dash(text_look_ctx *ctx, size_t pos, size_t *out_end);
 
 #endif

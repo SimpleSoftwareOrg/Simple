@@ -34,6 +34,6 @@ _Static_assert(sizeof(knowhow_store_texts) == KNOWHOW_STORE_TEXTS_BYTES, "knowho
 
 extern const ev_module knowhow_store_module;
 
-bool knowhow_store_text_of(const knowhow_store_texts *texts, uint32_t article, uint32_t version, core_str_t *text);
+__attribute__((warn_unused_result)) bool knowhow_store_text_of(const knowhow_store_texts *texts, uint32_t article, uint32_t version, core_str_t *text);
 
 #endif

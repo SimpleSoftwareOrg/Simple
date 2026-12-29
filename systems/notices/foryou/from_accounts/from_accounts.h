@@ -85,7 +85,7 @@ typedef struct from_accounts_out {
     unsigned char bytes[FROM_ACCOUNTS_PAYLOAD_MOST];
 } from_accounts_out;
 
-from_accounts_rc from_accounts_make(const from_accounts_fact *fact, from_accounts_out *out);
+__attribute__((warn_unused_result)) from_accounts_rc from_accounts_make(const from_accounts_fact *fact, from_accounts_out *out);
 void from_accounts_subject(uint64_t account, uint32_t window, uint32_t group, uint8_t subject[NOTICE_SUBJECT_BYTES]);
 
 #endif

@@ -50,23 +50,23 @@ typedef struct need_words_drafts {
     uint8_t reserved[3];
 } need_words_drafts;
 
-uint8_t need_words_of(const need_words_post *post);
-uint8_t need_words_after_live(bool is_gone, bool has_begun);
-bool need_words_is_after_live(uint8_t need);
-const char *need_words_action(uint8_t need);
+__attribute__((warn_unused_result)) uint8_t need_words_of(const need_words_post *post);
+__attribute__((warn_unused_result)) uint8_t need_words_after_live(bool is_gone, bool has_begun);
+__attribute__((warn_unused_result)) bool need_words_is_after_live(uint8_t need);
+__attribute__((warn_unused_result)) const char *need_words_action(uint8_t need);
 void need_words_put_why(posting_view_buf *buf, const need_words_post *post);
-const char *need_words_do(uint8_t need);
-uint8_t need_words_sends(uint8_t need);
-const char *need_words_gone_core(bool has_begun);
-bool need_words_lacks_picture(uint8_t need);
-bool need_words_lacks_part(uint8_t need);
-const char *need_words_pack(bool event_ahead);
-const char *need_words_older_pack(void);
-const char *need_words_held_pack(void);
+__attribute__((warn_unused_result)) const char *need_words_do(uint8_t need);
+__attribute__((warn_unused_result)) uint8_t need_words_sends(uint8_t need);
+__attribute__((warn_unused_result)) const char *need_words_gone_core(bool has_begun);
+__attribute__((warn_unused_result)) bool need_words_lacks_picture(uint8_t need);
+__attribute__((warn_unused_result)) bool need_words_lacks_part(uint8_t need);
+__attribute__((warn_unused_result)) const char *need_words_pack(bool event_ahead);
+__attribute__((warn_unused_result)) const char *need_words_older_pack(void);
+__attribute__((warn_unused_result)) const char *need_words_held_pack(void);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
 void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
-bool need_words_pictures_missing(const posting_content_state *content, const posts_entry *entry, uint8_t *out_least);
-bool need_words_refuse_entry(posting_view_buf *buf, const posting_content_state *content,
-                             const posts_entry *entry, const posting_when_place *place);
+__attribute__((warn_unused_result)) bool need_words_pictures_missing(const posting_content_state *content, const posts_entry *entry, uint8_t *out_least);
+__attribute__((warn_unused_result)) bool need_words_refuse_entry(posting_view_buf *buf, const posting_content_state *content,
+                                                                 const posts_entry *entry, const posting_when_place *place);
 
 #endif

@@ -3,6 +3,6 @@
 
 #include "systems/posting/shared/keys_look/keys_look.h"
 
-bool keys_look_data(const keys_look_ask *ask, keys_look_room *room, core_buf_t *json);
+__attribute__((warn_unused_result)) bool keys_look_data(const keys_look_ask *ask, keys_look_room *room, core_buf_t *json);
 
 #endif

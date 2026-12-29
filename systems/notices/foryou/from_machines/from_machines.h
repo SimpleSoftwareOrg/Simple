@@ -115,19 +115,19 @@ void from_machines_subject_act_unknown(const resilience_act_unknown *act, uint8_
 void from_machines_subject_event_aside(const resilience_event_aside *aside, uint8_t subject[NOTICE_SUBJECT_BYTES]);
 void from_machines_subject_empty_machine(const resilience_empty_machine *empty, uint8_t subject[NOTICE_SUBJECT_BYTES]);
 
-from_machines_result from_machines_disk(const from_machines_meta *meta, const from_machines_disk_fact *fact,
-                                        from_machines_out *out);
-from_machines_result from_machines_node_changed(const from_machines_meta *meta, const from_machines_node_fact *fact,
-                                                from_machines_out *out);
-from_machines_result from_machines_proc_unknown(const from_machines_meta *meta, const from_machines_proc_fact *fact,
-                                                from_machines_out *out);
-from_machines_result from_machines_copies(const from_machines_meta *meta, const from_machines_copies_fact *fact,
-                                          from_machines_out *out);
-from_machines_result from_machines_capacity(const from_machines_meta *meta, const from_machines_capacity_fact *fact,
-                                            from_machines_out *out);
-from_machines_result from_machines_event_aside(const from_machines_meta *meta, const resilience_event_aside *aside,
-                                               from_machines_out *out);
-from_machines_result from_machines_act_unknown(const from_machines_meta *meta, const resilience_act_unknown *act,
-                                               from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_disk(const from_machines_meta *meta, const from_machines_disk_fact *fact,
+                                                                            from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_node_changed(const from_machines_meta *meta, const from_machines_node_fact *fact,
+                                                                                    from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_proc_unknown(const from_machines_meta *meta, const from_machines_proc_fact *fact,
+                                                                                    from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_copies(const from_machines_meta *meta, const from_machines_copies_fact *fact,
+                                                                              from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_capacity(const from_machines_meta *meta, const from_machines_capacity_fact *fact,
+                                                                                from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_event_aside(const from_machines_meta *meta, const resilience_event_aside *aside,
+                                                                                   from_machines_out *out);
+__attribute__((warn_unused_result)) from_machines_result from_machines_act_unknown(const from_machines_meta *meta, const resilience_act_unknown *act,
+                                                                                   from_machines_out *out);
 
 #endif

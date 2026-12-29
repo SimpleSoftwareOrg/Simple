@@ -17,7 +17,7 @@ typedef struct posting_view_sheet_ask {
     uint8_t reserved[3];
 } posting_view_sheet_ask;
 
-bool posting_view_collect_list(const posting_view_sheet_ask *ask, posting_sheets_page *page);
-bool posting_view_collect_post(const posting_view_sheet_ask *ask, posting_sheets_page *page);
+__attribute__((warn_unused_result)) bool posting_view_collect_list(const posting_view_sheet_ask *ask, posting_sheets_page *page);
+__attribute__((warn_unused_result)) bool posting_view_collect_post(const posting_view_sheet_ask *ask, posting_sheets_page *page);
 
 #endif

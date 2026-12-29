@@ -12,8 +12,8 @@ enum {
     POSTING_HALT_NO_RIGHT_TO_KEY = 9
 };
 
-const char *posting_halt_word(uint8_t reason, uint16_t http_status);
-const char *posting_halt_step(uint8_t reason, uint16_t http_status);
-const char *posting_halt_bot(uint8_t reason, bool is_test);
+__attribute__((warn_unused_result)) const char *posting_halt_word(uint8_t reason, uint16_t http_status);
+__attribute__((warn_unused_result)) const char *posting_halt_step(uint8_t reason, uint16_t http_status);
+__attribute__((warn_unused_result)) const char *posting_halt_bot(uint8_t reason, bool is_test);
 
 #endif

@@ -166,35 +166,37 @@ typedef struct posting_route_setup {
 
 _Static_assert(sizeof(posting_route_form) == POSTING_ROUTE_FORM_BYTES, "posting_route_form is 140 bytes");
 
-bool posting_route_has_brand(const posting_route_row *route, const posting_route_subject *subject);
-bool posting_route_matches(const posting_route_row *route, const posting_route_subject *subject);
-uint8_t posting_route_story_for(const posting_route_table *table, const posting_route_subject *subject);
-uint8_t posting_route_story_of(const posting_route_table *table, uint16_t route_id, uint8_t channel);
-const posting_route_ids *posting_route_ids_for(const posting_route_table *table, const posting_route_subject *subject);
-const posting_route_ids *posting_route_channel_ids(const posting_route_table *table, uint8_t channel);
-core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind);
-bool posting_route_names_place(const posting_route_ids *ids);
-const posting_route_ids *posting_route_ids_before(const posting_route_table *table, const posting_route_subject *subject);
-bool posting_route_place_of(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]);
-bool posting_route_same_place(const posting_route_ids *left, const posting_route_ids *right);
-bool posting_route_apply(const posting_route_table *table, const posting_route_subject *subject, posting_route_applied *dest);
+__attribute__((warn_unused_result)) bool posting_route_has_brand(const posting_route_row *route, const posting_route_subject *subject);
+__attribute__((warn_unused_result)) bool posting_route_matches(const posting_route_row *route, const posting_route_subject *subject);
+__attribute__((warn_unused_result)) uint8_t posting_route_story_for(const posting_route_table *table, const posting_route_subject *subject);
+__attribute__((warn_unused_result)) uint8_t posting_route_story_of(const posting_route_table *table, uint16_t route_id, uint8_t channel);
+__attribute__((warn_unused_result)) const posting_route_ids *posting_route_ids_for(const posting_route_table *table, const posting_route_subject *subject);
+__attribute__((warn_unused_result)) const posting_route_ids *posting_route_channel_ids(const posting_route_table *table, uint8_t channel);
+__attribute__((warn_unused_result)) core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind);
+__attribute__((warn_unused_result)) bool posting_route_names_place(const posting_route_ids *ids);
+__attribute__((warn_unused_result)) const posting_route_ids *posting_route_ids_before(const posting_route_table *table, const posting_route_subject *subject);
+__attribute__((warn_unused_result)) bool posting_route_place_of(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]);
+__attribute__((warn_unused_result)) bool posting_route_same_place(const posting_route_ids *left, const posting_route_ids *right);
+__attribute__((warn_unused_result)) bool posting_route_apply(const posting_route_table *table, const posting_route_subject *subject,
+                                                             posting_route_applied *dest);
 void posting_route_note(posting_route_setup *setup, const posting_route_applied *now, int64_t time_us);
-uint8_t posting_route_marks(const posting_route_setup *setup, const posting_route_counts *now, posting_route_pictures pictures);
-bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_ids *dest);
+__attribute__((warn_unused_result)) uint8_t posting_route_marks(const posting_route_setup *setup, const posting_route_counts *now,
+                                                                posting_route_pictures pictures);
+__attribute__((warn_unused_result)) bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_ids *dest);
 
-bool posting_route_take_ids(posting_route_table *table, const posting_route_ids *ids);
-bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uint8_t channel, uint8_t story);
-bool posting_route_take_account(posting_route_table *table, uint8_t channel, uint8_t account);
-uint8_t posting_route_account_of(const posting_route_table *table, uint8_t channel);
-bool posting_route_take_form(posting_route_table *table, const posting_route_form *form);
-bool posting_route_form_of(const posting_route_table *table, uint16_t route_id, uint8_t channel, posting_route_form *dest);
-bool posting_route_form_for(const posting_route_table *table, const posting_route_subject *subject,
-                            const posting_route_change *change, posting_route_form *dest);
+__attribute__((warn_unused_result)) bool posting_route_take_ids(posting_route_table *table, const posting_route_ids *ids);
+__attribute__((warn_unused_result)) bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uint8_t channel, uint8_t story);
+__attribute__((warn_unused_result)) bool posting_route_take_account(posting_route_table *table, uint8_t channel, uint8_t account);
+__attribute__((warn_unused_result)) uint8_t posting_route_account_of(const posting_route_table *table, uint8_t channel);
+__attribute__((warn_unused_result)) bool posting_route_take_form(posting_route_table *table, const posting_route_form *form);
+__attribute__((warn_unused_result)) bool posting_route_form_of(const posting_route_table *table, uint16_t route_id, uint8_t channel, posting_route_form *dest);
+__attribute__((warn_unused_result)) bool posting_route_form_for(const posting_route_table *table, const posting_route_subject *subject,
+                                                                const posting_route_change *change, posting_route_form *dest);
 
-bool posting_route_take_prefix(posting_route_table *table, uint8_t channel, core_str_t prefix);
-core_str_t posting_route_prefix_of(const posting_route_table *table, uint8_t channel);
-uint32_t posting_route_prefix_changes(const posting_route_table *table, uint8_t channel);
-bool posting_route_outgoing(const posting_route_table *table, uint8_t channel, const posting_route_picture *picture,
-                            posting_route_address *dest);
+__attribute__((warn_unused_result)) bool posting_route_take_prefix(posting_route_table *table, uint8_t channel, core_str_t prefix);
+__attribute__((warn_unused_result)) core_str_t posting_route_prefix_of(const posting_route_table *table, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t posting_route_prefix_changes(const posting_route_table *table, uint8_t channel);
+__attribute__((warn_unused_result)) bool posting_route_outgoing(const posting_route_table *table, uint8_t channel, const posting_route_picture *picture,
+                                                                posting_route_address *dest);
 
 #endif

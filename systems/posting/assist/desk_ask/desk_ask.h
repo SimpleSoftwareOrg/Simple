@@ -146,16 +146,16 @@ _Static_assert(DESK_ASK_STATE_BYTES <= EV_MAX_STATE_BYTES, "desk_ask_state fits 
 extern const ev_module desk_ask_module;
 
 void desk_ask_init(desk_ask_state *state);
-bool desk_ask_fold(desk_ask_state *state, const ev_head *head, const void *payload);
-bool desk_ask_caller_allowed(const desk_ask_state *state, uint32_t person);
-uint32_t desk_ask_caller_count(const desk_ask_state *state);
-uint32_t desk_ask_lease_minutes(const desk_ask_state *state);
-uint32_t desk_ask_active_lease_count(const desk_ask_state *state);
-uint32_t desk_ask_audit_total(const desk_ask_state *state);
-const assist_desk_audited *desk_ask_audit_last(const desk_ask_state *state);
-uint32_t desk_ask_unapplied_count(const desk_ask_state *state);
-desk_ask_content_result desk_ask_build_content_json(const posting_content_state *content,
-                                                    const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                                    char *out, size_t cap);
+__attribute__((warn_unused_result)) bool desk_ask_fold(desk_ask_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool desk_ask_caller_allowed(const desk_ask_state *state, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t desk_ask_caller_count(const desk_ask_state *state);
+__attribute__((warn_unused_result)) uint32_t desk_ask_lease_minutes(const desk_ask_state *state);
+__attribute__((warn_unused_result)) uint32_t desk_ask_active_lease_count(const desk_ask_state *state);
+__attribute__((warn_unused_result)) uint32_t desk_ask_audit_total(const desk_ask_state *state);
+__attribute__((warn_unused_result)) const assist_desk_audited *desk_ask_audit_last(const desk_ask_state *state);
+__attribute__((warn_unused_result)) uint32_t desk_ask_unapplied_count(const desk_ask_state *state);
+__attribute__((warn_unused_result)) desk_ask_content_result desk_ask_build_content_json(const posting_content_state *content,
+                                                                                        const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                                        char *out, size_t cap);
 
 #endif

@@ -29,9 +29,9 @@ typedef struct approval_watch_walk {
     uint8_t reserved[4];
 } approval_watch_walk;
 
-bool approval_watch_has_approved(const posting_content_state *content, const uint8_t *event_id);
-bool approval_watch_next(const posting_content_state *content, approval_watch_walk *walk, approval_watch_finding *out);
-bool approval_watch_next_with(const approval_watch_sources *sources, approval_watch_walk *walk,
-                              approval_watch_finding *out);
+__attribute__((warn_unused_result)) bool approval_watch_has_approved(const posting_content_state *content, const uint8_t *event_id);
+__attribute__((warn_unused_result)) bool approval_watch_next(const posting_content_state *content, approval_watch_walk *walk, approval_watch_finding *out);
+__attribute__((warn_unused_result)) bool approval_watch_next_with(const approval_watch_sources *sources, approval_watch_walk *walk,
+                                                                  approval_watch_finding *out);
 
 #endif

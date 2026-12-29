@@ -22,21 +22,21 @@ typedef struct schedule_choice_bench_post {
 } schedule_choice_bench_post;
 
 void schedule_choice_bench_open(void);
-rules_state *schedule_choice_bench_rules(void);
-schedule_state *schedule_choice_bench_schedule(void);
-publications_book *schedule_choice_bench_pubs(void);
-posts_entry *schedule_choice_bench_entry(void);
+__attribute__((warn_unused_result)) rules_state *schedule_choice_bench_rules(void);
+__attribute__((warn_unused_result)) schedule_state *schedule_choice_bench_schedule(void);
+__attribute__((warn_unused_result)) publications_book *schedule_choice_bench_pubs(void);
+__attribute__((warn_unused_result)) posts_entry *schedule_choice_bench_entry(void);
 
-int64_t schedule_choice_bench_utc(int32_t year, uint8_t month, uint8_t day, uint16_t clock);
-bool schedule_choice_bench_rhythm(const rules_cadence_set *rhythm);
-bool schedule_choice_bench_quiet_date(int32_t year, uint8_t month, uint8_t day);
-bool schedule_choice_bench_add_post(const schedule_choice_bench_post *post);
-bool schedule_choice_bench_add_sent(const schedule_choice_bench_post *post);
+__attribute__((warn_unused_result)) int64_t schedule_choice_bench_utc(int32_t year, uint8_t month, uint8_t day, uint16_t clock);
+__attribute__((warn_unused_result)) bool schedule_choice_bench_rhythm(const rules_cadence_set *rhythm);
+__attribute__((warn_unused_result)) bool schedule_choice_bench_quiet_date(int32_t year, uint8_t month, uint8_t day);
+__attribute__((warn_unused_result)) bool schedule_choice_bench_add_post(const schedule_choice_bench_post *post);
+__attribute__((warn_unused_result)) bool schedule_choice_bench_add_sent(const schedule_choice_bench_post *post);
 void schedule_choice_bench_set_now(int64_t now_utc);
 void schedule_choice_bench_forget_now(void);
 
-posting_when_answer schedule_choice_bench_choose(uint8_t form, const char *local);
-posting_when_answer schedule_choice_bench_choose_text(uint8_t form, core_str_t local);
-const char *schedule_choice_bench_say(const posting_when_answer *answer, uint8_t mode);
+__attribute__((warn_unused_result)) posting_when_answer schedule_choice_bench_choose(uint8_t form, const char *local);
+__attribute__((warn_unused_result)) posting_when_answer schedule_choice_bench_choose_text(uint8_t form, core_str_t local);
+__attribute__((warn_unused_result)) const char *schedule_choice_bench_say(const posting_when_answer *answer, uint8_t mode);
 
 #endif

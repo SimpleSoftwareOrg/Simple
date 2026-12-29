@@ -19,7 +19,7 @@ typedef struct tally_bench {
 } tally_bench;
 
 void tally_bench_describe(tally_bench *bench);
-evwire_finding tally_bench_check(const tally_bench *bench, evwire_mode mode, evwire_report *report);
-evplan_rc tally_bench_build(tally_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding tally_bench_check(const tally_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc tally_bench_build(tally_bench *bench, evwire_mode mode, evwire_report *report);
 
 #endif

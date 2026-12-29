@@ -77,6 +77,6 @@ typedef struct posting_columns_channel_pair {
     const char *shown;
 } posting_columns_channel_pair;
 
-const posting_columns_channel_pair *posting_columns_channel_pair_of(uint8_t state);
+__attribute__((warn_unused_result)) const posting_columns_channel_pair *posting_columns_channel_pair_of(uint8_t state);
 
 #endif

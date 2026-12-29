@@ -43,28 +43,28 @@ typedef struct mail_link_call_spec {
     const char *args_json;
 } mail_link_call_spec;
 
-bool mail_link_bench_open(mail_link_bench *bench);
-bool mail_link_bench_seed_owner(mail_link_bench *bench, const char *email);
-bool mail_link_bench_add_person(mail_link_bench *bench, uint32_t person, const char *name, const char *email);
-bool mail_link_bench_remove_person(mail_link_bench *bench, uint32_t person);
-bool mail_link_bench_grant(mail_link_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
-bool mail_link_bench_erase(mail_link_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
-bool mail_link_bench_fold_raw(mail_link_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-bool mail_link_bench_receive(mail_link_bench *bench, const mail_link_msg_spec *spec);
-bool mail_link_bench_call(mail_link_bench *bench, const mail_link_call_spec *spec);
-bool mail_link_audit_bench_call_raw(mail_link_bench *bench, const call_request *request,
-                                    const char *args_json, uint32_t tail_bytes);
-bool mail_link_bench_last_reply(call_reply *fixed, char *text, size_t cap);
-bool mail_link_bench_last_viewed(mail_link_viewed *viewed);
-bool mail_link_bench_last_linked(mail_thread_linked *event);
-bool mail_link_bench_last_unlinked(mail_thread_unlinked *event);
-uint32_t mail_link_bench_viewed_count(void);
-uint32_t mail_link_bench_linked_count(void);
-uint32_t mail_link_bench_unlinked_count(void);
-const mail_messages_book *mail_link_bench_messages(void);
-const mail_link_audit_book *mail_link_bench_audit(void);
-const inbox_view_roles_book *mail_link_audit_bench_roles(void);
-const inbox_view_access_book *mail_link_audit_bench_access(void);
+__attribute__((warn_unused_result)) bool mail_link_bench_open(mail_link_bench *bench);
+__attribute__((warn_unused_result)) bool mail_link_bench_seed_owner(mail_link_bench *bench, const char *email);
+__attribute__((warn_unused_result)) bool mail_link_bench_add_person(mail_link_bench *bench, uint32_t person, const char *name, const char *email);
+__attribute__((warn_unused_result)) bool mail_link_bench_remove_person(mail_link_bench *bench, uint32_t person);
+__attribute__((warn_unused_result)) bool mail_link_bench_grant(mail_link_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_link_bench_erase(mail_link_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_link_bench_fold_raw(mail_link_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool mail_link_bench_receive(mail_link_bench *bench, const mail_link_msg_spec *spec);
+__attribute__((warn_unused_result)) bool mail_link_bench_call(mail_link_bench *bench, const mail_link_call_spec *spec);
+__attribute__((warn_unused_result)) bool mail_link_audit_bench_call_raw(mail_link_bench *bench, const call_request *request,
+                                                                        const char *args_json, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool mail_link_bench_last_reply(call_reply *fixed, char *text, size_t cap);
+__attribute__((warn_unused_result)) bool mail_link_bench_last_viewed(mail_link_viewed *viewed);
+__attribute__((warn_unused_result)) bool mail_link_bench_last_linked(mail_thread_linked *event);
+__attribute__((warn_unused_result)) bool mail_link_bench_last_unlinked(mail_thread_unlinked *event);
+__attribute__((warn_unused_result)) uint32_t mail_link_bench_viewed_count(void);
+__attribute__((warn_unused_result)) uint32_t mail_link_bench_linked_count(void);
+__attribute__((warn_unused_result)) uint32_t mail_link_bench_unlinked_count(void);
+__attribute__((warn_unused_result)) const mail_messages_book *mail_link_bench_messages(void);
+__attribute__((warn_unused_result)) const mail_link_audit_book *mail_link_bench_audit(void);
+__attribute__((warn_unused_result)) const inbox_view_roles_book *mail_link_audit_bench_roles(void);
+__attribute__((warn_unused_result)) const inbox_view_access_book *mail_link_audit_bench_access(void);
 void mail_link_bench_hex(const uint8_t *bytes, size_t count, char *out);
 
 #endif

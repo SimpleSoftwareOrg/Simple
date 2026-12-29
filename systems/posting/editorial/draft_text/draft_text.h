@@ -69,20 +69,20 @@ typedef struct draft_text_input {
     void (*image_of)(const void *context, uint8_t index, draft_text_image *out);
 } draft_text_input;
 
-uint8_t drafting_u8_of(uint32_t value);
-uint16_t drafting_u16_of(uint32_t value);
-uint32_t drafting_u32_from_size(size_t value);
-int64_t drafting_time_us_to_utc(int64_t time_us);
-bool drafting_is_zero(const void *bytes, size_t len);
-bool drafting_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
-bool drafting_is_bg(const char lang[EDITORIAL_LANG_BYTES]);
-bool drafting_valid_variant(const char *variant, size_t len);
-bool drafting_valid_tail(uint32_t expected, ev_bytes tail);
-uint16_t draft_text_assemble(const draft_text_input *input, const char lang[EDITORIAL_LANG_BYTES],
-                             char out[EDITORIAL_TEXT_MAX], char suffix[DRAFT_TEXT_SUFFIX_MAX]);
-bool draft_text_source_hash(const draft_text_input *input, const char lang[EDITORIAL_LANG_BYTES],
-                            uint8_t out[EDITORIAL_HASH_BYTES]);
-uint8_t draft_text_select_images(const draft_text_input *input, char out[EDITORIAL_IMAGES_BYTES],
-                                 uint8_t ordered[DRAFT_TEXT_IMAGES_MAX]);
+__attribute__((warn_unused_result)) uint8_t drafting_u8_of(uint32_t value);
+__attribute__((warn_unused_result)) uint16_t drafting_u16_of(uint32_t value);
+__attribute__((warn_unused_result)) uint32_t drafting_u32_from_size(size_t value);
+__attribute__((warn_unused_result)) int64_t drafting_time_us_to_utc(int64_t time_us);
+__attribute__((warn_unused_result)) bool drafting_is_zero(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool drafting_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
+__attribute__((warn_unused_result)) bool drafting_is_bg(const char lang[EDITORIAL_LANG_BYTES]);
+__attribute__((warn_unused_result)) bool drafting_valid_variant(const char *variant, size_t len);
+__attribute__((warn_unused_result)) bool drafting_valid_tail(uint32_t expected, ev_bytes tail);
+__attribute__((warn_unused_result)) uint16_t draft_text_assemble(const draft_text_input *input, const char lang[EDITORIAL_LANG_BYTES],
+                                                                 char out[EDITORIAL_TEXT_MAX], char suffix[DRAFT_TEXT_SUFFIX_MAX]);
+__attribute__((warn_unused_result)) bool draft_text_source_hash(const draft_text_input *input, const char lang[EDITORIAL_LANG_BYTES],
+                                                                uint8_t out[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint8_t draft_text_select_images(const draft_text_input *input, char out[EDITORIAL_IMAGES_BYTES],
+                                                                     uint8_t ordered[DRAFT_TEXT_IMAGES_MAX]);
 
 #endif
