@@ -81,7 +81,7 @@ what is missing in STORE, and a folder that is there is compared with the manife
 
 When main cannot be read, it ends with 1 and the line stays as it was. After a kill the line can be old until the next call, which also clears its own
 folders in WORK; `STORE/trees/*.part.*` stays, as above. It lays nothing when fewer than `KEEP_FREE_GB` (10) are free. A folder that it laid has a mark `SUM.main` beside it, and only such a folder is ever removed: a week after main
-left it, before the free space is measured, and not while a container named `factory-...` runs. The program runs outside a box. Of the gate it calls only `verify_tree.py` there, from main's own pin.
+left it, before the free space is measured, and not while a container named `factory-...` runs. The program runs outside a box. Of the gate it calls only `tree_manifest.sh` there, from main's own pin.
 
 ## Chrome for web tests
 

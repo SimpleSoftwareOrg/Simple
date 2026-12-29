@@ -125,7 +125,7 @@ static bool integ_step_event(evtest_kit *kit, uint16_t kind, const void *payload
     return evtest_kit_step(kit, &event) == EVTEST_OK;
 }
 
-static void integ_lock_console_and_setup_screen(ctest_t *test) {
+__attribute__((noinline)) static void integ_lock_console_and_setup_screen(ctest_t *test) {
     guest_screen_size_set size_ev = {.width = 1280u, .height = 800u, .reserved = {0}};
     guest_console_settings_set settings = {.probe_limit_ticks = 10u, .rest_ticks = 0u, .reserved = {0}};
     guest_console_landmark_set site = {.playbook_hash = {1}, .landmark_code = 7u, .site_id = 1u, .reserved = {0}};

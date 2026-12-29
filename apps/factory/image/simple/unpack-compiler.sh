@@ -6,7 +6,7 @@ tools="$tree/gate/toolchains"
 manifest="$tools/llvm.manifest"
 totals="$(sha256sum "$manifest" "$tools/BUCK" "$tools/fetch.bzl" | cut -d ' ' -f 1)"
 place="$store/trees/$(sha256sum <<< "$totals" | cut -d ' ' -f 1)"
-right() { python3 -I "$tools/verify_tree.py" verify "$1" "$manifest" /dev/null; }
+right() { bash "$tools/tree_manifest.sh" "$1" "$manifest"; }
 if [ -d "$place" ]; then
   right "$place" || { echo "unpack-compiler: $place is not the compiler of this gate: take that folder away and call again" >&2; exit 1; }
   echo "$place"
