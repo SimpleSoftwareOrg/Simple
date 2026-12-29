@@ -24,6 +24,12 @@ static const uint32_t REGION_BYTES[HTTPS_FILL_OUTPUTS] = {
     HTTPS_HEADER_REGION, HTTPS_HEADER_REGION, HTTPS_HEADER_REGION, HTTPS_HEADER_REGION};
 static const uint32_t OUTPUT_MOST[HTTPS_OUTPUTS] = {CRED_PATH_MAX, CRED_AUTHORIZATION_MAX, CRED_BODY_MAX};
 
+void https_name_asked(https_filled *filled, core_str_t name) {
+    size_t kept = name.len < SECRETS_NAME_MAX ? name.len : SECRETS_NAME_MAX;
+    if (name.ptr != NULL) memcpy(filled->name, name.ptr, kept);
+    filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
+}
+
 static core_str_t lookup_held(const void *context, core_str_t name, bool taken) {
     const https_lookup *lookup = context;
     https_filled *filled = lookup->filled;
@@ -177,7 +183,7 @@ static cred_rc fill_all(https *driver, const https_request *request, https_fille
         if (header_rc != CRED_OK || filled->header_rc != HTTPS_HEADER_OK) return header_rc;
     }
     add_held(driver, request->host);
-    add_fetched(driver, lookup.captures);
+    if (driver->fetched_count > 0) add_fetched(driver, lookup.captures);
     forget_identities(driver);
     cred_index_seal(&driver->index);
     return CRED_OK;
@@ -185,7 +191,7 @@ static cred_rc fill_all(https *driver, const https_request *request, https_fille
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
     cred_rc filled_rc = fill_all(driver, request, filled);
-    https_store_wipe(driver);
+    if (driver->config.keystore != NULL) https_store_wipe(driver);
     return filled_rc;
 }
 

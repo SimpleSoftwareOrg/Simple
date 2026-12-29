@@ -56,12 +56,6 @@ static https_fetched *fetched_once(https *driver, const keystore_ask *ask, keyst
     return *store_rc == KEYSTORE_OK ? &driver->fetched[next] : NULL;
 }
 
-void https_name_asked(https_filled *filled, core_str_t name) {
-    size_t kept = name.len < SECRETS_NAME_MAX ? name.len : SECRETS_NAME_MAX;
-    if (name.ptr != NULL) memcpy(filled->name, name.ptr, kept);
-    filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
-}
-
 static bool beside_known(https *driver, const keybook_rule *rule, https_filled *filled, secrets_held *beside) {
     const keystore_ask ask = {.name = core_str_from_cstr(rule->name), .host = core_str_from_cstr(rule->hosts[0])};
     const https_fetched *key;
@@ -98,7 +92,6 @@ core_str_t https_store_value(https *driver, const keystore_ask *ask, https_fille
 }
 
 void https_store_wipe(https *driver) {
-    if (driver->config.keystore == NULL) return;
     https_wipe(driver->fetched, sizeof driver->fetched);
     driver->fetched_count = 0;
 }
