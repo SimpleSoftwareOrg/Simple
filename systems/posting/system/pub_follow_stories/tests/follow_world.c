@@ -11,7 +11,7 @@ enum { WORLD_DAY_S = 86400, WORLD_ROUTE = 7, WORLD_ROUNDS = 400, WORLD_NEVER = U
 static const uint16_t world_ticks[FOLLOW_CLOCKS] = {EDITORIAL_CLOCK_TICK, CHANNELS_CLOCK_TICK, ASSIST_CLOCK_TICK};
 static const char *const world_rules[FOLLOW_RULES] = {
     "none", "online_twice", "untold_after_withdrawal", "untold_after_hiding", "untold_after_change", "sent_unapproved", "approved_but_old",
-    "touched_foreign", "asked_twice", "untrue_word", "person_overwritten", "never_quiet", "book_differs"};
+    "touched_foreign", "asked_twice", "untrue_word", "person_overwritten", "never_quiet", "book_differs", "asked_for_nothing"};
 
 static follow_world world;
 

@@ -23,6 +23,7 @@ typedef enum follow_rule {
     FOLLOW_RULE_PERSON_OVERWRITTEN,
     FOLLOW_RULE_NEVER_QUIET,
     FOLLOW_RULE_BOOK_DIFFERS,
+    FOLLOW_RULE_ASKED_FOR_NOTHING,
     FOLLOW_RULES
 } follow_rule;
 
@@ -69,6 +70,7 @@ typedef struct follow_call {
     uint8_t is_out;
     uint8_t is_by_hand;
     uint8_t was_done;
+    uint8_t is_settled;
     uint8_t is_wished_gone;
     char pub[FOLLOW_HEX];
 } follow_call;

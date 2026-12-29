@@ -61,13 +61,17 @@ void follow_judge_leaving(const follow_call *call) {
     else judge_delete(call, message);
 }
 
-static bool answer_names_the_post(void) {
+static bool answer_names_a_message(void) {
     const follow_world *world = follow_now();
-    if (world->post[0] != '\0' && approval_kit_says(world->post)) return true;
     for (uint32_t index = 0; index < world->call_count; index++) {
         if (approval_kit_says(world->calls[index].pub)) return true;
     }
     return false;
+}
+
+static bool answer_names_the_post(void) {
+    const char *post = follow_now()->post;
+    return (post[0] != '\0' && approval_kit_says(post)) || answer_names_a_message();
 }
 
 bool follow_is_told(void) {
@@ -96,10 +100,30 @@ static void judge_newest(const follow_message *newest) {
     follow_break(FOLLOW_RULE_APPROVED_BUT_OLD, "an approved text is not online and nobody knows");
 }
 
+static bool is_all_known(void) {
+    const follow_world *world = follow_now();
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (world->messages[index].is_online != 0 || world->messages[index].has_vanished != 0) return false;
+    }
+    for (uint32_t index = 0; index < world->call_count; index++) {
+        if (world->calls[index].end == FOLLOW_END_LOST && world->calls[index].is_settled == 0) return false;
+    }
+    return true;
+}
+
+static void judge_alerts(void) {
+    ctest_t *test = follow_now()->test;
+    if (follow_now()->is_withdrawn == 0 || !is_all_known()) return;
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
+    if (answer_names_a_message()) follow_break(FOLLOW_RULE_ASKED_FOR_NOTHING, "an alert asks for a message and nothing is left online");
+}
+
 void follow_judge_rest(void) {
     const follow_world *world = follow_now();
     const follow_message *newest = NULL;
     uint32_t online = 0;
+    if (world->broken != FOLLOW_RULE_NONE) return;
+    judge_alerts();
     if (world->broken != FOLLOW_RULE_NONE || follow_is_told()) return;
     for (uint32_t index = 0; index < world->message_count; index++) {
         if (world->messages[index].is_online != 0 || world->messages[index].has_vanished != 0) newest = &world->messages[index];

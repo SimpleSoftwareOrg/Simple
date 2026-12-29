@@ -72,7 +72,7 @@ static void withdraw(void) {
 }
 
 static bool is_to_go(const char *row) {
-    return follow_now()->is_withdrawn != 0 || (strstr(row, "by hand") != NULL && (strstr(row, "delete") != NULL || strstr(row, "remove") != NULL));
+    return strstr(row, "by hand") != NULL && (strstr(row, "delete") != NULL || strstr(row, "remove") != NULL);
 }
 
 static bool is_there(const follow_call *call, const follow_message *message) {
@@ -80,12 +80,15 @@ static bool is_there(const follow_call *call, const follow_message *message) {
     return call->operation == CHANNELS_OP_SEND || follow_same_text(&message->shows, &call->carries);
 }
 
-static void answer_for(const follow_call *call, const char *row) {
+static void answer_for(follow_call *call, const char *row) {
     static char args[MOVE_ARGS];
     follow_message *message = follow_message_of(call->number);
     char number[32] = "";
     bool stands;
-    if (is_to_go(row) && message != NULL) message->is_online = 0;
+    if (is_to_go(row) && message != NULL && message->is_online != 0) {
+        message->is_online = 0;
+        message->has_vanished = 1;
+    }
     stands = is_there(call, message);
     if (stands && call->operation == CHANNELS_OP_SEND && call->end == FOLLOW_END_LOST) {
         (void)snprintf(number, sizeof number, ",\"message\":\"%u\"", message->number);
@@ -94,6 +97,8 @@ static void answer_for(const follow_call *call, const char *row) {
     if (approval_kit_tool(follow_now()->test, POSTING_TOOL_RESOLVE, args)) {
         follow_tell(stands ? "resolved online" : "resolved not online", call->number, 0);
         if (number[0] != '\0') message->is_number_typed = 1;
+        if (!stands && message != NULL && is_to_go(row)) message->has_vanished = 0;
+        call->is_settled = 1;
     } else {
         follow_tell(approval_kit_reply(), call->number, 0);
     }
@@ -103,7 +108,7 @@ static void answer_for(const follow_call *call, const char *row) {
 static bool resolve_from(uint16_t tool) {
     static char row[MOVE_ROW];
     const char *found;
-    const follow_call *call;
+    follow_call *call;
     (void)approval_kit_tool(follow_now()->test, tool, "{}");
     found = strstr(approval_kit_reply(), move_step);
     if (found == NULL) return false;
