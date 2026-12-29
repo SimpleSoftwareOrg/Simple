@@ -281,7 +281,7 @@ static void t_no_other_page_gets_a_count(ctest_t *test) {
     CHECK(test, count_open_posts());
     for (size_t index = 0; index < sizeof pages / sizeof pages[0]; index++) {
         CHECK(test, posts_kit_look(pages[index], "page01"));
-        CHECK(test, !page_kit_says("\"_count\""));
+        CHECK(test, !page_kit_says("\"_count\"") && !page_kit_says("__count\""));
     }
 }
 

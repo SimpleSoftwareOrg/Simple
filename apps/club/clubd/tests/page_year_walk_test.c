@@ -16,6 +16,7 @@ static const int64_t NEW_YEAR_22_00 = 1798833600;
 static const int64_t NEXT_04_00 = 1798855200;
 static const int64_t walk_running[] = {1798752600, 1798756200, 1798779540, 1798779600, 1798793940};
 
+static const char WALK_SHIFT[] = "\"start_at\":\"2026-12-31T22:00\",\"end_at\":\"2027-01-01T11:00\"";
 static const char WALK_CHOSEN[] = "\"chosen_day\":\"2026-12-31\"";
 static const char WALK_COMING[] = "\"day\":\"2026-12-31\"";
 static const char WALK_EARLIER[] = "\"title_short\":\"Masks and Mirrors\",\"night_day\":\"2026-12-31\",\"other_year\":true,\"start_at\":\"2026-12-31T22:00\"";
@@ -69,13 +70,13 @@ static void walk_the_nights_while_it_runs(ctest_t *test, int64_t moment) {
 static void walk_the_other_pages_while_it_runs(ctest_t *test, int64_t moment) {
     CHECK(test, walk_shows(moment, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("Masks and Mirrors"));
     CHECK(test, page_kit_says("\"position_name\":\"Bar\"") && page_kit_says("\"end_at\":\"2027-01-01T11:00\""));
-    CHECK(test, walk_shows(moment, "/look?at=/shifts&wide=412&line=38") && page_kit_says("\"end_at\":\"2027-01-01T11:00\""));
+    CHECK(test, walk_shows(moment, "/look?at=/shifts&wide=412&line=38") && page_kit_says(WALK_SHIFT));
 }
 
 static void walk_when_it_is_over(ctest_t *test) {
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/nights&wide=412&line=38") && page_kit_says(WALK_EARLIER));
     CHECK(test, !page_kit_says(WALK_CHOSEN));
-    CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/shifts&wide=412&line=38") && !page_kit_says("\"end_at\":\"2027-01-01T11:00\""));
+    CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/shifts&wide=412&line=38") && !page_kit_says(WALK_SHIFT));
 }
 
 static void walk_past_the_end(ctest_t *test) {

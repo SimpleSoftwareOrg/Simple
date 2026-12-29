@@ -1,9 +1,14 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 
 enum { SHIFTS_NOW_OFFSET = 20 * 60, SHIFTS_MANY = 24, SHIFTS_EXTRA = 28, SHIFTS_THIRTY_EXTRA = 27, SHIFTS_CUT_EXTRA = 42 };
+
+enum { SHIFTS_NAMED = 3, SHIFTS_TEXT_BYTES = 32768, SHIFTS_DECIMAL = 10 };
+
+static char shifts_kept[SHIFTS_TEXT_BYTES];
 
 static face_day_kit *shifts_kit_now(const char *block) {
     face_day_kit *kit = face_day_kit_begin(block);
@@ -26,6 +31,24 @@ static bool shifts_before(const char *first, const char *second) {
     const char *left = strstr(face_day_kit_lines(), first);
     const char *right = strstr(face_day_kit_lines(), second);
     return left != NULL && right != NULL && left < right;
+}
+
+static uint64_t shifts_shown_and_told(void) {
+    static const char told[] = "\"id\":\"b1.shifts\",\"words\":\"Show ";
+    const char *more = strstr(face_day_kit_lines(), told);
+    return face_day_kit_count("\"event_title\":\"") + (more == NULL ? 0 : strtoull(more + sizeof told - 1, NULL, SHIFTS_DECIMAL));
+}
+
+static bool shifts_keep_text(void) {
+    size_t length = strlen(face_day_kit_lines());
+    if (length >= sizeof shifts_kept) return false;
+    memcpy(shifts_kept, face_day_kit_lines(), length + 1);
+    return true;
+}
+
+static bool shifts_same_until(const char *part) {
+    const char *before = strstr(shifts_kept, part);
+    return before != NULL && strncmp(shifts_kept, face_day_kit_lines(), (size_t)(before - shifts_kept)) == 0;
 }
 
 static bool shifts_lead_is(const char *title) {
@@ -76,6 +99,34 @@ static void t_a_cancelled_first_shift_does_not_lead(ctest_t *test) {
     CHECK_EQ_U64(test, face_day_kit_count("\"leads\":false"), 1);
 }
 
+static void t_shifts_in_any_order_stand_by_day_and_once(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    shifts_clear_event(kit, STAGE_YESTERDAY);
+    face_day_stage_move(STAGE_TODAY, "2027-01-28", 21, 6);
+    face_day_stage_move(STAGE_TOMORROW, "2027-01-21", 21, 6);
+    face_day_stage_move(STAGE_TOMORROW_LATE, "2027-01-25", 21, 6);
+    face_day_stage_move(STAGE_IN_A_WEEK, "2027-01-19", 21, 6);
+    face_day_stage_cancel(STAGE_IN_A_WEEK);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, shifts_lead_is("Velvet Hour") && shifts_before("Glass Harbour", "Velvet Hour"));
+    CHECK(test, shifts_before("Velvet Hour", "Quiet Garden") && shifts_before("Quiet Garden", "Lantern Night"));
+    CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\""), 4);
+    CHECK_EQ_U64(test, face_day_kit_count("\"leads\":false"), 3);
+}
+
+static void t_an_event_removed_and_back_changes_only_its_row(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    const venue_calendar_entry event = kit->stage->calendar.events[STAGE_IN_A_WEEK];
+    CHECK(test, face_day_kit_run(kit) && shifts_keep_text());
+    face_day_stage_remove(STAGE_IN_A_WEEK);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_count("\"state\":\"gone\"") == 1 && !face_day_kit_says("Glass Harbour"));
+    CHECK(test, face_day_kit_says("Quiet Garden") && shifts_same_until("\"event_title\":\"Quiet Garden\""));
+    kit->stage->calendar.events[STAGE_IN_A_WEEK] = event;
+    CHECK(test, face_day_kit_run(kit));
+    CHECK_EQ_STR(test, face_day_kit_lines(), shifts_kept);
+}
+
 static void t_a_shift_without_its_event_is_a_row_without_a_press(ctest_t *test) {
     face_day_kit *kit = shifts_kit_now("my_shifts");
     shifts_keep_only(kit, STAGE_TOMORROW, STAGE_IN_A_WEEK);
@@ -124,7 +175,7 @@ static void t_more_than_the_read_gave_is_said(ctest_t *test) {
     face_day_stage_nights(SHIFTS_EXTRA);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_count("Open Table") >= 14 && face_day_kit_count("Open Table") <= SHIFTS_MANY);
-    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show 10 more\""), 1);
+    CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_EXTRA);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
@@ -138,7 +189,7 @@ static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Quiet Garden\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Glass Harbour\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Open Table\""), 18);
-    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show 9 more\""), 1);
+    CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_THIRTY_EXTRA);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
@@ -152,7 +203,7 @@ static void t_a_cut_source_does_not_look_whole(ctest_t *test) {
     }
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"more\":[]"), 0);
-    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show the next ones\""), 1);
+    CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_CUT_EXTRA);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
@@ -203,6 +254,8 @@ CTEST_SUITE("face_day_shifts",
             {"the_next_shift_leads_and_stands_once", t_the_next_shift_leads_and_stands_once},
             {"one_shift_has_no_later_card", t_one_shift_has_no_later_card},
             {"a_cancelled_first_shift_does_not_lead", t_a_cancelled_first_shift_does_not_lead},
+            {"shifts_in_any_order_stand_by_day_and_once", t_shifts_in_any_order_stand_by_day_and_once},
+            {"an_event_removed_and_back_changes_only_its_row", t_an_event_removed_and_back_changes_only_its_row},
             {"a_shift_without_its_event_is_a_row_without_a_press", t_a_shift_without_its_event_is_a_row_without_a_press},
             {"only_cancelled_shifts_have_no_lead", t_only_cancelled_shifts_have_no_lead},
             {"no_shift_is_said_once", t_no_shift_is_said_once},
