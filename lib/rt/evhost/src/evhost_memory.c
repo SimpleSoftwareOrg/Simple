@@ -27,10 +27,9 @@ static bool shape_holds(const evhost_config *config) {
 
 static bool application_holds(const ev_application *application) {
     evplan_counts counts;
-    evwire_report report;
     evwire_args args = {.application = application, .mode = EVWIRE_BENCH};
     if (!evplan_need(application, &counts)) return false;
-    return evwire_check(&args, &report) != EVWIRE_ARG;
+    return evwire_declared(&args);
 }
 
 static bool steps_fit(const ev_application *application, uint32_t group_bytes) {
