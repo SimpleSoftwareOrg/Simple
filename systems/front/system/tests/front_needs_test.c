@@ -175,7 +175,7 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
                                           "reservations.book email contacts",      "reservations.book notes contacts",
                                           "cash.add replaces_entry_id night"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 31);
+    CHECK_EQ_U64(test, front_needs.argument_count, 32);
     for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
