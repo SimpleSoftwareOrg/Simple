@@ -10,10 +10,9 @@ enum {
 };
 
 typedef struct lead_when_scratch {
-    char day_buf[LEAD_DAY_BYTES];
     char from_buf[LEAD_TIME_BYTES];
     char until_buf[LEAD_TIME_BYTES];
-    char tail_buf[LEAD_TAIL_BYTES];
+    char words[LEAD_TAIL_BYTES];
 } lead_when_scratch;
 
 static bool lead_when_text_nonempty(core_str_t source, char storage[LEAD_DAY_BYTES]) {
@@ -53,7 +52,7 @@ static void lead_when_earlier(core_buf_t *target, core_str_t day, core_str_t fro
 }
 
 static void lead_when_event(core_buf_t *target, const lead_event *event, lead_when_scratch *scratch) {
-    core_str_t day = lead_clean_into(event->day_words, scratch->day_buf, sizeof scratch->day_buf);
+    core_str_t day = lead_clean_into(event->day_words, scratch->words, LEAD_DAY_BYTES);
     core_str_t from = lead_clean_into(event->from, scratch->from_buf, sizeof scratch->from_buf);
     core_str_t until = lead_clean_into(event->until, scratch->until_buf, sizeof scratch->until_buf);
     if (event->is_running && event->is_earlier) {
@@ -66,12 +65,13 @@ static void lead_when_event(core_buf_t *target, const lead_event *event, lead_wh
 
 static core_str_t lead_when_next_tail(const lead_next *next, lead_when_scratch *scratch) {
     core_buf_t out;
-    core_str_t day = lead_clean_into(next->full_day, scratch->day_buf, sizeof scratch->day_buf);
     core_str_t from = lead_clean_into(next->from, scratch->from_buf, sizeof scratch->from_buf);
     core_str_t until = lead_clean_into(next->until, scratch->until_buf, sizeof scratch->until_buf);
-    if (day.len == 0 || !core_buf_init(&out, scratch->tail_buf, sizeof scratch->tail_buf)) return (core_str_t){NULL, 0};
+    if (!core_buf_init(&out, scratch->words, sizeof scratch->words)) return (core_str_t){NULL, 0};
     core_buf_put_str(&out, core_str_from_cstr(" Next: "));
-    core_buf_put_str(&out, day);
+    size_t before = core_buf_len(&out);
+    lead_put_clean(&out, next->full_day, LEAD_DAY_BYTES - 1u);
+    if (core_buf_len(&out) == before) return (core_str_t){NULL, 0};
     lead_when_hours(&out, from, until);
     return core_buf_str(&out);
 }
@@ -90,7 +90,7 @@ static void lead_when_cancelled(core_buf_t *target, core_str_t name, size_t tail
 }
 
 static void lead_when_empty(core_buf_t *target, const lead_facts *facts, lead_when_scratch *scratch) {
-    bool ready = facts->next.has_full && lead_when_text_nonempty(facts->next.name, scratch->day_buf);
+    bool ready = facts->next.has_full && lead_when_text_nonempty(facts->next.name, scratch->words);
     core_str_t tail = ready ? lead_when_next_tail(&facts->next, scratch) : (core_str_t){NULL, 0};
     if (facts->over > 0) {
         const char *said = facts->over == 1u ? "The event of tonight is over." : "The events of tonight are over.";

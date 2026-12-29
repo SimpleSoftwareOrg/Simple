@@ -76,9 +76,10 @@ static bool kit_begin(void) {
 }
 
 const char *newmark_kit_page(const newmark_kit *kit) {
-    char rooms[NEWMARK_PLACES_MAX][KIT_SIGN] = {{0}};
+    static char rooms[NEWMARK_PLACES_MAX][KIT_SIGN];
     core_str_t names[NEWMARK_PLACES_MAX + 2];
     core_buf_t out;
+    memset(rooms, 0, sizeof rooms);
     if (!kit_begin() || !kit_root(kit, names, rooms)) return "not begun";
     for (uint32_t index = 0; index < kit->marks.drawn_count; index++) {
         if (newmark_sign(&kit->marks, kit->drawn[index], rooms[index], &kit_sheet) != A2UI_VIEW_OK) return "no sign";

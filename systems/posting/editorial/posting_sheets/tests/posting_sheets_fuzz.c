@@ -17,7 +17,7 @@ static void fuzz_fill_post(rows *builder, const void *subject) {
     posting_sheets_put_post(builder, post);
     if (post->item.has_item_id == 0u) return;
     posting_sheets_put_unread(builder, post->unread);
-    yes_rows_put(builder, &fuzz_posts, NULL, post->item.item_id);
+    yes_rows_put(builder, &(const yes_rows_ask){.posts = &fuzz_posts, .post_id = post->item.item_id});
 }
 
 static void fuzz_fill_waiting(rows *builder, const void *subject) {

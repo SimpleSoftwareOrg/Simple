@@ -438,7 +438,7 @@ static void posting_tool_report_pub_states(ctest_t *test, const uint8_t pub_fail
 }
 
 static void t_posting_tool_waiting_where_and_withdraw(ctest_t *test) {
-    evwire_report report;
+    static evwire_report report;
     uint8_t p_fail[16], p_unk[16], p_live[16], p_wdr[16], ev_live[16];
     uint8_t pub_fail[16], pub_unk[16], pub_live[16];
     char hex_ev[33], hex_wdr[33];

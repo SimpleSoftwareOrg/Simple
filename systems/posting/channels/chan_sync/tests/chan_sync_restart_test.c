@@ -170,7 +170,7 @@ static void start_two_step_step2(ctest_t *test) {
 }
 
 static void t_restart_two_step_step2_checks_step2_only(ctest_t *test) {
-    outcall_want check_want;
+    static outcall_want check_want;
     channels_call_arg call_arg;
     start_two_step_step2(test);
     CHECK(test, bench_leaves(5));

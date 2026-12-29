@@ -61,7 +61,7 @@ static void t_without_the_right_nothing_is_shown(ctest_t *test) {
     CHECK(test, !state_says("Night 0") && !state_says("p0") && !state_says(" more posts wait"));
     CHECK_EQ_U64(test, state_list(kit, "waiting", "may"), 0);
     CHECK(test, page_kit_part(kit, "_state__waiting") == NULL);
-    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. An owner can give it to you: Linden.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. Linden can give it to you.");
 }
 
 static void t_without_an_owner_the_sentence_is_still_whole(ctest_t *test) {
@@ -69,7 +69,7 @@ static void t_without_an_owner_the_sentence_is_still_whole(ctest_t *test) {
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
     kit->page.owners = (core_str_t){0};
     CHECK(test, page_kit_write(kit));
-    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. An owner can give it to you.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. Ask an owner of the club.");
 }
 
 static void t_a_login_that_is_no_person_is_sent_to_no_owner(ctest_t *test) {

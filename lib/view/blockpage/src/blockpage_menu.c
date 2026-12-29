@@ -1,4 +1,8 @@
+#include "lib/view/blockpage/pages/blockpage_pages.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
+
+_Static_assert(BLOCKPAGE_PAGES_MAX == BLOCKPAGE_ENTRIES, "pages card matches menu limit");
+_Static_assert(BLOCKPAGE_PAGES_TITLE_BYTES == BLOCKPAGE_TITLE_BYTES, "pages card matches title limit");
 
 enum { MENU_BADGE_MOST = 99 };
 
@@ -123,35 +127,28 @@ bool blockpage_names_who(const blockpage *build) {
     return !blockpage_has_menu(build) || blockpage_has_side(build) || build->page.lists_pages;
 }
 
-static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32_t index) {
-    core_buf_t *out = &work->parts;
-    core_str_t number;
-    core_buf_truncate(&work->words, 0);
-    core_buf_put_u64(&work->words, index);
-    number = core_buf_str(&work->words);
-    frame_put(out, ",{'id':'_page__~','component':'Button','variant':'borderless','child':'_page__~__in'", number);
-    blockpage_go(out, "_go", entry->address);
-    frame_put(out, ",{'id':'_page__~__in','component':'Row','align':'center','children':['_page__~__t']}", number);
-    frame_put(out, ",{'id':'_page__~__t','component':'Text','weight':1,'juiVerbatim':true,'text':", number);
-    core_buf_truncate(&work->words, 0);
-    blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
-    frame_put_string(out, core_buf_str(&work->words));
-    core_buf_put_char(out, '}');
+static void blockpage_menu_emit_pages(blockpage_work *work, uint32_t from, uint32_t count) {
+    const blockpage_page *page = &work->build->page;
+    uint32_t sound = 0;
+    for (uint32_t index = 0; page->entries != NULL && index < page->entry_count && sound < count; index++) {
+        const blockpage_entry *entry = &page->entries[index];
+        if (!blockpage_address_sound(entry->address) || !blockpage_says(entry->title)) continue;
+        if (sound >= from) {
+            blockpage_pages_item item = {
+                .address = entry->address, .title = entry->title, .says = entry->says, .show_says = !work->build->pages_plain};
+            blockpage_pages_row(&work->parts, &work->words, sound - from, &item);
+        }
+        sound++;
+    }
 }
 
 void blockpage_pages_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
-    core_buf_t *out = &work->parts;
     uint32_t from = blockpage_has_menu(work->build) ? menu_shown(page) : 0;
     uint32_t count = menu_count(page);
-    frame_put(out, ",{'id':'_pages','component':'Column','juiRows':true,'children':[", menu_none);
-    for (uint32_t index = from; index < count; index++) {
-        frame_put(out, index == from ? "'_page__" : ",'_page__", menu_none);
-        core_buf_put_u64(out, index - from);
-        core_buf_put_char(out, '"');
-    }
-    frame_put(out, "]}", menu_none);
-    for (uint32_t index = from; index < count; index++) menu_page(work, menu_entry(page, index), index - from);
+    if (count <= from) return;
+    blockpage_pages_head(&work->parts, count - from);
+    blockpage_menu_emit_pages(work, from, count);
 }
 
 void blockpage_menu_words(blockpage_work *work) {

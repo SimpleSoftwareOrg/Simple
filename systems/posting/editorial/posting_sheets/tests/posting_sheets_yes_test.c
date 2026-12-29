@@ -26,6 +26,7 @@ typedef struct yes_sheets_case {
 static posting_view_bench yes_sheets_bench;
 static posting_sheets_kit_pair yes_sheets_pair;
 static posting_view_scratch yes_sheets_scratch;
+static text_look_out yes_sheets_look;
 static const posting_sheets_viewer *yes_sheets_custom_viewer;
 
 static posting_view_facts yes_sheets_facts(void) {
@@ -38,7 +39,7 @@ static posting_view_facts yes_sheets_facts(void) {
 }
 
 static void yes_sheets_fill_custom(rows *builder, const void *subject) {
-    posting_sheets_fill_post(builder, subject, yes_sheets_custom_viewer);
+    posting_sheets_fill_post(builder, subject, yes_sheets_custom_viewer, &yes_sheets_look);
 }
 
 static void yes_sheets_visit_custom(const posting_page_show_source *source, const void *user) {
@@ -132,6 +133,22 @@ static void yes_sheets_test_no_entry_no_row(ctest_t *test) {
     CHECK_EQ_U64(test, posting_sheets_kit_count(&yes_sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_APPROVAL), 0u);
 }
 
+static void yes_sheets_test_who_only_looks_gets_no_person(ctest_t *test) {
+    static const yes_sheets_case approved = {.yes_us = YES_SHEETS_MOMENT, .yes_person = YES_SHEETS_PERSON, .state = EDITORIAL_POST_APPROVED_STATE};
+    posting_sheets_viewer viewer = posting_sheets_kit_viewer;
+    yes_sheets_seed(test, &approved);
+    viewer.posts = posting_view_bench_posts();
+    viewer.goes.content = posting_view_bench_content();
+    CHECK(test, yes_sheets_post_viewer(&yes_sheets_pair, POSTING_VIEW_SHOW_KIT_POST, &viewer));
+    yes_sheets_check_cell(test, "person", "44");
+    viewer.only_looks = true;
+    CHECK(test, yes_sheets_post_viewer(&yes_sheets_pair, POSTING_VIEW_SHOW_KIT_POST, &viewer));
+    yes_sheets_check_cell(test, "yes", "counts");
+    yes_sheets_check_cell(test, "person", NULL);
+    yes_sheets_check_cell(test, "at", "1800000000123456");
+}
+
 CTEST_SUITE("posting_sheets_yes",
             {"every_state", yes_sheets_test_every_state},
+            {"who_only_looks_gets_no_person", yes_sheets_test_who_only_looks_gets_no_person},
             {"no_entry_no_row", yes_sheets_test_no_entry_no_row})

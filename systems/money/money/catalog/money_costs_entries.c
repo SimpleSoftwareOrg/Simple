@@ -156,3 +156,34 @@ static const ev_field money_costs_person_set_fields[] = {
 const ev_entry money_costs_person_set_entry = {
     .name = "money.costs_person_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_person_set),
     .fields = money_costs_person_set_fields, .field_count = sizeof money_costs_person_set_fields / sizeof money_costs_person_set_fields[0]};
+
+static const ev_field money_costs_entry_set_fields[] = {
+    {.name = "fact", .scalar = EV_U32, .offset = offsetof(money_costs_entry_set, fact), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "line", .scalar = EV_U32, .offset = offsetof(money_costs_entry_set, line), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_LINE_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(money_costs_entry_set, person), .count = 1},
+    {.name = "day", .scalar = EV_I32, .offset = offsetof(money_costs_entry_set, day), .count = 1,
+     .bounded = true, .low = MONEY_NIGHT_MIN, .high = MONEY_NIGHT_MAX},
+    {.name = "replaces", .scalar = EV_U32, .offset = offsetof(money_costs_entry_set, replaces), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "number", .scalar = EV_U32, .offset = offsetof(money_costs_entry_set, number), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_NUMBER_MAX},
+    {.name = "amount_cents", .scalar = EV_I64, .offset = offsetof(money_costs_entry_set, amount_cents), .count = 1,
+     .bounded = true, .low = -MONEY_COSTS_CENTS_MAX, .high = MONEY_COSTS_CENTS_MAX},
+    {.name = "event", .scalar = EV_U8, .offset = offsetof(money_costs_entry_set, event), .count = MONEY_COSTS_ID_BYTES},
+    {.name = "vat", .scalar = EV_U16, .offset = offsetof(money_costs_entry_set, vat), .count = 1, .bounded = true, .low = 0, .high = MONEY_COSTS_VAT_MAX},
+    {.name = "reason_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(money_costs_entry_set, reason_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = MONEY_COSTS_REASON_MAX},
+    {.name = "part", .scalar = EV_U8, .offset = offsetof(money_costs_entry_set, part), .count = 1},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(money_costs_entry_set, state), .count = 1,
+     .bounded = true, .low = MONEY_COSTS_ENTRY_ESTIMATED, .high = MONEY_COSTS_ENTRY_TAKEN_BACK},
+    {.name = "has_number", .scalar = EV_U8, .offset = offsetof(money_costs_entry_set, has_number), .count = 1, .bounded = true, .low = 0, .high = 1},
+    {.name = "paid", .scalar = EV_U8, .offset = offsetof(money_costs_entry_set, paid), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_PAID_BANK},
+};
+
+const ev_entry money_costs_entry_set_entry = {
+    .name = "money.costs_entry_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_entry_set),
+    .fields = money_costs_entry_set_fields, .field_count = sizeof money_costs_entry_set_fields / sizeof money_costs_entry_set_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = MONEY_COSTS_REASON_MAX};

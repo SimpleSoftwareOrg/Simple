@@ -69,9 +69,13 @@ static void write_closed(const pageblocks *look, uint32_t classes, core_buf_t *o
     if (core_buf_len(out) > 0) core_buf_put_char(out, ' ');
     core_buf_put_str(out, person ? core_str_from_cstr("You do not have access to ") : page->closed);
     write_class_words(look, classes, out);
-    if (person) core_buf_put_str(out, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
-    if (person) core_buf_put_str(out, page->owners);
-    core_buf_put_char(out, '.');
+    if (person && page->owners.len > 0) {
+        core_buf_put_str(out, core_str_from_cstr(". "));
+        core_buf_put_str(out, page->owners);
+        core_buf_put_str(out, core_str_from_cstr(" can give it to you."));
+        return;
+    }
+    core_buf_put_str(out, core_str_from_cstr(person ? ". Ask an owner of the club." : "."));
 }
 
 static core_str_t write_missing(const write_work *work) {

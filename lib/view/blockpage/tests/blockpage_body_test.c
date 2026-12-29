@@ -30,14 +30,14 @@ static blockpage_kit *body_page(void) {
 static void t_a_finished_body_stands_without_a_menu(ctest_t *test) {
     blockpage_kit *kit = body_page();
     CHECK(test, blockpage_kit_finish(kit, body_with(""), body_data, false));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes c_body _quiet _who _answers");
     CHECK(test, blockpage_kit_part(kit, "_menu") == NULL);
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "asked/rows/0/text"), "One");
     CHECK(test, json_type(blockpage_kit_at(kit, "form")) == JSON_OBJECT);
     kit = body_page();
     CHECK(test, blockpage_kit_finish(kit, body_with(",{\"id\":\"c_foot\",\"component\":\"Row\",\"children\":[]}"), "{}", true));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle c_foot");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll c_foot");
 }
 
 static void t_a_finished_body_is_refreshed_without_its_form(ctest_t *test) {
@@ -95,7 +95,7 @@ static const char *body_ask(uint32_t bytes) {
 static void body_sentence(ctest_t *test, blockpage_kit *kit, const char *words) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _answers");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), words);
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle _menu");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll _menu");
     CHECK(test, !blockpage_kit_shows(kit, "c_") && !blockpage_kit_shows(kit, "asked"));
 }
 
@@ -170,7 +170,7 @@ static void t_a_body_that_is_not_sound_leaves_the_page(ctest_t *test) {
     blockpage_kit *kit = body_page();
     CHECK(test, !blockpage_kit_finish(kit, "no parts", "{}", false));
     CHECK(test, blockpage_kit_close(kit) && kit->end.verdict == BLOCKPAGE_FITS);
-    body_sentence(test, kit, "This could not be shown just now.");
+    body_sentence(test, kit, "This could not be shown just now. Load the page again.");
 }
 
 static void t_a_page_has_blocks_or_a_body_never_both(ctest_t *test) {

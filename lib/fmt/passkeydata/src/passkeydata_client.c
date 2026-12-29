@@ -30,7 +30,7 @@ static field field_of(core_str_t key) {
     return FIELD_NONE;
 }
 
-static passkeydata_code base64url_ok(core_str_t text) {
+__attribute__((noinline)) static passkeydata_code base64url_ok(core_str_t text) {
     uint8_t piece[PIECE_BYTES];
     for (size_t at = 0; at < text.len; at += PIECE_SIGNS) {
         size_t left = text.len - at;

@@ -39,6 +39,7 @@ static const needs_pinned_row needs_pinned[] = {
     {"money.set_income_vat", "changes: owner"},
     {"money.list_costs", "looks: owner"},
     {"money.set_salaried_person", "changes: owner"},
+    {"money.set_cost", "changes: owner"},
     {"pos.list_products", "looks: basic"},
     {"pos.list_categories", "looks: basic"},
     {"pos.add_product", "changes: stock 2"},

@@ -117,7 +117,7 @@ static void hooks_send_check_auth_template(ctest_t *test, const hooks_send_req_p
 static void t_hooks_send_request_blobs_shape_pinned(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    hooks_send_req_parts parts;
+    static hooks_send_req_parts parts;
     CHECK(test, hooks_send_bench_open());
     CHECK(test, hooks_send_start_one(test, 0x11U, 7U, NULL) != NULL);
     CHECK_EQ_U64(test, hooks_send_bench_count_kind(SOURCES_OUTCALL_RESULT), 0);

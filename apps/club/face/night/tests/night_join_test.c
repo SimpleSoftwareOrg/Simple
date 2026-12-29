@@ -42,7 +42,7 @@ static const char golden_two[] =
 
 static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
-    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[]}]";
+    "\"text\":\"The events of this night could not be read just now. Load the page again.\"}],\"before\":[],\"events\":[],\"ways\":[]}]";
 
 static const char join_undated[] = "You have a shift whose event is no longer in the calendar. Its day is not known here.";
 

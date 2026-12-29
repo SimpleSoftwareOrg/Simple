@@ -9,7 +9,7 @@ static kit_night night;
 static uint32_t new_line(uint8_t how) {
     kit_fresh(&book);
     kit_night_clear(&night);
-    return kit_line(&book, how);
+    return kit_book_line(&book, how);
 }
 
 static void rate_from(uint32_t line, int32_t since, int64_t cents) {
@@ -34,14 +34,14 @@ static void t_a_month_has_its_rate_from_the_start_day_until_the_end(ctest_t *tes
 
 static void t_a_month_about_gives_way_to_bill_and_entry(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_MONTH);
-    money_costs_bill_row row = kit_row(KIT_DECEMBER_FIRST, 0, 0, 800);
+    money_costs_bill_row row = kit_book_row(KIT_DECEMBER_FIRST, 0, 0, 800);
     kit_rate_said(&book, (kit_rate){
         .line = line, .since = KIT_DECEMBER_FIRST, .days = KIT_EVERY_DAY, .cents = 900, .estimated = 1});
     CHECK(test, source_on(line, KIT_DECEMBER_FIRST).estimated);
     kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_DECEMBER_FIRST, .cents = 700});
     CHECK_EQ_U64(test, source_on(line, KIT_DECEMBER_FIRST).from, COSTS_FROM_ENTRY);
     CHECK(test, !source_on(line, KIT_DECEMBER_FIRST).estimated);
-    kit_bill(&book, line, &row, 1);
+    kit_book_bill(&book, line, &row, 1);
     CHECK_EQ_U64(test, source_on(line, KIT_DECEMBER_FIRST).from, COSTS_FROM_BILL);
     CHECK_EQ_I64(test, source_on(line, KIT_DECEMBER_FIRST).cents, 800);
 }
@@ -126,7 +126,7 @@ static void t_what_was_paid_replaces_a_share_also_above_the_door(ctest_t *test) 
 static void t_empty_places_leave_the_usual_crew(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
     rate_from(line, KIT_DECEMBER_FIRST, 1100);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     kit_night_shift(&night, 1, 0, -1);
     CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).why, COSTS_WHY_NOT_KNOWN);
     kit_usual(&book, line, 0, 2);
@@ -139,7 +139,7 @@ static void t_empty_places_leave_the_usual_crew(ctest_t *test) {
 static void t_missing_hours_leave_the_usual_number(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_HOUR);
     rate_from(line, KIT_DECEMBER_FIRST, 1100);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     kit_night_shift(&night, 0, 9, -1);
     night.shifts[0].quarters = 0;
     CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).why, COSTS_WHY_NOT_KNOWN);
@@ -169,7 +169,7 @@ static void t_a_cost_that_comes_once_is_never_proposed(ctest_t *test) {
     line = kit_line_of(&book, MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_ONCE);
     rate_from(line, KIT_DECEMBER_FIRST, 1100);
     kit_usual(&book, line, 0, 2);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     kit_night_shift(&night, 1, 9, 500);
     CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_THURSDAY), 0);
     CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).from, COSTS_FROM_NOTHING);
