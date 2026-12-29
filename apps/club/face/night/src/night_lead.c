@@ -283,7 +283,7 @@ static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *s
     }
 }
 
-void night_lead_emit(rows *builder, const night_ctx *ctx, lead_facts *facts, night_lead_skip *skip) {
+void night_lead_emit(rows *builder, const night_ctx *ctx, night_lead_bufs *bufs, night_lead_skip *skip) {
     night_lead_state state = {0};
     *skip = (night_lead_skip){0};
     if (ctx->cal_state == NIGHT_READ) {
@@ -295,5 +295,5 @@ void night_lead_emit(rows *builder, const night_ctx *ctx, lead_facts *facts, nig
     night_lead_scan_shifts(ctx, &state);
     night_lead_pick(&state);
     if (!state.want_next && ctx->event_first_bits == 0) state.has_next_row = false;
-    if (night_lead_run_emit(builder, ctx, &state, facts)) night_lead_fill_skip(ctx, &state, skip);
+    if (night_lead_run_emit(builder, ctx, &state, bufs)) night_lead_fill_skip(ctx, &state, skip);
 }

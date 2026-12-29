@@ -12,16 +12,6 @@ enum {
     NIGHT_NEXT_DAY_BYTES = 32
 };
 
-typedef struct night_lead_bufs {
-    char name_digits[ROWS_DIGITS_BYTES];
-    char time_digits[ROWS_DIGITS_BYTES];
-    char work_digits[ROWS_DIGITS_BYTES];
-    char other_digits[ROWS_DIGITS_BYTES];
-    char cancel_digits[ROWS_DIGITS_BYTES];
-    char day_text[NIGHT_LEAD_DAY_BYTES];
-    char end_text[NIGHT_LEAD_END_BYTES];
-} night_lead_bufs;
-
 static void night_lead_put_year_diff(core_buf_t *out, const night_ctx *ctx, int64_t day) {
     char date[WORDS_DATE_BYTES];
     char today_date[WORDS_DATE_BYTES];
@@ -235,21 +225,20 @@ static core_str_t night_lead_link(const night_ctx *ctx, const night_lead_state *
     return core_buf_str(&out);
 }
 
-bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, lead_facts *facts) {
-    night_lead_bufs bufs = {0};
+bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, night_lead_bufs *bufs) {
     char link_buf[24];
     bool none = ctx->cal_state == NIGHT_READ && state->lead_index >= state->shown && state->over == 0u;
-    *facts = (lead_facts){.more = state->more, .over = state->over, .events_known = ctx->cal_state == NIGHT_READ};
-    facts->shift.state = state->shift_state;
+    lead_facts facts = {.more = state->more, .over = state->over, .events_known = ctx->cal_state == NIGHT_READ};
+    facts.shift.state = state->shift_state;
     if (state->lead_index < state->shown) {
-        night_lead_fill_event(ctx, state, &facts->event, &bufs);
+        night_lead_fill_event(ctx, state, &facts.event, bufs);
     } else if (state->has_next_row) {
-        night_lead_fill_next(ctx, state, &facts->next, &bufs);
-        if (none && state->has_cancelled && facts->next.has_full) {
-            facts->cancelled_name = night_read_cell(ctx, (night_slot){&state->events, state->cancel_place},
-                                                    "title", bufs.cancel_digits);
+        night_lead_fill_next(ctx, state, &facts.next, bufs);
+        if (none && state->has_cancelled && facts.next.has_full) {
+            facts.cancelled_name = night_read_cell(ctx, (night_slot){&state->events, state->cancel_place},
+                                                   "title", bufs->cancel_digits);
         }
     }
-    if (state->shift_has_row) night_lead_fill_shift(ctx, state, &facts->shift, &bufs);
-    return night_emit_lead_row(builder, facts, night_lead_link(ctx, state, link_buf), none ? ctx : NULL);
+    if (state->shift_has_row) night_lead_fill_shift(ctx, state, &facts.shift, bufs);
+    return night_emit_lead_row(builder, &facts, night_lead_link(ctx, state, link_buf), none ? ctx : NULL);
 }
