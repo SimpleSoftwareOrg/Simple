@@ -198,12 +198,20 @@ const char *screendoc_kit_repeated(const char *unit, uint32_t count) {
     return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
 }
 
+const char *screendoc_kit_sum(void) {
+    enum { DOUBLED = 4 };
+    const char *sum = "juiAdd(a:1,b:2)";
+    for (uint32_t turn = 0; turn < DOUBLED; turn++) {
+        sum = screendoc_kit_joined(screendoc_kit_joined("juiAdd(a:", sum, ",b:"), sum, ")");
+    }
+    return screendoc_kit_joined("${formatNumber(value:", sum, ")}");
+}
+
 const char *screendoc_kit_heavy(uint32_t texts) {
-    enum { SIGNS = 96 };
-    const char *part = "{\"@call\":\"formatString\",\"args\":{\"value\":\"${formatDate(value: /page/today, format: 'd')}";
-    const char *head = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":[", screendoc_kit_repeated("\"t#\",", texts), "\"end\"]}");
-    const char *text = screendoc_kit_joined(",{\"id\":\"t#\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":", part, screendoc_kit_repeated(":", SIGNS));
+    const char *part = "{\"@call\":\"formatString\",\"args\":{\"value\":\"";
+    const char *text = screendoc_kit_joined(",{\"id\":\"t#\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":", part, screendoc_kit_sum());
     const char *each = screendoc_kit_repeated(screendoc_kit_joined(text, "\"}}}", ""), texts);
+    const char *head = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":[", screendoc_kit_repeated("\"t#\",", texts), "\"end\"]}");
     return screendoc_kit_small("", screendoc_kit_joined(head, each, ",{\"id\":\"end\",\"component\":\"Divider\"}"));
 }
 
