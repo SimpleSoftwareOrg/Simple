@@ -317,8 +317,8 @@ static const all_page all_drawn[] = {
      "id text id text text id id id when title opens to text; waits: id id text to id text to; "
      "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/nights",
-     "month: id headline today chosen empty_words id day text time state tone to id text id text id text "
-     "id text day time to miss; earlier_nights: id to day_short title_short end_words; "},
+     "month: id coming_count coming_cut due_count today_day chosen_day past id title night_day start_at state line_up_due to_night "
+     "id title_short night_day start_at state line_up_due to_night; earlier_nights: id title_short night_day other_year start_at to_night; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id time_words title time_words text "
      "heading text heading text heading name price_words text id; "

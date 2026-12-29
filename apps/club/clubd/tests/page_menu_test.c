@@ -150,9 +150,9 @@ static void t_nights_names_every_coming_night_once(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
         CHECK(test, menu_get("/nights", width, "page02"));
-        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"headline\":\"7 nights to come\""), 1);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"coming_count\":7,"), 1);
         for (uint32_t night = 0; night < sizeof names / sizeof names[0]; night++) {
-            (void)snprintf(cell, sizeof cell, "\"text\":\"%s\"", names[night]);
+            (void)snprintf(cell, sizeof cell, "\"title_short\":\"%s\"", names[night]);
             CHECK_EQ_U64(test, menu_count_in(page_kit_reply, cell), 1);
         }
     }
