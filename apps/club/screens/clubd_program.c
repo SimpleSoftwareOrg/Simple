@@ -14,15 +14,15 @@ static const face_look *const program_looks[] = {
     &club_look_posting_not_sent_posts, &club_look_posting_waiting_posts, &club_look_posting_waiting_count, &club_look_posting_key_store,
     &club_look_posting_planned_posts, &club_look_posting_one_post, &club_look_posting_one_yes, &club_look_money_night,
     &club_look_money_night_bar, &club_look_money_night_door, &club_look_money_night_costs, &club_look_money_night_tips,
+    &club_look_money_month,
 };
 
 enum { PROGRAM_LOOKS = sizeof program_looks / sizeof program_looks[0] };
 
 static const screenfile_join program_joins[] = {
     {.read = "club.night", .table = &night_table, .fill = face_join_tonight},
-    {.read = "club.night_plan", .table = &night_plan_table, .fill = face_join_night_plan},
+    {.read = "club.night_plan", .table = &night_table, .fill = face_join_night_plan},
     {.read = "club.month", .table = &month_table, .fill = face_join_month},
-    {.read = "club.reading", .table = &reading_table, .fill = face_join_reading},
     {.read = "club.waits", .table = &waits_table, .fill = face_join_waits},
 };
 

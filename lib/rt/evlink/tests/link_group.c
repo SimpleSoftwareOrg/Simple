@@ -22,7 +22,7 @@ int64_t kit_event_time(uint16_t system, uint64_t seq) {
 
 void evlink_kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len) {
     uint32_t index;
-    for (index = 0; index < len; index++) payload[index] = (unsigned char)((system * 31u + seq * 7u + index) & 0xFFu);
+    for (index = 0; index < len; index++) payload[index] = (system * 31u + seq * 7u + index) & 0xFFu;
 }
 
 static bool put_record(kit_host *host, const rawfile_event *event, const unsigned char *payload) {
@@ -78,8 +78,8 @@ bool kit_group_refusal(kit_host *host, uint16_t system, uint16_t origin_number) 
     payload[0] = 1;
     payload[8] = 1;
     payload[16] = 1;
-    payload[24] = (unsigned char)(origin_number & 0xFFu);
-    payload[25] = (unsigned char)(origin_number >> 8);
+    payload[24] = origin_number & 0xFFu;
+    payload[25] = origin_number >> 8;
     return put_event(host, system, EV_KIND_STEP_REFUSED, payload);
 }
 

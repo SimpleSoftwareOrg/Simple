@@ -50,7 +50,7 @@ static void edited_title(requests_entry *entry, const feedback_edited *event, ev
     memset(entry->title, 0, sizeof entry->title);
     if (event->title_bytes > 0u) memcpy(entry->title, tail.bytes, event->title_bytes);
     entry->title_len = event->title_bytes;
-    entry->missing = (uint8_t)((entry->missing & ~FEEDBACK_MISSING_TITLE) | (event->missing & FEEDBACK_MISSING_TITLE));
+    entry->missing = (entry->missing & ~FEEDBACK_MISSING_TITLE) | (event->missing & FEEDBACK_MISSING_TITLE);
 }
 
 static void edited_history(requests_book *book, const ev_head *head, const feedback_edited *event) {
@@ -61,7 +61,7 @@ static void edited_history(requests_book *book, const ev_head *head, const feedb
     change->time_utc = requests_seconds(head->time_us);
     change->request = event->request;
     change->person = event->editor;
-    change->edits = (uint8_t)(event->edits & FEEDBACK_EDITS_ALL);
+    change->edits = event->edits & FEEDBACK_EDITS_ALL;
 }
 
 void requests_book_on_edited(requests_book *book, const ev_head *head, const feedback_edited *event, ev_bytes tail) {

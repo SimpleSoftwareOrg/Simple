@@ -62,7 +62,7 @@ static bool vp_read_links_prefixed(const unsigned char *bytes, uint32_t length, 
     if (!rows_data_open(&data, bytes, length, table)) return false;
     if (rows_data_unnamed(&data, &bad) || rows_data_idless(&data, &bad)) return false;
     while (rows_data_next(&data, &place)) {
-        core_str_t link = rows_data_text(&data, place, core_str_from_cstr("open"), digits);
+        core_str_t link = rows_data_text(&data, place, core_str_from_cstr("to_product"), digits);
         if (link.ptr == NULL || link.len <= prefix_len || memcmp(link.ptr, prefix, prefix_len) != 0) return false;
     }
     return true;
@@ -98,7 +98,7 @@ static const vp_direct_run *vp_read_handler_data(uint16_t tool, uint32_t key) {
 }
 
 static bool vp_read_same_rows(const rows_data *page, const rows_data *told, size_t count) {
-    static const char *const names[] = {"id", "open", "name", "price"};
+    static const char *const names[][2] = {{"id", "id"}, {"to_product", "open"}, {"name", "name"}, {"price_cents", "price"}};
     char left[ROWS_DIGITS_BYTES];
     char right[ROWS_DIGITS_BYTES];
     rows_place ours = {0};
@@ -106,8 +106,8 @@ static bool vp_read_same_rows(const rows_data *page, const rows_data *told, size
     while (rows_data_next(page, &ours)) {
         if (!rows_data_next(told, &theirs)) return false;
         for (size_t index = 0; index < count; index++) {
-            core_str_t name = core_str_from_cstr(names[index]);
-            if (!core_str_eq(rows_data_text(page, ours, name, left), rows_data_text(told, theirs, name, right))) return false;
+            core_str_t fact = rows_data_text(page, ours, core_str_from_cstr(names[index][0]), left);
+            if (!core_str_eq(fact, rows_data_text(told, theirs, core_str_from_cstr(names[index][1]), right))) return false;
         }
     }
     return !rows_data_next(told, &theirs);
@@ -172,7 +172,7 @@ static void vp_read_check_lifecycle_after(ctest_t *test, view_products_read read
     read.product = 8u;
     CHECK(test, view_products_one_collect(&read, vp_read_place, sizeof vp_read_place, &bytes));
     CHECK(test, rows_data_open(&data, vp_read_place, bytes, &view_products_page_table));
-    CHECK(test, view_products_kit_field_eq(&data, "55", "open", "product:55"));
+    CHECK(test, view_products_kit_field_eq(&data, "55", "to_product", "product:55"));
 }
 
 static void vp_read_check_group_filter(ctest_t *test) {

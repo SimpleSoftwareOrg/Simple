@@ -42,12 +42,12 @@ static void seat_pos(outside_money_pos *pos, const uint8_t *header) {
     for (uint32_t slot = 0; slot < items; slot++) pos->items[slot] = (outside_money_item){.key = slot + 1u, .pos_id = slot};
     for (uint32_t slot = 0; slot < changes; slot++) {
         pos->changes[slot] = (outside_money_change){.change = slot + 1u, .key = slot + 1u, .group = slot % 2u == 0u ? BENCH_HOT : 100u,
-                                                    .kind = (uint8_t)(1u + slot % 2u), .state = (uint8_t)(1u + slot % 3u % 2u)};
+                                                    .kind = 1u + slot % 2u, .state = 1u + slot % 3u % 2u};
     }
     for (uint32_t slot = 0; slot < taken; slot++) {
         pos->groups[slot].group = slot == 0 ? BENCH_HOT : 100u + slot;
         pos->categories[slot] = (outside_money_category){.change = slot % 3u == 0u ? 50u + slot : 0u, .kind = POS_CHANGE_UPDATE,
-                                                         .state = POS_STATE_WAITING, .flags = (uint8_t)(slot % 8u)};
+                                                         .state = POS_STATE_WAITING, .flags = slot % 8u};
     }
     pos->n_items = items;
     pos->n_changes = changes;
@@ -58,7 +58,7 @@ static void seat_sales(outside_money_sales *sales, const uint8_t *header) {
     uint32_t kept = header[2] * 17u % (OUTSIDE_MONEY_KEPT_CAP + 1u);
     uint32_t held = header[3] * 5u % (OUTSIDE_MONEY_SALES_NIGHTS_CAP + 1u);
     for (uint32_t slot = 0; slot < kept; slot++) {
-        sales->kept[slot] = outside_money_bench_receipt(slot + 1u, (uint8_t)(1u + slot % 3u), BENCH_NIGHT);
+        sales->kept[slot] = outside_money_bench_receipt(slot + 1u, 1u + slot % 3u, BENCH_NIGHT);
     }
     for (uint32_t index = 0; index < held; index++) sales->nights[index] = BENCH_NIGHT - 2 + (int32_t)index;
     sales->n_kept = (header[1] & 64u) != 0 ? UINT32_MAX : kept;

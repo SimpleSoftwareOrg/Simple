@@ -37,7 +37,7 @@ void outside_money_money_on_pos_item_set(outside_money_money *state, const ev_he
     }
     item->pos_id = event->pos_id;
     memcpy(item->inv, event->inv, sizeof item->inv);
-    item->flags = (uint8_t)((item->flags & POS_FLAG_NAME_CUT) | POS_FLAG_PULLED | (event->flags & ITEM_PUT_FLAGS));
+    item->flags = (item->flags & POS_FLAG_NAME_CUT) | POS_FLAG_PULLED | (event->flags & ITEM_PUT_FLAGS);
     if (event->status == POS_STATUS_DELETED) outside_money_free_change_of(pos, event->key);
 }
 
@@ -46,7 +46,7 @@ void outside_money_money_on_pos_item_gone(outside_money_money *state, const ev_h
     outside_money_item *item = held_item(&state->pos, event->key);
     if (item == NULL) return;
     outside_money_free_change_of(&state->pos, event->key);
-    item->flags = (uint8_t)(item->flags | POS_FLAG_GONE);
+    item->flags = item->flags | POS_FLAG_GONE;
 }
 
 void outside_money_money_on_pos_item_dropped(outside_money_money *state, const ev_head *head, const pos_key *event) {

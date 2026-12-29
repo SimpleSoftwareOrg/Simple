@@ -259,6 +259,8 @@ static void t_a_page_is_read_whole(ctest_t *test) {
     CHECK_EQ_STR(test, page->short_title, "Shelf");
     CHECK_EQ_STR(test, page->icon, "home");
     CHECK_EQ_U64(test, page->menu_place, 3);
+    CHECK_EQ_STR(test, page->menu_with, "");
+    CHECK_EQ_U64(test, page->menu_with_place, 0);
     CHECK_EQ_U64(test, page->entry_count, 2);
     CHECK_EQ_STR(test, page->entries[0].block, "loans");
     CHECK_EQ_U64(test, page->entries[0].width, SCREENFILE_HALF);
@@ -275,6 +277,11 @@ static void t_what_a_page_may_not_say(ctest_t *test) {
         {"\"place\":3", "\"place\":0", "menu.place: is a whole number from 1."},
         {"\"place\":3", "\"place\":1001", "place: is a whole number inside its limits."},
         {"\"place\":3", "\"place\":3,\"order\":1", "order: is not known here."},
+        {"\"place\":3", "\"place\":3,\"with\":{\"place\":4}", "menu.with.page: is missing."},
+        {"\"place\":3", "\"place\":3,\"with\":{\"page\":\"desk\"}", "menu.with.place: is a whole number from 1."},
+        {"\"place\":3", "\"place\":3,\"with\":{\"page\":\"desk\",\"place\":1001}", "place: is a whole number inside its limits."},
+        {"\"place\":3", "\"place\":3,\"with\":{\"page\":\"desk\",\"place\":4,\"icon\":\"home\"}", "icon: is not known here."},
+        {"\"place\":3", "\"place\":3,\"with\":\"desk\"", "menu.with.page: is missing."},
         {"\"address\":\"/shelf\"", "\"address\":\"/shelf/{line}\"", "menu: leads only"},
         {"\"width\":\"half\"", "\"width\":\"wide\"", "blocks[0].width: is full, half, third or broad."},
         {"\"width\":\"half\"", "\"weight\":2", "blocks[0].weight: is not known here."},

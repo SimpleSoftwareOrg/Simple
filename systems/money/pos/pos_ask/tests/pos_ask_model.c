@@ -177,7 +177,7 @@ static void add_product(model_state *state, const call_request *prefix, model_ex
 }
 
 static void update_mask(pos_request_change *request, const model_values *values, bool grouped) {
-    request->mask = (uint8_t)((values->named ? POS_FIELD_NAME : 0) | (grouped ? POS_FIELD_GROUP : 0));
+    request->mask = (values->named ? POS_FIELD_NAME : 0) | (grouped ? POS_FIELD_GROUP : 0);
     if (values->priced) request->mask |= POS_FIELD_PRICE;
     request->price_cents = values->priced ? values->price : 0;
 }
@@ -243,7 +243,7 @@ static void update_category(model_state *state, const call_request *prefix, mode
     if (!failed(state) && !values.named && !ordered) fail(state, "give at least one of name and order");
     request.group = find_category(state, values.category);
     if (refused(state, prefix, want)) return;
-    request.mask = (uint8_t)((values.named ? POS_CATEGORY_FIELD_NAME : 0) | (ordered ? POS_CATEGORY_FIELD_ORDER : 0));
+    request.mask = (values.named ? POS_CATEGORY_FIELD_NAME : 0) | (ordered ? POS_CATEGORY_FIELD_ORDER : 0);
     request.order = (uint16_t)order;
     copy_name(request.name, &values);
     put_record(want, POS_REQUEST_CATEGORY_CHANGE, &request, sizeof request);

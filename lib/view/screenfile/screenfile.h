@@ -129,9 +129,10 @@ typedef struct screenfile_page {
     pageaddress_row address;
     const char *icon;
     const char *short_title;
+    const char *menu_with;
     screenblock_need need;
     uint16_t menu_place;
-    uint8_t reserved[2];
+    uint16_t menu_with_place;
     uint32_t entry_count;
     screenfile_entry entries[SCREENFILE_ENTRIES];
 } screenfile_page;

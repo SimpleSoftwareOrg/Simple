@@ -25,7 +25,7 @@ uint32_t socket_kit_request(char plan, uint32_t size, char *into, uint32_t room)
     char body[1 + PLAN_DIGITS];
     body[0] = plan;
     for (uint32_t digit = 0; digit < PLAN_DIGITS; digit++) {
-        body[PLAN_DIGITS - digit] = (char)('0' + size % 10u);
+        body[PLAN_DIGITS - digit] = '0' + size % 10u;
         size /= 10u;
     }
     return kit_request_body(body, sizeof body, into, room);

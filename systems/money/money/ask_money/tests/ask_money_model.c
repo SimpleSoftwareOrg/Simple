@@ -139,7 +139,7 @@ static void list(const model_call *call, model_result *result) {
 static void part(const model_pick *pick, const char *name, uint8_t has, model_result *result) {
     if (pick->shape == MODEL_WRONG) fail_named(result, name, euro_rest);
     if (pick->shape != MODEL_GOOD) return;
-    result->put.has = (uint8_t)(result->put.has | has);
+    result->put.has = result->put.has | has;
     if (has == 1u) result->put.low_cents = pick->number;
     if (has == 2u) result->put.high_cents = pick->number;
     if (has == 4u) result->put.bar_cents = pick->number;

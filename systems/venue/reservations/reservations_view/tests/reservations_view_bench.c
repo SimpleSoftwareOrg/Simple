@@ -335,7 +335,7 @@ static void direct_commit(ev_out *out) {
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     view_bench_direct_run *run = out->host;
-    *bytes = run->with_scratch ? (uint32_t)sizeof scratch : 0;
+    *bytes = run->with_scratch ? sizeof scratch : 0;
     if (run->with_scratch) memset(scratch, 0, sizeof scratch);
     return run->with_scratch ? scratch : NULL;
 }

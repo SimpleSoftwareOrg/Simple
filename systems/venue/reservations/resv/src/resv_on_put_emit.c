@@ -69,7 +69,7 @@ bool resv_put_emit_refusals(const resv_put_run *run, ev_out *out) {
 }
 
 static uint8_t changed_fields(const resv_core *old, const resv_core *now) {
-    uint8_t fields = resv_field_bits_of_texts((uint8_t)(old->texts ^ now->texts));
+    uint8_t fields = resv_field_bits_of_texts(old->texts ^ now->texts);
     if (!resv_same_id(old->event, now->event)) fields |= RESERVATIONS_CHANGE_EVENT;
     if (memcmp(old->table, now->table, sizeof old->table) != 0) fields |= RESERVATIONS_CHANGE_TABLE;
     if (old->party != now->party) fields |= RESERVATIONS_CHANGE_PARTY;
@@ -88,7 +88,7 @@ static uint8_t outside_fields(const resv_put_run *run) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON && texts_count; field++) {
         if (run->actions[field - 1u] == RESV_TEXT_WRITE) fields |= resv_field_bit_of_text(field);
     }
-    return (uint8_t)(fields & ~resv_waiting_fields(run->book, run->core.reservation));
+    return fields & ~resv_waiting_fields(run->book, run->core.reservation);
 }
 
 void resv_put_emit_outside(const resv_put_run *run, ev_out *out) {

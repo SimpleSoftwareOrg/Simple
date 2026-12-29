@@ -27,7 +27,7 @@ void feedback_view_model_put_number(model_text *out, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = (char)('0' + value % 10u);
+        digits[count++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (count > 0u) feedback_view_model_put(out, &digits[--count], 1);
@@ -59,8 +59,8 @@ void feedback_view_model_put_date(model_text *out, int64_t utc) {
 void feedback_view_model_put_time(model_text *out, int64_t utc) {
     int64_t moment = clamp_time(utc);
     int64_t second = (moment + eutime_offset_s(moment, MODEL_OFFSET)) % MODEL_DAY;
-    char text[8] = {' ', (char)('0' + second / 3600 / 10), (char)('0' + second / 3600 % 10), ':',
-                    (char)('0' + second % 3600 / 60 / 10), (char)('0' + second % 3600 / 60 % 10), 0, 0};
+    char text[8] = {' ', (char)('0' + second / 3600 / 10), '0' + second / 3600 % 10, ':',
+                    (char)('0' + second % 3600 / 60 / 10), '0' + second % 3600 / 60 % 10, 0, 0};
     feedback_view_model_put_date(out, utc);
     feedback_view_model_put(out, text, 6);
 }

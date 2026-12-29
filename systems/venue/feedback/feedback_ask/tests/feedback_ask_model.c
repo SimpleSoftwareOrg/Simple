@@ -125,7 +125,7 @@ static void model_edit(const model_scene *scene) {
     if (settled(scene, verdict, request.request, 0u)) return;
     request.title_bytes = (uint16_t)values[0].length;
     request.body_bytes = (uint16_t)values[1].length;
-    request.edits = (uint8_t)((values[0].given ? 1u : 0u) | (values[1].given ? 2u : 0u));
+    request.edits = (values[0].given ? 1u : 0u) | (values[1].given ? 2u : 0u);
     scene->want->kind = FEEDBACK_EDIT;
     put_payload(scene->want, &request, sizeof request, values);
 }

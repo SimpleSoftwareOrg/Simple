@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
@@ -54,7 +55,7 @@ void ask_shifts_offset(const ask_shifts_run *run, uint32_t *offset) {
         args_fail(run->reader, ask_shifts_offset_text);
         return;
     }
-    *offset = read > UINT32_MAX ? UINT32_MAX : (uint32_t)read;
+    *offset = core_at_most_u32(read, UINT32_MAX);
 }
 
 static bool ask_shifts_has_at(core_str_t text) {

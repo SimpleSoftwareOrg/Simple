@@ -166,7 +166,7 @@ void fuzz_make_ask(fuzz_reader *input, int64_t time_us, fuzz_ask *ask) {
     make_call(input, &request->call);
     ask->tail_bytes = fuzz_text(input, ask->text);
     request->reason_len = (uint16_t)ask->tail_bytes;
-    if (payreq_fuzz_byte(input) % 8u == 7u) request->reason_len = (uint16_t)(payreq_fuzz_byte(input) % (BANK_REASON_MAX + 2u));
+    if (payreq_fuzz_byte(input) % 8u == 7u) request->reason_len = payreq_fuzz_byte(input) % (BANK_REASON_MAX + 2u);
     if (payreq_fuzz_byte(input) % 8u == 7u) request->call.ticket.person = 0;
     if (payreq_fuzz_byte(input) % 8u == 7u) request->reserved[payreq_fuzz_byte(input) % 2u] = 1;
 }

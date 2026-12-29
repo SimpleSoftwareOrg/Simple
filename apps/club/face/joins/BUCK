@@ -8,7 +8,6 @@ c_library(
     exported_deps = [
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
-        "//apps/club/face/reading:reading",
         "//apps/club/face/waits:waits",
         "//lib/view/rows:rows",
     ],

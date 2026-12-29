@@ -246,17 +246,20 @@ is_ "a heavy selection: every far program above the limit, and no other" "$(grep
 is_ "with the most tries that end in time" 8000 "$(cut -f2 "$work/few" | sort -u)"
 is_ "the table has the seconds of the fewer tries" "mid001	16.0" "$(grep '^mid001' "$work/tries.table")"
 is_ "and all of the near program" "near	60.0" "$(grep '^near' "$work/tries.table")"
-want_ "the log says how long the jobs now take" 'near the change; 99 far ones make 8000 to 8000 tries, all others 20000; the jobs would take up to [3-9][0-9][0-9] s and now take up to 240 s (calculated)$'
+want_ "the log says how long the jobs now take" 'near the change; 99 make 8000 to 8000 tries, all others 20000; the jobs would take up to [3-9][0-9][0-9] s and now take up to 240 s (calculated)$'
 tries_ "$work/heavy.all" "$work/heavy.near" > "$work/few"
 is_ "a selection too heavy for any limit: no program under 4000 tries" 4000 "$(cut -f2 "$work/few" | sort -un | head -n 1)"
 is_ "nor a quick one shortened" "" "$(grep quick "$work/few" || true)"
 is_ "the slowest program, far from the change, is shortened" "giant	4000" "$(grep giant "$work/few")"
 printf 'giant\nnear\n' > "$work/two.near"
 tries_ "$work/heavy.all" "$work/two.near" > "$work/few"
-is_ "and not when it is near" "" "$(grep 'giant\|near' "$work/few" || true)"
+is_ "near the change it makes the tries of 140 seconds" "giant	10000" "$(grep 'giant\|near' "$work/few")"
 { echo giant; grep '^mid00[1-9]\|^quick' "$work/heavy.all"; } | sort > "$work/slow"
-is_ "no job shall end before the slowest near program alone" "" "$(tries_ "$work/slow" "$work/two.near")"
-is_ "with all of them near nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.all")"
+is_ "a slow near program alone is what makes a selection heavy" "giant	10000" "$(tries_ "$work/slow" "$work/two.near")"
+want_ "and its job then ends in time" '1 make 10000 to 10000 tries, all others 20000; the jobs would take up to 40[0-9] s and now take up to 25[0-9] s (calculated)$'
+is_ "with all of them near only the slow one is shortened" "giant	10000" "$(tries_ "$work/heavy.all" "$work/heavy.all")"
+sed 's/^giant.*/giant	900/' "$work/heavy" > "$work/slower"
+is_ "a near program makes 4000 tries, however slow" "giant	4000" "$(tries_ "$work/slow" "$work/two.near" "$work/slower")"
 printf 'mid001\tmany\nmid002\t-1\n\n\t\n' > "$work/torn"
 is_ "without measured seconds nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.near" "$work/torn")"
 

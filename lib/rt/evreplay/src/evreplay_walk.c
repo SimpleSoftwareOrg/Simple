@@ -17,12 +17,8 @@ static void new_group(evreplay *replay) {
     replay->unrouted_step = false;
 }
 
-static uint16_t system_of(const rawfile_record *record) {
-    return (uint16_t)(record->system - 1u);
-}
-
 static bool is_newer(const evreplay *replay, const rawfile_record *record) {
-    uint16_t system = system_of(record);
+    uint16_t system = ev_system_place(record->system);
     if (!replay->config.fold_only || record->system == 0) return false;
     if (evlink_is_future(&replay->links, system)) return true;
     return evlink_ahead_covers(&replay->links, system, record->head.kind);
@@ -33,7 +29,7 @@ static evreplay_rc check_known(evreplay *replay, const rawfile_record *record) {
     if (record->system == 0 || record->system > evreplay_systems(replay)) {
         return evreplay_fail(replay, EVREPLAY_SYSTEMS, record);
     }
-    row = evplan_kind_of(&replay->plan, system_of(record), record->head.kind);
+    row = evplan_kind_of(&replay->plan, ev_system_place(record->system), record->head.kind);
     if (row == NULL || row->entry == NULL) return evreplay_fail(replay, EVREPLAY_SEQUENCE, record);
     if (evcat_layout(row->entry, record->payload, record->head.len) != EVCAT_VALID) {
         return evreplay_fail(replay, EVREPLAY_SEQUENCE, record);

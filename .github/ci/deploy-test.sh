@@ -99,6 +99,8 @@ HEAD_BEFORE="$later" try "a push between the handover and the second job" no "up
 [ ! -s "$work/connections" ] || { bad=1; echo "deploy-test: the outdated second job connected to the VM"; }
 HEAD_AFTER="$later" try "unreachable, and main has a later commit" yes "dark" "0, 0, 0, 0"
 try "busy, then unreachable: a deploy was sent" yes "up busy dark" "1, 1, 1, 0"
+HEAD_AFTER="$later" try "busy, then main has a later commit" yes "up busy up" "0, 1, 0, 0"
+try "busy, then free" yes "up busy up" "0, 2, 0, 0"
 try "the connection breaks during the deploy" yes "up cut up done" "0, 1, 0, 0"
 try "the connection breaks, one status does not get through, then the result is good" yes "up cut dark done" "0, 1, 0, 0"
 try "the same with a status that never gets through at first" no "up cut dark dark dark dark dark dark dark done" "0, 1, 0, 0"
@@ -163,7 +165,7 @@ def plain(job):
     return {**{k: v for k, v in job.items() if k not in ("if", "needs", "outputs", "steps")}, "steps": steps}
 bad = []
 if plain(first) != plain(again): bad.append("deploy-again must be the same job as deploy")
-if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or again.get("needs") != "deploy": bad.append("deploy-again must run only when deploy handed over")
+if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or again.get("needs") != ["promote", "deploy"]: bad.append("deploy-again must run only when deploy handed over")
 users = [name for name, job in jobs.items() if any("AGAIN" in s.get("env", {}) for s in job["steps"])]
 if users != ["deploy"]: bad.append(f"only deploy may hand over, not {users}")
 for line in bad: print("deploy-test: " + line)

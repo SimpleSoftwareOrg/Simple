@@ -128,7 +128,8 @@ static void weight_drawn(ctest_t *test, const char *settings, uint64_t computed,
     const char *parts = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"row\"}},"
                                              "{\"id\":\"row\",\"component\":\"Text\",", settings, "}");
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts), "today"), "");
-    screendoc_feed feed = screendoc_kit_feed("{\"nights\":{\"rows\":[{\"title\":\"Fog\"},{\"title\":\"Frost\"}]}}");
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed("{\"nights\":{\"rows\":[{\"title\":\"Fog\"},{\"title\":\"Frost\"}]}}");
     CHECK_EQ_U64(test, screendoc_computed(screendoc_kit_read(), &feed), computed);
     CHECK_EQ_U64(test, screendoc_spoken(screendoc_kit_read(), &feed), spoken);
 }

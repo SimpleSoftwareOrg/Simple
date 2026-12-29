@@ -5,7 +5,8 @@
 #include "lib/view/screenline/screenline.h"
 
 static const char page_keys[] = "name title short_title family address parent thing says need any menu blocks";
-static const char page_menu_keys[] = "place icon";
+static const char page_menu_keys[] = "place icon with";
+static const char page_with_keys[] = "page place";
 static const char page_entry_keys[] = "block title width settings self_titled counts";
 
 static void page_address(screenfile_work *work, const json_value_t *root, screenfile_page *page) {
@@ -22,15 +23,31 @@ static void page_address(screenfile_work *work, const json_value_t *root, screen
     row->takes = 1 << PAGEADDRESS_AFTER | 1 << PAGEADDRESS_TRY;
 }
 
+static uint16_t page_place(screenfile_work *work, const json_value_t *given, const char *path) {
+    uint16_t place = screenfile_count(work, given, "place", SCREENFILE_MENU_PLACES) & UINT16_MAX;
+    if (place == 0) screenfile_say(work, path, "is a whole number from 1.");
+    return place;
+}
+
+static void page_menu_with(screenfile_work *work, const json_value_t *menu, screenfile_page *page) {
+    const json_value_t *with = screenfile_get(menu, "with");
+    if (with == NULL) return;
+    screenfile_keys(work, with, page_with_keys);
+    page->menu_with = screenfile_word(work, with, (screenfile_field){.key = "page", .most = SCREENFILE_NAME_BYTES});
+    if (page->menu_with[0] == '\0') screenfile_say(work, "menu.with.page", "is missing.");
+    page->menu_with_place = page_place(work, with, "menu.with.place");
+}
+
 static void page_menu(screenfile_work *work, const json_value_t *root, screenfile_page *page) {
     const json_value_t *menu = screenfile_get(root, "menu");
     page->icon = "";
+    page->menu_with = "";
     if (menu == NULL) return;
     screenfile_keys(work, menu, page_menu_keys);
     page->icon = screenfile_word(work, menu, (screenfile_field){.key = "icon", .most = SCREENFILE_NAME_BYTES, .needed = true});
     if (page->icon[0] != '\0' && !blockpage_icon_known(core_str_from_cstr(page->icon))) screenfile_say(work, "menu.icon", "is no icon of the pages.");
-    page->menu_place = screenfile_count(work, menu, "place", SCREENFILE_MENU_PLACES) & UINT16_MAX;
-    if (page->menu_place == 0) screenfile_say(work, "menu.place", "is a whole number from 1.");
+    page->menu_place = page_place(work, menu, "menu.place");
+    page_menu_with(work, menu, page);
     if (core_str_find(core_str_from_cstr(page->address.pattern), core_str_from_cstr("{")) == CORE_NPOS) return;
     screenfile_say(work, "menu", "leads only to a page whose address needs no value.");
 }

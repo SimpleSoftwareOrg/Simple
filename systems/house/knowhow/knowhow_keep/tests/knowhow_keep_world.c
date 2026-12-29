@@ -2,9 +2,15 @@
 
 #include <string.h>
 
+#include "lib/fmt/jw/jw.h"
+
 const int64_t knowhow_world_time_us = 1797000000000000;
 
+enum { KIT_ROW_BYTES = 16384, KIT_CELL_BYTES = 4096 };
+
 static char kit_digits[ROWS_DIGITS_BYTES];
+static char kit_row[KIT_ROW_BYTES];
+static char kit_cells[KIT_CELL_BYTES];
 
 static size_t knowhow_world_len(const char *text) {
     return text == NULL ? 0u : strlen(text);
@@ -178,6 +184,25 @@ bool knowhow_world_open_clean(const rows_table *table, const unsigned char *byte
     if (!rows_data_open(data, bytes, length, table)) return false;
     if (rows_data_unnamed(data, &found) || rows_data_idless(data, &found)) return false;
     return !rows_data_closed(data, 1u << ROWS_CLASS_STAFF);
+}
+
+static core_str_t knowhow_world_kept(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
+const char *knowhow_world_row(const rows_table *table, const unsigned char *bytes, uint32_t length) {
+    rows_words words = {.place = kit_cells, .capacity = sizeof kit_cells, .shown = knowhow_world_kept, .broken = core_str_from_cstr("(broken)")};
+    rows_data data;
+    rows_place place = {0};
+    core_buf_t out;
+    json_writer_t writer;
+    memset(kit_row, 0, sizeof kit_row);
+    if (length == 0u) return "";
+    if (!knowhow_world_open_clean(table, bytes, length, &data) || !rows_data_next(&data, &place)) return "no row";
+    if (!core_buf_init(&out, kit_row, sizeof kit_row - 1u) || !json_w_init(&writer, &out)) return "no room";
+    return rows_data_write(&data, place, &words, &writer) ? kit_row : "not written";
 }
 
 bool knowhow_world_same_bytes(const unsigned char *left, uint32_t left_len, const unsigned char *right,

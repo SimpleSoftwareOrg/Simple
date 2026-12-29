@@ -81,7 +81,8 @@ at each look. So the file of a built-in block is also a valid document for `try`
   is no person, `closed`: no role that reads posts, `tonight`: the person works tonight), `{"setting": "later", "is": "1", "text": ...}`, and last
   `{"text": ...}` alone. `${days}` in a text is the value of that setting. The cases choose words only; who may read what is decided by the server.
 - **A page** has `name`, `title`, `address`, `need` and `blocks`, a list of `{"block": name}` in their order with, when wished, `width` (`full`, `half`,
-  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`).
+  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`;
+  `with`: `page` and `place`, the place of the entry for a reader whose menu leads to that page too).
 - `weight`, `pages`, `needs_place` and `family` are read by the tool only; a kept document may leave them out.
 - The words stand here as long as only the pages read them. When a system answers with them too, they move below `systems/`, which may take nothing
   from `apps/`: `WORDS` in the tool is the one place to change.
@@ -141,7 +142,7 @@ overlap, so its note is never missing without a word. `calendar.upcoming` and `s
 | `pos.list_categories` | `group` | that one group; left out: all groups by name, those with nothing on sale after the others, 40 at most, and it goes on after a row |
 | `pos.list_products` | `category`, required | what is on sale in one group, 40 at most, and it goes on after a row |
 | `pos.product` | `product`, required | one product, with a note when it is not on sale, gone, or a change waits. A page only, no action |
-| `pos.check_changes` | none | what waits for the till or was refused, in sentences; read for an owner only, and `false` for anybody else |
+| `pos.check_changes` | none | what waits for the till or was refused, as facts; read for an owner only, and `false` for anybody else |
 | `pos.waiting_groups` | none | the groups that wait for the till or were refused: what was asked, and the till's reason; for an owner only. A page only, no action |
 | `recipes.get` | `product`, required | the recipe of the same product |
 
@@ -172,7 +173,8 @@ card when there is no recipe.
 | `knowhow.list` | `to_read`, 0, 1 or 2 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed; 2: everything else (all of 0 without those of 1) |
 | `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17`; `105.17.2` when the reading began in version 2 |
 
-`reading/` shapes `knowhow.list` (`to_read = 1`) into `club.reading` (headline plus rows, omitted when empty) for `must_read`, and shapes `knowhow.get` into `club.article` (optional cards for text, asked-with-button, and links) for `article`.
+The rows are facts only (days, numbers, switches, states, and what somebody wrote); the sentences of `must_read`, `articles` and `article` stand in their documents.
+The same holds for the menu: `categories`, `products`, `product` and `till_changes`.
 
 An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
 and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the receipt book has room, the `article` block shows on the last page `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.

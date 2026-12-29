@@ -123,21 +123,32 @@ static void both_test_an_unknown_person(ctest_t *test) {
     both_check_person(test, BOTH_NOBODY, UINT32_MAX, UINT32_MAX);
 }
 
-static bool both_page_says(uint32_t person, uint32_t article, const char *words) {
-    knowhow_keep_read read = both_read(person, article, false);
+static bool both_page_cell(const rows_data *data, rows_place row, const char *name, const char *want) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t said = rows_data_text(data, row, core_str_from_cstr(name), digits);
+    return core_str_eq(said, core_str_from_cstr(want));
+}
+
+static bool both_page_row(uint32_t article, rows_data *data, rows_place *row) {
+    knowhow_keep_read read = both_read(BENCH_STAFF, article, false);
     uint32_t bytes = 0;
-    size_t wanted = strlen(words);
     if (!knowhow_keep_article_collect(&read, both_place, sizeof both_place, &bytes)) return false;
-    for (uint32_t index = 0; index + wanted <= bytes; index++) {
-        if (memcmp(both_place + index, words, wanted) == 0) return true;
-    }
-    return false;
+    return rows_data_open(data, both_place, bytes, &knowhow_keep_article_table) && rows_data_next(data, row);
 }
 
 static bool both_page_asks(uint32_t kind, uint32_t version) {
-    char words[BOTH_ROOM];
-    (void)snprintf(words, sizeof words, "Must read. When you have read it, tell Claude: I have read \"%s\", version %u.", both_titles[kind], version);
-    return both_page_says(BENCH_STAFF, both_articles[kind], words);
+    char number[BOTH_ROOM];
+    rows_data data;
+    rows_place row = {0};
+    (void)snprintf(number, sizeof number, "%u", version);
+    if (!both_page_row(both_articles[kind], &data, &row) || !both_page_cell(&data, row, "confirm", "tell")) return false;
+    return both_page_cell(&data, row, "say_title", both_titles[kind]) && both_page_cell(&data, row, "version_number", number);
+}
+
+static bool both_page_is_done(uint32_t article) {
+    rows_data data;
+    rows_place row = {0};
+    return both_page_row(article, &data, &row) && both_page_cell(&data, row, "confirm", "none");
 }
 
 static bool both_found_by_title(uint32_t kind) {
@@ -157,23 +168,30 @@ static bool both_confirm(uint32_t article, uint32_t version) {
     return bench_done_is(KNOWHOW_TOOL_READ, BENCH_STAFF, both_asked, wanted);
 }
 
-static void both_test_what_the_page_asks_to_say_confirms_the_reading(ctest_t *test) {
+static uint32_t both_waiting(uint32_t article, bool *waits) {
     uint32_t ids[BOTH_IDS] = {0};
+    uint32_t count = both_page_ids(BENCH_STAFF, true, ids);
+    *waits = both_holds(ids, count, article);
+    return count;
+}
+
+static void both_test_what_the_page_asks_to_say_confirms_the_reading(ctest_t *test) {
+    bool waits = false;
     CHECK(test, both_seed());
     uint32_t article = both_articles[1];
-    uint32_t before = both_page_ids(BENCH_STAFF, true, ids);
-    CHECK(test, both_page_asks(1, 1) && both_found_by_title(1) && both_holds(ids, before, article));
+    uint32_t before = both_waiting(article, &waits);
+    CHECK(test, waits && both_page_asks(1, 1) && both_found_by_title(1));
     CHECK(test, both_confirm(article, 1));
-    CHECK(test, !both_page_says(BENCH_STAFF, article, "Must read"));
-    CHECK_EQ_U64(test, both_page_ids(BENCH_STAFF, true, ids), before - 1);
-    CHECK(test, !both_holds(ids, before - 1, article));
+    CHECK(test, both_page_is_done(article));
+    CHECK_EQ_U64(test, both_waiting(article, &waits), before - 1);
+    CHECK(test, !waits);
 }
 
 static void both_test_a_new_version_asks_again_and_the_old_one_no_longer_counts(ctest_t *test) {
     bool is_error = false;
     CHECK(test, both_seed());
     uint32_t article = both_articles[2];
-    CHECK(test, !both_page_says(BENCH_STAFF, article, "Must read"));
+    CHECK(test, both_page_is_done(article));
     (void)snprintf(both_asked, sizeof both_asked, "{\"article\":%u,\"body\":\"Other words\"}", article);
     CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, both_asked), 2);
     CHECK(test, both_page_asks(2, 2) && !both_page_asks(2, 1));

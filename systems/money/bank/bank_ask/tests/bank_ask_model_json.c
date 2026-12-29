@@ -112,7 +112,7 @@ static const model_pick *pick(const model_pick *picks, size_t count, uint8_t sel
 
 static const model_pick *seldom(const model_pick *picks, size_t count, uint8_t selector) {
     if (selector % 4u != 0u) return selector % 8u == 1u ? &picks[0] : &absent;
-    return pick(picks, count, (uint8_t)(selector >> 2));
+    return pick(picks, count, selector >> 2);
 }
 
 static const model_pick *mostly(const model_pick *picks, size_t count, size_t usual, uint8_t selector) {
@@ -189,7 +189,7 @@ static void ids_of(model_ids *ids, uint8_t selector, uint8_t spread) {
         ids->shape = MODEL_WRONG;
         return;
     }
-    ids_listed(ids, (uint8_t)(spread % 8u == 0u ? 1u + spread % MODEL_IDS_MOST : 1u + spread % 4u),
+    ids_listed(ids, spread % 8u == 0u ? 1u + spread % MODEL_IDS_MOST : 1u + spread % 4u,
                (uint32_t)selector * 2654435761u + spread);
 }
 

@@ -50,6 +50,7 @@ c_library(
     name = "world",
     srcs = ["tests/knowhow_keep_world.c"],
     headers = ["tests/knowhow_keep_world.h"],
+    deps = ["//lib/fmt/jw:jw"],
     exported_deps = [
         ":knowhow_keep",
         "//lib/view/rows:rows",
@@ -74,7 +75,6 @@ c_test(
     deps = [
         ":world",
         "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
     ],
 )
 

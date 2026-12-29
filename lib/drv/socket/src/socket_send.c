@@ -107,7 +107,7 @@ void sock_take_send(sock *driver, const evhost_delivery *delivery) {
 
 void sock_take_received(sock *driver, const evhost_delivery *delivery) {
     bool received = delivery->head.kind == driver->config.kinds.received_kind;
-    uint32_t least = received ? (uint32_t)sizeof(http_received) : (uint32_t)sizeof(http_refused);
+    uint32_t least = received ? sizeof(http_received) : sizeof(http_refused);
     uint64_t conn;
     uint32_t index;
     uint8_t state;

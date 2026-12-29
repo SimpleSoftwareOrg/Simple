@@ -98,7 +98,7 @@ static void bankbook_statement_refused(const bankbook_reply *reply, const books_
     books_answered answered = bankbook_answered_of(reply->call, BOOKS_OUTCOME_REFUSED, problem);
     answered.account = request->account;
     answered.subject = given->statement;
-    answered.added = (uint8_t)(request->statement == 0u ? 1u : 0u);
+    answered.added = request->statement == 0u ? 1u : 0u;
     answered.from_day = bankbook_day_or_zero(bankbook_refusal_day(reply->book, given, problem));
     if (bankbook_refuse(reply, &rejected)) (void)bankbook_answer_lines(reply, &answered);
 }
@@ -112,7 +112,7 @@ static void bankbook_statement_answered(const bankbook_reply *reply, const books
     }
     answered.account = given->account;
     answered.subject = given->statement != 0u ? given->statement : bankbook_equal_held(reply->book, given);
-    answered.added = (uint8_t)(request->statement == 0u ? 1u : 0u);
+    answered.added = request->statement == 0u ? 1u : 0u;
     if (outcome == BOOKS_OUTCOME_DONE && !bankbook_emit_statement_set(reply->out, given)) return;
     (void)bankbook_answer_lines(reply, &answered);
 }
