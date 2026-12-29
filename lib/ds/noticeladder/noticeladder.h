@@ -38,7 +38,7 @@ typedef struct noticeladder_answer {
     uint32_t tell;
 } noticeladder_answer;
 
-bool noticeladder_row_ok(const noticeladder_row *row);
-noticeladder_answer noticeladder_next(const noticeladder_row *row, const noticeladder_entry *entry, uint64_t now_s);
+__attribute__((warn_unused_result)) bool noticeladder_row_ok(const noticeladder_row *row);
+__attribute__((warn_unused_result)) noticeladder_answer noticeladder_next(const noticeladder_row *row, const noticeladder_entry *entry, uint64_t now_s);
 
 #endif

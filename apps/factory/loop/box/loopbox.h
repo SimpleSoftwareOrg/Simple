@@ -50,11 +50,11 @@ typedef enum loopbox_next {
 
 typedef bool (*loopbox_needed)(const void *context, int64_t run);
 
-bool loopbox_is_on(const loopconf *conf);
+__attribute__((warn_unused_result)) bool loopbox_is_on(const loopconf *conf);
 void loopbox_open(loopbox *box, const loopworld *world, const loopconf *conf);
-loopbox_next loopbox_step(loopbox *box, const loopbox_space *space);
-bool loopbox_sweep(loopbox *box, loopbox_needed needed, const void *context);
-const char *loopbox_why(loopbox_next next);
+__attribute__((warn_unused_result)) loopbox_next loopbox_step(loopbox *box, const loopbox_space *space);
+__attribute__((warn_unused_result)) bool loopbox_sweep(loopbox *box, loopbox_needed needed, const void *context);
+__attribute__((warn_unused_result)) const char *loopbox_why(loopbox_next next);
 void loopbox_put_stays(const loopbox *box, core_buf_t *into);
 void loopbox_put_person(const loopbox *box, loopbox_next next, int64_t issue, core_buf_t *into);
 

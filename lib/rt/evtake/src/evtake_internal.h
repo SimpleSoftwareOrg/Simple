@@ -37,8 +37,8 @@ typedef struct evtake_work {
 } evtake_work;
 
 void evtake_fail(evtake_work *work, evtake_rc result, uint32_t record, uint16_t kind);
-evtake_rc evtake_check_entry(evtake_work *work);
-bool evtake_input_matches(const evstep_input *input, const unsigned char *bytes, const rawfile_record *record);
-evtake_rc evtake_check_emit(evtake_work *work, uint32_t offset, const rawfile_record *record);
+__attribute__((warn_unused_result)) evtake_rc evtake_check_entry(evtake_work *work);
+__attribute__((warn_unused_result)) bool evtake_input_matches(const evstep_input *input, const unsigned char *bytes, const rawfile_record *record);
+__attribute__((warn_unused_result)) evtake_rc evtake_check_emit(evtake_work *work, uint32_t offset, const rawfile_record *record);
 
 #endif

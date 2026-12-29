@@ -49,8 +49,8 @@ typedef struct accountroom_answer {
     bool known[ACCOUNTROOM_WINDOWS];
 } accountroom_answer;
 
-accountroom_answer accountroom_of(const accountroom_account *account, const accountroom_question *question);
-bool accountroom_of_all(const accountroom_account *accounts, uint32_t count, const accountroom_question *question,
-                        accountroom_answer *answers);
+__attribute__((warn_unused_result)) accountroom_answer accountroom_of(const accountroom_account *account, const accountroom_question *question);
+__attribute__((warn_unused_result)) bool accountroom_of_all(const accountroom_account *accounts, uint32_t count, const accountroom_question *question,
+                                                            accountroom_answer *answers);
 
 #endif

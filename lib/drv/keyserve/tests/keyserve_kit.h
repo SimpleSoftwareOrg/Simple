@@ -104,58 +104,58 @@ extern uint32_t keyserve_kit_screen_calls;
 extern size_t keyserve_kit_screen_seen_len;
 extern unsigned char keyserve_kit_screen_seen[KEYSERVE_KIT_LINES];
 
-bool keyserve_kit_screen_write(const void *context, const keyserve_view *view, core_buf_t *text);
+__attribute__((warn_unused_result)) bool keyserve_kit_screen_write(const void *context, const keyserve_view *view, core_buf_t *text);
 void keyserve_kit_screen_reset(void);
 
-signin_store *keyserve_kit_keys(void);
-webhead_site keyserve_kit_site(void);
+__attribute__((warn_unused_result)) signin_store *keyserve_kit_keys(void);
+__attribute__((warn_unused_result)) webhead_site keyserve_kit_site(void);
 
-uint32_t keyserve_kit_write_changed(const keyserve_news *news, unsigned char *bytes, uint32_t capacity);
-bool keyserve_kit_valid(uint16_t kind, const unsigned char *bytes, uint32_t len);
-uint32_t keyserve_kit_write_page(core_str_t address, unsigned char *bytes, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t keyserve_kit_write_changed(const keyserve_news *news, unsigned char *bytes, uint32_t capacity);
+__attribute__((warn_unused_result)) bool keyserve_kit_valid(uint16_t kind, const unsigned char *bytes, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t keyserve_kit_write_page(core_str_t address, unsigned char *bytes, uint32_t capacity);
 
-keyserve_config keyserve_kit_config(void);
-bool keyserve_kit_boot(void);
-bool keyserve_kit_reboot(void);
-bool keyserve_kit_start(void);
-bool keyserve_kit_restart(void);
+__attribute__((warn_unused_result)) keyserve_config keyserve_kit_config(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_boot(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_reboot(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_start(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_restart(void);
 void keyserve_kit_turn_as(bool low_space, uint32_t away_ms);
 void keyserve_kit_turn(void);
-bool keyserve_kit_run(void);
-bool keyserve_kit_settle(uint32_t rounds);
+__attribute__((warn_unused_result)) bool keyserve_kit_run(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_settle(uint32_t rounds);
 void keyserve_kit_wait(uint64_t millis);
-bool keyserve_kit_push_page(void);
-bool keyserve_kit_key_fault(simfs_fault_kind_t kind, uint64_t step);
-bool keyserve_kit_log_fault(simfs_fault_kind_t kind, uint64_t step);
-bool keyserve_kit_lose_book(void);
-bool keyserve_kit_damage_book(void);
-bool keyserve_kit_lose_log(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_push_page(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_key_fault(simfs_fault_kind_t kind, uint64_t step);
+__attribute__((warn_unused_result)) bool keyserve_kit_log_fault(simfs_fault_kind_t kind, uint64_t step);
+__attribute__((warn_unused_result)) bool keyserve_kit_lose_book(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_damage_book(void);
+__attribute__((warn_unused_result)) bool keyserve_kit_lose_log(void);
 void keyserve_kit_say(void *context, bool error, core_str_t line);
 
-const plis_sys_t *keyserve_kit_net(void);
+__attribute__((warn_unused_result)) const plis_sys_t *keyserve_kit_net(void);
 void keyserve_kit_net_reset(void);
-keyserve_kit_client *keyserve_kit_connect(const void *bytes, size_t len);
-bool keyserve_kit_feed(keyserve_kit_client *client, const void *bytes, size_t len);
+__attribute__((warn_unused_result)) keyserve_kit_client *keyserve_kit_connect(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool keyserve_kit_feed(keyserve_kit_client *client, const void *bytes, size_t len);
 
-keyserve_kit_ask keyserve_kit_get(const char *target);
-keyserve_kit_ask keyserve_kit_put(const char *target, const char *value);
-keyserve_kit_ask keyserve_kit_post(const char *target);
-size_t keyserve_kit_write_ask(const keyserve_kit_ask *ask, char *out, size_t capacity);
-keyserve_kit_client *keyserve_kit_send(const keyserve_kit_ask *ask);
-uint32_t keyserve_kit_status(const keyserve_kit_client *client);
-uint32_t keyserve_kit_told(const keyserve_kit_ask *ask);
-core_str_t keyserve_kit_body(const keyserve_kit_client *client);
-bool keyserve_kit_says(const keyserve_kit_client *client, const char *text);
+__attribute__((warn_unused_result)) keyserve_kit_ask keyserve_kit_get(const char *target);
+__attribute__((warn_unused_result)) keyserve_kit_ask keyserve_kit_put(const char *target, const char *value);
+__attribute__((warn_unused_result)) keyserve_kit_ask keyserve_kit_post(const char *target);
+__attribute__((warn_unused_result)) size_t keyserve_kit_write_ask(const keyserve_kit_ask *ask, char *out, size_t capacity);
+__attribute__((warn_unused_result)) keyserve_kit_client *keyserve_kit_send(const keyserve_kit_ask *ask);
+__attribute__((warn_unused_result)) uint32_t keyserve_kit_status(const keyserve_kit_client *client);
+__attribute__((warn_unused_result)) uint32_t keyserve_kit_told(const keyserve_kit_ask *ask);
+__attribute__((warn_unused_result)) core_str_t keyserve_kit_body(const keyserve_kit_client *client);
+__attribute__((warn_unused_result)) bool keyserve_kit_says(const keyserve_kit_client *client, const char *text);
 
-core_str_t keyserve_kit_value(uint32_t number);
-bool keyserve_kit_holds(uint32_t number, const char *value);
-uint64_t keyserve_kit_change(uint32_t number);
-size_t keyserve_kit_runs(const void *bytes, size_t len, core_str_t value);
-size_t keyserve_kit_disk_runs(core_str_t value);
-const char *keyserve_kit_lines(void);
+__attribute__((warn_unused_result)) core_str_t keyserve_kit_value(uint32_t number);
+__attribute__((warn_unused_result)) bool keyserve_kit_holds(uint32_t number, const char *value);
+__attribute__((warn_unused_result)) uint64_t keyserve_kit_change(uint32_t number);
+__attribute__((warn_unused_result)) size_t keyserve_kit_runs(const void *bytes, size_t len, core_str_t value);
+__attribute__((warn_unused_result)) size_t keyserve_kit_disk_runs(core_str_t value);
+__attribute__((warn_unused_result)) const char *keyserve_kit_lines(void);
 void keyserve_kit_lines_reset(void);
-size_t keyserve_kit_leaks(const char *value);
-size_t keyserve_kit_stored(const char *value);
-bool keyserve_kit_slots_clean(void);
+__attribute__((warn_unused_result)) size_t keyserve_kit_leaks(const char *value);
+__attribute__((warn_unused_result)) size_t keyserve_kit_stored(const char *value);
+__attribute__((warn_unused_result)) bool keyserve_kit_slots_clean(void);
 
 #endif

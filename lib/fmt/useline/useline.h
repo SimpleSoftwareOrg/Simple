@@ -106,12 +106,12 @@ typedef struct useline_names {
     uint32_t others;
 } useline_names;
 
-uint32_t useline_number(core_str_t name);
-useline_fault useline_read(core_str_t text, useline_line *line);
-bool useline_write(core_buf_t *into, const useline_line *line);
-const char *useline_brand(int64_t brand);
+__attribute__((warn_unused_result)) uint32_t useline_number(core_str_t name);
+__attribute__((warn_unused_result)) useline_fault useline_read(core_str_t text, useline_line *line);
+__attribute__((warn_unused_result)) bool useline_write(core_buf_t *into, const useline_line *line);
+__attribute__((warn_unused_result)) const char *useline_brand(int64_t brand);
 
-useline_list_answer useline_list_read(useline_list *list, core_str_t text);
-useline_names useline_look(const useline_list *list, const useline_line *line);
+__attribute__((warn_unused_result)) useline_list_answer useline_list_read(useline_list *list, core_str_t text);
+__attribute__((warn_unused_result)) useline_names useline_look(const useline_list *list, const useline_line *line);
 
 #endif

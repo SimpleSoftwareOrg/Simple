@@ -113,13 +113,13 @@ typedef struct reldecl_names {
     uint32_t count;
 } reldecl_names;
 
-bool reldecl_read(core_str_t text, reldecl *decl, reldecl_refusal *why);
-bool reldecl_check(const reldecl *decl, const reldecl_names *names, reldecl_refusal *why);
-bool reldecl_write(const reldecl *decl, core_buf_t *into);
+__attribute__((warn_unused_result)) bool reldecl_read(core_str_t text, reldecl *decl, reldecl_refusal *why);
+__attribute__((warn_unused_result)) bool reldecl_check(const reldecl *decl, const reldecl_names *names, reldecl_refusal *why);
+__attribute__((warn_unused_result)) bool reldecl_write(const reldecl *decl, core_buf_t *into);
 
-const reldecl_row *reldecl_next(const reldecl *decl, reldecl_word word, const reldecl_row *after);
-uint32_t reldecl_times(const reldecl *decl);
-uint32_t reldecl_anys(const reldecl *decl);
-core_str_t reldecl_person_no(const reldecl *decl);
+__attribute__((warn_unused_result)) const reldecl_row *reldecl_next(const reldecl *decl, reldecl_word word, const reldecl_row *after);
+__attribute__((warn_unused_result)) uint32_t reldecl_times(const reldecl *decl);
+__attribute__((warn_unused_result)) uint32_t reldecl_anys(const reldecl *decl);
+__attribute__((warn_unused_result)) core_str_t reldecl_person_no(const reldecl *decl);
 
 #endif

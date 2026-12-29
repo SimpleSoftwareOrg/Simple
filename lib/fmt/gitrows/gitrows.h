@@ -82,9 +82,9 @@ typedef struct gitrows_contents {
     bool in_object;
 } gitrows_contents;
 
-gitrows_answer gitrows_listing_next(gitrows_listing *listing, core_str_t *rest, gitrows_row *row);
-bool gitrows_listing_over(const gitrows_listing *listing);
-gitrows_answer gitrows_contents_next(gitrows_contents *contents, core_str_t *rest, gitrows_piece *piece);
-bool gitrows_contents_over(const gitrows_contents *contents);
+__attribute__((warn_unused_result)) gitrows_answer gitrows_listing_next(gitrows_listing *listing, core_str_t *rest, gitrows_row *row);
+__attribute__((warn_unused_result)) bool gitrows_listing_over(const gitrows_listing *listing);
+__attribute__((warn_unused_result)) gitrows_answer gitrows_contents_next(gitrows_contents *contents, core_str_t *rest, gitrows_piece *piece);
+__attribute__((warn_unused_result)) bool gitrows_contents_over(const gitrows_contents *contents);
 
 #endif

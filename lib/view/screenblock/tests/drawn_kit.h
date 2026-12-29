@@ -21,9 +21,9 @@ typedef struct drawn_kit {
     screenblock_rights rights;
 } drawn_kit;
 
-drawn_kit *drawn_kit_begin(void);
-screendoc *drawn_kit_document(uint64_t first, uint64_t second);
-screenblock_need drawn_kit_area(uint16_t area, uint8_t level);
-screenblock_need drawn_kit_two(uint8_t rule, screenblock_term first, screenblock_term second);
+__attribute__((warn_unused_result)) drawn_kit *drawn_kit_begin(void);
+__attribute__((warn_unused_result)) screendoc *drawn_kit_document(uint64_t first, uint64_t second);
+__attribute__((warn_unused_result)) screenblock_need drawn_kit_area(uint16_t area, uint8_t level);
+__attribute__((warn_unused_result)) screenblock_need drawn_kit_two(uint8_t rule, screenblock_term first, screenblock_term second);
 
 #endif

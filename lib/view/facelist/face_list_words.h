@@ -15,9 +15,9 @@ typedef struct face_list_foot {
     core_str_t thing;
 } face_list_foot;
 
-bool face_list_more(uint64_t rest, core_buf_t *out);
-bool face_list_empty(core_str_t words, core_str_t plural, core_buf_t *out);
-bool face_list_foot_write(const face_list_foot *foot, core_buf_t *out);
-bool face_list_foot_sound(const face_list_foot *foot);
+__attribute__((warn_unused_result)) bool face_list_more(uint64_t rest, core_buf_t *out);
+__attribute__((warn_unused_result)) bool face_list_empty(core_str_t words, core_str_t plural, core_buf_t *out);
+__attribute__((warn_unused_result)) bool face_list_foot_write(const face_list_foot *foot, core_buf_t *out);
+__attribute__((warn_unused_result)) bool face_list_foot_sound(const face_list_foot *foot);
 
 #endif

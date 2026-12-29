@@ -13,6 +13,6 @@ typedef struct markpage_kit_note {
 
 void markpage_kit_fill(unsigned char *bytes, uint32_t first, uint32_t count);
 void markpage_kit_place(unsigned char *memory, uint32_t side, const markpage_kit_note *note);
-markpage_kit_note markpage_kit_judge(const unsigned char *memory);
+__attribute__((warn_unused_result)) markpage_kit_note markpage_kit_judge(const unsigned char *memory);
 
 #endif

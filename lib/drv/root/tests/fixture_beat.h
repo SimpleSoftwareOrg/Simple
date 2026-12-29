@@ -44,6 +44,6 @@ extern beat_answer beat_client_answer;
 
 void beat_use(void);
 void beat_client(const char *request);
-uint32_t beat_bound(uint16_t kind, uint8_t slot);
+__attribute__((warn_unused_result)) uint32_t beat_bound(uint16_t kind, uint8_t slot);
 
 #endif

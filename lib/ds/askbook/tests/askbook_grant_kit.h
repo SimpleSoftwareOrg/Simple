@@ -16,11 +16,11 @@ enum {
     ASKBOOK_GRANT_KIT_WORDS_LEN = 19
 };
 
-askbook_giving *askbook_grant_kit_giving(uint64_t number, askbook_kind kind);
-askbook_question askbook_grant_kit_question(uint64_t seq, askbook_kind kind, askbook_standing standing);
-askbook_rc askbook_grant_kit_ask_at(askbook *book, const askbook_question *question, uint64_t time_s);
-askbook_rc askbook_grant_kit_back(askbook *book, uint64_t number, uint32_t person, uint64_t time_s);
-askbook_rc askbook_grant_kit_back_owner(askbook *book, uint64_t number, uint32_t person, uint64_t time_s);
-askbook_how askbook_grant_kit_how(const askbook *book, uint64_t seq);
+__attribute__((warn_unused_result)) askbook_giving *askbook_grant_kit_giving(uint64_t number, askbook_kind kind);
+__attribute__((warn_unused_result)) askbook_question askbook_grant_kit_question(uint64_t seq, askbook_kind kind, askbook_standing standing);
+__attribute__((warn_unused_result)) askbook_rc askbook_grant_kit_ask_at(askbook *book, const askbook_question *question, uint64_t time_s);
+__attribute__((warn_unused_result)) askbook_rc askbook_grant_kit_back(askbook *book, uint64_t number, uint32_t person, uint64_t time_s);
+__attribute__((warn_unused_result)) askbook_rc askbook_grant_kit_back_owner(askbook *book, uint64_t number, uint32_t person, uint64_t time_s);
+__attribute__((warn_unused_result)) askbook_how askbook_grant_kit_how(const askbook *book, uint64_t seq);
 
 #endif

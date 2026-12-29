@@ -93,14 +93,14 @@ _Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief tabl
 
 extern const ev_module run_brief_module;
 
-run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age);
-uint32_t run_brief_index(const run_brief_table *table, uint64_t run_id);
-uint32_t run_brief_step_index(const run_brief_table *table, uint64_t step_id);
-uint32_t run_brief_free_slot(const run_brief_table *table);
-const run_brief_note *run_brief_note_of(const run_brief_table *table, uint64_t run_id);
-uint32_t run_brief_note_room(const run_brief_table *table, uint64_t run_id);
-uint8_t run_brief_next(const run_brief_slot *slot);
-uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want);
-uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited);
+__attribute__((warn_unused_result)) run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age);
+__attribute__((warn_unused_result)) uint32_t run_brief_index(const run_brief_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_brief_step_index(const run_brief_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint32_t run_brief_free_slot(const run_brief_table *table);
+__attribute__((warn_unused_result)) const run_brief_note *run_brief_note_of(const run_brief_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_brief_note_room(const run_brief_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t run_brief_next(const run_brief_slot *slot);
+__attribute__((warn_unused_result)) uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want);
+__attribute__((warn_unused_result)) uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited);
 
 #endif

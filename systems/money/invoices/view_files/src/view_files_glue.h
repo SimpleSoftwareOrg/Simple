@@ -29,15 +29,15 @@ typedef struct view_files_plan {
     uint8_t reserved[7];
 } view_files_plan;
 
-unsigned char *view_files_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const money_invoices_slice *view_files_read_invoices(const ev_view *view);
-const money_ledger_shared_ledger *view_files_read_ledger(const ev_view *view);
-const money_bank_bank *view_files_read_bank(const ev_view *view);
-const money_venue_venue *view_files_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_files_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const money_invoices_slice *view_files_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_files_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *view_files_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *view_files_read_venue(const ev_view *view);
 
 void view_files_on_answered_files(const ev_view *view, const ev_head *head, const invoices_answered_files *event, ev_out *out);
-view_files_plan view_files_plan_for(const view_files_subject *subject, uint32_t tail_bytes);
-bool view_files_holds(const view_files_subject *subject);
+__attribute__((warn_unused_result)) view_files_plan view_files_plan_for(const view_files_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool view_files_holds(const view_files_subject *subject);
 
 void view_files_put_refusal(rows *builder, const char *what, uint8_t reason);
 void view_files_fill_bad_arguments(rows *builder, const void *subject);

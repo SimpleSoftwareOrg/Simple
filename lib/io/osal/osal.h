@@ -189,9 +189,9 @@ typedef struct osal_t {
 } osal_t;
 
 /* The real table (ctx == NULL, libc seam). Same pointer every call. */
-const ports_osal_t *osal_port(void);
+__attribute__((warn_unused_result)) const ports_osal_t *osal_port(void);
 
 /* A table over `sys` / `sys_ctx`; `o` must outlive every use of the returned value. See "The port tables". */
-ports_osal_t osal_port_over(osal_t *o, const osal_sys_t *sys, void *sys_ctx);
+__attribute__((warn_unused_result)) ports_osal_t osal_port_over(osal_t *o, const osal_sys_t *sys, void *sys_ctx);
 
 #endif

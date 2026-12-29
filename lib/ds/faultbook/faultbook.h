@@ -211,15 +211,15 @@ typedef enum {
     FAULTBOOK_NO_SWEEP_OUT
 } faultbook_rc;
 
-faultbook_rc faultbook_apply(faultbook *book, const faultbook_fact *fact);
-faultbook_rc faultbook_may_close(const faultbook *book, uint64_t fault, uint64_t now_us);
-bool faultbook_is_open(const faultbook_fault *fault, uint64_t now_us);
-const faultbook_fault *faultbook_find(const faultbook *book, uint64_t fault);
-const faultbook_fault *faultbook_find_item(const faultbook *book, faultbook_item item);
-const faultbook_kind *faultbook_find_kind(const faultbook *book, uint64_t kind);
-const faultbook_sweep *faultbook_find_sweep(const faultbook *book, uint64_t kind, uint32_t project);
-const faultbook_fault *faultbook_next_to_open(const faultbook *book, uint64_t now_us);
-const faultbook_fault *faultbook_next_to_close(const faultbook *book, uint64_t now_us);
-bool faultbook_next_to_sweep(const faultbook *book, uint64_t now_us, faultbook_ask *ask);
+__attribute__((warn_unused_result)) faultbook_rc faultbook_apply(faultbook *book, const faultbook_fact *fact);
+__attribute__((warn_unused_result)) faultbook_rc faultbook_may_close(const faultbook *book, uint64_t fault, uint64_t now_us);
+__attribute__((warn_unused_result)) bool faultbook_is_open(const faultbook_fault *fault, uint64_t now_us);
+__attribute__((warn_unused_result)) const faultbook_fault *faultbook_find(const faultbook *book, uint64_t fault);
+__attribute__((warn_unused_result)) const faultbook_fault *faultbook_find_item(const faultbook *book, faultbook_item item);
+__attribute__((warn_unused_result)) const faultbook_kind *faultbook_find_kind(const faultbook *book, uint64_t kind);
+__attribute__((warn_unused_result)) const faultbook_sweep *faultbook_find_sweep(const faultbook *book, uint64_t kind, uint32_t project);
+__attribute__((warn_unused_result)) const faultbook_fault *faultbook_next_to_open(const faultbook *book, uint64_t now_us);
+__attribute__((warn_unused_result)) const faultbook_fault *faultbook_next_to_close(const faultbook *book, uint64_t now_us);
+__attribute__((warn_unused_result)) bool faultbook_next_to_sweep(const faultbook *book, uint64_t now_us, faultbook_ask *ask);
 
 #endif

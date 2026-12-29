@@ -30,15 +30,15 @@ typedef struct disk_book_u128 {
     uint64_t low;
 } disk_book_u128;
 
-bool disk_book_is_least(uint8_t state);
-bool disk_book_root_active(const disk_book_root *root);
-uint64_t disk_book_age_us(int64_t now_us, int64_t then_us);
-uint64_t disk_book_abs_diff(uint64_t first, uint64_t second);
-uint64_t disk_book_sat_add(uint64_t total, uint64_t more);
-bool disk_book_at_least_5pct(uint64_t diff, uint64_t larger);
-disk_book_u128 disk_book_mul128(uint64_t left, uint64_t right);
-uint64_t disk_book_div128(uint64_t high, uint64_t low, uint64_t den);
-uint64_t disk_book_mul_div(uint64_t first, uint64_t second, uint64_t den_a, uint64_t den_b);
-bool disk_book_u128_le(disk_book_u128 left, disk_book_u128 right);
+__attribute__((warn_unused_result)) bool disk_book_is_least(uint8_t state);
+__attribute__((warn_unused_result)) bool disk_book_root_active(const disk_book_root *root);
+__attribute__((warn_unused_result)) uint64_t disk_book_age_us(int64_t now_us, int64_t then_us);
+__attribute__((warn_unused_result)) uint64_t disk_book_abs_diff(uint64_t first, uint64_t second);
+__attribute__((warn_unused_result)) uint64_t disk_book_sat_add(uint64_t total, uint64_t more);
+__attribute__((warn_unused_result)) bool disk_book_at_least_5pct(uint64_t diff, uint64_t larger);
+__attribute__((warn_unused_result)) disk_book_u128 disk_book_mul128(uint64_t left, uint64_t right);
+__attribute__((warn_unused_result)) uint64_t disk_book_div128(uint64_t high, uint64_t low, uint64_t den);
+__attribute__((warn_unused_result)) uint64_t disk_book_mul_div(uint64_t first, uint64_t second, uint64_t den_a, uint64_t den_b);
+__attribute__((warn_unused_result)) bool disk_book_u128_le(disk_book_u128 left, disk_book_u128 right);
 
 #endif

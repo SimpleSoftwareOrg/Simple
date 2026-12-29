@@ -15,10 +15,10 @@ typedef struct attention_kit_step {
     uint64_t entry;
 } attention_kit_step;
 
-attention_sign attention_kit_sign(attention_kit_step step);
-bool attention_kit_run(attention *person, const attention_kit_step *steps, uint32_t count);
-bool attention_kit_spend(attention *person, uint32_t day, attention_spent spent);
+__attribute__((warn_unused_result)) attention_sign attention_kit_sign(attention_kit_step step);
+__attribute__((warn_unused_result)) bool attention_kit_run(attention *person, const attention_kit_step *steps, uint32_t count);
+__attribute__((warn_unused_result)) bool attention_kit_spend(attention *person, uint32_t day, attention_spent spent);
 void attention_kit_paint(const attention_sign *signs, uint32_t count);
-bool attention_kit_agrees(const attention *person, const attention_rule *rule, const uint64_t *begins_s);
+__attribute__((warn_unused_result)) bool attention_kit_agrees(const attention *person, const attention_rule *rule, const uint64_t *begins_s);
 
 #endif

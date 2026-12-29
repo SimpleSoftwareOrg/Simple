@@ -114,23 +114,23 @@ typedef struct edge_job {
     edge_session session;
 } edge_job;
 
-bool edge_memory_ok(const edge_frame *frame, const edge_out *out);
+__attribute__((warn_unused_result)) bool edge_memory_ok(const edge_frame *frame, const edge_out *out);
 void edge_work_open(edge_job *job);
 void edge_work_wipe(edge_job *job);
 void edge_frame_wipe(edge_frame *frame);
 
 void edge_frame_request(edge_job *job);
-uint32_t edge_head_bytes(const unsigned char *bytes, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t edge_head_bytes(const unsigned char *bytes, uint32_t len);
 
 void edge_decide(edge_job *job);
 void edge_check_token(edge_job *job);
 void edge_take_claim(edge_job *job);
 
 void edge_door_ask(edge_job *job);
-bool edge_door_settle(edge_job *job);
+__attribute__((warn_unused_result)) bool edge_door_settle(edge_job *job);
 
-edge_rc edge_write_received(edge_job *job);
-edge_rc edge_write_refused(edge_job *job);
-edge_rc edge_write_failed(edge_job *job);
+__attribute__((warn_unused_result)) edge_rc edge_write_received(edge_job *job);
+__attribute__((warn_unused_result)) edge_rc edge_write_refused(edge_job *job);
+__attribute__((warn_unused_result)) edge_rc edge_write_failed(edge_job *job);
 
 #endif

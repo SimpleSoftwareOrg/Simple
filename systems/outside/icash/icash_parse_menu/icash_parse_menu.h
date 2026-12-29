@@ -94,8 +94,8 @@ _Static_assert(sizeof(icash_parse_menu_walk) == 168, "the walk is 168 bytes");
 _Static_assert(offsetof(icash_parse_menu_menu, walk) == 296, "the walk follows the table of gos");
 _Static_assert(sizeof(icash_parse_menu_menu) == 632, "the selector icash.menu is 632 bytes");
 
-clockwake_need icash_parse_menu_need(const icash_parse_menu_menu *menu, int64_t time_us);
-clockwake_need icash_parse_menu_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need icash_parse_menu_need(const icash_parse_menu_menu *menu, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need icash_parse_menu_need_view(const ev_view *view, int64_t time_us);
 
 extern const clockwake_probe icash_parse_menu_clock_probe;
 extern const ev_module icash_parse_menu_module;

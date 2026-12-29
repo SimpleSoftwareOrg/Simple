@@ -100,6 +100,6 @@ typedef struct relclass_answer {
     bool decides;
 } relclass_answer;
 
-relclass_answer relclass_judge(const relclass_facts *facts);
+__attribute__((warn_unused_result)) relclass_answer relclass_judge(const relclass_facts *facts);
 
 #endif

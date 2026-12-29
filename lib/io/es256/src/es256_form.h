@@ -5,5 +5,5 @@
 
 #include "lib/io/es256/es256.h"
 
-bool es256_form_read(es256_bytes_t signature, es256_bytes_t *first, es256_bytes_t *second);
+__attribute__((warn_unused_result)) bool es256_form_read(es256_bytes_t signature, es256_bytes_t *first, es256_bytes_t *second);
 #endif

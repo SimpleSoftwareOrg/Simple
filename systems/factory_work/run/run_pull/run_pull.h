@@ -50,7 +50,7 @@ _Static_assert(sizeof(run_pull_state) == RUN_PULL_TABLE_BYTES, "the pull state i
 extern const ev_module run_pull_module;
 extern const clockwake_probe run_pull_clock_probe;
 
-bool run_pull_waiting(const run_pull_slot *slot);
-clockwake_need run_pull_need(const run_pull_table *table);
+__attribute__((warn_unused_result)) bool run_pull_waiting(const run_pull_slot *slot);
+__attribute__((warn_unused_result)) clockwake_need run_pull_need(const run_pull_table *table);
 
 #endif

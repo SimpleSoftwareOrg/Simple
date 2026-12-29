@@ -29,7 +29,7 @@ typedef struct core_arena_t {
  * `core_arena_capacity(a) == cap`.
  * Returns true on success. Returns false (and leaves `*a` unchanged) when `a` is NULL, or when
  * `buf` is NULL and `cap > 0`. `buf == NULL` with `cap == 0` is valid (an arena that always fails). */
-bool core_arena_init(core_arena_t *a, void *buf, size_t cap);
+__attribute__((warn_unused_result)) bool core_arena_init(core_arena_t *a, void *buf, size_t cap);
 
 /* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
  * A pointer or an array without a byte does not compile. A NULL `arena`: no effect. */
@@ -49,21 +49,21 @@ void core_arena_start_sized(core_arena_t *arena, unsigned char *room, size_t cap
  *   - padding plus `size` does not fit in the remaining capacity (including any size_t overflow
  *     of that sum, e.g. `size == SIZE_MAX`).
  * An allocation that exactly fills the remaining capacity succeeds. */
-void *core_arena_alloc(core_arena_t *a, size_t size, size_t align);
+__attribute__((warn_unused_result)) void *core_arena_alloc(core_arena_t *a, size_t size, size_t align);
 
 /* Number of bytes consumed so far, padding included (0 for a NULL arena). */
-size_t core_arena_used(const core_arena_t *a);
+__attribute__((warn_unused_result)) size_t core_arena_used(const core_arena_t *a);
 
 /* Capacity passed to `core_arena_init` (0 for a NULL arena). */
-size_t core_arena_capacity(const core_arena_t *a);
+__attribute__((warn_unused_result)) size_t core_arena_capacity(const core_arena_t *a);
 
 /* A mark is the current `core_arena_used` value (0 for a NULL arena). */
-size_t core_arena_mark(const core_arena_t *a);
+__attribute__((warn_unused_result)) size_t core_arena_mark(const core_arena_t *a);
 
 /* Rewind so that `core_arena_used(a) == mark`; blocks handed out after the mark are invalid and
  * their space is reused by later allocations. Returns true on success.
  * Returns false and changes nothing when `a` is NULL or `mark > core_arena_used(a)`.
  * Resetting to the current mark succeeds and is a no-op. */
-bool core_arena_reset_to(core_arena_t *a, size_t mark);
+__attribute__((warn_unused_result)) bool core_arena_reset_to(core_arena_t *a, size_t mark);
 
 #endif

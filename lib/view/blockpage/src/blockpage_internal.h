@@ -51,57 +51,57 @@ typedef struct blockpage_work {
     bool full;
 } blockpage_work;
 
-blockpage_work *blockpage_work_new(blockpage *build, uint32_t index, core_arena_t *arena);
+__attribute__((warn_unused_result)) blockpage_work *blockpage_work_new(blockpage *build, uint32_t index, core_arena_t *arena);
 void blockpage_work_again(blockpage_work *work);
-bool blockpage_good(const blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_good(const blockpage_work *work);
 void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 
 void blockpage_go(core_buf_t *out, const char *name, core_str_t address);
 void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
-bool blockpage_part_plain(const blockpage_work *work, uint32_t index);
-bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part);
-bool blockpage_name_gone(const blockpage_work *work, core_str_t name);
-bool blockpage_link_put(blockpage_work *work, const json_value_t *action);
+__attribute__((warn_unused_result)) bool blockpage_part_plain(const blockpage_work *work, uint32_t index);
+__attribute__((warn_unused_result)) bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part);
+__attribute__((warn_unused_result)) bool blockpage_name_gone(const blockpage_work *work, core_str_t name);
+__attribute__((warn_unused_result)) bool blockpage_link_put(blockpage_work *work, const json_value_t *action);
 
-bool blockpage_block_sound(const blockpage_work *work);
-bool blockpage_block_name(blockpage_work *work);
-bool blockpage_block_denied(const blockpage_work *work);
-bool blockpage_block_whole(blockpage_work *work);
-bool blockpage_line(blockpage_work *work, const char *why);
-bool blockpage_rule_waits(const blockpage_work *work);
-bool blockpage_ruled(const blockpage_work *work);
-bool blockpage_pair_asked(const blockpage *build);
-bool blockpage_lead_active(const blockpage_block *block);
+__attribute__((warn_unused_result)) bool blockpage_block_sound(const blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_block_name(blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_block_denied(const blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_block_whole(blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_line(blockpage_work *work, const char *why);
+__attribute__((warn_unused_result)) bool blockpage_rule_waits(const blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_ruled(const blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_pair_asked(const blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_lead_active(const blockpage_block *block);
 void blockpage_lead_box(blockpage_work *work, bool quiet);
 void blockpage_lead_data(blockpage_work *work);
 void blockpage_block_data(blockpage_work *work);
 void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);
 
-bool blockpage_weigh_parts(blockpage_work *work);
-bool blockpage_weigh_data(blockpage_work *work, uint64_t path);
+__attribute__((warn_unused_result)) bool blockpage_weigh_parts(blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_weigh_data(blockpage_work *work, uint64_t path);
 void blockpage_weigh_name(blockpage_work *work);
-bool blockpage_weigh_block(blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_weigh_block(blockpage_work *work);
 void blockpage_sum(const blockpage *build, blockpage_cost *sum);
-bool blockpage_within(const blockpage_cost *sum);
-blockpage_end blockpage_shorten(blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_within(const blockpage_cost *sum);
+__attribute__((warn_unused_result)) blockpage_end blockpage_shorten(blockpage *build);
 
 void blockpage_ways_keep(blockpage *build);
-bool blockpage_has_ways(const blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_has_ways(const blockpage *build);
 void blockpage_ways_parts(blockpage_work *work);
 void blockpage_head_parts(blockpage_work *work);
 void blockpage_head_words(blockpage_work *work);
-bool blockpage_has_menu(const blockpage *build);
-core_str_t blockpage_menu_lit(const blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_has_menu(const blockpage *build);
+__attribute__((warn_unused_result)) core_str_t blockpage_menu_lit(const blockpage *build);
 void blockpage_menu_parts(blockpage_work *work);
 void blockpage_menu_words(blockpage_work *work);
-bool blockpage_lists_pages(const blockpage *build);
-bool blockpage_names_who(const blockpage *build);
-bool blockpage_has_side(const blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_lists_pages(const blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_names_who(const blockpage *build);
+__attribute__((warn_unused_result)) bool blockpage_has_side(const blockpage *build);
 void blockpage_pages_parts(blockpage_work *work);
 void blockpage_notes_parts(blockpage_work *work);
 void blockpage_notes_words(blockpage_work *work);
-bool blockpage_own(blockpage_work *work);
-bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t *lines);
+__attribute__((warn_unused_result)) bool blockpage_own(blockpage_work *work);
+__attribute__((warn_unused_result)) bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t *lines);
 
 #endif

@@ -40,11 +40,11 @@ extern const acttable_kit_wanted acttable_kit_team;
 extern const acttable_kit_wanted acttable_kit_owner;
 extern const acttable_kit_wanted acttable_kit_whose;
 
-const acttable_row *acttable_kit_row(acttable_kit_place place);
-acttable_asker acttable_kit_who(acttable_kit_asker asker);
-acttable_facts acttable_kit_facts(acttable_kit_asker asker, acttable_reach reach);
-acttable_answer acttable_kit_may(const acttable_row *row, acttable_kit_asker asker, acttable_reach reach);
-acttable_answer acttable_kit_question(const acttable_rule *rule, acttable_kit_asker asker, acttable_reach reach);
-bool acttable_kit_is(acttable_answer answer, acttable_reason reason, uint32_t act);
+__attribute__((warn_unused_result)) const acttable_row *acttable_kit_row(acttable_kit_place place);
+__attribute__((warn_unused_result)) acttable_asker acttable_kit_who(acttable_kit_asker asker);
+__attribute__((warn_unused_result)) acttable_facts acttable_kit_facts(acttable_kit_asker asker, acttable_reach reach);
+__attribute__((warn_unused_result)) acttable_answer acttable_kit_may(const acttable_row *row, acttable_kit_asker asker, acttable_reach reach);
+__attribute__((warn_unused_result)) acttable_answer acttable_kit_question(const acttable_rule *rule, acttable_kit_asker asker, acttable_reach reach);
+__attribute__((warn_unused_result)) bool acttable_kit_is(acttable_answer answer, acttable_reason reason, uint32_t act);
 
 #endif

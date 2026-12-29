@@ -187,17 +187,17 @@ typedef struct screendoc_input {
     core_arena_t *arena;
 } screendoc_input;
 
-bool screendoc_rules_sound(const screendoc_rules *rules);
-bool screendoc_text_stands(const json_value_t *part);
-bool screendoc_name_sound(core_str_t name, size_t most);
-core_str_t screendoc_link_of(const json_value_t *action);
-bool screendoc_shows_column(const screendoc_source *source, uint32_t column);
-bool screendoc_shows_list(const screendoc_source *source, uint32_t list);
-bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
-size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
-size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
+__attribute__((warn_unused_result)) bool screendoc_rules_sound(const screendoc_rules *rules);
+__attribute__((warn_unused_result)) bool screendoc_text_stands(const json_value_t *part);
+__attribute__((warn_unused_result)) bool screendoc_name_sound(core_str_t name, size_t most);
+__attribute__((warn_unused_result)) core_str_t screendoc_link_of(const json_value_t *action);
+__attribute__((warn_unused_result)) bool screendoc_shows_column(const screendoc_source *source, uint32_t column);
+__attribute__((warn_unused_result)) bool screendoc_shows_list(const screendoc_source *source, uint32_t list);
+__attribute__((warn_unused_result)) bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
+__attribute__((warn_unused_result)) size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
+__attribute__((warn_unused_result)) size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
 extern const char screendoc_answers[];
-size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed);
+__attribute__((warn_unused_result)) size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed);
 void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]);
 
 #endif

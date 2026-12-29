@@ -69,22 +69,22 @@ typedef struct fleetkit {
 
 extern fleetkit fleetkit_world;
 
-bool fleetkit_open(uint64_t seed, uint32_t hosts);
-bool fleetkit_open_with(uint32_t hosts, const fleetsim_fault *faults, uint32_t count);
-bool fleetkit_ask(uint32_t cpu_ms, uint32_t start_ms);
-bool fleetkit_run(uint32_t seconds);
-bool fleetkit_restart(uint16_t host);
-bool fleetkit_revive(uint16_t host);
+__attribute__((warn_unused_result)) bool fleetkit_open(uint64_t seed, uint32_t hosts);
+__attribute__((warn_unused_result)) bool fleetkit_open_with(uint32_t hosts, const fleetsim_fault *faults, uint32_t count);
+__attribute__((warn_unused_result)) bool fleetkit_ask(uint32_t cpu_ms, uint32_t start_ms);
+__attribute__((warn_unused_result)) bool fleetkit_run(uint32_t seconds);
+__attribute__((warn_unused_result)) bool fleetkit_restart(uint16_t host);
+__attribute__((warn_unused_result)) bool fleetkit_revive(uint16_t host);
 void fleetkit_forge_stop(uint16_t node, uint64_t seq);
 
-const nodebook_state *fleetkit_book(void);
-uint32_t fleetkit_begun(void);
-uint64_t fleetkit_boot_of_box(uint16_t host, uint64_t seq);
-bool fleetkit_no_key_began_twice(void);
-bool fleetkit_each_job_has_its_result(void);
-bool fleetkit_each_job_ended_once(void);
-bool fleetkit_is_empty(void);
-bool fleetkit_work_is_done(void);
-bool fleetkit_folds_same(void);
+__attribute__((warn_unused_result)) const nodebook_state *fleetkit_book(void);
+__attribute__((warn_unused_result)) uint32_t fleetkit_begun(void);
+__attribute__((warn_unused_result)) uint64_t fleetkit_boot_of_box(uint16_t host, uint64_t seq);
+__attribute__((warn_unused_result)) bool fleetkit_no_key_began_twice(void);
+__attribute__((warn_unused_result)) bool fleetkit_each_job_has_its_result(void);
+__attribute__((warn_unused_result)) bool fleetkit_each_job_ended_once(void);
+__attribute__((warn_unused_result)) bool fleetkit_is_empty(void);
+__attribute__((warn_unused_result)) bool fleetkit_work_is_done(void);
+__attribute__((warn_unused_result)) bool fleetkit_folds_same(void);
 
 #endif

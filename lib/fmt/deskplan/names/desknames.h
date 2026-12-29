@@ -17,10 +17,10 @@ typedef struct desknames_reader_t {
     bool started;
 } desknames_reader_t;
 
-bool desknames_valid(core_str_t name, size_t *bad_at);
-bool desknames_same(core_str_t left, core_str_t right);
-bool desknames_hides(core_str_t name);
-bool desknames_mixes(core_str_t name);
-uint32_t desknames_next(desknames_reader_t *reader);
+__attribute__((warn_unused_result)) bool desknames_valid(core_str_t name, size_t *bad_at);
+__attribute__((warn_unused_result)) bool desknames_same(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) bool desknames_hides(core_str_t name);
+__attribute__((warn_unused_result)) bool desknames_mixes(core_str_t name);
+__attribute__((warn_unused_result)) uint32_t desknames_next(desknames_reader_t *reader);
 
 #endif

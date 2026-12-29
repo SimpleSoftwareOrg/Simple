@@ -97,12 +97,13 @@ typedef struct steporder_begun {
 
 typedef enum { STEPORDER_WAIT = 0, STEPORDER_RUN, STEPORDER_OVER } steporder_word;
 
-steporder_begun steporder_begin(steporder *order, const steporder_graph *graph, const steporder_memory *memory, const steporder_rule *rule);
-steporder_word steporder_next(steporder *order, uint32_t *step);
-bool steporder_ended(steporder *order, uint32_t step, const steporder_digest *result);
-bool steporder_found(steporder *order, uint32_t step, const steporder_digest *result);
-bool steporder_failed(steporder *order, uint32_t step);
-bool steporder_dropped(steporder *order, uint32_t step);
+__attribute__((warn_unused_result)) steporder_begun steporder_begin(steporder *order, const steporder_graph *graph, const steporder_memory *memory,
+                                                                    const steporder_rule *rule);
+__attribute__((warn_unused_result)) steporder_word steporder_next(steporder *order, uint32_t *step);
+__attribute__((warn_unused_result)) bool steporder_ended(steporder *order, uint32_t step, const steporder_digest *result);
+__attribute__((warn_unused_result)) bool steporder_found(steporder *order, uint32_t step, const steporder_digest *result);
+__attribute__((warn_unused_result)) bool steporder_failed(steporder *order, uint32_t step);
+__attribute__((warn_unused_result)) bool steporder_dropped(steporder *order, uint32_t step);
 void steporder_stop(steporder *order);
 
 #endif

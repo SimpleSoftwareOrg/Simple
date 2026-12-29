@@ -33,6 +33,6 @@ typedef struct landshake_answer {
     landshake_kind kind;
 } landshake_answer;
 
-landshake_answer landshake_next(const landshake_question *question);
+__attribute__((warn_unused_result)) landshake_answer landshake_next(const landshake_question *question);
 
 #endif

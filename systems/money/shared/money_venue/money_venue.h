@@ -186,28 +186,28 @@ typedef struct money_venue_shifts_shift {
 
 extern const ev_module money_venue_module;
 
-const money_venue_event *money_venue_event_of(const money_venue_venue *state, const uint8_t identity[16]);
-const money_venue_event *money_venue_event_at(const money_venue_venue *state, size_t index);
-int32_t money_venue_event_night(const money_venue_event *entry);
-size_t money_venue_events_between(const money_venue_venue *state, const money_venue_span *span,
-                                  const money_venue_event **out, size_t cap);
-bool money_venue_event_series(const money_venue_venue *state, const uint8_t identity[16], uint8_t series[16]);
+__attribute__((warn_unused_result)) const money_venue_event *money_venue_event_of(const money_venue_venue *state, const uint8_t identity[16]);
+__attribute__((warn_unused_result)) const money_venue_event *money_venue_event_at(const money_venue_venue *state, size_t index);
+__attribute__((warn_unused_result)) int32_t money_venue_event_night(const money_venue_event *entry);
+__attribute__((warn_unused_result)) size_t money_venue_events_between(const money_venue_venue *state, const money_venue_span *span,
+                                                                      const money_venue_event **out, size_t cap);
+__attribute__((warn_unused_result)) bool money_venue_event_series(const money_venue_venue *state, const uint8_t identity[16], uint8_t series[16]);
 
-uint32_t money_venue_person_by_email(const money_venue_venue *state, core_str_t email);
-bool money_venue_person_exists(const money_venue_venue *state, uint32_t person);
-bool money_venue_person_active(const money_venue_venue *state, uint32_t person);
-core_str_t money_venue_person_name(const money_venue_venue *state, uint32_t person);
-core_str_t money_venue_person_email(const money_venue_venue *state, uint32_t person);
-uint32_t money_venue_person_count(const money_venue_venue *state);
-bool money_venue_person_owner(const money_venue_venue *state, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t money_venue_person_by_email(const money_venue_venue *state, core_str_t email);
+__attribute__((warn_unused_result)) bool money_venue_person_exists(const money_venue_venue *state, uint32_t person);
+__attribute__((warn_unused_result)) bool money_venue_person_active(const money_venue_venue *state, uint32_t person);
+__attribute__((warn_unused_result)) core_str_t money_venue_person_name(const money_venue_venue *state, uint32_t person);
+__attribute__((warn_unused_result)) core_str_t money_venue_person_email(const money_venue_venue *state, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t money_venue_person_count(const money_venue_venue *state);
+__attribute__((warn_unused_result)) bool money_venue_person_owner(const money_venue_venue *state, uint32_t person);
 
-bool money_venue_shifts_event_of(const money_venue_venue *state, const uint8_t identity[16],
-                                 money_venue_shifts_event *out);
-size_t money_venue_shifts_events_between(const money_venue_venue *state, const money_venue_span *span,
-                                         money_venue_shifts_event *out, size_t cap);
-size_t money_venue_shifts_view(const money_venue_venue *state, const money_venue_shifts_event *event,
-                               money_venue_shifts_shift *out, size_t cap);
-const money_venue_position *money_venue_position_of(const money_venue_venue *state, uint8_t number);
-const money_venue_defaults *money_venue_defaults_of(const money_venue_venue *state, const uint8_t series[16]);
+__attribute__((warn_unused_result)) bool money_venue_shifts_event_of(const money_venue_venue *state, const uint8_t identity[16],
+                                                                     money_venue_shifts_event *out);
+__attribute__((warn_unused_result)) size_t money_venue_shifts_events_between(const money_venue_venue *state, const money_venue_span *span,
+                                                                             money_venue_shifts_event *out, size_t cap);
+__attribute__((warn_unused_result)) size_t money_venue_shifts_view(const money_venue_venue *state, const money_venue_shifts_event *event,
+                                                                   money_venue_shifts_shift *out, size_t cap);
+__attribute__((warn_unused_result)) const money_venue_position *money_venue_position_of(const money_venue_venue *state, uint8_t number);
+__attribute__((warn_unused_result)) const money_venue_defaults *money_venue_defaults_of(const money_venue_venue *state, const uint8_t series[16]);
 
 #endif

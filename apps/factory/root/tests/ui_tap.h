@@ -22,8 +22,8 @@ typedef struct ui_tap_world {
 } ui_tap_world;
 
 void ui_tap_open(ui_tap *tap, uint32_t client);
-bool ui_tap_run(const ui_tap_world *world, ui_tap *taps, uint32_t count, uint64_t millis);
-core_str_t ui_tap_text(const ui_tap *tap);
-bool ui_tap_follows(const ui_tap *tap, const char *const *parts, uint32_t count);
+__attribute__((warn_unused_result)) bool ui_tap_run(const ui_tap_world *world, ui_tap *taps, uint32_t count, uint64_t millis);
+__attribute__((warn_unused_result)) core_str_t ui_tap_text(const ui_tap *tap);
+__attribute__((warn_unused_result)) bool ui_tap_follows(const ui_tap *tap, const char *const *parts, uint32_t count);
 
 #endif

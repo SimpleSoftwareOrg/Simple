@@ -64,15 +64,15 @@ typedef struct apprules {
     uint8_t reserved[7];
 } apprules;
 
-bool apprules_init(apprules *rules, const apprules_config *config);
+__attribute__((warn_unused_result)) bool apprules_init(apprules *rules, const apprules_config *config);
 
-bool apprules_see(apprules *rules, const rawfile_record *record);
-bool apprules_end(apprules *rules);
+__attribute__((warn_unused_result)) bool apprules_see(apprules *rules, const rawfile_record *record);
+__attribute__((warn_unused_result)) bool apprules_end(apprules *rules);
 
-uint32_t apprules_count(const apprules *rules);
-const apprules_row *apprules_row_at(const apprules *rules, uint32_t index);
-const apprules_row *apprules_first(const apprules *rules);
-uint32_t apprules_broken(const apprules *rules);
-const char *apprules_word(apprules_state state);
+__attribute__((warn_unused_result)) uint32_t apprules_count(const apprules *rules);
+__attribute__((warn_unused_result)) const apprules_row *apprules_row_at(const apprules *rules, uint32_t index);
+__attribute__((warn_unused_result)) const apprules_row *apprules_first(const apprules *rules);
+__attribute__((warn_unused_result)) uint32_t apprules_broken(const apprules *rules);
+__attribute__((warn_unused_result)) const char *apprules_word(apprules_state state);
 
 #endif

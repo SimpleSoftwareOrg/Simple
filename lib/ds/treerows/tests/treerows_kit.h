@@ -18,12 +18,12 @@ typedef struct kit_base {
     treerows_base base;
 } kit_base;
 
-core_str_t kit_path(uint32_t number);
-treerows_row kit_row(treerows_mode mode, uint8_t text);
-bool kit_same(const treerows_row *left, const treerows_row *right);
-bool kit_add(kit_base *into, core_str_t path, const treerows_row *row);
-bool kit_make(const kit_tree *tree, kit_base *into);
-bool kit_clashes(const kit_tree *tree, uint32_t number);
-bool kit_view_is(const treerows_view *view, const kit_tree *tree);
+__attribute__((warn_unused_result)) core_str_t kit_path(uint32_t number);
+__attribute__((warn_unused_result)) treerows_row kit_row(treerows_mode mode, uint8_t text);
+__attribute__((warn_unused_result)) bool kit_same(const treerows_row *left, const treerows_row *right);
+__attribute__((warn_unused_result)) bool kit_add(kit_base *into, core_str_t path, const treerows_row *row);
+__attribute__((warn_unused_result)) bool kit_make(const kit_tree *tree, kit_base *into);
+__attribute__((warn_unused_result)) bool kit_clashes(const kit_tree *tree, uint32_t number);
+__attribute__((warn_unused_result)) bool kit_view_is(const treerows_view *view, const kit_tree *tree);
 
 #endif

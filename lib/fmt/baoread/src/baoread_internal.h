@@ -13,6 +13,6 @@ enum {
     BAOREAD_SAW_FIELDS = 16
 };
 
-bool baoread_token(baoread *reader, const jpull_tok_t *token);
+__attribute__((warn_unused_result)) bool baoread_token(baoread *reader, const jpull_tok_t *token);
 
 #endif

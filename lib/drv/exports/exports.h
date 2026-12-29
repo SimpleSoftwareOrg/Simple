@@ -56,7 +56,7 @@ typedef struct exports {
     _Alignas(16) unsigned char text[EXPORT_BYTES_LIMIT];
 } exports;
 
-bool exports_init(exports *driver, const exports_config *config);
-drv exports_driver(exports *driver);
+__attribute__((warn_unused_result)) bool exports_init(exports *driver, const exports_config *config);
+__attribute__((warn_unused_result)) drv exports_driver(exports *driver);
 
 #endif

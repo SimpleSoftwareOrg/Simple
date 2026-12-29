@@ -10,13 +10,11 @@ static char store_kit_lines[STORE_KIT_LINES_BYTES];
 
 static const char *const store_kit_names[MADE_ENTRIES] = {"telegram-bot-token-test", "telegram-bot-token", "telegram-staff-bot-token"};
 
-static void store_kit_before(void) {
+static void store_kit_fill(void) {
     made_store_init(&store_kit_made, &clubd_kit_sim.clock);
     for (uint32_t index = 0; index < MADE_ENTRIES; index++) {
         store_kit_made.entries[index] = (made_entry){.path = store_kit_names[index], .value = keys_kit_first, .version = 1, .there = true};
     }
-    clubd_kit_sim.world.local = &made_sys;
-    clubd_kit_sim.world.local_context = &store_kit_made;
 }
 
 bool store_kit_club(const char *more) {
@@ -26,9 +24,12 @@ bool store_kit_club(const char *more) {
     if (!core_buf_init(&text, store_kit_lines, sizeof store_kit_lines)) return false;
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) core_buf_put_str(&text, core_str_from_cstr(parts[index]));
     if (core_buf_overflow(&text)) return false;
-    keys_kit_before = store_kit_before;
+    store_kit_fill();
+    keys_kit_local = &made_sys;
+    keys_kit_local_context = &store_kit_made;
     bool ready = posts_kit_club(store_kit_lines);
-    keys_kit_before = NULL;
+    keys_kit_local = NULL;
+    keys_kit_local_context = NULL;
     return ready && store_kit_settle();
 }
 

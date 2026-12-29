@@ -20,8 +20,8 @@ typedef struct trialkit_part {
     const char *words[3];
 } trialkit_part;
 
-const char *trialkit_run(const trialkit_trial *trial, const trialkit_part *part);
-bool trialkit_is_starter(char *const *words);
-int32_t trialkit_starter(int32_t count, char **words);
+__attribute__((warn_unused_result)) const char *trialkit_run(const trialkit_trial *trial, const trialkit_part *part);
+__attribute__((warn_unused_result)) bool trialkit_is_starter(char *const *words);
+__attribute__((warn_unused_result)) int32_t trialkit_starter(int32_t count, char **words);
 
 #endif

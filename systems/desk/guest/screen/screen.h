@@ -45,15 +45,15 @@ _Static_assert(offsetof(screen_state, history) == 48, "screen_state.history at 4
 _Static_assert(sizeof(screen_state) == 48 + SCREEN_HISTORY_MAX * GUEST_SCREEN_FRAME_BYTES,
                "screen_state size matches header and ring");
 
-bool screen_map_point(screen_size guest_size, screen_size scaled_size, screen_point scaled_point,
-                      screen_point *guest_point);
+__attribute__((warn_unused_result)) bool screen_map_point(screen_size guest_size, screen_size scaled_size, screen_point scaled_point,
+                                                          screen_point *guest_point);
 
-bool screen_last_frame(const screen_state *state, guest_screen_frame *out_frame);
-bool screen_history_frame(const screen_state *state, uint32_t age, guest_screen_frame *out_frame);
-bool screen_is_capturing(const screen_state *state);
-bool screen_is_console_locked(const screen_state *state);
-uint64_t screen_frame_count(const screen_state *state);
-uint32_t screen_history_count(const screen_state *state);
+__attribute__((warn_unused_result)) bool screen_last_frame(const screen_state *state, guest_screen_frame *out_frame);
+__attribute__((warn_unused_result)) bool screen_history_frame(const screen_state *state, uint32_t age, guest_screen_frame *out_frame);
+__attribute__((warn_unused_result)) bool screen_is_capturing(const screen_state *state);
+__attribute__((warn_unused_result)) bool screen_is_console_locked(const screen_state *state);
+__attribute__((warn_unused_result)) uint64_t screen_frame_count(const screen_state *state);
+__attribute__((warn_unused_result)) uint32_t screen_history_count(const screen_state *state);
 
 extern const ev_module screen_module;
 

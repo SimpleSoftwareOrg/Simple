@@ -17,30 +17,30 @@ typedef struct bench_rule {
     uint8_t account_change;
 } bench_rule;
 
-bool accounts_bench_open(void);
-const accounts_book *accounts_bench_book(void);
-int64_t accounts_bench_now(void);
+__attribute__((warn_unused_result)) bool accounts_bench_open(void);
+__attribute__((warn_unused_result)) const accounts_book *accounts_bench_book(void);
+__attribute__((warn_unused_result)) int64_t accounts_bench_now(void);
 void accounts_bench_pass(uint32_t seconds);
 void accounts_bench_lose_time(void);
 void accounts_bench_find_time(int64_t time_us);
 
-uint64_t accounts_bench_next_number(void);
-uint8_t accounts_bench_ask(const crew_asked *asked, const char *text);
-uint8_t accounts_bench_say(uint8_t what, uint64_t person, uint64_t account, uint64_t value);
-uint8_t accounts_bench_lend(uint64_t account, uint64_t person, uint64_t goal, int64_t until_us);
-uint8_t accounts_bench_bind(uint64_t person, uint64_t account, uint64_t goal);
-uint64_t accounts_bench_add(uint64_t person, uint8_t vendor);
-uint8_t accounts_bench_rule(const bench_rule *rule);
-bool accounts_bench_seat(const crew_seat_asked *seat);
-bool accounts_bench_goal(uint64_t person, uint64_t goal);
-bool accounts_bench_tick(void);
-bool accounts_bench_restart(void);
+__attribute__((warn_unused_result)) uint64_t accounts_bench_next_number(void);
+__attribute__((warn_unused_result)) uint8_t accounts_bench_ask(const crew_asked *asked, const char *text);
+__attribute__((warn_unused_result)) uint8_t accounts_bench_say(uint8_t what, uint64_t person, uint64_t account, uint64_t value);
+__attribute__((warn_unused_result)) uint8_t accounts_bench_lend(uint64_t account, uint64_t person, uint64_t goal, int64_t until_us);
+__attribute__((warn_unused_result)) uint8_t accounts_bench_bind(uint64_t person, uint64_t account, uint64_t goal);
+__attribute__((warn_unused_result)) uint64_t accounts_bench_add(uint64_t person, uint8_t vendor);
+__attribute__((warn_unused_result)) uint8_t accounts_bench_rule(const bench_rule *rule);
+__attribute__((warn_unused_result)) bool accounts_bench_seat(const crew_seat_asked *seat);
+__attribute__((warn_unused_result)) bool accounts_bench_goal(uint64_t person, uint64_t goal);
+__attribute__((warn_unused_result)) bool accounts_bench_tick(void);
+__attribute__((warn_unused_result)) bool accounts_bench_restart(void);
 
-bool accounts_bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
-uint32_t accounts_bench_count(uint16_t kind);
-uint32_t accounts_bench_outputs(void);
-uint64_t accounts_bench_bound(uint64_t person, uint64_t goal, uint8_t vendor);
-bool accounts_bench_may_use(uint64_t account, uint64_t person, uint64_t goal);
-bool accounts_bench_folds_again(void);
+__attribute__((warn_unused_result)) bool accounts_bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) uint32_t accounts_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t accounts_bench_outputs(void);
+__attribute__((warn_unused_result)) uint64_t accounts_bench_bound(uint64_t person, uint64_t goal, uint8_t vendor);
+__attribute__((warn_unused_result)) bool accounts_bench_may_use(uint64_t account, uint64_t person, uint64_t goal);
+__attribute__((warn_unused_result)) bool accounts_bench_folds_again(void);
 
 #endif

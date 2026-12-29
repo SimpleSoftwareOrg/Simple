@@ -28,9 +28,9 @@ extern hostsim uilinedesk_sim;
 extern uiline uilinedesk_line;
 extern const char uilinedesk_path[];
 
-const evhost_config *uilinedesk_hosting(void);
-bool uilinedesk_open(uint32_t pad, uint64_t seed);
-int32_t uilinedesk_start(void);
-const uilinedesk_view *uilinedesk_view_of(void);
+__attribute__((warn_unused_result)) const evhost_config *uilinedesk_hosting(void);
+__attribute__((warn_unused_result)) bool uilinedesk_open(uint32_t pad, uint64_t seed);
+__attribute__((warn_unused_result)) int32_t uilinedesk_start(void);
+__attribute__((warn_unused_result)) const uilinedesk_view *uilinedesk_view_of(void);
 
 #endif

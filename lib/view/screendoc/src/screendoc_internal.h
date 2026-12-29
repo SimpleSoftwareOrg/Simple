@@ -63,42 +63,42 @@ void screendoc_say(screendoc_judge *judge, screendoc_where where, const char *wo
 void screendoc_refuse(screendoc_judge *judge, screendoc_where where, const screendoc_reason *reason);
 void screendoc_refuse_byte(screendoc_judge *judge, screendoc_where where, size_t byte);
 void screendoc_refuse_range(screendoc_judge *judge, screendoc_where where, uint32_t least, uint32_t most);
-screendoc_where screendoc_at(const char *what);
-screendoc_names screendoc_names_text(const char *const *list, uint32_t count);
-screendoc_names screendoc_names_reads(const screendoc_rules *rules);
-screendoc_names screendoc_names_presses(const screendoc_rules *rules);
-screendoc_names screendoc_names_arguments(const screendoc_read *read);
-screendoc_names screendoc_names_parameters(const screendoc_rules *rules);
-screendoc_names screendoc_names_kinds(void);
-screendoc_names screendoc_names_settings(const screendoc_kind *kind);
-screendoc_names screendoc_names_sources(const screendoc *doc);
-screendoc_names screendoc_names_row(const screendoc_part *part);
-bool screendoc_names_have(const screendoc_names *names, core_str_t name);
-bool screendoc_only(screendoc_judge *judge, screendoc_where where, const json_value_t *value, screendoc_names names);
+__attribute__((warn_unused_result)) screendoc_where screendoc_at(const char *what);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_text(const char *const *list, uint32_t count);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_reads(const screendoc_rules *rules);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_presses(const screendoc_rules *rules);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_arguments(const screendoc_read *read);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_parameters(const screendoc_rules *rules);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_kinds(void);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_settings(const screendoc_kind *kind);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_sources(const screendoc *doc);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_row(const screendoc_part *part);
+__attribute__((warn_unused_result)) bool screendoc_names_have(const screendoc_names *names, core_str_t name);
+__attribute__((warn_unused_result)) bool screendoc_only(screendoc_judge *judge, screendoc_where where, const json_value_t *value, screendoc_names names);
 
-core_str_t screendoc_text(const json_value_t *value);
-const json_value_t *screendoc_get(const json_value_t *value, const char *key);
-bool screendoc_within(const json_value_t *value, int32_t least, int32_t most);
-bool screendoc_is(const json_value_t *part, const char *component);
+__attribute__((warn_unused_result)) core_str_t screendoc_text(const json_value_t *value);
+__attribute__((warn_unused_result)) const json_value_t *screendoc_get(const json_value_t *value, const char *key);
+__attribute__((warn_unused_result)) bool screendoc_within(const json_value_t *value, int32_t least, int32_t most);
+__attribute__((warn_unused_result)) bool screendoc_is(const json_value_t *part, const char *component);
 
 void screendoc_literal(screendoc_judge *judge, screendoc_where where, core_str_t text);
 
 void screendoc_about(screendoc_judge *judge, const json_value_t *root);
 void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source);
 void screendoc_argument_judge(screendoc_judge *judge, screendoc_where where, const screendoc_argument *argument, const json_value_t *given);
-const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name);
+__attribute__((warn_unused_result)) const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name);
 
 void screendoc_mark_shown(screendoc_source *source, const rows_field *column, const rows_list *list);
 
-const screendoc_kind *screendoc_kind_of(const json_value_t *part);
-uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
+__attribute__((warn_unused_result)) const screendoc_kind *screendoc_kind_of(const json_value_t *part);
+__attribute__((warn_unused_result)) uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
 void screendoc_buttons(screendoc_judge *judge);
-const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name);
-const screendoc_press *screendoc_move_named(core_str_t name);
+__attribute__((warn_unused_result)) const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name);
+__attribute__((warn_unused_result)) const screendoc_press *screendoc_move_named(core_str_t name);
 void screendoc_parts(screendoc_judge *judge, const json_value_t *list);
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under);
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given);
-screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t path);
+__attribute__((warn_unused_result)) screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t path);
 void screendoc_verbatim(const screendoc_spot *spot);
 void screendoc_path_only(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given);
@@ -115,13 +115,13 @@ typedef struct screendoc_piece {
     uint8_t reserved[6];
 } screendoc_piece;
 
-bool screendoc_piece_next(core_str_t *left, screendoc_piece *piece);
-core_str_t screendoc_pattern(const json_value_t *value);
+__attribute__((warn_unused_result)) bool screendoc_piece_next(core_str_t *left, screendoc_piece *piece);
+__attribute__((warn_unused_result)) core_str_t screendoc_pattern(const json_value_t *value);
 
 enum { SCREENDOC_NO_SOURCE = 255 };
 
 void screendoc_walk_begin(screendoc *doc, const screendoc_feed *feed);
-const screendoc_stop *screendoc_walk_next(screendoc *doc);
+__attribute__((warn_unused_result)) const screendoc_stop *screendoc_walk_next(screendoc *doc);
 
 typedef struct screendoc_size {
     size_t bytes;
@@ -132,6 +132,6 @@ typedef struct screendoc_size {
 
 enum { SCREENDOC_LINE_LETTERS = 40 };
 
-screendoc_size screendoc_words_size(const json_value_t *words, const json_value_t *row, size_t width);
+__attribute__((warn_unused_result)) screendoc_size screendoc_words_size(const json_value_t *words, const json_value_t *row, size_t width);
 
 #endif

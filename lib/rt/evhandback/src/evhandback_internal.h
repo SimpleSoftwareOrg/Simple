@@ -19,10 +19,10 @@ typedef struct evhandback_scan_args {
     uint64_t *record_count;
 } evhandback_scan_args;
 
-bool evhandback_same_name(core_str_t left, core_str_t right);
-bool evhandback_is_poison_mark(core_str_t base, core_str_t candidate);
-bool evhandback_valid_name(core_str_t name);
-evhandback_verdict evhandback_copy_file(const evhandback_config *config, evhandback_report *report);
-evhandback_verdict evhandback_scan_file(const evhandback_scan_args *args, evhandback_report *report);
+__attribute__((warn_unused_result)) bool evhandback_same_name(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) bool evhandback_is_poison_mark(core_str_t base, core_str_t candidate);
+__attribute__((warn_unused_result)) bool evhandback_valid_name(core_str_t name);
+__attribute__((warn_unused_result)) evhandback_verdict evhandback_copy_file(const evhandback_config *config, evhandback_report *report);
+__attribute__((warn_unused_result)) evhandback_verdict evhandback_scan_file(const evhandback_scan_args *args, evhandback_report *report);
 
 #endif

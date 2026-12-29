@@ -40,9 +40,9 @@ typedef struct boxcall {
     char scratch[ATTEMPTFILE_CLOSED_BYTES];
 } boxcall;
 
-boxcall_answer boxcall_look(boxcall *call, const attemptfile_key *key, attemptfile_end *end);
-bool boxcall_order(const boxcall *call, const attemptfile_key *key, boxcall_word word);
-bool boxcall_stop(const boxcall *call, const attemptfile_key *key);
-boxcall_forgotten boxcall_forget(boxcall *call, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxcall_answer boxcall_look(boxcall *call, const attemptfile_key *key, attemptfile_end *end);
+__attribute__((warn_unused_result)) bool boxcall_order(const boxcall *call, const attemptfile_key *key, boxcall_word word);
+__attribute__((warn_unused_result)) bool boxcall_stop(const boxcall *call, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxcall_forgotten boxcall_forget(boxcall *call, const attemptfile_key *key);
 
 #endif

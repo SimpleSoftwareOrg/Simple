@@ -95,12 +95,14 @@ typedef enum landask_field {
     LANDASK_FIELDS
 } landask_field;
 
-landask_refusal landask_question(core_buf_t *into, const landask_case *given, const landask_table *table, buildask_question *out);
-landask_field landask_answer(const landask_case *given, const landask_reply *reply, buildask_answer *out);
-landask_refusal landask_ask_lists(const landask_list_bufs *into, const landask_case *given, const landask_table *table,
-                                  landask_lists *out);
-bool landask_take_lists(const landask_lists *asked, const buildask_answer *tree, const buildask_answer *ahead, landask_listed *out);
-const char *landask_refusal_text(landask_refusal refusal);
-const char *landask_field_text(landask_field field);
+__attribute__((warn_unused_result)) landask_refusal landask_question(core_buf_t *into, const landask_case *given, const landask_table *table,
+                                                                     buildask_question *out);
+__attribute__((warn_unused_result)) landask_field landask_answer(const landask_case *given, const landask_reply *reply, buildask_answer *out);
+__attribute__((warn_unused_result)) landask_refusal landask_ask_lists(const landask_list_bufs *into, const landask_case *given, const landask_table *table,
+                                                                      landask_lists *out);
+__attribute__((warn_unused_result)) bool landask_take_lists(const landask_lists *asked, const buildask_answer *tree, const buildask_answer *ahead,
+                                                            landask_listed *out);
+__attribute__((warn_unused_result)) const char *landask_refusal_text(landask_refusal refusal);
+__attribute__((warn_unused_result)) const char *landask_field_text(landask_field field);
 
 #endif

@@ -96,8 +96,10 @@ typedef struct checkrule_answer {
     bool moves;
 } checkrule_answer;
 
-checkrule_limits checkrule_usual(void);
-checkrule_answer checkrule_next(const checkrule_figures *figures, const checkrule_facts *facts, const checkrule_limits *limits);
-bool checkrule_stage_may_follow(checkrule_stage stage, checkrule_stage asked, uint32_t days, const checkrule_limits *limits);
+__attribute__((warn_unused_result)) checkrule_limits checkrule_usual(void);
+__attribute__((warn_unused_result)) checkrule_answer checkrule_next(const checkrule_figures *figures, const checkrule_facts *facts,
+                                                                    const checkrule_limits *limits);
+__attribute__((warn_unused_result)) bool checkrule_stage_may_follow(checkrule_stage stage, checkrule_stage asked, uint32_t days,
+                                                                    const checkrule_limits *limits);
 
 #endif

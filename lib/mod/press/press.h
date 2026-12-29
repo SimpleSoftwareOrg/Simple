@@ -112,17 +112,17 @@ _Static_assert(offsetof(press_row, told) == 324, "press_row.told is at 324");
 _Static_assert(sizeof(press_book) == 139552, "press_book is 139552 bytes");
 _Static_assert(sizeof(press_state) == 142640, "press_state is 142640 bytes");
 
-bool press_settings_init(press_settings *settings, uint32_t book_cap, uint32_t open_cap, uint32_t timeout_s);
-bool press_settings_add(press_settings *settings, const press_rule *rule);
-bool press_state_init(press_state *state, const press_settings *settings);
-bool press_conn_valid(uint64_t conn, uint64_t starts);
-clockwake_need press_need(const press_book *book, int64_t time_us);
-bool press_has_room(const press_book *book);
-bool press_person_waits(const press_book *book, uint32_t person);
-press_status press_lookup(const press_book *book, const press_wanted *wanted);
-press_status press_was(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES], uint32_t person,
-                       const press_row **row);
-const char *press_full_message(void);
+__attribute__((warn_unused_result)) bool press_settings_init(press_settings *settings, uint32_t book_cap, uint32_t open_cap, uint32_t timeout_s);
+__attribute__((warn_unused_result)) bool press_settings_add(press_settings *settings, const press_rule *rule);
+__attribute__((warn_unused_result)) bool press_state_init(press_state *state, const press_settings *settings);
+__attribute__((warn_unused_result)) bool press_conn_valid(uint64_t conn, uint64_t starts);
+__attribute__((warn_unused_result)) clockwake_need press_need(const press_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) bool press_has_room(const press_book *book);
+__attribute__((warn_unused_result)) bool press_person_waits(const press_book *book, uint32_t person);
+__attribute__((warn_unused_result)) press_status press_lookup(const press_book *book, const press_wanted *wanted);
+__attribute__((warn_unused_result)) press_status press_was(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES], uint32_t person,
+                                                           const press_row **row);
+__attribute__((warn_unused_result)) const char *press_full_message(void);
 
 extern const ev_module press_module;
 extern const clockwake_probe press_clock_probe;

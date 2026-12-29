@@ -28,8 +28,8 @@ typedef struct looptree {
     looptree_level level[LOOPTREE_DEEP];
 } looptree;
 
-loopworld_tree looptree_look(looptree *tree, const loopworld_output *output);
-loopworld_tree looptree_clear(looptree *tree, const loopworld_output *output, uint64_t *bytes);
-bool looptree_opened(core_str_t folder);
+__attribute__((warn_unused_result)) loopworld_tree looptree_look(looptree *tree, const loopworld_output *output);
+__attribute__((warn_unused_result)) loopworld_tree looptree_clear(looptree *tree, const loopworld_output *output, uint64_t *bytes);
+__attribute__((warn_unused_result)) bool looptree_opened(core_str_t folder);
 
 #endif

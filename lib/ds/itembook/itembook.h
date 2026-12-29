@@ -306,29 +306,30 @@ typedef struct itembook_known {
     itembook_how how;
 } itembook_known;
 
-itembook_answer itembook_opened(const itembook *book, const itembook_item *fact);
-itembook_rc itembook_moved(const itembook *book, const itembook_move *fact);
-itembook_rc itembook_stage_opened(const itembook *book, const itembook_stage *fact);
-itembook_rc itembook_stage_closed(const itembook *book, const itembook_stage *fact);
-itembook_rc itembook_reworded(const itembook *book, const itembook_words *fact);
-itembook_rc itembook_needs(const itembook *book, const itembook_need *fact);
-itembook_rc itembook_closed(const itembook *book, const itembook_close *fact);
-uint32_t itembook_sweep(const itembook *book, uint64_t now_ms);
-const itembook_row *itembook_find(const itembook *book, const itembook_key *key);
-itembook_known itembook_knows(const itembook *book, const itembook_cause *cause, uint64_t now_ms);
-bool itembook_closed_for(const itembook *book, const itembook_cause *cause, const itembook_version *version, uint64_t now_ms);
-uint64_t itembook_stages(const itembook *book, const itembook_key *key);
-bool itembook_waits(const itembook *book, const itembook_key *key);
-uint32_t itembook_waits_for(const itembook *book, const itembook_key *item, const itembook_key *other);
-itembook_rc itembook_step_started(const itembook *book, const itembook_begin *fact);
-itembook_rc itembook_step_ended(const itembook *book, const itembook_end *fact);
-itembook_rc itembook_limited(const itembook *book, const itembook_limit *fact);
-itembook_rc itembook_goes_on(const itembook *book, const itembook_key *item);
-itembook_answer itembook_goal_opened(const itembook *book, const itembook_item *fact, const itembook_key *parks);
-itembook_rc itembook_goal_parked(const itembook *book, const itembook_key *goal);
-itembook_rc itembook_goal_resumed(const itembook *book, const itembook_key *goal, const itembook_key *parks);
-itembook_rc itembook_may_start(const itembook *book, const itembook_key *item);
-itembook_question itembook_asks(const itembook *book, const itembook_key *item);
-itembook_room itembook_left(const itembook *book, const itembook_key *item);
+__attribute__((warn_unused_result)) itembook_answer itembook_opened(const itembook *book, const itembook_item *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_moved(const itembook *book, const itembook_move *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_stage_opened(const itembook *book, const itembook_stage *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_stage_closed(const itembook *book, const itembook_stage *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_reworded(const itembook *book, const itembook_words *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_needs(const itembook *book, const itembook_need *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_closed(const itembook *book, const itembook_close *fact);
+__attribute__((warn_unused_result)) uint32_t itembook_sweep(const itembook *book, uint64_t now_ms);
+__attribute__((warn_unused_result)) const itembook_row *itembook_find(const itembook *book, const itembook_key *key);
+__attribute__((warn_unused_result)) itembook_known itembook_knows(const itembook *book, const itembook_cause *cause, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool itembook_closed_for(const itembook *book, const itembook_cause *cause, const itembook_version *version,
+                                                             uint64_t now_ms);
+__attribute__((warn_unused_result)) uint64_t itembook_stages(const itembook *book, const itembook_key *key);
+__attribute__((warn_unused_result)) bool itembook_waits(const itembook *book, const itembook_key *key);
+__attribute__((warn_unused_result)) uint32_t itembook_waits_for(const itembook *book, const itembook_key *item, const itembook_key *other);
+__attribute__((warn_unused_result)) itembook_rc itembook_step_started(const itembook *book, const itembook_begin *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_step_ended(const itembook *book, const itembook_end *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_limited(const itembook *book, const itembook_limit *fact);
+__attribute__((warn_unused_result)) itembook_rc itembook_goes_on(const itembook *book, const itembook_key *item);
+__attribute__((warn_unused_result)) itembook_answer itembook_goal_opened(const itembook *book, const itembook_item *fact, const itembook_key *parks);
+__attribute__((warn_unused_result)) itembook_rc itembook_goal_parked(const itembook *book, const itembook_key *goal);
+__attribute__((warn_unused_result)) itembook_rc itembook_goal_resumed(const itembook *book, const itembook_key *goal, const itembook_key *parks);
+__attribute__((warn_unused_result)) itembook_rc itembook_may_start(const itembook *book, const itembook_key *item);
+__attribute__((warn_unused_result)) itembook_question itembook_asks(const itembook *book, const itembook_key *item);
+__attribute__((warn_unused_result)) itembook_room itembook_left(const itembook *book, const itembook_key *item);
 
 #endif

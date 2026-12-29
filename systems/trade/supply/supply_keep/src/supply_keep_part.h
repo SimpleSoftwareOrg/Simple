@@ -8,8 +8,8 @@
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/supply/supply_keep/supply_keep.h"
 
-supply_supplier *supply_keep_supplier(supply_book *book, const char eik[SUPPLY_EIK_BYTES]);
-supply_article *supply_keep_article(supply_supplier *supplier, const char code[SUPPLY_CODE_BYTES]);
+__attribute__((warn_unused_result)) supply_supplier *supply_keep_supplier(supply_book *book, const char eik[SUPPLY_EIK_BYTES]);
+__attribute__((warn_unused_result)) supply_article *supply_keep_article(supply_supplier *supplier, const char code[SUPPLY_CODE_BYTES]);
 void supply_keep_add_price(supply_book *book, supply_article *article, const supply_price *price);
 void supply_keep_count(uint32_t *counter);
 

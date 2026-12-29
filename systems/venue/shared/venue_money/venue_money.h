@@ -72,14 +72,14 @@ _Static_assert(VENUE_MONEY_LABEL_MAX == BOOKS_DEVICE_LABEL_MAX, "the label text 
 
 extern const ev_module venue_money_module;
 
-const venue_money_night *venue_money_night_at(const venue_money_money *state, size_t index);
-const venue_money_night *venue_money_night_of(const venue_money_money *state, int32_t night);
-bool venue_money_night_final(const venue_money_money *state, int32_t night);
-const venue_money_hour *venue_money_hour_of(const venue_money_night *night, uint32_t lane, uint32_t hour);
-uint32_t venue_money_night_count(const venue_money_money *state);
-const venue_money_device *venue_money_device_of(const venue_money_money *state, uint8_t device);
-bool venue_money_device_active(const venue_money_money *state, uint8_t device, int32_t month_day);
-core_str_t venue_money_device_label(const venue_money_device *device);
-uint32_t venue_money_device_count(const venue_money_money *state);
+__attribute__((warn_unused_result)) const venue_money_night *venue_money_night_at(const venue_money_money *state, size_t index);
+__attribute__((warn_unused_result)) const venue_money_night *venue_money_night_of(const venue_money_money *state, int32_t night);
+__attribute__((warn_unused_result)) bool venue_money_night_final(const venue_money_money *state, int32_t night);
+__attribute__((warn_unused_result)) const venue_money_hour *venue_money_hour_of(const venue_money_night *night, uint32_t lane, uint32_t hour);
+__attribute__((warn_unused_result)) uint32_t venue_money_night_count(const venue_money_money *state);
+__attribute__((warn_unused_result)) const venue_money_device *venue_money_device_of(const venue_money_money *state, uint8_t device);
+__attribute__((warn_unused_result)) bool venue_money_device_active(const venue_money_money *state, uint8_t device, int32_t month_day);
+__attribute__((warn_unused_result)) core_str_t venue_money_device_label(const venue_money_device *device);
+__attribute__((warn_unused_result)) uint32_t venue_money_device_count(const venue_money_money *state);
 
 #endif

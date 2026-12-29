@@ -76,15 +76,15 @@ _Static_assert(sizeof(keyring_state) == sizeof(keyring_keys) + sizeof(keyring_op
 extern const ev_module keyring_module;
 extern const clockwake_probe keyring_clock_probe;
 
-clockwake_need keyring_need(const keyring_agreed *agreed, int64_t time_us);
-clockwake_need keyring_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need keyring_need(const keyring_agreed *agreed, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need keyring_need_view(const ev_view *view, int64_t time_us);
 
-bool keyring_short_form(const char *public_part, uint32_t public_bytes, char text[KEYRING_SHORT_FORM_BYTES]);
-bool keyring_out_digest(const keyring_opener *opener, uint8_t why, uint8_t digest[ACTS_DIGEST_BYTES]);
-keyring_lock keyring_lock_of(const keyring_openers *openers, const keyring_book *book, const keyring_run *run);
-keyring_door keyring_door_of(const keyring_openers *openers, const keyring_book *book, const keyring_run *run);
-const char *keyring_door_text(keyring_door door);
-keyring_safety keyring_safety_of(const keyring_key *key, const keyring_choice *choice);
-keyring_start keyring_at_start(const keyring_keys *keys, uint16_t key, uint32_t version_in_book);
+__attribute__((warn_unused_result)) bool keyring_short_form(const char *public_part, uint32_t public_bytes, char text[KEYRING_SHORT_FORM_BYTES]);
+__attribute__((warn_unused_result)) bool keyring_out_digest(const keyring_opener *opener, uint8_t why, uint8_t digest[ACTS_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) keyring_lock keyring_lock_of(const keyring_openers *openers, const keyring_book *book, const keyring_run *run);
+__attribute__((warn_unused_result)) keyring_door keyring_door_of(const keyring_openers *openers, const keyring_book *book, const keyring_run *run);
+__attribute__((warn_unused_result)) const char *keyring_door_text(keyring_door door);
+__attribute__((warn_unused_result)) keyring_safety keyring_safety_of(const keyring_key *key, const keyring_choice *choice);
+__attribute__((warn_unused_result)) keyring_start keyring_at_start(const keyring_keys *keys, uint16_t key, uint32_t version_in_book);
 
 #endif

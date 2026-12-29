@@ -55,6 +55,6 @@ typedef struct publish_rows {
 
 extern const char *const publish_rows_programs[PUBLISH_ROWS_COUNT];
 
-bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows);
+__attribute__((warn_unused_result)) bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows);
 
 #endif

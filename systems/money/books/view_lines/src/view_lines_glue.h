@@ -66,26 +66,26 @@ typedef struct view_lines_page {
 
 enum { VIEW_LINES_OBJECT_ACCOUNT = 0, VIEW_LINES_OBJECT_STATEMENT = 1, VIEW_LINES_OBJECT_LINE = 2, VIEW_LINES_OBJECT_TEXT = 3 };
 
-const bankbook_book *view_lines_read_book(const ev_view *view);
-const recon_matches *view_lines_read_matches(const ev_view *view);
-const money_ledger_shared_ledger *view_lines_read_ledger(const ev_view *view);
-unsigned char *view_lines_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const bankbook_book *view_lines_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const recon_matches *view_lines_read_matches(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_lines_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_lines_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void view_lines_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
 void view_lines_on_answered_batch(const ev_view *view, const ev_head *head, const books_answered_batch *event,
                                   ev_out *out);
-view_lines_plan view_lines_plan_for(const view_lines_subject *subject, uint32_t tail_bytes);
-view_lines_plan view_lines_plan_batch(const view_lines_batch_subject *subject, uint32_t tail_bytes);
-bool view_lines_write_failed(const view_lines_subject *subject);
-bool view_lines_batch_succeeded(const view_lines_batch_subject *subject);
+__attribute__((warn_unused_result)) view_lines_plan view_lines_plan_for(const view_lines_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_lines_plan view_lines_plan_batch(const view_lines_batch_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool view_lines_write_failed(const view_lines_subject *subject);
+__attribute__((warn_unused_result)) bool view_lines_batch_succeeded(const view_lines_batch_subject *subject);
 
-int64_t view_lines_sum(int64_t first, int64_t second);
-int64_t view_lines_sub(int64_t first, int64_t second);
-int64_t view_lines_magnitude(int64_t value);
+__attribute__((warn_unused_result)) int64_t view_lines_sum(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_lines_sub(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_lines_magnitude(int64_t value);
 void view_lines_put_label(rows *builder, const bankbook_book *book, uint32_t account);
 void view_lines_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset);
-uint16_t view_lines_currency_of(const bankbook_book *book, uint32_t account);
-core_str_t view_lines_label_of(const books_bankbook_account_set *held);
+__attribute__((warn_unused_result)) uint16_t view_lines_currency_of(const bankbook_book *book, uint32_t account);
+__attribute__((warn_unused_result)) core_str_t view_lines_label_of(const books_bankbook_account_set *held);
 
 void view_lines_put_words(rows *builder, const bankbook_book *book, const view_lines_refusal *refusal);
 void view_lines_put_refusal(rows *builder, const bankbook_book *book, const view_lines_refusal *refusal);
@@ -101,11 +101,11 @@ void view_lines_put_not_recorded(rows *builder, const char *done);
 
 void view_lines_collect(view_lines_subject *subject);
 void view_lines_sort(const view_lines_subject *subject, size_t count);
-bool view_lines_listed(const view_lines_subject *subject, uint32_t item);
+__attribute__((warn_unused_result)) bool view_lines_listed(const view_lines_subject *subject, uint32_t item);
 void view_lines_put_item(rows *builder, const view_lines_subject *subject, uint32_t item);
-int64_t view_lines_item_amount(const view_lines_subject *subject, uint32_t item);
-bool view_lines_item_voided(const view_lines_subject *subject, uint32_t item);
-bool view_lines_item_settled(const view_lines_subject *subject, uint32_t item);
-int64_t view_lines_item_open(const view_lines_subject *subject, uint32_t item);
+__attribute__((warn_unused_result)) int64_t view_lines_item_amount(const view_lines_subject *subject, uint32_t item);
+__attribute__((warn_unused_result)) bool view_lines_item_voided(const view_lines_subject *subject, uint32_t item);
+__attribute__((warn_unused_result)) bool view_lines_item_settled(const view_lines_subject *subject, uint32_t item);
+__attribute__((warn_unused_result)) int64_t view_lines_item_open(const view_lines_subject *subject, uint32_t item);
 
 #endif

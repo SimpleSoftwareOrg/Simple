@@ -136,12 +136,12 @@ typedef enum {
     FACE_STATE_TONES
 } face_fault;
 
-face_fault face_look_check(const face_look *look);
-face_fault face_book_check(const face_book *book, core_arena_t *arena, const char **name);
-face_fault face_sources_check(const face_source *sources, uint32_t count, const char **name);
-face_fault face_states_check(const face_states *states, const char **word);
-const rows_field *face_column_named(const rows_table *thing, core_str_t path);
-const face_look *face_look_of(const face_book *book, core_str_t read);
-const face_state *face_state_of(const face_states *states, core_str_t word);
+__attribute__((warn_unused_result)) face_fault face_look_check(const face_look *look);
+__attribute__((warn_unused_result)) face_fault face_book_check(const face_book *book, core_arena_t *arena, const char **name);
+__attribute__((warn_unused_result)) face_fault face_sources_check(const face_source *sources, uint32_t count, const char **name);
+__attribute__((warn_unused_result)) face_fault face_states_check(const face_states *states, const char **word);
+__attribute__((warn_unused_result)) const rows_field *face_column_named(const rows_table *thing, core_str_t path);
+__attribute__((warn_unused_result)) const face_look *face_look_of(const face_book *book, core_str_t read);
+__attribute__((warn_unused_result)) const face_state *face_state_of(const face_states *states, core_str_t word);
 
 #endif

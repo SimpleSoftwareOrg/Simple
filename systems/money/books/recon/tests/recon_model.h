@@ -82,21 +82,21 @@ typedef struct model_text {
 } model_text;
 
 void recon_model_reset(model_book *book, uint32_t pool_used);
-bool model_fold_member(model_book *book, const books_recon_member_added *member, model_text tail);
-bool model_fold_dissolved(model_book *book, const books_recon_dissolved *dissolved, model_text tail);
-bool model_fold_text(model_book *book, const books_recon_text_set *text_set, model_text tail);
+__attribute__((warn_unused_result)) bool model_fold_member(model_book *book, const books_recon_member_added *member, model_text tail);
+__attribute__((warn_unused_result)) bool model_fold_dissolved(model_book *book, const books_recon_dissolved *dissolved, model_text tail);
+__attribute__((warn_unused_result)) bool model_fold_text(model_book *book, const books_recon_text_set *text_set, model_text tail);
 void recon_model_fold_rejected(model_book *book);
 
-const model_match *model_match_of(const model_book *book, uint32_t match);
-int64_t model_allocated(const model_book *book, uint8_t kind, uint32_t ref);
-uint32_t model_unbalanced(const model_book *book, uint8_t kind, uint32_t ref);
-uint32_t model_month_unbalanced(const model_book *book, int32_t month);
-bool recon_model_same(const model_member *held, const books_recon_member_added *member);
-int64_t model_add_saturated(int64_t base, int64_t amount);
-bool model_add_checked(int64_t base, int64_t amount, int64_t *sum);
+__attribute__((warn_unused_result)) const model_match *model_match_of(const model_book *book, uint32_t match);
+__attribute__((warn_unused_result)) int64_t model_allocated(const model_book *book, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) uint32_t model_unbalanced(const model_book *book, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) uint32_t model_month_unbalanced(const model_book *book, int32_t month);
+__attribute__((warn_unused_result)) bool recon_model_same(const model_member *held, const books_recon_member_added *member);
+__attribute__((warn_unused_result)) int64_t model_add_saturated(int64_t base, int64_t amount);
+__attribute__((warn_unused_result)) bool model_add_checked(int64_t base, int64_t amount, int64_t *sum);
 
-uint8_t model_check_member(const model_view *view, const fuzz_input *input, books_recon_member_added *fact);
-uint8_t model_check_dissolve(const model_view *view, const fuzz_input *input);
-bool model_step_add(model_step *step, const model_book *book, const books_recon_member_added *fact);
+__attribute__((warn_unused_result)) uint8_t model_check_member(const model_view *view, const fuzz_input *input, books_recon_member_added *fact);
+__attribute__((warn_unused_result)) uint8_t model_check_dissolve(const model_view *view, const fuzz_input *input);
+__attribute__((warn_unused_result)) bool model_step_add(model_step *step, const model_book *book, const books_recon_member_added *fact);
 
 #endif

@@ -75,16 +75,16 @@ typedef struct run_clone_state {
 
 extern const ev_module run_clone_module;
 
-bool run_clone_has_asked(const run_clone_slot *slot);
-bool run_clone_asked_ok(const run_clone_wanted *want);
-run_clone_slot run_clone_fresh(const run_clone_wanted *want, uint64_t age);
-uint32_t run_clone_index(const run_clone_table *table, uint64_t run_id);
-uint32_t run_clone_step_index(const run_clone_table *table, uint64_t step_id);
-uint32_t run_clone_room(const run_clone_table *table);
-uint32_t run_clone_follow_index(const run_clone_table *table, uint64_t run_id);
-uint32_t run_clone_follow_room(const run_clone_table *table, uint64_t run_id);
-uint8_t run_clone_refusal(const run_clone_table *table, const run_clone_wanted *want);
-uint8_t run_clone_verdict(const run_clone_slot *slot, const proc_exited *exited);
-uint8_t run_clone_diff_verdict(const run_clone_follow *follow);
+__attribute__((warn_unused_result)) bool run_clone_has_asked(const run_clone_slot *slot);
+__attribute__((warn_unused_result)) bool run_clone_asked_ok(const run_clone_wanted *want);
+__attribute__((warn_unused_result)) run_clone_slot run_clone_fresh(const run_clone_wanted *want, uint64_t age);
+__attribute__((warn_unused_result)) uint32_t run_clone_index(const run_clone_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_clone_step_index(const run_clone_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint32_t run_clone_room(const run_clone_table *table);
+__attribute__((warn_unused_result)) uint32_t run_clone_follow_index(const run_clone_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_clone_follow_room(const run_clone_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t run_clone_refusal(const run_clone_table *table, const run_clone_wanted *want);
+__attribute__((warn_unused_result)) uint8_t run_clone_verdict(const run_clone_slot *slot, const proc_exited *exited);
+__attribute__((warn_unused_result)) uint8_t run_clone_diff_verdict(const run_clone_follow *follow);
 
 #endif

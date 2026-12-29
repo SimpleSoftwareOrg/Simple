@@ -21,18 +21,18 @@ extern guardbench_seen guardbench_told;
 extern evtest_kit guardbench_kit;
 extern int64_t guardbench_now_us;
 
-bool guardbench_open(uint32_t limit);
-bool guardbench_begin(void);
-bool guardbench_start(void);
-bool guardbench_tick(uint32_t missed);
-bool guardbench_minutes(uint32_t count);
-bool guardbench_seconds(uint32_t count);
-bool guardbench_refuse(uint16_t ask, guardbench_act act);
-bool guardbench_refuse_often(uint16_t ask, uint32_t count);
-bool guardbench_refuse_tick(uint32_t missed);
-evtest_rc guardbench_fold(uint16_t kind, const void *payload, uint32_t bytes);
-const stepguard_counts *guardbench_counts(void);
-const stepguard_row *guardbench_row(uint16_t ask);
-uint32_t guardbench_recent(uint16_t ask);
+__attribute__((warn_unused_result)) bool guardbench_open(uint32_t limit);
+__attribute__((warn_unused_result)) bool guardbench_begin(void);
+__attribute__((warn_unused_result)) bool guardbench_start(void);
+__attribute__((warn_unused_result)) bool guardbench_tick(uint32_t missed);
+__attribute__((warn_unused_result)) bool guardbench_minutes(uint32_t count);
+__attribute__((warn_unused_result)) bool guardbench_seconds(uint32_t count);
+__attribute__((warn_unused_result)) bool guardbench_refuse(uint16_t ask, guardbench_act act);
+__attribute__((warn_unused_result)) bool guardbench_refuse_often(uint16_t ask, uint32_t count);
+__attribute__((warn_unused_result)) bool guardbench_refuse_tick(uint32_t missed);
+__attribute__((warn_unused_result)) evtest_rc guardbench_fold(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) const stepguard_counts *guardbench_counts(void);
+__attribute__((warn_unused_result)) const stepguard_row *guardbench_row(uint16_t ask);
+__attribute__((warn_unused_result)) uint32_t guardbench_recent(uint16_t ask);
 
 #endif

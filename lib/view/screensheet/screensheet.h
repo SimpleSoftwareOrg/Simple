@@ -121,15 +121,15 @@ typedef struct screensheet_room {
 _Static_assert(sizeof(screensheet) == sizeof(core_buf_t) + 6664, "screensheet size");
 _Static_assert(sizeof(screensheet_shown) == 1008, "screensheet_shown size");
 
-bool screensheet_read(screensheet *sheet, core_str_t text, size_t sheet_max);
-bool screensheet_write(const screensheet *sheet, size_t sheet_max, core_buf_t *text);
+__attribute__((warn_unused_result)) bool screensheet_read(screensheet *sheet, core_str_t text, size_t sheet_max);
+__attribute__((warn_unused_result)) bool screensheet_write(const screensheet *sheet, size_t sheet_max, core_buf_t *text);
 void screensheet_lay(const screensheet_stand *stand, screensheet_laid *laid);
-bool screensheet_apply(const screensheet_asked *asked, core_str_t instruction, screensheet_room *room, core_buf_t *text);
-bool screensheet_says(const screensheet_fault *fault, core_buf_t *text);
-const screenblock_row *screensheet_row_of(const screenblock_table *blocks, core_str_t name);
-const screenblock_setting *screensheet_setting_of(const screenblock_row *row, core_str_t key);
-bool screensheet_value_fits(const screenblock_setting *setting, core_str_t value);
-core_str_t screensheet_name_text(const screensheet_name *name);
-core_str_t screensheet_value_text(const screensheet_set *set);
+__attribute__((warn_unused_result)) bool screensheet_apply(const screensheet_asked *asked, core_str_t instruction, screensheet_room *room, core_buf_t *text);
+__attribute__((warn_unused_result)) bool screensheet_says(const screensheet_fault *fault, core_buf_t *text);
+__attribute__((warn_unused_result)) const screenblock_row *screensheet_row_of(const screenblock_table *blocks, core_str_t name);
+__attribute__((warn_unused_result)) const screenblock_setting *screensheet_setting_of(const screenblock_row *row, core_str_t key);
+__attribute__((warn_unused_result)) bool screensheet_value_fits(const screenblock_setting *setting, core_str_t value);
+__attribute__((warn_unused_result)) core_str_t screensheet_name_text(const screensheet_name *name);
+__attribute__((warn_unused_result)) core_str_t screensheet_value_text(const screensheet_set *set);
 
 #endif

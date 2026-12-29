@@ -39,9 +39,9 @@ typedef struct uilook_room {
 
 extern const uiscreens_look uilook_look;
 
-bool uilook_init(uilook_room *room, uiscreens *screens, const uiscreens_look *look, uint32_t surfaces);
-a2ui_view_rc_t uilook_draw(const uilook_state *state, const uiscreens_draw *draw);
-core_str_t uilook_pad(char *room, uint32_t pad, int64_t count);
+__attribute__((warn_unused_result)) bool uilook_init(uilook_room *room, uiscreens *screens, const uiscreens_look *look, uint32_t surfaces);
+__attribute__((warn_unused_result)) a2ui_view_rc_t uilook_draw(const uilook_state *state, const uiscreens_draw *draw);
+__attribute__((warn_unused_result)) core_str_t uilook_pad(char *room, uint32_t pad, int64_t count);
 void uilook_full(core_buf_t *out, uint64_t count);
 void uilook_diff(core_buf_t *out, uint64_t count);
 void uilook_delete(core_buf_t *out, const char *surface);

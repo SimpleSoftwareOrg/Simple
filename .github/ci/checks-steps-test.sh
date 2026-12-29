@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # .github/ci/checks-steps-test.sh: ci.yml against checks-steps.tsv. Each line of the list stands in exactly one step of its job (`every`: of each
-# checks job), under the condition that the list names; each step of these jobs that runs something has a line; and `ci green` needs each of
-# these jobs. Then the same on workflows with one fault each, which it must refuse. Needs bash and python3 (yaml).
+# checks job), under the condition that the list names; each step of these jobs that runs something has a line; each of these jobs is left out only in
+# a ready pull request that leaves everything to the merge queue, by the one condition that way.sh is told too; and `ci green` needs each of them and
+# is itself never left out. Then the same on workflows with one fault each, which it must refuse. Needs bash and python3 (yaml).
 set -euo pipefail
 exec python3 -B - "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" << 'PY'
 import copy, pathlib, re, sys, yaml
@@ -10,6 +11,9 @@ workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())["jobs
 rows = [line.split("\t") for line in (root / ".github/ci/checks-steps.tsv").read_text().splitlines() if line and not line.startswith("#")]
 UNTESTED = "env.TESTED != 'true'"
 CONDITION = {"always": None, "untested": UNTESTED, "reads": UNTESTED, "itself": UNTESTED, "ratchet": "steps.debt.outputs.needed == 'true'"}
+# When the checks jobs run. False only in the first run of a ready pull request of this repository to main, with the switch on (way-test.sh has the cases).
+CHECKS = ("${{ github.event_name != 'pull_request' || github.base_ref != 'main' || vars.CI_QUEUE_SELECTS != 'on' || vars.CI_READY != '' || github.event.pull_request.draft"
+          " || contains(github.event.pull_request.labels.*.name, 'tests:run') || github.run_attempt != 1 || github.event.pull_request.head.repo.full_name != github.repository }}")
 ITSELF = re.compile(r'^\s*case "\$EVENT" in pull_request \| merge_group\) (\S+) "\$BASE" ;; \*\) \1( all)? ;; esac$', re.MULTILINE)
 
 ASK = {"env": {"GH_TOKEN": "${{ github.token }}", "REF": "${{ github.ref }}", "SHA": "${{ github.sha }}", "BEFORE": "${{ github.event.before }}",
@@ -20,11 +24,15 @@ ASK = {"env": {"GH_TOKEN": "${{ github.token }}", "REF": "${{ github.ref }}", "S
 def faults(jobs):
     names = [name for name in jobs if name.split("-")[0] == "checks"]
     found, used = [], set()
+    if [step["env"].get("CHECKS") for step in jobs["plan"]["steps"] if step.get("id") == "way"] != [CHECKS]:
+        found.append("plan's step way must be told whether the checks jobs run, by their own condition")
+    if jobs["ci-green"].get("if") != "${{ !cancelled() || github.event_name != 'pull_request' }}":
+        found.append("ci green must not be skipped: GitHub takes a skipped check for a passed one")
     for name in names:
         if name not in jobs["ci-green"]["needs"]:
             found.append(f"ci green does not need {name}")
-        if "needs" in jobs[name] or "if" in jobs[name]:
-            found.append(f"{name} must wait for no job and always run")
+        if "needs" in jobs[name] or jobs[name].get("if") != CHECKS:
+            found.append(f"{name} must wait for no job, and run always but in a ready pull request that leaves it to the merge queue")
         if jobs[name].get("env", {}) != {"EVENT": "${{ github.event_name }}"}:
             found.append(f"{name} must take EVENT from the run, and TESTED from nothing but tested.sh")
         if len(jobs[name]["steps"]) < 3 or {key: value for key, value in jobs[name]["steps"][2].items() if key != "name"} != ASK:
@@ -73,6 +81,11 @@ CASES = {
     "a checks job that ci green does not need": lambda jobs: jobs["ci-green"]["needs"].remove("checks-git"),
     "a new checks job that ci green does not need": lambda jobs: jobs.update({"checks-new": copy.deepcopy(jobs["checks-debt"])}),
     "a checks job that is left out": lambda jobs: jobs["checks-tools"].update({"if": "github.event_name != 'merge_group'"}),
+    "a checks job that a merge group leaves out by the variable": lambda jobs: jobs["checks"].update({"if": CHECKS.replace("github.event_name != 'pull_request' || ", "")}),
+    "a checks job that drafts leave out": lambda jobs: jobs["checks-git"].update({"if": CHECKS.replace("github.event.pull_request.draft || ", "")}),
+    "a way.sh that is told something else": lambda jobs: step_of(jobs, "plan", "way.sh").update({"env": dict(step_of(jobs, "plan", "way.sh")["env"], CHECKS="false")}),
+    "a ci green that is left out with the checks": lambda jobs: jobs["ci-green"].update({"if": CHECKS}),
+    "a ci green that a skipped job skips": lambda jobs: jobs["ci-green"].pop("if"),
     "a job that is gone": lambda jobs: jobs.pop("checks-git"),
     "a check that is gone": lambda jobs: jobs["checks"]["steps"].remove(step_of(jobs, "checks", "sparse_test.sh")),
     "a check that nobody wrote down": lambda jobs: jobs["checks"]["steps"].append({"name": "new", "run": "true"}),

@@ -6,6 +6,6 @@
 
 #include "lib/view/may/may.h"
 
-bool pageblocks_same_person(const may_person *before, int64_t before_s, const may_person *now, int64_t now_s);
+__attribute__((warn_unused_result)) bool pageblocks_same_person(const may_person *before, int64_t before_s, const may_person *now, int64_t now_s);
 
 #endif

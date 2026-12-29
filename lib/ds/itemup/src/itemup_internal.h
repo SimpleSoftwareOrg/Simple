@@ -13,19 +13,19 @@ typedef struct itemup_view {
     itemup_answer *answer;
 } itemup_view;
 
-const itembook_row *itemup_above(const itembook *book, const itembook_row *row);
-const itembook_row *itemup_root(const itembook *book, const itembook_row *row);
-const itembook_row *itemup_next(const itembook *book, const itembook_row *row, const itembook_row *branch);
-bool itemup_is_in(const itembook *book, const itembook_row *row, const itembook_row *branch);
-bool itemup_stops(const itemup_view *view, const itembook_row *row, const itembook_row *top);
-bool itemup_begin(itemup_view *view, const itemup_trouble *trouble);
+__attribute__((warn_unused_result)) const itembook_row *itemup_above(const itembook *book, const itembook_row *row);
+__attribute__((warn_unused_result)) const itembook_row *itemup_root(const itembook *book, const itembook_row *row);
+__attribute__((warn_unused_result)) const itembook_row *itemup_next(const itembook *book, const itembook_row *row, const itembook_row *branch);
+__attribute__((warn_unused_result)) bool itemup_is_in(const itembook *book, const itembook_row *row, const itembook_row *branch);
+__attribute__((warn_unused_result)) bool itemup_stops(const itemup_view *view, const itembook_row *row, const itembook_row *top);
+__attribute__((warn_unused_result)) bool itemup_begin(itemup_view *view, const itemup_trouble *trouble);
 void itemup_add(itemup_answer *answer, const itembook_row *row, itemup_act act, bool waits);
 void itemup_go_up(const itemup_view *view);
-bool itemup_is_sound(const itemup_redesign *redesign);
-bool itemup_is_gone(const itemup_view *view, const itembook_row *row);
-bool itemup_waits(const itemup_view *view, const itembook_row *row);
-bool itemup_touched(const itemup_view *view, const itembook_row *row);
-bool itemup_same_part(const itemup_view *view, const itembook_row *left, const itembook_row *right);
-bool itemup_is_changed(const itemup_agreed *agreed);
+__attribute__((warn_unused_result)) bool itemup_is_sound(const itemup_redesign *redesign);
+__attribute__((warn_unused_result)) bool itemup_is_gone(const itemup_view *view, const itembook_row *row);
+__attribute__((warn_unused_result)) bool itemup_waits(const itemup_view *view, const itembook_row *row);
+__attribute__((warn_unused_result)) bool itemup_touched(const itemup_view *view, const itembook_row *row);
+__attribute__((warn_unused_result)) bool itemup_same_part(const itemup_view *view, const itembook_row *left, const itembook_row *right);
+__attribute__((warn_unused_result)) bool itemup_is_changed(const itemup_agreed *agreed);
 
 #endif

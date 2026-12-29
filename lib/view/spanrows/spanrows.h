@@ -103,8 +103,8 @@ typedef struct spanrows_answer {
 
 _Static_assert(sizeof(spanrows_node) == 64, "a node is 64 bytes");
 
-spanrows_answer spanrows_look(const spanrows_spans *spans, spanrows_room *room, spanrows *rows);
-bool spanrows_time(uint64_t time_us, core_buf_t *text);
-bool spanrows_words(const spanrows_row *row, core_buf_t *text);
+__attribute__((warn_unused_result)) spanrows_answer spanrows_look(const spanrows_spans *spans, spanrows_room *room, spanrows *rows);
+__attribute__((warn_unused_result)) bool spanrows_time(uint64_t time_us, core_buf_t *text);
+__attribute__((warn_unused_result)) bool spanrows_words(const spanrows_row *row, core_buf_t *text);
 
 #endif

@@ -44,7 +44,7 @@ typedef struct intake_scratch {
 extern const ev_module intake_module;
 extern const clockwake_probe intake_clock_probe;
 
-uint32_t intake_on_the_way(const intake_book *book);
-clockwake_need intake_need(const intake_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t intake_on_the_way(const intake_book *book);
+__attribute__((warn_unused_result)) clockwake_need intake_need(const intake_book *book, int64_t time_us);
 
 #endif

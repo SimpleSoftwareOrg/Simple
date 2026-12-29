@@ -44,6 +44,6 @@ typedef struct landorder_shape {
     size_t part_count;
 } landorder_shape;
 
-const landorder_shape *landorder_shape_of(landorder_form form);
+__attribute__((warn_unused_result)) const landorder_shape *landorder_shape_of(landorder_form form);
 
 #endif

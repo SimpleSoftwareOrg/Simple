@@ -53,18 +53,19 @@ _Static_assert(sizeof(advicebook_entry) == 608, "an entry is 608 bytes");
 _Static_assert(offsetof(advicebook_entry, text) == 96, "an entry has no hidden bytes");
 _Static_assert(sizeof(advicebook_book) == 311304, "the book is 311,304 bytes");
 
-advicebook_asking advicebook_may_ask(const advicebook_book *book, const advicebook_found *event, ev_bytes tail, int64_t time_us);
-advicebook_answer advicebook_may_answer(const advicebook_book *book, const advicebook_answered *event, int64_t time_us);
-advicebook_answer advicebook_may_go(const advicebook_book *book, const advicebook_gone *event);
-const advicebook_entry *advicebook_request(const advicebook_book *book, const advicebook_answered *event, int64_t time_us);
+__attribute__((warn_unused_result)) advicebook_asking advicebook_may_ask(const advicebook_book *book, const advicebook_found *event, ev_bytes tail,
+                                                                         int64_t time_us);
+__attribute__((warn_unused_result)) advicebook_answer advicebook_may_answer(const advicebook_book *book, const advicebook_answered *event, int64_t time_us);
+__attribute__((warn_unused_result)) advicebook_answer advicebook_may_go(const advicebook_book *book, const advicebook_gone *event);
+__attribute__((warn_unused_result)) const advicebook_entry *advicebook_request(const advicebook_book *book, const advicebook_answered *event, int64_t time_us);
 
-const advicebook_entry *advicebook_find(const advicebook_book *book, uint64_t number);
-uint32_t advicebook_list(const advicebook_book *book, uint8_t state, const advicebook_entry **list, uint32_t room);
-core_str_t advicebook_screen(const advicebook_entry *entry);
-core_str_t advicebook_element(const advicebook_entry *entry);
-core_str_t advicebook_sentence(const advicebook_entry *entry);
+__attribute__((warn_unused_result)) const advicebook_entry *advicebook_find(const advicebook_book *book, uint64_t number);
+__attribute__((warn_unused_result)) uint32_t advicebook_list(const advicebook_book *book, uint8_t state, const advicebook_entry **list, uint32_t room);
+__attribute__((warn_unused_result)) core_str_t advicebook_screen(const advicebook_entry *entry);
+__attribute__((warn_unused_result)) core_str_t advicebook_element(const advicebook_entry *entry);
+__attribute__((warn_unused_result)) core_str_t advicebook_sentence(const advicebook_entry *entry);
 
-advicebook_made advicebook_made_of(const advicebook_found *event, ev_bytes tail, uint64_t number);
+__attribute__((warn_unused_result)) advicebook_made advicebook_made_of(const advicebook_found *event, ev_bytes tail, uint64_t number);
 void advicebook_book_on_found(advicebook_book *book, const ev_head *head, const advicebook_found *event, ev_bytes tail);
 void advicebook_book_on_made(advicebook_book *book, const ev_head *head, const advicebook_made *event, ev_bytes tail);
 void advicebook_book_on_answered(advicebook_book *book, const ev_head *head, const advicebook_answered *event);

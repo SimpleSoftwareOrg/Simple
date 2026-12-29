@@ -30,18 +30,18 @@ typedef struct attend_receipt {
     const mix_kit_line *lines;
 } attend_receipt;
 
-mix_sales_book *attend_menu(const char *entry_category);
-mix_sales_book *attend_night(const char *entry_category);
+__attribute__((warn_unused_result)) mix_sales_book *attend_menu(const char *entry_category);
+__attribute__((warn_unused_result)) mix_sales_book *attend_night(const char *entry_category);
 void attend_sell(const attend_receipt *receipt);
-bool attend_reset(const mix_sales_book *book);
-bool attend_fold_entries(const mix_entries_set *event, int64_t time_us);
-attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args);
-bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name);
-bool attend_scheme(uint8_t series, int32_t night, int32_t from_night, const mix_scheme_row rows[2]);
-bool attend_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
-bool attend_fold_outputs(void);
-const mix_scheme_book *attend_schemes(void);
-const mix_attend_book *attend_entries(void);
-const mix_attend_book *attend_entries_after(void);
+__attribute__((warn_unused_result)) bool attend_reset(const mix_sales_book *book);
+__attribute__((warn_unused_result)) bool attend_fold_entries(const mix_entries_set *event, int64_t time_us);
+__attribute__((warn_unused_result)) attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args);
+__attribute__((warn_unused_result)) bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name);
+__attribute__((warn_unused_result)) bool attend_scheme(uint8_t series, int32_t night, int32_t from_night, const mix_scheme_row rows[2]);
+__attribute__((warn_unused_result)) bool attend_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+__attribute__((warn_unused_result)) bool attend_fold_outputs(void);
+__attribute__((warn_unused_result)) const mix_scheme_book *attend_schemes(void);
+__attribute__((warn_unused_result)) const mix_attend_book *attend_entries(void);
+__attribute__((warn_unused_result)) const mix_attend_book *attend_entries_after(void);
 
 #endif

@@ -73,10 +73,10 @@ typedef struct check_work {
     uint64_t seen[CHECK_KINDS];
 } check_work;
 
-const unsigned char *check_blob(void *context, const unsigned char *hash, uint32_t *bytes);
-check_verdict check_replay(check_work *work, const check_input *input, check_report *report);
-bool check_look(check_work *work, const check_input *input, check_report *report);
+__attribute__((warn_unused_result)) const unsigned char *check_blob(void *context, const unsigned char *hash, uint32_t *bytes);
+__attribute__((warn_unused_result)) check_verdict check_replay(check_work *work, const check_input *input, check_report *report);
+__attribute__((warn_unused_result)) bool check_look(check_work *work, const check_input *input, check_report *report);
 void check_say(FILE *out, const check_report *report, const ev_application *application);
-int32_t check_main(check_work *work, const evhost_config *host, int32_t count, char *const *words);
+__attribute__((warn_unused_result)) int32_t check_main(check_work *work, const evhost_config *host, int32_t count, char *const *words);
 
 #endif

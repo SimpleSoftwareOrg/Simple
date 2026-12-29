@@ -19,13 +19,13 @@ typedef struct screen_run_scratch {
 
 extern const ev_module screen_run_module;
 
-uint8_t screen_run_verb(const a2ui_in_event_t *event);
-uint32_t screen_run_number(core_str_t text);
-uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context);
-uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context);
-bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked);
-bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_start_asked *asked);
-bool screen_run_read_again(screen_run_scratch *scratch, core_str_t line, run_again_asked *asked);
-bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked);
+__attribute__((warn_unused_result)) uint8_t screen_run_verb(const a2ui_in_event_t *event);
+__attribute__((warn_unused_result)) uint32_t screen_run_number(core_str_t text);
+__attribute__((warn_unused_result)) uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context);
+__attribute__((warn_unused_result)) uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context);
+__attribute__((warn_unused_result)) bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked);
+__attribute__((warn_unused_result)) bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_start_asked *asked);
+__attribute__((warn_unused_result)) bool screen_run_read_again(screen_run_scratch *scratch, core_str_t line, run_again_asked *asked);
+__attribute__((warn_unused_result)) bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked);
 
 #endif

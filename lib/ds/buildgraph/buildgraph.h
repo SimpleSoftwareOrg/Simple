@@ -231,22 +231,23 @@ typedef struct buildgraph_list {
     uint32_t pairs[BUILDGRAPH_MODES];
 } buildgraph_list;
 
-buildgraph_answer buildgraph_make(buildgraph *graph, const buildgraph *old, const buildgraph_source *source, buildgraph_work *work);
-bool buildgraph_sound(const buildgraph *graph);
-core_str_t buildgraph_text(const buildgraph *graph, uint32_t text);
-uint32_t buildgraph_file_at(const buildgraph *graph, core_str_t path);
-uint32_t buildgraph_package_at(const buildgraph *graph, core_str_t path);
-uint32_t buildgraph_package_of(const buildgraph *graph, core_str_t path);
-uint32_t buildgraph_target_at(const buildgraph *graph, core_str_t package, core_str_t name);
-uint32_t buildgraph_faults(const buildgraph *graph, buildgraph_fault *faults, uint32_t room);
-uint32_t buildgraph_circle(const buildgraph *graph, uint32_t *targets, uint32_t room);
+__attribute__((warn_unused_result)) buildgraph_answer buildgraph_make(buildgraph *graph, const buildgraph *old, const buildgraph_source *source,
+                                                                      buildgraph_work *work);
+__attribute__((warn_unused_result)) bool buildgraph_sound(const buildgraph *graph);
+__attribute__((warn_unused_result)) core_str_t buildgraph_text(const buildgraph *graph, uint32_t text);
+__attribute__((warn_unused_result)) uint32_t buildgraph_file_at(const buildgraph *graph, core_str_t path);
+__attribute__((warn_unused_result)) uint32_t buildgraph_package_at(const buildgraph *graph, core_str_t path);
+__attribute__((warn_unused_result)) uint32_t buildgraph_package_of(const buildgraph *graph, core_str_t path);
+__attribute__((warn_unused_result)) uint32_t buildgraph_target_at(const buildgraph *graph, core_str_t package, core_str_t name);
+__attribute__((warn_unused_result)) uint32_t buildgraph_faults(const buildgraph *graph, buildgraph_fault *faults, uint32_t room);
+__attribute__((warn_unused_result)) uint32_t buildgraph_circle(const buildgraph *graph, uint32_t *targets, uint32_t room);
 void buildgraph_start(buildgraph_set *set);
 void buildgraph_add(buildgraph_set *set, uint32_t target);
 void buildgraph_add_package(const buildgraph *graph, uint32_t package, buildgraph_set *set);
-bool buildgraph_add_touched(const buildgraph *graph, core_str_t path, buildgraph_set *set);
+__attribute__((warn_unused_result)) bool buildgraph_add_touched(const buildgraph *graph, core_str_t path, buildgraph_set *set);
 void buildgraph_add_parents(const buildgraph *graph, buildgraph_set *set);
 void buildgraph_add_users(const buildgraph *graph, buildgraph_set *set);
 void buildgraph_add_needs(const buildgraph *graph, buildgraph_set *set);
-bool buildgraph_required(const buildgraph *graph, const buildgraph_set *set, buildgraph_list *list);
+__attribute__((warn_unused_result)) bool buildgraph_required(const buildgraph *graph, const buildgraph_set *set, buildgraph_list *list);
 
 #endif

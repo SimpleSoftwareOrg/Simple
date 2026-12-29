@@ -43,15 +43,15 @@ typedef struct starter_program {
 } starter_program;
 
 void starter_program_init(starter_program *program, const char *pipe_path);
-bool starter_program_begin(starter_program *program, const pproc_start_t *start, const starter_mark *mark);
-bool starter_program_release(starter_program *program);
+__attribute__((warn_unused_result)) bool starter_program_begin(starter_program *program, const pproc_start_t *start, const starter_mark *mark);
+__attribute__((warn_unused_result)) bool starter_program_release(starter_program *program);
 void starter_program_drop(starter_program *program);
-starter_finding starter_program_find(starter_program *program, const starter_mark *mark);
-starter_finding starter_program_any(starter_program *program, uint64_t key);
-starter_life starter_program_look(starter_program *program);
+__attribute__((warn_unused_result)) starter_finding starter_program_find(starter_program *program, const starter_mark *mark);
+__attribute__((warn_unused_result)) starter_finding starter_program_any(starter_program *program, uint64_t key);
+__attribute__((warn_unused_result)) starter_life starter_program_look(starter_program *program);
 void starter_program_ask(starter_program *program, uint64_t now_ms, uint64_t grace_ms);
-bool starter_program_peek(starter_program *program);
-bool starter_program_line(starter_program *program, core_str_t *line);
+__attribute__((warn_unused_result)) bool starter_program_peek(starter_program *program);
+__attribute__((warn_unused_result)) bool starter_program_line(starter_program *program, core_str_t *line);
 void starter_program_heard(starter_program *program);
 void starter_program_forget(starter_program *program);
 

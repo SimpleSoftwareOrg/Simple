@@ -8,7 +8,7 @@
 #include "lib/mod/landing/catalog/landing_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 
-bool landing_sound(const ev_entry *entry, ev_bytes payload);
-bool landing_word_read(core_str_t text, uint8_t *kind, uint64_t *number);
+__attribute__((warn_unused_result)) bool landing_sound(const ev_entry *entry, ev_bytes payload);
+__attribute__((warn_unused_result)) bool landing_word_read(core_str_t text, uint8_t *kind, uint64_t *number);
 
 #endif

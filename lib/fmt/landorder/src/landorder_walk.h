@@ -18,7 +18,7 @@ struct landorder_walk {
     uint32_t number;
 };
 
-landorder_fault landorder_walk_lines(landorder_walk *walk);
-landorder_fault landorder_check_text(const landorder_field *field, core_str_t text);
+__attribute__((warn_unused_result)) landorder_fault landorder_walk_lines(landorder_walk *walk);
+__attribute__((warn_unused_result)) landorder_fault landorder_check_text(const landorder_field *field, core_str_t text);
 
 #endif

@@ -14,13 +14,13 @@ typedef struct landquestionkit_text {
     char bytes[LANDQUESTIONKIT_BYTES];
 } landquestionkit_text;
 
-landquestion_digest landquestionkit_digest(uint8_t first);
-landquestion_digest landquestionkit_sum(core_str_t text);
-bool landquestionkit_same(const landquestion_digest *left, const landquestion_digest *right);
+__attribute__((warn_unused_result)) landquestion_digest landquestionkit_digest(uint8_t first);
+__attribute__((warn_unused_result)) landquestion_digest landquestionkit_sum(core_str_t text);
+__attribute__((warn_unused_result)) bool landquestionkit_same(const landquestion_digest *left, const landquestion_digest *right);
 void landquestionkit_question(landquestion *question);
-core_str_t landquestionkit_write(landquestionkit_text *text, landquestion *question);
-core_str_t landquestionkit_line(core_str_t written, size_t wanted);
-core_str_t landquestionkit_with(landquestionkit_text *text, core_str_t written, const char *old, const char *fresh);
-landquestion_refusal landquestionkit_refused(core_str_t written);
+__attribute__((warn_unused_result)) core_str_t landquestionkit_write(landquestionkit_text *text, landquestion *question);
+__attribute__((warn_unused_result)) core_str_t landquestionkit_line(core_str_t written, size_t wanted);
+__attribute__((warn_unused_result)) core_str_t landquestionkit_with(landquestionkit_text *text, core_str_t written, const char *old, const char *fresh);
+__attribute__((warn_unused_result)) landquestion_refusal landquestionkit_refused(core_str_t written);
 
 #endif

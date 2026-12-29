@@ -25,7 +25,7 @@ _Static_assert(sizeof(acts_state) == sizeof(acts_waiting) + 8, "the state is its
 extern const ev_module acts_module;
 extern const clockwake_probe acts_clock_probe;
 
-clockwake_need acts_need(const acts_waiting *waiting, int64_t time_us);
-clockwake_need acts_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need acts_need(const acts_waiting *waiting, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need acts_need_view(const ev_view *view, int64_t time_us);
 
 #endif

@@ -63,12 +63,12 @@ typedef struct fault_kit_change {
 extern const fault_kit_layout fault_kit_layouts[FAULT_KIT_ENTRIES];
 extern const char *const fault_kit_good[FAULT_KIT_ENTRIES];
 
-uint32_t fault_kit_width(ev_scalar scalar);
-bool fault_kit_read(core_str_t line, fault_kit_record *record);
-bool fault_kit_change_to(fault_kit_record *record, const char *changes);
-bool fault_kit_is_valid(const fault_kit_record *record);
-bool fault_kit_is_sound(const fault_kit_record *record);
-bool fault_kit_line_is_sound(const char *line);
-const char *fault_kit_wrong(const fault_kit_change *change, bool want);
+__attribute__((warn_unused_result)) uint32_t fault_kit_width(ev_scalar scalar);
+__attribute__((warn_unused_result)) bool fault_kit_read(core_str_t line, fault_kit_record *record);
+__attribute__((warn_unused_result)) bool fault_kit_change_to(fault_kit_record *record, const char *changes);
+__attribute__((warn_unused_result)) bool fault_kit_is_valid(const fault_kit_record *record);
+__attribute__((warn_unused_result)) bool fault_kit_is_sound(const fault_kit_record *record);
+__attribute__((warn_unused_result)) bool fault_kit_line_is_sound(const char *line);
+__attribute__((warn_unused_result)) const char *fault_kit_wrong(const fault_kit_change *change, bool want);
 
 #endif

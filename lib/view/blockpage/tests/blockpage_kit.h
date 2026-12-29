@@ -29,19 +29,19 @@ typedef struct blockpage_kit {
     uint8_t reserved[4];
 } blockpage_kit;
 
-blockpage_kit *blockpage_kit_begin(uint32_t blocks);
-blockpage *blockpage_kit_build(void);
-bool blockpage_kit_put(blockpage_kit *kit, uint32_t index);
-bool blockpage_kit_close(blockpage_kit *kit);
-bool blockpage_kit_write(blockpage_kit *kit);
-bool blockpage_kit_finish(blockpage_kit *kit, const char *parts, const char *data, bool foot);
-const json_value_t *blockpage_kit_part(const blockpage_kit *kit, const char *name);
-core_str_t blockpage_kit_setting(const blockpage_kit *kit, const char *name, const char *key);
-const json_value_t *blockpage_kit_at(const blockpage_kit *kit, const char *path);
-const char *blockpage_kit_words(const blockpage_kit *kit, const char *path);
-bool blockpage_kit_shows(const blockpage_kit *kit, const char *text);
-const char *blockpage_kit_children(const blockpage_kit *kit, const char *name);
-const char *blockpage_kit_stamp(void);
+__attribute__((warn_unused_result)) blockpage_kit *blockpage_kit_begin(uint32_t blocks);
+__attribute__((warn_unused_result)) blockpage *blockpage_kit_build(void);
+__attribute__((warn_unused_result)) bool blockpage_kit_put(blockpage_kit *kit, uint32_t index);
+__attribute__((warn_unused_result)) bool blockpage_kit_close(blockpage_kit *kit);
+__attribute__((warn_unused_result)) bool blockpage_kit_write(blockpage_kit *kit);
+__attribute__((warn_unused_result)) bool blockpage_kit_finish(blockpage_kit *kit, const char *parts, const char *data, bool foot);
+__attribute__((warn_unused_result)) const json_value_t *blockpage_kit_part(const blockpage_kit *kit, const char *name);
+__attribute__((warn_unused_result)) core_str_t blockpage_kit_setting(const blockpage_kit *kit, const char *name, const char *key);
+__attribute__((warn_unused_result)) const json_value_t *blockpage_kit_at(const blockpage_kit *kit, const char *path);
+__attribute__((warn_unused_result)) const char *blockpage_kit_words(const blockpage_kit *kit, const char *path);
+__attribute__((warn_unused_result)) bool blockpage_kit_shows(const blockpage_kit *kit, const char *text);
+__attribute__((warn_unused_result)) const char *blockpage_kit_children(const blockpage_kit *kit, const char *name);
+__attribute__((warn_unused_result)) const char *blockpage_kit_stamp(void);
 
 extern const char blockpage_kit_one[];
 extern const char blockpage_kit_two[];

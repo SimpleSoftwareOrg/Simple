@@ -8,8 +8,8 @@
 
 typedef enum buildwork_must { BUILDWORK_NEVER = 0, BUILDWORK_ALWAYS, BUILDWORK_EITHER } buildwork_must;
 
-bool buildwork_must_holds(buildwork_must must, uint64_t value);
-bool buildwork_digest_set(const uint8_t digest[BUILDWORK_DIGEST_BYTES]);
-uint32_t buildwork_mode_count(uint32_t modes);
+__attribute__((warn_unused_result)) bool buildwork_must_holds(buildwork_must must, uint64_t value);
+__attribute__((warn_unused_result)) bool buildwork_digest_set(const uint8_t digest[BUILDWORK_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) uint32_t buildwork_mode_count(uint32_t modes);
 
 #endif

@@ -132,6 +132,6 @@ typedef struct factory_programs_spec {
     uint32_t reserved;
 } factory_programs_spec;
 
-bool factory_programs_build(factory_programs *programs, const factory_programs_spec *spec);
+__attribute__((warn_unused_result)) bool factory_programs_build(factory_programs *programs, const factory_programs_spec *spec);
 
 #endif

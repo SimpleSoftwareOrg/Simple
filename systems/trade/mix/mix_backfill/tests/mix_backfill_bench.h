@@ -16,12 +16,12 @@ typedef struct backfill_answer {
     const char *text;
 } backfill_answer;
 
-bool backfill_reset(void);
-backfill_answer backfill_ask(uint16_t tool, uint8_t caller, const char *args, int64_t time_us);
-const mix_backfill_book *backfill_book_after(void);
-const mix_backfill_book *backfill_book(void);
-bool backfill_fold_wanted(int32_t from_night, int32_t to_night, int64_t time_us);
-int32_t backfill_night(const char *date);
-int64_t backfill_noon_us(const char *date);
+__attribute__((warn_unused_result)) bool backfill_reset(void);
+__attribute__((warn_unused_result)) backfill_answer backfill_ask(uint16_t tool, uint8_t caller, const char *args, int64_t time_us);
+__attribute__((warn_unused_result)) const mix_backfill_book *backfill_book_after(void);
+__attribute__((warn_unused_result)) const mix_backfill_book *backfill_book(void);
+__attribute__((warn_unused_result)) bool backfill_fold_wanted(int32_t from_night, int32_t to_night, int64_t time_us);
+__attribute__((warn_unused_result)) int32_t backfill_night(const char *date);
+__attribute__((warn_unused_result)) int64_t backfill_noon_us(const char *date);
 
 #endif

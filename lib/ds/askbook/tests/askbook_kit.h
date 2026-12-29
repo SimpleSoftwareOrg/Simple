@@ -23,22 +23,22 @@ enum {
     KIT_RECOMMENDED = 2
 };
 
-askbook_key kit_key(uint64_t seq);
-askbook_paper kit_paper(uint8_t mark);
-askbook_question kit_question(uint64_t seq, askbook_kind kind);
-askbook_question kit_choice(uint64_t seq, uint32_t person);
-askbook_rc kit_ask(askbook *book, const askbook_question *question);
-askbook_rc kit_ask_kind(askbook *book, uint64_t seq, askbook_kind kind);
-askbook_fact kit_word(uint64_t seq, askbook_answer answer);
-askbook_fact kit_decision(uint64_t seq, uint32_t choice);
-askbook_fact kit_take_back(uint64_t seq, uint32_t person);
-askbook_rc kit_say(askbook *book, uint64_t seq, askbook_answer answer);
-askbook_rc kit_silent(askbook *book, uint64_t seq, uint64_t time_s);
-askbook_rc kit_newer(askbook *book, uint64_t seq, uint8_t mark);
-askbook_rc kit_close_item(askbook *book, uint64_t item);
-askbook_rc kit_stop_version(askbook *book, uint8_t mark);
+__attribute__((warn_unused_result)) askbook_key kit_key(uint64_t seq);
+__attribute__((warn_unused_result)) askbook_paper kit_paper(uint8_t mark);
+__attribute__((warn_unused_result)) askbook_question kit_question(uint64_t seq, askbook_kind kind);
+__attribute__((warn_unused_result)) askbook_question kit_choice(uint64_t seq, uint32_t person);
+__attribute__((warn_unused_result)) askbook_rc kit_ask(askbook *book, const askbook_question *question);
+__attribute__((warn_unused_result)) askbook_rc kit_ask_kind(askbook *book, uint64_t seq, askbook_kind kind);
+__attribute__((warn_unused_result)) askbook_fact kit_word(uint64_t seq, askbook_answer answer);
+__attribute__((warn_unused_result)) askbook_fact kit_decision(uint64_t seq, uint32_t choice);
+__attribute__((warn_unused_result)) askbook_fact kit_take_back(uint64_t seq, uint32_t person);
+__attribute__((warn_unused_result)) askbook_rc kit_say(askbook *book, uint64_t seq, askbook_answer answer);
+__attribute__((warn_unused_result)) askbook_rc kit_silent(askbook *book, uint64_t seq, uint64_t time_s);
+__attribute__((warn_unused_result)) askbook_rc kit_newer(askbook *book, uint64_t seq, uint8_t mark);
+__attribute__((warn_unused_result)) askbook_rc kit_close_item(askbook *book, uint64_t item);
+__attribute__((warn_unused_result)) askbook_rc kit_stop_version(askbook *book, uint8_t mark);
 void kit_tick(askbook *book, uint64_t time_s);
 void kit_year(askbook *book);
-const askbook_settlement *kit_settled(const askbook *book, uint64_t seq);
+__attribute__((warn_unused_result)) const askbook_settlement *kit_settled(const askbook *book, uint64_t seq);
 
 #endif

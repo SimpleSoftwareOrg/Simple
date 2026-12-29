@@ -70,20 +70,20 @@ typedef struct kit_night {
 
 void kit_fresh(costs_book *book);
 void kit_book_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number);
-uint32_t kit_book_line(costs_book *book, uint8_t how);
-uint32_t kit_line_of(costs_book *book, uint8_t how, uint8_t result);
-uint32_t kit_rate_said(costs_book *book, kit_rate said);
-uint32_t kit_book_position(costs_book *book, uint32_t line, int32_t since, uint8_t state);
-uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people);
-uint32_t kit_usual_on(costs_book *book, uint32_t line, const kit_crew *crew);
-uint32_t kit_income(costs_book *book, int32_t since, uint16_t door, uint32_t replaces);
-uint32_t kit_entry_said(costs_book *book, kit_entry said);
-uint32_t kit_book_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count);
+__attribute__((warn_unused_result)) uint32_t kit_book_line(costs_book *book, uint8_t how);
+__attribute__((warn_unused_result)) uint32_t kit_line_of(costs_book *book, uint8_t how, uint8_t result);
+__attribute__((warn_unused_result)) uint32_t kit_rate_said(costs_book *book, kit_rate said);
+__attribute__((warn_unused_result)) uint32_t kit_book_position(costs_book *book, uint32_t line, int32_t since, uint8_t state);
+__attribute__((warn_unused_result)) uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people);
+__attribute__((warn_unused_result)) uint32_t kit_usual_on(costs_book *book, uint32_t line, const kit_crew *crew);
+__attribute__((warn_unused_result)) uint32_t kit_income(costs_book *book, int32_t since, uint16_t door, uint32_t replaces);
+__attribute__((warn_unused_result)) uint32_t kit_entry_said(costs_book *book, kit_entry said);
+__attribute__((warn_unused_result)) uint32_t kit_book_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count);
 void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill);
-money_costs_bill_row kit_book_row(int32_t day, uint8_t event, uint8_t part, int64_t cents);
+__attribute__((warn_unused_result)) money_costs_bill_row kit_book_row(int32_t day, uint8_t event, uint8_t part, int64_t cents);
 void kit_night_clear(kit_night *night);
 void kit_night_event(kit_night *night, uint8_t event, uint8_t series);
 void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t pay_cents);
-costs_source kit_source(const costs_book *book, const kit_night *night, const kit_spot *spot);
+__attribute__((warn_unused_result)) costs_source kit_source(const costs_book *book, const kit_night *night, const kit_spot *spot);
 
 #endif

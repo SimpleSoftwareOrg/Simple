@@ -49,9 +49,9 @@ typedef struct folderhold_answer {
     uint32_t index;
 } folderhold_answer;
 
-folderhold_answer folderhold_ask(const folderhold *book, const folderhold_wish *wish);
-folderhold_answer folderhold_take(folderhold *book, const folderhold_wish *wish);
-uint32_t folderhold_meets(const folderhold *book, uint64_t owner, core_str_t path);
+__attribute__((warn_unused_result)) folderhold_answer folderhold_ask(const folderhold *book, const folderhold_wish *wish);
+__attribute__((warn_unused_result)) folderhold_answer folderhold_take(folderhold *book, const folderhold_wish *wish);
+__attribute__((warn_unused_result)) uint32_t folderhold_meets(const folderhold *book, uint64_t owner, core_str_t path);
 void folderhold_free(folderhold *book, uint64_t owner);
 void folderhold_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind);
 

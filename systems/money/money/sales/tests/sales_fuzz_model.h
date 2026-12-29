@@ -18,6 +18,6 @@ typedef struct fmodel_income_step {
 } fmodel_income_step;
 
 void fmodel_income(const fmodel_income_step *step, direct_sink *predicted, money_sales_shared_sales *after);
-bool fmodel_same_outputs(const direct_sink *predicted, const direct_sink *actual);
+__attribute__((warn_unused_result)) bool fmodel_same_outputs(const direct_sink *predicted, const direct_sink *actual);
 
 #endif

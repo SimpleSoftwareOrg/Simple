@@ -47,10 +47,10 @@ void designpath_kit_give(designpath_kit *kit, uint32_t part, uint32_t on_event, 
 void designpath_kit_field(designpath_kit *kit, uint32_t event, uint32_t field);
 void designpath_kit_drop(designpath_kit *kit, uint32_t part, uint32_t event, designfit_way way);
 void designpath_kit_shuffle(designpath_kit *kit, simrng_t *random);
-uint32_t designpath_kit_name(uint32_t part);
+__attribute__((warn_unused_result)) uint32_t designpath_kit_name(uint32_t part);
 
-const designpath_answer *designpath_kit_follow(const designpath_kit *kit, const designpath_event *events, uint32_t count);
-const designpath_answer *designpath_kit_ask(const designpath_kit *kit, uint32_t now, designpath_role role, uint32_t event);
-bool designpath_kit_is_at(const designpath_places *places, uint32_t place, designpath_place wanted);
+__attribute__((warn_unused_result)) const designpath_answer *designpath_kit_follow(const designpath_kit *kit, const designpath_event *events, uint32_t count);
+__attribute__((warn_unused_result)) const designpath_answer *designpath_kit_ask(const designpath_kit *kit, uint32_t now, designpath_role role, uint32_t event);
+__attribute__((warn_unused_result)) bool designpath_kit_is_at(const designpath_places *places, uint32_t place, designpath_place wanted);
 
 #endif

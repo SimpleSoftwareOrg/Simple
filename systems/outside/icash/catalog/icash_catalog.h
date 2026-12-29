@@ -315,6 +315,6 @@ extern const ev_entry icash_parse_slice_entry;
 extern const ev_entry icash_tills_set_entry;
 extern const ev_catalog icash_catalog;
 
-bool icash_list_whole(const icash_done *last, uint32_t offset, uint32_t put_before);
+__attribute__((warn_unused_result)) bool icash_list_whole(const icash_done *last, uint32_t offset, uint32_t put_before);
 
 #endif

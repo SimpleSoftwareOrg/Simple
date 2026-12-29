@@ -113,8 +113,9 @@ typedef struct checkreport_judgement {
     uint32_t not_checked;
 } checkreport_judgement;
 
-checkreport_reason checkreport_write(const checkreport *report, core_buf_t *into);
-bool checkreport_read(core_str_t text, checkreport *report, checkreport_refusal *refusal);
-checkreport_judgement checkreport_judge(const checkreport *report, core_str_t check, const uint8_t input[CHECKREPORT_HASH_BYTES]);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_write(const checkreport *report, core_buf_t *into);
+__attribute__((warn_unused_result)) bool checkreport_read(core_str_t text, checkreport *report, checkreport_refusal *refusal);
+__attribute__((warn_unused_result)) checkreport_judgement checkreport_judge(const checkreport *report, core_str_t check,
+                                                                            const uint8_t input[CHECKREPORT_HASH_BYTES]);
 
 #endif

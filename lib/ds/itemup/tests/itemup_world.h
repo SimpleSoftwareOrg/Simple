@@ -12,6 +12,6 @@ typedef struct itemup_world_counts {
     uint32_t most_items;
 } itemup_world_counts;
 
-const char *itemup_world_run(const uint8_t *data, size_t size, itemup_world_counts *counts);
+__attribute__((warn_unused_result)) const char *itemup_world_run(const uint8_t *data, size_t size, itemup_world_counts *counts);
 
 #endif

@@ -30,18 +30,18 @@ enum {
 
 enum { KEYRING_ACT_ASKED_BYTES = sizeof(acts_asked), KEYRING_OPENER_ADDED_BYTES = sizeof(keyring_opener_added) };
 
-const keyring_keys *keyring_read_keys(const ev_view *view);
-const keyring_openers *keyring_read_openers(const ev_view *view);
-const keyring_waiting *keyring_read_waiting(const ev_view *view);
-const keyring_book *keyring_read_book(const ev_view *view);
-const keyring_agreed *keyring_read_agreed(const ev_view *view);
-const keyring_run *keyring_read_run(const ev_view *view);
-unsigned char *keyring_emit_act_asked(ev_out *out, const acts_asked *event, uint32_t tail_bytes);
-unsigned char *keyring_emit_opener_added(ev_out *out, const keyring_opener_added *event, uint32_t tail_bytes);
-bool keyring_emit_opener_removed(ev_out *out, const keyring_opener_removed *event);
-bool keyring_emit_key_stale(ev_out *out, const keyring_key_stale *event);
-bool keyring_emit_lock_wanted(ev_out *out, const keyring_book_lock_wanted *event);
-bool keyring_emit_act_ended(ev_out *out, const acts_ended *event);
+__attribute__((warn_unused_result)) const keyring_keys *keyring_read_keys(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_openers *keyring_read_openers(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_waiting *keyring_read_waiting(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_book *keyring_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_agreed *keyring_read_agreed(const ev_view *view);
+__attribute__((warn_unused_result)) const keyring_run *keyring_read_run(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *keyring_emit_act_asked(ev_out *out, const acts_asked *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *keyring_emit_opener_added(ev_out *out, const keyring_opener_added *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool keyring_emit_opener_removed(ev_out *out, const keyring_opener_removed *event);
+__attribute__((warn_unused_result)) bool keyring_emit_key_stale(ev_out *out, const keyring_key_stale *event);
+__attribute__((warn_unused_result)) bool keyring_emit_lock_wanted(ev_out *out, const keyring_book_lock_wanted *event);
+__attribute__((warn_unused_result)) bool keyring_emit_act_ended(ev_out *out, const acts_ended *event);
 
 void keyring_on_opener_asked(const ev_view *view, const ev_head *head, const keyring_opener_asked *event, ev_out *out);
 void keyring_on_act_accepted(const ev_view *view, const ev_head *head, const acts_accepted *event, ev_out *out);

@@ -36,11 +36,11 @@ typedef struct pair_outcome {
     evtest_rc served_rc;
 } pair_outcome;
 
-bool pair_open(uint8_t front, uint8_t table);
-bool pair_deliver(const pair_state *state, pair_outcome *outcome);
-bool pair_exactly_one(const pair_state *state);
-bool pair_direct_exactly_one(const pair_state *state);
-pair_state pair_state_of(const uint8_t *bytes);
-pair_state pair_state_at(uint32_t index);
+__attribute__((warn_unused_result)) bool pair_open(uint8_t front, uint8_t table);
+__attribute__((warn_unused_result)) bool pair_deliver(const pair_state *state, pair_outcome *outcome);
+__attribute__((warn_unused_result)) bool pair_exactly_one(const pair_state *state);
+__attribute__((warn_unused_result)) bool pair_direct_exactly_one(const pair_state *state);
+__attribute__((warn_unused_result)) pair_state pair_state_of(const uint8_t *bytes);
+__attribute__((warn_unused_result)) pair_state pair_state_at(uint32_t index);
 
 #endif

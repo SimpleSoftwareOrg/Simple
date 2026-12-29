@@ -82,13 +82,13 @@ typedef struct starter {
     char said[STARTER_PATH];
 } starter;
 
-bool starter_open(starter *self, const starter_setup *setup);
-starter_state starter_turn(starter *self, uint32_t most_ms);
+__attribute__((warn_unused_result)) bool starter_open(starter *self, const starter_setup *setup);
+__attribute__((warn_unused_result)) starter_state starter_turn(starter *self, uint32_t most_ms);
 void starter_end_program(starter *self);
 void starter_close(starter *self);
 
-bool starter_ask(starter *self, const char *folder, core_str_t order, core_buf_t *answer);
+__attribute__((warn_unused_result)) bool starter_ask(starter *self, const char *folder, core_str_t order, core_buf_t *answer);
 
-int32_t starter_main(starter *self, int32_t count, char **words, char **environment);
+__attribute__((warn_unused_result)) int32_t starter_main(starter *self, int32_t count, char **words, char **environment);
 
 #endif

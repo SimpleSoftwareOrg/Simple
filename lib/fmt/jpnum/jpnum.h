@@ -28,8 +28,8 @@ typedef enum {
     JPNUM_BAD
 } jpnum_t;
 
-jpnum_t jpnum_start(unsigned char first);           /* '-' -> JPNUM_SIGN, '0' -> JPNUM_ZERO, else JPNUM_INT */
-jpnum_t jpnum_next(jpnum_t state, unsigned char c);  /* state must be JPNUM_SIGN..JPNUM_EXP */
-bool jpnum_complete(jpnum_t state);                 /* true for JPNUM_ZERO..JPNUM_EXP */
+__attribute__((warn_unused_result)) jpnum_t jpnum_start(unsigned char first);           /* '-' -> JPNUM_SIGN, '0' -> JPNUM_ZERO, else JPNUM_INT */
+__attribute__((warn_unused_result)) jpnum_t jpnum_next(jpnum_t state, unsigned char c);  /* state must be JPNUM_SIGN..JPNUM_EXP */
+__attribute__((warn_unused_result)) bool jpnum_complete(jpnum_t state);                 /* true for JPNUM_ZERO..JPNUM_EXP */
 
 #endif

@@ -25,8 +25,9 @@ typedef struct desk_opening {
     uint8_t reserved;
 } desk_opening;
 
-bool desk_opening_note(desk_opening *opening, desk_app_keys *keys, uint16_t kind, ev_bytes payload);
-bool desk_opening_released(const desk_opening *opening, const desk_app_keys *keys, work_page_released *released);
-bool desk_opening_link(desk_opening *opening, const desk_opening_port *port, const desk_pages_plan *loaded, work_page_link_written *written);
+__attribute__((warn_unused_result)) bool desk_opening_note(desk_opening *opening, desk_app_keys *keys, uint16_t kind, ev_bytes payload);
+__attribute__((warn_unused_result)) bool desk_opening_released(const desk_opening *opening, const desk_app_keys *keys, work_page_released *released);
+__attribute__((warn_unused_result)) bool desk_opening_link(desk_opening *opening, const desk_opening_port *port, const desk_pages_plan *loaded,
+                                                           work_page_link_written *written);
 
 #endif

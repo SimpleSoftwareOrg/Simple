@@ -19,8 +19,8 @@ typedef struct blockpage_columns {
     uint8_t reserved[7];
 } blockpage_columns;
 
-bool blockpage_columns_two(const blockpage_columns *columns);
-bool blockpage_columns_thirds(const blockpage_columns *columns);
+__attribute__((warn_unused_result)) bool blockpage_columns_two(const blockpage_columns *columns);
+__attribute__((warn_unused_result)) bool blockpage_columns_thirds(const blockpage_columns *columns);
 void blockpage_columns_names(core_buf_t *out, const blockpage_columns *columns);
 void blockpage_columns_parts(core_buf_t *out, const blockpage_columns *columns);
 

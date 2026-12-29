@@ -5,6 +5,6 @@
 
 #include "lib/ds/relclass/relclass.h"
 
-uint32_t relclass_reasons_of(const relclass_facts *facts);
+__attribute__((warn_unused_result)) uint32_t relclass_reasons_of(const relclass_facts *facts);
 
 #endif

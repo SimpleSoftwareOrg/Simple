@@ -85,18 +85,18 @@ typedef struct verstore {
     char work[VERSTORE_WORK_BYTES];
 } verstore;
 
-verstore_rc verstore_open(verstore *store, ports_kfs_t files);
-core_str_t verstore_text(const verstore *store);
-bool verstore_line_waits(const verstore *store);
+__attribute__((warn_unused_result)) verstore_rc verstore_open(verstore *store, ports_kfs_t files);
+__attribute__((warn_unused_result)) core_str_t verstore_text(const verstore *store);
+__attribute__((warn_unused_result)) bool verstore_line_waits(const verstore *store);
 
-verstore_rc verstore_put(verstore *store, const uint8_t digest[SHA256_BYTES], core_str_t bytes);
-verstore_state verstore_look(verstore *store, const uint8_t digest[SHA256_BYTES]);
-verstore_rc verstore_remove(verstore *store, const uint8_t digest[SHA256_BYTES]);
+__attribute__((warn_unused_result)) verstore_rc verstore_put(verstore *store, const uint8_t digest[SHA256_BYTES], core_str_t bytes);
+__attribute__((warn_unused_result)) verstore_state verstore_look(verstore *store, const uint8_t digest[SHA256_BYTES]);
+__attribute__((warn_unused_result)) verstore_rc verstore_remove(verstore *store, const uint8_t digest[SHA256_BYTES]);
 
-verstore_rc verstore_change(verstore *store, const verstore_note *note, const verstore_table *table);
-verstore_rc verstore_refuse(verstore *store, const verstore_note *note);
+__attribute__((warn_unused_result)) verstore_rc verstore_change(verstore *store, const verstore_note *note, const verstore_table *table);
+__attribute__((warn_unused_result)) verstore_rc verstore_refuse(verstore *store, const verstore_note *note);
 
-verstore_rc verstore_status(verstore *store, verstore_version *rows, size_t capacity, size_t *count);
-size_t verstore_row(char text[VERSTORE_ROW_BYTES], const verstore_version *row);
+__attribute__((warn_unused_result)) verstore_rc verstore_status(verstore *store, verstore_version *rows, size_t capacity, size_t *count);
+__attribute__((warn_unused_result)) size_t verstore_row(char text[VERSTORE_ROW_BYTES], const verstore_version *row);
 
 #endif

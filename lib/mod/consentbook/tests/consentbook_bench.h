@@ -26,23 +26,23 @@ extern const consentbook_person consentbook_bench_waiter;
 extern const consentbook_person consentbook_bench_visitor;
 extern const consentbook_lists consentbook_bench_no_lists;
 
-consentbook_settings consentbook_bench_settings(uint8_t word, uint8_t text);
-bool consentbook_bench_open(const consentbook_settings *settings);
-bool consentbook_bench_restart(const consentbook_settings *settings);
-bool consentbook_bench_resume(const consentbook_settings *settings, const consentbook_book *saved);
-evtest_kit *consentbook_bench_kit(void);
-const consentbook_book *consentbook_bench_book(void);
+__attribute__((warn_unused_result)) consentbook_settings consentbook_bench_settings(uint8_t word, uint8_t text);
+__attribute__((warn_unused_result)) bool consentbook_bench_open(const consentbook_settings *settings);
+__attribute__((warn_unused_result)) bool consentbook_bench_restart(const consentbook_settings *settings);
+__attribute__((warn_unused_result)) bool consentbook_bench_resume(const consentbook_settings *settings, const consentbook_book *saved);
+__attribute__((warn_unused_result)) evtest_kit *consentbook_bench_kit(void);
+__attribute__((warn_unused_result)) const consentbook_book *consentbook_bench_book(void);
 
-consentbook_wanted consentbook_bench_asked(const consentbook_person *person, uint8_t sorts, uint8_t answer, uint8_t text);
-uint8_t consentbook_bench_send(const consentbook_wanted *event, int64_t time_us);
-uint8_t consentbook_bench_say(const consentbook_person *person, uint8_t sorts, uint8_t answer, uint8_t text);
-uint8_t consentbook_bench_word(const consentbook_person *person, uint8_t sort);
-uint8_t consentbook_bench_word_with(const consentbook_person *person, uint8_t sort, const consentbook_lists *lists);
-uint32_t consentbook_bench_switched(void);
-bool consentbook_bench_forget(const consentbook_person *person);
+__attribute__((warn_unused_result)) consentbook_wanted consentbook_bench_asked(const consentbook_person *person, uint8_t sorts, uint8_t answer, uint8_t text);
+__attribute__((warn_unused_result)) uint8_t consentbook_bench_send(const consentbook_wanted *event, int64_t time_us);
+__attribute__((warn_unused_result)) uint8_t consentbook_bench_say(const consentbook_person *person, uint8_t sorts, uint8_t answer, uint8_t text);
+__attribute__((warn_unused_result)) uint8_t consentbook_bench_word(const consentbook_person *person, uint8_t sort);
+__attribute__((warn_unused_result)) uint8_t consentbook_bench_word_with(const consentbook_person *person, uint8_t sort, const consentbook_lists *lists);
+__attribute__((warn_unused_result)) uint32_t consentbook_bench_switched(void);
+__attribute__((warn_unused_result)) bool consentbook_bench_forget(const consentbook_person *person);
 
 void consentbook_bench_add_line(consentbook_bench_sheet *sheet, const char *language, char digit);
 void consentbook_bench_seal(consentbook_bench_sheet *sheet);
-core_str_t consentbook_bench_list(const consentbook_bench_sheet *sheet);
+__attribute__((warn_unused_result)) core_str_t consentbook_bench_list(const consentbook_bench_sheet *sheet);
 
 #endif

@@ -26,8 +26,10 @@ typedef struct view_money_sheet_read {
 extern const rows_table view_money_sheet_night_table;
 extern const rows_table view_money_sheet_tips_table;
 
-bool view_money_sheet_is_before(const view_money_sheet_read *read);
-bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool view_money_sheet_tips_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_money_sheet_is_before(const view_money_sheet_read *read);
+__attribute__((warn_unused_result)) bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity,
+                                                                        uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_money_sheet_tips_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity,
+                                                                       uint32_t *bytes);
 
 #endif

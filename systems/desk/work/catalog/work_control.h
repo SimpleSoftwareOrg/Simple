@@ -46,6 +46,6 @@ typedef struct work_control_checks_loaded {
 
 extern const ev_entry work_control_checks_loaded_entry;
 
-bool work_control_checks_valid(const unsigned char *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool work_control_checks_valid(const unsigned char *payload, uint32_t length);
 
 #endif

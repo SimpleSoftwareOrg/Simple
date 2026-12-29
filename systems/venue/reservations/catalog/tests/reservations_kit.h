@@ -14,17 +14,17 @@ typedef struct reservations_kit_payload {
     uint32_t length;
 } reservations_kit_payload;
 
-int64_t reservations_kit_scalar_min(ev_scalar scalar);
-int64_t reservations_kit_scalar_max(ev_scalar scalar);
-uint64_t reservations_kit_tail_sum(const ev_entry *entry, const unsigned char *bytes);
+__attribute__((warn_unused_result)) int64_t reservations_kit_scalar_min(ev_scalar scalar);
+__attribute__((warn_unused_result)) int64_t reservations_kit_scalar_max(ev_scalar scalar);
+__attribute__((warn_unused_result)) uint64_t reservations_kit_tail_sum(const ev_entry *entry, const unsigned char *bytes);
 void reservations_kit_baseline(const ev_entry *entry, reservations_kit_payload *payload);
 void reservations_kit_set(reservations_kit_payload *payload, const ev_entry *entry, uint16_t index, int64_t value);
-evcat_validity reservations_kit_judge(const ev_entry *entry, const reservations_kit_payload *payload);
-bool reservations_kit_model_valid(const ev_entry *entry, const unsigned char *bytes, uint32_t length);
-const ev_entry *reservations_kit_own_entry(uint16_t index);
-int reservations_kit_edges(const ev_entry *entry);
-uint16_t reservations_kit_index(const ev_entry *entry, const char *name);
-evcat_validity reservations_kit_with(const ev_entry *entry, const char *name, int64_t value);
-const ev_field *reservations_kit_field(const ev_entry *entry, const char *name);
+__attribute__((warn_unused_result)) evcat_validity reservations_kit_judge(const ev_entry *entry, const reservations_kit_payload *payload);
+__attribute__((warn_unused_result)) bool reservations_kit_model_valid(const ev_entry *entry, const unsigned char *bytes, uint32_t length);
+__attribute__((warn_unused_result)) const ev_entry *reservations_kit_own_entry(uint16_t index);
+__attribute__((warn_unused_result)) int reservations_kit_edges(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint16_t reservations_kit_index(const ev_entry *entry, const char *name);
+__attribute__((warn_unused_result)) evcat_validity reservations_kit_with(const ev_entry *entry, const char *name, int64_t value);
+__attribute__((warn_unused_result)) const ev_field *reservations_kit_field(const ev_entry *entry, const char *name);
 
 #endif

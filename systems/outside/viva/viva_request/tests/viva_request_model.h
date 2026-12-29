@@ -27,9 +27,9 @@ typedef struct model_window {
     int64_t to_utc;
 } model_window;
 
-bool model_build(const viva_parse_config *config, const outcall_go *outgoing, model_request *expected);
-bool model_local(int64_t utc, char out[MODEL_LOCAL_BYTES + 1]);
-bool model_zoned(int64_t utc, char out[MODEL_ZONED_BYTES + 1]);
+__attribute__((warn_unused_result)) bool model_build(const viva_parse_config *config, const outcall_go *outgoing, model_request *expected);
+__attribute__((warn_unused_result)) bool model_local(int64_t utc, char out[MODEL_LOCAL_BYTES + 1]);
+__attribute__((warn_unused_result)) bool model_zoned(int64_t utc, char out[MODEL_ZONED_BYTES + 1]);
 void model_basic(const char *user, const char *password, char out[MODEL_TEXT_BYTES]);
 
 #endif

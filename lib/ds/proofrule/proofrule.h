@@ -71,6 +71,6 @@ typedef struct proofrule_answer {
     uint32_t repeats;
 } proofrule_answer;
 
-proofrule_answer proofrule_judge(const proofrule_question *question);
+__attribute__((warn_unused_result)) proofrule_answer proofrule_judge(const proofrule_question *question);
 
 #endif

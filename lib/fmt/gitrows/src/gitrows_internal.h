@@ -7,9 +7,9 @@
 
 #include "lib/fmt/gitrows/gitrows.h"
 
-bool gitrows_gather(gitrows_line *line, core_str_t *rest, char stop);
+__attribute__((warn_unused_result)) bool gitrows_gather(gitrows_line *line, core_str_t *rest, char stop);
 void gitrows_pass(core_str_t *rest, size_t length);
-bool gitrows_object_ok(core_str_t object);
-bool gitrows_number(core_str_t text, uint32_t *value);
+__attribute__((warn_unused_result)) bool gitrows_object_ok(core_str_t object);
+__attribute__((warn_unused_result)) bool gitrows_number(core_str_t text, uint32_t *value);
 
 #endif

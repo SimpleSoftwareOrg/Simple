@@ -61,15 +61,16 @@ typedef struct loopissue_neighbours {
 
 typedef enum loopissue_fit { LOOPISSUE_FITS = 0, LOOPISSUE_LATER, LOOPISSUE_NEVER } loopissue_fit;
 
-bool loopissue_has_done_list(core_str_t body);
+__attribute__((warn_unused_result)) bool loopissue_has_done_list(core_str_t body);
 void loopissue_put_quoted(core_str_t text, size_t most, core_buf_t *into);
 void loopissue_put_done(core_str_t body, size_t most, core_buf_t *into);
-bool loopissue_names_judge(core_str_t text, const loopconf_words *judges);
-bool loopissue_is_decision(core_str_t comment);
+__attribute__((warn_unused_result)) bool loopissue_names_judge(core_str_t text, const loopconf_words *judges);
+__attribute__((warn_unused_result)) bool loopissue_is_decision(core_str_t comment);
 void loopissue_put_text(const loopissue *issue, const loopconf *conf, core_buf_t *into);
 void loopissue_read_needs(core_str_t body, core_str_t repo, loopissue_needs *needs);
-loopissue_fit loopissue_judge(const loopissue *issue, const loopconf *conf, bool ours, core_buf_t *why);
-const loopissue_pull *loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why);
-const loopissue_neighbour *loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours, core_buf_t *why);
+__attribute__((warn_unused_result)) loopissue_fit loopissue_judge(const loopissue *issue, const loopconf *conf, bool ours, core_buf_t *why);
+__attribute__((warn_unused_result)) const loopissue_pull *loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why);
+__attribute__((warn_unused_result)) const loopissue_neighbour *loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours,
+                                                                                             core_buf_t *why);
 
 #endif
