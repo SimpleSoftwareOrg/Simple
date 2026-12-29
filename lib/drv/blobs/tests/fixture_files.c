@@ -118,7 +118,7 @@ ports_kfs_t fx_blob_port(void) {
 }
 
 void fx_content(uint64_t stream, uint64_t offset, uint32_t len, unsigned char *into) {
-    for (uint32_t index = 0; index < len; index++) into[index] = testfit_u8(stream * 31u + (offset + index) * 7u + 1u);
+    for (uint32_t index = 0; index < len; index++) into[index] = (stream * 31u + (offset + index) * 7u + 1u) & UINT8_MAX;
 }
 
 void fx_hash(const unsigned char *bytes, uint32_t len, unsigned char *hash) {

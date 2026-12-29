@@ -2644,7 +2644,7 @@
 1	0	unchecked-narrowing-cast	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_writer.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_writer.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{"cast":"narrowing","source":"int","target":"char"}
+2	0	unchecked-narrowing-cast	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{"cast":"narrowing","source":"int","target":"char"}
 1	0	unchecked-narrowing-cast	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{"cast":"narrowing","source":"long","target":"int"}
 2	0	unchecked-narrowing-cast	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{"cast":"narrowing","source":"unsigned long","target":"int"}
 1	0	unchecked-narrowing-cast	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_parse.c		{"cast":"narrowing","source":"credfile_kind","target":"unsigned char"}
@@ -2999,6 +2999,7 @@
 1	0	unchecked-narrowing-cast	//systems/money/books/monthend:monthend	systems/money/books/monthend/src/monthend_answer.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/monthend:monthend	systems/money/books/monthend/src/monthend_fold.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/monthend:monthend	systems/money/books/monthend/src/monthend_names.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
+1	0	unchecked-narrowing-cast	//systems/money/books/planner:fuzz_model	systems/money/books/planner/tests/planner_fuzz_model.c		{"cast":"narrowing","source":"long","target":"int"}
 3	0	unchecked-narrowing-cast	//systems/money/books/planner:fuzz_model	systems/money/books/planner/tests/planner_fuzz_stored.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/planner:planner	systems/money/books/planner/src/planner_commit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/planner:planner	systems/money/books/planner/src/planner_common.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
@@ -3417,6 +3418,7 @@
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_texts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 5	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_texts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:model	systems/venue/feedback/feedback_ask/tests/feedback_ask_model.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:bench	systems/venue/feedback/feedback_view/tests/feedback_view_bench.c		{"cast":"narrowing","source":"unsigned int","target":"char"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:feedback_view	systems/venue/feedback/feedback_view/src/feedback_view_list.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:feedback_view	systems/venue/feedback/feedback_view/src/feedback_view_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_basic.c		{"cast":"narrowing","source":"long","target":"char"}

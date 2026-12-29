@@ -45,7 +45,7 @@ void bench_count_fact(const bench_count *count, const bench_fact *fact, bench_re
 }
 
 void bench_void_fact(uint32_t entry, uint32_t number, const char *reason, bench_record *record) {
-    money_ledger_entry_voided voided = {.entry = entry, .voided_by = BENCH_PERSON, .number = testfit_u16(number),
+    money_ledger_entry_voided voided = {.entry = entry, .voided_by = BENCH_PERSON, .number = number & UINT16_MAX,
                                         .reason_bytes = testfit_u8(text_length(reason))};
     memset(record, 0, sizeof *record);
     record->kind = MONEY_LEDGER_ENTRY_VOIDED;

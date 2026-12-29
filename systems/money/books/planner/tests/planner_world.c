@@ -161,7 +161,7 @@ uint32_t scene_line(uint8_t account, const char *day, int64_t cents, uint8_t kin
     held->line.amount_cents = cents;
     held->line.balance_cents = BANKBOOK_NO_BALANCE;
     held->line.rows = 1;
-    held->line.seq = testfit_u16(held->line.line);
+    held->line.seq = held->line.line & UINT16_MAX;
     held->line.bank_ref[0] = held->line.line & UINT8_MAX;
     held->line.bank_ref[1] = (held->line.line >> 8) & UINT8_MAX;
     return held->line.line;

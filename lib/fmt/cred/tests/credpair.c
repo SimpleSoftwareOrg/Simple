@@ -171,7 +171,7 @@ static bool run_from(size_t count, size_t position, core_str_t secret, size_t fr
             return false;
         }
         decimal = decimal && symbol >= '0' && symbol <= '9';
-        hex = hex && hex_value(testfit_ascii(symbol)) >= 0;
+        hex = hex && hex_value((char)symbol) >= 0;
         if (length + 1 >= class_minimum(decimal, hex)) {
             return true;
         }

@@ -227,7 +227,7 @@ evtest_rc signin_bench_fetched(const char *issuer, uint32_t count, int64_t time_
     static signin_bench_record record;
     static _Alignas(8) unsigned char keys[SIGNIN_KEYS_MAX + KEYSET_KEY_RECORD_BYTES];
     uint32_t held = count <= SIGNIN_KEY_COUNT_MAX + 1u ? count : 0u;
-    signin_bench_keys_of(keys, held, testfit_signed_u32(time_us / SIGNIN_BENCH_SECOND % 7));
+    signin_bench_keys_of(keys, held, testfit_signed_u32((time_us / SIGNIN_BENCH_SECOND % 7 + 7) % 7));
     evtest_rc folded;
     signin_bench_fetched_record(&record, issuer, keys, held * KEYSET_KEY_RECORD_BYTES);
     folded = signin_bench_fold(SIGNIN_BENCH_FETCHED, &record, time_us, held > SIGNIN_KEY_COUNT_MAX);

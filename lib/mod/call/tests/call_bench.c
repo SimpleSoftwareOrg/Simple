@@ -159,7 +159,7 @@ uint64_t call_bench_starts(void) {
 }
 
 void call_bench_fill(unsigned char *bytes, uint32_t length, unsigned char seed) {
-    for (uint32_t index = 0; index < length; index++) bytes[index] = testfit_u8(seed + index * 7u);
+    for (uint32_t index = 0; index < length; index++) bytes[index] = (seed + index * 7u) & UINT8_MAX;
 }
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
