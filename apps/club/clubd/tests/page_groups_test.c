@@ -108,7 +108,7 @@ static void t_staff_get_only_the_note_when_a_name_waits(ctest_t *test) {
 static void t_groups_stand_before_products(ctest_t *test) {
     CHECK(test, till_kit_club(GROUPS_ON) && groups_ask(GROUPS_PRICE, NULL));
     CHECK(test, groups_ask(GROUPS_ADD, NULL) && groups_bar("page01"));
-    CHECK(test, page_kit_says("\"new_name\":\"Ciders\"") && page_kit_says("\"new_price_cents\":1234"));
+    CHECK(test, page_kit_says("\"kind\":\"new\"") && page_kit_says("\"new_price_cents\":1234"));
     CHECK(test, page_kit_says("\"b24__groups\",\"b24__changes\""));
     CHECK(test, page_kit_says("/b24/groups/rows\"") && page_kit_says("/b24/changes/rows\""));
 }

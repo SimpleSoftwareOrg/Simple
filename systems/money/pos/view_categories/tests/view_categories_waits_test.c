@@ -182,6 +182,9 @@ static void vc_waits_test_a_group_the_till_has_without_a_name(ctest_t *test) {
     vc_category_spec rename = {.change = 4, .rev = 1, .group = 22, .kind = POS_CHANGE_UPDATE, .mask = POS_CATEGORY_FIELD_NAME, .name = "Named"};
     CHECK(test, vc_listed_menu() && vc_group(22, "") && vc_category_update(&rename));
     CHECK(test, vc_waits_names("Named", NULL, true));
+}
+
+static void vc_waits_test_a_new_group_the_till_has_without_a_name(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_waits_add_rename(3, 1, "Summer", "Winter") && vc_waits_bound_waiting(3, 1, 42));
     CHECK(test, vc_group(42, "") && vc_category_listed(42, 6));
     CHECK(test, vc_waits_names("Winter", NULL, true));
@@ -207,6 +210,7 @@ static void vc_waits_test_long_names_stand_whole(ctest_t *test) {
 
 CTEST_SUITE("view_categories_waits",
             {"a_group_the_till_has_without_a_name", vc_waits_test_a_group_the_till_has_without_a_name},
+            {"a_new_group_the_till_has_without_a_name", vc_waits_test_a_new_group_the_till_has_without_a_name},
             {"the_name_in_the_till_is_not_known_until_it_is_read", vc_waits_test_the_name_in_the_till_is_not_known_until_it_is_read},
             {"long_names_stand_whole", vc_waits_test_long_names_stand_whole},
             {"a_new_group_waits_or_is_refused", vc_waits_test_a_new_group_waits_or_is_refused},

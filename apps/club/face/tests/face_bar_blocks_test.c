@@ -68,7 +68,8 @@ static void bar_check_product_row(ctest_t *test, uint32_t wide) {
     CHECK(test, bar_run_wide("product", "101", wide));
     CHECK(test, !face_day_kit_says("\"name\":\"Gin tonic\"") && face_day_kit_says("\"price_cents\":650"));
     CHECK(test, face_day_kit_says("\"juiSize\":\"title\"") && face_day_kit_says("\"### Recipe\""));
-    CHECK(test, face_day_kit_says("\"amount_milli\":50000,\"unit\":\"ml\"") && face_day_kit_says("\"name\":\"House gin\"") && face_day_kit_says("\"to_product\":\"/bar/501\""));
+    CHECK(test, face_day_kit_says("\"amount_milli\":50000,\"unit\":\"ml\"") && face_day_kit_says("\"name\":\"House gin\""));
+    CHECK(test, face_day_kit_says("\"to_product\":\"/bar/501\""));
     CHECK(test, face_day_kit_says("\"${juiKnown(value: name, otherwise: '(no name)')}, ${"));
 }
 

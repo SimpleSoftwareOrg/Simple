@@ -128,25 +128,30 @@ static void recipes_ask_page_part(rows *builder, const recipes_book *book, const
     recipes_ask_page_amount(builder, book, part->stock, part->amount_milli);
 }
 
-static void recipes_ask_fill_page(rows *builder, const void *subject) {
-    const recipes_ask_page *page = subject;
-    bool stock = page->item != NULL && recipes_book_is_stock(page->book, page->item);
-    bool has_parts = page->recipe != NULL && page->recipe->count > 0u;
-    if (page->item == NULL && page->recipe == NULL) return;
+static void recipes_ask_page_head(rows *builder, const recipes_ask_page *page, bool stock) {
     rows_begin(builder, RECIPES_ASK_SHAPE_PAGE);
     recipes_ask_data_id(builder, RECIPES_ASK_PRODUCT_KEY_ID, page->product);
     recipes_ask_page_name(builder, RECIPES_ASK_PRODUCT_KEY_NAME, recipes_ask_page_item_name(page->item));
     rows_unsigned(builder, RECIPES_ASK_FACT_ON_MENU, page->item != NULL);
     rows_unsigned(builder, RECIPES_ASK_FACT_STOCK, stock);
     rows_text(builder, RECIPES_ASK_FACT_RECIPE, core_str_from_cstr(recipes_ask_page_state(page->recipe)));
-    if (stock) recipes_ask_page_stock(builder, page, !has_parts);
-    if (stock && !has_parts) {
-        recipes_ask_page_users(builder, page->book, page->product);
-        return;
-    }
+}
+
+static void recipes_ask_page_parts(rows *builder, const recipes_ask_page *page) {
     if (page->recipe == NULL) return;
     uint32_t count = page->recipe->count < RECIPES_PARTS_MAX ? page->recipe->count : RECIPES_PARTS_MAX;
     for (uint32_t index = 0; index < count; index++) recipes_ask_page_part(builder, page->book, &page->recipe->parts[index]);
+}
+
+static void recipes_ask_fill_page(rows *builder, const void *subject) {
+    const recipes_ask_page *page = subject;
+    bool stock = page->item != NULL && recipes_book_is_stock(page->book, page->item);
+    bool has_parts = page->recipe != NULL && page->recipe->count > 0u;
+    if (page->item == NULL && page->recipe == NULL) return;
+    recipes_ask_page_head(builder, page, stock);
+    if (stock) recipes_ask_page_stock(builder, page, !has_parts);
+    if (stock && !has_parts) recipes_ask_page_users(builder, page->book, page->product);
+    else recipes_ask_page_parts(builder, page);
 }
 
 bool recipes_ask_product_collect(const recipes_book *book, uint32_t product, recipes_ask_place *place) {

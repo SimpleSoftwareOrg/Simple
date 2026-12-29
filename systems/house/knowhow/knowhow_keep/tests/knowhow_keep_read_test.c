@@ -257,7 +257,8 @@ static void knowhow_read_test_a_look_sees_all(ctest_t *test) {
     CHECK(test, !knowhow_read_test_sees(read, 999));
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
     CHECK(test, knowhow_read_test_page_holds(bytes, "ZQ-SECRET-TWO"));
-    CHECK(test, strstr(knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes), "\"to_read\":false,\"other_year\":false,\"to_read_count\":0,") != NULL);
+    const char *row = knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes);
+    CHECK(test, strstr(row, "\"to_read\":false,\"other_year\":false,\"to_read_count\":0,") != NULL);
 }
 
 static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {

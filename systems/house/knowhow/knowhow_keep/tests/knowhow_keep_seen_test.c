@@ -137,14 +137,19 @@ static void knowhow_seen_test_seed_targets(void) {
     main_art->marks.link_count = 3;
 }
 
+static void knowhow_seen_test_check_missing_text(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 13, 10);
+    uint32_t bytes = 0;
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"title\":null") && knowhow_seen_test_says(bytes, "\"say_title\":null"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"article_number\":13") && knowhow_seen_test_says(bytes, "\"text\":[]"));
+}
+
 static void knowhow_seen_test_check_missing_in_list(ctest_t *test) {
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 13, 10);
     uint32_t bytes = 0;
     rows_data data;
     rows_place place = {0};
-    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_seen_test_says(bytes, "\"title\":null") && knowhow_seen_test_says(bytes, "\"say_title\":null"));
-    CHECK(test, knowhow_seen_test_says(bytes, "\"article_number\":13") && knowhow_seen_test_says(bytes, "\"text\":[]"));
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
@@ -180,6 +185,7 @@ static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_OWNER, 10, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_seen_test_says(bytes, "\"links\":[{\"id\":\"12\",\"to_article\":\"article:12\",\"title\":\"ZQ-ONLY-OWNER\"}]"));
+    knowhow_seen_test_check_missing_text(test);
     knowhow_seen_test_check_missing_in_list(test);
 }
 
