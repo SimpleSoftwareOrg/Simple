@@ -9,6 +9,7 @@ static const uint8_t OUTCOME_WITHOUT_KEY[] = {
     [KEYSTORE_OK] = HTTPS_NO_SECRET,          [KEYSTORE_LOCKED] = HTTPS_NO_SECRET,
     [KEYSTORE_ABSENT] = HTTPS_NO_SECRET,      [KEYSTORE_REFUSED] = HTTPS_NO_SECRET,
     [KEYSTORE_UNREACHABLE] = HTTPS_NO_SECRET, [KEYSTORE_BAD_ANSWER] = HTTPS_NO_SECRET,
+    [KEYSTORE_UNUSABLE] = HTTPS_NO_SECRET,
 };
 
 uint8_t https_store_outcome(keystore_rc store_rc) {
@@ -50,7 +51,7 @@ static https_fetched *fetched_named(https *driver, core_str_t name) {
 
 static https_fetched *fetched_once(https *driver, const keystore_ask *ask, keystore_rc *store_rc) {
     const uint8_t next = driver->fetched_count;
-    https_fetched *key = fetched_named(driver, ask->name);
+    https_fetched *key = keystore_allows(driver->config.keystore, ask) ? fetched_named(driver, ask->name) : NULL;
     if (key != NULL) return key;
     *store_rc = next < HTTPS_STORE_KEYS ? fetch_into(driver, ask, &driver->fetched[next]) : KEYSTORE_ABSENT;
     return *store_rc == KEYSTORE_OK ? &driver->fetched[next] : NULL;

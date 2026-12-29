@@ -199,10 +199,11 @@ only, never from the credentials file, also when the file has a line of that nam
   one request ask once. A request has room for `HTTPS_STORE_KEYS` (4) different keys; a fifth is a missing key.
 - **Every account has a bot of its own** (`lib/drv/secrets`), also here. A request that uses a bot token of the table asks the store for the
   bot tokens of the accounts that come first too (`secrets_bot_beside`; for the live account there is none, so it asks for its own alone),
-  and the token is not used when its bot is one of those (`secrets_bot_yields`), there or in the credentials file: `NO_SECRET`, nothing sent. A token that is not there, or that has no
-  usable form, is no obstacle. If the store cannot answer for one of them, or there is no room for it, nothing is sent, and the line of the
+  and the token is not used when its bot is one of those (`secrets_bot_yields`), there or in the credentials file: `NO_SECRET`, nothing sent. A token that is not there
+  is no obstacle. If one of them has not the form of a token, or the store cannot answer for it, or there is no room for it, nothing is sent, and the line of the
   store names that one. They are wiped with the key. So a table with bots of more than four accounts sends none of them.
-- **Where to.** The store's driver gives a name only to a host of its rule and does not ask the store for another one.
+- **Where to.** The store's driver gives a name only to a host of its rule and does not ask the store for another one
+  (`keystore_allows`). A token fetched only to compare keeps to its hosts too.
 - **How long.** The value lies in `fetched` while the fills run. `https_fill` wipes it at its only end, before the exchange. During the
   exchange the key is only in `work`, as part of the request, and its runs are in the index; both are wiped as for any other secret.
 - **Echo.** The value and its filled forms go into the index like a held value, with the same two exceptions (`IDENTITY`, "Identifiers").

@@ -91,6 +91,7 @@ static const char *store_reason(keystore_rc code) {
     case KEYSTORE_REFUSED: return "it refuses us";
     case KEYSTORE_UNREACHABLE: return "no answer";
     case KEYSTORE_BAD_ANSWER: return "a bad answer";
+    case KEYSTORE_UNUSABLE: return "its value has not the form of this key";
     }
     return "unknown";
 }
