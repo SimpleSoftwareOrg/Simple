@@ -4,6 +4,7 @@
 
 #include "apps/demo/exit/tests/exit_convert.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { CONV_SYSTEMS = 2, CONV_RNG_SEED = 77, CONV_BUFFER_BYTES = EXIT_GROUP_BYTES + RAWFILE_COMMIT_BYTES,
        CONV_IMPORT_ENDED = 2, CONV_BODY_HEAD = 8 };
@@ -39,7 +40,7 @@ rawfile_rc exit_conv_create(void) {
 }
 
 bool exit_conv_put(const exit_conv_record *record, exit_conv_placed *placed) {
-    rawfile_event event = {.system = (uint16_t)(record->system + 1u), .origin = record->origin};
+    rawfile_event event = {.system = testfit_u16(record->system + 1u), .origin = record->origin};
     uint32_t head_at = record->origin == NULL ? RAWFILE_EVENT_HEAD_AT : RAWFILE_RECEIVED_HEAD_AT;
     uint32_t size;
     if (record->system >= CONV_SYSTEMS) return false;

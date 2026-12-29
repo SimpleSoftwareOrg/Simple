@@ -1,4 +1,5 @@
 #include "lib/mod/http/tests/http_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -101,7 +102,7 @@ void http_bench_add_row(uint8_t index, const char *path, uint8_t verbs) {
     size_t length = strlen(path);
     memset(row, 0, sizeof *row);
     memcpy(row->path, path, length > ENDPOINTS_PATH_MAX ? ENDPOINTS_PATH_MAX : length);
-    row->path_bytes = (uint8_t)(length > ENDPOINTS_PATH_MAX ? ENDPOINTS_PATH_MAX : length);
+    row->path_bytes = testfit_u8(length > ENDPOINTS_PATH_MAX ? ENDPOINTS_PATH_MAX : length);
     row->verbs = verbs;
     row->serve = ENDPOINTS_SERVE_MCP;
     row->accepted = 1;
@@ -115,7 +116,7 @@ void http_bench_mcp_table(void) {
 }
 
 http_bench_request http_bench_ask(const char *path, uint8_t verb) {
-    http_bench_request request = {.path_bytes = (uint16_t)strlen(path), .verb = verb, .stored = false,
+    http_bench_request request = {.path_bytes = testfit_u16(strlen(path)), .verb = verb, .stored = false,
                                   .time_us = http_bench_time, .path = path};
     return request;
 }
@@ -169,12 +170,12 @@ bool http_bench_answers(uint64_t conn, const char *bytes) {
     if (length > BENCH_SEND_MAX - HTTP_SEND_BYTES) return false;
     memset(&send, 0, sizeof send);
     send.conn = conn;
-    send.total = (uint32_t)length;
-    send.bytes = (uint32_t)length;
+    send.total = testfit_u32(length);
+    send.bytes = testfit_u32(length);
     send.last = 1;
     memcpy(bench_expected, &send, sizeof send);
     memcpy(bench_expected + sizeof send, bytes, length);
-    expected.len = (uint32_t)(sizeof send + length);
+    expected.len = testfit_u32(sizeof send + length);
     return evtest_only_output(&bench_kit.bench, &expected);
 }
 

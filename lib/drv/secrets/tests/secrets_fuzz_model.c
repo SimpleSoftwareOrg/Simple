@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/drv/secrets/tests/secrets_fuzz_book.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/drv/secrets/tests/secrets_fuzz_model.h"
 
 static model_file model;
@@ -25,7 +26,7 @@ static core_str_t nothing(void) { return (core_str_t){NULL, 0}; }
 
 static unsigned char folded(char byte) {
     unsigned char value = (unsigned char)byte;
-    return value >= 'A' && value <= 'Z' ? (unsigned char)(value + 32u) : value;
+    return value >= 'A' && value <= 'Z' ? testfit_u8(value + 32u) : value;
 }
 
 static bool folded_equal(core_str_t one, core_str_t two) {
@@ -101,7 +102,7 @@ static bool piece_binds(core_str_t hosts, core_str_t host) {
 static int model_hosts_line(core_str_t name) {
     for (size_t index = 0; index < model.count; index++) {
         if (name.len > 0 && host_line_of(model.lines[index].key, name)) {
-            return (int)index;
+            return testfit_i32(index);
         }
     }
     return -1;

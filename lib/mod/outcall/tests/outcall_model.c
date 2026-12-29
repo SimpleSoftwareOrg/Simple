@@ -4,6 +4,7 @@
 
 #include "lib/mod/outcall/tests/outcall_bench.h"
 #include "lib/mod/outcall/tests/outcall_codec.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/mod/outcall/tests/outcall_model.h"
 
 static const char model_tail[] = "GETservice.invalid";
@@ -339,7 +340,7 @@ static void send(model_run *run, uint32_t index, int64_t now, uint64_t cause) {
     sent.service = slot->want.service;
     sent.operation = slot->want.operation;
     sent.budget_ms = effective_ms(slot->want.budget_ms);
-    sent.attempt = slot->attempts >= 8u ? 8u : (uint8_t)(slot->attempts + 1u);
+    sent.attempt = slot->attempts >= 8u ? 8u : testfit_u8(slot->attempts + 1u);
     sent.start_by_us = plus(now, 5 * MODEL_SECOND);
     sent.deadline_us = plus(sent.start_by_us, (int64_t)sent.budget_ms * 1000);
     memcpy(sent.arg, slot->want.arg, sizeof sent.arg);

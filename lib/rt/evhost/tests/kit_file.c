@@ -5,6 +5,7 @@
 
 #include "lib/rt/evhost/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { WALK_BUFFER_BYTES = 2 * RAWFILE_MAX_RECORD_BYTES + 4 * 65536 };
 
@@ -33,7 +34,7 @@ static bool keep_record(void *context, const rawfile_record *record) {
     keep_told(&kit_told[state->count], record);
     kept = &kit_records[state->count++];
     *kept = (kit_record){.type = record->type, .kind = record->head.kind, .size = record->size};
-    kept->system = record->system == 0 ? EVHOST_NONE : (uint16_t)(record->system - 1u);
+    kept->system = record->system == 0 ? EVHOST_NONE : testfit_u16(record->system - 1u);
     kept->seq = record->head.seq;
     kept->cause = record->head.cause;
     kept->time_us = record->head.time_us;

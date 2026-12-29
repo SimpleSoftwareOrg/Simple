@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     BENCH_AREA_BYTES = 131072,
@@ -293,9 +294,9 @@ uint32_t signin_fetch_bench_ticks_until_started(uint32_t most) {
 
 evtest_rc signin_fetch_bench_issuer(const char *host) {
     signin_issuer fixed;
-    uint32_t bytes = (uint32_t)strlen(host);
+    uint32_t bytes = testfit_u32(strlen(host));
     memset(&fixed, 0, sizeof fixed);
-    fixed.host_bytes = (uint16_t)bytes;
+    fixed.host_bytes = testfit_u16(bytes);
     memcpy(bench_record, &fixed, sizeof fixed);
     memcpy(bench_record + sizeof fixed, host, bytes);
     return signin_fetch_bench_step(SIGNIN_FETCH_BENCH_ISSUER, bench_record, (uint32_t)sizeof fixed + bytes, bench_clock);

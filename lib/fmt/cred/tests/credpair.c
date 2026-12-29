@@ -1,4 +1,5 @@
 #include "lib/fmt/cred/tests/credpair.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -52,7 +53,7 @@ static void build_text(credpair *pair, const uint8_t *data, size_t count, const 
         }
         memcpy(pair->text + pair->text_len, token, length);
         pair->text_len += length;
-        g_bounds[g_bound_count++] = (uint16_t)pair->text_len;
+        g_bounds[g_bound_count++] = testfit_u16(pair->text_len);
     }
 }
 
@@ -170,7 +171,7 @@ static bool run_from(size_t count, size_t position, core_str_t secret, size_t fr
             return false;
         }
         decimal = decimal && symbol >= '0' && symbol <= '9';
-        hex = hex && hex_value((char)symbol) >= 0;
+        hex = hex && hex_value(testfit_ascii(symbol)) >= 0;
         if (length + 1 >= class_minimum(decimal, hex)) {
             return true;
         }

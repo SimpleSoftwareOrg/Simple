@@ -6,6 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/socket/tests/fixture.h"
 #include "lib/fmt/httproute/httproute.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { STATUS_UNSYNCED = 503, STATUS_FORBIDDEN = 403, STATUS_NOT_FOUND = 404, STATUS_NO_METHOD = 405, PLAN_DIGITS = 6 };
 
@@ -52,7 +53,7 @@ uint32_t kit_answer_head(uint32_t total, unsigned char *into) {
 uint32_t socket_kit_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room) {
     core_buf_t answer;
     if (!core_buf_init(&answer, (char *)into, room) || !httproute_write_bare(status, allow, &answer)) return 0;
-    return core_buf_overflow(&answer) ? 0 : (uint32_t)core_buf_len(&answer);
+    return core_buf_overflow(&answer) ? 0 : testfit_u32(core_buf_len(&answer));
 }
 
 static void emit_part(ev_out *out, const http_send *record, const unsigned char *bytes) {
@@ -176,7 +177,7 @@ static void front_fold(void *state, const ev_head *head, const unsigned char *pa
     if (head->kind == KIND_CLOSED) fold_closed(front, payload);
     if (head->kind != KIND_RECEIVED && head->kind != KIND_REFUSED) return;
     memcpy(&conn, payload, sizeof conn);
-    front->order[(front->received + front->refused) % FIXTURE_CONNS] = (uint8_t)counter_of(conn);
+    front->order[(front->received + front->refused) % FIXTURE_CONNS] = testfit_u8(counter_of(conn));
     if (head->kind == KIND_RECEIVED) {
         fold_received(front, payload, counter_of(conn));
         return;

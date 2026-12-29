@@ -119,7 +119,7 @@ static bool mark_span(endpoints_text span, uint32_t used) {
     if (span.start > used || span.bytes > used - span.start) return false;
     for (uint32_t place = span.start; place < span.start + span.bytes; place++) {
         if ((bench_marks[place / 8] >> (place % 8)) & 1u) return false;
-        bench_marks[place / 8] = (uint8_t)(bench_marks[place / 8] | (1u << (place % 8)));
+        bench_marks[place / 8] = (bench_marks[place / 8] | (1u << (place % 8))) & UINT8_MAX;
     }
     return true;
 }

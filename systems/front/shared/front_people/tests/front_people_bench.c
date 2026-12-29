@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/foreign/front_foreign.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/front/shared/front_people/tests/front_people_bench.h"
@@ -83,7 +84,7 @@ evtest_rc front_people_bench_fold(uint16_t kind, const void *bytes, uint32_t len
 }
 
 static uint32_t pack_added(unsigned char *payload, uint32_t person, const char *name, const char *email) {
-    people_added added = {.person = person, .name_bytes = (uint16_t)strlen(name), .email_bytes = (uint16_t)strlen(email)};
+    people_added added = {.person = person, .name_bytes = testfit_u16(strlen(name)), .email_bytes = testfit_u16(strlen(email))};
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
@@ -108,7 +109,7 @@ evtest_rc front_people_bench_added(uint32_t person, const char *name, const char
 
 evtest_rc front_people_bench_named(uint32_t person, const char *name) {
     unsigned char payload[BENCH_PAYLOAD_BYTES] = {0};
-    people_named named = {.person = person, .name_bytes = (uint16_t)strlen(name)};
+    people_named named = {.person = person, .name_bytes = testfit_u16(strlen(name))};
     memcpy(payload, &named, sizeof named);
     memcpy(payload + sizeof named, name, named.name_bytes);
     return front_people_bench_fold(FRONT_FOREIGN_PEOPLE_NAMED, payload, (uint32_t)sizeof named + named.name_bytes, true);
@@ -116,7 +117,7 @@ evtest_rc front_people_bench_named(uint32_t person, const char *name) {
 
 evtest_rc front_people_bench_email_set(uint32_t person, const char *email) {
     unsigned char payload[BENCH_PAYLOAD_BYTES] = {0};
-    people_email_set event = {.person = person, .email_bytes = (uint16_t)strlen(email)};
+    people_email_set event = {.person = person, .email_bytes = testfit_u16(strlen(email))};
     memcpy(payload, &event, sizeof event);
     memcpy(payload + sizeof event, email, event.email_bytes);
     return front_people_bench_fold(FRONT_FOREIGN_PEOPLE_EMAIL_SET, payload, (uint32_t)sizeof event + event.email_bytes, true);
@@ -131,7 +132,7 @@ evtest_rc front_people_bench_fill(uint32_t count) {
     char email[] = "staff000@example.com";
     for (uint32_t person = 1; person <= count; person++) {
         evtest_rc result;
-        email[5] = (char)('0' + person / 100u);
+        email[5] = testfit_ascii('0' + person / 100u);
         email[6] = '0' + person / 10u % 10u;
         email[7] = '0' + person % 10u;
         result = front_people_bench_added(person, "", email);

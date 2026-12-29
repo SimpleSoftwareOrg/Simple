@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/evtest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/foreign/front_foreign.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
 
@@ -40,7 +41,7 @@ static bool fold(uint16_t kind, uint32_t length, int64_t utc) {
 }
 
 bool folded_person(uint32_t number, const char *name) {
-    people_added added = {.person = number, .name_bytes = (uint16_t)strlen(name)};
+    people_added added = {.person = number, .name_bytes = testfit_u16(strlen(name))};
     memset(payload, 0, sizeof payload);
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
@@ -48,9 +49,9 @@ bool folded_person(uint32_t number, const char *name) {
 }
 
 bool folded_opened(const folded_raise *raise) {
-    notify_opened opened = {.kind = raise->kind, .title_bytes = (uint16_t)strlen(raise->title), .night = raise->night,
+    notify_opened opened = {.kind = raise->kind, .title_bytes = testfit_u16(strlen(raise->title)), .night = raise->night,
                             .amount_cents = raise->amount};
-    for (uint32_t place = 0; place < 4u; place++) opened.subject[place] = (uint8_t)(raise->number >> (8u * place));
+    for (uint32_t place = 0; place < 4u; place++) opened.subject[place] = (raise->number >> (8u * place)) & UINT8_MAX;
     memset(payload, 0, sizeof payload);
     memcpy(payload, &opened, sizeof opened);
     memcpy(payload + sizeof opened, raise->title, opened.title_bytes);
@@ -59,7 +60,7 @@ bool folded_opened(const folded_raise *raise) {
 
 bool folded_closed(const folded_done *done) {
     notify_done record = {.notification = done->notification, .person = done->person,
-                          .note_bytes = done->note == NULL ? 0u : (uint16_t)strlen(done->note)};
+                          .note_bytes = done->note == NULL ? 0u : testfit_u16(strlen(done->note))};
     memset(payload, 0, sizeof payload);
     memcpy(payload, &record, sizeof record);
     if (record.note_bytes > 0u) memcpy(payload + sizeof record, done->note, record.note_bytes);
