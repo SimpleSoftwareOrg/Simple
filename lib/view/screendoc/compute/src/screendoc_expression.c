@@ -31,7 +31,8 @@ static bool expression_digit(char letter) {
 }
 
 static char expression_next(const expression_work *work) {
-    return work->left.len == 0 ? '\0' : work->left.ptr[0];
+    if (work->left.len == 0) return '\0';
+    return work->left.ptr[0];
 }
 
 static core_str_t expression_take(expression_work *work, size_t length) {
