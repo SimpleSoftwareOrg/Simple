@@ -263,31 +263,37 @@ static core_str_t night_kit_shown(void *context, uint8_t kind, core_str_t text) 
     return pagelook_clean(night_kit_shown_place, sizeof night_kit_shown_place, text);
 }
 
-const char *night_kit_to_json(const night_kit_buf *buf) {
-    rows_data data;
+static bool night_kit_write_rows(const rows_data *data, json_writer_t *writer) {
     face_words plain = {.base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
     rows_words words = {.place = night_kit_clean, .capacity = sizeof night_kit_clean, .shown = night_kit_shown,
                         .context = &plain, .broken = core_str_from_cstr("?"), .told = face_words_told};
     rows_place place = {0};
+    bool written = true;
+    json_w_begin_array(writer);
+    while (written && rows_data_next(data, &place)) written = rows_data_write(data, place, &words, writer);
+    json_w_end_array(writer);
+    return written && json_w_ok(writer);
+}
+
+const char *night_kit_to_json(const night_kit_buf *buf) {
+    rows_data data;
     core_buf_t out;
     json_writer_t writer;
-    bool written = true;
     if (!rows_data_open(&data, buf->place, buf->bytes, &night_table)) return "not open";
     if (!core_buf_init(&out, night_kit_json, sizeof night_kit_json)) return "no buf";
     if (!json_w_init(&writer, &out)) return "no writer";
-    json_w_begin_array(&writer);
-    while (written && rows_data_next(&data, &place)) written = rows_data_write(&data, place, &words, &writer);
-    json_w_end_array(&writer);
-    if (!written || !json_w_ok(&writer)) return "not written";
+    if (!night_kit_write_rows(&data, &writer)) return "not written";
     night_kit_json[core_buf_str(&out).len] = 0;
     return night_kit_json;
 }
 
 static const char *night_kit_quoted_end(const char *place) {
-    while (*++place != 0 && *place != '"') {
-        if (*place == '\\' && place[1] != 0) place++;
+    const char *end = place + 1;
+    while (*end != 0 && *end != '"') {
+        if (*end == '\\' && end[1] != 0) end++;
+        end++;
     }
-    return place;
+    return end;
 }
 
 static bool night_kit_is(char letter, const char *letters) {

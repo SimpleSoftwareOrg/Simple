@@ -17,7 +17,8 @@ static void choose_scan_running(const night_ctx *ctx, night_lead *lead) {
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(ctx->running, &place); index++) {
         if (!night_read_runs_from_before(ctx, (night_slot){ctx->running, place})) continue;
         if (lead->shown < NIGHT_LEAD_EVENTS_MAX) {
-            lead->slots[lead->shown++] = (night_lead_slot){.place = place, .is_running = true};
+            lead->slots[lead->shown] = (night_lead_slot){.place = place, .is_running = true};
+            lead->shown++;
             continue;
         }
         lead->extra_running = true;
@@ -35,7 +36,8 @@ static void choose_scan_event(const night_ctx *ctx, night_lead *lead, rows_place
         lead->has_cancelled = true;
     }
     if (lead->shown < NIGHT_LEAD_EVENTS_MAX) {
-        lead->slots[lead->shown++] = (night_lead_slot){.place = place, .is_over = is_over, .is_off = is_off};
+        lead->slots[lead->shown] = (night_lead_slot){.place = place, .is_over = is_over, .is_off = is_off};
+        lead->shown++;
     } else if (!is_over && !is_off) {
         choose_add_more(lead, 1u);
     }
@@ -83,7 +85,7 @@ static void choose_weigh_shift(const night_ctx *ctx, night_lead *lead, uint32_t 
     night_prio prio = choose_rank(lead, slot);
     if (prio == NIGHT_PRIO_NONE) lead->shift_off = true;
     if (prio <= lead->shift_prio) return;
-    lead->shift_prio = (uint8_t)prio;
+    lead->shift_prio = prio;
     lead->shift_slot = slot;
     lead->shift_place = place;
 }
