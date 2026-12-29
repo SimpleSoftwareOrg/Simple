@@ -3,6 +3,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_group.h"
 #include "apps/club/app/club_inbox.h"
+#include "apps/club/app/club_screens.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/http/http.h"
 #include "lib/mod/mcpserve/mcpserve.h"
@@ -39,6 +40,7 @@ typedef union club_scratch {
     unsigned char money[MONEY_SCRATCH_BYTES];
     unsigned char outside[OUTSIDE_SCRATCH_BYTES];
     unsigned char inbox[INBOX_SCRATCH_BYTES];
+    screens_ask_scratch screens;
 } club_scratch;
 
 static _Alignas(8) unsigned char club_memory[CLUB_MEMORY_BYTES];

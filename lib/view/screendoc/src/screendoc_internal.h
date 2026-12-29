@@ -7,8 +7,11 @@
 extern const screendoc_press screendoc_moves[];
 extern const uint32_t screendoc_move_count;
 
+typedef struct screendoc_compute screendoc_compute;
+
 typedef struct screendoc_judge {
     screendoc *doc;
+    screendoc_compute *compute;
     const screendoc_rules *rules;
     core_buf_t *reasons;
     core_str_t screen;
@@ -44,6 +47,7 @@ typedef struct screendoc_reason {
 
 typedef struct screendoc_column {
     const rows_table *table;
+    const rows_field *field;
     uint32_t shape;
     uint32_t scope;
     uint32_t kind;
@@ -100,7 +104,13 @@ void screendoc_place(const screendoc_spot *spot, const json_value_t *given, cons
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given);
 __attribute__((warn_unused_result)) screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t path);
 void screendoc_verbatim(const screendoc_spot *spot);
-void screendoc_path_only(const screendoc_spot *spot, const json_value_t *given);
+__attribute__((warn_unused_result)) screendoc_column screendoc_column_inner(const screendoc_spot *spot, core_str_t path, bool inner);
+__attribute__((warn_unused_result)) uint32_t screendoc_type(const screendoc_column *column);
+__attribute__((warn_unused_result)) bool screendoc_page_fact(core_str_t path);
+__attribute__((warn_unused_result)) bool screendoc_compute_begin(screendoc_judge *judge, core_arena_t *arena);
+void screendoc_day(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_shown_when(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_chosen(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given);
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given);
@@ -123,6 +133,7 @@ typedef struct screendoc_piece {
 
 __attribute__((warn_unused_result)) bool screendoc_piece_next(core_str_t *left, screendoc_piece *piece);
 __attribute__((warn_unused_result)) core_str_t screendoc_pattern(const json_value_t *value);
+__attribute__((warn_unused_result)) size_t screendoc_piece_letters(core_str_t expression);
 
 enum { SCREENDOC_NO_SOURCE = 255 };
 
@@ -138,6 +149,8 @@ typedef struct screendoc_size {
 
 enum { SCREENDOC_LINE_LETTERS = 40 };
 
+__attribute__((warn_unused_result)) core_str_t screendoc_value_words(const json_value_t *row, core_str_t path);
+__attribute__((warn_unused_result)) size_t screendoc_call_letters(const json_value_t *call, const json_value_t *row);
 __attribute__((warn_unused_result)) screendoc_size screendoc_words_size(const json_value_t *words, const json_value_t *row, size_t width);
 
 #endif

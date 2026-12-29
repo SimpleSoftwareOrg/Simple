@@ -17,6 +17,8 @@ typedef enum {
     SCREENPARTS_PRESS,
     SCREENPARTS_NUMBER,
     SCREENPARTS_FLAG,
+    SCREENPARTS_DAY,
+    SCREENPARTS_SHOWN,
     SCREENPARTS_FIELD,
     SCREENPARTS_FAULT,
     SCREENPARTS_WRITTEN
@@ -56,6 +58,7 @@ bool screenparts_setting_at(const screenparts_job *job, const screenparts_part *
 bool screenparts_needed(const screenparts_job *job, const screenparts_part *part, core_str_t setting);
 bool screenparts_complete(const screenparts_job *job, const screenparts_part *part);
 bool screenparts_icons_known(const screenparts_job *job);
+bool screenparts_takes(const json_value_t *schema, const char *kind);
 uint32_t screenparts_least(const screenparts_part *part, const screenparts_setting *setting);
 
 bool screenparts_print(const screenparts_job *job);

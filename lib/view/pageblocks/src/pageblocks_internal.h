@@ -20,12 +20,11 @@ __attribute__((warn_unused_result)) bool pageblocks_class_open(const pageblocks 
 __attribute__((warn_unused_result)) bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
 
 __attribute__((warn_unused_result)) const pageblocks_part *pageblocks_part_of(const pageblocks_block *block);
-void pageblocks_form_block(pageblocks *look, uint32_t index);
 __attribute__((warn_unused_result)) uint32_t pageblocks_classes_shown(const pageblocks_bound *bound, uint32_t place);
 
 __attribute__((warn_unused_result)) bool pageblocks_link_open(pageblocks *look, const rows_field *column);
 __attribute__((warn_unused_result)) core_str_t pageblocks_link_led(void *context, core_str_t link);
-__attribute__((warn_unused_result)) uint64_t pageblocks_link_plain(pageblocks *look, const pageblocks_bound *bound, const screendoc *doc);
+void pageblocks_link_plain(pageblocks *look, const pageblocks_bound *bound, const screendoc *doc, uint64_t plain[BLOCKPAGE_PLAIN_WORDS]);
 
 __attribute__((warn_unused_result)) core_str_t pageblocks_after(const pageblocks *look, uint32_t index);
 void pageblocks_after_plan(pageblocks *look);

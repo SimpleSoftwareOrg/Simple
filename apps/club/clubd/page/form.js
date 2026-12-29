@@ -40,8 +40,13 @@ async function send(body, { request, here }) {
   }
 }
 
+function pressed({ name, context }) {
+  const [, tap, number] = /^([a-z]+\.[a-z_]+)\.(\d+)$/.exec((name === "note.press" && context?.press) || "") ?? [];
+  return tap ? { tap, fields: { number } } : { tap: name, fields: context ?? {} };
+}
+
 async function through(action, tools, put) {
-  let data = await send({ tap: action.name, fields: action.context ?? {}, number: tools.hex() }, tools);
+  let data = await send({ ...pressed(action), number: tools.hex() }, tools);
   let sure = NOT_SENT;
   let card = null;
   await put("/faults", data.faults ?? {});
@@ -55,7 +60,7 @@ async function through(action, tools, put) {
 }
 
 export async function fill(action, tools) {
-  if (busy) return;
+  if (busy || pressed(action).tap === "note.press") return;
   busy = true;
   const block = String(action.sourceComponentId).split("__")[0];
   const put = (path, value) =>

@@ -247,6 +247,14 @@ static const needs_pinned_row needs_pinned[] = {
     {"inbox.source_set", "changes: own"},
     {"inbox.caller_add", "changes: own"},
     {"inbox.caller_remove", "changes: own"},
+    {"screens.list", "looks: owner"},
+    {"screens.show", "looks: owner"},
+    {"screens.guide", "looks: owner"},
+    {"screens.try", "changes: owner"},
+    {"screens.keep", "changes: owner"},
+    {"screens.undo", "changes: owner"},
+    {"screens.history", "looks: owner"},
+    {"screens.drop", "changes: owner"},
 };
 
 #endif

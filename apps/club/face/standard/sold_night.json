@@ -1,8 +1,13 @@
 {
   "name": "sold_night",
-  "title": "What was sold",
+  "title": "Night",
   "family": "money",
+  "address": "/night/{night}/sold",
+  "parent": "night",
+  "thing": "sold_night",
   "need": ["owner"],
-  "most": 12,
-  "sheet": ["order night_bar night_door"]
+  "blocks": [
+    {"block": "night_bar"},
+    {"block": "night_door"}
+  ]
 }

@@ -1,0 +1,28 @@
+lock 1 screenbook library
+0 screenbook.tried f8d818bcfad84de1444a8cdfa7f08eee268bc6c46aabcecb79615151c041cd67
+range field number 1 4294967295
+range field kind 1 255
+range field doer 1 2
+range field name_bytes 1 40
+range field reason_bytes 0 200
+range field text_bytes 1 16384
+1 screenbook.kept 5433fa22283e20150abc966044ef986a896bb05135a52ee8ce49d5cb82367dc6
+range field number 1 4294967295
+range field kind 1 255
+range field doer 1 2
+range field how 1 2
+range field spare_byte 0 0
+range field name_bytes 1 40
+range field reason_bytes 0 200
+range field text_bytes 1 16384
+range field spare_code 0 0
+2 screenbook.dropped adcda493809abfb32b2f57277c383b2f5188261228451ebffc122f21c078dbfe
+range field number 1 4294967295
+range field kind 1 255
+range field doer 1 2
+range field what 1 2
+range field spare_byte 0 0
+range field name_bytes 1 40
+range field reason_bytes 0 200
+range field spare_number 0 0
+head 3 cd0db6d3f1a026baeb85ffc0756aa061c6cdef56f431357737d61d7410b0b9d1

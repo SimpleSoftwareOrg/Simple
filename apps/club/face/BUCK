@@ -9,6 +9,8 @@ c_library(
 
 c_embed(name = "screens_lock", src = "screens.list", symbol = "face_screens_lock", max_bytes = 32768)
 
+c_embed(name = "screens_texts", src = "screens.texts", symbol = "face_screens_texts", max_bytes = 1048576, visibility = ["PUBLIC"])
+
 c_embed(name = "screens_held", src = "tests/screens.list.held", symbol = "face_screens_held", max_bytes = 32768)
 
 c_library(
@@ -25,28 +27,9 @@ c_test(
 )
 
 c_test(
-    name = "screens_blocks_test",
-    srcs = ["tests/screens_blocks_test.c"],
-    deps = [
-        "//apps/club/face/screens:screens_blocks",
-        "//lib/view/screenblock:drawn",
-        "//lib/view/screenmerge:screenmerge",
-        "//lib/view/screensheet:screensheet",
-    ],
-)
-
-c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],
     deps = [":hours", "//lib/view/words:words"],
-)
-
-c_library(
-    name = "addresses",
-    srcs = ["addresses.c"],
-    headers = ["addresses.h"],
-    exported_deps = ["//lib/view/pageaddress:pageaddress"],
-    visibility = ["PUBLIC"],
 )
 
 c_library(
@@ -202,20 +185,17 @@ c_library(
     headers = ["tests/face_day_kit.h"],
     deps = [
         ":bar_words",
-        "//apps/club/face/drawn:blocks",
-        "//apps/club/face/reach:reach",
         ":collect_day",
         ":day_words",
-        ":looks",
         ":money_stage",
         ":posts_stage",
-        "//apps/club/face/screens:screens_blocks",
+        "//apps/club/screens:screens",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/words:words",
         "//systems/front/system:needs",
     ],
-    exported_deps = [":day_stage", ":pages", "//lib/view/pageblocks:pageblocks"],
+    exported_deps = [":day_stage", ":pages", "//lib/view/pageblocks:pageblocks", "//lib/view/screenfile:screenfile"],
 )
 
 c_test(
@@ -225,6 +205,7 @@ c_test(
         ":day_kit",
         ":looks",
         "//apps/club/face/tests/invented:invented",
+        "//apps/club/screens:screens",
         "//lib/view/screenweight:screenweight",
     ],
 )
@@ -250,10 +231,10 @@ c_test(
         ":day_kit",
         ":day_words",
         ":looks",
-        "//apps/club/face/screens:screens_blocks",
+        ":pages",
         "//apps/club/face/reach:reach",
+        "//apps/club/screens:screens",
         "//lib/fmt/eutime:eutime",
-        "//lib/view/screenmerge:screenmerge",
         "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/venue/calendar/calendar_view:calendar_view",
@@ -307,7 +288,7 @@ c_library(
     ],
 )
 
-c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":day_kit", ":posts_stage", "//apps/club/face/drawn:blocks", "//apps/club/face/reach:reach"])
+c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":day_kit", ":posts_stage", "//apps/club/screens:screens"])
 
 c_library(
     name = "money_stage",

@@ -75,3 +75,9 @@ assert.deepEqual(early.said, ["Not done."]);
 assert.deepEqual((await run([0], [])).said, ["Nothing was sent. Try again."]);
 assert.match((await run([ASK, 0], ["yes"])).said[0], /^Not known whether it was done/);
 assert.equal((await run([401], [])).over, 401);
+
+const keep = (press) => ({ name: "note.press", surfaceId: "p1", sourceComponentId: "_note__button", context: { note: "try", press } });
+const kept = await run([ASK, { outcome: "done" }], ["yes"], keep("screens.keep.12"));
+assert.deepEqual(kept.sent[0], { tap: "screens.keep", fields: { number: "12" }, number: "cd", who: "7" });
+assert.equal(kept.looks, 1);
+for (const press of ["screens.keep", "keep.12", "screens.keep.12.3", ""]) assert.deepEqual((await run([], [], keep(press))).sent, []);

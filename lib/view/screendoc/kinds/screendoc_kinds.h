@@ -14,9 +14,11 @@ typedef enum {
     SCREENDOC_PRESS = 7,
     SCREENDOC_NUMBER = 8,
     SCREENDOC_FLAG = 9,
-    SCREENDOC_FIELD = 10,
-    SCREENDOC_FAULT = 11,
-    SCREENDOC_WRITTEN = 12
+    SCREENDOC_DAY = 10,
+    SCREENDOC_SHOWN = 11,
+    SCREENDOC_FIELD = 12,
+    SCREENDOC_FAULT = 13,
+    SCREENDOC_WRITTEN = 14
 } screendoc_setting_kind;
 
 typedef struct screendoc_setting {
@@ -27,7 +29,9 @@ typedef struct screendoc_setting {
     bool needed;
     uint8_t least;
     uint8_t most;
-    uint8_t reserved[3];
+    bool computed;
+    bool bound;
+    uint8_t reserved[1];
 } screendoc_setting;
 
 typedef struct screendoc_kind {

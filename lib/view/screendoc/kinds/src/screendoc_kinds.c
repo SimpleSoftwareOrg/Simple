@@ -36,7 +36,7 @@ static const screendoc_setting text_settings[] = {
     {.name = "text", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "variant", .kind = SCREENDOC_CHOICE, .choices = text_variant, .choice_count = 2},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
-    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = text_jui_tone, .choice_count = 5},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = text_jui_tone, .choice_count = 5, .computed = true},
     {.name = "juiStrong", .kind = SCREENDOC_FLAG},
     {.name = "juiSize", .kind = SCREENDOC_CHOICE, .choices = text_jui_size, .choice_count = 2},
 };
@@ -55,7 +55,7 @@ static const char *const icon_jui_tone[] = {"quiet", "accent", "success", "warni
 static const screendoc_setting icon_settings[] = {
     {.name = "name", .kind = SCREENDOC_ICON, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
-    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = icon_jui_tone, .choice_count = 5},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = icon_jui_tone, .choice_count = 5, .computed = true},
 };
 
 static const char *const row_justify[] = {"start", "center", "end", "spaceBetween"};
@@ -75,13 +75,14 @@ static const screendoc_setting column_settings[] = {
     {.name = "align", .kind = SCREENDOC_CHOICE, .choices = column_align, .choice_count = 4},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
     {.name = "juiRows", .kind = SCREENDOC_FLAG},
+    {.name = "juiShown", .kind = SCREENDOC_SHOWN},
 };
 
 static const char *const card_jui_tone[] = {"warning"};
 static const screendoc_setting card_settings[] = {
     {.name = "child", .kind = SCREENDOC_CHILD, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
-    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = card_jui_tone, .choice_count = 1},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = card_jui_tone, .choice_count = 1, .computed = true},
 };
 
 static const screendoc_setting divider_settings[] = {
@@ -111,20 +112,21 @@ static const screendoc_setting description_item_settings[] = {
 
 static const char *const calendar_days[] = {"signs", "boxes"};
 static const screendoc_setting calendar_settings[] = {
-    {.name = "value", .kind = SCREENDOC_WORDS, .needed = true},
-    {.name = "today", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "value", .kind = SCREENDOC_DAY, .needed = true},
+    {.name = "today", .kind = SCREENDOC_DAY, .needed = true},
     {.name = "emptyText", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "days", .kind = SCREENDOC_CHOICE, .choices = calendar_days, .choice_count = 2},
     {.name = "children", .kind = SCREENDOC_CHILDREN, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
 
+static const char *const calendar_entry_jui_tone[] = {"quiet", "accent", "success", "warning", "error"};
 static const screendoc_setting calendar_entry_settings[] = {
-    {.name = "day", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "day", .kind = SCREENDOC_DAY, .needed = true},
     {.name = "text", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "time", .kind = SCREENDOC_WORDS},
     {.name = "state", .kind = SCREENDOC_WORDS},
-    {.name = "juiTone", .kind = SCREENDOC_WORDS},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = calendar_entry_jui_tone, .choice_count = 5, .computed = true, .bound = true},
     {.name = "action", .kind = SCREENDOC_PRESS, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
@@ -193,7 +195,7 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "Image", .settings = image_settings, .setting_count = 5},
     {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},
-    {.name = "Column", .settings = column_settings, .setting_count = 5},
+    {.name = "Column", .settings = column_settings, .setting_count = 6},
     {.name = "Card", .settings = card_settings, .setting_count = 3},
     {.name = "Divider", .settings = divider_settings, .setting_count = 1},
     {.name = "Button", .settings = button_settings, .setting_count = 4},

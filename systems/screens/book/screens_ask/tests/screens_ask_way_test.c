@@ -1,0 +1,118 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/screens/book/screens_ask/tests/screens_ask_bench.h"
+
+static const char try_month[] =
+    "{\"kind\":\"block\",\"name\":\"month\",\"document\":{\"name\":\"month\",\"title\":\"All nights\"},\"made_from\":0,\"reason\":\"Shorter words\"}";
+static const char again_month[] =
+    "{\"kind\":\"block\",\"name\":\"month\",\"document\":{\"name\":\"month\",\"title\":\"Nights\"},\"made_from\":1,\"reason\":\"Even shorter\"}";
+static const char try_new_page[] =
+    "{\"kind\":\"page\",\"name\":\"stock\",\"document\":\"{\\\"name\\\":\\\"stock\\\"}\",\"reason\":\"A page for the stock\"}";
+static const char month_name[] = "{\"kind\":\"block\",\"name\":\"month\"}";
+
+static void t_try_look_keep_undo(ctest_t *test) {
+    CHECK(test, bench_reset());
+    const char *reply = bench_ask(SCREENS_TOOL_TRY, try_month);
+    CHECK_EQ_STR(test, reply,
+                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1\nOnly the owners can see it there. For everybody else "
+                 "the one in the program (0) still stands.\nTo put it there for everybody: keep with number 1.");
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 0);
+    reply = bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1}");
+    CHECK_EQ_STR(test, reply,
+                 "The block month: try 1 takes the place of the one in the program (0).\nEverybody who may open it sees it so at once.\n"
+                 "Why: Shorter words\nNothing is changed yet. To do it, call again with confirm true and seen 0.");
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 0);
+    reply = bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}");
+    CHECK(test, bench_says(reply, "\nDone. It stands now. One step back: undo.") && !bench_failed());
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
+    reply = bench_ask(SCREENS_TOOL_UNDO, month_name);
+    CHECK_EQ_STR(test, reply, "Done. The block month is again the one in the program (0).\nForward again: undo with number 1.");
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 0);
+    reply = bench_ask(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"month\",\"number\":1}");
+    CHECK(test, bench_says(reply, "is again number 1 of Olga Example (by Claude), 2026-12-29."));
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
+}
+
+static void t_an_outdated_change_is_refused(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_KEEP, "{\"number\":2,\"confirm\":true,\"seen\":0}"),
+                 "Refused: not the newest state. This try was made from 0, and meanwhile number 1 of Olga Example (by Claude), 2026-12-29 stands. "
+                 "Show that, put your change into it and try again. Nothing changed.");
+    CHECK(test, bench_failed() && bench_outputs() == 1u);
+    CHECK(test, bench_refused(SCREENS_TOOL_TRY, try_month, "made_from does not say this number"));
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
+}
+
+static void t_a_look_that_is_outdated_is_refused(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, again_month, ""));
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":3,\"confirm\":true,\"seen\":0}", "Look again without confirm."));
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":3,\"confirm\":true}", "confirm needs seen"));
+    CHECK(test, bench_refused(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"month\",\"seen\":7}", "Refused: not the newest state."));
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
+}
+
+static void t_only_an_owners_press_keeps_a_new_page(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK(test, bench_says(bench_ask(SCREENS_TOOL_TRY, try_new_page), "It is a new page: an owner keeps it by pressing Keep at that address."));
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", "needs an owner's own yes"));
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0,\"press\":true}", "unknown argument"));
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0,\"doer\":1}", "unknown argument"));
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0,\"conn\":9223372036854775808}", "unknown argument"));
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_PAGE, "stock"), 0);
+    CHECK(test, bench_press(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}") != NULL && !bench_failed());
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_PAGE, "stock"), 1);
+    CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_UNDO, "{\"kind\":\"page\",\"name\":\"stock\"}"),
+                 "Done. The page stock is taken away: it is not in the program, so nothing stands now.\nForward again: undo with number 1.");
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_PAGE, "stock"), 0);
+}
+
+static void t_a_page_look_is_no_press(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_new_page, ""));
+    const bench_call look = {.conn = UINT64_C(3) << 62, .person = BENCH_OWNER, .tool = SCREENS_TOOL_KEEP, .caller = CALL_CALLER_PERSON,
+                             .arguments = "{\"number\":1,\"confirm\":true,\"seen\":0}"};
+    CHECK_EQ_I64(test, bench_send(&look), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_PAGE, "stock"), 0);
+}
+
+static void t_a_fault_is_told_and_nothing_is_stored(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_TRY, "{\"kind\":\"block\",\"name\":\"month\",\"document\":{\"broken\":1},\"reason\":\"A test\"}"),
+                 "Refused: the document of the block month does not fit this program. Nothing changed.\n"
+                 "month.document.root: \"broken\" is no part.");
+    CHECK(test, bench_failed() && bench_outputs() == 1u);
+    CHECK_EQ_U64(test, screenbook_next_number(bench_book()), 1);
+}
+
+static void t_history_and_drop(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_HISTORY, month_name), "Nothing was ever kept for this name.");
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_DROP, "{\"number\":1}"), "Try 1 of the block month is thrown away. What stands did not change.");
+    CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":1}", "is no try that waits"));
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_press(SCREENS_TOOL_KEEP, "{\"number\":2,\"confirm\":true,\"seen\":0}") != NULL && !bench_failed());
+    CHECK(test, bench_refused(SCREENS_TOOL_DROP, "{\"number\":2}", "was kept already"));
+    CHECK(test, bench_done(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"month\",\"reason\":\"Not yet\"}", ""));
+    CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_HISTORY, month_name),
+                 "The block month, newest change first: number | day | who | what | what stood before | why\n"
+                 "0 | 2026-12-29 | Olga Example (by Claude) | taken away | before 2 | Not yet\n"
+                 "2 | 2026-12-29 | Olga Example | kept | before 0 | Shorter words");
+}
+
+CTEST_SUITE("screens_ask_way", {"try_look_keep_undo", t_try_look_keep_undo},
+            {"an_outdated_change_is_refused", t_an_outdated_change_is_refused},
+            {"a_look_that_is_outdated_is_refused", t_a_look_that_is_outdated_is_refused},
+            {"only_an_owners_press_keeps_a_new_page", t_only_an_owners_press_keeps_a_new_page},
+            {"a_page_look_is_no_press", t_a_page_look_is_no_press},
+            {"a_fault_is_told_and_nothing_is_stored", t_a_fault_is_told_and_nothing_is_stored},
+            {"history_and_drop", t_history_and_drop})

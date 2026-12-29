@@ -347,10 +347,10 @@ static void t_only_the_first_filled_button_stays_filled(ctest_t *test) {
 static void t_a_button_can_be_only_its_words(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", menu_pressed);
-    kit->blocks[0].plain = 1u << 1;
+    kit->blocks[0].plain[0] = 1u << 1;
     CHECK(test, blockpage_kit_write(kit));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "b1__look", "component"), menu_str("Button")));
-    kit->blocks[0].plain = 1u << 2;
+    kit->blocks[0].plain[0] = 1u << 2;
     CHECK(test, blockpage_kit_write(kit));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "b1__look", "component"), menu_str("Column")));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look"), "b1__look_t");
@@ -367,7 +367,7 @@ static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
     kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", screendoc_kit_joined(pressed, parts, ""));
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t b1__look_a");
-    kit->blocks[0].plain = 1u << 2;
+    kit->blocks[0].plain[0] = 1u << 2;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t");
     CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, "arrowForward"));
