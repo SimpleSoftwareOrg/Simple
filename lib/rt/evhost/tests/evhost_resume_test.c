@@ -5,11 +5,22 @@
 
 #include "ctest/ctest.h"
 #include "lib/rt/evhost/tests/beside_kit.h"
+#include "lib/sim/simfs/simfs.h"
 
-enum { ROUNDS = 12, TURNS_MOST = 200, SMALL_FILE = 65536, ONE_GROUP = 1 };
+enum {
+    ROUNDS = 12,
+    TURNS_MOST = 200,
+    ONE_GROUP = 1,
+    ONE_EFFECT = 2,
+    OTHER_VALUE = 30,
+    SMALL_FILE = 65536,
+    OTHER_BYTES = 2 * SMALL_FILE,
+    OTHER_ROOM_BYTES = OTHER_BYTES + SMALL_FILE
+};
 
 static _Alignas(8) unsigned char before[SMALL_FILE];
 static _Alignas(8) unsigned char after[SMALL_FILE];
+static simfs_t other_files;
 static const evhost_skip_kind ONE_KIND[] = {{.system = FRONT, .kind = DESK_REPLY}};
 
 static bool same_after(beside_change change, uint32_t turns, bool *done) {
@@ -133,6 +144,65 @@ static void t_another_file_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
 }
 
+static bool goes_another_way(uint64_t *size) {
+    bool went = beside_start(BESIDE_SAME) && beside_traffic(OTHER_VALUE, 1) && beside_traffic(1, ROUNDS - 1);
+    evhost_close(&kit_host);
+    return went && kit_read_file(after, sizeof after, size);
+}
+
+static bool only_the_end_is_the_same(uint64_t size) {
+    uint64_t end = size - RAWFILE_COMMIT_BYTES;
+    uint64_t left = 0;
+    if (!kit_read_file(before, sizeof before, &left) || left != size) return false;
+    return memcmp(before, after, end) != 0 && memcmp(before + end, after + end, RAWFILE_COMMIT_BYTES) == 0;
+}
+
+static bool in_other_files(evhost_config *config, uint64_t size) {
+    static _Alignas(16) unsigned char room[OTHER_ROOM_BYTES];
+    ports_kfs_t files;
+    if (simfs_storage_bytes(1, OTHER_BYTES) > sizeof room || !simfs_init(&other_files, room, sizeof room, 1, OTHER_BYTES)) return false;
+    files = simfs_port(&other_files);
+    if (files.ops->replace(files.ctx, config->file_name, after, (size_t)size, RAWFILE_FILE_MODE) != PORTS_KFS_OK) return false;
+    config->files.ctx = files.ctx;
+    return true;
+}
+
+static void t_a_copy_that_went_another_way_to_the_same_end_is_refused(ctest_t *test) {
+    static evhost_config config;
+    uint64_t size = 0;
+    uint64_t steps;
+    CHECK(test, goes_another_way(&size));
+    CHECK(test, ready() && only_the_end_is_the_same(size));
+    config = beside_config(BESIDE_NEW);
+    CHECK(test, in_other_files(&config, size));
+    config.resume = &beside_fold;
+    steps = simfs_steps(&other_files);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
+    CHECK_EQ_U64(test, simfs_steps(&other_files), steps);
+    CHECK(test, opens_in_full(&config));
+}
+
+static uint32_t deliveries_called_new(void) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < kit_outlet.count; index++) count += !kit_outlet.seen[index].again;
+    return count;
+}
+
+static void t_the_last_delivery_is_given_again_and_said_so(ctest_t *test) {
+    static evhost_config config;
+    static evhost_report report;
+    CHECK(test, beside_start(BESIDE_SAME) && beside_traffic(ONE_EFFECT, 1));
+    CHECK(test, kit_outlet.effects == 1 && beside_begin() == EVHOST_OK && beside_catch_up(ONE_GROUP));
+    evhost_close(&kit_host);
+    kit_clear_outlet();
+    config = beside_config(BESIDE_NEW);
+    config.resume = &beside_fold;
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK(test, report.resumed && report.redelivered == kit_outlet.count);
+    CHECK_EQ_U64(test, deliveries_called_new(), 0);
+    CHECK(test, kit_outlet.effects == 0 && kit_outlet.unknowns == 1);
+}
+
 static void t_a_fold_is_used_once_and_the_report_says_so(ctest_t *test) {
     static evhost_config config;
     evhost_report report;
@@ -177,6 +247,8 @@ CTEST_SUITE("evhost_resume",
             {"another_wiring_or_rule_is_refused", t_another_wiring_or_rule_is_refused},
             {"a_file_that_lost_its_last_groups_is_refused", t_a_file_that_lost_its_last_groups_is_refused},
             {"another_file_is_refused", t_another_file_is_refused},
+            {"a_copy_that_went_another_way_to_the_same_end_is_refused", t_a_copy_that_went_another_way_to_the_same_end_is_refused},
+            {"the_last_delivery_is_given_again_and_said_so", t_the_last_delivery_is_given_again_and_said_so},
             {"a_fold_is_used_once_and_the_report_says_so", t_a_fold_is_used_once_and_the_report_says_so},
             {"unread_records_are_judged_as_in_a_start", t_unread_records_are_judged_as_in_a_start},
             {"a_catalog_of_another_history_ends_the_fold", t_a_catalog_of_another_history_ends_the_fold})

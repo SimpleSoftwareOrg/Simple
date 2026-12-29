@@ -9,7 +9,7 @@
 #include "lib/rt/evhost/tests/kit.h"
 
 enum { BESIDE_SYSTEMS = 4, BESIDE_PARTS = 2, BESIDE_FOLDS = 6, BESIDE_FILE_BYTES = 1024 * 1024, BESIDE_LOUD = 100, BESIDE_VALUE = 700 };
-enum { BESIDE_REPORT_WORDS = 18 };
+enum { BESIDE_REPORT_WORDS = 18, BESIDE_GIVEN_WORDS = 11 };
 
 typedef enum { BESIDE_OLD = 0, BESIDE_NEW = 1, BESIDE_BOXES = 2 } beside_box;
 
@@ -39,6 +39,7 @@ typedef struct beside_ending {
     uint64_t next_seq[EV_MAX_SYSTEMS];
     uint64_t starts;
     uint32_t delivered;
+    uint64_t given[KIT_SEEN][BESIDE_GIVEN_WORDS];
     uint32_t file_crc;
     uint64_t file_bytes;
 } beside_ending;
