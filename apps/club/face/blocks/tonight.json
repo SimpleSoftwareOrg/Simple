@@ -13,7 +13,7 @@
   "sources": [{"name": "night", "read": "calendar.night", "given": [["night", "night"]]}, {"name": "running", "read": "calendar.upcoming"}, {"name": "mine", "read": "shifts.mine"}],
   "icon": "event",
   "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_tonight", "table": "night_table", "name": "night", "read": "club.night", "rows": 1},
-  "weight": [45, 5824, 125],
+  "weight": [70, 46464, 125],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/night/rows", "componentId": "night"}},
     {"id": "night", "component": "Column", "children": ["leads", "troubles", "next", "left", "events"]},

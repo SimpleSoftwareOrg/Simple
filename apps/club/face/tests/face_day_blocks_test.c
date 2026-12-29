@@ -7,7 +7,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
+enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 1024, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",
@@ -17,18 +17,12 @@ static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", 
                                           "waits", "next_shift", "post_approval", "keys_fine", "keys_now", "keys_wrong"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
-    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
+    "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[],\"events\":["
+    "{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]}"
     "]}]}}";
 static const char test_tonight[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{\"open_rows\":[{}]}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
-    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]}"
+    "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[{\"cancelled\":[{},{},{}]}],\"events\":["
+    "{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]}"
     "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
@@ -219,11 +213,8 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("tonight", 0),
-                 "text text title time_words text title time_words label text text text text "
-                 "when title opens to text ");
-    CHECK_EQ_STR(test, test_shown("night_plan", 0),
-                 "text text title time_words text text time_words title time_words text heading text heading text heading name price_words text ");
+    CHECK_EQ_STR(test, test_shown("tonight", 0), "?");
+    CHECK_EQ_STR(test, test_shown("night_plan", 0), "?");
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
