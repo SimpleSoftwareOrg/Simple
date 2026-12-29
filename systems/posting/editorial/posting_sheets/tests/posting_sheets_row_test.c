@@ -153,6 +153,19 @@ static void every_long_text_is_cut_at_a_word(ctest_t *test) {
     CHECK_EQ_U64(test, said_name_of(text).len, POSTING_SHEETS_TITLE_BYTES);
 }
 
+static bool said_short_name(const char *title, const char *wanted) {
+    const said_show show = said_of(title, "Text");
+    said_named("Quiz night");
+    return said_is(&show, "name_short", wanted);
+}
+
+static void a_short_name_of_sixty_letters_stays_whole(ctest_t *test) {
+    static const char sixty[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    static const char solid[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    CHECK(test, sizeof sixty == 61u && said_short_name(sixty, sixty));
+    CHECK(test, sizeof solid == 62u && said_short_name(solid, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026"));
+}
+
 static void a_short_name_stops_at_sixty_letters(ctest_t *test) {
     static const char over[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbb";
     said_show show = said_of("Quiz night", "Text");
@@ -462,6 +475,7 @@ CTEST_SUITE("posting_sheets_row",
             {"a_cut_name_ends_with_a_word", a_cut_name_ends_with_a_word},
             {"a_post_without_event_is_called_by_its_words", a_post_without_event_is_called_by_its_words},
             {"every_long_text_is_cut_at_a_word", every_long_text_is_cut_at_a_word},
+            {"a_short_name_of_sixty_letters_stays_whole", a_short_name_of_sixty_letters_stays_whole},
             {"a_short_name_stops_at_sixty_letters", a_short_name_stops_at_sixty_letters},
             {"an_event_that_is_gone_or_has_no_name_is_told_apart", an_event_that_is_gone_or_has_no_name_is_told_apart},
             {"only_a_post_that_needs_a_yes_is_to_be_approved", only_a_post_that_needs_a_yes_is_to_be_approved},
