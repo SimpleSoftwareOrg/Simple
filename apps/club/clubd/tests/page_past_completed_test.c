@@ -64,8 +64,7 @@ static bool past_shows(const char *target, const char *token) {
 static void t_a_completed_night_stands_among_the_earlier_ones_and_opens(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club());
     CHECK(test, past_shows("/look?at=/nights&wide=412&line=38", "page02"));
-    CHECK(test, page_kit_says("\"day_short\":\"Fri 15 Jan\",\"end_words\":\"21:30\",\"title_short\":\"Masks and Mirrors\""));
-    CHECK(test, !page_kit_says("\"end_words\":\"Over\""));
+    CHECK(test, page_kit_says("\"night_day\":\"2027-01-15\",\"other_year\":false,\"start_at\":\"2027-01-15T21:30\",\"title_short\":\"Masks and Mirrors\""));
 }
 
 static void t_the_page_of_a_completed_night_has_money_for_the_owner_only(ctest_t *test) {

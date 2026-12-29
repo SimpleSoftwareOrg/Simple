@@ -63,6 +63,8 @@ enum { CALENDAR_VIEW_WEEK_NONE = 0, CALENDAR_VIEW_WEEK_BEFORE = 1, CALENDAR_VIEW
 
 void calendar_view_fact_day(rows *builder, uint8_t key, int64_t day);
 void calendar_view_fact_moment(rows *builder, uint8_t key, int64_t utc);
+void calendar_view_fact_title(rows *builder, const venue_calendar_entry *entry);
+void calendar_view_fact_state(rows *builder, const calendar_event_set *core);
 void calendar_view_fact_kind(rows *builder, uint8_t kind);
 void calendar_view_fact_state(rows *builder, const calendar_event_set *core);
 __attribute__((warn_unused_result)) uint8_t calendar_view_upcoming_facts(rows *builder, const calendar_view_upcoming_read *read,

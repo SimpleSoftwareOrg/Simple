@@ -19,7 +19,6 @@ bool month_row_valid(const rows_data *data, rows_place place, month_row_info *ou
     if (place.end <= place.start || place.start > UINT16_MAX || place.end > UINT16_MAX) return false;
     core_str_t event_id = rows_data_text(data, place, core_str_from_cstr("id"), digits);
     if (event_id.len == 0) return false;
-    if (rows_data_text(data, place, core_str_from_cstr("title"), digits).len == 0) return false;
     if (rows_data_text(data, place, core_str_from_cstr("to_night"), digits).len == 0) return false;
     if (!month_read_day(data, place, &out_info->day)) return false;
     out_info->event_id = event_id;
