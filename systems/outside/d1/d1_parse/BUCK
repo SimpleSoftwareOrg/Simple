@@ -73,6 +73,12 @@ c_test(
 )
 
 c_test(
+    name = "d1_parse_unchanged_test",
+    srcs = ["tests/d1_parse_unchanged_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "d1_parse_event_rows_test",
     srcs = ["tests/d1_parse_event_rows_test.c"],
     deps = [":bench"],
