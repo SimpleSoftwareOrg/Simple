@@ -11,7 +11,7 @@ static bool month_read_day(const rows_data *data, rows_place place, int32_t *out
     uint64_t day = 0;
     if (!core_parse_u64(rows_data_text(data, place, core_str_from_cstr("night_day"), digits), &day)) return false;
     if (day < 1u || day > WORDS_LAST_DAY) return false;
-    *out_day = (int32_t)day;
+    *out_day = day & INT32_MAX;
     return true;
 }
 
