@@ -22,7 +22,7 @@
 #include "systems/front/system/front_press.h"
 #include "systems/front/system/front_table.h"
 
-enum { FRONT_STEP_BYTES = 4194304, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
+enum { FRONT_STEP_BYTES = 4194304, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4, FRONT_SCREENS_ENVELOPE = 8 };
 
 static mcpserve_state front_serve_state;
 static caller_state front_caller_state;
@@ -62,7 +62,7 @@ static const ev_bind front_press_binds[FRONT_PRESS_BINDS] = {{PRESS_REQUEST_SLOT
                                                              {PRESS_REQUEST_SLOT_FIRST + 3, MCP_CALL_REQUEST_4},
                                                              {PRESS_REQUEST_SLOT_FIRST + 5, MCP_CALL_REQUEST_6},
                                                              {PRESS_REQUEST_SLOT_FIRST + 6, MCP_CALL_REQUEST_7},
-                                                             {PRESS_REQUEST_SLOT_FIRST + 8, MCP_CALL_REQUEST_9}};
+                                                             {PRESS_REQUEST_SLOT_FIRST + FRONT_SCREENS_ENVELOPE, MCP_CALL_REQUEST_9}};
 
 static const ev_instance front_instances[FRONT_INSTANCES] = {
     {.module = &http_module},
