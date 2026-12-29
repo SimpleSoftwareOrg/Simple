@@ -23,11 +23,11 @@ else
   tail -n 20 "$out.query.err" | sed 's/^/cquery: /'
 fi
 if [ "${#builds[@]}" -gt 0 ]; then
-  .github/ci/downloads.sh build "${flags[@]}" --skip-incompatible-targets "${builds[@]}" > /dev/null || code=$?
+  "$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --skip-incompatible-targets "${builds[@]}" > /dev/null || code=$?
   actions
 fi
 built=$SECONDS
-.github/ci/downloads.sh build "${flags[@]}" -j "$TEST_JOBS" --skip-incompatible-targets --show-full-output "$@" > "$out.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
+"$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" -j "$TEST_JOBS" --skip-incompatible-targets --show-full-output "$@" > "$out.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
 tested=$SECONDS
 actions
 gate/tools/buck2 kill > /dev/null 2>&1 || true
