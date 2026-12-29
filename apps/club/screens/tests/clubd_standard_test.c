@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 
-enum { STANDARD_LINE = 256, STANDARD_READS = 12 };
+enum { STANDARD_LINE = 256, STANDARD_READS = 12, STANDARD_ROOM_BYTES = 524288 };
 
 static const char *const standard_blocks[] = {
     "tonight 1 basic self_titled card",
@@ -61,6 +61,7 @@ static const char *const standard_pages[] = {
     "money owner: month_left month_nights month_lines month_below",
     "money_month owner: month_left month_nights month_lines month_below"};
 
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char standard_bytes[STANDARD_ROOM_BYTES];
 static char standard_line[STANDARD_LINE];
 static core_buf_t standard_out;
 static screenfile_desk standard_desk;
@@ -70,6 +71,7 @@ static core_arena_t standard_scratch;
 static bool standard_begin(const char *line, core_str_t *name) {
     memset(standard_line, 0, sizeof standard_line);
     clubd_screens_desk(&standard_desk, &standard_room, &standard_scratch);
+    CORE_ARENA_START(&standard_room, standard_bytes);
     return core_buf_init(&standard_out, standard_line, sizeof standard_line - 1) &&
            core_str_split_once(core_str_from_cstr(line), core_str_from_cstr(" "), name, NULL);
 }
@@ -155,28 +157,23 @@ static void t_every_page_keeps_its_need_and_its_blocks_in_order(ctest_t *test) {
     }
 }
 
-static bool standard_titles_a_page(const char *title) {
+static const char *standard_doubled(const screenfile_page *page) {
+    for (uint32_t place = 0; place < page->entry_count; place++) {
+        const screenfile_block *block = standard_block(core_str_from_cstr(page->entries[place].block));
+        if (block == NULL) return "a block that does not read";
+        if (!block->row.self_titled && strcmp(block->row.title, page->address.title) == 0) return block->row.name;
+    }
+    return "";
+}
+
+static void t_no_page_says_its_title_twice(ctest_t *test) {
     for (size_t index = 0; index < sizeof standard_pages / sizeof standard_pages[0]; index++) {
         core_str_t name = {0};
         const screenfile_page *page = standard_begin(standard_pages[index], &name) ? standard_page(name) : NULL;
-        if (page != NULL && strcmp(page->address.title, title) == 0) return true;
-    }
-    return false;
-}
-
-static void t_no_title_drawn_over_a_block_is_the_title_of_a_page(ctest_t *test) {
-    for (size_t index = 0; index < sizeof standard_blocks / sizeof standard_blocks[0]; index++) {
-        static char title[STANDARD_LINE];
-        core_str_t name = {0};
-        const screenfile_block *block = standard_begin(standard_blocks[index], &name) ? standard_block(name) : NULL;
-        CHECK(test, block != NULL && strlen(block->row.title) < sizeof title);
-        if (block == NULL || strlen(block->row.title) >= sizeof title) return;
-        if (block->row.self_titled) continue;
-        memcpy(title, block->row.title, strlen(block->row.title) + 1);
-        CHECK_EQ_STR(test, standard_titles_a_page(title) ? standard_blocks[index] : "", "");
+        CHECK_EQ_STR(test, page == NULL ? "a page that does not read" : standard_doubled(page), "");
     }
 }
 
 CTEST_SUITE("clubd_standard", {"every_block_keeps_its_number_its_need_and_its_place", t_every_block_keeps_its_number_its_need_and_its_place},
             {"every_page_keeps_its_need_and_its_blocks_in_order", t_every_page_keeps_its_need_and_its_blocks_in_order},
-            {"no_title_drawn_over_a_block_is_the_title_of_a_page", t_no_title_drawn_over_a_block_is_the_title_of_a_page}, )
+            {"no_page_says_its_title_twice", t_no_page_says_its_title_twice}, )

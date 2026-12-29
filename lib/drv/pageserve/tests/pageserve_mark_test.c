@@ -4,16 +4,11 @@
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 
 static const char MARK[] = "/look?mark";
-static uint64_t mark_now;
-
-static uint64_t mark_of(void *context) {
-    return context == NULL ? 0 : mark_now;
-}
 
 static bool mark_start(void) {
     if (!pageserve_kit_start()) return false;
-    pageserve_kit_driver.config.asks.mark = mark_of;
-    mark_now = 41;
+    pageserve_kit_driver.config.asks.marks = true;
+    pageserve_kit_asked.person.mark = 41;
     return true;
 }
 
@@ -30,7 +25,7 @@ static void t_the_mark_is_a_number_and_no_look(ctest_t *test) {
     pageserve_kit_client *client = mark_asked(NULL);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 200);
     CHECK(test, pageserve_kit_body_is(client, "{\"mark\":41}") && pageserve_kit_says(client, "\r\nCache-Control: no-store\r\n"));
-    mark_now = UINT64_MAX;
+    pageserve_kit_asked.person.mark = UINT64_MAX;
     CHECK(test, pageserve_kit_body_is(mark_asked(NULL), "{\"mark\":18446744073709551615}"));
     CHECK_EQ_U64(test, pageserve_kit_asked.begins, 0);
 }

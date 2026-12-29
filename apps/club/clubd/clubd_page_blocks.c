@@ -125,7 +125,10 @@ static bool blocks_owned(void *context) {
 
 static pageserve_person blocks_person(void *context, core_str_t email) {
     const blocks_desk *desk = context;
-    return clubd_page_person_of(desk->facts.memory, email);
+    const screenbook_book *book = blocks_book(desk);
+    pageserve_person person = clubd_page_person_of(desk->facts.memory, email);
+    person.mark = book == NULL ? 0 : screenbook_changes(book);
+    return person;
 }
 
 static void blocks_turn_to(void *context, uint32_t place) {
@@ -267,11 +270,6 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
     return found;
-}
-
-static uint64_t blocks_mark(void *context) {
-    const screenbook_book *book = blocks_book(context);
-    return book == NULL ? 0 : screenbook_changes(book);
 }
 
 static bool blocks_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {
@@ -481,7 +479,7 @@ static const pageserve_file blocks_files[] = {
 const root_club_page clubd_blocks_page = {
     .asks = {.context = &blocks_place, .person = blocks_person, .begin = blocks_begin, .step = blocks_step, .drop = blocks_drop,
              .page_name = blocks_name, .slowest_read = blocks_slowest, .turn_to = blocks_turn_to,
-             .mark = blocks_mark, .places = PAGESERVE_CONNECTIONS},
+             .marks = true, .places = PAGESERVE_CONNECTIONS},
     .told = blocks_told,
     .owned = blocks_owned,
     .need_of = clubd_page_need_of,

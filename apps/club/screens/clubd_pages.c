@@ -60,7 +60,9 @@ static bool pages_put(clubd_pages *pages, uint32_t place, const screenfile_page 
 
 static uint32_t pages_place(const clubd_pages *pages, const char *name) {
     const pageaddress_row *row = clubd_pages_row(pages, name);
-    return row == NULL ? pages->count : (uint32_t)(row - pages->rows);
+    uint32_t place = 0;
+    while (place < pages->count && &pages->rows[place] != row) place++;
+    return place;
 }
 
 static bool pages_moved(const clubd_pages *pages, uint32_t place, const pageaddress_row *given) {
@@ -137,8 +139,12 @@ static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
     core_str_t text = {0};
     uint32_t wanted = 0;
     while (clubd_screens_standard_at(SCREENBOOK_PAGE, wanted, &name, &text)) wanted++;
-    for (uint32_t pass = 0; pass < wanted && pages->count < wanted; pass++) {
-        for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) (void)pages_take(pages, name, text, scratch);
+    for (bool more = true; more && pages->count < wanted;) {
+        uint32_t before = pages->count;
+        more = false;
+        for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
+            if (pages_take(pages, name, text, scratch) && pages->count > before) more = true;
+        }
     }
     for (uint32_t index = 0; index < pages->count; index++) pages->about[index].built_in = true;
     pages->left_out = 0;

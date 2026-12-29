@@ -115,6 +115,6 @@ const screenfile_page *screenfile_page_read(const screenfile_desk *desk, const s
         page_entries(&work, root, page);
     }
     if (core_arena_reset_to(desk->scratch, mark) && work.good) return page;
-    (void)core_arena_reset_to(desk->room, kept);
+    if (!core_arena_reset_to(desk->room, kept)) screenfile_say(&work, "document", "leaves its room behind.");
     return NULL;
 }

@@ -61,7 +61,7 @@ pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target
     if (webhead_equal(path, core_str_from_cstr(PAGESERVE_SIGNED_IN))) {
         place.route = PAGESERVE_ROUTE_SIGNED_IN;
     } else if (webhead_equal(path, core_str_from_cstr(PAGESERVE_LOOK_PATH))) {
-        bool mark = driver->config.asks.mark != NULL && webhead_equal(target, core_str_from_cstr(PAGESERVE_MARK_PATH));
+        bool mark = driver->config.asks.marks && webhead_equal(target, core_str_from_cstr(PAGESERVE_MARK_PATH));
         place.route = mark ? PAGESERVE_ROUTE_MARK : PAGESERVE_ROUTE_LOOK;
     } else if (pageserve_presses_on(&driver->config.presses) &&
                (webhead_equal(path, core_str_from_cstr(PAGESERVE_PRESS_PATH)) || pageserve_begins(path, PAGESERVE_PRESS_DIR))) {

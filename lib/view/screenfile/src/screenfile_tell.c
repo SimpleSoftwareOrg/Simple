@@ -3,7 +3,7 @@
 #include "lib/view/screenfile/src/screenfile_internal.h"
 #include "lib/view/screenline/screenline.h"
 
-enum { TELL_DEPTH = 24, TELL_KEY_BYTES = 48 };
+enum { TELL_DEPTH = 24, TELL_KEY_BYTES = 48, TELL_BLANK = 32, TELL_DELETE = 127 };
 
 void screenfile_at(screenfile_work *work, const char *list, size_t index) {
     core_buf_t path;
@@ -14,7 +14,6 @@ void screenfile_at(screenfile_work *work, const char *list, size_t index) {
         core_buf_put_u64(&path, index);
         core_buf_put_str(&path, core_str_from_cstr("]."));
     }
-    (void)core_buf_cstr(&path);
 }
 
 void screenfile_say(screenfile_work *work, const char *key, const char *words) {
@@ -106,10 +105,15 @@ static bool tell_known(core_str_t key, const char *known) {
     return core_str_eq(rest, key);
 }
 
+static bool tell_plain(char sign) {
+    unsigned char code = (unsigned char)sign;
+    return code > TELL_BLANK && code < TELL_DELETE;
+}
+
 static void tell_unknown(screenfile_work *work, core_str_t given) {
     char key[TELL_KEY_BYTES] = {0};
     size_t bytes = given.len < sizeof key ? given.len : sizeof key - 1;
-    for (size_t index = 0; index < bytes; index++) key[index] = given.ptr[index] > ' ' && given.ptr[index] < '\x7f' ? given.ptr[index] : '?';
+    for (size_t index = 0; index < bytes; index++) key[index] = tell_plain(given.ptr[index]) ? given.ptr[index] : '?';
     screenfile_say(work, key, "is not known here.");
 }
 

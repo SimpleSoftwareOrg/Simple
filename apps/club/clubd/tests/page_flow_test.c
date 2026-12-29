@@ -7,6 +7,7 @@
 
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
+#include "lib/view/screenframe/screenframe.h"
 
 enum { FLOW_HELD = 2, FLOW_HOLDS_BYTES = 64, FLOW_TARGET_BYTES = 256, FLOW_WORD_BYTES = 32 };
 enum { FLOW_PHONES = 8, FLOW_CALLS = 100, FLOW_LOOKS = 200, FLOW_CALM_MS = 5200 };
@@ -144,6 +145,24 @@ static void t_each_button_of_the_menu_reaches_its_page_and_back_returns(ctest_t 
     CHECK_EQ_STR(test, flow_missing("\"_page__0\"", "createSurface"), "");
 }
 
+static uint16_t flow_holding(uint32_t components, uint32_t values, uint32_t bytes, uint32_t settings) {
+    char target[FLOW_TARGET_BYTES];
+    int written = snprintf(target, sizeof target,
+                           "/look?at=/&from=/nights&holds=p3.0123456789abcdef.%" PRIu32 ".%" PRIu32 ".%" PRIu32 ".%" PRIu32 "&wide=412&line=38", components,
+                           values, bytes, settings);
+    return written > 0 && (size_t)written < sizeof target ? page_kit_get(target, "page02") : 0;
+}
+
+static void t_a_phone_that_holds_the_heaviest_pages_is_answered(ctest_t *test) {
+    CHECK(test, flow_ready(""));
+    CHECK_EQ_U64(test, flow_holding(SCREENFRAME_ALL_COMPONENTS, SCREENFRAME_ALL_VALUES, SCREENFRAME_ALL_BYTES, SCREENFRAME_ALL_KEPT), 200);
+    CHECK(test, page_kit_says("Masks and Mirrors"));
+    CHECK_EQ_U64(test, flow_holding(1, 1, 1, SCREENFRAME_ALL_KEPT + 1), 400);
+    CHECK_EQ_U64(test, flow_holding(1, 1, SCREENFRAME_ALL_BYTES + 1, 1), 400);
+    CHECK_EQ_U64(test, flow_holding(1, SCREENFRAME_ALL_VALUES + 1, 1, 1), 400);
+    CHECK_EQ_U64(test, flow_holding(SCREENFRAME_ALL_COMPONENTS + 1, 1, 1, 1), 400);
+}
+
 static void flow_check_refused(ctest_t *test, const char *address) {
     static const char *const refused[] = {"caller02", "wrong_audience", "page_expired", "page_other_key", NULL};
     for (size_t token = 0; token < sizeof refused / sizeof refused[0]; token++) {
@@ -261,6 +280,7 @@ static void t_two_hundred_looks_leave_every_system_as_it_was(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_flow", {"a_worker_walks_through_the_pages_and_back", t_a_worker_walks_through_the_pages_and_back},
             {"each_button_of_the_menu_reaches_its_page_and_back_returns", t_each_button_of_the_menu_reaches_its_page_and_back_returns},
+            {"a_phone_that_holds_the_heaviest_pages_is_answered", t_a_phone_that_holds_the_heaviest_pages_is_answered},
             {"who_is_not_known_walks_nowhere", t_who_is_not_known_walks_nowhere},
             {"somebody_who_leaves_between_two_looks_is_not_known_any_more", t_somebody_who_leaves_between_two_looks_is_not_known_any_more},
             {"the_pages_run_beside_the_key_page", t_the_pages_run_beside_the_key_page},

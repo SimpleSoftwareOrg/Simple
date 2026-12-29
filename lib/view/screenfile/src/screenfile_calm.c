@@ -100,7 +100,6 @@ static void calm_go_to(screenfile_work *work, const char *before, size_t index) 
     core_buf_put_str(&path, core_str_from_cstr("words.calm["));
     core_buf_put_u64(&path, index);
     core_buf_put_str(&path, core_str_from_cstr("]."));
-    (void)core_buf_cstr(&path);
 }
 
 static void calm_list(screenfile_work *work, const json_value_t *list, const screenblock_row *row, screenfile_calm *cases) {
