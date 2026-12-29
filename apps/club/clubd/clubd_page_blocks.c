@@ -73,7 +73,6 @@ _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night'
 static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on, .is_marked_for = press_ends_marked};
 static const press_ends_host blocks_ends = {.state = clubd_page_state, .rights = clubd_page_rights, .is_off = clubd_plan_page_off,
                                             .is_on = clubd_page_press_on};
-static const press_form_host blocks_forms = {.state = clubd_page_state, .rights = clubd_page_rights};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -96,7 +95,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     desk->press_bits = facts->press;
     clubd_press_told(facts->host, &blocks_press_rules);
     press_ends_told(&blocks_ends, facts->memory, &desk->scratch);
-    press_form_told(&blocks_forms, facts->memory);
+    press_form_told(facts->memory);
     clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;

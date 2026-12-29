@@ -150,7 +150,7 @@ static pageserve_press pageserve_press_whole(const pageserve *driver, const page
                              .seen = {.ptr = parsed->seen, .len = parsed->seen_len},
                              .fields = {.ptr = parsed->fields, .len = parsed->fields_len},
                              .email = {.ptr = slot->email, .len = slot->email_len},
-                             .now_utc = slot->now_utc, .starts = driver->starts,
+                             .now_utc = slot->now_utc, .now_ms = pageserve_now(driver), .starts = driver->starts,
                              .person = slot->person,
                              .form = pageserve_press_form_of(parsed->form),
                              .has_who = parsed->has_who};

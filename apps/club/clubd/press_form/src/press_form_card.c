@@ -48,11 +48,18 @@ bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready)
     return card_end(&writer, &buffer, ready);
 }
 
+static char card_capital(char letter) {
+    static const char small[] = "abcdefghijklmnopqrstuvwxyz";
+    static const char large[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (size_t place = 0; place < sizeof small - 1u; place++) {
+        if (small[place] == letter) return large[place];
+    }
+    return letter;
+}
+
 static void card_label(core_buf_t *line, core_str_t name) {
     for (size_t place = 0; place < name.len; place++) {
-        char letter = name.ptr[place];
-        bool small = letter >= 'a' && letter <= 'z';
-        if (place == 0 && small) letter = (char)(letter - 'a' + 'A');
+        char letter = place == 0 ? card_capital(name.ptr[place]) : name.ptr[place];
         core_buf_put_char(line, letter == '_' ? ' ' : letter);
     }
     core_buf_put_str(line, core_str_from_cstr(": "));

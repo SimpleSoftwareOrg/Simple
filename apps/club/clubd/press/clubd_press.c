@@ -73,7 +73,7 @@ void clubd_press_told(evhost *host, const clubd_press_rules *rules) {
 
 void clubd_press_ports(const ports_clock_t *mono, const ports_random_t *random) {
     press_ask_ports(mono, random);
-    press_form_ports(mono, random);
+    press_form_random(random);
 }
 
 static void seat_clear(press_seat *seat) {
@@ -98,7 +98,14 @@ static bool seat_family_on(clubd_press_family family) {
 }
 
 static bool seat_is_on(uint16_t family) {
-    return family >= FRONT_PRESS_KNOWHOW && family <= CLUBD_PRESS_COUNT && seat_family_on((clubd_press_family)(family - 1));
+    switch (family) {
+    case FRONT_PRESS_KNOWHOW: return seat_family_on(CLUBD_PRESS_KNOWHOW);
+    case FRONT_PRESS_POSTING: return seat_family_on(CLUBD_PRESS_POSTING);
+    case FRONT_PRESS_NOTIFICATIONS: return seat_family_on(CLUBD_PRESS_NOTIFICATIONS);
+    case FRONT_PRESS_MONEY: return seat_family_on(CLUBD_PRESS_MONEY);
+    case FRONT_PRESS_SCREENS: return seat_family_on(CLUBD_PRESS_SCREENS);
+    default: return false;
+    }
 }
 
 static bool seat_is_posting_approve(const pageserve_press *press) {

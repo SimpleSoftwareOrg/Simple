@@ -1,3 +1,4 @@
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/ask_money/ask_money_sheet.h"
@@ -29,7 +30,7 @@ static bool look_income_stands(core_buf_t *words, const money_sales_shared_night
 }
 
 bool press_form_income_look(const press_form_looking *looking) {
-    const money_sales_shared_sales *sales = looking->host->state(looking->memory, "money.sales_shared", sizeof(money_sales_shared_sales));
+    const money_sales_shared_sales *sales = clubd_page_state(looking->memory, "money.sales_shared", sizeof(money_sales_shared_sales));
     core_str_t date = {0};
     int32_t day = 0;
     if (!json_get_str(json_obj_get(looking->args, core_str_from_cstr("date")), &date) || !eutime_day_from_text(date, &day) || sales == NULL) {
@@ -63,9 +64,9 @@ static bool look_cost_sets(core_buf_t *sets, const ask_money_sheet_cost *cost) {
 bool press_form_cost_look(const press_form_looking *looking) {
     press_form_room *room = looking->room;
     ask_money_sheet_cost cost;
-    const ask_money_sheet_read read = {.book = looking->host->state(looking->memory, "money.costs", sizeof(costs_book)),
-                                       .venue = looking->host->state(looking->memory, "money.venue", sizeof(money_venue_venue)),
-                                       .sales = looking->host->state(looking->memory, "money.sales_shared", sizeof(money_sales_shared_sales)),
+    const ask_money_sheet_read read = {.book = clubd_page_state(looking->memory, "money.costs", sizeof(costs_book)),
+                                       .venue = clubd_page_state(looking->memory, "money.venue", sizeof(money_venue_venue)),
+                                       .sales = clubd_page_state(looking->memory, "money.sales_shared", sizeof(money_sales_shared_sales)),
                                        .arena = &room->arena, .text = &room->words, .arguments = core_buf_str(&room->args),
                                        .person = looking->person, .today = eutime_night(looking->now_utc, MONEY_VENUE_UTC_OFFSET_S)};
     ask_money_sheet_rc found = ask_money_sheet_set_cost(&read, &cost);
