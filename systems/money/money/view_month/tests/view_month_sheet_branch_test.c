@@ -20,6 +20,7 @@ static void t_a_loss_is_lead(ctest_t *test) {
     const char *json;
     view_month_test_reset(BRANCH_FIRST);
     month = view_month_test_month();
+    month->n_with_income = 1;
     month->left_cents = -123450;
     json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "\"good\":[]"));
@@ -34,6 +35,7 @@ static void t_a_loss_so_far_says_so(ctest_t *test) {
     const char *json;
     view_month_test_reset(BRANCH_FIRST);
     month = view_month_test_month();
+    month->n_with_income = 1;
     month->left_cents = -500;
     month->open = true;
     json = view_month_test_written(BRANCH_FIRST);
@@ -46,6 +48,7 @@ static void t_a_closed_month_says_stays(ctest_t *test) {
     const char *json;
     view_month_test_reset(BRANCH_FIRST);
     month = view_month_test_month();
+    month->n_with_income = 1;
     month->left_cents = 100000;
     json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "\"good\":[{\"amount\":\"1,000.00\xC2\xA0\xE2\x82\xAC\","
@@ -118,6 +121,7 @@ static void t_goods_not_known(ctest_t *test) {
     const char *json;
     view_month_test_reset(BRANCH_FIRST);
     month = view_month_test_month();
+    month->n_with_income = 1;
     month->goods.known = false;
     json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "{\"name\":\"Goods used\",\"about\":\"by recipe\",\"amount\":\"\",\"warn\":[],\"gap\":[{\"text\":\"not known\"}]}"));
@@ -127,6 +131,7 @@ static const char *branch_test_goods_part(uint32_t items, uint32_t products, uin
     costs_month *month;
     view_month_test_reset(BRANCH_FIRST);
     month = view_month_test_month();
+    month->n_with_income = 1;
     month->goods.items_without_price = items;
     month->goods.products_without_recipe = products;
     month->goods.nights_without = nights;
