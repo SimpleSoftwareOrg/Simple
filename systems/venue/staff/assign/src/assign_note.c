@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/assign/src/assign_glue.h"
 
 static uint8_t note_reason(const assign_put_run *run, shifts_place place) {
@@ -17,12 +18,13 @@ static bool note_changes(const assign_put_run *run, shifts_place place) {
 }
 
 static bool emit_note(ev_out *out, const assign_put_run *run, shifts_place place) {
-    staff_note fact = {.position = place.position, .slot = place.slot, .note_bytes = (uint16_t)run->note.len};
+    staff_note fact = {.position = place.position, .slot = place.slot};
     unsigned char *tail;
+    if (!core_narrow_u16(run->note.len, &fact.note_bytes)) return false;
     memcpy(fact.event, run->put->event, STAFF_ID_BYTES);
-    tail = assign_emit_note_set(out, &fact, (uint32_t)run->note.len);
+    tail = assign_emit_note_set(out, &fact, fact.note_bytes);
     if (tail == NULL) return false;
-    if (run->note.len > 0) memcpy(tail, run->note.ptr, run->note.len);
+    if (fact.note_bytes > 0) memcpy(tail, run->note.ptr, fact.note_bytes);
     ev_commit(out);
     return true;
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argpick/argpick.h"
 #include "lib/view/argtext/argtext.h"
@@ -52,9 +53,9 @@ static void ask_close_choices(const ask_close_run *run, ask_close_wanted *wanted
     (void)ask_close_device(run, NULL, &wanted->device);
     wanted->request.report = ask_close_chosen(run, &kind, &ask_close_kinds, BOOKS_REPORT_BOTH);
     if (argtext_printable(run->reader, &note, &text) != ARGS_GIVEN) return;
+    if (!core_narrow_u8(text.len, &wanted->request.note_len)) return;
     wanted->has_note = 1;
-    wanted->request.note_len = (uint8_t)text.len;
-    memcpy(wanted->request.note, text.ptr, text.len);
+    memcpy(wanted->request.note, text.ptr, wanted->request.note_len);
 }
 
 static void ask_close_item_said(const ask_close_run *run, uint8_t item, const char *rest) {
@@ -134,7 +135,7 @@ void ask_close_class(const ask_close_run *run) {
     ask_close_class_of(run, &request.supplier_class);
     if (ask_close_settled(run)) return;
     request.call = *run->call;
-    request.eik_len = (uint8_t)code.len;
-    memcpy(request.eik, code.ptr, code.len);
+    if (!core_narrow_u8(code.len, &request.eik_len)) return;
+    memcpy(request.eik, code.ptr, request.eik_len);
     ask_close_emit_books_monthend_set_supplier_class(run->out, &request);
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/people/people_ask/src/people_ask_glue.h"
 
 typedef void (*people_ask_fn)(const call_request *call, args_reader *reader, ev_out *out);
@@ -11,22 +12,24 @@ static const people_ask_fn people_ask_tools[PEOPLE_TOOL_COUNT] = {people_ask_lis
 
 static const char people_ask_internal_failure[] = "the list of people is not available";
 
-static void people_ask_answer(const people_answered *answered, core_str_t text, ev_out *out) {
-    unsigned char *tail = people_ask_emit_people_answered(out, answered, (uint32_t)text.len);
+static void people_ask_answer(people_answered *answered, core_str_t text, ev_out *out) {
+    unsigned char *tail;
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = people_ask_emit_people_answered(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
 void people_ask_broken(const call_request *call, ev_out *out) {
     core_str_t text = core_str_from_cstr(people_ask_internal_failure);
-    people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_REFUSED, .text_bytes = (uint16_t)text.len};
+    people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_REFUSED};
     people_ask_answer(&answered, text, out);
 }
 
 void people_ask_refuse(const call_request *call, const args_reader *reader, ev_out *out) {
     core_str_t text = core_buf_str(reader->text);
-    people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_BAD_ARGUMENTS, .text_bytes = (uint16_t)text.len};
+    people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_BAD_ARGUMENTS};
     people_ask_answer(&answered, text, out);
 }
 

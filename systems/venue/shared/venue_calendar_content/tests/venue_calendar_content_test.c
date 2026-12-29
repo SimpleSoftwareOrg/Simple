@@ -10,10 +10,11 @@ enum { PAYLOAD_CAP = 16000 };
 static venue_calendar_content_state holder;
 static unsigned char payload[PAYLOAD_CAP];
 
-static void make_id(uint8_t out[16], uint8_t tag) {
+static void make_id(uint8_t out[16], uint32_t tag) {
     memset(out, 0, 16);
     out[0] = 0xAA;
-    out[15] = tag;
+    out[14] = (uint8_t)((tag >> 8) & UINT8_MAX);
+    out[15] = (uint8_t)(tag & UINT8_MAX);
 }
 
 static void fold_event(uint16_t kind, uint32_t length) {
@@ -26,7 +27,7 @@ static void fold_event(uint16_t kind, uint32_t length) {
     }
 }
 
-static void seed_content(uint8_t tag, const char *djs, const char *desc_en, uint16_t cut_fields) {
+static void seed_content(uint32_t tag, const char *djs, const char *desc_en, uint16_t cut_fields) {
     calendar_event_content_set head = {0};
     uint32_t djs_len = (uint32_t)strlen(djs);
     uint32_t desc_len = (uint32_t)strlen(desc_en);
@@ -141,17 +142,34 @@ static void t_removing_event_drops_its_content_slot(ctest_t *test) {
     CHECK_EQ_U64(test, venue_calendar_content_cut(&holder.content, drop.event_id), 0);
 }
 
-static void t_capacity_stops_at_64_events(ctest_t *test) {
-    uint8_t extra_id[16];
+static void remove_event(uint32_t tag) {
+    calendar_drop_event drop;
+    make_id(drop.event_id, tag);
+    memcpy(payload, &drop, sizeof drop);
+    fold_event(CALENDAR_EVENT_REMOVED, sizeof drop);
+}
+
+static bool holds(uint32_t tag) {
+    uint8_t event_id[16];
+    make_id(event_id, tag);
+    return venue_calendar_content_of(&holder.content, event_id) != NULL;
+}
+
+static void t_a_full_table_refuses_one_more_and_takes_it_after_a_removal(ctest_t *test) {
     memset(&holder, 0, sizeof holder);
-    for (uint8_t slot = 0; slot < 64; slot++) seed_content(slot, "DJ", "Desc", 0);
-    CHECK_EQ_U64(test, holder.content.n_entries, 64);
+    for (uint32_t slot = 0; slot < VENUE_CALENDAR_CONTENT_ROWS; slot++) seed_content(slot, "DJ", "Desc", 0);
+    CHECK_EQ_U64(test, holder.content.n_entries, VENUE_CALENDAR_CONTENT_ROWS);
     CHECK_EQ_U64(test, holder.content.n_unapplied, 0);
-    make_id(extra_id, 99);
-    seed_content(99, "DJ", "Desc", 0);
-    CHECK_EQ_U64(test, holder.content.n_entries, 64);
+    CHECK(test, holds(0) && holds(VENUE_CALENDAR_CONTENT_ROWS - 1));
+    seed_content(VENUE_CALENDAR_CONTENT_ROWS, "DJ", "Desc", 0);
+    CHECK_EQ_U64(test, holder.content.n_entries, VENUE_CALENDAR_CONTENT_ROWS);
     CHECK_EQ_U64(test, holder.content.n_unapplied, 1);
-    CHECK(test, venue_calendar_content_of(&holder.content, extra_id) == NULL);
+    CHECK(test, !holds(VENUE_CALENDAR_CONTENT_ROWS));
+    remove_event(7);
+    CHECK(test, !holds(7) && holds(VENUE_CALENDAR_CONTENT_ROWS - 1));
+    seed_content(VENUE_CALENDAR_CONTENT_ROWS, "DJ", "Desc", 0);
+    CHECK(test, holds(VENUE_CALENDAR_CONTENT_ROWS));
+    CHECK_EQ_U64(test, holder.content.n_entries, VENUE_CALENDAR_CONTENT_ROWS);
 }
 
 static void t_null_and_missing_arguments_return_empty_results(ctest_t *test) {
@@ -203,6 +221,7 @@ CTEST_SUITE("venue_calendar_content",
             {"folds_and_selects_all_content_in_one_read", t_folds_and_selects_all_content_in_one_read},
             {"cut_mask_combines_texts_tickets_and_images", t_cut_mask_combines_texts_tickets_and_images},
             {"removing_event_drops_its_content_slot", t_removing_event_drops_its_content_slot},
-            {"capacity_stops_at_64_events", t_capacity_stops_at_64_events},
+            {"a_full_table_refuses_one_more_and_takes_it_after_a_removal",
+             t_a_full_table_refuses_one_more_and_takes_it_after_a_removal},
             {"empty_facts_clear_fields_and_rows", t_empty_facts_clear_fields_and_rows},
             {"null_and_missing_arguments_return_empty_results", t_null_and_missing_arguments_return_empty_results})

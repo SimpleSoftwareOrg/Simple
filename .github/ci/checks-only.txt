@@ -19,6 +19,7 @@ tools/crew/**/*.py
 tools/debt/baseline.tsv
 tools/debt/newer.tsv
 tools/debtcheck.sh
+tools/debtpolicy.sh
 tools/evborders.py
 tools/evlimits.py
 tools/evlock.py

@@ -32,11 +32,11 @@ close.
 | `put_event_series` | an unknown event, a non-zero series and `n_events` full: `FULL` (subject: the event). Unchanged series (or an unknown event with a zero series): nothing; else the link, which makes a draft entry for an unknown event. The series is not checked against the series table |
 | `put_series` | zero id: `BAD_SERIES`; text as above: `BAD_TEXT`; an unknown id with `n_series` at or above 64: `FULL`. Unchanged record: nothing |
 | `drop_event_gap`, `drop_series_gap` | reserved not zero or a bound bit other than 1 and 2: `BAD_TEXT` (subject: `after`). Else the removals of every used entry (drafts included) or series strictly between `after` and `before` (16 bytes compared with `memcmp`), `FROM_LOWEST` ignoring `after` and `TO_HIGHEST` ignoring `before`, lowest first, at most 8 |
-| `put_content` | reserved, `cut_fields` > 127, bounds/tail, DJs or UTF-8/NUL: `BAD_TEXT`; full (64): `FULL`; unchanged: nothing |
-| `put_tickets` | reserved, `count` > 16, `cut` > 1, tail, row bounds/padding or UTF-8/NUL: `BAD_TEXT`; full (64): `FULL`; unchanged: nothing |
-| `put_images` | reserved, `count` > 16, `cut` > 1, tail, variant/URL rules or padding: `BAD_TEXT`; full (64): `FULL`; unchanged: nothing |
+| `put_content` | reserved, `cut_fields` > 127, bounds/tail, DJs or UTF-8/NUL: `BAD_TEXT`; full (512): `FULL`; unchanged: nothing |
+| `put_tickets` | reserved, `count` > 16, `cut` > 1, tail, row bounds/padding or UTF-8/NUL: `BAD_TEXT`; full (512): `FULL`; unchanged: nothing |
+| `put_images` | reserved, `count` > 16, `cut` > 1, tail, variant/URL rules or padding: `BAD_TEXT`; full (512): `FULL`; unchanged: nothing |
 
-Content validation limits (all `BAD_TEXT` on failure, `FULL` when `venue.calendar_content` already has 64 entries):
+Content validation limits (all `BAD_TEXT` on failure, `FULL` when `venue.calendar_content` already has 512 entries):
 - `put_content`: text part sums equal tail; `djs` has at most 16 non-empty names of at most 64 B each, `\n`-separated;
   all seven parts are valid UTF-8 with no NUL bytes.
 - `put_tickets`: tail is `count * 208` bytes; `price >= 0`, `per_couple` 0..1, `en_len` 0..64, `bg_len` 0..128;
@@ -85,4 +85,4 @@ compared with its declared lengths before a byte is read; no time is used in a s
 | `tests/cal_react_test.c`, `cal_series_react_test.c`, `cal_gap_test.c`, `cal_capacity_test.c`, `cal_series_capacity_test.c`, `cal_mirror_test.c` | the old cases of `cal_react_test`, `cal_series_react_test`, `cal_gap_test`, `cal_capacity_test`, `cal_series_capacity_test` and `cal_mirror_test`, with their names |
 | `tests/cal_open_test.c`, `cal_stored_test.c`, `cal_direct_test.c` | the step, the refused step, refold, time, stored values with extremes, the tails the layout check would refuse |
 | `tests/cal_model.*`, `cal_fuzz*.c` | a model of the rules in standard C and the fuzz target: up to 12 stored facts with extreme fields (and a prelude of counts at the limits), then up to 2 inputs, compared with the model byte for byte, by the kit and directly |
-| `tests/cal_content_test.c`, `tests/cal_content_fuzz.c` | tests and fuzz target for `put_content`, `put_tickets`, `put_images`, cut marks and capacity (64) |
+| `tests/cal_content_test.c`, `tests/cal_content_fuzz.c` | tests and fuzz target for `put_content`, `put_tickets`, `put_images`, cut marks and capacity (512) |

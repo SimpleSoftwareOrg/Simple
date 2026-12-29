@@ -49,8 +49,8 @@ root="$(git rev-parse --show-toplevel 2>/dev/null)" || stop "not inside a git wo
 git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null || stop "no such revision: $base"
 
 changed_files() {
-    git -C "$root" diff --name-only --no-renames "$base" -- || return 1
-    git -C "$root" ls-files --others --exclude-standard
+    git -C "$root" -c core.quotePath=false diff --name-only --no-renames "$base" -- || return 1
+    git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard
 }
 
 package_of() {
