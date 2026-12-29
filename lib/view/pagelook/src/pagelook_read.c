@@ -30,7 +30,7 @@ static core_str_t read_plain(void *context, uint8_t kind, int64_t value) {
 static bool read_row(pagelook *look, pagelook_list *list, rows_place place) {
     core_buf_t row;
     json_writer_t writer;
-    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = pagelook_plain, .plain = read_plain, .context = look,
+    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = pagelook_plain, .told = read_plain, .context = look,
                         .broken = core_str_from_cstr("(not readable)")};
     size_t start = list->used + (list->rows > 0 ? 1 : 0);
     if (start + READ_CLOSING_BYTES >= sizeof look->lines) return false;
