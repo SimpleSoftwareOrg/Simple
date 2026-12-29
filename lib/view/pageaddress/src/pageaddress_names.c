@@ -19,7 +19,7 @@ static bool is_after(core_str_t text) {
     core_str_t key = {NULL, 0};
     core_str_t row = {NULL, 0};
     if (!core_str_split_once(text, core_str_from_cstr("."), &key, &row)) return false;
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NAME, key) && pageaddress_row_id_fits(row);
+    return pageaddress_is_name(key) && pageaddress_row_id_fits(row);
 }
 
 static bool is_span(core_str_t text) {
