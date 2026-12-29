@@ -316,6 +316,7 @@ static void knowhow_read_test_another_year_is_told(ctest_t *test) {
 }
 
 static void knowhow_read_test_every_column_is_a_fact(ctest_t *test) {
+    CHECK(test, rows_table_sound(&knowhow_keep_page_table) && rows_table_sound(&knowhow_keep_article_table));
     CHECK(test, rows_table_facts(&knowhow_keep_page_table));
     CHECK(test, rows_table_facts(&knowhow_keep_article_table));
 }
