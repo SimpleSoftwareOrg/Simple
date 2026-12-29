@@ -44,7 +44,7 @@ static void t_goods_not_known_have_no_amount(ctest_t *test) {
 
 static void t_the_month_after_is_there_when_this_one_is_over(ctest_t *test) {
     view_month_test_reset(BRANCH_FIRST);
-    CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "{\"side\":\"after\",\"month_day\":\"2027-02-01\","
+    CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "{\"id\":\"after\",\"side\":\"after\",\"month_day\":\"2027-02-01\","
                                                                            "\"to_month\":\"money_month:2027-02\"}]"));
     view_month_test_month()->open = true;
     CHECK(test, !view_month_test_says(view_month_test_written(BRANCH_FIRST), "\"after\""));

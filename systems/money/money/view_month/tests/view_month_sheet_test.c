@@ -76,7 +76,7 @@ static void sheet_test_check_month(ctest_t *test, const char *json) {
     CHECK(test, view_month_test_says(json, "\"goods_cents\":431000,\"goods_whole\":false,\"sold_count\":1920,\"covered_count\":1874,"
                                            "\"no_price_count\":3,\"no_recipe_count\":0,\"uncounted_count\":0,\"further_count\":0,"));
     CHECK(test, view_month_test_says(json, "\"unfinished\":[{\"night_day\":\"2027-01-14\",\"why\":\"costs\",\"missing_count\":2}]"));
-    CHECK(test, view_month_test_says(json, "\"sides\":[{\"side\":\"before\",\"month_day\":\"2026-12-31\","
+    CHECK(test, view_month_test_says(json, "\"sides\":[{\"id\":\"before\",\"side\":\"before\",\"month_day\":\"2026-12-31\","
                                            "\"to_month\":\"money_month:2026-12\"}]"));
 }
 
@@ -93,7 +93,7 @@ static void sheet_test_check_lines(ctest_t *test, const char *json) {
 }
 
 static void sheet_test_check_nights(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "{\"to_night\":\"money_night:2027-01-14\",\"night_day\":\"2027-01-14\","
+    CHECK(test, view_month_test_says(json, "{\"id\":\"2027-01-14\",\"to_night\":\"money_night:2027-01-14\",\"night_day\":\"2027-01-14\","
                                            "\"events_count\":1,\"event\":\"Jazz Night\",\"gross_cents\":600000,\"net_cents\":400000,\"final\":true,"
                                            "\"cost_cents\":100000,\"costs\":\"part\",\"second_event\":null}"));
     CHECK(test, view_month_test_says(json, "\"events_count\":0,\"gross_cents\":600000,\"net_cents\":500000,\"final\":true,\"cost_cents\":100000,"
