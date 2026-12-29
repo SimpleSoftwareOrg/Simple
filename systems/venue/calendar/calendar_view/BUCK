@@ -137,7 +137,7 @@ c_test(
 c_test(
     name = "calendar_view_upcoming_rows_test",
     srcs = ["tests/calendar_view_upcoming_rows_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":rows_kit", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
 )
 
 c_library(

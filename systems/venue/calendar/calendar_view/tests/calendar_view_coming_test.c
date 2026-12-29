@@ -48,9 +48,9 @@ static void t_each_week_is_first_once(ctest_t *test) {
     CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"later\",\"week_first\":true"), 1);
     CHECK_EQ_U64(test, coming_count_in(shown, "\"week_first\":false"), 1);
     CHECK(test, calendar_view_kit_holds(shown, "\"near\":\"tonight\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":20834,"));
-    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":20836,"));
-    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":20854,"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":\"2027-01-16\","));
+    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":\"2027-01-18\","));
+    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":\"2027-02-05\","));
     CHECK_EQ_U64(test, coming_count_in(shown, "\"near\":\"tomorrow\""), 1);
 }
 
@@ -84,22 +84,22 @@ static void t_shown_day_on_monday_and_sunday_changes_at_seven(ctest_t *test) {
     CHECK(test, coming_add(1, "2027-01-18 21:30:00", "2027-01-19 03:00:00", "Monday"));
     const char *before = coming_read_at("2027-01-18 06:59:59", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(before, "\"week\":\"next\",\"week_first\":true"));
-    CHECK(test, calendar_view_kit_holds(before, "\"night_day\":20836,"));
+    CHECK(test, calendar_view_kit_holds(before, "\"night_day\":\"2027-01-18\","));
     const char *after = coming_read_at("2027-01-18 07:00:00", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(after, "\"week\":\"this\",\"week_first\":true"));
     CHECK(test, calendar_view_kit_holds(after, "\"near\":\"tonight\""));
     const char *sunday = coming_read_at("2027-01-17 12:00:00", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(sunday, "\"week\":\"next\",\"week_first\":true"));
-    CHECK(test, calendar_view_kit_holds(sunday, "\"night_day\":20836,"));
+    CHECK(test, calendar_view_kit_holds(sunday, "\"night_day\":\"2027-01-18\","));
 }
 
 static void t_weeks_over_new_year(ctest_t *test) {
     CHECK(test, coming_add_two("2027-01-03 22:00:00", "2027-01-04 03:00:00",
                                "2027-01-04 22:00:00", "2027-01-05 03:00:00"));
     const char *new_year = coming_read_at("2026-12-31 12:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(new_year, "\"night_day\":20821,"));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"night_day\":\"2027-01-03\","));
     CHECK(test, calendar_view_kit_holds(new_year, "\"week\":\"this\",\"week_first\":true"));
-    CHECK(test, calendar_view_kit_holds(new_year, "\"night_day\":20822,"));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"night_day\":\"2027-01-04\","));
     CHECK(test, calendar_view_kit_holds(new_year, "\"week\":\"next\",\"week_first\":true"));
 }
 
@@ -107,7 +107,7 @@ static void t_weeks_over_summer_time(ctest_t *test) {
     CHECK(test, coming_add_two("2027-03-28 22:00:00", "2027-03-29 03:00:00",
                                "2027-03-29 22:00:00", "2027-03-30 03:00:00"));
     const char *summer = coming_read_at("2027-03-28 06:59:59", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(summer, "\"night_day\":20905,"));
+    CHECK(test, calendar_view_kit_holds(summer, "\"night_day\":\"2027-03-28\","));
     CHECK(test, calendar_view_kit_holds(summer, "\"week\":\"this\",\"week_first\":true"));
     CHECK(test, calendar_view_kit_holds(summer, "\"week\":\"next\",\"week_first\":true"));
     const char *later = coming_read_at("2027-03-28 07:00:00", COMING_ROWS, 0);
