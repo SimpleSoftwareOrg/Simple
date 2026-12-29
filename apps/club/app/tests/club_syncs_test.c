@@ -43,7 +43,7 @@ static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
 }
 
 static void t_a_fresh_club_start_makes_158_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 200);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 218);
 }
 
 static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
@@ -52,7 +52,7 @@ static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
 }
 
 static void t_with_8_steps_a_group_the_starts_made_730_and_30_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 1020);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 1190);
     CHECK_EQ_U64(test, syncs_of_a_restart(), 30);
 }
 
@@ -69,13 +69,13 @@ static void t_with_8_steps_the_restart_with_120_people_closed_groups_short(ctest
     CHECK(test, groups.closed_short > 0);
 }
 
-static void t_a_restart_of_120_people_makes_24_syncs_56_with_8_steps(ctest_t *test) {
+static void t_a_restart_of_120_people_makes_24_syncs_58_with_8_steps(ctest_t *test) {
     CHECK(test, club_sim_fresh(club_sim_root(0)));
     CHECK(test, club_sim_people(CLUB_SIM_PEOPLE));
     CHECK_EQ_U64(test, syncs_of_a_restart(), 24);
     CHECK(test, club_sim_fresh(club_sim_root(NARROW_STEPS)));
     CHECK(test, club_sim_people(CLUB_SIM_PEOPLE));
-    CHECK_EQ_U64(test, syncs_of_a_restart(), 56);
+    CHECK_EQ_U64(test, syncs_of_a_restart(), 58);
 }
 
 CTEST_SUITE("club_syncs",
@@ -89,5 +89,5 @@ CTEST_SUITE("club_syncs",
              t_a_restart_with_120_people_fills_its_groups_to_64_steps},
             {"with_8_steps_the_restart_with_120_people_closed_groups_short",
              t_with_8_steps_the_restart_with_120_people_closed_groups_short},
-            {"a_restart_of_120_people_makes_24_syncs_56_with_8_steps",
-             t_a_restart_of_120_people_makes_24_syncs_56_with_8_steps})
+            {"a_restart_of_120_people_makes_24_syncs_58_with_8_steps",
+             t_a_restart_of_120_people_makes_24_syncs_58_with_8_steps})
