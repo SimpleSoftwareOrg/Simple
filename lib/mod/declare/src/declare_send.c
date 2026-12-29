@@ -55,6 +55,7 @@ static void consider(declare_work *work, declare_ref ref) {
     unsigned char hash[DECLARE_HASH_BYTES];
     uint32_t bytes = 0;
     if (wait->accepted == 0u && !owed(work, wait)) return;
+    if (wait->accepted == 1u && !work->starting && declare_digest_is(work->table, ref, wait->hash)) return;
     bytes = declare_wire_write(work->table, ref, work->scratch->wire, DECLARE_WIRE_MAX);
     if (bytes == 0u) return;
     declare_wire_hash(work->scratch->wire, bytes, hash);

@@ -20,7 +20,7 @@ bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool agai
     const evhost_outlet *outlet = &host->config.outlet;
     bool taken;
     host->delivering = true;
-    taken = outlet->deliver(outlet->context, &delivery);
+    taken = outlet->deliver(outlet, &delivery);
     host->delivering = false;
     return taken;
 }

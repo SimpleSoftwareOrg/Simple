@@ -1,7 +1,9 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
 # Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. No build cache and no Actions cache: every job
 # builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh), in
-# as many jobs as let each end in about the same few minutes (.github/ci/width.sh); the merge queue, main and the nightly the whole tree.
+# as many jobs as let each end in about the same few minutes (.github/ci/width.sh); the merge queue, main and the nightly the whole tree. With the
+# repository variable CI_QUEUE_SELECTS=on (.github/ci/way.sh; docs/ci.md, "The switch") the merge queue tests what an entry reaches, and a ready pull
+# request only runs the checks.
 # Every green merge group refreshes the timings the shards are cut by. The nightly
 # (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice. A full run of main (the input `full`,
 # started by main-full.yml) is the nightly with seed 1 and without an attestation; after both, `main red` opens or closes the issue `main:red`.
@@ -72,12 +74,17 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       tested: ${{ steps.tested.outputs.tested }}
       test: ${{ steps.plan.outputs.test }}
       fuzz: ${{ steps.select.outputs.fuzz }}
       next: ${{ steps.plan.outputs.next }}
+      way: ${{ steps.way.outputs.way }}
+      switch: ${{ steps.way.outputs.switch }}
+      words: ${{ steps.select.outputs.words }}
+      unreached: ${{ steps.plan.outputs.unreached }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,22 +101,54 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
-        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" >> "$GITHUB_OUTPUT"
+          BEFORE: ${{ github.event.before }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
+      - name: Everything, what the change reaches, or the quick check (.github/ci/way.sh; repository variable CI_QUEUE_SELECTS)
+        id: way
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.merge_group.base_sha }}
+        run: .github/ci/way.sh "$EVENT" >> "$GITHUB_OUTPUT"
       - name: Timings of the last run on main or in its queue
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: What to build and test (a pull request, what its changes reach in the build graph, .github/ci/select.sh; every other run, everything)
+      - name: What to build and test (everything, or what the change reaches in the build graph, .github/ci/select.sh; any doubt is everything)
         id: select
         env:
+          WAY: ${{ steps.way.outputs.way }}
           EVENT: ${{ github.event_name }}
         run: |
           out="$RUNNER_TEMP/select"
           mkdir -p "$out"
-          if [ "$EVENT" = pull_request ]; then .github/ci/select.sh "$(git rev-parse HEAD^1)" "$out" | tee -a "$GITHUB_STEP_SUMMARY"
-          else echo all > "$out/scope"; echo "select: all: a $EVENT run"; fi
+          said="all: a $EVENT run"
+          if [ "$WAY" = everything ]; then echo all > "$out/scope"
+          else
+            rm -f "$out/scope"
+            said="$(.github/ci/select.sh "$(git rev-parse HEAD^1)" "$out" | tail -n 1)" || rm -f "$out/scope"
+            case "$(cat "$out/scope" 2> /dev/null)" in
+              all | none) ;;
+              some) [ -f "$out/release" ] && [ -f "$out/san" ] && [ -f "$out/fuzz" ] || rm "$out/scope" ;;
+              *) rm -f "$out/scope" ;;
+            esac
+            [ -f "$out/scope" ] || { echo all > "$out/scope"; said="all: select.sh gave no answer"; echo "::warning::$said"; }
+          fi
+          said="${said#select: }"
+          case "$WAY" in
+            quick) echo none > "$out/scope"
+              words="is a QUICK CHECK ONLY: no test and no fuzz smoke runs in it. The merge queue tests what the change reaches ($said)" ;;
+            selected) words="tests what the change reaches ($said)" ;;
+            everything) words="tests everything ($said)" ;;
+            *) exit 1 ;;
+          esac
+          echo "This run $words" | tee -a "$GITHUB_STEP_SUMMARY"
           case "$(cat "$out/scope")" in
             all) fuzz=all ;;
             none) fuzz=none ;;
@@ -117,16 +156,16 @@ jobs:
               echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"
               # The names plan.sh cuts a heavy package by. Without them it stays whole.
               "$BUCK2" uquery 'simple//...' > "$RUNNER_TEMP/targets.txt" 2> /dev/null || { echo "::warning::no names of targets, so no package is cut"; : > "$RUNNER_TEMP/targets.txt"; } ;;
-            *) exit 1 ;;
           esac
-          echo "fuzz=$fuzz" >> "$GITHUB_OUTPUT"
+          { echo "fuzz=$fuzz"; echo "words=$words"; } >> "$GITHUB_OUTPUT"
       - name: How wide this run may be, and its places (.github/ci/width.sh; repository variable CI_SHARDS overrides the shards of a run of everything)
         id: width
         env:
           EVENT: ${{ github.event_name }}
+          SWITCH: ${{ steps.way.outputs.switch }}
           FIXED: ${{ vars.CI_SHARDS }}
         run: |
-          width="$(.github/ci/width.sh "$EVENT")"
+          width="$(.github/ci/width.sh "$EVENT" "$SWITCH")"
           if [[ "$FIXED" =~ ^[1-9][0-9]?(,[1-9][0-9]?)?$ ]]; then width="$(sed "s/^shards=.*/shards=$FIXED/" <<< "$width")"; fi
           tee -a "$GITHUB_OUTPUT" <<< "$width"
       - name: Plan
@@ -138,11 +177,26 @@ jobs:
           FROM: ${{ steps.width.outputs.from }}
           MANY: ${{ steps.width.outputs.many }}
           STEP: ${{ steps.width.outputs.step }}
+          FUZZ: ${{ steps.select.outputs.fuzz }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv" "$RUNNER_TEMP/select" "$TESTS" "$RUNNER_TEMP/targets.txt")"
           legs="$(jq '.include | length' <<< "$matrix")"
           echo "test=$([ "$legs" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          # What `ci green` may miss (needs.sh): only what a selection does not reach, or a quick check leaves to the queue.
+          unreached=""
+          case "$(cat "$RUNNER_TEMP/select/scope")" in
+            all) [ "$legs" != 0 ] && [ "$FUZZ" = all ] || { echo "a run of everything without a test or a fuzz job" >&2; exit 1; } ;;
+            none) [ "$legs" = 0 ] && [ "$FUZZ" = none ] || { echo "a test or fuzz job for a selection of nothing" >&2; exit 1; }
+              unreached="test fuzz" ;;
+            some) if [ "$legs" = 0 ]; then
+                if [ -s "$RUNNER_TEMP/select/release" ] || [ -s "$RUNNER_TEMP/select/san" ]; then echo "packages are selected, but no job tests them" >&2; exit 1; fi
+                unreached="test "
+              fi
+              [ "$FUZZ" != none ] || unreached+="fuzz" ;;
+            *) exit 1 ;;
+          esac
+          echo "unreached=$unreached" >> "$GITHUB_OUTPUT"
           # Every test and fuzz job takes one of 43 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
           # themselves, so no pull request stands in front of what is about to merge; every other run takes the rest (width.sh). A run's jobs
           # take their places one after the other, first the tests, then the fuzz jobs, from its run number times STEP: a step of about 0.62
@@ -213,6 +267,7 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
+          PACKAGES: ${{ matrix.packages }}
         run: |
           out="$RUNNER_TEMP/out/$MODE"
           dir="$RUNNER_TEMP/report"
@@ -220,7 +275,7 @@ jobs:
           [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
           [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
-          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" > "$dir/$MODE-$SHARD.timings"
+          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$PACKAGES" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -263,7 +318,7 @@ jobs:
     # The checks are four jobs side by side, so that none takes over four minutes (docs/ci.md, "The checks"): this one, what needs no
     # Buck2 build; checks-debt, the gate-debt ratchet; checks-git, the tests with the real git; checks-tools, the tests of the checkers and of the
     # selection. Each always runs; what in it has nothing to judge says so (when.sh). checks-steps.tsv says where each check stands.
-    needs: plan
+    # None waits for `plan`: whether the merge queue tested a push already, each asks for itself.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -274,8 +329,6 @@ jobs:
       queue: max
     timeout-minutes: 30
     env:
-      # On a push the merge queue tested (plan's tested.sh) the checks ran in its merge group.
-      TESTED: ${{ needs.plan.outputs.tested }}
       EVENT: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -286,6 +339,14 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      - name: On a push that the merge queue tested, the checks ran in its merge group (.github/ci/tested.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE" | sed 's/^tested=/TESTED=/' >> "$GITHUB_ENV"
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -308,6 +369,9 @@ jobs:
       - name: A push skips test and fuzz legs only after its merge group passed, and ci green forgives only those (needs-check.sh)
         if: env.TESTED != 'true'
         run: .github/ci/needs-check.sh
+      - name: What a run tests with the switch CI_QUEUE_SELECTS on and off, and what a push then calls tested (.github/ci/way-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/way-test.sh
       - name: A failed fuzz target's report and the command that reproduces it reach the job log; seeds, shares and fixed addresses (.github/ci/fuzz-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/fuzz-test.sh
@@ -388,14 +452,15 @@ jobs:
             .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh first
 
   checks-debt:
-    needs: plan
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-debt' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
-      TESTED: ${{ needs.plan.outputs.tested }}
       EVENT: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -406,6 +471,14 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      - name: On a push that the merge queue tested, the checks ran in its merge group (.github/ci/tested.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE" | sed 's/^tested=/TESTED=/' >> "$GITHUB_ENV"
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -454,14 +527,15 @@ jobs:
             .github/ci/fuzz-report.sh .github/ci/fuzz-seconds.sh .github/workflows -- .github/ci/main-red-test.sh
 
   checks-git:
-    needs: plan
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-git' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
-      TESTED: ${{ needs.plan.outputs.tested }}
       EVENT: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -472,6 +546,14 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      - name: On a push that the merge queue tested, the checks ran in its merge group (.github/ci/tested.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE" | sed 's/^tested=/TESTED=/' >> "$GITHUB_ENV"
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -491,14 +573,15 @@ jobs:
           echo "real git in $((SECONDS - start)) s"
 
   checks-tools:
-    needs: plan
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-tools' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
-      TESTED: ${{ needs.plan.outputs.tested }}
       EVENT: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -509,6 +592,14 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      - name: On a push that the merge queue tested, the checks ran in its merge group (.github/ci/tested.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE" | sed 's/^tested=/TESTED=/' >> "$GITHUB_ENV"
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -558,6 +649,7 @@ jobs:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
           NEXT: ${{ needs.plan.outputs.next }}
           EVENT: ${{ github.event_name }}
+          SWITCH: ${{ needs.plan.outputs.switch }}
           NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly }}
         run: |
           "$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort > "$RUNNER_TEMP/fuzz.txt"
@@ -567,14 +659,14 @@ jobs:
           cp "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt"
           [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/chosen.txt"
           chosen="$(wc -l < "$RUNNER_TEMP/chosen.txt")"
-          width="$(.github/ci/width.sh "$EVENT")" # as in plan
+          width="$(.github/ci/width.sh "$EVENT" "$SWITCH")" # as in plan
           of() { sed -n "s/^$1=//p" <<< "$width"; }
           from="$(of from)" many="$(of many)" shards="$(of fuzz)"
           [ "$SELECTED" != all ] || shards="$(of smokes)"
           .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
-          # The nightly takes the date as its seed (20261224): seed 1 ran on the same tree in the merge group.
+          # The nightly takes the date as its seed (20261224): the full runs and the merge groups have seed 1.
           night=""
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The places after the run's test jobs, from plan's output next.
@@ -873,16 +965,21 @@ jobs:
             reproducible=${{ needs.reproducible.result }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
-          UNREACHED: ${{ needs.plan.outputs.test == 'false' && 'test ' || '' }}${{ needs.plan.outputs.fuzz == 'none' && 'fuzz' || '' }}
+          UNREACHED: ${{ needs.plan.outputs.unreached }}
+          WAY: ${{ needs.plan.outputs.way }}
+          WORDS: ${{ needs.plan.outputs.words }}
         run: |
-          # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, or on a pull request
-          # whose changes reach none of them (needs.sh).
+          # What this verdict stands for, so that nobody takes a quick check for a test (way.sh).
+          if [ "$TESTED" = true ]; then WORDS="tests nothing again: the merge queue tested this commit"; fi
+          printf 'This run %s\n' "${WORDS:-has no plan}" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, on a pull request or in a
+          # selecting merge group whose changes reach none of them, and in a quick check (needs.sh).
           needs="$(jq -R -n -c '[inputs | split("=") | {(.[0]): {result: .[1]}}] | add' <<< "$RESULTS")"
-          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$needs" "$UNREACHED")"
+          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$needs" "$UNREACHED" "$WAY")"
       # The verdict is given. A green merge group's times then become those the shards are cut by; neither step can fail the job.
       - name: After a green merge group, join its times with the last ones (.github/ci/timings-join.sh)
         id: join
-        if: success() && github.event_name == 'merge_group'
+        if: success() && github.event_name == 'merge_group' && needs.test.result == 'success'
         continue-on-error: true
         timeout-minutes: 2
         env:
@@ -982,7 +1079,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CI_PROMOTE: ${{ vars.CI_PROMOTE }}
-        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+          BEFORE: ${{ github.event.before }}
+        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         if: steps.fetch.outputs.found == 'true'
         id: attest
