@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # needs: //tools/guard:guard
+# reads-list: tools/guard/files.tsv
 set -euo pipefail
 guard="$(realpath "$1")"
 root="$(pwd)"
