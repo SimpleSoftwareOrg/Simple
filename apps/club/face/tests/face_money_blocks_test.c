@@ -1,15 +1,17 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/face/face_collect_money.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_money_stage.h"
+#include "apps/club/face/tests/say_kit.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/screenframe/screenframe.h"
 
-enum { MONEY_ARENA_BYTES = 4096, MONEY_SPARE = 1400, MONEY_JSON_BYTES = 32768 };
+enum { MONEY_ARENA_BYTES = 4096, MONEY_SPARE = 1400, MONEY_JSON_BYTES = 32768, MONEY_SAID_BYTES = 4096 };
 
 static face_day_kit *money_kit(uint8_t flags, uint32_t width) {
     face_day_kit *kit = face_day_kit_begin("night_money");
@@ -155,6 +157,62 @@ static void t_the_month_is_read_for_an_owner_alone(ctest_t *test) {
     CHECK(test, face_money_stage_asked() > 0);
 }
 
+static void t_the_month_writes_the_sign_after_the_amount(ctest_t *test) {
+    static const char *const blocks[] = {"month_left", "month_nights", "month_lines", "month_below"};
+    for (size_t index = 0; index < sizeof blocks / sizeof blocks[0]; index++) {
+        const screenfile_block *block = face_day_kit_read(blocks[index], SCREENFILE_WIDE);
+        const char *document = block == NULL ? "" : block->drawn.document;
+        CHECK_EQ_STR(test, strstr(document, "juiMoney(value: ") != NULL ? blocks[index] : "no amount", blocks[index]);
+        CHECK_EQ_STR(test, strstr(document, "formatMinorUnits") == NULL ? "" : blocks[index], "");
+    }
+}
+
+typedef struct money_said {
+    const char *block;
+    const char *month;
+    const char *holds;
+    const char *misses;
+} money_said;
+
+static const char money_month_like[] =
+    "\"likes\":{\"month\":{\"sides\":[],\"unfinished\":[],\"below\":[],\"more_below\":[],\"month_day\":\"2027-02-01\",\"begun\":true,"
+    "\"so_far\":false,\"empty\":false,\"reckoned\":true,\"known\":true,\"whole\":true,\"income_whole\":true,\"estimated\":false,"
+    "\"beyond\":false,\"gross_cents\":533500,\"net_cents\":444583,\"tips_cents\":0,\"nights_count\":5,\"income_nights_count\":3,"
+    "\"to_come_count\":0,\"open_count\":0,\"open_day\":null,\"nights_cents\":45000,\"month_cents\":310000,\"goods_cents\":20000,"
+    "\"cost_cents\":375000,\"later_cents\":0,\"later_below_cents\":0,\"incomplete_count\":0,\"further_count\":0,\"unknown_count\":0,"
+    "\"goods_whole\":true,\"sold_count\":1858,\"covered_count\":1858,\"no_price_count\":0,\"no_recipe_count\":0,\"uncounted_count\":0}}";
+
+static const money_said money_saids[] = {
+    {"month_left", "", "|\xE2\x88\x92" "450.00\xC2\xA0\xE2\x82\xAC|", "not known"},
+    {"month_left", "", "|by recipe, for all 1,858 products sold|without waste", "have no recipe"},
+    {"month_left", ",\"whole\":false,\"goods_whole\":false,\"goods_cents\":null,\"covered_count\":0,\"no_recipe_count\":2",
+     "|by recipe, for 0 of 1,858 products sold, 2 products have no recipe|", "without waste"},
+    {"month_left", ",\"whole\":false,\"goods_whole\":false,\"goods_cents\":null", "|What the goods cost is not known yet.", "has not begun"},
+    {"month_left", ",\"whole\":false,\"goods_whole\":false,\"sold_count\":0,\"no_price_count\":1",
+     "|by recipe, 1 item has no price, it can become more|", " sold"},
+    {"month_left", ",\"sold_count\":0,\"covered_count\":0,\"goods_cents\":0", "|by recipe, no products sold|", "without waste"},
+    {"month_left", ",\"begun\":false,\"known\":false,\"reckoned\":false", "February has not begun.", "The month"},
+    {"month_left", ",\"empty\":true,\"known\":false", "Nothing is entered for February yet.", "entered yet"},
+    {"month_left", ",\"known\":false,\"beyond\":true,\"gross_cents\":null,\"net_cents\":null,\"nights_cents\":null,\"month_cents\":null",
+     "|Costs of the nights|5 nights|not known|", "the VAT is not entered"},
+    {"month_below", "", "### Not in the result", "Tips"},
+    {"month_below", ",\"tips_cents\":-1250", "|Tips|for the staff|\xE2\x88\x92" "12.50\xC2\xA0\xE2\x82\xAC", "not known"},
+    {"month_below", ",\"tips_cents\":null", "|Tips|for the staff|not known", "\xE2\x82\xAC"},
+};
+
+static void t_the_month_says_what_is_not_known(ctest_t *test) {
+    static char data[MONEY_SAID_BYTES];
+    for (size_t index = 0; index < sizeof money_saids / sizeof money_saids[0]; index++) {
+        const money_said *one = &money_saids[index];
+        const screenfile_block *block = face_day_kit_read(one->block, SCREENFILE_WIDE);
+        int bytes = snprintf(data, sizeof data, "{%s,\"money\":{\"rows\":[{\"like\":\"month\"%s}]}}", money_month_like, one->month);
+        CHECK(test, bytes > 0 && (size_t)bytes < sizeof data);
+        const char *said = block == NULL ? "no block" : say_kit_said(block->drawn.document, data);
+        CHECK_EQ_STR(test, strstr(said, one->holds) != NULL ? one->holds : said, one->holds);
+        CHECK_EQ_STR(test, strstr(said, one->misses) == NULL ? "" : said, "");
+    }
+}
+
 static void t_the_costs_and_the_tips_are_read_for_an_owner_alone(ctest_t *test) {
     static const face_look *const looks[] = {&club_look_money_night_costs, &club_look_money_night_tips};
     face_day_answer answer;
@@ -253,6 +311,8 @@ CTEST_SUITE("face_money_blocks", {"a_failed_read_has_its_card", t_a_failed_read_
             {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
             {"the_month_is_read_for_an_owner_alone", t_the_month_is_read_for_an_owner_alone},
+            {"the_month_says_what_is_not_known", t_the_month_says_what_is_not_known},
+            {"the_month_writes_the_sign_after_the_amount", t_the_month_writes_the_sign_after_the_amount},
             {"the_costs_and_the_tips_are_read_for_an_owner_alone", t_the_costs_and_the_tips_are_read_for_an_owner_alone},
             {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
             {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},
