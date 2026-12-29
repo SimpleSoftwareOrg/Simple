@@ -41,12 +41,12 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
     "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
     "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]}]}}", "{}",
-    "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
-    "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
+    "{\"groups\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"group\":{\"none\":[],\"rows\":[{}]},"
+    "\"drinks\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"drink\":{\"none\":[],\"rows\":[{}]},\"recipe\":{\"none\":[],\"rows\":[{\"parts\":[{},{},{}],\"plain\":[]}]}}",
     "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"reading\":{\"rows\":[{\"rows\":[{},{},{}]}]}}",
+    "{\"unread\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
@@ -110,6 +110,60 @@ static void test_every_document(ctest_t *test) {
         CHECK_EQ_U64(test, screenblock_halves_check(face_day_kit_row(test_blocks[index]), drawn), SCREENBLOCK_SOUND);
     }
 }
+
+static char tmp_all[60000];
+static void tmp_piece(ctest_t *test, size_t at) {
+    size_t used = 0;
+    char piece[41] = {0};
+    (void)face_day_kit_begin("links");
+    memset(tmp_all, 0, sizeof tmp_all);
+    for (uint32_t index = 0; index < TEST_BLOCKS; index++) {
+        (void)test_checked(test_blocks[index]);
+        if (test_reasons[0] != 0) used += (size_t)snprintf(tmp_all + used, sizeof tmp_all - used, "## %s: %s", test_blocks[index], test_reasons);
+    }
+    memcpy(piece, tmp_all + at, 40);
+    CHECK_EQ_STR(test, piece, "");
+}
+static void t_tmp_00(ctest_t *test) { tmp_piece(test, 0); }
+static void t_tmp_01(ctest_t *test) { tmp_piece(test, 40); }
+static void t_tmp_02(ctest_t *test) { tmp_piece(test, 80); }
+static void t_tmp_03(ctest_t *test) { tmp_piece(test, 120); }
+static void t_tmp_04(ctest_t *test) { tmp_piece(test, 160); }
+static void t_tmp_05(ctest_t *test) { tmp_piece(test, 200); }
+static void t_tmp_06(ctest_t *test) { tmp_piece(test, 240); }
+static void t_tmp_07(ctest_t *test) { tmp_piece(test, 280); }
+static void t_tmp_08(ctest_t *test) { tmp_piece(test, 320); }
+static void t_tmp_09(ctest_t *test) { tmp_piece(test, 360); }
+static void t_tmp_10(ctest_t *test) { tmp_piece(test, 400); }
+static void t_tmp_11(ctest_t *test) { tmp_piece(test, 440); }
+static void t_tmp_12(ctest_t *test) { tmp_piece(test, 480); }
+static void t_tmp_13(ctest_t *test) { tmp_piece(test, 520); }
+static void t_tmp_14(ctest_t *test) { tmp_piece(test, 560); }
+static void t_tmp_15(ctest_t *test) { tmp_piece(test, 600); }
+static void t_tmp_16(ctest_t *test) { tmp_piece(test, 640); }
+static void t_tmp_17(ctest_t *test) { tmp_piece(test, 680); }
+static void t_tmp_18(ctest_t *test) { tmp_piece(test, 720); }
+static void t_tmp_19(ctest_t *test) { tmp_piece(test, 760); }
+static void t_tmp_20(ctest_t *test) { tmp_piece(test, 800); }
+static void t_tmp_21(ctest_t *test) { tmp_piece(test, 840); }
+static void t_tmp_22(ctest_t *test) { tmp_piece(test, 880); }
+static void t_tmp_23(ctest_t *test) { tmp_piece(test, 920); }
+static void t_tmp_24(ctest_t *test) { tmp_piece(test, 960); }
+static void t_tmp_25(ctest_t *test) { tmp_piece(test, 1000); }
+static void t_tmp_26(ctest_t *test) { tmp_piece(test, 1040); }
+static void t_tmp_27(ctest_t *test) { tmp_piece(test, 1080); }
+static void t_tmp_28(ctest_t *test) { tmp_piece(test, 1120); }
+static void t_tmp_29(ctest_t *test) { tmp_piece(test, 1160); }
+static void t_tmp_30(ctest_t *test) { tmp_piece(test, 1200); }
+static void t_tmp_31(ctest_t *test) { tmp_piece(test, 1240); }
+static void t_tmp_32(ctest_t *test) { tmp_piece(test, 1280); }
+static void t_tmp_33(ctest_t *test) { tmp_piece(test, 1320); }
+static void t_tmp_34(ctest_t *test) { tmp_piece(test, 1360); }
+static void t_tmp_35(ctest_t *test) { tmp_piece(test, 1400); }
+static void t_tmp_36(ctest_t *test) { tmp_piece(test, 1440); }
+static void t_tmp_37(ctest_t *test) { tmp_piece(test, 1480); }
+static void t_tmp_38(ctest_t *test) { tmp_piece(test, 1520); }
+static void t_tmp_39(ctest_t *test) { tmp_piece(test, 1560); }
 
 static void t_every_document_is_accepted_and_small(ctest_t *test) {
     (void)face_day_kit_begin("links");
@@ -242,12 +296,12 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("categories", 0), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("products", 0), "words ");
-    CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("product", 0), "price words ");
-    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name amount name ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
+    CHECK_EQ_STR(test, test_shown("categories", 0), "to_group name on_sale_count waits ");
+    CHECK_EQ_STR(test, test_shown("products", 0), "waits ");
+    CHECK_EQ_STR(test, test_shown("products", 1), "to_product name price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 0), "price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 1), "TBD ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "to_group name kind state till_words new_name old_name in_till ");
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
@@ -475,7 +529,7 @@ static void t_a_long_name_does_not_push_the_arrow_away(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("face_day_blocks",
+CTEST_SUITE("face_day_blocks", {"tmp_00", t_tmp_00}, {"tmp_01", t_tmp_01}, {"tmp_02", t_tmp_02}, {"tmp_03", t_tmp_03}, {"tmp_04", t_tmp_04}, {"tmp_05", t_tmp_05}, {"tmp_06", t_tmp_06}, {"tmp_07", t_tmp_07}, {"tmp_08", t_tmp_08}, {"tmp_09", t_tmp_09}, {"tmp_10", t_tmp_10}, {"tmp_11", t_tmp_11}, {"tmp_12", t_tmp_12}, {"tmp_13", t_tmp_13}, {"tmp_14", t_tmp_14}, {"tmp_15", t_tmp_15}, {"tmp_16", t_tmp_16}, {"tmp_17", t_tmp_17}, {"tmp_18", t_tmp_18}, {"tmp_19", t_tmp_19}, {"tmp_20", t_tmp_20}, {"tmp_21", t_tmp_21}, {"tmp_22", t_tmp_22}, {"tmp_23", t_tmp_23}, {"tmp_24", t_tmp_24}, {"tmp_25", t_tmp_25}, {"tmp_26", t_tmp_26}, {"tmp_27", t_tmp_27}, {"tmp_28", t_tmp_28}, {"tmp_29", t_tmp_29}, {"tmp_30", t_tmp_30}, {"tmp_31", t_tmp_31}, {"tmp_32", t_tmp_32}, {"tmp_33", t_tmp_33}, {"tmp_34", t_tmp_34}, {"tmp_35", t_tmp_35}, {"tmp_36", t_tmp_36}, {"tmp_37", t_tmp_37}, {"tmp_38", t_tmp_38}, {"tmp_39", t_tmp_39},
             {"a_page_may_ask_what_the_look_takes", t_a_page_may_ask_what_the_look_takes},
             {"every_document_is_accepted_and_small", t_every_document_is_accepted_and_small},
             {"rows_are_quiet_and_only_what_needs_somebody_has_a_colour", t_rows_are_quiet_and_only_what_needs_somebody_has_a_colour},

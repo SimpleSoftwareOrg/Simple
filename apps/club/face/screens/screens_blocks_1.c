@@ -329,5 +329,5 @@ const screenblock_table screens_blocks = {
     .row_count = 31,
     .pages = screens_blocks_pages,
     .page_count = 14,
-    .most = {.parts = 480, .kept = 24576, .drawn = 380},
+    .most = {.parts = 480, .kept = 61440, .drawn = 380},
 };

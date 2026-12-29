@@ -46,11 +46,6 @@ void face_join_month(rows *builder, const void *subject) {
     month_fill(builder, &ask);
 }
 
-void face_join_reading(rows *builder, const void *subject) {
-    const screenblock_joining *joining = subject;
-    if (joining->read[0]) reading_fill(builder, &joining->sources[0], joining->cut[0]);
-}
-
 void face_join_waits(rows *builder, const void *subject) {
     const screenblock_joining *joining = subject;
     waits_ask ask = {.articles = &joining->sources[0], .posts = &joining->sources[1],
