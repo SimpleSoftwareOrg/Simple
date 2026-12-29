@@ -9,6 +9,7 @@ static const struct {
     {.ref = "common_types.json#/$defs/Child", .kind = SCREENPARTS_CHILD},
     {.ref = "common_types.json#/$defs/ChildList", .kind = SCREENPARTS_CHILDREN},
     {.ref = "common_types.json#/$defs/Action", .kind = SCREENPARTS_PRESS},
+    {.ref = "common_types.json#/$defs/DynamicBoolean", .kind = SCREENPARTS_SHOWN},
     {.ref = "#/$defs/Weight", .kind = SCREENPARTS_NUMBER},
 };
 
@@ -76,9 +77,33 @@ bool screenparts_part_at(const screenparts_job *job, size_t index, screenparts_p
     return true;
 }
 
+static const json_value_t *schema_enum(const json_value_t *schema) {
+    const json_value_t *any = screenparts_get(schema, "anyOf");
+    const json_value_t *found = screenparts_get(schema, "enum");
+    for (size_t index = 0; found == NULL && index < json_len(any); index++) found = screenparts_get(json_at(any, index), "enum");
+    return found;
+}
+
+bool screenparts_takes(const json_value_t *schema, const char *kind) {
+    const json_value_t *any = screenparts_get(schema, "anyOf");
+    for (size_t index = 0; index < json_len(any); index++) {
+        core_str_t name = {0};
+        core_str_t ref = screenparts_text(screenparts_get(json_at(any, index), "$ref"));
+        if (core_str_split_once(ref, core_str_from_cstr("$defs/"), &ref, &name) && core_str_eq(name, core_str_from_cstr(kind))) return true;
+    }
+    return false;
+}
+
+static bool schema_day(const json_value_t *schema) {
+    core_str_t said = screenparts_text(screenparts_get(schema, "description"));
+    bool day = core_str_find(said, core_str_from_cstr("ISO 8601")) < said.len;
+    return day && schema_text_is(screenparts_get(schema, "$ref"), "common_types.json#/$defs/DynamicString");
+}
+
 static screenparts_kind schema_kind(const json_value_t *schema) {
     const json_value_t *ref = screenparts_get(schema, "$ref");
-    if (json_type(screenparts_get(schema, "enum")) == JSON_ARRAY) return SCREENPARTS_CHOICE;
+    if (json_type(schema_enum(schema)) == JSON_ARRAY) return SCREENPARTS_CHOICE;
+    if (schema_day(schema)) return SCREENPARTS_DAY;
     if (json_type(screenparts_get(json_at(screenparts_get(schema, "oneOf"), 0), "enum")) == JSON_ARRAY) return SCREENPARTS_ICON;
     if (schema_text_is(screenparts_get(schema, "type"), "integer")) return SCREENPARTS_NUMBER;
     if (schema_text_is(screenparts_get(schema, "type"), "boolean")) return SCREENPARTS_FLAG;
@@ -90,7 +115,7 @@ static screenparts_kind schema_kind(const json_value_t *schema) {
 }
 
 static bool schema_choices_known(const screenparts_setting *setting) {
-    const json_value_t *known = screenparts_get(setting->schema, "enum");
+    const json_value_t *known = schema_enum(setting->schema);
     for (size_t index = 0; index < json_len(setting->chosen); index++) {
         if (!screenparts_has(known, screenparts_text(json_at(setting->chosen, index)))) return false;
     }

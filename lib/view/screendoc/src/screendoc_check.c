@@ -1,7 +1,7 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { CHECK_JSON_DEPTH = 12 };
+enum { CHECK_JSON_DEPTH = 20 };
 
 static const json_value_t *check_read(screendoc_judge *judge, const screendoc_input *input) {
     json_limits_t limits = {
@@ -47,6 +47,7 @@ bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *r
     *doc = (screendoc){0};
     const json_value_t *root = check_read(&judge, input);
     if (root == NULL) return false;
+    if (!screendoc_compute_begin(&judge, input->arena)) return false;
     screendoc_about(&judge, root);
     if (json_type(root) != JSON_OBJECT) return false;
     screendoc_parts(&judge, screendoc_get(root, "components"));
