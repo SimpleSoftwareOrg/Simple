@@ -110,7 +110,7 @@ static bool closed_by_a_changed_byte(uint64_t at, uint64_t size) {
 }
 
 static void t_a_changed_byte_ends_the_fold(ctest_t *test) {
-    uint64_t size;
+    uint64_t size = 0;
     uint32_t wrong = 0;
     CHECK(test, beside_start(BESIDE_SAME) && kit_read_file(whole, sizeof whole, &size));
     for (uint64_t at = RAWFILE_HEADER_BYTES; at < size; at++) wrong += !closed_by_a_changed_byte(at, size);
@@ -184,7 +184,7 @@ static void t_memory_or_a_file_of_the_host_is_refused(ctest_t *test) {
 
 static void t_another_file_under_the_same_name_is_refused(ctest_t *test) {
     evhost_config config;
-    uint64_t size;
+    uint64_t size = 0;
     CHECK(test, beside_start(BESIDE_SAME) && kit_read_file(whole, sizeof whole, &size));
     CHECK(test, kit_write_file(whole, 0));
     config = beside_config(BESIDE_NEW);
