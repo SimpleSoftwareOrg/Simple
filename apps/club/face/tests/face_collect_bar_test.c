@@ -309,7 +309,7 @@ static void t_the_waiting_lists_tell_a_colleague_nothing(ctest_t *test) {
 static void t_a_recipe_is_the_same_for_everybody(ctest_t *test) {
     static const char *const products[] = {"{\"product\":\"101\"}", "{\"product\":\"103\"}", "{\"product\":\"110\"}", "{\"product\":\"501\"}"};
     static const face_day_ask people[] = {{.person = 1}, {.owner = true, .viewer = true}, {.person = 1, .owner = true}};
-    CHECK(test, bar_begin(INVENTED_SHORT));
+    CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_item(BAR_NEW_KEY, INVENTED_STOCK_GIN, "House gin"));
     for (size_t index = 0; index < sizeof products / sizeof products[0]; index++) {
         for (size_t person = 0; person < sizeof people / sizeof people[0]; person++) {
             face_day_ask ask = people[person];
@@ -317,6 +317,7 @@ static void t_a_recipe_is_the_same_for_everybody(ctest_t *test) {
             ask.look = &club_look_recipes_get;
             kept->used = 0;
             CHECK(test, bar_collect(ask, products[index]) && bar_keep_bytes(kept, bar_place, bar_answer.bytes));
+            CHECK(test, kept->used > 0);
             CHECK(test, person == 0 || bar_same());
         }
     }
