@@ -55,7 +55,11 @@ static bool expression_refused(const expression_work *work) {
 
 static bool expression_put(expression_work *work, uint32_t kind, core_str_t text) {
     work->state = EXPRESSION_AFTER;
-    return compute_add(work->job, (compute_node){.name = work->name, .text = text, .kind = kind, .parent = work->inside}) != NULL;
+    compute_node *node = compute_add(work->job, work->inside, work->name);
+    if (node == NULL) return false;
+    node->text = text;
+    node->kind = kind;
+    return true;
 }
 
 static bool expression_text(expression_work *work) {

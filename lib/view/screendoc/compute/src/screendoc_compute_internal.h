@@ -139,7 +139,7 @@ __attribute__((warn_unused_result)) uint32_t compute_wrong(const compute_job *jo
 
 __attribute__((warn_unused_result)) bool compute_letter(char letter);
 __attribute__((warn_unused_result)) uint32_t compute_digit(char letter);
-__attribute__((warn_unused_result)) compute_node *compute_add(const compute_job *job, compute_node node);
+__attribute__((warn_unused_result)) compute_node *compute_add(const compute_job *job, uint32_t parent, core_str_t name);
 __attribute__((warn_unused_result)) bool compute_tree(const compute_job *job, const json_value_t *given);
 __attribute__((warn_unused_result)) bool compute_expression(const compute_job *job, core_str_t text, uint32_t parent);
 __attribute__((warn_unused_result)) compute_node *compute_child(const compute_job *job, uint32_t parent, const char *name);
