@@ -13,8 +13,8 @@ typedef struct fuzz_record {
     uint32_t length;
 } fuzz_record;
 
-int64_t money_venue_fuzz_extreme(uint8_t selector);
-fuzz_record money_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload);
+__attribute__((warn_unused_result)) int64_t money_venue_fuzz_extreme(uint8_t selector);
+__attribute__((warn_unused_result)) fuzz_record money_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload);
 void money_venue_fuzz_require(bool holds);
 void money_venue_fuzz_check_reads(const money_venue_venue *model, const uint8_t *bytes);
 

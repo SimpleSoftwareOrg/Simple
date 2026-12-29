@@ -86,17 +86,17 @@ _Static_assert(sizeof(d1_seen_rows) == 88 + 40 * D1_SEEN_CAP + 48 * D1_SEEN_BOOK
 extern const ev_module d1_seen_module;
 extern const uint64_t d1_seen_start;
 
-uint64_t d1_seen_mix(uint64_t digest, const void *bytes, size_t count);
-uint8_t d1_seen_family_of(uint16_t operation);
-const d1_seen_row *d1_seen_find(const d1_seen_rows *seen, uint8_t family, const uint8_t ident[D1_ID_BYTES]);
-uint32_t d1_seen_inside(const d1_seen_rows *seen, const d1_seen_span *span);
-bool d1_seen_venue_has(const outside_venue_venue *venue, const d1_seen_row *row);
-uint32_t d1_seen_held_inside(const outside_venue_venue *venue, const d1_seen_span *span);
-bool d1_seen_same(const d1_seen_view *seen, const d1_seen_span *span, uint64_t digest);
-const d1_seen_booking *d1_seen_booking_find(const d1_seen_rows *seen, const uint8_t ident[D1_ID_BYTES]);
-bool d1_seen_booking_same(const d1_seen_view *seen, const d1_seen_resv *put);
-bool d1_seen_booking_streamed(const d1_seen_view *seen, const d1_seen_resv *put);
-bool d1_seen_lately(int64_t put_at_us, int64_t now_us);
-uint32_t d1_seen_copies(const d1_seen_view *seen, const d1_seen_span *span);
+__attribute__((warn_unused_result)) uint64_t d1_seen_mix(uint64_t digest, const void *bytes, size_t count);
+__attribute__((warn_unused_result)) uint8_t d1_seen_family_of(uint16_t operation);
+__attribute__((warn_unused_result)) const d1_seen_row *d1_seen_find(const d1_seen_rows *seen, uint8_t family, const uint8_t ident[D1_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t d1_seen_inside(const d1_seen_rows *seen, const d1_seen_span *span);
+__attribute__((warn_unused_result)) bool d1_seen_venue_has(const outside_venue_venue *venue, const d1_seen_row *row);
+__attribute__((warn_unused_result)) uint32_t d1_seen_held_inside(const outside_venue_venue *venue, const d1_seen_span *span);
+__attribute__((warn_unused_result)) bool d1_seen_same(const d1_seen_view *seen, const d1_seen_span *span, uint64_t digest);
+__attribute__((warn_unused_result)) const d1_seen_booking *d1_seen_booking_find(const d1_seen_rows *seen, const uint8_t ident[D1_ID_BYTES]);
+__attribute__((warn_unused_result)) bool d1_seen_booking_same(const d1_seen_view *seen, const d1_seen_resv *put);
+__attribute__((warn_unused_result)) bool d1_seen_booking_streamed(const d1_seen_view *seen, const d1_seen_resv *put);
+__attribute__((warn_unused_result)) bool d1_seen_lately(int64_t put_at_us, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t d1_seen_copies(const d1_seen_view *seen, const d1_seen_span *span);
 
 #endif

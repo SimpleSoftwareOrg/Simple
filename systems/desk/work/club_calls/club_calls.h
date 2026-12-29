@@ -111,22 +111,22 @@ _Static_assert(sizeof(club_calls_done_arg) == OUTCALL_DONE_ARG_BYTES, "club_call
 _Static_assert(sizeof(club_calls_parse_out) <= CLUB_PARSE_OUT_ROOM, "club_calls_parse_out fits scratch room");
 _Static_assert(sizeof(club_calls_state) <= EV_MAX_STATE_BYTES, "club_calls_state fits EV_MAX_STATE_BYTES");
 
-uint32_t club_calls_pack_config(const work_club_config_set *header, const club_calls_config_text *parts,
-                                unsigned char *buffer, uint32_t buffer_bytes);
-uint32_t club_calls_build_request(const club_calls_req_in *input, unsigned char *scratch, size_t scratch_bytes,
-                                  club_calls_req_out *built);
-bool club_calls_parse_answer(const club_calls_parse_in *input, club_calls_parse_out *parsed);
+__attribute__((warn_unused_result)) uint32_t club_calls_pack_config(const work_club_config_set *header, const club_calls_config_text *parts,
+                                                                    unsigned char *buffer, uint32_t buffer_bytes);
+__attribute__((warn_unused_result)) uint32_t club_calls_build_request(const club_calls_req_in *input, unsigned char *scratch, size_t scratch_bytes,
+                                                                      club_calls_req_out *built);
+__attribute__((warn_unused_result)) bool club_calls_parse_answer(const club_calls_parse_in *input, club_calls_parse_out *parsed);
 
-uint8_t club_calls_phase(const club_calls_state *state);
-bool club_calls_is_configured(const club_calls_state *state);
-bool club_calls_console_locked(const club_calls_state *state);
-bool club_calls_has_pending_report(const club_calls_state *state);
-uint64_t club_calls_pending_lease(const club_calls_state *state);
-uint32_t club_calls_report_attempts(const club_calls_state *state);
-uint32_t club_calls_backoff_delay(const club_calls_config *config, uint32_t attempts);
-bool club_calls_hours_allow(const club_calls_state *state, int64_t time_us);
-clockwake_need club_calls_need(const club_calls_state *state, int64_t time_us);
-const club_calls_counters *club_calls_get_counters(const club_calls_state *state);
+__attribute__((warn_unused_result)) uint8_t club_calls_phase(const club_calls_state *state);
+__attribute__((warn_unused_result)) bool club_calls_is_configured(const club_calls_state *state);
+__attribute__((warn_unused_result)) bool club_calls_console_locked(const club_calls_state *state);
+__attribute__((warn_unused_result)) bool club_calls_has_pending_report(const club_calls_state *state);
+__attribute__((warn_unused_result)) uint64_t club_calls_pending_lease(const club_calls_state *state);
+__attribute__((warn_unused_result)) uint32_t club_calls_report_attempts(const club_calls_state *state);
+__attribute__((warn_unused_result)) uint32_t club_calls_backoff_delay(const club_calls_config *config, uint32_t attempts);
+__attribute__((warn_unused_result)) bool club_calls_hours_allow(const club_calls_state *state, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need club_calls_need(const club_calls_state *state, int64_t time_us);
+__attribute__((warn_unused_result)) const club_calls_counters *club_calls_get_counters(const club_calls_state *state);
 
 extern const ev_module club_calls_module;
 

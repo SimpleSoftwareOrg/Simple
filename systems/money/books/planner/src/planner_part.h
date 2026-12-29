@@ -76,37 +76,37 @@ typedef struct planner_money {
     uint32_t match;
 } planner_money;
 
-bool planner_call_holds(const call_request *call);
-bool planner_run_open(planner_run *run, const ev_view *view, const ev_head *head, ev_out *out);
-books_answered planner_answer_of(const call_request *call, uint8_t outcome);
+__attribute__((warn_unused_result)) bool planner_call_holds(const call_request *call);
+__attribute__((warn_unused_result)) bool planner_run_open(planner_run *run, const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) books_answered planner_answer_of(const call_request *call, uint8_t outcome);
 void planner_answer(planner_run *run, const books_answered *answered, uint32_t tail_bytes);
 void planner_broken(ev_out *out, const call_request *call);
 void planner_refuse(planner_run *run, books_answered *answered, const planner_failure *failure);
-planner_failure planner_failing(uint8_t kind, uint32_t member, uint8_t reason, uint32_t match);
-bool planner_add_checked(int64_t left, int64_t right, int64_t *sum);
-int64_t planner_magnitude(int64_t value);
-uint32_t planner_members_used(const rules_plan *plan);
+__attribute__((warn_unused_result)) planner_failure planner_failing(uint8_t kind, uint32_t member, uint8_t reason, uint32_t match);
+__attribute__((warn_unused_result)) bool planner_add_checked(int64_t left, int64_t right, int64_t *sum);
+__attribute__((warn_unused_result)) int64_t planner_magnitude(int64_t value);
+__attribute__((warn_unused_result)) uint32_t planner_members_used(const rules_plan *plan);
 
-planner_failure planner_check(const planner_run *run, const rules_plan *plan);
-int32_t planner_day_or_zero(int32_t day);
+__attribute__((warn_unused_result)) planner_failure planner_check(const planner_run *run, const rules_plan *plan);
+__attribute__((warn_unused_result)) int32_t planner_day_or_zero(int32_t day);
 void planner_refuse_plan(planner_run *run, const rules_plan *plan, const planner_failure *failure,
                          books_answered *answered);
-int32_t planner_match_month(const planner_run *run, const rules_plan *plan);
-bool planner_sums_of(const planner_run *run, const rules_plan *plan, int64_t *money, int64_t *explained);
-planner_failure planner_commit(planner_run *run, const rules_plan *plan);
+__attribute__((warn_unused_result)) int32_t planner_match_month(const planner_run *run, const rules_plan *plan);
+__attribute__((warn_unused_result)) bool planner_sums_of(const planner_run *run, const rules_plan *plan, int64_t *money, int64_t *explained);
+__attribute__((warn_unused_result)) planner_failure planner_commit(planner_run *run, const rules_plan *plan);
 void planner_notes_clear(planner_run *run);
 void planner_link(planner_run *run, const rules_plan *plan, uint32_t match);
 void planner_unlink(planner_run *run, const rules_plan *plan, uint32_t match);
 
-money_invoices_link planner_link_of(const planner_run *run, uint32_t invoice);
-uint8_t planner_link_problem(const planner_run *run, const invoices_set_payment *payment);
-uint8_t planner_unlink_problem(const planner_run *run, const invoices_set_payment *payment);
-uint8_t planner_paid_problem(const planner_run *run, const bank_payreq_payment_marked *marked);
+__attribute__((warn_unused_result)) money_invoices_link planner_link_of(const planner_run *run, uint32_t invoice);
+__attribute__((warn_unused_result)) uint8_t planner_link_problem(const planner_run *run, const invoices_set_payment *payment);
+__attribute__((warn_unused_result)) uint8_t planner_unlink_problem(const planner_run *run, const invoices_set_payment *payment);
+__attribute__((warn_unused_result)) uint8_t planner_paid_problem(const planner_run *run, const bank_payreq_payment_marked *marked);
 
 void planner_put_word(char *text, uint32_t word);
-uint32_t planner_failed_word(const planner_failure *failure);
-uint32_t planner_made_word(const planner_run *run, uint32_t count, uint32_t match);
-uint32_t planner_put_notes(const planner_run *run, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t planner_failed_word(const planner_failure *failure);
+__attribute__((warn_unused_result)) uint32_t planner_made_word(const planner_run *run, uint32_t count, uint32_t match);
+__attribute__((warn_unused_result)) uint32_t planner_put_notes(const planner_run *run, uint32_t count);
 
 void planner_on_apply(const ev_view *view, const ev_head *head, const books_apply_suggestions *event, ev_out *out);
 void planner_on_match(const ev_view *view, const ev_head *head, const books_match *event, ev_out *out);

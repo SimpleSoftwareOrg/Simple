@@ -44,27 +44,27 @@ void model_expect(uint16_t kind, const unsigned char *payload, const items_menu 
 void changes_model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t bytes);
 void model_rejection(const model_scene *scene, const pos_rejected *rejected);
 
-size_t changes_model_length(const char *text, size_t bytes);
-bool model_valid_text(const char *text, size_t bytes);
-bool model_request_name_ok(const char *name);
-bool model_same_name(const char *left, const char *right, size_t bytes);
-bool changes_model_zero(const void *bytes, size_t count);
-bool model_inv_same(const char *left, const char *right);
+__attribute__((warn_unused_result)) size_t changes_model_length(const char *text, size_t bytes);
+__attribute__((warn_unused_result)) bool model_valid_text(const char *text, size_t bytes);
+__attribute__((warn_unused_result)) bool model_request_name_ok(const char *name);
+__attribute__((warn_unused_result)) bool model_same_name(const char *left, const char *right, size_t bytes);
+__attribute__((warn_unused_result)) bool changes_model_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool model_inv_same(const char *left, const char *right);
 
-int model_item_slot(const items_menu *menu, uint32_t key);
-int model_pos_slot(const items_menu *menu, uint32_t pos_id);
-int model_change_slot(const items_menu *menu, uint32_t change);
-int model_change_of_key(const items_menu *menu, uint32_t key);
-int model_group_slot(const items_menu *menu, uint32_t group);
-int model_category_of_change(const items_menu *menu, uint32_t change);
-bool model_in_item(const items_item *item, uint32_t group);
-bool model_group_gone(const items_menu *menu, uint32_t group);
+__attribute__((warn_unused_result)) int model_item_slot(const items_menu *menu, uint32_t key);
+__attribute__((warn_unused_result)) int model_pos_slot(const items_menu *menu, uint32_t pos_id);
+__attribute__((warn_unused_result)) int model_change_slot(const items_menu *menu, uint32_t change);
+__attribute__((warn_unused_result)) int model_change_of_key(const items_menu *menu, uint32_t key);
+__attribute__((warn_unused_result)) int model_group_slot(const items_menu *menu, uint32_t group);
+__attribute__((warn_unused_result)) int model_category_of_change(const items_menu *menu, uint32_t change);
+__attribute__((warn_unused_result)) bool model_in_item(const items_item *item, uint32_t group);
+__attribute__((warn_unused_result)) bool model_group_gone(const items_menu *menu, uint32_t group);
 void model_shown_of(const items_item *item, const items_change *change, model_shown *shown);
-uint32_t model_clash(const items_menu *menu, const model_shown *wanted);
-uint32_t model_category_clash(const items_menu *menu, const char *name, int except);
+__attribute__((warn_unused_result)) uint32_t model_clash(const items_menu *menu, const model_shown *wanted);
+__attribute__((warn_unused_result)) uint32_t model_category_clash(const items_menu *menu, const char *name, int except);
 void model_category_name(const items_menu *menu, int slot, char *name);
-int model_evictable_group(const items_menu *menu);
-bool model_category_order(const items_menu *menu, int slot, int32_t *order);
+__attribute__((warn_unused_result)) int model_evictable_group(const items_menu *menu);
+__attribute__((warn_unused_result)) bool model_category_order(const items_menu *menu, int slot, int32_t *order);
 
 void changes_model_add(const model_scene *scene, const pos_request_add *add);
 void model_change(const model_scene *scene, const pos_request_change *request);

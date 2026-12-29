@@ -106,37 +106,37 @@ _Static_assert(RULES_PLAN_MAX == BOOKS_MATCH_MEMBERS_MAX, "a plan holds the memb
 extern const ev_module rules_module;
 
 void rules_cursor_start(rules_cursor *cursor);
-bool rules_next_item(const rules_inputs *reads, const rules_range *range, rules_cursor *cursor, rules_item *item);
-bool rules_find(const rules_inputs *reads, rules_item *item);
-bool rules_item_certain(const rules_item *item);
-bool rules_tally_of(const rules_inputs *reads, const rules_range *range, rules_tally *tally);
-const rules_candidate *rules_to_apply(const rules_item *item);
+__attribute__((warn_unused_result)) bool rules_next_item(const rules_inputs *reads, const rules_range *range, rules_cursor *cursor, rules_item *item);
+__attribute__((warn_unused_result)) bool rules_find(const rules_inputs *reads, rules_item *item);
+__attribute__((warn_unused_result)) bool rules_item_certain(const rules_item *item);
+__attribute__((warn_unused_result)) bool rules_tally_of(const rules_inputs *reads, const rules_range *range, rules_tally *tally);
+__attribute__((warn_unused_result)) const rules_candidate *rules_to_apply(const rules_item *item);
 
-bool rules_plan_of(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
-                   rules_plan *plan);
-size_t rules_line_ids(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
-                      uint32_t ids[RULES_MONEY_IDS_MAX]);
-size_t rules_cash_ids(const rules_item *item, const rules_candidate *candidate, uint32_t ids[RULES_MONEY_IDS_MAX]);
-size_t rules_invoices_of(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
-                         uint32_t out[RULES_LINKED_MAX]);
-core_str_t rules_words(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate);
+__attribute__((warn_unused_result)) bool rules_plan_of(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
+                                                       rules_plan *plan);
+__attribute__((warn_unused_result)) size_t rules_line_ids(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
+                                                          uint32_t ids[RULES_MONEY_IDS_MAX]);
+__attribute__((warn_unused_result)) size_t rules_cash_ids(const rules_item *item, const rules_candidate *candidate, uint32_t ids[RULES_MONEY_IDS_MAX]);
+__attribute__((warn_unused_result)) size_t rules_invoices_of(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
+                                                             uint32_t out[RULES_LINKED_MAX]);
+__attribute__((warn_unused_result)) core_str_t rules_words(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate);
 
-bool rules_is_money(uint8_t kind);
-int64_t rules_line_euro(const rules_inputs *reads, uint32_t line);
-int64_t rules_cash_signed(const rules_inputs *reads, uint32_t entry);
-int64_t rules_open(const rules_inputs *reads, uint8_t kind, uint32_t ref);
-int32_t rules_money_day(const rules_inputs *reads, uint8_t kind, uint32_t ref);
-bool rules_voided(const rules_inputs *reads, uint8_t kind, uint32_t ref);
-bool rules_settled(const rules_inputs *reads, uint8_t kind, uint32_t ref);
-recon_line rules_line_facts(const rules_inputs *reads, uint32_t line);
-uint32_t rules_first_match_of(const rules_inputs *reads, uint8_t kind, uint32_t ref);
-int64_t rules_reason_sign(uint8_t reason);
+__attribute__((warn_unused_result)) bool rules_is_money(uint8_t kind);
+__attribute__((warn_unused_result)) int64_t rules_line_euro(const rules_inputs *reads, uint32_t line);
+__attribute__((warn_unused_result)) int64_t rules_cash_signed(const rules_inputs *reads, uint32_t entry);
+__attribute__((warn_unused_result)) int64_t rules_open(const rules_inputs *reads, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) int32_t rules_money_day(const rules_inputs *reads, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) bool rules_voided(const rules_inputs *reads, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) bool rules_settled(const rules_inputs *reads, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) recon_line rules_line_facts(const rules_inputs *reads, uint32_t line);
+__attribute__((warn_unused_result)) uint32_t rules_first_match_of(const rules_inputs *reads, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) int64_t rules_reason_sign(uint8_t reason);
 
 void rules_plan_clear(rules_plan *plan);
-bool rules_plan_add(rules_plan *plan, uint8_t kind, uint32_t ref);
-bool rules_given(const rules_plan *plan, uint32_t member, int64_t *cents);
-bool rules_allocation(const rules_inputs *reads, const rules_plan *plan, uint32_t member, int64_t *cents);
-bool rules_money_sum(const rules_inputs *reads, const rules_plan *plan, int64_t *sum);
-bool rules_explained_sum(const rules_inputs *reads, const rules_plan *plan, int64_t *sum);
+__attribute__((warn_unused_result)) bool rules_plan_add(rules_plan *plan, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) bool rules_given(const rules_plan *plan, uint32_t member, int64_t *cents);
+__attribute__((warn_unused_result)) bool rules_allocation(const rules_inputs *reads, const rules_plan *plan, uint32_t member, int64_t *cents);
+__attribute__((warn_unused_result)) bool rules_money_sum(const rules_inputs *reads, const rules_plan *plan, int64_t *sum);
+__attribute__((warn_unused_result)) bool rules_explained_sum(const rules_inputs *reads, const rules_plan *plan, int64_t *sum);
 
 #endif

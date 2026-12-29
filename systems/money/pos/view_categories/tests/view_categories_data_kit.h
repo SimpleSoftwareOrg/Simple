@@ -20,18 +20,18 @@ typedef struct vc_data_reply {
     unsigned char tail[VC_DIRECT_BYTES];
 } vc_data_reply;
 
-pos_answered_categories vc_data_answered(uint16_t tool, uint8_t outcome, uint64_t conn);
-bool vc_data_call(const pos_answered_categories *answered, const char *tail, vc_data_reply *reply);
-bool vc_data_open_list(vc_data_reply *reply);
-bool vc_data_direct_call(const vc_direct_input *input, vc_data_reply *reply);
-uint32_t vc_data_row_count(const rows_data *data);
-bool vc_data_find_id(const rows_data *data, const char *wanted, rows_place *found);
-core_str_t vc_data_cell(const rows_data *data, rows_place place, const char *name, char digits[ROWS_DIGITS_BYTES]);
-bool vc_data_cell_eq(const rows_data *data, rows_place place, const char *name, const char *expected);
-bool vc_data_has_cell(const rows_data *data, rows_place place, const char *name);
-bool vc_data_has_bytes(const unsigned char *haystack, uint32_t length, const char *needle);
-bool vc_data_has_u32_le(const unsigned char *haystack, uint32_t length, uint32_t value);
-bool vc_data_write_row_json(const rows_data *data, rows_place place, core_buf_t *buffer);
-bool vc_data_parse_json(core_str_t json, core_arena_t *arena, const json_value_t **root);
+__attribute__((warn_unused_result)) pos_answered_categories vc_data_answered(uint16_t tool, uint8_t outcome, uint64_t conn);
+__attribute__((warn_unused_result)) bool vc_data_call(const pos_answered_categories *answered, const char *tail, vc_data_reply *reply);
+__attribute__((warn_unused_result)) bool vc_data_open_list(vc_data_reply *reply);
+__attribute__((warn_unused_result)) bool vc_data_direct_call(const vc_direct_input *input, vc_data_reply *reply);
+__attribute__((warn_unused_result)) uint32_t vc_data_row_count(const rows_data *data);
+__attribute__((warn_unused_result)) bool vc_data_find_id(const rows_data *data, const char *wanted, rows_place *found);
+__attribute__((warn_unused_result)) core_str_t vc_data_cell(const rows_data *data, rows_place place, const char *name, char digits[ROWS_DIGITS_BYTES]);
+__attribute__((warn_unused_result)) bool vc_data_cell_eq(const rows_data *data, rows_place place, const char *name, const char *expected);
+__attribute__((warn_unused_result)) bool vc_data_has_cell(const rows_data *data, rows_place place, const char *name);
+__attribute__((warn_unused_result)) bool vc_data_has_bytes(const unsigned char *haystack, uint32_t length, const char *needle);
+__attribute__((warn_unused_result)) bool vc_data_has_u32_le(const unsigned char *haystack, uint32_t length, uint32_t value);
+__attribute__((warn_unused_result)) bool vc_data_write_row_json(const rows_data *data, rows_place place, core_buf_t *buffer);
+__attribute__((warn_unused_result)) bool vc_data_parse_json(core_str_t json, core_arena_t *arena, const json_value_t **root);
 
 #endif

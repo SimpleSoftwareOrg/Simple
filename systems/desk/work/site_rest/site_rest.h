@@ -125,24 +125,24 @@ typedef struct site_rest_item_info {
 } site_rest_item_info;
 
 void site_rest_site_key(uint16_t site_id, uint8_t out[WORK_HASH_BYTES]);
-site_rest_decision site_rest_may_start(const site_rest_state *state,
-                                       const uint8_t site_key[WORK_HASH_BYTES],
-                                       int64_t now_us);
-bool site_rest_get_site(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES],
-                        int64_t now_us, site_rest_site_info *info);
-uint32_t site_rest_list_open(const site_rest_state *state, site_rest_item_info *items, uint32_t items_cap);
-uint32_t site_rest_open_count(const site_rest_state *state);
-uint32_t site_rest_site_count(const site_rest_state *state);
-uint32_t site_rest_warning_rest_s(const site_rest_state *state);
-uint32_t site_rest_other_rest_s(const site_rest_state *state);
-uint32_t site_rest_run_gap_s(const site_rest_state *state);
-bool site_rest_hours_enabled(const site_rest_state *state);
-uint16_t site_rest_work_start_min(const site_rest_state *state);
-uint16_t site_rest_work_end_min(const site_rest_state *state);
-bool site_rest_is_warning_stop(uint8_t stop_reason);
-bool site_rest_site_enabled(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]);
-bool site_rest_site_looking(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES],
-                            const uint8_t site_hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) site_rest_decision site_rest_may_start(const site_rest_state *state,
+                                                                           const uint8_t site_key[WORK_HASH_BYTES],
+                                                                           int64_t now_us);
+__attribute__((warn_unused_result)) bool site_rest_get_site(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES],
+                                                            int64_t now_us, site_rest_site_info *info);
+__attribute__((warn_unused_result)) uint32_t site_rest_list_open(const site_rest_state *state, site_rest_item_info *items, uint32_t items_cap);
+__attribute__((warn_unused_result)) uint32_t site_rest_open_count(const site_rest_state *state);
+__attribute__((warn_unused_result)) uint32_t site_rest_site_count(const site_rest_state *state);
+__attribute__((warn_unused_result)) uint32_t site_rest_warning_rest_s(const site_rest_state *state);
+__attribute__((warn_unused_result)) uint32_t site_rest_other_rest_s(const site_rest_state *state);
+__attribute__((warn_unused_result)) uint32_t site_rest_run_gap_s(const site_rest_state *state);
+__attribute__((warn_unused_result)) bool site_rest_hours_enabled(const site_rest_state *state);
+__attribute__((warn_unused_result)) uint16_t site_rest_work_start_min(const site_rest_state *state);
+__attribute__((warn_unused_result)) uint16_t site_rest_work_end_min(const site_rest_state *state);
+__attribute__((warn_unused_result)) bool site_rest_is_warning_stop(uint8_t stop_reason);
+__attribute__((warn_unused_result)) bool site_rest_site_enabled(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool site_rest_site_looking(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES],
+                                                                const uint8_t site_hash[WORK_HASH_BYTES]);
 
 extern const ev_module site_rest_module;
 

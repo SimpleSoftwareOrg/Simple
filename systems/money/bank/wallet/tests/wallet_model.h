@@ -26,15 +26,15 @@ void model_decide_beneficiary(const wallet_book *book, const bank_wallet_benefic
 void wallet_model_decide(const wallet_book *book, uint16_t kind, const unsigned char *payload, model_result *result);
 void wallet_model_fold(wallet_book *book, uint16_t kind, const unsigned char *payload);
 
-bool wallet_model_zero(const void *bytes, size_t count);
-bool model_iban_valid(const char *text, size_t length);
-bool model_find_wallet(const wallet_book *book, uint64_t wallet, uint32_t *place);
-bool model_find_payee(const wallet_book *book, const uint8_t *account, uint32_t *place);
-bool model_find_txn(const wallet_book *book, const uint8_t *txn_id, uint32_t *place);
-uint32_t model_used(uint32_t count, uint32_t cap);
-uint8_t model_balance_problem(const bank_wallet_balance *balance);
-uint8_t model_beneficiary_problem(const bank_wallet_beneficiary *beneficiary, uint8_t allowed);
-uint8_t model_name_problem(const bank_wallet_name *name);
-uint8_t model_txn_problem(const bank_wallet_txn *txn);
+__attribute__((warn_unused_result)) bool wallet_model_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool model_iban_valid(const char *text, size_t length);
+__attribute__((warn_unused_result)) bool model_find_wallet(const wallet_book *book, uint64_t wallet, uint32_t *place);
+__attribute__((warn_unused_result)) bool model_find_payee(const wallet_book *book, const uint8_t *account, uint32_t *place);
+__attribute__((warn_unused_result)) bool model_find_txn(const wallet_book *book, const uint8_t *txn_id, uint32_t *place);
+__attribute__((warn_unused_result)) uint32_t model_used(uint32_t count, uint32_t cap);
+__attribute__((warn_unused_result)) uint8_t model_balance_problem(const bank_wallet_balance *balance);
+__attribute__((warn_unused_result)) uint8_t model_beneficiary_problem(const bank_wallet_beneficiary *beneficiary, uint8_t allowed);
+__attribute__((warn_unused_result)) uint8_t model_name_problem(const bank_wallet_name *name);
+__attribute__((warn_unused_result)) uint8_t model_txn_problem(const bank_wallet_txn *txn);
 
 #endif

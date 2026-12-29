@@ -54,8 +54,8 @@ _Static_assert(sizeof(forecast_state) % EV_ALIGN == 0, "the state keeps 8-byte a
 
 extern const ev_module forecast_module;
 
-uint32_t forecast_stored(const forecast_nights *nights);
-const forecast_record *forecast_find(const forecast_nights *nights, int32_t night);
-bool forecast_full(const forecast_nights *nights);
+__attribute__((warn_unused_result)) uint32_t forecast_stored(const forecast_nights *nights);
+__attribute__((warn_unused_result)) const forecast_record *forecast_find(const forecast_nights *nights, int32_t night);
+__attribute__((warn_unused_result)) bool forecast_full(const forecast_nights *nights);
 
 #endif

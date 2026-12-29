@@ -16,8 +16,8 @@ void venue_calendar_content_all_on_images_set(venue_calendar_content *state, con
 void venue_calendar_content_all_on_event_removed(venue_calendar_content *state, const ev_head *head,
                                                  const calendar_drop_event *event);
 
-uint32_t venue_calendar_content_find(const venue_calendar_content *state, const uint8_t event_id[16]);
-venue_calendar_content_entry *venue_calendar_content_slot(venue_calendar_content *state, const uint8_t event_id[16]);
+__attribute__((warn_unused_result)) uint32_t venue_calendar_content_find(const venue_calendar_content *state, const uint8_t event_id[16]);
+__attribute__((warn_unused_result)) venue_calendar_content_entry *venue_calendar_content_slot(venue_calendar_content *state, const uint8_t event_id[16]);
 void venue_calendar_content_note_unapplied(venue_calendar_content *state);
 
 #endif

@@ -39,7 +39,7 @@ typedef struct model_fold_input {
 } model_fold_input;
 
 void model_fold(labourwatch_raises *raises, const model_fold_input *input);
-model_raise model_tick(const model_world *world, int64_t time_us);
-model_raise model_refusal(const model_world *world, const ev_step_refused *refusal);
+__attribute__((warn_unused_result)) model_raise model_tick(const model_world *world, int64_t time_us);
+__attribute__((warn_unused_result)) model_raise model_refusal(const model_world *world, const ev_step_refused *refusal);
 
 #endif

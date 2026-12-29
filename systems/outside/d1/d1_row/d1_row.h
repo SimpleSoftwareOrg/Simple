@@ -51,11 +51,11 @@ typedef struct d1_row_scope {
     uint8_t family;
 } d1_row_scope;
 
-uint8_t d1_row_key(d1_row *row, uint32_t columns, core_str_t name);
+__attribute__((warn_unused_result)) uint8_t d1_row_key(d1_row *row, uint32_t columns, core_str_t name);
 void d1_row_value(d1_row *row, const d1_row_scope *scope, uint8_t column, const jpull_tok_t *tok);
-bool d1_row_ok(const d1_row *row, uint8_t column);
-bool d1_row_whole(const d1_row *row, uint32_t columns, uint32_t need);
-core_str_t d1_row_text(const d1_row *row, size_t field);
-bool d1_row_brand_usable(const d1_brand_row *brand);
+__attribute__((warn_unused_result)) bool d1_row_ok(const d1_row *row, uint8_t column);
+__attribute__((warn_unused_result)) bool d1_row_whole(const d1_row *row, uint32_t columns, uint32_t need);
+__attribute__((warn_unused_result)) core_str_t d1_row_text(const d1_row *row, size_t field);
+__attribute__((warn_unused_result)) bool d1_row_brand_usable(const d1_brand_row *brand);
 
 #endif

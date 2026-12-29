@@ -27,17 +27,17 @@ typedef struct monthchange_scene {
     int32_t month;
 } monthchange_scene;
 
-bool monthchange_subject_of(const uint8_t subject[BOOKS_SUBJECT_BYTES], monthchange_key *key);
+__attribute__((warn_unused_result)) bool monthchange_subject_of(const uint8_t subject[BOOKS_SUBJECT_BYTES], monthchange_key *key);
 void monthchange_subject_put(uint8_t subject[BOOKS_SUBJECT_BYTES], monthchange_key key);
-bool monthchange_pending_room(const monthchange_raises *raises);
-const monthchange_pending *monthchange_pending_by_seq(const monthchange_raises *raises, uint64_t seq);
+__attribute__((warn_unused_result)) bool monthchange_pending_room(const monthchange_raises *raises);
+__attribute__((warn_unused_result)) const monthchange_pending *monthchange_pending_by_seq(const monthchange_raises *raises, uint64_t seq);
 
-monthchange_world monthchange_world_of(const ev_view *view);
-monthchange_scene_state monthchange_scene_of(const monthchange_world *world, int64_t time_us, monthchange_scene *scene);
-bool monthchange_next_raise(const monthchange_scene *scene, monthchange_plan *plan);
-bool monthchange_window_closed(const monthend_months *months, int32_t month);
+__attribute__((warn_unused_result)) monthchange_world monthchange_world_of(const ev_view *view);
+__attribute__((warn_unused_result)) monthchange_scene_state monthchange_scene_of(const monthchange_world *world, int64_t time_us, monthchange_scene *scene);
+__attribute__((warn_unused_result)) bool monthchange_next_raise(const monthchange_scene *scene, monthchange_plan *plan);
+__attribute__((warn_unused_result)) bool monthchange_window_closed(const monthend_months *months, int32_t month);
 void monthchange_raise(ev_out *out, const monthchange_plan *plan);
-monthchange_raises *monthchange_book_after(ev_out *out, const monthchange_raises *raises);
+__attribute__((warn_unused_result)) monthchange_raises *monthchange_book_after(ev_out *out, const monthchange_raises *raises);
 void monthchange_post_step(const ev_view *view, const ev_head *head, const monthchange_raises *after, ev_out *out);
 void monthchange_post_lifted(const ev_view *view, const ev_head *head, ev_out *out);
 
