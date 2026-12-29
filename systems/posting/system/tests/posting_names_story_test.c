@@ -241,6 +241,27 @@ static void posting_names_story_online_and_then_hidden(ctest_t *test) {
     posting_names_story_no_hidden(test);
 }
 
+static void posting_names_story_the_longest_answer_of_compose_is_whole(ctest_t *test) {
+    static char args[1536];
+    static const char name[] = "The Long Night of the Winter Lanterns and Paper Dragons!";
+    static const char text[] = "\\t\\t\\t\\t\\t\\t\\t\\t\\t\\t\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n"
+                               "15 September 2027, 22 September 2027, 29 September 2027, 13 October 2027, 20 October 2027, "
+                               "27 October 2027, 10 November 2027, 17 November 2027, 24 November 2027, 15 December 2027";
+    const int64_t wednesday_utc = 1821002400;
+    posting_names_kit_open(test);
+    approval_kit_name(test, name);
+    approval_kit_event(test, wednesday_utc, POSTING_NAMES_CANCELLED);
+    (void)snprintf(args, sizeof args, "{\"key\":\"week\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,\"text\":\"%s\"%s}",
+                   (long long)POSTING_NAMES_WEEK, text, posting_names_kit_events());
+    CHECK(test, approval_kit_tool(test, POSTING_NAMES_COMPOSE, args));
+    CHECK(test, approval_kit_says("changed: 10 tabs became spaces, 10 line ends CR LF became line breaks.\n"));
+    CHECK(test, approval_kit_says("The post names The Long Night of the Winter Lanterns and Paper Dragons! on Wednesday, 15 September 2027 at "));
+    CHECK(test, approval_kit_says(" (cancelled): check that the text says so.\nThe text speaks of Wednesday, 22 September 2027, of "
+                                  "Wednesday, 29 September 2027, of Wednesday, 13 October 2027 and of more days. If the calendar has events"
+                                  " on those days, name them with `events`, or nobody is told when they change. The text has more dates than"
+                                  " are checked here: look at the others yourself, and name their nights with `events`.\n"));
+}
+
 CTEST_SUITE("posting_names_story",
             {"each_change_of_a_named_night_holds_the_post",
              posting_names_story_each_change_of_a_named_night_holds_the_post},
@@ -267,4 +288,5 @@ CTEST_SUITE("posting_names_story",
             {"through_the_desk_nothing_leaves", posting_names_story_through_the_desk_nothing_leaves},
             {"a_restart_in_the_middle_changes_nothing",
              posting_names_story_a_restart_in_the_middle_changes_nothing},
-            {"online_and_then_hidden", posting_names_story_online_and_then_hidden})
+            {"online_and_then_hidden", posting_names_story_online_and_then_hidden},
+            {"the_longest_answer_of_compose_is_whole", posting_names_story_the_longest_answer_of_compose_is_whole})

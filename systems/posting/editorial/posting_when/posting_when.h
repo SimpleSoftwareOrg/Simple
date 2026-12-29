@@ -9,6 +9,11 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 enum {
+    POSTING_WHEN_DAY_BYTES = sizeof "Wednesday, 30 September 65535" - 1u,
+    POSTING_WHEN_TIME_BYTES = POSTING_WHEN_DAY_BYTES + sizeof " at 23:59" - 1u
+};
+
+enum {
     POSTING_WHEN_FORM_RHYTHM = 0,
     POSTING_WHEN_FORM_LOCAL = 1,
     POSTING_WHEN_FORM_NOW = 2,
