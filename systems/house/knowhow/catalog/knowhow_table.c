@@ -2,7 +2,7 @@
 
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 
-static const char knowhow_status_schema[] = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
+static const char knowhow_status_schema[] = "{\"type\":\"object\",\"properties\":{}}";
 
 static const char knowhow_create_schema[] =
     "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"1 to 160 bytes, no control "
@@ -11,22 +11,20 @@ static const char knowhow_create_schema[] =
     "\"Numbered steps, each 1 to 1000 bytes, together at most 16000.\"},\"tags\":{\"type\":\"array\",\"maxItems\":16,\"items\":"
     "{\"type\":\"string\"},\"description\":\"Each 1 to 64 bytes without commas, together at most 512.\"},\"category\":{\"type\":"
     "\"integer\",\"minimum\":0,\"maximum\":255,\"default\":0},\"access\":{\"type\":\"string\",\"enum\":[\"staff\",\"owners\"],"
-    "\"default\":\"staff\",\"description\":\"Who may read it: all staff, or owners only.\"}},\"required\":[\"title\"],"
-    "\"additionalProperties\":false}";
+    "\"default\":\"staff\",\"description\":\"Who may read it: all staff, or owners only.\"}},\"required\":[\"title\"]}";
 
 static const char knowhow_update_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},\"title\":"
     "{\"type\":\"string\"},\"body\":{\"type\":\"string\"},\"steps\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":"
     "\"string\"}},\"tags\":{\"type\":\"array\",\"maxItems\":16,\"items\":{\"type\":\"string\"}},\"category\":{\"type\":\"integer\","
-    "\"minimum\":0,\"maximum\":255},\"access\":{\"type\":\"string\",\"enum\":[\"staff\",\"owners\"]}},\"required\":[\"article\"],"
-    "\"additionalProperties\":false}";
+    "\"minimum\":0,\"maximum\":255},\"access\":{\"type\":\"string\",\"enum\":[\"staff\",\"owners\"]}},\"required\":[\"article\"]}";
 
 static const char knowhow_get_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},\"version\":"
     "{\"type\":\"integer\",\"description\":\"An earlier version from get_knowhow_history; the current one when left out.\"},"
     "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Where the body starts; a long body ends with "
     "the offset of its next part.\"},\"piece\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4095,\"description\":\"Start at "
-    "this step, heading or paragraph, counted from 0; instead of offset.\"}},\"required\":[\"article\"],\"additionalProperties\":false}";
+    "this step, heading or paragraph, counted from 0; instead of offset.\"}},\"required\":[\"article\"]}";
 
 static const char knowhow_list_schema[] =
     "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{\"type\":"
@@ -35,36 +33,34 @@ static const char knowhow_list_schema[] =
     "\"boolean\",\"default\":false,\"description\":\"The archived articles instead of the ones in use.\"},\"to_read\":{\"type\":"
     "\"boolean\",\"default\":false,\"description\":\"Only required reading you have not marked read.\"},\"newest\":{\"type\":"
     "\"boolean\",\"default\":false,\"description\":\"Newest change first instead of oldest article first.\"},\"offset\":{\"type\":"
-    "\"integer\",\"minimum\":0,\"default\":0}},\"additionalProperties\":false}";
+    "\"integer\",\"minimum\":0,\"default\":0}}}";
 
 static const char knowhow_search_schema[] =
     "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"description\":\"1 to 256 bytes, found in titles, "
     "bodies, steps and tags ignoring the case of Latin and Cyrillic letters.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,"
-    "\"default\":0}},\"required\":[\"text\"],\"additionalProperties\":false}";
+    "\"default\":0}},\"required\":[\"text\"]}";
 
 static const char knowhow_history_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"}},"
-    "\"required\":[\"article\"],\"additionalProperties\":false}";
+    "\"required\":[\"article\"]}";
 
 static const char knowhow_restore_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\"},\"version\":{\"type\":\"integer\",\"description\":"
-    "\"The earlier version whose text becomes the new version.\"}},\"required\":[\"article\",\"version\"],"
-    "\"additionalProperties\":false}";
+    "\"The earlier version whose text becomes the new version.\"}},\"required\":[\"article\",\"version\"]}";
 
 static const char knowhow_link_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article that links.\"},"
     "\"target\":{\"type\":\"integer\",\"description\":\"The article it links to.\"},\"linked\":{\"type\":\"boolean\","
-    "\"default\":true,\"description\":\"false removes the link.\"}},\"required\":[\"article\",\"target\"],"
-    "\"additionalProperties\":false}";
+    "\"default\":true,\"description\":\"false removes the link.\"}},\"required\":[\"article\",\"target\"]}";
 
 static const char knowhow_check_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"}},"
-    "\"required\":[\"article\"],\"additionalProperties\":false}";
+    "\"required\":[\"article\"]}";
 
 static const char knowhow_archive_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
     "\"archived\":{\"type\":\"boolean\",\"default\":true,\"description\":\"false brings the article back into use.\"}},"
-    "\"required\":[\"article\"],\"additionalProperties\":false}";
+    "\"required\":[\"article\"]}";
 
 static const char knowhow_require_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
@@ -74,12 +70,12 @@ static const char knowhow_require_schema[] =
     "\"roles\":{\"type\":\"array\",\"maxItems\":2,\"items\":{\"type\":\"string\",\"enum\":[\"bar\",\"door\"]},"
     "\"description\":\"The staff roles that must read it; roles are set with labour set_role.\"},\"positions\":{\"type\":\"array\",\"maxItems\":32,\"items\":"
     "{\"type\":\"integer\",\"minimum\":1,\"maximum\":32},\"description\":\"The staff positions that must read it.\"}},"
-    "\"required\":[\"article\"],\"additionalProperties\":false}";
+    "\"required\":[\"article\"]}";
 
 static const char knowhow_read_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
     "\"version\":{\"type\":\"integer\",\"description\":\"The version you read; refused when it is no longer the current "
-    "one.\"}},\"required\":[\"article\"],\"additionalProperties\":false}";
+    "one.\"}},\"required\":[\"article\"]}";
 
 const declare_tool knowhow_rows[KNOWHOW_TOOLS] = {
     {.name = "get_knowhow_status",

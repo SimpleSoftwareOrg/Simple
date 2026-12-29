@@ -10,7 +10,7 @@ const declare_tool sync_rows[] = {
                     "still waiting to be sent or have failed, how many outside records were skipped as invalid (only when "
                     "there are any), and whether a call is running now. Times are local time as YYYY-MM-DD HH:MM, for "
                     "example 2026-12-05 22:00. Read-only: it changes nothing and calls no outside system.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "sync_now",
      .title = "Sync outside systems now",
@@ -20,7 +20,7 @@ const declare_tool sync_rows[] = {
                     "does not report its result, so call get_sync_status afterwards. Asking again while a sync runs does "
                     "no harm.",
      .schema = "{\"type\":\"object\",\"properties\":{\"system\":{\"type\":\"string\",\"description\":\"Name of one outside "
-               "system as get_sync_status lists it. Leave out to sync all.\"}},\"additionalProperties\":false}",
+               "system as get_sync_status lists it. Leave out to sync all.\"}}}",
      .annotations = DECLARE_IDEMPOTENT},
 };
 
