@@ -139,6 +139,26 @@ static void put_list(rows *builder, const posting_page_wait_source *source, uint
     if (rest > 0u) rows_rest(builder, shape, rest);
 }
 
+static bool wants_looks(const posting_sheets_source *source, const posting_columns_item *item, posting_sheets_kind kind) {
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    if (kind != POSTING_SHEETS_PLANNED || item->state == POSTING_COLUMNS_STATE_NOT_SURE) return true;
+    return shown_state_unwanted_online(item, &facts);
+}
+
+void posting_sheets_fill_list(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer, posting_sheets_kind kind) {
+    const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
+    const bool many_channels = posting_sheets_list_many_channels(source, viewer);
+    for (uint32_t index = 0u; index < source->chosen_count; index++) {
+        posting_sheets_source said = {.viewer = viewer};
+        posting_columns_waiting row;
+        gather_list_row(source, index, &said, &row);
+        if (kind == POSTING_SHEETS_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
+        posting_sheets_put_row(builder, &(const posting_sheets_line){.row = &row, .source = &said, .many_channels = many_channels,
+                                                                     .wants_looks = wants_looks(&said, &row.item, kind)});
+    }
+    if (source->total > shown) rows_rest(builder, POSTING_SHEETS_SHAPE_POST, source->total - shown);
+}
+
 void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
     put_list(builder, source, POSTING_SHEETS_SHAPE_WAITING, viewer);
 }

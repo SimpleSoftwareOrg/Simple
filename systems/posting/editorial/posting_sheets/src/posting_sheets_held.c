@@ -28,6 +28,23 @@ static bool is_key_unknown(const posting_columns_item *item, const posting_sheet
     return why == GOES_OUT_BY_ITSELF && !has_no_facts(item, source) && posting_sheets_promise(item, source) == GOES_OUT_SAY_PLANNED;
 }
 
+static const char *word_of_way(const posting_columns_item *item, const posting_sheets_source *source, goes_out_why why) {
+    static const char *const words[GOES_OUT_WHYS] = {"itself", "disabled", "off", "stopped", "no_place", "old_online", "quiet_day", "paused",
+                                                     "no_yes", "too_long", "no_key", "by_hand", "desk", "later", "not_allowed", "handed_over"};
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    if (is_key_unknown(item, source, why)) return "unchecked";
+    return why == GOES_OUT_BY_ITSELF && shown_state_is_change(item, &facts) ? "change" : words[why];
+}
+
+void posting_sheets_put_way_out(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    const goes_out_why why = shown_state_way_out(item, &facts);
+    const goes_out_plan plan = plan_of(item, source);
+    if (has_no_facts(item, source)) return;
+    rows_text(builder, POSTING_ROW_KEY_WAY_OUT, core_str_from_cstr(word_of_way(item, source, why)));
+    if (why == GOES_OUT_LATER) rows_signed(builder, POSTING_ROW_KEY_PAUSE_ENDS_AT, goes_out_pause_end(&source->viewer->goes, &plan));
+}
+
 static const char *lead_of(goes_out_why why) {
     if (why == GOES_OUT_BY_HAND) return "Goes out by hand: somebody has to post it.";
     if (why == GOES_OUT_AT_THE_DESK) return "Goes out at the desk: somebody has to post it.";

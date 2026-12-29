@@ -47,6 +47,10 @@ typedef struct posting_sheets_books {
     const posting_content_state *content;
 } posting_sheets_books;
 
+typedef enum posting_sheets_kind { POSTING_SHEETS_WAITING = 0, POSTING_SHEETS_PLANNED = 1, POSTING_SHEETS_NOT_SENT = 2 } posting_sheets_kind;
+
+void posting_sheets_fill_list(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer, posting_sheets_kind kind);
+void posting_sheets_fill_whole(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer, text_look_out *look_room);
 void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
 void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
 void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);

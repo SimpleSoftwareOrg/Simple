@@ -94,6 +94,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_sheets_row_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_row_test.c"],
+    deps = [
+        ":kit",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
     name = "posting_sheets_viewer_test",
     srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_viewer_test.c"],
     deps = [

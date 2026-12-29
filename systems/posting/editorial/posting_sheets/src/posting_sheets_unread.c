@@ -36,3 +36,14 @@ void posting_sheets_put_unread(rows *builder, uint32_t unread) {
     }
     if (left != 0u) put_missing(builder, "other", "Something about this post could not be read here. Ask Claude.");
 }
+
+void posting_sheets_put_not_read(rows *builder, uint32_t unread, core_str_t text) {
+    uint32_t left = unread & ~SHEET_NOT_ON_THE_PAGE;
+    for (uint32_t index = 0u; index < sizeof SHEET_MISSING / sizeof SHEET_MISSING[0]; index++) {
+        const core_str_t name = core_str_from_cstr(SHEET_MISSING[index].name);
+        if ((left & SHEET_MISSING[index].bit) != 0u) posting_sheets_put_what(builder, POSTING_SHEETS_SHAPE_UNREAD, name, SHEET_MISSING[index].name);
+        left &= ~SHEET_MISSING[index].bit;
+    }
+    if (left != 0u) posting_sheets_put_what(builder, POSTING_SHEETS_SHAPE_UNREAD, core_str_from_cstr("other"), "other");
+    if (posting_sheets_has_strange_signs(text)) posting_sheets_put_what(builder, POSTING_SHEETS_SHAPE_UNREAD, core_str_from_cstr("signs"), "signs");
+}
