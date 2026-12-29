@@ -136,6 +136,7 @@ static void remember_delivery(kit_seen *seen, const evhost_delivery *delivery) {
     seen->selector = evhost_selector(&kit_host, FRONT, "desk.tally");
     seen->open = evhost_is_open(&kit_host);
     seen->starting = kit_host.starting;
+    seen->delivering = kit_host.delivering;
 }
 
 static void damage_then_push(void) {
@@ -146,11 +147,6 @@ static void damage_then_push(void) {
 }
 
 static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
-    if (kit_outlet.run_and_close) {
-        kit_outlet.ran_inside = evhost_run(&kit_host, NULL);
-        evhost_stop(&kit_host);
-        evhost_close(&kit_host);
-    }
     if (kit_outlet.check_states) seen->states_folded = kit_states_match();
     if (kit_outlet.damage_inbox) damage_then_push();
     if (delivery->head.kind != DESK_EFFECT || delivery->system != FRONT) return;
