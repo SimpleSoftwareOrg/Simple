@@ -133,10 +133,16 @@ A full run or a nightly that is red opens the issue `main:red` (`.github/ci/main
 
 libFuzzer mixes values that a program compares into its next inputs, and some of these values are addresses. Linux loads a program at another
 address at every start, so the same binary with the same seed tried other inputs each time and could pass in one job and fail in the next. So
-every `fuzz` job turns random load addresses off before it runs a program (`.github/ci/addresses.sh`: `kernel.randomize_va_space=0`). That
-changes the whole machine, so it happens only on a GitHub-hosted runner, which is thrown away after the job: the step has the condition, and
-the script first asks `guard.sh`, which no other machine passes. Anywhere else, `setarch -R` in front of the program does the same for this
-one program; Docker forbids it unless the container has `--security-opt seccomp=unconfined`. The job log says `load addresses fixed` or `random`.
+the gate runs every fuzz program under `setarch -R`, which turns random load addresses off for that program alone; where the call is refused
+the run has no verdict. Docker's own seccomp profile refuses it, so the container of the fuzz step, and no other, has
+`.github/ci/fuzz-seccomp.json`: the default profile of Docker 29.10.2 with one value more (`personality` 0x40000). `.github/ci/in-image.sh`
+gives it when `FUZZ_NAMES_ONLY` is set, also to nothing, which only the fuzz step does, and the job log names the Docker of the machine.
+`.github/ci/fuzz-test.sh` holds the file to that profile by its sum. The step `.github/ci/addresses.sh` (`kernel.randomize_va_space=0` on a
+GitHub-hosted runner, which is thrown away after the job) does the same for the whole machine and is no longer needed for the runs.
+
+The gate's action always runs seed 1. For any other seed `.github/ci/fuzz.sh` takes the action's own script (`TARGET[script]`), puts the seed in
+place of 1 and calls it with the action's own arguments: runs, time guard and corpus. A run that says pass and made fewer runs than asked,
+because the time guard of the gate ended it, is a failure. `fuzz.sh` asks for the tier `nightly` only for its longer guard, 3300 s instead of 600 s.
 
 One seed that always gives the same verdict can also always give the same wrong "pass". So a pull request runs the targets it selects with
 the seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and the others
