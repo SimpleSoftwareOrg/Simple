@@ -1,0 +1,8 @@
+[module."//lib/io/posix_flock:posix_flock"]
+callbacks = [
+    "pflock_sys.close",
+    "pflock_sys.lock",
+    "pflock_sys.now_ms",
+    "pflock_sys.open",
+    "pflock_sys.pause",
+]

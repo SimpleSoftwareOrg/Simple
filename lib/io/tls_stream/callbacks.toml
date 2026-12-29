@@ -1,0 +1,14 @@
+[module."//lib/io/tls_stream:tls_stream"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_stream_ops_t.close",
+    "ports_stream_ops_t.connect",
+    "ports_stream_ops_t.read",
+    "ports_stream_ops_t.write",
+    "tls_stream_transport_ops_t.close",
+    "tls_stream_transport_ops_t.connect",
+    "tls_stream_transport_ops_t.recv",
+    "tls_stream_transport_ops_t.send",
+    "tls_stream_transport_ops_t.wait",
+    "tls_stream_wall_t.unix_seconds",
+]

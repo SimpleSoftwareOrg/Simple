@@ -1,0 +1,4 @@
+[module."//lib/io/posix_clock:posix_clock"]
+callbacks = [
+    "posix_clock_sys_t.gettime",
+]

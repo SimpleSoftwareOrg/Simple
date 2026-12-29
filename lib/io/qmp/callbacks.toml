@@ -1,0 +1,11 @@
+[module."//lib/io/qmp:qmp"]
+callbacks = [
+    "qmp_port_ops.recv_line",
+    "qmp_sys.close",
+    "qmp_sys.connect",
+    "qmp_sys.poll_out",
+    "qmp_sys.recv",
+    "qmp_sys.send",
+    "qmp_sys.so_error",
+    "qmp_sys.socket",
+]

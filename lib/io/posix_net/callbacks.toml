@@ -1,0 +1,15 @@
+[module."//lib/io/posix_net:posix_net"]
+callbacks = [
+    "pnet_sys_t.close",
+    "pnet_sys_t.connect",
+    "pnet_sys_t.now_ms",
+    "pnet_sys_t.poll",
+    "pnet_sys_t.recv",
+    "pnet_sys_t.resolve",
+    "pnet_sys_t.send",
+    "pnet_sys_t.so_error",
+    "pnet_sys_t.socket",
+    "pnet_watch_t.known",
+    "pnet_watch_t.said",
+    "ports_clock_ops_t.now_ms",
+]

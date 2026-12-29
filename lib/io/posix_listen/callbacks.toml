@@ -1,0 +1,14 @@
+[module."//lib/io/posix_listen:posix_listen"]
+callbacks = [
+    "plis_sys_t.accept",
+    "plis_sys_t.bind",
+    "plis_sys_t.close",
+    "plis_sys_t.getsockname",
+    "plis_sys_t.listen",
+    "plis_sys_t.recv",
+    "plis_sys_t.reuse_addr",
+    "plis_sys_t.send",
+    "plis_sys_t.socket",
+    "plis_sys_t.wait_fd",
+    "plis_sys_t.wait_readable",
+]
