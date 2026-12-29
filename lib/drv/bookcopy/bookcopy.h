@@ -112,12 +112,12 @@ _Static_assert(sizeof(bookcopy_book) == 48, "a book is named without hidden byte
 _Static_assert(BOOKCOPY_PIECES * LISTFRAME_PIECE_BYTES >= BOOKCOPY_BOOK_BYTES && BOOKCOPY_WORDS * 64 >= BOOKCOPY_PIECES,
                "each piece has a mark");
 
-bool bookcopy_sender_init(bookcopy_sender *sender, const bookcopy_config *config, const bookcopy_told *told);
-bookcopy_rc bookcopy_sender_offer(bookcopy_sender *sender, const bookcopy_book *book);
+__attribute__((warn_unused_result)) bool bookcopy_sender_init(bookcopy_sender *sender, const bookcopy_config *config, const bookcopy_told *told);
+__attribute__((warn_unused_result)) bookcopy_rc bookcopy_sender_offer(bookcopy_sender *sender, const bookcopy_book *book);
 void bookcopy_sender_turn(bookcopy_sender *sender, uint64_t now_ms);
-uint32_t bookcopy_sender_waiting(const bookcopy_sender *sender);
+__attribute__((warn_unused_result)) uint32_t bookcopy_sender_waiting(const bookcopy_sender *sender);
 
-bool bookcopy_receiver_open(bookcopy_receiver *receiver, const bookcopy_config *config);
+__attribute__((warn_unused_result)) bool bookcopy_receiver_open(bookcopy_receiver *receiver, const bookcopy_config *config);
 void bookcopy_receiver_turn(bookcopy_receiver *receiver, uint64_t now_ms);
 
 #endif

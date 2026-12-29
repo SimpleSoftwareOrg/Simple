@@ -91,19 +91,19 @@ _Static_assert(sizeof(switches_entry) == 288, "an entry is 288 bytes");
 _Static_assert(offsetof(switches_entry, reserved) == 287, "an entry has no hidden bytes");
 _Static_assert(sizeof(switches_book) == 37328, "the book is 37,328 bytes");
 
-bool switches_table_good(const switches_table *table);
-switches_row switches_row_of(const switches_code *code);
+__attribute__((warn_unused_result)) bool switches_table_good(const switches_table *table);
+__attribute__((warn_unused_result)) switches_row switches_row_of(const switches_code *code);
 
-ev_head switches_routed_head(const ev_head *head);
+__attribute__((warn_unused_result)) ev_head switches_routed_head(const ev_head *head);
 void switches_book_on_declared(switches_book *book, const ev_head *head, const switches_declared *event, ev_bytes tail);
 void switches_book_on_set(switches_book *book, const ev_head *head, const switches_set *event, ev_bytes tail);
 
-const switches_entry *switches_find(const switches_book *book, core_str_t name);
-uint32_t switches_last_dropped(const switches_book *book, core_str_t *list, uint32_t room);
-switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name);
-bool switches_on(const switches_book *book, core_str_t name, const relroute_known *known);
-uint32_t switches_list(const switches_book *book, const switches_entry **list, uint32_t room);
-uint32_t switches_for(const switches_book *book, const switches_asker *asker, switches_new *list, uint32_t room);
-uint32_t switches_to_take_out(const switches_book *book, int64_t now_us, const switches_entry **list, uint32_t room);
+__attribute__((warn_unused_result)) const switches_entry *switches_find(const switches_book *book, core_str_t name);
+__attribute__((warn_unused_result)) uint32_t switches_last_dropped(const switches_book *book, core_str_t *list, uint32_t room);
+__attribute__((warn_unused_result)) switches_answer switches_may_set(const switches_book *book, const switches_set *event, core_str_t name);
+__attribute__((warn_unused_result)) bool switches_on(const switches_book *book, core_str_t name, const relroute_known *known);
+__attribute__((warn_unused_result)) uint32_t switches_list(const switches_book *book, const switches_entry **list, uint32_t room);
+__attribute__((warn_unused_result)) uint32_t switches_for(const switches_book *book, const switches_asker *asker, switches_new *list, uint32_t room);
+__attribute__((warn_unused_result)) uint32_t switches_to_take_out(const switches_book *book, int64_t now_us, const switches_entry **list, uint32_t room);
 
 #endif

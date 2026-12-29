@@ -81,8 +81,8 @@ typedef struct panels_page {
     uint8_t reserved[4];
 } panels_page;
 
-a2ui_view_rc_t panels_render(const panels_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
-bool panels_can_take(const panels_row *rows, uint32_t row_count, core_str_t change);
+__attribute__((warn_unused_result)) a2ui_view_rc_t panels_render(const panels_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
+__attribute__((warn_unused_result)) bool panels_can_take(const panels_row *rows, uint32_t row_count, core_str_t change);
 
 void panels_part(panels_pen *pen, const char *part, const char *type);
 void panels_prop(panels_pen *pen, const char *key, const char *json);

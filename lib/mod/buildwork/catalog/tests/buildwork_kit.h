@@ -82,12 +82,12 @@ enum { BUILDWORK_KIT_GOOD = 32 };
 extern const char *const buildwork_kit_good[BUILDWORK_KIT_GOOD];
 extern const buildwork_kit_layout buildwork_kit_layouts[BUILDWORK_KIT_ENTRIES];
 
-uint32_t buildwork_kit_width(ev_scalar scalar);
+__attribute__((warn_unused_result)) uint32_t buildwork_kit_width(ev_scalar scalar);
 void buildwork_kit_set(unsigned char *place, uint32_t width, uint64_t value);
-bool buildwork_kit_change(buildwork_kit_record *record, const char *changes);
-bool buildwork_kit_read(core_str_t line, buildwork_kit_record *record);
-bool buildwork_kit_is_sound_with(const char *line, const char *changes);
-bool buildwork_kit_is_valid(const buildwork_kit_record *record);
-bool buildwork_kit_is_sound(const buildwork_kit_record *record);
+__attribute__((warn_unused_result)) bool buildwork_kit_change(buildwork_kit_record *record, const char *changes);
+__attribute__((warn_unused_result)) bool buildwork_kit_read(core_str_t line, buildwork_kit_record *record);
+__attribute__((warn_unused_result)) bool buildwork_kit_is_sound_with(const char *line, const char *changes);
+__attribute__((warn_unused_result)) bool buildwork_kit_is_valid(const buildwork_kit_record *record);
+__attribute__((warn_unused_result)) bool buildwork_kit_is_sound(const buildwork_kit_record *record);
 
 #endif

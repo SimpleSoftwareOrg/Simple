@@ -17,8 +17,8 @@ typedef struct relbook_order {
     ev_bytes tail;
 } relbook_order;
 
-bool relbook_check(relbook_desk *desk, const relbook_table *table, const relbook_order *order, release_ended *refused);
-uint32_t relbook_property(const relbook_table *table, core_str_t name);
-release_moved relbook_move(const relbook_row *row, const relbook_table *table);
+__attribute__((warn_unused_result)) bool relbook_check(relbook_desk *desk, const relbook_table *table, const relbook_order *order, release_ended *refused);
+__attribute__((warn_unused_result)) uint32_t relbook_property(const relbook_table *table, core_str_t name);
+__attribute__((warn_unused_result)) release_moved relbook_move(const relbook_row *row, const relbook_table *table);
 
 #endif

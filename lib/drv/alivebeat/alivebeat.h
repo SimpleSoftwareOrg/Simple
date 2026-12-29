@@ -39,7 +39,7 @@ typedef struct alivebeat {
 
 extern const alivebeat_port alivebeat_datagram;
 
-uint64_t alivebeat_every_ms(core_str_t watchdog_us);
+__attribute__((warn_unused_result)) uint64_t alivebeat_every_ms(core_str_t watchdog_us);
 void alivebeat_init(alivebeat *beat, const alivebeat_settings *settings);
 void alivebeat_ready(alivebeat *beat);
 void alivebeat_turn_done(alivebeat *beat);

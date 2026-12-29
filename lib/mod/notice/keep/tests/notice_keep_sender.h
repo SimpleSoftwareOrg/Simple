@@ -29,6 +29,6 @@ extern const ev_module notice_keep_second_sender;
 extern notice_keep_say notice_keep_sent[NOTICE_KEEP_SENT_MOST];
 extern bool notice_keep_breaks;
 
-uint32_t notice_keep_say_write(const notice_keep_say *say, unsigned char *bytes);
+__attribute__((warn_unused_result)) uint32_t notice_keep_say_write(const notice_keep_say *say, unsigned char *bytes);
 
 #endif

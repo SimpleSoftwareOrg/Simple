@@ -11,7 +11,7 @@
 extern keystore https_kit_store;
 extern made_store https_kit_made;
 
-bool https_kit_start(const keybook_rule *rules, size_t count, const char *credentials);
-bool https_kit_nothing_held(const char *key);
+__attribute__((warn_unused_result)) bool https_kit_start(const keybook_rule *rules, size_t count, const char *credentials);
+__attribute__((warn_unused_result)) bool https_kit_nothing_held(const char *key);
 
 #endif

@@ -45,17 +45,17 @@ typedef struct order_sim_counts {
 
 enum { ORDER_SIM_PROJECT = 1, ORDER_SIM_STEP_S = 60 };
 
-bool order_sim_open(const landworld_config *config, const order_sim_faults *faults);
-bool order_sim_run(uint32_t steps);
-bool order_sim_over(void);
+__attribute__((warn_unused_result)) bool order_sim_open(const landworld_config *config, const order_sim_faults *faults);
+__attribute__((warn_unused_result)) bool order_sim_run(uint32_t steps);
+__attribute__((warn_unused_result)) bool order_sim_over(void);
 void order_sim_change(const order_sim_faults *faults);
-bool order_sim_offer(void);
-bool order_sim_restart(void);
-const order_sim_counts *order_sim_seen(void);
-bool order_sim_is_guilty(uint32_t change);
-bool order_sim_is_in_main(uint32_t change);
-uint32_t order_sim_main_count(void);
-uint32_t order_sim_count(uint16_t kind, uint8_t what);
-const order_world_record *order_sim_last(uint16_t kind);
+__attribute__((warn_unused_result)) bool order_sim_offer(void);
+__attribute__((warn_unused_result)) bool order_sim_restart(void);
+__attribute__((warn_unused_result)) const order_sim_counts *order_sim_seen(void);
+__attribute__((warn_unused_result)) bool order_sim_is_guilty(uint32_t change);
+__attribute__((warn_unused_result)) bool order_sim_is_in_main(uint32_t change);
+__attribute__((warn_unused_result)) uint32_t order_sim_main_count(void);
+__attribute__((warn_unused_result)) uint32_t order_sim_count(uint16_t kind, uint8_t what);
+__attribute__((warn_unused_result)) const order_world_record *order_sim_last(uint16_t kind);
 
 #endif

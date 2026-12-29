@@ -60,15 +60,15 @@ typedef struct sheet_model_line {
 } sheet_model_line;
 
 void sheet_model_begin(void);
-const char *sheet_model_name(uint8_t item);
-const char *sheet_model_value(uint8_t key, uint8_t value);
-const char *sheet_model_width(uint8_t width);
-const char *sheet_model_title(uint8_t title);
-bool sheet_model_has(const sheet_model_list *list, uint8_t name);
+__attribute__((warn_unused_result)) const char *sheet_model_name(uint8_t item);
+__attribute__((warn_unused_result)) const char *sheet_model_value(uint8_t key, uint8_t value);
+__attribute__((warn_unused_result)) const char *sheet_model_width(uint8_t width);
+__attribute__((warn_unused_result)) const char *sheet_model_title(uint8_t title);
+__attribute__((warn_unused_result)) bool sheet_model_has(const sheet_model_list *list, uint8_t name);
 void sheet_model_put(sheet_model_list *list, uint8_t place, uint8_t name);
 void sheet_model_take(sheet_model_list *list, uint8_t name);
 void sheet_model_lay(const sheet_model_world *world, sheet_model_list *base, sheet_model_list *page);
 void sheet_model_write(const sheet_model_sheet *sheet, char *text);
-uint16_t sheet_model_apply(sheet_model_world *world, const sheet_model_line *line, const char *present, char *text);
+__attribute__((warn_unused_result)) uint16_t sheet_model_apply(sheet_model_world *world, const sheet_model_line *line, const char *present, char *text);
 
 #endif

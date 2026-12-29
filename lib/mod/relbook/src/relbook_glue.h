@@ -28,13 +28,13 @@ enum {
     RELBOOK_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 15
 };
 
-const relbook_table *relbook_read_table(const ev_view *view);
-const relbook_book *relbook_read_book(const ev_view *view);
-const relbook_clock *relbook_read_clock(const ev_view *view);
-bool relbook_emit_moved(ev_out *out, const release_moved *event);
-bool relbook_emit_yes_wanted(ev_out *out, const release_yes_wanted *event);
-bool relbook_emit_ended(ev_out *out, const release_ended *event);
-bool relbook_emit_figures_wanted(ev_out *out, const release_figures_wanted *event);
+__attribute__((warn_unused_result)) const relbook_table *relbook_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) const relbook_book *relbook_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const relbook_clock *relbook_read_clock(const ev_view *view);
+__attribute__((warn_unused_result)) bool relbook_emit_moved(ev_out *out, const release_moved *event);
+__attribute__((warn_unused_result)) bool relbook_emit_yes_wanted(ev_out *out, const release_yes_wanted *event);
+__attribute__((warn_unused_result)) bool relbook_emit_ended(ev_out *out, const release_ended *event);
+__attribute__((warn_unused_result)) bool relbook_emit_figures_wanted(ev_out *out, const release_figures_wanted *event);
 
 void relbook_on_ordered(const ev_view *view, const ev_head *head, const release_ordered *event, ev_out *out);
 void relbook_on_person_found(const ev_view *view, const ev_head *head, const release_person_found *event, ev_out *out);

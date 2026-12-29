@@ -16,17 +16,17 @@ typedef struct shell_kit {
     uint8_t reserved[4];
 } shell_kit;
 
-shell_kit *shell_kit_begin(void);
-bool shell_kit_follow(void);
-shell_rc shell_kit_change(const char *change);
-shell_rc shell_kit_name(const char *name);
-shell_rc shell_kit_wish(core_str_t change, uint32_t base);
-const char *shell_kit_layout(uint32_t screen);
-a2ui_view_rc_t shell_kit_show(void);
-const char *shell_kit_sent(void);
-const a2ui_view_surface_t *shell_kit_surface(void);
-const char *shell_kit_prop(const char *label, const char *key);
-const char *shell_kit_data(const char *path);
-bool shell_kit_can_be_sent_anew(void);
+__attribute__((warn_unused_result)) shell_kit *shell_kit_begin(void);
+__attribute__((warn_unused_result)) bool shell_kit_follow(void);
+__attribute__((warn_unused_result)) shell_rc shell_kit_change(const char *change);
+__attribute__((warn_unused_result)) shell_rc shell_kit_name(const char *name);
+__attribute__((warn_unused_result)) shell_rc shell_kit_wish(core_str_t change, uint32_t base);
+__attribute__((warn_unused_result)) const char *shell_kit_layout(uint32_t screen);
+__attribute__((warn_unused_result)) a2ui_view_rc_t shell_kit_show(void);
+__attribute__((warn_unused_result)) const char *shell_kit_sent(void);
+__attribute__((warn_unused_result)) const a2ui_view_surface_t *shell_kit_surface(void);
+__attribute__((warn_unused_result)) const char *shell_kit_prop(const char *label, const char *key);
+__attribute__((warn_unused_result)) const char *shell_kit_data(const char *path);
+__attribute__((warn_unused_result)) bool shell_kit_can_be_sent_anew(void);
 
 #endif

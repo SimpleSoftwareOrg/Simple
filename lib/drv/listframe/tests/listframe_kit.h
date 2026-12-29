@@ -22,14 +22,14 @@ typedef struct listframe_kit_change {
     listframe_kit_step steps[LISTFRAME_KIT_STEPS];
 } listframe_kit_change;
 
-listframe_kind listframe_kit_kind(uint32_t index);
-const listframe *listframe_kit_frame(listframe_kit_size size, listframe_kind kind);
-uint32_t listframe_kit_put(unsigned char *frame, listframe_kit_size size, listframe_kind kind);
+__attribute__((warn_unused_result)) listframe_kind listframe_kit_kind(uint32_t index);
+__attribute__((warn_unused_result)) const listframe *listframe_kit_frame(listframe_kit_size size, listframe_kind kind);
+__attribute__((warn_unused_result)) uint32_t listframe_kit_put(unsigned char *frame, listframe_kit_size size, listframe_kind kind);
 void listframe_kit_poke(unsigned char *frame, uint32_t place, uint64_t value, uint32_t width);
-uint64_t listframe_kit_peek(const unsigned char *frame, uint32_t place, uint32_t width);
+__attribute__((warn_unused_result)) uint64_t listframe_kit_peek(const unsigned char *frame, uint32_t place, uint32_t width);
 void listframe_kit_seal(unsigned char *frame, uint32_t length);
-uint32_t listframe_kit_change_put(unsigned char *frame, listframe_kit_size size, const listframe_kit_change *change);
-bool listframe_kit_same(const listframe *left, const listframe *right);
-bool listframe_kit_zeros(const listframe *frame);
+__attribute__((warn_unused_result)) uint32_t listframe_kit_change_put(unsigned char *frame, listframe_kit_size size, const listframe_kit_change *change);
+__attribute__((warn_unused_result)) bool listframe_kit_same(const listframe *left, const listframe *right);
+__attribute__((warn_unused_result)) bool listframe_kit_zeros(const listframe *frame);
 
 #endif

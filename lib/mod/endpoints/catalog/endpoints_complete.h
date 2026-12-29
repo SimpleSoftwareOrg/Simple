@@ -13,7 +13,7 @@ typedef struct endpoints_gap {
     const char *first;
 } endpoints_gap;
 
-bool endpoints_complete(const endpoints_state *state, const declare_table *table);
-endpoints_gap endpoints_missing(const endpoints_state *state, const declare_table *table);
+__attribute__((warn_unused_result)) bool endpoints_complete(const endpoints_state *state, const declare_table *table);
+__attribute__((warn_unused_result)) endpoints_gap endpoints_missing(const endpoints_state *state, const declare_table *table);
 
 #endif

@@ -134,13 +134,13 @@ typedef struct figurefile {
     char bytes[FIGUREFILE_BYTES];
 } figurefile;
 
-bool figurefile_init(figurefile *files, const figurefile_config *config);
-drv figurefile_driver(figurefile *files);
+__attribute__((warn_unused_result)) bool figurefile_init(figurefile *files, const figurefile_config *config);
+__attribute__((warn_unused_result)) drv figurefile_driver(figurefile *files);
 void figurefile_turn(figurefile *files);
-figurefile_report figurefile_report_of(const figurefile *files, uint32_t file);
+__attribute__((warn_unused_result)) figurefile_report figurefile_report_of(const figurefile *files, uint32_t file);
 
-figurefile_fault figurefile_read(core_str_t text, figurefile_table *table);
-core_str_t figurefile_cell(const figurefile_table *table, uint32_t row, uint32_t column);
-uint32_t figurefile_column(const figurefile_table *table, core_str_t name);
+__attribute__((warn_unused_result)) figurefile_fault figurefile_read(core_str_t text, figurefile_table *table);
+__attribute__((warn_unused_result)) core_str_t figurefile_cell(const figurefile_table *table, uint32_t row, uint32_t column);
+__attribute__((warn_unused_result)) uint32_t figurefile_column(const figurefile_table *table, core_str_t name);
 
 #endif

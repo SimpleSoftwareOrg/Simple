@@ -216,13 +216,13 @@ typedef struct blockpage {
     char data_bytes[BLOCKPAGE_BUFFER_BYTES];
 } blockpage;
 
-uint32_t blockpage_room(const blockpage_page *page);
-uint32_t blockpage_room_one(const blockpage_page *page);
-uint32_t blockpage_room_column(const blockpage_page *page, bool side);
-bool blockpage_open(blockpage *build, const blockpage_page *page);
-bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
-bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
+__attribute__((warn_unused_result)) uint32_t blockpage_room(const blockpage_page *page);
+__attribute__((warn_unused_result)) uint32_t blockpage_room_one(const blockpage_page *page);
+__attribute__((warn_unused_result)) uint32_t blockpage_room_column(const blockpage_page *page, bool side);
+__attribute__((warn_unused_result)) bool blockpage_open(blockpage *build, const blockpage_page *page);
+__attribute__((warn_unused_result)) bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
+__attribute__((warn_unused_result)) bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
 void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first);
-blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
+__attribute__((warn_unused_result)) blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
 
 #endif

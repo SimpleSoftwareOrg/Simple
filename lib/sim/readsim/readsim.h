@@ -29,11 +29,11 @@ typedef struct readsim {
 } readsim;
 
 void readsim_reset(readsim *sim);
-qmp_sys readsim_sys(void);
-bool readsim_say(readsim *sim, const char *bytes, size_t len);
-bool readsim_say_text(readsim *sim, const char *text);
+__attribute__((warn_unused_result)) qmp_sys readsim_sys(void);
+__attribute__((warn_unused_result)) bool readsim_say(readsim *sim, const char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool readsim_say_text(readsim *sim, const char *text);
 void readsim_hang_up(readsim *sim);
-uint32_t readsim_asked(const readsim *sim, uint32_t *number);
-const char *readsim_last_question(const readsim *sim);
+__attribute__((warn_unused_result)) uint32_t readsim_asked(const readsim *sim, uint32_t *number);
+__attribute__((warn_unused_result)) const char *readsim_last_question(const readsim *sim);
 
 #endif

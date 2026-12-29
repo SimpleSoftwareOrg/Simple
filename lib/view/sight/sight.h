@@ -66,6 +66,6 @@ typedef enum { SIGHT_NOT_AT_ALL = 0, SIGHT_WITHOUT_CONTENT, SIGHT_WHOLE } sight_
 
 extern const sight_table sight_first;
 
-sight_answer sight_see(const sight_table *table, const sight_asker *asker, const sight_thing *thing);
+__attribute__((warn_unused_result)) sight_answer sight_see(const sight_table *table, const sight_asker *asker, const sight_thing *thing);
 
 #endif

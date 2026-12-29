@@ -27,7 +27,7 @@ typedef struct linebook_state {
     linebook_place places[LINE_CONNECTIONS];
 } linebook_state;
 
-const linebook_row *linebook_row_of(const linebook_place *place, uint64_t number);
+__attribute__((warn_unused_result)) const linebook_row *linebook_row_of(const linebook_place *place, uint64_t number);
 
 void linebook_lines_on_opened(linebook_state *state, const ev_head *head, const line_opened *event);
 void linebook_lines_on_in(linebook_state *state, const ev_head *head, const line_text *event, ev_bytes tail);

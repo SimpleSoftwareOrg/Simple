@@ -32,23 +32,23 @@ typedef struct passkeys_id {
     uint32_t length;
 } passkeys_id;
 
-uint32_t passkeys_keys_held(const passkeys_keys *keys);
-const passkeys_key *passkeys_key_of(const passkeys_keys *keys, uint32_t key);
-uint32_t passkeys_count_of(const passkeys_keys *keys, uint32_t person);
-bool passkeys_needs_second(const passkeys_keys *keys, passkeys_holder holder);
-passkeys_answer passkeys_may_touch(const passkeys_keys *keys, passkeys_holder holder, passkeys_touch touch);
-passkeys_answer passkeys_may_add(const passkeys_keys *keys, uint32_t person, passkeys_id key_id);
-passkeys_answer passkeys_may_remove(const passkeys_keys *keys, passkeys_holder holder, uint32_t key);
-uint32_t passkeys_day_of(int64_t time_us);
-uint32_t passkeys_refused_on(const passkeys_key *key, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t passkeys_keys_held(const passkeys_keys *keys);
+__attribute__((warn_unused_result)) const passkeys_key *passkeys_key_of(const passkeys_keys *keys, uint32_t key);
+__attribute__((warn_unused_result)) uint32_t passkeys_count_of(const passkeys_keys *keys, uint32_t person);
+__attribute__((warn_unused_result)) bool passkeys_needs_second(const passkeys_keys *keys, passkeys_holder holder);
+__attribute__((warn_unused_result)) passkeys_answer passkeys_may_touch(const passkeys_keys *keys, passkeys_holder holder, passkeys_touch touch);
+__attribute__((warn_unused_result)) passkeys_answer passkeys_may_add(const passkeys_keys *keys, uint32_t person, passkeys_id key_id);
+__attribute__((warn_unused_result)) passkeys_answer passkeys_may_remove(const passkeys_keys *keys, passkeys_holder holder, uint32_t key);
+__attribute__((warn_unused_result)) uint32_t passkeys_day_of(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t passkeys_refused_on(const passkeys_key *key, int64_t now_us);
 
-uint32_t passkeys_sessions_held(const passkeys_sessions *sessions);
-const passkeys_session *passkeys_session_of(const passkeys_sessions *sessions, uint32_t session);
-uint32_t passkeys_sessions_of(const passkeys_sessions *sessions, uint32_t person);
-bool passkeys_session_good(const passkeys_session *session, int64_t now_us);
-int64_t passkeys_session_end(int64_t last_use_us);
-passkeys_answer passkeys_may_open(const passkeys_sessions *sessions, uint32_t person);
-passkeys_answer passkeys_may_end(const passkeys_sessions *sessions, uint32_t person, uint32_t session);
-uint32_t passkeys_other_session(const passkeys_sessions *sessions, const passkeys_session *own, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t passkeys_sessions_held(const passkeys_sessions *sessions);
+__attribute__((warn_unused_result)) const passkeys_session *passkeys_session_of(const passkeys_sessions *sessions, uint32_t session);
+__attribute__((warn_unused_result)) uint32_t passkeys_sessions_of(const passkeys_sessions *sessions, uint32_t person);
+__attribute__((warn_unused_result)) bool passkeys_session_good(const passkeys_session *session, int64_t now_us);
+__attribute__((warn_unused_result)) int64_t passkeys_session_end(int64_t last_use_us);
+__attribute__((warn_unused_result)) passkeys_answer passkeys_may_open(const passkeys_sessions *sessions, uint32_t person);
+__attribute__((warn_unused_result)) passkeys_answer passkeys_may_end(const passkeys_sessions *sessions, uint32_t person, uint32_t session);
+__attribute__((warn_unused_result)) uint32_t passkeys_other_session(const passkeys_sessions *sessions, const passkeys_session *own, uint32_t index);
 
 #endif

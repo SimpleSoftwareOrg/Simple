@@ -25,23 +25,23 @@ typedef struct caller_bench_record {
     uint32_t length;
 } caller_bench_record;
 
-bool caller_bench_open(void);
-evtest_kit *caller_bench_kit(void);
-const caller_emails *caller_bench_emails(void);
-bool caller_bench_guards_hold(void);
+__attribute__((warn_unused_result)) bool caller_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *caller_bench_kit(void);
+__attribute__((warn_unused_result)) const caller_emails *caller_bench_emails(void);
+__attribute__((warn_unused_result)) bool caller_bench_guards_hold(void);
 void caller_bench_known_record(caller_bench_record *record, uint32_t person, const void *email, uint32_t email_bytes);
 void caller_bench_gone_record(caller_bench_record *record, uint32_t person);
-evtest_rc caller_bench_fold(uint16_t kind, const caller_bench_record *record, bool stored);
-evtest_rc caller_bench_known(uint32_t person, const char *email);
-evtest_rc caller_bench_known_bytes(uint32_t person, const void *email, uint32_t email_bytes);
-evtest_rc caller_bench_gone(uint32_t person);
-evtest_rc caller_bench_start(uint64_t starts);
-evtest_rc caller_bench_fold_started(uint64_t starts);
+__attribute__((warn_unused_result)) evtest_rc caller_bench_fold(uint16_t kind, const caller_bench_record *record, bool stored);
+__attribute__((warn_unused_result)) evtest_rc caller_bench_known(uint32_t person, const char *email);
+__attribute__((warn_unused_result)) evtest_rc caller_bench_known_bytes(uint32_t person, const void *email, uint32_t email_bytes);
+__attribute__((warn_unused_result)) evtest_rc caller_bench_gone(uint32_t person);
+__attribute__((warn_unused_result)) evtest_rc caller_bench_start(uint64_t starts);
+__attribute__((warn_unused_result)) evtest_rc caller_bench_fold_started(uint64_t starts);
 void caller_bench_fold_directly(uint16_t row, const caller_bench_record *record, uint32_t head_bytes);
-uint32_t caller_bench_find(core_str_t email);
-uint32_t caller_bench_find_text(const char *email);
-uint32_t caller_bench_find_bytes(const void *email, uint32_t email_bytes);
-bool caller_bench_holds(uint32_t person, const char *email);
-core_str_t caller_bench_email_of(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t caller_bench_find(core_str_t email);
+__attribute__((warn_unused_result)) uint32_t caller_bench_find_text(const char *email);
+__attribute__((warn_unused_result)) uint32_t caller_bench_find_bytes(const void *email, uint32_t email_bytes);
+__attribute__((warn_unused_result)) bool caller_bench_holds(uint32_t person, const char *email);
+__attribute__((warn_unused_result)) core_str_t caller_bench_email_of(uint32_t index);
 
 #endif

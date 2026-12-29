@@ -27,8 +27,8 @@ void boxusekit_put_number(const char *file, uint64_t number);
 void boxusekit_refuse(const char *path, int64_t refusal);
 void boxusekit_fresh(void);
 void boxusekit_normal(void);
-boxuse_config boxusekit_config(void);
-boxuse *boxusekit_begin(void);
-const boxuse_figures *boxusekit_report(void);
+__attribute__((warn_unused_result)) boxuse_config boxusekit_config(void);
+__attribute__((warn_unused_result)) boxuse *boxusekit_begin(void);
+__attribute__((warn_unused_result)) const boxuse_figures *boxusekit_report(void);
 
 #endif

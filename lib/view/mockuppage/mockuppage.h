@@ -143,14 +143,16 @@ typedef struct mockuppage_page {
     core_str_t asked;
 } mockuppage_page;
 
-bool mockuppage_digest(const mockup_files *files, uint8_t digest[MOCKUPPAGE_HASH_BYTES]);
-bool mockuppage_begin(mockuppage_state *state, const mockuppage_opening *opening);
-mockuppage_told mockuppage_take(mockuppage_state *state, const mockuppage_eyes *eyes, const mockuppage_press *press);
-uint32_t mockuppage_new_remarks(const mockuppage_state *state);
-bool mockuppage_fits(const mockup_set *set, uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) bool mockuppage_digest(const mockup_files *files, uint8_t digest[MOCKUPPAGE_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool mockuppage_begin(mockuppage_state *state, const mockuppage_opening *opening);
+__attribute__((warn_unused_result)) mockuppage_told mockuppage_take(mockuppage_state *state, const mockuppage_eyes *eyes, const mockuppage_press *press);
+__attribute__((warn_unused_result)) uint32_t mockuppage_new_remarks(const mockuppage_state *state);
+__attribute__((warn_unused_result)) bool mockuppage_fits(const mockup_set *set, uint32_t first, uint32_t second);
 
-mockuppage_pressed mockuppage_read(const a2ui_in_event_t *event, core_str_t line, mockuppage_press_room *room, mockuppage_press *press);
-a2ui_view_rc_t mockuppage_draw(const mockuppage_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
-bool mockuppage_marked(const mockuppage_eyes *eyes, const mockuppage_remark *remark, marks_parts *parts, marks_press *press);
+__attribute__((warn_unused_result)) mockuppage_pressed mockuppage_read(const a2ui_in_event_t *event, core_str_t line, mockuppage_press_room *room,
+                                                                       mockuppage_press *press);
+__attribute__((warn_unused_result)) a2ui_view_rc_t mockuppage_draw(const mockuppage_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
+__attribute__((warn_unused_result)) bool mockuppage_marked(const mockuppage_eyes *eyes, const mockuppage_remark *remark, marks_parts *parts,
+                                                           marks_press *press);
 
 #endif

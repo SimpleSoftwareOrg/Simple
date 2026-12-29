@@ -35,27 +35,27 @@ enum {
     PRESS_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 20
 };
 
-const press_settings *press_read_settings(const ev_view *view);
-const press_book *press_read_book(const ev_view *view);
-bool press_emit_answered(ev_out *out, const press_answered *event);
-unsigned char *press_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
+__attribute__((warn_unused_result)) const press_settings *press_read_settings(const ev_view *view);
+__attribute__((warn_unused_result)) const press_book *press_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool press_emit_answered(ev_out *out, const press_answered *event);
+__attribute__((warn_unused_result)) unsigned char *press_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
 
-bool press_book_configured(const press_book *book);
-press_status press_status_of_outcome(uint8_t outcome);
-bool press_number_nonzero(const uint8_t number[PRESS_NUMBER_BYTES]);
-bool press_asked_sound(const press_asked *event, const unsigned char *tail, uint32_t tail_bytes);
-bool press_answered_sound(const press_answered *event);
-uint32_t press_find_number(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES]);
+__attribute__((warn_unused_result)) bool press_book_configured(const press_book *book);
+__attribute__((warn_unused_result)) press_status press_status_of_outcome(uint8_t outcome);
+__attribute__((warn_unused_result)) bool press_number_nonzero(const uint8_t number[PRESS_NUMBER_BYTES]);
+__attribute__((warn_unused_result)) bool press_asked_sound(const press_asked *event, const unsigned char *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool press_answered_sound(const press_answered *event);
+__attribute__((warn_unused_result)) uint32_t press_find_number(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES]);
 void press_mark_of(uint8_t mark[PRESS_MARK_BYTES], const press_wanted *wanted);
-bool press_taken(const press_book *book, const press_asked *event);
-uint32_t press_find_conn(const press_book *book, uint64_t conn);
-const press_rule *press_find_rule(const press_settings *settings, uint16_t family, uint16_t action);
+__attribute__((warn_unused_result)) bool press_taken(const press_book *book, const press_asked *event);
+__attribute__((warn_unused_result)) uint32_t press_find_conn(const press_book *book, uint64_t conn);
+__attribute__((warn_unused_result)) const press_rule *press_find_rule(const press_settings *settings, uint16_t family, uint16_t action);
 
-clockwake_need press_need_view(const ev_view *view, int64_t time_us);
-clockwake_need press_need_opened(const press_book *book, int64_t time_us);
-clockwake_need press_need_settled(const press_book *book, uint32_t slot, int64_t time_us);
-clockwake_need press_need_ticked(const press_book *book, int64_t time_us);
-bool press_row_over(const press_book *book, const press_row *row, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need press_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need press_need_opened(const press_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need press_need_settled(const press_book *book, uint32_t slot, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need press_need_ticked(const press_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) bool press_row_over(const press_book *book, const press_row *row, int64_t time_us);
 
 void press_on_asked(const ev_view *view, const ev_head *head, const press_asked *event, ev_out *out);
 void press_on_reply(const ev_view *view, const ev_head *head, const call_reply *event, ev_out *out);

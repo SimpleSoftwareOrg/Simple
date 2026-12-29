@@ -6,6 +6,6 @@
 
 #include "lib/mod/explore/catalog/explore_catalog.h"
 
-bool explore_digest_set(const uint8_t digest[EXPLORE_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool explore_digest_set(const uint8_t digest[EXPLORE_DIGEST_BYTES]);
 
 #endif

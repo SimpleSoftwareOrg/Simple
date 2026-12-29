@@ -226,23 +226,23 @@ typedef struct screenframe_page {
     uint8_t reserved[6];
 } screenframe_page;
 
-bool screenframe_page_write(core_buf_t *lines, const screenframe_page *page, core_arena_t *arena);
-bool screenframe_signs_read(screenframe_signs *signs, core_str_t file, core_arena_t *arena);
-bool screenframe_letters_known(const screenframe_letters *letters);
-bool screenframe_empty(const screenframe_letters *letters, core_str_t text);
-bool screenframe_long(const screenframe_letters *letters, core_str_t text, uint32_t line);
-screenframe_showing screenframe_judge(const screenframe_letters *letters, core_str_t text);
-bool screenframe_plain(const screenframe_letters *letters, core_str_t text, core_buf_t *out);
-bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, screenframe_part *part);
-bool screenframe_room_of(screenframe_room *room, core_str_t lines, core_arena_t *arena);
-bool screenframe_room_refresh(screenframe_room *room, core_str_t lines, core_arena_t *arena);
-bool screenframe_room_enough(const screenframe_room *room);
-bool screenframe_room_at_once(const screenframe_room *room);
-bool screenframe_room_beside(const screenframe_room *room, const screenframe_held *held);
-bool screenframe_surface_next(core_buf_t *name, const core_str_t *held, uint32_t count);
-bool screenframe_message_write(core_buf_t *lines, const screenframe_message *message);
-bool screenframe_bundle_read(screenframe_bundle *bundle, core_str_t sums);
-bool screenframe_bundle_is(const screenframe_bundle *bundle, core_str_t told);
-bool screenframe_draws_verbatim(core_str_t capabilities, core_arena_t *arena);
+__attribute__((warn_unused_result)) bool screenframe_page_write(core_buf_t *lines, const screenframe_page *page, core_arena_t *arena);
+__attribute__((warn_unused_result)) bool screenframe_signs_read(screenframe_signs *signs, core_str_t file, core_arena_t *arena);
+__attribute__((warn_unused_result)) bool screenframe_letters_known(const screenframe_letters *letters);
+__attribute__((warn_unused_result)) bool screenframe_empty(const screenframe_letters *letters, core_str_t text);
+__attribute__((warn_unused_result)) bool screenframe_long(const screenframe_letters *letters, core_str_t text, uint32_t line);
+__attribute__((warn_unused_result)) screenframe_showing screenframe_judge(const screenframe_letters *letters, core_str_t text);
+__attribute__((warn_unused_result)) bool screenframe_plain(const screenframe_letters *letters, core_str_t text, core_buf_t *out);
+__attribute__((warn_unused_result)) bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, screenframe_part *part);
+__attribute__((warn_unused_result)) bool screenframe_room_of(screenframe_room *room, core_str_t lines, core_arena_t *arena);
+__attribute__((warn_unused_result)) bool screenframe_room_refresh(screenframe_room *room, core_str_t lines, core_arena_t *arena);
+__attribute__((warn_unused_result)) bool screenframe_room_enough(const screenframe_room *room);
+__attribute__((warn_unused_result)) bool screenframe_room_at_once(const screenframe_room *room);
+__attribute__((warn_unused_result)) bool screenframe_room_beside(const screenframe_room *room, const screenframe_held *held);
+__attribute__((warn_unused_result)) bool screenframe_surface_next(core_buf_t *name, const core_str_t *held, uint32_t count);
+__attribute__((warn_unused_result)) bool screenframe_message_write(core_buf_t *lines, const screenframe_message *message);
+__attribute__((warn_unused_result)) bool screenframe_bundle_read(screenframe_bundle *bundle, core_str_t sums);
+__attribute__((warn_unused_result)) bool screenframe_bundle_is(const screenframe_bundle *bundle, core_str_t told);
+__attribute__((warn_unused_result)) bool screenframe_draws_verbatim(core_str_t capabilities, core_arena_t *arena);
 
 #endif

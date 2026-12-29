@@ -101,10 +101,10 @@ typedef struct usekey {
     uint8_t reserved[6];
 } usekey;
 
-bool usekey_init(usekey *key, const usekey_settings *settings);
+__attribute__((warn_unused_result)) bool usekey_init(usekey *key, const usekey_settings *settings);
 void usekey_turn(usekey *key, usekey_time now);
-uint8_t usekey_ticket(const usekey *key, const usekey_person *person, char text[USEMARK_TICKET_SIGNS]);
-usekey_why usekey_why_of(const usekey *key);
+__attribute__((warn_unused_result)) uint8_t usekey_ticket(const usekey *key, const usekey_person *person, char text[USEMARK_TICKET_SIGNS]);
+__attribute__((warn_unused_result)) usekey_why usekey_why_of(const usekey *key);
 void usekey_close(usekey *key);
 
 #endif

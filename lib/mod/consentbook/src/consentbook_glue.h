@@ -16,11 +16,11 @@ enum {
     CONSENTBOOK_SLOT_FORGOTTEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4
 };
 
-const consentbook_settings *consentbook_read_settings(const ev_view *view);
-const consentbook_book *consentbook_read_book(const ev_view *view);
-bool consentbook_emit_answered(ev_out *out, const consentbook_answered *event);
-bool consentbook_emit_refused(ev_out *out, const consentbook_refused *event);
-bool consentbook_emit_switched(ev_out *out, const consentbook_switched *event);
+__attribute__((warn_unused_result)) const consentbook_settings *consentbook_read_settings(const ev_view *view);
+__attribute__((warn_unused_result)) const consentbook_book *consentbook_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool consentbook_emit_answered(ev_out *out, const consentbook_answered *event);
+__attribute__((warn_unused_result)) bool consentbook_emit_refused(ev_out *out, const consentbook_refused *event);
+__attribute__((warn_unused_result)) bool consentbook_emit_switched(ev_out *out, const consentbook_switched *event);
 
 void consentbook_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void consentbook_on_wanted(const ev_view *view, const ev_head *head, const consentbook_wanted *event, ev_out *out);

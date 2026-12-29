@@ -60,7 +60,7 @@ _Static_assert(sizeof(people_book_state) == sizeof(people_members) + sizeof(peop
 extern const ev_module people_book_module;
 extern const clockwake_probe people_book_clock_probe;
 
-clockwake_need people_book_need(const people_open *open, int64_t time_us);
-clockwake_need people_book_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need people_book_need(const people_open *open, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need people_book_need_view(const ev_view *view, int64_t time_us);
 
 #endif

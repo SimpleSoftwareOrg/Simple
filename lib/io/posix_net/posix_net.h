@@ -221,29 +221,29 @@ typedef struct pnet_t {
 
 /* Initialise over `sys`/`sys_ctx`: not open. Returns false and leaves *p untouched when `p` or `sys` is NULL or
  * any of the nine functions is NULL. */
-bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx);
+__attribute__((warn_unused_result)) bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx);
 
 /* pnet_init(p, &pnet_sys_libc, NULL): false only when `p` is NULL. */
-bool pnet_init_real(pnet_t *p);
+__attribute__((warn_unused_result)) bool pnet_init_real(pnet_t *p);
 
 /* pnet_init with a watch, which must outlive *p. Also false when `watch`, its clock or one of its functions is NULL. */
-bool pnet_init_watched(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx, const pnet_watch_t *watch);
+__attribute__((warn_unused_result)) bool pnet_init_watched(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx, const pnet_watch_t *watch);
 
 /* True iff p is non-NULL and open. */
-bool pnet_is_open(const pnet_t *p);
+__attribute__((warn_unused_result)) bool pnet_is_open(const pnet_t *p);
 
 /* The descriptor of an open connection (for an event loop to poll), or -1 when not open or p is NULL. */
-int pnet_fd(const pnet_t *p);
+__attribute__((warn_unused_result)) int pnet_fd(const pnet_t *p);
 
-pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms);
-pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms);
-pnet_rc_t pnet_recv(pnet_t *p, void *buf, size_t cap, size_t *n, uint64_t deadline_ms);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_recv(pnet_t *p, void *buf, size_t cap, size_t *n, uint64_t deadline_ms);
 /* Wait for PNET_POLL_IN or PNET_POLL_OUT on the open connection before the absolute deadline (see above). */
-pnet_rc_t pnet_wait(pnet_t *p, unsigned events, uint64_t deadline_ms);
-pnet_rc_t pnet_drain(pnet_t *p, size_t max, size_t *removed);
-pnet_rc_t pnet_close(pnet_t *p);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_wait(pnet_t *p, unsigned events, uint64_t deadline_ms);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_drain(pnet_t *p, size_t max, size_t *removed);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_close(pnet_t *p);
 
 /* The stream port view of `p` (valid while `p` lives). */
-ports_stream_t pnet_stream_port(pnet_t *p);
+__attribute__((warn_unused_result)) ports_stream_t pnet_stream_port(pnet_t *p);
 
 #endif

@@ -38,8 +38,8 @@ _Static_assert(sizeof(looks_wait) == 40, "a question that waits is 40 bytes");
 
 extern const ev_module looks_module;
 
-const looks_person *looks_person_of(const looks_day *state, uint32_t person);
+__attribute__((warn_unused_result)) const looks_person *looks_person_of(const looks_day *state, uint32_t person);
 void looks_begin(looks_wait *wait, const looks_asked *asked);
-bool looks_may_open(looks_wait *waits, uint32_t count, const looks_noted *noted, uint32_t *place);
+__attribute__((warn_unused_result)) bool looks_may_open(looks_wait *waits, uint32_t count, const looks_noted *noted, uint32_t *place);
 
 #endif

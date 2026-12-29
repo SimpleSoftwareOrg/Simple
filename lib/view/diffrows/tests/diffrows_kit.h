@@ -28,12 +28,12 @@ void diffrows_kit_settle(kit_change *change);
 void diffrows_kit_file_of(const kit_change *change, diffrows_kind left_out, kit_file *file);
 void diffrows_kit_write(const kit_change *change, core_buf_t *patch);
 
-bool diffrows_kit_rows_fit(const diffrows *rows, const kit_file *old_file, const kit_file *new_file);
-bool diffrows_kit_goes_back(const diffrows *rows, uint32_t stride);
-bool diffrows_kit_windows_fit(const diffrows *rows, uint32_t size);
-uint32_t diffrows_kit_unfold_all(diffrows *rows);
+__attribute__((warn_unused_result)) bool diffrows_kit_rows_fit(const diffrows *rows, const kit_file *old_file, const kit_file *new_file);
+__attribute__((warn_unused_result)) bool diffrows_kit_goes_back(const diffrows *rows, uint32_t stride);
+__attribute__((warn_unused_result)) bool diffrows_kit_windows_fit(const diffrows *rows, uint32_t size);
+__attribute__((warn_unused_result)) uint32_t diffrows_kit_unfold_all(diffrows *rows);
 
-const diffrows_line *diffrows_kit_line(const diffrows *rows, uint32_t row);
-diffrows_result diffrows_kit_index(diffrows *rows, const char *patch);
+__attribute__((warn_unused_result)) const diffrows_line *diffrows_kit_line(const diffrows *rows, uint32_t row);
+__attribute__((warn_unused_result)) diffrows_result diffrows_kit_index(diffrows *rows, const char *patch);
 
 #endif

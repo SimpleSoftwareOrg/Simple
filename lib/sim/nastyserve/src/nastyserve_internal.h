@@ -26,10 +26,10 @@ typedef struct nastyserve_body {
     size_t capacity;
 } nastyserve_body;
 
-bool nastyserve_config_fits(const nastyserve_config *config);
-nastyserve_pick nastyserve_choose(const nastyserve *serve, const nastyserve_turn *turn);
+__attribute__((warn_unused_result)) bool nastyserve_config_fits(const nastyserve_config *config);
+__attribute__((warn_unused_result)) nastyserve_pick nastyserve_choose(const nastyserve *serve, const nastyserve_turn *turn);
 
-bool nastyserve_strange(nastyserve_body *body, nastyserve_pick *pick);
+__attribute__((warn_unused_result)) bool nastyserve_strange(nastyserve_body *body, nastyserve_pick *pick);
 
 void nastyserve_work_name(nastyserve_work *work, const https_wire *wire);
 void nastyserve_work_keep(nastyserve *serve, const nastyserve_work *work);

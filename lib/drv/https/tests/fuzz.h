@@ -87,18 +87,18 @@ extern const char *const FZ_SECRET_NAMES[FZ_SECRETS];
 extern const char *const FZ_SECRET_VALUES[FZ_SECRETS];
 
 void fz_require(bool holds);
-https_transport fz_transport(void);
-uint64_t fz_now(void);
+__attribute__((warn_unused_result)) https_transport fz_transport(void);
+__attribute__((warn_unused_result)) uint64_t fz_now(void);
 
 void fz_prepare(void);
 void fz_begin(uint16_t bindings);
-uint8_t fz_host_index(core_str_t host);
-uint8_t fz_held(uint8_t host);
-uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask);
-uint8_t fz_echoes(const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) uint8_t fz_host_index(core_str_t host);
+__attribute__((warn_unused_result)) uint8_t fz_held(uint8_t host);
+__attribute__((warn_unused_result)) uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask);
+__attribute__((warn_unused_result)) uint8_t fz_echoes(const unsigned char *bytes, size_t len);
 void fz_expect(const fz_queued *entry, uint16_t outcomes, uint8_t exchanged, uint8_t body_held);
 void fz_queue_push(const fz_queued *entry);
-fz_queued fz_queue_pop(void);
+__attribute__((warn_unused_result)) fz_queued fz_queue_pop(void);
 void fz_end(void);
 
 #endif

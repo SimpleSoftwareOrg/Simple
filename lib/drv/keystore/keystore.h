@@ -179,12 +179,12 @@ typedef struct keystore {
     unsigned char event[KEYSTORE_EVENT_BYTES];
 } keystore;
 
-bool keystore_init(keystore *store, const keystore_config *config);
-bool keystore_serves(const keystore *store, core_str_t name);
-bool keystore_allows(const keystore *store, const keystore_ask *ask);
-keystore_rc keystore_fetch(keystore *store, const keystore_ask *ask, core_buf_t *value);
-keystore_state keystore_state_of(const keystore *store);
-drv keystore_driver(keystore *store);
+__attribute__((warn_unused_result)) bool keystore_init(keystore *store, const keystore_config *config);
+__attribute__((warn_unused_result)) bool keystore_serves(const keystore *store, core_str_t name);
+__attribute__((warn_unused_result)) bool keystore_allows(const keystore *store, const keystore_ask *ask);
+__attribute__((warn_unused_result)) keystore_rc keystore_fetch(keystore *store, const keystore_ask *ask, core_buf_t *value);
+__attribute__((warn_unused_result)) keystore_state keystore_state_of(const keystore *store);
+__attribute__((warn_unused_result)) drv keystore_driver(keystore *store);
 void keystore_wipe(keystore *store);
 
 #endif
