@@ -138,7 +138,9 @@ static bool switch_list_emit_flags(switch_list_out *out, const switch_list_item 
     if (item->is_under_way != 0) {
         if (!switch_list_emit(out, switch_list_under_way, sizeof switch_list_under_way - 1u)) return false;
     }
-    return switch_list_emit_waits(out, item->waits);
+    if (!switch_list_emit_waits(out, item->waits)) return false;
+    if (item->has_no_time == 0 || item->waits == SWITCH_LIST_WAITS_TIME) return true;
+    return switch_list_emit_waits(out, SWITCH_LIST_WAITS_TIME);
 }
 
 static bool switch_list_emit_date(switch_list_out *out, const post_local_date *local) {

@@ -41,9 +41,22 @@ static int64_t seen_of(const costs_enter_call *call) {
     return (int64_t)book->line[call->line - 1].fact + costs_entry_newest(book, call->line);
 }
 
+static void put_events_to_name(costs_enter_call *call) {
+    if (call->how != MONEY_COSTS_PER_PERSON_EVENT) return;
+    costs_words_text(call->work.text, "event ");
+    costs_enter_digits(call->work.text, call->said.event);
+    costs_words_text(call->work.text, ", ");
+    if (!call->moved) return;
+    costs_words_text(call->work.text, "moved_event ");
+    costs_enter_digits(call->work.text, call->old->said.event);
+    costs_words_text(call->work.text, ", ");
+}
+
 static void look(costs_enter_call *call) {
     call->work.plan->outcome = MONEY_OUTCOME_READ;
-    costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true, seen ");
+    costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true, ");
+    put_events_to_name(call);
+    costs_words_text(call->work.text, "seen ");
     costs_words_number(call->work.text, (uint64_t)seen_of(call));
     if (!call->work.back) {
         costs_words_text(call->work.text, " and amount ");
@@ -85,7 +98,7 @@ void costs_enter_settle(costs_enter_call *call) {
         costs_ask_refuse(&call->work, "confirm needs seen, the number the look before gave. Nothing changed.");
     } else if (call->work.seen != seen_of(call)) {
         newer(call);
-    } else {
+    } else if (costs_enter_sure(call)) {
         write_entry(call);
     }
 }
