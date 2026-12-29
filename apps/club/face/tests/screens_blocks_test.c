@@ -49,6 +49,10 @@ static const sbt_block sbt_blocks[] = {
     {.name = "night_costs", .number = 44, .need = SCREENBLOCK_OWNER, .since = 22},
     {.name = "night_left", .number = 45, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 23},
     {.name = "night_tips", .number = 46, .need = SCREENBLOCK_OWNER, .since = 24},
+    {.name = "month_below", .number = 47, .need = SCREENBLOCK_OWNER, .since = 32, .self_titled = true, .quiet = true},
+    {.name = "month_left", .number = 48, .need = SCREENBLOCK_OWNER, .since = 33, .self_titled = true},
+    {.name = "month_lines", .number = 49, .need = SCREENBLOCK_OWNER, .since = 34, .self_titled = true, .quiet = true},
+    {.name = "month_nights", .number = 50, .need = SCREENBLOCK_OWNER, .since = 35, .self_titled = true},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14, .quiet = true},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
@@ -121,7 +125,7 @@ static bool sbt_normal(const char *sheet) {
 }
 
 static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.page_count, 14);
+    CHECK_EQ_U64(test, screens_blocks.page_count, 15);
     for (size_t index = 0; index < screens_blocks.page_count; index++) CHECK(test, sbt_normal(screens_blocks.pages[index].sheet));
 }
 
@@ -218,7 +222,7 @@ static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
     static const char *const cards[] = {"tonight", "coming", "next_nights", "earlier_nights", "next_shift", "articles", "categories", "products", "links",
                                           "till_changes", "night_money", "night_door", "night_costs", "night_tips",
                                           "posts_waiting", "posts_planned", "posts_not_sent", "post_approval"};
-    static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips"};
+    static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips", "month_below", "month_nights"};
     static const char *const asides[] = {"next_shift", "categories"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];

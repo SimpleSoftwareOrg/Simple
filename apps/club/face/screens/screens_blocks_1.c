@@ -60,6 +60,14 @@ static const char *const screens_blocks_night_left_pages[] = {"money_night"};
 
 static const char *const screens_blocks_night_tips_pages[] = {"money_night"};
 
+static const char *const screens_blocks_month_below_pages[] = {"money_month"};
+
+static const char *const screens_blocks_month_left_pages[] = {"money_month"};
+
+static const char *const screens_blocks_month_lines_pages[] = {"money_month"};
+
+static const char *const screens_blocks_month_nights_pages[] = {"money_month"};
+
 static const screenblock_setting screens_blocks_posts_waiting_settings[] = {
     {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
      .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
@@ -228,6 +236,30 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 10, .kept = 1152, .drawn = 20}, .needs_place = "night",
      .pages = screens_blocks_night_tips_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "month_below", .title = "Not in the result",
+     .says = "What was paid or given and is not in the result.",
+     .number = 47, .since = 32, .reads = 1, .self_titled = true, .quiet = true, .beside = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 4096, .drawn = 150}, .needs_place = "",
+     .pages = screens_blocks_month_below_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "month_left", .title = "What stays",
+     .says = "What stays from one month, and what it is made of.",
+     .number = 48, .since = 33, .reads = 1, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 55, .kept = 6400, .drawn = 80}, .needs_place = "",
+     .pages = screens_blocks_month_left_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "month_lines", .title = "Costs of the month",
+     .says = "The costs that belong to the whole month.",
+     .number = 49, .since = 34, .reads = 1, .self_titled = true, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 25, .kept = 6400, .drawn = 200}, .needs_place = "",
+     .pages = screens_blocks_month_lines_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "month_nights", .title = "The nights",
+     .says = "The nights of one month, with what came in and what each cost.",
+     .number = 50, .since = 35, .reads = 1, .self_titled = true, .quiet = false, .beside = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 80, .kept = 12800, .drawn = 250}, .needs_place = "",
+     .pages = screens_blocks_month_nights_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "posts_waiting", .title = "Waiting",
      .says = "Posts that wait for somebody, the nearest event first.",
      .number = 81, .since = 13, .reads = 1, .self_titled = false, .quiet = false, .card = true,
@@ -313,6 +345,9 @@ static const screenblock_page screens_blocks_pages[] = {
     {.name = "sold_night", .title = "What was sold", .since = 24, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .sheet = "order night_bar night_door"},
+    {.name = "money_month", .title = "The money of this month", .since = 35, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .sheet = "order month_left month_nights month_lines month_below"},
     {.name = "posts", .title = "Posts", .since = 16, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .sheet = "order keys_wrong posts_waiting posts_not_sent posts_planned keys_fine"},
@@ -326,8 +361,8 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 31,
+    .row_count = 35,
     .pages = screens_blocks_pages,
-    .page_count = 14,
+    .page_count = 15,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},
 };

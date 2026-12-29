@@ -97,6 +97,52 @@ static void t_a_night_to_come_waits_with_its_deposit(ctest_t *test) {
     CHECK_EQ_I64(test, month->night_cents, 900);
 }
 
+static void t_a_cost_of_a_later_day_is_said_apart(ctest_t *test) {
+    const costs_month *month;
+    uint32_t line;
+    uint32_t desk;
+    kit_month_reset();
+    (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
+    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    desk = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    kit_night_income(KIT_JANUARY + 2, 1, 5000);
+    (void)kit_entry((kit_said){line, KIT_JANUARY + 2, 0, 0, MONEY_COSTS_ENTRY_REAL, 1000});
+    (void)kit_entry((kit_said){line, KIT_JANUARY + 27, 0, 0, MONEY_COSTS_ENTRY_REAL, 30000});
+    (void)kit_bill((kit_said){line, KIT_JANUARY + 28, 0, 0, 0, 700});
+    (void)kit_entry((kit_said){desk, KIT_JANUARY + 27, 0, 0, MONEY_COSTS_ENTRY_REAL, 90000});
+    (void)kit_entry((kit_said){line, KIT_FEBRUARY, 0, 0, MONEY_COSTS_ENTRY_REAL, 11});
+    month = kit_month(KIT_JANUARY, KIT_JANUARY + 9);
+    CHECK_EQ_I64(test, month->left_cents, 4000);
+    CHECK_EQ_I64(test, month->night_cents, 1000);
+    CHECK_EQ_I64(test, month->ahead_cents, 30700);
+    CHECK_EQ_I64(test, month->ahead_below_cents, 90000);
+    CHECK_EQ_U64(test, month->n_below, 0);
+    month = kit_month(KIT_JANUARY, KIT_JANUARY + 27);
+    CHECK_EQ_I64(test, month->night_cents, 31000);
+    CHECK_EQ_I64(test, month->ahead_cents, 700);
+    CHECK_EQ_I64(test, month->ahead_below_cents, 0);
+    CHECK_EQ_I64(test, kit_month(KIT_JANUARY, KIT_FEBRUARY)->ahead_cents, 0);
+}
+
+static void t_only_what_was_entered_for_a_night_to_come_is_said(ctest_t *test) {
+    const costs_month *month;
+    uint32_t crew;
+    kit_month_reset();
+    crew = kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    (void)kit_rate(crew, 400, 0);
+    (void)kit_position(crew, KIT_BAR);
+    (void)kit_rate(kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST), 5000, 0);
+    kit_event(1, LATER, 1);
+    kit_shift(1, KIT_BAR, 1, 0);
+    kit_shift(1, KIT_BAR, 2, 0);
+    CHECK_EQ_I64(test, kit_month(KIT_JANUARY, LATER)->ahead_cents, 0);
+    (void)kit_entry((kit_said){crew, LATER, 0, 0, MONEY_COSTS_ENTRY_REAL, 650});
+    month = kit_month(KIT_JANUARY, LATER);
+    CHECK_EQ_U64(test, month->n_to_come, 1);
+    CHECK_EQ_I64(test, month->ahead_cents, 650);
+    CHECK_EQ_I64(test, month->night_cents, 0);
+}
+
 static void t_a_month_not_begun_has_no_result(ctest_t *test) {
     const costs_month *month;
     picture_month();
@@ -262,6 +308,8 @@ static void t_no_line_leaves_income_and_nights(ctest_t *test) {
 CTEST_SUITE("costs_month",
             {"the_month_of_the_picture", t_the_month_of_the_picture},
             {"a_night_to_come_waits_with_its_deposit", t_a_night_to_come_waits_with_its_deposit},
+            {"a_cost_of_a_later_day_is_said_apart", t_a_cost_of_a_later_day_is_said_apart},
+            {"only_what_was_entered_for_a_night_to_come_is_said", t_only_what_was_entered_for_a_night_to_come_is_said},
             {"a_month_not_begun_has_no_result", t_a_month_not_begun_has_no_result},
             {"a_deposit_follows_its_moved_event_to_the_next_month",
              t_a_deposit_follows_its_moved_event_to_the_next_month},

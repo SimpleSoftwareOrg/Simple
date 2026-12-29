@@ -22,6 +22,7 @@ c_library(
     visibility = [
         "//systems/money/money/costs_month:",
         "//systems/money/money/view_costs:",
+        "//systems/money/money/view_month:",
     ],
 )
 

@@ -45,7 +45,12 @@ static bool addresses_pattern(core_buf_t *line, const char *pattern) {
 
 static bool addresses_under(core_buf_t *line, const char *above, const char *pattern) {
     size_t shared = strlen(above);
-    if (shared < 2 || strncmp(pattern, above, shared) != 0 || strcmp(pattern + shared, "/money") != 0) return false;
+    if (shared < 2 || strncmp(pattern, above, shared) != 0) return false;
+    if (strcmp(pattern + shared, "/{month}") == 0) {
+        core_buf_put_str(line, core_str_from_cstr("(?:\\/20\\d\\d-(?:0[1-9]|1[0-2]))?"));
+        return true;
+    }
+    if (strcmp(pattern + shared, "/money") != 0) return false;
     core_buf_put_str(line, core_str_from_cstr("(?:\\/(?:money|sold))?"));
     return true;
 }

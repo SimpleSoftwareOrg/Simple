@@ -7,6 +7,8 @@ const pageaddress_row club_addresses[CLUB_ADDRESSES] = {
     {.name = "night", .pattern = "/night/{night}", .parent = "nights", .title = "Night", .thing = "night", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "money_night", .pattern = "/night/{night}/money", .parent = "night", .title = "Night", .thing = "money_night", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "sold_night", .pattern = "/night/{night}/sold", .parent = "night", .title = "Night", .thing = "sold_night", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "money", .pattern = "/money", .title = "Money", .thing = "", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "money_month", .pattern = "/money/{month}", .title = "Money", .thing = "money_month", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "shifts", .pattern = "/shifts", .title = "My shifts", .thing = "", .takes = 1 << PAGEADDRESS_AFTER,
      .says = "Your coming nights and times"},
     {.name = "bar", .pattern = "/bar", .title = "Bar", .thing = "", .takes = 1 << PAGEADDRESS_AFTER,

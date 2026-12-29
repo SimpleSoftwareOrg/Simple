@@ -23,7 +23,7 @@ typedef struct clubd_plan_facts {
     uint8_t reserved[5];
 } clubd_plan_facts;
 
-enum { CLUBD_PLAN_OFF_NAMES = 7 };
+enum { CLUBD_PLAN_OFF_NAMES = 8 };
 
 typedef struct clubd_plan_column_counts {
     uint32_t kept;

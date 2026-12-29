@@ -1,0 +1,8 @@
+{
+  "name": "money_month",
+  "title": "The money of this month",
+  "family": "money",
+  "need": ["owner"],
+  "most": 12,
+  "sheet": ["order month_left month_nights month_lines month_below"]
+}

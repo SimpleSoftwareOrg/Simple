@@ -17,6 +17,8 @@ typedef struct truth_month {
     int64_t gross;
     int64_t net;
     int64_t month;
+    int64_t ahead;
+    int64_t ahead_below;
     uint32_t n_nights;
     uint32_t n_to_come;
     uint32_t n_rows;
@@ -163,6 +165,19 @@ static void naive_night(truth_month *all, int32_t day) {
     all->net += night->income.net_cents;
 }
 
+static void naive_ahead(truth_month *all, int32_t day) {
+    static costs_night_place places[PLACES];
+    for (uint32_t line = 1; line <= kit_book.n_lines; line++) {
+        bool below = kit_book.line[line - 1].result == MONEY_COSTS_IS_INVESTMENT;
+        size_t count = kit_places(day, line, places, PLACES);
+        for (size_t index = 0; index < count && index < PLACES; index++) {
+            const costs_source *source = &places[index].source;
+            bool told = source->from == COSTS_FROM_ENTRY || source->from == COSTS_FROM_BILL;
+            if (told && source->counted) *(below ? &all->ahead_below : &all->ahead) += source->cents;
+        }
+    }
+}
+
 static bool to_come(int32_t day, int32_t tonight) {
     return day > tonight || (day == tonight && !sold_on[day] && live[day]);
 }
@@ -171,6 +186,7 @@ static void naive_day(truth_month *all, int32_t day, int32_t tonight) {
     bool took = live[day] || (!any_event[day] && sold_on[day]);
     if (to_come(day, tonight)) {
         if (live[day]) all->n_to_come++;
+        naive_ahead(all, KIT_JANUARY + day);
         return;
     }
     if (took || sold_on[day] || real_on(KIT_JANUARY + day)) naive_night(all, day);
@@ -193,6 +209,7 @@ static bool same_nights(const truth_month *all, const costs_month *month) {
 static bool same_rows(const truth_month *all, const costs_month *month) {
     int64_t below = 0;
     for (uint32_t index = 0; index < month->n_below; index++) below += month->below[index].cents;
+    if (month->ahead_cents != all->ahead || month->ahead_below_cents != all->ahead_below) return false;
     return below == all->below && month->month_cents == all->month && month->n_rows == all->n_rows;
 }
 
