@@ -230,8 +230,7 @@ static void t_the_start_is_a_moment_and_its_day_begins_at_seven(ctest_t *test) {
 }
 
 static bool upcoming_from_before(const char *now, bool before) {
-    const char *shown = upcoming_block(CALENDAR_VIEW_THIS_DAY, now);
-    return strstr(shown, before ? "\"from_before\":true" : "\"from_before\":false") != NULL;
+    return strstr(upcoming_block(CALENDAR_VIEW_THIS_DAY, now), before ? "\"from_before\":true" : "\"from_before\":false") != NULL;
 }
 
 static void t_a_night_of_an_earlier_day_says_so(ctest_t *test) {
