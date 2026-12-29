@@ -152,7 +152,7 @@ void chan_setup_do_switch(chan_setup_run *run) {
     channels_switch_asked asked = {0};
     bool enabled = false;
     bool old_stopped = false;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     (void)args_u64(run->reader, &FIELD_CHANNEL, &raw_channel);
     (void)args_bool(run->reader, &FIELD_ENABLED, &enabled);
     (void)args_bool(run->reader, &FIELD_OLD_STOP, &old_stopped);

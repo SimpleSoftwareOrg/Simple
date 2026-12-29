@@ -32,7 +32,7 @@ clockwake_need passkeys_need_view(const ev_view *view, int64_t time_us) {
 
 void passkeys_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)event;
-    (void)clockwake_after_start(out, PASSKEYS_SLOT_WAKE, passkeys_need_view(view, head->time_us));
+    clockwake_after_start(out, PASSKEYS_SLOT_WAKE, passkeys_need_view(view, head->time_us));
 }
 
 void passkeys_clock_on_tick(passkeys_clock *state, const ev_head *head, const clock_tick *event) {

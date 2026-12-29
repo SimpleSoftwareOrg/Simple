@@ -4,7 +4,7 @@
 static void look_soon(const ev_view *view, bool enabled, ev_out *out) {
     const notices_state *state = notices_read_notices(view);
     if (state == NULL || !enabled) return;
-    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, clockwake_data(NOTICES_GATHER_S, true), state->wake_s);
+    clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, clockwake_data(NOTICES_GATHER_S, true), state->wake_s);
 }
 
 static void look_if_on(const ev_view *view, ev_out *out) {

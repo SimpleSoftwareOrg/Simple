@@ -78,7 +78,8 @@ bool ask_labour_refused(const ask_labour_run *run) {
 }
 
 bool ask_labour_begin(const ask_labour_run *run, const args_keys *keys) {
-    if (args_known(run->reader, keys)) return true;
+    args_known(run->reader, keys);
+    if (!args_failing(run->reader)) return true;
     return !ask_labour_refused(run);
 }
 

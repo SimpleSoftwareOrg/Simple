@@ -28,7 +28,7 @@ bool order_put_tail(ev_out *out, unsigned char *place, ev_bytes tail) {
 
 void order_wake_later(const order_step *step) {
     const order_book *before = order_read_book(step->view);
-    (void)clockwake_after_step(step->out, ev_view_kind(step->view, ORDER_BIND_CLOCK_WAKE), order_need(&step->seen), before->wake_s);
+    clockwake_after_step(step->out, ev_view_kind(step->view, ORDER_BIND_CLOCK_WAKE), order_need(&step->seen), before->wake_s);
 }
 
 bool order_digest_set(const uint8_t digest[LANDING_DIGEST_BYTES]) {

@@ -83,7 +83,8 @@ static bool may_apply(notice_setup_run *run) {
                "Refused: only an active owner may use posting setup actions.\n");
         return false;
     }
-    if (!args_known(&run->reader, &keys)) {
+    args_known(&run->reader, &keys);
+    if (args_failing(&run->reader)) {
         refuse(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_INVALID, NOTICE_SETUP_REASON_BAD_ARGS},
                "Refused: notices takes only daily, quiet_from, quiet_to, chat and enabled.\n");
         return false;

@@ -111,7 +111,8 @@ bool sources_setup_site_valid(const uint8_t *name, size_t len) {
 
 bool sources_setup_keys_ok(sources_setup_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_NONE};
-    if (args_known(run->reader, &keys)) return true;
+    args_known(run->reader, &keys);
+    if (!args_failing(run->reader)) return true;
     sources_setup_reply(run, "Invalid: unknown or duplicate argument.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
     return false;
 }

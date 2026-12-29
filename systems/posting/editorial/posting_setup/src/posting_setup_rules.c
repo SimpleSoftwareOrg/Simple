@@ -27,7 +27,7 @@ static void posting_setup_rule_zone(posting_setup_run *run) {
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated timezone rule.\n"};
     posting_zone_setting zone;
     run->setting = POSTING_SETUP_SET_ZONE;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_zone(run->reader, &item)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: invalid timezone rule (months 0/0 with equal offsets, or distinct 1..12).\n");
@@ -48,7 +48,7 @@ static void posting_setup_rule_cadence(posting_setup_run *run) {
     editorial_rule_cadence_set item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated cadence rule.\n"};
     run->setting = POSTING_SETUP_SET_CADENCE;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_cadence(run->reader, &item)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: invalid cadence rule field or bound.\n");
@@ -94,7 +94,7 @@ static void posting_setup_rule_quiet(posting_setup_run *run, bool adding) {
     int64_t raw_day = 0;
     int32_t local_day = 0;
     run->setting = adding ? POSTING_SETUP_SET_QUIET_ADD : POSTING_SETUP_SET_QUIET_REMOVE;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     (void)args_i64(run->reader, &FIELD_DAY, &raw_day);
     if (args_failing(run->reader) || !posting_values_narrow_i32(raw_day, &local_day)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
@@ -135,7 +135,7 @@ static void posting_setup_rule_term(posting_setup_run *run, bool adding) {
     args_keys keys = {.names = RULE_TERM_KEYS, .count = 2u};
     core_str_t term = {0};
     run->setting = adding ? POSTING_SETUP_SET_TERM_ADD : POSTING_SETUP_SET_TERM_REMOVE;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     (void)args_string(run->reader, &FIELD_TERM, &term);
     if (args_failing(run->reader) || !posting_values_valid_term_text(term)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
@@ -181,7 +181,7 @@ static void posting_setup_rule_slot_set(posting_setup_run *run) {
     editorial_rule_slot_set item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated rule slot.\n"};
     run->setting = POSTING_SETUP_SET_SLOT_SET;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     (void)args_i64(run->reader, &FIELD_DUE, &due_utc);
     if (!posting_answer_lines_read_slot_id(run->reader, item.event_id, &item.channel)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
@@ -198,7 +198,7 @@ static void posting_setup_rule_slot_rem(posting_setup_run *run) {
     editorial_rule_slot_removed item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Removed rule slot.\n"};
     run->setting = POSTING_SETUP_SET_SLOT_REMOVE;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_slot_id(run->reader, item.event_id, &item.channel)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: slot_remove requires 32-hex event_id and channel 1..16.\n");

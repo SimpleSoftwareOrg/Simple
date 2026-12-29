@@ -26,7 +26,7 @@ static void posting_setup_emit_limits(posting_setup_run *run, const posting_answ
 void posting_setup_do_limits(posting_setup_run *run) {
     args_keys keys = {.names = LIMITS_KEYS, .count = 2u};
     posting_answer_lines_limits req = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_limits(run->reader, &req)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).\n");
@@ -58,7 +58,7 @@ static void posting_setup_emit_editor(posting_setup_run *run, const editorial_po
 void posting_setup_do_editors(posting_setup_run *run) {
     args_keys keys = {.names = EDITOR_KEYS, .count = 2u};
     editorial_posting_editor_set event = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_editor(run->reader, &event)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: invalid editor role arguments.\n");
@@ -86,7 +86,7 @@ static void posting_setup_emit_approver(posting_setup_run *run, const editorial_
 void posting_setup_do_approvers(posting_setup_run *run) {
     args_keys keys = {.names = APPROVER_KEYS, .count = 2u};
     editorial_posting_approver_set event = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_approver(run->reader, &event)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: invalid approver arguments.\n");

@@ -40,7 +40,7 @@ static void keep_fresh(const ev_view *view, const run_show_asked *event, ev_out 
     next = followed_next(screen, event);
     asks = next != before && run_screen_ask_last(view, next, out);
     if (asks || before != screen->run_id) need.seconds = RUN_SCREEN_ASK_S;
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
 }
 
 static page_ask ask_of(const run_show_part *shown) {

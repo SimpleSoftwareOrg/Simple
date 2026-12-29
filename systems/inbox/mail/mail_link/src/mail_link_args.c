@@ -85,7 +85,8 @@ bool mail_link_read_reason(const mail_link_run *run) {
 
 bool mail_link_keys_ok(mail_link_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_NONE};
-    if (args_known(run->reader, &keys)) return true;
+    args_known(run->reader, &keys);
+    if (!args_failing(run->reader)) return true;
     mail_link_reply(run, "Invalid: unknown or duplicate argument.\n", 1U, MAIL_INBOX_AUDIT_INVALID);
     return false;
 }

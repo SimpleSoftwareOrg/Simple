@@ -81,7 +81,7 @@ void feedback_ask_list(const feedback_ask_run *run) {
     feedback_answered answered = {.word = FEEDBACK_WORD_ANY};
     requests_filter filter = {.author = 0, .statuses = 0, .kind = 0, .reserved = 0};
     int64_t offset = 0;
-    (void)args_known(run->reader, &feedback_ask_list_keys);
+    args_known(run->reader, &feedback_ask_list_keys);
     feedback_ask_list_status(run, &answered, &filter);
     feedback_ask_list_kind(run, &answered, &filter);
     feedback_ask_mine(run, &answered, &filter);
@@ -108,7 +108,7 @@ void feedback_ask_get(const feedback_ask_run *run) {
     feedback_answered answered = {.word = FEEDBACK_WORD_ANY};
     uint32_t request = 0;
     int64_t from = 0;
-    (void)args_known(run->reader, &feedback_ask_get_keys);
+    args_known(run->reader, &feedback_ask_get_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request);
     feedback_ask_comments_from(run, request, &from);
     if (args_failing(run->reader)) {

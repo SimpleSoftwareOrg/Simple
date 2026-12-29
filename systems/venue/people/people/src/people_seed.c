@@ -37,7 +37,7 @@ void people_on_started(const ev_view *view, const ev_head *head, const ev_starte
     const venue_people_people *people = people_read_people(view);
     (void)head;
     (void)event;
-    if (people != NULL) (void)clockwake_after_start(out, PEOPLE_CLOCK_WAKE, people_resend(out, people, 0));
+    if (people != NULL) clockwake_after_start(out, PEOPLE_CLOCK_WAKE, people_resend(out, people, 0));
 }
 
 void people_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -45,7 +45,7 @@ void people_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     const people_seed *seed = people_read_seed(view);
     (void)head;
     if (people == NULL || seed == NULL || seed->done != 0u) return;
-    (void)clockwake_after_tick(out, PEOPLE_CLOCK_WAKE, people_resend(out, people, seed->next), event);
+    clockwake_after_tick(out, PEOPLE_CLOCK_WAKE, people_resend(out, people, seed->next), event);
 }
 
 void people_seed_on_started(people_seed *state, const ev_head *head, const ev_started *event) {

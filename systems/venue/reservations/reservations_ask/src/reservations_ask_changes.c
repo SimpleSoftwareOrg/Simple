@@ -47,7 +47,7 @@ static args_rc reservations_ask_new_table(const reservations_ask_run *run, const
 static void reservations_ask_update_args(const reservations_ask_run *run, uint8_t *identity,
                                          reservations_ask_changed *changed) {
     reservations_ask_values *values = &changed->values;
-    (void)args_known(run->reader, &reservations_ask_update_keys);
+    args_known(run->reader, &reservations_ask_update_keys);
     reservations_ask_reservation(run, identity);
     changed->table_given = reservations_ask_new_table(run, identity, &changed->table);
     values->party_given = args_i64(run->reader, &reservations_ask_party_field, &values->party);
@@ -113,7 +113,7 @@ void reservations_ask_cancel(const reservations_ask_run *run) {
     reservations_cancel request = {.call = *run->call};
     core_str_t reason = {NULL, 0};
     unsigned char *tail = NULL;
-    (void)args_known(run->reader, &reservations_ask_cancel_keys);
+    args_known(run->reader, &reservations_ask_cancel_keys);
     reservations_ask_reservation(run, request.reservation);
     (void)argtext_bytes(run->reader, &reservations_ask_reason_field, &reason);
     if (args_failing(run->reader)) {
@@ -129,7 +129,7 @@ void reservations_ask_cancel(const reservations_ask_run *run) {
 
 void reservations_ask_reinstate(const reservations_ask_run *run) {
     reservations_reinstate request = {.call = *run->call};
-    (void)args_known(run->reader, &reservations_ask_get_keys);
+    args_known(run->reader, &reservations_ask_get_keys);
     reservations_ask_reservation(run, request.reservation);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);

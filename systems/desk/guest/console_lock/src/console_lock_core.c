@@ -49,7 +49,7 @@ void console_lock_on_probed(const ev_view *view, const ev_head *head, const gues
         console_lock_rest_ticks(state) == 0u && console_lock_site_count(state) > 0u) {
         console_lock_emit_site_check(state, &state->sites[0], out);
     }
-    (void)clockwake_after_step(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, state->wake_s);
+    clockwake_after_step(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, state->wake_s);
 }
 
 static bool console_lock_step_tick(const console_lock_state *state, uint32_t missed, ev_out *out) {
@@ -80,7 +80,7 @@ void console_lock_on_clock_tick(const ev_view *view, const ev_head *head, const 
     (void)head;
     if (state == NULL) return;
     if (console_lock_step_tick(state, event->missed, out)) {
-        (void)clockwake_after_tick(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, event);
+        clockwake_after_tick(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, event);
     }
 }
 

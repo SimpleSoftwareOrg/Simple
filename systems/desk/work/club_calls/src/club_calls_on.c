@@ -65,7 +65,7 @@ static bool club_calls_emit_report_event(const club_calls_state *state, const cl
 static void club_calls_post_report_wake(const club_calls_state *state, int64_t time_us, ev_out *out) {
     club_calls_wake_snap snap = club_calls_snap_of(state, time_us);
     snap.phase = CLUB_PHASE_REPORTING; snap.has_report = 1u; snap.retry_wait_s = 0u; snap.retry_fresh = 1u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 static bool club_calls_wait_due(uint32_t wait_s, uint8_t fresh, uint64_t advance) {
     return fresh == 0u && club_calls_sat_sub_u32(wait_s, advance) == 0u;
@@ -100,7 +100,7 @@ void club_calls_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     else club_calls_tick_timer(&snap.retry_wait_s, &snap.retry_fresh, advance);
     club_calls_tick_timer(&snap.claim_wait_s, &snap.claim_fresh, advance);
     club_calls_tick_timer(&snap.renew_wait_s, &snap.renew_fresh, advance);
-    (void)clockwake_after_tick(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), event);
+    clockwake_after_tick(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), event);
 }
 
 void club_calls_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -117,7 +117,7 @@ void club_calls_on_started(const ev_view *view, const ev_head *head, const ev_st
     } else if (snap.phase == CLUB_PHASE_CLAIMING || snap.phase == CLUB_PHASE_STARTING) {
         snap.phase = CLUB_PHASE_IDLE; snap.claim_wait_s = 0u; snap.claim_fresh = 1u;
     }
-    (void)clockwake_after_start(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap));
+    clockwake_after_start(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap));
 }
 
 void club_calls_on_config_set(const ev_view *view, const ev_head *head, const work_club_config_set *event, ev_out *out) {
@@ -132,7 +132,7 @@ void club_calls_on_config_set(const ev_view *view, const ev_head *head, const wo
         snap.configured = 1u;
         snap.lease_renew_s = event->lease_renew_s;
     }
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 static void club_calls_emit_go_result(ev_out *out, uint64_t go_seq, uint32_t outcome, const club_calls_req_out *built) {
@@ -388,7 +388,7 @@ void club_calls_on_done(const ev_view *view, const ev_head *head, const outcall_
     } else if (event->operation == CLUB_OP_RENEW) {
         club_calls_handle_renew_done(state, event, &arg, out); club_calls_snap_done_renew(state, event, arg.verdict, &snap);
     }
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 static void club_calls_emit_job_report(const club_calls_state *state, int64_t time_us, club_calls_report_spec *spec, ev_out *out) {
@@ -402,7 +402,7 @@ static void club_calls_end_lease_lost(const club_calls_state *state, int64_t tim
     club_calls_wake_snap snap = club_calls_snap_of(state, time_us);
     if (run_id == state->active_run_id) snap.run_active = 0u;
     snap.lease_lost = 0u; snap.phase = CLUB_PHASE_IDLE; snap.claim_wait_s = 0u; snap.claim_fresh = 1u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 static uint8_t club_calls_stopped_reason(const work_run_ended *event) {
@@ -470,7 +470,7 @@ void club_calls_on_unlocked(const ev_view *view, const ev_head *head, const gues
     if (state == NULL) return;
     snap = club_calls_snap_of(state, head->time_us);
     snap.console_locked = 0u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 void club_calls_on_monitor_up(const ev_view *view, const ev_head *head, const guest_monitor_up *event, ev_out *out) {
@@ -480,5 +480,5 @@ void club_calls_on_monitor_up(const ev_view *view, const ev_head *head, const gu
     if (state == NULL) return;
     snap = club_calls_snap_of(state, head->time_us);
     snap.monitor_down = 0u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }

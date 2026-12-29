@@ -7,14 +7,14 @@
 static void refuse(ev_out *out, const money_forecast_put *event, uint8_t reason) {
     forecast_result result = {.outcome = MONEY_OUTCOME_REFUSED, .reason = reason, .night = event->night};
     if (!forecast_emit_rejected(out, event->night, reason)) return;
-    (void)forecast_emit_answered(out, &event->call, &result);
+    forecast_answer(out, &event->call, &result);
 }
 
 static void store(ev_out *out, const money_forecast_put *event, const forecast_record *stored,
                   const forecast_record *candidate) {
     forecast_result result = {.outcome = MONEY_OUTCOME_CHANGED, .night = event->night, .replaced = stored};
     if (!forecast_emit_set(out, candidate)) return;
-    (void)forecast_emit_answered(out, &event->call, &result);
+    forecast_answer(out, &event->call, &result);
 }
 
 static void decide(ev_out *out, const forecast_nights *nights, const money_forecast_put *event, int64_t made_utc) {
@@ -25,7 +25,7 @@ static void decide(ev_out *out, const forecast_nights *nights, const money_forec
     if (problem != FORECAST_VALID) {
         refuse(out, event, problem);
     } else if (stored != NULL && forecast_same_figures(stored, &candidate)) {
-        (void)forecast_emit_answered(out, &event->call, &unchanged);
+        forecast_answer(out, &event->call, &unchanged);
     } else {
         store(out, event, stored, &candidate);
     }

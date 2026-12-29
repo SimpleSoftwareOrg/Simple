@@ -61,7 +61,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     memcpy(&tick, payload, sizeof tick);
     apply_tick(&after, tick.missed);
     if (asked_given.forget) return;
-    (void)clockwake_after_tick(out, WAKE_WAKE, asked_need_of(&after), &tick);
+    clockwake_after_tick(out, WAKE_WAKE, asked_need_of(&after), &tick);
 }
 
 static void on_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -69,7 +69,7 @@ static void on_started(const ev_view *view, const ev_head *head, const unsigned 
     (void)head;
     (void)payload;
     apply_start(&after);
-    (void)clockwake_after_start(out, WAKE_WAKE, asked_need_of(&after));
+    clockwake_after_start(out, WAKE_WAKE, asked_need_of(&after));
 }
 
 static void fold_tick(void *state, const ev_head *head, const unsigned char *payload) {

@@ -50,7 +50,7 @@ typedef struct args_reader {
 } args_reader;
 
 __attribute__((warn_unused_result)) bool args_open(args_reader *reader, core_arena_t *arena, core_str_t tail, core_buf_t *text);
-__attribute__((warn_unused_result)) bool args_known(args_reader *reader, const args_keys *keys);
+void args_known(args_reader *reader, const args_keys *keys);
 __attribute__((warn_unused_result)) bool args_known_in(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix);
 __attribute__((warn_unused_result)) const json_value_t *args_value(const args_reader *reader, const char *name);
 __attribute__((warn_unused_result)) args_field args_old_spelling(args_reader *reader, const args_field *field, const char *old);

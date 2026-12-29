@@ -41,10 +41,8 @@ typedef struct ask_cash_draft {
 __attribute__((warn_unused_result)) unsigned char *ask_cash_emit_money_ledger_add(ev_out *out, const money_ledger_add *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_cash_emit_money_ledger_void(ev_out *out, const money_ledger_void *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_cash_emit_money_ledger_count(ev_out *out, const money_ledger_count *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) unsigned char *ask_cash_emit_money_answered_cash_books(ev_out *out, const money_answered_cash_books *event,
-                                                                                           uint32_t tail_bytes);
-__attribute__((warn_unused_result)) unsigned char *ask_cash_emit_money_answered_cash_write(ev_out *out, const money_answered_cash_write *event,
-                                                                                           uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_cash_emit_books_answer(ev_out *out, const money_answered_cash_books *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_cash_emit_write_answer(ev_out *out, const money_answered_cash_write *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const money_ledger_shared_ledger *ask_cash_read_ledger_shared(const ev_view *view);
 __attribute__((warn_unused_result)) const money_sales_shared_sales *ask_cash_read_sales_shared(const ev_view *view);
 
@@ -67,19 +65,20 @@ void ask_cash_send_void(const ask_cash_run *run, const money_ledger_void *reques
 void ask_cash_send_count(const ask_cash_run *run, const money_ledger_count *request, core_str_t note);
 
 __attribute__((warn_unused_result)) bool ask_cash_keys(const ask_cash_run *run, const char *const *names, uint8_t count);
-void ask_cash_offset(const ask_cash_run *run, const args_field *field, uint32_t *offset);
-void ask_cash_range(const ask_cash_run *run, int32_t span, money_answered_cash_books *answered);
-void ask_cash_range_required(const ask_cash_run *run, money_answered_cash_books *answered);
+__attribute__((warn_unused_result)) bool ask_cash_offset(const ask_cash_run *run, const args_field *field, uint32_t *offset);
+__attribute__((warn_unused_result)) bool ask_cash_range(const ask_cash_run *run, int32_t span, money_answered_cash_books *answered);
+__attribute__((warn_unused_result)) bool ask_cash_range_required(const ask_cash_run *run, money_answered_cash_books *answered);
 __attribute__((warn_unused_result)) args_rc ask_cash_entry_id(const ask_cash_run *run, const args_field *field, uint32_t *entry);
 __attribute__((warn_unused_result)) args_rc ask_cash_write_date(const ask_cash_run *run, const char *missing, int32_t *night);
 __attribute__((warn_unused_result)) bool ask_cash_write_night_ok(const ask_cash_run *run, int32_t night);
-void ask_cash_flag(const ask_cash_run *run, const args_field *field, bool *value);
+__attribute__((warn_unused_result)) bool ask_cash_flag(const ask_cash_run *run, const args_field *field, bool *value);
+__attribute__((warn_unused_result)) args_rc ask_cash_cents(const ask_cash_run *run, const args_field *field, int32_t *cents);
 __attribute__((warn_unused_result)) args_rc ask_cash_direction(const ask_cash_run *run, uint8_t *direction);
 __attribute__((warn_unused_result)) args_rc ask_cash_kind(const ask_cash_run *run, uint8_t *kind);
 __attribute__((warn_unused_result)) args_rc ask_cash_category(const ask_cash_run *run, uint8_t *category);
 __attribute__((warn_unused_result)) args_rc ask_cash_till_word(const ask_cash_run *run, uint8_t *till);
 
-void ask_cash_combination(const ask_cash_run *run, ask_cash_draft *draft);
+__attribute__((warn_unused_result)) bool ask_cash_combination(const ask_cash_run *run, ask_cash_draft *draft);
 
 __attribute__((warn_unused_result)) int32_t ask_cash_listing_night(int32_t night);
 void ask_cash_fail_line(const ask_cash_run *run, core_buf_t *line);
