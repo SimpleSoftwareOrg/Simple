@@ -52,9 +52,10 @@ static core_str_t rows_masked_text(rows_pen *pen, const rows_item *item) {
     return (core_str_t){pen->words->place, item->length};
 }
 
-static void rows_write_led(rows_pen *pen, core_str_t link) {
+static void rows_write_led(rows_pen *pen, const rows_field *column, core_str_t link) {
     core_str_t place = rows_link_sound(link) ? pen->words->led(pen->words->context, link) : (core_str_t){0};
-    json_w_string(pen->writer, place.len > 0 && rows_letters_good(place) ? place : pen->words->broken);
+    if (column->fact != NULL && place.len == 0) json_w_null(pen->writer);
+    else json_w_string(pen->writer, place.len > 0 && rows_letters_good(place) ? place : pen->words->broken);
 }
 
 static rows_words_fn rows_cleaner_for(const rows_words *words, const rows_field *column) {
@@ -90,11 +91,13 @@ static void rows_write_cell(rows_pen *pen, const rows_field *column, const rows_
     json_w_key(pen->writer, core_str_from_cstr(column->name));
     if (!rows_kind_takes(column->kind, item)) {
         pen->failed = true;
+    } else if (column->fact != NULL && column->kind >= ROWS_COLUMN_NUMBER && column->kind <= ROWS_COLUMN_STATE) {
+        pen->failed = !rows_fact_write(pen->words, column, item, pen->writer) || pen->failed;
     } else if (item->payload == NULL) {
         rows_write_number(pen, column, item);
     } else {
         core_str_t raw = {(const char *)item->payload, item->length};
-        if (column->kind == ROWS_COLUMN_LINK && pen->words->led != NULL) rows_write_led(pen, raw);
+        if (column->kind == ROWS_COLUMN_LINK && pen->words->led != NULL) rows_write_led(pen, column, raw);
         else rows_write_clean(pen, column, rows_masked_text(pen, item), raw);
     }
 }
@@ -104,6 +107,17 @@ bool rows_key_first(uint64_t seen[ROWS_KEYS_WORDS], uint8_t key) {
     bool first = (seen[key / ROWS_KEYS_PER_WORD] & bit) == 0;
     seen[key / ROWS_KEYS_PER_WORD] |= bit;
     return first;
+}
+
+static void rows_write_unknown(rows_pen *pen, uint32_t shape, uint64_t seen[ROWS_KEYS_WORDS]) {
+    const rows_table *table = pen->data->table;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        if (column->fact == NULL || column->shape != shape || !rows_bound_column(table, pen->bound, column)) continue;
+        if (!rows_key_first(seen, column->key)) continue;
+        json_w_key(pen->writer, core_str_from_cstr(column->name));
+        json_w_null(pen->writer);
+    }
 }
 
 static void rows_write_cells(rows_pen *pen, rows_place place, uint32_t shape) {
@@ -118,6 +132,7 @@ static void rows_write_cells(rows_pen *pen, rows_place place, uint32_t shape) {
         if (written) rows_write_cell(pen, column, &item);
         offset += item.size;
     }
+    rows_write_unknown(pen, shape, seen);
 }
 
 static void rows_enter(rows_pen *pen, rows_place place) {
