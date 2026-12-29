@@ -108,7 +108,6 @@ __attribute__((warn_unused_result)) static inline uint16_t ev_view_base(const ev
     return view->base;
 }
 
-/* A record holds the number of its system: the place of the system in the tables plus 1, and 0 for no system. */
 __attribute__((warn_unused_result)) static inline uint16_t ev_system_place(uint16_t number) {
     return number == 0 ? EV_NO_SYSTEM : (number - 1u) & UINT16_MAX;
 }
