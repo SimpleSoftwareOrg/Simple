@@ -269,6 +269,9 @@ c_library(
 
 c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":day_kit", ":posts_stage", "//apps/club/screens:screens"])
 
+c_test(name = "face_posts_words_test", srcs = ["tests/face_posts_words_test.c"],
+       deps = [":day_kit", "//systems/posting/editorial/posting_columns:posting_columns"])
+
 c_library(
     name = "money_stage",
     srcs = ["tests/face_money_stage.c"],

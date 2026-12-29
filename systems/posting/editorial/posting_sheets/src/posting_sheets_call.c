@@ -135,8 +135,8 @@ void posting_sheets_put_call(rows *builder, const posting_columns_item *item, co
     const core_str_t called = has_a_name ? title : short_of(title);
     const bool is_nameless = has_only_marks(called);
     const int64_t start_utc = is_nameless || needs_its_day(source, item, called) ? start_of(source) : 0;
-    const char *by = has_a_name ? "event" : "text";
-    rows_text(builder, POSTING_ROW_KEY_CALL_BY, core_str_from_cstr(is_nameless ? "day" : by));
+    const char *called_by = has_a_name ? "event" : "text";
+    rows_text(builder, POSTING_ROW_KEY_CALL_BY, core_str_from_cstr(is_nameless ? "day" : called_by));
     if (!is_nameless) put_call_words(builder, POSTING_ROW_KEY_CALL_NAME, called, has_a_name ? "'" : "");
     if (start_utc > 0) rows_signed(builder, POSTING_ROW_KEY_CALL_DAY, words_shown_day(start_utc, source->base_offset_s));
     put_call_words(builder, POSTING_ROW_KEY_CALL_CHANNEL, item->channel, "'");

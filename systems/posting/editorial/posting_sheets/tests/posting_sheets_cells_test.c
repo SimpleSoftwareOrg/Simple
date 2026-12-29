@@ -195,28 +195,33 @@ static bool cells_hold_the_number(void) {
     return posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890");
 }
 
-static void every_told_cell_hides_a_long_number(ctest_t *test) {
-    static const char planted[] = "chat -1001234567890 not found";
-    const core_str_t told = core_str_from_cstr(planted);
+static const char cells_planted[] = "chat -1001234567890 not found";
+
+static bool cells_took_away(uint16_t shape, const char *why) {
+    return !cells_hold_the_number() && core_str_eq(posting_sheets_kit_cell(&cells_pair, shape, 0u, "unsaid"), core_str_from_cstr(why));
+}
+
+static void every_told_cell_of_a_post_hides_a_long_number(ctest_t *test) {
+    const core_str_t told = core_str_from_cstr(cells_planted);
     cells_shown = cells_post(0u);
     cells_shown.item.needs = told;
     cells_shown.item.step = told;
     cells_shown.item.leaves_words = told;
     cells_shown.state_says = told;
     cells_write();
-    CHECK(test, posting_sheets_kit_holds(cells_pair.claude, cells_pair.claude_bytes, planted) && !cells_hold_the_number());
+    CHECK(test, posting_sheets_kit_holds(cells_pair.claude, cells_pair.claude_bytes, cells_planted) && !cells_hold_the_number());
     CHECK(test, cells_is("unsaid", "private") && cells_is("says_unsaid", "private") && cells_is("step", "said"));
     CHECK(test, cells_is("step_said", NULL) && cells_is("step_unsaid", "private") && cells_is("leaves_said", NULL));
+}
+
+static void every_told_note_and_place_hides_a_long_number(ctest_t *test) {
     cells_shown = cells_post(0u);
-    cells_note("1", planted);
-    CHECK(test, !cells_hold_the_number());
-    CHECK(test, core_str_eq(posting_sheets_kit_cell(&cells_pair, POSTING_SHEETS_SHAPE_NOTE, 0u, "unsaid"), core_str_from_cstr("private")));
-    cells_note("not_sent", planted);
-    CHECK(test, !cells_hold_the_number());
-    CHECK(test, core_str_eq(posting_sheets_kit_cell(&cells_pair, POSTING_SHEETS_SHAPE_NOTE, 0u, "unsaid"), core_str_from_cstr("refused")));
-    cells_place(planted, 1u);
-    CHECK(test, !cells_hold_the_number());
-    CHECK(test, core_str_eq(posting_sheets_kit_cell(&cells_pair, POSTING_SHEETS_SHAPE_PLACE, 0u, "unsaid"), core_str_from_cstr("refused")));
+    cells_note("1", cells_planted);
+    CHECK(test, cells_took_away(POSTING_SHEETS_SHAPE_NOTE, "private"));
+    cells_note("not_sent", cells_planted);
+    CHECK(test, cells_took_away(POSTING_SHEETS_SHAPE_NOTE, "refused"));
+    cells_place(cells_planted, 1u);
+    CHECK(test, cells_took_away(POSTING_SHEETS_SHAPE_PLACE, "refused"));
 }
 
 static bool cells_says(const char *said, const char *shown) {
@@ -399,7 +404,8 @@ CTEST_SUITE("posting_sheets_cells",
             {"our_own_dates_and_addresses_are_let_through", our_own_dates_and_addresses_are_let_through},
             {"only_our_own_numbers_are_let_through", only_our_own_numbers_are_let_through},
             {"a_phone_number_with_a_plus_is_not_shown", a_phone_number_with_a_plus_is_not_shown},
-            {"every_told_cell_hides_a_long_number", every_told_cell_hides_a_long_number},
+            {"every_told_cell_of_a_post_hides_a_long_number", every_told_cell_of_a_post_hides_a_long_number},
+            {"every_told_note_and_place_hides_a_long_number", every_told_note_and_place_hides_a_long_number},
             {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
             {"a_note_that_says_the_reason_again_stays_away", a_note_that_says_the_reason_again_stays_away},
             {"a_reason_that_only_a_note_knows_becomes_the_reason", a_reason_that_only_a_note_knows_becomes_the_reason},

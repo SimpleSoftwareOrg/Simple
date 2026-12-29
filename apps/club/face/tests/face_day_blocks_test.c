@@ -288,16 +288,8 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
     static const char *const lists[3] = {"posts_not_sent", "posts_waiting", "posts_planned"};
     static const char ten[] =
         "{\"posts\":{\"none\":[],\"rows\":["
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]},"
-        "{\"looks\":[{}]}]}}";
+        "{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},"
+        "{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]}]}}";
     uint64_t total_kept = 0;
     for (uint32_t index = 0; index < 3; index++) {
         const json_value_t *data = NULL;
