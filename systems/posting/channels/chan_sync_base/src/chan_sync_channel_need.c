@@ -1,6 +1,7 @@
 #include <stdint.h>
 
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
 
 static const uint32_t no_need = UINT32_MAX;
 
