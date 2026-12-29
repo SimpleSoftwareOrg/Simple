@@ -10,6 +10,7 @@ c_library(
         "//apps/club/face:collect_day",
         "//apps/club/face:bar_words",
         "//apps/club/face:day_words",
+        "//apps/club/face:pages",
         "//lib/fmt/eutime:eutime",
         "//systems/money/money/view_month:view_month",
         "//lib/view/words:words",
@@ -20,7 +21,6 @@ c_library(
     ],
     exported_deps = [
         "//apps/club/face/keycard:keycard",
-        "//apps/club/face:pages",
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/view/blockpage:blockpage",
