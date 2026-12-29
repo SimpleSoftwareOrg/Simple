@@ -87,6 +87,19 @@ static void t_without_an_address_there_is_no_button(ctest_t *test) {
     CHECK(test, keys_say("/posts", "Telegram, staff group: key missing") && !page_kit_says("dd the key") && keys_fit());
 }
 
+static void t_no_other_block_gives_way_in_a_wide_window(ctest_t *test) {
+    static const char *const pages[] = {"/look?at=/&wide=1280&line=38", "/look?at=/posts&wide=1280&line=38"};
+    if (!keys_club(test, KEYS_LINES)) return;
+    store_kit_made.entries[STORE_KIT_STAFF].there = false;
+    store_kit_made.entries[STORE_KIT_LIVE].there = false;
+    CHECK(test, store_kit_settle());
+    for (size_t page = 0; page < sizeof pages / sizeof pages[0]; page++) {
+        clubd_kit_sim.client_count = 0;
+        CHECK_EQ_U64(test, page_kit_get(pages[page], "page01"), 200);
+        CHECK(test, page_kit_says("missing") && keys_fit());
+    }
+}
+
 static void keys_nothing_for(ctest_t *test, const char *token) {
     static const char *const pages[] = {"/", "/posts", "/menu", "/nights"};
     uint32_t answered = 0;
@@ -139,6 +152,7 @@ CTEST_SUITE("page_keys",
             {"missing", t_a_key_that_no_channel_uses_is_missing_on_posts_only},
             {"away", t_away_has_no_button},
             {"without_an_address", t_without_an_address_there_is_no_button},
+            {"no_other_block_gives_way", t_no_other_block_gives_way_in_a_wide_window},
             {"staff_learn_nothing", t_staff_learn_nothing_of_the_store},
             {"the_look_only_login_learns_nothing", t_the_look_only_login_learns_nothing_of_the_store},
             {"a_token_gets_nothing", t_a_token_gets_no_page_and_no_read_of_the_card})
