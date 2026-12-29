@@ -1663,10 +1663,9 @@
 1	0	discarded-result	//systems/money/money/costs_ask_shared:costs_ask_shared	systems/money/money/costs_ask_shared/src/costs_ask_args.c	core_buf_init	{}
 1	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_args.c	args_bool	{}
 1	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_args.c	args_i64	{}
-1	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_args.c	costs_ask_string	{}
+2	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_args.c	costs_ask_string	{}
 1	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_args.c	costs_ask_words	{}
 1	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_build.c	costs_night_places	{}
-1	0	discarded-result	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_place.c	costs_night_places	{}
 1	0	discarded-result	//systems/money/money/forecast:bench	systems/money/money/forecast/tests/forecast_bench.c	ev_reserve	{}
 3	0	discarded-result	//systems/money/money/forecast:forecast	systems/money/money/forecast/src/forecast_put.c	forecast_emit_answered	{}
 1	0	discarded-result	//systems/money/money/ledger:bench	systems/money/money/ledger/tests/ledger_facts.c	money_ledger_bench_fold	{}
@@ -1921,6 +1920,7 @@
 1	0	discarded-result	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_need.c	clockwake_after_tick	{}
 2	0	discarded-result	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_start.c	chan_sync_emit_alert	{}
 1	0	discarded-result	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_start.c	chan_sync_emit_check_wanted	{}
+1	0	discarded-result	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_tick.c	chan_sync_refuse_unsent	{}
 1	0	discarded-result	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_tick.c	chan_sync_start_quota	{}
 2	0	discarded-result	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_tick.c	start_item	{}
 1	0	discarded-result	//systems/posting/channels/chan_watch:chan_watch	systems/posting/channels/chan_watch/src/chan_watch_fold_call.c	chan_watch_free_reactor	{}
@@ -2549,6 +2549,7 @@
 1	0	duplicate-definition			ledger_bench_open	{"locations":["systems/factory_work/run/run_ledger/tests/ledger_bench.c","systems/money/shared/money_ledger_shared/tests/ledger_bench.c"]}
 1	0	duplicate-definition			look_kit_begin	{"locations":["apps/club/clubd/tests/look_kit.c","lib/view/pagelook/tests/pagelook_kit.c"]}
 1	0	duplicate-definition			look_kit_lines	{"locations":["apps/club/clubd/tests/look_kit.c","lib/view/pagelook/tests/pagelook_kit.c"]}
+1	0	duplicate-definition			model_add	{"locations":["systems/money/books/view_pnl/tests/view_pnl_model.c","systems/venue/feedback/requests/tests/requests_model_run.c"]}
 1	0	duplicate-definition			model_begin	{"locations":["lib/ds/textpool/tests/textpool_model.c","systems/venue/feedback/requests/tests/requests_model_run.c"]}
 1	0	duplicate-definition			model_fold_rejected	{"locations":["systems/money/invoices/watch/tests/watch_model_fold.c","systems/money/money/forecast/tests/forecast_model.c"]}
 1	0	duplicate-definition			model_rejected	{"locations":["systems/money/books/monthcheck/tests/monthcheck_fuzz_model.c","systems/money/shared/money_sales_shared/tests/money_sales_shared_model.c"]}
@@ -4426,7 +4427,7 @@
 4	24	magic-literal	//apps/club/face/night:night	apps/club/face/night/src/night_lead_next.c		{}
 2	10	magic-literal	//apps/club/face/night:night	apps/club/face/night/src/night_read.c		{}
 1	2	magic-literal	//apps/club/face:collect_day	apps/club/face/face_collect_knowhow.c		{}
-1	64	magic-literal	//apps/club/face:collect_day	apps/club/face/face_collect_posts.c		{}
+2	1e+06	magic-literal	//apps/club/face:collect_day	apps/club/face/face_collect_posts.c		{}
 1	2	magic-literal	//apps/club/face:day_words	apps/club/face/face_day_words.c		{}
 1	2	magic-literal	//apps/club/reads:club_reads_diff	apps/club/reads/club_reads_diff.c		{}
 4	3	magic-literal	//apps/club/venue:venue	apps/club/venue/src/club_venue_settings.c		{}
@@ -5406,8 +5407,9 @@
 2	16	magic-literal	//systems/posting/channels/chan_setup:chan_setup	systems/posting/channels/chan_setup/src/chan_setup_switch.c		{}
 14	255	magic-literal	//systems/posting/channels/chan_setup:chan_setup	systems/posting/channels/chan_setup/src/chan_setup_util.c		{}
 2	2	magic-literal	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_done.c		{}
-1	1e+06	magic-literal	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_need.c		{}
 2	8	magic-literal	//systems/posting/channels/chan_sync:chan_sync	systems/posting/channels/chan_sync/src/chan_sync_tick.c		{}
+1	1e+06	magic-literal	//systems/posting/channels/chan_sync_base:chan_sync_base	systems/posting/channels/chan_sync_base/src/chan_sync_channel_need.c		{}
+2	2	magic-literal	//systems/posting/channels/chan_sync_base:chan_sync_base	systems/posting/channels/chan_sync_base/src/chan_sync_key.c		{}
 3	1e+06	magic-literal	//systems/posting/channels/chan_sync_base:chan_sync_base	systems/posting/channels/chan_sync_base/src/chan_sync_picture.c		{}
 1	2	magic-literal	//systems/posting/channels/chan_sync_base:chan_sync_base	systems/posting/channels/chan_sync_base/src/chan_sync_places.c		{}
 1	2	magic-literal	//systems/posting/channels/chan_watch:chan_watch	systems/posting/channels/chan_watch/src/chan_watch_glue.c		{}
@@ -5678,24 +5680,6 @@
 3	2	magic-literal	//systems/venue/staff/worktime:worktime	systems/venue/staff/worktime/src/worktime_civil.c		{}
 2	4	magic-literal	//systems/venue/staff/worktime:worktime	systems/venue/staff/worktime/src/worktime_holiday.c		{}
 1	2	magic-literal	//systems/venue/staff/worktime:worktime	systems/venue/staff/worktime/src/worktime_minutes.c		{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_application	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_channel_from_name	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_channel_map_display	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_channel_map_target	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_channel_name	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_compare_texts	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_exit_of	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_export_parse	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_parse_args	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_parse_channel_map_arg	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_parse_utc	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_parse_week_arg	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_print_report	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_run_memory	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_week_monday_from_utc	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/postshadow.h	postshadow_zone_from_rules	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/tests/postshadow_app_kit.h	postshadow_app_compare	{}
-1	0	missing-warn-unused-result	//apps/club/app:trial_kit	tools/postshadow/tests/postshadow_app_kit.h	postshadow_app_run	{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
 1	22	statement-count	//lib/ds/shread:shread	lib/ds/shread/src/shread_list.c	shread_list_step	{"limit":20}
 1	21	statement-count	//lib/fmt/a2uiwire:a2uiwire	lib/fmt/a2uiwire/src/a2uiwire_out.c	emit_scalar_token	{"limit":20}

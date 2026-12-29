@@ -426,7 +426,6 @@
 1	26	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_match.c	model_matched	{"limit":20}
 1	21	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_match.c	void_rejected	{"limit":20}
 1	26	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_suggest.c	items	{"limit":20}
-1	24	function-length	//systems/money/books/view_match:seed	systems/money/books/view_match/tests/view_match_fuzz_seed.c	seed_book	{"limit":20}
 1	22	function-length	//systems/money/books/view_pnl:bench	systems/money/books/view_pnl/tests/view_pnl_bench.c	vp_direct_run	{"limit":20}
 1	22	function-length	//systems/money/books/view_pnl:model	systems/money/books/view_pnl/tests/view_pnl_model_class.c	put_supplier	{"limit":20}
 1	21	function-length	//systems/money/books/view_pnl:model	systems/money/books/view_pnl/tests/view_pnl_model_figures.c	purchase	{"limit":20}
@@ -2545,7 +2544,6 @@
 1	24	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_lines.c	cash_line	{"limit":20}
 1	24	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_match.c	model_matched	{"limit":20}
 1	22	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_suggest.c	items	{"limit":20}
-1	21	statement-count	//systems/money/books/view_match:seed	systems/money/books/view_match/tests/view_match_fuzz_seed.c	seed_book	{"limit":20}
 1	21	statement-count	//systems/money/books/view_pnl:bench	systems/money/books/view_pnl/tests/view_pnl_bench.c	publish	{"limit":20}
 1	25	statement-count	//systems/money/books/view_status:bench	systems/money/books/view_status/tests/view_status_bench.c	publish	{"limit":20}
 1	27	statement-count	//systems/money/invoices/invoices:bench	systems/money/invoices/invoices/tests/invoices_build.c	bench_read_of	{"limit":20}
