@@ -122,10 +122,10 @@ static void t_the_shifts_go_on_after_a_row(ctest_t *test) {
     day_stage = face_day_stage_begin();
     CHECK(test, day_collect(ask, "{\"days\":7}"));
     CHECK(test, rows_data_open(&data, day_answer.place, day_answer.bytes, &view_shifts_mine_table) && rows_data_next(&data, &place));
-    core_str_t id = rows_data_text(&data, place, core_str_from_cstr("id"), digits);
-    CHECK(test, id.len > 0 && id.len < sizeof kept);
-    memcpy(kept, id.ptr, id.len);
-    ask.after = (core_str_t){kept, id.len};
+    core_str_t number = rows_data_text(&data, place, core_str_from_cstr("id"), digits);
+    CHECK(test, number.len > 0 && number.len < sizeof kept);
+    memcpy(kept, number.ptr, number.len);
+    ask.after = (core_str_t){kept, number.len};
     CHECK(test, day_collect(ask, "{\"days\":7}"));
     CHECK(test, !day_answer.gone && !day_holds("Lantern Night"));
     CHECK_EQ_U64(test, day_answer.before, 1);
