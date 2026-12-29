@@ -159,15 +159,21 @@ static void keys_state(uint32_t state) {
     store_kit_made.down = state == 3;
 }
 
+static bool keys_course(ctest_t *test, bool changing, uint8_t sums[KEYS_STATES][KEYS_PAGES][SHA256_BYTES]) {
+    if (!keys_club(test, KEYS_LINES)) return false;
+    for (uint32_t state = 0; state < KEYS_STATES; state++) {
+        keys_state(changing ? state : 0);
+        if (!store_kit_settle() || !keys_sums("page02", sums[state])) return false;
+    }
+    return true;
+}
+
 static void t_staff_cannot_tell_what_state_the_keys_are_in(ctest_t *test) {
-    static uint8_t first[KEYS_PAGES][SHA256_BYTES];
-    static uint8_t then[KEYS_PAGES][SHA256_BYTES];
-    if (!keys_club(test, KEYS_LINES)) return;
-    CHECK(test, store_kit_settle() && keys_sums("page02", first));
-    for (uint32_t state = 1; state < KEYS_STATES; state++) {
-        keys_state(state);
-        CHECK(test, store_kit_settle() && keys_sums("page02", then));
-        CHECK(test, memcmp(first, then, sizeof first) == 0);
+    static uint8_t calm[KEYS_STATES][KEYS_PAGES][SHA256_BYTES];
+    static uint8_t changing[KEYS_STATES][KEYS_PAGES][SHA256_BYTES];
+    CHECK(test, keys_course(test, false, calm) && keys_course(test, true, changing));
+    for (uint32_t state = 0; state < KEYS_STATES; state++) {
+        for (uint32_t page = 0; page < KEYS_PAGES; page++) CHECK(test, memcmp(calm[state][page], changing[state][page], SHA256_BYTES) == 0);
     }
 }
 
