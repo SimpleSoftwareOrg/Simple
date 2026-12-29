@@ -52,7 +52,7 @@ static void t_no_vat_says_known_so_far_only_when_something_is_missing(ctest_t *t
     month->has_lines = true;
     month->night[0].missing = 0;
     month->night[0].income_state = COSTS_NIGHT_SALES_NO_VAT;
-    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), "with VAT less 1,111.00\xC2\xA0\xE2\x82\xAC\""));
+    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), "with VAT less 1,111.00\xC2\xA0\xE2\x82\xAC\"}]"));
     CHECK(test, !view_month_test_says(view_month_test_written(OFF_FIRST), "known so far"));
 }
 

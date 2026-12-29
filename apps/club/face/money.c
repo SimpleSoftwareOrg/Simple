@@ -54,7 +54,7 @@ const face_look club_look_money_night_tips = {
 
 static const face_argument money_month_arguments[] = {
     {.name = "month", .kind = FACE_ARGUMENT_MONTH, .required = true},
-    {.name = "card", .least = VIEW_MONTH_CARD_COSTS, .most = VIEW_MONTH_CARD_APART, .kind = FACE_ARGUMENT_NUMBER},
+    {.name = "card", .least = VIEW_MONTH_CARD_COSTS, .most = VIEW_MONTH_CARD_NIGHTS, .kind = FACE_ARGUMENT_NUMBER},
 };
 
 const face_look club_look_money_month = {

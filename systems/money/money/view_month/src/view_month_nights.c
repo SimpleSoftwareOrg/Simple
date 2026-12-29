@@ -154,7 +154,9 @@ static void view_month_put_night_about(rows *builder, const view_month_sheet_rea
     view_month_open(&line);
     if (read->month->has_lines) view_month_build_night_about(&line, night);
     else view_month_say_without_costs(&line, night);
-    view_month_put(builder, VIEW_MONTH_KEY_ABOUT, &line);
+    if (core_buf_len(&line.out) == 0) return;
+    rows_begin(builder, VIEW_MONTH_SHAPE_SAID);
+    view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
 }
 
 static int64_t view_month_night_income(const costs_month_night *night) {
@@ -171,6 +173,7 @@ static void view_month_put_night_amount(rows *builder, const view_month_sheet_re
     }
     if (!unknown && !read->month->has_lines) view_month_money(&line, view_month_night_income(night));
     view_month_put(builder, VIEW_MONTH_KEY_AMOUNT, &line);
+    view_month_put_night_about(builder, read, night);
     if (unknown) view_month_put_row_words(builder, VIEW_MONTH_SHAPE_OPEN, "not known");
 }
 
@@ -197,7 +200,6 @@ static void view_month_put_night(rows *builder, const view_month_sheet_read *rea
     view_month_put_night_id(builder, night);
     view_month_put_night_day(builder, night);
     view_month_put_event(builder, read, night);
-    view_month_put_night_about(builder, read, night);
     view_month_put_night_amount(builder, read, night);
 }
 
@@ -236,7 +238,6 @@ static void view_month_put_fold_words(rows *builder, const view_month_folded_nig
     view_month_open(&line);
     view_month_say_fold_sums(&line, fold, costs);
     view_month_put(builder, VIEW_MONTH_KEY_EVENT, &line);
-    view_month_put_words(builder, VIEW_MONTH_KEY_ABOUT, "");
 }
 
 static void view_month_put_fold_amount(rows *builder, const view_month_folded_nights *fold, bool costs) {

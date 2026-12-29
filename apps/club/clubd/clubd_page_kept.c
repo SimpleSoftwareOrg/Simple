@@ -27,7 +27,7 @@ static bool kept_word(const face_day_ask *ask, char *word) {
 static uint32_t kept_absent(const face_day_from *from, const face_look *look) {
     uint32_t absent = 0;
     if (look != &club_look_money_month) return 0;
-    for (uint32_t card = VIEW_MONTH_CARD_COSTS; card <= VIEW_MONTH_CARD_APART; card++) {
+    for (uint32_t card = VIEW_MONTH_CARD_COSTS; card <= VIEW_MONTH_CARD_NIGHTS; card++) {
         if (!view_month_sheet_has(&from->scratch->month, card)) absent |= 1u << card;
     }
     return absent;

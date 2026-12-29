@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/money/money/view_month/tests/view_month_sheet_kit.h"
@@ -42,6 +43,8 @@ static const char *fold_test_worst(void) {
 static void t_the_earlier_nights_stand_in_one_row_that_adds_up(ctest_t *test) {
     const char *json = fold_test_worst();
     CHECK(test, view_month_test_says(json, "\"day\":\"20 earlier nights\",\"event\":\"20,000.00"));
+    CHECK(test, view_month_test_says(json, "\"about\":[{\"text\":") && !view_month_test_says(json, "{\"text\":\"\"}"));
+    CHECK(test, strstr(strstr(json, "20 earlier nights"), "\"about\":[]") != NULL);
     CHECK(test, view_month_test_says(json, "\"event\":\"20,000.00\xC2\xA0\xE2\x82\xAC less 8,000.00\xC2\xA0\xE2\x82\xAC known so far\""));
     CHECK(test, view_month_test_says(json, "\"to\":\"page_nights:all\""));
     CHECK(test, view_month_test_says(json, "\"under\":[{\"text\":\"2 of them are not complete\"}]"));

@@ -33,6 +33,7 @@ static const reads_home reads_homes[] = {
     {"venue.calendar_content", CLUB_VENUE}, {"staff.roster", CLUB_VENUE},  {"pos.menu", CLUB_MONEY},
     {"money.sales_shared", CLUB_MONEY}, {"money.bank", CLUB_MONEY}, {"money.costs", CLUB_MONEY}, {"money.venue", CLUB_MONEY},
     {"recipes.book", CLUB_TRADE},           {"house.roles", CLUB_HOUSE},   {"knowhow.book", CLUB_HOUSE},
+    {"supply.book", CLUB_TRADE},            {"supply.nights", CLUB_TRADE}, {"recipes.sold", CLUB_TRADE},
     {"mix.book", CLUB_TRADE},               {"mix.entries", CLUB_TRADE},   {"mix.schemes", CLUB_TRADE},
     {"knowhow.text", CLUB_HOUSE},           {"knowhow.receipts", CLUB_HOUSE},
     {"editorial.posts", CLUB_POSTING},

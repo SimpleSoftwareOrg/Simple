@@ -52,7 +52,7 @@ static const sbt_block sbt_blocks[] = {
     {.name = "month_below", .number = 47, .need = SCREENBLOCK_OWNER, .since = 32, .self_titled = true, .quiet = true},
     {.name = "month_left", .number = 48, .need = SCREENBLOCK_OWNER, .since = 33, .self_titled = true},
     {.name = "month_lines", .number = 49, .need = SCREENBLOCK_OWNER, .since = 34, .self_titled = true, .quiet = true},
-    {.name = "month_nights", .number = 50, .need = SCREENBLOCK_OWNER, .since = 35, .self_titled = true},
+    {.name = "month_nights", .number = 50, .need = SCREENBLOCK_OWNER, .since = 35, .self_titled = true, .quiet = true},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14, .quiet = true},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},

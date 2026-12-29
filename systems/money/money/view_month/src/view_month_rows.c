@@ -37,11 +37,11 @@ static void view_month_put_came_in(rows *builder, const costs_month *month) {
     view_month_put_came_about(builder, month);
 }
 
-static void view_month_put_incomplete(rows *builder, uint32_t incomplete) {
+static void view_month_put_counted_warn(rows *builder, uint32_t count, const char *one, const char *many) {
     view_month_line line;
-    if (incomplete == 0) return;
+    if (count == 0) return;
     view_month_open(&line);
-    view_month_count(&line, incomplete, "night is not complete", "nights are not complete");
+    view_month_count(&line, count, one, many);
     rows_begin(builder, VIEW_MONTH_SHAPE_WARN);
     view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
 }
@@ -54,7 +54,7 @@ static void view_month_put_nights_cost(rows *builder, const costs_month *month) 
     view_month_put_words(builder, VIEW_MONTH_KEY_NAME, "Costs of the nights");
     view_month_put_money(builder, VIEW_MONTH_KEY_AMOUNT, "", view_month_negated(month->night_cents));
     view_month_put_about(builder, &line);
-    view_month_put_incomplete(builder, month->n_incomplete);
+    view_month_put_counted_warn(builder, month->n_incomplete, "night is not complete", "nights are not complete");
 }
 
 static void view_month_say_goods_items(view_month_line *line, uint32_t count) {
@@ -69,42 +69,41 @@ static void view_month_say_goods_products(view_month_line *line, uint32_t count)
     view_month_count(line, count, "product has no recipe", "products have no recipe");
 }
 
-static void view_month_say_goods_nights(view_month_line *line, uint32_t count) {
-    if (count == 0) return;
-    view_month_say(line, ", goods of ");
-    view_month_count(line, count, "night are not known", "nights are not known");
+static void view_month_say_goods_sold(view_month_line *line, const costs_month_goods *goods) {
+    if (goods->units_sold == 0) {
+        if (costs_month_goods_whole(goods)) view_month_say(line, ", no products sold");
+        return;
+    }
+    view_month_say(line, ", for ");
+    if (costs_month_goods_whole(goods)) {
+        view_month_say(line, "all ");
+    } else if (goods->units_covered < goods->units_sold) {
+        view_month_count(line, goods->units_covered, "of", "of");
+        view_month_say(line, " ");
+    }
+    view_month_count(line, goods->units_sold, "product sold", "products sold");
 }
 
 static void view_month_put_goods_about(rows *builder, const costs_month_goods *goods) {
     view_month_line line;
     view_month_open(&line);
     view_month_say(&line, "by recipe");
+    view_month_say_goods_sold(&line, goods);
     view_month_say_goods_items(&line, goods->items_without_price);
     view_month_say_goods_products(&line, goods->products_without_recipe);
-    view_month_say_goods_nights(&line, goods->nights_without);
+    if (goods->known && !costs_month_goods_whole(goods)) view_month_say(&line, ", it can become more");
     view_month_put_about(builder, &line);
 }
 
 static void view_month_put_goods(rows *builder, const costs_month *month) {
+    const costs_month_goods *goods = &month->goods;
     rows_begin(builder, VIEW_MONTH_SHAPE_ROW);
     view_month_put_words(builder, VIEW_MONTH_KEY_NAME, "Goods used");
-    if (month->goods.known) {
-        view_month_put_money(builder, VIEW_MONTH_KEY_AMOUNT, "", view_month_negated(month->goods.net_cents));
-        view_month_put_goods_about(builder, &month->goods);
-        return;
-    }
-    view_month_put_words(builder, VIEW_MONTH_KEY_AMOUNT, "");
-    view_month_put_row_words(builder, VIEW_MONTH_SHAPE_ABOUT, "by recipe");
-    view_month_put_row_words(builder, VIEW_MONTH_SHAPE_GAP, "not known");
-}
-
-static void view_month_put_month_unknown(rows *builder, uint32_t unknown) {
-    view_month_line line;
-    if (unknown == 0) return;
-    view_month_open(&line);
-    view_month_count(&line, unknown, "cost is not known", "costs are not known");
-    rows_begin(builder, VIEW_MONTH_SHAPE_WARN);
-    view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
+    if (goods->known) view_month_put_money(builder, VIEW_MONTH_KEY_AMOUNT, "", view_month_negated(goods->net_cents));
+    else view_month_put_words(builder, VIEW_MONTH_KEY_AMOUNT, "");
+    view_month_put_goods_about(builder, goods);
+    if (!goods->known) view_month_put_row_words(builder, VIEW_MONTH_SHAPE_GAP, "not known");
+    view_month_put_counted_warn(builder, goods->nights_without, "night is not counted", "nights are not counted");
 }
 
 static void view_month_put_month_cost(rows *builder, const costs_month *month) {
@@ -112,7 +111,7 @@ static void view_month_put_month_cost(rows *builder, const costs_month *month) {
     view_month_put_words(builder, VIEW_MONTH_KEY_NAME, "Costs of the month");
     view_month_put_money(builder, VIEW_MONTH_KEY_AMOUNT, "", view_month_negated(month->month_cents));
     view_month_put_row_words(builder, VIEW_MONTH_SHAPE_ABOUT, "the whole month");
-    view_month_put_month_unknown(builder, view_month_unknown_month_rows(month));
+    view_month_put_counted_warn(builder, view_month_unknown_month_rows(month), "cost is not known", "costs are not known");
 }
 
 void view_month_fill_rows(rows *builder, const view_month_sheet_read *read) {
