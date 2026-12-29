@@ -265,13 +265,13 @@ const ev_module explorebook_module = {
 const explorebook_book *explorebook_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(explorebook_book));
 }
-bool explorebook_emit_refused(ev_out *out, const explore_refused *event) {
+void explorebook_emit_refused(ev_out *out, const explore_refused *event) {
     unsigned char *payload = ev_reserve(out, EXPLOREBOOK_SLOT_REFUSED, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return; memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool explorebook_emit_paused(ev_out *out, const explore_paused *event) {
+void explorebook_emit_paused(ev_out *out, const explore_paused *event) {
     unsigned char *payload = ev_reserve(out, EXPLOREBOOK_SLOT_PAUSED, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return; memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 bool explorebook_emit_rule_changed(ev_out *out, const explore_rule_changed *event) {
     unsigned char *payload = ev_reserve(out, EXPLOREBOOK_SLOT_RULE_CHANGED, sizeof *event);
@@ -281,9 +281,9 @@ unsigned char *explorebook_emit_case_opened(ev_out *out, const explore_case_open
     unsigned char *payload = ev_reserve(out, EXPLOREBOOK_SLOT_CASE_OPENED, EXPLORE_CASE_OPENED_BYTES + tail_bytes);
     if (payload == NULL) return NULL; memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool explorebook_emit_case_seen(ev_out *out, const explore_case_seen *event) {
+void explorebook_emit_case_seen(ev_out *out, const explore_case_seen *event) {
     unsigned char *payload = ev_reserve(out, EXPLOREBOOK_SLOT_CASE_SEEN, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return; memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 bool explorebook_emit_case_closed(ev_out *out, const explore_case_closed *event) {
     unsigned char *payload = ev_reserve(out, EXPLOREBOOK_SLOT_CASE_CLOSED, sizeof *event);

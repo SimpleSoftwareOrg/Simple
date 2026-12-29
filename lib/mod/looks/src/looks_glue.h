@@ -16,7 +16,7 @@ enum {
 
 __attribute__((warn_unused_result)) const looks_day *looks_read_day(const ev_view *view);
 __attribute__((warn_unused_result)) const people_members *looks_read_members(const ev_view *view);
-__attribute__((warn_unused_result)) bool looks_emit_noted(ev_out *out, const looks_noted *event);
+void looks_emit_noted(ev_out *out, const looks_noted *event);
 
 void looks_on_asked(const ev_view *view, const ev_head *head, const looks_asked *event, ev_out *out);
 

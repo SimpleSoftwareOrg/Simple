@@ -30,7 +30,7 @@ static void desk_ask_emit_blob_audit(const call_request *call, ev_out *out, cons
     entry.caller = call->ticket.caller;
     entry.outcome = audit->outcome;
     entry.reason = audit->reason;
-    (void)desk_ask_emit_desk_blob_audited(out, &entry);
+    desk_ask_emit_desk_blob_audited(out, &entry);
 }
 
 static void desk_ask_emit_audit(const desk_ask_run *run, const desk_ask_audit_spec *audit) {
@@ -44,7 +44,7 @@ static void desk_ask_emit_audit(const desk_ask_run *run, const desk_ask_audit_sp
     entry.caller = run->call->ticket.caller;
     entry.outcome = audit->outcome;
     entry.reason = audit->reason;
-    (void)desk_ask_emit_desk_audited(run->out, &entry);
+    desk_ask_emit_desk_audited(run->out, &entry);
 }
 
 void desk_ask_reply_text(const desk_ask_run *run, core_str_t text, uint8_t is_error,
@@ -75,7 +75,7 @@ void desk_ask_reply_broken(const call_request *call, ev_out *out, uint8_t action
     entry.caller = call->ticket.caller;
     entry.outcome = ASSIST_AUDIT_REFUSED;
     entry.reason = DESK_ASK_REASON_UNAVAILABLE;
-    (void)desk_ask_emit_desk_audited(out, &entry);
+    desk_ask_emit_desk_audited(out, &entry);
     desk_ask_send_rows(out, call->ticket.conn, core_str_from_cstr("unavailable"), 1u);
 }
 
@@ -179,7 +179,7 @@ void desk_ask_emit_expired_for(ev_out *out, const desk_job_summary *job, const d
     expired.expired_utc = now_utc;
     expired.worker_id = lease->worker_id;
     expired.channel = job->channel;
-    (void)desk_ask_emit_lease_expired(out, &expired);
+    desk_ask_emit_lease_expired(out, &expired);
 }
 
 void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc) {

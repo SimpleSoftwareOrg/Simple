@@ -75,7 +75,7 @@ static void refuse_go(ev_out *evout, uint64_t go_seq, uint32_t code) {
     result.go_seq = go_seq;
     result.outcome = OUTCALL_OUTCOME_REFUSED;
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)facebook_emit_result(evout, &result);
+    facebook_emit_result(evout, &result);
 }
 
 static bool content_matches(const posting_content_view *item, const channels_call_arg *arg) {
@@ -170,7 +170,7 @@ static void run_go_build(const ev_head *head, const outcall_go *event, facebook_
     populate_request_input(event, &scratch->call_arg, item, &scratch->req_input);
     scratch->req_input.go_seq = head->seq;
     if (!facebook_request_build(&scratch->req_input, desc, &scratch->request, &scratch->req_built)) {
-        (void)facebook_emit_result(evout, &scratch->req_built.refusal);
+        facebook_emit_result(evout, &scratch->req_built.refusal);
         return;
     }
     tail = facebook_emit_request(evout, &scratch->req_built.fixed, facebook_request_tail_bytes(&scratch->req_built));
@@ -288,5 +288,5 @@ void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, co
     fill_asked_page(evview, entry, scratch, &input);
     facebook_parse_answer(&input, &scratch->parse, &scratch->parsed);
     emit_fb_refusal(evout, entry, scratch);
-    (void)facebook_emit_result(evout, &scratch->parsed.result);
+    facebook_emit_result(evout, &scratch->parsed.result);
 }

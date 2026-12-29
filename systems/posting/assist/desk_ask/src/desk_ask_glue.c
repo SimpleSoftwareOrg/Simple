@@ -119,25 +119,25 @@ bool desk_ask_emit_lease_renewed(ev_out *out, const assist_lease_renewed *event)
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-bool desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event) {
+void desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_LEASE_EXPIRED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *desk_ask_emit_job_reported(ev_out *out, const assist_job_reported *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, ASSIST_JOB_REPORTED, ASSIST_JOB_REPORTED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event) {
+void desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_DESK_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event) {
+void desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_DESK_BLOB_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *desk_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, ASSIST_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);

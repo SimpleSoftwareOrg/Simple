@@ -261,7 +261,7 @@ static bool read_lists(const order_step *step, const order_line *line, const lan
 }
 
 static void say_listed(const order_step *step, const landing_listed *listed) {
-    (void)order_emit_listed(step->out, listed);
+    order_emit_listed(step->out, listed);
     order_book_on_listed(step->after, step->head, listed);
 }
 

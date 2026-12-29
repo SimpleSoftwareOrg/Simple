@@ -253,12 +253,11 @@ const pub_follow_state *pub_follow_read_follow(const ev_view *view) {
     return ev_view_state(view, 4, sizeof(pub_follow_state));
 }
 
-bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event) {
+void pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POST_STALE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {
@@ -284,12 +283,11 @@ unsigned char *pub_follow_emit_pub_follow_op(ev_out *out, const editorial_pub_fo
     return payload + sizeof *event;
 }
 
-bool pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event) {
+void pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_ALERT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event, uint32_t tail_bytes) {
@@ -299,12 +297,11 @@ unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pu
     return payload + sizeof *event;
 }
 
-bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {
+void pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_CLOSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *pub_follow_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes) {

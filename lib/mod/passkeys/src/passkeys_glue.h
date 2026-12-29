@@ -28,7 +28,7 @@ enum { PASSKEYS_LATE_MOST = EV_MAX_MOST };
 __attribute__((warn_unused_result)) const passkeys_keys *passkeys_read_keys(const ev_view *view);
 __attribute__((warn_unused_result)) const passkeys_sessions *passkeys_read_sessions(const ev_view *view);
 __attribute__((warn_unused_result)) const passkeys_clock *passkeys_read_clock(const ev_view *view);
-__attribute__((warn_unused_result)) bool passkeys_emit_removed(ev_out *out, const passkeys_removed *event);
+void passkeys_emit_removed(ev_out *out, const passkeys_removed *event);
 __attribute__((warn_unused_result)) bool passkeys_emit_ended(ev_out *out, const passkeys_session_ended *event);
 
 void passkeys_on_removed(const ev_view *view, const ev_head *head, const passkeys_removed *event, ev_out *out);

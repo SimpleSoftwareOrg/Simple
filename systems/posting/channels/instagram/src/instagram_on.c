@@ -33,7 +33,7 @@ static void emit_refused(ev_out *evout, const ev_head *head, instagram_refuse_re
     result.go_seq = head->seq;
     result.outcome = reason == INSTAGRAM_REFUSE_BODY_TOO_LONG ? OUTCALL_OUTCOME_TOO_LARGE : OUTCALL_OUTCOME_REFUSED;
     memcpy(result.done_arg, &done, sizeof done);
-    (void)instagram_emit_result(evout, &result);
+    instagram_emit_result(evout, &result);
 }
 
 static void emit_ig_request(ev_out *evout, const ev_head *head, const outcall_go *event,
@@ -175,7 +175,7 @@ static void instagram_on_answered_answer(ev_out *evout, const instagram_call_rec
     instagram_parse_answer(input, &work->outcome);
     emit_ig_refusal(evout, row, &work->outcome);
     emit_ig_address(evout, row, &work->outcome);
-    (void)instagram_emit_result(evout, &work->outcome.result);
+    instagram_emit_result(evout, &work->outcome.result);
 }
 
 void instagram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {

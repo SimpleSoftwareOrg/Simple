@@ -105,7 +105,7 @@ static void attention_emit_stale(ev_out *out, const ev_head *head, const editori
     stale.cause_event_seq = head->seq;
     stale.revision = event->revision;
     stale.reason = EDITORIAL_STALE_EVENT_CHANGED;
-    (void)pub_follow_emit_post_stale(out, &stale);
+    pub_follow_emit_post_stale(out, &stale);
 }
 
 void pub_follow_on_attention(const ev_view *view, const ev_head *head, const editorial_pub_attention *event,
@@ -189,7 +189,7 @@ static void pub_follow_emit_approved_alert(ev_out *out, const ev_view *view, con
     memcpy(alert.pub_id, old->pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, old->post_id, EDITORIAL_ID_BYTES);
     memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static bool changes_what_is_online(const ev_view *view, const publications_record *old) {

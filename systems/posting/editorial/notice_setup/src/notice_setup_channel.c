@@ -31,7 +31,7 @@ static bool read_room(const ev_view *view, const ev_head *head, switch_room *roo
 static void agree(ev_out *out, const channels_switch_asked *event, const switch_list_sum *sum) {
     editorial_switch_agreed agreed = {.conn = event->conn, .person = event->person, .count = sum->count, .channel = event->channel};
     memcpy(agreed.code, sum->code, sizeof agreed.code);
-    (void)notice_setup_emit_switch_agreed(out, &agreed);
+    notice_setup_emit_switch_agreed(out, &agreed);
 }
 
 void notice_setup_on_switch_asked(const ev_view *view, const ev_head *head, const channels_switch_asked *event, ev_out *out) {

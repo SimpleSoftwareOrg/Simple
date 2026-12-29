@@ -462,6 +462,6 @@ bool chan_sync_emit_alert(ev_out *out, const channels_alert *event) {
     ev_commit(out);
     return true;
 }
-bool chan_sync_emit_refused(ev_out *out, const channels_story_refused *event) { unsigned char *payload = ev_reserve(out, CHANNELS_STORY_REFUSED, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+void chan_sync_emit_refused(ev_out *out, const channels_story_refused *event) { unsigned char *payload = ev_reserve(out, CHANNELS_STORY_REFUSED, sizeof *event);
+    if (payload == NULL) return; memcpy(payload, event, sizeof *event); ev_commit(out);
 }

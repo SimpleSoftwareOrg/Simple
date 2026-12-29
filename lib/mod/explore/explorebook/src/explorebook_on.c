@@ -95,7 +95,7 @@ static void unpause_sim_on_close(const explorebook_book *book, const explore_cas
     explore_paused pause = {.case_number = event->case_number, .target = event->target,
                             .cases = book->cases_since_limit, .limit = explorebook_effective_limit(book),
                             .is_on = 0, .why = EXPLORE_PAUSE_SIMULATION};
-    (void)explorebook_emit_paused(out, &pause);
+    explorebook_emit_paused(out, &pause);
 }
 
 void explorebook_on_case_closed(const ev_view *view, const ev_head *head, const explore_case_closed *event, ev_out *out) {
@@ -116,7 +116,7 @@ void explorebook_on_limit_set(const ev_view *view, const ev_head *head, const ex
                             .is_on = 0, .why = EXPLORE_PAUSE_LIMIT};
     uint8_t reason = explorebook_limit_refusal(event);
     if (reason != 0) explorebook_refuse(&ctx, reason, &who);
-    else if (book != NULL && book->limit_paused != 0) (void)explorebook_emit_paused(out, &pause);
+    else if (book != NULL && book->limit_paused != 0) explorebook_emit_paused(out, &pause);
 }
 
 void explorebook_on_rule_named(const ev_view *view, const ev_head *head, const explore_rule_named *event, ev_out *out) {
@@ -217,7 +217,7 @@ void explorebook_on_switched(const ev_view *view, const ev_head *head, const exp
                             .is_on = event->is_on == 0 ? 1 : 0, .why = EXPLORE_PAUSE_PERSON};
     uint8_t reason = switched_refusal(book, event);
     if (reason != 0) explorebook_refuse(&ctx, reason, &who);
-    else (void)explorebook_emit_paused(out, &pause);
+    else explorebook_emit_paused(out, &pause);
 }
 
 void explorebook_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

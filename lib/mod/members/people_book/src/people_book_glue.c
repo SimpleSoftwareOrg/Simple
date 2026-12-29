@@ -475,20 +475,18 @@ bool people_book_emit_act_ended(ev_out *out, const acts_ended *event) {
     return true;
 }
 
-bool people_book_emit_gone(ev_out *out, const caller_gone *event) {
+void people_book_emit_gone(ev_out *out, const caller_gone *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_BOOK_SLOT_GONE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool people_book_emit_refused(ev_out *out, const caller_refused_sealed *event) {
+void people_book_emit_refused(ev_out *out, const caller_refused_sealed *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_BOOK_SLOT_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *people_book_emit_known(ev_out *out, const caller_known_sealed *event, uint32_t tail_bytes) {

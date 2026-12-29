@@ -69,8 +69,8 @@ __attribute__((warn_unused_result)) const posting_ask_access *notice_setup_read_
 __attribute__((warn_unused_result)) const notices_state *notice_setup_read_notices(const ev_view *view);
 __attribute__((warn_unused_result)) const posting_setup_state *notice_setup_read_owners(const ev_view *view);
 __attribute__((warn_unused_result)) bool notice_setup_emit_notices_set(ev_out *out, const editorial_notices_set *event);
-__attribute__((warn_unused_result)) bool notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event);
-__attribute__((warn_unused_result)) bool notice_setup_emit_switch_agreed(ev_out *out, const editorial_switch_agreed *event);
+void notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event);
+void notice_setup_emit_switch_agreed(ev_out *out, const editorial_switch_agreed *event);
 __attribute__((warn_unused_result)) unsigned char *notice_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool notice_setup_times(notice_setup_run *run, editorial_notices_set *settings);

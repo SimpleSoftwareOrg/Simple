@@ -267,10 +267,10 @@ bool publications_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-bool publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event) {
+void publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_IN_FLIGHT, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *publications_emit_pub_live(ev_out *out, const editorial_pub_live *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_LIVE, EDITORIAL_PUB_LIVE_BYTES + tail_bytes);
@@ -282,18 +282,18 @@ unsigned char *publications_emit_pub_failed(ev_out *out, const editorial_pub_fai
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool publications_emit_pub_unknown(ev_out *out, const editorial_pub_unknown *event) {
+void publications_emit_pub_unknown(ev_out *out, const editorial_pub_unknown *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_UNKNOWN, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *publications_emit_pub_waits_person(ev_out *out, const editorial_pub_waits_person *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_WAITS_PERSON, EDITORIAL_PUB_WAITS_PERSON_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool publications_emit_rejected(ev_out *out, const editorial_rejected *event) {
+void publications_emit_rejected(ev_out *out, const editorial_rejected *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }

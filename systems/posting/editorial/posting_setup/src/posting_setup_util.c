@@ -42,7 +42,7 @@ void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uin
     audit.setting_kind = run->setting;
     audit.outcome = outcome;
     audit.reason = reason;
-    (void)posting_setup_emit_setup_audited(run->out, &audit);
+    posting_setup_emit_setup_audited(run->out, &audit);
 }
 
 void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec *spec) {

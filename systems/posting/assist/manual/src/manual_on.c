@@ -24,15 +24,15 @@ static void emit_manual_outcome(ev_out *out, const manual_outcome *outcome) {
         if (outcome->emits[idx].kind == ASSIST_MANUAL_OPENED && outcome->emits[idx].len == sizeof(assist_manual_opened)) {
             assist_manual_opened opened;
             memcpy(&opened, outcome->emits[idx].payload, sizeof opened);
-            (void)manual_emit_opened(out, &opened);
+            manual_emit_opened(out, &opened);
         } else if (outcome->emits[idx].kind == ASSIST_MANUAL_ALERTED && outcome->emits[idx].len == sizeof(assist_manual_alerted)) {
             assist_manual_alerted alerted;
             memcpy(&alerted, outcome->emits[idx].payload, sizeof alerted);
-            (void)manual_emit_alerted(out, &alerted);
+            manual_emit_alerted(out, &alerted);
         } else if (outcome->emits[idx].kind == ASSIST_REJECTED && outcome->emits[idx].len == sizeof(assist_rejected)) {
             assist_rejected rejected;
             memcpy(&rejected, outcome->emits[idx].payload, sizeof rejected);
-            (void)manual_emit_rejected(out, &rejected);
+            manual_emit_rejected(out, &rejected);
         }
     }
 }
@@ -42,7 +42,7 @@ static void reject_manual_pending_due(ev_out *out, const uint8_t pub_id[ASSIST_I
     memset(&rejected, 0, sizeof rejected);
     memcpy(rejected.subject, pub_id, ASSIST_ID_BYTES);
     rejected.reason = reason;
-    (void)manual_emit_rejected(out, &rejected);
+    manual_emit_rejected(out, &rejected);
 }
 
 static void open_pending_due(const posting_content_state *content, const manual_state *state, uint32_t idx,

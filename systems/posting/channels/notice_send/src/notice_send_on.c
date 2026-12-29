@@ -26,13 +26,13 @@ void notice_send_on_clock_tick(const ev_view *view, const ev_head *head, const c
     if (state == NULL || state->is_waiting == 0u) return;
     if (state->enabled == 0u || !notice_send_chat_valid(state->chat_id)) {
         refused.number = state->number;
-        (void)notice_send_emit_notice_ended(out, &refused);
+        notice_send_emit_notice_ended(out, &refused);
         return;
     }
     arg = (notice_send_arg){.chat_id = state->chat_id, .number = state->number};
     want.call = state->number;
     memcpy(want.arg, &arg, sizeof want.arg);
-    (void)notice_send_emit_outcall_want(out, &want);
+    notice_send_emit_outcall_want(out, &want);
 }
 
 static uint8_t why_not(const notice_send_state *state, const ev_head *head, const outcall_go *event) {
@@ -54,7 +54,7 @@ static void refuse(ev_out *out, const ev_head *head, uint8_t why) {
     const notice_send_verdict verdict = {.result = CHANNELS_NOTICE_NOT_SENT, .why = why};
     outcall_result result = {.go_seq = head->seq, .outcome = OUTCALL_OUTCOME_REFUSED};
     memcpy(result.done_arg, &verdict, sizeof verdict);
-    (void)notice_send_emit_outcall_result(out, &result);
+    notice_send_emit_outcall_result(out, &result);
 }
 
 static unsigned char *put_bytes(unsigned char *place, const void *bytes, size_t len) {
@@ -128,7 +128,7 @@ void notice_send_on_outcall_answered(const ev_view *view, const ev_head *head, c
     verdict = notice_send_judge(&answer, room->arena, sizeof room->arena);
     result.outcome = outcome_of(&verdict);
     memcpy(result.done_arg, &verdict, sizeof verdict);
-    (void)notice_send_emit_outcall_result(out, &result);
+    notice_send_emit_outcall_result(out, &result);
 }
 
 static bool ends_all(const notice_send_state *state, const channels_notice_ended *ended) {
@@ -146,5 +146,5 @@ void notice_send_on_outcall_done(const ev_view *view, const ev_head *head, const
     if (event->service != CHANNELS_SERVICE_NOTICE || event->operation != CHANNELS_OP_NOTICE || state == NULL) return;
     ended = notice_send_ended_of(event);
     ended.stopped = ends_all(state, &ended) ? 1u : 0u;
-    (void)notice_send_emit_notice_ended(out, &ended);
+    notice_send_emit_notice_ended(out, &ended);
 }

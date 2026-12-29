@@ -76,10 +76,9 @@ const people_members *looks_read_members(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(people_members));
 }
 
-bool looks_emit_noted(ev_out *out, const looks_noted *event) {
+void looks_emit_noted(ev_out *out, const looks_noted *event) {
     unsigned char *payload = ev_reserve(out, LOOKS_SLOT_NOTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

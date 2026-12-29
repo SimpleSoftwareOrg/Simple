@@ -101,20 +101,18 @@ bool notice_setup_emit_notices_set(ev_out *out, const editorial_notices_set *eve
     return true;
 }
 
-bool notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event) {
+void notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SETUP_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool notice_setup_emit_switch_agreed(ev_out *out, const editorial_switch_agreed *event) {
+void notice_setup_emit_switch_agreed(ev_out *out, const editorial_switch_agreed *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SWITCH_AGREED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *notice_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

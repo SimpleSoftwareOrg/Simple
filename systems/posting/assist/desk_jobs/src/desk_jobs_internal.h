@@ -45,8 +45,8 @@ void desk_jobs_jobs_on_clock_wake(void *state, const ev_head *head, const clock_
 
 __attribute__((warn_unused_result)) const posting_content_state *desk_jobs_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) const desk_jobs_state *desk_jobs_read_state(const ev_view *view);
-__attribute__((warn_unused_result)) bool desk_jobs_emit_opened(ev_out *out, const assist_job_opened *event);
-__attribute__((warn_unused_result)) bool desk_jobs_emit_rejected(ev_out *out, const assist_rejected *event);
+void desk_jobs_emit_opened(ev_out *out, const assist_job_opened *event);
+void desk_jobs_emit_rejected(ev_out *out, const assist_rejected *event);
 void desk_jobs_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out);
 void desk_jobs_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 

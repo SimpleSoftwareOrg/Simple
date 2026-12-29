@@ -26,13 +26,13 @@ static void report_many(const ev_view *view, const stepguard_rule *rule, const s
                            .module = worst->module, .kind = worst->kind, .emit_kind = worst->emit_kind,
                            .of_kind = window.by_row[index], .system = ev_view_system(view)};
     if (counts->told != 0 || window.count < limit_of(rule)) return;
-    (void)stepguard_emit_many(out, &many);
+    stepguard_emit_many(out, &many);
 }
 
 static void report_quiet(const ev_view *view, const stepguard_counts *counts, ev_out *out) {
     stepguard_quiet quiet = {.last_us = counts->last_us, .count = counts->episode, .system = ev_view_system(view)};
     if (counts->told == 0 || counts->calm_s != 0) return;
-    (void)stepguard_emit_quiet(out, &quiet);
+    stepguard_emit_quiet(out, &quiet);
 }
 
 void stepguard_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

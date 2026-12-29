@@ -115,10 +115,9 @@ unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint3
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
 
-bool gbp_emit_result(ev_out *out, const outcall_result *event) {
-    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event); if (payload == NULL) return false;
+void gbp_emit_result(ev_out *out, const outcall_result *event) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event); if (payload == NULL) return;
     memcpy(payload, event, sizeof *event); ev_commit(out);
-    return true;
 }
 
 unsigned char *gbp_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {

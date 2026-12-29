@@ -131,7 +131,7 @@ __attribute__((warn_unused_result)) unsigned char *manual_ask_emit_link_recorded
 __attribute__((warn_unused_result)) bool manual_ask_emit_closed(ev_out *out, const assist_manual_closed *event);
 __attribute__((warn_unused_result)) unsigned char *manual_ask_emit_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool manual_ask_emit_blob_close(ev_out *out, const io_blob_close *event);
-__attribute__((warn_unused_result)) bool manual_ask_emit_audited(ev_out *out, const assist_manual_audited *event);
+void manual_ask_emit_audited(ev_out *out, const assist_manual_audited *event);
 __attribute__((warn_unused_result)) unsigned char *manual_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

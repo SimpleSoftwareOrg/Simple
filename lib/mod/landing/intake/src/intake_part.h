@@ -87,9 +87,9 @@ void intake_book_on_clock_wake(intake_book *book, const ev_head *head, const clo
 void intake_book_on_started(intake_book *book, const ev_head *head, const ev_started *event);
 
 __attribute__((warn_unused_result)) const intake_book *intake_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool intake_emit_answered(ev_out *out, const landing_answered *event);
-__attribute__((warn_unused_result)) bool intake_emit_joined(ev_out *out, const landing_joined *event);
-__attribute__((warn_unused_result)) bool intake_emit_held(ev_out *out, const landing_held *event);
+void intake_emit_answered(ev_out *out, const landing_answered *event);
+void intake_emit_joined(ev_out *out, const landing_joined *event);
+void intake_emit_held(ev_out *out, const landing_held *event);
 __attribute__((warn_unused_result)) unsigned char *intake_emit_offered(ev_out *out, const landing_offered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *intake_emit_left(ev_out *out, const landing_left *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *intake_emit_fit_wanted(ev_out *out, const landing_fit_wanted *event, uint32_t tail_bytes);

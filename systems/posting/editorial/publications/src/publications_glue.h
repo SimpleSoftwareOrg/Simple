@@ -72,13 +72,13 @@ __attribute__((warn_unused_result)) const posts_state *publications_read_posts(c
 __attribute__((warn_unused_result)) const drafting_state *publications_read_drafting(const ev_view *view);
 __attribute__((warn_unused_result)) const rules_state *publications_read_rules(const ev_view *view);
 __attribute__((warn_unused_result)) bool publications_emit_pub_due(ev_out *out, const editorial_pub_due *event);
-__attribute__((warn_unused_result)) bool publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event);
+void publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event);
 __attribute__((warn_unused_result)) unsigned char *publications_emit_pub_live(ev_out *out, const editorial_pub_live *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *publications_emit_pub_failed(ev_out *out, const editorial_pub_failed *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool publications_emit_pub_unknown(ev_out *out, const editorial_pub_unknown *event);
+void publications_emit_pub_unknown(ev_out *out, const editorial_pub_unknown *event);
 __attribute__((warn_unused_result)) unsigned char *publications_emit_pub_waits_person(ev_out *out, const editorial_pub_waits_person *event,
                                                                                       uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool publications_emit_rejected(ev_out *out, const editorial_rejected *event);
+void publications_emit_rejected(ev_out *out, const editorial_rejected *event);
 void publications_on_pub_due_checked(const ev_view *view, const ev_head *head, const editorial_pub_due_wanted *event, ev_out *out);
 void publications_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out);
 void publications_on_pub_flight_report(const ev_view *view, const ev_head *head, const editorial_pub_flight_report *event, ev_out *out);

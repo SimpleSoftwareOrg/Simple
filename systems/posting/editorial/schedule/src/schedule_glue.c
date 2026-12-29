@@ -212,34 +212,30 @@ const rules_state *schedule_read_rules(const ev_view *view) {
     return ev_view_state(view, 4, sizeof(rules_state));
 }
 
-bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event) {
+void schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POST_SCHEDULED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event) {
+void schedule_emit_rejected(ev_out *out, const editorial_rejected *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
+void schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_DUE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event) {
+void schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POST_MISSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

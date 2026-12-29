@@ -103,12 +103,11 @@ bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *eve
     return true;
 }
 
-bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {
+void posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POSTING_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

@@ -87,7 +87,7 @@ void chan_picture_on_go(const ev_view *view, const ev_head *head, const outcall_
     outcall_result refused = {.go_seq = head->seq, .outcome = OUTCALL_OUTCOME_REFUSED};
     if (event->service != CHANNELS_SERVICE_PICTURE || chan_picture_read_state(view) == NULL) return;
     if (picture_ask(view, head, event, out)) return;
-    (void)chan_picture_emit_result(out, &refused);
+    chan_picture_emit_result(out, &refused);
 }
 
 static posting_picture_said picture_judge(const outcall_answered *event) {
@@ -106,5 +106,5 @@ void chan_picture_on_answered(const ev_view *view, const ev_head *head, const ou
     if (slot == CHANNELS_CHANNELS_MAX) return;
     result.done_arg[0] = picture_judge(event) & UINT8_MAX;
     if (event->status == 429u) result.outcome = OUTCALL_OUTCOME_LIMITED;
-    (void)chan_picture_emit_result(out, &result);
+    chan_picture_emit_result(out, &result);
 }
