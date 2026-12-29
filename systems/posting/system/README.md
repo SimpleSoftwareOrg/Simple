@@ -146,7 +146,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 
 ## For drivers
 
-`posting_key_owner(context, email)`, `posting_key_change(context, number)` and `posting_key_page(context)` read the system's state on
+`posting_key_owner(system, email)`, `posting_key_change(system, number)` and `posting_key_page(system)` read the state of the system that they are given (`&posting_system`, or the one that runs in its place) on
 the host's thread: the person number of the active owner with an e-mail (0 before owners are known), the number of the last folded
 change of a key (0 when there is none), and the last folded address of the key page (empty when the page is off).
 `posting_key_rules(count)` gives the constant table of the keys that the list shows, for the page that sets them; it holds no value.
@@ -160,3 +160,12 @@ change of a key (0 when there is none), and the last folded address of the key p
   tools 0..4, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
   switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `posting_rows.h` holds the tables, `posting_states.h` and `posting_states.c` the states: one struct,
+`posting_memory`, the only writable data of the package. `posting_system.c` is the form that is linked into a program; `posting_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `posting_rows.h` and a member
+in `posting_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/posting_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

@@ -10,6 +10,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/channels/catalog/channels_keys.h"
 #include "systems/posting/channels/catalog/channels_store.h"
+#include "systems/posting/system/posting_key_room.h"
 #include "systems/posting/system/posting_system.h"
 
 _Static_assert(sizeof(channels_key_page) + CHANNELS_KEY_PAGE_MAX <= KEYSERVE_EVENT_BYTES, "the longest page event fits the driver");
@@ -51,6 +52,7 @@ static uint32_t clubd_key_page_event(core_str_t address, unsigned char *bytes, u
 }
 
 static posting_key_row clubd_key_rows[POSTING_KEY_ROWS_MAX];
+static posting_key_room clubd_key_room;
 
 static void clubd_key_row(const keyserve_row *served, posting_key_row *row) {
     const keybook_rule *rule = served->rule;
@@ -64,8 +66,8 @@ static void clubd_key_row(const keyserve_row *served, posting_key_row *row) {
 }
 
 static bool clubd_key_screen(const void *context, const keyserve_view *view, core_buf_t *text) {
-    posting_key_ask ask = {.email = view->email, .run = view->run, .rows = clubd_key_rows, .row_count = view->row_count,
-                           .person = view->person, .again = view->again};
+    posting_key_ask ask = {.email = view->email, .run = view->run, .rows = clubd_key_rows, .room = &clubd_key_room,
+                           .row_count = view->row_count, .person = view->person, .again = view->again};
     if (view->row_count > POSTING_KEY_ROWS_MAX) return false;
     for (size_t index = 0; index < view->row_count; index++) clubd_key_row(&view->rows[index], &clubd_key_rows[index]);
     return posting_key_screen(context, &ask, text);
@@ -84,7 +86,7 @@ static bool clubd_key_event_valid(uint16_t kind, const unsigned char *bytes, uin
 
 const root_key_page clubd_key_page = {
     .rules = posting_key_rules,
-    .asks = {.context = NULL, .owner = posting_key_owner, .known = posting_key_change, .page = posting_key_page},
+    .asks = {.context = &posting_system, .owner = posting_key_owner, .known = posting_key_change, .page = posting_key_page},
     .events = {.system = CLUB_POSTING,
                .changed_kind = CHANNELS_KEY_CHANGED,
                .page_kind = CHANNELS_KEY_PAGE,
@@ -94,7 +96,7 @@ const root_key_page clubd_key_page = {
     .page = {.bytes = clubd_keys_page, .len = CLUBD_KEYS_PAGE_BYTES},
     .script = {.bytes = clubd_keys_script, .len = CLUBD_KEYS_SCRIPT_BYTES},
     .style = {.bytes = clubd_keys_style, .len = CLUBD_KEYS_STYLE_BYTES},
-    .screen = {.context = NULL, .write = clubd_key_screen},
+    .screen = {.context = &posting_system, .write = clubd_key_screen},
     .shell = {.bytes = clubd_keys_shell, .len = CLUBD_KEYS_SHELL_BYTES},
 };
 

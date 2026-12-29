@@ -12,7 +12,7 @@ static posting_bench look_bench;
 
 static posting_key_look look_at(ctest_t *test, uint32_t number) {
     posting_key_look look;
-    CHECK(test, posting_key_look_of(NULL, number, &look));
+    CHECK(test, posting_key_look_of(&posting_system, number, &look));
     return look;
 }
 
@@ -43,8 +43,8 @@ static void t_without_a_store_nothing_is_known(ctest_t *test) {
     CHECK_EQ_U64(test, look.post_waits, 0);
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_TEST).has_channel, 0);
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_STAFF).has_channel, 0);
-    CHECK(test, !posting_key_look_of(NULL, 0u, &look));
-    CHECK(test, !posting_key_look_of(NULL, 33u, &look));
+    CHECK(test, !posting_key_look_of(&posting_system, 0u, &look));
+    CHECK(test, !posting_key_look_of(&posting_system, 33u, &look));
 }
 
 static void t_the_look_follows_the_store(ctest_t *test) {

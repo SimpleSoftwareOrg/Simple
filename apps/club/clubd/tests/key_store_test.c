@@ -91,7 +91,7 @@ static bool memory_holds(const char *text) {
 
 static uint8_t store_in_the_log(void) {
     posting_key_look look;
-    return posting_key_look_of(NULL, 1u, &look) ? look.store : UINT8_MAX;
+    return posting_key_look_of(&posting_system, 1u, &look) ? look.store : UINT8_MAX;
 }
 
 static void t_what_the_store_is_goes_into_the_log(ctest_t *test) {

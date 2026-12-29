@@ -7,6 +7,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/system/posting_key_room.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -16,6 +17,7 @@ enum { KEYS_SYS_BUFFER = 1024, KEYS_SYS_TEXT = 8192, KEYS_SYS_RUN = 8, KEYS_SYS_
 static const char KEYS_SYS_MARK[] = "7046831952:MarkedValueThatMustNeverBeSeenAbc";
 static const char KEYS_SYS_OWNER[] = "owner@club.example";
 
+static posting_key_room keys_sys_room;
 static posting_bench keys_sys_bench;
 static keybook keys_sys_book;
 static _Alignas(8) unsigned char keys_sys_buffer[KEYS_SYS_BUFFER];
@@ -33,7 +35,7 @@ static bool posting_keys_sys_marked(const void *area, size_t area_bytes) {
 }
 
 static uint32_t posting_keys_sys_owner(const char *email) {
-    return posting_key_owner(NULL, core_str_from_cstr(email));
+    return posting_key_owner(&posting_system, core_str_from_cstr(email));
 }
 
 static void posting_keys_sys_open(ctest_t *test) {
@@ -133,12 +135,12 @@ static void t_posting_keys_sys_an_owner_sees_the_list_and_staff_do_not(ctest_t *
 static const char *posting_keys_sys_screen(ctest_t *test) {
     posting_key_row row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN,
                          .source = KEYBOOK_SOURCE_PERSON, .set = true, .person = 1u, .seconds = 1766480400u};
-    posting_key_ask ask = {.rows = &row, .row_count = 1u, .person = 1u};
+    posting_key_ask ask = {.rows = &row, .row_count = 1u, .room = &keys_sys_room, .person = 1u};
     core_buf_t text;
     row.service = core_str_from_cstr("Telegram");
     row.title = core_str_from_cstr("Bot token");
     CHECK(test, core_buf_init(&text, keys_sys_text, sizeof keys_sys_text));
-    CHECK(test, posting_key_screen(NULL, &ask, &text));
+    CHECK(test, posting_key_screen(&posting_system, &ask, &text));
     return keys_sys_text;
 }
 
@@ -150,22 +152,22 @@ static void t_posting_keys_sys_the_screen_tells_the_time_in_the_zone_and_guesses
     CHECK_EQ_I64(test, posting_bench_step(&keys_sys_bench, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
     CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 11:00") != NULL);
     CHECK(test, strstr(keys_sys_text, "Used by") == NULL);
-    CHECK(test, !posting_key_screen(NULL, NULL, NULL));
+    CHECK(test, !posting_key_screen(&posting_system, NULL, NULL));
 }
 
 static void t_posting_keys_sys_a_driver_reads_owner_change_and_page(ctest_t *test) {
     core_str_t page;
     posting_keys_sys_open(test);
     CHECK_EQ_U64(test, posting_keys_sys_owner(KEYS_SYS_OWNER), 0);
-    CHECK_EQ_U64(test, posting_key_change(NULL, 1u), 0);
-    CHECK_EQ_U64(test, posting_key_page(NULL).len, 0);
+    CHECK_EQ_U64(test, posting_key_change(&posting_system, 1u), 0);
+    CHECK_EQ_U64(test, posting_key_page(&posting_system).len, 0);
     posting_keys_sys_fill(test);
     CHECK_EQ_U64(test, posting_keys_sys_owner("Owner@Club.EXAMPLE"), 1);
     CHECK_EQ_U64(test, posting_keys_sys_owner("staff@club.example"), 0);
-    CHECK_EQ_U64(test, posting_key_change(NULL, 1u), 1);
-    CHECK_EQ_U64(test, posting_key_change(NULL, 2u), 0);
-    CHECK_EQ_U64(test, posting_key_change(NULL, 99u), 0);
-    page = posting_key_page(NULL);
+    CHECK_EQ_U64(test, posting_key_change(&posting_system, 1u), 1);
+    CHECK_EQ_U64(test, posting_key_change(&posting_system, 2u), 0);
+    CHECK_EQ_U64(test, posting_key_change(&posting_system, 99u), 0);
+    page = posting_key_page(&posting_system);
     CHECK_EQ_MEM(test, page.ptr, page.len, "https://keys.club.example/keys", 30);
 }
 
@@ -237,7 +239,7 @@ static void t_posting_keys_sys_two_replays_give_the_same_state_and_answer(ctest_
     for (uint32_t round = 0u; round < 2u; round++) {
         CHECK(test, posting_bench_restart(&keys_sys_bench));
         keys_sys_starts = 3u + round;
-        CHECK_EQ_U64(test, posting_key_change(NULL, 1u), 1);
+        CHECK_EQ_U64(test, posting_key_change(&posting_system, 1u), 1);
         CHECK_EQ_U64(test, posting_keys_sys_owner(KEYS_SYS_OWNER), 1);
         CHECK_EQ_U64(test, posting_keys_sys_ask(test, 1u, "{}"), 0);
         CHECK_EQ_STR(test, keys_sys_text, keys_sys_before);

@@ -1,0 +1,82 @@
+#ifndef SYSTEMS_POSTING_SYSTEM_POSTING_STATES_H
+#define SYSTEMS_POSTING_SYSTEM_POSTING_STATES_H
+
+#include "lib/mod/call/call.h"
+#include "lib/mod/declare/declare.h"
+#include "lib/mod/outcall/outcall.h"
+#include "systems/posting/assist/desk_ask/desk_ask.h"
+#include "systems/posting/assist/desk_jobs/desk_jobs.h"
+#include "systems/posting/assist/desk_setup/desk_setup.h"
+#include "systems/posting/assist/manual/manual.h"
+#include "systems/posting/assist/manual_ask/manual_ask.h"
+#include "systems/posting/channels/chan_keys/chan_keys.h"
+#include "systems/posting/channels/chan_picture/chan_picture.h"
+#include "systems/posting/channels/chan_sends/chan_sends.h"
+#include "systems/posting/channels/chan_setup/chan_setup.h"
+#include "systems/posting/channels/chan_sync/chan_sync.h"
+#include "systems/posting/channels/chan_watch/chan_watch.h"
+#include "systems/posting/channels/facebook/facebook.h"
+#include "systems/posting/channels/gbp/gbp.h"
+#include "systems/posting/channels/instagram/instagram.h"
+#include "systems/posting/channels/notice_send/notice_send.h"
+#include "systems/posting/channels/telegram/telegram.h"
+#include "systems/posting/channels/viber/viber_parse.h"
+#include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/notices/notices.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_ask/posting_ask.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_setup/posting_setup.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+
+typedef struct posting_states {
+    posting_content_state shared_content;
+    posts_state posts;
+    publications_state publications;
+    pub_marks_state pub_marks;
+    pub_follow_state pub_follow;
+    schedule_state schedule;
+    week_batch_state week_batch;
+    editorial_rules_state rules;
+    drafting_state drafting;
+    posting_ask_state tool_ask;
+    posting_alerts_state alerts;
+    posting_facts_state facts;
+    notices_state notices;
+    posting_setup_state editorial_setup;
+    declare_state editorial_declare;
+    call_state editorial_call;
+    chan_sync_state chan_sync;
+    chan_watch_state chan_watch;
+    chan_sends_state chan_sends;
+    outcall_state outcall;
+    telegram_state telegram;
+    viber_state viber;
+    facebook_state facebook;
+    instagram_state instagram;
+    gbp_state gbp;
+    chan_setup_state channels_setup;
+    chan_keys_state channels_keys;
+    notice_send_state notice_send;
+    chan_picture_state chan_picture;
+    declare_state channels_declare;
+    call_state channels_call;
+    desk_jobs_state desk_jobs;
+    manual_state manual;
+    desk_ask_state desk_ask;
+    manual_ask_state manual_ask;
+    desk_setup_state assist_setup;
+    declare_state assist_declare;
+    call_state assist_call;
+} posting_states;
+
+extern posting_states posting_memory;
+
+#endif

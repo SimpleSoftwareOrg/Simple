@@ -5,12 +5,14 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/keybook/keybook.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/system/posting_key_room.h"
 #include "systems/posting/system/posting_system.h"
 
 enum { KEY_ROWS_TEXT = 8192, KEY_ROWS_RUN = 8, KEY_ROWS_HEX = 2 * KEYBOOK_FINGERPRINT_BYTES + 1 };
 
 static const char KEY_ROWS_MARK[] = "7046831952:MarkedValueThatMustNeverBeSeenAbc";
 
+static posting_key_room key_rows_room;
 static keybook key_rows_book;
 static char key_rows_text[KEY_ROWS_TEXT];
 
@@ -30,14 +32,14 @@ static void posting_key_rows_hex(const uint8_t *bytes, size_t count, char *hex) 
 static void posting_key_rows_screen(ctest_t *test, const keybook_fact *fact) {
     posting_key_row row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN, .source = fact->source,
                            .change = fact->change, .person = fact->person, .seconds = fact->seconds, .set = fact->set};
-    posting_key_ask ask = {.rows = &row, .row_count = 1u, .person = 1u};
+    posting_key_ask ask = {.rows = &row, .row_count = 1u, .room = &key_rows_room, .person = 1u};
     core_buf_t text;
     memcpy(row.check_code, fact->fingerprint, sizeof row.check_code);
     row.service = core_str_from_cstr("Telegram");
     row.title = core_str_from_cstr("Bot token");
     memset(key_rows_text, 0, sizeof key_rows_text);
     CHECK(test, core_buf_init(&text, key_rows_text, sizeof key_rows_text - 1u));
-    CHECK(test, posting_key_screen(NULL, &ask, &text));
+    CHECK(test, posting_key_screen(&posting_system, &ask, &text));
 }
 
 static void t_posting_key_rows_the_screen_holds_the_check_code_and_nothing_more_of_a_value(ctest_t *test) {
@@ -109,7 +111,7 @@ static void posting_key_room_full(ctest_t *test, bool set) {
     static posting_key_row rows[POSTING_KEYS_ROWS];
     static char email[KEY_ROOM_EMAIL + 1];
     static char page[65536];
-    posting_key_ask ask = {.rows = rows, .row_count = POSTING_KEYS_ROWS, .person = 1u};
+    posting_key_ask ask = {.rows = rows, .row_count = POSTING_KEYS_ROWS, .room = &key_rows_room, .person = 1u};
     core_buf_t text;
     memset(email, 'a', KEY_ROOM_EMAIL);
     ask.email = core_str_from_cstr(email);
@@ -117,7 +119,7 @@ static void posting_key_room_full(ctest_t *test, bool set) {
     for (size_t index = 0u; index < POSTING_KEYS_ROWS; index++) posting_key_room_row(index, set, &rows[index]);
     memset(page, 0, sizeof page);
     CHECK(test, core_buf_init(&text, page, sizeof page - 1u));
-    CHECK(test, posting_key_screen(NULL, &ask, &text));
+    CHECK(test, posting_key_screen(&posting_system, &ask, &text));
     key_room_count count = posting_key_room_counted(page);
     CHECK(test, count.components > 0u && count.components <= KEY_ROOM_COMPONENTS);
     CHECK(test, count.values > 0u && count.values <= KEY_ROOM_VALUES);
