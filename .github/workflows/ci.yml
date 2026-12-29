@@ -1198,11 +1198,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/main-red.sh write "$RUNNER_TEMP/red"
 
+  # Its output `turn` changes with every merge: two deploys after each other have different groups, the later one gets ready on the VM while
+  # the earlier one is watched there and then takes over (docs/ci.md, `deploy`). A third waits for its group, and a fourth takes its place.
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-prod-promote
+      group: rb-prod-ci-green
       queue: max
     timeout-minutes: 10
     permissions:
@@ -1212,6 +1214,7 @@ jobs:
       attestations: write
     outputs:
       found: ${{ steps.fetch.outputs.found }}
+      turn: ${{ steps.fetch.outputs.turn }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1259,7 +1262,7 @@ jobs:
     timeout-minutes: 90
     environment: production
     concurrency:
-      group: production
+      group: production-${{ needs.promote.outputs.turn == '1' && '1' || '0' }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -1294,15 +1297,15 @@ jobs:
         run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA"
 
   # The VM could not be reached from the runner of `deploy`, and nothing was sent (deploy.sh, AGAIN): the same clubd once more, from a fresh
-  # runner with another address. It needs `deploy` alone, so it takes its place in the group right after it, before a later push's deploy.
+  # runner with another address, in the group of `deploy`. A later push deploys in the other one and may be first: then this one has nothing to do.
   deploy-again:
     if: needs.deploy.outputs.unreachable == 'true'
-    needs: deploy
+    needs: [promote, deploy]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: production
     concurrency:
-      group: production
+      group: production-${{ needs.promote.outputs.turn == '1' && '1' || '0' }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -1341,7 +1344,7 @@ jobs:
     timeout-minutes: 90
     environment: production
     concurrency:
-      group: production
+      group: production-${{ needs.promote.outputs.turn == '1' && '1' || '0' }}
       cancel-in-progress: false
     permissions:
       contents: read

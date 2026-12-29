@@ -288,13 +288,16 @@ def stand(**red): # RED: the runs of these entries are not listed as green, or t
     answer("artifact/clubd.sha256", subprocess.run(["sha256sum"], input="clubd", capture_output=True, text=True).stdout)
 
 
-def push(sha, before, switch, event="push"):
+def push(sha, before, switch, event="push", history=work / "none"):
     code, out, _ = run(ci / "tested.sh", event, "refs/heads/main", sha, before, cwd=tree, QUEUE_SELECTS=switch)
     tested = out.strip() if code == 0 else f"exit {code}"
-    code, out, _ = run(ci / "promote.sh", str(work / "clubd"), sha, before, cwd=tree, QUEUE_SELECTS=switch)
+    code, out, _ = run(ci / "promote.sh", str(work / "clubd"), sha, before, cwd=tree, QUEUE_SELECTS=switch, HISTORY=str(history))
+    turn, _, out = out.partition("\n")
+    turns.append(turn)
     return tested, out.strip() if code == 0 else f"exit {code}"
 
 
+turns = []
 YES, NO = ("tested=true", "found=true"), ("tested=false", "found=false")
 stand()
 for switch in ("", "on"):
@@ -313,6 +316,22 @@ stand(c="red")
 same("the entry itself red", ("tested=false", "exit 1"), push(c, old, "on"))
 stand(c="gone")
 same("a push that no group tested", NO, push(c, old, "on"))
+same("merges that cannot be counted are turn 0", {"turn=0"}, set(turns))
+# The turn of a push: even or odd merges on main, whatever was committed on the branches; two after each other never share a group.
+turns.clear()
+story = work / "story"
+there = lambda *words: subprocess.run(["git", "-C", str(story), "-c", "user.name=t", "-c", "user.email=t@localhost", *words], check=True, capture_output=True, text=True).stdout.strip()
+subprocess.run(["git", "init", "-q", "-b", "main", str(story)], check=True)
+there("config", "uploadpack.allowAnySHA1InWant", "true")
+there("commit", "-q", "--allow-empty", "-m", "first")
+for commits in (1, 2, 3):
+    there("checkout", "-q", "-b", f"branch{commits}")
+    for number in range(commits):
+        there("commit", "-q", "--allow-empty", "-m", str(number))
+    there("checkout", "-q", "main")
+    there("merge", "-q", "--no-ff", "-m", "merge", f"branch{commits}")
+    same(f"a push without a group, {commits} commits merged", "found=false", push(there("rev-parse", "HEAD"), "", "", history=story)[1])
+same("the turns of three merges", ["turn=0", "turn=1", "turn=0"], turns)
 shutil.rmtree(work)
 print(f"way-test: {count - bad} of {count} cases ok")
 sys.exit(1 if bad else 0)

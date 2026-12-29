@@ -7,11 +7,19 @@
 # something does not verify. CI_PROMOTE=off (repository variable) always answers found=false. With CI_QUEUE_SELECTS=on (QUEUE_SELECTS here) the merge
 # group tested only what differs from its base (way.sh): unless that base is BEFORE, where main stood before the push, or chain.sh finds every entry
 # between green, the answer is found=false too, and the push deploys after its own tests of everything. GH_TOKEN with actions: read.
+# First it prints turn=0 or turn=1: whether the merges on main up to SHA are even or odd in number, so that two pushes after each other deploy in
+# different concurrency groups and the later one gets ready on the VM while the earlier one is watched. When they cannot be counted it is 0.
 set -euo pipefail
 dir="$1" sha="$2" before="${3:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "promote: '$sha' is not a commit" >&2; exit 1; }
+history="$(mktemp -d)"
+git init -q --bare "$history"
+merges="$(timeout 60 git -C "$history" fetch -q --no-tags --filter=tree:0 "${HISTORY:-https://github.com/$repo}" "$sha" >&2 &&
+  git -C "$history" rev-list --count --first-parent FETCH_HEAD)" || { echo "promote: the merges on main could not be counted: turn 0" >&2; merges=0; }
+rm -rf "$history"
+echo "turn=$((merges % 2))"
 if [ "${CI_PROMOTE:-on}" = off ]; then
   echo "promote: repository variable CI_PROMOTE=off: the push builds clubd itself" >&2
   echo found=false
