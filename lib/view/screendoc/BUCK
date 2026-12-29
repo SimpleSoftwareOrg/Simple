@@ -18,6 +18,7 @@ c_library(
         "src/screendoc_takes.c",
         "src/screendoc_verbatim.c",
         "src/screendoc_walk.c",
+        "src/screendoc_with.c",
     ],
     headers = [
         "screendoc.h",
@@ -103,6 +104,8 @@ c_test(name = "screendoc_shown_test", srcs = ["tests/screendoc_shown_test.c"], d
 c_test(name = "screendoc_weight_test", srcs = ["tests/screendoc_weight_test.c"], deps = [":kit", "//lib/view/screenweight:screenweight"])
 
 c_test(name = "screendoc_compute_test", srcs = ["tests/screendoc_compute_test.c"], deps = [":kit"])
+
+c_test(name = "screendoc_with_test", srcs = ["tests/screendoc_with_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_sized_test", srcs = ["tests/screendoc_sized_test.c"], deps = [":kit"])
 

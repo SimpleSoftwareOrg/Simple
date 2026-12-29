@@ -8,7 +8,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .description = "Shows how many receipts and receipt lines this server keeps for the sales views, how many products "
                     "and categories it knows from the point of sale, and how many receipt lines named a product it does "
                     "not know. Read-only: it changes nothing and calls no outside system.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_receipts",
      .title = "List one night's receipts with their lines",
@@ -18,7 +18,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"the night, "
                "YYYY-MM-DD\"},\"register\":{\"type\":\"string\",\"enum\":[\"door\",\"bar\",\"other\"]},"
                "\"hour\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":23},\"offset\":{\"type\":\"integer\","
-               "\"minimum\":0,\"maximum\":16384}},\"required\":[\"date\"],\"additionalProperties\":false}",
+               "\"minimum\":0,\"maximum\":16384}},\"required\":[\"date\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_products",
      .title = "Show sales per product",
@@ -26,20 +26,20 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                     "or for nights from_date to to_date (at most 62). Filter by category name. Says when the bar's receipt lines "
                     "and its payments disagree. Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\"},\"from_date\":{\"type\":\"string\"},"
-               "\"to_date\":{\"type\":\"string\"},\"category\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+               "\"to_date\":{\"type\":\"string\"},\"category\":{\"type\":\"string\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_categories",
      .title = "Show sales per category",
      .description = "Shows, per point-of-sale category, the quantity sold, the revenue and its share, for one night (date) or "
                     "for nights from_date to to_date (at most 62), with comps at the door and tips apart. Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\"},\"from_date\":{\"type\":\"string\"},"
-               "\"to_date\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+               "\"to_date\":{\"type\":\"string\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_hours",
      .title = "Show one night's sales per hour",
      .description = "Shows one night's sales hour by hour, from noon to noon, split per category. Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"the night, "
-               "YYYY-MM-DD\"}},\"required\":[\"date\"],\"additionalProperties\":false}",
+               "YYYY-MM-DD\"}},\"required\":[\"date\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "backfill_sales_lines",
      .title = "Read past receipt lines again from the point of sale",
@@ -49,7 +49,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                     "it got. A new request replaces the one running. It changes no sales figure, only adds detail.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from_date\":{\"type\":\"string\",\"description\":\"the first "
                "night, YYYY-MM-DD\"},\"to_date\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
-               "\"required\":[\"from_date\",\"to_date\"],\"additionalProperties\":false}",
+               "\"required\":[\"from_date\",\"to_date\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_sales_attendance",
      .title = "Show one night's attendance by entry price and comps",
@@ -59,8 +59,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                     "point-of-sale category named \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 plus those set with set_sales_entries. "
                     "Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"the night, "
-               "YYYY-MM-DD\"},\"hour\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":23}},\"required\":[\"date\"],"
-               "\"additionalProperties\":false}",
+               "YYYY-MM-DD\"},\"hour\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":23}},\"required\":[\"date\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_nights",
      .title = "Show attendance and income per night",
@@ -69,7 +68,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                     "totals over the range. It counts entry products as list_sales_attendance does. Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from_date\":{\"type\":\"string\",\"description\":\"the first "
                "night, YYYY-MM-DD\"},\"to_date\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
-               "\"required\":[\"from_date\",\"to_date\"],\"additionalProperties\":false}",
+               "\"required\":[\"from_date\",\"to_date\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_sales_entries",
      .title = "Set which products are entries",
@@ -78,8 +77,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                     "(at most 8, each once); the list replaces the one set before. An empty list leaves the category alone. "
                     "It changes no sales figure.",
      .schema = "{\"type\":\"object\",\"properties\":{\"products\":{\"type\":\"array\",\"maxItems\":8,\"uniqueItems\":"
-               "true,\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4294967295}}},\"required\":[\"products\"],"
-               "\"additionalProperties\":false}",
+               "true,\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4294967295}}},\"required\":[\"products\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_sales_scheme",
      .title = "Set the visitors per entry ticket for a series or a night",
@@ -97,14 +95,14 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                "\"who the ticket is for, at most 31 bytes\"},\"product\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":"
                "4294967295},\"price\":{\"type\":[\"number\",\"string\"],\"description\":\"euro, 0 to 1000\"},\"visitors\":"
                "{\"type\":\"integer\",\"minimum\":1,\"maximum\":10}},\"required\":[\"visitors\"],\"additionalProperties\":"
-               "false}}},\"required\":[\"rows\"],\"additionalProperties\":false}",
+               "false}}},\"required\":[\"rows\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_sales_schemes",
      .title = "Show the price schemes of the door",
      .description = "Shows every price scheme set with set_sales_scheme (the visitors one entry ticket stands for), per series "
                     "and per night, and the series with an event in the last 30 or the next 60 days that have none. "
                     "Read-only.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
 };
 

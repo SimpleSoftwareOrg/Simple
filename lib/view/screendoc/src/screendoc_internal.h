@@ -17,6 +17,7 @@ __attribute__((warn_unused_result)) const screendoc_kind *screendoc_kind_of(cons
 void screendoc_buttons(screendoc_judge *judge);
 __attribute__((warn_unused_result)) const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name);
 __attribute__((warn_unused_result)) const screendoc_press *screendoc_move_named(core_str_t name);
+void screendoc_with(screendoc_judge *judge);
 void screendoc_parts(screendoc_judge *judge, const json_value_t *list);
 __attribute__((warn_unused_result)) bool screendoc_forms(screendoc *doc, core_arena_t *arena);
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under);
