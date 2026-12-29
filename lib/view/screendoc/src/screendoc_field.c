@@ -7,9 +7,9 @@ static const char field_at[] = "/form/";
 static const char field_fault_at[] = "/form/faults/";
 static const char *const field_binding[] = {"@path"};
 
-static bool field_named(core_str_t path, const char *at, core_str_t *name) {
+static bool field_named(core_str_t path, const char *before_it, core_str_t *name) {
     core_str_t before = {0};
-    return core_str_split_once(path, core_str_from_cstr(at), &before, name) && before.len == 0 && screendoc_name_sound(*name, FIELD_NAME_MAX) &&
+    return core_str_split_once(path, core_str_from_cstr(before_it), &before, name) && before.len == 0 && screendoc_name_sound(*name, FIELD_NAME_MAX) &&
            !core_str_eq(*name, core_str_from_cstr("faults"));
 }
 

@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 
 bool screendoc_only(screendoc_judge *judge, screendoc_where where, const json_value_t *value, screendoc_names names) {
     if (json_type(value) != JSON_OBJECT) {

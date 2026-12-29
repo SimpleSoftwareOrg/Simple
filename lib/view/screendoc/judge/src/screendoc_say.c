@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 
 enum { ECHO_BYTES = 64, NEAR_LETTERS = 4, NEAR_MOST = 4, NEAR_BYTES = 40, NEAR_SHARE = 4, FIRST_PRINTABLE = 0x20, LAST_PRINTABLE = 0x7E, LETTER_CASE = 0x20 };
 

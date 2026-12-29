@@ -97,7 +97,7 @@ static void t_a_page_under_the_shown_one_keeps_it_below(ctest_t *test) {
     kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.900");
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"how\":\"over\",\"surface\":\"p2\"") && blocks_kit_says("\"drop\":[]}"));
-    kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000");
+    kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.61000");
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"how\":\"new\"") && blocks_kit_says("\"drop\":[\"p1\"]}"));
     kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.900");

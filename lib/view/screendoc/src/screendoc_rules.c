@@ -86,13 +86,21 @@ static bool rules_fields(const screendoc_press *press) {
     return (uint32_t)press->take_count + press->may_count <= RULES_FIELDS_MAX;
 }
 
-static bool rules_press(const screendoc_press *press) {
+static bool rules_takes(const screendoc_press *press) {
     uint32_t count = press->take_count + (press->fields ? press->may_count : 0u);
     for (uint32_t index = 0; index < count; index++) {
         if (!rules_text(press->takes[index])) return false;
     }
+    return true;
+}
+
+static bool rules_press_words(const screendoc_press *press) {
     if (press->word == NULL ? press->says != NULL : !rules_text(press->word)) return false;
-    if (press->says != NULL && !rules_text(press->says)) return false;
+    return press->says == NULL || rules_text(press->says);
+}
+
+static bool rules_press(const screendoc_press *press) {
+    if (!rules_takes(press) || !rules_press_words(press)) return false;
     if (!rules_text(press->name) || screendoc_move_named(core_str_from_cstr(press->name)) != NULL) return false;
     return press->fields ? rules_fields(press) : press->take_count > 0 && rules_shown(press);
 }

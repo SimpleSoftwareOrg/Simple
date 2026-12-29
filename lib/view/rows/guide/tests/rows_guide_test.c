@@ -10,6 +10,8 @@ static const rows_field guide_columns[] = {
     {.name = "till", .shape = SHAPE_BILL, .key = 3, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 1, .label = "Till"},
     {.name = "state", .shape = SHAPE_LINE, .key = 1, .kind = ROWS_COLUMN_STATE, .rank = 1, .class = 1, .label = "State",
      .fact = "how far it is", .states = "open paid"},
+    {.name = "cents", .shape = SHAPE_LINE, .key = 2, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 1, .label = "Line",
+     .fact = "the amount of the line", .with = "state till_cents"},
     {.name = "text", .shape = SHAPE_NOTE, .key = 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "text", .shape = SHAPE_REMARK, .key = 1, .kind = ROWS_COLUMN_WORDS},
 };
@@ -18,7 +20,7 @@ static const rows_list guide_lists[] = {
     {.name = "notes", .shape = SHAPE_NOTE, .parent = SHAPE_LINE},
     {.name = "remarks", .shape = SHAPE_REMARK, .parent = SHAPE_BILL},
 };
-static const rows_table guide_table = {.columns = guide_columns, .lists = guide_lists, .shape = SHAPE_BILL, .column_count = 6, .list_count = 3};
+static const rows_table guide_table = {.columns = guide_columns, .lists = guide_lists, .shape = SHAPE_BILL, .column_count = 7, .list_count = 3};
 
 static void t_a_read_is_a_tree_of_lists_and_facts(ctest_t *test) {
     static char bytes[GUIDE_BYTES];
@@ -31,6 +33,7 @@ static void t_a_read_is_a_tree_of_lists_and_facts(ctest_t *test) {
                  "  till (finished words): Till\n"
                  "  lines, a list. Each row:\n"
                  "    state (state, one of open, paid): how far it is\n"
+                 "    cents (money in cents): the amount of the line. Only together with state and till_cents.\n"
                  "    notes, a list. Each row:\n"
                  "      text (words)\n"
                  "  remarks, a list. Each row:\n"

@@ -15,7 +15,8 @@ typedef enum {
     BLOCKPAGE_MESSAGE,
     BLOCKPAGE_TEXT,
     BLOCKPAGE_DRAWN,
-    BLOCKPAGE_COMPUTED
+    BLOCKPAGE_COMPUTED,
+    BLOCKPAGE_SPOKEN
 } blockpage_measure;
 
 typedef struct blockpage_work {
