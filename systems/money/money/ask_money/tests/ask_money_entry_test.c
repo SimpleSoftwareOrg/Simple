@@ -347,7 +347,7 @@ static void t_a_yes_as_the_look_words_it_is_taken(ctest_t *test) {
     CHECK(test, told(sixth_fee));
     CHECK(test, strstr(said, "confirm true, event 11111111, seen 3 and amount 45.00.") != NULL);
     CHECK(test, yes_as_told());
-    CHECK(test, told(sixth_fee) && yes_as_told());
+    CHECK(test, told("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"event\":\"11111111\",\"amount\":50,\"vat\":0") && yes_as_told());
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.replaces, 1);
     CHECK(test, told(sixth_back));
     CHECK(test, strstr(said, "confirm true, event 11111111, seen 5.") != NULL);

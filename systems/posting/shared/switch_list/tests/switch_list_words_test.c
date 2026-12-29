@@ -174,8 +174,7 @@ static void switch_list_words_test_every_wait(ctest_t *test) {
 static void switch_list_words_test_no_time_is_said_beside_another_wait(ctest_t *test) {
     static const char *const lines[3] = {
         "as soon as it can; waits for its place; has no time yet: it goes out when its week or a person gives it one\n",
-        "as soon as it can; waits for the key of the channel's bot; has no time yet: it goes out when its week or a person "
-        "gives it one\n",
+        "waits for the key of the channel's bot; has no time yet: it goes out when its week or a person gives it one\n",
         "revision 1, a new post, as soon as it can; has no time yet: it goes out when its week or a person gives it one\n"
     };
     static const uint8_t waits[3] = {SWITCH_LIST_WAITS_PLACE, SWITCH_LIST_WAITS_KEY, SWITCH_LIST_WAITS_TIME};
