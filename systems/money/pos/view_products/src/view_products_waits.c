@@ -6,6 +6,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/pos/view_products/src/view_products_glue.h"
 
+
 enum { WAITS_LINE_BYTES = 2 * POS_NAME_BYTES + 48, WAITS_GROUP_LINE_BYTES = (POS_ITEM_GROUPS + 1) * POS_NAME_BYTES + 48 };
 
 static const rows_field waits_columns[] = {

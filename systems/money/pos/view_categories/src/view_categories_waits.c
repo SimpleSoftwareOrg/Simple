@@ -6,6 +6,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/pos/view_categories/src/view_categories_glue.h"
 
+
 enum {
     GROUPS_LINE_BYTES = 2 * POS_NAME_BYTES + 24,
     GROUPS_PLACE_BYTES = 48,
