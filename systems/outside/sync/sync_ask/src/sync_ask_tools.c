@@ -31,7 +31,7 @@ static const args_field sync_ask_system_field = {.name = "system", .missing = NU
 
 void sync_ask_status(const call_request *call, args_reader *reader, ev_out *out) {
     sync_answered answered = {.call = *call, .outcome = SYNC_OUTCOME_STATUS};
-    (void)args_known(reader, &sync_ask_status_keys);
+    args_known(reader, &sync_ask_status_keys);
     if (args_failing(reader)) {
         sync_ask_refuse(call, reader, out);
         return;
@@ -47,7 +47,7 @@ static void sync_ask_walk(args_reader *reader) {
         if (core_str_eq(json_key_at(reader->root, index), system)) {
             (void)args_string(reader, &sync_ask_system_field, &value);
         } else {
-            (void)args_known(reader, &sync_ask_now_keys);
+            args_known(reader, &sync_ask_now_keys);
         }
     }
 }

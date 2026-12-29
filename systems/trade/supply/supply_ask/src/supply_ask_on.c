@@ -58,7 +58,7 @@ bool supply_ask_nobody(const supply_ask_run *run) {
 
 void supply_ask_known(const supply_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static bool envelope_holds(const call_request *call) {

@@ -668,8 +668,6 @@
 1	0	identifier-collision	//systems/money/invoices/watch:model	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
 1	0	identifier-collision	//systems/money/invoices/watch:watch	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_complete	{"clashes":"money_ledger_shared_count_note_missing"}
 1	0	identifier-collision	//systems/money/invoices/watch:watch	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
-1	0	identifier-collision	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_glue.c	ask_cash_emit_money_answered_cash_books	{"clashes":"ask_cash_emit_money_answered_cash_write"}
-1	0	identifier-collision	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_glue.c	ask_cash_emit_money_answered_cash_write	{"clashes":"ask_cash_emit_money_answered_cash_books"}
 1	0	identifier-collision	//systems/money/money/ask_cash:ask_cash	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_complete	{"clashes":"money_ledger_shared_count_note_missing"}
 1	0	identifier-collision	//systems/money/money/ask_cash:ask_cash	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
 1	0	identifier-collision	//systems/money/money/ask_cash:bench	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_complete	{"clashes":"money_ledger_shared_count_note_missing"}
@@ -678,8 +676,6 @@
 1	0	identifier-collision	//systems/money/money/ask_cash:model	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
 1	0	identifier-collision	//systems/money/money/ledger:bench	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_complete	{"clashes":"money_ledger_shared_count_note_missing"}
 1	0	identifier-collision	//systems/money/money/ledger:bench	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
-1	0	identifier-collision	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_glue.c	ledger_emit_money_ledger_entry_added	{"clashes":"ledger_emit_money_ledger_entry_voided"}
-1	0	identifier-collision	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_glue.c	ledger_emit_money_ledger_entry_voided	{"clashes":"ledger_emit_money_ledger_entry_added"}
 1	0	identifier-collision	//systems/money/money/ledger:ledger	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_complete	{"clashes":"money_ledger_shared_count_note_missing"}
 1	0	identifier-collision	//systems/money/money/ledger:ledger	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
 1	0	identifier-collision	//systems/money/money/ledger:model	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_complete	{"clashes":"money_ledger_shared_count_note_missing"}
@@ -911,7 +907,6 @@
 1	0	multiple-side-effects	//systems/money/money/ask_cash:model	systems/money/money/ask_cash/tests/ask_cash_model.c		{}
 1	0	multiple-side-effects	//systems/money/money/ledger:model	systems/money/money/ledger/tests/ledger_model.c		{}
 2	0	multiple-side-effects	//systems/money/money/sales:model	systems/money/money/sales/tests/sales_fuzz_model.c		{}
-1	0	multiple-side-effects	//systems/money/money/sales:sales	systems/money/money/sales/src/sales_change.c		{}
 2	0	multiple-side-effects	//systems/money/money/view_cash_books:bench	systems/money/money/view_cash_books/tests/view_cash_books_bench.c		{}
 4	0	multiple-side-effects	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model.c		{}
 1	0	multiple-side-effects	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model_list.c		{}
@@ -3584,18 +3579,6 @@
 4	0	unchecked-narrowing-cast	//systems/money/invoices/watch:model	systems/money/invoices/watch/tests/watch_fuzz_input.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/invoices/watch:model	systems/money/invoices/watch/tests/watch_model.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//systems/money/invoices/watch:model	systems/money/invoices/watch/tests/watch_model.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_count.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
-3	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_count.c		{"cast":"narrowing","source":"long","target":"int"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_count.c		{"cast":"narrowing","source":"long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_entry.c		{"cast":"narrowing","source":"long","target":"int"}
-2	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_send.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_send.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-4	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_send.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_send.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:ask_cash	systems/money/money/ask_cash/src/ask_cash_till.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:bench	systems/money/money/ask_cash/tests/ask_cash_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 5	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:bench	systems/money/money/ask_cash/tests/ask_cash_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 7	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:bench	systems/money/money/ask_cash/tests/ask_cash_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3617,10 +3600,6 @@
 2	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:model	systems/money/money/ask_cash/tests/ask_cash_model_write.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:model	systems/money/money/ask_cash/tests/ask_cash_model_write.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/money/money/ask_cash:model	systems/money/money/ask_cash/tests/ask_cash_model_write.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_money:ask_money	systems/money/money/ask_money/src/ask_money_list.c		{"cast":"narrowing","source":"long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_money:ask_money	systems/money/money/ask_money/src/ask_money_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_money:ask_money	systems/money/money/ask_money/src/ask_money_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ask_money:ask_money	systems/money/money/ask_money/src/ask_money_set.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ask_money:bench	systems/money/money/ask_money/tests/ask_money_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 5	0	unchecked-narrowing-cast	//systems/money/money/ask_money:bench	systems/money/money/ask_money/tests/ask_money_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ask_money:bench	systems/money/money/ask_money/tests/ask_money_seed.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
@@ -3641,12 +3620,6 @@
 1	0	unchecked-narrowing-cast	//systems/money/money/ledger:bench	systems/money/money/ledger/tests/ledger_facts.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 5	0	unchecked-narrowing-cast	//systems/money/money/ledger:bench	systems/money/money/ledger/tests/ledger_facts.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ledger:bench	systems/money/money/ledger/tests/ledger_facts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_add.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_check.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_count.c		{"cast":"narrowing","source":"long","target":"int"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_count.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_void.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/money/ledger:ledger	systems/money/money/ledger/src/ledger_void.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ledger:model	systems/money/money/ledger/tests/ledger_model.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ledger:model	systems/money/money/ledger/tests/ledger_model.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/money/ledger:model	systems/money/money/ledger/tests/ledger_model_rules.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3655,7 +3628,6 @@
 1	0	unchecked-narrowing-cast	//systems/money/money/sales:bench	systems/money/money/sales/tests/sales_model.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/money/sales:bench	systems/money/money/sales/tests/sales_model.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/money/sales:bench	systems/money/money/sales/tests/sales_model.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/money/money/sales:sales	systems/money/money/sales/src/sales_change.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/money/view_cash_books:bench	systems/money/money/view_cash_books/tests/view_cash_books_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/money/money/view_cash_books:bench	systems/money/money/view_cash_books/tests/view_cash_books_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/money/view_cash_books:bench	systems/money/money/view_cash_books/tests/view_cash_books_seed.c		{"cast":"narrowing","source":"int","target":"unsigned char"}

@@ -16,7 +16,7 @@ static acts_waiting *copy_of_waiting(const ev_view *view, ev_out *out) {
 static void ask_for_clock(const ev_view *view, const ev_head *head, const acts_waiting *after, ev_out *out) {
     const acts_clock *clock = acts_read_clock(view);
     if (clock == NULL) return;
-    (void)clockwake_after_step(out, ACTS_SLOT_WAKE, acts_need(after, head->time_us), clock->wake_s);
+    clockwake_after_step(out, ACTS_SLOT_WAKE, acts_need(after, head->time_us), clock->wake_s);
 }
 
 static bool end_row(acts_waiting *waiting, const acts_open *row, ev_out *out) {
@@ -95,5 +95,5 @@ void acts_on_agreed(const ev_view *view, const ev_head *head, const acts_agreed 
 void acts_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     acts_waiting *after = copy_of_waiting(view, out);
     if (after == NULL || !end_over(after, head->time_us, out)) return;
-    (void)clockwake_after_tick(out, ACTS_SLOT_WAKE, acts_need(after, head->time_us), event);
+    clockwake_after_tick(out, ACTS_SLOT_WAKE, acts_need(after, head->time_us), event);
 }

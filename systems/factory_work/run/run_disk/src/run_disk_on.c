@@ -9,7 +9,7 @@ void run_disk_on_watch(const ev_view *view, const ev_head *head, const run_disk_
     run_disk_scratch *scratch = run_disk_begin(view, out);
     if (before == NULL || scratch == NULL) return;
     run_disk_state_on_watch(&scratch->state, head, event);
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state), before->look.wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state), before->look.wake_s);
 }
 
 void run_disk_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -24,7 +24,7 @@ void run_disk_on_tick(const ev_view *view, const ev_head *head, const clock_tick
             run_disk_state_on_wanted(&scratch->state, head, &asked);
         }
     }
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state), event);
+    clockwake_after_tick(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state), event);
 }
 
 static void scan_stored_chunk(ev_out *out, run_disk_scratch *scratch, const ev_head *head, core_str_t rest) {
@@ -55,7 +55,7 @@ static void disk_ending_post(const ev_view *view, ev_out *out, uint64_t step_id,
     scratch = run_disk_begin(view, out);
     if (scratch == NULL) return;
     run_disk_end_look(&scratch->state, step_id, good);
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state), before->look.wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state), before->look.wake_s);
 }
 
 void run_disk_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out) {
@@ -97,5 +97,5 @@ void run_disk_on_boot(const ev_view *view, const ev_head *head, const ev_started
     run_disk_scratch *scratch = run_disk_begin(view, out);
     if (scratch == NULL) return;
     run_disk_state_on_boot(&scratch->state, head, event);
-    (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state));
+    clockwake_after_start(out, RUN_CLOCK_WAKE, run_disk_need(&scratch->state));
 }

@@ -38,11 +38,11 @@ bool ledger_printable(ev_bytes text) {
 }
 
 bool ledger_utf8(ev_bytes text) {
-    uint32_t place = 0;
+    size_t place = 0;
     while (place < text.len) {
         size_t length = json_utf8_seq_len(text.bytes + place, text.len - place);
         if (length == 0) return false;
-        place += (uint32_t)length;
+        place += length;
     }
     return true;
 }

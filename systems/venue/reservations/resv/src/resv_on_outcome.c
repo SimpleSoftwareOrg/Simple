@@ -127,5 +127,5 @@ void resv_on_clock_tick(const ev_view *view, const ev_head *head, const clock_ti
     (void)head;
     if (book == NULL) return;
     after = fail_incomplete(book, out);
-    (void)clockwake_after_tick(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(resv_next_incomplete(book, after) != NULL), event);
+    clockwake_after_tick(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(resv_next_incomplete(book, after) != NULL), event);
 }

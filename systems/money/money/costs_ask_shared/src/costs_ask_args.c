@@ -12,7 +12,7 @@ enum { COSTS_ASK_DAYS_AHEAD = 400, COSTS_ASK_YEAR_DIGITS = 4 };
 bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
                       .after = "."};
-    (void)args_known(work->input->reader, &keys);
+    args_known(work->input->reader, &keys);
     return !args_failing(work->input->reader);
 }
 

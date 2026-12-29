@@ -62,7 +62,7 @@ bool recipes_ask_nobody(const recipes_ask_run *run) {
 
 void recipes_ask_known(const recipes_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 void recipes_ask_fail_id(args_reader *reader, const char *head, uint32_t number, const char *rest) {

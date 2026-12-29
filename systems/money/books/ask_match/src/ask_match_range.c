@@ -31,7 +31,8 @@ static const args_field ask_match_offset_field = {.name = "offset",
 bool ask_match_keys(const ask_match_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 void ask_match_fail_number(const ask_match_run *run, const char *before, uint64_t number, const char *after) {

@@ -27,7 +27,7 @@ void ask_cash_put_local_time(core_buf_t *text, int64_t utc) {
 
 void ask_cash_put_late(ask_cash_run *run) {
     core_buf_t line;
-    (void)core_buf_init(&line, run->late, sizeof run->late);
+    CORE_BUF_START(&line, run->late);
     ask_cash_put(&line, "date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, ");
     ask_cash_put_date(&line, run->tonight);
     ask_cash_put(&line, ".");

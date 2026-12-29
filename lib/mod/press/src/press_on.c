@@ -68,7 +68,7 @@ void press_on_asked(const ev_view *view, const ev_head *head, const press_asked 
     clockwake_need need;
     if (book == NULL || !press_book_configured(book)) return;
     need = press_decide(view, book, event, out) ? press_need_opened(book, head->time_us) : press_need(book, head->time_us);
-    (void)clockwake_after_step(out, PRESS_SLOT_WAKE, need, book->wake_s);
+    clockwake_after_step(out, PRESS_SLOT_WAKE, need, book->wake_s);
 }
 
 static uint32_t press_settle(const press_book *book, const call_reply *event, ev_out *out) {
@@ -84,7 +84,7 @@ void press_on_reply(const ev_view *view, const ev_head *head, const call_reply *
     uint32_t settled;
     if (book == NULL || !press_book_configured(book)) return;
     settled = press_settle(book, event, out);
-    (void)clockwake_after_step(out, PRESS_SLOT_WAKE, press_need_settled(book, settled, head->time_us), book->wake_s);
+    clockwake_after_step(out, PRESS_SLOT_WAKE, press_need_settled(book, settled, head->time_us), book->wake_s);
 }
 
 void press_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -95,7 +95,7 @@ void press_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
         if (!press_row_over(book, row, head->time_us)) continue;
         if (!press_answer_row(out, row->number, row->conn, PRESS_OUTCOME_NOT_KNOWN)) return;
     }
-    (void)clockwake_after_tick(out, PRESS_SLOT_WAKE, press_need_ticked(book, head->time_us), event);
+    clockwake_after_tick(out, PRESS_SLOT_WAKE, press_need_ticked(book, head->time_us), event);
 }
 
 void press_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {

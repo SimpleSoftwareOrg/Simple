@@ -50,5 +50,5 @@ void people_book_on_started(const ev_view *view, const ev_head *head, const ev_s
     if (!people_read_lists(view, &lists) || open.agreed == NULL) return;
     open.members = lists.members;
     open.invites = lists.invites;
-    (void)clockwake_after_start(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us));
+    clockwake_after_start(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us));
 }

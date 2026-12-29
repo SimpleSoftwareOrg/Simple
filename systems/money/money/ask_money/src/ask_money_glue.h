@@ -24,8 +24,9 @@ typedef struct ask_money_run {
 } ask_money_run;
 
 __attribute__((warn_unused_result)) unsigned char *ask_money_emit_money_answered_money(ev_out *out, const money_answered_money *event, uint32_t tail_bytes);
-void ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event);
-void ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event);
+__attribute__((warn_unused_result)) unsigned char *ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event,
+                                                                                                uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const money_venue_venue *ask_money_read_venue(const ev_view *view);
 __attribute__((warn_unused_result)) const costs_book *ask_money_read_costs(const ev_view *view);
 __attribute__((warn_unused_result)) const money_sales_shared_sales *ask_money_read_sales(const ev_view *view);
@@ -49,7 +50,8 @@ __attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_income_v
                                                                                        uint32_t tail_bytes);
 
 void ask_money_close(const ask_money_run *run, money_answered_money *answered);
+void ask_money_refuse(const ask_money_run *run);
 __attribute__((warn_unused_result)) bool ask_money_refused(const ask_money_run *run);
-void ask_money_known(const ask_money_run *run, const char *const *names, uint8_t count);
+__attribute__((warn_unused_result)) bool ask_money_known(const ask_money_run *run, const char *const *names, uint8_t count);
 
 #endif

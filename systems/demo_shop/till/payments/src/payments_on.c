@@ -8,7 +8,7 @@ void payments_on_payment_opened(const ev_view *view, const ev_head *head, const 
     payments_book *after = payments_begin(view, out);
     if (before == NULL || after == NULL) return;
     payments_book_on_payment_opened(after, head, event);
-    (void)clockwake_after_step(out, TILL_CLOCK_WAKE, payments_need(after), before->wake_s);
+    clockwake_after_step(out, TILL_CLOCK_WAKE, payments_need(after), before->wake_s);
 }
 
 static bool end_late(payments_book *after, const ev_head *head, ev_out *out) {
@@ -52,7 +52,7 @@ void payments_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     if (after == NULL) return;
     payments_book_on_clock_tick(after, head, event);
     if (!end_late(after, head, out) || !send_due(after, head, out)) return;
-    (void)clockwake_after_tick(out, TILL_CLOCK_WAKE, payments_need(after), event);
+    clockwake_after_tick(out, TILL_CLOCK_WAKE, payments_need(after), event);
 }
 
 void payments_on_outcall_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out) {
@@ -113,5 +113,5 @@ void payments_on_started(const ev_view *view, const ev_head *head, const ev_star
     (void)head;
     (void)event;
     if (book == NULL) return;
-    (void)clockwake_after_start(out, TILL_CLOCK_WAKE, payments_need(book));
+    clockwake_after_start(out, TILL_CLOCK_WAKE, payments_need(book));
 }

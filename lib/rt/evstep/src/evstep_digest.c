@@ -66,6 +66,21 @@ static bool zero_block(const unsigned char *bytes) {
     return any == 0;
 }
 
+static bool zero_page_at(const unsigned char *bytes) {
+    return memcmp(bytes, zero_page, EVSTEP_ZERO_PAGE) == 0;
+}
+
+static bool zero_run_at(const unsigned char *bytes) {
+    return zero_page_at(bytes) && memcmp(bytes, bytes + EVSTEP_ZERO_PAGE, EVSTEP_ZERO_RUN - EVSTEP_ZERO_PAGE) == 0;
+}
+
+uint32_t evstep_zero_ahead(const unsigned char *bytes, uint32_t count) {
+    uint32_t index = 0;
+    while (count - index >= EVSTEP_ZERO_RUN && zero_run_at(bytes + index)) index += EVSTEP_ZERO_RUN;
+    while (count - index >= EVSTEP_ZERO_PAGE && zero_page_at(bytes + index)) index += EVSTEP_ZERO_PAGE;
+    return index;
+}
+
 bool evstep_zero(const unsigned char *bytes, uint64_t count) {
     uint64_t index = 0;
     while (index < count) {
@@ -105,10 +120,11 @@ uint64_t evstep_lifted_blocks(const unsigned char *bytes, uint32_t count, uint64
 
 uint64_t evstep_lifted_sum(const unsigned char *bytes, uint32_t count, uint64_t first_word) {
     uint64_t sum = 0;
-    uint32_t index = 0;
-    for (; count - index >= EVSTEP_ZERO_PAGE; index += EVSTEP_ZERO_PAGE) {
-        if (memcmp(bytes + index, zero_page, EVSTEP_ZERO_PAGE) == 0) continue;
+    uint32_t index = evstep_zero_ahead(bytes, count);
+    while (count - index >= EVSTEP_ZERO_PAGE) {
         sum += evstep_lifted_blocks(bytes + index, EVSTEP_ZERO_PAGE, first_word + index / sizeof(uint64_t));
+        index += EVSTEP_ZERO_PAGE;
+        index += evstep_zero_ahead(bytes + index, count - index);
     }
     return sum + evstep_lifted_blocks(bytes + index, count - index, first_word + index / sizeof(uint64_t));
 }
