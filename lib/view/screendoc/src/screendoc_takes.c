@@ -20,7 +20,8 @@ static void takes_path(const screendoc_spot *spot, const screendoc_press *press,
         return;
     }
     if (spot->part->scope == SCREENDOC_TOP) {
-        screendoc_say(spot->judge, spot->where, "is written here, or the field of an input, {\"@path\":\"/form/name\"}. Inside a list it can be a column of the row.");
+        screendoc_say(spot->judge, spot->where,
+                      "is written here, or the field of an input, {\"@path\":\"/form/name\"}. Inside a list it can be a column of the row.");
         return;
     }
     screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, takes_binding[0])));
@@ -29,9 +30,10 @@ static void takes_path(const screendoc_spot *spot, const screendoc_press *press,
 }
 
 static void takes_one(const screendoc_spot *spot, const screendoc_press *press, uint32_t place, const json_value_t *given) {
-    if (json_type(given) == JSON_OBJECT) takes_path(spot, press, place, given);
-    else if (json_type(given) == JSON_STRING) screendoc_literal(spot->judge, spot->where, screendoc_text(given));
-    else if (json_type(given) != JSON_NUMBER && json_type(given) != JSON_BOOL) screendoc_say(spot->judge, spot->where, "is one value: text, a number, true or false.");
+    json_type_t type = json_type(given);
+    if (type == JSON_OBJECT) takes_path(spot, press, place, given);
+    else if (type == JSON_STRING) screendoc_literal(spot->judge, spot->where, screendoc_text(given));
+    else if (type != JSON_NUMBER && type != JSON_BOOL) screendoc_say(spot->judge, spot->where, "is one value: text, a number, true or false.");
 }
 
 void screendoc_takes_judge(const screendoc_spot *spot, const screendoc_press *press, const json_value_t *context) {

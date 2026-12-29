@@ -130,7 +130,8 @@ static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *tes
 }
 
 static void t_an_input_has_a_field_a_fault_and_written_words(ctest_t *test) {
-    const char *source = screenparts_of("{\"parts\":{\"Entry\":{\"value\":\"field\",\"wrong\":\"fault\",\"code\":[\"AAA\"],\"word\":\"written\"}},\"icons\":[\"moon\"]}");
+    const char *source = screenparts_of("{\"parts\":{\"Entry\":{\"value\":\"field\",\"wrong\":\"fault\","
+                                        "\"code\":[\"AAA\"],\"word\":\"written\"}},\"icons\":[\"moon\"]}");
     CHECK(test, strstr(source, "static const char *const entry_code[] = {\"AAA\"};\n"
                                "static const screendoc_setting entry_settings[] = {\n"
                                "    {.name = \"value\", .kind = SCREENDOC_FIELD, .needed = true},\n"

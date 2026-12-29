@@ -40,7 +40,9 @@ static uint8_t describe_kind(const json_value_t *type, const json_value_t *choic
 static bool describe_kind_fits(uint8_t declared, uint8_t hinted) {
     if (hinted == PRESSFIELDS_AS_DECLARED || hinted == declared || hinted == PRESSFIELDS_NOT_HERE) return true;
     if (hinted == PRESSFIELDS_MONEY) return declared == PRESSFIELDS_DECIMAL;
-    if (hinted == PRESSFIELDS_LONG || hinted == PRESSFIELDS_DAY || hinted == PRESSFIELDS_MONTH || hinted == PRESSFIELDS_CLOCK) return declared == PRESSFIELDS_WORDS;
+    if (hinted == PRESSFIELDS_LONG || hinted == PRESSFIELDS_DAY || hinted == PRESSFIELDS_MONTH || hinted == PRESSFIELDS_CLOCK) {
+        return declared == PRESSFIELDS_WORDS;
+    }
     return false;
 }
 

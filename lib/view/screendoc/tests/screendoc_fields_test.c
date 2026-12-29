@@ -51,15 +51,18 @@ static const fields_case fields_wrong[] = {
     {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"bar\"", "part save, date: is needed by this action, but is missing in its context."},
     {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"confirm\":true,\"date\":{\"@path\":\"/form/date\"},\"bar\"",
      "part save, action: \"confirm\" is not known. Possible: date, bar, note, guests."},
-    {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"date\":{\"@path\":\"/form/dat\"},\"bar\"", "part save, date: no input of this screen fills the field \"dat\"."},
-    {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"date\":{\"@path\":\"/night/rows\"},\"bar\"", "part save, date: is written here, or the field of an input"},
+    {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"date\":{\"@path\":\"/form/dat\"},\"bar\"",
+     "part save, date: no input of this screen fills the field \"dat\"."},
+    {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"date\":{\"@path\":\"/night/rows\"},\"bar\"",
+     "part save, date: is written here, or the field of an input"},
     {"\"date\":{\"@path\":\"/form/date\"},\"bar\"", "\"date\":[1],\"bar\"", "part save, date: is one value: text, a number, true or false."},
     {"\"note\":{\"@path\":\"/form/note\"}}", "\"guests\":{\"@path\":\"/form/bar\"}}",
      "part save, guests: is no amount of money, so a MoneyInput cannot fill it. Take a TextField."},
     {"\"text\":\"Save the count\"", "\"text\":\"See more\"", "part save: needs a Text of its own that says only \"Save the count\""},
     {"\"value\":{\"@path\":\"/form/date\"}", "\"value\":\"2027-01-13\"", "part day_in, value: is the place of a field in the form"},
     {"\"value\":{\"@path\":\"/form/date\"}", "\"value\":{\"@path\":\"/form/faults\"}", "part day_in, value: is the place of a field in the form"},
-    {"\"error\":{\"@path\":\"/form/faults/date\"}", "\"error\":{\"@path\":\"/form/faults/bar\"}", "part day, error: is for the field \"bar\", but the input inside fills another one."},
+    {"\"error\":{\"@path\":\"/form/faults/date\"}", "\"error\":{\"@path\":\"/form/faults/bar\"}",
+     "part day, error: is for the field \"bar\", but the input inside fills another one."},
     {"\"error\":{\"@path\":\"/form/faults/date\"}", "\"error\":\"Wrong\"", "part day, error: is where the server says what is wrong with the field"},
     {"\"label\":\"Night\",\"required\":true,\"error\":{\"@path\":\"/form/faults/date\"},", "\"label\":\"Night\",", "part day: needs \"error\"."},
     {"\"currency\":\"EUR\"", "\"currency\":\"USD\"", "part bar_in, currency: is chosen by name in the screen"},
@@ -75,7 +78,8 @@ static void t_a_form_that_cannot_work_is_told_why(ctest_t *test) {
 }
 
 static void t_what_is_written_and_what_may_be_left_out(ctest_t *test) {
-    CHECK_EQ_STR(test, fields_judge(screendoc_kit_edited(fields_parts, (screendoc_kit_edit){.old = ",\"note\":{\"@path\":\"/form/note\"}}", .fresh = "}"})), "");
+    CHECK_EQ_STR(test,
+                 fields_judge(screendoc_kit_edited(fields_parts, (screendoc_kit_edit){.old = ",\"note\":{\"@path\":\"/form/note\"}}", .fresh = "}"})), "");
     CHECK_EQ_STR(test, fields_judge(screendoc_kit_edited(fields_parts, (screendoc_kit_edit){.old = "\"date\":{\"@path\":\"/form/date\"},\"bar\"",
                                                                                           .fresh = "\"date\":\"2027-01-13\",\"guests\":3,\"bar\""})), "");
 }
