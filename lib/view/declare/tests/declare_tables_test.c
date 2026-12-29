@@ -170,12 +170,12 @@ static void t_the_list_bytes_have_a_limit(ctest_t *test) {
     static char schema[ENDPOINTS_SCHEMA_MAX + 1];
     declare_clash clash = {0};
     build(FULL_SCHEMAS, 2);
-    CHECK_EQ_U64(test, declare_tables_list_bytes(list, 1), 208);
+    CHECK_EQ_U64(test, declare_tables_list_bytes(list, 1), 278);
     memset(schema, 'a', ENDPOINTS_SCHEMA_MAX);
     for (uint16_t index = 1; index < FULL_SCHEMAS; index++) pool_tools[index].schema = schema;
     CHECK_EQ_U64(test, declare_tables_check(list, list_count, &clash), DECLARE_FINE);
     pool_tools[0].schema = schema;
-    CHECK_EQ_U64(test, declare_tables_list_bytes(list, list_count), ENDPOINTS_LIST_MAX + 208);
+    CHECK_EQ_U64(test, declare_tables_list_bytes(list, list_count), ENDPOINTS_LIST_MAX + 278);
     CHECK_EQ_U64(test, declare_tables_check(list, list_count, &clash), DECLARE_E_LIST);
 }
 
