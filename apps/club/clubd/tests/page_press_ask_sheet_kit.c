@@ -90,7 +90,7 @@ bool sheet_kit_start_bare(void) {
 
 static bool sheet_kit_read_json(const char *reply, const json_value_t **root) {
     static core_arena_t arena;
-    core_arena_init(&arena, sheet_kit_arena, sizeof sheet_kit_arena);
+    CORE_ARENA_START(&arena, sheet_kit_arena);
     return json_parse(&arena, core_str_from_cstr(reply), NULL, root, NULL) == JSON_OK;
 }
 

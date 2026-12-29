@@ -12,6 +12,7 @@ c_library(
         "arena.h",
         "buf.h",
         "parse.h",
+        "room.h",
         "str.h",
     ],
     visibility = ["PUBLIC"],

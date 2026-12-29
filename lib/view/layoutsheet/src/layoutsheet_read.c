@@ -48,11 +48,9 @@ static void name_gone(layoutsheet *sheet, core_str_t name) {
 static layoutsheet_fault read_layout(const layoutsheet_reader *reader, core_str_t line) {
     layout *tree = &reader->sheet->tree;
     layoutsheet_fault fault = layoutsheet_within(line.len, reader->rules->layout_line_max, LAYOUTSHEET_LONG_LAYOUT);
-    core_str_t text;
     uint32_t panel;
     if (fault.reason != LAYOUTSHEET_OK) return fault;
-    core_str_split_once(line, core_str_from_cstr(" "), NULL, &text);
-    fault.layout = layout_read(tree, text);
+    fault.layout = layout_read(tree, core_str_halve(line, core_str_from_cstr(" ")).tail);
     if (fault.layout != LAYOUT_OK) fault.reason = LAYOUTSHEET_LAYOUT;
     panel = layoutsheet_first_gone(reader->rules, tree, 0);
     while (panel < tree->panel_count) {
@@ -99,8 +97,8 @@ static layoutsheet_reason keep_other(core_str_t *others, core_str_t line) {
 
 static layoutsheet_fault read_lines(layoutsheet_reader *reader, core_str_t text) {
     core_str_t line;
-    layoutsheet_fault fault;
-    layoutsheet_next(&text, &line);
+    layoutsheet_fault fault = {.reason = LAYOUTSHEET_NO_LAYOUT};
+    if (!layoutsheet_next(&text, &line)) return fault;
     fault = read_layout(reader, line);
     while (fault.reason == LAYOUTSHEET_OK && layoutsheet_next(&text, &line)) {
         fault = layoutsheet_within(line.len, reader->rules->line_max, LAYOUTSHEET_LONG_LINE);

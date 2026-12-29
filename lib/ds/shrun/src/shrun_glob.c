@@ -189,10 +189,7 @@ static bool step_active(shrun *run, shrun_glob_state *state, core_str_t part) {
 static void sift_word(core_str_t *words, size_t index, size_t gap) {
     core_str_t hold = words[index];
     size_t spot = index;
-    int order = 0;
-    while (spot >= gap) {
-        shrun_tree_compare(words[spot - gap], hold, &order);
-        if (order <= 0) break;
+    while (spot >= gap && shrun_tree_order(words[spot - gap], hold) > 0) {
         words[spot] = words[spot - gap];
         spot -= gap;
     }

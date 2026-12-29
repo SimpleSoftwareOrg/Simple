@@ -46,10 +46,7 @@ static evreplay_rc not_input(evreplay *replay, const rawfile_record *record) {
 static evreplay_rc refused_to_run(evreplay *replay, const rawfile_record *record, evstep_rc ran) {
     if (ran == EVSTEP_NOT_INPUT) return not_input(replay, record);
     if (ran == EVSTEP_INVALID) return evreplay_fail(replay, EVREPLAY_SEQUENCE, record);
-    if (ran == EVSTEP_NO_ROOM) {
-        evreplay_fail(replay, EVREPLAY_DIFFERENT, record);
-        return evreplay_differ(replay, record->offset, 0);
-    }
+    if (ran == EVSTEP_NO_ROOM) return evreplay_fail(replay, EVREPLAY_DIFFERENT, record);
     return evreplay_fail(replay, EVREPLAY_ARG, record);
 }
 

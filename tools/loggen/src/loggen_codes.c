@@ -29,7 +29,7 @@ void loggen_put_iban(core_buf_t *out, uint64_t value) {
     char bban[LOGGEN_DIGITS_MAX];
     core_buf_t bban_out;
     uint32_t check;
-    core_buf_init(&bban_out, bban, sizeof bban);
+    CORE_BUF_START(&bban_out, bban);
     core_buf_put_str(&bban_out, core_str_from_cstr("BNBG966110"));
     loggen_put_padded(&bban_out, value % 100000000u, LOGGEN_IBAN_PART_DIGITS);
     core_buf_put_str(&bban_out, core_str_from_cstr("BG00"));

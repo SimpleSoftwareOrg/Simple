@@ -24,7 +24,7 @@ static void parts_tail(frame_work *work, const json_value_t *part, const char *s
         core_buf_put_char(work->out, ',');
         frame_put_string(work->out, key);
         core_buf_put_char(work->out, ':');
-        json_write(work->out, json_at(part, index));
+        frame_put_value(work->out, json_at(part, index));
     }
     core_buf_put_char(work->out, '}');
 }
@@ -78,7 +78,7 @@ static void parts_bar(frame_work *work) {
 
 static void parts_nothing(frame_work *work) {
     core_str_t none = {0};
-    frame_words(work, "There is nothing more here for you now.", none);
+    frame_begin_words(work, "There is nothing more here for you now.", none);
     if (work->page->advice.len > 0) core_buf_put_char(&work->words, ' ');
     core_buf_put_str(&work->words, work->page->advice);
     frame_put(work->out, ",{'id':'_nothing','component':'Text','juiVerbatim':true,'text':", none);

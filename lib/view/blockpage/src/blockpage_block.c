@@ -41,7 +41,7 @@ bool blockpage_block_name(blockpage_work *work) {
     blockpage_piece *piece = &work->piece;
     core_buf_t key;
     char bytes[BLOCKPAGE_KEY + 1];
-    core_buf_init(&key, bytes, sizeof bytes);
+    CORE_BUF_START(&key, bytes);
     if (sound) {
         core_buf_put_str(&key, work->block->key);
     } else {

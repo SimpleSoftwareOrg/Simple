@@ -90,6 +90,7 @@ typedef struct landsim {
     uint32_t records;
     uint32_t stops;
     bool stuck;
+    bool may_act;
     bool stopped;
     landsim_state state;
     landsim_record next;

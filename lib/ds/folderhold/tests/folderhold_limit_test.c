@@ -69,7 +69,7 @@ static void t_the_last_rows_are_counted_exactly(ctest_t *test) {
     static const char *const two[] = {"m1", "m2"};
     static const char *const twice[] = {"m1", "m1"};
     folderhold *book = folderhold_kit_filled();
-    CHECK_EQ_U64(test, folderhold_free(book, 3), FOLDERHOLD_PATHS_MOST);
+    CHECK_EQ_U64(test, folderhold_kit_free(book, 3), FOLDERHOLD_PATHS_MOST);
     CHECK_EQ_U64(test, folderhold_kit_many(NEWCOMER, FOLDERHOLD_RESERVED, "new", FOLDERHOLD_PATHS_MOST - 1).rc, FOLDERHOLD_TAKEN);
     CHECK_EQ_U64(test, book->count, FOLDERHOLD_ROWS - 1);
     folderhold_kit_remember();

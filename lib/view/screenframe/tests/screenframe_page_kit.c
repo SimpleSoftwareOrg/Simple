@@ -59,7 +59,7 @@ page_kit *page_kit_begin(const char *document) {
         {.name = {"Your shifts", 11}, .area = {"the rota", 8}, .calm = {"No shift.", 9}, .one = {"shift", 5}, .many = {"shifts", 6}},
         {.name = {"The nights", 10}, .area = {"the calendar", 12}, .calm = {"No night.", 9}, .one = {"night", 5}, .many = {"nights", 6}},
     };
-    core_arena_init(&kit_rows_arena, kit_rows_bytes, sizeof kit_rows_bytes);
+    CORE_ARENA_START(&kit_rows_arena, kit_rows_bytes);
     if (screendoc_kit_reasons(document, "today")[0] != '\0') return NULL;
     kit_all = (page_kit){0};
     for (uint32_t index = 0; index < PAGE_KIT_SOURCES; index++) {
@@ -76,7 +76,7 @@ const json_value_t *page_kit_rows(const char *unit, uint32_t first, uint32_t cou
     static char text[KIT_TEXT];
     core_buf_t rows;
     const json_value_t *read = NULL;
-    core_buf_init(&rows, text, sizeof text);
+    CORE_BUF_START(&rows, text);
     core_buf_put_char(&rows, '[');
     for (uint32_t row = first; row < first + count; row++) {
         if (row > first) core_buf_put_char(&rows, ',');
@@ -138,8 +138,8 @@ static bool kit_whole(const page_kit *kit) {
 
 bool page_kit_read(page_kit *kit, core_str_t lines) {
     core_arena_t work;
-    core_arena_init(&work, kit_work_bytes, sizeof kit_work_bytes);
-    core_arena_init(&kit_read_arena, kit_read_bytes, sizeof kit_read_bytes);
+    CORE_ARENA_START(&work, kit_work_bytes);
+    CORE_ARENA_START(&kit_read_arena, kit_read_bytes);
     kit->data = kit_read(lines, "updateDataModel", "value");
     kit->parts = kit_read(lines, "updateComponents", "components");
     return kit_whole(kit) && screenframe_room_of(&kit->room, lines, &work) && screenframe_room_enough(&kit->room);
@@ -152,8 +152,8 @@ const char *page_kit_today(void) {
 bool page_kit_write(page_kit *kit) {
     core_arena_t work;
     core_buf_t lines;
-    core_arena_init(&work, kit_work_bytes, sizeof kit_work_bytes);
-    core_buf_init(&lines, kit_lines, sizeof kit_lines);
+    CORE_ARENA_START(&work, kit_work_bytes);
+    CORE_BUF_START(&lines, kit_lines);
     kit->data = NULL;
     kit->parts = NULL;
     if (!screenframe_page_write(&lines, &kit->page, &work) || core_arena_used(&work) != 0) return false;
@@ -173,7 +173,7 @@ const char *page_kit_word(const page_kit *kit, const char *name) {
     core_str_t text = {0};
     core_buf_t out;
     json_get_str(json_obj_get(json_obj_get(kit->data, kit_str("_")), kit_str(name)), &text);
-    core_buf_init(&out, word, sizeof word);
+    CORE_BUF_START(&out, word);
     core_buf_put_str(&out, text);
     return core_buf_cstr(&out);
 }

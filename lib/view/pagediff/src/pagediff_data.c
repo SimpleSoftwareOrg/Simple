@@ -6,11 +6,10 @@ static bool data_is_container(const pagediff_side *side, uint32_t node) {
 
 uint32_t pagediff_find(pagediff_side *side, uint32_t base, core_str_t path) {
     core_str_t rest = path;
-    core_str_t head = {NULL, 0};
     core_str_t slash = pagediff_text_of("/");
     uint32_t place = base;
     if (core_str_find(path, pagediff_text_of("~")) != CORE_NPOS || pagediff_is(path, ".")) {
-        pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+        pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
         return 0;
     }
     side->work += path.len;
@@ -19,8 +18,9 @@ uint32_t pagediff_find(pagediff_side *side, uint32_t base, core_str_t path) {
         rest = (core_str_t){path.ptr + 1, path.len - 1};
     }
     while (rest.len > 0 && place != 0) {
-        core_str_split_once(rest, slash, &head, &rest);
-        place = pagediff_child(side, place, head);
+        const core_str_halves_t halves = core_str_halve(rest, slash);
+        place = pagediff_child(side, place, halves.head);
+        rest = halves.tail;
     }
     return place;
 }
@@ -29,7 +29,7 @@ static uint32_t *data_array_link(pagediff_side *side, uint32_t list, core_str_t 
     uint32_t target = 0;
     uint32_t *link = &side->values[list].first;
     if (!pagediff_index_of(segment, &target) || target > side->values[list].count) {
-        pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+        pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
         return NULL;
     }
     for (uint32_t step = 0; step < target && *link != 0; step++) link = &side->values[*link].next;
@@ -97,12 +97,12 @@ static uint32_t data_split(pagediff_side *side, core_str_t path, core_str_t *seg
     bool more = true;
     while (more) {
         if (count >= PAGEDIFF_STEPS_MOST) {
-            pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+            pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
             return 0;
         }
         more = core_str_split_once(rest, slash, &segments[count], &rest);
         if (segments[count].len == 0) {
-            pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+            pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
             return 0;
         }
         count++;

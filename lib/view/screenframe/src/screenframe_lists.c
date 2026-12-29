@@ -26,10 +26,10 @@ bool frame_list_head(const frame_work *work, uint32_t index) {
 
 uint32_t frame_list_of(const screendoc *doc, const json_value_t *part) {
     core_str_t path = frame_key(json_obj_get(part, core_str_from_cstr("children")), "path");
-    core_str_t name = {0};
-    core_str_t list = {0};
     if (path.len == 0 || path.ptr[0] != '/') return doc->source_count;
-    core_str_split_once((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
+    const core_str_halves_t halves = core_str_halve((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"));
+    const core_str_t name = halves.head;
+    const core_str_t list = halves.tail;
     uint32_t index = core_str_eq(list, core_str_from_cstr("rows")) ? 0 : doc->source_count;
     while (index < doc->source_count && !core_str_eq(doc->sources[index].name, name)) index++;
     return index;

@@ -9,24 +9,35 @@ static bool stops_at(const landsim *sim, uint32_t record, landsim_moment moment)
     return sim->stops == 0 && stop->record == record && stop->moment == moment;
 }
 
-bool landsim_put(landsim *sim) {
+void landsim_note(landsim *sim) {
     const bool is_before = stops_at(sim, sim->records + 1u, LANDSIM_BEFORE_THE_RECORD);
     if (sim->records == sim->setup->capacity) sim->stuck = true;
-    if (sim->stuck || sim->stopped) return false;
+    sim->may_act = false;
+    if (sim->stuck || sim->stopped) return;
     if (is_before) landsim_keep_lost(sim);
     sim->next.time_s = sim->world->now_s;
     sim->setup->log[sim->records] = sim->next;
-    if (!landsim_fold(&sim->state, &sim->next)) return false;
+    if (!landsim_fold(&sim->state, &sim->next)) return;
     sim->stopped = is_before;
-    if (is_before) return false;
+    if (is_before) return;
     sim->records++;
     sim->stopped = stops_at(sim, sim->records, LANDSIM_BEFORE_THE_ACTION) || stops_at(sim, sim->records, LANDSIM_AFTER_THE_ACTION);
-    return !stops_at(sim, sim->records, LANDSIM_BEFORE_THE_ACTION);
+    sim->may_act = !stops_at(sim, sim->records, LANDSIM_BEFORE_THE_ACTION);
+}
+
+bool landsim_put(landsim *sim) {
+    landsim_note(sim);
+    return sim->may_act;
+}
+
+void landsim_note_fact(landsim *sim, const landline_fact *fact) {
+    sim->next = (landsim_record){.kind = LANDSIM_FACT, .fact = *fact};
+    landsim_note(sim);
 }
 
 bool landsim_put_fact(landsim *sim, const landline_fact *fact) {
-    sim->next = (landsim_record){.kind = LANDSIM_FACT, .fact = *fact};
-    return landsim_put(sim);
+    landsim_note_fact(sim, fact);
+    return sim->may_act;
 }
 
 landworld_stack landsim_stack(const landline *line, uint32_t depth) {
@@ -58,7 +69,7 @@ static void follow_changes(landsim *sim) {
     for (uint32_t index = 0; index < count; index++) {
         landline_fact fact = {.kind = LANDLINE_JOINED, .seat = line->newest_seat + 1u, .change = sim->open[index]};
         fact.repair = sim->world->plan->changes[fact.change].repair;
-        if (fact.repair || line->count + ROOM_FOR_REPAIRS < LANDLINE_CHANGES) landsim_put_fact(sim, &fact);
+        if (fact.repair || line->count + ROOM_FOR_REPAIRS < LANDLINE_CHANGES) landsim_note_fact(sim, &fact);
     }
 }
 
@@ -75,7 +86,7 @@ static void look_at_main(landsim *sim) {
     for (uint32_t index = 0; index < line->mark_count; index++) {
         const landline_fact fact = {.kind = LANDLINE_MAIN_GREEN, .check = line->marks[index].check};
         bool is_due = sim->state.looked_s[fact.check] + LANDSIM_LOOK_S <= sim->world->now_s;
-        if (landsim_seen(sim, &nothing, fact.check).green) landsim_put_fact(sim, &fact);
+        if (landsim_seen(sim, &nothing, fact.check).green) landsim_note_fact(sim, &fact);
         else if (is_due) landsim_ask_run(sim, &nothing, fact.check, LANDSIM_ANY_MACHINE);
     }
 }
@@ -89,7 +100,7 @@ void landsim_look_at_repairs(landsim *sim, uint32_t depth, uint32_t check, uint3
     const landworld_stack stack = landsim_stack(&sim->state.line, depth);
     const landline_fact fact = {.kind = LANDLINE_RED_CLEARED, .check = check, .build = build};
     if (!is_all_repairs(&sim->state.line, depth)) return;
-    if (landsim_seen(sim, &stack, check).green) landsim_put_fact(sim, &fact);
+    if (landsim_seen(sim, &stack, check).green) landsim_note_fact(sim, &fact);
     else if (sim->state.repairs_looked_s[check] + LANDSIM_LOOK_S <= sim->world->now_s) landsim_ask_run(sim, &stack, check, LANDSIM_LOOK_AT_REPAIRS);
 }
 

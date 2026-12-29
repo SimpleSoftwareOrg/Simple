@@ -2,23 +2,12 @@
 
 #include "lib/ds/shrun/src/shrun_internal.h"
 
-static bool byte_compare(core_str_t left, core_str_t right, int *order) {
+int shrun_tree_order(core_str_t left, core_str_t right) {
     size_t shared = left.len < right.len ? left.len : right.len;
     int cmp = shared == 0 ? 0 : memcmp(left.ptr, right.ptr, shared);
-    if (cmp != 0) {
-        *order = cmp < 0 ? -1 : 1;
-        return true;
-    }
-    if (left.len == right.len) {
-        *order = 0;
-        return true;
-    }
-    *order = left.len < right.len ? -1 : 1;
-    return true;
-}
-
-bool shrun_tree_compare(core_str_t left, core_str_t right, int *order) {
-    return byte_compare(left, right, order);
+    if (cmp != 0) return cmp < 0 ? -1 : 1;
+    if (left.len == right.len) return 0;
+    return left.len < right.len ? -1 : 1;
 }
 
 bool shrun_tree_is_link(const treerows_row *row) {
@@ -35,8 +24,7 @@ static uint32_t overlay_seek(const treerows_overlay *overlay, core_str_t path) {
     uint32_t high = overlay->count;
     while (low < high) {
         uint32_t mid = low + (high - low) / 2u;
-        int order = 0;
-        byte_compare(overlay_path(overlay, mid), path, &order);
+        int order = shrun_tree_order(overlay_path(overlay, mid), path);
         if (order < 0) low = mid + 1u;
         else high = mid;
     }
@@ -45,10 +33,8 @@ static uint32_t overlay_seek(const treerows_overlay *overlay, core_str_t path) {
 
 const treerows_row *shrun_overlay_row(const treerows_overlay *overlay, core_str_t path) {
     uint32_t spot = overlay_seek(overlay, path);
-    int order = 0;
     if (spot >= overlay->count) return NULL;
-    byte_compare(overlay_path(overlay, spot), path, &order);
-    return order == 0 ? &overlay->rows[spot] : NULL;
+    return shrun_tree_order(overlay_path(overlay, spot), path) == 0 ? &overlay->rows[spot] : NULL;
 }
 
 bool shrun_tree_folder_has(const shrun *run, core_str_t path) {
@@ -284,11 +270,9 @@ bool shrun_tree_caller_visible(shrun *run, core_str_t folder, treerows_entry ent
 }
 
 static treerows_entry pick_listed(bool has_over, treerows_entry over_entry, bool has_call, treerows_entry call_entry) {
-    int order = 0;
     if (!has_over) return call_entry;
     if (!has_call) return over_entry;
-    byte_compare(over_entry.name, call_entry.name, &order);
-    return order <= 0 ? over_entry : call_entry;
+    return shrun_tree_order(over_entry.name, call_entry.name) <= 0 ? over_entry : call_entry;
 }
 
 bool shrun_tree_list(shrun *run, core_str_t folder, treerows_cursor *cursor, treerows_entry *entry) {
