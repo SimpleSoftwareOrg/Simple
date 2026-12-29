@@ -5,6 +5,6 @@
 
 #include "systems/factory_crew/work/catalog/crew_money_records.h"
 
-uint64_t crew_purse_limit(const crew_purse_set *set);
+__attribute__((warn_unused_result)) uint64_t crew_purse_limit(const crew_purse_set *set);
 
 #endif

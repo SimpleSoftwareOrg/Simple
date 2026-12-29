@@ -7,14 +7,14 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 
-const run_issues_book *run_issues_read_book(const ev_view *view);
-const run_lists_table *run_issues_read_lists(const ev_view *view);
-unsigned char *run_issues_emit_want(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-unsigned char *run_issues_emit_listed(ev_out *out, const run_issues_listed *event, uint32_t tail_bytes);
-unsigned char *run_issues_emit_project(ev_out *out, const run_project_issues *event, uint32_t tail_bytes);
-bool run_issues_emit_check(ev_out *out, const run_list_check *event);
-bool run_issues_emit_failed(ev_out *out, const run_issues_failed *event);
-bool run_issues_emit_ask(ev_out *out, const run_issues_wanted *event);
+__attribute__((warn_unused_result)) const run_issues_book *run_issues_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const run_lists_table *run_issues_read_lists(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *run_issues_emit_want(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *run_issues_emit_listed(ev_out *out, const run_issues_listed *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *run_issues_emit_project(ev_out *out, const run_project_issues *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool run_issues_emit_check(ev_out *out, const run_list_check *event);
+__attribute__((warn_unused_result)) bool run_issues_emit_failed(ev_out *out, const run_issues_failed *event);
+__attribute__((warn_unused_result)) bool run_issues_emit_ask(ev_out *out, const run_issues_wanted *event);
 
 void run_issues_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void run_issues_on_wanted(const ev_view *view, const ev_head *head, const run_issues_wanted *event, ev_out *out);

@@ -9,11 +9,11 @@
 
 enum { CREW_TALK_OWN_ENTRIES = 7, CREW_TALK_LARGEST = 48 + 4096 };
 
-uint32_t crew_talk_width(ev_scalar scalar);
+__attribute__((warn_unused_result)) uint32_t crew_talk_width(ev_scalar scalar);
 void crew_talk_put(unsigned char *payload, const ev_field *field, uint64_t value);
-uint64_t crew_talk_get(const unsigned char *payload, const ev_field *field);
-uint32_t crew_talk_sample(const ev_entry *entry, bool most, unsigned char *payload);
-evcat_validity crew_talk_verdict(const ev_entry *entry, const unsigned char *payload, uint32_t length);
-bool crew_talk_is_choice(const ev_field *field);
+__attribute__((warn_unused_result)) uint64_t crew_talk_get(const unsigned char *payload, const ev_field *field);
+__attribute__((warn_unused_result)) uint32_t crew_talk_sample(const ev_entry *entry, bool most, unsigned char *payload);
+__attribute__((warn_unused_result)) evcat_validity crew_talk_verdict(const ev_entry *entry, const unsigned char *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool crew_talk_is_choice(const ev_field *field);
 
 #endif

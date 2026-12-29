@@ -35,6 +35,6 @@ typedef struct said_work {
 
 void said_begin(said_work *work, const scan_key *key, const said_list_head *head);
 void said_feed(said_work *work, const char *bytes, size_t len);
-bool said_finish(said_work *work, core_buf_t *into);
+__attribute__((warn_unused_result)) bool said_finish(said_work *work, core_buf_t *into);
 
 #endif

@@ -83,6 +83,6 @@ void loopcommand_add_words(loopcommand *command, const char *words);
 void loopcommand_add_pair(loopcommand *command, core_str_t head, core_str_t tail);
 void loopcommand_add_number(loopcommand *command, const char *head, int64_t number);
 void loopcommand_set(loopcommand *command, const char *name, core_str_t value);
-bool loopcommand_run(const loopworld *world, const loopcommand *command, loopworld_answer *answer);
+__attribute__((warn_unused_result)) bool loopcommand_run(const loopworld *world, const loopcommand *command, loopworld_answer *answer);
 
 #endif

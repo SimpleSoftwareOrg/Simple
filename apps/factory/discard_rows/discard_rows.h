@@ -20,6 +20,6 @@ typedef struct discard_rows {
 
 extern const char *const discard_rows_environment[DISCARD_ROWS_ENV];
 
-bool discard_rows_build(const discard_rows_spec *spec, discard_rows *rows);
+__attribute__((warn_unused_result)) bool discard_rows_build(const discard_rows_spec *spec, discard_rows *rows);
 
 #endif

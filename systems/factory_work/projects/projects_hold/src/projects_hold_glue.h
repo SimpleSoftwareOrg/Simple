@@ -10,9 +10,9 @@
 
 void projects_hold_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
-const project_book *projects_hold_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const project_book *projects_hold_read_book(const ev_view *view);
 
-unsigned char *projects_hold_emit_held(ev_out *out, const project_held *event, uint32_t tail_bytes);
-unsigned char *projects_hold_emit_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *projects_hold_emit_held(ev_out *out, const project_held *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *projects_hold_emit_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

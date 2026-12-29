@@ -73,15 +73,15 @@ extern const char factory_agent_out_setting[];
 extern const char factory_agent_opencode_out_setting[];
 extern const char factory_agent_model_setting[];
 
-const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
-                                  const factory_agent_places *places);
-container_spec factory_agent_spec(const factory_agent *agent);
-container_spec factory_agent_beside(const factory_agent *agent, uint32_t index);
+__attribute__((warn_unused_result)) const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
+                                                                      const factory_agent_places *places);
+__attribute__((warn_unused_result)) container_spec factory_agent_spec(const factory_agent *agent);
+__attribute__((warn_unused_result)) container_spec factory_agent_beside(const factory_agent *agent, uint32_t index);
 void factory_agent_box_of(const factory_agent *agent, const char *image, const char *tools, factory_agent_box *box);
-container_spec factory_agent_box_spec(const factory_agent *agent, const factory_agent_box *box);
-container_spec factory_agent_box_beside(const factory_agent *agent, const factory_agent_box *box, uint32_t index);
-scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs);
-said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs);
-disk_rows_spec factory_agent_disk(const factory_agent *agent, const char *work, const char *roots);
+__attribute__((warn_unused_result)) container_spec factory_agent_box_spec(const factory_agent *agent, const factory_agent_box *box);
+__attribute__((warn_unused_result)) container_spec factory_agent_box_beside(const factory_agent *agent, const factory_agent_box *box, uint32_t index);
+__attribute__((warn_unused_result)) scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs);
+__attribute__((warn_unused_result)) said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs);
+__attribute__((warn_unused_result)) disk_rows_spec factory_agent_disk(const factory_agent *agent, const char *work, const char *roots);
 
 #endif

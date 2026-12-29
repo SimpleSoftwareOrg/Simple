@@ -29,14 +29,14 @@ extern uint32_t first_kit_reads;
 extern uint32_t first_kit_comps;
 
 void first_kit_open(void);
-run_ledger_row *first_kit_add(const first_kit_run *run);
+__attribute__((warn_unused_result)) run_ledger_row *first_kit_add(const first_kit_run *run);
 void first_kit_pull(run_ledger_row *row, uint8_t pull_state);
 void first_kit_says(run_ledger_row *row, const char *message);
 void first_kit_fill(void);
-bool first_kit_draws(void);
-bool first_kit_draws_runs(void);
-bool first_kit_turns(void);
-const char *first_kit_text(void);
-bool first_kit_has(const char *part);
+__attribute__((warn_unused_result)) bool first_kit_draws(void);
+__attribute__((warn_unused_result)) bool first_kit_draws_runs(void);
+__attribute__((warn_unused_result)) bool first_kit_turns(void);
+__attribute__((warn_unused_result)) const char *first_kit_text(void);
+__attribute__((warn_unused_result)) bool first_kit_has(const char *part);
 
 #endif

@@ -5,6 +5,6 @@
 
 #include "systems/factory_crew/talk/catalog/crew_talk_records.h"
 
-bool crew_talk_said_holds(const crew_talk_said *said);
+__attribute__((warn_unused_result)) bool crew_talk_said_holds(const crew_talk_said *said);
 
 #endif

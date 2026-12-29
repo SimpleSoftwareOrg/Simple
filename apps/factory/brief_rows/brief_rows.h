@@ -59,8 +59,8 @@ extern const char *const brief_rows_names[BRIEF_ROWS_COUNT];
 extern const char *const brief_rows_gh_environment[BRIEF_ROWS_GH_FIXED];
 extern const char *const brief_rows_install_environment[BRIEF_ROWS_INSTALL_ENV];
 
-bool brief_rows_people_ok(const char *people);
-bool brief_rows_spec_ok(const brief_rows_spec *spec);
-bool brief_rows_build(const brief_rows_spec *spec, brief_rows *rows);
+__attribute__((warn_unused_result)) bool brief_rows_people_ok(const char *people);
+__attribute__((warn_unused_result)) bool brief_rows_spec_ok(const brief_rows_spec *spec);
+__attribute__((warn_unused_result)) bool brief_rows_build(const brief_rows_spec *spec, brief_rows *rows);
 
 #endif

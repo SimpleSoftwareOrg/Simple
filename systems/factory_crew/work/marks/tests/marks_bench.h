@@ -37,31 +37,31 @@ typedef struct marks_bench_cost_req {
     uint8_t reserved[3];
 } marks_bench_cost_req;
 
-bool marks_bench_open(void);
-const marks_book *marks_bench_book(void);
-int64_t marks_bench_now(void);
+__attribute__((warn_unused_result)) bool marks_bench_open(void);
+__attribute__((warn_unused_result)) const marks_book *marks_bench_book(void);
+__attribute__((warn_unused_result)) int64_t marks_bench_now(void);
 void marks_bench_pass_us(int64_t delta_us);
 void marks_bench_pass_days(uint32_t days);
 void marks_bench_lose_time(void);
 void marks_bench_set_time(int64_t time_us);
 
-uint64_t marks_bench_next_seq(void);
-marks_key marks_bench_key(uint8_t job, uint8_t work_class, const char *model);
-uint64_t marks_bench_pack_role(const marks_bench_role_req *req);
-uint8_t marks_bench_ask_raw(const crew_asked *asked, const unsigned char *text, uint32_t len, uint64_t *made);
-uint8_t marks_bench_ask_exam(uint64_t person, uint8_t caller, const char *row, uint64_t *made);
-uint8_t marks_bench_ask_role(const marks_bench_role_req *req, uint64_t *made);
-uint64_t marks_bench_give_seat(uint64_t item, uint8_t job, uint8_t work_class, const char *model);
-bool marks_bench_end_seat(uint64_t run, uint8_t verdict, uint8_t item_end);
-bool marks_bench_cost(const marks_bench_cost_req *req);
-bool marks_bench_judge(const crew_work_judged *event);
-bool marks_bench_raw_exam_done(const crew_exam_done *event, const char *model);
-bool marks_bench_raw_role_set(const crew_role_set *event, const char *model);
-bool marks_bench_land_accepted(uint64_t item, uint8_t job, uint8_t work_class, const char *model);
+__attribute__((warn_unused_result)) uint64_t marks_bench_next_seq(void);
+__attribute__((warn_unused_result)) marks_key marks_bench_key(uint8_t job, uint8_t work_class, const char *model);
+__attribute__((warn_unused_result)) uint64_t marks_bench_pack_role(const marks_bench_role_req *req);
+__attribute__((warn_unused_result)) uint8_t marks_bench_ask_raw(const crew_asked *asked, const unsigned char *text, uint32_t len, uint64_t *made);
+__attribute__((warn_unused_result)) uint8_t marks_bench_ask_exam(uint64_t person, uint8_t caller, const char *row, uint64_t *made);
+__attribute__((warn_unused_result)) uint8_t marks_bench_ask_role(const marks_bench_role_req *req, uint64_t *made);
+__attribute__((warn_unused_result)) uint64_t marks_bench_give_seat(uint64_t item, uint8_t job, uint8_t work_class, const char *model);
+__attribute__((warn_unused_result)) bool marks_bench_end_seat(uint64_t run, uint8_t verdict, uint8_t item_end);
+__attribute__((warn_unused_result)) bool marks_bench_cost(const marks_bench_cost_req *req);
+__attribute__((warn_unused_result)) bool marks_bench_judge(const crew_work_judged *event);
+__attribute__((warn_unused_result)) bool marks_bench_raw_exam_done(const crew_exam_done *event, const char *model);
+__attribute__((warn_unused_result)) bool marks_bench_raw_role_set(const crew_role_set *event, const char *model);
+__attribute__((warn_unused_result)) bool marks_bench_land_accepted(uint64_t item, uint8_t job, uint8_t work_class, const char *model);
 
-bool marks_bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
-uint32_t marks_bench_count(uint16_t kind);
-uint32_t marks_bench_outputs(void);
-bool marks_bench_folds_again(void);
+__attribute__((warn_unused_result)) bool marks_bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) uint32_t marks_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t marks_bench_outputs(void);
+__attribute__((warn_unused_result)) bool marks_bench_folds_again(void);
 
 #endif

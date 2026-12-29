@@ -39,9 +39,9 @@ typedef struct dwords_garbage_sum {
 } dwords_garbage_sum;
 
 void dwords_capital_at(core_buf_t *buf, size_t place);
-uint64_t dwords_age_s(int64_t now_us, int64_t then_us);
-bool dwords_has_any_active(const disk_book *book);
-bool dwords_names_a_run(const disk_book_row *row);
+__attribute__((warn_unused_result)) uint64_t dwords_age_s(int64_t now_us, int64_t then_us);
+__attribute__((warn_unused_result)) bool dwords_has_any_active(const disk_book *book);
+__attribute__((warn_unused_result)) bool dwords_names_a_run(const disk_book_row *row);
 
 void dwords_put_cstr(core_buf_t *buf, const char *words);
 void dwords_put_age(core_buf_t *buf, uint64_t age_sec);
@@ -50,6 +50,6 @@ void dwords_put_count_word(core_buf_t *buf, uint64_t count, const char *one, con
 
 void dwords_line_begin(dwords_out *out);
 void dwords_line_flush(dwords_out *out);
-bool dwords_line_fits(const dwords_out *out, size_t extra);
+__attribute__((warn_unused_result)) bool dwords_line_fits(const dwords_out *out, size_t extra);
 
 #endif
