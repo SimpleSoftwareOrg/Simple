@@ -54,7 +54,7 @@ static void inbox_ask_send_draft(inbox_ask_run *run, const uint8_t thread_id[MAI
     req.text_bytes = blob->bytes;
     req.person = model ? 0U : run->caller.person;
     req.author_kind = model ? MAIL_AUTHOR_MODEL : MAIL_AUTHOR_PERSON;
-    (void)inbox_ask_emit_reply_draft(run->out, &req);
+    inbox_ask_emit_reply_draft(run->out, &req);
     run->answer->items = 1U;
     run->viewed->items = 1U;
     inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_ALLOWED, MAIL_INBOX_AUDIT_ALLOWED, 0U);
@@ -114,7 +114,7 @@ static void inbox_ask_emit_rewrite_checked(inbox_ask_run *run, const uint8_t rep
     memcpy(req.text_hash, blob->hash, MAIL_HASH_BYTES);
     req.text_bytes = blob->bytes;
     req.person = run->caller.person;
-    (void)inbox_ask_emit_reply_rewrite(run->out, &req);
+    inbox_ask_emit_reply_rewrite(run->out, &req);
     run->answer->items = 1U;
     run->viewed->items = 1U;
     inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_ALLOWED, MAIL_INBOX_AUDIT_ALLOWED, 0U);
@@ -187,7 +187,7 @@ static void inbox_ask_emit_approve_checked(inbox_ask_run *run, const mail_reply_
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_INVALID, MAIL_INBOX_AUDIT_INVALID, problem);
         return;
     }
-    (void)inbox_ask_emit_reply_approve(run->out, req);
+    inbox_ask_emit_reply_approve(run->out, req);
     run->answer->items = 1U;
     run->viewed->items = 1U;
     inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_ALLOWED, MAIL_INBOX_AUDIT_ALLOWED, 0U);
@@ -226,7 +226,7 @@ static void inbox_ask_emit_withdraw_checked(inbox_ask_run *run, mail_reply_withd
         return;
     }
     req->person = run->caller.person;
-    (void)inbox_ask_emit_reply_withdraw(run->out, req);
+    inbox_ask_emit_reply_withdraw(run->out, req);
     run->answer->items = 1U;
     run->viewed->items = 1U;
     inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_ALLOWED, MAIL_INBOX_AUDIT_ALLOWED, 0U);
@@ -267,7 +267,7 @@ static void inbox_ask_emit_resolve_checked(inbox_ask_run *run, mail_reply_resolv
         return;
     }
     req->person = run->caller.person;
-    (void)inbox_ask_emit_reply_resolve_unknown(run->out, req);
+    inbox_ask_emit_reply_resolve_unknown(run->out, req);
     run->answer->items = 1U;
     run->viewed->items = 1U;
     inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_ALLOWED, MAIL_INBOX_AUDIT_ALLOWED, 0U);

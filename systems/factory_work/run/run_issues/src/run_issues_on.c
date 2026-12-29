@@ -11,7 +11,7 @@ const char run_issues_dir[] = "gh";
 
 static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out *out) {
     run_issues_failed failed = {.reason = why};
-    if (run_issues_mine(run_issues_read_book(view), step_id)) (void)run_issues_emit_failed(out, &failed);
+    if (run_issues_mine(run_issues_read_book(view), step_id)) run_issues_emit_failed(out, &failed);
     else run_lists_end(view, step_id, why, out);
 }
 
@@ -28,7 +28,7 @@ void run_issues_on_boot(const ev_view *view, const ev_head *head, const ev_start
     run_issues_wanted ask = {.ask_seq = head->seq};
     (void)event;
     if (book == NULL || book->count > 0u || book->asking != 0u) return;
-    (void)run_issues_emit_ask(out, &ask);
+    run_issues_emit_ask(out, &ask);
 }
 
 void run_issues_on_wanted(const ev_view *view, const ev_head *head, const run_issues_wanted *event, ev_out *out) {

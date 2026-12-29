@@ -96,7 +96,7 @@ void supply_ask_set_article(const supply_ask_run *run) {
     read_numbers(run->reader, &event);
     room_holds(run, supplier, &event);
     if (supply_ask_refused(run) || supply_ask_nobody(run)) return;
-    (void)supply_ask_emit_article_set(run->out, &event);
+    supply_ask_emit_article_set(run->out, &event);
     shown = (supply_article){.pack_milli = event.pack_milli, .stock = event.stock, .unit = event.unit};
     memcpy(shown.code, event.code, sizeof shown.code);
     memcpy(shown.name, event.name, sizeof shown.name);

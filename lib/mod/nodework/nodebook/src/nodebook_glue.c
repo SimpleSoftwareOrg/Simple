@@ -221,12 +221,11 @@ const nodebook_state *nodebook_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(nodebook_state));
 }
 
-bool nodebook_emit_want(ev_out *out, const nodework_want *event) {
+void nodebook_emit_want(ev_out *out, const nodework_want *event) {
     unsigned char *payload = ev_reserve(out, NODEBOOK_SLOT_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool nodebook_emit_ended(ev_out *out, const nodework_ended *event) {
@@ -237,26 +236,23 @@ bool nodebook_emit_ended(ev_out *out, const nodework_ended *event) {
     return true;
 }
 
-bool nodebook_emit_not_started(ev_out *out, const nodework_not_started *event) {
+void nodebook_emit_not_started(ev_out *out, const nodework_not_started *event) {
     unsigned char *payload = ev_reserve(out, NODEBOOK_SLOT_NOT_STARTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool nodebook_emit_job_dropped(ev_out *out, const nodework_job_dropped *event) {
+void nodebook_emit_job_dropped(ev_out *out, const nodework_job_dropped *event) {
     unsigned char *payload = ev_reserve(out, NODEBOOK_SLOT_JOB_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool nodebook_emit_look(ev_out *out, const nodework_look *event) {
+void nodebook_emit_look(ev_out *out, const nodework_look *event) {
     unsigned char *payload = ev_reserve(out, NODEBOOK_SLOT_LOOK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

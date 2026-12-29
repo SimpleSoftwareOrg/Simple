@@ -111,7 +111,7 @@ void invoices_ask_unlink(const invoices_ask_run *run) {
         invoices_ask_invoice(run, invoices_ask_invoice_required, &invoice);
     }
     if (invoices_ask_settled(run)) return;
-    if (!invoices_ask_emit_unlink_payment(run->out, &(invoices_unlink_payment){.call = *run->call, .invoice = invoice})) return;
+    invoices_ask_emit_unlink_payment(run->out, &(invoices_unlink_payment){.call = *run->call, .invoice = invoice});
 }
 
 void invoices_ask_mark(const invoices_ask_run *run) {

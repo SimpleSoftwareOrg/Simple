@@ -27,13 +27,13 @@ __attribute__((warn_unused_result)) const orders_payment *orders_find_payment(co
 __attribute__((warn_unused_result)) bool orders_payment_waits(const orders_order *order);
 
 __attribute__((warn_unused_result)) const orders_book *orders_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool orders_emit_order_opened(ev_out *out, const till_order_opened *event);
-__attribute__((warn_unused_result)) bool orders_emit_line_added(ev_out *out, const till_line_added *event);
-__attribute__((warn_unused_result)) bool orders_emit_line_removed(ev_out *out, const till_line_removed *event);
-__attribute__((warn_unused_result)) bool orders_emit_payment_opened(ev_out *out, const till_payment_opened *event);
-__attribute__((warn_unused_result)) bool orders_emit_money_back(ev_out *out, const till_money_back *event);
-__attribute__((warn_unused_result)) bool orders_emit_order_closed(ev_out *out, const till_order_closed *event);
-__attribute__((warn_unused_result)) bool orders_emit_answer(ev_out *out, const till_answer *event);
+void orders_emit_order_opened(ev_out *out, const till_order_opened *event);
+void orders_emit_line_added(ev_out *out, const till_line_added *event);
+void orders_emit_line_removed(ev_out *out, const till_line_removed *event);
+void orders_emit_payment_opened(ev_out *out, const till_payment_opened *event);
+void orders_emit_money_back(ev_out *out, const till_money_back *event);
+void orders_emit_order_closed(ev_out *out, const till_order_closed *event);
+void orders_emit_answer(ev_out *out, const till_answer *event);
 
 void orders_on_ask(const ev_view *view, const ev_head *head, const till_ask *event, ev_out *out);
 

@@ -27,7 +27,7 @@ __attribute__((warn_unused_result)) bool icash_parse_menu_emit_parse_next(ev_out
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_parse_slice(ev_out *out, const icash_parse_slice *event);
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_refusal_text(ev_out *out, const icash_refusal_text *event);
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_pull_again(ev_out *out, const icash_pull_again *event);
+void icash_parse_menu_emit_pull_again(ev_out *out, const icash_pull_again *event);
 
 void icash_parse_menu_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 void icash_parse_menu_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

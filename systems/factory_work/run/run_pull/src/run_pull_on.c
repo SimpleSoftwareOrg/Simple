@@ -32,13 +32,13 @@ static void tell_counts(ev_out *out, const run_pull_slot *slot, const pull_state
     run_pull_seen seen = {.run_id = slot->run_id, .pull = slot->pull, .total = state->total, .passed = state->passed,
                           .failed = state->failed, .pending = state->pending, .state = state->state};
     if (slot->has != 0u && pull_same(&slot->seen, state)) return;
-    (void)run_pull_emit_seen(out, &seen);
+    run_pull_emit_seen(out, &seen);
 }
 
 static void tell_merge(ev_out *out, const run_pull_slot *slot, const pull_state *state) {
     run_pull_merge told = {.run_id = slot->run_id, .pull = slot->pull, .merge = state->merge};
     if (state->state != PULL_OPEN || state->merge == PULL_MERGE_UNTOLD || state->merge == slot->seen.merge) return;
-    (void)run_pull_emit_merge(out, &told);
+    run_pull_emit_merge(out, &told);
 }
 
 void run_pull_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out) {

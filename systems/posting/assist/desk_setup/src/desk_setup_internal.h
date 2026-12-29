@@ -71,7 +71,7 @@ __attribute__((warn_unused_result)) bool desk_setup_emit_caller_set(ev_out *out,
 __attribute__((warn_unused_result)) bool desk_setup_emit_site_set(ev_out *out, const assist_desk_site_set *event);
 __attribute__((warn_unused_result)) bool desk_setup_emit_lease_set(ev_out *out, const assist_desk_lease_minutes_set *event);
 __attribute__((warn_unused_result)) unsigned char *desk_setup_emit_playbook_set(ev_out *out, const assist_playbook_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool desk_setup_emit_setup_audited(ev_out *out, const assist_setup_audited *event);
+void desk_setup_emit_setup_audited(ev_out *out, const assist_setup_audited *event);
 __attribute__((warn_unused_result)) unsigned char *desk_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool desk_setup_all_zero(const uint8_t *bytes, size_t count);

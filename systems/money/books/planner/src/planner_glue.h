@@ -24,8 +24,8 @@ enum {
 __attribute__((warn_unused_result)) bool planner_emit_recon_rejected(ev_out *out, const books_recon_rejected *event);
 __attribute__((warn_unused_result)) bool planner_emit_voided(ev_out *out, const books_bankbook_voided *event);
 __attribute__((warn_unused_result)) bool planner_emit_bankbook_rejected(ev_out *out, const books_bankbook_rejected *event);
-__attribute__((warn_unused_result)) bool planner_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event);
-__attribute__((warn_unused_result)) bool planner_emit_payreq_rejected(ev_out *out, const bank_payreq_rejected *event);
+void planner_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event);
+void planner_emit_payreq_rejected(ev_out *out, const bank_payreq_rejected *event);
 __attribute__((warn_unused_result)) unsigned char *planner_emit_member_added(ev_out *out, const books_recon_member_added *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *planner_emit_dissolved(ev_out *out, const books_recon_dissolved *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *planner_emit_set_payment(ev_out *out, const invoices_set_payment *event, uint32_t tail_bytes);

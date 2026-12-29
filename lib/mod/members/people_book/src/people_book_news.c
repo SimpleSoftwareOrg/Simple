@@ -81,7 +81,7 @@ static void refuse(ev_out *out, const caller_ask_sealed *event, uint8_t reason) 
     caller_refused_sealed refused = {
         .conn = event->conn, .waiting_free = event->waiting, .digest_key = event->digest_key, .reason = reason};
     memcpy(refused.address_digest, event->address_digest, sizeof refused.address_digest);
-    if (caller_refused_sealed_sound(&refused)) (void)people_book_emit_refused(out, &refused);
+    if (caller_refused_sealed_sound(&refused)) people_book_emit_refused(out, &refused);
 }
 
 void people_book_on_ask(const ev_view *view, const ev_head *head, const caller_ask_sealed *event, ev_out *out) {

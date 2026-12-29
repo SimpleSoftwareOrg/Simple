@@ -83,7 +83,7 @@ typedef struct cases_ask_record {
 __attribute__((warn_unused_result)) unsigned char *cases_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cases_ask_emit_case_set(ev_out *out, const cases_case_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool cases_ask_emit_access_set(ev_out *out, const cases_access_set *event);
-__attribute__((warn_unused_result)) bool cases_ask_emit_viewed(ev_out *out, const cases_viewed *event);
+void cases_ask_emit_viewed(ev_out *out, const cases_viewed *event);
 __attribute__((warn_unused_result)) unsigned char *cases_ask_emit_person_set(ev_out *out, const cases_person_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cases_ask_emit_person_role(ev_out *out, const cases_person_role *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cases_ask_emit_related(ev_out *out, const cases_related *event, uint32_t tail_bytes);

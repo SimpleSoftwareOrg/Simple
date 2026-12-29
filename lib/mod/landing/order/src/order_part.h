@@ -66,10 +66,10 @@ __attribute__((warn_unused_result)) const order_book *order_read_book(const ev_v
 __attribute__((warn_unused_result)) const order_projects *order_read_projects(const ev_view *view);
 __attribute__((warn_unused_result)) const intake_book *order_read_intake(const ev_view *view);
 __attribute__((warn_unused_result)) const hands_projects *order_read_homes(const ev_view *view);
-__attribute__((warn_unused_result)) bool order_emit_answered(ev_out *out, const landing_answered *event);
-__attribute__((warn_unused_result)) bool order_emit_listed(ev_out *out, const landing_listed *event);
+void order_emit_answered(ev_out *out, const landing_answered *event);
+void order_emit_listed(ev_out *out, const landing_listed *event);
 __attribute__((warn_unused_result)) bool order_emit_dropped(ev_out *out, const landing_dropped *event);
-__attribute__((warn_unused_result)) bool order_emit_landed(ev_out *out, const landing_landed *event);
+void order_emit_landed(ev_out *out, const landing_landed *event);
 __attribute__((warn_unused_result)) bool order_emit_door(ev_out *out, const landing_door *event);
 __attribute__((warn_unused_result)) unsigned char *order_emit_left(ev_out *out, const landing_left *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *order_emit_fit_wanted(ev_out *out, const landing_fit_wanted *event, uint32_t tail_bytes);

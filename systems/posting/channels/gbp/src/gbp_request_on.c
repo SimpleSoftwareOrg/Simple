@@ -9,7 +9,7 @@ static void refuse_go(ev_out *evout, const ev_head *head, uint32_t code) {
     memset(&result, 0, sizeof result); memset(&done, 0, sizeof done);
     done.flags = CHANNELS_DONE_FLAG_NOT_SENT; done.error_code = code;
     result.go_seq = head->seq; result.outcome = OUTCALL_OUTCOME_REFUSED;
-    memcpy(result.done_arg, &done, sizeof done); (void)gbp_emit_result(evout, &result);
+    memcpy(result.done_arg, &done, sizeof done); gbp_emit_result(evout, &result);
 }
 
 static core_str_t post_ref_of(const outcall_go *event, const posting_content_view *item) {

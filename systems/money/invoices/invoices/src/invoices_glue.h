@@ -74,9 +74,9 @@ __attribute__((warn_unused_result)) unsigned char *invoices_emit_marked(ev_out *
 __attribute__((warn_unused_result)) unsigned char *invoices_emit_payment_set(ev_out *out, const invoices_payment_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *invoices_emit_answered_files(ev_out *out, const invoices_answered_files *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool invoices_emit_rejected(ev_out *out, const invoices_rejected *event);
-__attribute__((warn_unused_result)) bool invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event);
+void invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event);
 __attribute__((warn_unused_result)) unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event);
+void invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event);
 void invoices_on_submit_lines(const ev_view *view, const ev_head *head, const invoices_submit_lines *event, ev_out *out);
 
 void invoices_on_submit_file(const ev_view *view, const ev_head *head, const invoices_submit_file *event, ev_out *out);
@@ -114,7 +114,6 @@ __attribute__((warn_unused_result)) bool invoices_reject(ev_out *out, const invo
 __attribute__((warn_unused_result)) bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem);
 __attribute__((warn_unused_result)) invoices_answered_list invoices_list_answer(const call_request *call, uint32_t invoice, uint8_t problem);
 __attribute__((warn_unused_result)) bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts);
-void invoices_answer_list(ev_out *out, const invoices_answered_list *answer);
 void invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts);
 __attribute__((warn_unused_result)) uint8_t invoices_payment_problem(const invoices_sources *reads, const invoices_payment *payment, int64_t seconds);
 __attribute__((warn_unused_result)) bool invoices_emit_payment(ev_out *out, const invoices_payment *payment);

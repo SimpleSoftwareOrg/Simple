@@ -12,7 +12,7 @@ __attribute__((warn_unused_result)) const posting_content_state *viber_read_cont
 __attribute__((warn_unused_result)) const viber_go_table *viber_read_gos(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *viber_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool viber_emit_result(ev_out *out, const outcall_result *event);
+void viber_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *viber_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
 
 void viber_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);

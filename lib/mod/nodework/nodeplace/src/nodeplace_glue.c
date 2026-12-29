@@ -92,10 +92,9 @@ const nodeplace_arrivals *nodeplace_read_arrivals(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(nodeplace_arrivals));
 }
 
-bool nodeplace_emit_placed(ev_out *out, const nodework_placed *event) {
+void nodeplace_emit_placed(ev_out *out, const nodework_placed *event) {
     unsigned char *payload = ev_reserve(out, NODEPLACE_SLOT_PLACED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

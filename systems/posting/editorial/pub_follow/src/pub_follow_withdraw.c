@@ -63,7 +63,7 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
     alert.revision = record->revision;
     alert.channel = record->channel;
     alert.reason = reason;
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static bool pub_follow_down_already(const pub_follow_state *follow, const publications_record *record) {
@@ -219,7 +219,7 @@ static bool pub_follow_close_replaced(const ev_view *view, const editorial_pub_l
     memcpy(closed.post_id, action->post_id, EDITORIAL_ID_BYTES);
     closed.channel = action->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_SUPERSEDED;
-    (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    pub_follow_emit_pub_follow_closed(out, &closed);
     return is_overtaken;
 }
 
@@ -243,7 +243,7 @@ static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const
     alert.channel = event->channel;
     alert.reason = refused_reason(view, action);
     if (alert.reason == EDITORIAL_FOLLOW_ALERT_FAILED && event->call == 0) alert.reason = EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static void pub_follow_emit_ended_closed(ev_out *out, const pub_follow_action *action, const channels_ended *event) {
@@ -253,7 +253,7 @@ static void pub_follow_emit_ended_closed(ev_out *out, const pub_follow_action *a
     memcpy(closed.post_id, action->post_id, EDITORIAL_ID_BYTES);
     closed.channel = event->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN;
-    (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    pub_follow_emit_pub_follow_closed(out, &closed);
 }
 
 static bool pub_follow_edit_went_with_it(const pub_follow_action *edit) {

@@ -105,20 +105,18 @@ bool knowhow_ask_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
     return true;
 }
 
-bool knowhow_ask_emit_body_stored(ev_out *out, const knowhow_body_stored *event) {
+void knowhow_ask_emit_body_stored(ev_out *out, const knowhow_body_stored *event) {
     unsigned char *payload = ev_reserve(out, KNOWHOW_BODY_STORED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *event) {
+void knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *event) {
     unsigned char *payload = ev_reserve(out, KNOWHOW_VERSION_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool knowhow_ask_emit_linked(ev_out *out, const knowhow_linked *event) {

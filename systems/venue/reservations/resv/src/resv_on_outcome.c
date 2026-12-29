@@ -84,7 +84,7 @@ void resv_on_apply(const ev_view *view, const ev_head *head, const reservations_
     if (entry->state != RESV_ENTRY_WAITING) return;
     applied = outcome_of(entry);
     applied.applies = applies_to_mirror(book, entry) ? 1 : 0;
-    (void)resv_emit_applied(out, &applied);
+    resv_emit_applied(out, &applied);
 }
 
 static uint8_t fail_problem(const reservations_outcome *event, const resv_entry *entry) {

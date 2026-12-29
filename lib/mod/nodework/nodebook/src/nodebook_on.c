@@ -7,12 +7,12 @@
 
 static void look(ev_out *out) {
     nodework_look event = {0};
-    (void)nodebook_emit_look(out, &event);
+    nodebook_emit_look(out, &event);
 }
 
 static void order(const nodebook_try *row, uint8_t verb, ev_out *out) {
     nodework_want want = {.key = row->key, .node = row->node, .verb = verb};
-    (void)nodebook_emit_want(out, &want);
+    nodebook_emit_want(out, &want);
 }
 
 static void order_run(const nodebook_state *state, const nodebook_try *row, ev_out *out) {
@@ -22,7 +22,7 @@ static void order_run(const nodebook_state *state, const nodebook_try *row, ev_o
     want.demand = job->demand;
     want.wall_limit_ms = job->wall_limit_ms;
     memcpy(want.spec_digest, job->spec_digest, sizeof want.spec_digest);
-    (void)nodebook_emit_want(out, &want);
+    nodebook_emit_want(out, &want);
 }
 
 static void store_end(const nodebook_state *state, const nodebook_try *row, const nodework_seen *seen, ev_out *out) {
@@ -42,7 +42,7 @@ static void store_lost(const nodebook_try *row, ev_out *out) {
 
 static void store_not_started(const nodebook_try *row, uint8_t reason, ev_out *out) {
     nodework_not_started closed = {.key = row->key, .job = row->job, .reason = reason};
-    (void)nodebook_emit_not_started(out, &closed);
+    nodebook_emit_not_started(out, &closed);
 }
 
 static void answer(const nodebook_state *state, const nodebook_try *row, const nodework_seen *seen, ev_out *out) {
@@ -97,7 +97,7 @@ void nodebook_on_job_wanted(const ev_view *view, const ev_head *head, const node
     nodework_job_dropped dropped = {.job = head->seq, .reason = NODEWORK_BOOK_FULL};
     (void)event;
     if (state == NULL) return;
-    if (!nodebook_has_job_room(state)) (void)nodebook_emit_job_dropped(out, &dropped);
+    if (!nodebook_has_job_room(state)) nodebook_emit_job_dropped(out, &dropped);
     look(out);
 }
 
@@ -140,7 +140,7 @@ static void settle_job(const ev_view *view, const nodework_key *key, bool is_res
     if (job == NULL || job->phase != NODEBOOK_JOB_OPEN) return;
     if (!is_result && job->failures + 1 < NODEBOOK_FAILURES_MOST) return;
     dropped.job = job->number;
-    if (!is_result) (void)nodebook_emit_job_dropped(out, &dropped);
+    if (!is_result) nodebook_emit_job_dropped(out, &dropped);
     row = nodebook_open_try(state, job->number, key);
     if (row != NULL) order(row, NODEWORK_STOP, out);
 }

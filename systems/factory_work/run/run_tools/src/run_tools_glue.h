@@ -49,11 +49,11 @@ void run_tools_reply(ev_out *out, uint64_t conn, core_str_t said, uint8_t is_err
 
 __attribute__((warn_unused_result)) unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *run_tools_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool run_tools_emit_show(ev_out *out, const run_show_read *event);
-__attribute__((warn_unused_result)) bool run_tools_emit_said(ev_out *out, const run_said_read *event);
-__attribute__((warn_unused_result)) bool run_tools_emit_asked(ev_out *out, const run_asked *event);
-__attribute__((warn_unused_result)) bool run_tools_emit_list_asked(ev_out *out, const run_list_asked *event);
-__attribute__((warn_unused_result)) bool run_tools_emit_start(ev_out *out, const run_start_asked *event);
-__attribute__((warn_unused_result)) bool run_tools_emit_project(ev_out *out, const run_project_asked *event);
+void run_tools_emit_show(ev_out *out, const run_show_read *event);
+void run_tools_emit_said(ev_out *out, const run_said_read *event);
+void run_tools_emit_asked(ev_out *out, const run_asked *event);
+void run_tools_emit_list_asked(ev_out *out, const run_list_asked *event);
+void run_tools_emit_start(ev_out *out, const run_start_asked *event);
+void run_tools_emit_project(ev_out *out, const run_project_asked *event);
 
 #endif

@@ -12,7 +12,7 @@ void explorebook_refuse(const explorebook_step_ctx *ctx, uint8_t reason, const e
     event.person = args->person;
     event.what = ctx->what;
     event.reason = reason;
-    (void)explorebook_emit_refused(ctx->out, &event);
+    explorebook_emit_refused(ctx->out, &event);
 }
 
 bool explorebook_send_case_opened(ev_out *out, const explore_case_opened *event, const unsigned char *tail,

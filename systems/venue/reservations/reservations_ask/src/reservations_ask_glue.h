@@ -40,7 +40,7 @@ __attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reserva
                                                                                              uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reservations_cancel(ev_out *out, const reservations_cancel *event,
                                                                                              uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event);
+void reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event);
 __attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reservations_answered(ev_out *out, const reservations_answered *event,
                                                                                                uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const resv_book *reservations_ask_read_book(const ev_view *view);

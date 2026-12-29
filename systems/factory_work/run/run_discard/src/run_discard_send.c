@@ -40,5 +40,5 @@ void run_discard_send_step(ev_out *out, const run_discard_slot *slot) {
 
 void run_discard_send_done(ev_out *out, uint64_t run_id, uint8_t reason) {
     run_discarded done = {.run_id = run_id, .reason = reason};
-    (void)run_discard_emit_done(out, &done);
+    run_discard_emit_done(out, &done);
 }

@@ -26,7 +26,7 @@ static bool valid_tail(uint32_t expected, ev_bytes tail) {
 static void emit_reject(ev_out *out, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason) {
     editorial_rejected rejected;
     (void)posts_reject_with(&rejected, subject, reason);
-    (void)posts_emit_rejected(out, &rejected);
+    posts_emit_rejected(out, &rejected);
 }
 
 static void fill_draft_req(posts_draft_req *req, const editorial_draft_wanted *event, ev_bytes tail) {
@@ -76,7 +76,7 @@ static void handle_draft(const ev_view *view, const editorial_draft_wanted *even
     allowed = is_edit ? posts_edit(state, &room->draft_req, &room->draft_fact, &room->rejected)
                       : posts_create(state, &room->draft_req, &room->draft_fact, &room->rejected);
     if (!allowed) {
-        (void)posts_emit_rejected(out, &room->rejected);
+        posts_emit_rejected(out, &room->rejected);
         return;
     }
     emit_draft(out, &room->draft_fact, tail.bytes);
@@ -140,7 +140,7 @@ static void finish_approve(const ev_view *view, const posts_state *state, const 
         emit_reject(out, fact->post_id, EDITORIAL_REJECTED_BAD_RULE);
         return;
     }
-    (void)posts_emit_post_approved(out, fact);
+    posts_emit_post_approved(out, fact);
 }
 
 void posts_on_approve_wanted(const ev_view *view, const ev_head *head, const editorial_approve_wanted *event,
@@ -158,7 +158,7 @@ void posts_on_approve_wanted(const ev_view *view, const ev_head *head, const edi
     fill_approve_req(&req, event);
     if (posting_content_approval_of(posts_read_content(view), event->post_id, &room->approval)) req.again = room->approval.approve_again;
     if (!posts_approve(state, &req, &fact, &room->rejected)) {
-        (void)posts_emit_rejected(out, &room->rejected);
+        posts_emit_rejected(out, &room->rejected);
         return;
     }
     finish_approve(view, state, &fact, out);
@@ -213,7 +213,7 @@ void posts_on_reject_wanted(const ev_view *view, const ev_head *head, const edit
     fill_reject_req(&req, event, tail);
     req.is_held_back = posting_out_may_drop_text(posts_read_content(view), event->post_id) ? 1u : 0u;
     if (!posts_reject(state, &req, &fact, &room->rejected)) {
-        (void)posts_emit_rejected(out, &room->rejected);
+        posts_emit_rejected(out, &room->rejected);
         return;
     }
     emit_note_tail(out, EDITORIAL_POST_REJECTED, &fact, tail);
@@ -234,7 +234,7 @@ void posts_on_withdraw_wanted(const ev_view *view, const ev_head *head, const ed
     }
     fill_withdraw_req(&req, event, tail);
     if (!posts_withdraw(state, &req, &fact, &room->rejected)) {
-        (void)posts_emit_rejected(out, &room->rejected);
+        posts_emit_rejected(out, &room->rejected);
         return;
     }
     emit_note_tail(out, EDITORIAL_POST_WITHDRAWN, &fact, tail);
@@ -262,7 +262,7 @@ void posts_on_stale_wanted(const ev_view *view, const ev_head *head, const edito
     }
     fill_stale_req(&req, event);
     if (!posts_mark_stale(state, &req, &fact, &room->rejected)) {
-        (void)posts_emit_rejected(out, &room->rejected);
+        posts_emit_rejected(out, &room->rejected);
         return;
     }
     (void)posts_emit_post_stale(out, &fact);
@@ -291,10 +291,10 @@ void posts_on_schedule_wanted(const ev_view *view, const ev_head *head, const ed
     }
     fill_schedule_req(&req, event);
     if (!posts_schedule(state, &req, &fact, &room->rejected)) {
-        (void)posts_emit_rejected(out, &room->rejected);
+        posts_emit_rejected(out, &room->rejected);
         return;
     }
-    if (may_be_sent(view, room, &fact)) (void)posts_emit_schedule_checked(out, event);
+    if (may_be_sent(view, room, &fact)) posts_emit_schedule_checked(out, event);
     else emit_reject(out, event->post_id, EDITORIAL_REJECTED_BAD_RULE);
 }
 
@@ -322,5 +322,5 @@ void posts_on_pub_due_wanted(const ev_view *view, const ev_head *head, const edi
         emit_reject(out, event->post_id, EDITORIAL_REJECTED_BAD_TRANSITION);
         return;
     }
-    (void)posts_emit_pub_due_checked(out, event);
+    posts_emit_pub_due_checked(out, event);
 }

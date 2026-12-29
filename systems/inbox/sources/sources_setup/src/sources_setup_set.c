@@ -257,7 +257,7 @@ static bool sources_setup_set_submit(sources_setup_run *run, bool enable_given, 
 static void sources_setup_emit_enabled(sources_setup_run *run, uint8_t source_id, bool en_val) {
     sources_source_enabled_set flag = {.channel = sources_setup_channel_of(source_id),
                                        .enabled = en_val ? 1U : 0U};
-    (void)sources_setup_emit_enabled_set(run->out, &flag);
+    sources_setup_emit_enabled_set(run->out, &flag);
 }
 
 static bool sources_setup_set_any(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
@@ -282,7 +282,7 @@ static void sources_setup_apply_set(sources_setup_run *run, uint8_t source_id, b
     if (en_given) sources_setup_emit_enabled(run, source_id, en_val);
     if ((en_given && en_val) || sources_setup_names_target(run)) {
         clock_wake wake = {.after_s = 1U, .from_s = 0U};
-        (void)sources_setup_emit_wake(run->out, &wake);
+        sources_setup_emit_wake(run->out, &wake);
     }
     run->viewed->items = 1U;
     sources_setup_reply(run, "Updated source settings.\n", 0U, SOURCES_SETUP_AUDIT_ALLOWED);

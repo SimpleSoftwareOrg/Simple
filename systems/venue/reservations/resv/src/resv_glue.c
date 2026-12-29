@@ -264,36 +264,32 @@ unsigned char *resv_emit_text_set(ev_out *out, const reservations_text_set *even
     return payload + sizeof *event;
 }
 
-bool resv_emit_cancelled_at(ev_out *out, const reservations_cancelled *event) {
+void resv_emit_cancelled_at(ev_out *out, const reservations_cancelled *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_CANCELLED_AT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool resv_emit_removed(ev_out *out, const reservations_removal *event) {
+void resv_emit_removed(ev_out *out, const reservations_removal *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool resv_emit_changed_outside(ev_out *out, const reservations_outside *event) {
+void resv_emit_changed_outside(ev_out *out, const reservations_outside *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_CHANGED_OUTSIDE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool resv_emit_applied(ev_out *out, const reservations_outcome *event) {
+void resv_emit_applied(ev_out *out, const reservations_outcome *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_APPLIED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool resv_emit_failed(ev_out *out, const reservations_outcome *event) {

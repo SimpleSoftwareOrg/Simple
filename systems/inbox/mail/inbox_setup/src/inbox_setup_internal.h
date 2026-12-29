@@ -57,9 +57,9 @@ __attribute__((warn_unused_result)) const inbox_setup_audit_book *inbox_setup_re
 __attribute__((warn_unused_result)) bool inbox_setup_emit_access_set(ev_out *out, const mail_access_set *event);
 __attribute__((warn_unused_result)) bool inbox_setup_emit_window_set(ev_out *out, const mail_answer_window_set *event);
 __attribute__((warn_unused_result)) bool inbox_setup_emit_retention_set(ev_out *out, const mail_retention_set *event);
-__attribute__((warn_unused_result)) bool inbox_setup_emit_thread_erased(ev_out *out, const mail_thread_erased *event);
+void inbox_setup_emit_thread_erased(ev_out *out, const mail_thread_erased *event);
 __attribute__((warn_unused_result)) bool inbox_setup_emit_message_removed(ev_out *out, const mail_message_removed *event);
-__attribute__((warn_unused_result)) bool inbox_setup_emit_viewed(ev_out *out, const mail_setup_viewed *event);
+void inbox_setup_emit_viewed(ev_out *out, const mail_setup_viewed *event);
 __attribute__((warn_unused_result)) unsigned char *inbox_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool inbox_setup_all_zero(const uint8_t *bytes, size_t count);

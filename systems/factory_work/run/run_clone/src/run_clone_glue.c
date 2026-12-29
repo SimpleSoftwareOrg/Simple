@@ -263,50 +263,44 @@ unsigned char *run_clone_emit_wanted(ev_out *out, const run_wanted *event, uint3
     return payload + sizeof *event;
 }
 
-bool run_clone_emit_failed(ev_out *out, const run_clone_failed *event) {
+void run_clone_emit_failed(ev_out *out, const run_clone_failed *event) {
     unsigned char *payload = ev_reserve(out, RUN_CLONE_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_clone_emit_based(ev_out *out, const run_clone_based *event) {
+void run_clone_emit_based(ev_out *out, const run_clone_based *event) {
     unsigned char *payload = ev_reserve(out, RUN_CLONE_BASED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_clone_emit_sized(ev_out *out, const run_clone_sized *event) {
+void run_clone_emit_sized(ev_out *out, const run_clone_sized *event) {
     unsigned char *payload = ev_reserve(out, RUN_CLONE_SIZED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_clone_emit_container(ev_out *out, const run_container_wanted *event) {
+void run_clone_emit_container(ev_out *out, const run_container_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_CONTAINER_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_clone_emit_kill(ev_out *out, const proc_kill_wanted *event) {
+void run_clone_emit_kill(ev_out *out, const proc_kill_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_PROC_KILL_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_clone_emit_check(ev_out *out, const run_clone_check *event) {
+void run_clone_emit_check(ev_out *out, const run_clone_check *event) {
     unsigned char *payload = ev_reserve(out, RUN_CLONE_CHECK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -57,7 +57,7 @@ void bank_ask_mark_paid(const bank_ask_run *run) {
         bank_ask_bad_paid_day(run, paid.request);
         return;
     }
-    (void)bank_ask_emit_bank_payreq_mark_paid(run->out, &paid);
+    bank_ask_emit_bank_payreq_mark_paid(run->out, &paid);
 }
 
 void bank_ask_cancel_request(const bank_ask_run *run) {
@@ -65,5 +65,5 @@ void bank_ask_cancel_request(const bank_ask_run *run) {
     bank_ask_known(run, bank_ask_cancel_names, 1);
     cancel.request = bank_ask_request_id(run, &bank_ask_closed_request_field);
     if (bank_ask_refused(run) || !bank_ask_still_open(run, cancel.request)) return;
-    (void)bank_ask_emit_bank_payreq_cancel(run->out, &cancel);
+    bank_ask_emit_bank_payreq_cancel(run->out, &cancel);
 }

@@ -124,5 +124,5 @@ void ask_lines_submit_statement(const ask_lines_run *run) {
     if (ask_lines_refused(run)) return;
     if (given.request.statement == 0u) given.request.source = given.entered;
     if (given.request.source_file == given.request.file) given.request.source_file = 0;
-    (void)ask_lines_emit_books_submit_statement(run->out, &given.request);
+    ask_lines_emit_books_submit_statement(run->out, &given.request);
 }

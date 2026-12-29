@@ -123,10 +123,10 @@ __attribute__((warn_unused_result)) const desk_jobs_state *desk_ask_read_jobs(co
 __attribute__((warn_unused_result)) const posting_content_state *desk_ask_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) bool desk_ask_emit_job_claimed(ev_out *out, const assist_job_claimed *event);
 __attribute__((warn_unused_result)) bool desk_ask_emit_lease_renewed(ev_out *out, const assist_lease_renewed *event);
-__attribute__((warn_unused_result)) bool desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event);
+void desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event);
 __attribute__((warn_unused_result)) unsigned char *desk_ask_emit_job_reported(ev_out *out, const assist_job_reported *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event);
-__attribute__((warn_unused_result)) bool desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event);
+void desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event);
+void desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event);
 __attribute__((warn_unused_result)) unsigned char *desk_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

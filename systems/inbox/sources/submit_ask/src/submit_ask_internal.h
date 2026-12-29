@@ -54,7 +54,7 @@ void submit_ask_book_on_refused(void *state, const ev_head *head, const sources_
 __attribute__((warn_unused_result)) const submit_ask_book *submit_ask_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) bool submit_ask_emit_message_ready(ev_out *out, const sources_message_ready *event);
 __attribute__((warn_unused_result)) bool submit_ask_emit_submit_seen(ev_out *out, const sources_submit_seen *event);
-__attribute__((warn_unused_result)) bool submit_ask_emit_submit_refused(ev_out *out, const sources_submit_refused *event);
+void submit_ask_emit_submit_refused(ev_out *out, const sources_submit_refused *event);
 __attribute__((warn_unused_result)) unsigned char *submit_ask_emit_submit_answered(ev_out *out, const sources_submit_answered *event,
                                                 uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *submit_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);

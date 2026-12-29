@@ -25,7 +25,7 @@ enum {
 
 __attribute__((warn_unused_result)) const signin_limiter *signin_read_limiter(const ev_view *view);
 __attribute__((warn_unused_result)) const signin_store *signin_read_keys(const ev_view *view);
-__attribute__((warn_unused_result)) bool signin_emit_keys_wanted(ev_out *out, const signin_keys_wanted *event);
+void signin_emit_keys_wanted(ev_out *out, const signin_keys_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *signin_emit_line(ev_out *out, const io_line *event, uint32_t tail_bytes);
 
 void signin_on_received(const ev_view *view, const ev_head *head, const http_received *event, ev_out *out);

@@ -15,6 +15,6 @@ void screen_press_count_on_viewer(void *state, const ev_head *head, const ui_vie
 void screen_press_count_on_closed(void *state, const ev_head *head, const ui_closed *event);
 void screen_press_count_on_pressed(void *state, const ev_head *head, const screen_pressed *event);
 
-__attribute__((warn_unused_result)) bool screen_press_emit_pressed(ev_out *out, const screen_pressed *event);
+void screen_press_emit_pressed(ev_out *out, const screen_pressed *event);
 
 #endif

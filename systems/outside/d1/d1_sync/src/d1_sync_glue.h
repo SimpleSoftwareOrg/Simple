@@ -20,7 +20,7 @@ __attribute__((warn_unused_result)) const outside_venue_venue *d1_sync_read_venu
 __attribute__((warn_unused_result)) bool d1_sync_emit_started(ev_out *out, const d1_started *event);
 __attribute__((warn_unused_result)) bool d1_sync_emit_ended(ev_out *out, const d1_ended *event);
 __attribute__((warn_unused_result)) bool d1_sync_emit_unsure(ev_out *out, const d1_unsure *event);
-__attribute__((warn_unused_result)) bool d1_sync_emit_want(ev_out *out, const outcall_want *event);
+void d1_sync_emit_want(ev_out *out, const outcall_want *event);
 __attribute__((warn_unused_result)) bool d1_sync_emit_apply(ev_out *out, const reservations_outcome *event);
 __attribute__((warn_unused_result)) bool d1_sync_emit_fail(ev_out *out, const reservations_outcome *event);
 

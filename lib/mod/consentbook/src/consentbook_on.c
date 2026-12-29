@@ -17,7 +17,7 @@ void consentbook_on_started(const ev_view *view, const ev_head *head, const ev_s
     for (uint8_t person_class = CONSENTBOOK_STAFF; person_class <= CONSENTBOOK_GUEST; person_class++) {
         const consentbook_switched given = consentbook_switch_of(settings, person_class);
         if (same_switch(&given, &book->switched[person_class - CONSENTBOOK_STAFF])) continue;
-        (void)consentbook_emit_switched(out, &given);
+        consentbook_emit_switched(out, &given);
     }
 }
 
@@ -30,9 +30,9 @@ void consentbook_on_wanted(const ev_view *view, const ev_head *head, const conse
     if (settings == NULL || book == NULL) return;
     refused.why = consentbook_judge(settings, book, event);
     if (refused.why != CONSENTBOOK_TAKEN) {
-        (void)consentbook_emit_refused(out, &refused);
+        consentbook_emit_refused(out, &refused);
         return;
     }
     answered = consentbook_answered_of(event);
-    (void)consentbook_emit_answered(out, &answered);
+    consentbook_emit_answered(out, &answered);
 }

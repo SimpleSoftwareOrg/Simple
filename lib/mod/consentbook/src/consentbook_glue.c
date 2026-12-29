@@ -101,26 +101,23 @@ const consentbook_book *consentbook_read_book(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(consentbook_book));
 }
 
-bool consentbook_emit_answered(ev_out *out, const consentbook_answered *event) {
+void consentbook_emit_answered(ev_out *out, const consentbook_answered *event) {
     unsigned char *payload = ev_reserve(out, CONSENTBOOK_SLOT_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool consentbook_emit_refused(ev_out *out, const consentbook_refused *event) {
+void consentbook_emit_refused(ev_out *out, const consentbook_refused *event) {
     unsigned char *payload = ev_reserve(out, CONSENTBOOK_SLOT_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool consentbook_emit_switched(ev_out *out, const consentbook_switched *event) {
+void consentbook_emit_switched(ev_out *out, const consentbook_switched *event) {
     unsigned char *payload = ev_reserve(out, CONSENTBOOK_SLOT_SWITCHED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -64,13 +64,13 @@ __attribute__((warn_unused_result)) const acts_waiting *access_ask_read_waiting(
 __attribute__((warn_unused_result)) const keyring_openers *access_ask_read_openers(const ev_view *view);
 __attribute__((warn_unused_result)) const keyring_waiting *access_ask_read_asked(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool access_ask_emit_acts_ended(ev_out *out, const acts_ended *event);
-__attribute__((warn_unused_result)) bool access_ask_emit_people_person_removed(ev_out *out, const people_person_removed *event);
-__attribute__((warn_unused_result)) bool access_ask_emit_people_team_left(ev_out *out, const people_team_left *event);
-__attribute__((warn_unused_result)) bool access_ask_emit_people_invite_ended(ev_out *out, const people_invite_ended *event);
-__attribute__((warn_unused_result)) bool access_ask_emit_passkeys_removed(ev_out *out, const passkeys_removed *event);
-__attribute__((warn_unused_result)) bool access_ask_emit_passkeys_session_ended(ev_out *out, const passkeys_session_ended *event);
-__attribute__((warn_unused_result)) bool access_ask_emit_looks_asked(ev_out *out, const looks_asked *event);
+void access_ask_emit_acts_ended(ev_out *out, const acts_ended *event);
+void access_ask_emit_people_person_removed(ev_out *out, const people_person_removed *event);
+void access_ask_emit_people_team_left(ev_out *out, const people_team_left *event);
+void access_ask_emit_people_invite_ended(ev_out *out, const people_invite_ended *event);
+void access_ask_emit_passkeys_removed(ev_out *out, const passkeys_removed *event);
+void access_ask_emit_passkeys_session_ended(ev_out *out, const passkeys_session_ended *event);
+void access_ask_emit_looks_asked(ev_out *out, const looks_asked *event);
 
 __attribute__((warn_unused_result)) unsigned char *access_ask_emit_access_answered(ev_out *out, const access_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *access_ask_emit_acts_asked(ev_out *out, const acts_asked *event, uint32_t tail_bytes);

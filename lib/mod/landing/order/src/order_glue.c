@@ -416,20 +416,18 @@ const hands_projects *order_read_homes(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(hands_projects));
 }
 
-bool order_emit_answered(ev_out *out, const landing_answered *event) {
+void order_emit_answered(ev_out *out, const landing_answered *event) {
     unsigned char *payload = ev_reserve(out, ORDER_SLOT_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool order_emit_listed(ev_out *out, const landing_listed *event) {
+void order_emit_listed(ev_out *out, const landing_listed *event) {
     unsigned char *payload = ev_reserve(out, ORDER_SLOT_LISTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool order_emit_dropped(ev_out *out, const landing_dropped *event) {
@@ -440,12 +438,11 @@ bool order_emit_dropped(ev_out *out, const landing_dropped *event) {
     return true;
 }
 
-bool order_emit_landed(ev_out *out, const landing_landed *event) {
+void order_emit_landed(ev_out *out, const landing_landed *event) {
     unsigned char *payload = ev_reserve(out, ORDER_SLOT_LANDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool order_emit_door(ev_out *out, const landing_door *event) {

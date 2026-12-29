@@ -9,7 +9,7 @@ static void console_lock_emit_site_check(const console_lock_state *state, const 
     memcpy(wanted.playbook_hash, site->playbook_hash, sizeof wanted.playbook_hash);
     wanted.landmark_code = site->landmark_code;
     wanted.site_id = site->site_id;
-    (void)console_lock_emit_landmark_wanted(out, &wanted);
+    console_lock_emit_landmark_wanted(out, &wanted);
 }
 
 static void console_lock_clear_active_flow(console_lock_state *state) {
@@ -23,17 +23,17 @@ static void console_lock_clear_active_flow(console_lock_state *state) {
 
 static void console_lock_send_locked(ev_out *out) {
     guest_console_locked locked = {{0}};
-    (void)console_lock_emit_locked(out, &locked);
+    console_lock_emit_locked(out, &locked);
 }
 
 static void console_lock_send_unlocked(ev_out *out) {
     guest_console_unlocked unlocked = {{0}};
-    (void)console_lock_emit_unlocked(out, &unlocked);
+    console_lock_emit_unlocked(out, &unlocked);
 }
 
 static void console_lock_send_stop(ev_out *out, uint16_t site_id) {
     guest_console_stop_requested stop = {.reason = GUEST_STOP_SIGNIN, .site_id = site_id, .reserved = {0}};
-    (void)console_lock_emit_stop_requested(out, &stop);
+    console_lock_emit_stop_requested(out, &stop);
 }
 
 void console_lock_on_probed(const ev_view *view, const ev_head *head, const guest_console_probed *event, ev_out *out) {

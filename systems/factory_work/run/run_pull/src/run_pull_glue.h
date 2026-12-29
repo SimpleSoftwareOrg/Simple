@@ -28,8 +28,8 @@ enum {
 
 __attribute__((warn_unused_result)) const run_pull_table *run_pull_read_table(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *run_pull_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool run_pull_emit_seen(ev_out *out, const run_pull_seen *event);
-__attribute__((warn_unused_result)) bool run_pull_emit_merge(ev_out *out, const run_pull_merge *event);
+void run_pull_emit_seen(ev_out *out, const run_pull_seen *event);
+void run_pull_emit_merge(ev_out *out, const run_pull_merge *event);
 
 __attribute__((warn_unused_result)) run_pull_table *run_pull_begin(const ev_view *view, ev_out *out);
 __attribute__((warn_unused_result)) bool run_pull_send_ask(ev_out *out, const run_pull_slot *slot, uint64_t tick_seq);

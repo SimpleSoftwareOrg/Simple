@@ -5,7 +5,7 @@
 
 static void guest_gate_fail(ev_out *out, uint64_t request_id, uint32_t error_code) {
     guest_input_failed failed = {.request_id = request_id, .error_code = error_code, .reserved = {0}};
-    (void)guest_gate_emit_input_failed(out, &failed);
+    guest_gate_emit_input_failed(out, &failed);
 }
 
 static uint8_t guest_gate_key_mod_bit(uint16_t key_code) {
@@ -54,7 +54,7 @@ void guest_gate_on_pointer_move(const ev_view *view, const ev_head *head,
         guest_gate_fail(out, event->request_id, GUEST_GATE_ERR_LOCKED);
         return;
     }
-    (void)guest_gate_emit_driver_move(out, event);
+    guest_gate_emit_driver_move(out, event);
 }
 
 void guest_gate_on_button(const ev_view *view, const ev_head *head,
@@ -65,7 +65,7 @@ void guest_gate_on_button(const ev_view *view, const ev_head *head,
         guest_gate_fail(out, event->request_id, GUEST_GATE_ERR_LOCKED);
         return;
     }
-    (void)guest_gate_emit_driver_button(out, event);
+    guest_gate_emit_driver_button(out, event);
 }
 
 void guest_gate_on_key(const ev_view *view, const ev_head *head,
@@ -80,7 +80,7 @@ void guest_gate_on_key(const ev_view *view, const ev_head *head,
         guest_gate_fail(out, event->request_id, GUEST_GATE_ERR_CHORD);
         return;
     }
-    (void)guest_gate_emit_driver_key(out, event);
+    guest_gate_emit_driver_key(out, event);
 }
 
 void guest_gate_on_blob_key(const ev_view *view, const ev_head *head,
@@ -91,7 +91,7 @@ void guest_gate_on_blob_key(const ev_view *view, const ev_head *head,
         guest_gate_fail(out, event->request_id, GUEST_GATE_ERR_LOCKED);
         return;
     }
-    (void)guest_gate_emit_driver_blob_key(out, event);
+    guest_gate_emit_driver_blob_key(out, event);
 }
 
 void guest_gate_state_on_locked(guest_gate_state *state, const ev_head *head,

@@ -18,7 +18,7 @@ void posting_setup_do_show(posting_setup_run *run) {
     }
     req.call = *run->call;
     posting_setup_emit_audit(run, EDITORIAL_SETUP_OUTCOME_ALLOWED, POSTING_SETUP_REASON_OK);
-    (void)posting_setup_emit_setup_show_wanted(run->out, &req);
+    posting_setup_emit_setup_show_wanted(run->out, &req);
 }
 
 static void setup_show_number(posting_view_buf *buf, const char *label, uint64_t value) {
@@ -151,7 +151,7 @@ static void posting_setup_reply_blob(ev_out *out, const editorial_setup_show_wan
     memcpy(tail, scratch->show_buf, bytes);
     ev_commit(out);
     close_ev = (io_blob_close){.starts = event->call.starts, .stream = stream, .parts = 1u, .bytes = bytes};
-    (void)posting_setup_emit_io_blob_close(out, &close_ev);
+    posting_setup_emit_io_blob_close(out, &close_ev);
     posting_setup_send_blob_ref(out, event->call.ticket.conn, scratch, bytes);
 }
 

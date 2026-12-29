@@ -33,7 +33,7 @@ void order_on_wished(const ev_view *view, const ev_head *head, const landing_wis
     uint32_t changed = change_doors(&step, event);
     landing_answered answer = {.about = head->seq, .answer_to = event->answer_to,
                                .result = changed != 0 ? LANDING_RESULT_TAKEN : LANDING_RESULT_TAKEN_ALREADY};
-    (void)order_emit_answered(out, &answer);
+    order_emit_answered(out, &answer);
     order_wake_later(&step);
 }
 
@@ -105,7 +105,7 @@ static void land(const order_step *step, const order_line *line, const landing_s
     uint8_t doubt = doubt_of(&line->now, event);
     memcpy(landed.commit, line->now.commit, sizeof landed.commit);
     memcpy(landed.tree, line->now.tree, sizeof landed.tree);
-    (void)order_emit_landed(step->out, &landed);
+    order_emit_landed(step->out, &landed);
     order_book_on_landed(step->after, step->head, &landed);
     if (doubt != LANDING_REASON_NONE) (void)order_shut(step, line->project, doubt);
 }

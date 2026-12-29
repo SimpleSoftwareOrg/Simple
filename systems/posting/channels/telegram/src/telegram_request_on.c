@@ -13,7 +13,7 @@ static void refuse_go(ev_out *out, const ev_head *head, uint32_t reason) {
     result.outcome = OUTCALL_OUTCOME_REFUSED;
     result.exchanged = 0;
     memcpy(result.done_arg, &done, sizeof done);
-    (void)telegram_emit_result(out, &result);
+    telegram_emit_result(out, &result);
 }
 
 static void *prepare_scratch(ev_out *out, telegram_req_work *work, telegram_req_out *built) {

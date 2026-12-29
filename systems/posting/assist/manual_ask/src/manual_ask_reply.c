@@ -40,7 +40,7 @@ static void manual_ask_emit_audit(const manual_ask_run *run, const manual_ask_au
     entry.caller = run->call->ticket.caller;
     entry.outcome = audit->outcome;
     entry.reason = audit->reason;
-    (void)manual_ask_emit_audited(run->out, &entry);
+    manual_ask_emit_audited(run->out, &entry);
 }
 
 void manual_ask_reply_text(const manual_ask_run *run, core_str_t text, uint8_t is_error,
@@ -73,7 +73,7 @@ void manual_ask_reply_broken(const call_request *call, ev_out *out, uint8_t acti
     entry.caller = call->ticket.caller;
     entry.outcome = ASSIST_AUDIT_REFUSED;
     entry.reason = MANUAL_ASK_REASON_UNAVAILABLE;
-    (void)manual_ask_emit_audited(out, &entry);
+    manual_ask_emit_audited(out, &entry);
     const manual_ask_answer answer = {.line = core_str_from_cstr("unavailable")};
     manual_ask_send_rows(out, call->ticket.conn, &answer, 1u);
 }

@@ -326,12 +326,11 @@ unsigned char *monthcheck_emit_notify_raise(ev_out *out, const notify_raise *eve
     return payload + sizeof *event;
 }
 
-bool monthcheck_emit_raise_refused(ev_out *out, const books_raise_refused *event) {
+void monthcheck_emit_raise_refused(ev_out *out, const books_raise_refused *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_RAISE_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool monthcheck_emit_monthend_closed(ev_out *out, const books_monthend_closed *event) {
@@ -350,10 +349,9 @@ bool monthcheck_emit_monthend_rejected(ev_out *out, const books_monthend_rejecte
     return true;
 }
 
-bool monthcheck_emit_answered_status(ev_out *out, const books_answered *event) {
+void monthcheck_emit_answered_status(ev_out *out, const books_answered *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_ANSWERED_STATUS, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

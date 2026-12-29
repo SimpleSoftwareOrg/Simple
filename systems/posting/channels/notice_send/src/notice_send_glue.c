@@ -162,28 +162,25 @@ const notice_send_state *notice_send_read_notice_send(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(notice_send_state));
 }
 
-bool notice_send_emit_outcall_want(ev_out *out, const outcall_want *event) {
+void notice_send_emit_outcall_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool notice_send_emit_outcall_result(ev_out *out, const outcall_result *event) {
+void notice_send_emit_outcall_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool notice_send_emit_notice_ended(ev_out *out, const channels_notice_ended *event) {
+void notice_send_emit_notice_ended(ev_out *out, const channels_notice_ended *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_NOTICE_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *notice_send_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {

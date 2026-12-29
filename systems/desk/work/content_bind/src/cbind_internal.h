@@ -47,14 +47,14 @@ __attribute__((warn_unused_result)) bool cbind_expected_blob(const content_bind_
 void cbind_fill_image_hashes(const cbind_job *job, uint8_t out_hashes[WORK_CONTENT_IMAGE_HASHES_BYTES]);
 
 __attribute__((warn_unused_result)) const content_bind_state *content_bind_read_state(const ev_view *view);
-__attribute__((warn_unused_result)) bool content_bind_emit_want(ev_out *out, const outcall_want *event);
+void content_bind_emit_want(ev_out *out, const outcall_want *event);
 __attribute__((warn_unused_result)) unsigned char *content_bind_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool content_bind_emit_result(ev_out *out, const outcall_result *event);
-__attribute__((warn_unused_result)) bool content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event);
-__attribute__((warn_unused_result)) bool content_bind_emit_content_failed(ev_out *out, const work_content_failed *event);
+void content_bind_emit_result(ev_out *out, const outcall_result *event);
+void content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event);
+void content_bind_emit_content_failed(ev_out *out, const work_content_failed *event);
 __attribute__((warn_unused_result)) unsigned char *content_bind_emit_content_bound(ev_out *out, const work_content_bound *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *content_bind_emit_media_stage(ev_out *out, const work_media_stage_wanted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool content_bind_emit_run_wanted(ev_out *out, const work_run_wanted *event);
+void content_bind_emit_run_wanted(ev_out *out, const work_run_wanted *event);
 
 void content_bind_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void content_bind_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);

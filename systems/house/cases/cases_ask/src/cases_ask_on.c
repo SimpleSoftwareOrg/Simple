@@ -100,7 +100,7 @@ void cases_ask_on_call_asked(const ev_view *view, const ev_head *head, const cal
         return;
     }
     answer(view, &run, &work);
-    (void)cases_ask_emit_viewed(out, &seen);
+    cases_ask_emit_viewed(out, &seen);
 }
 
 void cases_ask_outcome(const cases_ask_run *run, uint8_t outcome) {

@@ -37,15 +37,15 @@ __attribute__((warn_unused_result)) const posting_content_state *pub_follow_read
 __attribute__((warn_unused_result)) const pub_follow_state *pub_follow_read_follow(const ev_view *view);
 
 __attribute__((warn_unused_result)) bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event);
-__attribute__((warn_unused_result)) bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+void pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 __attribute__((warn_unused_result)) unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool pub_follow_emit_pub_due(ev_out *out, const editorial_pub_due *event);
 __attribute__((warn_unused_result)) unsigned char *pub_follow_emit_pub_follow_op(ev_out *out, const editorial_pub_follow_op *event,
                                                                                  uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
+void pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
 __attribute__((warn_unused_result)) unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event,
                                                                                      uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
+void pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
 __attribute__((warn_unused_result)) unsigned char *pub_follow_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
 
 void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);

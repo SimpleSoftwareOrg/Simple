@@ -64,7 +64,7 @@ __attribute__((warn_unused_result)) bool chan_sync_emit_quota_failed(ev_out *out
 __attribute__((warn_unused_result)) bool chan_sync_emit_check_wanted(ev_out *out, const channels_check_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *chan_sync_emit_check_result(ev_out *out, const channels_check_result *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool chan_sync_emit_alert(ev_out *out, const channels_alert *event);
-__attribute__((warn_unused_result)) bool chan_sync_emit_refused(ev_out *out, const channels_story_refused *event);
+void chan_sync_emit_refused(ev_out *out, const channels_story_refused *event);
 
 void chan_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void chan_sync_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out);

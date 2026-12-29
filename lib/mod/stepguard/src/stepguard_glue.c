@@ -124,18 +124,16 @@ const stepguard_counts *stepguard_read_counts(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(stepguard_counts));
 }
 
-bool stepguard_emit_many(ev_out *out, const stepguard_many *event) {
+void stepguard_emit_many(ev_out *out, const stepguard_many *event) {
     unsigned char *payload = ev_reserve(out, STEPGUARD_SLOT_MANY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool stepguard_emit_quiet(ev_out *out, const stepguard_quiet *event) {
+void stepguard_emit_quiet(ev_out *out, const stepguard_quiet *event) {
     unsigned char *payload = ev_reserve(out, STEPGUARD_SLOT_QUIET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

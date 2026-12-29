@@ -37,7 +37,7 @@ static void send_brief(ev_out *out, const run_project_asked *named, const run_or
                              .wall_limit_ms = choice->wall_limit_ms, .issue = choice->issue};
     run_limits_set limits = {.run_id = choice->run_id, .wall_limit_ms = choice->wall_limit_ms, .steps = choice->steps};
     if (!send_project(out, named, choice) || !run_order_emit_limits(out, &limits) || !send_place(out, choice)) return;
-    (void)run_order_emit_brief(out, &want);
+    run_order_emit_brief(out, &want);
 }
 
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
@@ -59,9 +59,9 @@ static void send_small(ev_out *out, uint8_t verb, uint64_t run_id, uint64_t seq)
     run_container_stop stop = {.run_id = run_id};
     run_discard_wanted discard = {.run_id = run_id};
     run_issues_wanted issues = {.ask_seq = seq};
-    if (verb == RUN_VERB_STOP) (void)run_order_emit_stop(out, &stop);
-    if (verb == RUN_VERB_DISCARD) (void)run_order_emit_discard(out, &discard);
-    if (verb == RUN_VERB_ISSUES) (void)run_order_emit_issues(out, &issues);
+    if (verb == RUN_VERB_STOP) run_order_emit_stop(out, &stop);
+    if (verb == RUN_VERB_DISCARD) run_order_emit_discard(out, &discard);
+    if (verb == RUN_VERB_ISSUES) run_order_emit_issues(out, &issues);
 }
 
 static bool needs_look(const run_order_ask *ask, const run_order_choice *choice) {
@@ -198,12 +198,12 @@ void run_order_on_agent_read(const ev_view *view, const ev_head *head, const run
     (void)head;
     if (!run_order_over(row, event->tally.steps)) return;
     reached.most = row->step_limit;
-    if (run_order_emit_reached(out, &reached)) (void)run_order_emit_stop(out, &stop);
+    if (run_order_emit_reached(out, &reached)) run_order_emit_stop(out, &stop);
 }
 
 void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out) {
     const run_ledger_row *row = run_ledger_find(run_order_read_ledger(view), event->run_id);
     run_discard_wanted discard = {.run_id = event->run_id};
     (void)head;
-    if (run_order_frees(row, event)) (void)run_order_emit_discard(out, &discard);
+    if (run_order_frees(row, event)) run_order_emit_discard(out, &discard);
 }

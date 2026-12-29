@@ -17,7 +17,7 @@ static void emit_bad_rule(ev_out *out, const uint8_t subject[EDITORIAL_ID_BYTES]
     memset(&rejected, 0, sizeof rejected);
     memcpy(rejected.subject, subject, EDITORIAL_ID_BYTES);
     rejected.reason = EDITORIAL_REJECTED_BAD_RULE;
-    (void)schedule_emit_rejected(out, &rejected);
+    schedule_emit_rejected(out, &rejected);
 }
 
 static void fill_schedule_req(schedule_req *request, const editorial_schedule_wanted *event) {
@@ -56,10 +56,10 @@ void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, cons
     }
     fill_schedule_req(&request, event);
     if (!schedule_request(state, &request, &result)) {
-        (void)schedule_emit_rejected(out, &result.rejected);
+        schedule_emit_rejected(out, &result.rejected);
         return;
     }
-    (void)schedule_emit_post_scheduled(out, &result.scheduled);
+    schedule_emit_post_scheduled(out, &result.scheduled);
     wake_after_schedule(out, state);
 }
 
@@ -70,7 +70,7 @@ static void emit_missed_item(ev_out *out, const schedule_missed_item *item) {
     missed.due_utc = item->due_utc;
     missed.revision = item->revision;
     missed.channel = item->channel;
-    (void)schedule_emit_post_missed(out, &missed);
+    schedule_emit_post_missed(out, &missed);
 }
 
 void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const editorial_pub_failed *event, ev_out *out) {
@@ -97,7 +97,7 @@ static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *resul
 
 static void emit_due(ev_out *out, const schedule_tick_result *room) {
     for (uint32_t index = 0; index < room->due_count && index < SCHEDULE_DUE_BATCH_MAX; index++) {
-        (void)schedule_emit_pub_due(out, &room->due[index]);
+        schedule_emit_pub_due(out, &room->due[index]);
     }
 }
 

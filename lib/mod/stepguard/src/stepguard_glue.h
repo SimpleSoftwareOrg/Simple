@@ -20,8 +20,8 @@ enum {
 
 __attribute__((warn_unused_result)) const stepguard_rule *stepguard_read_rule(const ev_view *view);
 __attribute__((warn_unused_result)) const stepguard_counts *stepguard_read_counts(const ev_view *view);
-__attribute__((warn_unused_result)) bool stepguard_emit_many(ev_out *out, const stepguard_many *event);
-__attribute__((warn_unused_result)) bool stepguard_emit_quiet(ev_out *out, const stepguard_quiet *event);
+void stepguard_emit_many(ev_out *out, const stepguard_many *event);
+void stepguard_emit_quiet(ev_out *out, const stepguard_quiet *event);
 
 __attribute__((warn_unused_result)) uint32_t stepguard_sum(uint32_t first, uint32_t second);
 void stepguard_slot_add(stepguard_slot *slot, const stepguard_slot *more);

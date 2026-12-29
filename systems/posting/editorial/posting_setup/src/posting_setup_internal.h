@@ -59,7 +59,7 @@ __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_channel_de
 __attribute__((warn_unused_result)) bool posting_setup_emit_route_set(ev_out *out, const editorial_route_set *event);
 __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_route_ids_set(ev_out *out, const editorial_route_ids_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_image_base_set(ev_out *out, const editorial_image_base_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool posting_setup_emit_missed_limit_set(ev_out *out, const editorial_missed_limit_set *event);
+void posting_setup_emit_missed_limit_set(ev_out *out, const editorial_missed_limit_set *event);
 __attribute__((warn_unused_result)) bool posting_setup_emit_planning_window_set(ev_out *out, const editorial_planning_window_set *event);
 __attribute__((warn_unused_result)) bool posting_setup_emit_editor_set(ev_out *out, const editorial_posting_editor_set *event);
 __attribute__((warn_unused_result)) bool posting_setup_emit_approver_set(ev_out *out, const editorial_posting_approver_set *event);
@@ -71,10 +71,10 @@ __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_rule_term_
 __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_rule_term_rem(ev_out *out, const editorial_rule_term *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool posting_setup_emit_rule_slot_set(ev_out *out, const editorial_rule_slot_set *event);
 __attribute__((warn_unused_result)) bool posting_setup_emit_rule_slot_rem(ev_out *out, const editorial_rule_slot_removed *event);
-__attribute__((warn_unused_result)) bool posting_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event);
-__attribute__((warn_unused_result)) bool posting_setup_emit_setup_show_wanted(ev_out *out, const editorial_setup_show_wanted *event);
+void posting_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event);
+void posting_setup_emit_setup_show_wanted(ev_out *out, const editorial_setup_show_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool posting_setup_emit_io_blob_close(ev_out *out, const io_blob_close *event);
+void posting_setup_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 __attribute__((warn_unused_result)) unsigned char *posting_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void posting_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);

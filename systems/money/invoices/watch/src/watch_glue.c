@@ -275,10 +275,9 @@ unsigned char *watch_emit_notify_raise(ev_out *out, const notify_raise *event, u
     return payload + sizeof *event;
 }
 
-bool watch_emit_raise_refused(ev_out *out, const invoices_raise_refused *event) {
+void watch_emit_raise_refused(ev_out *out, const invoices_raise_refused *event) {
     unsigned char *payload = ev_reserve(out, INVOICES_RAISE_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

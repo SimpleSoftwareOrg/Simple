@@ -201,18 +201,16 @@ unsigned char *payments_emit_outcall_request(ev_out *out, const outcall_request 
     return payload + sizeof *event;
 }
 
-bool payments_emit_outcall_result(ev_out *out, const outcall_result *event) {
+void payments_emit_outcall_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, TILL_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool payments_emit_payment_unclear(ev_out *out, const till_payment_unclear *event) {
+void payments_emit_payment_unclear(ev_out *out, const till_payment_unclear *event) {
     unsigned char *payload = ev_reserve(out, TILL_PAYMENT_UNCLEAR, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

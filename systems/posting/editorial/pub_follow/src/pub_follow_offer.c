@@ -81,7 +81,7 @@ static void leave_to_a_person(const ev_view *view, ev_out *out, const pub_follow
     memcpy(alert.pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, action->post_id, EDITORIAL_ID_BYTES);
     if (post != NULL) memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action) {

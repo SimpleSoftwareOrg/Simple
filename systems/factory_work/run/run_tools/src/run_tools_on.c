@@ -72,15 +72,15 @@ static void send_order(tools_turn *turn) {
     if (which != NULL) {
         refuse(turn, which);
     } else if (has_place(turn)) {
-        (void)run_tools_emit_asked(turn->out, &turn->order);
+        run_tools_emit_asked(turn->out, &turn->order);
     }
 }
 
 static void emit_start(ev_out *out, const run_project_asked *named) {
     run_start_asked plain = {.call_seq = named->call_seq, .issue = named->issue, .wall_limit_ms = named->wall_limit_ms,
                              .steps = named->steps, .given = named->given, .source = named->source};
-    if (named->project == RUN_PROJECT_FIRST) (void)run_tools_emit_start(out, &plain);
-    else (void)run_tools_emit_project(out, named);
+    if (named->project == RUN_PROJECT_FIRST) run_tools_emit_start(out, &plain);
+    else run_tools_emit_project(out, named);
 }
 
 static void send_start(tools_turn *turn) {
@@ -93,7 +93,7 @@ static void ask_for_issues(const tools_turn *turn, uint32_t project) {
     const run_issues_book *book = run_lists_of(run_tools_read_lists(turn->view), project);
     run_list_asked asked = {.project = project};
     if (book != NULL && (book->asking != 0u || !run_tools_issues_stale(book, turn->head->time_us))) return;
-    (void)run_tools_emit_list_asked(turn->out, &asked);
+    run_tools_emit_list_asked(turn->out, &asked);
 }
 
 static void refresh_issues(tools_turn *turn) {
@@ -101,7 +101,7 @@ static void refresh_issues(tools_turn *turn) {
     if (book == NULL || book->asking != 0u || !run_tools_issues_stale(book, turn->head->time_us)) return;
     turn->order.source = RUN_SOURCE_TOOL;
     turn->order.verb = RUN_VERB_ISSUES;
-    (void)run_tools_emit_asked(turn->out, &turn->order);
+    run_tools_emit_asked(turn->out, &turn->order);
 }
 
 static const run_ledger_row *row_of(const tools_turn *turn, uint64_t run_id) {
@@ -128,7 +128,7 @@ static void answer_patch(tools_turn *turn, const run_ledger_row *row, uint32_t p
     asked.run_id = row->run_id;
     asked.bytes = row->patch_bytes;
     memcpy(asked.hash, row->patch, sizeof asked.hash);
-    (void)run_tools_emit_show(turn->out, &asked);
+    run_tools_emit_show(turn->out, &asked);
 }
 
 static void answer_said(tools_turn *turn, const run_ledger_row *row, uint32_t part) {
@@ -143,7 +143,7 @@ static void answer_said(tools_turn *turn, const run_ledger_row *row, uint32_t pa
     asked.claims = run_ledger_claims(row);
     memcpy(asked.hash, row->said.hash, sizeof asked.hash);
     memcpy(asked.report, row->report, sizeof asked.report);
-    (void)run_tools_emit_said(turn->out, &asked);
+    run_tools_emit_said(turn->out, &asked);
 }
 
 static void answer_part(tools_turn *turn) {

@@ -106,6 +106,18 @@ def sized(package, lines, word):
             ("write", f"{package}/sub/BUCK", SIZE_BUCK), ("write", f"{package}/sub/sub.c", code_text(300, "sub"))]
 
 
+def void_emit(*faults):
+    """The first emit function of the counter without a result, then the faults in it."""
+    old = ("bool counter_emit_added(ev_out *out, const counts_added *event) {\n"
+           "    unsigned char *payload = ev_reserve(out, COUNTS_ADDED, sizeof *event);\n"
+           "    if (payload == NULL) return false;\n    memcpy(payload, event, sizeof *event);\n    ev_commit(out);\n    return true;\n}\n")
+    new = old.replace("bool ", "void ").replace("return false;", "return;").replace("    return true;\n", "")
+    for good, bad in faults:
+        assert new.count(good) == 1, good
+        new = new.replace(good, bad)
+    return [edit(COUNTER_GLUE, old, new)]
+
+
 def open_slot(row=True, function=EMIT_SLOT):
     edits = [edit(ROLL_GLUE, ROLL_SLOTS, "ROLL_LABEL_MAX = 32, ROLL_SLOT_OPEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 };"),
              edit(ROLL_GLUE, ROLL_SLOT_LIST, "{&roll_present_entry, NULL};"),
@@ -176,6 +188,10 @@ CASES = [
                          "memcpy(&event, payload, sizeof(counts_add));\n    counter_on_add")]),
     ("glue-shape", [("remove", COUNTER_GLUE)]),
     ("glue-shape", [("write", f"{COUNTER}/src/extra_glue.c", "#include <stddef.h>\n")]),
+    ("glue-shape", void_emit(("    if (payload == NULL) return;\n", ""))),
+    ("glue-shape", void_emit(("(payload == NULL) return;", "(payload == NULL) return false;"))),
+    ("glue-shape", void_emit(("    ev_commit(out);\n", ""))),
+    ("glue-shape", void_emit(("void counter_emit_added", "static void counter_emit_added"))),
     ("glue-shape", [edit(ROLL_GLUE, "ROLL_LABEL_MAX = 32", "LABEL_MAX = 32")]),
     ("glue-shape", [edit(COUNTER_GLUE, "#include <string.h>", "#include <string.h>\n#define COUNTER_ONE 1")]),
     ("generic-absolute-kind", [edit(ROLL_GLUE, ROLL_EMIT_ROW, "{.kind = 4099, .most = 1"),
@@ -241,6 +257,7 @@ PASSING = [
     sized(EVSTEP, 2000, "evstep"),
     [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
     open_slot(),
+    void_emit(),
     [apart_list(["demo", "demo_served"])],
     [("rmtree", "apps"), apart_list(["other"])],
     linked_acts(call=ACTS_CALL),

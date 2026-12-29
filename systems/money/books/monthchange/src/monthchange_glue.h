@@ -33,7 +33,7 @@ __attribute__((warn_unused_result)) const money_sales_shared_sales *monthchange_
 __attribute__((warn_unused_result)) const money_venue_venue *monthchange_read_venue(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *monthchange_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool monthchange_emit_raise_refused(ev_out *out, const books_raise_refused *event);
+void monthchange_emit_raise_refused(ev_out *out, const books_raise_refused *event);
 
 void monthchange_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void monthchange_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);

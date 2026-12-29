@@ -92,7 +92,7 @@ static void telegram_send_refuse_go(ev_out *out, uint64_t go_seq) {
     telegram_send_done_arg done_arg = {.fail_reason = SOURCES_SEND_FAIL_NOT_SENT};
     outcall_result result = {.go_seq = go_seq, .outcome = OUTCALL_OUTCOME_REFUSED, .exchanged = 0U};
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)telegram_send_emit_result(out, &result);
+    telegram_send_emit_result(out, &result);
 }
 
 static const telegram_send_item *telegram_send_match_go(const telegram_send_book *book,

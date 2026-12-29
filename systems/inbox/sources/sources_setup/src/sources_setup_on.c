@@ -103,5 +103,5 @@ void sources_setup_on_call_asked(const ev_view *view, const ev_head *head,
         .reader = &work.reader, .viewed = &viewed, .out = out,
         .scratch = scratch_bytes < sizeof *scratch ? NULL : scratch};
     sources_setup_run_call(&run, &work, view);
-    (void)sources_setup_emit_viewed(out, &viewed);
+    sources_setup_emit_viewed(out, &viewed);
 }

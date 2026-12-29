@@ -81,20 +81,18 @@ const buslink_ways *buslink_read_ways(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(buslink_ways));
 }
 
-bool buslink_emit_hole(ev_out *out, const buslink_hole *event) {
+void buslink_emit_hole(ev_out *out, const buslink_hole *event) {
     unsigned char *payload = ev_reserve(out, BUSLINK_SLOT_HOLE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool buslink_emit_refused(ev_out *out, const buslink_refused *event) {
+void buslink_emit_refused(ev_out *out, const buslink_refused *event) {
     unsigned char *payload = ev_reserve(out, BUSLINK_SLOT_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *buslink_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {

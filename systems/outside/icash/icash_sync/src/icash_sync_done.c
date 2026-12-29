@@ -40,7 +40,7 @@ static void change_result(const icash_sync_sync *sync, const icash_done *result,
     applied.change = sync->arg.item_id;
     applied.rev = sync->arg.rev;
     applied.pos_id = sync->operation == ICASH_OP_ADD ? result->pos_id : 0u;
-    (void)icash_sync_emit_change_done(out, &applied);
+    icash_sync_emit_change_done(out, &applied);
 }
 
 static void category_result(const icash_sync_sync *sync, const icash_done *result, bool done, ev_out *out) {
@@ -56,7 +56,7 @@ static void category_result(const icash_sync_sync *sync, const icash_done *resul
     applied.change = sync->arg.item_id;
     applied.rev = sync->arg.rev;
     applied.group = sync->operation == ICASH_OP_GROUP_ADD ? result->pos_id : 0u;
-    (void)icash_sync_emit_category_done(out, &applied);
+    icash_sync_emit_category_done(out, &applied);
 }
 
 static void forward_result(const icash_sync_sync *sync, const outcall_done *done, uint8_t outcome, ev_out *out) {
@@ -88,7 +88,7 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
 static void put_void(const icash_sync_sync *sync, const money_sales_receipt *kept, ev_out *out) {
     money_sales_receipt gone = {.receipt = sync->arg.item_id, .night = kept->night, .reg = kept->reg,
                                 .status = MONEY_RECEIPT_VOID, .kind = kept->kind};
-    (void)icash_sync_emit_put_receipt(out, &gone);
+    icash_sync_emit_put_receipt(out, &gone);
 }
 
 static void settle_gone(const icash_sync_sync *sync, const outside_money_money *money, outcall_done *done, ev_out *out) {

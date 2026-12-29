@@ -22,7 +22,7 @@ static void ask(const d1_sync_sync *sync, const d1_started *started, ev_out *out
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!d1_sync_emit_started(out, started)) return;
     d1_sync_after_started(out, started);
-    (void)d1_sync_emit_want(out, &want);
+    d1_sync_emit_want(out, &want);
 }
 
 void d1_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

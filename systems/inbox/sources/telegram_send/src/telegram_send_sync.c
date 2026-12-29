@@ -6,7 +6,7 @@ static void telegram_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
                                      uint8_t outcome, uint8_t reason) {
     sources_send_ended ended = {.outcome = outcome, .reason = reason};
     memcpy(ended.reply_id, reply_id, 16U);
-    (void)telegram_send_emit_send_ended(out, &ended);
+    telegram_send_emit_send_ended(out, &ended);
 }
 
 static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
@@ -154,7 +154,7 @@ static void telegram_send_finish_done(ev_out *out, const telegram_send_item *ite
     memcpy(ended.reply_id, item->reply_id, 16U);
     ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
     telegram_send_classify_end(&ended, event, &done_arg);
-    (void)telegram_send_emit_send_ended(out, &ended);
+    telegram_send_emit_send_ended(out, &ended);
 }
 
 static bool telegram_send_other_waiting(const telegram_send_book *book, uint32_t skip_slot) {

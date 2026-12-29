@@ -42,16 +42,16 @@ typedef struct club_calls_report_spec {
 } club_calls_report_spec;
 
 __attribute__((warn_unused_result)) const club_calls_state *club_calls_read_state(const ev_view *view);
-__attribute__((warn_unused_result)) bool club_calls_emit_want(ev_out *out, const outcall_want *event);
+void club_calls_emit_want(ev_out *out, const outcall_want *event);
 __attribute__((warn_unused_result)) unsigned char *club_calls_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool club_calls_emit_result(ev_out *out, const outcall_result *event);
-__attribute__((warn_unused_result)) bool club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event);
-__attribute__((warn_unused_result)) bool club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event);
+void club_calls_emit_result(ev_out *out, const outcall_result *event);
+void club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event);
+void club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *club_calls_emit_job_claimed(ev_out *out, const work_club_job_claimed *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *club_calls_emit_job_content(ev_out *out, const work_club_job_content *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *club_calls_emit_report_queued(ev_out *out, const work_club_report_queued *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool club_calls_emit_report_done(ev_out *out, const work_club_report_done *event);
-__attribute__((warn_unused_result)) bool club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event);
+void club_calls_emit_report_done(ev_out *out, const work_club_report_done *event);
+void club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event);
 
 __attribute__((warn_unused_result)) uint32_t club_calls_sat_sub_u32(uint32_t left, uint64_t right);
 __attribute__((warn_unused_result)) uint32_t club_calls_inc_u32(uint32_t value);

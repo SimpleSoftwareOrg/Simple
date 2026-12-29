@@ -233,8 +233,8 @@ void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_act
     run_again_asked again;
     (void)head;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail == NULL || tail_bytes != event->bytes) return;
-    if (screen_run_read(scratch, line, &asked)) (void)screen_run_emit_asked(out, &asked);
-    else if (screen_run_read_start(scratch, line, &start)) (void)screen_run_emit_start(out, &start);
-    else if (screen_run_read_show(scratch, line, &show)) (void)screen_run_emit_show(out, &show);
+    if (screen_run_read(scratch, line, &asked)) screen_run_emit_asked(out, &asked);
+    else if (screen_run_read_start(scratch, line, &start)) screen_run_emit_start(out, &start);
+    else if (screen_run_read_show(scratch, line, &show)) screen_run_emit_show(out, &show);
     else if (screen_run_read_again(scratch, line, &again)) send_again(out, &again, scratch->note);
 }

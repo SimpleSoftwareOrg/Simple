@@ -71,10 +71,9 @@ const ev_module screen_press_module = {
     .scratch_bytes = sizeof(screen_press_scratch),
 };
 
-bool screen_press_emit_pressed(ev_out *out, const screen_pressed *event) {
+void screen_press_emit_pressed(ev_out *out, const screen_pressed *event) {
     unsigned char *payload = ev_reserve(out, SCREEN_PRESSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

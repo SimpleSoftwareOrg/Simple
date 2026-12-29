@@ -143,7 +143,7 @@ static void chan_setup_ask_switch(chan_setup_run *run, channels_switch_asked *as
     }
     asked->conn = run->call->ticket.conn;
     asked->person = run->call->ticket.person;
-    (void)chan_setup_emit_switch_asked(run->out, asked);
+    chan_setup_emit_switch_asked(run->out, asked);
 }
 
 void chan_setup_do_switch(chan_setup_run *run) {

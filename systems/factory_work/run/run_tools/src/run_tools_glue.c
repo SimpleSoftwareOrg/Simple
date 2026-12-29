@@ -203,36 +203,32 @@ unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, u
     return payload + sizeof *event;
 }
 
-bool run_tools_emit_asked(ev_out *out, const run_asked *event) {
+void run_tools_emit_asked(ev_out *out, const run_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_tools_emit_list_asked(ev_out *out, const run_list_asked *event) {
+void run_tools_emit_list_asked(ev_out *out, const run_list_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_LIST_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_tools_emit_start(ev_out *out, const run_start_asked *event) {
+void run_tools_emit_start(ev_out *out, const run_start_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_START_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_tools_emit_project(ev_out *out, const run_project_asked *event) {
+void run_tools_emit_project(ev_out *out, const run_project_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_PROJECT_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_tools_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes) {
@@ -242,18 +238,16 @@ unsigned char *run_tools_emit_again(ev_out *out, const run_again_asked *event, u
     return payload + sizeof *event;
 }
 
-bool run_tools_emit_show(ev_out *out, const run_show_read *event) {
+void run_tools_emit_show(ev_out *out, const run_show_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_SHOW_READ, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_tools_emit_said(ev_out *out, const run_said_read *event) {
+void run_tools_emit_said(ev_out *out, const run_said_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_SAID_READ, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

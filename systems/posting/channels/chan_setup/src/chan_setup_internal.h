@@ -81,10 +81,10 @@ __attribute__((warn_unused_result)) const chan_watch_book *chan_setup_read_watch
 __attribute__((warn_unused_result)) const posting_content_state *chan_setup_read_content(const ev_view *view);
 
 __attribute__((warn_unused_result)) bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event);
-__attribute__((warn_unused_result)) bool chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event);
+void chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event);
 __attribute__((warn_unused_result)) bool chan_setup_emit_watch_config(ev_out *out, const channels_watch_config *event);
 __attribute__((warn_unused_result)) bool chan_setup_emit_watch_until_set(ev_out *out, const channels_watch_until_set *event);
-__attribute__((warn_unused_result)) bool chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
+void chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
 __attribute__((warn_unused_result)) unsigned char *chan_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool chan_setup_all_zero(const uint8_t *bytes, size_t count);

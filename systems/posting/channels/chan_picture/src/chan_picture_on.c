@@ -66,7 +66,7 @@ static void picture_want(const chan_picture_state *state, const chan_picture_arg
                          .budget_ms = CHAN_PICTURE_BUDGET_MS, .attempts_max = 1};
     want.call = state->next_call < UINT32_MAX ? state->next_call + 1u : 1u;
     memcpy(want.arg, arg, sizeof want.arg);
-    (void)chan_picture_emit_want(out, &want);
+    chan_picture_emit_want(out, &want);
 }
 
 static void picture_start(const ev_view *view, const chan_picture_state *state, uint32_t slot, ev_out *out) {
@@ -86,7 +86,7 @@ static void picture_start(const ev_view *view, const chan_picture_state *state, 
     }
     memcpy(said.pub_id, row->ask.pub_id, CHANNELS_ID_BYTES);
     said.channel = arg.channel;
-    (void)chan_picture_emit_said(out, &said);
+    chan_picture_emit_said(out, &said);
 }
 
 void chan_picture_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -121,7 +121,7 @@ void chan_picture_on_done(const ev_view *view, const ev_head *head, const outcal
     if (!has_next) {
         memcpy(said.pub_id, row->ask.pub_id, CHANNELS_ID_BYTES);
         said.channel = (slot + 1u) & UINT8_MAX;
-        (void)chan_picture_emit_said(out, &said);
+        chan_picture_emit_said(out, &said);
     }
     if (!has_next && !chan_picture_has_waiting(state, slot)) return;
     clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1}, state->wake_s);

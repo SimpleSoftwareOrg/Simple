@@ -51,13 +51,13 @@ typedef struct ask_shifts_selection {
     uint8_t event[STAFF_ID_BYTES];
 } ask_shifts_selection;
 
-__attribute__((warn_unused_result)) bool ask_shifts_emit_staff_shifts_put_position(ev_out *out, const staff_put_position *event);
+void ask_shifts_emit_staff_shifts_put_position(ev_out *out, const staff_put_position *event);
 __attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_staff_shifts_put_defaults(ev_out *out, const staff_put_defaults *event,
                                                                                              uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_staff_shifts_assign(ev_out *out, const staff_put_shift *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool ask_shifts_emit_staff_shifts_unassign(ev_out *out, const staff_shift_key *event);
+void ask_shifts_emit_staff_shifts_unassign(ev_out *out, const staff_shift_key *event);
 __attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_staff_shifts_add(ev_out *out, const staff_put_shift *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool ask_shifts_emit_staff_shifts_remove(ev_out *out, const staff_shift_key *event);
+void ask_shifts_emit_staff_shifts_remove(ev_out *out, const staff_shift_key *event);
 __attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_staff_answered_shifts(ev_out *out, const staff_answered_shifts *event,
                                                                                          uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const shifts_roster *ask_shifts_read_roster(const ev_view *view);

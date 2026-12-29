@@ -31,7 +31,7 @@ static void finish(const notice_setup_run *run, notice_setup_end end) {
     const editorial_setup_audited audit = {.call_conn = ticket->conn, .person = ticket->person, .action = ticket->tool,
                                            .caller = ticket->caller, .setting_kind = NOTICE_SETUP_SETTING_KIND,
                                            .outcome = end.outcome, .reason = end.reason};
-    (void)notice_setup_emit_setup_audited(run->out, &audit);
+    notice_setup_emit_setup_audited(run->out, &audit);
     notice_setup_send(run->out, ticket->conn, (core_str_t){.ptr = run->reply.data, .len = run->reply.used},
                       end.outcome == EDITORIAL_SETUP_OUTCOME_ALLOWED ? 0u : 1u);
 }

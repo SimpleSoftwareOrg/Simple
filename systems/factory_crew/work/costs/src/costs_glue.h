@@ -63,7 +63,7 @@ __attribute__((warn_unused_result)) const costs_book *costs_read_book(const ev_v
 __attribute__((warn_unused_result)) bool costs_emit_seat_cost(ev_out *out, const crew_seat_cost *event);
 __attribute__((warn_unused_result)) bool costs_emit_goal_priced(ev_out *out, const crew_goal_priced *event);
 __attribute__((warn_unused_result)) bool costs_emit_goal_over(ev_out *out, const crew_goal_over *event);
-__attribute__((warn_unused_result)) bool costs_emit_answered(ev_out *out, const crew_answered *event);
+void costs_emit_answered(ev_out *out, const crew_answered *event);
 
 void costs_on_asked(const ev_view *view, const ev_head *head, const crew_asked *event, ev_out *out);
 void costs_on_seat_ended(const ev_view *view, const ev_head *head, const crew_seat_ended *event, ev_out *out);

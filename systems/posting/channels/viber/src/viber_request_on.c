@@ -23,7 +23,7 @@ static void emit_refused(ev_out *out, const ev_head *head, uint32_t err_code) {
     result.outcome = OUTCALL_OUTCOME_REFUSED;
     result.exchanged = 0;
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)viber_emit_result(out, &result);
+    viber_emit_result(out, &result);
 }
 
 static uint32_t prepare_request(const ev_view *evview, const ev_head *head, const outcall_go *event, viber_request_work *work) {

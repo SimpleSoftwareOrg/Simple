@@ -169,12 +169,11 @@ const signin_store *signin_read_keys(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(signin_store));
 }
 
-bool signin_emit_keys_wanted(ev_out *out, const signin_keys_wanted *event) {
+void signin_emit_keys_wanted(ev_out *out, const signin_keys_wanted *event) {
     unsigned char *payload = ev_reserve(out, SIGNIN_SLOT_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *signin_emit_line(ev_out *out, const io_line *event, uint32_t tail_bytes) {

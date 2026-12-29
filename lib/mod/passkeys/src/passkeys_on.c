@@ -66,7 +66,7 @@ void passkeys_on_person_removed(const ev_view *view, const ev_head *head, const 
     for (uint32_t index = 0; index < passkeys_keys_held(keys); index++) {
         if (keys->rows[index].person != event->person) continue;
         removed.key = keys->rows[index].key;
-        if (!passkeys_emit_removed(out, &removed)) return;
+        passkeys_emit_removed(out, &removed);
     }
 }
 
