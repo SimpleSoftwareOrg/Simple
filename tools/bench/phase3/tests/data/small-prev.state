@@ -103,7 +103,7 @@ state posting editorial.pub_follow b0700ff143bba0d9
 state posting editorial.week_batch fe0a87de3d96b843
 state posting editorial.posting_view_messages 374708fff7719dd5
 state posting editorial.notices ddb779dfeaae9aba
-state posting channels.sync b66254dcd05db9c0
+state posting channels.sync 5d49a0b3f3f99f7d
 state posting channels.watch 31be58ae6f4a09df
 state posting outcall.calls 38736be1108e40fc
 state posting outcall.blobs f5411ec7e51e4615

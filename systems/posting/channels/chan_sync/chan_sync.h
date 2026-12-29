@@ -15,8 +15,8 @@
 _Static_assert(sizeof(chan_sync_channel) == 1256, "chan_sync_channel is 1256 bytes");
 _Static_assert(sizeof(chan_sync_picture) == 40, "chan_sync_picture is 40 bytes");
 _Static_assert(sizeof(chan_sync_item) == 248, "chan_sync_item is 248 bytes");
-_Static_assert(sizeof(chan_sync_book) == 36640, "chan_sync_book is 36640 bytes");
-_Static_assert(sizeof(chan_sync_state) == 36640, "chan_sync_state is 36640 bytes");
+_Static_assert(sizeof(chan_sync_book) == 36656, "chan_sync_book is 36656 bytes");
+_Static_assert(sizeof(chan_sync_state) == 36656, "chan_sync_state is 36656 bytes");
 _Static_assert(sizeof(chan_sync_failure) == 16, "chan_sync_failure is 16 bytes");
 _Static_assert(sizeof(chan_sync_waiting_info) == 44, "chan_sync_waiting_info is 44 bytes");
 _Static_assert(sizeof(chan_sync_book) <= EV_MAX_STATE_BYTES, "state fits runtime cap");

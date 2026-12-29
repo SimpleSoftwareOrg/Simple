@@ -53,6 +53,7 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/keys_look:keys_look",
         "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_route:posting_route",
     ],
     exported_deps = [
@@ -1074,6 +1075,29 @@ c_test(
 )
 
 c_test(
+    name = "posting_notice_key_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_notice_key_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_channel_key_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_channel_key_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_notice_send_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_notice_send_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
@@ -1506,7 +1530,13 @@ c_test(
 c_test(
     name = "posting_key_look_test",
     srcs = ["tests/posting_key_look_test.c"],
-    deps = [":e2e_helpers"] + _TEST_DEPS + ["//systems/posting/shared/posting_keys:posting_keys"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/channels/chan_keys:chan_keys",
+        "//systems/posting/channels/chan_sync:chan_sync",
+        "//systems/posting/editorial/notices:notices",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
 )
 
 c_test(

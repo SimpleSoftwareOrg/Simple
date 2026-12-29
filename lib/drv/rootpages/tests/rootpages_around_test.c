@@ -13,6 +13,7 @@ enum { AROUND_FILES = 2, AROUND_DATA = 65536, AROUND_ROOM = 131072, AROUND_TEXT 
 static const char AROUND_PAGES[] = "PAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\n"
                                    "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n";
 static const char AROUND_VIEWER[] = "demo: PAGE_VIEWER_CLIENT_ID is left out";
+static const char AROUND_STORE[] = "demo: PAGE_LINKS: the link store is left out: it must be https:// and a host, with no path, ? or # after it";
 static const char AROUND_BLOCKS[] = "demo: PAGE_BLOCKS is left out";
 static const char AROUND_NEED[] = "demo: no page server: PAGE_LINKS asks for a need that is not known";
 static const char AROUND_PORT[] = "demo: no page server: PAGE_PORT is used by another part of this server or is no port";
@@ -195,6 +196,11 @@ static void t_an_unclear_setting_leaves_the_first_page(ctest_t *test) {
     CHECK(test, around_memory.pages.planned && around_memory.pages.page == &around_page);
 }
 
+static void t_a_store_with_a_path_is_left_out_and_says_why(ctest_t *test) {
+    CHECK_EQ_STR(test, around_blocks("PAGE_LINKS=store=https://keys.example.org/ui;site=https://www.example.org\n", NULL), AROUND_STORE);
+    CHECK(test, around_memory.pages.planned && around_memory.pages.link_count == 1);
+}
+
 static void t_a_link_keeps_its_need_and_an_unknown_one_opens_no_page(ctest_t *test) {
     CHECK_EQ_STR(test, around_blocks("PAGE_LINKS=keys:owner=https://keys.example.org;site=https://www.example.org\n", NULL), "");
     CHECK_EQ_U64(test, around_memory.pages.link_count, 2);
@@ -233,6 +239,7 @@ CTEST_SUITE("rootpages_around",
             {"switches_are_empty_when_missing_or_without_tables", t_switches_are_empty_when_missing_or_without_tables},
             {"one_setting_turns_the_pages_of_several_blocks_on", t_one_setting_turns_the_pages_of_several_blocks_on},
             {"an_unclear_setting_leaves_the_first_page", t_an_unclear_setting_leaves_the_first_page},
+            {"a_store_with_a_path_is_left_out_and_says_why", t_a_store_with_a_path_is_left_out_and_says_why},
             {"a_link_keeps_its_need_and_an_unknown_one_opens_no_page", t_a_link_keeps_its_need_and_an_unknown_one_opens_no_page},
             {"without_a_neighbour_in_the_way_the_pages_are_planned", t_without_a_neighbour_in_the_way_the_pages_are_planned},
             {"the_audiences_of_the_connector_and_the_key_page_are_taken", t_the_audiences_of_the_connector_and_the_key_page_are_taken},

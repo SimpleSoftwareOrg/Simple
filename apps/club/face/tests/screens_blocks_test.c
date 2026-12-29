@@ -54,6 +54,9 @@ static const sbt_block sbt_blocks[] = {
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
     {.name = "posts_not_sent", .number = 84, .need = SCREENBLOCK_OWNER, .since = 16, .quiet = true},
     {.name = "post_approval", .number = 85, .need = SCREENBLOCK_OWNER, .since = 28, .self_titled = true, .quiet = true},
+    {.name = "keys_fine", .number = 86, .need = SCREENBLOCK_OWNER, .since = 29, .self_titled = true, .quiet = true},
+    {.name = "keys_now", .number = 87, .need = SCREENBLOCK_OWNER, .since = 30, .self_titled = true, .quiet = true},
+    {.name = "keys_wrong", .number = 88, .need = SCREENBLOCK_OWNER, .since = 31, .self_titled = true, .quiet = true},
 };
 enum { SBT_BLOCKS = sizeof sbt_blocks / sizeof sbt_blocks[0] };
 
@@ -123,7 +126,7 @@ static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
 }
 
 static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
-    CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight waits next_shift");
+    CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight keys_now waits next_shift");
     CHECK_EQ_STR(test, sbt_blocks_of("nights"), "month earlier_nights");
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
     CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_left night_money night_costs night_tips night_bar night_door");
@@ -135,7 +138,7 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("product"), "product");
     CHECK_EQ_STR(test, sbt_blocks_of("knowhow"), "must_read articles");
     CHECK_EQ_STR(test, sbt_blocks_of("article"), "article");
-    CHECK_EQ_STR(test, sbt_blocks_of("posts"), "posts_waiting posts_not_sent posts_planned");
+    CHECK_EQ_STR(test, sbt_blocks_of("posts"), "keys_wrong posts_waiting posts_not_sent posts_planned keys_fine");
     CHECK_EQ_STR(test, sbt_blocks_of("post"), "post post_approval");
 }
 
@@ -149,23 +152,23 @@ static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
 
 static void t_only_the_page_with_tonight_begins_its_nights_after_it(ctest_t *test) {
     CHECK(test, sbt_lay_saved("nights", "order month earlier_nights coming\nadded coming") && sbt_value_is(2, "later", "0"));
-    CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming") && sbt_value_is(3, "later", "1"));
+    CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming") && sbt_value_is(4, "later", "1"));
 }
 
 static void t_a_saved_page_that_added_the_long_list_keeps_it(ctest_t *test) {
     CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming"));
-    CHECK_EQ_STR(test, sbt_laid_names(), "tonight waits next_shift coming");
-    CHECK(test, sbt_value_is(3, "rows", "5"));
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight keys_now waits next_shift coming");
+    CHECK(test, sbt_value_is(4, "rows", "5"));
 }
 
 static void t_a_saved_order_alone_gets_the_next_nights(ctest_t *test) {
     CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming"));
-    CHECK_EQ_STR(test, sbt_laid_names(), "tonight waits next_shift");
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight keys_now waits next_shift");
 }
 
 static void t_an_arranged_page_keeps_its_blocks(ctest_t *test) {
     CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts next_nights\nadded my_shifts next_nights"));
-    CHECK_EQ_STR(test, sbt_laid_names(), "tonight waits next_shift my_shifts next_nights");
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight keys_now waits next_shift my_shifts next_nights");
 }
 
 static void t_no_page_has_more_than_twelve_blocks_and_twelve_reads(ctest_t *test) {

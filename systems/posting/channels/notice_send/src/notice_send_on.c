@@ -133,6 +133,7 @@ void notice_send_on_outcall_answered(const ev_view *view, const ev_head *head, c
 
 static bool ends_all(const notice_send_state *state, const channels_notice_ended *ended) {
     if (state->enabled == 0u || state->is_out == 0u || ended->number != state->number) return false;
+    if (ended->why == CHANNELS_NOTICE_WHY_KEY_WAITS) return false;
     if (state->is_first != 0u) return ended->result != CHANNELS_NOTICE_ARRIVED;
     return ended->why == CHANNELS_NOTICE_WHY_OTHER_CHAT || ended->why == CHANNELS_NOTICE_WHY_NOT_A_GROUP ||
            ended->why == CHANNELS_NOTICE_WHY_MOVED || ended->why == CHANNELS_NOTICE_WHY_NO_KEY;

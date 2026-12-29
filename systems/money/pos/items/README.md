@@ -81,7 +81,8 @@ The request, change, done/refused and category input cases go to T644b. The layo
 `items_till_price(menu, key, &cents)` gives the price the till holds now. It is false for a product the till does not have (not in the
 table, or local: made here and not yet told by the till). `items_item_view` differs: it shows the asked price while a change waits.
 `items_till_item(menu, key, &out)` and `items_till_group_name(menu, group, &name)` give the product and the group name as the till
-holds them, without any waiting change overlay; both are false for what the till does not have yet.
+holds them, without any waiting change overlay; both are false for what the till does not have yet, and `items_till_group_name` is
+also false when a locally added group has an empty stored name and a pending update whose till name was not read yet.
 `items_till_sells(menu, key)` tells in the same way whether the till sells the product now, whatever waits.
 
 ## Tests

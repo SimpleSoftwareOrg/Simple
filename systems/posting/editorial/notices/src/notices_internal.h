@@ -13,7 +13,8 @@ enum {
     NOTICES_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
     NOTICES_SLOT_MANUAL_ALERTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
     NOTICES_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
-    NOTICES_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5
+    NOTICES_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
+    NOTICES_SLOT_STORE_SEEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6
 };
 
 __attribute__((warn_unused_result)) const posting_alerts_state *notices_read_alerts(const ev_view *view);
@@ -49,6 +50,9 @@ void notices_on_ended(const ev_view *view, const ev_head *head, const channels_e
 void notices_on_story_refused(const ev_view *view, const ev_head *head, const channels_story_refused *event, ev_out *out);
 void notices_on_manual_alerted(const ev_view *view, const ev_head *head, const assist_manual_alerted *event, ev_out *out);
 void notices_on_job_reported(const ev_view *view, const ev_head *head, const assist_job_reported *event, ev_out *out);
+void notices_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out);
+__attribute__((warn_unused_result)) bool notices_key_comes(const notices_state *state, const channels_store_seen *event);
+__attribute__((warn_unused_result)) bool notices_emit_notices_set(ev_out *out, const editorial_notices_set *event);
 void notices_on_notice_ended(const ev_view *view, const ev_head *head, const channels_notice_ended *event, ev_out *out);
 
 #endif

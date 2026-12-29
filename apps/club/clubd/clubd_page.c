@@ -24,7 +24,7 @@ enum {
     CLUB_UTC_OFFSET_S = 7200
 };
 
-enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 4 };
+enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 4, CLUBD_PAGE_WORDED_LINKS = 4 };
 
 _Static_assert(ROOT_PAGE_LINK_BYTES <= SCREENFRAME_LINK_BYTES, "a link that the settings take fits on the page");
 
@@ -57,7 +57,7 @@ typedef struct clubd_area_words {
     const char *words;
 } clubd_area_words;
 
-static const clubd_link_words clubd_page_links[ROOT_PAGE_LINKS] = {
+static const clubd_link_words clubd_page_links[CLUBD_PAGE_WORDED_LINKS] = {
     {.name = "keys", .words = "Keys for posting"},
     {.name = "staff", .words = "Staff app: door and seating"},
     {.name = "shift_sheet", .words = "Open the shift sheet"},
@@ -112,7 +112,7 @@ static pageserve_person clubd_page_person(void *context, core_str_t email) {
 
 static const char *clubd_page_link_words(const clubd_page_desk *desk, const root_page_link *link, bool owner) {
     if (!clubd_page_link_met(link, owner)) return NULL;
-    for (size_t index = 0; index < ROOT_PAGE_LINKS; index++) {
+    for (size_t index = 0; index < CLUBD_PAGE_WORDED_LINKS; index++) {
         const clubd_link_words *known = &clubd_page_links[index];
         if (core_str_eq(link->name, core_str_from_cstr(known->name))) return known->viewer_too || !desk->viewer ? known->words : NULL;
     }

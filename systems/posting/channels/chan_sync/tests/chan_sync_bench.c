@@ -23,13 +23,14 @@ static const ev_entry *const bench_foreign_entries[] = {
     &editorial_pub_follow_op_entry,
     &editorial_missed_limit_set_entry,
     &editorial_pub_follow_alert_entry,
+    &editorial_channel_account_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 6,
+    .entry_count = 7,
 };
 
 static const ev_bind bench_binds[] = {
@@ -39,6 +40,7 @@ static const ev_bind bench_binds[] = {
     {.slot = 3, .kind = BENCH_PUB_FOLLOW_KIND},
     {.slot = 4, .kind = BENCH_MISSED_LIMIT_KIND},
     {.slot = 5, .kind = BENCH_FOLLOW_ALERT_KIND},
+    {.slot = 6, .kind = BENCH_ACCOUNT_KIND},
 };
 
 static posting_content_state bench_content_state;
@@ -55,7 +57,7 @@ static const ev_module bench_content_module = {
 
 static const ev_instance bench_instances[] = {
     {.module = &chan_sync_module, .state = &bench_state, .state_bytes = sizeof bench_state,
-     .binds = bench_binds, .bind_count = 5},
+     .binds = bench_binds, .bind_count = 7},
 };
 
 static const ev_instance bench_shared[] = {
@@ -78,6 +80,7 @@ static const ev_kind_ref bench_inputs[] = {
     {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
     {BENCH_PUB_DUE_KIND, &editorial_pub_due_entry},
     {BENCH_CHANNEL_DESC_KIND, &editorial_channel_desc_entry},
+    {BENCH_ACCOUNT_KIND, &editorial_channel_account_entry},
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
     {BENCH_PUB_FOLLOW_KIND, &editorial_pub_follow_op_entry},
     {BENCH_MISSED_LIMIT_KIND, &editorial_missed_limit_set_entry},
@@ -111,7 +114,7 @@ bool chan_sync_bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 11,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 12,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&bench_content_state, 0, sizeof bench_content_state);

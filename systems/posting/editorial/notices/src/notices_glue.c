@@ -98,6 +98,24 @@ static void notices_thunk_notice_ended(const ev_view *view, const ev_head *head,
     notices_on_notice_ended(view, head, &event, out);
 }
 
+static void notices_thunk_store_seen(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    channels_store_seen event;
+    memcpy(&event, payload, sizeof event);
+    notices_on_store_seen(view, head, &event, out);
+}
+
+static void notices_state_thunk_store_seen(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_store_seen event;
+    memcpy(&event, payload, sizeof event);
+    notices_state_on_store_seen(state, head, &event);
+}
+
+static void notices_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    notices_state_on_started(state, head, &event);
+}
+
 static void notices_state_thunk_notices_set(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_notices_set event;
     memcpy(&event, payload, sizeof event);
@@ -141,6 +159,7 @@ static const ev_emit notices_raised_emits[] = {
 };
 
 static const ev_emit notices_clock_tick_emits[] = {
+    {.kind = EDITORIAL_NOTICES_SET, .most = 1, .entry = &editorial_notices_set_entry},
     {.kind = EDITORIAL_NOTICES_TOLD, .most = 1, .entry = &editorial_notices_told_entry},
     {.kind = EDITORIAL_NOTICE_WANTED, .most = 1, .entry = &editorial_notice_wanted_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
@@ -195,6 +214,9 @@ static const ev_handler notices_handlers[] = {
     {.kind = NOTICES_SLOT_NOTICE_ENDED, .least = sizeof(channels_notice_ended), .entry = &channels_notice_ended_entry,
      .handle = notices_thunk_notice_ended, .emits = notices_raised_emits,
      .emit_count = sizeof notices_raised_emits / sizeof notices_raised_emits[0]},
+    {.kind = NOTICES_SLOT_STORE_SEEN, .least = sizeof(channels_store_seen), .entry = &channels_store_seen_entry,
+     .handle = notices_thunk_store_seen, .emits = notices_raised_emits,
+     .emit_count = sizeof notices_raised_emits / sizeof notices_raised_emits[0]},
 };
 
 static const ev_read notices_reads[] = {
@@ -211,6 +233,7 @@ static const ev_read notices_reads[] = {
 };
 
 static const ev_fold notices_state_folds[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = notices_state_thunk_started},
     {.kind = EDITORIAL_NOTICES_SET, .least = sizeof(editorial_notices_set), .entry = &editorial_notices_set_entry,
      .fold = notices_state_thunk_notices_set},
     {.kind = EDITORIAL_NOTICE_WANTED, .least = sizeof(editorial_notice_wanted), .entry = &editorial_notice_wanted_entry,
@@ -219,6 +242,8 @@ static const ev_fold notices_state_folds[] = {
      .fold = notices_state_thunk_notices_told},
     {.kind = NOTICES_SLOT_NOTICE_ENDED, .least = sizeof(channels_notice_ended), .entry = &channels_notice_ended_entry,
      .fold = notices_state_thunk_notice_ended},
+    {.kind = NOTICES_SLOT_STORE_SEEN, .least = sizeof(channels_store_seen), .entry = &channels_store_seen_entry,
+     .fold = notices_state_thunk_store_seen},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = notices_state_thunk_clock_tick},
     {.kind = EDITORIAL_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
@@ -232,7 +257,7 @@ static const ev_selector notices_selectors[] = {
 
 static const ev_entry *const notices_slots[] = {
     &channels_alert_entry, &channels_ended_entry, &channels_story_refused_entry, &assist_manual_alerted_entry,
-    &assist_job_reported_entry, &channels_notice_ended_entry,
+    &assist_job_reported_entry, &channels_notice_ended_entry, &channels_store_seen_entry,
 };
 
 const ev_module notices_module = {
@@ -286,6 +311,14 @@ unsigned char *notices_emit_notices_told(ev_out *out, const editorial_notices_to
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+bool notices_emit_notices_set(ev_out *out, const editorial_notices_set *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_NOTICES_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 unsigned char *notices_emit_notice_wanted(ev_out *out, const editorial_notice_wanted *event, uint32_t tail_bytes) {

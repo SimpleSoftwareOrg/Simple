@@ -1,6 +1,7 @@
 #include "apps/club/face/face_collect_day.h"
 
 #include "apps/club/face/face_collect_bar.h"
+#include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_money.h"
 #include "apps/club/face/face_collect_posts.h"
@@ -118,6 +119,7 @@ bool face_day_works_tonight(const face_day_from *from, const face_day_ask *ask) 
 }
 
 static bool day_of_a_system(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    if (face_is_keys(ask->look)) return face_collect_keys(ask, answer);
     if (face_is_posts(ask->look)) return face_collect_posts(from, ask, answer);
     if (face_is_money(ask->look)) return face_collect_money(from, ask, answer);
     return face_is_knowhow(ask->look) ? face_collect_knowhow(from, ask, answer) : face_collect_bar(from, ask, answer);

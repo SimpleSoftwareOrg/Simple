@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/face/face.h"
@@ -40,6 +41,7 @@ typedef struct face_day_from {
 typedef struct face_day_ask {
     const face_look *look;
     const json_value_t *arguments;
+    const keycard_ask *keys;
     core_str_t after;
     int64_t now_utc;
     uint32_t person;

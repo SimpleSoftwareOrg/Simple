@@ -264,9 +264,85 @@ static void t_the_till_group_name_keeps_the_old_name_and_skips_local(ctest_t *te
     check_till_group_refusals(test);
 }
 
+static bool change_named(uint32_t change, uint32_t rev, uint32_t group, const char *name) {
+    uint8_t kind = items_group_is_local(group) ? POS_CHANGE_ADD : POS_CHANGE_UPDATE;
+    pos_category_change_set set = {.change = change, .rev = rev, .group = group, .kind = kind,
+                                   .mask = POS_CATEGORY_FIELD_NAME};
+    bench_copy(set.name, sizeof set.name, name);
+    return category_change(&set);
+}
+
+static bool bound_waiting(uint32_t change, uint32_t local_group, uint32_t pos_group) {
+    pos_category_applied fact = {.change = change, .rev = 1, .group = local_group, .pos_group = pos_group,
+                                 .outcome = POS_APPLIED_STILL_WAITING};
+    return items_bench_fold(POS_CATEGORY_APPLIED, &fact, sizeof fact);
+}
+
+static bool fold_group_named(uint32_t group, const char *name) {
+    pos_group set = {.group = group};
+    bench_copy(set.name, sizeof set.name, name);
+    return items_bench_fold(POS_GROUP_SET, &set, sizeof set);
+}
+
+static bool till_name_missing(uint32_t group) {
+    core_str_t name;
+    return !items_till_group_name(items_bench_menu(), group, &name) && name.len == 0;
+}
+
+static bool till_name_is(uint32_t group, const char *expected) {
+    core_str_t name;
+    return items_till_group_name(items_bench_menu(), group, &name) && items_bench_is(name, expected);
+}
+
+static bool setup_bound_group(uint32_t pos_group) {
+    return listed() && change_named(1, 1, FIRST_LOCAL, "Summer") && change_named(1, 2, FIRST_LOCAL, "Winter") &&
+           bound_waiting(1, FIRST_LOCAL, pos_group);
+}
+
+static bool fail_change(uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure fail = {.change = change, .rev = rev};
+    bench_copy(fail.reason, sizeof fail.reason, reason);
+    return items_bench_fold(POS_CATEGORY_FAILED, &fail, sizeof fail);
+}
+
+static bool setup_twice_bound(uint32_t pos_group) {
+    return change_named(3, 1, FIRST_LOCAL, "Summer") && change_named(3, 2, FIRST_LOCAL, "Autumn") &&
+           change_named(3, 3, FIRST_LOCAL, "Winter") && bound_waiting(3, FIRST_LOCAL, pos_group);
+}
+
+static bool setup_empty_group(uint32_t group) {
+    return listed() && fold_group_named(group, "") && change_named(2, 1, group, "Named");
+}
+
+static void t_an_unread_bound_group_has_no_till_name_until_read(ctest_t *test) {
+    enum { BOUND = 42 };
+    CHECK(test, setup_bound_group(BOUND));
+    CHECK(test, till_name_missing(BOUND));
+    CHECK(test, named(BOUND, "Winter"));
+    CHECK(test, wished(BOUND, "Winter", 0));
+    CHECK(test, fail_change(1, 2, "Taken"));
+    CHECK(test, till_name_missing(BOUND));
+    CHECK(test, fold_group_named(BOUND, "Summer"));
+    CHECK(test, till_name_is(BOUND, "Summer"));
+}
+
+static void t_unread_empty_twice_renamed_and_read_groups_keep_their_names(ctest_t *test) {
+    enum { EMPTY_GROUP = 22, TWICE_BOUND = 43 };
+    CHECK(test, setup_empty_group(EMPTY_GROUP));
+    CHECK(test, till_name_is(EMPTY_GROUP, ""));
+    CHECK(test, setup_twice_bound(TWICE_BOUND));
+    CHECK(test, till_name_missing(TWICE_BOUND));
+    CHECK(test, wished(TWICE_BOUND, "Winter", 0));
+    CHECK(test, change_named(4, 1, BENCH_HOT, "Hot things"));
+    CHECK(test, till_name_is(BENCH_HOT, "Hot drinks"));
+}
+
 CTEST_SUITE("items_category_view",
     {"a_waiting_change_overlays_name_and_order", t_a_waiting_change_overlays_name_and_order},
     {"the_till_group_name_keeps_the_old_name_and_skips_local", t_the_till_group_name_keeps_the_old_name_and_skips_local},
+    {"an_unread_bound_group_has_no_till_name_until_read", t_an_unread_bound_group_has_no_till_name_until_read},
+    {"unread_empty_twice_renamed_and_read_groups_keep_their_names",
+     t_unread_empty_twice_renamed_and_read_groups_keep_their_names},
     {"a_failed_update_is_not_overlaid_but_a_local_failed_add_is",
      t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is},
     {"a_refused_change_still_says_what_was_asked", t_a_refused_change_still_says_what_was_asked},

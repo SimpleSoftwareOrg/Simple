@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_plans/posting_plans.h"
+#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 #include "systems/posting/shared/posting_stops/posting_stops.h"
 
 enum {
@@ -18,7 +19,7 @@ enum {
     POSTING_ALERTS_KEY_BYTES = 16,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 544832
+    POSTING_ALERTS_STATE_BYTES = 544856
 };
 
 typedef enum posting_alerts_key_state {
@@ -31,7 +32,8 @@ typedef struct posting_alerts_key_row {
     int64_t at_utc;
     uint32_t change;
     uint8_t state;
-    uint8_t reserved[3];
+    uint8_t store_held;
+    uint8_t reserved[2];
 } posting_alerts_key_row;
 
 enum { POSTING_ALERT_FINISHED_S = 604800 };
@@ -100,6 +102,11 @@ typedef struct posting_alerts_state {
     posting_stops stops;
     week_watch_state week;
     posting_alerts_key_row keys[POSTING_ALERTS_KEYS];
+    posting_keys_told keys_told;
+    uint16_t bot_channels;
+    uint16_t test_channels;
+    uint8_t store_runs;
+    uint8_t reserved_end[3];
 } posting_alerts_state;
 
 _Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 88 bytes");

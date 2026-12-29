@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/arena.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/pageblocks/pageblocks.h"
@@ -15,6 +16,7 @@ typedef struct clubd_plan_facts {
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
+    const keycard_ask *keys;
     bool viewer;
     bool works_tonight;
     bool costs;
@@ -47,6 +49,7 @@ __attribute__((warn_unused_result)) bool clubd_plan_shows_tonight(core_str_t add
 __attribute__((warn_unused_result)) bool clubd_plan_shows_posts(core_str_t address);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes(const char *page);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes_at(core_str_t address);
+void clubd_plan_keys(pageblocks_plan *plan, const bool *says);
 void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts);
 __attribute__((warn_unused_result)) bool clubd_plan_kept(const clubd_plan_facts *facts, const char *page, bool outside, const screenmerge_block *laid);
 __attribute__((warn_unused_result)) clubd_plan_column_counts clubd_plan_count_columns(const clubd_plan_facts *facts, const char *page, bool outside,

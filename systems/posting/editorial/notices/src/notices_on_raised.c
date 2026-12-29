@@ -100,3 +100,9 @@ void notices_on_notice_ended(const ev_view *view, const ev_head *head, const cha
     (void)event;
     look_if_on(view, out);
 }
+
+void notices_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out) {
+    const notices_state *state = notices_read_notices(view);
+    (void)head;
+    look_soon(view, state != NULL && notices_key_comes(state, event), out);
+}

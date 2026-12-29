@@ -6,6 +6,7 @@ c_library(
     headers = ["chan_sync_base.h"],
     exported_deps = [
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_keys:store",
         "//systems/posting/shared/posting_media:posting_media",
         "//systems/posting/shared/posting_missed:posting_missed",
     ],

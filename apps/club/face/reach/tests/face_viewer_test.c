@@ -43,6 +43,10 @@ static bool sold(const char *name) {
     return false;
 }
 
+static bool of_the_keys(const char *name) {
+    return strcmp(name, "keys_wrong") == 0 || strcmp(name, "keys_fine") == 0 || strcmp(name, "keys_now") == 0;
+}
+
 static void t_only_the_links_have_no_read(ctest_t *test) {
     for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         const screenblock_drawn *drawn = face_block_at(index);
@@ -54,7 +58,8 @@ static void t_only_the_links_have_no_read(ctest_t *test) {
 static void t_every_block_of_today_stays(ctest_t *test) {
     for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         const screenblock_drawn *drawn = face_block_at(index);
-        CHECK_EQ_STR(test, face_viewer_gets(drawn->name) || sold(drawn->name) ? "" : drawn->name, "");
+        CHECK_EQ_STR(test, face_viewer_gets(drawn->name) || sold(drawn->name) || of_the_keys(drawn->name) ? "" : drawn->name, "");
+        CHECK(test, !of_the_keys(drawn->name) || !face_viewer_gets(drawn->name));
     }
 }
 
