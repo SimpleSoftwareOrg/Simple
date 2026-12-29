@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "lib/view/declare/src/declare_internal.h"
 
 typedef struct declare_set {
@@ -12,7 +13,7 @@ static bool declare_live(const char *name) {
 }
 
 static bool declare_same(const char *left, const char *right) {
-    return declare_live(left) && declare_live(right) && strcmp(left, right) == 0;
+    return declare_live(left) && declare_live(right) && core_str_same(left, right);
 }
 
 static bool declare_tables_counted(const declare_table *const *tables, uint16_t count, declare_clash *clash) {

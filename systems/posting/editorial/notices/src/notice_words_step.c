@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/notices/notice_words.h"
 
 enum { STEP_NAMES = 6 };
@@ -48,13 +49,13 @@ void notice_words_put_not_sent(posting_view_buf *buf, const posting_view_facts *
 }
 
 static void put_named(posting_view_buf *buf, const char *name) {
-    if (strncmp(name, "resolve", strlen("resolve")) == 0) {
+    if (core_str_starts_with(core_str_from_cstr(name), core_str_from_cstr("resolve"))) {
         posting_view_buf_cstr(buf, "do nothing else with this post first; look whether it is online, then call ");
         posting_view_buf_cstr(buf, name);
         return;
     }
     for (size_t index = 0; index < STEP_NAMES; index++) {
-        if (strcmp(SENTENCES[index].name, name) != 0) continue;
+        if (!core_str_same(SENTENCES[index].name, name)) continue;
         posting_view_buf_cstr(buf, SENTENCES[index].text);
         return;
     }
@@ -66,7 +67,7 @@ static void put_desk_step(posting_view_buf *buf, uint8_t reason, const char *nam
     const char *text = posting_alerts_stop_action_text(reason);
     if (reason == 0 || reason > POSTING_ALERT_DESK_STOP_MAX) text = "Look at the console.";
     posting_view_buf_cstr(buf, text);
-    if (strstr(text, "clear the stop") != NULL) return;
+    if (core_str_find(core_str_from_cstr(text), core_str_from_cstr("clear the stop")) != CORE_NPOS) return;
     posting_view_buf_cstr(buf, " Then call ");
     posting_view_buf_cstr(buf, name);
 }
@@ -123,6 +124,6 @@ void notice_words_put_step(posting_view_buf *buf, const posting_view_facts *fact
     posting_alert_action action = posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record));
     if (put_shared_step(buf, facts, record)) return;
     if (record->kind == POSTING_ALERT_DESK_STOPPED) put_desk_step(buf, record->reason, action.name);
-    else if (strcmp(action.name, "approve") == 0) notice_words_put_approve(buf, facts, record);
+    else if (core_str_same(action.name, "approve")) notice_words_put_approve(buf, facts, record);
     else put_named(buf, action.name);
 }
