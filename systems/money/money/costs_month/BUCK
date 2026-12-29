@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costs_month",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_month.h"] + glob(["src/*.h"]),
+    exported_deps = ["//systems/money/money/costs_night:costs_night"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/costs_month_kit.c"],
+    headers = ["tests/costs_month_kit.h"],
+    exported_deps = [
+        ":costs_month",
+        "//systems/money/money/costs_night:kit",
+    ],
+)
+
+c_test(
+    name = "costs_month_test",
+    srcs = ["tests/costs_month_test.c"],
+    deps = [
+        ":kit",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_test(name = "costs_month_rows_test", srcs = ["tests/costs_month_rows_test.c"], deps = [":kit"])
+
+c_test(name = "costs_month_limits_test", srcs = ["tests/costs_month_limits_test.c"], deps = [":kit"])
+
+c_test(name = "costs_month_truth_test", srcs = ["tests/costs_month_truth_test.c"], deps = [":kit"])
+
+c_fuzz(name = "costs_month_fuzz", srcs = ["tests/costs_month_fuzz.c"], deps = [":kit"])

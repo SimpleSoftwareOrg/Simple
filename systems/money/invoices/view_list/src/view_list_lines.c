@@ -4,7 +4,9 @@
 
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
-enum { LINES_SHOWN_MOST = VIEW_LIST_TEXT_BUDGET - VIEW_LIST_NOT_SHOWN_RESERVE, MILLI = 1000, TENTHS_PER_PERCENT = 10, DECIMAL_BASE = 10, HALF_MILLI = 500 };
+enum { LINES_SHOWN_MOST = VIEW_LIST_TEXT_BUDGET - VIEW_LIST_NOT_SHOWN_RESERVE };
+
+enum { MILLI = 1000, MILLI_DIGITS = 3, TENTHS_PER_PERCENT = 10, DECIMAL_BASE = 10, HALF_MILLI = 500 };
 
 static const char *const unit_words[INVOICES_UNIT_MAX + 1] = {"", " piece", " pack", " litre", " kilogram"};
 
@@ -49,7 +51,7 @@ static void put_line(rows *builder, const invoices_line *line) {
     }
     rows_text(builder, INVOICES_LINES_KEY_NAME, bounded(line->name, sizeof line->name));
     rows_literal(builder, ": ");
-    put_fraction(builder, line->quantity_milli, MILLI, 3);
+    put_fraction(builder, line->quantity_milli, MILLI, MILLI_DIGITS);
     rows_literal(builder, unit_words[line->unit <= INVOICES_UNIT_MAX ? line->unit : 0]);
     rows_literal(builder, " at ");
     invoices_lines_put_cents(builder, line->net_unit_cents);

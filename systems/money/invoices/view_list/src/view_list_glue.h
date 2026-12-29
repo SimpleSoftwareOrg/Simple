@@ -57,7 +57,7 @@ __attribute__((warn_unused_result)) const lines_book_book *view_list_read_lines(
 void view_list_on_answered_lines(const ev_view *view, const ev_head *head, const invoices_answered_lines *event, ev_out *out);
 
 void view_list_on_answered_list(const ev_view *view, const ev_head *head, const invoices_answered_list *event, ev_out *out);
-__attribute__((warn_unused_result)) view_list_plan view_list_plan_for(const view_list_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_list_plan view_list_plan_for(const view_list_subject *subject, size_t tail_bytes);
 __attribute__((warn_unused_result)) bool view_list_holds(const view_list_subject *subject);
 __attribute__((warn_unused_result)) bool view_list_refusal_needs_record(uint16_t tool, uint8_t reason);
 

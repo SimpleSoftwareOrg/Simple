@@ -11,7 +11,7 @@ bool watch_invoice_valid(uint32_t invoice) {
 
 void watch_subject_put(uint8_t subject[INVOICES_SUBJECT_BYTES], uint32_t invoice) {
     memset(subject, 0, INVOICES_SUBJECT_BYTES);
-    for (uint32_t index = 0; index < NUMBER_BYTES; index++) subject[index] = (uint8_t)(invoice >> (BYTE_BITS * index));
+    for (uint32_t index = 0; index < NUMBER_BYTES; index++) subject[index] = (invoice >> (BYTE_BITS * index)) & UINT8_MAX;
 }
 
 bool watch_subject_get(const uint8_t subject[INVOICES_SUBJECT_BYTES], uint32_t *invoice) {
