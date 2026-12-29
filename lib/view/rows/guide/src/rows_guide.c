@@ -48,6 +48,16 @@ static void guide_states(guide_pen *pen, const rows_field *column) {
     }
 }
 
+static void guide_with(guide_pen *pen, const rows_field *column) {
+    core_str_t left = core_str_from_cstr(column->with);
+    core_str_t name = {0};
+    for (const char *before = " Only together with "; rows_state_next(&left, &name); before = " and ") {
+        guide_put(pen, before);
+        core_buf_put_str(pen->out, name);
+    }
+    guide_put(pen, ".");
+}
+
 static void guide_column(guide_pen *pen, const rows_field *column) {
     guide_indent(pen);
     guide_put(pen, column->name);
@@ -59,6 +69,10 @@ static void guide_column(guide_pen *pen, const rows_field *column) {
     if (said != NULL) {
         guide_put(pen, ": ");
         guide_put(pen, said);
+    }
+    if (column->with != NULL) {
+        guide_put(pen, ".");
+        guide_with(pen, column);
     }
     core_buf_put_char(pen->out, '\n');
 }
