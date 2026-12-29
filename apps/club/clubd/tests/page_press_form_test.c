@@ -19,6 +19,8 @@ typedef struct form_typed {
 } form_typed;
 
 static const char FORM_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,money\n";
+static const char FORM_AND_POSTS[] = "PAGE_BLOCKS=on\nPAGE_PRESS=posting,money\n";
+static const char form_unable[] = "{\"outcome\":\"not_done\",\"words\":\"No question could be opened just now. Try again.\"}";
 static const char FORM_HEAD[] =
     "{\"surfaceId\":\"x\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":"
     "{\"simple_screen\":{\"title\":\"Enter\",\"icon\":\"edit\",\"sources\":{}}}},\"components\":";
@@ -156,6 +158,51 @@ static void t_a_question_lapses_and_can_be_put_away(ctest_t *test) {
     CHECK(test, form_nothing_written());
 }
 
+static void form_asks_nothing(ctest_t *test, uint16_t status) {
+    CHECK_EQ_U64(test, status, 200);
+    CHECK_EQ_STR(test, page_kit_reply, form_unable);
+    CHECK(test, form_nothing_written());
+}
+
+static void t_no_question_opens_when_drawing_a_number_fails(ctest_t *test) {
+    CHECK(test, page_ask_start(FORM_ON));
+    page_ask_random_fail = true;
+    form_asks_nothing(test, page_ask_send(form_press(form_night), "page01"));
+    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    CHECK_EQ_U64(test, page_ask_yes("00000000000000000000000000000000", "page01"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
+    CHECK(test, form_nothing_written());
+    page_ask_random_fail = false;
+    CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page01"), 200);
+    CHECK(test, page_kit_says("{\"outcome\":\"ask\",\"number\":\""));
+}
+
+static void t_a_repeated_draw_gives_no_second_question(ctest_t *test) {
+    CHECK(test, form_asked());
+    page_ask_random_repeats = true;
+    form_asks_nothing(test, page_ask_send(form_press(form_night), "page01"));
+    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page01"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, form_unable);
+    CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 1);
+}
+
+static void t_a_post_and_a_form_never_share_a_number(ctest_t *test) {
+    const char *post = posts_kit_numbers[POSTS_KIT_WAITING];
+    CHECK(test, page_ask_start(FORM_AND_POSTS) && page_ask_compute_hash(post, page_ask_hash));
+    CHECK_EQ_U64(test, page_ask_tap_post(post, page_ask_hash, "page01"), 200);
+    CHECK(test, page_ask_read_number(page_ask_number));
+    page_ask_random_repeats = true;
+    form_asks_nothing(test, page_ask_send(form_press(form_night), "page01"));
+    page_ask_random_repeats = false;
+    CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page01"), 200);
+    CHECK(test, page_ask_read_number(page_ask_number));
+    page_ask_random_repeats = true;
+    form_asks_nothing(test, page_ask_tap_post(post, page_ask_hash, "page01"));
+}
+
 static void t_faults_stand_at_their_fields(ctest_t *test) {
     static const form_typed typed[FORM_TYPED] = {
         {"/form/date", "\"2027-13-01\""}, {"/form/bar", "-5"}, {"/form/door", "null"}, {"/form/visitors", "\"many\""}};
@@ -237,6 +284,9 @@ CTEST_SUITE("page_press_form",
             {"a_form_that_is_only_a_document_is_done_after_the_yes", t_a_form_that_is_only_a_document_is_done_after_the_yes},
             {"a_yes_counts_once_and_not_too_early", t_a_yes_counts_once_and_not_too_early},
             {"a_question_lapses_and_can_be_put_away", t_a_question_lapses_and_can_be_put_away},
+            {"no_question_opens_when_drawing_a_number_fails", t_no_question_opens_when_drawing_a_number_fails},
+            {"a_repeated_draw_gives_no_second_question", t_a_repeated_draw_gives_no_second_question},
+            {"a_post_and_a_form_never_share_a_number", t_a_post_and_a_form_never_share_a_number},
             {"faults_stand_at_their_fields", t_faults_stand_at_their_fields},
             {"a_person_without_the_right_changes_nothing", t_a_person_without_the_right_changes_nothing},
             {"what_changed_meanwhile_takes_no_yes", t_what_changed_meanwhile_takes_no_yes},

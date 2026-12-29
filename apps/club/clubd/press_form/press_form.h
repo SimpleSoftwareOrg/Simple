@@ -7,7 +7,6 @@
 
 #include "apps/club/clubd/press_ask/press_ask.h"
 #include "lib/base/core/buf.h"
-#include "lib/base/ports/ports.h"
 #include "lib/drv/pageserve/pageserve.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/mod/press/press.h"
@@ -33,7 +32,6 @@ typedef struct press_form_out {
 } press_form_out;
 
 void press_form_told(const root_memory *memory);
-void press_form_random(const ports_random_t *random);
 __attribute__((warn_unused_result)) const front_press_name *press_form_named(core_str_t tap);
 __attribute__((warn_unused_result)) bool press_form_describe(const front_press_name *name, pressfields *fields, core_arena_t *arena);
 __attribute__((warn_unused_result)) bool press_form_tell(const front_press_name *name, core_buf_t *out);

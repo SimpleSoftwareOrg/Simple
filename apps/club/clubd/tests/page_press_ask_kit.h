@@ -29,6 +29,7 @@ extern char page_ask_hash[PAGE_ASK_HASH_HEX + 1];
 extern uint64_t page_ask_clock_ms;
 extern uint8_t page_ask_random_seed;
 extern bool page_ask_random_fail;
+extern bool page_ask_random_repeats;
 
 void page_ask_install_ports(void);
 __attribute__((warn_unused_result)) bool page_ask_start(const char *lines);

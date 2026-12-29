@@ -5,8 +5,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/face/face_deed.h"
 
-enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256, FORM_BYTE_DIGITS = 2,
-       FORM_HEX_BYTES = SCREENASKS_NUMBER_BYTES * FORM_BYTE_DIGITS };
+enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256 };
 
 typedef struct press_form_room {
     core_arena_t arena;

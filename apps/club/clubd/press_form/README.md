@@ -15,6 +15,8 @@ What an action is comes from what is written once elsewhere:
 field; then the question, or the command at once for `FRONT_PRESS_AT_ONCE`. The question is written by the server: what was given, and for the
 actions with a look (`press_form_look`) what stands now. A look also sets what only the server may say, such as `confirm` and `seen`.
 
+The number of the question comes from `press_ask_open_one`; without one no question opens.
+
 `press_form_yes` counts once, not before 1.5 s, for five minutes, for the same person. It looks again: when the text of the question would be another one
 now, nothing is done and the person is told so. Questions live in memory only; a restart ends them.
 
