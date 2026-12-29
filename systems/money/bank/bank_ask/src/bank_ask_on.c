@@ -71,7 +71,7 @@ bool bank_ask_refused(const bank_ask_run *run) {
 void bank_ask_known(const bank_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static bool bank_ask_ticket_holds(const call_request *call) {

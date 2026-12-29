@@ -17,7 +17,8 @@ static bool form_setup_week_parse_channel(form_setup_run *run, uint8_t *out_chan
                                 "Refused: channel must be 1..16.\n", "Refused: channel must be 1..16.\n", 1,
                                 EDITORIAL_CHANNELS_MAX};
     uint64_t raw_channel = 0u;
-    if (!args_known(&run->args, &keys)) return false;
+    args_known(&run->args, &keys);
+    if (args_failing(&run->args)) return false;
     if (args_u64(&run->args, &channel_field, &raw_channel) != ARGS_GIVEN) return false;
     if (args_failing(&run->args)) return false;
     if (raw_channel < 1u || raw_channel > EDITORIAL_CHANNELS_MAX) return false;
@@ -81,7 +82,7 @@ static bool form_setup_story_fields(form_setup_run *run, uint64_t *raw_route, ui
     args_field story_field = {"story", "Refused: story boolean is required.\n",
                               "Refused: story must be true or false.\n", "Refused: story must be true or false.\n",
                               0, 0};
-    (void)args_known(&run->args, &keys);
+    args_known(&run->args, &keys);
     if (args_u64(&run->args, &route_field, raw_route) != ARGS_GIVEN) return false;
     if (args_u64(&run->args, &channel_field, raw_channel) != ARGS_GIVEN) return false;
     if (args_bool(&run->args, &story_field, story) != ARGS_GIVEN) return false;

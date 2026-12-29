@@ -143,68 +143,68 @@ static void read_content_why(args_reader *reader, uint8_t *target) {
 
 static void read_none(args_reader *reader, access_ask_wish *wish) {
     (void)wish;
-    (void)args_known(reader, &no_keys);
+    args_known(reader, &no_keys);
 }
 
 static void read_after(args_reader *reader, access_ask_wish *wish) {
     uint64_t value = 0;
-    (void)args_known(reader, &after_keys);
+    args_known(reader, &after_keys);
     if (args_u64(reader, &after_field, &value) == ARGS_GIVEN) wish->number = value;
 }
 
 static void read_invitation(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &invitation_keys);
+    args_known(reader, &invitation_keys);
     read_u32(reader, &invitation_field, &wish->first);
 }
 
 static void read_person(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &person_keys);
+    args_known(reader, &person_keys);
     read_u32(reader, &person_field, &wish->first);
 }
 
 static void read_team(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &team_keys);
+    args_known(reader, &team_keys);
     read_u32(reader, &person_field, &wish->first);
     read_u32(reader, &project_field, &wish->second);
 }
 
 static void read_passkey(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &passkey_keys);
+    args_known(reader, &passkey_keys);
     read_u32(reader, &passkey_field, &wish->first);
 }
 
 static void read_session(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &session_keys);
+    args_known(reader, &session_keys);
     read_u32(reader, &session_field, &wish->first);
 }
 
 static void read_act(args_reader *reader, access_ask_wish *wish) {
     uint64_t value = 0;
-    (void)args_known(reader, &act_keys);
+    args_known(reader, &act_keys);
     if (args_u64(reader, &act_field, &value) == ARGS_GIVEN) wish->number = value;
 }
 
 static void read_machine_in(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &machine_in_keys);
+    args_known(reader, &machine_in_keys);
     read_u32(reader, &machine_field, &wish->first);
     read_public_part(reader, &wish->public_part);
 }
 
 static void read_opener_out(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &opener_out_keys);
+    args_known(reader, &opener_out_keys);
     read_u32(reader, &opener_field, &wish->first);
     read_opener_why(reader, &wish->why);
 }
 
 static void read_paper(args_reader *reader, access_ask_wish *wish) {
-    (void)args_known(reader, &paper_keys);
+    args_known(reader, &paper_keys);
     read_u32(reader, &opener_field, &wish->first);
     read_public_part(reader, &wish->public_part);
 }
 
 static void read_content(args_reader *reader, access_ask_wish *wish) {
     uint64_t value = 0;
-    (void)args_known(reader, &content_keys);
+    args_known(reader, &content_keys);
     if (args_u64(reader, &event_field, &value) == ARGS_GIVEN) wish->number = value;
     read_u16_optional(reader, &system_field, &wish->system);
     read_u16_optional(reader, &kind_field, &wish->kind);

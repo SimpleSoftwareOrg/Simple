@@ -134,7 +134,7 @@ bool cases_ask_refused(const cases_ask_run *run) {
 
 void cases_ask_known(const cases_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static void fill_note(rows *builder, const void *subject) {

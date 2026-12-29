@@ -48,7 +48,7 @@ static void post_step(const ev_view *view, ev_out *out) {
     const run_table *before = run_keep_read_table(view);
     const run_after *after = run_keep_after_of(out);
     if (before == NULL || after == NULL) return;
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), before->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), before->wake_s);
 }
 
 void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_wanted *event, ev_out *out) {
@@ -122,7 +122,7 @@ void run_keep_on_tick(const ev_view *view, const ev_head *head, const clock_tick
         if (run_keep_live(slot->state) && slot->left_s == 0u) expire(out, slot, after->table.starts, &sent);
     }
     lose_unreported(out, &after->table, loss_room(sent.losses));
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
+    clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
 }
 
 void run_keep_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -130,5 +130,5 @@ void run_keep_on_boot(const ev_view *view, const ev_head *head, const ev_started
     if (after == NULL) return;
     run_keep_table_on_boot(&after->table, head, event);
     lose_unreported(out, &after->table, RUN_KEEP_LOSS_MAX);
-    (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_keep_need(&after->table));
+    clockwake_after_start(out, RUN_CLOCK_WAKE, run_keep_need(&after->table));
 }

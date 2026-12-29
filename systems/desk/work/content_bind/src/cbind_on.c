@@ -99,14 +99,14 @@ void content_bind_on_tick(const ev_view *view, const ev_head *head, const clock_
         (void)content_bind_emit_want(out, &want);
         need = (clockwake_need){.seconds = 0u, .data_time = false};
     }
-    (void)clockwake_after_tick(out, CBIND_SLOT_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, CBIND_SLOT_CLOCK_WAKE, need, event);
 }
 
 void content_bind_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)view;
     (void)head;
     (void)event;
-    (void)clockwake_after_start(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false});
+    clockwake_after_start(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false});
 }
 
 static void cbind_fail_job_event(const work_club_job_content *event, uint8_t fail_code, uint8_t bad_slot, ev_out *out) {
@@ -133,7 +133,7 @@ void content_bind_on_job_content(const ev_view *view, const ev_head *head, const
     }
     fail_code = cbind_job_precheck(event, images, &bad_slot);
     if (fail_code != WORK_FAIL_NONE) { cbind_fail_job_event(event, fail_code, bad_slot, out); return; }
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = true},
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = true},
                                state->wake_seconds);
 }
 
@@ -334,7 +334,7 @@ static void cbind_done_fail(const content_bind_state *state, const cbind_done_ar
         .blob_slot = arg->blob_slot <= WORK_CONTENT_IMAGES_MAX ? arg->blob_slot : 0u,
         .untypeable_count = arg->untypeable_count};
     cbind_emit_fail(&state->job, &spec, out);
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false},
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false},
                                state->wake_seconds);
 }
 
@@ -357,7 +357,7 @@ void content_bind_on_done(const ev_view *view, const ev_head *head, const outcal
     if (state->fetch_slot < state->job.image_count) next_need = (clockwake_need){.seconds = 1u, .data_time = true};
     else if (state->job.image_count > 0u) cbind_emit_stage(&state->job, out);
     else cbind_emit_run_start(&state->job, out);
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, next_need, state->wake_seconds);
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, next_need, state->wake_seconds);
 }
 
 void content_bind_on_media_staged(const ev_view *view, const ev_head *head, const work_media_staged *event, ev_out *out) {
@@ -383,7 +383,7 @@ static void cbind_on_wake_event(const ev_view *view, const ev_head *head, ev_out
     next = *state;
     next.console_locked = 0u;
     next.monitor_down = 0u;
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, cbind_need_of(&next), state->wake_seconds);
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, cbind_need_of(&next), state->wake_seconds);
 }
 
 void content_bind_on_unlocked(const ev_view *view, const ev_head *head,

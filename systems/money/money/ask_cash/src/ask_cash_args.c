@@ -29,7 +29,8 @@ static const args_field ask_cash_to_needed = {
 bool ask_cash_keys(const ask_cash_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
                       .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 static args_rc ask_cash_number(const ask_cash_run *run, const args_field *field, uint32_t *number) {

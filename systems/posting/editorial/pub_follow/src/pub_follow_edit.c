@@ -304,7 +304,7 @@ void pub_follow_on_week_batch_released(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     (void)event;
-    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, soon, 0u);
+    clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, soon, 0u);
 }
 
 void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -316,6 +316,6 @@ void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const cl
     old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
     if (old != NULL) pub_follow_handle_edit_approved(view, out, post->revision, old);
     if (follow_has_room(view) && follow_next_pending(view, post) != NULL) {
-        (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, soon, event);
+        clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, soon, event);
     }
 }
