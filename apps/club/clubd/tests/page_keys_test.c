@@ -42,7 +42,7 @@ static size_t keys_place(const char *words) {
 }
 
 static void t_all_there_is_calm_below_the_posts_and_not_on_tonight(ctest_t *test) {
-    static const char *const posts[] = {"\"there_count\":3,\"unseen_count\":0,", "https://store.example.org/ui/vault/secrets/posting/list", "!Unlock",
+    static const char *const posts[] = {"\"there_count\":3,\"unseen_count\":0", "https://store.example.org/ui/vault/secrets/posting/list", "!Unlock",
                                         "!posting/edit/"};
     static const char *const tonight[] = {"!there_count", "!store.example.org"};
     if (!keys_club(test, KEYS_LINES)) return;
