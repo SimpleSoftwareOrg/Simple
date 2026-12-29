@@ -81,6 +81,16 @@ static void crowd_past_hidden(ctest_t *test) { crowd_of_past_events(test, CROWD_
 static void crowd_past_cancelled(ctest_t *test) { crowd_of_past_events(test, CROWD_CANCELLED); }
 static void crowd_past_moved(ctest_t *test) { crowd_of_past_events(test, CROWD_MOVED); }
 
+static bool crowd_an_alert_says(ctest_t *test, const char *needle) {
+    char args[48];
+    for (uint32_t offset = 0; offset < 2u * POSTING_NAMES_STORY_WATCHED; offset += 4u) {
+        (void)snprintf(args, sizeof args, "{\"offset\":%u,\"limit\":4}", offset);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, args));
+        if (approval_kit_says(needle)) return true;
+    }
+    return false;
+}
+
 static void crowd_a_withdrawn_post_gives_its_place_before_one_online(ctest_t *test) {
     char online[2 * EDITORIAL_ID_BYTES + 1];
     posting_names_story_two_lists(test);
@@ -97,7 +107,7 @@ static void crowd_a_withdrawn_post_gives_its_place_before_one_online(ctest_t *te
     CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, approval_kit_says("Winter Show"));
     approval_kit_event(test, POSTING_NAMES_FAR + 3600, POSTING_NAMES_PUBLISHED);
-    CHECK(test, posting_names_kit_alerts_say(test, posting_names_post));
+    CHECK(test, crowd_an_alert_says(test, posting_names_post));
 }
 
 CTEST_SUITE("posting_names_crowd_story",

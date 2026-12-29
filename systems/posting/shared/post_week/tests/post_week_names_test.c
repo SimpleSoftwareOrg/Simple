@@ -404,9 +404,11 @@ static void post_week_names_the_use_follows_the_post(ctest_t *test) {
         {POSTING_BOOK_POST_DRAFT, 0, POST_NIGHTS_DRAFT},       {POSTING_BOOK_POST_REJECTED, 0, POST_NIGHTS_STOPPED},
         {POSTING_BOOK_POST_REJECTED, 1u, POST_NIGHTS_ONLINE},  {POSTING_BOOK_POST_WITHDRAWN, 0, POST_NIGHTS_STOPPED},
         {POSTING_BOOK_POST_WITHDRAWN, 1u, POST_NIGHTS_STOPPED}, {POSTING_BOOK_POST_DRAFT, 1u, POST_NIGHTS_ONLINE}};
+    post_week_names_open();
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
-        const posting_book_post post = {.used = 1u, .state = rows[index].state, .is_live = rows[index].is_live};
-        CHECK_EQ_U64(test, post_week_use_of(&post), rows[index].use);
+        post_week_names_posts[0].state = rows[index].state;
+        post_week_names_posts[0].is_live = rows[index].is_live;
+        CHECK_EQ_U64(test, post_week_use_of(&post_week_names_posts[0]), rows[index].use);
     }
 }
 

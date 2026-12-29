@@ -192,7 +192,7 @@ approval, remembers at the approval the public, not-over events in the week or n
 remembered event and every miss against the same model as `posting_content_week_test`: 200 calendars of 30 events in
 25-seed cases and 60 of 90 events in 10-seed cases, each case under the two-second san bound. At least a quarter of
 the holds caused by named nights come from a night outside the week; an empty list equals no list; a list after
-the approval is not agreed, but its nights hold the post. The row of the names follows the post: a draft, waiting from the approval on, online or stopped
-when withdrawn, rejected or online, a draft again with a new text. As in the product no approval is given while an event has no seat. Every loop is bounded by the fixed caps: 90 events, 4 action rounds, 450
+the approval is not agreed, but its nights hold the post. The row of the names follows the post: a draft, waiting from the approval on, online, or stopped
+when withdrawn or rejected, a draft again with a new text. As in the product no approval is given while an event has no seat. Every loop is bounded by the fixed caps: 90 events, 4 action rounds, 450
 facts, 6 late places, 8 names picked by scanning at most 90 events per name, 25 or 10 seeds per case, and each fold
 scans at most the fixed 512 time rows or 64 book seats once.
