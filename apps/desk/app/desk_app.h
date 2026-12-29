@@ -351,7 +351,7 @@ typedef struct desk_app_replay_mem {
 __attribute__((warn_unused_result)) evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_app_replay_mem *replay_mem,
                                                                 evreplay_report *report);
 
-__attribute__((warn_unused_result)) bool desk_app_deliver(void *context, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) bool desk_app_deliver(desk_app *app, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 __attribute__((warn_unused_result)) bool desk_app_host_locked(const desk_app *app);
 __attribute__((warn_unused_result)) bool desk_app_holds_any(const desk_app *app);

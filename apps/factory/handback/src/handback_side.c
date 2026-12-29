@@ -29,8 +29,8 @@ static bool own_held(void *context) {
 
 static const ports_lock_ops_t own_lock = {.acquire = own_acquire, .release = own_release, .held = own_held};
 
-static bool starts_nothing(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool starts_nothing(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }

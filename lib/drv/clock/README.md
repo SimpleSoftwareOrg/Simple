@@ -62,7 +62,7 @@ be pushed while the front is taken is held as state only (`holding`, `asked_s`; 
 offer) and pushed directly with `evhost_push` at the driver's turn; once the front is free the next one moves into
 it. At every turn the front is offered first, then every other binding in index order. When the loop pushed the
 front during a run, the driver sees it at its next call (`drvclock_settle`; the accessors read it already): `last`
-becomes that tick's `at_s`. A push that is a defect (`NOT_INPUT`, `INVALID`, ...) closes the host, stores its code
+becomes that tick's `at_s`. A push that is a defect (`NOT_INPUT`, `INVALID`, ...) stops the host, stores its code
 in `inlet.last_rc` (for the root's stop line, AX7) and stops the driver (`stopped`): it pushes nothing more.
 
 `turn` ignores `drv_turn`: under low space a decided tick is offered and held like any other (D4), which is the

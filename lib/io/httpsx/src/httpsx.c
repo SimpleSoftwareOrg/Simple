@@ -63,7 +63,6 @@ bool httpsx_init(httpsx_t *x, const httpsx_config_t *cfg)
     }
     o->cfg = *cfg;
     o->cfg.ca_pem = trusted(cfg->ca_pem);
-    o->tried_fd = -1;
     o->magic = k_magic;
     return true;
 }
@@ -88,7 +87,7 @@ static bool tls_begin(httpsx_obj_t *o)
     c.ca_pem = o->cfg.ca_pem;
     c.heap = o->cfg.heap;
     c.heap_size = o->cfg.heap_size;
-    return pnet_init(&o->pnet, httpsx_memo_net(), o) && tls_stream_init(&o->tls, &c);
+    return httpsx_net_begin(o) && tls_stream_init(&o->tls, &c);
 }
 
 bool httpsx_late(const httpsx_obj_t *o)

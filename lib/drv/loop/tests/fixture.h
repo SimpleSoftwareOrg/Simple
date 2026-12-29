@@ -140,6 +140,7 @@ typedef struct fixture_settings {
     uint16_t group_steps;
     uint16_t refusal_limit;
     bool check_states;
+    bool calm_waits;
 } fixture_settings;
 
 typedef struct turn_watch {
@@ -160,6 +161,7 @@ extern step_record step_log[STEP_LOG];
 extern uint32_t step_log_count;
 extern uint64_t step_total;
 extern void (*fake_turn_hook)(void);
+extern void (*fake_take_hook)(void);
 extern uint8_t take_log[TURN_LOG];
 extern uint8_t take_held_log[TURN_LOG];
 extern uint32_t first_unoffered;

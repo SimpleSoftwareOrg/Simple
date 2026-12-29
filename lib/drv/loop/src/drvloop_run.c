@@ -158,10 +158,15 @@ static drvloop_rc finish_turn(drvloop *loop, evhost_rc result) {
     return loop->low_space ? DRVLOOP_LOW_SPACE : DRVLOOP_OK;
 }
 
+static drvloop_rc close_stopped(drvloop *loop) {
+    evhost_close(loop->config.host);
+    return drvloop_stop(loop, EVHOST_NOT_OPEN);
+}
+
 drvloop_rc drvloop_turn(drvloop *loop) {
     if (loop == NULL || loop->config.host == NULL) return DRVLOOP_ARG;
     if (loop->stopped) return drvloop_stopped_code(loop->host_rc);
-    if (!evhost_is_open(loop->config.host)) return drvloop_stop(loop, EVHOST_NOT_OPEN);
-    if (!turn_drivers(loop)) return drvloop_stop(loop, EVHOST_NOT_OPEN);
+    if (!evhost_is_open(loop->config.host)) return close_stopped(loop);
+    if (!turn_drivers(loop)) return close_stopped(loop);
     return finish_turn(loop, run_bounded(loop));
 }
