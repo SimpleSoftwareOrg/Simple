@@ -77,9 +77,8 @@ static void yes_sys_copy(char *dest, size_t room, core_str_t cell) {
     (void)snprintf(dest, room, "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
 }
 
-static core_str_t yes_sys_name(const void *people, uint32_t person) {
+static core_str_t yes_sys_name(uint32_t person) {
     static char name[16];
-    (void)people;
     (void)snprintf(name, sizeof name, "Person %u", (unsigned)person);
     return core_str_from_cstr(name);
 }
@@ -105,8 +104,7 @@ static void yes_sys_read_state(ctest_t *test, const posting_view_facts *facts, y
 static void yes_sys_read_page(ctest_t *test, yes_sys_page *page) {
     static posting_view_facts facts;
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
-    const yes_rows_ask ask = {.posts = posting_bench_posts(approval_kit_bench()), .content = posting_bench_content(approval_kit_bench()),
-                              .post_id = post_id, .name_of = yes_sys_name, .now_utc = POSTING_BENCH_START_UTC};
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
     char digits[ROWS_DIGITS_BYTES];
     uint32_t bytes = 0u;
     rows_data data;
@@ -114,7 +112,10 @@ static void yes_sys_read_page(ctest_t *test, yes_sys_page *page) {
     facts = yes_sys_facts();
     *page = (yes_sys_page){0};
     yes_sys_read_state(test, &facts, page);
-    CHECK(test, yes_sheet_parse_id(core_str_from_cstr(YES_SYS_POST_HEX), post_id) && yes_sheet_collect(&ask, yes_sys_place, sizeof yes_sys_place, &bytes));
+    CHECK(test, yes_sheet_parse_id(core_str_from_cstr(YES_SYS_POST_HEX), post_id));
+    const yes_rows_ask ask = {.posts = posts, .content = posting_bench_content(approval_kit_bench()), .post_id = post_id,
+                              .person_name = yes_sys_name(yes_rows_person_of(posts, post_id)), .now_utc = POSTING_BENCH_START_UTC};
+    CHECK(test, yes_sheet_collect(&ask, yes_sys_place, sizeof yes_sys_place, &bytes));
     page->has_approval = yes_sys_first(&data, bytes, &yes_sheet_table, &place);
     if (!page->has_approval) return;
     yes_sys_copy(page->yes, sizeof page->yes, rows_data_text(&data, place, core_str_from_cstr("yes"), digits));

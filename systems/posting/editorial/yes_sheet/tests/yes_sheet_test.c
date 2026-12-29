@@ -103,6 +103,8 @@ static void t_a_post_that_is_not_there_has_no_row(ctest_t *test) {
     CHECK(test, yes_sheet_collect(&ask, place, sizeof place, &bytes));
     CHECK_EQ_U64(test, bytes, 0u);
     CHECK(test, yes_sheet_test_cell(place, bytes, "yes", NULL) == false);
+    CHECK_EQ_U64(test, yes_rows_person_of(ask.posts, missing), 0u);
+    CHECK(test, yes_rows_person_of(NULL, missing) == 0u && yes_rows_person_of(ask.posts, NULL) == 0u);
 }
 
 static void t_the_look_only_login_gets_no_number(ctest_t *test) {
@@ -116,7 +118,8 @@ static void t_the_look_only_login_gets_no_number(ctest_t *test) {
     CHECK(test, yes_sheet_test_cell(place, bytes, "person", NULL) && yes_sheet_test_cell(place, bytes, "person_gone", NULL));
 }
 
-static core_str_t yes_sheet_test_name(const void *people, uint32_t person) {
+static core_str_t yes_sheet_test_name(const char *people) {
+    const uint32_t person = yes_rows_person_of(posting_view_bench_posts(), posting_view_bench_posts()->entries[0].post_id);
     return person == YES_SHEET_TEST_PERSON && people != NULL ? core_str_from_cstr(people) : (core_str_t){0};
 }
 
@@ -125,9 +128,9 @@ static void yes_sheet_test_person(ctest_t *test, const char *people, const char 
     uint32_t bytes = 0u;
     const yes_sheet_test_case item = {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = YES_SHEET_TEST_PERSON,
                                       .state = EDITORIAL_POST_SCHEDULED_STATE};
-    const yes_rows_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(), .people = people,
-                              .post_id = posting_view_bench_posts()->entries[0].post_id, .name_of = yes_sheet_test_name};
     yes_sheet_test_seed(&item);
+    const yes_rows_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(),
+                              .post_id = posting_view_bench_posts()->entries[0].post_id, .person_name = yes_sheet_test_name(people)};
     CHECK(test, yes_sheet_collect(&ask, place, sizeof place, &bytes));
     CHECK(test, yes_sheet_test_cell(place, bytes, "person", person) && yes_sheet_test_cell(place, bytes, "person_gone", gone));
 }
@@ -135,9 +138,10 @@ static void yes_sheet_test_person(ctest_t *test, const char *people, const char 
 static uint32_t yes_sheet_test_seen(uint32_t person, const char *people, bool hides_person, unsigned char *place) {
     uint32_t bytes = 0u;
     const yes_sheet_test_case item = {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = person, .state = EDITORIAL_POST_SCHEDULED_STATE};
-    const yes_rows_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(), .people = people,
-                              .post_id = posting_view_bench_posts()->entries[0].post_id, .name_of = yes_sheet_test_name, .hides_person = hides_person};
     yes_sheet_test_seed(&item);
+    const yes_rows_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(),
+                              .post_id = posting_view_bench_posts()->entries[0].post_id, .person_name = yes_sheet_test_name(people),
+                              .hides_person = hides_person};
     return yes_sheet_collect(&ask, place, YES_SHEET_TEST_ROW_BYTES, &bytes) ? bytes : 0u;
 }
 
