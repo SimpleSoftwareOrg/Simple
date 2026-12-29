@@ -23,8 +23,8 @@ static void kept_same_end(ctest_t *test, const char *story, const char *beside) 
 }
 
 static void t_kept_after_a_correction(ctest_t *test) { kept_same_end(test, "leaw", "leac"); }
-static void t_kept_without_event(ctest_t *test) { kept_same_end(test, "nlea", "nlec"); }
-static void t_kept_of_a_week(ctest_t *test) { kept_same_end(test, "Wlw", "Wls"); }
+static void t_kept_without_event(ctest_t *test) { kept_same_end(test, "nl", "ns"); }
+static void t_kept_of_a_week(ctest_t *test) { kept_same_end(test, "WH", "WL"); }
 static void t_kept_with_a_restart(ctest_t *test) { kept_same_end(test, "lSe", "lSw"); }
 static void t_kept_of_another_channel(ctest_t *test) { kept_same_end(test, "3lw", "3lk"); }
 
