@@ -86,7 +86,7 @@ static void sell(int32_t night, uint32_t product) {
     if (night > sold.latest) sold.latest = night;
 }
 
-static bool is(costs_month_goods got, costs_month_goods wanted) {
+static bool goods_equal(costs_month_goods got, costs_month_goods wanted) {
     return got.known == (wanted.net_cents != 0) && got.net_cents == wanted.net_cents && got.nights_without == wanted.nights_without &&
            got.items_without_price == wanted.items_without_price && got.products_without_recipe == wanted.products_without_recipe;
 }
@@ -110,8 +110,8 @@ static void t_held_nights_with_till_sales_cost_by_recipe(ctest_t *test) {
         (void)drained(first + night);
         sell(first + night, DRINK);
     }
-    CHECK(test, is(month_at(first + 40), (costs_month_goods){.net_cents = 3 * 1400}));
-    CHECK(test, is(month_at(first + 1), (costs_month_goods){.net_cents = 2 * 1400}));
+    CHECK(test, goods_equal(month_at(first + 40), (costs_month_goods){.net_cents = 3 * 1400}));
+    CHECK(test, goods_equal(month_at(first + 1), (costs_month_goods){.net_cents = 2 * 1400}));
 }
 
 static void t_every_night_with_sales_that_is_not_held_whole_counts_once(ctest_t *test) {
@@ -126,14 +126,14 @@ static void t_every_night_with_sales_that_is_not_held_whole_counts_once(ctest_t 
     sale(first + 5, MONEY_SOURCE_RECEIPTS);
     (void)drained(first + 5);
     sell(first + 5, DRINK);
-    CHECK(test, is(month_at(first + 9), (costs_month_goods){.net_cents = 3 * 1400, .nights_without = 4}));
+    CHECK(test, goods_equal(month_at(first + 9), (costs_month_goods){.net_cents = 3 * 1400, .nights_without = 4}));
 }
 
 static void t_a_night_older_than_what_supply_keeps_counts(ctest_t *test) {
     reset();
     sale(first, MONEY_SOURCE_RECEIPTS);
     for (int32_t night = 0; night < SUPPLY_NIGHTS; night++) (void)drained(first + 100 + night);
-    CHECK(test, is(month_at(first + 9), (costs_month_goods){.nights_without = 1}));
+    CHECK(test, goods_equal(month_at(first + 9), (costs_month_goods){.nights_without = 1}));
 }
 
 static void t_items_and_products_without_are_counted_once(ctest_t *test) {
@@ -147,7 +147,7 @@ static void t_items_and_products_without_are_counted_once(ctest_t *test) {
         sell(first + night, BOTTLE);
     }
     sell(first + 1, SHOT);
-    CHECK(test, is(month_at(first + 9), (costs_month_goods){.net_cents = 2 * 1400, .items_without_price = 1, .products_without_recipe = 2}));
+    CHECK(test, goods_equal(month_at(first + 9), (costs_month_goods){.net_cents = 2 * 1400, .items_without_price = 1, .products_without_recipe = 2}));
     recipes.links[0].stock = 999;
     CHECK(test, month_at(first + 9).products_without_recipe == 3u);
 }
@@ -157,7 +157,7 @@ static void t_an_item_no_supplier_article_restocks_counts_as_without_a_price(cte
     sale(first, MONEY_SOURCE_RECEIPTS);
     drained(first)->lines[0] = (recipes_drained_stock){.stock = LEMON, .amount_milli = 1000};
     sell(first, DRINK);
-    CHECK(test, is(month_at(first + 9), (costs_month_goods){.items_without_price = 1}));
+    CHECK(test, goods_equal(month_at(first + 9), (costs_month_goods){.items_without_price = 1}));
 }
 
 static void t_a_product_with_a_recipe_of_no_parts_is_not_without_one(ctest_t *test) {
