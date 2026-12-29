@@ -69,8 +69,8 @@ static void t_the_same_opening_twice(ctest_t *test) {
 
 static void t_the_machine_opens_neither_stop_nor_wrong_tree(ctest_t *test) {
     CHECK(test, landdoor_kit_open(&g_door));
-    landdoor_kit_begin(&g_door, LANDDOOR_STOPPED, FIRST);
-    landdoor_kit_begin(&g_door, LANDDOOR_WRONG_TREE, FIRST);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_STOPPED, FIRST);
+    (void)landdoor_kit_begin(&g_door, LANDDOOR_WRONG_TREE, FIRST);
     remember();
     refused(test, landdoor_kit_gone(&g_door, LANDDOOR_STOPPED), LANDDOOR_ONLY_A_PERSON);
     refused(test, landdoor_kit_gone(&g_door, LANDDOOR_WRONG_TREE), LANDDOOR_ONLY_A_PERSON);
@@ -80,7 +80,7 @@ static void t_a_person_does_not_open_while_the_cause_is_there(ctest_t *test) {
     static const landdoor_reason reasons[] = {LANDDOOR_OTHER_WRITER, LANDDOOR_OLD_NUMBER, LANDDOOR_ONE_COPY, LANDDOOR_GOOD_BEHIND};
     CHECK(test, landdoor_kit_open(&g_door));
     for (uint32_t index = 0; index < sizeof reasons / sizeof reasons[0]; index++) {
-        landdoor_kit_begin(&g_door, reasons[index], FIRST);
+        (void)landdoor_kit_begin(&g_door, reasons[index], FIRST);
         remember();
         refused(test, landdoor_kit_person(&g_door, reasons[index]), LANDDOOR_NOT_FOR_A_PERSON);
     }
@@ -88,7 +88,7 @@ static void t_a_person_does_not_open_while_the_cause_is_there(ctest_t *test) {
 
 static void t_a_withdrawn_answer_needs_the_same_question_fresh_and_green(ctest_t *test) {
     CHECK(test, landdoor_kit_open(&g_door));
-    landdoor_kit_withdraw(&g_door, ONE, FIRST);
+    (void)landdoor_kit_withdraw(&g_door, ONE, FIRST);
     remember();
     refused(test, landdoor_kit_rebuilt(&g_door, TWO, true, true), LANDDOOR_NO_SUCH_ANSWER);
     refused(test, landdoor_kit_rebuilt(&g_door, ONE, false, true), LANDDOOR_NOT_FRESH);

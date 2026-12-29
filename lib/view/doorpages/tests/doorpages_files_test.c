@@ -283,7 +283,7 @@ static bool find_property(core_str_t block, const char *name, core_str_t *value)
         if (left_ok && after < block.len && block.ptr[after] == ':') {
             core_str_t raw = {.ptr = block.ptr + after + 1, .len = block.len - after - 1};
             core_str_t head = {0};
-            core_str_split_once(raw, core_str_from_cstr(";"), &head, NULL);
+            (void)core_str_split_once(raw, core_str_from_cstr(";"), &head, NULL);
             *value = core_str_trim(head);
             return value->len > 0;
         }

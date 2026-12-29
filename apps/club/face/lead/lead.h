@@ -64,11 +64,11 @@ typedef struct lead_facts {
     uint8_t reserved[7];
 } lead_facts;
 
-core_str_t lead_put_name(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
-core_str_t lead_put_when(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
-core_str_t lead_put_opens(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
-core_str_t lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
-core_str_t lead_put_cancelled(core_str_t name, char room[LEAD_LINE_BYTES]);
-core_str_t lead_put_second(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t lead_put_name(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t lead_put_when(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t lead_put_opens(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t lead_put_cancelled(core_str_t name, char room[LEAD_LINE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t lead_put_second(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
 
 #endif

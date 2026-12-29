@@ -40,7 +40,7 @@ static uint64_t doubt_of(uint32_t document) {
 static void t_a_landing_marks_what_lies_below_and_above(ctest_t *test) {
     static const char *const described[] = {"lib/till", "lib", "lib/till/paper", "lib/tilly", "docs"};
     static const uint16_t hits[] = {1, 1, 1, 0, 0};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t index = 0; index < sizeof described / sizeof described[0]; index++) {
         CHECK_EQ_U64(test, write_that_describes(DOCS_DESIGN, DOCSBOOK_PROJECT, described[index]), index + 1);
     }
@@ -54,7 +54,7 @@ static void t_a_landing_marks_what_lies_below_and_above(ctest_t *test) {
 static void t_the_place_of_the_folder_in_the_list_is_named(ctest_t *test) {
     static const char folders[] = "app\0lib/till\0lib";
     docs_folders_landed event = docsbook_landed(1, 3, sizeof folders);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_that_describes(DOCS_RUNBOOK, DOCSBOOK_PROJECT, "lib/till"), 1);
     CHECK_EQ_I64(test, docsbook_put(&docs_folders_landed_entry, &event, folders), DOCS_ALLOWED);
     CHECK_EQ_U64(test, docs_book_hit(docsbook_now(), 1), TWO);
@@ -66,7 +66,7 @@ static void t_the_place_of_the_folder_in_the_list_is_named(ctest_t *test) {
 
 static void t_a_landing_at_the_top_marks_only_what_a_joined_landing_may(ctest_t *test) {
     docs_folders_landed event = docsbook_landed(1, 1, 1);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_that_describes(DOCS_DESIGN, DOCSBOOK_PROJECT, "lib/till"), 1);
     CHECK_EQ_I64(test, docsbook_put(&docs_folders_landed_entry, &event, ""), DOCS_ALLOWED);
     CHECK_EQ_U64(test, docs_book_hit(docsbook_now(), 1), 0);
@@ -77,7 +77,7 @@ static void t_a_landing_at_the_top_marks_only_what_a_joined_landing_may(ctest_t 
 }
 
 static void t_a_folder_of_another_project_marks_nothing(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_that_describes(DOCS_DESIGN, DOCSBOOK_PROJECT + 1, "lib/till"), 1);
     CHECK_EQ_I64(test, land(1, "lib/till"), DOCS_ALLOWED);
     CHECK_EQ_U64(test, docs_book_hit(docsbook_now(), 1), 0);
@@ -85,7 +85,7 @@ static void t_a_folder_of_another_project_marks_nothing(ctest_t *test) {
 }
 
 static void t_only_a_current_design_or_runbook_is_marked(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint8_t kind = DOCS_PLAN; kind <= DOCS_RUNBOOK; kind++) CHECK_EQ_U64(test, write_that_describes(kind, DOCSBOOK_PROJECT, "lib"), kind);
     CHECK_EQ_I64(test, land(1, "lib"), DOCS_ALLOWED);
     for (uint8_t kind = DOCS_PLAN; kind <= DOCS_RUNBOOK; kind++) {
@@ -101,7 +101,7 @@ static void t_the_work_of_the_design_itself_marks_nothing(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     docs_linked link = docsbook_folder(1, DOCS_MADE_BY_APPROVAL, "lib/till");
     docs_folders_landed event = docsbook_landed(1, 1, sizeof "lib/till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_put(&docs_linked_entry, &link, "lib/till"), DOCS_ALLOWED);
     event.item_number = ITEM;
@@ -115,7 +115,7 @@ static void t_the_work_of_the_design_itself_marks_nothing(ctest_t *test) {
 
 static void t_a_confirmation_from_before_the_change_takes_nothing_away(ctest_t *test) {
     uint64_t seen;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_that_describes(DOCS_DESIGN, DOCSBOOK_PROJECT, "lib"), 1);
     seen = docsbook_number();
     CHECK_EQ_I64(test, land(1, "lib"), DOCS_ALLOWED);
@@ -129,7 +129,7 @@ static void t_a_confirmation_from_before_the_change_takes_nothing_away(ctest_t *
 
 static void t_a_confirmation_from_before_the_second_change_neither(ctest_t *test) {
     uint64_t seen;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_that_describes(DOCS_DESIGN, DOCSBOOK_PROJECT, "lib"), 1);
     CHECK_EQ_I64(test, land(1, "lib"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, doubt(1, 1), DOCS_ALLOWED);
@@ -145,7 +145,7 @@ static void t_a_confirmation_from_before_the_second_change_neither(ctest_t *test
 
 static void t_a_new_version_takes_the_doubt_away(ctest_t *test) {
     docs_version_set version;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_that_describes(DOCS_DESIGN, DOCSBOOK_PROJECT, "lib"), 1);
     CHECK_EQ_I64(test, land(1, "lib"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, doubt(1, 1), DOCS_ALLOWED);
@@ -157,7 +157,7 @@ static void t_a_new_version_takes_the_doubt_away(ctest_t *test) {
 
 static void t_a_landing_that_comes_twice_does_nothing(ctest_t *test) {
     docs_doubted old = {.landed = 1, .document = 1, .version = 1, .folder = 1};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, land(1, "lib"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, land(1, "lib"), DOCS_NOTHING_NEW);
     for (uint32_t commit = TWO; commit <= DOCS_BOOK_COMMITS; commit++) CHECK_EQ_I64(test, land(commit, "docs"), DOCS_ALLOWED);

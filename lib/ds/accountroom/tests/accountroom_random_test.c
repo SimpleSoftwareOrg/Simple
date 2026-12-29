@@ -20,7 +20,7 @@ static uint32_t make_random_account(simrng_t *random) {
         uint64_t hour_ppm = simrng_below(random, RANDOM_HOUR_MOST) + 1;
         uint32_t reset_minutes = (uint32_t)simrng_below(random, RANDOM_RESET_MOST) + 1;
         uint32_t length_minutes = (uint32_t)simrng_below(random, 144000 - ACCOUNTROOM_KIT_FIVE) + ACCOUNTROOM_KIT_FIVE;
-        accountroom_kit_add(left_ppm, hour_ppm, reset_minutes, length_minutes);
+        (void)accountroom_kit_add(left_ppm, hour_ppm, reset_minutes, length_minutes);
     }
     return (uint32_t)simrng_below(random, RANDOM_RUN_MOST) + 1;
 }

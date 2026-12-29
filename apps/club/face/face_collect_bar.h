@@ -5,7 +5,7 @@
 
 #include "apps/club/face/face_collect_day.h"
 
-bool face_collect_bar(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
-core_str_t face_bar_title(const face_day_from *from, const face_day_ask *ask, bool is_group);
+__attribute__((warn_unused_result)) bool face_collect_bar(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
+__attribute__((warn_unused_result)) core_str_t face_bar_title(const face_day_from *from, const face_day_ask *ask, bool is_group);
 
 #endif

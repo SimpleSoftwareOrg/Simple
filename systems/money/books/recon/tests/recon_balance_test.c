@@ -164,8 +164,8 @@ static void build_mixed_matches(void) {
     for (uint32_t line = 1; line <= 4; line++) {
         if (world_line(WORLD_MAIN, "2026-10-08", -1000) != line) return;
     }
-    world_invoice(INVOICES_KIND_INVOICE, 3000, WORLD_EUR);
-    world_cash("2026-10-08", LEDGER_SHARED_OUT, 700);
+    (void)world_invoice(INVOICES_KIND_INVOICE, 3000, WORLD_EUR);
+    (void)world_cash("2026-10-08", LEDGER_SHARED_OUT, 700);
     add(0, BOOKS_MEMBER_LINE, 1, -1000);
     add(1, BOOKS_MEMBER_INVOICE, 1, 1000);
     add(0, BOOKS_MEMBER_LINE, 2, -500);

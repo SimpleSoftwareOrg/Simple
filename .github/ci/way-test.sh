@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # .github/ci/way-test.sh: what a run tests with the switch CI_QUEUE_SELECTS on and off (way.sh), for each event, with a stand-in gh in throwaway
 # repositories; what the steps of ci.yml make of it, with a stand-in select.sh that answers well, not at all or with nonsense, and whether `ci green`
-# then forgives the jobs that are left out, and those alone; and when a push to main may call itself tested (tested.sh, chain.sh, promote.sh).
+# then forgives the jobs that are left out, and those alone; which pull requests leave the checks jobs to the queue, by the condition of ci.yml, and that
+# each kind of run is green with the jobs it leaves out and red without any other; and when a push to main may call itself tested (tested.sh, chain.sh, promote.sh).
 # Needs bash, git, jq and python3 (yaml). Run by the `checks` job.
 set -euo pipefail
 exec python3 -B - "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" << 'PY'
-import json, os, pathlib, shutil, subprocess, sys, tempfile, yaml
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile, yaml
 root = pathlib.Path(sys.argv[1])
 ci = root / ".github/ci"
 jobs = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())["jobs"]
@@ -111,6 +112,12 @@ for name, said in {"a draft": pull(True), "a ready one with the label": pull(Fal
     same(f"a pull request, switch on: {name}", "selected", way("pull_request", "on"))
 answer(PULL, pull(False, "tests:run-not", "oneway:ok"))
 same("a ready pull request with other labels", "quick", way("pull_request", "on"))
+for ready, want in (("", "quick"), ("quick", "quick"), ("on", "quick"), ("selected", "selected")):
+    same(f"a ready pull request whose checks run, CI_READY '{ready}'", want, way("pull_request", "on", READY=ready, CHECKS="true"))
+same("a ready pull request whose checks do not run", "queue", way("pull_request", "on", CHECKS="false"))
+same("a pull request whose checks do not run, switch off", "selected", way("pull_request", "", CHECKS="false"))
+for event in ("merge_group", "push", "schedule", "workflow_dispatch"):
+    same(f"a {event} is never left to the queue", way(event, "on"), way(event, "on", CHECKS="false", READY="queue"))
 (answers / PULL).unlink()
 same("a pull request GitHub does not know", "selected", way("pull_request", "on"))
 same("a pull request without a number", "selected", way("pull_request", "on", PR=""))
@@ -170,11 +177,11 @@ def green(way, event, out, **ends): # the verdict when each job ended well but t
 
 
 SKIPPED = dict(test="skipped", fuzz_plan="skipped", fuzz="skipped")
-for way_, event in (("selected", "pull_request"), ("selected", "merge_group"), ("quick", "pull_request"), ("everything", "merge_group"), ("everything", "push")):
+for way_, event in (("selected", "pull_request"), ("selected", "merge_group"), ("quick", "pull_request"), ("queue", "pull_request"), ("everything", "merge_group"), ("everything", "push")):
     for said in ANSWERS:
         name = f"{event}, {way_}, select.sh says {said}"
         out = planned(way_, event, said)
-        reach = "none" if way_ == "quick" else "all" if way_ == "everything" or said not in ("some", "no smoke", "only a smoke", "none", "all") else said
+        reach = "none" if way_ in ("quick", "queue") else "all" if way_ == "everything" or said not in ("some", "no smoke", "only a smoke", "none", "all") else said
         want = {"some": ("true", "simple//a:a_fuzz", ""), "no smoke": ("true", "none", "fuzz"), "only a smoke": ("false", "simple//a:a_fuzz", "test "),
                 "none": ("false", "none", "test fuzz"), "all": ("true", "all", "")}[reach]
         same(name, want, out and (out["test"], out["fuzz"], out["unreached"]))
@@ -188,12 +195,75 @@ for way_, event in (("selected", "pull_request"), ("selected", "merge_group"), (
         for job in ("test", "fuzz", "fuzz_plan"):
             same(f"{name}: a cancelled {job}", False, green(way_, event, out, **{**left, job: "cancelled"})[0])
         for job in ("checks", *(("release", "reproducible") if event == "merge_group" else ())):
-            same(f"{name}: a {job} left out", False, green(way_, event, out, **{**left, job: "skipped"})[0])
+            same(f"{name}: a {job} left out", way_ == "queue", green(way_, event, out, **{**left, job: "skipped"})[0])
         words = green(way_, event, out)[1].splitlines()[0]
-        start = {"quick": "This run is a QUICK CHECK ONLY: no test ", "selected": "This run tests what the change reaches (", "everything": "This run tests everything ("}[way_]
+        start = {"queue": "This run CHECKED NOTHING YET: ", "quick": "This run is a QUICK CHECK ONLY: no test ", "selected": "This run tests what the change reaches (", "everything": "This run tests everything ("}[way_]
         same(f"{name}: the log says which of the two it was", start, words[:len(start)])
 same("packages are selected, but plan.sh makes no job", None, planned("selected", "merge_group", "some", LOSES="1"))
 same("a way nobody knows", None, planned("", "merge_group", "some"))
+
+# The condition of the checks jobs, read as GitHub reads it (words without regard to case, nothing is empty, `||` alone), and the whole way of a run.
+CHECKS = jobs["checks"]["if"]
+
+
+def runs(event, base="main", switch="on", ready=None, draft=False, labels=(), attempt="1", head="o/r"):
+    pull_request = event == "pull_request"
+    known = {"github.event_name": event, "github.base_ref": base if pull_request else "", "github.run_attempt": attempt, "github.repository": "o/r", "vars.CI_QUEUE_SELECTS": switch,
+             "vars.CI_READY": ready, "github.event.pull_request.draft": draft if pull_request else None, "github.event.pull_request.head.repo.full_name": head if pull_request else None}
+    value = lambda word: word[1:-1] if word[0] == "'" else word if word.isdigit() else str(known[word] or "")
+    for part in CHECKS.removeprefix("${{ ").removesuffix(" }}").split(" || "):
+        if unlike := re.fullmatch(r"(\S+) != (\S+)", part):
+            said = value(unlike[1]).lower() != value(unlike[2]).lower()
+        elif label := re.fullmatch(r"contains\(github\.event\.pull_request\.labels\.\*\.name, '(.+)'\)", part):
+            said = pull_request and label[1].lower() in [name.lower() for name in labels]
+        else:
+            said = bool(known[part])
+        if said:
+            return True
+    return False
+
+
+CHECKS_JOBS = ("checks", "checks_debt", "checks_git", "checks_tools")
+KINDS = { # what the event says; what GitHub says when plan asks; the way
+    "a ready pull request": ("pull_request", {}, pull(False), "queue"),
+    "a ready one with another label": ("pull_request", {"labels": ["oneway:ok"]}, pull(False, "oneway:ok"), "queue"),
+    "a ready one that got the label after its start": ("pull_request", {}, pull(False, "tests:run"), "queue"),
+    "a ready one with the label": ("pull_request", {"labels": ["tests:run"]}, pull(False, "tests:run"), "selected"),
+    "a re-run after the label": ("pull_request", {"attempt": "2"}, pull(False, "tests:run"), "selected"),
+    "a re-run": ("pull_request", {"attempt": "2"}, pull(False), "quick"),
+    "a draft": ("pull_request", {"draft": True}, pull(True), "selected"),
+    "a draft made ready meanwhile": ("pull_request", {"draft": True}, pull(False), "quick"),
+    "a ready one from a fork": ("pull_request", {"head": "somebody/r"}, pull(False), "quick"),
+    "a ready one from a fork that is gone": ("pull_request", {"head": None}, pull(False), "quick"),
+    "a ready one to another branch": ("pull_request", {"base": "wave5"}, pull(False), "quick"),
+    "a ready one, CI_READY=quick": ("pull_request", {"ready": "quick"}, pull(False), "quick"),
+    "a ready one, CI_READY=selected": ("pull_request", {"ready": "selected"}, pull(False), "selected"),
+    "a merge group": ("merge_group", {}, pull(False), "selected"),
+    "a merge group, second attempt": ("merge_group", {"attempt": "2"}, pull(False), "selected"),
+    "an untested push": ("push", {}, pull(False), "everything"),
+    "a run by hand": ("workflow_dispatch", {}, pull(False), "everything"),
+}
+for switch in ("on", "off"):
+    for kind, (event, said, now, want) in KINDS.items():
+        name = f"{kind}, switch '{switch}'"
+        if switch != "on":
+            want = "selected" if event == "pull_request" else "everything"
+        ran = runs(event, switch=switch, **said)
+        same(f"{name}: the checks jobs run", want != "queue", ran)
+        answer(PULL, now)
+        way_ = way(event, switch, CHECKS="true" if ran else "false", READY=said.get("ready") or "")
+        same(name, want, way_)
+        out = planned(way_, event, "some")
+        legs = SKIPPED if want in ("queue", "quick") else {}
+        checks = {} if ran else {job: "skipped" for job in CHECKS_JOBS}
+        same(f"{name}: green", True, green(way_, event, out, **legs, **checks)[0])
+        for job in CHECKS_JOBS:
+            same(f"{name}: {job} skipped", want == "queue", green(way_, event, out, **{**legs, **checks, job: "skipped"})[0])
+        same(f"{name}: test and fuzz skipped", legs == SKIPPED, green(way_, event, out, **{**SKIPPED, **checks})[0])
+        same(f"{name}: a failed check", False, green(way_, event, out, **{**legs, **checks, "checks": "failure"})[0])
+        same(f"{name}: plan failed", False, green(way_, event, out, **legs, **checks, plan="failure")[0])
+# The variable written ON: GitHub takes that for `on`, way.sh does not. Nothing is forgiven.
+same("a ready pull request, switch 'ON'", (False, "selected"), (runs("pull_request", switch="ON"), way("pull_request", "ON", CHECKS="false")))
 
 # A push: main stood at `old`, and the entries a, b and c were merged together. Each group's branch names the commit it was built on.
 old, a, b, c = ("%040x" % number for number in (1, 10, 11, 12))

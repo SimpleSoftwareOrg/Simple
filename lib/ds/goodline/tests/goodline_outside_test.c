@@ -15,7 +15,7 @@ static const goodline_limits limits = {64, 14400};
 static void begin(uint32_t good, uint32_t newest) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, good);
-    goodline_kit_green(&g_line, good);
+    (void)goodline_kit_green(&g_line, good);
     goodline_kit_land_to(&g_line, newest);
 }
 
@@ -30,7 +30,7 @@ static void refused(ctest_t *test, goodline_rc answer, goodline_rc wanted) {
 
 static void begin_with_a_jump(void) {
     begin(20, 23);
-    goodline_kit_outside(&g_line, 27);
+    (void)goodline_kit_outside(&g_line, 27);
 }
 
 static void t_a_state_from_outside_jumps_over_numbers(ctest_t *test) {
@@ -81,7 +81,7 @@ static void t_a_state_from_outside_can_be_the_first(ctest_t *test) {
 
 static void t_sixteen_landings_are_counted_without_the_gap(ctest_t *test) {
     begin(4, 10);
-    goodline_kit_outside(&g_line, 1000);
+    (void)goodline_kit_outside(&g_line, 1000);
     goodline_kit_land_to(&g_line, 1012);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 1009);
     CHECK_EQ_U64(test, goodline_kit_start(&g_line, 1010), GOODLINE_TOO_FAR);
@@ -93,7 +93,7 @@ static void t_sixteen_landings_are_counted_without_the_gap(ctest_t *test) {
 
 static void t_256_landings_are_remembered_across_a_gap(ctest_t *test) {
     begin(1, 200);
-    goodline_kit_outside(&g_line, 1000);
+    (void)goodline_kit_outside(&g_line, 1000);
     goodline_kit_land_to(&g_line, 1055);
     CHECK(test, goodline_find(&g_line, 1) != 0);
     goodline_kit_land_to(&g_line, 1056);
@@ -120,8 +120,8 @@ static void t_good_goes_back_and_forward_again(ctest_t *test) {
 
 static void t_a_green_answer_from_before_the_move_still_counts(ctest_t *test) {
     begin(13, 19);
-    goodline_kit_green(&g_line, 18);
-    goodline_kit_good(&g_line, 13, 0);
+    (void)goodline_kit_green(&g_line, 18);
+    (void)goodline_kit_good(&g_line, 13, 0);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 19, CHECK_ONE), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, look().good, 18);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).landings[0], 18);
@@ -159,7 +159,7 @@ static void t_good_moves_to_a_landing_that_is_forgotten(ctest_t *test) {
 
 static void t_good_before_all_landings_is_behind_all_of_them(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
-    goodline_kit_land(&g_line, 500, GOODLINE_KIT_TIME);
+    (void)goodline_kit_land(&g_line, 500, GOODLINE_KIT_TIME);
     goodline_kit_land_to(&g_line, 799);
     CHECK_EQ_U64(test, goodline_kit_good(&g_line, 7, 0), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, look().behind, 300);
@@ -171,21 +171,21 @@ static void t_good_before_all_landings_is_behind_all_of_them(ctest_t *test) {
 
 static void t_a_move_by_hand_ends_the_doubt(ctest_t *test) {
     begin(13, 19);
-    goodline_kit_withdraw(&g_line, 13);
+    (void)goodline_kit_withdraw(&g_line, 13);
     CHECK(test, look().doubted);
     CHECK_EQ_U64(test, goodline_kit_good(&g_line, 12, 0), GOODLINE_APPLIED);
     CHECK(test, !look().doubted);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 19);
     begin(13, 19);
-    goodline_kit_withdraw(&g_line, 13);
+    (void)goodline_kit_withdraw(&g_line, 13);
     CHECK_EQ_U64(test, goodline_kit_good(&g_line, 13, 0), GOODLINE_APPLIED);
     CHECK(test, !look().doubted);
 }
 
 static void t_good_by_hand_can_be_doubted_again(ctest_t *test) {
     begin(13, 19);
-    goodline_kit_green(&g_line, 18);
-    goodline_kit_good(&g_line, 13, 0);
+    (void)goodline_kit_green(&g_line, 18);
+    (void)goodline_kit_good(&g_line, 13, 0);
     CHECK_EQ_U64(test, goodline_kit_withdraw(&g_line, 18), GOODLINE_APPLIED);
     CHECK(test, !look().doubted);
     CHECK_EQ_U64(test, goodline_kit_withdraw(&g_line, 13), GOODLINE_APPLIED);
@@ -201,7 +201,7 @@ static void t_a_landing_is_built_at_most_16_after_good(ctest_t *test) {
     CHECK_EQ_U64(test, goodline_kit_start(&g_line, 47), GOODLINE_TOO_FAR);
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, 20);
-    goodline_kit_good(&g_line, 0, SIGN);
+    (void)goodline_kit_good(&g_line, 0, SIGN);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 16);
 }
 

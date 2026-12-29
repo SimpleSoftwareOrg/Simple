@@ -295,7 +295,7 @@ static itembook_rc apply(const itembook *book, const any_fact *fact) {
     if (fact->kind == REWORDED) return itembook_reworded(book, &fact->words);
     if (fact->kind == NEEDS) return itembook_needs(book, &fact->need);
     if (fact->kind == CLOSED) return itembook_closed(book, &fact->close);
-    itembook_sweep(book, fact->now_ms);
+    (void)itembook_sweep(book, fact->now_ms);
     return ITEMBOOK_APPLIED;
 }
 

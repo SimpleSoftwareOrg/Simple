@@ -33,7 +33,7 @@ static void instagram_audit_answer_run(const posting_content_state *content, con
     if (body_text != NULL) instagram_audit_answer_host.tail = core_str_from_cstr(body_text);
     event.body_bytes = posting_media_to_u32(instagram_audit_answer_host.tail.len);
     ans_head.len = sizeof event;
-    bench_host_run_handler(&instagram_audit_answer_host, &instagram_2_module, &ans_head, &event);
+    (void)bench_host_run_handler(&instagram_audit_answer_host, &instagram_2_module, &ans_head, &event);
 }
 
 static const outcall_result *instagram_audit_answer_result(ctest_t *test) {

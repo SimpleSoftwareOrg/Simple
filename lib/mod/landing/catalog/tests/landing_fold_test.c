@@ -21,8 +21,8 @@ static uint32_t compare_line(ctest_t *test, core_str_t line) {
         core_buf_t want;
         core_buf_t have;
         core_str_t what;
-        core_str_split_once(rest, core_str_from_cstr(" "), &token, &rest);
-        core_str_split_once(token, core_str_from_cstr("="), &what, NULL);
+        (void)core_str_split_once(rest, core_str_from_cstr(" "), &token, &rest);
+        (void)core_str_split_once(token, core_str_from_cstr("="), &what, NULL);
         CHECK(test, core_buf_init(&want, want_room, sizeof want_room) && core_buf_init(&have, have_room, sizeof have_room));
         CHECK(test, landing_fold_tell(&fold, what, &have));
         core_buf_put_str(&want, (core_str_t){token.ptr + what.len + 1, token.len - what.len - 1});

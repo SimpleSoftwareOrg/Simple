@@ -5,13 +5,13 @@
 #include "lib/ds/folderhold/tests/folderhold_kit.h"
 
 static void begin_expected(void) {
-    folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib/ds/a");
-    folderhold_kit_take(2, FOLDERHOLD_EXPECTED, "lib");
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib/ds/b");
-    folderhold_kit_take(3, FOLDERHOLD_EXPECTED, "lib/dsx");
-    folderhold_kit_take(4, FOLDERHOLD_EXPECTED, "tools");
-    folderhold_kit_take(5, FOLDERHOLD_RESERVED, "lib/ds/c");
+    (void)folderhold_kit_begin();
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib/ds/a");
+    (void)folderhold_kit_take(2, FOLDERHOLD_EXPECTED, "lib");
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib/ds/b");
+    (void)folderhold_kit_take(3, FOLDERHOLD_EXPECTED, "lib/dsx");
+    (void)folderhold_kit_take(4, FOLDERHOLD_EXPECTED, "tools");
+    (void)folderhold_kit_take(5, FOLDERHOLD_RESERVED, "lib/ds/c");
 }
 
 static void t_expected_folders_refuse_nothing_and_are_counted(ctest_t *test) {
@@ -27,8 +27,8 @@ static void t_expected_folders_refuse_nothing_and_are_counted(ctest_t *test) {
 
 static void t_two_owners_expect_the_same_folder(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib");
-    folderhold_kit_take(2, FOLDERHOLD_EXPECTED, "lib");
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib");
+    (void)folderhold_kit_take(2, FOLDERHOLD_EXPECTED, "lib");
     CHECK_EQ_U64(test, book->count, 2);
     CHECK_EQ_U64(test, folderhold_kit_meets(9, "lib"), 2);
     folderhold_free(book, 1);

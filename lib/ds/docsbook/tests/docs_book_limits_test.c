@@ -40,7 +40,7 @@ static uint32_t fill(void) {
 static void t_the_places_of_the_book_at_the_limit_and_one_above(ctest_t *test) {
     docs_opened opened;
     uint32_t table;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, fill(), 0);
     CHECK_EQ_U64(test, docsbook_now()->counts.documents, DOCS_BOOK_DOCUMENTS);
     CHECK_EQ_U64(test, docs_book_fill(docsbook_now(), &table), 100);
@@ -56,7 +56,7 @@ static void t_the_places_of_the_book_at_the_limit_and_one_above(ctest_t *test) {
 static void t_the_links_at_the_limit_and_one_above(ctest_t *test) {
     uint32_t wrong = 0;
     uint32_t table;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, fill(), 0);
     for (uint32_t link = 0; link < DOCS_BOOK_LINKS; link++) {
         docs_linked event = {.document = 1 + link / LINKS_EACH, .target_number = 1 + link % LINKS_EACH, .person = DOCSBOOK_PERSON,
@@ -75,7 +75,7 @@ static void t_the_target_texts_at_the_limit_and_one_above(ctest_t *test) {
     uint32_t wrong = 0;
     uint32_t table;
     uint16_t rest = DOCS_BOOK_TARGET_BYTES % (LONG_TARGET + 8) - 8;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     for (uint32_t link = 0; link < most; link++) wrong += link_name(1, link, LONG_TARGET) == DOCS_ALLOWED ? 0 : 1;
     CHECK_EQ_U64(test, wrong, 0);
@@ -108,7 +108,7 @@ static void t_the_list_of_all_at_the_limit_and_one_above(ctest_t *test) {
     uint32_t wrong = 0;
     uint32_t table;
     paper = docsbook_paper(DOCS_PAPER_DESIGN, 40, SETTLED, "till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t document = 1; document <= DOCS_BOOK_ALL; document++) wrong += open_and_leave(document) ? 0 : 1;
     CHECK_EQ_U64(test, wrong, 0);
     CHECK_EQ_U64(test, docsbook_now()->counts.all, DOCS_BOOK_ALL);
@@ -143,7 +143,7 @@ static uint32_t let_one_in(uint32_t count) {
 static void t_an_agreed_design_is_never_lost_when_the_book_is_full(ctest_t *test) {
     docs_leavers leavers = {.now_us = docsbook_time(DOCSBOOK_FIRST_DAY + 1000)};
     uint32_t wrong = 0;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, fill(), 0);
     CHECK(test, !docs_book_leaver(docsbook_now(), &leavers));
     for (uint32_t count = 0; count < AGREED; count++) wrong += agree_one(count);
@@ -158,7 +158,7 @@ static void t_an_agreed_design_is_never_lost_when_the_book_is_full(ctest_t *test
 
 static void t_a_paper_waits_only_when_it_has_to(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, 40, SETTLED, "till");
-    docsbook_open(1);
+    (void)docsbook_open(1);
     CHECK_EQ_I64(test, docsbook_put(&docs_paper_agreed_entry, &paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_wait(DOCS_WAITS_FOR_ROOM), DOCS_FIELDS_CONTRADICT);
     CHECK_EQ_I64(test, docsbook_wait(DOCS_WAITS_IN_THE_LOG), DOCS_FIELDS_CONTRADICT);
@@ -184,7 +184,7 @@ static void t_a_raised_limit_reads_an_older_state(ctest_t *test) {
     docs_book *large = docsbook_second();
     CHECK_EQ_U64(test, tell_a_log(), 0);
     memcpy(large, book, sizeof *book);
-    docsbook_open(TWO);
+    (void)docsbook_open(TWO);
     book->limits.links = TWO;
     CHECK_EQ_U64(test, tell_a_log(), 0);
     CHECK_EQ_I64(test, link_name(TWO, FEW, NAMES), DOCS_LINKS_ARE_FULL);

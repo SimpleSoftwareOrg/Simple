@@ -170,31 +170,31 @@ typedef struct hand_matrix_known {
     uint8_t reserved[2];
 } hand_matrix_known;
 
-bool hand_matrix_prepare(const hand_matrix_cell *cell, hand_matrix_world *world);
-bool hand_matrix_take_way(hand_matrix_way way, hand_matrix_world *world);
-bool hand_matrix_give_way(hand_matrix_way way, hand_matrix_world *world);
-bool hand_matrix_wait_until_back(const hand_matrix_cell *cell, hand_matrix_world *world);
-bool hand_matrix_do_restart(hand_matrix_world *world);
-bool hand_matrix_pass(uint64_t seconds);
+__attribute__((warn_unused_result)) bool hand_matrix_prepare(const hand_matrix_cell *cell, hand_matrix_world *world);
+__attribute__((warn_unused_result)) bool hand_matrix_take_way(hand_matrix_way way, hand_matrix_world *world);
+__attribute__((warn_unused_result)) bool hand_matrix_give_way(hand_matrix_way way, hand_matrix_world *world);
+__attribute__((warn_unused_result)) bool hand_matrix_wait_until_back(const hand_matrix_cell *cell, hand_matrix_world *world);
+__attribute__((warn_unused_result)) bool hand_matrix_do_restart(hand_matrix_world *world);
+__attribute__((warn_unused_result)) bool hand_matrix_pass(uint64_t seconds);
 
-bool hand_matrix_read_snap(const hand_matrix_world *world, hand_matrix_snap *snap);
+__attribute__((warn_unused_result)) bool hand_matrix_read_snap(const hand_matrix_world *world, hand_matrix_snap *snap);
 void hand_matrix_probe_approve(const hand_matrix_world *world, hand_matrix_snap *snap);
 
 void hand_matrix_left_mark_held(void);
-uint32_t hand_matrix_left_judge_held(const hand_matrix_cell *cell);
+__attribute__((warn_unused_result)) uint32_t hand_matrix_left_judge_held(const hand_matrix_cell *cell);
 void hand_matrix_left_mark_back(const hand_matrix_cell *cell, const hand_matrix_world *world);
-uint32_t hand_matrix_left_judge(const hand_matrix_world *world);
+__attribute__((warn_unused_result)) uint32_t hand_matrix_left_judge(const hand_matrix_world *world);
 
-uint32_t hand_matrix_judge_moment(const hand_matrix_world *world, const hand_matrix_snap *before,
-                                  const hand_matrix_snap *after, const char *moment);
-bool hand_matrix_follow_alert(const hand_matrix_world *world, hand_matrix_snap *snap,
-                              uint32_t *faults);
-uint32_t hand_matrix_run_cell(const hand_matrix_cell *cell, hand_matrix_tally *tally,
-                              const hand_matrix_known *known, uint32_t known_count);
+__attribute__((warn_unused_result)) uint32_t hand_matrix_judge_moment(const hand_matrix_world *world, const hand_matrix_snap *before,
+                                                                      const hand_matrix_snap *after, const char *moment);
+__attribute__((warn_unused_result)) bool hand_matrix_follow_alert(const hand_matrix_world *world, hand_matrix_snap *snap,
+                                                                  uint32_t *faults);
+__attribute__((warn_unused_result)) uint32_t hand_matrix_run_cell(const hand_matrix_cell *cell, hand_matrix_tally *tally,
+                                                                  const hand_matrix_known *known, uint32_t known_count);
 void hand_matrix_print_summary(const char *label, const hand_matrix_tally *tally);
-const char *hand_matrix_wait_name(hand_matrix_wait wait_kind);
-const char *hand_matrix_way_name(hand_matrix_way way);
-const char *hand_matrix_back_name(hand_matrix_back back_when);
+__attribute__((warn_unused_result)) const char *hand_matrix_wait_name(hand_matrix_wait wait_kind);
+__attribute__((warn_unused_result)) const char *hand_matrix_way_name(hand_matrix_way way);
+__attribute__((warn_unused_result)) const char *hand_matrix_back_name(hand_matrix_back back_when);
 void hand_matrix_cell_name(const hand_matrix_cell *cell, char out[HAND_MATRIX_NAME_BYTES]);
 
 #endif

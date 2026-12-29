@@ -109,13 +109,13 @@ static void t_a_name_of_56_bytes_is_kept_and_57_is_left_empty_and_counted(ctest_
 static void folds_bad_event(void) {
     calendar_event_set event = {.start_utc = 5, .end_utc = 5};
     nights_bench_id(1, event.event_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+    (void)nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
     event.end_utc = 9;
     event.reserved[0] = 1;
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+    (void)nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
     event.reserved[0] = 0;
     memset(event.event_id, 0, sizeof event.event_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+    (void)nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
 }
 
 static void t_bad_entries_change_nothing_but_the_count(ctest_t *test) {
@@ -127,8 +127,8 @@ static void t_bad_entries_change_nothing_but_the_count(ctest_t *test) {
     memcpy(&kept, nights_bench_state(), sizeof kept);
     folds_bad_event();
     nights_bench_id(1, name.event_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_NAMED, &name, sizeof name);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_REMOVED, &drop, sizeof drop);
+    (void)nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_NAMED, &name, sizeof name);
+    (void)nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_REMOVED, &drop, sizeof drop);
     CHECK_EQ_U64(test, nights_bench_book()->unapplied, 5);
     kept.book.unapplied = 5;
     CHECK(test, memcmp(&kept, nights_bench_state(), sizeof kept) == 0);

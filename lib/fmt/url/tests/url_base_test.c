@@ -13,7 +13,7 @@ static core_buf_t B;
 
 static void fresh(size_t cap) {
     memset(store, 0xA5, sizeof store);
-    core_buf_init(&B, store, cap);
+    (void)core_buf_init(&B, store, cap);
 }
 
 static void norm_ok(ctest_t *t, const char *in, size_t inlen, const char *ex, size_t exlen) {

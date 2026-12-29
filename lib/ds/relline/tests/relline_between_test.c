@@ -81,14 +81,14 @@ static void t_a_release_on_the_way_must_be_kept(ctest_t *test) {
     static const uint32_t cuts[4][2] = {{0, 4}, {1, 6}, {2, 8}, {1, 10}};
     static const uint32_t later[] = {109, 110, 0};
     begin(test);
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     for (uint32_t index = 0; index < 4; index++) {
         relline_order order = relline_kit_order(g_rows, cuts[index][0], cuts[index][1], 0);
         CHECK_EQ_U64(test, relline_cut(&g_line, &order).rc, RELLINE_DONE);
     }
-    relline_forget(&g_line);
+    (void)relline_forget(&g_line);
     CHECK(test, differs(3, 4, later, g_nothing));
-    relline_forget(&g_line);
+    (void)relline_forget(&g_line);
     CHECK(test, is_refused(3, 4, RELLINE_NOT_KEPT));
     CHECK(test, is_refused(4, 3, RELLINE_NOT_KEPT));
     CHECK(test, differs(3, 3, g_nothing, g_nothing));

@@ -15,12 +15,12 @@ static void begin(void) {
 }
 
 static void put(uint32_t number, outbook_place place, uint64_t workspace, uint64_t used_s) {
-    outbook_kit_put(&g_book, outbook_kit_output(number, place, workspace, used_s));
+    (void)outbook_kit_put(&g_book, outbook_kit_output(number, place, workspace, used_s));
 }
 
 static void use(uint32_t number, uint64_t workspace, uint64_t now_s) {
     outbook_digest digest = outbook_kit_digest(number);
-    outbook_use(&g_book, &digest, workspace, now_s);
+    (void)outbook_use(&g_book, &digest, workspace, now_s);
 }
 
 static const outbook_row *find(uint32_t number) {
@@ -64,7 +64,7 @@ static void t_a_kept_output_goes_after_a_day(ctest_t *test) {
     outbook_digest keep = outbook_kit_digest(1);
     begin();
     put(1, in_memory, OWNER, 1);
-    outbook_done(&g_book, OWNER, &keep, 1);
+    (void)outbook_done(&g_book, OWNER, &keep, 1);
     expect(test, OUTBOOK_FORGOTTEN_S, "");
     expect(test, OUTBOOK_FORGOTTEN_S + 1, "D1m");
 }
@@ -124,7 +124,7 @@ static void t_a_pinned_one_goes_when_it_is_let_go(ctest_t *test) {
 static void t_a_new_use_takes_it_back(ctest_t *test) {
     begin();
     put(1, in_memory, OWNER, 1);
-    outbook_done(&g_book, OWNER, NULL, 0);
+    (void)outbook_done(&g_book, OWNER, NULL, 0);
     use(1, OWNER, 5);
     expect(test, 10, "");
 }
@@ -134,7 +134,7 @@ static void t_the_marked_one_goes_before_an_older_one(ctest_t *test) {
     begin();
     put(1, in_memory, OWNER, 0);
     put(2, in_memory, OWNER, 50);
-    outbook_done(&g_book, OWNER, &keep, 1);
+    (void)outbook_done(&g_book, OWNER, &keep, 1);
     expect(test, 60, "D2m");
 }
 

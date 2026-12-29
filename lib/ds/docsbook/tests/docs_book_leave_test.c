@@ -38,7 +38,7 @@ static void t_what_a_document_that_has_left_still_takes(ctest_t *test) {
     docs_linked link = docsbook_folder(1, DOCS_MADE_BY_CALL, "lib/till");
     docs_checked checked = {.document = 1, .version = 1, .author_kind = DOCS_BY_USER};
     docs_doubted doubted = {.landed = 1, .document = 1, .version = 1, .folder = 1};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_one_that_left(DOCS_PLAN, DOCS_BY_USER), 1);
     CHECK(test, docs_book_sheet(docsbook_now(), 1) == NULL && docs_book_slot(docsbook_now(), 1) == NULL);
     CHECK(test, docs_book_line(docsbook_now(), 1) != NULL);
@@ -58,7 +58,7 @@ static void t_what_a_document_that_has_left_still_takes(ctest_t *test) {
 }
 
 static void t_r4_holds_for_a_decision_that_has_left(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_one_that_left(DOCS_DECISION, DOCS_BY_OWNER), 1);
     CHECK_EQ_I64(test, docsbook_set(TWO, DOCS_WITHDRAWN, DOCS_BY_OWNER), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_set(1, DOCS_CURRENT, DOCS_BY_AGENT), DOCS_OWNER_DECIDES);
@@ -68,14 +68,14 @@ static void t_r4_holds_for_a_decision_that_has_left(ctest_t *test) {
 }
 
 static void t_r2_holds_over_a_document_that_has_left(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, write_one_that_left(DOCS_PLAN, DOCS_BY_USER), 1);
     CHECK_EQ_I64(test, docsbook_replace(TWO, 1, DOCS_BY_USER), DOCS_CIRCLE);
 }
 
 static void t_an_answer_without_an_item_leaves_after_seven_days(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DECISION, 0, SETTLED, "Mails");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "Mails"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docs_book_slot(docsbook_now(), 1)->leaves_why, DOCS_LEFT_DECISION);
     docsbook_day(DOCSBOOK_FIRST_DAY + STAYS - 1);
@@ -88,7 +88,7 @@ static void t_an_answer_without_an_item_leaves_after_seven_days(ctest_t *test) {
 
 static void t_a_decision_typed_without_an_item_stays(ctest_t *test) {
     docs_leavers leavers = {.now_us = docsbook_time(DOCSBOOK_FIRST_DAY + 1000)};
-    docsbook_open(1);
+    (void)docsbook_open(1);
     CHECK_EQ_U64(test, docsbook_write(DOCS_DECISION, DOCS_BY_USER, "One log"), 1);
     CHECK_EQ_I64(test, docsbook_set(1, DOCS_CURRENT, DOCS_BY_USER), DOCS_ALLOWED);
     docsbook_day(DOCSBOOK_FIRST_DAY + 1000);
@@ -100,7 +100,7 @@ static void t_a_decision_typed_without_an_item_stays(ctest_t *test) {
 static void t_a_design_leaves_when_its_work_is_closed_and_it_describes_nothing(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     docs_linked link = docsbook_folder(1, DOCS_MADE_BY_CALL, "lib/till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docs_book_slot(docsbook_now(), 1)->leaves_why, 0);
     CHECK_EQ_I64(test, docsbook_put(&docs_linked_entry, &link, "lib/till"), DOCS_ALLOWED);
@@ -118,7 +118,7 @@ static void t_a_design_leaves_when_its_work_is_closed_and_it_describes_nothing(c
 
 static void t_without_a_time_a_document_leaves_only_for_a_place(ctest_t *test) {
     docs_leavers leavers = {.now_us = docsbook_time(DOCSBOOK_FIRST_DAY + 1000)};
-    docsbook_open(TWO);
+    (void)docsbook_open(TWO);
     docsbook_day(-1);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     CHECK_EQ_I64(test, docsbook_set(1, DOCS_WITHDRAWN, DOCS_BY_USER), DOCS_ALLOWED);
@@ -139,7 +139,7 @@ static void t_the_leavers_come_in_order(ctest_t *test) {
     static const int64_t days[] = {3, 1, -1, 1, 20};
     static const uint32_t order[] = {2, 4, 1};
     docs_leavers leavers = {.now_us = docsbook_time(DOCSBOOK_FIRST_DAY + 20)};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t index = 0; index < sizeof days / sizeof days[0]; index++) {
         CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), index + 1);
         docsbook_day(days[index] < 0 ? -1 : DOCSBOOK_FIRST_DAY + days[index]);
@@ -157,7 +157,7 @@ static void t_the_leavers_come_in_order(ctest_t *test) {
 
 static void t_a_place_that_is_used_again_is_empty(ctest_t *test) {
     docs_linked link = docsbook_folder(1, DOCS_MADE_BY_CALL, "lib/till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t document = 1; document <= TWO; document++) {
         CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), document);
         link.document = document;
@@ -197,7 +197,7 @@ static void t_a_document_with_9_versions_shows_8(ctest_t *test) {
 
 static void t_an_older_version_is_brought_back_as_a_new_one(ctest_t *test) {
     docs_version_set event;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     for (uint32_t version = TWO; version <= NINE; version++) CHECK_EQ_I64(test, put_text(1, DOCS_BY_USER, 100 + version), DOCS_ALLOWED);
     event = docsbook_version(1, DOCS_BY_USER, 1);
@@ -222,7 +222,7 @@ static void t_a_full_pool_drops_the_oldest_reason_and_says_so(ctest_t *test) {
     static char why[LONG_REASON + 1];
     ev_bytes text;
     uint32_t held = 0;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t count = 0; count < REASONS; count++) {
         docs_opened opened = docsbook_opened(DOCS_PLAN, DOCS_BY_USER, "Plan");
         docs_version_set version;

@@ -9,7 +9,7 @@
 void face_money_stage_begin(void);
 void face_money_stage_longest(void);
 void face_money_stage_night(uint8_t source, int64_t bar_cents, uint32_t lines, bool taken);
-uint32_t face_money_stage_asked(void);
-const void *face_money_stage_state(void *context, const char *name, size_t bytes);
+__attribute__((warn_unused_result)) uint32_t face_money_stage_asked(void);
+__attribute__((warn_unused_result)) const void *face_money_stage_state(void *context, const char *name, size_t bytes);
 
 #endif

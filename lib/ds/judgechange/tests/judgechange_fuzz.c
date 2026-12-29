@@ -137,8 +137,8 @@ static void check_same(const judgechange_answer *answer) {
 
 static void check_that_red_stays(uint32_t missing) {
     uint32_t reds = JUDGECHANGE_OLD_IS_RED | JUDGECHANGE_NEW_IS_RED;
-    judgechange_kit_old(&g_kit);
-    judgechange_kit_new(&g_kit);
+    (void)judgechange_kit_old(&g_kit);
+    (void)judgechange_kit_new(&g_kit);
     require((judgechange_look(&g_kit.question).missing & reds) == (missing & reds));
 }
 

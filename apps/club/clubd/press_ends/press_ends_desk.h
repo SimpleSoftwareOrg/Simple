@@ -25,7 +25,7 @@ typedef struct press_ends_seat {
 
 void press_ends_told(const press_ends_host *host, const root_memory *memory, face_day_scratch *scratch);
 void press_ends_begin(press_ends_seat *seat, const pageserve_ask *ask);
-pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines);
-bool press_ends_marked(const pageserve_press *press);
+__attribute__((warn_unused_result)) pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines);
+__attribute__((warn_unused_result)) bool press_ends_marked(const pageserve_press *press);
 
 #endif

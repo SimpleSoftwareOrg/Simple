@@ -29,11 +29,11 @@ static void t_a_refused_step_still_copies_the_fact(ctest_t *test) {
 static void play_two_entries(bool refuse_second) {
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_IN, 3000, NIGHT);
     given.note = "float for the night";
-    ledger_bench_open();
-    ledger_bench_entry(&given);
+    (void)ledger_bench_open();
+    (void)ledger_bench_entry(&given);
     ledger_bench_refusing(refuse_second);
     given.amount_cents = 450;
-    ledger_bench_entry_step(&given);
+    (void)ledger_bench_entry_step(&given);
 }
 
 static void t_a_refused_step_changes_only_what_the_fact_carries(ctest_t *test) {

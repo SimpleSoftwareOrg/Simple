@@ -52,14 +52,14 @@ static bool build_world(void) {
     }
     for (uint32_t position = 0; position < ENTRIES; position++) {
         uint8_t direction = position % 2u == 0 ? LEDGER_SHARED_OUT : LEDGER_SHARED_IN;
-        world_cash(position < 4 ? "2026-10-10" : "2026-11-10", direction, entry_amounts[position]);
+        (void)world_cash(position < 4 ? "2026-10-10" : "2026-11-10", direction, entry_amounts[position]);
     }
-    world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[0], WORLD_EUR);
-    world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[1], WORLD_EUR);
-    world_invoice(INVOICES_KIND_CREDIT_NOTE, invoice_amounts[2], WORLD_EUR);
-    world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[3], WORLD_BGN);
-    recon_world_request(30000, MONEY_BANK_REQUESTED);
-    recon_world_request(60000, MONEY_BANK_PAID);
+    (void)world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[0], WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[1], WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_CREDIT_NOTE, invoice_amounts[2], WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[3], WORLD_BGN);
+    (void)recon_world_request(30000, MONEY_BANK_REQUESTED);
+    (void)recon_world_request(60000, MONEY_BANK_PAID);
     world_link(2, 2);
     return true;
 }

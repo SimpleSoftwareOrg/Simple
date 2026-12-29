@@ -101,7 +101,7 @@ static void look(uint32_t day) {
 
 static void t_a_year_at_350_a_day_never_fills_the_book(ctest_t *test) {
     year = (docs_year){0};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t day = 0; day < DAYS; day++) {
         docsbook_day(DOCSBOOK_FIRST_DAY + day);
         let_leave(day);

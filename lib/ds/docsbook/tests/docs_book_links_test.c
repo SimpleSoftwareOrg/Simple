@@ -41,7 +41,7 @@ static docs_answer give_way(uint32_t older, uint32_t newer) {
 }
 
 static void t_a_line_taken_away_leaves_the_link_of_a_person(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     CHECK_EQ_I64(test, link_folder(1, DOCS_MADE_BY_CALL, true, "lib/till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, link_folder(1, DOCS_MADE_BY_CALL, true, "lib/till"), DOCS_NOTHING_NEW);
@@ -67,7 +67,7 @@ static void t_two_items_with_one_short_number_in_other_keys_are_two(ctest_t *tes
     docs_item other = {.seq = ITEM, .cluster = 2, .epoch = 1};
     docs_work left = {.item = first, .number = ITEM};
     docs_work right = {.item = other, .number = ITEM};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     CHECK_EQ_I64(test, link_item(1, first, ITEM), DOCS_ALLOWED);
     CHECK_EQ_I64(test, link_item(1, other, ITEM), DOCS_ALLOWED);
@@ -80,7 +80,7 @@ static void t_two_items_with_one_short_number_in_other_keys_are_two(ctest_t *tes
 
 static void t_a_call_with_the_number_alone_finds_the_work(ctest_t *test) {
     docs_opened opened;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     opened = docsbook_opened(DOCS_DESIGN, DOCS_BY_USER, "till");
     opened.item_number = ITEM;
     CHECK_EQ_I64(test, docsbook_put(&docs_opened_entry, &opened, "till"), DOCS_ALLOWED);
@@ -94,7 +94,7 @@ static void t_a_call_with_the_number_alone_finds_the_work(ctest_t *test) {
 static void t_a_link_to_a_document_needs_the_document(ctest_t *test) {
     docs_linked event = {.document = 1, .target_number = 2, .person = DOCSBOOK_PERSON, .relation = DOCS_FOLLOWS,
                          .target_kind = DOCS_TARGET_DOCUMENT, .is_on = 1, .made_by = DOCS_MADE_BY_CALL, .author_kind = DOCS_BY_USER};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_put(&docs_linked_entry, &event, NULL), DOCS_NOT_THERE);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     CHECK_EQ_I64(test, docsbook_put(&docs_linked_entry, &event, NULL), DOCS_OTHER_NOT_THERE);
@@ -116,7 +116,7 @@ static void name_target(char target[LONG_TARGET + 1], uint32_t count) {
 
 static void t_the_room_of_a_target_taken_away_is_used_again(ctest_t *test) {
     static char target[LONG_TARGET + 1];
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     CHECK_EQ_I64(test, link_folder(1, DOCS_MADE_BY_CALL, true, "lib/stays"), DOCS_ALLOWED);
     for (uint32_t count = 0; count < ROUNDS; count++) {
@@ -138,7 +138,7 @@ static void t_pages_that_are_linked_wait_no_more(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_PAGES, ITEM, SETTLED, "p.png");
     docs_linked event = {.document = 1, .person = DOCSBOOK_PERSON, .target_bytes = 5, .relation = DOCS_SHOWS, .target_kind = DOCS_TARGET_PAGES,
                          .is_on = 1, .made_by = DOCS_MADE_BY_APPROVAL, .author_kind = DOCS_BY_USER};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_DESIGN, DOCS_BY_USER, "till"), 1);
     CHECK_EQ_I64(test, docsbook_put(&docs_paper_agreed_entry, &paper, "p.png"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_wait(DOCS_WAITS_FOR_DESIGN), DOCS_ALLOWED);
@@ -158,7 +158,7 @@ static void t_pages_wait_on_when_a_link_is_taken_away(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_PAGES, ITEM, SETTLED, "p.png");
     docs_linked event = {.document = 1, .person = DOCSBOOK_PERSON, .target_bytes = 5, .relation = DOCS_SHOWS, .target_kind = DOCS_TARGET_PAGES,
                          .is_on = 1, .made_by = DOCS_MADE_BY_CALL, .author_kind = DOCS_BY_USER};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_DESIGN, DOCS_BY_USER, "till"), 1);
     memcpy(event.target_digest, paper.digest, sizeof event.target_digest);
     CHECK_EQ_I64(test, docsbook_put(&docs_linked_entry, &event, "p.png"), DOCS_ALLOWED);
@@ -176,7 +176,7 @@ static void t_pages_wait_on_when_a_link_is_taken_away(ctest_t *test) {
 
 static void t_a_design_that_waits_keeps_the_old_one_in_force(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM + 1, SETTLED + TWO, "part");
-    docsbook_open(TWO);
+    (void)docsbook_open(TWO);
     CHECK_EQ_U64(test, agree_design(ITEM, SETTLED, "old", "lib/till"), 1);
     CHECK_EQ_U64(test, agree_design(ITEM + 1, SETTLED + 1, "new", "lib/till"), TWO);
     paper.settled = SETTLED + 1;
@@ -194,7 +194,7 @@ static void t_a_design_that_waits_keeps_the_old_one_in_force(ctest_t *test) {
 
 static void t_the_second_design_of_one_approval_saves_the_old_one(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM + 1, SETTLED + 1, "new");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, agree_design(ITEM, SETTLED, "old", "lib/till"), 1);
     paper.papers = 2;
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "new"), DOCS_ALLOWED);
@@ -211,7 +211,7 @@ static void t_the_second_design_of_one_approval_saves_the_old_one(ctest_t *test)
 }
 
 static void t_the_design_of_a_part_stands_and_the_list_gives_way(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, agree_design(ITEM, SETTLED, "list", "lib/till"), 1);
     CHECK_EQ_U64(test, agree_design(ITEM + 1, SETTLED + 1, "part", "lib/till/paper"), TWO);
     CHECK_EQ_U64(test, agree_design(ITEM + 2, SETTLED + 2, "list", "lib/till"), 3);
@@ -225,7 +225,7 @@ static void t_the_design_of_a_part_stands_and_the_list_gives_way(ctest_t *test) 
 }
 
 static void t_a_runbook_does_not_give_way_to_a_design(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_RUNBOOK, DOCS_BY_USER, "Till"), 1);
     CHECK_EQ_I64(test, docsbook_set(1, DOCS_CURRENT, DOCS_BY_USER), DOCS_ALLOWED);
     CHECK_EQ_I64(test, link_folder(1, DOCS_MADE_BY_CALL, true, "lib/till"), DOCS_ALLOWED);
@@ -238,7 +238,7 @@ static void t_a_runbook_does_not_give_way_to_a_design(ctest_t *test) {
 
 static void t_a_chain_is_shown_in_both_directions(ctest_t *test) {
     docs_chain chain;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t document = 1; document <= FORTY; document++) {
         CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), document);
         CHECK_EQ_I64(test, docsbook_set(document, DOCS_CURRENT, DOCS_BY_USER), DOCS_ALLOWED);
@@ -265,7 +265,7 @@ static void t_a_chain_is_shown_in_both_directions(ctest_t *test) {
 static void t_the_source_of_a_document_that_moved_in_is_kept(ctest_t *test) {
     docs_opened opened;
     const docs_sheet *sheet;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     opened = docsbook_opened(DOCS_PLAN, DOCS_BY_USER, "Plan");
     docsbook_digest(opened.source_digest, ITEM);
     opened.source_part = 2;

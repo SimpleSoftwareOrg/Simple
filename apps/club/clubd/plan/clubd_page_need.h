@@ -8,7 +8,7 @@
 
 enum { CLUBD_NEED_EVERYONE = 1, CLUBD_NEED_OWNER = 2 };
 
-uint8_t clubd_page_need_of(core_str_t name);
-bool clubd_page_link_met(const root_page_link *link, bool owner);
+__attribute__((warn_unused_result)) uint8_t clubd_page_need_of(core_str_t name);
+__attribute__((warn_unused_result)) bool clubd_page_link_met(const root_page_link *link, bool owner);
 
 #endif

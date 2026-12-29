@@ -27,7 +27,7 @@ static char g_text[TEXT_ROOM];
 static const char *said(writeright_verdict verdict, writeright_kind kind) {
     core_buf_t words;
     writeright_answer answer = {{"lib/base", 8}, verdict, kind};
-    core_buf_init(&words, g_text, sizeof g_text);
+    (void)core_buf_init(&words, g_text, sizeof g_text);
     writeright_say(&answer, &words);
     return core_buf_overflow(&words) ? "too long" : core_buf_cstr(&words);
 }
@@ -76,7 +76,7 @@ static void t_a_yes_says_nothing(ctest_t *test) {
 static void t_a_short_room_is_seen(ctest_t *test) {
     core_buf_t words;
     writeright_answer answer = {{"lib/base", 8}, WRITERIGHT_CLOSED, WRITERIGHT_HEADERS};
-    core_buf_init(&words, g_text, SHORT_ROOM);
+    (void)core_buf_init(&words, g_text, SHORT_ROOM);
     writeright_say(&answer, &words);
     CHECK(test, core_buf_overflow(&words));
 }

@@ -15,14 +15,14 @@ static char rest_test_text[REST_TEST_BUF];
 static const json_value_t *blockpage_rest_test_json(const char *text) {
     core_arena_t arena;
     const json_value_t *value = NULL;
-    core_arena_init(&arena, rest_test_arena_bytes, sizeof rest_test_arena_bytes);
+    (void)core_arena_init(&arena, rest_test_arena_bytes, sizeof rest_test_arena_bytes);
     if (json_parse(&arena, core_str_from_cstr(text), NULL, &value, NULL) != JSON_OK) return NULL;
     return value;
 }
 
 static const char *blockpage_rest_test_button(uint64_t left, uint64_t batch, bool known) {
     core_buf_t out;
-    core_buf_init(&out, rest_test_words, sizeof rest_test_words);
+    (void)core_buf_init(&out, rest_test_words, sizeof rest_test_words);
     blockpage_rest_button_words(&out, left, batch, known);
     return core_buf_cstr(&out);
 }
@@ -55,9 +55,9 @@ static void t_batch_reads_source_rows_and_clamps_invalid_values(ctest_t *test) {
 }
 
 static void blockpage_rest_test_out_init(blockpage_rest_out *out, core_buf_t *data, core_buf_t *words, core_buf_t *text) {
-    core_buf_init(data, rest_test_data, sizeof rest_test_data);
-    core_buf_init(words, rest_test_words, sizeof rest_test_words);
-    core_buf_init(text, rest_test_text, sizeof rest_test_text);
+    (void)core_buf_init(data, rest_test_data, sizeof rest_test_data);
+    (void)core_buf_init(words, rest_test_words, sizeof rest_test_words);
+    (void)core_buf_init(text, rest_test_text, sizeof rest_test_text);
     *out = (blockpage_rest_out){.data = data, .words = words, .text = text};
 }
 
@@ -130,7 +130,7 @@ static void t_rows_without_a_name_get_no_sentence(ctest_t *test) {
 
 static void t_parts_keep_borderless_button_and_next_action(ctest_t *test) {
     core_buf_t out;
-    core_buf_init(&out, rest_test_data, sizeof rest_test_data);
+    (void)core_buf_init(&out, rest_test_data, sizeof rest_test_data);
     blockpage_rest_parts(&out);
     const char *text = core_buf_cstr(&out);
     CHECK(test, strstr(text, "\"id\":\"_next\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"_next__t\"") != NULL);

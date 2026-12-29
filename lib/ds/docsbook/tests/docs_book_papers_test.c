@@ -22,7 +22,7 @@ static void t_the_cause_of_a_state_is_the_way_it_was_agreed(ctest_t *test) {
         for (uint8_t cause = DOCS_CAUSE_APPROVED; cause <= DOCS_CAUSE_AGENT; cause++) {
             docs_paper_agreed paper = answer_paper(SETTLED, how, authors[how - 1]);
             docs_state_set state;
-            docsbook_open(0);
+            (void)docsbook_open(0);
             CHECK_EQ_I64(test, docsbook_hand_over(&paper, "Mails"), DOCS_ALLOWED);
             CHECK_EQ_I64(test, line_of(1)->state, DOCS_CURRENT);
             state = docsbook_state(1, DOCS_WITHDRAWN, DOCS_BY_AGENT);
@@ -35,7 +35,7 @@ static void t_the_cause_of_a_state_is_the_way_it_was_agreed(ctest_t *test) {
 
 static void t_a_cause_needs_a_paper_that_was_settled(ctest_t *test) {
     docs_state_set state;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     state = docsbook_state(1, DOCS_CURRENT, DOCS_BY_AGENT);
     state.cause = DOCS_CAUSE_AGENT;
@@ -46,7 +46,7 @@ static void t_a_cause_needs_a_paper_that_was_settled(ctest_t *test) {
 
 static void t_silence_is_not_the_owner(ctest_t *test) {
     docs_paper_agreed paper = answer_paper(SETTLED, DOCS_HOW_SILENCE, DOCS_BY_PROGRAM);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "Mails"), DOCS_ALLOWED);
     CHECK(test, !docs_line_has_mark(line_of(1)));
     CHECK_EQ_I64(test, docsbook_set(1, DOCS_WITHDRAWN, DOCS_BY_AGENT), DOCS_ALLOWED);
@@ -56,7 +56,7 @@ static void t_a_later_answer_replaces_the_first_one(ctest_t *test) {
     docs_paper_agreed first = answer_paper(SETTLED, DOCS_HOW_SILENCE, DOCS_BY_PROGRAM);
     docs_paper_agreed later = answer_paper(SETTLED + 9, DOCS_HOW_PERSON, DOCS_BY_OWNER);
     docs_state_set state;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&first, "Mails"), DOCS_ALLOWED);
     CHECK_EQ_U64(test, docs_book_answer(docsbook_now(), ASK), 1);
     docsbook_day(DOCSBOOK_FIRST_DAY + DOCS_BOOK_STAYS_DAYS);
@@ -77,7 +77,7 @@ static void t_a_later_answer_replaces_the_first_one(ctest_t *test) {
 static void t_an_answer_of_an_owner_is_not_replaced_by_somebody_else(ctest_t *test) {
     docs_paper_agreed first = answer_paper(SETTLED, DOCS_HOW_PERSON, DOCS_BY_OWNER);
     docs_paper_agreed later = answer_paper(SETTLED + 9, DOCS_HOW_PERSON, DOCS_BY_USER);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&first, "Mails"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_hand_over(&later, "Mails"), DOCS_OWNER_DECIDES);
     CHECK_EQ_U64(test, docsbook_now()->counts.all, 1);
@@ -89,7 +89,7 @@ static void t_an_answer_of_an_owner_is_not_replaced_by_somebody_else(ctest_t *te
 static void t_an_older_answer_of_another_item_is_no_repeat(ctest_t *test) {
     docs_paper_agreed newer = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED + 50, "till");
     docs_paper_agreed older = docsbook_paper(DOCS_PAPER_DESIGN, OTHER_ITEM, SETTLED, "door");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&newer, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_hand_over(&older, "door"), DOCS_ALLOWED);
     CHECK_EQ_U64(test, docsbook_now()->counts.all, 2);
@@ -98,7 +98,7 @@ static void t_an_older_answer_of_another_item_is_no_repeat(ctest_t *test) {
 static void t_a_paper_that_comes_twice_does_nothing(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     docs_paper_agreed answer = answer_paper(SETTLED + 1, DOCS_HOW_PERSON, DOCS_BY_USER);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     paper.papers = 3;
     paper.place = 2;
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
@@ -131,7 +131,7 @@ static docs_answer agree_ask(uint64_t ask) {
 
 static void t_the_last_4096_hand_overs_are_known(ctest_t *test) {
     uint32_t wrong = 0;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     for (uint32_t count = 1; count <= DOCS_BOOK_HANDED; count++) wrong += agree_item(count) == DOCS_ALLOWED && agree_ask(count) == DOCS_ALLOWED ? 0 : 1;
     for (uint32_t count = 1; count <= DOCS_BOOK_HANDED; count++) wrong += agree_item(count) == DOCS_NOTHING_NEW && agree_ask(count) == DOCS_NOTHING_NEW ? 0 : 1;
     CHECK_EQ_U64(test, wrong, 0);
@@ -150,7 +150,7 @@ static void t_a_closing_reaches_a_paper_that_waits(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     const docs_paper_row *row;
     uint64_t agreed;
-    docsbook_open(1);
+    (void)docsbook_open(1);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     CHECK_EQ_I64(test, docsbook_put(&docs_paper_agreed_entry, &paper, "till"), DOCS_ALLOWED);
     agreed = docsbook_number();
@@ -171,7 +171,7 @@ static void t_a_closing_reaches_a_paper_that_waits(ctest_t *test) {
 
 static void t_the_first_closing_counts(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_close(ITEM), DOCS_ALLOWED);
     docsbook_day(DOCSBOOK_FIRST_DAY + 2);
@@ -182,7 +182,7 @@ static void t_the_first_closing_counts(ctest_t *test) {
 static int64_t written_after_waiting(int64_t agreed_us, int64_t agreed_day) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     uint64_t agreed;
-    docsbook_open(1);
+    (void)docsbook_open(1);
     if (docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan") != 1 || docsbook_set(1, DOCS_WITHDRAWN, DOCS_BY_USER) != DOCS_ALLOWED) return 0;
     docsbook_day(agreed_day);
     paper.agreed_us = agreed_us;
@@ -199,14 +199,14 @@ static void t_the_day_of_an_agreed_text_is_the_day_of_the_answer(ctest_t *test) 
     CHECK_EQ_I64(test, written_after_waiting(docsbook_time(20), DOCSBOOK_FIRST_DAY + 3), docsbook_time(20));
     CHECK_EQ_I64(test, written_after_waiting(0, -1), DOCS_TIME_NOT_KNOWN);
     CHECK_EQ_I64(test, written_after_waiting(DOCS_TIME_NOT_KNOWN, DOCSBOOK_FIRST_DAY), DOCS_TIME_NOT_KNOWN);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docs_book_version(docsbook_now(), 1, 1)->written_us, docsbook_time(DOCSBOOK_FIRST_DAY));
 }
 
 static void t_a_paper_agreed_before_the_clock_was_set_back_comes_in(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     paper.agreed_us = docsbook_time(DOCSBOOK_FIRST_DAY + 30);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docs_book_version(docsbook_now(), 1, 1)->written_us, docsbook_time(DOCSBOOK_FIRST_DAY));
@@ -215,7 +215,7 @@ static void t_a_paper_agreed_before_the_clock_was_set_back_comes_in(ctest_t *tes
 static void t_an_approval_of_a_caller_nobody_knows_comes_in(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     paper.author_kind = DOCS_BY_AGENT;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK(test, !docs_line_has_mark(line_of(1)));
 }
@@ -223,7 +223,7 @@ static void t_an_approval_of_a_caller_nobody_knows_comes_in(ctest_t *test) {
 static void t_two_questions_with_the_same_words_are_two_documents(ctest_t *test) {
     docs_paper_agreed first = docsbook_paper(DOCS_PAPER_DECISION, ITEM, SETTLED, "Which one");
     docs_paper_agreed other = docsbook_paper(DOCS_PAPER_DECISION, ITEM, SETTLED + 9, "Which one");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     memcpy(other.digest, first.digest, sizeof other.digest);
     CHECK_EQ_I64(test, docsbook_hand_over(&first, "Which one"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_hand_over(&other, "Which one"), DOCS_ALLOWED);
@@ -256,7 +256,7 @@ static bool write_design_by_call(void) {
 static void t_a_design_that_was_written_down_takes_the_agreed_text(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     docs_version_set text;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK(test, write_design_by_call());
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_SAME_TEXT);
     paper.settled++;
@@ -272,7 +272,7 @@ static void t_a_design_that_was_written_down_already_is_set_current(ctest_t *tes
     static docs_paper_agreed paper;
     docs_state_set state;
     paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK(test, write_design_by_call());
     docsbook_digest(paper.digest, 5);
     paper.author_kind = DOCS_BY_OWNER;
@@ -288,7 +288,7 @@ static void t_a_design_that_was_written_down_already_is_set_current(ctest_t *tes
 
 static void t_a_text_that_was_withdrawn_is_agreed_again_and_holds(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_set(1, DOCS_WITHDRAWN, DOCS_BY_USER), DOCS_ALLOWED);
     paper.settled++;
@@ -309,7 +309,7 @@ static docs_opened opened_by(const docs_paper_agreed *paper) {
 static void t_a_document_that_is_not_the_paper_is_refused(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DECISION, ITEM, SETTLED, "till");
     docs_opened opened;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_put(&docs_paper_agreed_entry, &paper, "till"), DOCS_ALLOWED);
     opened = opened_by(&paper);
     opened.agreed = 2;
@@ -334,7 +334,7 @@ static docs_answer open_by(const docs_paper_agreed *paper, uint32_t document) {
 static void t_a_text_that_is_not_the_paper_is_refused(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DECISION, ITEM, SETTLED, "till");
     docs_version_set text;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_put(&docs_paper_agreed_entry, &paper, "till"), DOCS_ALLOWED);
     CHECK_EQ_I64(test, open_by(&paper, 1), DOCS_ALLOWED);
     text = next_text(&paper, 1);
@@ -354,7 +354,7 @@ static void t_a_text_that_is_not_the_paper_is_refused(ctest_t *test) {
 
 static void t_a_version_is_never_better_than_its_base(ctest_t *test) {
     docs_version_set text;
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
     text = docsbook_version(1, DOCS_BY_OWNER, 8);
     text.origin = DOCS_FROM_OWNER;
@@ -367,7 +367,7 @@ static void t_a_version_is_never_better_than_its_base(ctest_t *test) {
 static void t_a_text_that_is_there_ends_its_paper(ctest_t *test) {
     docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     docs_refused event = {.about = 1, .document = 1, .newest = 1, .reason = DOCS_REFUSED_SAME_TEXT, .what = DOCS_WHAT_PAPER, .version = 1};
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, docsbook_hand_over(&paper, "till"), DOCS_ALLOWED);
     paper.settled++;
     CHECK_EQ_I64(test, docsbook_put(&docs_paper_agreed_entry, &paper, "till"), DOCS_ALLOWED);

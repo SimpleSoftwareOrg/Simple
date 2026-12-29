@@ -65,7 +65,7 @@ static bool join_seed_velvet(void) {
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     venue_calendar_content_entry *content = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     content = night_kit_add_content(1);
     night_kit_add_ticket(content, "Single", 1500, 0);
     night_kit_add_ticket(content, "Couple", 2500, 1);
@@ -88,8 +88,8 @@ static void t_two_events_with_a_shift_at_the_second_match_golden(ctest_t *test) 
     night_kit_event_spec second = {2, "2026-12-04 23:00:00", "2026-12-05 06:00:00", "Second", 1, 0, {0}};
     night_kit_shift_spec shift = {2, NIGHT_KIT_POS_HOST, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_reset();
-    night_kit_add_event(&first);
-    night_kit_add_event(&second);
+    (void)night_kit_add_event(&first);
+    (void)night_kit_add_event(&second);
     night_kit_add_shift(&shift);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
@@ -116,7 +116,7 @@ static void t_two_shifts_at_one_event_keep_both_and_overlap_note(ctest_t *test) 
     night_kit_shift_spec second = {1, NIGHT_KIT_POS_HOST, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&first);
     night_kit_add_shift(&second);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
@@ -132,7 +132,7 @@ static void t_no_shift_leaves_mine_empty(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Alone", 1, 0, {0}};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
@@ -145,7 +145,7 @@ static void t_calm_night_is_handed_on(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Alone", 1, 0, {0}};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     CHECK(test, night_kit_collect_cal("2026-12-03", "2026-12-03 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-03", "2026-12-03 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
@@ -161,8 +161,8 @@ static void t_over_event_beside_running_shows_work_and_no_trouble(ctest_t *test)
     night_kit_shift_spec second = {2, NIGHT_KIT_POS_HOST, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&done);
-    night_kit_add_event(&live);
+    (void)night_kit_add_event(&done);
+    (void)night_kit_add_event(&live);
     night_kit_add_shift(&first);
     night_kit_add_shift(&second);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 18:00:00", &join_cal));
@@ -180,7 +180,7 @@ static void t_missing_parent_before_first_read_is_told(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Gone", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&shift);
     night_kit_drop_cal_event(1);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
@@ -193,7 +193,7 @@ static void t_missing_parent_after_both_reads(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Race", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&shift);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
@@ -207,7 +207,7 @@ static void t_missing_parent_shift_says_gone(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Race", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&shift);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     night_kit_drop_cal_event(1);
@@ -220,7 +220,7 @@ static void t_missing_parent_cal_without_event_while_shift_is_planned(ctest_t *t
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Late", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&shift);
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
     night_kit_drop_cal_event(1);
@@ -240,8 +240,8 @@ static void t_open_shifts_skip_tomorrow_and_keep_running_overnight(ctest_t *test
     night_kit_shift_spec shift_two = {2, NIGHT_KIT_POS_HOST, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&tonight);
-    night_kit_add_event(&tomorrow);
+    (void)night_kit_add_event(&tonight);
+    (void)night_kit_add_event(&tomorrow);
     night_kit_add_shift(&shift_one);
     night_kit_add_shift(&shift_two);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-05 08:00:00", &join_cal));
@@ -259,7 +259,7 @@ static void t_cancelled_event_puts_state_and_shift_note(ctest_t *test) {
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&cancelled);
+    (void)night_kit_add_event(&cancelled);
     night_kit_add_shift(&shift);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
@@ -281,7 +281,7 @@ static void t_nine_events_forward_rest_and_report_ninth_shift(ctest_t *test) {
         (void)snprintf(end, sizeof end, "2026-12-04 %02u:30:00", 12 + number);
         (void)snprintf(name, sizeof name, "Event %u", number);
         night_kit_event_spec spec = {number, start, end, name, 1, 0, {0}};
-        night_kit_add_event(&spec);
+        (void)night_kit_add_event(&spec);
     }
     night_kit_shift_spec ninth = {9, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_add_shift(&ninth);
@@ -315,7 +315,7 @@ static void t_line_up_missing_boundaries(ctest_t *test) {
     };
     night_kit_event_spec event = {1, "2026-12-11 22:00:00", "2026-12-12 04:00:00", "Winter Set", 1, 0, {0}};
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         const char *json = NULL;
         CHECK(test, night_kit_collect_cal("2026-12-11", cases[index].now_text, &join_cal));
@@ -330,7 +330,7 @@ static void t_unknown_facts_are_omitted(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-20 22:00:00", "2026-12-21 04:00:00", "Quiet Set", 1, 0, {0}};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     CHECK(test, night_kit_collect_cal("2026-12-20", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-20", "2026-12-04 12:00:00", &join_shifts));
     json = join_run_at("2026-12-04 12:00:00", true);

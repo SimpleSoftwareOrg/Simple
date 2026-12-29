@@ -23,6 +23,6 @@ enum {
 
 extern const invented_family invented_family_recipes;
 
-bool invented_recipes_fill(invented_words words, recipes_book *book);
+__attribute__((warn_unused_result)) bool invented_recipes_fill(invented_words words, recipes_book *book);
 
 #endif

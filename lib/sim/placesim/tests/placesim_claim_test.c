@@ -5,7 +5,7 @@ static placesim_result g_result;
 
 static void t_a_claim_too_low_stops_the_job_also_on_an_empty_machine(ctest_t *test) {
     placesim_kit_begin()->prognosis.expect = placesim_kit_expect_100;
-    placesim_kit_machine(2000, 1000);
+    (void)placesim_kit_machine(2000, 1000);
     placesim_kit_job(0, 1000, 1000)->truth.memory_kib = 150;
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, g_result.stopped, 1);
@@ -18,7 +18,7 @@ static void t_a_claim_too_low_stops_the_job_also_on_an_empty_machine(ctest_t *te
 
 static void t_a_claim_of_too_little_disk_space_stops_the_job(ctest_t *test) {
     placesim_kit_begin()->prognosis.expect = placesim_kit_expect_100;
-    placesim_kit_machine(2000, 1000);
+    (void)placesim_kit_machine(2000, 1000);
     placesim_kit_job(0, 1000, 1000)->truth.space_kib = 201;
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, g_result.stopped, 2);
@@ -31,7 +31,7 @@ static void t_a_claim_of_too_little_disk_space_stops_the_job(ctest_t *test) {
 static void t_a_claim_that_is_just_enough_stops_nothing(ctest_t *test) {
     placesim_job *job;
     placesim_kit_begin()->prognosis.expect = placesim_kit_expect_100;
-    placesim_kit_machine(2000, 1000);
+    (void)placesim_kit_machine(2000, 1000);
     job = placesim_kit_job(0, 1000, 1000);
     job->truth.memory_kib = 100;
     job->truth.space_kib = 100;
@@ -41,9 +41,9 @@ static void t_a_claim_that_is_just_enough_stops_nothing(ctest_t *test) {
 
 static void t_a_stop_leaves_other_jobs_and_the_longest_wait_alone(ctest_t *test) {
     placesim_kit_begin()->prognosis.expect = placesim_kit_expect_100;
-    placesim_kit_machine(9000, 1000);
+    (void)placesim_kit_machine(9000, 1000);
     placesim_kit_job(0, 1000, 1000)->truth.memory_kib = 900;
-    placesim_kit_job(0, 5000, 5000);
+    (void)placesim_kit_job(0, 5000, 5000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, placesim_kit_heard()->stops[0], 4);
     CHECK_EQ_U64(test, placesim_kit_heard()->stops[1], 0);
@@ -54,7 +54,7 @@ static void t_a_stop_leaves_other_jobs_and_the_longest_wait_alone(ctest_t *test)
 
 static void t_a_job_stopped_with_the_largest_machine_never_fits(ctest_t *test) {
     placesim_kit_begin()->prognosis.expect = placesim_kit_expect_100;
-    placesim_kit_machine(2000, 1000);
+    (void)placesim_kit_machine(2000, 1000);
     placesim_kit_machine(2000, 1000)->size.memory_kib = 400;
     placesim_kit_job(0, 1000, 1000)->truth.memory_kib = KIT_MEMORY + 1;
     placesim_kit_job(0, 1000, 1000)->truth.space_kib = KIT_SPACE + 1;
@@ -67,13 +67,13 @@ static void t_a_job_stopped_with_the_largest_machine_never_fits(ctest_t *test) {
 
 static void t_a_job_that_fits_no_machine_is_never_placed(ctest_t *test) {
     placesim_job *job;
-    placesim_kit_begin();
+    (void)placesim_kit_begin();
     placesim_kit_machine(2000, 1000)->size.space_kib = 50;
     placesim_kit_machine(2000, 1000)->size.memory_kib = 50;
     job = placesim_kit_job(0, 1000, 1000);
     job->truth.memory_kib = 60;
     job->truth.space_kib = 60;
-    placesim_kit_job(0, 1000, 1000);
+    (void)placesim_kit_job(0, 1000, 1000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, g_result.never_fits, 1);
     CHECK_EQ_U64(test, g_result.ended, 1);
@@ -107,8 +107,8 @@ static void ends_are(ctest_t *test, const uint64_t *ended_ms) {
 
 static void two_jobs_end(ctest_t *test, uint32_t disk_operations, uint32_t network_kib, uint64_t second_ms) {
     const uint64_t ended_ms[] = {1000, second_ms};
-    placesim_kit_begin();
-    placesim_kit_machine(9000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(9000, 1000);
     job_of(disk_operations, network_kib);
     job_of(disk_operations, network_kib);
     ends_are(test, ended_ms);
@@ -123,14 +123,14 @@ static void t_two_jobs_share_the_disk_and_the_network_only_up_to_the_limit(ctest
 
 static void t_a_claim_above_the_whole_disk_or_network_takes_it_all(ctest_t *test) {
     static const uint64_t ended_ms[] = {1000, 2000, 1000};
-    placesim_kit_begin();
-    placesim_kit_machine(9000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(9000, 1000);
     job_of(300, 0);
     job_of(1, 0);
     job_of(0, 0);
     ends_are(test, ended_ms);
-    placesim_kit_begin();
-    placesim_kit_machine(9000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(9000, 1000);
     job_of(0, 300);
     job_of(0, 1);
     job_of(0, 0);
@@ -139,16 +139,16 @@ static void t_a_claim_above_the_whole_disk_or_network_takes_it_all(ctest_t *test
 
 static void t_a_claim_above_all_cores_takes_them_all(ctest_t *test) {
     static const uint64_t ended_ms[] = {3847, 4847, 3848};
-    placesim_kit_begin();
-    placesim_kit_machine(2000, 1000);
-    placesim_kit_job(0, 1000, 10000);
-    placesim_kit_job(1, 1000, 1000);
-    placesim_kit_job(1, 1000, 0);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(2000, 1000);
+    (void)placesim_kit_job(0, 1000, 10000);
+    (void)placesim_kit_job(1, 1000, 1000);
+    (void)placesim_kit_job(1, 1000, 0);
     ends_are(test, ended_ms);
 }
 
 static void two_jobs_for_one_disk(uint32_t held_s, uint32_t used_kib) {
-    placesim_kit_begin();
+    (void)placesim_kit_begin();
     placesim_kit_machine(9000, 1000)->held_s = held_s;
     placesim_kit_job(0, 1000, 1000)->truth.space_kib = used_kib;
     placesim_kit_job(1000, 1000, 1000)->truth.space_kib = 300;

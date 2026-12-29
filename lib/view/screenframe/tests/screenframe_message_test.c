@@ -20,22 +20,22 @@ static core_str_t message_str(const char *words) {
 static bool message_counted(core_str_t lines, bool refresh) {
     static _Alignas(16) unsigned char bytes[MESSAGE_ARENA_BYTES];
     core_arena_t arena;
-    core_arena_init(&arena, bytes, sizeof bytes);
+    (void)core_arena_init(&arena, bytes, sizeof bytes);
     return refresh ? screenframe_room_refresh(&message_room, lines, &arena) : screenframe_room_of(&message_room, lines, &arena);
 }
 
 static const char *message_written(const screenframe_message *message) {
     core_buf_t lines;
-    core_buf_init(&lines, message_lines, sizeof message_lines);
+    (void)core_buf_init(&lines, message_lines, sizeof message_lines);
     return screenframe_message_write(&lines, message) ? core_buf_cstr(&lines) : "";
 }
 
 static uint32_t message_members_of(const page_kit *kit, screenframe_member *members) {
     core_buf_t values;
-    core_buf_init(&values, message_values, sizeof message_values);
+    (void)core_buf_init(&values, message_values, sizeof message_values);
     for (size_t index = 0; index < json_len(kit->data); index++) {
         size_t from = core_buf_len(&values);
-        json_write(&values, json_at(kit->data, index));
+        (void)json_write(&values, json_at(kit->data, index));
         members[index] = (screenframe_member){.name = json_key_at(kit->data, index),
                                               .value = {.ptr = message_values + from, .len = core_buf_len(&values) - from}};
     }
@@ -44,8 +44,8 @@ static uint32_t message_members_of(const page_kit *kit, screenframe_member *memb
 
 static core_str_t message_parts_of(const page_kit *kit) {
     core_buf_t parts;
-    core_buf_init(&parts, message_parts, sizeof message_parts);
-    json_write(&parts, kit->parts);
+    (void)core_buf_init(&parts, message_parts, sizeof message_parts);
+    (void)json_write(&parts, kit->parts);
     core_str_t text = core_buf_str(&parts);
     return (core_str_t){.ptr = text.ptr + 1, .len = text.len - 2};
 }
@@ -156,14 +156,14 @@ static const char *message_next(const char *one, const char *other) {
     static char name[MESSAGE_NAME_BYTES];
     core_str_t held[2] = {message_str(one), message_str(other)};
     core_buf_t out;
-    core_buf_init(&out, name, sizeof name);
+    (void)core_buf_init(&out, name, sizeof name);
     return screenframe_surface_next(&out, held, other[0] == '\0' ? 1 : 2) ? core_buf_cstr(&out) : "";
 }
 
 static void t_the_next_surface_has_a_name_nobody_holds(ctest_t *test) {
     char name[MESSAGE_NAME_BYTES];
     core_buf_t out;
-    core_buf_init(&out, name, sizeof name);
+    (void)core_buf_init(&out, name, sizeof name);
     CHECK(test, screenframe_surface_next(&out, NULL, 0));
     CHECK_EQ_STR(test, core_buf_cstr(&out), "p1");
     CHECK_EQ_STR(test, message_next("p1", ""), "p2");
@@ -178,7 +178,7 @@ static void t_a_name_that_is_not_ours_gives_no_next_one(ctest_t *test) {
     static const core_str_t many[SCREENFRAME_SURFACES_MAX + 1] = {{0}};
     char name[MESSAGE_NAME_BYTES];
     core_buf_t out;
-    core_buf_init(&out, name, sizeof name);
+    (void)core_buf_init(&out, name, sizeof name);
     for (size_t index = 0; index < sizeof names / sizeof *names; index++) CHECK_EQ_STR(test, message_next(names[index], "p1"), "");
     CHECK(test, !screenframe_surface_next(&out, many, 17));
     CHECK(test, !screenframe_surface_next(&out, NULL, 1));

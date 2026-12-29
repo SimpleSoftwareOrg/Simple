@@ -73,7 +73,7 @@ static void fuzz_list(const uint8_t *data, size_t size) {
 static core_str_t fuzz_line(const char *before, core_str_t given, const char *after) {
     static char line[SCREENFRAME_LINES_MAX];
     core_buf_t out;
-    core_buf_init(&out, line, sizeof line);
+    (void)core_buf_init(&out, line, sizeof line);
     core_buf_put_str(&out, core_str_from_cstr(before));
     core_buf_put_str(&out, given);
     core_buf_put_str(&out, core_str_from_cstr(after));
@@ -84,7 +84,7 @@ static void fuzz_room(core_str_t given) {
     static _Alignas(16) unsigned char bytes[FUZZ_ARENA];
     core_arena_t arena;
     screenframe_room room;
-    core_arena_init(&arena, bytes, sizeof bytes);
+    (void)core_arena_init(&arena, bytes, sizeof bytes);
     core_str_t lines = fuzz_line("{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":[{\"id\":\"root\"}],\"dataModel\":", given, "}}\n");
     bool page = screenframe_room_of(&room, lines, &arena);
     fuzz_require(!page || (room.components > 0 && room.values > 0 && room.data_lines == 1 && room.message > 0));
