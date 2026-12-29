@@ -12,7 +12,7 @@ written, no network) and prints one line for each table and one with the totals.
 fill 20% used=100 of=512 venue venue.calendar events
 OVER 91% used=22 of=24 front endpoints.table menu.families
 lost 3 posting posting.content posts_dropped
-tables total=144 over=1
+tables total=145 over=1
 ```
 
 - `OVER`: 80 % or more is used (`FILL_OVER_PERCENT`).

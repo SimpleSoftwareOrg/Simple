@@ -35,6 +35,8 @@ static const fill_table tables[] = {
      sizeof(((const posting_content_state *)0)->times.refused), 0, FILL_LOST, NULL},
     {.system = "posting", .state = "editorial.drafting", .table = "events.coming", .state_bytes = sizeof(drafting_state),
      .room = DRAFTING_EVENTS_CAP, .kind = FILL_COUNTED, .count = coming_events},
+    {"posting", "editorial.drafting", "routes", sizeof(drafting_state), offsetof(drafting_state, routes),
+     sizeof(((const drafting_state *)0)->routes[0]), sizeof(((const drafting_state *)0)->routes), FILL_PLACES, NULL},
     {"posting", "channels.keys", "rows", sizeof(chan_keys_state), offsetof(chan_keys_state, rows),
      sizeof(((const chan_keys_state *)0)->rows[0]), sizeof(((const chan_keys_state *)0)->rows), FILL_PLACES, NULL},
     {"posting", "posting.content", "roles", sizeof(posting_content_state), offsetof(posting_content_state, roles),
