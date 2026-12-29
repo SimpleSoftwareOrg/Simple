@@ -54,7 +54,6 @@ typedef struct posting_ask_outlook {
     approval_words_post post;
     week_batch_outlook leaves;
     posting_when_moment due;
-    uint8_t week_sum[EDITORIAL_HASH_BYTES];
 } posting_ask_outlook;
 
 typedef struct posting_ask_refuse_room {
@@ -85,6 +84,7 @@ typedef struct posting_ask_scratch {
     posting_when_answer when_answer;
     posting_when_promise when_promise;
     posting_ask_outlook after;
+    week_watch_sum_room week_room;
     week_batch_turn turns[POSTING_APPROVE_PERIOD_MAX];
     uint8_t turn_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
     uint8_t reasons[POSTING_APPROVE_PERIOD_MAX];

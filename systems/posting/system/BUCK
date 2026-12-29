@@ -29,7 +29,7 @@ c_library(
 
 c_library(
     name = "rows",
-    srcs = ["src/posting_system_tables.c"],
+    srcs = ["src/posting_system_tables.c", "src/posting_tools_tables.c"],
     headers = ["posting_rows.h", "posting_system.h", "src/posting_system_tables.h"],
     exported_deps = [
         ":states",

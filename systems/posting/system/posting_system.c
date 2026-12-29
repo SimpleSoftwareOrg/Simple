@@ -4,15 +4,6 @@ enum { POSTING_LINKED = 1 };
 
 #include "systems/posting/system/posting_rows.h"
 
-const declare_table posting_editorial_tools_table = {
-    .tools = posting_system_ed_tools, .tool_count = POSTING_EDITORIAL_TOOLS};
-
-const declare_table posting_channels_tools_table = {
-    .tools = chan_setup_tool_rows, .tool_count = POSTING_CHANNELS_TOOLS};
-
-const declare_table posting_assist_tools_table = {
-    .tools = posting_system_as_tools, .tool_count = POSTING_ASSIST_TOOLS};
-
 const ev_system posting_system = {
     .name = "posting",
     .subsystems = posting_subsystems,

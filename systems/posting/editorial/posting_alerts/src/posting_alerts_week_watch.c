@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/fmt/sha256/sha256_steps.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -17,37 +18,53 @@ enum {
 static const uint8_t week_left_out_subject[EDITORIAL_ID_BYTES] = {0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE,
                                                                  0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE};
 
-static uint32_t week_row_mark_of_own(const week_watch_change *changes, uint32_t count, uint8_t brand) {
-    static uint8_t parts[WEEK_ROW_CHANGES * WEEK_ROW_PART];
+typedef struct week_row_sum {
+    sha256_steps steps;
+    uint32_t parts;
+} week_row_sum;
+
+static void week_row_add(week_row_sum *sum, const week_watch_change *change, uint8_t brand) {
+    const week_watch_event *event = change->after != NULL ? change->after : change->before;
+    const uint32_t kind = (uint32_t)change->kind;
+    uint8_t part[WEEK_ROW_PART];
+    if (event->brand != brand) return;
+    memcpy(part, event->event_id, WEEK_WATCH_ID_BYTES);
+    memcpy(part + WEEK_WATCH_ID_BYTES, &kind, sizeof kind);
+    memcpy(part + WEEK_WATCH_ID_BYTES + sizeof kind, &event->start_utc, sizeof event->start_utc);
+    if (sum->parts == 0u) sha256_steps_begin(&sum->steps);
+    sha256_steps_add(&sum->steps, part, sizeof part);
+    sum->parts += 1u;
+}
+
+static uint32_t week_row_mark_of(week_row_sum *sum) {
     uint8_t digest[SHA256_BYTES];
-    uint32_t used = 0;
     uint32_t mark = 0;
-    uint32_t kind;
-    for (uint32_t index = 0; index < count && index < WEEK_ROW_CHANGES; index++) {
-        const week_watch_event *event = changes[index].after != NULL ? changes[index].after : changes[index].before;
-        uint8_t *part = parts + used;
-        if (event->brand != brand) continue;
-        memcpy(part, event->event_id, WEEK_WATCH_ID_BYTES);
-        kind = (uint32_t)changes[index].kind;
-        memcpy(part + WEEK_WATCH_ID_BYTES, &kind, sizeof kind);
-        memcpy(part + WEEK_WATCH_ID_BYTES + sizeof kind, &event->start_utc, sizeof event->start_utc);
-        used += WEEK_ROW_PART;
-    }
-    if (used > 0 && sha256_of(parts, used, digest)) memcpy(&mark, digest, sizeof mark);
+    if (sum->parts > 0u && sha256_steps_end(&sum->steps, digest)) memcpy(&mark, digest, sizeof mark);
     return mark;
 }
 
+static uint32_t week_row_count(const week_watch_state *week, const week_watch_since *since, uint32_t *mark_of_own) {
+    week_watch_walk walk = {.state = week, .since = since};
+    week_watch_change change;
+    week_row_sum sum = {.parts = 0u};
+    uint32_t count = 0;
+    while (week_watch_next(&walk, &change)) {
+        if (count < WEEK_ROW_CHANGES) week_row_add(&sum, &change, since->post->brand);
+        count += 1u;
+    }
+    *mark_of_own = week_row_mark_of(&sum);
+    return count;
+}
+
 static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *head, const week_watch_post *post) {
-    static week_watch_change changes[WEEK_ROW_CHANGES];
     posting_alert_raise_req req = {.subject = post->post_id, .post_id = post->post_id, .time_us = head->time_us,
                                    .kind = POSTING_ALERT_WEEK_CHANGED, .channel = post->channel};
     const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
     const week_watch_since since = {.post = post, .mark = week_watch_row_mark(post),
                                     .now_utc = head->time_us / WEEK_WATCH_US_PER_S};
-    uint32_t count = week_watch_changes(&state->week, &since, changes, WEEK_ROW_CHANGES);
+    uint32_t count = week_row_count(&state->week, &since, &req.limit_s);
     const bool is_wanted = count > 0u || post->newest == WEEK_WATCH_NEWEST_HELD;
     bool is_open = posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
-    req.limit_s = week_row_mark_of_own(changes, count, post->brand);
     req.reason = req.limit_s != 0u || count == 0u ? WEEK_ROW_OWN_BRAND : WEEK_ROW_OTHER_BRANDS;
     if (is_open && is_wanted && open != NULL && open->limit_s == req.limit_s) return;
     if (is_open) posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);

@@ -74,22 +74,21 @@ static bool week_sum_left_out(uint8_t out[WEEK_WATCH_HASH_BYTES]) {
 }
 
 bool week_watch_sheet_sum(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc,
-                          uint8_t out[WEEK_WATCH_HASH_BYTES]) {
-    static week_watch_change changes[WEEK_SUM_CHANGES];
-    static week_sum_link link;
+                          week_watch_sum_room *room) {
+    week_sum_link link;
     const week_watch_post *post = week_watch_find(state, post_id);
     week_watch_since since;
     uint32_t count;
-    if (week_watch_is_left_out(state, post_id)) return week_sum_left_out(out);
+    if (week_watch_is_left_out(state, post_id)) return week_sum_left_out(room->sum);
     if (post == NULL) return false;
     since = (week_watch_since){.post = post, .mark = week_watch_sheet_mark(post), .now_utc = now_utc};
-    count = week_watch_changes(state, &since, changes, WEEK_SUM_CHANGES);
+    count = week_watch_changes(state, &since, room->changes, WEEK_SUM_CHANGES);
     if (count == 0 || count > WEEK_SUM_CHANGES) return false;
-    week_sum_sort(changes, count);
+    week_sum_sort(room->changes, count);
     memset(&link, 0, sizeof link);
     for (uint32_t index = 0; index < count; index++) {
-        if (!week_sum_chain(&link, &changes[index])) return false;
+        if (!week_sum_chain(&link, &room->changes[index])) return false;
     }
-    memcpy(out, link.before_sum, WEEK_WATCH_HASH_BYTES);
+    memcpy(room->sum, link.before_sum, WEEK_WATCH_HASH_BYTES);
     return true;
 }

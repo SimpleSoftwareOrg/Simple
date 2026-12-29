@@ -4,3 +4,6 @@
 false for a NULL `out`, a NULL `bytes` with a length, or an mbedTLS failure. It is the name the blob driver
 (`lib/drv/blobs`) gives content, so a module can name a blob it streamed without reading it back. Tests in `tests/`:
 the NIST short and long examples (empty, `abc`, the 448-bit two-block message, a million `a`), a one-byte change and the refused arguments.
+
+`sha256_steps.h` (target `:sha256_steps`) gives the same digest for a text that comes piece by piece: `sha256_steps_begin`, `sha256_steps_add` for each
+piece, `sha256_steps_end`. A step that failed is remembered, and the end says false. Who adds many small rows up needs no buffer for all of them.

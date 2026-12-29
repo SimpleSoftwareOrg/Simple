@@ -6,6 +6,7 @@ c_library(
     headers = ["posting_alerts.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/fmt/sha256:sha256_steps",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_approval:posting_approval",
