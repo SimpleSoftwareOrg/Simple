@@ -1,8 +1,11 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "apps/club/clubd/tests/store_kit.h"
 #include "ctest/ctest.h"
+
+enum { KEYS_REPLY_KEPT = 2048 };
 
 static const char KEYS_LINES[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
                                  "PAGE_LINKS=store=https://store.example.org;site=https://www.example.org\n";
@@ -77,31 +80,48 @@ static void t_without_an_address_there_is_no_button(ctest_t *test) {
 
 static void keys_nothing_for(ctest_t *test, const char *token) {
     static const char *const pages[] = {"/", "/posts", "/menu", "/nights"};
+    uint32_t answered = 0;
     for (size_t page = 0; page < sizeof pages / sizeof pages[0]; page++) {
-        (void)posts_kit_look(pages[page], token);
+        answered += posts_kit_look(pages[page], token) ? 1u : 0u;
+        CHECK(test, page_kit_reply[0] != '\0');
         for (size_t index = 0; index < sizeof KEYS_SECRETS / sizeof KEYS_SECRETS[0]; index++) {
             CHECK_EQ_STR(test, page_kit_says(KEYS_SECRETS[index]) ? KEYS_SECRETS[index] : "", "");
         }
     }
+    CHECK(test, answered > 0u);
 }
 
-static void keys_nothing_for_others(ctest_t *test) {
-    keys_nothing_for(test, "page02");
-    keys_nothing_for(test, "service_reader");
-    keys_nothing_for(test, "caller01");
+static void keys_nothing_in_any_state(ctest_t *test, const char *token) {
+    keys_nothing_for(test, token);
+    store_kit_made.entries[STORE_KIT_LIVE].there = false;
+    CHECK(test, store_kit_settle());
+    keys_nothing_for(test, token);
+    store_kit_made.sealed = true;
+    CHECK(test, store_kit_settle());
+    keys_nothing_for(test, token);
 }
 
-static void t_nobody_but_an_owner_learns_of_the_store(ctest_t *test) {
+static void t_staff_learn_nothing_of_the_store(ctest_t *test) {
+    if (keys_club(test, KEYS_LINES)) keys_nothing_in_any_state(test, "page02");
+}
+
+static void t_the_look_only_login_learns_nothing_of_the_store(ctest_t *test) {
     if (!keys_club(test, KEYS_LINES)) return;
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    keys_nothing_for_others(test);
-    store_kit_made.entries[STORE_KIT_LIVE].there = false;
-    CHECK(test, store_kit_settle());
-    keys_nothing_for_others(test);
-    store_kit_made.sealed = true;
-    CHECK(test, store_kit_settle());
-    keys_nothing_for_others(test);
+    keys_nothing_in_any_state(test, "service_reader");
+}
+
+static void t_a_token_gets_no_page_and_no_read_of_the_card(ctest_t *test) {
+    static char unknown[KEYS_REPLY_KEPT];
+    if (!keys_club(test, KEYS_LINES)) return;
+    CHECK(test, !posts_kit_look("/posts", "caller01") && !page_kit_says("store") && !page_kit_says("Keys for posting"));
+    CHECK(test, !keys_kit_call("caller01", "posting", "\"action\":\"key_stare\""));
+    CHECK(test, snprintf(unknown, sizeof unknown, "%s", keys_kit_reply) > 0);
+    CHECK(test, !keys_kit_call("caller01", "posting", "\"action\":\"key_store\""));
+    char *name = strstr(unknown, "key_stare");
+    if (name != NULL) memcpy(name, "key_store", strlen("key_store"));
+    CHECK_EQ_STR(test, keys_kit_reply, unknown);
 }
 
 CTEST_SUITE("page_keys",
@@ -110,4 +130,6 @@ CTEST_SUITE("page_keys",
             {"missing", t_a_key_that_no_channel_uses_is_missing_on_posts_only},
             {"away", t_away_has_no_button},
             {"without_an_address", t_without_an_address_there_is_no_button},
-            {"nobody_but_an_owner", t_nobody_but_an_owner_learns_of_the_store})
+            {"staff_learn_nothing", t_staff_learn_nothing_of_the_store},
+            {"the_look_only_login_learns_nothing", t_the_look_only_login_learns_nothing_of_the_store},
+            {"a_token_gets_nothing", t_a_token_gets_no_page_and_no_read_of_the_card})

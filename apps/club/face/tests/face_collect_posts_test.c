@@ -278,7 +278,27 @@ static void t_who_may_not_approve_gets_no_count(ctest_t *test) {
     CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
 }
 
+static void t_only_a_looking_owner_gets_the_card_of_the_keys(ctest_t *test) {
+    const keycard_ask keys = {.state = KEYCARD_LOCKED, .linked = true};
+    const keycard_ask no_store = {.linked = true};
+    face_day_ask ask = {.look = &club_look_posting_key_store, .keys = &keys, .owner = true};
+    CHECK_EQ_U64(test, face_look_check(ask.look), FACE_SOUND);
+    CHECK(test, face_shows_keys(&ask) && posts_collect(ask, "{\"show\":0}") && posts_answer.bytes > 0u);
+    CHECK(test, !posts_collect(ask, "{\"show\":3}") && !posts_collect(ask, "{}"));
+    ask.viewer = true;
+    CHECK(test, !face_shows_keys(&ask) && !posts_collect(ask, "{\"show\":0}") && posts_answer.bytes == 0u);
+    ask.viewer = false;
+    ask.owner = false;
+    CHECK(test, !face_shows_keys(&ask) && !posts_collect(ask, "{\"show\":0}") && posts_answer.bytes == 0u);
+    ask.owner = true;
+    ask.keys = &no_store;
+    CHECK(test, !face_shows_keys(&ask) && posts_collect(ask, "{\"show\":0}") && posts_answer.bytes == 0u);
+    ask.keys = NULL;
+    CHECK(test, !face_shows_keys(&ask) && posts_collect(ask, "{\"show\":0}") && posts_answer.bytes == 0u);
+}
+
 CTEST_SUITE("face_collect_posts", {"who_may_not_approve_gets_no_count", t_who_may_not_approve_gets_no_count},
+            {"only_a_looking_owner_gets_the_card_of_the_keys", t_only_a_looking_owner_gets_the_card_of_the_keys},
             {"the_looks_are_sound_and_quiet", t_the_looks_are_sound_and_quiet},
             {"only_an_owner_with_a_role_reads", t_only_an_owner_with_a_role_reads},
             {"a_role_alone_does_not_make_a_reader", t_a_role_alone_does_not_make_a_reader},

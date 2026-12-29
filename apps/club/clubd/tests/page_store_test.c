@@ -29,6 +29,8 @@ static void t_page_store_is_for_owners_only(ctest_t *test) {
     root_page_link store = {.name = core_str_from_cstr("store"), .address = core_str_from_cstr("https://keys.example.test")};
     CHECK(test, clubd_page_link_met(&store, true));
     CHECK(test, !clubd_page_link_met(&store, false));
+    store.need = clubd_page_need_of(core_str_from_cstr("everyone"));
+    CHECK(test, !clubd_page_link_met(&store, false));
 }
 
 CTEST_SUITE("page_store",
