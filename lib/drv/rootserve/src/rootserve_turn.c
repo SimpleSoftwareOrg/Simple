@@ -48,7 +48,9 @@ static uint32_t stop_cause(const root_memory *memory) {
 }
 
 static int32_t host_failed(const root_crew *crew) {
-    uint32_t result = stop_cause(crew->memory);
+    uint32_t result;
+    evhost_close(&crew->memory->host);
+    result = stop_cause(crew->memory);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
         (void)root_fail(crew, APPEND_FAILED);
         return ROOT_EXIT_HOST;

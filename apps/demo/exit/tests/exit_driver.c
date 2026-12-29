@@ -48,8 +48,8 @@ static void act_as_effect_driver(const evhost_delivery *delivery) {
     if (exit_outlet.stand_ins) push_stand_in(delivery);
 }
 
-static bool deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     if (exit_outlet.before != NULL) exit_outlet.before(delivery);
     if (exit_outlet.dead) return true;
     if (exit_outlet.count < EXIT_DELIVERIES) remember(&exit_outlet.seen[exit_outlet.count], delivery);

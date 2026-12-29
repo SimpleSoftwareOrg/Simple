@@ -58,7 +58,8 @@ typedef struct drvloop {
 
 bool drvloop_init(drvloop *loop, const drvloop_config *config);
 bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
-bool drvloop_deliver(void *context, const evhost_delivery *delivery);
+bool drvloop_take(drvloop *loop, const evhost_delivery *delivery);
+bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery);
 drvloop_rc drvloop_turn(drvloop *loop);
 uint32_t drvloop_wait_ms(const drvloop *loop);
 

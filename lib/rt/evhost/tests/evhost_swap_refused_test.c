@@ -161,8 +161,8 @@ static void t_without_room_for_a_record_nothing_is_swapped(ctest_t *test) {
     goes_on(test);
 }
 
-static bool swap_inside(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool swap_inside(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     said_inside = swap_kit_to(1);
     return true;

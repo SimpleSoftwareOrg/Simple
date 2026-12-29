@@ -8,6 +8,7 @@
 #include "lib/io/posix_clock/posix_clock.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_rand/posix_rand.h"
+#include "lib/io/posix_signal/posix_signal.h"
 #include "lib/io/posix_unix/posix_unix.h"
 
 enum { STANDARD_OUT = 1, STANDARD_ERROR = 2, DIRECTORY_MODE = 0700 };
@@ -38,8 +39,13 @@ static root_production production;
 static volatile sig_atomic_t stop_asked;
 
 static void on_signal(int signal_number) {
+    (void)signal_number;
     stop_asked = 1;
-    (void)signal(signal_number, on_signal);
+}
+
+static void catch_signals(void) {
+    (void)posix_signal_catch(SIGTERM, on_signal);
+    (void)posix_signal_catch(SIGINT, on_signal);
 }
 
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
@@ -132,7 +138,6 @@ int32_t root_main(const root_config *config, int32_t count, char **words) {
         return ROOT_EXIT_FAILED;
     }
     stop_asked = 0;
-    (void)signal(SIGTERM, on_signal);
-    (void)signal(SIGINT, on_signal);
+    catch_signals();
     return root_run(&production.world, &production.memory, config, &given);
 }
