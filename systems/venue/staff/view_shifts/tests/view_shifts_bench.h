@@ -64,6 +64,7 @@ bool vb_publish(void);
 const evtest *vb_get(void);
 evtest_kit *vb_kit(void);
 unsigned char *vb_scratch(size_t *bytes);
+view_shifts_scratch *vb_view_scratch(void);
 int64_t vb_local(const char *date, int32_t hour, int32_t minute);
 int32_t vb_day(const char *date);
 void vb_id(uint8_t identity[16], const char *text);

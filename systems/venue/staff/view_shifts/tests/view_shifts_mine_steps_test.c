@@ -26,11 +26,10 @@ static bool steps_book(unsigned booked, unsigned every) {
 }
 
 static const view_shifts_scratch *steps_read(view_shifts_overlaps *overlaps, uint32_t *bytes) {
-    size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
                                   .person = VB_SAM, .rows = ROWS_PAGE_ROWS, .overlaps = overlaps};
     read.now_utc = vb_local("2026-12-01", 12, 0);
-    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    read.scratch = vb_view_scratch();
     if (!view_shifts_mine_collect(&read, steps_place, sizeof steps_place, bytes)) return NULL;
     return read.scratch;
 }

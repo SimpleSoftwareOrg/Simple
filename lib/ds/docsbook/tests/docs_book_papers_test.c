@@ -269,8 +269,9 @@ static void t_a_design_that_was_written_down_takes_the_agreed_text(ctest_t *test
 }
 
 static void t_a_design_that_was_written_down_already_is_set_current(ctest_t *test) {
-    docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
+    static docs_paper_agreed paper;
     docs_state_set state;
+    paper = docsbook_paper(DOCS_PAPER_DESIGN, ITEM, SETTLED, "till");
     docsbook_open(0);
     CHECK(test, write_design_by_call());
     docsbook_digest(paper.digest, 5);

@@ -463,9 +463,9 @@ static void vp_page_test_a_refusal_says_what_a_person_can_do(ctest_t *test) {
     static const char ask_c[] = "Ask for the change again, or ask for the old value to leave it as it is";
     static const char ask_s[] = "Refused by the till, Ask again or ask for the old value";
     static const char ask_g[] = "Its group was refused by the till, Ask for the group again or choose another";
-    char reason[POS_REASON_BYTES] = {0}; memset(reason, 'r', 63u);
+    static char reason[POS_REASON_BYTES]; memset(reason, 'r', 63u);
     vp_change_spec retry = {.change = 2, .rev = 2, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_PRICE, .price_cents = 1200};
-    const struct vp_ref_row rows[] = {
+    static const struct vp_ref_row rows[] = {
         {0u, "No room", "Refused by the till, Ask for it again or drop it, No room,", "Ask for it again or drop it"},
         {1u, "Too high", ask_s, ask_c}, {1u, "", "Ask again or ask for the old value, New price", ask_c},
         {2u, "Denied", ask_g, "Ask for the group again or choose another"}, {1u, reason, ask_s, NULL}, {2u, reason, ask_g, NULL},
