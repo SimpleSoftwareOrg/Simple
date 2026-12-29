@@ -99,8 +99,8 @@ static void t_one_and_two_of_each_count(ctest_t *test) {
     CHECK(test, view_month_test_says(count_test_goods(2, 0, 0), "\"about\":[{\"text\":\"by recipe, 2 items have no price\"}]"));
     CHECK(test, view_month_test_says(count_test_goods(0, 1, 0), "\"about\":[{\"text\":\"by recipe, 1 product has no recipe\"}]"));
     CHECK(test, view_month_test_says(count_test_goods(0, 2, 0), "\"about\":[{\"text\":\"by recipe, 2 products have no recipe\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 0, 1), "\"about\":[{\"text\":\"by recipe, goods of 1 night are not known\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 0, 2), "\"about\":[{\"text\":\"by recipe, goods of 2 nights are not known\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(0, 0, 1), "\"warn\":[{\"text\":\"1 night is missing goods\"}]"));
+    CHECK(test, view_month_test_says(count_test_goods(0, 0, 2), "\"warn\":[{\"text\":\"2 nights are missing goods\"}]"));
     count_test_unknown(test, 1, "\"warn\":[{\"text\":\"1 cost is not known\"}]");
     count_test_unknown(test, 2, "\"warn\":[{\"text\":\"2 costs are not known\"}]");
     count_test_more(test, 4, "\"1 more night is not complete.\"");

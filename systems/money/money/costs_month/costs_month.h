@@ -19,6 +19,8 @@ enum {
 
 typedef struct costs_month_goods {
     int64_t net_cents;
+    uint32_t drinks_sold;
+    uint32_t drinks_covered;
     uint32_t nights_without;
     uint32_t items_without_price;
     uint32_t products_without_recipe;
@@ -101,6 +103,7 @@ typedef struct costs_month {
     bool has_lines;
 } costs_month;
 
+__attribute__((warn_unused_result)) bool costs_month_goods_whole(const costs_month_goods *goods);
 void costs_month_reckon(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out);
 
 #endif

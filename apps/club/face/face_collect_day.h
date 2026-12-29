@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "apps/club/face/keycard/keycard.h"
+#include "apps/club/face/goods/face_goods.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/face/face.h"
@@ -33,6 +34,7 @@ typedef struct face_day_scratch {
     view_costs_scratch costs;
     costs_month_scratch month_scratch;
     costs_month month;
+    face_goods_scratch goods;
 } face_day_scratch;
 
 typedef struct face_day_from {

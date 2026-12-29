@@ -121,6 +121,7 @@ static uint32_t view_month_shown_belows(const costs_month *month) {
 bool view_month_sheet_has(const costs_month *month, uint32_t card) {
     if (card == VIEW_MONTH_CARD_COSTS) return month->has_lines && view_month_shown_lines(month) > 0;
     if (card == VIEW_MONTH_CARD_APART) return view_month_shown_belows(month) > 0 || month->tip_cents != 0;
+    if (card == VIEW_MONTH_CARD_NIGHTS) return !view_month_empty(month);
     return true;
 }
 

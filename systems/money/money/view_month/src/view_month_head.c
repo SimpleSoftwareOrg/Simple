@@ -40,7 +40,7 @@ void view_month_fill_month(rows *builder, int32_t first) {
 }
 
 bool view_month_missing(const costs_month *month) {
-    return month->has_lines && (view_month_unknown_month_rows(month) > 0 || month->n_incomplete > 0 || !month->goods.known);
+    return month->has_lines && (view_month_unknown_month_rows(month) > 0 || month->n_incomplete > 0 || !costs_month_goods_whole(&month->goods));
 }
 
 static bool view_month_cost_entered(const costs_month *month) {

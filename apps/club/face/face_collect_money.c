@@ -68,8 +68,18 @@ static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, 
 uint32_t face_month_card(const face_day_ask *ask) {
     int64_t card = 0;
     if (ask->look != &club_look_money_month || !json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("card")), &card)) return 0;
-    if (card == VIEW_MONTH_CARD_COSTS) return VIEW_MONTH_CARD_COSTS;
-    return card == VIEW_MONTH_CARD_APART ? VIEW_MONTH_CARD_APART : 0;
+    return card >= VIEW_MONTH_CARD_COSTS && card <= VIEW_MONTH_CARD_NIGHTS ? (uint32_t)card : 0;
+}
+
+static costs_month_goods money_goods(const face_day_from *from, const costs_month_input *input) {
+    face_goods_states states = {.sales = input->sales,
+                                .supply = from->state(from->context, "supply.book", sizeof(supply_book)),
+                                .nights = from->state(from->context, "supply.nights", sizeof(supply_nights_book)),
+                                .recipes = from->state(from->context, "recipes.book", sizeof(recipes_book)),
+                                .sold = from->state(from->context, "recipes.sold", sizeof(recipes_sold_book)),
+                                .menu = from->state(from->context, "mix.book", sizeof(mix_sales_book)),
+                                .entries = from->state(from->context, "mix.entries", sizeof(mix_attend_book))};
+    return face_goods_month(&states, input->first, input->tonight, &from->scratch->goods);
 }
 
 static bool money_month(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
@@ -81,6 +91,7 @@ static bool money_month(const face_day_from *from, const face_day_ask *ask, face
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("month")), &text)) return false;
     if (!eutime_month_from_text(text, &input.first)) return false;
     if (input.book == NULL || input.venue == NULL || input.sales == NULL) return false;
+    if (ask->costs) input.goods = money_goods(from, &input);
     costs_month_reckon(&input, &from->scratch->month_scratch, month);
     month->has_lines = month->has_lines && ask->costs;
     month->left_known = month->left_known && ask->costs;

@@ -138,6 +138,7 @@ c_library(
         "//apps/club/face/keycard:keycard",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
+        "//apps/club/face/goods:goods",
         "//systems/money/money/view_costs:view_costs",
         "//apps/club/face/approval:approval",
         "//systems/money/money/view_month:view_month",

@@ -104,9 +104,10 @@ static uint32_t month_cards_away(void) {
 
 static void t_an_empty_month_says_so_and_shows_no_zero(ctest_t *test) {
     CHECK(test, month_start() && month_look_at("2027-01", 390));
-    CHECK(test, page_kit_says("Nothing is entered for January yet.") && page_kit_says("No night yet."));
+    CHECK(test, page_kit_says("Nothing is entered for January yet."));
+    CHECK(test, page_kit_says("still to come.") && !page_kit_says("No night yet."));
     CHECK(test, !page_kit_says("0.00") && !page_kit_says("Came in"));
-    CHECK_EQ_U64(test, month_cards_away(), 2);
+    CHECK_EQ_U64(test, month_cards_away(), 3);
 }
 
 static void t_a_card_with_nothing_to_show_is_away(ctest_t *test) {

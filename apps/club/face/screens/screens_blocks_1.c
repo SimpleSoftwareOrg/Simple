@@ -256,7 +256,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .pages = screens_blocks_month_lines_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "month_nights", .title = "The nights",
      .says = "The nights of one month, with what came in and what each cost.",
-     .number = 50, .since = 35, .reads = 1, .self_titled = true, .quiet = false, .beside = true,
+     .number = 50, .since = 35, .reads = 1, .self_titled = true, .quiet = true, .beside = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 80, .kept = 12800, .drawn = 250}, .needs_place = "",
      .pages = screens_blocks_month_nights_pages, .page_count = 1, .settings = NULL, .setting_count = 0},

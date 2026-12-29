@@ -11,7 +11,7 @@
 
 enum { VIEW_MONTH_SHEET_NIGHT_MIN = 10957, VIEW_MONTH_SHEET_NIGHT_MAX = 47481 };
 
-enum { VIEW_MONTH_CARD_COSTS = 1, VIEW_MONTH_CARD_APART = 2 };
+enum { VIEW_MONTH_CARD_COSTS = 1, VIEW_MONTH_CARD_APART = 2, VIEW_MONTH_CARD_NIGHTS = 3 };
 
 typedef struct view_month_sheet_read {
     const costs_book *book;
