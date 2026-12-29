@@ -64,19 +64,19 @@ void chan_sync_wake_after_step(ev_out *out) {
     chan_sync_after *after = chan_sync_after_of(out);
     if (after == NULL) return;
     clockwake_need need = chan_sync_need(&after->book, after->head.time_us);
-    (void)clockwake_after_step(out, CHANNELS_CLOCK_WAKE, need, after->book.wake_s);
+    clockwake_after_step(out, CHANNELS_CLOCK_WAKE, need, after->book.wake_s);
 }
 
 void chan_sync_wake_after_tick(ev_out *out, const clock_tick *tick) {
     chan_sync_after *after = chan_sync_after_of(out);
     if (after == NULL) return;
     clockwake_need need = chan_sync_need(&after->book, after->head.time_us);
-    (void)clockwake_after_tick(out, CHANNELS_CLOCK_WAKE, need, tick);
+    clockwake_after_tick(out, CHANNELS_CLOCK_WAKE, need, tick);
 }
 
 void chan_sync_wake_after_start(ev_out *out) {
     chan_sync_after *after = chan_sync_after_of(out);
     if (after == NULL) return;
     clockwake_need need = chan_sync_need(&after->book, after->head.time_us);
-    (void)clockwake_after_start(out, CHANNELS_CLOCK_WAKE, need);
+    clockwake_after_start(out, CHANNELS_CLOCK_WAKE, need);
 }

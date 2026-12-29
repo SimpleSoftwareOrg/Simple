@@ -91,7 +91,8 @@ bool inbox_setup_read_u64_opt(const inbox_setup_run *run, const char *name, uint
 
 bool inbox_setup_keys_ok(inbox_setup_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_NONE};
-    if (args_known(run->reader, &keys)) return true;
+    args_known(run->reader, &keys);
+    if (!args_failing(run->reader)) return true;
     inbox_setup_reply(run, "Invalid: unknown or duplicate argument.\n", 1U, MAIL_INBOX_AUDIT_INVALID);
     return false;
 }

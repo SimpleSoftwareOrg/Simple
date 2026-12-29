@@ -27,7 +27,7 @@ static bool begin(const ev_view *view, const ev_head *head, ev_out *out, limits_
 
 static void end_step(const limits_turn *turn) {
     clockwake_need need = limits_need(turn->after, turn->head->time_us);
-    (void)clockwake_after_step(turn->out, CREW_KIND_CLOCK_WAKE, need, turn->before->wake_s);
+    clockwake_after_step(turn->out, CREW_KIND_CLOCK_WAKE, need, turn->before->wake_s);
 }
 
 static void stop_run(const limits_turn *turn, uint64_t run) {
@@ -76,14 +76,14 @@ void limits_on_tick(const ev_view *view, const ev_head *head, const clock_tick *
         ask(&turn);
         limits_say(&turn);
     }
-    (void)clockwake_after_tick(out, CREW_KIND_CLOCK_WAKE, limits_need(turn.after, head->time_us), event);
+    clockwake_after_tick(out, CREW_KIND_CLOCK_WAKE, limits_need(turn.after, head->time_us), event);
 }
 
 void limits_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const limits_book *book = limits_read_book(view);
     (void)event;
     if (book == NULL) return;
-    (void)clockwake_after_start(out, CREW_KIND_CLOCK_WAKE, limits_need(book, head->time_us));
+    clockwake_after_start(out, CREW_KIND_CLOCK_WAKE, limits_need(book, head->time_us));
 }
 
 void limits_on_seat_ended(const ev_view *view, const ev_head *head, const crew_seat_ended *event, ev_out *out) {

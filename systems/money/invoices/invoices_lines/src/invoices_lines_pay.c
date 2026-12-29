@@ -29,7 +29,12 @@ void invoices_lines_put_code(rows *builder, const invoices_lines_world *world, u
 }
 
 uint8_t invoices_lines_request_status(const invoices_lines_world *world, uint32_t request) {
-    return (uint8_t)money_bank_request_state(world->bank, request, NULL);
+    switch (money_bank_request_state(world->bank, request, NULL)) {
+    case MONEY_BANK_REQUESTED: return MONEY_INVOICES_REQUEST_REQUESTED;
+    case MONEY_BANK_PAID: return MONEY_INVOICES_REQUEST_PAID;
+    case MONEY_BANK_CANCELLED: return MONEY_INVOICES_REQUEST_CANCELLED;
+    default: return MONEY_INVOICES_REQUEST_UNKNOWN;
+    }
 }
 
 bool invoices_lines_entry_live(const invoices_lines_world *world, uint32_t entry) {

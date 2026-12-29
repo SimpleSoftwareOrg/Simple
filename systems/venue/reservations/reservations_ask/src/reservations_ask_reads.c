@@ -48,7 +48,7 @@ void reservations_ask_list(const reservations_ask_run *run) {
     reservations_ask_target target = {.target = RESERVATIONS_TARGET_NONE};
     bool with_cancelled = false;
     int64_t offset = 0;
-    (void)args_known(run->reader, &reservations_ask_list_keys);
+    args_known(run->reader, &reservations_ask_list_keys);
     reservations_ask_target_of(run, &target);
     (void)args_bool(run->reader, &reservations_ask_cancelled_field, &with_cancelled);
     (void)args_i64(run->reader, &reservations_ask_offset_field, &offset);
@@ -62,7 +62,7 @@ void reservations_ask_list(const reservations_ask_run *run) {
 
 void reservations_ask_get(const reservations_ask_run *run) {
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_READ};
-    (void)args_known(run->reader, &reservations_ask_get_keys);
+    args_known(run->reader, &reservations_ask_get_keys);
     reservations_ask_reservation(run, answered.reservation);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);

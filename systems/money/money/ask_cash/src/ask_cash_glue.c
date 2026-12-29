@@ -60,16 +60,14 @@ unsigned char *ask_cash_emit_money_ledger_count(ev_out *out, const money_ledger_
     return payload + sizeof *event;
 }
 
-unsigned char *ask_cash_emit_money_answered_cash_books(ev_out *out, const money_answered_cash_books *event,
-                                                       uint32_t tail_bytes) {
+unsigned char *ask_cash_emit_books_answer(ev_out *out, const money_answered_cash_books *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_CASH_BOOKS, MONEY_ANSWERED_BOOKS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_cash_emit_money_answered_cash_write(ev_out *out, const money_answered_cash_write *event,
-                                                       uint32_t tail_bytes) {
+unsigned char *ask_cash_emit_write_answer(ev_out *out, const money_answered_cash_write *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_CASH_WRITE, MONEY_ANSWERED_WRITE_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);

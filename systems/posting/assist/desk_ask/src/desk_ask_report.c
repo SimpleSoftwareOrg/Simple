@@ -42,7 +42,8 @@ static bool desk_ask_parse_report_ids(const desk_ask_run *run, desk_ask_report_p
     core_str_t job_hex = {NULL, 0};
     core_str_t pub_hex = {NULL, 0};
     uint64_t lease_seq = 0;
-    if (!args_known(run->reader, &DESK_ASK_REPORT_KEYS)) return false;
+    args_known(run->reader, &DESK_ASK_REPORT_KEYS);
+    if (args_failing(run->reader)) return false;
     if (args_string(run->reader, &DESK_ASK_JOB_FIELD, &job_hex) != ARGS_GIVEN) return false;
     if (args_string(run->reader, &DESK_ASK_PUB_FIELD, &pub_hex) != ARGS_GIVEN) return false;
     if (args_u64(run->reader, &DESK_ASK_LEASE_FIELD, &lease_seq) != ARGS_GIVEN) return false;

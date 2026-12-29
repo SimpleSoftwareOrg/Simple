@@ -22,7 +22,7 @@ static void reject_mark(ev_out *out) {
     memset(&rejected, 0, sizeof rejected);
     rejected.command = MONEY_SALES_COMMAND_TAKEN_UP_TO;
     rejected.reason = SALES_REJECT_BAD_TIME;
-    (void)sales_emit_rejected(out, &rejected);
+    if (sales_emit_rejected(out, &rejected, 0) != NULL) ev_commit(out);
 }
 
 static uint32_t nights_used(const money_sales_shared_sales *part) {
@@ -35,8 +35,14 @@ static bool turns_final(const sales_marks *marks, int32_t night, sales_change *c
     return sales_change_differs(change);
 }
 
-static uint32_t walk_nights(const sales_marks *marks, ev_out *out, uint32_t skip) {
-    uint32_t used = nights_used(marks->part), turned = 0;
+typedef struct sales_walk {
+    ev_out *out;
+    uint32_t skip;
+    uint32_t turned;
+} sales_walk;
+
+static void walk_nights(const sales_marks *marks, sales_walk *walk) {
+    uint32_t used = nights_used(marks->part);
     int32_t last = INT32_MIN;
     sales_change change;
     for (uint32_t position = 0; position < used; position++) {
@@ -44,15 +50,17 @@ static uint32_t walk_nights(const sales_marks *marks, ev_out *out, uint32_t skip
         if (position > 0 && night <= last) continue;
         last = night;
         if (!turns_final(marks, night, &change)) continue;
-        if (out != NULL && turned >= skip) sales_change_publish(&change, out);
-        turned++;
+        if (walk->out != NULL && walk->turned >= walk->skip) sales_change_publish(&change, walk->out);
+        walk->turned++;
     }
-    return turned;
 }
 
 static void publish_final_nights(const sales_marks *marks, ev_out *out) {
-    uint32_t turned = walk_nights(marks, NULL, 0);
-    (void)walk_nights(marks, out, turned > SALES_FIGURES_PER_MARK ? turned - SALES_FIGURES_PER_MARK : 0);
+    sales_walk counted = {.out = NULL};
+    sales_walk published = {.out = out};
+    walk_nights(marks, &counted);
+    if (counted.turned > SALES_FIGURES_PER_MARK) published.skip = counted.turned - SALES_FIGURES_PER_MARK;
+    walk_nights(marks, &published);
 }
 
 void sales_on_put_taken_up_to(const ev_view *view, const ev_head *head, const money_sales_mark *event, ev_out *out) {

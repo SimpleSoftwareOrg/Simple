@@ -22,7 +22,8 @@ bool mix_backfill_parse(args_reader *reader, int32_t tonight, mix_backfill_wante
                       .after = "."};
     args_field first;
     args_field last;
-    if (!args_known(reader, &keys)) return false;
+    args_known(reader, &keys);
+    if (args_failing(reader)) return false;
     first = args_old_spelling(reader, &from_field, "from");
     last = args_old_spelling(reader, &until_field, "to");
     (void)argday_day_2000(reader, &first, &wanted->from_night);

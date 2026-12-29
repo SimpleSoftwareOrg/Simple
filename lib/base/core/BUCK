@@ -11,6 +11,7 @@ c_library(
     headers = [
         "arena.h",
         "buf.h",
+        "narrow.h",
         "parse.h",
         "room.h",
         "str.h",
@@ -27,5 +28,7 @@ c_test(name = "buf_test", srcs = ["tests/buf_test.c"], deps = [":core"])
 c_test(name = "buf_truncate_test", srcs = ["tests/buf_truncate_test.c"], deps = [":core"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":core"])
+
+c_test(name = "narrow_test", srcs = ["tests/narrow_test.c"], deps = [":core"])
 
 c_test(name = "parse_test", srcs = ["tests/parse_test.c"], deps = [":core"])

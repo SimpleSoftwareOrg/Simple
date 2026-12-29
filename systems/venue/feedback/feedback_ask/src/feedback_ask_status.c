@@ -43,7 +43,7 @@ static void feedback_ask_send_status(const feedback_ask_run *run, feedback_set_s
 void feedback_ask_withdraw(const feedback_ask_run *run) {
     feedback_set_status request = {.call = *run->call, .status = FEEDBACK_STATUS_WITHDRAWN};
     core_str_t note = {NULL, 0};
-    (void)args_known(run->reader, &feedback_ask_withdraw_keys);
+    args_known(run->reader, &feedback_ask_withdraw_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     (void)argtext_feedback_line(run->reader, &feedback_ask_note_field, &note);
     if (feedback_ask_settled(run, request.request, 0u)) return;
@@ -92,7 +92,7 @@ static void feedback_ask_duplicate(const feedback_ask_run *run, feedback_set_sta
 void feedback_ask_status(const feedback_ask_run *run) {
     feedback_set_status request = {.call = *run->call};
     core_str_t note = {NULL, 0};
-    (void)args_known(run->reader, &feedback_ask_status_keys);
+    args_known(run->reader, &feedback_ask_status_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     feedback_ask_status_word(run, &request.status);
     feedback_ask_duplicate(run, &request);

@@ -71,7 +71,7 @@ static void check(hold_turn *turn, const project_row *row) {
 
 static const project_row *read_arguments(hold_turn *turn) {
     const project_row *row;
-    (void)args_known(&turn->reader, &argument_keys);
+    args_known(&turn->reader, &argument_keys);
     row = projectarg_read(&turn->reader, turn->projects, &turn->held.project);
     (void)args_string(&turn->reader, &note_field, &turn->note);
     check(turn, row);

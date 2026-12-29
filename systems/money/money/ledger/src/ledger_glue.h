@@ -33,14 +33,14 @@ typedef struct ledger_settlement {
 
 __attribute__((warn_unused_result)) const money_ledger_shared_ledger *ledger_read_ledger(const ev_view *view);
 
-__attribute__((warn_unused_result)) unsigned char *ledger_emit_money_ledger_entry_added(ev_out *out, const money_ledger_entry_added *event,
-                                                                                        uint32_t tail_bytes);
-__attribute__((warn_unused_result)) unsigned char *ledger_emit_money_ledger_entry_voided(ev_out *out, const money_ledger_entry_voided *event,
-                                                                                         uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ledger_emit_entry_added(ev_out *out, const money_ledger_entry_added *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ledger_emit_entry_voided(ev_out *out, const money_ledger_entry_voided *event,
+                                                                           uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ledger_emit_money_ledger_count_recorded(ev_out *out, const money_ledger_count_recorded *event,
                                                                                            uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool ledger_emit_money_ledger_rejected(ev_out *out, const money_ledger_rejected *event);
-__attribute__((warn_unused_result)) bool ledger_emit_money_answered_cash_write(ev_out *out, const money_answered_cash_write *event);
+__attribute__((warn_unused_result)) unsigned char *ledger_emit_money_answered_cash_write(ev_out *out, const money_answered_cash_write *event,
+                                                                                        uint32_t tail_bytes);
 
 void ledger_on_add(const ev_view *view, const ev_head *head, const money_ledger_add *event, ev_out *out);
 void ledger_on_void(const ev_view *view, const ev_head *head, const money_ledger_void *event, ev_out *out);
@@ -57,8 +57,8 @@ __attribute__((warn_unused_result)) uint32_t ledger_text_free(const money_ledger
 __attribute__((warn_unused_result)) uint32_t ledger_line_after(const money_ledger_shared_ledger *book, uint32_t entry);
 __attribute__((warn_unused_result)) ledger_settlement ledger_settlement_of(const money_ledger_shared_ledger *book, int32_t counted_cents, uint8_t flags);
 
-__attribute__((warn_unused_result)) bool ledger_refuse(ev_out *out, const ledger_request *request, uint8_t reason);
-__attribute__((warn_unused_result)) bool ledger_answer(ev_out *out, const ledger_request *request, uint32_t subject);
+void ledger_refuse(ev_out *out, const ledger_request *request, uint8_t reason);
+void ledger_answer(ev_out *out, const ledger_request *request, uint32_t subject);
 __attribute__((warn_unused_result)) bool ledger_emit_entry(ev_out *out, const money_ledger_entry_added *entry, const ledger_texts *texts);
 
 #endif

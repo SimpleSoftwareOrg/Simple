@@ -98,7 +98,8 @@ static void t_a_reader_that_did_not_open_reads_nothing(ctest_t *test) {
     uint64_t value = 7;
     CHECK(test, !open_text(&reader, &arena, &text, "[1]"));
     CHECK_EQ_U64(test, args_u64(&reader, &person, &value), ARGS_FAILED);
-    CHECK(test, !args_known(&reader, NULL));
+    args_known(&reader, NULL);
+    CHECK(test, args_failing(&reader));
     args_fail(&reader, "late");
     CHECK_EQ_U64(test, value, 7);
     CHECK_EQ_U64(test, core_buf_len(&text), 0);

@@ -120,7 +120,8 @@ static void read_key(mix_scheme_run *run) {
 bool mix_scheme_parse(mix_scheme_run *run) {
     args_keys keys = {.names = set_names, .count = SET_KEYS, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    if (!args_known(run->reader, &keys)) return false;
+    args_known(run->reader, &keys);
+    if (args_failing(run->reader)) return false;
     read_key(run);
     read_rows(run);
     if (!args_failing(run->reader) && !mix_scheme_has_room(run->book, &run->scratch->wanted.key)) {
@@ -132,5 +133,6 @@ bool mix_scheme_parse(mix_scheme_run *run) {
 bool mix_scheme_empty_args(const mix_scheme_run *run) {
     static const char *const none[1] = {""};
     args_keys keys = {.names = none, .count = 0, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ", .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }

@@ -10,7 +10,8 @@ static const args_field DESK_ASK_RENEW_LEASE = {.name = "lease_seq", .missing = 
 
 static bool desk_ask_parse_renew(const desk_ask_run *run, uint8_t job_id[ASSIST_ID_BYTES], uint64_t *lease_seq) {
     core_str_t job_hex = {NULL, 0};
-    if (!args_known(run->reader, &DESK_ASK_RENEW_KEYS)) return false;
+    args_known(run->reader, &DESK_ASK_RENEW_KEYS);
+    if (args_failing(run->reader)) return false;
     if (args_string(run->reader, &DESK_ASK_RENEW_JOB, &job_hex) != ARGS_GIVEN) return false;
     if (args_u64(run->reader, &DESK_ASK_RENEW_LEASE, lease_seq) != ARGS_GIVEN) return false;
     return desk_ask_parse_hex(job_hex, job_id, ASSIST_ID_BYTES, false);

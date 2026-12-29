@@ -46,7 +46,8 @@ void ask_shifts_read(const ask_shifts_run *run, staff_answered_shifts *answered)
 }
 
 bool ask_shifts_begin(const ask_shifts_run *run, const args_keys *keys) {
-    if (args_known(run->reader, keys)) return true;
+    args_known(run->reader, keys);
+    if (!args_failing(run->reader)) return true;
     ask_shifts_refuse(run);
     return false;
 }

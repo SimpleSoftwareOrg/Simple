@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/ask_cash/src/ask_cash_glue.h"
 
 typedef void (*ask_cash_tool)(ask_cash_run *run);
@@ -28,8 +29,7 @@ static void ask_cash_books_answer(const call_request *call, money_answered_cash_
                                   ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = ask_cash_emit_money_answered_cash_books(out, answered, (uint32_t)text.len);
+    if (core_narrow_u16(text.len, &answered->text_bytes)) tail = ask_cash_emit_books_answer(out, answered, answered->text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(out);
@@ -39,8 +39,7 @@ static void ask_cash_write_answer(const call_request *call, money_answered_cash_
                                   ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = ask_cash_emit_money_answered_cash_write(out, answered, (uint32_t)text.len);
+    if (core_narrow_u16(text.len, &answered->text_bytes)) tail = ask_cash_emit_write_answer(out, answered, answered->text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(out);

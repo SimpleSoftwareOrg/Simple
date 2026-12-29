@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/ask_cash/src/ask_cash_glue.h"
 
 static const char *const ask_cash_till_names[] = {"date", "before_count"};
@@ -59,7 +60,8 @@ static uint8_t ask_cash_night_refused(const ask_cash_run *run, int32_t night, co
     return MONEY_TILL_NO_CASH;
 }
 
-static uint8_t ask_cash_bookable(const ask_cash_run *run, int32_t night, money_answered_cash_write *answered) {
+static uint8_t ask_cash_bookable(const ask_cash_run *run, int32_t night, money_answered_cash_write *answered,
+                                 int32_t *cents) {
     const money_sales_shared_night *record = money_sales_shared_night_of(run->sales, night);
     uint32_t booked = money_ledger_shared_till_entry(run->ledger, night);
     uint8_t refused = ask_cash_night_refused(run, night, record);
@@ -69,7 +71,7 @@ static uint8_t ask_cash_bookable(const ask_cash_run *run, int32_t night, money_a
         ask_cash_already_booked(run, night, booked);
         return MONEY_TILL_ALREADY_BOOKED;
     }
-    if (record->cash_cents <= MONEY_ENTRY_MAX_CENTS) return ASK_CASH_BOOKABLE;
+    if (record->cash_cents <= MONEY_ENTRY_MAX_CENTS && core_narrow_i32(record->cash_cents, cents)) return ASK_CASH_BOOKABLE;
     ask_cash_too_much(run->text, night, record->cash_cents);
     return MONEY_TILL_TOO_MUCH;
 }
@@ -102,9 +104,9 @@ static core_str_t ask_cash_note(const ask_cash_run *run, int32_t night, const mo
     return core_buf_str(run->text);
 }
 
-static void ask_cash_book(const ask_cash_run *run, int32_t night, bool before_count) {
+static void ask_cash_book(const ask_cash_run *run, int32_t night, int32_t cents, bool before_count) {
     const money_sales_shared_night *record = money_sales_shared_night_of(run->sales, night);
-    ask_cash_draft draft = {.request = {.night = night, .amount_cents = (int32_t)record->cash_cents,
+    ask_cash_draft draft = {.request = {.night = night, .amount_cents = cents,
                                         .direction = LEDGER_SHARED_IN, .kind = LEDGER_SHARED_KIND_INCOME,
                                         .category = LEDGER_SHARED_CATEGORY_OPERATIONS, .till = MONEY_TILL_BOTH},
                             .counterparty = core_str_from_cstr(ask_cash_pos_cash), .before_count = before_count};
@@ -115,19 +117,20 @@ static void ask_cash_book(const ask_cash_run *run, int32_t night, bool before_co
 void ask_cash_till(ask_cash_run *run) {
     money_answered_cash_write answered = {.outcome = MONEY_WRITE_NOT_BOOKED};
     int32_t night = 0;
+    int32_t cents = 0;
     bool before_count = false;
-    (void)ask_cash_keys(run, ask_cash_till_names, 2);
-    if (ask_cash_write_date(run, "date: required.", &night) == ARGS_GIVEN) (void)ask_cash_write_night_ok(run, night);
-    ask_cash_flag(run, &ask_cash_till_before, &before_count);
-    if (args_failing(run->reader)) {
+    bool given = ask_cash_keys(run, ask_cash_till_names, sizeof ask_cash_till_names / sizeof ask_cash_till_names[0]) &&
+                 ask_cash_write_date(run, "date: required.", &night) == ARGS_GIVEN && ask_cash_write_night_ok(run, night) &&
+                 ask_cash_flag(run, &ask_cash_till_before, &before_count);
+    if (!given) {
         ask_cash_refuse(run);
         return;
     }
     answered.night = night;
-    answered.reason = ask_cash_bookable(run, night, &answered);
+    answered.reason = ask_cash_bookable(run, night, &answered, &cents);
     if (answered.reason != ASK_CASH_BOOKABLE) {
         ask_cash_not_booked(run, &answered);
         return;
     }
-    ask_cash_book(run, night, before_count);
+    ask_cash_book(run, night, cents, before_count);
 }

@@ -43,7 +43,8 @@ static void t_raw_keeps_control_bytes_and_an_empty_key(ctest_t *test) {
 static void t_sync_run_null_system_is_a_wrong_type(ctest_t *test) {
     args_reader *reader = args_kit_open("{\"system\":null}");
     core_str_t system = {NULL, 0};
-    CHECK(test, args_known(reader, &sync_run_keys));
+    args_known(reader, &sync_run_keys);
+    CHECK(test, !args_failing(reader));
     CHECK_EQ_U64(test, args_string(reader, &sync_system_field, &system), ARGS_FAILED);
     CHECK_EQ_STR(test, args_kit_text(), "Bad argument system: it must be a string.");
     CHECK(test, system.ptr == NULL);
@@ -58,7 +59,7 @@ static const char *sync_run_answer(const char *json) {
     args_reader *reader = args_kit_open(json);
     core_str_t system = {NULL, 0};
     if (sync_run_leading_system_is_wrong(reader)) (void)args_string(reader, &sync_system_field, &system);
-    (void)args_known(reader, &sync_run_keys);
+    args_known(reader, &sync_run_keys);
     (void)args_string(reader, &sync_system_field, &system);
     return args_kit_text();
 }

@@ -14,7 +14,7 @@ static bool begin_step(explorebook_step_ctx *ctx, const ev_view *view, const ev_
 
 static void sync_rules_and_wake(const explorebook_step_ctx *ctx, uint32_t wake_s) {
     explorebook_sync_rules(ctx);
-    (void)clockwake_after_step(ctx->out, ev_view_kind(ctx->view, EXPLOREBOOK_BIND_CLOCK_WAKE),
+    clockwake_after_step(ctx->out, ev_view_kind(ctx->view, EXPLOREBOOK_BIND_CLOCK_WAKE),
                                explorebook_need(&ctx->scratch->after, ctx->head->time_us), wake_s);
 }
 
@@ -225,7 +225,7 @@ void explorebook_on_clock_tick(const ev_view *view, const ev_head *head, const c
     if (!begin_step(&ctx, view, head, out)) return;
     explorebook_book_on_clock_tick(&ctx.scratch->after, head, event);
     explorebook_sync_rules(&ctx);
-    (void)clockwake_after_tick(out, ev_view_kind(view, EXPLOREBOOK_BIND_CLOCK_WAKE),
+    clockwake_after_tick(out, ev_view_kind(view, EXPLOREBOOK_BIND_CLOCK_WAKE),
                                explorebook_need(&ctx.scratch->after, head->time_us), event);
 }
 
@@ -233,7 +233,7 @@ void explorebook_on_started(const ev_view *view, const ev_head *head, const ev_s
     explorebook_step_ctx ctx;
     if (!begin_step(&ctx, view, head, out)) return;
     explorebook_book_on_started(&ctx.scratch->after, head, event);
-    (void)clockwake_after_start(out, ev_view_kind(view, EXPLOREBOOK_BIND_CLOCK_WAKE),
+    clockwake_after_start(out, ev_view_kind(view, EXPLOREBOOK_BIND_CLOCK_WAKE),
                                 explorebook_need(&ctx.scratch->after, head->time_us));
 }
 

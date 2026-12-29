@@ -60,7 +60,7 @@ const args_keys *ask_lines_keys_of(const char *const *names, uint8_t count, args
 
 void ask_lines_known(const ask_lines_run *run, const char *const *names, uint8_t count) {
     args_keys keys;
-    (void)args_known(run->reader, ask_lines_keys_of(names, count, &keys));
+    args_known(run->reader, ask_lines_keys_of(names, count, &keys));
 }
 
 static bool ask_lines_ticket_holds(const call_request *call) {

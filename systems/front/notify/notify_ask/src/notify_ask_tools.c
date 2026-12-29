@@ -72,7 +72,7 @@ static void notify_ask_status(const notify_ask_run *run, notify_answered *answer
 void notify_ask_list(const notify_ask_run *run) {
     uint64_t offset = 0;
     notify_answered answered = {.show = NOTIFY_SHOW_OPEN};
-    (void)args_known(run->reader, &notify_ask_list_keys);
+    args_known(run->reader, &notify_ask_list_keys);
     notify_ask_status(run, &answered);
     notify_ask_dates(run, &answered);
     (void)args_u64(run->reader, &notify_ask_offset_field, &offset);
@@ -109,7 +109,7 @@ static void notify_ask_send(const notify_ask_run *run, uint32_t notification, co
 void notify_ask_mark(const notify_ask_run *run) {
     uint64_t notification = 0;
     core_str_t note = {NULL, 0};
-    (void)args_known(run->reader, &notify_ask_mark_keys);
+    args_known(run->reader, &notify_ask_mark_keys);
     if (args_u64(run->reader, &notify_ask_id_field, &notification) == ARGS_GIVEN && run->list != NULL &&
         alerts_get(run->list, (uint32_t)notification) == NULL) {
         notify_ask_unknown(run, notification);
