@@ -1,8 +1,10 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
 static const char *const column_binding[] = {"@path"};
-static const char *const column_call[] = {"@call", "args"};
-static const char *const column_pattern[] = {"value"};
+static const rows_field column_page[] = {
+    {.name = "/page/today", .kind = ROWS_COLUMN_DAY, .label = "today", .fact = "today in the club's own time"},
+    {.name = "/page/now", .kind = ROWS_COLUMN_MOMENT, .label = "now", .fact = "the time of this answer in the club's own time"},
+};
 
 static screendoc_column column_refused(const screendoc_spot *spot, const screendoc_reason *reason) {
     screendoc_refuse(spot->judge, spot->where, reason);
@@ -46,7 +48,7 @@ static screendoc_column column_in_row(const screendoc_spot *spot, core_str_t pat
     const rows_field *field = rows_table_column(part->table, part->shape, path);
     const rows_list *list = rows_table_list(part->table, part->shape, path);
     screendoc_mark_shown(&spot->judge->doc->sources[part->source], field, list);
-    if (field != NULL) return (screendoc_column){.known = true, .kind = field->kind};
+    if (field != NULL) return (screendoc_column){.known = true, .kind = field->kind, .field = field};
     if (list == NULL) return (screendoc_column){0};
     return (screendoc_column){
         .known = true, .list = true, .table = part->table, .shape = list->shape, .scope = SCREENDOC_ROW, .source = part->source};
@@ -65,11 +67,23 @@ static screendoc_column column_of_row(const screendoc_spot *spot, core_str_t pat
     return column_refused(spot, &reason);
 }
 
-screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t text) {
+static screendoc_column column_of_page(const screendoc_spot *spot, core_str_t path) {
+    static const char *const names[] = {"/page/today", "/page/now"};
+    for (uint32_t index = 0; index < sizeof column_page / sizeof *column_page; index++) {
+        const rows_field *field = &column_page[index];
+        if (core_str_eq(path, core_str_from_cstr(field->name))) return (screendoc_column){.known = true, .kind = field->kind, .field = field};
+    }
+    screendoc_reason reason = {.before = "the page has no ", .given = path, .after = ". It has: ", .names = screendoc_names_text(names, 2)};
+    return column_refused(spot, &reason);
+}
+
+screendoc_column screendoc_column_inner(const screendoc_spot *spot, core_str_t text, bool inner) {
     if (text.ptr == NULL || text.len == 0) return column_refused(spot, &(screendoc_reason){.before = "needs a path as text.", .after = ""});
     bool top = text.ptr[0] == '/';
-    if (spot->part->scope == SCREENDOC_TOP) {
+    if (screendoc_page_fact(text)) return column_of_page(spot, text);
+    if (spot->part->scope == SCREENDOC_TOP || inner) {
         if (top) return column_of_source(spot, text);
+        if (spot->part->scope != SCREENDOC_TOP) return column_of_row(spot, text);
         screendoc_reason reason = {.before = "", .given = text};
         reason.after = " is a path inside a row, but this part is not inside a list. Start with /source/rows.";
         return column_refused(spot, &reason);
@@ -80,62 +94,12 @@ screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t t
     return column_refused(spot, &reason);
 }
 
-static void column_words(const screendoc_spot *spot, const screendoc_column *column) {
-    if (!column->known) return;
-    if (column->list) {
-        screendoc_say(spot->judge, spot->where, "is given a list, not a value. A list goes into children: {\"path\":\"...\",\"componentId\":\"...\"}.");
-    }
-    if (column->kind == ROWS_COLUMN_PICTURE) screendoc_say(spot->judge, spot->where, "the address of a picture is not shown as text.");
-    if (column->kind == ROWS_COLUMN_LINK) screendoc_say(spot->judge, spot->where, "a link is not shown as text. A button takes it: _go.");
-}
-
-static void column_formatted(const screendoc_spot *spot, const json_value_t *given) {
-    core_str_t left = screendoc_pattern(given);
-    screendoc_piece piece;
-    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(column_call, 2))) return;
-    if (!screendoc_only(spot->judge, spot->where, screendoc_get(given, "args"), screendoc_names_text(column_pattern, 1))) return;
-    if (!core_str_eq(screendoc_text(screendoc_get(given, "@call")), core_str_from_cstr("formatString")) || left.ptr == NULL) {
-        screendoc_say(spot->judge, spot->where, "the only function here is formatString, with args.value as text.");
-        return;
-    }
-    screendoc_literal(spot->judge, spot->where, left);
-    while (screendoc_piece_next(&left, &piece)) {
-        if (piece.open) {
-            screendoc_say(spot->judge, spot->where, "only the path of a column stands between ${ and }, without a \\ before it.");
-            return;
-        }
-        if (!piece.bound) continue;
-        screendoc_column column = screendoc_column_named(spot, piece.path);
-        column_words(spot, &column);
-    }
+screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t path) {
+    return screendoc_column_inner(spot, path, false);
 }
 
 static bool column_bound(const json_value_t *given) {
     return json_type(given) == JSON_OBJECT && screendoc_get(given, "@path") != NULL;
-}
-
-void screendoc_path_only(const screendoc_spot *spot, const json_value_t *given) {
-    if (!column_bound(given)) {
-        screendoc_say(spot->judge, spot->where, "must be a path to a column, {\"@path\":\"...\"}, never fixed text.");
-        return;
-    }
-    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(column_binding, 1))) return;
-    screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, "@path")));
-    column_words(spot, &column);
-}
-
-void screendoc_words(const screendoc_spot *spot, const json_value_t *given) {
-    if (json_type(given) == JSON_STRING) {
-        screendoc_literal(spot->judge, spot->where, screendoc_text(given));
-    } else if (column_bound(given)) {
-        if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(column_binding, 1))) return;
-        screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, "@path")));
-        column_words(spot, &column);
-    } else if (screendoc_get(given, "@call") != NULL) {
-        column_formatted(spot, given);
-    } else {
-        screendoc_say(spot->judge, spot->where, "must be text, {\"@path\":\"...\"} or a formatString.");
-    }
 }
 
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given) {

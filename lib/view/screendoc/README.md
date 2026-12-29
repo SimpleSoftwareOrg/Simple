@@ -16,8 +16,27 @@ picture that is not a picture column; a path of the top inside a row (it would b
 columns of the same names, or are not identities or switches; a part with no place or two; written addresses, telephone numbers and marks
 nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
 
-A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`, and may have a size, `juiSize` (`title` or `figure`): all stand written in the screen. A row whose
-colour depends on its state is a short list for each state.
+A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`, and may have a size, `juiSize` (`title` or `figure`): all stand written in the screen. A
+`juiTone` may be chosen by `juiChoose` or `juiPick` when every result is a written tone, or
+an empty text for no tone.
+
+## Functions and facts
+
+A setting that shows words takes text, a path, or a function: `{"@call": "juiSum", "args": {...}}`, nested, and `${formatNumber(value: guests)}` inside the
+text of `formatString`. `src/screendoc_functions.c` is the table: what each function takes and gives. What is not in it is refused. A column with a
+`fact` (`lib/view/rows`) is a raw value, and its kind decides where it may go:
+
+- **What is shown is written.** A bare number, cents, a day, a state or a yes and no is refused with the name of the function that writes it. A column
+  without a `fact` is finished words of the server: it is shown as it is and cannot be calculated with.
+- **Like goes with like.** Money is added to money, a day is compared with a day, never two words. An amount of money is never written in a screen, only
+  numbers for units and limits. A word compared with a state, or named in `from` of `juiPick`, is one of its `states`; without `otherwise` all of them are there.
+- **Not known stays not known.** `juiKnown` gives words, never a number; `unknown` of `juiChoose` too. `not` stands only around `required`, because it
+  would turn a comparison that is not known into a yes.
+- **Lists.** `juiSum`, `juiCount`, `juiSmallest` and `juiLargest` take a list of the row or, from anywhere, of a source: `/costs/rows`. Between `${` and `}` a path from the
+  top stands alone; a function over one is written as JSON, because the page renames such paths.
+- `/page/today` (a day) and `/page/now` (a day with a time) are there everywhere, also in rows.
+- `juiShown` of a Column takes a yes or no. A setting that wants a day (the catalogue of JUI says "ISO 8601") takes a day of the data as it is.
+- One setting holds at most 128 values, paths and functions.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
   letters. U+200D passes only between two emoji, U+FE0F only where an emoji has it (`json_utf8_in_emoji`).
