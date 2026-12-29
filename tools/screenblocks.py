@@ -34,6 +34,7 @@ WAY_OUT = f"take the lock of main, then run write again (git checkout origin/mai
 KINDS = ("block", "page", "setting", "source")
 FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
 DOCUMENT_BYTES, DOCUMENT_PARTS = 16384, 160
+STRING_BYTES = 4095
 NAMED_FAMILIES, KIND_BYTES = {"knowhow"}, 40
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
@@ -356,6 +357,25 @@ def literal_lines(text):
     return [f'    "{line}"' for line in lines + [line]]
 
 
+def number_lines(text):
+    lines, line = [], ""
+    for byte in list(text.encode()) + [0]:
+        sign = f"{byte}," if byte < 128 else f"'\\{byte:03o}',"
+        if len(line) + len(sign) > LITERAL:
+            lines.append(line)
+            line = ""
+        line += sign
+    return [f"    {line}" for line in lines + [line]]
+
+
+def document_lines(name, text):
+    """One C string. A longer one than every compiler has to take stands there as the numbers of its bytes."""
+    if len(text.encode()) <= STRING_BYTES:
+        lines = [f"static const char {name}[] ="] + literal_lines(text)
+        return lines[:-1] + [lines[-1] + ";"]
+    return [f"static const char {name}[] = {{"] + number_lines(text) + ["};"]
+
+
 def need_words(terms, any_of, where):
     if terms in (["basic"], ["own"], ["owner"]):
         return f"{{.kind = SCREENBLOCK_{terms[0].upper()}, .rule = SCREENBLOCK_ALL}}"
@@ -618,12 +638,10 @@ def drawn_parts(blocks, lock):
         if "document" not in block:
             continue
         name = f"face_block_{block['name']}"
-        text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block, block["document"]))
-        text[-1] += ";"
+        text = document_lines(f"{name}_document", document_of(block, block["document"]))
         for key in ("narrow", "pressed"):
             if key in block:
-                text += [f"static const char {name}_{key}[] ="] + literal_lines(document_of(block, other_parts(block, key)))
-                text[-1] += ";"
+                text += document_lines(f"{name}_{key}", document_of(block, other_parts(block, key)))
         text += source_lines(block, name) + [""]
         if used + len(text) + 2 > FILE_LINES:
             parts.append([])

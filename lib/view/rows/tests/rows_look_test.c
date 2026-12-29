@@ -99,6 +99,7 @@ static void t_one_read_answers_in_both_modes(ctest_t *test) {
     rows_data data;
     char digits[ROWS_DIGITS_BYTES];
     rows_place place = {0};
+    int64_t cents = 0;
     uint32_t bytes = rows_prepare(&reply, look_text_conn, &fixed);
     rows_fill_asked(&reply, &fixed, look_tail);
     CHECK_EQ_STR(test, look_words(bytes), "Night 0: -0.05 EUR ZQ-HIDDEN-MARK\nNight 1: -0.05 EUR ZQ-HIDDEN-MARK\n");
@@ -108,6 +109,7 @@ static void t_one_read_answers_in_both_modes(ctest_t *test) {
     CHECK_EQ_U64(test, look_rows(&data), 2);
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, core_str_eq(rows_data_text(&data, place, core_str_from_cstr("sum"), digits), core_str_from_cstr("-0.05")));
+    CHECK(test, rows_data_number(&data, place, core_str_from_cstr("sum"), &cents) && cents == -5);
     CHECK_EQ_STR(test, look_words(fixed.bytes), "not rendered");
 }
 

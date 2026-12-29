@@ -58,15 +58,15 @@ static bool rules_links(const screendoc_rules *rules) {
 }
 
 static bool rules_columns(const screendoc_read *read) {
-    const rows_field *says = rows_table_column(read->table, read->table->shape, core_str_from_cstr(read->says));
     for (uint32_t index = 0; index < read->choose_count; index++) {
         if (rows_table_column(read->table, read->table->shape, core_str_from_cstr(read->choose[index])) == NULL) return false;
     }
-    return says != NULL && says->kind == ROWS_COLUMN_WORDS;
+    if (read->says == NULL) return rows_table_facts(read->table);
+    return rules_text(read->says) && rows_table_column(read->table, read->table->shape, core_str_from_cstr(read->says)) != NULL;
 }
 
 static bool rules_read(const screendoc_rules *rules, const screendoc_read *read) {
-    if (!rules_text(read->name) || !rules_text(read->says) || !rows_table_sound(read->table)) return false;
+    if (!rules_text(read->name) || !rows_table_sound(read->table)) return false;
     if (read->table->column_count > SCREENDOC_COLUMNS_MAX || read->table->list_count > SCREENDOC_LISTS_MAX) return false;
     if (rows_closed_why(rules->closed, rules->closed_count, core_str_from_cstr(read->name)) != NULL) return false;
     return rules_arguments(read) && rules_columns(read);
