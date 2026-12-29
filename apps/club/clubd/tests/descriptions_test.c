@@ -8,6 +8,9 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/arena.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/mod/mcpserve/mcpserve.h"
+#include "lib/view/declare/declare.h"
 
 enum { CLIENT_KEEPS = 2048, ARENA_BYTES = 8388608 };
 
@@ -31,14 +34,20 @@ static const json_value_t *member(const json_value_t *object, const char *key) {
     return json_obj_get(object, core_str_from_cstr(key));
 }
 
-static const json_value_t *listed_tools(core_arena_t *arena) {
+static core_str_t list_answer(void) {
+    static const core_str_t none = {NULL, 0};
     hostsim_request request = {.token = hostsim_token("caller01")};
-    const json_value_t *root = NULL;
     uint32_t client;
     request.body = core_str_from_cstr(TOOLS_LIST);
     client = hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
-    if (client == 0 || !clubd_kit_quiet() || clubd_kit_status_of(client) != 200) return NULL;
-    if (json_parse(arena, hostsim_body_of(&clubd_kit_sim, client), NULL, &root, NULL) != JSON_OK) return NULL;
+    if (client == 0 || !clubd_kit_quiet() || clubd_kit_status_of(client) != 200) return none;
+    return hostsim_body_of(&clubd_kit_sim, client);
+}
+
+static const json_value_t *listed_tools(core_arena_t *arena) {
+    const json_value_t *root = NULL;
+    core_str_t answer = list_answer();
+    if (answer.len == 0 || json_parse(arena, answer, NULL, &root, NULL) != JSON_OK) return NULL;
     return member(member(root, "result"), "tools");
 }
 
@@ -94,6 +103,17 @@ static void t_a_long_family_description_names_every_action_before_the_cut(ctest_
     CHECK(test, clubd_kit_stopped());
 }
 
+static void t_a_full_tool_list_still_fits_the_answer(ctest_t *test) {
+    uint64_t declared = declare_tables_list_bytes(club_tables, CLUB_TABLES);
+    uint64_t answered;
+    CHECK(test, serving());
+    answered = list_answer().len;
+    CHECK(test, declared > 0 && answered > 0);
+    CHECK(test, answered * ENDPOINTS_LIST_MAX < declared * MCPSERVE_BODY_BYTES);
+    CHECK(test, clubd_kit_stopped());
+}
+
 CTEST_SUITE("clubd_descriptions",
+            {"a_full_tool_list_still_fits_the_answer", t_a_full_tool_list_still_fits_the_answer},
             {"a_long_family_description_names_every_action_before_the_cut",
              t_a_long_family_description_names_every_action_before_the_cut})

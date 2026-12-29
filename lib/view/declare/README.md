@@ -106,7 +106,7 @@ endpoints with one path. A table that passes writes every row, and the reader ac
 `declare_table_check` problem, with `first_table` set; `DECLARE_E_SHARED` for a tool name held by tools of two
 tables; `DECLARE_E_UNRUN` for an action whose `tool` names no declared tool, then for a tool named by no action
 or by two (the tool, and the second action); `DECLARE_E_LIST` when the strings `tools/list` is built from are more than
-`ENDPOINTS_LIST_MAX` 131,072 bytes in all (`declare_tables_list_bytes`, the same sum as the endpoint table keeps). Retired rows (an empty name) are skipped; names compare byte for byte.
+`ENDPOINTS_LIST_MAX` 196,608 bytes in all (`declare_tables_list_bytes`, the same sum as the endpoint table keeps). Retired rows (an empty name) are skipped; names compare byte for byte.
 On `DECLARE_FINE` `*clash` is all zero.
 
 A schema of a tool that a family runs leaves out `additionalProperties` at its own end: `lib/fmt/mcp` writes it once for the whole family and

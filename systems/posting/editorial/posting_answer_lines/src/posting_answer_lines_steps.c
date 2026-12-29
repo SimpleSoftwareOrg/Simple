@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
@@ -117,7 +116,7 @@ void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand
 void posting_answer_lines_put_step_of(posting_view_buf *buf, const post_stand *stand, const char *action,
                                       const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", action);
-    if (strcmp(action, "resolve") == 0 && stand->record != NULL) {
+    if (core_str_same(action, "resolve") && stand->record != NULL) {
         posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", stand->record->pub_id);
     } else {
         posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", post_id);
