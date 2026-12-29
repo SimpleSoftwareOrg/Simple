@@ -60,6 +60,12 @@ static uint32_t append_text(buildgraph *graph, core_str_t text) {
     return place;
 }
 
+static bool room_for_text(buildgraph_maker *maker, core_str_t text) {
+    const bool fits = maker->text_count < BUILDGRAPH_TEXTS_MOST && text.len <= UINT16_MAX &&
+                      text.len + 2u <= BUILDGRAPH_TEXT_BYTES - maker->graph->text_bytes;
+    return fits || buildgraph_refuse(maker, BUILDGRAPH_FULL, (core_str_t){0});
+}
+
 uint32_t buildgraph_put_text(buildgraph_maker *maker, core_str_t text) {
     buildgraph *graph = maker->graph;
     uint32_t bucket = hash_text(text) % BUILDGRAPH_BUCKETS;
@@ -69,11 +75,7 @@ uint32_t buildgraph_put_text(buildgraph_maker *maker, core_str_t text) {
         if (core_str_eq(buildgraph_text(graph, placed), text)) return placed;
         bucket = (bucket + 1u) % BUILDGRAPH_BUCKETS;
     }
-    if (maker->text_count >= BUILDGRAPH_TEXTS_MOST || text.len > UINT16_MAX ||
-        text.len + 2u > BUILDGRAPH_TEXT_BYTES - graph->text_bytes) {
-        buildgraph_refuse(maker, BUILDGRAPH_FULL, (core_str_t){0});
-        return 0;
-    }
+    if (!room_for_text(maker, text)) return 0;
     maker->text_count++;
     maker->work->buckets[bucket] = append_text(graph, text);
     return maker->work->buckets[bucket];

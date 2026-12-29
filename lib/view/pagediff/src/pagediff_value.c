@@ -26,8 +26,12 @@ bool pagediff_is(core_str_t text, const char *other) {
     return core_str_eq(text, core_str_from_cstr(other));
 }
 
-bool pagediff_fail(pagediff_side *side, pagediff_state state) {
+void pagediff_mark(pagediff_side *side, pagediff_state state) {
     if (side->state == PAGEDIFF_READ) side->state = state;
+}
+
+bool pagediff_fail(pagediff_side *side, pagediff_state state) {
+    pagediff_mark(side, state);
     return false;
 }
 
@@ -43,7 +47,7 @@ core_str_t pagediff_keep(pagediff_side *side, core_str_t text) {
     char *target;
     if (text.len == 0) return (core_str_t){NULL, 0};
     if (text.len > PAGEDIFF_PAGE_BYTES - side->pool_used) {
-        pagediff_fail(side, PAGEDIFF_TOO_MANY);
+        pagediff_mark(side, PAGEDIFF_TOO_MANY);
         return (core_str_t){NULL, 0};
     }
     target = side->pool + side->pool_used;
@@ -56,7 +60,7 @@ uint32_t pagediff_add(pagediff_side *side, jpull_kind_t kind, core_str_t text) {
     core_str_t kept = {NULL, 0};
     uint32_t index;
     if (side->value_count >= PAGEDIFF_VALUES_MOST) {
-        pagediff_fail(side, PAGEDIFF_TOO_MANY);
+        pagediff_mark(side, PAGEDIFF_TOO_MANY);
         return 0;
     }
     if (text.len > 0) {
@@ -207,7 +211,7 @@ uint32_t pagediff_parse(pagediff_room *room, pagediff_side *side, core_str_t lin
     parse_run run = {.side = side, .open = open};
     jpull_kind_t kind;
     if (!jpull_init(&room->pull, room->scratch, sizeof room->scratch, &limits) || !jpull_feed(&room->pull, line, true)) {
-        pagediff_fail(side, PAGEDIFF_NOT_JSON);
+        pagediff_mark(side, PAGEDIFF_NOT_JSON);
         return 0;
     }
     for (;;) {

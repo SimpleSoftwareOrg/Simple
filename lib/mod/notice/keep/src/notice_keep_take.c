@@ -29,13 +29,13 @@ static void say_kept(notice_keep_job *job, const notice_kept *kept, ev_bytes tai
 
 static void say_closed(notice_keep_job *job, const notice_closed *closed) {
     keep_book_on_closed(job->book, &job->head, closed);
-    if (job->out != NULL) keep_emit_closed(job->out, closed);
+    if (job->out != NULL && !keep_emit_closed(job->out, closed)) job->out = NULL;
 }
 
 void notice_keep_refuse(notice_keep_job *job, const notice_raise *raise, uint8_t reason) {
     notice_refused refused = {.kind = raise->kind, .request = NOTICE_REQUEST_RAISE, .reason = reason};
     memcpy(refused.subject, raise->subject, sizeof refused.subject);
-    if (job->out != NULL) keep_emit_refused(job->out, &refused);
+    if (job->out != NULL && !keep_emit_refused(job->out, &refused)) job->out = NULL;
 }
 
 static bool same_content(const notice_keep_job *job, uint32_t place, const entry_wish *wish) {

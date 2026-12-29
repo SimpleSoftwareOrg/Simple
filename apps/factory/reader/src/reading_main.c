@@ -17,7 +17,7 @@ int main(int count, char **words) {
     if (count != 3) return refused("usage: factory-reading BASE PATCH < READING");
     const size_t bytes = fread(main_text, 1, sizeof main_text, stdin);
     if (ferror(stdin) != 0) return refused("the reading cannot be read");
-    core_buf_init(&answer, main_answer, sizeof main_answer);
+    CORE_BUF_START(&answer, main_answer);
     const reading_words given = {core_str_from_cstr(words[1]), core_str_from_cstr(words[2]), {main_text, bytes}};
     const reading_code code = reading_answer(&main_form, &given, &answer);
     if (code == READING_WRONG_WORDS) return refused("BASE has 40 and PATCH 64 lowercase hex digits");

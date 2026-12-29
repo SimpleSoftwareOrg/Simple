@@ -95,7 +95,7 @@ static bool tree_link_member(link_walk *walk, uint32_t member) {
 void pagediff_link(pagediff_side *side) {
     uint32_t root = tree_find_part(side, pagediff_text_of("root"));
     if (root == 0) {
-        pagediff_fail(side, PAGEDIFF_NO_ROOT);
+        pagediff_mark(side, PAGEDIFF_NO_ROOT);
         return;
     }
     side->parts[root].is_reached = true;

@@ -19,6 +19,7 @@ enum { MCPWRAP_STATUS_BAD_REQUEST = 400, MCPWRAP_STATUS_INTERNAL = 500, MCPWRAP_
 bool mcpwrap_buffer_fresh(const core_buf_t *buffer);
 bool mcpwrap_view_sound(const mcpwrap_server *server);
 void mcpwrap_start(mcpwrap_server *server, uint8_t phase, mcpwrap_out *out);
+void mcpwrap_mark_failed(mcpwrap_out *out);
 bool mcpwrap_refuse(mcpwrap_out *out);
 
 #endif

@@ -98,7 +98,7 @@ static void view_export_put_waiver(rows *builder, const view_export_inputs *read
                                   .of_account = mark->item == BOOKS_ITEM_STATEMENTS, .report = mark->report};
     waiver.day = eutime_local_day(mark->decided_utc, VIEW_EXPORT_UTC_OFFSET_S);
     waiver.note = view_export_note_of(mark->note, sizeof mark->note);
-    if (waiver.of_account) bankbook_account_label(reads->book, mark->subject, &waiver.subject_label);
+    if (waiver.of_account) waiver.subject_label = bankbook_account_label(reads->book, mark->subject);
     if (!waiver.of_account) waiver.subject_label = fiscal_device_label(reads->fiscal, mark->subject);
     rows_begin(builder, VIEW_EXPORT_SHAPE_LINE);
     rows_literal(builder, "Waived: ");

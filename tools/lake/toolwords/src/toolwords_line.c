@@ -60,7 +60,7 @@ static void put_tail(core_buf_t *line, const toolwords_call *call, const worktre
 bool toolwords_write_row(toolwords *words, const toolwords_call *call, const worktree_answered *answered) {
     char text[TOOLWORDS_LINE_BYTES];
     core_buf_t line;
-    core_buf_init(&line, text, sizeof text);
+    CORE_BUF_START(&line, text);
     put_head(&line, call);
     put_tail(&line, call, answered);
     if (core_buf_overflow(&line) || !words->args.write(words->args.context, core_buf_cstr(&line), core_buf_len(&line))) {

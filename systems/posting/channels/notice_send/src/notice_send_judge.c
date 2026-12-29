@@ -61,7 +61,7 @@ notice_send_verdict notice_send_judge(const notice_send_answer *answer, void *ar
     bool said_ok = false;
     if (answer->event->outcome != 0u) return judge_driver(answer->event);
     if (status >= 500u) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_NO_ANSWER);
-    core_arena_init(&room, arena, arena_bytes);
+    if (!core_arena_init(&room, arena, arena_bytes)) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_UNREADABLE);
     if (json_parse(&room, answer->body, NULL, &root, NULL) == JSON_OK &&
         json_get_bool(json_obj_get(root, core_str_from_cstr("ok")), &said_ok)) {
         if (said_ok && status == 200u) return judge_sent(root, answer->chat_id);

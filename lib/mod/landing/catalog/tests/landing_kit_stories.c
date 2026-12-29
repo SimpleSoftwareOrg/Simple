@@ -29,7 +29,7 @@ static bool keep(landing_kit_line *line) {
 static bool of_another_catalog(core_str_t text) {
     static const char *const names[] = {"rt.", "clock.", "proc.", "io."};
     core_str_t name;
-    core_str_split_once(text, word(" "), NULL, &name);
+    core_str_halve(text, word(" "), NULL, &name);
     for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
         if (core_str_starts_with(name, word(names[index]))) return true;
     }
@@ -42,7 +42,7 @@ static bool read_record(core_str_t text, landing_kit_line *line) {
     if (of_another_catalog(rest)) {
         core_str_t number;
         line->kind = LANDING_KIT_OTHER;
-        core_str_split_once(rest, word(" "), &number, NULL);
+        core_str_halve(rest, word(" "), &number, NULL);
         return core_parse_u64(number, &line->number);
     }
     return landing_kit_read(rest, &record) && keep(line);

@@ -26,10 +26,8 @@ static core_str_t count_value(const json_value_t *row, core_str_t path) {
     const json_value_t *value = json_obj_get(row, path);
     core_str_t words = {0};
     bool state = false;
-    json_get_str(value, &words);
-    json_number_text(value, &words);
-    if (json_get_bool(value, &state)) words = core_str_from_cstr(state ? "true" : "false");
-    return words;
+    if (json_get_bool(value, &state)) return core_str_from_cstr(state ? "true" : "false");
+    return json_get_str(value, &words) || json_number_text(value, &words) ? words : (core_str_t){0};
 }
 
 screendoc_size screendoc_words_size(const json_value_t *words, const json_value_t *row, size_t width) {

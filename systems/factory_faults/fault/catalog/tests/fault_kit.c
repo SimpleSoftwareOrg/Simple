@@ -94,7 +94,7 @@ static bool put_fields(fault_kit_record *record, core_str_t rest) {
         core_str_t pair;
         core_str_t name;
         core_str_t value;
-        core_str_split_once(rest, word(" "), &pair, &rest);
+        core_str_halve(rest, word(" "), &pair, &rest);
         if (!core_str_split_once(pair, word("="), &name, &value) || !put_field(record, name, value)) return false;
     }
     return true;
@@ -113,7 +113,7 @@ static bool put_texts(fault_kit_record *record, core_str_t rest) {
         if (layout->fields[index].role != EV_TAIL_PART) continue;
         memcpy(&bytes, record->bytes + layout->fields[index].offset, sizeof bytes);
         if (bytes == 0) continue;
-        core_str_split_once(rest, word("; "), &text, &rest);
+        core_str_halve(rest, word("; "), &text, &rest);
         if (text.len != bytes || record->length + text.len >= sizeof record->bytes) return false;
         memcpy(record->bytes + record->length, text.ptr, text.len);
         record->length += bytes;
@@ -133,10 +133,10 @@ bool fault_kit_read(core_str_t line, fault_kit_record *record) {
     core_str_t texts;
     core_str_t number;
     core_str_t name;
-    core_str_split_once(line, word(" | "), &fields, &texts);
+    core_str_halve(line, word(" | "), &fields, &texts);
     memset(record, 0, sizeof *record);
-    core_str_split_once(fields, word(" "), &number, &fields);
-    core_str_split_once(fields, word(" "), &name, &fields);
+    core_str_halve(fields, word(" "), &number, &fields);
+    core_str_halve(fields, word(" "), &name, &fields);
     if (!core_parse_u64(number, &record->number) || !find_entry(name, &record->entry)) return false;
     return put_fields(record, fields) && put_texts(record, texts);
 }

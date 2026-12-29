@@ -2,18 +2,25 @@
 
 #include <string.h>
 
+static void buf_begin(core_buf_t *builder, char *storage, size_t cap) {
+    *builder = (core_buf_t){.data = storage, .cap = cap};
+    if (cap >= 1) {
+        storage[0] = '\0';
+    }
+}
+
 bool core_buf_init(core_buf_t *b, char *storage, size_t cap) {
     if (b == NULL || (storage == NULL && cap > 0)) {
         return false;
     }
-    b->data = storage;
-    b->cap = cap;
-    b->len = 0;
-    b->overflow = false;
-    if (cap >= 1) {
-        storage[0] = '\0';
-    }
+    buf_begin(b, storage, cap);
     return true;
+}
+
+void core_buf_start_sized(core_buf_t *builder, char *storage, size_t cap) {
+    if (builder != NULL && storage != NULL) {
+        buf_begin(builder, storage, cap);
+    }
 }
 
 void core_buf_put(core_buf_t *b, const void *p, size_t n) {

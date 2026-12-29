@@ -18,7 +18,7 @@ static bool write_answer(void) {
 }
 
 static bool send_greeting(void) {
-    core_buf_init(&hook_buf, hook_bytes, sizeof hook_bytes);
+    CORE_BUF_START(&hook_buf, hook_bytes);
     if (!pushoffer_greet(&hook_reader, &hook_buf)) {
         return false;
     }
@@ -29,7 +29,7 @@ static bool send_result(void) {
     pushoffer_offer offer;
     pushoffer_refusal refusal = pushoffer_judge(&hook_reader, &offer);
     pushoffer_place place = {core_str_from_cstr("refs/change/57/2"), offer.commit};
-    core_buf_init(&hook_buf, hook_bytes, sizeof hook_bytes);
+    CORE_BUF_START(&hook_buf, hook_bytes);
     if (refusal == PUSHOFFER_FINE) {
         if (!pushoffer_take(&hook_reader, &place, &hook_buf)) {
             return false;

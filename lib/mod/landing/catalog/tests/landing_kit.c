@@ -115,7 +115,7 @@ static bool put_row(const landing_kit_record *record, unsigned char *place, core
         const ev_field *field = &entry->tail_fields[index];
         bool in_key = index + 1 < entry->tail_field_count && core_str_starts_with(word(entry->tail_fields[index + 1].name), word("item."));
         core_str_t value;
-        core_str_split_once(rest, word(in_key ? "." : "/"), &value, &rest);
+        core_str_halve(rest, word(in_key ? "." : "/"), &value, &rest);
         if (!put_value(field, place + field->offset, value)) return false;
     }
     return rest.len == 0;
@@ -126,7 +126,7 @@ static bool put_rows(landing_kit_record *record, core_str_t rows) {
     core_str_t rest = rows;
     while (rest.len > 0) {
         core_str_t row;
-        core_str_split_once(rest, word(","), &row, &rest);
+        core_str_halve(rest, word(","), &row, &rest);
         if (each == 0 || record->length + each > LANDING_KIT_BYTES || !put_row(record, record->bytes + record->length, row)) return false;
         record->length += each;
     }
@@ -146,17 +146,17 @@ bool landing_kit_read(core_str_t line, landing_kit_record *record) {
     core_str_t fields;
     core_str_t rows;
     core_str_t token;
-    core_str_split_once(line, word(" |"), &fields, &rows);
+    core_str_halve(line, word(" |"), &fields, &rows);
     memset(record, 0, sizeof *record);
-    core_str_split_once(fields, word(" "), &token, &fields);
+    core_str_halve(fields, word(" "), &token, &fields);
     if (!core_parse_u64(token, &record->number)) return false;
-    core_str_split_once(fields, word(" "), &token, &fields);
+    core_str_halve(fields, word(" "), &token, &fields);
     if (!find_entry(token, &record->entry)) return false;
     record->length = entry_of(record)->fixed_bytes;
     put_usual(record);
     if (!put_question(record, line)) return false;
     while (fields.len > 0) {
-        core_str_split_once(fields, word(" "), &token, &fields);
+        core_str_halve(fields, word(" "), &token, &fields);
         if (!put_token(record, token)) return false;
     }
     return put_rows(record, rows);

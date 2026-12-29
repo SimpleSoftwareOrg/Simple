@@ -14,7 +14,7 @@ static core_str_t word(const char *text) {
 
 core_str_t resilience_kit_next(core_str_t *rest, const char *mark) {
     core_str_t part;
-    core_str_split_once(*rest, word(mark), &part, rest);
+    core_str_halve(*rest, word(mark), &part, rest);
     return part;
 }
 

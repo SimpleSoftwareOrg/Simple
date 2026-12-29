@@ -234,9 +234,9 @@ itemsim_result itemsim_run_case(itemsim_runner *runner, const itemsim_case *entr
 size_t itemsim_case_count(void) {
     size_t first_count = 0;
     size_t second_count = 0;
-    itemsim_cases_first(&first_count);
-    itemsim_cases_second(&second_count);
-    return first_count + second_count;
+    const itemsim_case *first = itemsim_cases_first(&first_count);
+    const itemsim_case *second = itemsim_cases_second(&second_count);
+    return (first == NULL ? 0 : first_count) + (second == NULL ? 0 : second_count);
 }
 
 const itemsim_case *itemsim_case_of(uint32_t number) {
