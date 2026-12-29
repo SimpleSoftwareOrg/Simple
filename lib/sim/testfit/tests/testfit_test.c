@@ -48,8 +48,17 @@ static void t_value_far_out_or_no_ascii_ends_the_test(ctest_t *t) {
     CHECK_TRAPS(t, testfit_kept = testfit_ascii(-1));
 }
 
+static void t_low_bits_wrap_around_and_never_end_the_test(ctest_t *t) {
+    CHECK_EQ_U64(t, testfit_low_u32(0), 0);
+    CHECK_EQ_U64(t, testfit_low_u32(-1), UINT32_MAX);
+    CHECK_EQ_U64(t, testfit_low_u32(UINT32_MAX + INT64_C(1)), 0);
+    CHECK_EQ_U64(t, testfit_low_u32(INT64_MIN), 0);
+    CHECK_EQ_U64(t, testfit_low_u32(INT64_MAX), UINT32_MAX);
+}
+
 CTEST_SUITE("testfit", {"value_that_fits_comes_back", t_value_that_fits_comes_back},
             {"unsigned_value_too_large_ends_the_test", t_unsigned_value_too_large_ends_the_test},
             {"signed_value_too_large_ends_the_test", t_signed_value_too_large_ends_the_test},
             {"value_below_the_type_ends_the_test", t_value_below_the_type_ends_the_test},
-            {"value_far_out_or_no_ascii_ends_the_test", t_value_far_out_or_no_ascii_ends_the_test})
+            {"value_far_out_or_no_ascii_ends_the_test", t_value_far_out_or_no_ascii_ends_the_test},
+            {"low_bits_wrap_around_and_never_end_the_test", t_low_bits_wrap_around_and_never_end_the_test})

@@ -49,6 +49,10 @@ int32_t testfit_signed_i32(int64_t value) {
     return small;
 }
 
+uint32_t testfit_low_u32(int64_t value) {
+    return (uint64_t)value & UINT32_MAX;
+}
+
 char testfit_ascii(int64_t value) {
     rigor_require(value >= 0 && value <= CHAR_MAX);
     return value & CHAR_MAX;

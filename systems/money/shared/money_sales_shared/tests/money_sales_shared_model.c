@@ -280,7 +280,7 @@ static void tally_time(money_sales_shared_night *record, const money_sales_recei
     split->tip_cents += scale * fact->tip_cents;
     if (scale < 0) split->refund_cents += -scale * ((int64_t)fact->cash_cents + fact->card_cents + fact->other_cents);
     if (scale > 0 && slot->receipts < UINT16_MAX) slot->receipts++;
-    slot->cents = (int32_t)((uint32_t)slot->cents + testfit_signed_u32(scale * income));
+    slot->cents = (int32_t)((uint32_t)slot->cents + testfit_low_u32(scale * income));
 }
 
 static int64_t *register_column(money_sales_shared_night *record, uint8_t reg) {

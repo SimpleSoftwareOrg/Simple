@@ -15,6 +15,9 @@ __attribute__((warn_unused_result)) uint16_t testfit_signed_u16(int64_t value);
 __attribute__((warn_unused_result)) uint32_t testfit_signed_u32(int64_t value);
 __attribute__((warn_unused_result)) int32_t testfit_signed_i32(int64_t value);
 
+/* The low 32 bits, the rest dropped on purpose: for a model of a counter that wraps around. */
+__attribute__((warn_unused_result)) uint32_t testfit_low_u32(int64_t value);
+
 /* A letter, digit or sign of ASCII: 0 to 127. */
 __attribute__((warn_unused_result)) char testfit_ascii(int64_t value);
 
