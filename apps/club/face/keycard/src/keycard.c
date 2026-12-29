@@ -75,16 +75,24 @@ static void keycard_put_counts(rows *builder, keycard_count count) {
     rows_unsigned(builder, KEYCARD_KEY_UNSEEN, count.unseen);
 }
 
+static const char *keycard_waits(bool test, bool channel) {
+    if (test && channel) return "both";
+    if (channel) return "channel";
+    return test ? "test" : "none";
+}
+
+static const char *keycard_off(uint8_t first, uint8_t second) {
+    if (first != second) return "some";
+    if (first == KEYCARD_OFF_ALL) return "all";
+    return first == KEYCARD_OFF_NONE ? "none" : "some";
+}
+
 static void keycard_put_posts(rows *builder, const keycard_ask *ask) {
-    static const char *const waits[4] = {"none", "test", "channel", "both"};
     const bool test = keycard_asked(ask, KEYCARD_TEST) && keycard_wants(ask->held[KEYCARD_TEST]);
     const bool channel = keycard_asked(ask, KEYCARD_CHANNEL) && keycard_wants(ask->held[KEYCARD_CHANNEL]);
-    keycard_word(builder, KEYCARD_KEY_POSTS_WAIT, waits[(test ? 1u : 0u) + (channel ? 2u : 0u)]);
+    keycard_word(builder, KEYCARD_KEY_POSTS_WAIT, keycard_waits(test, channel));
     if (!test && !channel) return;
-    const uint8_t first = ask->off[channel ? KEYCARD_CHANNEL : KEYCARD_TEST];
-    const uint8_t second = ask->off[test ? KEYCARD_TEST : KEYCARD_CHANNEL];
-    const char *word = first == KEYCARD_OFF_ALL && second == KEYCARD_OFF_ALL ? "all" : "some";
-    keycard_word(builder, KEYCARD_KEY_OFF, first == KEYCARD_OFF_NONE && second == KEYCARD_OFF_NONE ? "none" : word);
+    keycard_word(builder, KEYCARD_KEY_OFF, keycard_off(ask->off[channel ? KEYCARD_CHANNEL : KEYCARD_TEST], ask->off[test ? KEYCARD_TEST : KEYCARD_CHANNEL]));
 }
 
 static void keycard_put_keys(rows *builder, const keycard_ask *ask, keycard_count count) {

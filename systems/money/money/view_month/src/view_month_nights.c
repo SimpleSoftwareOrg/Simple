@@ -89,11 +89,11 @@ static void view_month_put_events(rows *builder, const view_month_sheet_read *re
     view_month_put_event_name(builder, VIEW_MONTH_KEY_SECOND_EVENT, second);
 }
 
-static void view_month_put_night_costs(rows *builder, const costs_month_night *night) {
-    view_month_put_cents(builder, VIEW_MONTH_KEY_COST, night->cost_cents);
-    view_month_put_switch(builder, VIEW_MONTH_KEY_COMPLETE, night->left_known);
-    view_month_put_switch(builder, VIEW_MONTH_KEY_ESTIMATED, night->estimated);
-    rows_unsigned(builder, VIEW_MONTH_KEY_MISSING, night->missing);
+static const char *view_month_night_costs(const costs_month_night *night, bool reckoned) {
+    if (!reckoned) return "away";
+    if (!night->left_known) return night->missing > 0 && night->cost_cents != 0 ? "part" : "open";
+    if (night->estimated) return "about";
+    return night->cost_cents == 0 ? "none" : "known";
 }
 
 static void view_month_put_night(rows *builder, const view_month_sheet_read *read, const costs_month_night *night) {
@@ -108,7 +108,8 @@ static void view_month_put_night(rows *builder, const view_month_sheet_read *rea
     view_month_put_known(builder, VIEW_MONTH_KEY_GROSS, night->income_state != COSTS_NIGHT_SALES_ABSENT, night->gross_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_NET, night->income_state == COSTS_NIGHT_SALES_KNOWN, night->net_cents);
     view_month_put_switch(builder, VIEW_MONTH_KEY_FINAL, night->final);
-    if (read->month->has_lines) view_month_put_night_costs(builder, night);
+    view_month_put_known(builder, VIEW_MONTH_KEY_COST, read->month->has_lines, night->cost_cents);
+    view_month_put_words(builder, VIEW_MONTH_KEY_COSTS, view_month_night_costs(night, read->month->has_lines));
 }
 
 static int64_t view_month_night_income(const costs_month_night *night) {

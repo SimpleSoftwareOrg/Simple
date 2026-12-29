@@ -15,12 +15,14 @@ enum { CLUBD_PAGES_TEXT_BYTES = 49152 };
 
 typedef struct clubd_page_about {
     const char *icon;
+    const char *menu_with;
     screenblock_need need;
     uint16_t menu_place;
+    uint16_t menu_with_place;
     bool closed;
     bool built_in;
     bool kept;
-    uint8_t reserved[3];
+    uint8_t reserved[1];
 } clubd_page_about;
 
 typedef struct clubd_pages {

@@ -58,7 +58,8 @@ static void t_twelve_nights_stand_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"income_cents\":220000,\"cost_cents\":80000,\"with_vat\":true,"));
     CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"open_count\":1}"));
     month->has_lines = false;
-    CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"income_cents\":220000,\"with_vat\":true,\"estimated\":false,\"incomplete_count\":0,"));
+    CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"income_cents\":220000,\"with_vat\":true,\"estimated\":false,"
+                                                                          "\"incomplete_count\":0,"));
 }
 
 static void t_the_largest_costs_stay_and_the_rest_adds_up(ctest_t *test) {

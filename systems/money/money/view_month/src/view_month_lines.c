@@ -54,7 +54,7 @@ static void view_month_below_amounts(const costs_month *month, view_month_amount
 }
 
 static void view_month_put_lines(rows *builder, const view_month_sheet_read *read, const view_month_amounts *amounts, uint64_t folded) {
-    for (uint32_t pass = 0; pass < 2; pass++) {
+    for (uint32_t pass = 0; pass < VIEW_MONTH_PASSES; pass++) {
         for (uint32_t place = 0; place < amounts->count; place++) {
             const costs_night_row *row = &read->month->row[amounts->chosen[place]];
             if (row->known == (pass != 0) && view_month_stays(folded, place)) view_month_put_line(builder, read, row);
@@ -63,7 +63,7 @@ static void view_month_put_lines(rows *builder, const view_month_sheet_read *rea
 }
 
 static void view_month_put_belows(rows *builder, const view_month_sheet_read *read, const view_month_amounts *amounts, uint64_t folded) {
-    for (uint32_t pass = 0; pass < 2; pass++) {
+    for (uint32_t pass = 0; pass < VIEW_MONTH_PASSES; pass++) {
         for (uint32_t place = 0; place < amounts->count; place++) {
             const costs_month_below *below = &read->month->below[amounts->chosen[place]];
             if (below->known == (pass != 0) && view_month_stays(folded, place)) view_month_put_below(builder, read, below);
