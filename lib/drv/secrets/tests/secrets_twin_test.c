@@ -156,6 +156,11 @@ static void t_secrets_a_key_from_elsewhere_yields_to_the_first_account(ctest_t *
     CHECK(test, twin_yields("BOT_TEST", bot_one, "BOT_LIVE", bot_one_again));
     CHECK(test, twin_yields("BOT_STAFF", bot_one, "BOT_TEST", bot_one));
     CHECK(test, twin_yields("BOT_STAFF", bot_two, NULL, NULL));
+}
+
+static void t_secrets_a_key_from_elsewhere_stands_before_the_others(ctest_t *test) {
+    CHECK(test, kit_load("NOTHING=fake\n") == SECRETS_OK);
+    secrets_keys_apart(kit_store(), twin_rules, sizeof twin_rules / sizeof twin_rules[0]);
     CHECK(test, !twin_yields("BOT_LIVE", bot_one, "BOT_TEST", bot_one));
     CHECK(test, !twin_yields("BOT_TEST", bot_one, "BOT_STAFF", bot_one));
     CHECK(test, !twin_yields("BOT_TEST", bot_one, "BOT_LIVE", bot_three));
@@ -169,12 +174,16 @@ static bool twin_beside(const char *name, uint16_t position, uint32_t number) {
     return number == 0 ? rule == NULL : rule != NULL && rule->number == number;
 }
 
+static bool twin_two_beside(const char *name, uint32_t first, uint32_t second) {
+    return twin_beside(name, 0, first) && twin_beside(name, 1, second) && twin_beside(name, 2, 0);
+}
+
 static void t_secrets_the_bots_beside_a_bot_are_those_of_other_accounts(ctest_t *test) {
     CHECK(test, kit_load("NOTHING=fake\n") == SECRETS_OK);
     CHECK(test, twin_beside("BOT_TEST", 0, 0));
     secrets_keys_apart(kit_store(), twin_rules, sizeof twin_rules / sizeof twin_rules[0]);
-    CHECK(test, twin_beside("BOT_TEST", 0, TWIN_LIVE) && twin_beside("BOT_TEST", 1, TWIN_STAFF) && twin_beside("BOT_TEST", 2, 0));
-    CHECK(test, twin_beside("BOT_LIVE", 0, TWIN_TEST) && twin_beside("BOT_LIVE", 1, TWIN_STAFF) && twin_beside("BOT_LIVE", 2, 0));
+    CHECK(test, twin_two_beside("BOT_TEST", TWIN_LIVE, TWIN_STAFF));
+    CHECK(test, twin_two_beside("BOT_LIVE", TWIN_TEST, TWIN_STAFF));
     CHECK(test, twin_beside("LONG_CODE", 0, 0) && twin_beside("NO_SUCH_NAME", 0, 0));
     CHECK(test, secrets_bot_beside(NULL, core_str_from_cstr("BOT_TEST"), 0) == NULL);
 }
@@ -191,4 +200,5 @@ CTEST_SUITE("secrets_twin",
             {"a_table_with_one_number_twice_is_no_table", t_secrets_a_table_with_one_number_twice_is_no_table},
             {"a_removed_key_cannot_bring_the_twin_of_the_file_back", t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back},
             {"a_key_from_elsewhere_yields_to_the_first_account", t_secrets_a_key_from_elsewhere_yields_to_the_first_account},
+            {"a_key_from_elsewhere_stands_before_the_others", t_secrets_a_key_from_elsewhere_stands_before_the_others},
             {"the_bots_beside_a_bot_are_those_of_other_accounts", t_secrets_the_bots_beside_a_bot_are_those_of_other_accounts})

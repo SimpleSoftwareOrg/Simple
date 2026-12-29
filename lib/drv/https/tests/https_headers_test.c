@@ -336,18 +336,23 @@ static const keybook_rule HTTPS_HEADERS_RULES[] = {
     {.number = 1, .name = "MADE_ONE", .host_count = 1, .hosts = {"alpha.example"}, .form = KEYBOOK_FORM_LONG_KEY,
      .service = "One", .title = "Key", .hint = ""}};
 
-static void t_a_key_of_the_store_in_a_header_is_sent_and_wiped(ctest_t *test) {
-    CHECK(test, https_kit_start(HTTPS_HEADERS_RULES, 1, "OTHER_LINE=nothing\n") && https_headers_open());
+static bool https_headers_store_start(void) {
+    if (!https_kit_start(HTTPS_HEADERS_RULES, 1, "OTHER_LINE=nothing\n") || !https_headers_open()) return false;
     https_kit_made.entries[0] = (made_entry){.path = "made-one", .value = HTTPS_HEADERS_KEY, .version = 1, .there = true};
     https_headers_get(1);
     https_headers_add(0, "X-Key", fx_secret(&https_headers_template, "MADE_ONE"), 1);
-    CHECK(test, https_headers_serve("{}"));
-    CHECK(test, fx_answer_is(FIRST, HTTPS_ANSWERED, 1));
-    CHECK(test, core_str_eq(fx_wire.header_values[0], https_fx_text(HTTPS_HEADERS_KEY)));
-    CHECK(test, https_kit_nothing_held(HTTPS_HEADERS_KEY));
-    CHECK(test, https_headers_serve("{\"part\":\"value-one-7391\"}"));
-    CHECK(test, fx_answer_is(FIRST, HTTPS_BAD_ANSWER, 1));
-    CHECK(test, https_kit_nothing_held(HTTPS_HEADERS_KEY));
+    return true;
+}
+
+static bool https_headers_store_turn(const char *body, uint8_t outcome) {
+    if (!https_headers_serve(body) || !fx_answer_is(FIRST, outcome, 1)) return false;
+    return core_str_eq(fx_wire.header_values[0], https_fx_text(HTTPS_HEADERS_KEY)) && https_kit_nothing_held(HTTPS_HEADERS_KEY);
+}
+
+static void t_a_key_of_the_store_in_a_header_is_sent_and_wiped(ctest_t *test) {
+    CHECK(test, https_headers_store_start());
+    CHECK(test, https_headers_store_turn("{}", HTTPS_ANSWERED));
+    CHECK(test, https_headers_store_turn("{\"part\":\"value-one-7391\"}", HTTPS_BAD_ANSWER));
     https_kit_made.sealed = true;
     fx_wire.exchanges = 0;
     CHECK(test, https_headers_serve("{}"));
