@@ -12,6 +12,7 @@ void rows_rest(rows *builder, uint16_t shape, uint64_t count) {
 }
 
 void rows_rest_put(rows *builder, uint32_t shape, uint64_t count) {
+    if (builder->open_table != NULL && !rows_shape_open(builder->open_table, builder->classes_left_out, shape)) return;
     rows_row_put(builder, ROWS_SHAPE_REST);
     rows_number_put(builder, ROWS_TAG_DATA_NUMBER, ROWS_REST_SHAPE_KEY, shape);
     rows_number_put(builder, ROWS_TAG_DATA_NUMBER, ROWS_REST_COUNT_KEY, count);

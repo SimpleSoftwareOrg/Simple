@@ -203,7 +203,7 @@ static const char *limits_heavy_document(uint32_t groups) {
     for (uint32_t group = 0; group < groups; group++) {
         const char letter[2] = {(char)('h' + group), '\0'};
         const char *ids = screendoc_kit_repeated(screendoc_kit_joined(",\"", letter, "#\""), 24);
-        const char *part = "#\",\"component\":\"Text\",\"text\":\"x\",\"variant\":\"caption\",\"weight\":1,\"juiTone\":\"quiet\"}";
+        const char *part = "#\",\"component\":\"Text\",\"text\":\"xxxxxxxxx\",\"variant\":\"caption\",\"weight\":1,\"juiTone\":\"quiet\"}";
         const char *texts = screendoc_kit_repeated(screendoc_kit_joined(",{\"id\":\"", letter, part), 24);
         core_buf_put_str(&text, core_str_from_cstr(",{\"id\":\"g"));
         core_buf_put_u64(&text, group);

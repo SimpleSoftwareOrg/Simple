@@ -115,6 +115,7 @@ __attribute__((warn_unused_result)) uint32_t rows_shape_level(const rows_table *
 __attribute__((warn_unused_result)) const rows_field *rows_column_of(const rows_table *table, uint32_t shape, uint8_t key);
 __attribute__((warn_unused_result)) const rows_list *rows_list_of(const rows_table *table, uint32_t shape);
 __attribute__((warn_unused_result)) bool rows_class_closed(uint32_t classes_left_out, uint8_t class);
+__attribute__((warn_unused_result)) bool rows_shape_open(const rows_table *table, uint32_t classes_left_out, uint32_t shape);
 __attribute__((warn_unused_result)) bool rows_cell_open(const rows *builder, const rows_cell *cell);
 __attribute__((warn_unused_result)) bool rows_bound_column(const rows_table *table, const rows_bound *bound, const rows_field *column);
 __attribute__((warn_unused_result)) bool rows_bound_list(const rows_table *table, const rows_bound *bound, const rows_list *list);
