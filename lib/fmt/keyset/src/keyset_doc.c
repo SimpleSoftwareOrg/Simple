@@ -47,7 +47,7 @@ typedef struct walk_t {
 
 static const char *const member_names[MEMBER_OTHER] = {"kid", "kty", "alg", "use", "n", "e"};
 
-static uint8_t bit_of(member_t member) { return (uint8_t)(1u << member); }
+static uint8_t bit_of(member_t member) { return (1u << member) & UINT8_MAX; }
 
 static bool has(const jwk_t *jwk, member_t member) { return (jwk->good & bit_of(member)) != 0; }
 

@@ -2,11 +2,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
-enum { ASK_LINES_NIBBLE_BITS = 4, ASK_LINES_HEX_LETTER = 10 };
+enum { ASK_LINES_NIBBLE_BITS = 4 };
 
 typedef struct ask_lines_statement_args {
     books_submit_statement request;
@@ -22,19 +23,17 @@ typedef struct ask_lines_statement_args {
 static const char *const ask_lines_entered_words[] = {"file", "typed"};
 static const args_keys ask_lines_entered = {.names = ask_lines_entered_words, .count = 2};
 
-static uint8_t ask_lines_nibble(char digit) {
-    if (digit >= '0' && digit <= '9') return (uint8_t)(digit - '0');
-    if (digit >= 'a' && digit <= 'f') return (uint8_t)(digit - 'a' + ASK_LINES_HEX_LETTER);
-    return (uint8_t)(digit - 'A' + ASK_LINES_HEX_LETTER);
-}
-
 static void ask_lines_md5(args_reader *reader, ask_lines_statement_args *given) {
     args_field field = {.name = "md5", .wrong = "md5: give 32 hex digits."};
     core_str_t hex = {NULL, 0};
     if (argcode_md5(reader, &field, &hex) != ARGS_GIVEN) return;
     for (size_t place = 0; place < BOOKS_CHECKSUM_BYTES; place++) {
-        uint8_t high = ask_lines_nibble(hex.ptr[2u * place]), low = ask_lines_nibble(hex.ptr[2u * place + 1u]);
-        given->request.checksum[place] = (uint8_t)((high << ASK_LINES_NIBBLE_BITS) | low);
+        int high = core_parse_hex_nibble(hex.ptr[2u * place]), low = core_parse_hex_nibble(hex.ptr[2u * place + 1u]);
+        if (high < 0 || low < 0) {
+            args_fail(reader, field.wrong);
+            return;
+        }
+        given->request.checksum[place] = ((high << ASK_LINES_NIBBLE_BITS) | low) & UINT8_MAX;
     }
     given->has_md5 = true;
 }

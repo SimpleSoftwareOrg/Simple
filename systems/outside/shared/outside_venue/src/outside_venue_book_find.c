@@ -56,7 +56,7 @@ outside_venue_record *outside_venue_claim_record(outside_venue_reservations *boo
 
 uint8_t outside_venue_text_bit(uint8_t field) {
     if (field < RESERVATIONS_FIELD_NAME || field > RESERVATIONS_FIELD_REASON) return 0;
-    return (uint8_t)(1u << (field - 1u));
+    return (1u << (field - 1u)) & UINT8_MAX;
 }
 
 uint16_t outside_venue_text_max(uint8_t field) {

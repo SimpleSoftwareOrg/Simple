@@ -21,7 +21,7 @@ uint16_t d1_sync_add_count(uint16_t count, uint16_t more) {
 }
 
 static uint16_t bit_of(uint32_t count) {
-    return (uint16_t)(1u << count);
+    return (1u << count) & UINT16_MAX;
 }
 
 void d1_sync_set_count(d1_sync_sync *sync, uint32_t count, uint32_t seconds) {

@@ -17,7 +17,7 @@ typedef struct argday_clock {
 
 static bool digit_pair(const char *pair, uint16_t *number) {
     if (pair[0] < '0' || pair[0] > '9' || pair[1] < '0' || pair[1] > '9') return false;
-    *number = (uint16_t)((pair[0] - '0') * DECIMAL_BASE + (pair[1] - '0'));
+    *number = ((pair[0] - '0') * DECIMAL_BASE + (pair[1] - '0')) & UINT16_MAX;
     return true;
 }
 

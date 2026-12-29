@@ -6,7 +6,7 @@ enum { KIND_AT = 16, LENGTHS_AT = 18 };
 
 uint16_t resv_blob_length(const resv_book *book, uint32_t offset, uint8_t field) {
     const uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    return (uint16_t)(place[0] | (place[1] << 8));
+    return (place[0] | (place[1] << 8)) & UINT16_MAX;
 }
 
 void resv_pool_set_length(resv_book *book, uint32_t offset, uint8_t field, size_t length) {

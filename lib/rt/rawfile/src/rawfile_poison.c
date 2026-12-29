@@ -35,7 +35,7 @@ static uint32_t decimal_of(uint64_t value, char *text) {
     uint32_t count = 0;
     uint32_t index;
     do {
-        reversed[count++] = (char)('0' + (int)(value % 10u));
+        reversed[count++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0);
     for (index = 0; index < count; index++) text[index] = reversed[count - 1 - index];

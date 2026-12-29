@@ -31,7 +31,7 @@ requests_filter feedback_view_filter(const feedback_view_subject *subject) {
     requests_filter filter = {.kind = answered->kind};
     if (answered->mine != 0) filter.author = answered->call.ticket.person;
     if (word->open != 0) filter.statuses = REQUESTS_OPEN_STATUSES;
-    else if (word->status != 0) filter.statuses = (uint16_t)(1u << word->status);
+    else if (word->status != 0) filter.statuses = (1u << word->status) & UINT16_MAX;
     return filter;
 }
 

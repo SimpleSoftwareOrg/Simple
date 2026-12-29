@@ -26,7 +26,7 @@ _Static_assert(BOOKS_AMOUNTS == 5 && BOOKS_RATES == 4, "five amounts and four ra
 
 static void ask_close_keep_pair(books_monthend_submit_fiscal_report *request, const argpick_pair *pair) {
     if (pair->index >= BOOKS_AMOUNTS + BOOKS_RATES) return;
-    request->figures_given |= (uint16_t)(1u << pair->index);
+    request->figures_given |= (1u << pair->index) & UINT16_MAX;
     if (pair->index < BOOKS_AMOUNTS) {
         request->amounts[pair->index] = pair->amount;
         return;
@@ -90,7 +90,7 @@ static void ask_close_review(const ask_close_run *run, books_monthend_submit_fis
                          .distinct = 1};
     if (argpick_names(run->reader, &field, &list) != ARGS_GIVEN) return;
     for (uint32_t place = 0; place < list.used; place++) {
-        if (list.chosen[place] < BOOKS_AMOUNTS) request->review |= (uint8_t)(1u << list.chosen[place]);
+        if (list.chosen[place] < BOOKS_AMOUNTS) request->review |= (1u << list.chosen[place]) & UINT8_MAX;
     }
 }
 

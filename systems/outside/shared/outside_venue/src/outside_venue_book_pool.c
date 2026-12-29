@@ -17,7 +17,7 @@ static void owner_of(uint8_t owner[OUTSIDE_VENUE_ID_BYTES], uint32_t change) {
 
 static uint16_t length_at(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {
     const uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    return (uint16_t)(place[0] | (place[1] << 8));
+    return (place[0] | (place[1] << 8)) & UINT16_MAX;
 }
 
 static uint32_t bytes_before(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {

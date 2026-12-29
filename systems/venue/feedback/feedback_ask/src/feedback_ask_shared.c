@@ -70,7 +70,7 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
 }
 
 static char feedback_ask_folded(char byte) {
-    if (byte >= 'A' && byte <= 'Z') return (char)(byte - 'A' + 'a');
+    if (byte >= 'A' && byte <= 'Z') return (byte - 'A' + 'a') & INT8_MAX;
     if (byte == ' ' || byte == '-') return '_';
     return byte;
 }

@@ -17,7 +17,7 @@ uint8_t viva_sync_up(uint8_t streak) {
 }
 
 static uint16_t bit_of(uint32_t count) {
-    return (uint16_t)(1u << count);
+    return (1u << count) & UINT16_MAX;
 }
 
 void viva_sync_set_count(viva_sync_sync *sync, uint32_t count, uint32_t seconds) {

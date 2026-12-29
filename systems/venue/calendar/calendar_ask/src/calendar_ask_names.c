@@ -6,7 +6,7 @@
 #include "systems/venue/calendar/calendar_ask/src/calendar_ask_glue.h"
 
 static char calendar_ask_lower(char letter) {
-    if (letter >= 'A' && letter <= 'Z') return (char)(letter - 'A' + 'a');
+    if (letter >= 'A' && letter <= 'Z') return (letter - 'A' + 'a') & INT8_MAX;
     return letter;
 }
 

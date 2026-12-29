@@ -10,7 +10,7 @@ static uint64_t now_ms(const https *driver) {
 }
 
 static bool start_by_passed(const https *driver, const https_slot *slot) {
-    uint32_t waited = (uint32_t)now_ms(driver) - slot->used;
+    uint32_t waited = (now_ms(driver) - slot->used) & UINT32_MAX;
     return waited >= HTTPS_START_BY_MS;
 }
 
