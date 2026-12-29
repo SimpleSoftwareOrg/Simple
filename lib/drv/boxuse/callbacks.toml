@@ -1,0 +1,4 @@
+[module."//lib/drv/boxuse:boxuse"]
+callbacks = [
+    "boxuse_sys.read",
+]

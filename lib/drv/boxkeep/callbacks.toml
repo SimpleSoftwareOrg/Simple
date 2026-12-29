@@ -1,0 +1,16 @@
+[module."//lib/drv/boxkeep:boxkeep"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+    "ports_lock_ops_t.acquire",
+    "ports_lock_ops_t.release",
+    "pproc_sys_t.close",
+    "pproc_sys_t.open",
+]
+
+[module."//lib/drv/boxkeep:boxkeep_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.replace",
+]

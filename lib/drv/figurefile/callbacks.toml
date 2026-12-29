@@ -1,0 +1,12 @@
+[module."//lib/drv/figurefile:figurefile"]
+callbacks = [
+    "figurefile_sys.read",
+    "figurefile_sys.see",
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//lib/drv/figurefile:figurefile_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

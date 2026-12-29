@@ -1,0 +1,8 @@
+[module."//lib/drv/boxgroup:boxgroup"]
+callbacks = [
+    "boxgroup_sys.list",
+    "boxgroup_sys.make",
+    "boxgroup_sys.read",
+    "boxgroup_sys.remove",
+    "boxgroup_sys.write",
+]

@@ -1,0 +1,9 @@
+[module."//lib/drv/clock:clock"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/clock:clock_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

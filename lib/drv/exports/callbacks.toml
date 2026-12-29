@@ -1,0 +1,5 @@
+[module."//lib/drv/exports:exports_kit"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+]

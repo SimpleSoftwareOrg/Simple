@@ -1,0 +1,16 @@
+[module."//lib/drv/guestmon:guestmon"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_foreign_ops.read_once",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.remove",
+    "qmp_port_ops.close",
+    "qmp_port_ops.connect",
+    "qmp_port_ops.send",
+]
+
+[module."//lib/drv/guestmon:guestmon_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]

@@ -1,0 +1,16 @@
+[module."//lib/drv/boxrun:boxrun"]
+callbacks = [
+    "pproc_sys_t.close",
+    "pproc_sys_t.close_range",
+    "pproc_sys_t.dup2",
+    "pproc_sys_t.exit",
+    "pproc_sys_t.fcntl",
+    "pproc_sys_t.fork",
+    "pproc_sys_t.open",
+    "pproc_sys_t.pipe2",
+    "pproc_sys_t.read",
+    "pproc_sys_t.setpgid",
+    "pproc_sys_t.sigaction_default",
+    "pproc_sys_t.sigprocmask_reset",
+    "pproc_sys_t.write",
+]
