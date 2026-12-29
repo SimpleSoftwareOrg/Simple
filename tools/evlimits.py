@@ -16,6 +16,9 @@ cannot be, as rows. A `;`, a type or a function with a body and a bracket withou
 tool; names inside rows are not looked at, as in every initializer. A listed path that is not a file of the tree is
 `fragment-without-file`.
 
+In a package that tools/report_only.tsv names as `free`, the rules it names only report (tools/reportonly.py): their number stands in a line of
+its own, `--reported` prints them, and they are not in the number of findings.
+
 Exit 0: everything named in the summary line was checked and nothing was found.
 Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
 Exit 2: a scope file or C file the tool cannot read or parse, a bad base revision or bad usage. It never passes.
@@ -34,6 +37,7 @@ from concurrent.futures.process import BrokenProcessPool, ProcessPoolExecutor
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evlock  # noqa: E402
+import reportonly  # noqa: E402
 from evlock import Finding, InputError  # noqa: E402
 
 SCOPE_FILE = "tools/evscopes.toml"
@@ -999,7 +1003,7 @@ def reports(context, paths):
             pool.shutdown(cancel_futures=True)
 
 
-def run(root, base):
+def run(root, base, reported=False):
     scope = load_scope(root)
     context = Context(root, ctest_macros(root), Allows(scope.allows), scope.fragments)
     old = base_files(root, base)
@@ -1023,21 +1027,26 @@ def run(root, base):
                                     f"or exempt path of [limits] in {SCOPE_FILE}"))
     context.allows.used = used
     findings += context.allows.stale()
+    findings, only = reportonly.ReportOnly(root).split(findings)
     summary = (f"evlimits: {counts['checked']} files under checked paths ({counts['tests']} in tests/) with "
                f"{counts['functions']} function definitions checked; {counts['exempt']} files under exempt paths and "
                f"{counts['unscoped']} unscoped files of base {base} not checked; {counts['fragment']} of "
                f"{len(scope.fragments)} listed fragments checked; {len(used)} of "
                f"{len(scope.allows)} allow entries in use; {len(findings)} findings")
-    return findings, summary
+    if only:
+        summary = f"evlimits: {len(only)} findings only report, leave them ({reportonly.LIST})\n{summary}"
+    lines = [f"reported\t{finding.name}\t{finding.where}\t{finding.detail}" for finding in only if reported]
+    return findings, "\n".join([*lines, summary])
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="evlimits.py", description="Size and style limits (plan/wave5.md 2).")
     parser.add_argument("--root", default=".", help="the repository work tree to check (default: .)")
     parser.add_argument("base", help="the base revision: a C file added since it must lie in [limits]")
+    parser.add_argument("--reported", action="store_true", help="print the findings that only report too, behind the word 'reported'")
     options = parser.parse_args(argv)
     try:
-        findings, summary = run(options.root, options.base)
+        findings, summary = run(options.root, options.base, options.reported)
     except InputError as error:
         print(f"evlimits: error: {error}", file=sys.stderr)
         return evlock.EXIT_ERROR

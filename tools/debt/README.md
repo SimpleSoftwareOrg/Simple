@@ -25,6 +25,11 @@ own. So who moves the pin judges `lib apps systems` once with the new gate (`deb
 fixes what is new, or, at a ruling of the owner, brings it in a list of its own. Take a list only from a run without `unit-not-scanned`.
 Only the lead changes the lists on main.
 
+## Rules that only report
+In a package that `tools/report_only.tsv` calls `free`, a finding of a rule it names is credited with the words `reported only`, while it says `trial on`.
+These findings stand in no list here. So a full count for a new pin leaves them out (`--without RULE`, or take their lines out), and before the trial
+ends the free packages are judged once with these rules: this check looks at touched packages only and would leave the rest to the next change there.
+
 ## What the ratchet cannot see
 `debtcheck.sh` runs the gate on the touched packages only, so a rule across targets sees only the targets of that run:
 `duplicate-definition`, `indirect-cycle-possible`, `identifier-collision` and `recursion`. A new duplicate of a function in an untouched

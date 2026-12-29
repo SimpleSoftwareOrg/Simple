@@ -23,6 +23,8 @@ tools/evborders.py
 tools/evlimits.py
 tools/evlock.py
 tools/evscopes.toml
+tools/report_only.tsv
+tools/reportonly.py
 tools/graphask/**/*.py
 tools/lake/**/*.py
 tools/screenblocks.py

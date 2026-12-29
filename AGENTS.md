@@ -19,3 +19,5 @@ Repository-specific additions:
 **Before you write a container or a helper, look whether it exists.** Run
 `sh tools/librarysheet/librarysheet.sh index` (one line per module of `lib/`; `index ds fmt` for some tiers),
 then `sh tools/librarysheet/librarysheet.sh show NAME...` for signatures.
+6. **Rules that only report.** While `tools/report_only.tsv` says `trial on`, the rules it names only report in the packages it calls `free`: write there what
+   reads best, and spend no work on these findings, new or old. Everywhere else, and for every other rule, nothing changes. Never edit that list.

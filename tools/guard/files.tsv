@@ -93,6 +93,8 @@ tools/debtcheck.sh	sealed
 tools/evborders.py	sealed
 tools/evlimits.py	sealed
 tools/evlock.py	sealed
+tools/report_only.tsv	sealed
+tools/reportonly.py	sealed
 tools/tagtypedefs.py	sealed
 tools/wave5-check.sh	sealed
 lib/mod/acts/catalog/acts.lock	lines_shut

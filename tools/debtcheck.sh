@@ -32,7 +32,8 @@
 # callbacks in it, is not of this change and is credited. Every other possible cycle is a finding. A kept-stack-address follows the calls
 # only through the targets of its judge run, so it too comes and goes with the packages of the view: it is credited in the same way when the
 # base has it as well, as often, with the same path. Neither is credited when its line left the lists in this change. What remains is
-# printed as `remaining<TAB>FINDING`.
+# printed as `remaining<TAB>FINDING`. In a package that tools/report_only.tsv names as `free`, a finding of a rule it names only reports: it is
+# printed as credited, with the words `reported only` (tools/reportonly.py says what the list holds). The lists of old findings do not grow by it.
 set -uo pipefail
 export LC_ALL=C
 
@@ -105,6 +106,19 @@ credit() {
                 }
                 if (!(whole in most_value) || part[2] + 0 > most_value[whole]) most_value[whole] = part[2] + 0
             }
+            read_report_only("tools/report_only.tsv")
+        }
+        function read_report_only(list,    entry, part, trial) {
+            while ((getline entry < list) > 0) {
+                if (entry == "" || entry ~ /^#/) continue
+                split(entry, part, "\t")
+                if (part[1] == "trial" && part[2] ~ /^(on|off)$/) trial = part[2]
+                else if (part[1] == "rule" && part[2] ~ /^(line-length|short-name|plain-integer-type|side-effect-in-condition)$/) only_reports[part[2]] = 1
+                else if (part[1] == "free") free[part[2] "/BUCK"] = 1
+                else if (part[1] != "held") { print "debtcheck: " list " cannot be read: " entry > "/dev/stderr"; unread = 1; exit 2 }
+            }
+            close(list)
+            if (trial != "on") delete free
         }
         function locations(detail, into,    text) {
             text = detail
@@ -155,10 +169,11 @@ credit() {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
             key[NR] = $1 OFS file OFS $4 OFS detail; line[NR] = $0; name[NR] = $4; detail_of[NR] = detail
-            whole_of[NR] = $1 OFS $2 OFS file OFS $4 OFS detail
+            file_of[NR] = file; whole_of[NR] = $1 OFS $2 OFS file OFS $4 OFS detail
             printed[key[NR] OFS $2]++; order[++lines] = NR
         }
         END {
+            if (unread) exit 2
             for (index_ = 1; index_ <= lines; index_++) {
                 at = order[index_]; known = key[at]
                 if (rule[at] == "duplicate-definition") {
@@ -177,9 +192,11 @@ credit() {
                 count = held[known OFS target[at]] + printed[known OFS target[at]]
                 old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
                 if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
+                else if ((rule[at] in only_reports) && (package_buck(file_of[at]) in free)) { print "credited", line[at], "reported only"; credited++; reported++ }
                 else { print "remaining", line[at]; remaining++ }
             }
             if (generated) printf "debtcheck: %d finding(s) of the length and the names of generated files left out\n", generated
+            if (reported) printf "debtcheck: %d finding(s) only report, leave them (tools/report_only.tsv)\n", reported
             if (elsewhere) printf "debtcheck: %d declaration(s) without a definition in the judged packages left out\n", elsewhere
             printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
             exit remaining > 0 ? 1 : 0
