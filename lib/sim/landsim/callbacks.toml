@@ -1,0 +1,6 @@
+[module."//lib/sim/landsim:landsim"]
+callbacks = [
+    "landsim_setup.blame",
+    "landsim_setup.may_land",
+    "landsim_setup.next_build",
+]

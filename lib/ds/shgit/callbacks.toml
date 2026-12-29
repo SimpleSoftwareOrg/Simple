@@ -1,0 +1,12 @@
+[module."//lib/ds/shgit:shgit"]
+callbacks = [
+    "treerows_port.bytes",
+    "treerows_port.find",
+    "treerows_port.list",
+]
+
+[module."//lib/ds/shgit:shgit_kit"]
+callbacks = [
+    "treerows_port.bytes",
+    "treerows_port.list",
+]

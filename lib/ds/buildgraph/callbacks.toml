@@ -1,0 +1,4 @@
+[module."//lib/ds/buildgraph:buildgraph"]
+callbacks = [
+    "buildgraph_source.read",
+]

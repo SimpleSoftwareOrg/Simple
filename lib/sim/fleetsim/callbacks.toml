@@ -1,0 +1,19 @@
+[module."//lib/sim/fleetsim:fleetsim"]
+callbacks = [
+    "fleetsim_caller.script",
+    "fleetsim_caller.watch",
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//lib/sim/fleetsim:fleetsim_kit"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+]
+
+[module."//lib/sim/fleetsim:fleetsweep_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]

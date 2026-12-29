@@ -1,0 +1,9 @@
+[module."//lib/sim/appjudge:appjudge"]
+callbacks = [
+    "ports_kfs_ops_t.read_at",
+]
+
+[module."//lib/sim/appjudge:appjudge_kit"]
+callbacks = [
+    "judgetoy_back:visit",
+]

@@ -1,0 +1,18 @@
+[module."//lib/sim/hostsim:hostsim"]
+callbacks = [
+    "clockwake_probe.need",
+    "drv.busy",
+    "drv.idle_ms",
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.free_bytes",
+    "ports_kfs_ops_t.replace",
+    "ports_lock_ops_t.release",
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//lib/sim/hostsim:hostsim_vault_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]

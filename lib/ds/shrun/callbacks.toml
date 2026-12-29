@@ -1,0 +1,10 @@
+[module."//lib/ds/shrun:shrun"]
+callbacks = [
+    "shrun_tool.begin",
+    "shrun_tool.change",
+    "shrun_tool.end",
+    "shrun_tool.turn",
+    "treerows_port.bytes",
+    "treerows_port.find",
+    "treerows_port.list",
+]

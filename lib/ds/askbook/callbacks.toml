@@ -1,0 +1,4 @@
+[module."//lib/ds/askbook:askbook"]
+callbacks = [
+    "withdraw_all:belongs",
+]

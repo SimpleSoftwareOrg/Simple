@@ -1,0 +1,6 @@
+[module."//lib/ds/shfind:shfind"]
+callbacks = [
+    "treerows_port.bytes",
+    "treerows_port.find",
+    "treerows_port.list",
+]

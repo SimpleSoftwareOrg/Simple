@@ -1,0 +1,7 @@
+[module."//lib/ds/shwrite:shwrite"]
+callbacks = [
+    "shwrite_word.run",
+    "treerows_port.bytes",
+    "treerows_port.find",
+    "treerows_port.list",
+]

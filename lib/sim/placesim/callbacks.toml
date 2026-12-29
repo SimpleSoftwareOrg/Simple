@@ -1,0 +1,8 @@
+[module."//lib/sim/placesim:placesim"]
+callbacks = [
+    "placesim_moving.place",
+    "placesim_prognosis.ended",
+    "placesim_prognosis.expect",
+    "placesim_rule.before",
+    "placesim_rule.place",
+]

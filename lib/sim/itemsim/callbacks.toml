@@ -1,0 +1,5 @@
+[module."//lib/sim/itemsim:itemsim"]
+callbacks = [
+    "fold_again:fold",
+    "run_fact:fold",
+]

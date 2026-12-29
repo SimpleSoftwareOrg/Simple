@@ -1,0 +1,5 @@
+[module."//lib/sim/apprules:apprules"]
+callbacks = [
+    "apprules_rule.check",
+    "apprules_rule.check_end",
+]

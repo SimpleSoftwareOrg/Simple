@@ -1,0 +1,5 @@
+[module."//lib/ds/docsbook:docsbook"]
+callbacks = [
+    "docs_rule.check",
+    "docs_rule.fold",
+]

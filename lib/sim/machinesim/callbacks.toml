@@ -1,0 +1,5 @@
+[module."//lib/sim/machinesim:machinesim_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.replace",
+]
