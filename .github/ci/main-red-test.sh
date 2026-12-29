@@ -163,7 +163,7 @@ is "with its label" "main:red main:red" "$(cat "$HUB/label-1") $(cat "$HUB/label
 is "and its title" "main is red: the full run of ${three:0:12} failed" "$(cat "$HUB/title-1")"
 issue="$HUB/issue-1"
 has "the commit" "| Commit | $three |" "$issue"
-has "the run" "https://hub/o/r/actions/runs/3 (every 3 hours)" "$issue"
+has "the run" "https://hub/o/r/actions/runs/3 (a full run)" "$issue"
 has "the last green full run" "| Last green full run | $one, https://hub/o/r/actions/runs/1 |" "$issue"
 # shellcheck disable=SC2016 # the backticks are Markdown
 {

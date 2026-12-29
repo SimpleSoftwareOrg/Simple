@@ -110,8 +110,8 @@ merges() { # the merges since the last green full run, those that reach a red ta
 }
 
 body() { # body VERDICT SINCE SINCE_RUN: the text of the issue
-  local green="" run="" kind="every 3 hours"
-  [ "$EVENT" != schedule ] || kind="nightly"
+  local green="" run="" kind="a full run"
+  [ "$EVENT" != schedule ] || kind="the nightly"
   read -r green run < "$dir/green" || true
   echo "<!-- main-red ref=$REF sha=$SHA run=$RUN kind=$1 since=$2 since_run=$3 -->"
   if [ "$REF" != refs/heads/main ]; then echo "**A trial on the branch \`$branch\`. It says nothing about \`main\`.**"; echo; fi
