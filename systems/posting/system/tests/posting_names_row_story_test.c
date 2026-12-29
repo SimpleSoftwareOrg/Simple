@@ -78,13 +78,14 @@ static void row_used_next_post(ctest_t *test) {
 }
 
 static void row_used_removed(ctest_t *test) {
-    for (uint32_t act = 0; act < 2u; act++) {
+    for (uint32_t act = 0; act < 3u; act++) {
         row_used_begin(test);
         row_typed_into_the_past(test);
         posting_names_kit_plan(test);
         row_used_next_post(test);
-        if (act != 0u) approval_kit_remove_event(test);
-        row_ends(test, act != 0u ? 0u : 1u);
+        if (act == 1u) approval_kit_remove_event(test);
+        if (act == 2u) approval_kit_remove_event_of(test, POSTING_NAMES_STORY_SECOND);
+        row_ends(test, act == 1u ? 0u : 1u);
     }
 }
 
