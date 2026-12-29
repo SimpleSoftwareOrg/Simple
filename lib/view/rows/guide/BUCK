@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "guide",
+    srcs = ["src/rows_guide.c"],
+    headers = ["rows_guide.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rows_guide_test", srcs = ["tests/rows_guide_test.c"], deps = [":guide"])
