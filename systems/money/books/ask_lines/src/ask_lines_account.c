@@ -87,7 +87,7 @@ static void ask_lines_refuse(const ask_lines_run *run, const books_set_account *
                              core_str_t text) {
     answered->outcome = BOOKS_OUTCOME_REFUSED;
     answered->account = request->account;
-    answered->added = (uint8_t)(request->account == 0u ? 1u : 0u);
+    answered->added = request->account == 0u ? 1u : 0u;
     ask_lines_answer(run, answered, text);
 }
 

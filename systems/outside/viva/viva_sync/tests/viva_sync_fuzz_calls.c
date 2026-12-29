@@ -28,7 +28,7 @@ static void book_model(uint32_t call, uint16_t operation) {
 
 static void plain(uint32_t count, uint32_t seconds) {
     expected.left_s[count] = seconds;
-    expected.fresh = (uint16_t)(expected.fresh & ~(1u << count));
+    expected.fresh = expected.fresh & ~(1u << count);
 }
 
 static void lists_model(uint16_t operation) {
@@ -84,7 +84,7 @@ static bool kept_apart(const viva_sync_sync *before, const viva_sync_sync *after
 }
 
 static uint8_t outcome_model(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 static uint32_t doubled(uint32_t base, uint8_t streak) {
@@ -94,7 +94,7 @@ static uint32_t doubled(uint32_t base, uint8_t streak) {
 }
 
 static uint8_t streak_up(uint8_t streak) {
-    return streak < STREAK_TOP ? (uint8_t)(streak + 1u) : (uint8_t)STREAK_TOP;
+    return streak < STREAK_TOP ? (uint8_t)(streak + 1u) : STREAK_TOP;
 }
 
 static bool night_holds(const viva_sync_sync *before, const viva_sync_sync *after, int64_t time_us) {

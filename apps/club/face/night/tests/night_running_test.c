@@ -12,14 +12,11 @@ static calendar_view_scratch running_scratch;
 
 static const char running_now[] = "2026-12-05 08:00:00";
 static const char running_lead[] =
-    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
-    "\"when\":\"Since Friday 4 December, 22:00\",\"title\":\"Velvet\","
-    "\"opens\":\"Open until 09:05. One more event tonight.\"}],"
-    "\"lines\":[{\"text\":\"You: barman, until 09:05.\"}]}]";
-static const char running_lead_unknown[] =
-    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
-    "\"when\":\"Since Friday 4 December, 22:00\",\"title\":\"Velvet\","
-    "\"opens\":\"Open until 09:05. One more event tonight.\"}],\"lines\":[]}]";
+    "\"id\":\"lead\",\"what\":\"event\",\"title\":\"Velvet\",\"night_day\":\"2026-12-04\",\"start_at\":\"2026-12-04T22:00\","
+    "\"end_at\":\"2026-12-05T09:05\",\"to_night\":\"night:2026-12-04\",\"from_before\":true,\"begun\":true,\"wait_hours_count\":null,"
+    "\"wait_minutes_count\":null,\"wait_days_count\":null,\"more_count\":1,\"over_count\":0,\"cancelled_title\":null";
+static const char running_mine[] = "\"my_state\":\"running\",\"my_position\":\"barman\",\"my_position_number\":1";
+static const char running_event[] = "\"what\":\"running\"";
 
 typedef struct running_case {
     uint8_t state;
@@ -55,7 +52,7 @@ static const char *running_said(running_case one) {
     if (!running_collect() || !night_kit_open_cal(&running_cal, &calendar) || !night_kit_open_shifts(&running_shifts, &shifts)) return "not collected";
     if (!rows_data_open(&running, running_rows.place, running_rows.bytes, &calendar_view_upcoming_table)) return "not open";
     night_ask ask = {.calendar = &calendar, .shifts = &shifts, .running = one.state == NIGHT_READ ? &running : NULL, .calendar_state = NIGHT_READ,
-                     .shifts_state = NIGHT_READ, .running_state = one.state, .one_night = one.one_night};
+                     .shifts_state = NIGHT_READ, .running_state = one.state, .one_night = one.one_night, .now_utc = night_kit_local(running_now)};
     if (!night_kit_run_join(&ask, &running_out) || !night_kit_check_sound(&running_out)) return "not joined";
     return night_kit_to_json(&running_out);
 }
@@ -70,32 +67,32 @@ static void t_a_running_party_leads_while_tonight_s_is_cancelled(ctest_t *test) 
     (void)night_kit_add_event(&gone);
     CHECK(test, night_kit_collect_cal("2026-12-05", running_now, &running_cal));
     const char *said = running_said((running_case){.state = NIGHT_READ});
-    CHECK(test, night_kit_json_has(said, "\"title\":\"Velvet\""));
-    CHECK(test, night_kit_json_has(said, "\"opens\":\"Open until 09:05\""));
-    CHECK(test, !night_kit_json_has(said, "is cancelled.") && !night_kit_json_has(said, "more event"));
+    CHECK(test, night_kit_json_has(said, "\"what\":\"event\",\"title\":\"Velvet\"") && night_kit_json_has(said, "\"end_at\":\"2026-12-05T09:05\""));
+    CHECK(test, night_kit_json_has(said, "\"more_count\":0,\"over_count\":0,\"cancelled_title\":null") && night_kit_json_has(said, "\"cancelled\":[]"));
 }
 
 static void t_a_party_of_the_night_before_has_its_own_part(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     const char *said = running_said((running_case){.state = NIGHT_READ});
-    CHECK(test, night_kit_json_has(said, running_lead));
-    CHECK(test, night_kit_json_has(said, "\"before\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"head\":[],\"djs\":[],\"before_mine\":[]}]"));
-    CHECK(test, night_kit_json_has(said, "\"calm\":[]"));
-    CHECK(test, night_kit_json_has(said, "\"title\":\"Lounge\""));
-    CHECK(test, night_kit_json_has(said, "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-05\"}]"));
+    CHECK(test, night_kit_json_has(said, running_lead) && night_kit_json_has(said, running_mine));
+    CHECK(test, night_kit_json_has(said, "\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\",\"what\":\"running\","
+                                         "\"night_day\":\"2026-12-04\""));
+    CHECK(test, night_kit_json_has(said, "\"first\":true,\"leads\":true,\"to_night\":\"night:2026-12-04\""));
+    CHECK(test, night_kit_json_has(said, "\"title\":\"Lounge\",\"what\":\"coming\""));
+    CHECK(test, night_kit_json_has(said, "\"first\":false,\"leads\":false,\"to_night\":\"night:2026-12-05\""));
     CHECK(test, !night_kit_json_has(said, "host"));
 }
 
 static void t_a_party_of_the_shown_night_is_no_party_of_before(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00") && night_kit_collect_cal("2026-12-04", running_now, &running_cal));
-    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Still running"));
+    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), running_event));
 }
 
 static void t_only_an_event_that_takes_place_is_told_as_running(ctest_t *test) {
     static const uint8_t others[] = {0, 2, 3, 4};
     for (size_t index = 0; index < sizeof others; index++) {
         CHECK(test, running_seed(others[index], "2026-12-05 09:05:00"));
-        CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Still running"));
+        CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), running_event));
     }
 }
 
@@ -104,16 +101,15 @@ static void t_a_party_removed_or_ended_is_not_told(ctest_t *test) {
     running_copy.events[0].used = 0;
     CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Velvet"));
     CHECK(test, running_seed(1, "2026-12-05 07:59:00"));
-    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Still running"));
+    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), running_event));
 }
 
 static void t_a_shift_removed_leaves_the_party_alone(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     night_kit_drop_cal_event(1);
     const char *said = running_said((running_case){.state = NIGHT_READ});
-    CHECK(test, night_kit_json_has(said, running_lead_unknown));
-    CHECK(test, !night_kit_json_has(said, "You do not work"));
-    CHECK(test, !night_kit_json_has(said, "22:00 to 09:05"));
+    CHECK(test, night_kit_json_has(said, running_lead) && night_kit_json_has(said, "\"my_state\":\"unknown\",\"my_position\":null"));
+    CHECK(test, night_kit_json_has(said, "\"tickets\":[],\"mine\":[]"));
 }
 
 static void t_two_shifts_at_the_running_party_are_both_told(ctest_t *test) {
@@ -121,16 +117,17 @@ static void t_two_shifts_at_the_running_party_are_both_told(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     night_kit_add_shift(&second);
     const char *said = running_said((running_case){.state = NIGHT_READ});
-    CHECK(test, night_kit_json_has(said, "You: barman, until 09:05.") && night_kit_json_has(said, "You work: host, 22:00 to 09:05"));
+    CHECK(test, night_kit_json_has(said, running_mine));
+    CHECK(test, night_kit_json_has(said, "\"position_name\":\"barman\"") && night_kit_json_has(said, "\"position_name\":\"host\""));
+    CHECK_EQ_U64(test, night_kit_count(said, "\"leads\":true"), 2);
 }
 
 static void t_not_read_is_a_trouble_and_not_asked_is_nothing(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
-    CHECK(test, night_kit_json_has(running_said((running_case){.state = NIGHT_FAILED}),
-                                    "Whether an earlier event is still running could not be read just now. Load the page again."));
-    CHECK(test, night_kit_json_has(running_said((running_case){.state = NIGHT_READ + 40}), "Whether an earlier event"));
+    CHECK(test, night_kit_troubled(running_said((running_case){.state = NIGHT_FAILED}), "running_unread"));
+    CHECK(test, night_kit_troubled(running_said((running_case){.state = NIGHT_READ + 40}), "running_unread"));
     const char *said = running_said((running_case){.state = NIGHT_NOT_ASKED, .one_night = true});
-    CHECK(test, !night_kit_json_has(said, "Still running") && night_kit_json_has(said, "\"before\":[]") && night_kit_json_has(said, "\"troubles\":[]"));
+    CHECK(test, !night_kit_json_has(said, running_event) && night_kit_json_has(said, "\"troubles\":[]"));
 }
 
 CTEST_SUITE("night_running",

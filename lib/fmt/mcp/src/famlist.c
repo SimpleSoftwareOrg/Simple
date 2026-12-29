@@ -21,7 +21,7 @@ uint8_t mcpi_family_flags(const mcp_server_t *srv, const mcp_family_t *family) {
     if (all_read_only) {
         return MCP_TOOL_READ_ONLY;
     }
-    return (uint8_t)((any_destructive ? MCP_TOOL_DESTRUCTIVE : 0) | (all_idempotent ? MCP_TOOL_IDEMPOTENT : 0));
+    return (any_destructive ? MCP_TOOL_DESTRUCTIVE : 0) | (all_idempotent ? MCP_TOOL_IDEMPOTENT : 0);
 }
 
 static bool parse_members(mcpi_call_t *call, const mcp_family_t *family, const json_value_t ***schemas,

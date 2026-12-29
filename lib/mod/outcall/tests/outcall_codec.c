@@ -22,7 +22,7 @@ enum { CODEC_METHOD_BYTES = 3, CODEC_HOST_BYTES = 15 };
 static uint8_t answered_outcome(uint16_t status) {
     if (status >= 200u && status <= 299u) return OUTCALL_OUTCOME_OK;
     if (status == 401u || status == 403u) return OUTCALL_OUTCOME_UNAUTHORIZED;
-    return status == 429u ? (uint8_t)OUTCALL_OUTCOME_LIMITED : (uint8_t)OUTCALL_OUTCOME_REFUSED;
+    return status == 429u ? OUTCALL_OUTCOME_LIMITED : OUTCALL_OUTCOME_REFUSED;
 }
 
 static const uint8_t driver_outcomes[] = {

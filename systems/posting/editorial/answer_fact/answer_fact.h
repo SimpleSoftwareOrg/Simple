@@ -5,6 +5,7 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
 
 typedef struct answer_fact_spec {
@@ -42,5 +43,6 @@ __attribute__((warn_unused_result)) answer_fact_spec answer_fact_period(int64_t 
 __attribute__((warn_unused_result)) answer_fact_spec answer_fact_desk(const uint8_t *post_id, const posting_desk_json_result *found);
 __attribute__((warn_unused_result)) editorial_posting_answered answer_fact_answered(const answer_fact_call *asked, const answer_fact_spec *spec);
 __attribute__((warn_unused_result)) editorial_posting_audited answer_fact_audited(const answer_fact_call *asked, const answer_fact_spec *spec);
+void answer_fact_take_words(answer_fact_spec *spec, const posting_view_buf *words);
 
 #endif

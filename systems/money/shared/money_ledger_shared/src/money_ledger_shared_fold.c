@@ -33,7 +33,7 @@ static money_ledger_shared_record record_of(const money_ledger_entry_added *even
                                          .recorded_by = event->recorded_by, .import_key = event->import_key,
                                          .recorded_utc = seconds, .direction = event->direction, .kind = event->kind,
                                          .category = event->category, .till = event->till};
-    record.flags = (uint8_t)(event->flags & ~LEDGER_SHARED_FLAG_VOIDED);
+    record.flags = event->flags & ~LEDGER_SHARED_FLAG_VOIDED;
     return record;
 }
 

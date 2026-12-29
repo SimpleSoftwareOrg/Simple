@@ -104,7 +104,7 @@ void ask_cash_model_count(model_run *run) {
     bool settles = model_flag(run, KEY_SETTLE, true);
     note = count_note(run);
     settle(run, &request, &counted);
-    request.flags = (uint8_t)(request.flags | (settles ? 2u : 0u));
+    request.flags = request.flags | (settles ? 2u : 0u);
     request.note_bytes = (uint16_t)strlen(note);
     if (run->failed) {
         ask_cash_model_refuse(run);

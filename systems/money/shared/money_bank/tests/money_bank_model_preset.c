@@ -42,7 +42,7 @@ static void preset_requests(model *wanted, uint32_t raw) {
         record->requested_by = 3;
         record->amount = 1000;
         record->due_day = 20000;
-        record->status = (uint8_t)(1u + index % 3u);
+        record->status = 1u + index % 3u;
         record->iban_len = 22;
         memcpy(record->iban, "BG92PRQX40017766554433", 22);
         record->reason_len = 1u + index % 5u;

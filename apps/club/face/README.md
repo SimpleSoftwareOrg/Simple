@@ -6,7 +6,6 @@ The pages of the club: what their blocks are built from.
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
-- `approval/`: shapes the `posting.one_yes` row into the `club.approval` card of the `post_approval` block.
 - `standard/`: one file for each built-in page: address, title, need, place in the menu, and its blocks in their order with their width. A kept page of
   the same name takes its place, a kept page of another name is a new page (`apps/club/screens`). `address` may have places in braces (`/night/{night}`), `parent`
   says where Back leads, `thing` which links of a list lead there.
@@ -82,7 +81,8 @@ at each look. So the file of a built-in block is also a valid document for `try`
   is no person, `closed`: no role that reads posts, `tonight`: the person works tonight), `{"setting": "later", "is": "1", "text": ...}`, and last
   `{"text": ...}` alone. `${days}` in a text is the value of that setting. The cases choose words only; who may read what is decided by the server.
 - **A page** has `name`, `title`, `address`, `need` and `blocks`, a list of `{"block": name}` in their order with, when wished, `width` (`full`, `half`,
-  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`).
+  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`;
+  `with`: `page` and `place`, the place of the entry for a reader whose menu leads to that page too).
 - `weight`, `pages`, `needs_place` and `family` are read by the tool only; a kept document may leave them out.
 - The words stand here as long as only the pages read them. When a system answers with them too, they move below `systems/`, which may take nothing
   from `apps/`: `WORDS` in the tool is the one place to change.
@@ -142,7 +142,7 @@ overlap, so its note is never missing without a word. `calendar.upcoming` and `s
 | `pos.list_categories` | `group` | that one group; left out: all groups by name, those with nothing on sale after the others, 40 at most, and it goes on after a row |
 | `pos.list_products` | `category`, required | what is on sale in one group, 40 at most, and it goes on after a row |
 | `pos.product` | `product`, required | one product, with a note when it is not on sale, gone, or a change waits. A page only, no action |
-| `pos.check_changes` | none | what waits for the till or was refused, in sentences; read for an owner only, and `false` for anybody else |
+| `pos.check_changes` | none | what waits for the till or was refused, as facts; read for an owner only, and `false` for anybody else |
 | `pos.waiting_groups` | none | the groups that wait for the till or were refused: what was asked, and the till's reason; for an owner only. A page only, no action |
 | `recipes.get` | `product`, required | the recipe of the same product |
 
@@ -173,7 +173,8 @@ card when there is no recipe.
 | `knowhow.list` | `to_read`, 0, 1 or 2 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed; 2: everything else (all of 0 without those of 1) |
 | `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17`; `105.17.2` when the reading began in version 2 |
 
-`reading/` shapes `knowhow.list` (`to_read = 1`) into `club.reading` (headline plus rows, omitted when empty) for `must_read`, and shapes `knowhow.get` into `club.article` (optional cards for text, asked-with-button, and links) for `article`.
+The rows are facts only (days, numbers, switches, states, and what somebody wrote); the sentences of `must_read`, `articles` and `article` stand in their documents.
+The same holds for the menu: `categories`, `products`, `product` and `till_changes`.
 
 An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
 and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the receipt book has room, the `article` block shows on the last page `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.
@@ -191,18 +192,20 @@ and says so. When `may_press` is off (or for the viewer), the page writes nothin
 | `posting.key_store` | `show` 0, 1 or 2 | the card about the keys for posting (`keycard/`): what is wrong, that all is fine, or what stops posts now; owners only, never the look-only login |
 | `posting.planned_posts` | `limit` 1 to 40 | the posts that go out by themselves, the next one first, and it goes on after a row |
 | `posting.one_post` | `post`, required | one post with its text, pictures and places |
-| `posting.one_yes` | `post`, required | one post's approval row, with the words of its state |
+| `posting.one_yes` | `post`, required | one post's approval row: whether it counts, who gave it and when, and why it ended |
 
 Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page says
 so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
 
-The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent` (quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row
-(night and optional channel when more than one channel is present, `title_short`, toned state or planned time, reasons in their list, plus warnings when present); `post` has
-the block `post` (three cards: first the state with its icon and tone, the channel, the times, the warnings, what cannot be read here and the facts, among
-them the next step; then the text; then what else there is to say: about, pictures, places, notes and hints) and the block `post_approval` (the approval of
-`posting.one_yes` shaped by `club.approval`: the state in words, who approved it and when, and the clause when it ended; with no row it says `Not known who approved this.`). They only show; nothing
-on them approves or changes a post, and the words for Claude stand beside. An owner without a role in posting gets the sentence how to get it: the case `closed` of `words` in the block's file. `face_reads_posts` tells which. For
+All of them are facts; the words stand in the documents of the blocks. The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent`
+(quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row: night, channel when there is more than one,
+name, state or planned time, and under it the reason, what holds it and the warnings. `post` has the block `post` (three cards: first the state with its
+icon and colour, the channel, the times, the warnings, what cannot be read here and the facts, among them the next step; then the text; then what else
+there is to say: pictures, places, notes, finds and a hint) and the block `post_approval` (`posting.one_yes`: whether the approval counts, who approved it
+and when, and why it ended; with no row it says `Not known who approved this.`). They only show; nothing
+on them approves or changes a post, and the words for Claude stand beside. An owner without a role in posting gets the sentence how to get
+it: the case `closed` of `words` in the block's file. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).
 
 ## The states of a read (`face_states.h`)

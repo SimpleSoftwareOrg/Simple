@@ -46,7 +46,7 @@ void items_name_known(const items_reply *reply, const pos_put_name *put, const i
     pos_item_named named;
     memset(&named, 0, sizeof named);
     named.key = item->key;
-    named.flags = (uint8_t)(put->flags | (outside ? POS_FLAG_OUTSIDE : 0));
+    named.flags = put->flags | (outside ? POS_FLAG_OUTSIDE : 0);
     memcpy(named.name, put->name, sizeof named.name);
     items_emit_item_named(reply->out, &named);
 }

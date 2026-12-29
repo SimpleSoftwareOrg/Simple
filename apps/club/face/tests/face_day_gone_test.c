@@ -13,12 +13,12 @@ typedef struct gone_place {
     const char *any;
 } gone_place;
 
-static const char gone_words[] = "no longer in the calendar.";
-static const char gone_undated[] = "You have a shift whose event is no longer in the calendar. Its day is not known here. Ask who plans the shifts.";
-static const char gone_tonight[] = "You have a shift on this night, but its event is no longer in the calendar.";
-static const char gone_running[] = "You have a shift that still runs, but its event is no longer in the calendar.";
+static const char gone_words[] = "\"why\":\"event_gone";
+static const char gone_undated[] = "\"why\":\"event_gone_undated\"";
+static const char gone_tonight[] = "\"why\":\"event_gone\"";
+static const char gone_running[] = "\"why\":\"event_gone_running\"";
 static const char gone_row[] = "\"state\":\"gone\"";
-static const char *const gone_no_day[] = {"(no date)", "\"night_day\":null"};
+static const char *const gone_no_day[] = {"\"why\":\"event_gone_undated\"", "\"night_day\":null"};
 
 static const gone_place gone_places[GONE_PLACES] = {
     {.block = "tonight", .words = gone_tonight, .any = gone_words}, {.block = "night_plan", .words = gone_tonight, .any = gone_words},
@@ -56,7 +56,7 @@ static void t_an_event_removed_before_it_began_swallows_no_shift(ctest_t *test) 
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK_EQ_U64(test, face_day_kit_count(gone_places[index].words), 1);
         CHECK_EQ_U64(test, gone_rows("\"night_day\":\"2027-01-15\"", "\"start_at\":null", "\"end_at\":null"), index / 2);
-        CHECK(test, !face_day_kit_says("Lantern Night") && !face_day_kit_says("Its day is not known"));
+        CHECK(test, !face_day_kit_says("Lantern Night") && !face_day_kit_says(gone_undated));
         kit->stage->calendar.events[STAGE_TODAY] = kept;
         CHECK(test, face_day_kit_run(kit) && !face_day_kit_says(gone_places[index].any));
     }
@@ -101,7 +101,7 @@ static void t_a_night_nobody_knows_is_said_as_such(ctest_t *test) {
         face_day_stage_forget_night(STAGE_TODAY);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK_EQ_U64(test, face_day_kit_count(index == 0 ? gone_undated : gone_row), 1);
-        CHECK_EQ_U64(test, face_day_kit_count(gone_no_day[index / 2]), index == 0 ? 0 : 1);
+        CHECK_EQ_U64(test, face_day_kit_count(gone_no_day[index / 2]), 1);
     }
 }
 
@@ -114,7 +114,7 @@ static void t_no_page_of_a_night_claims_a_shift_without_a_day(ctest_t *test) {
         CHECK(test, face_day_kit_run(kit) && face_day_kit_count(gone_tonight) == (index == 1 ? 1 : 0));
         face_day_stage_forget_night(STAGE_TODAY);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, !face_day_kit_says(gone_words) && !face_day_kit_says("Its day is not known"));
+        CHECK(test, !face_day_kit_says(gone_words) && !face_day_kit_says(gone_undated));
     }
 }
 

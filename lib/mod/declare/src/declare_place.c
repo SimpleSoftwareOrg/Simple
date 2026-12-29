@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/declare/src/declare_glue.h"
 
 static const uint16_t place_base[] = {0, DECLARE_PLACE_TOOLS, DECLARE_PLACE_FAMILIES, DECLARE_PLACE_ACTIONS,
@@ -29,8 +30,7 @@ bool declare_mine(const declare_progress *progress, call_address address) {
 }
 
 uint32_t declare_after(uint32_t left_s, uint32_t missed) {
-    uint64_t passed = 1u + (uint64_t)missed;
-    return (uint64_t)left_s > passed ? (uint32_t)((uint64_t)left_s - passed) : 0u;
+    return core_left_u32(left_s, 1u + (uint64_t)missed);
 }
 
 uint32_t declare_rows_of(const declare_table *table, uint8_t row_kind) {

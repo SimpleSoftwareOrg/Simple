@@ -103,7 +103,7 @@ void feedback_ask_edit(const feedback_ask_run *run) {
     bodied = argtext_feedback_lines(run->reader, &feedback_ask_body_field, &texts.second);
     if (titled == ARGS_ABSENT && bodied == ARGS_ABSENT) args_fail(run->reader, "give title, body or both");
     if (feedback_ask_settled(run, request.request, 0u)) return;
-    request.edits = (uint8_t)((titled == ARGS_GIVEN ? FEEDBACK_EDITS_TITLE : 0) |
+    request.edits = ((titled == ARGS_GIVEN ? FEEDBACK_EDITS_TITLE : 0) |
                               (bodied == ARGS_GIVEN ? FEEDBACK_EDITS_BODY : 0));
     feedback_ask_send_edit(run, &request, &texts);
 }

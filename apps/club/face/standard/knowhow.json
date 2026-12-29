@@ -5,7 +5,7 @@
   "address": "/knowhow",
   "says": "How we run the bar and the door",
   "need": ["own"],
-  "menu": {"place": 5, "icon": "help"},
+  "menu": {"place": 6, "icon": "help"},
   "blocks": [
     {"block": "must_read", "counts": true},
     {"block": "articles"}

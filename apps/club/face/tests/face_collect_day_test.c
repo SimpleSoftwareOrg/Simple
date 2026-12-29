@@ -113,6 +113,25 @@ static void t_the_next_shift_is_one_row_after_tonight(ctest_t *test) {
     CHECK_EQ_U64(test, day_answer.bytes, 0);
 }
 
+static void t_the_next_shift_is_the_earliest_of_any_order(ctest_t *test) {
+    day_stage = face_day_stage_begin();
+    face_day_stage_move(STAGE_TODAY, "2027-01-28", 21, 6);
+    face_day_stage_move(STAGE_TOMORROW, "2027-01-24", 21, 6);
+    face_day_stage_move(STAGE_TOMORROW_LATE, "2027-01-21", 21, 6);
+    CHECK(test, day_mine("2027-01-15", 21, "{\"next\":1}") && day_rows(&view_shifts_mine_table) == 1);
+    CHECK(test, day_holds("Quiet Garden") && !day_holds("Velvet Hour") && !day_holds("Glass Harbour"));
+}
+
+static void t_a_shift_only_tonight_is_no_next_shift(ctest_t *test) {
+    day_stage = face_day_stage_begin();
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) {
+        if (event != STAGE_TODAY) memset(&day_stage->roster.event[event], 0, sizeof day_stage->roster.event[event]);
+    }
+    CHECK(test, day_mine("2027-01-15", 21, "{\"days\":7}") && day_holds("Lantern Night"));
+    CHECK(test, day_mine("2027-01-15", 21, "{\"next\":1}"));
+    CHECK_EQ_U64(test, day_answer.bytes, 0);
+}
+
 static void t_the_shifts_go_on_after_a_row(ctest_t *test) {
     char digits[ROWS_DIGITS_BYTES];
     char kept[DAY_ID_BYTES];
@@ -322,6 +341,8 @@ CTEST_SUITE("face_collect_day", {"the_looks_are_sound", t_the_looks_are_sound},
             {"tonight_and_the_next_shifts_ask_different_nights", t_tonight_and_the_next_shifts_ask_different_nights},
             {"a_page_without_tonight_begins_with_tonight", t_a_page_without_tonight_begins_with_tonight},
             {"the_next_shift_is_one_row_after_tonight", t_the_next_shift_is_one_row_after_tonight},
+            {"the_next_shift_is_the_earliest_of_any_order", t_the_next_shift_is_the_earliest_of_any_order},
+            {"a_shift_only_tonight_is_no_next_shift", t_a_shift_only_tonight_is_no_next_shift},
             {"the_shifts_go_on_after_a_row", t_the_shifts_go_on_after_a_row},
             {"the_night_changes_at_seven", t_the_night_changes_at_seven},
             {"who_works_tonight_is_known_until_seven", t_who_works_tonight_is_known_until_seven},

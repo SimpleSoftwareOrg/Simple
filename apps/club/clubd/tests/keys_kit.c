@@ -4,9 +4,10 @@
 #include <string.h>
 
 enum {
-    KEYS_KIT_TEXT_BYTES = 4096,
+    KEYS_KIT_TEXT_BYTES = 16384,
     KIT_YES_BYTES = 256,
     KIT_CODE_CHARS = 16,
+    KEYS_KIT_ROWS_BYTES = 16384,
     KEYS_KIT_BLOBS = 201326592,
     KEYS_KIT_BLOB_ROOM = 16777216,
     KEYS_KIT_CHUNK_BYTES = 65536,
@@ -48,7 +49,7 @@ static const char kit_channel_words[] =
 static char kit_text[KEYS_KIT_TEXT_BYTES];
 static char kit_yes[KIT_YES_BYTES];
 static uint32_t kit_text_len;
-static char kit_rows[KEYS_KIT_TEXT_BYTES];
+static char kit_rows[KEYS_KIT_ROWS_BYTES];
 static char kit_chunk[KEYS_KIT_CHUNK_BYTES];
 static _Alignas(16) unsigned char kit_blobs[KEYS_KIT_BLOBS];
 
@@ -62,6 +63,10 @@ static https_outcome kit_answer(const https_exchange *call, https_reply *reply, 
 }
 
 static void kit_event_day(core_buf_t *rows, uint32_t event) {
+    if (keys_kit_sent.days != NULL) {
+        core_buf_put_str(rows, core_str_from_cstr(keys_kit_sent.days[event - 1u]));
+        return;
+    }
     core_buf_put_str(rows, core_str_from_cstr("2027-01-"));
     core_buf_put_u64(rows, KEYS_KIT_FIRST_NIGHT + (keys_kit_sent.nights == NULL ? 1u : event - 1u));
 }

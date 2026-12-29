@@ -64,7 +64,7 @@ static bool tick_outputs_hold(const icash_sync_sync *sync, const fuzz_record *re
 }
 
 static bool ended_matches(const icash_sync_sync *sync, const outcall_done *done, const icash_ended *ended) {
-    uint8_t outcome = done->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : done->outcome;
+    uint8_t outcome = done->outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : done->outcome;
     uint32_t retry = done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP;
     uint16_t http = done->http_status <= HTTP_TOP ? done->http_status : 0u;
     return ended->call == sync->call && ended->operation == sync->operation && ended->outcome == outcome &&

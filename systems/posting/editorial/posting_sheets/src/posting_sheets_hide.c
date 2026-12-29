@@ -1,7 +1,7 @@
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
 static void hide(core_str_t *cell) {
-    if (cell->ptr != NULL && cell->len > 0u) *cell = core_str_from_cstr("Refused by the channel. Ask Claude what the channel answered.");
+    if (cell->ptr != NULL && cell->len > 0u) *cell = core_str_from_cstr(posting_sheets_refused());
 }
 
 static bool was_refused(const posting_columns_item *item, const posting_sheets_viewer *viewer) {

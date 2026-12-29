@@ -39,7 +39,7 @@ served_list mcpserve_list_of(const mcpserve_work *work) {
 }
 
 static bool send_inline(mcpserve_work *work, core_str_t answer) {
-    uint32_t total = answer.len <= MCPSERVE_ANSWER_BYTES ? (uint32_t)answer.len : 0u;
+    uint32_t total = answer.len <= MCPSERVE_ANSWER_BYTES ? answer.len & UINT32_MAX : 0u;
     uint32_t offset = 0;
     do {
         uint32_t bytes = total - offset < MCPSERVE_PART_BYTES ? total - offset : MCPSERVE_PART_BYTES;

@@ -10,7 +10,7 @@ static const char place_twelve[] =
 
 static uint32_t place_nights(void) {
     uint32_t count = 0;
-    for (const char *rest = strstr(page_kit_reply, "\"title_short\""); rest != NULL; rest = strstr(rest + 1, "\"title_short\"")) count++;
+    for (const char *rest = strstr(page_kit_reply, "\"title_short\":"); rest != NULL; rest = strstr(rest + 1, "\"title_short\":")) count++;
     return count;
 }
 

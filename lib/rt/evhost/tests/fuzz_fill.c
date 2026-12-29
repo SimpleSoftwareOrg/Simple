@@ -162,13 +162,13 @@ static bool fill_open(const model_fill *fill, uint16_t idle, uint16_t count) {
 static void fill_pass(model_fill *fill) {
     fuzz_model *model = fill->model;
     uint16_t count = model->systems;
-    uint16_t system = model->last_system >= count ? 0 : (uint16_t)((model->last_system + 1u) % count);
+    uint16_t system = model->last_system >= count ? 0 : ((model->last_system + 1u) % count);
     uint16_t idle = 0;
     while (fill_open(fill, idle, count)) {
         bool took = take_turn(fill, system);
         if (took) model->last_system = system;
         idle = took ? 0 : (uint16_t)(idle + 1u);
-        system = (uint16_t)((system + 1u) % count);
+        system = (system + 1u) % count;
     }
 }
 

@@ -47,7 +47,7 @@ void ask_cash_model_put_u64(model_line *line, uint64_t value) {
     size_t place = sizeof digits - 1u;
     digits[place] = '\0';
     do {
-        digits[--place] = (char)('0' + value % 10u);
+        digits[--place] = '0' + value % 10u;
         value /= 10u;
     } while (value != 0u);
     ask_cash_model_put(line, digits + place);
@@ -61,7 +61,7 @@ void ask_cash_model_put_date(model_line *line, int64_t day) {
 
 void ask_cash_model_put_cents(model_line *line, int64_t cents) {
     uint64_t magnitude = cents < 0 ? 0u - (uint64_t)cents : (uint64_t)cents;
-    char fraction[4] = {'.', (char)('0' + magnitude % 100u / 10u), (char)('0' + magnitude % 10u), '\0'};
+    char fraction[4] = {'.', '0' + magnitude % 100u / 10u, '0' + magnitude % 10u, '\0'};
     if (cents < 0) ask_cash_model_put(line, "-");
     ask_cash_model_put_u64(line, magnitude / 100u);
     ask_cash_model_put(line, fraction);
@@ -72,7 +72,7 @@ void model_put_local_time(model_line *line, int64_t utc) {
     int64_t clamped = utc < 0 ? 0 : (utc > last ? last : utc);
     int64_t local = clamped + eutime_offset_s(clamped, UTC_OFFSET);
     int64_t second = local % DAY_SECONDS;
-    char clock[6] = {(char)('0' + second / 36000), (char)('0' + second / 3600 % 10), ':',
+    char clock[6] = {(char)('0' + second / 36000), '0' + second / 3600 % 10, ':',
                      (char)('0' + second % 3600 / 600), (char)('0' + second % 600 / 60), '\0'};
     ask_cash_model_put_date(line, local / DAY_SECONDS);
     ask_cash_model_put(line, " ");

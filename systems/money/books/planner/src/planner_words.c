@@ -74,7 +74,7 @@ static void planner_candidate_fill(rules_candidate *candidate, uint8_t code) {
 }
 
 bool planner_item_of(const bankbook_book *book, uint32_t word, rules_item *item) {
-    uint8_t code = (uint8_t)((word >> PLANNER_CODE_SHIFT & PLANNER_CODE_MASK) % PLANNER_CODE_NONE);
+    uint8_t code = (word >> PLANNER_CODE_SHIFT & PLANNER_CODE_MASK) % PLANNER_CODE_NONE;
     rules_candidate *candidate;
     if (item == NULL) return false;
     memset(item, 0, sizeof *item);
@@ -95,13 +95,13 @@ planner_outcome planner_outcome_of(uint32_t word) {
     memset(&outcome, 0, sizeof outcome);
     if ((word & PLANNER_FAILED_FLAG) == 0u) {
         outcome.match = word & PLANNER_MADE_MATCH_MASK;
-        outcome.note = (uint8_t)(word >> PLANNER_MADE_NOTE_SHIFT & PLANNER_THREE_BITS);
-        outcome.member = (uint8_t)(word >> PLANNER_MADE_MEMBER_SHIFT & PLANNER_FIVE_BITS);
-        outcome.code = (uint8_t)(word >> PLANNER_MADE_CODE_SHIFT & PLANNER_BYTE_MASK);
+        outcome.note = word >> PLANNER_MADE_NOTE_SHIFT & PLANNER_THREE_BITS;
+        outcome.member = word >> PLANNER_MADE_MEMBER_SHIFT & PLANNER_FIVE_BITS;
+        outcome.code = word >> PLANNER_MADE_CODE_SHIFT & PLANNER_BYTE_MASK;
         return outcome;
     }
-    outcome.failure = (uint8_t)(word >> PLANNER_FAILED_KIND_SHIFT & PLANNER_FIVE_BITS);
-    outcome.member = (uint8_t)(word >> PLANNER_FAILED_MEMBER_SHIFT & PLANNER_FIVE_BITS);
+    outcome.failure = word >> PLANNER_FAILED_KIND_SHIFT & PLANNER_FIVE_BITS;
+    outcome.member = word >> PLANNER_FAILED_MEMBER_SHIFT & PLANNER_FIVE_BITS;
     outcome.aux = word & PLANNER_FAILED_AUX_MASK;
     if (outcome.failure != PLANNER_FAIL_REJECTED) outcome.match = outcome.aux;
     return outcome;
@@ -184,7 +184,7 @@ bool planner_note_line(core_str_t tail, uint32_t member, uint8_t *note, uint8_t 
     if (note == NULL || code == NULL || member >= planner_note_lines(tail)) return false;
     line = tail.ptr + (size_t)member * PLANNER_NOTE_LINE_BYTES;
     if (line[PLANNER_WORD_DIGITS] != '\n' || !planner_read_word(line, &word)) return false;
-    *note = (uint8_t)(word & PLANNER_BYTE_MASK);
-    *code = (uint8_t)(word >> PLANNER_NIBBLE_BITS * 2u & PLANNER_BYTE_MASK);
+    *note = word & PLANNER_BYTE_MASK;
+    *code = word >> PLANNER_NIBBLE_BITS * 2u & PLANNER_BYTE_MASK;
     return true;
 }

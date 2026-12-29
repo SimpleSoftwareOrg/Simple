@@ -43,8 +43,8 @@ void icash_request_form_cents(core_buf_t *form, const char *name, int32_t cents)
     if (cents < 0) core_buf_put_char(form, '-');
     core_buf_put_u64(form, magnitude / CENTS_PER_EURO);
     core_buf_put_char(form, '.');
-    core_buf_put_char(form, (char)('0' + magnitude % CENTS_PER_EURO / DECIMAL));
-    core_buf_put_char(form, (char)('0' + magnitude % DECIMAL));
+    core_buf_put_char(form, '0' + magnitude % CENTS_PER_EURO / DECIMAL);
+    core_buf_put_char(form, '0' + magnitude % DECIMAL);
 }
 
 static void page_tail(core_buf_t *form, const char *sort, const icash_arg *arg) {

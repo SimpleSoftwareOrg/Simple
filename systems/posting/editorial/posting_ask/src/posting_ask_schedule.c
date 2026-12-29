@@ -11,9 +11,9 @@ static posting_view_buf words_of(const posting_ask_run *run) {
 static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc, const posting_view_buf *words) {
     editorial_schedule_wanted wanted = {.due_utc = due_utc, .revision = entry->revision, .channel = entry->channel, .actor = POSTS_ACTOR_PERSON};
     posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_from_utc = due_utc, .revision = entry->revision, .count = entry->channel,
-                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED, .tail = words->data};
+                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     memcpy(wanted.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    if (words->overflow || !posting_values_narrow_u16(words->used, &spec.tail_bytes)) spec.tail_bytes = 0u;
+    answer_fact_take_words(&spec, words);
     if (!posting_ask_emit_schedule_wanted(run->out, &wanted)) return;
     posting_ask_emit_reply(run, &spec);
 }

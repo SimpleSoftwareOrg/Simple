@@ -21,7 +21,7 @@ static void title_number(monthcheck_title *title, uint32_t number) {
     char digits[NUMBER_DIGITS];
     size_t count = 0;
     do {
-        digits[NUMBER_DIGITS - 1u - count] = (char)('0' + number % DECIMAL);
+        digits[NUMBER_DIGITS - 1u - count] = '0' + number % DECIMAL;
         number /= DECIMAL;
         count++;
     } while (number != 0 && count < NUMBER_DIGITS);

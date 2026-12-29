@@ -87,7 +87,7 @@ static void seal_header(void) {
 
 static void write_damaged(const exit_damage *damage) {
     memcpy(damaged, base_bytes, exit_damage_base.size);
-    damaged[damage->offset] = (uint8_t)(damaged[damage->offset] ^ damage->flip);
+    damaged[damage->offset] = damaged[damage->offset] ^ damage->flip;
     if (damage->seal == EXIT_SEAL_RECORD) (void)rawfile_seal(damaged + damage->record_at, damage->record_bytes);
     if (damage->seal == EXIT_SEAL_HEADER) seal_header();
     exit_reset();

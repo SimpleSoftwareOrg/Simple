@@ -56,23 +56,20 @@ static bool clock_page(const char *words) {
 }
 
 static bool clock_called(const char *night, const char *date) {
-    char words[CLOCK_WORDS];
-    (void)snprintf(words, sizeof words, "'Late set for all' of %s on Tg main", night);
-    return clock_page(words) && page_kit_says(date);
+    return clock_page("\"call_name\":\"Late set for all\"") && posts_kit_fact("call_channel", "Tg main") && posts_kit_fact("call_day", night) &&
+           page_kit_says(date);
 }
 
 static bool clock_listed(const char *night) {
-    char words[CLOCK_WORDS];
-    (void)snprintf(words, sizeof words, "/posts/%s\",\"night\":\"%s\"", clock_number, night);
-    return posts_kit_look("/posts", "page01") && page_kit_says(words);
+    return posts_kit_look("/posts", "page01") && posts_kit_fact_of(clock_number, "night_day", night);
 }
 
 static void clock_check_days(ctest_t *test) {
     CHECK(test, clock_write("late-0", CLOCK_AFTER_THE_CHANGE) && clock_write("late-1", CLOCK_HALF_PAST_MIDNIGHT));
-    CHECK(test, clock_called("Fri 15 Jan", "\"Sat 16 Jan, 00:30\"") && clock_listed("Fri 15 Jan"));
+    CHECK(test, clock_called("2027-01-15", "\"2027-01-16T00:30\"") && clock_listed("2027-01-15"));
     CHECK(test, clock_write("late-2", CLOCK_EIGHT_IN_THE_MORNING));
-    CHECK(test, clock_called("Sun 17 Jan", "\"Sun 17 Jan, 08:00\"") && clock_listed("Sun 17 Jan"));
-    CHECK(test, clock_write("late-july", CLOCK_JULY) && clock_called("Sat 10 Jul", "\"Sat 10 Jul, 07:30\""));
+    CHECK(test, clock_called("2027-01-17", "\"2027-01-17T08:00\"") && clock_listed("2027-01-17"));
+    CHECK(test, clock_write("late-july", CLOCK_JULY) && clock_called("2027-07-10", "\"2027-07-10T07:30\""));
 }
 
 static void t_a_post_is_called_by_the_night_it_belongs_to(ctest_t *test) {
@@ -106,7 +103,7 @@ static bool clock_plan(const char *moment) {
 
 static void t_a_post_planned_over_the_change_of_the_clocks(ctest_t *test) {
     CHECK(test, clock_open(true) && clock_write("late-spring", CLOCK_AFTER_THE_CHANGE) && clock_plan("\"at\":\"2027-03-28 10:15\""));
-    CHECK(test, clock_page("\"Goes out\"") && page_kit_says("\"Sun 28 Mar, 10:15\"") && page_kit_says("\"Mon 29 Mar, 21:00\""));
+    CHECK(test, clock_page("\"leaves\":\"goes\"") && page_kit_says("\"2027-03-28T10:15\"") && page_kit_says("\"2027-03-29T21:00\""));
 }
 
 static void clock_check_pause(ctest_t *test) {
@@ -114,8 +111,8 @@ static void clock_check_pause(ctest_t *test) {
     keys_kit_sent.wrong = "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\",\"parameters\":{\"retry_after\":3600}}";
     CHECK(test, posts_kit_plan(POSTS_KIT_EMOJI, CLOCK_SOON_S) && hostsim_run_for(&clubd_kit_sim, CLOCK_PAUSED_MS) == HOSTSIM_RUNNING);
     keys_kit_sent.wrong = NULL;
-    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says(" asked for a pause until Fri 15 Jan, 11:"));
-    CHECK(test, page_kit_says("\"Planned for\"") && page_kit_says("\"Fri 15 Jan, 10:4"));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && posts_kit_fact("way_out", "later") && posts_kit_fact("pause_ends_at", "2027-01-15T11:"));
+    CHECK(test, posts_kit_fact("leaves", "planned") && posts_kit_fact("leaves_at", "2027-01-15T10:4"));
 }
 
 static void t_a_pause_ends_on_the_clock_of_the_club(ctest_t *test) {
@@ -132,10 +129,10 @@ static bool clock_moves(void) {
     const char *place;
     const char *next;
     if (!posts_kit_look("/posts", "page01")) return false;
-    place = strstr(page_kit_reply, "\"title_short\":\"Paper Lanterns\"");
+    place = strstr(page_kit_reply, "\"name_short\":\"Paper Lanterns\"");
     if (place == NULL) return false;
-    for (next = strstr(page_kit_reply, "\"open\":\"/posts/"); next != NULL && next < place; next = strstr(next + 1, "\"open\":\"/posts/")) {
-        if (!clock_take_number(next, "\"open\":\"/posts/")) return false;
+    for (next = strstr(page_kit_reply, "\"to_post\":\"/posts/"); next != NULL && next < place; next = strstr(next + 1, "\"to_post\":\"/posts/")) {
+        if (!clock_take_number(next, "\"to_post\":\"/posts/")) return false;
     }
     if (!clock_plan(clock_due)) return false;
     keys_kit_sent.nights = NULL;
@@ -144,7 +141,7 @@ static bool clock_moves(void) {
 
 static void clock_check_moved(ctest_t *test, const char *new_time) {
     CHECK(test, clock_moves() && clock_page("event was moved from Monday, 18 January 2027 at ") && page_kit_says(new_time));
-    CHECK(test, !page_kit_says("which this page does not show") && !page_kit_says("start_utc"));
+    CHECK(test, !posts_kit_fact("unsaid", "private") && !posts_kit_fact("says_unsaid", "private") && !page_kit_says("start_utc"));
 }
 
 static void t_a_moved_event_names_both_times(ctest_t *test) {

@@ -168,7 +168,7 @@ uint32_t d1_sync_fuzz_outputs(void) {
 }
 
 uint16_t d1_sync_fuzz_output_kind(uint32_t index) {
-    return index < output_count ? outputs[index].head.kind : (uint16_t)EV_NO_KIND;
+    return index < output_count ? outputs[index].head.kind : EV_NO_KIND;
 }
 
 bool d1_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload) {

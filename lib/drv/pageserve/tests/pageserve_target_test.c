@@ -109,10 +109,10 @@ static void pageserve_a_line_is_6_to_80(ctest_t *test) {
 }
 
 static void pageserve_the_settings_of_a_page_are_the_fourth_number(ctest_t *test) {
-    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768.32768"));
-    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768.32769"));
-    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p123456789012345.9f2c0d1e2a3b4c5d.512.2047.32768.32768"
-                                      ",p123456789012346.9f2c0d1e2a3b4c5d.512.2047.32768.32768"));
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768.61440"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768.61441"));
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p123456789012345.9f2c0d1e2a3b4c5d.512.2047.32768.61440"
+                                      ",p123456789012346.9f2c0d1e2a3b4c5d.512.2047.32768.61440"));
     CHECK_EQ_U64(test, target.holds_len, 109);
 }
 

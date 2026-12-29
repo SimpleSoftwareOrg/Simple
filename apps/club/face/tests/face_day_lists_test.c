@@ -151,7 +151,7 @@ static void t_many_nights_fit_on_every_width_and_the_rest_is_counted(ctest_t *te
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_count("Open Table") >= 14);
         CHECK_EQ_U64(test, face_day_kit_count(test_sheet), 1);
-        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("Show 11 more"));
+        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("Show 7 more"));
     }
 }
 
@@ -161,10 +161,10 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
         kit->ask.wide = face_day_kit_widths[index];
         kit->later = "1";
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("\"day_short\":\"Sat 16\"") && face_day_kit_says("\"end_words\":\"20:00\""));
-        CHECK(test, face_day_kit_says("\"day_short\":\"Fri 22\"") && face_day_kit_says("\"end_words\":\"22:00\""));
+        CHECK(test, face_day_kit_says("\"night_day\":\"2027-01-16\"") && face_day_kit_says("\"start_at\":\"2027-01-16T20:00\""));
+        CHECK(test, face_day_kit_says("\"night_day\":\"2027-01-22\"") && face_day_kit_says("\"start_at\":\"2027-01-22T22:00\""));
         CHECK_EQ_U64(test, face_day_kit_count("Velvet Hour") + face_day_kit_count("Glass Harbour"), 2);
-        CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/2027-01-22\""), 1);
+        CHECK_EQ_U64(test, face_day_kit_count("\"to_night\":\"/night/2027-01-22\""), 1);
         CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 0);
         CHECK(test, !face_day_kit_says("more event"));
     }
@@ -178,7 +178,7 @@ static void t_a_party_that_still_runs_stays_until_it_ends(ctest_t *test) {
     kit->later = "1";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("Velvet Hour") && !face_day_kit_says("Paper Moon"));
-    CHECK(test, !face_day_kit_says("Tonight"));
+    CHECK(test, !face_day_kit_says("\"near\":\"tonight\""));
 }
 
 static void t_a_page_without_tonight_has_tonight_as_its_first_night(ctest_t *test) {
@@ -189,7 +189,7 @@ static void t_a_page_without_tonight_has_tonight_as_its_first_night(ctest_t *tes
         const char *first = strstr(face_day_kit_lines(), "\"title_short\":\"Lantern Night\"");
         const char *next = strstr(face_day_kit_lines(), "\"title_short\":\"Velvet Hour\"");
         CHECK(test, first != NULL && next != NULL && first < next);
-        CHECK(test, face_day_kit_says("\"day_short\":\"Tonight\"") && face_day_kit_says("\"end_words\":\"22:00\""));
+        CHECK(test, face_day_kit_says("\"near\":\"tonight\"") && face_day_kit_says("\"start_at\":\"2027-01-15T22:00\""));
     }
 }
 
@@ -218,20 +218,20 @@ static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *t
     kit->later = "1";
     face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), 5);
+    CHECK_EQ_U64(test, face_day_kit_count("\"night_day\":"), 5);
     CHECK(test, face_day_kit_says("\"Show the next 5 of 17\"") && face_day_kit_says("_next"));
     kit->rows = "40";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), TEST_COMING);
+    CHECK_EQ_U64(test, face_day_kit_count("\"night_day\":"), TEST_COMING);
     CHECK(test, !face_day_kit_says("more event"));
 }
 
 static void t_sold_out_stands_only_when_true(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("coming");
-    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Sold out"));
+    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("\"state\":\"sold_out\""));
     face_day_stage_sell_out(STAGE_TOMORROW);
     CHECK(test, face_day_kit_run(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"end_words\":\"Sold out\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"state\":\"sold_out\""), 1);
 }
 
 static void t_no_coming_event_and_a_calendar_that_cannot_be_read_differ(ctest_t *test) {
@@ -276,7 +276,7 @@ static void fday_arrow_check_block(ctest_t *test, const char *block, uint32_t wi
     if (strcmp(block, "earlier_nights") == 0) kit->ask.now_utc = face_day_stage_utc("2027-01-16", 12);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"arrowForward\",\"juiTone\":\"quiet\""), 1);
-    CHECK(test, face_day_kit_count("\"to\":\"/night/") >= 1);
+    CHECK(test, face_day_kit_count("\"to_night\":\"/night/") >= 1);
     CHECK(test, face_day_kit_says("\"align\":\"center\""));
 }
 
@@ -285,7 +285,7 @@ static void fday_arrow_check_empty(ctest_t *test, const char *block, uint32_t wi
     kit->ask.wide = width;
     for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_night\":\"/night/"), 0);
 }
 
 static void fday_arrow_check_gone_shift(ctest_t *test) {
@@ -315,8 +315,8 @@ static void t_a_night_without_an_end_has_no_empty_line(ctest_t *test) {
         face_day_stage_move(STAGE_TOMORROW, "2027-01-16", 22, 0);
         if (strcmp(blocks[idx], "earlier_nights") == 0) kit->ask.now_utc = face_day_stage_utc("2027-01-17", 12);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, !face_day_kit_says("\"end_words\":\"\""));
-        CHECK(test, face_day_kit_says("\"end_words\":\"22:00\""));
+        CHECK(test, !face_day_kit_says("\"start_at\":null"));
+        CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-16T22:00\""));
     }
 }
 

@@ -83,7 +83,7 @@ static uint32_t build_balance(const uint8_t *seed, stream *source) {
                                    .overdraft_cents = amounts[next(source) % AMOUNTS],
                                    .changed_utc = times[next(source) % TIMES],
                                    .currency = currencies[next(source) % CURRENCIES],
-                                   .primary = (uint8_t)(next(source) % 4u)};
+                                   .primary = next(source) % 4u};
     if (next(source) % 3u == 0) balance.available_cents = balance.amount_cents;
     if (seed[3] == 0xFF) balance.reserved[next(source) % 5u] = 1;
     memcpy(wallet_fuzz_payload, &balance, sizeof balance);
@@ -111,8 +111,8 @@ static uint32_t build_name(const uint8_t *seed, stream *source) {
     const char *text = names[next(source) % NAMES];
     memset(&name, 0, sizeof name);
     account_of(name.account, seed[2]);
-    name.field = (uint8_t)(next(source) % 4u);
-    name.flags = (uint8_t)(next(source) % 3u);
+    name.field = next(source) % 4u;
+    name.flags = next(source) % 3u;
     put_text(name.text, BANK_NAME_MAX, text);
     name.len = (uint8_t)strlen(text);
     if (name.len > BANK_NAME_MAX) name.len = BANK_NAME_MAX;
@@ -144,8 +144,8 @@ static uint32_t build_rejected(const uint8_t *seed, stream *source) {
     bank_wallet_rejected rejected;
     memset(&rejected, 0, sizeof rejected);
     account_of(rejected.record, seed[2]);
-    rejected.command = (uint16_t)(1u + next(source) % 4u);
-    rejected.reason = (uint8_t)(1u + next(source) % 6u);
+    rejected.command = 1u + next(source) % 4u;
+    rejected.reason = 1u + next(source) % 6u;
     memcpy(wallet_fuzz_payload, &rejected, sizeof rejected);
     return sizeof rejected;
 }

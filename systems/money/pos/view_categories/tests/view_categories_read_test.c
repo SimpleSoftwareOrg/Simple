@@ -50,7 +50,7 @@ static uint32_t vc_read_ids(const rows_data *data, char ids[][32], uint32_t cap)
 static bool vc_read_link_col_ok(void) {
     bool found = false;
     if (!rows_table_sound(&view_categories_page_table)) return false;
-    if (!rows_table_told(&view_categories_page_table)) return false;
+    if (!rows_table_facts(&view_categories_page_table)) return false;
     for (size_t index = 0; index < view_categories_page_table.column_count; index++) {
         const rows_field *col = &view_categories_page_table.columns[index];
         if (col->kind != ROWS_COLUMN_LINK) continue;
@@ -68,7 +68,7 @@ static bool vc_read_links_prefixed(const unsigned char *bytes, uint32_t length) 
     if (!rows_data_open(&data, bytes, length, &view_categories_page_table)) return false;
     if (rows_data_unnamed(&data, &bad) || rows_data_idless(&data, &bad)) return false;
     while (rows_data_next(&data, &place)) {
-        core_str_t link = rows_data_text(&data, place, core_str_from_cstr("open"), digits);
+        core_str_t link = rows_data_text(&data, place, core_str_from_cstr("to_group"), digits);
         if (link.ptr == NULL || link.len <= 6u || memcmp(link.ptr, "group:", 6u) != 0) return false;
     }
     return true;
@@ -86,7 +86,7 @@ static void vc_read_test_link_thing(ctest_t *test) {
 }
 
 static bool vc_read_same_rows(const rows_data *page, const rows_data *told) {
-    static const char *const names[] = {"id", "open", "name", "on_sale"};
+    static const char *const names[][2] = {{"id", "id"}, {"to_group", "open"}, {"name", "name"}, {"on_sale_count", "on_sale"}};
     char left[ROWS_DIGITS_BYTES];
     char right[ROWS_DIGITS_BYTES];
     rows_place ours = {0};
@@ -94,8 +94,8 @@ static bool vc_read_same_rows(const rows_data *page, const rows_data *told) {
     while (rows_data_next(page, &ours)) {
         if (!rows_data_next(told, &theirs)) return false;
         for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
-            core_str_t name = core_str_from_cstr(names[index]);
-            if (!core_str_eq(rows_data_text(page, ours, name, left), rows_data_text(told, theirs, name, right))) return false;
+            core_str_t fact = rows_data_text(page, ours, core_str_from_cstr(names[index][0]), left);
+            if (!core_str_eq(fact, rows_data_text(told, theirs, core_str_from_cstr(names[index][1]), right))) return false;
         }
     }
     return !rows_data_next(told, &theirs);
@@ -138,22 +138,26 @@ static const char *vc_read_page_says(uint32_t group) {
     return vc_data_write_row_json(&data, place, &out) ? words : "not written";
 }
 
-static void vc_read_test_a_name_that_waits_has_a_note(ctest_t *test) {
+static void vc_read_test_a_name_that_waits_is_told(ctest_t *test) {
     vc_category_spec renamed = {.change = 4, .rev = 1, .group = VC_COCKTAILS, .kind = POS_CHANGE_UPDATE,
                                 .mask = POS_CATEGORY_FIELD_NAME, .name = "Long drinks"};
     CHECK(test, vc_listed_menu());
-    CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Cocktails\",\"on_sale\":2,\"end_words\":\"2 on sale\",\"notes\":[]}");
+    CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS),
+                 "{\"id\":\"5\",\"to_group\":\"group:5\",\"name\":\"Cocktails\",\"on_sale_count\":2,\"waits\":\"none\"}");
     CHECK(test, vc_category_update(&renamed));
-    CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Long drinks\",\"on_sale\":2,\"end_words\":\"Change not in the till yet\","
-                 "\"notes\":[{\"words\":\"Change not in the till yet\"}]}");
+    CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS),
+                 "{\"id\":\"5\",\"to_group\":\"group:5\",\"name\":\"Long drinks\",\"on_sale_count\":2,\"waits\":\"change\"}");
     CHECK(test, vc_category_failed(4, "Name is taken"));
-    CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Cocktails\",\"on_sale\":2,\"end_words\":\"2 on sale\",\"notes\":[]}");
+    CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS),
+                 "{\"id\":\"5\",\"to_group\":\"group:5\",\"name\":\"Cocktails\",\"on_sale_count\":2,\"waits\":\"none\"}");
 }
 
-static void vc_read_test_an_order_that_waits_has_no_note(ctest_t *test) {
+static void vc_read_test_a_group_without_a_name_has_none(ctest_t *test) {
+    CHECK(test, vc_listed_menu() && vc_group(22, ""));
+    CHECK_EQ_STR(test, vc_read_page_says(22), "{\"id\":\"22\",\"to_group\":\"group:22\",\"on_sale_count\":0,\"waits\":\"none\",\"name\":null}");
+}
+
+static void vc_read_test_an_order_that_waits_is_not_told(ctest_t *test) {
     static char before[512];
     vc_category_spec moved = {.change = 4, .rev = 1, .group = VC_COCKTAILS, .order = 9, .kind = POS_CHANGE_UPDATE,
                               .mask = POS_CATEGORY_FIELD_ORDER};
@@ -170,13 +174,9 @@ static void vc_read_test_a_category_the_till_lacks_says_so(ctest_t *test) {
         if (items_group_is_local(vc_image()->groups[slot].group)) local = vc_image()->groups[slot].group;
     }
     CHECK(test, local != 0u);
-    CHECK_EQ_STR(test, vc_read_page_says(local), "{\"id\":\"new-2\",\"open\":\"group:new-2\","
-                 "\"name\":\"Patio\",\"on_sale\":0,\"end_words\":\"Not in the till yet\","
-                 "\"notes\":[{\"words\":\"Not in the till yet\"}]}");
+    CHECK_EQ_STR(test, vc_read_page_says(local), "{\"id\":\"new-2\",\"to_group\":\"group:new-2\",\"name\":\"Patio\",\"on_sale_count\":0,\"waits\":\"new\"}");
     CHECK(test, vc_category_failed(1, "Name is taken"));
-    CHECK_EQ_STR(test, vc_read_page_says(local), "{\"id\":\"new-2\",\"open\":\"group:new-2\","
-                 "\"name\":\"Patio\",\"on_sale\":0,\"end_words\":\"Not in the till yet\","
-                 "\"notes\":[{\"words\":\"Not in the till yet\"}]}");
+    CHECK_EQ_STR(test, vc_read_page_says(local), "{\"id\":\"new-2\",\"to_group\":\"group:new-2\",\"name\":\"Patio\",\"on_sale_count\":0,\"waits\":\"new\"}");
 }
 
 static void vc_read_test_group_filter(ctest_t *test) {
@@ -325,25 +325,6 @@ static void vc_read_test_groups_with_nothing_on_sale_stand_last(ctest_t *test) {
     CHECK_EQ_U64(test, before, 2);
 }
 
-static bool vc_read_end_class_ok(void) {
-    const rows_field *col = rows_table_column(&view_categories_page_table, VIEW_CATEGORIES_SHAPE_PAGE,
-                                              core_str_from_cstr("end_words"));
-    if (col == NULL || col->class != ROWS_CLASS_OPEN) return false;
-    for (uint32_t place = 0; place < view_categories_page_table.column_count; place++) {
-        if (view_categories_page_table.columns[place].class > col->class) return false;
-    }
-    return true;
-}
-
-static void vc_read_test_end_words_class_and_states(ctest_t *test) {
-    CHECK(test, vc_read_end_class_ok());
-    for (uint32_t sync = ITEMS_SYNC_ON_POS; sync <= ITEMS_SYNC_NONE; sync++) {
-        CHECK(test, sync >= 1u);
-    }
-    CHECK(test, vc_listed_menu());
-    CHECK(test, strstr(vc_read_page_says(VC_COCKTAILS), "\"end_words\":\"2 on sale\"") != NULL);
-}
-
 static void vc_read_test_sold_only(ctest_t *test) {
     view_categories_read read;
     rows_data data;
@@ -365,13 +346,13 @@ static void vc_read_test_sold_only(ctest_t *test) {
 
 CTEST_SUITE("view_categories_read",
             {"sold_only", vc_read_test_sold_only},
-            {"end_words_class_and_states", vc_read_test_end_words_class_and_states},
             {"groups_with_nothing_on_sale_stand_last", vc_read_test_groups_with_nothing_on_sale_stand_last},
             {"link_thing", vc_read_test_link_thing},
             {"matches_handler", vc_read_test_matches_handler},
-            {"a_name_that_waits_has_a_note", vc_read_test_a_name_that_waits_has_a_note},
-            {"an_order_that_waits_has_no_note", vc_read_test_an_order_that_waits_has_no_note},
+            {"a_name_that_waits_is_told", vc_read_test_a_name_that_waits_is_told},
+            {"an_order_that_waits_is_not_told", vc_read_test_an_order_that_waits_is_not_told},
             {"a_category_the_till_lacks_says_so", vc_read_test_a_category_the_till_lacks_says_so},
+            {"a_group_without_a_name_has_none", vc_read_test_a_group_without_a_name_has_none},
             {"group_filter", vc_read_test_group_filter},
             {"pagination", vc_read_test_pagination},
             {"capacity_and_refusals", vc_read_test_capacity_and_refusals})

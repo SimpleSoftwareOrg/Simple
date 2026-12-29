@@ -38,8 +38,8 @@ static bool judge_withdrawn_mentions_send(const hand_matrix_snap *snap) {
     static const char *const bad_words[] = {
         "Goes out by itself", "it goes out", "goes out by itself", "was set to be worked by hand before it left"
     };
+    if (strcmp(snap->page_held, "itself") == 0 || strcmp(snap->page_held, "change") == 0 || strcmp(snap->page_held, "handed_over") == 0) return true;
     for (uint32_t index = 0u; index < 4u; index++) {
-        if (strstr(snap->page_held, bad_words[index]) != NULL) return true;
         if (strstr(snap->show_text, bad_words[index]) != NULL) return true;
         if (strstr(snap->where_text, bad_words[index]) != NULL) return true;
     }

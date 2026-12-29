@@ -30,22 +30,31 @@ static const char *pages_text(clubd_pages *pages, const char *text) {
     return place;
 }
 
+static bool pages_put_row(clubd_pages *pages, const pageaddress_row *from, pageaddress_row *row) {
+    *row = *from;
+    row->name = pages_text(pages, from->name);
+    row->pattern = pages_text(pages, from->pattern);
+    row->parent = pages_text(pages, from->parent);
+    row->title = pages_text(pages, from->title);
+    row->thing = pages_text(pages, from->thing);
+    row->says = pages_text(pages, from->says);
+    if (row->name == NULL || row->pattern == NULL || row->title == NULL || row->thing == NULL) return false;
+    return (from->parent == NULL || row->parent != NULL) && (from->says == NULL || row->says != NULL);
+}
+
 static bool pages_put(clubd_pages *pages, uint32_t place, const screenfile_page *page) {
-    const pageaddress_row *from = &page->address;
-    pageaddress_row row = *from;
-    row.name = pages_text(pages, from->name);
-    row.pattern = pages_text(pages, from->pattern);
-    row.parent = pages_text(pages, from->parent);
-    row.title = pages_text(pages, from->title);
-    row.thing = pages_text(pages, from->thing);
-    row.says = pages_text(pages, from->says);
+    clubd_page_about *about = &pages->about[place];
+    pageaddress_row row;
+    if (!pages_put_row(pages, &page->address, &row)) return false;
     const char *icon = pages_text(pages, page->icon);
-    if (row.name == NULL || row.pattern == NULL || row.title == NULL || row.thing == NULL || icon == NULL) return false;
-    if ((from->parent != NULL && row.parent == NULL) || (from->says != NULL && row.says == NULL)) return false;
+    const char *menu_with = pages_text(pages, page->menu_with);
+    if (icon == NULL || menu_with == NULL) return false;
     pages->rows[place] = row;
-    pages->about[place].icon = icon;
-    pages->about[place].need = page->need;
-    pages->about[place].menu_place = page->menu_place;
+    about->icon = icon;
+    about->need = page->need;
+    about->menu_place = page->menu_place;
+    about->menu_with = menu_with;
+    about->menu_with_place = page->menu_with_place;
     return true;
 }
 

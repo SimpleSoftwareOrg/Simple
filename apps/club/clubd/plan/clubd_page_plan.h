@@ -26,7 +26,7 @@ typedef struct clubd_plan_facts {
     uint8_t reserved[3];
 } clubd_plan_facts;
 
-enum { CLUBD_PLAN_OFF_NAMES = 7 };
+enum { CLUBD_PLAN_OFF_NAMES = 8 };
 
 extern pageblocks_rules clubd_plan_rules;
 extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];

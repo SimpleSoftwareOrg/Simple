@@ -24,7 +24,7 @@ static const face_argument posts_one_arguments[] = {{.name = "post", .byte_limit
 
 const face_look club_look_posting_not_sent_posts = {
     .read = "posting.not_sent_posts",
-    .thing = &posting_sheets_not_sent_table,
+    .thing = &posting_sheets_list_table,
     .arguments = posts_list_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,
@@ -33,7 +33,7 @@ const face_look club_look_posting_not_sent_posts = {
 
 const face_look club_look_posting_waiting_posts = {
     .read = "posting.waiting_posts",
-    .thing = &posting_sheets_waiting_table,
+    .thing = &posting_sheets_list_table,
     .arguments = posts_list_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,
@@ -58,7 +58,7 @@ const face_look club_look_posting_key_store = {
 
 const face_look club_look_posting_planned_posts = {
     .read = "posting.planned_posts",
-    .thing = &posting_sheets_planned_table,
+    .thing = &posting_sheets_list_table,
     .arguments = posts_list_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,
@@ -67,7 +67,7 @@ const face_look club_look_posting_planned_posts = {
 
 const face_look club_look_posting_one_post = {
     .read = "posting.one_post",
-    .thing = &posting_sheets_post_table,
+    .thing = &posting_sheets_whole_table,
     .arguments = posts_one_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,

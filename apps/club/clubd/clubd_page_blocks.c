@@ -12,6 +12,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_kept.h"
 #include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
@@ -60,6 +61,7 @@ typedef struct blocks_desk {
     uint32_t reads;
     bool bound;
     face_day_scratch scratch;
+    clubd_page_kept kept;
     char title[POSTING_SHEETS_TITLE_BYTES];
     blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
@@ -308,7 +310,9 @@ static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask
     uint64_t since = blocks_clock(desk);
     const keycard_ask keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
     day.keys = &keys;
-    bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);
+    const uint32_t homes = blocks_seat_of(desk)->homes;
+    const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.memory, homes)};
+    bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;
     answer->before = read.before;

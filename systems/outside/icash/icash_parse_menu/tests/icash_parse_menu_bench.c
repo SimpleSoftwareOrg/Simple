@@ -207,7 +207,7 @@ uint32_t menu_bench_blob_reads_most(void) {
 }
 
 void menu_bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length) {
-    blob_length = length < sizeof bench_blob_bytes ? length : (uint32_t)sizeof bench_blob_bytes;
+    blob_length = length < sizeof bench_blob_bytes ? length : sizeof bench_blob_bytes;
     memcpy(blob_hash, hash, sizeof blob_hash);
     if (blob_length > 0) memcpy(bench_blob_bytes, bytes, blob_length);
 }

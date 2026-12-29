@@ -113,7 +113,7 @@ uint8_t monthend_class_of(const monthend_months *months, core_str_t eik) {
 
 uint8_t monthend_class_held(const monthend_months *months, core_str_t eik) {
     uint8_t class_kind = monthend_class_of(months, eik);
-    return class_kind > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : class_kind;
+    return class_kind > BOOKS_CLASS_MAX ? BOOKS_CLASS_NONE : class_kind;
 }
 
 bool monthend_waived(const monthend_months *months, const books_monthend_marked *key) {

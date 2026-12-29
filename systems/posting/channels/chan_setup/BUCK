@@ -112,7 +112,7 @@ c_test(
 c_test(
     name = "chan_setup_audit_status_reply_test",
     srcs = ["tests/chan_setup_audit_status_reply_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_halt:posting_halt"],
 )
 
 c_test(
