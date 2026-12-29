@@ -303,6 +303,8 @@ to `STATE` with `words_of` 0, the same `label` and `class`, and no second column
   column and row the bytes are those of `rows_data_write`. A column that tells no class (0) is left out too. `rows_bound_misses` says whether a column was asked for that its class leaves out.
 - `rows_data_write` returns false when there is no room or a switch holds text. Then the JSON must be thrown away.
 - `rows_data_text` gives the bytes as they are stored, before mask and cleaner. A filter compares these.
+- `rows_data_number` gives a number, cents, a day or a switch of a row as `int64_t`, for C that adds or joins. False: no such cell, or text stands there.
+  A cell that is not known is a missing cell, so false is "not known", never 0.
 
 ### A read for a page (data mode)
 

@@ -76,7 +76,7 @@ static size_t count_height(const screendoc_stop *stop) {
 static bool count_tells(const screendoc *doc, const screendoc_stop *stop, core_str_t read) {
     if (stop->hidden || stop->source == SCREENDOC_NO_SOURCE || !screendoc_is(stop->part, "Text")) return false;
     const screendoc_read *source = doc->sources[stop->source].read;
-    if (source == NULL || !core_str_eq(read, core_str_from_cstr(source->name))) return false;
+    if (source == NULL || source->says == NULL || !core_str_eq(read, core_str_from_cstr(source->name))) return false;
     core_str_t path = screendoc_text(screendoc_get(screendoc_get(stop->part, "text"), "@path"));
     return screendoc_get(stop->part, "@accessibility") == NULL && core_str_eq(path, core_str_from_cstr(source->says));
 }
