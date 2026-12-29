@@ -90,6 +90,7 @@ tools/guard/src	sealed
 .github/ci/when.sh	sealed
 .github/ci/when-test.sh	sealed
 tools/debtcheck.sh	sealed
+tools/debtpolicy.sh	sealed
 tools/evborders.py	sealed
 tools/evlimits.py	sealed
 tools/evlock.py	sealed
