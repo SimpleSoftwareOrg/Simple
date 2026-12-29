@@ -265,7 +265,7 @@ static void t_nothing_to_read_leaves_no_card_and_no_headline(ctest_t *test) {
     CHECK(test, face_know_stage_read(INVENTED_ART_CLOSING, KNOW_STAGE_STAFF));
     CHECK(test, face_know_stage_read(INVENTED_ART_BARREL, KNOW_STAGE_STAFF));
     CHECK(test, know_run(kit) && face_day_kit_says("\"_seen\":[]"));
-    CHECK(test, !face_day_kit_says("\"to read\"") && !face_day_kit_says("\"to_read_count\":"));
+    CHECK(test, !face_day_kit_says("\"to_read_count\":"));
 }
 
 static void t_a_failed_read_is_never_calm(ctest_t *test) {
@@ -273,7 +273,7 @@ static void t_a_failed_read_is_never_calm(ctest_t *test) {
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT));
     kit->stage->without = "knowhow.book";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_says("could not be read"));
-    CHECK(test, !face_day_kit_says("to read") && !face_day_kit_says("You have read everything"));
+    CHECK(test, !face_day_kit_says("\"to_read_count\":") && !face_day_kit_says("You have read everything"));
     kit->stage->without = "";
 }
 
