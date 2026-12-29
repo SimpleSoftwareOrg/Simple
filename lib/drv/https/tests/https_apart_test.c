@@ -139,6 +139,29 @@ static void t_the_live_bot_asks_for_no_other(ctest_t *test) {
     CHECK(test, no_bot_held());
 }
 
+static void t_a_live_token_that_cannot_be_read_stops_the_test_post(ctest_t *test) {
+    CHECK(test, start());
+    https_kit_made.entries[TEST].value = BOT_ONE;
+    https_kit_made.entries[LIVE].value = " 123456:made-up-made-up-made-up-made-up-one";
+    fx_lines_begin();
+    CHECK(test, not_sent("alpha.example", "BOT_TEST"));
+    CHECK(test, strstr(fx_lines_end(), "gave no BOT_LIVE (its value has not the form of this key)") != NULL);
+    CHECK(test, not_sent("beta.example", "BOT_STAFF"));
+}
+
+static void t_a_token_fetched_to_compare_keeps_to_its_host(ctest_t *test) {
+    const fx_script script = fx_ok(200, "{}");
+    const uint32_t before = fx_wire.exchanges;
+    fx_call call;
+    CHECK(test, start());
+    call = fx_get("beta.example", 1);
+    call.path = fx_secret(&path_part, "BOT_STAFF");
+    call.auth = fx_secret(&auth_part, "BOT_LIVE");
+    CHECK(test, https_fx_serve(&call, &script));
+    CHECK(test, fx_answer_is(FIRST, HTTPS_NO_SECRET, 0));
+    CHECK(test, fx_wire.exchanges == before && no_bot_held());
+}
+
 static void t_a_key_of_the_file_counts_too(ctest_t *test) {
     CHECK(test, start_with(RULES, BOTS, LIVE_IN_FILE));
     https_kit_made.entries[LIVE].deleted = true;
@@ -172,6 +195,8 @@ CTEST_SUITE("https_apart",
             {"a_bot_that_is_not_there_is_no_obstacle", t_a_bot_that_is_not_there_is_no_obstacle},
             {"the_live_bot_asks_for_no_other", t_the_live_bot_asks_for_no_other},
             {"a_bot_the_store_cannot_answer_for_stops_the_request", t_a_bot_the_store_cannot_answer_for_stops_the_request},
+            {"a_live_token_that_cannot_be_read_stops_the_test_post", t_a_live_token_that_cannot_be_read_stops_the_test_post},
+            {"a_token_fetched_to_compare_keeps_to_its_host", t_a_token_fetched_to_compare_keeps_to_its_host},
             {"a_key_of_the_file_counts_too", t_a_key_of_the_file_counts_too},
             {"a_bot_there_is_no_room_for_stops_the_request", t_a_bot_there_is_no_room_for_stops_the_request},
             {"an_answer_with_another_bot_of_the_table_is_dropped", t_an_answer_with_another_bot_of_the_table_is_dropped})

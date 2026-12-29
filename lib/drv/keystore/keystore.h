@@ -52,7 +52,8 @@ typedef enum keystore_rc {
     KEYSTORE_ABSENT,
     KEYSTORE_REFUSED,
     KEYSTORE_UNREACHABLE,
-    KEYSTORE_BAD_ANSWER
+    KEYSTORE_BAD_ANSWER,
+    KEYSTORE_UNUSABLE
 } keystore_rc;
 
 typedef enum keystore_state {
@@ -180,6 +181,7 @@ typedef struct keystore {
 
 bool keystore_init(keystore *store, const keystore_config *config);
 bool keystore_serves(const keystore *store, core_str_t name);
+bool keystore_allows(const keystore *store, const keystore_ask *ask);
 keystore_rc keystore_fetch(keystore *store, const keystore_ask *ask, core_buf_t *value);
 keystore_state keystore_state_of(const keystore *store);
 drv keystore_driver(keystore *store);

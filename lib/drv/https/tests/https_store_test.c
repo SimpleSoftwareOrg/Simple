@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/https/tests/store_kit.h"
 
-enum { FAULTS = 7, ENDINGS = 6, SLOW_MS = 100 };
+enum { FAULTS = 8, ENDINGS = 6, SLOW_MS = 100 };
 
 static const char KEY_ONE[] = "made-up-value-one-7391-abcdefgh";
 static const char KEY_TWO[] = "other-made-up-key-5520-zyxwvuts";
@@ -130,6 +130,7 @@ static void t_an_echoed_key_is_dropped(ctest_t *test) {
 typedef struct fault_row {
     const char *name;
     const char *said;
+    const char *value;
     made_fault fault;
     uint8_t answer;
     bool sealed;
@@ -145,12 +146,14 @@ static const fault_row FAULT_ROWS[FAULTS] = {
     {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_KEY_AWAY, .refuses_login = true},
     {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_KEY_AWAY, .refuses_name = true},
     {.name = "MADE_ONE", .said = "(a bad answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_NOT_JSON},
+    {.name = "MADE_ONE", .said = "(its value has not the form of this key)", .answer = HTTPS_NO_SECRET, .value = "two words"},
     {.name = "MADE_GONE", .said = "gave no MADE_GONE (no such key for this host)", .answer = HTTPS_NO_SECRET}};
 
 static bool nothing_sent(const fault_row *row) {
     const fx_script script = fx_ok(200, "{}");
     bool asked;
     if (!start()) return false;
+    if (row->value != NULL) https_kit_made.entries[0].value = row->value;
     https_kit_made.sealed = row->sealed;
     https_kit_made.down = row->down;
     https_kit_made.refuses_login = row->refuses_login;
