@@ -104,35 +104,31 @@ static void people_ask_send_update(people_update *request, const people_ask_text
 }
 
 void people_ask_update(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t person = 0;
     people_ask_texts texts = {.name = {NULL, 0}, .email = {NULL, 0}};
     people_update request = {.call = *call};
     args_rc named = ARGS_FAILED;
     args_rc mailed = ARGS_FAILED;
     args_known(reader, &people_ask_update_keys);
-    (void)args_u64(reader, &people_ask_person_field, &person);
+    args_rc chosen = args_u32(reader, &people_ask_person_field, &request.person);
     named = argtext_person_name(reader, &people_ask_name_optional, &texts.name);
     mailed = argtext_person_email(reader, &people_ask_email_field, &texts.email);
     if (named == ARGS_ABSENT && mailed == ARGS_ABSENT) args_fail(reader, "give name, email or both");
-    if (args_failing(reader)) {
+    if (chosen == ARGS_FAILED || args_failing(reader)) {
         people_ask_refuse(call, reader, out);
         return;
     }
-    request.person = (uint32_t)person;
     request.name_given = named == ARGS_GIVEN ? 1 : 0;
     request.email_given = mailed == ARGS_GIVEN ? 1 : 0;
     people_ask_send_update(&request, &texts, out);
 }
 
 void people_ask_remove(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t person = 0;
     people_remove request = {.call = *call};
     args_known(reader, &people_ask_remove_keys);
-    (void)args_u64(reader, &people_ask_person_field, &person);
-    if (args_failing(reader)) {
+    args_rc chosen = args_u32(reader, &people_ask_person_field, &request.person);
+    if (chosen == ARGS_FAILED || args_failing(reader)) {
         people_ask_refuse(call, reader, out);
         return;
     }
-    request.person = (uint32_t)person;
     people_ask_emit_people_remove(out, &request);
 }

@@ -40,7 +40,7 @@ size_t words_cents_text(int64_t cents, char *place, size_t capacity) {
     if (cents < 0) place[length++] = '-';
     length += words_digits(size / CENTS_PER_UNIT, place + length);
     place[length++] = '.';
-    place[length++] = (char)('0' + fraction / DECIMAL);
+    place[length++] = ('0' + fraction / DECIMAL) & INT8_MAX;
     place[length++] = '0' + fraction % DECIMAL;
     return length;
 }

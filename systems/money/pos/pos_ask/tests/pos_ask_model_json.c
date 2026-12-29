@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_model.h"
 
 const char *const model_group_names[MODEL_NAMES] = {
@@ -186,5 +187,5 @@ uint32_t pos_ask_model_json(const model_call *call, char *json, size_t capacity)
     member(&writer, "product_id", call->product);
     if (call->unknown && !call->unknown_first) member(&writer, "price", &unknown_value);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

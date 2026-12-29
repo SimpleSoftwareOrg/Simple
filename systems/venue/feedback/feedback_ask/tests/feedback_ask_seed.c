@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/feedback_ask/tests/feedback_ask_bench.h"
 
 enum { SEED_BYTES = 512, RING = 32, CONTROL_BELOW = 0x20 };
@@ -18,11 +19,11 @@ evtest_rc feedback_ask_bench_fold(uint16_t kind, const void *bytes, uint32_t len
 uint32_t ask_bench_seed(uint32_t author, uint8_t kind, const char *title) {
     uint32_t request = requests_count(ask_bench_book_state()) + 1u;
     size_t length = strlen(title);
-    feedback_opened opened = {.request = request, .author = author, .kind = kind, .title_bytes = (uint16_t)length};
+    feedback_opened opened = {.request = request, .author = author, .kind = kind, .title_bytes = testfit_u16(length)};
     if (length > FEEDBACK_TITLE_MAX) return 0u;
     memcpy(seed_bytes, &opened, sizeof opened);
     memcpy(seed_bytes + sizeof opened, title, length);
-    return feedback_ask_bench_fold(FEEDBACK_OPENED, seed_bytes, (uint32_t)(sizeof opened + length)) == EVTEST_OK ? request : 0u;
+    return feedback_ask_bench_fold(FEEDBACK_OPENED, seed_bytes, testfit_u32(sizeof opened + length)) == EVTEST_OK ? request : 0u;
 }
 
 uint32_t ask_bench_seed_many(uint32_t count, uint32_t author, uint8_t kind) {

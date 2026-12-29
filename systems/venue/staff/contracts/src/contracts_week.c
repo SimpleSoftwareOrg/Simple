@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
@@ -46,7 +47,7 @@ static void judge_week(const contracts_walk *walk, const week_state *week) {
     week_minutes = summarised ? CONTRACTS_SUMMARISED_WEEK_MAX : CONTRACTS_WORK_DAYS * (int32_t)contract->daily_minutes;
     if (week->longest_s < (int64_t)rest_minutes * CONTRACTS_MINUTE_S) {
         contracts_finding_of(&week->last, CONTRACTS_RULE_WEEKLY_REST_SHORT,
-                             (int32_t)(week->longest_s / CONTRACTS_MINUTE_S), &finding);
+                             core_clamp_i32(week->longest_s / CONTRACTS_MINUTE_S), &finding);
         contracts_report(walk, &finding);
     }
     if (week->converted > week_minutes) {

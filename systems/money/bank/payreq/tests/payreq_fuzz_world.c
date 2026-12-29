@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/payreq/tests/payreq_fuzz_input.h"
 
 enum { SMALL_IDS = 8, NIGHT_SPREAD = 18, PLACES = 8, IBANS = 8, WORD = 64 };
@@ -143,7 +144,7 @@ static void make_iban(fuzz_reader *input, bank_payreq_request *request) {
     const char *iban = ibans[choice < 10u ? choice % 4u : choice % IBANS];
     size_t length = strlen(iban);
     memcpy(request->iban, iban, length);
-    request->iban_len = (uint8_t)length;
+    request->iban_len = testfit_u8(length);
     if (payreq_fuzz_byte(input) % 8u == 7u) request->iban_len = payreq_fuzz_byte(input);
     if (payreq_fuzz_byte(input) % 8u == 7u) request->iban[BANK_IBAN_MAX - 1u] = 'Z';
 }
@@ -165,7 +166,7 @@ void fuzz_make_ask(fuzz_reader *input, int64_t time_us, fuzz_ask *ask) {
     make_invoices(input, request);
     make_call(input, &request->call);
     ask->tail_bytes = fuzz_text(input, ask->text);
-    request->reason_len = (uint16_t)ask->tail_bytes;
+    request->reason_len = testfit_u16(ask->tail_bytes);
     if (payreq_fuzz_byte(input) % 8u == 7u) request->reason_len = payreq_fuzz_byte(input) % (BANK_REASON_MAX + 2u);
     if (payreq_fuzz_byte(input) % 8u == 7u) request->call.ticket.person = 0;
     if (payreq_fuzz_byte(input) % 8u == 7u) request->reserved[payreq_fuzz_byte(input) % 2u] = 1;

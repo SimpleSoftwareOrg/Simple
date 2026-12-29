@@ -44,7 +44,7 @@ uint16_t resv_change_text_limit(uint8_t field) {
 uint8_t resv_change_text_mask(const uint16_t *lengths) {
     uint8_t mask = 0;
     for (uint32_t index = 0; index < RESV_TEXT_FIELDS; index++) {
-        if (lengths[index] > 0u) mask = (uint8_t)(mask | (1u << index));
+        if (lengths[index] > 0u) mask = (mask | (1u << index)) & UINT8_MAX;
     }
     return mask;
 }

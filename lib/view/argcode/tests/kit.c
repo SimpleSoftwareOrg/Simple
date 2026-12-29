@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/argcode/tests/kit.h"
 
 #include <string.h>
@@ -74,7 +75,7 @@ static core_str_t kit_compacted(core_str_t given) {
     for (size_t index = 0; index < given.len && kept < KIT_PLAIN_BYTES; index++) {
         char symbol = given.ptr[index];
         if (symbol == ' ') continue;
-        kit_plain_storage[kept++] = symbol >= 'a' && symbol <= 'z' ? (char)(symbol - 'a' + 'A') : symbol;
+        kit_plain_storage[kept++] = symbol >= 'a' && symbol <= 'z' ? testfit_ascii(symbol - 'a' + 'A') : symbol;
     }
     return (core_str_t){kit_plain_storage, kept};
 }

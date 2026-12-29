@@ -188,6 +188,7 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/upload/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":app",

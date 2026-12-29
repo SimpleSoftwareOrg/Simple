@@ -50,7 +50,7 @@ void core_buf_put_u64(core_buf_t *b, uint64_t v) {
 
     do {
         pos--;
-        tmp[pos] = (char)('0' + (int)(v % 10U));
+        tmp[pos] = '0' + v % 10U;
         v /= 10U;
     } while (v != 0);
     core_buf_put(b, tmp + pos, sizeof tmp - pos);

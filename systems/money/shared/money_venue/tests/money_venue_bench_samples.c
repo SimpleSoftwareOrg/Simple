@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_venue/tests/money_venue_bench.h"
 
 static void pack(money_venue_bench_sample *sample, uint16_t kind, const void *fixed, uint32_t length) {
@@ -13,7 +14,7 @@ static void pack(money_venue_bench_sample *sample, uint16_t kind, const void *fi
 
 static void tail(money_venue_bench_sample *sample, const char *text) {
     memcpy(sample->bytes + sample->length, text, strlen(text));
-    sample->length += (uint32_t)strlen(text);
+    sample->length += testfit_u32(strlen(text));
 }
 
 static void event_sample(money_venue_bench_sample *sample, unsigned number) {
@@ -24,7 +25,7 @@ static void event_sample(money_venue_bench_sample *sample, unsigned number) {
 }
 
 static void text_sample(money_venue_bench_sample *sample, uint16_t kind, const char *text) {
-    calendar_put_name head = {.text_bytes = (uint16_t)strlen(text)};
+    calendar_put_name head = {.text_bytes = testfit_u16(strlen(text))};
     money_venue_bench_id(head.event_id, 1);
     pack(sample, kind, &head, sizeof head);
     tail(sample, text);
@@ -74,7 +75,7 @@ static void defaults_sample(money_venue_bench_sample *sample) {
     money_venue_bench_series_id(fact.series, 3);
     pack(sample, MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET, &fact, sizeof fact);
     memcpy(sample->bytes + sample->length, &line, sizeof line);
-    sample->length += (uint32_t)sizeof line;
+    sample->length += testfit_u32(sizeof line);
 }
 
 static void roster_sample(money_venue_bench_sample *sample, unsigned index) {

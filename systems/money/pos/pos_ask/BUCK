@@ -23,6 +23,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/pos_ask_bench.c", "tests/pos_ask_seed.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/pos_ask_bench.h"],
     exported_deps = [
         ":pos_ask",
@@ -78,6 +79,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/pos_ask_model.c", "tests/pos_ask_model_json.c", "tests/pos_ask_model_rules.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/pos_ask_model.h"],
     exported_deps = [
         "//systems/money/pos/catalog:catalog",

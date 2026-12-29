@@ -61,8 +61,8 @@ static void ask_match_source(const ask_match_run *run, uint8_t *source) {
 }
 
 static void ask_match_offset(const ask_match_run *run, uint32_t *offset) {
-    uint64_t number = 0;
-    if (args_u64(run->reader, &ask_match_offset_field, &number) == ARGS_GIVEN) *offset = (uint32_t)number;
+    uint32_t number = 0;
+    if (args_u32(run->reader, &ask_match_offset_field, &number) == ARGS_GIVEN) *offset = number;
 }
 
 static int32_t ask_match_previous_month(int32_t today) {

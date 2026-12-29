@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/planner/tests/planner_world.h"
 
 enum { SCENE_NOON_S = 43200, SCENE_SEEN_S = 1790000000 };
@@ -13,9 +14,9 @@ static bool scene_put_number(money_invoices_record *record, const char *number) 
     if (bytes > UINT16_MAX || slice->text_used + bytes > MONEY_INVOICES_POOL_BYTES) return false;
     memcpy(slice->pool + slice->text_used, number, bytes);
     ref->offset = slice->text_used;
-    ref->length = (uint16_t)bytes;
-    ref->capacity = (uint16_t)bytes;
-    slice->text_used += (uint32_t)bytes;
+    ref->length = testfit_u16(bytes);
+    ref->capacity = testfit_u16(bytes);
+    slice->text_used += testfit_u32(bytes);
     return true;
 }
 
@@ -27,8 +28,8 @@ static bool scene_put_iban(money_invoices_record *record, const char *iban) {
     if (bytes > INVOICES_IBAN_MAX || slice->n_ibans >= MONEY_INVOICES_IBANS_CAP) return false;
     entry = &slice->ibans[slice->n_ibans++];
     memcpy(entry->iban, iban, bytes);
-    entry->length = (uint8_t)bytes;
-    record->iban = (uint16_t)slice->n_ibans;
+    entry->length = testfit_u8(bytes);
+    record->iban = testfit_u16(slice->n_ibans);
     return true;
 }
 
@@ -67,7 +68,7 @@ uint32_t scene_request(int32_t cents, const char *iban, const char *requested_da
     record->requested_utc = eutime_local_to_utc(scene_day(requested_day), SCENE_NOON_S, MONEY_BANK_UTC_OFFSET_S);
     record->amount_cents = cents;
     record->status = MONEY_BANK_REQUESTED;
-    record->iban_len = (uint8_t)bytes;
+    record->iban_len = testfit_u8(bytes);
     if (bytes > 0) memcpy(record->iban, iban, bytes);
     return held->n_requests;
 }
@@ -104,7 +105,7 @@ static bool scene_member_fold(uint32_t match, uint8_t kind, uint32_t ref, int64_
     member.match = match;
     member.kind = kind;
     member.ref = kind == BOOKS_MEMBER_REASON ? 0u : ref;
-    member.reason = kind == BOOKS_MEMBER_REASON ? (uint8_t)ref : 0u;
+    member.reason = kind == BOOKS_MEMBER_REASON ? testfit_u8(ref) : 0u;
     member.person = SCENE_PERSON;
     member.amount_cents = cents;
     return planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, &member, sizeof member);

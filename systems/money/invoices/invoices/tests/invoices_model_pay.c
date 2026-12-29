@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices/tests/invoices_model.h"
 
 enum { SLOT_PERSON_NOTE = 6, COMMAND_PAYMENT = 6, COMMAND_MARK = 5 };
@@ -50,7 +51,7 @@ void model_payment_fact(model_output *output, const model_payment *payment) {
     made.invoice = payment->invoice;
     made.reference = payment->reference;
     made.person = payment->person;
-    made.note_len = (uint16_t)payment->note.length;
+    made.note_len = testfit_u16(payment->note.length);
     made.paid_by = payment->paid_by;
     invoices_model_put(output, INVOICES_PAYMENT_SET, &made, sizeof made);
     invoices_model_put_text(output, payment->note);

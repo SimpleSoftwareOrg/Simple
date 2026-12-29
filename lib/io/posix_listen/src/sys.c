@@ -29,7 +29,7 @@ static int64_t s_bind(void *ctx, int fd, const uint8_t ip[4], uint16_t port) {
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
-    sa.sin_port = (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
+    sa.sin_port = ((unsigned)port >> 8 | (unsigned)port << 8) & UINT16_MAX;
     memcpy(&sa.sin_addr, ip, 4u);
     return bind(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa) == 0 ? 0 : neg_errno();
 }
@@ -46,7 +46,7 @@ static int64_t s_getsockname(void *ctx, int fd, uint16_t *port) {
     if (getsockname(fd, (struct sockaddr *)(void *)&sa, &len) != 0) {
         return neg_errno();
     }
-    *port = (uint16_t)(((unsigned)sa.sin_port >> 8) | ((unsigned)(sa.sin_port & 0xffu) << 8));
+    *port = ((unsigned)sa.sin_port >> 8 | (unsigned)sa.sin_port << 8) & UINT16_MAX;
     return 0;
 }
 

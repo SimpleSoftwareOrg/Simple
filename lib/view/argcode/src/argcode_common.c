@@ -63,7 +63,8 @@ args_rc argcode_invoice_code(args_reader *reader, const args_field *field, core_
 }
 
 char argcode_upper(char symbol) {
-    return symbol >= 'a' && symbol <= 'z' ? (char)(symbol - 'a' + 'A') : symbol;
+    if (symbol >= 'a' && symbol <= 'z') return symbol & ~('a' - 'A');
+    return symbol;
 }
 
 bool argcode_digit(char symbol) {

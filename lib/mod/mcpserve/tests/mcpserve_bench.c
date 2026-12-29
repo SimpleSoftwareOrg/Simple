@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/caller/caller.h"
 
 enum {
@@ -294,8 +295,8 @@ int64_t mcpserve_bench_time(void) {
 }
 
 static void put_part(unsigned char *payload, uint32_t *used, const char *text, uint16_t *bytes) {
-    uint32_t length = text == NULL ? 0u : (uint32_t)strlen(text);
-    *bytes = (uint16_t)length;
+    uint32_t length = text == NULL ? 0u : testfit_u32(strlen(text));
+    *bytes = testfit_u16(length);
     if (length > 0u) memcpy(payload + *used, text, length);
     *used += length;
 }
@@ -312,7 +313,7 @@ static uint8_t header_bits(const bench_http *http) {
 uint32_t bench_pack(const bench_http *http, unsigned char *payload, uint32_t room) {
     http_received event;
     uint32_t used = sizeof event;
-    uint32_t body = http->body == NULL ? 0u : (http->body_bytes > 0u ? http->body_bytes : (uint32_t)strlen(http->body));
+    uint32_t body = http->body == NULL ? 0u : (http->body_bytes > 0u ? http->body_bytes : testfit_u32(strlen(http->body)));
     if (room < sizeof event + HTTP_HEAD_PARTS_MAX + body) return 0;
     memset(&event, 0, sizeof event);
     event.conn = http->conn;
@@ -373,14 +374,14 @@ evtest_rc mcpserve_bench_fold(uint16_t kind, const void *payload, uint32_t lengt
 }
 
 static uint32_t with_email(const void *fixed, uint32_t bytes, const char *email) {
-    uint32_t length = (uint32_t)strlen(email);
+    uint32_t length = testfit_u32(strlen(email));
     memcpy(payload_room, fixed, bytes);
     memcpy(payload_room + bytes, email, length);
     return bytes + length;
 }
 
 evtest_rc bench_known(uint64_t conn, uint32_t person, const char *email) {
-    caller_known known = {conn, person, (uint16_t)strlen(email), 0};
+    caller_known known = {conn, person, testfit_u16(strlen(email)), 0};
     uint32_t length = with_email(&known, sizeof known, email);
     return bench_step_at(BENCH_KNOWN, payload_room, length, bench_now);
 }
@@ -390,7 +391,7 @@ evtest_rc bench_caller_refused(uint64_t conn, uint8_t reason, const char *email)
     uint32_t length = 0;
     memset(&refused, 0, sizeof refused);
     refused.conn = conn;
-    refused.email_bytes = (uint16_t)strlen(email);
+    refused.email_bytes = testfit_u16(strlen(email));
     refused.reason = reason;
     length = with_email(&refused, sizeof refused, email);
     return bench_step_at(BENCH_CALLER_REFUSED, payload_room, length, bench_now);
@@ -458,7 +459,7 @@ static core_str_t part_of(const bench_http *http, uint8_t bit, const char *text)
 }
 
 uint32_t bench_oracle(const bench_http *http, const menu_oracle_mode *mode, char *answer, uint32_t room) {
-    uint32_t body = http->body == NULL ? 0u : (http->body_bytes > 0u ? http->body_bytes : (uint32_t)strlen(http->body));
+    uint32_t body = http->body == NULL ? 0u : (http->body_bytes > 0u ? http->body_bytes : testfit_u32(strlen(http->body)));
     mcp_in_t request = {part_of(http, HTTP_HEADER_VERSION, http->version), part_of(http, HTTP_HEADER_METHOD, http->method),
                         part_of(http, HTTP_HEADER_NAME, http->name), {http->body == NULL ? "" : http->body, body}};
     return menu_oracle_answer(&request, mode, answer, room);
@@ -486,7 +487,7 @@ bool bench_envelope(uint32_t nth, call_request *request, core_str_t *args) {
         if (!evtest_output(&kit.bench, index, &head, &payload)) return false;
         if (head.kind < BENCH_REQUEST_1 || head.kind > BENCH_REQUEST_1 + CALL_SYSTEM_MAX - 1u || seen++ != nth) continue;
         memcpy(request, payload, sizeof *request);
-        *args = (core_str_t){(const char *)payload + sizeof *request, head.len - (uint32_t)sizeof *request};
+        *args = (core_str_t){(const char *)payload + sizeof *request, head.len - testfit_u32(sizeof *request)};
         return true;
     }
     return false;

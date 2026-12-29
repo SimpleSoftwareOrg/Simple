@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 65536,
@@ -97,13 +98,13 @@ uint8_t ask_lines_bench_account(const bench_account_seed *seed) {
     if (book->n_accounts >= BOOKS_ACCOUNTS_MAX || label > BOOKS_LABEL_MAX || iban > BOOKS_IBAN_MAX) return 0;
     held = &book->accounts[book->n_accounts];
     memset(held, 0, sizeof *held);
-    held->account = (uint8_t)(book->n_accounts + 1u);
+    held->account = testfit_u8(book->n_accounts + 1u);
     held->kind = seed->kind;
     held->currency = seed->currency;
     held->opened_day = seed->opened_day;
-    held->label_len = (uint8_t)label;
+    held->label_len = testfit_u8(label);
     memcpy(held->label, seed->label, label);
-    held->iban_len = (uint8_t)iban;
+    held->iban_len = testfit_u8(iban);
     if (iban > 0) memcpy(held->iban, seed->iban, iban);
     book->n_accounts++;
     return held->account;
@@ -115,7 +116,7 @@ uint16_t ask_lines_bench_statement(uint8_t account, const char *from, const char
     if (book->n_statements >= BOOKS_STATEMENTS_MAX) return 0;
     held = &book->statements[book->n_statements];
     memset(held, 0, sizeof *held);
-    held->statement = (uint16_t)(book->n_statements + 1u);
+    held->statement = testfit_u16(book->n_statements + 1u);
     held->account = account;
     held->source = BOOKS_STATEMENT_TYPED;
     held->from_day = ask_lines_bench_day(from);
@@ -157,7 +158,7 @@ evtest_rc ask_lines_bench_send(const call_request *call, const void *tail, uint3
 }
 
 evtest_rc ask_lines_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_lines_bench_call(tool, length);
     return ask_lines_bench_send(&call, arguments, length, BENCH_TIME_US);
 }
@@ -177,7 +178,7 @@ bool ask_lines_bench_output(uint32_t index, uint16_t *kind, const unsigned char 
 static uint32_t text_length(const char *text) {
     size_t length = text == NULL ? 0 : strlen(text);
     if (length > 0 && text[length - 1u] == '\n') length--;
-    return (uint32_t)length;
+    return testfit_u32(length);
 }
 
 bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
@@ -192,8 +193,8 @@ bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const ch
 
 bool ask_lines_bench_answered(uint16_t tool, const char *arguments, const books_answered *answered, const char *text) {
     books_answered fixed = *answered;
-    fixed.call = ask_lines_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)text_length(text);
+    fixed.call = ask_lines_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(text_length(text));
     if (ask_lines_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return bench_only(BOOKS_ANSWERED_LINES, &fixed, sizeof fixed, text);
 }

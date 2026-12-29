@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/feedback_ask/tests/feedback_ask_model.h"
 
 enum { TEXT_PICKS = 13, ID_PICKS = 14, RANGE_PICKS = 14, BOOL_PICKS = 6, WORD_PICKS = 18, KIND_PICKS = 6 };
@@ -206,5 +207,5 @@ uint32_t feedback_ask_model_json(const model_call *call, char *json, size_t capa
     tool_members(&writer, call);
     if (call->person % 2u != 0u) unknown_member(&writer, call->unknown);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

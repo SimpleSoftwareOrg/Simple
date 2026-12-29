@@ -34,7 +34,7 @@ bool changes_request_name_ok(const char *name) {
 }
 
 static unsigned char ascii_lower(unsigned char byte) {
-    return byte >= 'A' && byte <= 'Z' ? (unsigned char)(byte + ASCII_CASE_GAP) : byte;
+    return byte >= 'A' && byte <= 'Z' ? (byte + ASCII_CASE_GAP) & UINT8_MAX : byte;
 }
 
 bool changes_inv_equal(const char *left, const char *right) {

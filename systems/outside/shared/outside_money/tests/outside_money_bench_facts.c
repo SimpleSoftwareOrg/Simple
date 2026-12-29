@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/shared/outside_money/tests/outside_money_bench.h"
 
 static bool fold(uint16_t kind, const void *bytes, uint32_t length) {
@@ -181,8 +182,8 @@ bank_cardpay_sale outside_money_bench_sale(unsigned number, int64_t ins_utc) {
     bank_cardpay_sale made;
     memset(&made, 0, sizeof made);
     made.sale_id[0] = 0xCA;
-    made.sale_id[14] = (uint8_t)(number >> 8);
-    made.sale_id[15] = (uint8_t)number;
+    made.sale_id[14] = (number >> 8) & UINT8_MAX;
+    made.sale_id[15] = number & UINT8_MAX;
     made.ins_utc = ins_utc;
     made.night = eutime_night(ins_utc, OUTSIDE_MONEY_UTC_OFFSET_S);
     made.amount_cents = 2500;
@@ -221,7 +222,7 @@ bank_wallet_txn outside_money_bench_txn(unsigned number, int64_t created_utc) {
     bank_wallet_txn made;
     memset(&made, 0, sizeof made);
     made.txn_id[0] = 0x7A;
-    made.txn_id[15] = (uint8_t)number;
+    made.txn_id[15] = testfit_u8(number);
     made.created_utc = created_utc;
     made.amount_cents = -1500;
     made.balance_after_cents = 429750;

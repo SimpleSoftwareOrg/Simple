@@ -17,7 +17,7 @@ void fuzz_subject(int32_t night, uint8_t *subject) {
     uint32_t value = (uint32_t)night;
     memset(subject, 0, NOTIFY_SUBJECT_BYTES);
     subject[0] = ADAPTER;
-    for (uint32_t index = 0; index < 4; index++) subject[NIGHT_AT + index] = (uint8_t)(value >> (8u * index));
+    for (uint32_t index = 0; index < 4; index++) subject[NIGHT_AT + index] = (value >> (8u * index)) & UINT8_MAX;
 }
 
 bool fuzz_ours(uint16_t kind, const uint8_t *subject, int32_t *night) {

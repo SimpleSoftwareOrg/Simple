@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/rt/evhost/tests/fuzz_model.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { ENTRY_HEAD_BYTES = 8, ALIGN_BYTES = 8 };
 
@@ -20,7 +21,7 @@ void model_require(bool holds) {
 }
 
 static uint32_t round_up(uint64_t value) {
-    return (uint32_t)((value + ALIGN_BYTES - 1u) / ALIGN_BYTES * ALIGN_BYTES);
+    return testfit_u32((value + ALIGN_BYTES - 1u) / ALIGN_BYTES * ALIGN_BYTES);
 }
 
 static bool declared_input(const ev_system *declared, uint16_t kind) {

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     BENCH_AREA_BYTES = 131072,
@@ -209,7 +210,7 @@ static void note_status(const unsigned char *payload) {
 }
 
 static void note_request(const ev_head *head, const unsigned char *payload) {
-    uint32_t tail = head->len - (uint32_t)sizeof ledger.last_request;
+    uint32_t tail = head->len - testfit_u32(sizeof ledger.last_request);
     memcpy(&ledger.last_request, payload, sizeof ledger.last_request);
     ledger.request_tail_bytes = tail;
     if (tail <= sizeof ledger.request_tail) memcpy(ledger.request_tail, payload + sizeof ledger.last_request, tail);
@@ -293,12 +294,12 @@ uint32_t signin_fetch_bench_ticks_until_started(uint32_t most) {
 
 evtest_rc signin_fetch_bench_issuer(const char *host) {
     signin_issuer fixed;
-    uint32_t bytes = (uint32_t)strlen(host);
+    uint32_t bytes = testfit_u32(strlen(host));
     memset(&fixed, 0, sizeof fixed);
-    fixed.host_bytes = (uint16_t)bytes;
+    fixed.host_bytes = testfit_u16(bytes);
     memcpy(bench_record, &fixed, sizeof fixed);
     memcpy(bench_record + sizeof fixed, host, bytes);
-    return signin_fetch_bench_step(SIGNIN_FETCH_BENCH_ISSUER, bench_record, (uint32_t)sizeof fixed + bytes, bench_clock);
+    return signin_fetch_bench_step(SIGNIN_FETCH_BENCH_ISSUER, bench_record, testfit_u32(sizeof fixed) + bytes, bench_clock);
 }
 
 evtest_rc signin_fetch_bench_fetch_now(void) {
@@ -341,7 +342,7 @@ evtest_rc signin_fetch_bench_answered(const outcall_answered *fixed, const void 
     if (copy.in_blob == 0u) copy.body_bytes = bytes;
     memcpy(bench_record, &copy, sizeof copy);
     if (bytes > 0u) memcpy(bench_record + sizeof copy, body, bytes);
-    return signin_fetch_bench_step(SIGNIN_FETCH_BENCH_ANSWERED, bench_record, (uint32_t)sizeof copy + bytes,
+    return signin_fetch_bench_step(SIGNIN_FETCH_BENCH_ANSWERED, bench_record, testfit_u32(sizeof copy) + bytes,
                                    bench_clock);
 }
 

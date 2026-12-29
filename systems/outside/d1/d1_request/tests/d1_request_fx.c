@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_bench.h"
 
 enum { JDOM_ROOM = 262144, FACT_ROOM = 4096, REPEAT_ROOM = 16384, NUMBERED_ROOM = 40, HEX_BASE = 16, DIGIT_TEN = 10 };
@@ -36,7 +37,7 @@ void d1_request_fx_id(const char *uuid, uint8_t identity[D1_ID_BYTES]) {
     memset(identity, 0, D1_ID_BYTES);
     for (size_t place = 0; uuid[place] != '\0' && byte < D1_ID_BYTES; place++) {
         if (uuid[place] == '-') continue;
-        identity[byte] = (uint8_t)(hex_value(uuid[place]) * HEX_BASE + hex_value(uuid[place + 1]));
+        identity[byte] = testfit_signed_u8(hex_value(uuid[place]) * HEX_BASE + hex_value(uuid[place + 1]));
         byte++;
         place++;
     }
@@ -91,8 +92,8 @@ uint32_t fx_requested(reservations_requested *fixed, uint32_t change, const char
     fixed->change = change;
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) {
         const char *text = texts == NULL ? NULL : texts[field];
-        *lengths[field] = (uint16_t)(text == NULL ? 0 : strlen(text));
-        if (*lengths[field] > 0) fixed->texts |= (uint8_t)(1u << field);
+        *lengths[field] = testfit_u16(text == NULL ? 0 : strlen(text));
+        if (*lengths[field] > 0) fixed->texts |= testfit_u8(1u << field);
         if (*lengths[field] > 0 && length + *lengths[field] <= sizeof fact_room) memcpy(fact_room + length, text, *lengths[field]);
         length += *lengths[field];
     }

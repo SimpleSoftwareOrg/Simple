@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/contracts/tests/contracts_fuzz.h"
 
 static const int32_t days[] = {0, 1, 10956, 10957, 20000, 20740, 20744, 20801, 20806, 20830, 47481, 47482, INT32_MAX,
@@ -146,7 +147,7 @@ static uint8_t late_of(int64_t time_us, int32_t month_day) {
 }
 
 staff_approve fuzz_approve_request(const uint8_t *seed, const fuzz_tail *tail) {
-    staff_approve request = {.call = contracts_bench_call(STAFF_TOOL_APPROVE_SCHEDULE), .row_count = (uint16_t)tail->count};
+    staff_approve request = {.call = contracts_bench_call(STAFF_TOOL_APPROVE_SCHEDULE), .row_count = testfit_u16(tail->count)};
     request.month_day = months[seed[10] % (sizeof months / sizeof months[0])];
     request.shifts = tail->count;
     request.hash = fuzz_hash(tail->rows, tail->count);
@@ -190,11 +191,11 @@ uint32_t fuzz_stored_planned(const uint8_t *seed, unsigned char *bytes) {
     for (uint32_t index = 0; index < planned.row_count && index <= FUZZ_BATCH; index++) {
         rows[index] = (staff_schedule_row){.start_utc = 1795000000 + (int64_t)index * 3600 + seed[6],
                                            .end_utc = 1795000000 + (int64_t)index * 3600 + 1800 + seed[6],
-                                           .person = 1 + seed[7] % 5u, .position = 1, .slot = (uint8_t)(1 + index)};
+                                           .person = 1 + seed[7] % 5u, .position = 1, .slot = testfit_u8(1 + index)};
     }
     if (seed[8] % 8u == 0) rows[0].end_utc = rows[0].start_utc;
     memset(bytes, 0, FUZZ_FACT_BYTES);
     memcpy(bytes, &planned, sizeof planned);
     memcpy(bytes + sizeof planned, rows, tail < sizeof rows ? tail : sizeof rows);
-    return (uint32_t)sizeof planned + (seed[9] % 16u == 0 ? tail / 2u : tail);
+    return testfit_u32(sizeof planned) + (seed[9] % 16u == 0 ? tail / 2u : tail);
 }

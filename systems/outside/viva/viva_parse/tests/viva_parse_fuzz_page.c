@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
 enum { ROW_ROOM = 384, CREATED_UTC = 1795860000 - 7200, BALANCE_AFTER = 100000 };
@@ -33,7 +34,7 @@ core_str_t model_page_body(model_page *page) {
     fx_put("[");
     for (uint32_t index = 0; index < page->count; index++) {
         if (index > 0) fx_put(",");
-        page->starts[index] = (uint32_t)fx_doc().len;
+        page->starts[index] = testfit_u32(fx_doc().len);
         put_row(&page->rows[index]);
     }
     if (page->envelope != MODEL_ENVELOPE_CUT) fx_put("]");
@@ -50,7 +51,7 @@ static void expect_txn(const model_row *row, bank_wallet_txn *txn) {
     txn->wallet = row->wallet;
     txn->subtype = 5;
     txn->type = 3;
-    txn->text_len = (uint8_t)strlen(kept[row->text]);
+    txn->text_len = testfit_u8(strlen(kept[row->text]));
     memcpy(txn->text, kept[row->text], txn->text_len);
 }
 

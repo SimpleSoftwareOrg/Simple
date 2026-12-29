@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/labourwatch/tests/labourwatch_fuzz.h"
 
 enum { EVENT_MARK = 0xE5, PACKED_BYTES = 64, MINUTE = 60 };
@@ -27,7 +28,7 @@ static const char *const world_nights[] = {"2000-01-03", "2026-11-12", "2026-11-
 static void world_event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = (uint8_t)number;
+    identity[1] = number & UINT8_MAX;
 }
 
 static bool world_shift_put(const world_shift *shift) {
@@ -80,7 +81,7 @@ static void world_money(void) {
         venue_money_night *night = &money->night[money->n_nights++];
         night->night = labourwatch_bench_day(world_nights[index]);
         night->final = index == 3u ? 0u : 1u;
-        night->hours[VENUE_MONEY_LANE_BAR][BENCH_H_2300].receipts = (uint16_t)(30u + index * 40u);
+        night->hours[VENUE_MONEY_LANE_BAR][BENCH_H_2300].receipts = testfit_u16(30u + index * 40u);
         night->hours[VENUE_MONEY_LANE_BAR][BENCH_H_2300].cents = (int32_t)(30u + index * 40u) * 900;
     }
 }

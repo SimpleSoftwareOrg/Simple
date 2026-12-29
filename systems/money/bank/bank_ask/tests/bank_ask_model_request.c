@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_model.h"
 
 enum { HEX_PAIRS = 16, IBAN_SHORTEST = 15, IBAN_LONGEST = 34, IBAN_HEAD = 4 };
@@ -22,15 +23,15 @@ static model_refusal refused;
 static const char payee_text[] = "beneficiary_id: give a beneficiary_id from get_wallet.";
 
 static uint8_t hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return (uint8_t)(symbol - '0');
-    return (uint8_t)(symbol - 'a' + 10);
+    if (symbol >= '0' && symbol <= '9') return testfit_signed_u8(symbol - '0');
+    return testfit_signed_u8(symbol - 'a' + 10);
 }
 
 static const wallet_payee *payee_of(const wallet_book *book, const char *hex) {
     uint8_t account[HEX_PAIRS];
     uint32_t used = book->n_payees < WALLET_PAYEES_CAP ? book->n_payees : WALLET_PAYEES_CAP;
     for (size_t index = 0; index < HEX_PAIRS; index++) {
-        account[index] = (uint8_t)(hex_value(hex[index * 2u]) * 16u + hex_value(hex[index * 2u + 1u]));
+        account[index] = testfit_u8(hex_value(hex[index * 2u]) * 16u + hex_value(hex[index * 2u + 1u]));
     }
     for (uint32_t index = 0; index < used; index++) {
         if (memcmp(book->payees[index].account, account, sizeof account) == 0) return &book->payees[index];
@@ -42,7 +43,7 @@ static void keep_iban(bank_payreq_request *request, const char *iban, size_t len
     size_t kept = length < BANK_IBAN_MAX ? length : BANK_IBAN_MAX;
     memset(request->iban, 0, sizeof request->iban);
     memcpy(request->iban, iban, kept);
-    request->iban_len = (uint8_t)kept;
+    request->iban_len = testfit_u8(kept);
 }
 
 static void beneficiary(const model_call *call, const model_world *world, model_asking *asking) {
@@ -72,7 +73,7 @@ static void amount_reason(const model_call *call, model_asking *asking) {
         bank_ask_model_fail(&asking->text, "reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 "
                                   "Latin letters).");
     }
-    asking->request.amount_cents = (int32_t)call->amount->number;
+    asking->request.amount_cents = testfit_signed_i32(call->amount->number);
     asking->reason = call->reason->text;
 }
 
@@ -84,7 +85,7 @@ static void due(const model_call *call, const model_world *world, model_asking *
         bank_ask_model_fail(&asking->text, "due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
     }
     if (date->shape != MODEL_GOOD) return;
-    asking->request.due_day = (int32_t)date->number;
+    asking->request.due_day = testfit_signed_i32(date->number);
     if (date->number < world->today || date->number > last) {
         model_fail_day(&asking->text, "due_date: give a date from today to ", last, ".");
     }
@@ -104,7 +105,7 @@ static void invoices(const model_call *call, const model_world *world, model_ask
             return;
         }
         asking->request.invoices[index] = ids->ids[index];
-        asking->request.invoice_count = (uint8_t)(index + 1u);
+        asking->request.invoice_count = testfit_u8(index + 1u);
     }
 }
 
@@ -252,7 +253,7 @@ void model_request_payment(const model_call *call, const call_request *prefix, c
         model_put_requests(want, prefix, &refused.answered, &refused.named);
         return;
     }
-    asked.request.reason_len = (uint16_t)strlen(asked.reason);
+    asked.request.reason_len = testfit_u16(strlen(asked.reason));
     bank_ask_model_put(want, BANK_PAYREQ_REQUEST, &asked.request, sizeof asked.request);
     bank_ask_model_append(want, asked.reason, asked.request.reason_len);
 }

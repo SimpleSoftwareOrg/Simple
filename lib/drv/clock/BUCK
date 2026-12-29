@@ -27,6 +27,7 @@ c_library(
         "tests/kit_app.c",
         "tests/kit_host.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/kit.h"],
     exported_deps = [
         ":clock",
