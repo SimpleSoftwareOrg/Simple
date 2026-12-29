@@ -164,8 +164,10 @@ static void read_groups(const items_menu *menu) {
         items_fuzz_require(info.name.len < POS_NAME_BYTES && category.stand_name.len < POS_STAND_BYTES);
         bool on_till = items_till_group_name(menu, keys[index], &till_name);
         bool local = items_group_is_local(keys[index]) || (category.flags & POS_CATEGORY_FLAG_LOCAL) != 0;
-        items_fuzz_require(on_till == !local);
+        bool unlisted = category.key != 0 && (category.flags & POS_CATEGORY_FLAG_LISTED) == 0;
+        items_fuzz_require(on_till ? !local : local || unlisted);
         items_fuzz_require(on_till ? till_name.len < POS_NAME_BYTES : till_name.len == 0);
+        items_fuzz_require(!on_till || till_name.len != 0 || !unlisted);
     }
 }
 
