@@ -88,7 +88,8 @@ static void keycard_line(rows *builder, const keycard_ask *ask, keycard_count co
     }
     if (count.there > 0) core_buf_put_u64(&line, count.there);
     if (count.there > 0) core_buf_put_str(&line, core_str_from_cstr(count.there == 1 ? " key there." : " keys there."));
-    if (core_buf_len(&line) > 0) rows_text_data(builder, KEYCARD_KEY_LINE, core_buf_str(&line));
+    if (core_buf_len(&line) == 0) core_buf_put_str(&line, core_str_from_cstr(ask->state == KEYCARD_OPEN ? "No key is there yet." : keycard_shut_words(ask)));
+    rows_text_data(builder, KEYCARD_KEY_LINE, core_buf_str(&line));
 }
 
 void keycard_fill(rows *builder, const keycard_ask *ask) {
@@ -98,7 +99,7 @@ void keycard_fill(rows *builder, const keycard_ask *ask) {
     rows_begin(builder, KEYCARD_SHAPE_CARD);
     rows_text_data(builder, KEYCARD_KEY_ID, core_str_from_cstr("keys"));
     keycard_head(builder, ask, count);
-    if (ask->state != KEYCARD_OPEN || ask->show != KEYCARD_SHOW_WRONG) return;
+    if (ask->show != KEYCARD_SHOW_WRONG) return;
     keycard_buttons(builder, ask);
     keycard_line(builder, ask, count);
 }

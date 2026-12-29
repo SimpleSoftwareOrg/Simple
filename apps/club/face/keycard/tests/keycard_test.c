@@ -67,7 +67,7 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.show = KEYCARD_SHOW_FINE;
-    CHECK(test, keycard_test_says(&ask, "3 keys for posting there"));
+    CHECK(test, keycard_test_says(&ask, "\"3 keys there\""));
     CHECK(test, keycard_test_says(&ask, "Open the key store") && keycard_go(&ask) == KEYCARD_GO_KEYS);
     CHECK(test, !keycard_test_says(&ask, " keys there.") && !keycard_test_says(&ask, "add the key"));
     ask.held[0] = KEYCARD_HELD_NOT_KNOWN;
@@ -110,7 +110,7 @@ static void t_keycard_all_missing_has_three_rows(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
     CHECK(test, keycard_test_says(&ask, "Posts to Telegram, the Telegram staff group and the Telegram test channel wait until then."));
     CHECK(test, keycard_test_says(&ask, "Telegram: add the key") && keycard_test_says(&ask, "Telegram, test: add the key"));
-    CHECK(test, !keycard_test_says(&ask, "Replace") && !keycard_test_says(&ask, "there"));
+    CHECK(test, !keycard_test_says(&ask, "Replace") && keycard_test_says(&ask, "No key is there yet."));
 }
 
 static void t_keycard_unusable_is_entered_again(ctest_t *test) {
@@ -126,7 +126,8 @@ static void t_keycard_locked_has_unlock_and_no_key(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_LOCKED, KEYCARD_HELD_NOT_KNOWN);
     CHECK(test, keycard_test_says(&ask, "The keys are locked"));
     CHECK(test, keycard_test_says(&ask, "\"Unlock\"") && keycard_go(&ask) == KEYCARD_GO_UNLOCK);
-    CHECK(test, !keycard_test_says(&ask, "Telegram"));
+    CHECK(test, !keycard_test_says(&ask, "Telegram") && keycard_test_says(&ask, "\"Posts that need a key wait.\""));
+    CHECK(test, keycard_test_says(&ask, "\"Everything else works.\""));
     ask.linked = false;
     CHECK(test, !keycard_test_says(&ask, "\"Unlock\"") && keycard_go(&ask) == KEYCARD_GO_NOWHERE);
     ask.show = KEYCARD_SHOW_NOW;

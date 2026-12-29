@@ -217,7 +217,7 @@ static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
     static const char *const cards[] = {"tonight", "coming", "next_nights", "earlier_nights", "next_shift", "articles", "categories", "products", "links",
                                           "till_changes", "night_money", "night_door", "night_costs", "night_tips",
                                           "posts_waiting", "posts_planned", "posts_not_sent"};
-    static const char *const besides[] = {"my_shifts", "keys_now", "night_bar", "night_costs", "night_tips"};
+    static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK(test, row->card == sbt_among(row->name, cards, sizeof cards / sizeof cards[0]));

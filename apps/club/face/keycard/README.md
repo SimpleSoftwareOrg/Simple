@@ -6,7 +6,7 @@ missing or unusable), which keys are in use, and whether the store's pages have 
 | State | Card |
 |---|---|
 | not known (no store, or nothing heard yet) | none |
-| open, all there | one calm line, "3 keys for posting there", with the way to the store's own page, where a key is replaced |
+| open, all there | one calm line, "3 keys there", with the way to the store's own page, where a key is replaced |
 | open, a key missing or unusable | card that needs you; a button for each such key; the others are one line, "2 keys there" |
 | open, the store refuses one name | card that needs you; that key is named in the line, no button |
 | locked | card that needs you, button to unlock, no rows |

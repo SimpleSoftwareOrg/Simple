@@ -259,7 +259,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .pages = screens_blocks_keys_fine_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "keys_now", .title = "Keys for posting",
      .says = "What is wrong with the keys and stops posts now.",
-     .number = 86, .since = 29, .reads = 1, .self_titled = true, .quiet = true, .beside = true,
+     .number = 86, .since = 29, .reads = 1, .self_titled = true, .quiet = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 10, .kept = 1152, .drawn = 10}, .needs_place = "",
      .pages = screens_blocks_keys_now_pages, .page_count = 1, .settings = NULL, .setting_count = 0},

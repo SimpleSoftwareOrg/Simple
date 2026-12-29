@@ -33,6 +33,7 @@ extern const uint32_t keycard_order[KEYCARD_KEYS];
 bool keycard_wants(keycard_held held);
 keycard_count keycard_count_of(const keycard_ask *ask);
 void keycard_title(const keycard_ask *ask, keycard_count count, core_buf_t *out);
+const char *keycard_shut_words(const keycard_ask *ask);
 void keycard_sentence(const keycard_ask *ask, keycard_count count, core_buf_t *out);
 
 #endif
