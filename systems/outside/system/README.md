@@ -122,3 +122,12 @@ have no `initial` here and start unconfigured (each connector then reports "not 
 validates them as the old `icash_map_load` did is T676c's and the deployment's. T676c also adds the 75 routes (as `club_routes`),
 replaces `club_outside_placeholder`, pins the marks of 4.8 with Outside's `step_bytes` 1,048,576, and tests the real Venue, Money and
 Front instead of the stand-ins, including that Front's `signin.fetch` folds the routed `signin.fetch_now`.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `outside_rows.h` holds the tables, `outside_states.h` and `outside_states.c` the states: one struct,
+`outside_memory`, the only writable data of the package. `outside_system.c` is the form that is linked into a program; `outside_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `outside_rows.h` and a member
+in `outside_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/outside_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.
