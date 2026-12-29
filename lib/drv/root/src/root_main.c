@@ -8,6 +8,7 @@
 #include "lib/io/posix_clock/posix_clock.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_rand/posix_rand.h"
+#include "lib/io/posix_unix/posix_unix.h"
 
 enum { STANDARD_OUT = 1, STANDARD_ERROR = 2, DIRECTORY_MODE = 0700 };
 
@@ -116,6 +117,7 @@ static bool production_init(root_production *self) {
     world->mono = posix_clock_port(&self->clock);
     world->wall = posix_wall_port(&self->clock);
     world->random = prand_port();
+    world->local = &punix_sys_libc;
     world->lock = root_flock_port(&self->lock);
     if (!root_httpsx_init(&self->transport, &pnet_sys_libc, world->mono, world->wall)) return false;
     world->transport = root_httpsx_transport(&self->transport);
