@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/staff_chat:staff_chat",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -38,6 +39,12 @@ c_library(
         "//systems/posting/editorial/posting_view:bench",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "notices_key_test",
+    srcs = ["tests/notices_key_test.c"],
+    deps = [":bench", "//systems/posting/shared/posting_keys:posting_keys"],
 )
 
 c_test(

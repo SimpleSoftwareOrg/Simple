@@ -4,7 +4,8 @@ enum {
     HALT_ROW_NO_RIGHT = 4,
     HALT_ROW_UNCLEAR = 5,
     HALT_ROW_NO_RIGHT_TO_KEY = 6,
-    HALT_ROWS = 7,
+    HALT_ROW_NOT_IN_STORE = 7,
+    HALT_ROWS = 8,
     HALT_HTTP_BAD_REQUEST = 400,
     HALT_HTTP_FORBIDDEN = 403
 };
@@ -24,15 +25,21 @@ static const halt_row halt_rows[HALT_ROWS] = {
     {"the key, the channel's number or the right to post was refused",
      "check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel)"},
     {"the key store does not let Simple read a key it needs", "give Simple the right to read its keys in the key store"},
+    {"its key is missing in the key store", "add the key in the key store"},
 };
 
 static const halt_row *halt_row_of(uint8_t reason, uint16_t http_status) {
     if (reason == POSTING_HALT_NO_RIGHT_TO_KEY) return &halt_rows[HALT_ROW_NO_RIGHT_TO_KEY];
+    if (reason == POSTING_HALT_NOT_IN_STORE) return &halt_rows[HALT_ROW_NOT_IN_STORE];
     if (reason > POSTING_HALT_REPEATED_FAILURE) return &halt_rows[POSTING_HALT_NONE];
     if (reason != POSTING_HALT_KEY_REFUSED) return &halt_rows[reason];
     if (http_status == HALT_HTTP_FORBIDDEN) return &halt_rows[HALT_ROW_NO_RIGHT];
     if (http_status == HALT_HTTP_BAD_REQUEST) return &halt_rows[HALT_ROW_UNCLEAR];
     return &halt_rows[POSTING_HALT_KEY_REFUSED];
+}
+
+bool posting_halt_ends_by_itself(uint8_t reason) {
+    return reason == POSTING_HALT_NO_RIGHT_TO_KEY || reason == POSTING_HALT_NOT_IN_STORE;
 }
 
 const char *posting_halt_word(uint8_t reason, uint16_t http_status) {
@@ -44,6 +51,6 @@ const char *posting_halt_step(uint8_t reason, uint16_t http_status) {
 }
 
 const char *posting_halt_bot(uint8_t reason, bool is_test) {
-    if (!is_test || (reason != POSTING_HALT_KEY_REFUSED && reason != POSTING_HALT_NOT_CONFIGURED)) return "";
+    if (!is_test || (reason != POSTING_HALT_KEY_REFUSED && reason != POSTING_HALT_NOT_CONFIGURED && reason != POSTING_HALT_NOT_IN_STORE)) return "";
     return " (this channel posts with the test bot, key TELEGRAM_BOT_TOKEN_TEST)";
 }

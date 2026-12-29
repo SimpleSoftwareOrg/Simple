@@ -12,11 +12,8 @@ static void free_channel(chan_sync_channel *chan) {
     chan->key_left_s = 0;
 }
 
-static bool stopped_for_a_right(const chan_sync_channel *chan) { return chan->halted != 0 && chan->key_hold == CHAN_KEY_REFUSED; }
-
 static void hold_everything(chan_sync_book *book, chan_sync_key_hold why) {
     for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
-        if (stopped_for_a_right(&book->channels[index])) continue;
         hold_channel(&book->channels[index], why, CHAN_SYNC_KEY_NET_S);
         book->channels[index].key_misses = 0;
     }
@@ -65,36 +62,25 @@ void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event) {
     }
 }
 
-static bool refuses_a_key(const channels_store_seen *event) {
-    if (event->state == CHANNELS_STORE_REFUSES) return true;
-    for (uint32_t index = 0; index < CHANNELS_KEYS_MAX; index++) {
-        if (event->held[index] == CHANNELS_STORE_KEY_REFUSED) return true;
-    }
-    return false;
-}
-
-static void hear_of_the_right(chan_sync_channel *chan, bool is_refused) {
-    if (is_refused && chan->halted != 0 && chan->halt_reason == CHANNELS_ALERT_NOT_CONFIGURED) {
-        chan->key_hold = CHAN_KEY_REFUSED;
-        chan->key_left_s = 0;
+static void hear_of_the_keys(chan_sync_channel *chan, bool has_come) {
+    if (!has_come || chan->halted == 0 || chan->halt_reason != CHANNELS_ALERT_NOT_CONFIGURED) {
+        free_after_misses(chan);
         return;
     }
-    if (!is_refused && stopped_for_a_right(chan)) {
-        chan->halted = 0;
-        chan->halt_reason = 0;
-        free_channel(chan);
-        return;
-    }
-    if (!stopped_for_a_right(chan)) free_after_misses(chan);
+    chan->halted = 0;
+    chan->halt_reason = 0;
+    chan->key_misses = 0;
+    free_channel(chan);
 }
 
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event) {
-    const bool is_refused = refuses_a_key(event);
+    const bool has_come = channels_store_key_came(book->keys_lacking, event);
+    book->keys_lacking = channels_store_lacking(book->keys_lacking, event);
     if (event->state == CHANNELS_STORE_LOCKED || event->state == CHANNELS_STORE_AWAY) {
         hold_everything(book, event->state == CHANNELS_STORE_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY);
         return;
     }
-    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) hear_of_the_right(&book->channels[index], is_refused);
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) hear_of_the_keys(&book->channels[index], has_come);
 }
 
 void chan_sync_key_tick(chan_sync_channel *chan, uint64_t step_s) {

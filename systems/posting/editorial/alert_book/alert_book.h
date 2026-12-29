@@ -31,7 +31,8 @@ typedef struct posting_alerts_key_row {
     int64_t at_utc;
     uint32_t change;
     uint8_t state;
-    uint8_t reserved[3];
+    uint8_t store_held;
+    uint8_t reserved[2];
 } posting_alerts_key_row;
 
 enum { POSTING_ALERT_FINISHED_S = 604800 };

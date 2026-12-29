@@ -76,8 +76,7 @@ typedef enum chan_sync_wait_reason {
 typedef enum chan_sync_key_hold {
     CHAN_KEY_FREE = 0,
     CHAN_KEY_LOCKED = 1,
-    CHAN_KEY_AWAY = 2,
-    CHAN_KEY_REFUSED = 3
+    CHAN_KEY_AWAY = 2
 } chan_sync_key_hold;
 
 typedef enum chan_sync_stage {
@@ -183,7 +182,7 @@ typedef struct chan_sync_book {
     uint32_t ignored;
     uint32_t dropped;
     uint32_t missed_limit_s;
-    uint8_t reserved[4];
+    uint32_t keys_lacking;
 } chan_sync_book;
 
 typedef struct chan_sync_state {

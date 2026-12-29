@@ -51,6 +51,7 @@ typedef struct root_pages_part {
     uint32_t name;
     bool good;
     bool has_need;
+    bool needs_origin;
 } root_pages_part;
 
 root_pages_verdict root_pages_judge(const root_pages_lines *lines, const root_pages_around *around);

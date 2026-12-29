@@ -91,3 +91,9 @@ and over.
 `notice_words_line_test` covers titles, grouping, counts and the length limit. `notices_choose_test` goes over every kind,
 `notices_first_test` over the first message, `notices_send_test` over storms, limits and a restart, `notices_end_test` over every
 end of a message, `notices_time_test` over quiet hours and both clock changes.
+
+## When the key of the staff bot comes back
+
+A message without a key ends as not sent and switches the messages off. If that was the only reason, `channels.store_seen` with the key there
+again switches them on with the same settings (`editorial.notices_set`), and the first message goes out again. A person's own choice in
+between, or another reason, stays.

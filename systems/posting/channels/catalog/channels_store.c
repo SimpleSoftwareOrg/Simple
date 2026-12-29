@@ -33,3 +33,19 @@ bool channels_store_seen_valid(const channels_store_seen *event) {
     }
     return true;
 }
+
+uint32_t channels_store_lacking(uint32_t lacking, const channels_store_seen *event) {
+    if (event->state == CHANNELS_STORE_REFUSES) return UINT32_MAX;
+    for (uint32_t index = 0; index < CHANNELS_KEYS_MAX; index++) {
+        if (event->held[index] == CHANNELS_STORE_KEY_THERE) lacking &= ~(UINT32_C(1) << index);
+        else if (event->held[index] != CHANNELS_STORE_KEY_NOT_KNOWN) lacking |= UINT32_C(1) << index;
+    }
+    return lacking;
+}
+
+bool channels_store_key_came(uint32_t lacking, const channels_store_seen *event) {
+    for (uint32_t index = 0; index < CHANNELS_KEYS_MAX; index++) {
+        if (event->held[index] == CHANNELS_STORE_KEY_THERE && (lacking >> index & 1u) != 0) return true;
+    }
+    return false;
+}

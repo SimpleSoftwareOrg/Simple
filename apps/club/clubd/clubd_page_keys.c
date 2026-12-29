@@ -15,11 +15,11 @@ static bool keys_linked(const root_page_link *links, size_t count) {
     return false;
 }
 
-keycard_ask clubd_page_keys_of(const root_page_link *links, size_t count) {
+keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *links, size_t count) {
     keycard_ask ask = {.linked = keys_linked(links, count)};
     size_t rows = 0;
     const keybook_rule *rules = posting_key_rules(&rows);
-    if (rules == NULL || rows != KEYCARD_KEYS) return ask;
+    if (rules == NULL || rows != KEYCARD_KEYS || store == NULL || !keystore_serves(store, core_str_from_cstr(rules[0].name))) return ask;
     for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
         posting_key_look look;
         if (!posting_key_look_of(NULL, key + 1U, &look)) continue;

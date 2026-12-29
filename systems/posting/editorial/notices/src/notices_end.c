@@ -1,6 +1,9 @@
 #include <string.h>
 
 #include "systems/posting/editorial/notices/src/notices_internal.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
+
+enum { STAFF_PLACE = POSTING_KEYS_TELEGRAM_BOT_STAFF - 1 };
 
 static const int64_t MICROS = 1000000;
 
@@ -35,6 +38,7 @@ static void forget_chat(notices_state *state) {
 
 void notices_note_set(notices_state *state, const editorial_notices_set *event) {
     bool is_other = event->chat_id != state->settings.chat_id;
+    state->comes_back = 0u;
     if (!is_other && (event->enabled == 0u || state->settings.enabled != 0u)) return;
     if (state->is_waiting != 0u) lose(state);
     if (is_other) forget_chat(state);
@@ -89,6 +93,7 @@ static void stop(notices_state *state, const channels_notice_ended *event) {
     state->settings.enabled = 0u;
     state->is_started = 0u;
     state->stop_why = event->why;
+    state->comes_back = event->why == CHANNELS_NOTICE_WHY_NO_KEY ? 1u : 0u;
     state->new_chat_id = event->new_chat_id;
 }
 
@@ -104,4 +109,29 @@ void notices_state_on_notice_ended(notices_state *state, const ev_head *head, co
     if (event->result == CHANNELS_NOTICE_UNSURE) lose(state);
     state->before_unsure = 0u;
     state->is_waiting = 0u;
+}
+
+bool notices_uses_its_key(const notices_state *state) {
+    return state->settings.enabled != 0u || state->comes_back != 0u;
+}
+
+static uint32_t staff_lacking(const notices_state *state) {
+    return state->key_lacking != 0u ? UINT32_C(1) << STAFF_PLACE : 0u;
+}
+
+void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event) {
+    (void)head;
+    if (!channels_store_seen_valid(event)) return;
+    state->key_lacking = (channels_store_lacking(staff_lacking(state), event) >> STAFF_PLACE & 1u) != 0u ? 1u : 0u;
+}
+
+void notices_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out) {
+    const notices_state *state = notices_read_notices(view);
+    editorial_notices_set again;
+    (void)head;
+    if (state == NULL || state->comes_back == 0u || state->settings.enabled != 0u || !channels_store_seen_valid(event)) return;
+    if (!channels_store_key_came(staff_lacking(state), event)) return;
+    again = state->settings;
+    again.enabled = 1u;
+    (void)notices_emit_notices_set(out, &again);
 }

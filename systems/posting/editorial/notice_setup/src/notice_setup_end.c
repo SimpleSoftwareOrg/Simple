@@ -47,6 +47,10 @@ static void put_new_number(posting_view_buf *buf, int64_t chat_id) {
 
 void notice_setup_put_stop(posting_view_buf *buf, const notices_state *state, const editorial_notices_set *settings) {
     if (state->stop_why == 0u || settings->enabled != 0u) return;
+    if (state->comes_back != 0u && state->key_lacking != 0u) {
+        posting_view_buf_cstr(buf, "Simple switched the messages off after the last one. They come on by themselves once the key is in the key store.\n");
+        return;
+    }
     posting_view_buf_cstr(buf, "Simple switched the messages off after the last one. Repair the reason below, then switch them on again.\n");
     put_new_number(buf, state->new_chat_id);
 }

@@ -64,7 +64,7 @@ static void t_locked_is_above_the_posts_and_on_tonight_until_it_is_open(ctest_t 
 }
 
 static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test) {
-    static const char *const posts[] = {"Posts to the Telegram staff group wait until it is added.", "Telegram, staff group: add the key", "2 keys there",
+    static const char *const posts[] = {"No messages to the Telegram staff group until it is added.", "Telegram, staff group: add the key", "2 keys there",
                                         "posting/edit/telegram-staff-bot-token", "!posting/edit/telegram-bot-token"};
     static const char *const tonight[] = {"!key is missing", "!store.example.org"};
     if (!keys_club(test, KEYS_LINES)) return;
@@ -90,7 +90,7 @@ static void t_away_has_no_button(ctest_t *test) {
     if (!keys_club(test, KEYS_LINES)) return;
     store_kit_made.down = true;
     CHECK(test, store_kit_settle());
-    CHECK(test, keys_say("/", "The keys cannot be reached") && !page_kit_says("store.example.org") && keys_fit());
+    CHECK(test, keys_say("/", "Load the page again in a few minutes.") && !page_kit_says("store.example.org") && keys_fit());
     CHECK(test, keys_say("/posts", "The keys cannot be reached") && !page_kit_says("store.example.org") && keys_fit());
 }
 

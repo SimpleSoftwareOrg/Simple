@@ -91,7 +91,7 @@ void posting_alerts_put_halted_deletion(posting_view_buf *buf, const posting_ale
 
 void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
     put_named_action(buf, record);
-    if (record->kind == POSTING_ALERT_CHANNEL_HALTED && record->reason == POSTING_HALT_NO_RIGHT_TO_KEY) put_right_advice(buf, record);
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED && posting_halt_ends_by_itself(record->reason)) put_right_advice(buf, record);
     else if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
     if (posting_alerts_advice(record->kind) == NULL) return;

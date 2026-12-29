@@ -29,7 +29,7 @@ static const ev_catalog bench_foreign = {.name = "posting.foreign", .scope = EV_
 
 static const ev_bind bench_binds[BENCH_SLOTS] = {
     {0, NOTICES_BENCH_FOREIGN + 0}, {1, NOTICES_BENCH_FOREIGN + 1}, {2, NOTICES_BENCH_FOREIGN + 2},
-    {3, NOTICES_BENCH_FOREIGN + 3}, {4, NOTICES_BENCH_FOREIGN + 4}, {5, NOTICES_BENCH_FOREIGN + 5},
+    {3, NOTICES_BENCH_FOREIGN + 3}, {4, NOTICES_BENCH_FOREIGN + 4}, {5, NOTICES_BENCH_FOREIGN + 5}, {6, NOTICES_BENCH_FOREIGN + 6},
 };
 
 static ev_subsystem bench_subsystem = {.name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances,
@@ -170,6 +170,11 @@ void notices_bench_ended(notices_bench *bench, const channels_notice_ended *ende
     const evtest_event event = {.kind = NOTICES_BENCH_FOREIGN + 5, .len = sizeof *ended, .payload = ended,
                                 .time_us = utc * 1000000};
     if (evtest_kit_fold(&bench->kit, &event) != EVTEST_OK) abort();
+}
+
+void notices_bench_store(notices_bench *bench, const channels_store_seen *seen) {
+    const evtest_event event = {.kind = NOTICES_BENCH_FOREIGN + 6, .len = sizeof *seen, .payload = seen, .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
+    bench_step(bench, &event);
 }
 
 bool notices_bench_tick(notices_bench *bench, int64_t utc) {

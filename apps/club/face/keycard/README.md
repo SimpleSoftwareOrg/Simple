@@ -17,3 +17,6 @@ fine, `KEYCARD_SHOW_NOW` (the page of the evening) only when a key in use is wan
 counts and names only keys in use and has one button and no rows. `keycard_go` and `keycard_adds` say where the buttons lead.
 Without an address (`linked` false) there are no buttons and the line names the wanting keys. The names of the keys stand in one table in
 `src/keycard_words.c`: one for a row, one for a sentence. No value of a key, and no part of one, ever comes here.
+
+The card is there only while this process runs a store. The key of the staff bot counts as used while the staff messages are on, or are off only
+because that key is missing. `PAGE_LINKS` takes the store as `https://` and a host; an address with a path, `?` or `#` is left out with a line at the start.

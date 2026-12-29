@@ -104,6 +104,16 @@ static bool root_pages_address_good(core_str_t address) {
     return address.len <= ROOT_PAGE_LINK_BYTES && http_url_opens(address) && root_pages_unquoted(address);
 }
 
+static bool root_pages_only_origin(core_str_t address) {
+    core_str_t scheme;
+    core_str_t host;
+    if (!core_str_split_once(address, core_str_from_cstr("://"), &scheme, &host)) return false;
+    for (size_t index = 0; index < host.len; index++) {
+        if (host.ptr[index] == '/' || host.ptr[index] == '?' || host.ptr[index] == '#') return false;
+    }
+    return host.len > 0;
+}
+
 static uint32_t root_pages_name_of(core_str_t name) {
     uint32_t found = 0;
     while (found < ROOT_PAGE_LINKS && !core_str_eq(name, core_str_from_cstr(root_pages_link_names[found]))) found++;
@@ -131,7 +141,8 @@ bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *par
     root_pages_need_split(&name, part);
     part->name = root_pages_name_of(name);
     if (part->name == ROOT_PAGE_LINKS || (*seen & (1u << part->name)) != 0) return true;
-    part->good = root_pages_address_good(part->address);
+    part->needs_origin = core_str_eq(name, core_str_from_cstr("store")) && !root_pages_only_origin(part->address);
+    part->good = !part->needs_origin && root_pages_address_good(part->address);
     if (part->good) *seen |= 1u << part->name;
     return true;
 }

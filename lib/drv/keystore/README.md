@@ -21,7 +21,7 @@ Only `lib/drv/https` calls it, at the moment of a request (#2111). A name goes o
 | `KEYSTORE_OK` | the value is in the caller's buffer; the caller wipes it | goes out |
 | `KEYSTORE_ABSENT` | the store is open and has no such key; or the name or its host is not in the table (the store is not asked) | no such key |
 | `KEYSTORE_LOCKED` | the store says that it is sealed | locked |
-| `KEYSTORE_REFUSED` | the store refuses our sign-in or our right to this name | away |
+| `KEYSTORE_REFUSED` | the store refuses our sign-in or our right to this name | no such key |
 | `KEYSTORE_UNREACHABLE` | no connection, or no whole answer within the limit | away |
 | `KEYSTORE_BAD_ANSWER` | an answer that is cut, too long or not what it should be | away |
 | `KEYSTORE_UNUSABLE` | a value lies there, but not in the form of its rule: it must be entered again | no such key |
@@ -50,9 +50,8 @@ buffer that is too small for the value gets nothing and `KEYSTORE_BAD_ANSWER`.
 
 So a request to a wrong host looks like a missing key. Who wonders why a key that the picture calls "there" is absent looks at the hosts of its row.
 
-**While a request has no outcome of its own for "locked" and "away" (#2112), all of these are "no such key" for it.** Then nothing is sent, the
-channel stops, its post stays queued, and a person switches the channel on again. A new number would be worse: today's
-channels read an outcome they do not know as "perhaps it was sent".
+A request that ends as "locked" or "away" waits and goes out by itself. "No such key" stops the channel with one alert; its post stays queued,
+and the channel goes on by itself when a later look finds a key that was missing, unusable or refused at the look before.
 
 ## The state, as an event
 
@@ -63,7 +62,7 @@ The event is a whole picture (`keystore_news`), so a fold replaces what it had: 
 the rule table, `held` and `version`, at place `number - 1`.
 
 - `KEYSTORE_IS_OPEN`, `KEYSTORE_IS_LOCKED`, `KEYSTORE_IS_AWAY` (not reachable, or it answers nonsense), `KEYSTORE_REFUSES_US`
-  (open, but our sign-in does not count: a fault of the set-up, not of an owner; whoever waits may treat it as away).
+  (open, but our sign-in does not count: a fault of the set-up, not of an owner; it counts as a missing right to every key).
 - `held`, while the store is open: 1 there, 2 missing (no entry, an empty one, or its newest version was deleted), 3 unusable (there, but
   not in the form of its rule: it must be entered again), 4 refused (the store refuses our right to this one name, a gap in the
   set-up). It is 0, not known, for every key while the store is not open, and always for a number without a rule.

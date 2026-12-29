@@ -86,7 +86,7 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
 }
 
 static void t_keycard_one_missing_has_its_row_and_the_others_one_line(ctest_t *test) {
-    static const char *const words[] = {"1 key is missing", "Posts to the Telegram staff group wait until it is added.",
+    static const char *const words[] = {"1 key is missing", "No messages to the Telegram staff group until it is added.",
                                         "Telegram, staff group: add the key", "2 keys there.", "!Add the key"};
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     ask.held[2] = KEYCARD_HELD_MISSING;
@@ -115,14 +115,14 @@ static void t_keycard_the_evening_names_only_keys_in_use(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "1 key is missing") && keycard_test_says(&ask, "Posts to Telegram wait until it is added."));
     ask.used[2] = true;
     CHECK(test, keycard_test_says(&ask, "2 keys are missing") && keycard_test_says(&ask, "Add the first key"));
-    CHECK(test, keycard_test_says(&ask, "Posts to Telegram and the Telegram staff group wait until then."));
+    CHECK(test, keycard_test_says(&ask, "Posts to Telegram wait until then. No messages to the Telegram staff group until then."));
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEY + 1);
 }
 
 static void t_keycard_all_missing_has_three_rows(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
-    CHECK(test, keycard_test_says(&ask, "Posts to Telegram, the Telegram staff group and the Telegram test channel wait until then."));
+    CHECK(test, keycard_test_says(&ask, "Posts to Telegram and the Telegram test channel wait until then. No messages to the Telegram staff group until then."));
     CHECK(test, keycard_test_says(&ask, "Telegram: add the key") && keycard_test_says(&ask, "Telegram, test: add the key"));
     CHECK(test, !keycard_test_says(&ask, "Replace") && keycard_test_says(&ask, "No key is there yet."));
 }

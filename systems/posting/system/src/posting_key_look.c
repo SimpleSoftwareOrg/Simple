@@ -29,5 +29,9 @@ bool posting_key_look_from(const posting_key_sources *sources, uint32_t number, 
     for (uint8_t channel = 1u; channel <= CHANNELS_CHANNELS_MAX; channel++) {
         if (number_for_channel(sources, channel) == number) look_at_channel(sources, channel, look);
     }
+    if (number == POSTING_KEYS_TELEGRAM_BOT_STAFF && sources->notices != NULL && notices_uses_its_key(sources->notices)) {
+        look->has_channel = 1u;
+        look->channel_on = 1u;
+    }
     return true;
 }
