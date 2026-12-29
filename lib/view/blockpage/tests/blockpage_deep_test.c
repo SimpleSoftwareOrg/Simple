@@ -17,7 +17,8 @@ static bool deep_begin(uint32_t added) {
     core_buf_t out;
     CORE_BUF_START(&out, parts);
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"sum\",\"list\"]},"
-                                              "{\"id\":\"sum\",\"component\":\"Text\",\"text\":{\"@call\":\"formatNumber\",\"args\":{\"value\":"));
+                                              "{\"id\":\"sum\",\"component\":\"Text\",\"juiVerbatim\":true,"
+                                              "\"text\":{\"@call\":\"formatNumber\",\"args\":{\"value\":"));
     deep_repeat(&out, "{\"@call\":\"juiAdd\",\"args\":{\"b\":1,\"a\":", added);
     core_buf_put_str(&out, core_str_from_cstr("1"));
     deep_repeat(&out, "}}", added);
