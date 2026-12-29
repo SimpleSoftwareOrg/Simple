@@ -19,7 +19,10 @@ c_library(
     headers = ["tests/costs_night_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [":costs_night"],
-    visibility = ["//systems/money/money/view_costs:"],
+    visibility = [
+        "//systems/money/money/costs_month:",
+        "//systems/money/money/view_costs:",
+    ],
 )
 
 c_test(name = "costs_night_test", srcs = ["tests/costs_night_test.c"], deps = [":kit"])
