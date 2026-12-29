@@ -289,6 +289,7 @@ c_library(
     srcs = ["tests/month_kit.c"],
     headers = ["tests/month_kit.h"],
     deps = [":page_kit"],
+    exported_deps = ["//lib/view/screenframe:screenframe"],
 )
 
 c_library(

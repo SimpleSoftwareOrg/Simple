@@ -4,7 +4,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { MONTH_KIT_KEPT_MOST = 24576 };
+#include "lib/view/screenframe/screenframe.h"
+
+enum { MONTH_KIT_KEPT_MOST = SCREENFRAME_ROOM_KEPT };
 
 __attribute__((warn_unused_result)) bool month_kit_call(const char *tool, const char *arguments);
 __attribute__((warn_unused_result)) bool month_kit_income(uint32_t day, uint32_t bar);

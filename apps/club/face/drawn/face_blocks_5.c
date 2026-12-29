@@ -4,200 +4,143 @@
 
 #include "apps/club/face/looks.h"
 
-static const char face_block_keys_fine_document[] =
-    "{\"surfaceId\":\"keys_fine\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
-    "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\""
-    ":\"posting.key_store\",\"args\":{\"show\":1},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\","
-    "\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"child\":\"all"
-    "\"},{\"id\":\"all\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"text\",\"go\"]},{\"id\":\"text\",\"compon"
-    "ent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiChoose\",\"args\":{\"if\":{\"@call\":\"juiGreater\",\"args"
-    "\":{\"a\":{\"@path\":\"unseen_count\"},\"b\":0}},\"then\":\"Not every key has been looked at yet.\",\"else\":{\"@call\":"
-    "\"formatString\",\"args\":{\"value\":\"${formatNumber(value: there_count)}${pluralize(value: there_count, one: ' key the"
-    "re', other: ' keys there')}\"}}}},\"weight\":1},{\"id\":\"go\",\"component\":\"Column\",\"juiShown\":{\"@path\":\"linked"
-    "\"},\"children\":[\"go_go\"]},{\"id\":\"go_go\",\"component\":\"Button\",\"child\":\"go_t\",\"action\":{\"event\":{\"nam"
-    "e\":\"_go\",\"context\":{\"to\":\"link:store\"}}},\"variant\":\"borderless\"},{\"id\":\"go_t\",\"component\":\"Text\",\""
-    "text\":\"Open the key store\"}]}";
-static const face_source face_block_keys_fine_sources[] = {
-    {.name = "keys", .look = &club_look_posting_key_store},
+static const char face_block_month_lines_document[] = {
+    123,34,115,117,114,102,97,99,101,73,100,34,58,34,109,111,110,116,104,95,108,105,110,101,115,34,44,34,99,97,116,97,108,
+    111,103,73,100,34,58,34,104,116,116,112,115,58,47,47,97,50,117,105,46,111,114,103,47,115,112,101,99,105,102,105,99,97,
+    116,105,111,110,47,118,49,95,48,47,99,97,116,97,108,111,103,115,47,98,97,115,105,99,47,99,97,116,97,108,111,103,46,106,
+    115,111,110,34,44,34,109,101,116,97,100,97,116,97,34,58,123,34,101,120,116,101,110,115,105,111,110,115,34,58,123,34,115,
+    105,109,112,108,101,95,115,99,114,101,101,110,34,58,123,34,116,105,116,108,101,34,58,34,67,111,115,116,115,32,111,102,
+    32,116,104,101,32,109,111,110,116,104,34,44,34,105,99,111,110,34,58,34,105,110,102,111,34,44,34,115,111,117,114,99,101,
+    115,34,58,123,34,109,111,110,101,121,34,58,123,34,114,101,97,100,34,58,34,109,111,110,101,121,46,109,111,110,116,104,34,
+    44,34,97,114,103,115,34,58,123,34,109,111,110,116,104,34,58,123,34,112,97,114,97,109,34,58,34,109,111,110,116,104,34,
+    125,44,34,99,97,114,100,34,58,49,125,44,34,114,111,119,115,34,58,49,125,125,125,125,125,44,34,99,111,109,112,111,110,
+    101,110,116,115,34,58,91,123,34,105,100,34,58,34,114,111,111,116,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,
+    67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,123,34,112,97,116,104,34,58,34,47,109,111,110,101,
+    121,47,114,111,119,115,34,44,34,99,111,109,112,111,110,101,110,116,73,100,34,58,34,99,97,114,100,34,125,125,44,123,34,
+    105,100,34,58,34,99,97,114,100,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,97,114,100,34,44,34,99,104,105,
+    108,100,34,58,34,97,108,108,34,44,34,64,97,99,99,101,115,115,105,98,105,108,105,116,121,34,58,123,34,108,97,98,101,108,
+    34,58,34,67,111,115,116,115,32,111,102,32,116,104,101,32,109,111,110,116,104,34,125,125,44,123,34,105,100,34,58,34,97,
+    108,108,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,
+    110,34,58,91,34,116,105,116,108,101,34,44,34,114,111,119,115,34,44,34,116,111,116,97,108,34,93,125,44,123,34,105,100,34,
+    58,34,116,105,116,108,101,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,116,101,120,116,
+    34,58,34,35,35,35,32,67,111,115,116,115,32,111,102,32,116,104,101,32,109,111,110,116,104,34,125,44,123,34,105,100,34,58,
+    34,114,111,119,115,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,
+    100,114,101,110,34,58,91,34,108,105,110,101,115,34,44,34,109,111,114,101,34,93,44,34,106,117,105,82,111,119,115,34,58,
+    116,114,117,101,125,44,123,34,105,100,34,58,34,108,105,110,101,115,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,
+    67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,123,34,112,97,116,104,34,58,34,108,105,110,101,115,
+    34,44,34,99,111,109,112,111,110,101,110,116,73,100,34,58,34,108,105,110,101,34,125,44,34,106,117,105,82,111,119,115,34,
+    58,116,114,117,101,125,44,123,34,105,100,34,58,34,109,111,114,101,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,
+    67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,123,34,112,97,116,104,34,58,34,109,111,114,101,34,
+    44,34,99,111,109,112,111,110,101,110,116,73,100,34,58,34,114,101,115,116,34,125,44,34,106,117,105,82,111,119,115,34,58,
+    116,114,117,101,125,44,123,34,105,100,34,58,34,108,105,110,101,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,82,
+    111,119,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,108,105,110,101,95,119,111,114,100,115,34,44,34,108,105,110,
+    101,95,97,109,111,117,110,116,34,93,125,44,123,34,105,100,34,58,34,108,105,110,101,95,119,111,114,100,115,34,44,34,99,
+    111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,108,
+    105,110,101,95,110,97,109,101,34,44,34,108,105,110,101,95,104,111,119,34,93,44,34,119,101,105,103,104,116,34,58,49,125,
+    44,123,34,105,100,34,58,34,108,105,110,101,95,110,97,109,101,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,
+    101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,116,101,120,116,34,58,123,34,
+    64,99,97,108,108,34,58,34,106,117,105,75,110,111,119,110,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,
+    123,34,64,112,97,116,104,34,58,34,110,97,109,101,34,125,44,34,111,116,104,101,114,119,105,115,101,34,58,34,65,32,99,111,
+    115,116,32,119,105,116,104,111,117,116,32,97,32,110,97,109,101,34,125,125,125,44,123,34,105,100,34,58,34,108,105,110,
+    101,95,104,111,119,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,
+    98,97,116,105,109,34,58,116,114,117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,75,110,
+    111,119,110,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,
+    80,105,99,107,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,119,104,
+    121,34,125,44,34,102,114,111,109,34,58,123,34,101,110,116,114,121,34,58,34,110,111,32,97,109,111,117,110,116,32,101,110,
+    116,101,114,101,100,34,44,34,114,97,116,101,34,58,34,116,104,101,114,101,32,105,115,32,110,111,32,114,97,116,101,32,102,
+    111,114,32,116,104,105,115,32,109,111,110,116,104,34,44,34,116,119,111,95,114,97,116,101,115,34,58,34,116,119,111,32,
+    114,97,116,101,115,32,115,97,121,32,115,111,109,101,116,104,105,110,103,32,101,108,115,101,34,44,34,112,97,114,116,34,
+    58,34,110,111,116,32,97,108,108,32,111,102,32,105,116,32,105,115,32,107,110,111,119,110,34,125,125,125,44,34,111,116,
+    104,101,114,119,105,115,101,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,75,110,111,119,110,34,44,34,97,114,103,
+    115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,80,105,99,107,34,44,34,97,114,
+    103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,114,101,115,117,108,116,34,125,44,34,
+    102,114,111,109,34,58,123,34,97,115,105,100,101,34,58,34,115,101,116,32,97,115,105,100,101,44,32,110,111,116,32,115,112,
+    101,110,116,34,44,34,111,110,99,101,34,58,34,99,111,109,101,115,32,111,110,99,101,34,125,44,34,111,116,104,101,114,119,
+    105,115,101,34,58,34,34,125,125,44,34,111,116,104,101,114,119,105,115,101,34,58,123,34,64,99,97,108,108,34,58,34,106,
+    117,105,67,104,111,111,115,101,34,44,34,97,114,103,115,34,58,123,34,105,102,34,58,123,34,64,112,97,116,104,34,58,34,101,
+    115,116,105,109,97,116,101,100,34,125,44,34,116,104,101,110,34,58,34,101,115,116,105,109,97,116,101,44,32,117,110,116,
+    105,108,32,116,104,101,32,98,105,108,108,32,105,115,32,104,101,114,101,34,44,34,101,108,115,101,34,58,123,34,64,99,97,
+    108,108,34,58,34,106,117,105,80,105,99,107,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,
+    97,116,104,34,58,34,115,111,117,114,99,101,34,125,44,34,102,114,111,109,34,58,123,34,114,97,116,101,34,58,34,101,118,
+    101,114,121,32,109,111,110,116,104,34,44,34,101,110,116,114,121,34,58,34,101,110,116,101,114,101,100,32,98,121,32,97,
+    110,32,111,119,110,101,114,34,44,34,98,105,108,108,34,58,34,98,121,32,98,105,108,108,34,125,125,125,125,125,125,125,125,
+    125,44,34,106,117,105,84,111,110,101,34,58,34,113,117,105,101,116,34,125,44,123,34,105,100,34,58,34,108,105,110,101,95,
+    97,109,111,117,110,116,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,
+    108,100,114,101,110,34,58,91,34,108,105,110,101,95,107,110,111,119,110,34,44,34,108,105,110,101,95,117,110,107,110,111,
+    119,110,34,93,125,44,123,34,105,100,34,58,34,108,105,110,101,95,107,110,111,119,110,34,44,34,99,111,109,112,111,110,101,
+    110,116,34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,83,104,111,119,110,34,58,123,34,64,99,97,108,108,34,58,34,
+    114,101,113,117,105,114,101,100,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,
+    34,58,34,99,101,110,116,115,34,125,125,125,44,34,99,104,105,108,100,114,101,110,34,58,91,34,108,105,110,101,95,107,110,
+    111,119,110,95,116,34,93,125,44,123,34,105,100,34,58,34,108,105,110,101,95,107,110,111,119,110,95,116,34,44,34,99,111,
+    109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,
+    101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,44,34,
+    97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,36,123,102,111,114,109,97,116,77,105,110,111,114,85,110,105,116,
+    115,40,118,97,108,117,101,58,32,99,101,110,116,115,44,32,99,117,114,114,101,110,99,121,58,32,39,69,85,82,39,41,125,34,
+    125,125,125,44,123,34,105,100,34,58,34,108,105,110,101,95,117,110,107,110,111,119,110,34,44,34,99,111,109,112,111,110,
+    101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,83,104,111,119,110,34,58,123,34,64,99,97,108,108,34,58,
+    34,110,111,116,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,99,97,108,108,34,58,34,114,101,
+    113,117,105,114,101,100,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,
+    99,101,110,116,115,34,125,125,125,125,125,44,34,99,104,105,108,100,114,101,110,34,58,91,34,108,105,110,101,95,117,110,
+    107,110,111,119,110,95,116,34,93,125,44,123,34,105,100,34,58,34,108,105,110,101,95,117,110,107,110,111,119,110,95,116,
+    34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,116,101,120,116,34,58,34,110,111,116,32,
+    107,110,111,119,110,32,121,101,116,34,44,34,106,117,105,84,111,110,101,34,58,34,119,97,114,110,105,110,103,34,125,44,
+    123,34,105,100,34,58,34,114,101,115,116,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,82,111,119,34,44,34,99,104,
+    105,108,100,114,101,110,34,58,91,34,114,101,115,116,95,119,111,114,100,115,34,44,34,114,101,115,116,95,97,109,111,117,
+    110,116,34,93,125,44,123,34,105,100,34,58,34,114,101,115,116,95,119,111,114,100,115,34,44,34,99,111,109,112,111,110,101,
+    110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,114,101,115,116,95,110,97,
+    109,101,34,44,34,114,101,115,116,95,104,111,119,34,93,44,34,119,101,105,103,104,116,34,58,49,125,44,123,34,105,100,34,
+    58,34,114,101,115,116,95,110,97,109,101,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,
+    106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,
+    58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,36,
+    123,102,111,114,109,97,116,78,117,109,98,101,114,40,118,97,108,117,101,58,32,108,105,110,101,115,95,99,111,117,110,116,
+    41,125,32,36,123,112,108,117,114,97,108,105,122,101,40,118,97,108,117,101,58,32,108,105,110,101,115,95,99,111,117,110,
+    116,44,32,111,110,101,58,32,39,109,111,114,101,32,99,111,115,116,39,44,32,111,116,104,101,114,58,32,39,109,111,114,101,
+    32,99,111,115,116,115,39,41,125,34,125,125,125,44,123,34,105,100,34,58,34,114,101,115,116,95,104,111,119,34,44,34,99,
+    111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,
+    117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,
+    44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,36,123,106,117,105,67,104,111,111,115,101,40,105,102,58,
+    32,106,117,105,71,114,101,97,116,101,114,40,97,58,32,117,110,107,110,111,119,110,95,99,111,117,110,116,44,32,98,58,32,
+    48,41,44,32,116,104,101,110,58,32,102,111,114,109,97,116,78,117,109,98,101,114,40,118,97,108,117,101,58,32,117,110,107,
+    110,111,119,110,95,99,111,117,110,116,41,44,32,101,108,115,101,58,32,39,39,41,125,36,123,106,117,105,67,104,111,111,115,
+    101,40,105,102,58,32,106,117,105,71,114,101,97,116,101,114,40,97,58,32,117,110,107,110,111,119,110,95,99,111,117,110,
+    116,44,32,98,58,32,48,41,44,32,116,104,101,110,58,32,112,108,117,114,97,108,105,122,101,40,118,97,108,117,101,58,32,117,
+    110,107,110,111,119,110,95,99,111,117,110,116,44,32,111,110,101,58,32,39,32,111,102,32,116,104,101,109,32,105,115,32,
+    110,111,116,32,107,110,111,119,110,32,121,101,116,39,44,32,111,116,104,101,114,58,32,39,32,111,102,32,116,104,101,109,
+    32,97,114,101,32,110,111,116,32,107,110,111,119,110,32,121,101,116,39,41,44,32,101,108,115,101,58,32,39,116,104,101,32,
+    115,109,97,108,108,101,114,32,111,110,101,115,39,41,125,34,125,125,44,34,106,117,105,84,111,110,101,34,58,34,113,117,
+    105,101,116,34,125,44,123,34,105,100,34,58,34,114,101,115,116,95,97,109,111,117,110,116,34,44,34,99,111,109,112,111,110,
+    101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,116,
+    101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,44,34,97,114,103,
+    115,34,58,123,34,118,97,108,117,101,34,58,34,36,123,106,117,105,75,110,111,119,110,40,118,97,108,117,101,58,32,102,111,
+    114,109,97,116,77,105,110,111,114,85,110,105,116,115,40,118,97,108,117,101,58,32,99,101,110,116,115,44,32,99,117,114,
+    114,101,110,99,121,58,32,39,69,85,82,39,41,44,32,111,116,104,101,114,119,105,115,101,58,32,39,109,111,114,101,32,116,
+    104,97,110,32,99,97,110,32,98,101,32,99,111,117,110,116,101,100,39,41,125,34,125,125,125,44,123,34,105,100,34,58,34,116,
+    111,116,97,108,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,100,
+    114,101,110,34,58,91,34,116,111,116,97,108,95,114,111,119,34,93,44,34,106,117,105,82,111,119,115,34,58,116,114,117,101,
+    125,44,123,34,105,100,34,58,34,116,111,116,97,108,95,114,111,119,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,
+    82,111,119,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,116,111,116,97,108,95,110,97,109,101,34,44,34,116,111,
+    116,97,108,95,97,109,111,117,110,116,34,93,125,44,123,34,105,100,34,58,34,116,111,116,97,108,95,110,97,109,101,34,44,34,
+    99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,
+    114,117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,
+    34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,36,123,106,117,105,67,104,111,111,115,101,40,105,102,
+    58,32,106,117,105,71,114,101,97,116,101,114,40,97,58,32,117,110,107,110,111,119,110,95,99,111,117,110,116,44,32,98,58,
+    32,48,41,44,32,116,104,101,110,58,32,39,75,110,111,119,110,32,115,111,32,102,97,114,39,44,32,101,108,115,101,58,32,106,
+    117,105,67,104,111,111,115,101,40,105,102,58,32,109,111,110,116,104,95,101,115,116,105,109,97,116,101,100,44,32,116,104,
+    101,110,58,32,39,84,111,103,101,116,104,101,114,44,32,97,98,111,117,116,39,44,32,101,108,115,101,58,32,39,84,111,103,
+    101,116,104,101,114,39,41,41,125,34,125,125,44,34,106,117,105,83,116,114,111,110,103,34,58,116,114,117,101,44,34,119,
+    101,105,103,104,116,34,58,49,125,44,123,34,105,100,34,58,34,116,111,116,97,108,95,97,109,111,117,110,116,34,44,34,99,
+    111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,
+    117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,
+    44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,36,123,106,117,105,75,110,111,119,110,40,118,97,108,117,
+    101,58,32,102,111,114,109,97,116,77,105,110,111,114,85,110,105,116,115,40,118,97,108,117,101,58,32,109,111,110,116,104,
+    95,99,101,110,116,115,44,32,99,117,114,114,101,110,99,121,58,32,39,69,85,82,39,41,44,32,111,116,104,101,114,119,105,115,
+    101,58,32,39,110,111,116,32,107,110,111,119,110,39,41,125,34,125,125,44,34,106,117,105,83,116,114,111,110,103,34,58,116,
+    114,117,101,125,93,125,0,
 };
-
-static const char face_block_keys_now_document[] =
-    "{\"surfaceId\":\"keys_now\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
-    "\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\":"
-    "\"posting.key_store\",\"args\":{\"show\":2},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\""
-    "children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\"war"
-    "ning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"calm\",\"staff\",\"posts\","
-    "\"shut\",\"go\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiPick\",\"args\""
-    ":{\"value\":{\"@path\":\"store\"},\"from\":{\"locked\":\"The keys are locked\",\"away\":\"The keys cannot be reached\","
-    "\"unclear\":\"The keys need a look\"},\"otherwise\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${juiChoose(if: ju"
-    "iGreater(a: juiAdd(a: missing_count, b: unusable_count), b: 0), then: formatNumber(value: juiAdd(a: missing_count, b: un"
-    "usable_count)), else: '')}${juiChoose(if: juiEqual(a: juiAdd(a: missing_count, b: unusable_count), b: 0), then: 'The key"
-    "s need a look', else: juiChoose(if: juiEqual(a: unusable_count, b: 0), then: pluralize(value: missing_count, one: ' key "
-    "is missing', other: ' keys are missing'), else: juiChoose(if: juiEqual(a: missing_count, b: 0), then: pluralize(value: u"
-    "nusable_count, one: ' key must be entered again', other: ' keys must be entered again'), else: ' keys need you')))}\"}}}"
-    "},\"juiSize\":\"title\"},{\"id\":\"calm\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"or\",\"args\":{\"values\":["
-    "{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"locked\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\""
-    ":{\"@path\":\"store\"},\"b\":\"away\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"unclear\"}"
-    "},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@call\":\"juiAdd\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@"
-    "path\":\"unusable_count\"}}},\"b\":0}}]}},\"children\":[\"calm_t\"]},{\"id\":\"calm_t\",\"component\":\"Text\",\"juiVerb"
-    "atim\":true,\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"store\"},\"from\":{\"locked\":\"Posts that "
-    "need a key wait. Everything else works.\",\"away\":\"Posts that need a key wait. Everything else works. Load the page ag"
-    "ain in a few minutes.\",\"unclear\":\"Posts that need a key wait. Ask whoever set it up.\"},\"otherwise\":\"Posts that n"
-    "eed a key wait. Ask whoever set it up.\"}}},{\"id\":\"staff\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"and\","
-    "\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"posts_wait\"},\"b\":\"none\"}},{\"@call\":\"j"
-    "uiGreater\",\"args\":{\"a\":{\"@call\":\"juiAdd\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@path\":\"unusa"
-    "ble_count\"}}},\"b\":0}}]}},\"children\":[\"staff_t\"]},{\"id\":\"staff_t\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"No messages to the Telegram staff group${juiChoose(if: juiGre"
-    "ater(a: juiAdd(a: missing_count, b: unusable_count), b: 1), then: ' until then.', else: juiChoose(if: juiEqual(a: first_"
-    "state, b: 'missing'), then: ' until it is added.', else: ' until it is entered again.'))}\"}}},{\"id\":\"posts\",\"compo"
-    "nent\":\"Column\",\"juiShown\":{\"@call\":\"or\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path"
-    "\":\"off\"},\"b\":\"none\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"off\"},\"b\":\"some\"}}]}},\"children"
-    "\":[\"posts_t\"]},{\"id\":\"posts_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\","
-    "\"args\":{\"value\":\"${juiChoose(if: juiEqual(a: posts_wait, b: 'both'), then: 'Posts to Telegram and the Telegram test"
-    " channel wait', else: juiChoose(if: juiEqual(a: posts_wait, b: 'test'), then: 'Posts to the Telegram test channel wait',"
-    " else: 'Posts to Telegram wait'))}${juiChoose(if: juiGreater(a: juiAdd(a: missing_count, b: unusable_count), b: 1), then"
-    ": ' until then.', else: juiChoose(if: juiEqual(a: first_state, b: 'missing'), then: ' until it is added.', else: ' until"
-    " it is entered again.'))}${juiChoose(if: juiGreater(a: late_count, b: 0), then: ' Posts up to ', else: '')}${juiChoose(i"
-    "f: juiGreater(a: late_count, b: 0), then: formatNumber(value: late_count), else: '')}${juiChoose(if: juiGreater(a: late_"
-    "count, b: 0), then: juiChoose(if: juiEqual(a: late_unit, b: 'hours'), then: pluralize(value: late_count, one: ' hour lat"
-    "e then go out at once.', other: ' hours late then go out at once.'), else: pluralize(value: late_count, one: ' minute la"
-    "te then go out at once.', other: ' minutes late then go out at once.')), else: '')}${juiChoose(if: juiEqual(a: off, b: '"
-    "some'), then: ' A channel that is off stays off until a person switches it on.', else: '')}${juiChoose(if: juiEqual(a: s"
-    "taff_state, b: 'missing'), then: ' No messages to the Telegram staff group until then.', else: juiChoose(if: juiEqual(a:"
-    " staff_state, b: 'unusable'), then: ' No messages to the Telegram staff group until then.', else: ''))}\"}}},{\"id\":\"s"
-    "hut\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"off\"},\"b\":\"all\"}},"
-    "\"children\":[\"shut_t\"]},{\"id\":\"shut_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatSt"
-    "ring\",\"args\":{\"value\":\"${juiChoose(if: juiEqual(a: posts_wait, b: 'both'), then: 'Posts to Telegram and the Telegr"
-    "am test channel wait', else: juiChoose(if: juiEqual(a: posts_wait, b: 'test'), then: 'Posts to the Telegram test channel"
-    " wait', else: 'Posts to Telegram wait'))}${juiChoose(if: juiGreater(a: juiAdd(a: missing_count, b: unusable_count), b: 1"
-    "), then: ' until then.', else: juiChoose(if: juiEqual(a: first_state, b: 'missing'), then: ' until it is added.', else: "
-    "' until it is entered again.'))}${juiChoose(if: juiEqual(a: posts_wait, b: 'both'), then: ' Each channel stays off until"
-    " a person switches it on.', else: ' The channel stays off until a person switches it on.')}${juiChoose(if: juiEqual(a: s"
-    "taff_state, b: 'missing'), then: ' No messages to the Telegram staff group until then.', else: juiChoose(if: juiEqual(a:"
-    " staff_state, b: 'unusable'), then: ' No messages to the Telegram staff group until then.', else: ''))}\"}}},{\"id\":\"g"
-    "o\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"and\",\"args\":{\"values\":[{\"@path\":\"linked\"},{\"@call\":\"o"
-    "r\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"locked\"}},{\"@call\":\""
-    "juiGreater\",\"args\":{\"a\":{\"@call\":\"juiAdd\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@path\":\"unus"
-    "able_count\"}}},\"b\":0}}]}}]}},\"children\":[\"go_go\"]},{\"id\":\"go_go\",\"component\":\"Button\",\"child\":\"go_t\","
-    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"go_t\",\"component\":\"Text\","
-    "\"juiVerbatim\":true,\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"store\"},\"from\":{\"locked\":\"Un"
-    "lock\"},\"otherwise\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"first_state\"},\"from\":{\"unusable\":\"En"
-    "ter the key again\"},\"otherwise\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${juiChoose(if: juiEqual(a: juiAdd("
-    "a: missing_count, b: unusable_count), b: 1), then: 'Add the key', else: 'Add the first key')}\"}}}}}}}]}";
-static const face_source face_block_keys_now_sources[] = {
-    {.name = "keys", .look = &club_look_posting_key_store},
-};
-
-static const char face_block_keys_wrong_document[] =
-    "{\"surfaceId\":\"keys_wrong\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
-    "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read"
-    "\":\"posting.key_store\",\"args\":{\"show\":0},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\""
-    ",\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\""
-    "warning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"calm\",\"staff\",\"posts"
-    "\",\"shut\",\"go\",\"k2\",\"k3\",\"k1\",\"there\",\"none\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":tr"
-    "ue,\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"store\"},\"from\":{\"locked\":\"The keys are locked"
-    "\",\"away\":\"The keys cannot be reached\",\"unclear\":\"The keys need a look\"},\"otherwise\":{\"@call\":\"formatString"
-    "\",\"args\":{\"value\":\"${juiChoose(if: juiGreater(a: juiAdd(a: missing_count, b: unusable_count), b: 0), then: formatN"
-    "umber(value: juiAdd(a: missing_count, b: unusable_count)), else: '')}${juiChoose(if: juiEqual(a: juiAdd(a: missing_count"
-    ", b: unusable_count), b: 0), then: 'The keys need a look', else: juiChoose(if: juiEqual(a: unusable_count, b: 0), then: "
-    "pluralize(value: missing_count, one: ' key is missing', other: ' keys are missing'), else: juiChoose(if: juiEqual(a: mis"
-    "sing_count, b: 0), then: pluralize(value: unusable_count, one: ' key must be entered again', other: ' keys must be enter"
-    "ed again'), else: ' keys need you')))}\"}}}},\"juiSize\":\"title\",\"juiStrong\":true},{\"id\":\"calm\",\"component\":\""
-    "Column\",\"juiShown\":{\"@call\":\"or\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store"
-    "\"},\"b\":\"locked\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"away\"}},{\"@call\":\"juiEq"
-    "ual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"unclear\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@call\":\"jui"
-    "Add\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@path\":\"unusable_count\"}}},\"b\":0}}]}},\"children\":[\""
-    "calm_t\"]},{\"id\":\"calm_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiPick\",\"args\":{\"va"
-    "lue\":{\"@path\":\"store\"},\"from\":{\"locked\":\"Posts that need a key wait.\",\"away\":\"Posts that need a key wait."
-    "\",\"unclear\":\"Posts that need a key wait.\"},\"otherwise\":\"Posts that need a key wait. Ask whoever set it up.\"}}},"
-    "{\"id\":\"staff\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"and\",\"args\":{\"values\":[{\"@call\":\"juiEqual\""
-    ",\"args\":{\"a\":{\"@path\":\"posts_wait\"},\"b\":\"none\"}},{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@call\":\"juiA"
-    "dd\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@path\":\"unusable_count\"}}},\"b\":0}}]}},\"children\":[\"s"
-    "taff_t\"]},{\"id\":\"staff_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\""
-    ":{\"value\":\"No messages to the Telegram staff group${juiChoose(if: juiGreater(a: juiAdd(a: missing_count, b: unusable_"
-    "count), b: 1), then: ' until then.', else: juiChoose(if: juiEqual(a: first_state, b: 'missing'), then: ' until it is add"
-    "ed.', else: ' until it is entered again.'))}\"}}},{\"id\":\"posts\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"o"
-    "r\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"off\"},\"b\":\"none\"}},{\"@call\":\"juiE"
-    "qual\",\"args\":{\"a\":{\"@path\":\"off\"},\"b\":\"some\"}}]}},\"children\":[\"posts_t\"]},{\"id\":\"posts_t\",\"compone"
-    "nt\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${juiChoose(if: juiEqual(a"
-    ": posts_wait, b: 'both'), then: 'Posts to Telegram and the Telegram test channel wait', else: juiChoose(if: juiEqual(a: "
-    "posts_wait, b: 'test'), then: 'Posts to the Telegram test channel wait', else: 'Posts to Telegram wait'))}${juiChoose(if"
-    ": juiGreater(a: juiAdd(a: missing_count, b: unusable_count), b: 1), then: ' until then.', else: juiChoose(if: juiEqual(a"
-    ": first_state, b: 'missing'), then: ' until it is added.', else: ' until it is entered again.'))}${juiChoose(if: juiGrea"
-    "ter(a: late_count, b: 0), then: ' Posts up to ', else: '')}${juiChoose(if: juiGreater(a: late_count, b: 0), then: format"
-    "Number(value: late_count), else: '')}${juiChoose(if: juiGreater(a: late_count, b: 0), then: juiChoose(if: juiEqual(a: la"
-    "te_unit, b: 'hours'), then: pluralize(value: late_count, one: ' hour late then go out at once.', other: ' hours late the"
-    "n go out at once.'), else: pluralize(value: late_count, one: ' minute late then go out at once.', other: ' minutes late "
-    "then go out at once.')), else: '')}${juiChoose(if: juiEqual(a: off, b: 'some'), then: ' A channel that is off stays off "
-    "until a person switches it on.', else: '')}${juiChoose(if: juiEqual(a: staff_state, b: 'missing'), then: ' No messages t"
-    "o the Telegram staff group until then.', else: juiChoose(if: juiEqual(a: staff_state, b: 'unusable'), then: ' No message"
-    "s to the Telegram staff group until then.', else: ''))}\"}}},{\"id\":\"shut\",\"component\":\"Column\",\"juiShown\":{\"@"
-    "call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"off\"},\"b\":\"all\"}},\"children\":[\"shut_t\"]},{\"id\":\"shut_t\",\""
-    "component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${juiChoose(if: jui"
-    "Equal(a: posts_wait, b: 'both'), then: 'Posts to Telegram and the Telegram test channel wait', else: juiChoose(if: juiEq"
-    "ual(a: posts_wait, b: 'test'), then: 'Posts to the Telegram test channel wait', else: 'Posts to Telegram wait'))}${juiCh"
-    "oose(if: juiGreater(a: juiAdd(a: missing_count, b: unusable_count), b: 1), then: ' until then.', else: juiChoose(if: jui"
-    "Equal(a: first_state, b: 'missing'), then: ' until it is added.', else: ' until it is entered again.'))}${juiChoose(if: "
-    "juiEqual(a: posts_wait, b: 'both'), then: ' Each channel stays off until a person switches it on.', else: ' The channel "
-    "stays off until a person switches it on.')}${juiChoose(if: juiEqual(a: staff_state, b: 'missing'), then: ' No messages t"
-    "o the Telegram staff group until then.', else: juiChoose(if: juiEqual(a: staff_state, b: 'unusable'), then: ' No message"
-    "s to the Telegram staff group until then.', else: ''))}\"}}},{\"id\":\"go\",\"component\":\"Column\",\"juiShown\":{\"@ca"
-    "ll\":\"and\",\"args\":{\"values\":[{\"@path\":\"linked\"},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},"
-    "\"b\":\"locked\"}}]}},\"children\":[\"go_go\"]},{\"id\":\"go_go\",\"component\":\"Button\",\"child\":\"go_t\",\"action\""
-    ":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\"}}},\"variant\":\"primary\"},{\"id\":\"go_t\",\"componen"
-    "t\":\"Text\",\"text\":\"Unlock\"},{\"id\":\"k2\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"and\",\"args\":{\"va"
-    "lues\":[{\"@path\":\"linked\"},{\"@call\":\"or\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path"
-    "\":\"channel_state\"},\"b\":\"missing\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"channel_state\"},\"b\":\""
-    "unusable\"}}]}}]}},\"children\":[\"k2_go\"]},{\"id\":\"k2_go\",\"component\":\"Button\",\"child\":\"k2_t\",\"action\":{"
-    "\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"k2_t\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"channel_state\"},\"from\":{\"missing\":\"Telegr"
-    "am: add the key\"},\"otherwise\":\"Telegram: enter the key again\"}}},{\"id\":\"k3\",\"component\":\"Column\",\"juiShown"
-    "\":{\"@call\":\"and\",\"args\":{\"values\":[{\"@path\":\"linked\"},{\"@call\":\"or\",\"args\":{\"values\":[{\"@call\":\""
-    "juiEqual\",\"args\":{\"a\":{\"@path\":\"staff_state\"},\"b\":\"missing\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@p"
-    "ath\":\"staff_state\"},\"b\":\"unusable\"}}]}}]}},\"children\":[\"k3_go\"]},{\"id\":\"k3_go\",\"component\":\"Button\","
-    "\"child\":\"k3_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},{\"id\":\"k3_t\",\"com"
-    "ponent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"staff_state\"},"
-    "\"from\":{\"missing\":\"Telegram, staff group: add the key\"},\"otherwise\":\"Telegram, staff group: enter the key again"
-    "\"}}},{\"id\":\"k1\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"and\",\"args\":{\"values\":[{\"@path\":\"linked"
-    "\"},{\"@call\":\"or\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"test_state\"},\"b\":\"m"
-    "issing\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"test_state\"},\"b\":\"unusable\"}}]}}]}},\"children\":["
-    "\"k1_go\"]},{\"id\":\"k1_go\",\"component\":\"Button\",\"child\":\"k1_t\",\"action\":{\"event\":{\"name\":\"_go\",\"cont"
-    "ext\":{\"to\":\"link:key_1\"}}}},{\"id\":\"k1_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiP"
-    "ick\",\"args\":{\"value\":{\"@path\":\"test_state\"},\"from\":{\"missing\":\"Telegram, test: add the key\"},\"otherwise"
-    "\":\"Telegram, test: enter the key again\"}}},{\"id\":\"there\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"or\","
-    "\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"locked\"}},{\"@call\":\"juiE"
-    "qual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"away\"}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store"
-    "\"},\"b\":\"unclear\"}},{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"there_count\"},\"b\":0}},{\"@call\":\"jui"
-    "Greater\",\"args\":{\"a\":{\"@path\":\"refused_count\"},\"b\":0}},{\"@call\":\"and\",\"args\":{\"values\":[{\"@call\":\""
-    "juiEqual\",\"args\":{\"a\":{\"@path\":\"linked\"},\"b\":false}},{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@call\":\"j"
-    "uiAdd\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@path\":\"unusable_count\"}}},\"b\":0}}]}}]}},\"children"
-    "\":[\"there_t\"]},{\"id\":\"there_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiPick\",\"args"
-    "\":{\"value\":{\"@path\":\"store\"},\"from\":{\"locked\":\"Everything else works.\",\"away\":\"Everything else works. Lo"
-    "ad the page again in a few minutes.\",\"unclear\":\"Ask whoever set it up.\"},\"otherwise\":{\"@call\":\"formatString\","
-    "\"args\":{\"value\":\"${juiChoose(if: juiEqual(a: channel_state, b: 'refused'), then: 'Telegram: the set-up needs a look"
-    ". ', else: juiChoose(if: linked, then: '', else: juiChoose(if: juiEqual(a: channel_state, b: 'missing'), then: 'Telegram"
-    ": key missing. ', else: juiChoose(if: juiEqual(a: channel_state, b: 'unusable'), then: 'Telegram: key not usable. ', els"
-    "e: ''))))}${juiChoose(if: juiEqual(a: staff_state, b: 'refused'), then: 'Telegram, staff group: the set-up needs a look."
-    " ', else: juiChoose(if: linked, then: '', else: juiChoose(if: juiEqual(a: staff_state, b: 'missing'), then: 'Telegram, s"
-    "taff group: key missing. ', else: juiChoose(if: juiEqual(a: staff_state, b: 'unusable'), then: 'Telegram, staff group: k"
-    "ey not usable. ', else: ''))))}${juiChoose(if: juiEqual(a: test_state, b: 'refused'), then: 'Telegram, test: the set-up "
-    "needs a look. ', else: juiChoose(if: linked, then: '', else: juiChoose(if: juiEqual(a: test_state, b: 'missing'), then: "
-    "'Telegram, test: key missing. ', else: juiChoose(if: juiEqual(a: test_state, b: 'unusable'), then: 'Telegram, test: key "
-    "not usable. ', else: ''))))}${juiChoose(if: juiGreater(a: there_count, b: 0), then: formatNumber(value: there_count), el"
-    "se: '')}${juiChoose(if: juiGreater(a: there_count, b: 0), then: pluralize(value: there_count, one: ' key there.', other:"
-    " ' keys there.'), else: '')}\"}}}},\"juiTone\":\"quiet\"},{\"id\":\"none\",\"component\":\"Column\",\"juiShown\":{\"@cal"
-    "l\":\"and\",\"args\":{\"values\":[{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"store\"},\"b\":\"open\"}},{\"@cal"
-    "l\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"there_count\"},\"b\":0}},{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path"
-    "\":\"refused_count\"},\"b\":0}},{\"@call\":\"or\",\"args\":{\"values\":[{\"@path\":\"linked\"},{\"@call\":\"juiEqual\","
-    "\"args\":{\"a\":{\"@call\":\"juiAdd\",\"args\":{\"a\":{\"@path\":\"missing_count\"},\"b\":{\"@path\":\"unusable_count\"}"
-    "}},\"b\":0}}]}}]}},\"children\":[\"none_t\"]},{\"id\":\"none_t\",\"component\":\"Text\",\"text\":\"No key is there yet."
-    "\",\"juiTone\":\"quiet\"}]}";
-static const face_source face_block_keys_wrong_sources[] = {
-    {.name = "keys", .look = &club_look_posting_key_store},
+static const face_source face_block_month_lines_sources[] = {
+    {.name = "money", .look = &club_look_money_month},
 };
 
 const screenblock_drawn face_blocks_5[FACE_BLOCKS_5] = {
-    {.name = "keys_fine", .document = face_block_keys_fine_document, .sources = face_block_keys_fine_sources, .number = 86, .source_count = 1},
-    {.name = "keys_now", .document = face_block_keys_now_document, .sources = face_block_keys_now_sources, .number = 87, .source_count = 1},
-    {.name = "keys_wrong", .document = face_block_keys_wrong_document, .sources = face_block_keys_wrong_sources, .number = 88, .source_count = 1},
+    {.name = "month_lines", .document = face_block_month_lines_document, .sources = face_block_month_lines_sources, .number = 49, .source_count = 1},
 };

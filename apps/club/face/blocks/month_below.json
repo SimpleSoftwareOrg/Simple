@@ -12,7 +12,7 @@
   "icon": "info",
   "settings": [],
   "sources": [{"name": "money", "read": "money.month", "arguments": {"month": {"param": "month"}, "card": 2}, "rows": 1}],
-  "weight": [20, 4096, 150],
+  "weight": [20, 7232, 150],
   "beside": true,
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "card"}},
