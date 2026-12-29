@@ -80,10 +80,6 @@ static outcall_done fill_done(const story_call *call, story_move move) {
     return done;
 }
 
-static bool is_known_stop_of_a_changed_service(uint32_t channel, const story_call *call) {
-    return call->operation == CHANNELS_OP_TOKEN_REFRESH && call->service != story_now()->views[channel].service;
-}
-
 static bool is_open_look(const story_call *call, story_move move) {
     if (call->operation != CHANNELS_OP_CHECK) return false;
     return move != STORY_MOVE_ANSWER_OK || story_now()->pubs[call->pub].is_online == 0;
@@ -101,10 +97,6 @@ static void count_answer(uint32_t channel, const story_call *call, story_move mo
     else if (kind->outcome != OUTCALL_OUTCOME_REFUSED || !is_change(call->operation)) view->misses += 1;
     if (loses_its_key(call, kind->outcome)) view->lost_its_key = 1;
     view->was_refused = kind->outcome == OUTCALL_OUTCOME_REFUSED ? 1 : 0;
-    if (is_known_stop_of_a_changed_service(channel, call)) {
-        view->lost_its_key = 1;
-        return;
-    }
     if (move == STORY_MOVE_ANSWER_LIMITED) view->quiet_until_s = story_now()->now_s + ANSWER_WAIT_S;
 }
 
@@ -183,6 +175,10 @@ void story_answer_late(uint32_t channel) {
     if (done.call != 0) story_step(CHANNELS_OUTCALL_DONE, &done, sizeof done);
 }
 
+static bool is_known_stop_at_a_restart(uint32_t channel, const story_call *call) {
+    return call->operation == CHANNELS_OP_TOKEN_REFRESH && !chan_sync_takes_token(story_now()->views[channel].service);
+}
+
 static void lose_call(uint32_t channel, story_move move) {
     story_world *world = story_now();
     story_call *call = &world->calls[channel];
@@ -190,7 +186,7 @@ static void lose_call(uint32_t channel, story_move move) {
     if (move == STORY_MOVE_RESTART_DONE) far_does(call);
     world->stray[channel] = fill_done(call, move == STORY_MOVE_RESTART_DONE ? STORY_MOVE_ANSWER_OK : STORY_MOVE_ANSWER_LOST);
     world->views[channel].misses += 1;
-    if (call->operation == CHANNELS_OP_TOKEN_REFRESH) world->views[channel].lost_its_key = 1;
+    if (is_known_stop_at_a_restart(channel, call)) world->views[channel].lost_its_key = 1;
     call->state = STORY_CALL_NONE;
 }
 
