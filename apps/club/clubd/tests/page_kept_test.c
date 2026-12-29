@@ -20,6 +20,7 @@ static face_day_scratch scratch;
 static clubd_page_kept kept;
 static kept_got first_got;
 static kept_got second_got;
+static clubd_page_kept aside;
 static uint32_t asked_states;
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char room[KEPT_ARENA];
 
@@ -81,10 +82,10 @@ static void kept_check_order(ctest_t *test, const uint32_t *order) {
     memset(&kept, 0, sizeof kept);
     for (uint32_t place = 0; place <= KEPT_CARDS; place++) {
         CHECK(test, kept_card(order[place], 1, &first_got));
-        clubd_page_kept aside = kept;
+        memcpy(&aside, &kept, sizeof aside);
         memset(&kept, 0, sizeof kept);
         CHECK(test, kept_card(order[place], 1, &second_got));
-        kept = aside;
+        memcpy(&kept, &aside, sizeof kept);
         CHECK(test, kept_equal());
     }
 }
