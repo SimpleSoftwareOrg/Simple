@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/select-test.sh [first|second]: select.sh on changes committed in a throwaway tree of HEAD. The answer for a changed header of a library
-# is held to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. Then
-# what selects nothing (documentation, a file of checks-only.txt, the tables of seconds), what selects everything (gate pin, configuration, CI file,
+# is held to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. The smokes
+# near it are held to that query with one step only, and to its own package. Then what selects nothing (documentation, a file of checks-only.txt, the tables of seconds), what selects everything (gate pin, configuration, CI file,
 # a file no target owns, a file of checks-only.txt that a source or a BUCK file names), and a deleted source file, a new package and a comment in a
 # BUCK file. The word chooses one half of the cases; without it both run, side by side, each in a tree of its own. Run from Simple's root after
 # setup.sh; when the selection or what it rests on changed, `checks` runs the first half and `checks-debt` the second.
@@ -63,6 +63,11 @@ first_half() {
     done
     dependents fuzz "$header" | comm -12 - "$work/smokes" > "$work/want"
     same "every fuzz smoke that depends on $header" "$work/want" "$out/fuzz"
+    package="$(dirname "$header")"
+    { GIT_DIR=/nonexistent gate/tools/buck2 cquery --config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_fuzz \
+        "rdeps(simple//..., simple//$package:, 1)" 2> /dev/null | sed -n 's/__bin (.*//p'
+      grep "^simple//$package:" "$work/smokes" || true; } | sort -u | comm -12 - "$work/smokes" > "$work/want"
+    same "every fuzz smoke near $header" "$work/want" "$out/near"
     back
   done
   dependents release "$gone" | sed -n 's#^simple//\(.*\):.*#\1#p' | sort -u > "$work/want"

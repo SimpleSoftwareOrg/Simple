@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# .github/ci/fuzz.sh OUT TARGET[=SEEDS]...: the fuzz smoke. Builds each c_fuzz TARGET for toolchains//:linux_fuzz: its fuzz_run, the gate's
+# .github/ci/fuzz.sh OUT TARGET[=SEEDS[@TRIES]]...: the fuzz smoke. Builds each c_fuzz TARGET for toolchains//:linux_fuzz: its fuzz_run, the gate's
 # Buck2 action that runs the libFuzzer binary with -seed=1 -runs=$FUZZ_RUNS ([rigor] fuzz_runs) and writes the verdict, the report, the
 # reproducer and the count of its runs as its outputs. A run that says pass and stopped short of its runs (the gate's time guard) fails here;
 # the nightly tier only makes that guard 3300 s instead of 600 s, which the slowest targets need: the runs stay $FUZZ_RUNS at most.
 # Each run turns random load addresses off for its program (setarch -R), so an unchanged binary gives the same verdict; the container must
 # allow that call (in-image.sh, fuzz-seccomp.json). SEEDS is a list like 1,2,3 (default 1): each seed but 1 runs the action's own script
 # (TARGET[script]) with that seed in place of 1 and the action's own arguments, one at a time on each processor. When no list has a 1 (the
-# nightly, whose seed is the date), the action itself makes one try only, and its verdict does not count. Every
+# nightly, whose seed is the date), the action itself makes one try only, and its verdict does not count. A target with TRIES (fuzz-tries.sh) makes only so
+# many, by its script, also for seed 1: its action does not run, so OUT.actions has no seconds of it, and the table of seconds learns none. Every
 # action runs here (.github/ci/local.buckconfig: no build cache). Run inside the worker image (in-image.sh). Writes OUT.verdicts
 # ("TARGET<TAB>SEED<TAB>pass|fail ...") and OUT.actions (the action-end events, for the seconds of each target), copies each failed run's
 # report and reproducer under OUT.d/, and exits 1 when the build or a run failed. With FUZZ_NAMES_ONLY=1 (the nightly, whose seed nobody has
@@ -16,15 +17,26 @@ out="$1"
 shift
 mkdir -p "$out.d"
 : > "$out.verdicts"
+: > "$out.again"
 code=0
-declare -A seeds=() first=()
-targets=() more=() own=1
+declare -A seeds=() first=() tries=()
+targets=() built=() more=() own=1
 for item in "$@"; do
   target="${item%%=*}"
   list=1
   [ "$target" = "$item" ] || list="${item#*=}"
+  if [ "${list%@*}" != "$list" ]; then
+    tries[$target]="${list##*@}" list="${list%@*}"
+    [[ "${tries[$target]}" =~ ^[1-9][0-9]{0,8}$ ]] && [ "${tries[$target]}" -le "$FUZZ_RUNS" ] || { echo "fuzz: $item: the tries must be a number up to $FUZZ_RUNS" >&2; exit 2; }
+  fi
   [[ "$list" =~ ^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8})*$ ]] || { echo "fuzz: $item: seeds must be a list like 1,2,3" >&2; exit 2; }
   targets+=("$target")
+  if [ -n "${tries[$target]:-}" ]; then
+    first[$target]="" seeds[$target]="$(tr ',' ' ' <<< "$list")"
+    more+=("${target}[needed]" "${target}__bin" "${target}[script]")
+    continue
+  fi
+  built+=("$target")
   case ",$list," in *,1,*) first[$target]=1 own="$FUZZ_RUNS" ;; *) first[$target]="" ;; esac
   seeds[$target]="$(tr ',' '\n' <<< "$list" | grep -v -x 1 | tr '\n' ' ')"
   [ -z "${seeds[$target]% }" ] || more+=("${target}__bin" "${target}[script]")
@@ -41,8 +53,9 @@ show() {
   echo "  ... $((lines - 80)) lines left out ..."
   tail -n 20 "$1" | printable
 }
+made() { echo "${tries[$1]:-$FUZZ_RUNS}"; } # made TARGET: the tries it is to make with each seed
 reproduce() { # reproduce TARGET SEED
-  echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$2"
+  echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$2${tries[$1]:+@${tries[$1]}}"
 }
 kept_name() { printf '%s' "$1" | tr -c 'A-Za-z0-9_\n' '_'; }
 kept() { # kept TARGET SEED: where the report and the reproducer of a failed run are copied
@@ -64,13 +77,21 @@ verdict() { # verdict TARGET SEED DIR: notes what the run left in DIR
   [ ! -s "$3/crash" ] || cp "$3/crash" "$keep/crash"
 }
 repeat() { # repeat TARGET SEED SYMBOLIZER WORK: the script of TARGET's fuzz_run with SEED in place of 1, its outputs in WORK
-  local script="${report["$1[script]"]}" given="$out.d/given/$(kept_name "$1")" words
+  local script="${report["$1[script]"]}" given="$out.d/given/$(kept_name "$1")" words most
   mkdir -p "$4"
   [ "$(grep -c -- ' -seed=1 ' "$script")" = 2 ] && [ -s "$given" ] || { echo "fail no script" > "$4/verdict"; return 0; }
   sed "s/ -seed=1 / -seed=$2 /" "$script" > "$4/run.sh"
   mapfile -d '' words < "$given" # the runs, the tier's runs, the seconds of the time guard, then the files of the corpus
-  /bin/sh "$4/run.sh" "${report["${1}__bin"]}" "$4/report.txt" "$4/crash" "$4/verdict" "$4/stats.json" "$4/replayed.txt" "$3" \
-    "${words[@]:0:3}" "$given.unnamed" "${words[@]:3}" || true
+  most="${words[0]}"
+  [ "$most" -le "$(made "$1")" ] || words[0]="$(made "$1")"
+  while :; do
+    /bin/sh "$4/run.sh" "${report["${1}__bin"]}" "$4/report.txt" "$4/crash" "$4/verdict" "$4/stats.json" "$4/replayed.txt" "$3" \
+      "${words[@]:0:3}" "$given.unnamed" "${words[@]:3}" || true
+    # The gate passes no run that found no new input. In fewer tries that may be so without a fault: then the target makes them all.
+    [ "${words[0]}" != "$most" ] && [ "$(cat "$4/verdict" 2> /dev/null)" = "fail rc=0" ] || break
+    words[0]="$most"
+    echo "$1" >> "$out.again"
+  done
 }
 arguments() { # the other arguments of each target's fuzz_run, from its attributes: OUT.d/given/NAME, and the seeds it does not list in NAME.unnamed
   mkdir -p "$out.d/given"
@@ -86,7 +107,7 @@ for target, has in json.load(open(sys.argv[1])).items():
 ' "$out.attributes" "$out.d/given"
 }
 gate/tools/buck2 kill > /dev/null 2>&1 || true
-gate/tools/buck2 build "${flags[@]}" --show-full-output "${targets[@]}" "${more[@]}" > "$out.listing" || code=1
+"$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "${built[@]}" "${more[@]}" > "$out.listing" || code=1
 gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
 [ "${#more[@]}" = 0 ] || arguments || code=1
 gate/tools/buck2 kill > /dev/null 2>&1 || true
@@ -114,6 +135,7 @@ for target in "${targets[@]}"; do for seed in ${first[$target]} ${seeds[$target]
 ran="$(wc -l < "$out.verdicts")"
 failed="$(grep -c -v -P '\tpass$' "$out.verdicts" || true)"
 echo "fuzz: ${#targets[@]} targets, $wanted runs, $ran verdicts, $failed failed (-runs=$FUZZ_RUNS)"
+[ "${#tries[@]}" = 0 ] || echo "fuzz: tries: $(for target in "${targets[@]}"; do made "$target"; done | sort -rn | uniq -c | awk '{ printf "%s%d targets with %d", (NR > 1 ? ", " : ""), $1, $2 }'); $(wc -l < "$out.again") of the runs made all tries after all, since the fewer found nothing new"
 if [ -n "${FUZZ_NAMES_ONLY:-}" ]; then
   for target in "${targets[@]}"; do
     [ "$(awk -F'\t' -v target="$target" '$1 == target && $3 == "pass"' "$out.verdicts" | wc -l)" = "$(wc -w <<< "${first[$target]} ${seeds[$target]}")" ] ||
