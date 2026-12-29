@@ -213,44 +213,44 @@ _Static_assert(ICASH_SYNC_QUEUE_CAP <= UINT16_MAX && ICASH_SYNC_FETCHED_CAP <= U
 _Static_assert((ICASH_ARG_SORT_OFF | ICASH_ARG_UNSORTED | ICASH_ARG_GO_ON) <= UINT8_MAX, "the page flags fit 8 bits");
 _Static_assert(OUTCALL_OUTCOME_UNKNOWN <= UINT8_MAX, "an outcome fits 8 bits");
 
-uint32_t icash_sync_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);
-bool icash_sync_pick(const icash_sync_sync *sync, const icash_sync_world *world, const icash_sync_clock *clock,
-                     icash_started *chosen);
-bool icash_sync_running(const icash_sync_sync *sync, const outside_venue_venue *venue, int64_t now_utc);
-bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_money *money, uint32_t receipt,
-                            uint8_t status);
-uint32_t icash_sync_queue_head(const icash_sync_sync *sync);
-uint32_t icash_sync_queue_len(const icash_sync_sync *sync);
-uint32_t icash_sync_skipped(const icash_sync_sync *sync);
-bool icash_sync_backfill_due(const icash_sync_sync *sync, const outside_venue_venue *venue, int64_t now_utc,
-                             uint32_t step_s);
-clockwake_need icash_sync_need(const icash_sync_sync *sync, const outside_money_money *money,
-                               const outside_venue_venue *venue, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t icash_sync_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);
+__attribute__((warn_unused_result)) bool icash_sync_pick(const icash_sync_sync *sync, const icash_sync_world *world, const icash_sync_clock *clock,
+                                                         icash_started *chosen);
+__attribute__((warn_unused_result)) bool icash_sync_running(const icash_sync_sync *sync, const outside_venue_venue *venue, int64_t now_utc);
+__attribute__((warn_unused_result)) bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_money *money, uint32_t receipt,
+                                                                uint8_t status);
+__attribute__((warn_unused_result)) uint32_t icash_sync_queue_head(const icash_sync_sync *sync);
+__attribute__((warn_unused_result)) uint32_t icash_sync_queue_len(const icash_sync_sync *sync);
+__attribute__((warn_unused_result)) uint32_t icash_sync_skipped(const icash_sync_sync *sync);
+__attribute__((warn_unused_result)) bool icash_sync_backfill_due(const icash_sync_sync *sync, const outside_venue_venue *venue, int64_t now_utc,
+                                                                 uint32_t step_s);
+__attribute__((warn_unused_result)) clockwake_need icash_sync_need(const icash_sync_sync *sync, const outside_money_money *money,
+                                                                   const outside_venue_venue *venue, int64_t time_us);
 
-int64_t icash_sync_seconds(int64_t time_us);
-uint32_t icash_sync_add(uint32_t total, uint32_t more);
-uint8_t icash_sync_up(uint8_t count);
+__attribute__((warn_unused_result)) int64_t icash_sync_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t icash_sync_add(uint32_t total, uint32_t more);
+__attribute__((warn_unused_result)) uint8_t icash_sync_up(uint8_t count);
 void icash_sync_set_count(icash_sync_sync *sync, uint32_t count, uint32_t seconds);
-bool icash_sync_count_over(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);
+__attribute__((warn_unused_result)) bool icash_sync_count_over(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);
 void icash_sync_count_down(icash_sync_sync *sync, uint32_t step_s);
-uint32_t icash_sync_step_of(uint32_t missed);
-uint8_t icash_sync_outcome_of(uint8_t outcome);
+__attribute__((warn_unused_result)) uint32_t icash_sync_step_of(uint32_t missed);
+__attribute__((warn_unused_result)) uint8_t icash_sync_outcome_of(uint8_t outcome);
 void icash_sync_stamp(int64_t *stamp, int64_t seconds);
 
-bool icash_sync_is_list(uint16_t operation);
-bool icash_sync_is_group_write(uint16_t operation);
-bool icash_sync_is_change_write(uint16_t operation);
-bool icash_sync_is_write(uint16_t operation);
-bool icash_sync_operation_known(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_sync_is_list(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_sync_is_group_write(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_sync_is_change_write(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_sync_is_write(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_sync_operation_known(uint16_t operation);
 
-bool icash_sync_is_queued(const icash_sync_sync *sync, uint32_t receipt);
-uint32_t icash_sync_queue_at(const icash_sync_sync *sync, uint32_t index);
+__attribute__((warn_unused_result)) bool icash_sync_is_queued(const icash_sync_sync *sync, uint32_t receipt);
+__attribute__((warn_unused_result)) uint32_t icash_sync_queue_at(const icash_sync_sync *sync, uint32_t index);
 void icash_sync_queue_push(icash_sync_sync *sync, uint32_t receipt);
 void icash_sync_queue_pop(icash_sync_sync *sync);
 void icash_sync_remember(icash_sync_sync *sync, uint32_t receipt, uint8_t status);
 
-bool icash_sync_push_moved_on(const outside_money_money *money, uint16_t operation, const icash_arg *arg);
-bool icash_sync_live_open(const icash_sync_sync *sync);
+__attribute__((warn_unused_result)) bool icash_sync_push_moved_on(const outside_money_money *money, uint16_t operation, const icash_arg *arg);
+__attribute__((warn_unused_result)) bool icash_sync_live_open(const icash_sync_sync *sync);
 
 typedef enum { ICASH_SYNC_TELL_NOTHING = 0, ICASH_SYNC_TELL_HELD, ICASH_SYNC_TELL_STOP } icash_sync_tell;
 
@@ -260,9 +260,9 @@ typedef struct icash_sync_doubtful {
     uint32_t rev;
 } icash_sync_doubtful;
 
-bool icash_sync_add_held(const icash_sync_sync *sync, const outside_money_money *money, uint32_t which);
-icash_sync_tell icash_sync_add_tell(const icash_sync_sync *sync, const outside_money_money *money, uint32_t which,
-                                    icash_sync_doubtful *found);
-bool icash_sync_tells(const icash_sync_sync *sync, const outside_money_money *money);
+__attribute__((warn_unused_result)) bool icash_sync_add_held(const icash_sync_sync *sync, const outside_money_money *money, uint32_t which);
+__attribute__((warn_unused_result)) icash_sync_tell icash_sync_add_tell(const icash_sync_sync *sync, const outside_money_money *money, uint32_t which,
+                                                                        icash_sync_doubtful *found);
+__attribute__((warn_unused_result)) bool icash_sync_tells(const icash_sync_sync *sync, const outside_money_money *money);
 
 #endif

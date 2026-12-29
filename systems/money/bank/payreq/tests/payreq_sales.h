@@ -14,7 +14,7 @@ typedef struct payreq_sales_foreign {
     uint16_t first;
 } payreq_sales_foreign;
 
-bool payreq_sales_foreign_open(payreq_sales_foreign *foreign, const ev_catalog *base);
-uint16_t payreq_sales_kind(const payreq_sales_foreign *foreign, uint16_t bind);
+__attribute__((warn_unused_result)) bool payreq_sales_foreign_open(payreq_sales_foreign *foreign, const ev_catalog *base);
+__attribute__((warn_unused_result)) uint16_t payreq_sales_kind(const payreq_sales_foreign *foreign, uint16_t bind);
 
 #endif

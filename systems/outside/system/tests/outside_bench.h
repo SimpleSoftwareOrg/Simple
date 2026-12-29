@@ -49,7 +49,7 @@ typedef struct outside_bench {
 extern const ev_route outside_bench_routes[OUTSIDE_BENCH_ROUTES];
 
 void outside_bench_describe(outside_bench *bench);
-evplan_rc outside_bench_build(outside_bench *bench, evwire_mode mode);
-const evplan_instance *outside_bench_find(const outside_bench *bench, uint16_t subsystem, const char *module);
+__attribute__((warn_unused_result)) evplan_rc outside_bench_build(outside_bench *bench, evwire_mode mode);
+__attribute__((warn_unused_result)) const evplan_instance *outside_bench_find(const outside_bench *bench, uint16_t subsystem, const char *module);
 
 #endif

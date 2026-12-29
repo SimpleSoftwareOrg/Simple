@@ -5,6 +5,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-bool goods_random_holds(const uint8_t *data, size_t size);
+__attribute__((warn_unused_result)) bool goods_random_holds(const uint8_t *data, size_t size);
 
 #endif

@@ -49,15 +49,15 @@ typedef struct landmark_check_state {
 _Static_assert(sizeof(landmark_check_state) <= EV_MAX_STATE_BYTES,
                "landmark_check_state fits EV_MAX_STATE_BYTES");
 
-uint8_t landmark_check_phase(const landmark_check_state *state);
-uint64_t landmark_check_check_id(const landmark_check_state *state);
-uint16_t landmark_check_site_id(const landmark_check_state *state);
-bool landmark_check_run_active(const landmark_check_state *state);
-bool landmark_check_console_unlocked(const landmark_check_state *state);
-uint32_t landmark_check_timeout_ticks(const landmark_check_state *state);
-uint32_t landmark_check_wait_ticks(const landmark_check_state *state);
-bool landmark_check_playbook_known(const landmark_check_state *state,
-                                   const uint8_t playbook_hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint8_t landmark_check_phase(const landmark_check_state *state);
+__attribute__((warn_unused_result)) uint64_t landmark_check_check_id(const landmark_check_state *state);
+__attribute__((warn_unused_result)) uint16_t landmark_check_site_id(const landmark_check_state *state);
+__attribute__((warn_unused_result)) bool landmark_check_run_active(const landmark_check_state *state);
+__attribute__((warn_unused_result)) bool landmark_check_console_unlocked(const landmark_check_state *state);
+__attribute__((warn_unused_result)) uint32_t landmark_check_timeout_ticks(const landmark_check_state *state);
+__attribute__((warn_unused_result)) uint32_t landmark_check_wait_ticks(const landmark_check_state *state);
+__attribute__((warn_unused_result)) bool landmark_check_playbook_known(const landmark_check_state *state,
+                                                                       const uint8_t playbook_hash[WORK_HASH_BYTES]);
 
 extern const ev_module landmark_check_module;
 

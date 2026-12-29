@@ -67,49 +67,50 @@ typedef struct view_bench_direct_run {
     uint32_t reads;
 } view_bench_direct_run;
 
-bool feedback_view_bench_open(void);
-evtest_kit *view_bench_kit(void);
-bool view_bench_standard(void);
+__attribute__((warn_unused_result)) bool feedback_view_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *view_bench_kit(void);
+__attribute__((warn_unused_result)) bool view_bench_standard(void);
 void view_bench_now(int64_t seconds);
 void view_bench_time_unknown(void);
-bool feedback_view_bench_person(uint32_t number, const char *name);
+__attribute__((warn_unused_result)) bool feedback_view_bench_person(uint32_t number, const char *name);
 void feedback_view_bench_stored_people_count(uint32_t count);
 void view_bench_name_byte(uint32_t number, unsigned value);
-requests_book *view_bench_book_mut(void);
-const requests_book *feedback_view_bench_book(void);
-const venue_people_people *feedback_view_bench_people(void);
+__attribute__((warn_unused_result)) requests_book *view_bench_book_mut(void);
+__attribute__((warn_unused_result)) const requests_book *feedback_view_bench_book(void);
+__attribute__((warn_unused_result)) const venue_people_people *feedback_view_bench_people(void);
 
-uint32_t feedback_view_bench_request(const view_bench_new *request);
-uint32_t view_bench_feature(uint32_t author, int64_t when, const char *title);
-uint32_t view_bench_bug(uint32_t author, int64_t when, const char *title);
-bool view_bench_comment(uint32_t author, uint32_t request, int64_t when, const char *text);
-bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t when, const char *text);
-bool view_bench_move_to(const view_bench_move *change);
-bool view_bench_edit_to(const view_bench_edit *change);
-bool view_bench_standard_pair(void);
+__attribute__((warn_unused_result)) uint32_t feedback_view_bench_request(const view_bench_new *request);
+__attribute__((warn_unused_result)) uint32_t view_bench_feature(uint32_t author, int64_t when, const char *title);
+__attribute__((warn_unused_result)) uint32_t view_bench_bug(uint32_t author, int64_t when, const char *title);
+__attribute__((warn_unused_result)) bool view_bench_comment(uint32_t author, uint32_t request, int64_t when, const char *text);
+__attribute__((warn_unused_result)) bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t when, const char *text);
+__attribute__((warn_unused_result)) bool view_bench_move_to(const view_bench_move *change);
+__attribute__((warn_unused_result)) bool view_bench_edit_to(const view_bench_edit *change);
+__attribute__((warn_unused_result)) bool view_bench_standard_pair(void);
 
-feedback_answered feedback_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t request);
-feedback_answered feedback_view_bench_refused(uint16_t tool, uint8_t reason, uint32_t request);
-feedback_answered view_bench_list(uint8_t word, uint8_t kind, uint32_t position);
-feedback_answered view_bench_get(uint32_t request, uint32_t position);
-evtest_rc feedback_view_bench_deliver(const feedback_answered *answered, const char *tail, bool stored);
-bool feedback_view_bench_rendered(core_str_t *text, bool *is_error);
-bool feedback_view_bench_reply_is(const feedback_answered *answered, const char *tail, const view_bench_reply *reply);
-bool view_bench_says(const feedback_answered *answered, const char *text);
-bool view_bench_fails(const feedback_answered *answered, const char *text);
-const char *feedback_view_bench_text(void);
-bool feedback_view_bench_has(const char *part);
-bool feedback_view_bench_starts(const char *part);
-bool feedback_view_bench_shows(const feedback_answered *answered, bool *is_error);
-bool view_bench_show(const feedback_answered *answered);
+__attribute__((warn_unused_result)) feedback_answered feedback_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t request);
+__attribute__((warn_unused_result)) feedback_answered feedback_view_bench_refused(uint16_t tool, uint8_t reason, uint32_t request);
+__attribute__((warn_unused_result)) feedback_answered view_bench_list(uint8_t word, uint8_t kind, uint32_t position);
+__attribute__((warn_unused_result)) feedback_answered view_bench_get(uint32_t request, uint32_t position);
+__attribute__((warn_unused_result)) evtest_rc feedback_view_bench_deliver(const feedback_answered *answered, const char *tail, bool stored);
+__attribute__((warn_unused_result)) bool feedback_view_bench_rendered(core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) bool feedback_view_bench_reply_is(const feedback_answered *answered, const char *tail, const view_bench_reply *reply);
+__attribute__((warn_unused_result)) bool view_bench_says(const feedback_answered *answered, const char *text);
+__attribute__((warn_unused_result)) bool view_bench_fails(const feedback_answered *answered, const char *text);
+__attribute__((warn_unused_result)) const char *feedback_view_bench_text(void);
+__attribute__((warn_unused_result)) bool feedback_view_bench_has(const char *part);
+__attribute__((warn_unused_result)) bool feedback_view_bench_starts(const char *part);
+__attribute__((warn_unused_result)) bool feedback_view_bench_shows(const feedback_answered *answered, bool *is_error);
+__attribute__((warn_unused_result)) bool view_bench_show(const feedback_answered *answered);
 
-const char *view_bench_repeat(const char *unit, size_t times);
-const char *view_bench_join(const char *first, const char *second);
-const char *view_bench_id(uint32_t request);
+__attribute__((warn_unused_result)) const char *view_bench_repeat(const char *unit, size_t times);
+__attribute__((warn_unused_result)) const char *view_bench_join(const char *first, const char *second);
+__attribute__((warn_unused_result)) const char *view_bench_id(uint32_t request);
 
-bool view_bench_direct_is(const feedback_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_direct_run *run);
-bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error);
-bool feedback_view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply);
-bool view_bench_direct_says(const feedback_answered *answered, const char *text, bool is_error);
+__attribute__((warn_unused_result)) bool view_bench_direct_is(const feedback_answered *answered, const char *tail, uint32_t tail_bytes,
+                                                              view_bench_direct_run *run);
+__attribute__((warn_unused_result)) bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) bool feedback_view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply);
+__attribute__((warn_unused_result)) bool view_bench_direct_says(const feedback_answered *answered, const char *text, bool is_error);
 
 #endif

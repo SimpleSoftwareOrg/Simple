@@ -78,20 +78,20 @@ typedef struct model_run {
     bool failed;
 } model_run;
 
-const char *model_member_name(model_member member);
-const char *model_tool_after(uint16_t tool);
+__attribute__((warn_unused_result)) const char *model_member_name(model_member member);
+__attribute__((warn_unused_result)) const char *model_tool_after(uint16_t tool);
 void model_choose(model_call *call, uint16_t tool, const uint8_t *selectors, uint8_t shape);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t model_json(const model_call *call, char *json, size_t capacity);
 void model_expect_of(const model_call *call, const shifts_reader *reader, const call_request *prefix,
                      model_expect *want);
 
-bool model_given(const model_run *run, model_member member);
-const model_pick *model_pick_of(const model_run *run, model_member member);
+__attribute__((warn_unused_result)) bool model_given(const model_run *run, model_member member);
+__attribute__((warn_unused_result)) const model_pick *model_pick_of(const model_run *run, model_member member);
 void model_fail(model_run *run, const char *text);
 void model_fail_join(model_run *run, const char *before, const char *middle, const char *after);
 void model_check_format(model_run *run, model_member member);
-bool model_format(model_run *run, model_member member);
-bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]);
+__attribute__((warn_unused_result)) bool model_format(model_run *run, model_member member);
+__attribute__((warn_unused_result)) bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]);
 void ask_shifts_model_answer(model_run *run, const staff_answered_shifts *answered);
 void model_refuse(model_run *run);
 void model_event(model_run *run, shifts_event *event);

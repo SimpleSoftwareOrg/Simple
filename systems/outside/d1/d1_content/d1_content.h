@@ -173,18 +173,18 @@ _Static_assert(sizeof(d1_content_ticket_row) == D1_CONTENT_TICKET_ROW_BYTES, "ti
 _Static_assert(sizeof(d1_content_image_row) == D1_CONTENT_IMAGE_ROW_BYTES, "image row is 296 bytes");
 _Static_assert(D1_TEXT_ID_BYTES == D1_ID_BYTES, "content id matches d1 id");
 
-bool d1_content_base_ok(const char *url, size_t length);
+__attribute__((warn_unused_result)) bool d1_content_base_ok(const char *url, size_t length);
 void d1_content_base_from(const d1_image_base_set *event, ev_bytes tail, d1_content_base *base);
 void d1_content_start(d1_content *content, const d1_content_base *base);
-uint8_t d1_content_key(d1_content *content, core_str_t name);
+__attribute__((warn_unused_result)) uint8_t d1_content_key(d1_content *content, core_str_t name);
 void d1_content_value(d1_content *content, const d1_content_base *base, uint8_t column, const jpull_tok_t *tok);
-bool d1_content_row_ok(const d1_content *content);
+__attribute__((warn_unused_result)) bool d1_content_row_ok(const d1_content *content);
 void d1_content_finish(d1_content *content);
-uint32_t d1_content_pack_texts(const d1_content *content, d1_content_texts_put *put,
-                               char tail[D1_CONTENT_TAIL_MAX]);
-uint32_t d1_content_pack_tickets(const d1_content *content, d1_content_tickets_put *put,
-                                 char tail[D1_CONTENT_TICKETS_TAIL_MAX]);
-uint32_t d1_content_pack_images(const d1_content *content, d1_content_images_put *put,
-                                char tail[D1_CONTENT_IMAGES_TAIL_MAX]);
+__attribute__((warn_unused_result)) uint32_t d1_content_pack_texts(const d1_content *content, d1_content_texts_put *put,
+                                                                   char tail[D1_CONTENT_TAIL_MAX]);
+__attribute__((warn_unused_result)) uint32_t d1_content_pack_tickets(const d1_content *content, d1_content_tickets_put *put,
+                                                                     char tail[D1_CONTENT_TICKETS_TAIL_MAX]);
+__attribute__((warn_unused_result)) uint32_t d1_content_pack_images(const d1_content *content, d1_content_images_put *put,
+                                                                    char tail[D1_CONTENT_IMAGES_TAIL_MAX]);
 
 #endif

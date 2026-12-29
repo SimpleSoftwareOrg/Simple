@@ -45,23 +45,23 @@ typedef struct club_calls_bench {
     int64_t time_us;
 } club_calls_bench;
 
-bool club_calls_bench_open(club_calls_bench *bench);
-bool club_calls_bench_step(club_calls_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-bool club_calls_bench_config(club_calls_bench *bench, uint32_t renew_s, uint32_t base_s, uint32_t max_s);
-bool club_calls_bench_unlock(club_calls_bench *bench);
-bool club_calls_bench_monitor_up(club_calls_bench *bench);
-bool club_calls_bench_monitor_down(club_calls_bench *bench);
-bool club_calls_bench_tick(club_calls_bench *bench, uint32_t missed);
-bool club_calls_bench_restart(club_calls_bench *bench, uint64_t starts);
-bool club_calls_bench_answer(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body);
-bool club_calls_bench_answer_blob(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body);
-bool club_calls_bench_answer_outcome(club_calls_bench *bench, uint64_t go_seq, uint8_t outcome, uint16_t status);
-const club_calls_state *club_calls_bench_state(const club_calls_bench *bench);
-bool club_calls_bench_find_out(const club_calls_bench *bench, uint16_t kind, ev_head *head,
-                               const unsigned char **payload);
-uint32_t club_calls_bench_count_out(const club_calls_bench *bench, uint16_t kind);
-bool club_calls_bench_journal_has(const club_calls_bench *bench, const char *needle);
-bool club_calls_bench_outputs_have(const club_calls_bench *bench, const char *needle);
+__attribute__((warn_unused_result)) bool club_calls_bench_open(club_calls_bench *bench);
+__attribute__((warn_unused_result)) bool club_calls_bench_step(club_calls_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool club_calls_bench_config(club_calls_bench *bench, uint32_t renew_s, uint32_t base_s, uint32_t max_s);
+__attribute__((warn_unused_result)) bool club_calls_bench_unlock(club_calls_bench *bench);
+__attribute__((warn_unused_result)) bool club_calls_bench_monitor_up(club_calls_bench *bench);
+__attribute__((warn_unused_result)) bool club_calls_bench_monitor_down(club_calls_bench *bench);
+__attribute__((warn_unused_result)) bool club_calls_bench_tick(club_calls_bench *bench, uint32_t missed);
+__attribute__((warn_unused_result)) bool club_calls_bench_restart(club_calls_bench *bench, uint64_t starts);
+__attribute__((warn_unused_result)) bool club_calls_bench_answer(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body);
+__attribute__((warn_unused_result)) bool club_calls_bench_answer_blob(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body);
+__attribute__((warn_unused_result)) bool club_calls_bench_answer_outcome(club_calls_bench *bench, uint64_t go_seq, uint8_t outcome, uint16_t status);
+__attribute__((warn_unused_result)) const club_calls_state *club_calls_bench_state(const club_calls_bench *bench);
+__attribute__((warn_unused_result)) bool club_calls_bench_find_out(const club_calls_bench *bench, uint16_t kind, ev_head *head,
+                                                                   const unsigned char **payload);
+__attribute__((warn_unused_result)) uint32_t club_calls_bench_count_out(const club_calls_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool club_calls_bench_journal_has(const club_calls_bench *bench, const char *needle);
+__attribute__((warn_unused_result)) bool club_calls_bench_outputs_have(const club_calls_bench *bench, const char *needle);
 void club_calls_bench_fill(uint8_t *dst, uint32_t len, uint8_t seed);
 
 #endif

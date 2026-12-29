@@ -25,7 +25,7 @@ typedef struct direct_call {
 } direct_call;
 
 void changes_direct_run(const direct_call *call, direct_sink *sink);
-pos_rejected direct_rejected(const direct_sink *sink, uint32_t index);
-uint16_t direct_kind(const direct_sink *sink, uint32_t index);
+__attribute__((warn_unused_result)) pos_rejected direct_rejected(const direct_sink *sink, uint32_t index);
+__attribute__((warn_unused_result)) uint16_t direct_kind(const direct_sink *sink, uint32_t index);
 
 #endif

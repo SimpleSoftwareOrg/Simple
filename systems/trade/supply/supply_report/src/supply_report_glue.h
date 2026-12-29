@@ -59,10 +59,10 @@ typedef struct supply_report_shown {
     const supply_supplier *supplier;
 } supply_report_shown;
 
-unsigned char *supply_report_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const supply_book *supply_report_read_supply(const ev_view *view);
-const supply_staff_book *supply_report_read_staff(const ev_view *view);
-const supply_nights_book *supply_report_read_nights(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *supply_report_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const supply_book *supply_report_read_supply(const ev_view *view);
+__attribute__((warn_unused_result)) const supply_staff_book *supply_report_read_staff(const ev_view *view);
+__attribute__((warn_unused_result)) const supply_nights_book *supply_report_read_nights(const ev_view *view);
 
 void supply_report_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -72,17 +72,17 @@ void supply_report_order(const supply_report_run *run);
 
 void supply_report_reply(const supply_report_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error);
 void supply_report_fail_text(const supply_report_run *run, const char *text);
-bool supply_report_refused(const supply_report_run *run);
-bool supply_report_span_read(const supply_report_run *run, supply_report_span *span, bool dated);
-const supply_supplier *supply_report_supplier_read(const supply_report_run *run);
+__attribute__((warn_unused_result)) bool supply_report_refused(const supply_report_run *run);
+__attribute__((warn_unused_result)) bool supply_report_span_read(const supply_report_run *run, supply_report_span *span, bool dated);
+__attribute__((warn_unused_result)) const supply_supplier *supply_report_supplier_read(const supply_report_run *run);
 
-bool supply_goods_add(int64_t *sum, int64_t value);
-bool supply_goods_mul_div(int64_t value, int64_t times, int64_t over, int64_t *result);
-supply_goods_cost supply_goods_price(const supply_book *book, const recipes_drained_stock *line, int32_t night);
-bool supply_goods_older(const supply_nights_book *book, int32_t night);
-bool supply_goods_incomplete(const supply_night *kept);
-bool supply_report_collect(const supply_report_run *run, const supply_report_span *span);
-bool supply_report_take_night(const supply_report_run *run, int32_t night, supply_report_night *into);
+__attribute__((warn_unused_result)) bool supply_goods_add(int64_t *sum, int64_t value);
+__attribute__((warn_unused_result)) bool supply_goods_mul_div(int64_t value, int64_t times, int64_t over, int64_t *result);
+__attribute__((warn_unused_result)) supply_goods_cost supply_goods_price(const supply_book *book, const recipes_drained_stock *line, int32_t night);
+__attribute__((warn_unused_result)) bool supply_goods_older(const supply_nights_book *book, int32_t night);
+__attribute__((warn_unused_result)) bool supply_goods_incomplete(const supply_night *kept);
+__attribute__((warn_unused_result)) bool supply_report_collect(const supply_report_run *run, const supply_report_span *span);
+__attribute__((warn_unused_result)) bool supply_report_take_night(const supply_report_run *run, int32_t night, supply_report_night *into);
 void supply_report_income(const supply_nights_book *book, supply_report_night *into);
 
 void supply_report_line(rows *builder, const char *literal);
@@ -90,7 +90,7 @@ void supply_report_milli(rows *builder, int64_t milli);
 void supply_report_unit(rows *builder, uint8_t unit, int64_t milli);
 void supply_report_day(rows *builder, int32_t day);
 void supply_report_chars(rows *builder, const char *text, size_t room);
-bool supply_report_stock_name(rows *builder, const supply_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) bool supply_report_stock_name(rows *builder, const supply_book *book, uint32_t stock);
 void supply_report_span_head(rows *builder, const supply_report_span *span, uint32_t found, const char *head);
 void supply_report_span_text(rows *builder, const supply_report_span *span, uint32_t found);
 void supply_report_money(rows *builder, int64_t cents);

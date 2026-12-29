@@ -58,16 +58,16 @@ void model_put_count(model_text *text, uint64_t count, const char *one, const ch
 void model_put_or(model_text *text, core_str_t value, bool missing, const char *fallback);
 void model_put_person(model_text *text, const model_world *world, uint32_t person);
 void model_put_names(model_text *text, uint32_t fields);
-core_str_t model_field_name(uint8_t field);
-core_str_t model_slot_text(const model_world *world, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) core_str_t model_field_name(uint8_t field);
+__attribute__((warn_unused_result)) core_str_t model_slot_text(const model_world *world, uint32_t invoice, uint8_t field);
 
-uint8_t model_request_status(const model_world *world, uint32_t request);
-bool model_entry_live(const model_world *world, uint32_t entry);
-uint8_t model_pay_state(const model_world *world, uint32_t invoice);
+__attribute__((warn_unused_result)) uint8_t model_request_status(const model_world *world, uint32_t request);
+__attribute__((warn_unused_result)) bool model_entry_live(const model_world *world, uint32_t entry);
+__attribute__((warn_unused_result)) uint8_t model_pay_state(const model_world *world, uint32_t invoice);
 void model_put_state(model_text *text, const model_world *world, uint32_t invoice);
 void model_put_pay(model_text *text, const model_world *world, uint32_t invoice);
 void model_put_due(model_text *text, const model_world *world, uint32_t invoice);
-bool model_missing_text(const model_world *world, uint32_t invoice, uint8_t field);
+__attribute__((warn_unused_result)) bool model_missing_text(const model_world *world, uint32_t invoice, uint8_t field);
 
 void model_put_file_line(model_text *text, const model_world *world, uint32_t invoice);
 void model_put_invoice_line(model_text *text, const model_world *world, uint32_t invoice);
@@ -76,12 +76,12 @@ void model_put_warning(model_text *text, const model_world *world);
 void model_put_field_lines(model_text *text, const model_world *world, uint32_t invoice);
 void model_put_cash_entry(model_text *text, const model_world *world, uint32_t entry, bool show_voided);
 void model_put_cash_candidates(model_text *text, const model_world *world, uint32_t invoice);
-int64_t model_linked_euro(const model_world *world, uint32_t entry);
+__attribute__((warn_unused_result)) int64_t model_linked_euro(const model_world *world, uint32_t entry);
 
-bool view_list_model_list(const model_call *call, model_text *text);
-bool view_list_model_get(const model_call *call, model_text *text);
-bool view_list_model_change(const model_call *call, model_text *text, bool *is_error);
-bool view_list_model_reply(const model_call *call, model_text *text, bool *is_error);
-bool model_broken_text(model_text *text);
+__attribute__((warn_unused_result)) bool view_list_model_list(const model_call *call, model_text *text);
+__attribute__((warn_unused_result)) bool view_list_model_get(const model_call *call, model_text *text);
+__attribute__((warn_unused_result)) bool view_list_model_change(const model_call *call, model_text *text, bool *is_error);
+__attribute__((warn_unused_result)) bool view_list_model_reply(const model_call *call, model_text *text, bool *is_error);
+__attribute__((warn_unused_result)) bool model_broken_text(model_text *text);
 
 #endif

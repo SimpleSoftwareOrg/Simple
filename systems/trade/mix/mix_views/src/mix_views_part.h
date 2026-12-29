@@ -31,21 +31,21 @@ typedef struct mix_views_run {
     uint32_t count;
 } mix_views_run;
 
-bool mix_views_parse_receipts(mix_views_run *run);
-bool mix_views_parse_range(mix_views_run *run, bool with_category);
-bool mix_views_parse_night(mix_views_run *run);
+__attribute__((warn_unused_result)) bool mix_views_parse_receipts(mix_views_run *run);
+__attribute__((warn_unused_result)) bool mix_views_parse_range(mix_views_run *run, bool with_category);
+__attribute__((warn_unused_result)) bool mix_views_parse_night(mix_views_run *run);
 
 void mix_views_scan(mix_views_run *run);
 void mix_views_sort_items(mix_views_run *run);
 void mix_views_pick_receipts(mix_views_run *run);
-bool mix_views_counted(const mix_sales_row *row, int32_t first, int32_t last);
+__attribute__((warn_unused_result)) bool mix_views_counted(const mix_sales_row *row, int32_t first, int32_t last);
 
 void mix_views_fill_receipts(rows *builder, const void *subject);
 void mix_views_fill_products(rows *builder, const void *subject);
 void mix_views_fill_categories(rows *builder, const void *subject);
 void mix_views_fill_hours(rows *builder, const void *subject);
 
-size_t mix_views_length(const char *text, size_t capacity);
+__attribute__((warn_unused_result)) size_t mix_views_length(const char *text, size_t capacity);
 void mix_views_put_range(rows *builder, const mix_views_query *query);
 void mix_views_put_quantity(rows *builder, int64_t quantity_milli);
 void mix_views_put_share(rows *builder, int64_t part, int64_t whole);
@@ -56,7 +56,7 @@ void mix_views_put_gone(rows *builder, uint32_t receipts);
 void mix_views_put_paid_only(rows *builder, uint32_t receipts);
 
 void mix_views_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
-const mix_sales_book *mix_views_read_book(const ev_view *view);
-unsigned char *mix_views_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const mix_sales_book *mix_views_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *mix_views_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif
