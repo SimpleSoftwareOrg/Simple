@@ -181,7 +181,8 @@ const char *page_kit_word(const page_kit *kit, const char *name) {
 const json_value_t *page_kit_part(const page_kit *kit, const char *name) {
     for (size_t index = 0; index < json_len(kit->parts); index++) {
         core_str_t name_of = {0};
-        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &name_of) && core_str_eq(name_of, kit_str(name))) return json_at(kit->parts, index);
+        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &name_of) &&
+            core_str_eq(name_of, kit_str(name))) return json_at(kit->parts, index);
     }
     return NULL;
 }

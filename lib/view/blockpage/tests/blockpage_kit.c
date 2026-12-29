@@ -199,7 +199,8 @@ bool blockpage_kit_finish(blockpage_kit *kit, const char *parts, const char *dat
 const json_value_t *blockpage_kit_part(const blockpage_kit *kit, const char *name) {
     for (size_t index = 0; index < json_len(kit->parts); index++) {
         core_str_t other = {0};
-        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &other) && core_str_eq(other, kit_str(name))) return json_at(kit->parts, index);
+        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &other) &&
+            core_str_eq(other, kit_str(name))) return json_at(kit->parts, index);
     }
     return NULL;
 }
