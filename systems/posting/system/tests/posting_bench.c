@@ -8,6 +8,7 @@
 #include "systems/posting/system/tests/posting_bench.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/posting/system/tests/posting_bench_approval.h"
+#include "systems/posting/system/tests/posting_bench_rows.h"
 
 static _Alignas(8) unsigned char bench_area[POSTING_BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_scratch[POSTING_BENCH_SCRATCH_BYTES];
@@ -171,6 +172,7 @@ static void collect_records(posting_bench *bench, uint32_t start, uint32_t total
     rawfile_record rec;
     bench->record_count = 0;
     while (offset < end && rawfile_parse(bench->area.bytes + offset, end - offset, offset, &rec)) {
+        posting_bench_note_row(bench, &rec);
         if (offset > start && bench->record_count < POSTING_BENCH_RECORDS_MAX) {
             bench->records[bench->record_count] = (posting_bench_record){.head = rec.head, .payload = rec.payload};
             bench->record_count++;
@@ -179,25 +181,28 @@ static void collect_records(posting_bench *bench, uint32_t start, uint32_t total
     }
 }
 
-evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+static evstep_rc run_input(posting_bench *bench, const evstep_input *input) {
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
                             .scratch_bytes = sizeof bench_scratch, .check_states = false};
-    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
-                          .head = {.len = len, .kind = kind, .seq = bench->next_seq,
-                                   .time_us = bench_time_us(bench)},
-                          .payload = payload};
     evstep_result result;
-    evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
+    evstep_rc status = evstep_run(&engine, input, &bench->area, &result);
     if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
         bench->next_seq = result.next_seq;
+        if (input->origin != NULL) bench->next_origin_seq += 1u;
         collect_records(bench, result.start, result.bytes);
     }
     return status;
 }
 
-evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
-    evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
-                            .scratch_bytes = sizeof bench_scratch, .check_states = false};
+static evstep_rc step_own(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
+                          .head = {.len = len, .kind = kind, .seq = bench->next_seq,
+                                   .time_us = bench_time_us(bench)},
+                          .payload = payload};
+    return run_input(bench, &input);
+}
+
+static evstep_rc step_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
     uint16_t from_system = kind == POSTING_FOREIGN_CALL_REQUEST_7 ? 3u :
                            (kind == POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING ? 4u : 2u);
     rawfile_origin origin = {.system = from_system, .seq = bench->next_origin_seq};
@@ -205,16 +210,28 @@ evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *
                           .head = {.len = len, .kind = kind, .seq = bench->next_seq,
                                    .time_us = bench_time_us(bench)},
                           .payload = payload};
-    evstep_result result;
-    evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
-    if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
-        bench->next_seq = result.next_seq;
-        bench->next_origin_seq += 1u;
-        collect_records(bench, result.start, result.bytes);
+    return run_input(bench, &input);
+}
+
+static evstep_rc accept_declared(posting_bench *bench) {
+    evstep_rc status = EVSTEP_DONE;
+    for (uint32_t index = 0; index < bench->declared_count && status == EVSTEP_DONE; index++) {
+        const endpoints_verdict verdict = posting_bench_accepted(&bench->declared[index]);
+        status = step_routed(bench, POSTING_FOREIGN_ENDPOINTS_VERDICT, &verdict, sizeof verdict);
     }
+    bench->declared_count = 0;
     return status;
 }
 
+evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    const evstep_rc accepted = accept_declared(bench);
+    return accepted == EVSTEP_DONE ? step_own(bench, kind, payload, len) : accepted;
+}
+
+evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    const evstep_rc accepted = accept_declared(bench);
+    return accepted == EVSTEP_DONE ? step_routed(bench, kind, payload, len) : accepted;
+}
 
 bool posting_bench_restart(posting_bench *bench) {
     uint32_t offset = 0;
@@ -223,6 +240,7 @@ bool posting_bench_restart(posting_bench *bench) {
     ev_head head;
     ev_started started;
     evplan_clear_states(&bench->plan, 0);
+    bench->declared_count = 0;
     while (offset < bench->area.used) {
         if (!rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) return false;
         if (rec.head.kind == EV_KIND_STARTED) starts += 1u;

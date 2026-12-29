@@ -15,17 +15,22 @@ static const char unhalt_sys_revoked[] = "{\"ok\":false,\"error_code\":401,\"des
 static posting_bench unhalt_sys_bench;
 static unsigned char unhalt_sys_buf[1024];
 
-static void unhalt_sys_open(ctest_t *test) {
+static void unhalt_sys_open_rows(ctest_t *test, bool leaves_rows_open) {
     e2e_chan_spec chan = {.channel = UNHALT_SYS_CHANNEL, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = 3u};
     ev_started started = {.starts = 1u};
     editorial_posting_editor_set reader = {.person = UNHALT_SYS_READER, .role = 1u};
     CHECK(test, e2e_open(&unhalt_sys_bench));
+    unhalt_sys_bench.leaves_rows_open = leaves_rows_open;
     CHECK_EQ_I64(test, posting_bench_step(&unhalt_sys_bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_channel(&unhalt_sys_bench, &chan), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_route_id(&unhalt_sys_bench, UNHALT_SYS_CHANNEL, 1u, "-1009998887776"), EVSTEP_DONE);
     CHECK_EQ_I64(test, posting_bench_step(&unhalt_sys_bench, EDITORIAL_POSTING_EDITOR_SET, &reader, sizeof reader),
                  EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_switch(&unhalt_sys_bench, UNHALT_SYS_CHANNEL, 1u), EVSTEP_DONE);
+}
+
+static void unhalt_sys_open(ctest_t *test) {
+    unhalt_sys_open_rows(test, false);
 }
 
 static uint32_t unhalt_sys_start_s;
@@ -282,7 +287,7 @@ static void t_unhalt_sys_nothing_leaves_before_an_answer_is_told(ctest_t *test) 
 
 static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {
     static chan_sync_book before;
-    unhalt_sys_open(test);
+    unhalt_sys_open_rows(test, true);
     unhalt_sys_start_s = UNHALT_SYS_LATER_START_S;
     unhalt_sys_due(test, 48u, "An invented evening");
     unhalt_sys_no_key(test);

@@ -68,8 +68,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/posting_bench.c", "tests/posting_bench_approval.c"],
-    headers = ["tests/posting_bench.h", "tests/posting_bench_approval.h", "tests/posting_inbox_stub.h"],
+    srcs = ["tests/posting_bench.c", "tests/posting_bench_approval.c", "tests/posting_bench_rows.c"],
+    headers = ["tests/posting_bench.h", "tests/posting_bench_approval.h", "tests/posting_bench_rows.h", "tests/posting_inbox_stub.h"],
     deps = [
         "//systems/posting/shared/posting_content:kit",
         "//lib/mod/call/catalog:catalog",
