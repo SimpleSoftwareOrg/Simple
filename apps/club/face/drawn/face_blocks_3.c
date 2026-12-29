@@ -318,9 +318,9 @@ static const char face_block_keys_now_document[] =
     "children\":{\"path\":\"/keys/rows\",\"componentId\":\"c\"}},{\"id\":\"c\",\"component\":\"Card\",\"juiTone\":\"warning\""
     ",\"child\":\"d\"},{\"id\":\"d\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"e\"]},{\"id\":\"a\",\"component\":"
     "\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\":\"title\",\"text\":{\"@path\":\"title\"}},{\"id\":\"b\",\"c"
-    "omponent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"e\",\"component\":\"Button\",\"variant"
-    "\":\"primary\",\"child\":\"f\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\""
-    "f\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"go\"}}]}";
+    "omponent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"e\",\"component\":\"Button\",\"child\""
+    ":\"f\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"f\",\"component\":\"Text"
+    "\",\"juiVerbatim\":true,\"text\":{\"@path\":\"go\"}}]}";
 static const face_source face_block_keys_now_sources[] = {
     {.name = "keys", .look = &club_look_posting_key_store},
 };

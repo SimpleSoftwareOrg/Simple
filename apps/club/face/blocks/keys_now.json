@@ -32,7 +32,7 @@
     {"id": "d", "component": "Column", "children": ["a", "b", "e"]},
     {"id": "a", "component": "Text", "juiVerbatim": true, "juiStrong": true, "juiSize": "title", "text": {"@path": "title"}},
     {"id": "b", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
-    {"id": "e", "component": "Button", "variant": "primary", "child": "f", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+    {"id": "e", "component": "Button", "child": "f", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
     {"id": "f", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
   ]
 }
