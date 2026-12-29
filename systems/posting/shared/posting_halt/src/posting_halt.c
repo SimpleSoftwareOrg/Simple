@@ -42,6 +42,16 @@ bool posting_halt_ends_by_itself(uint8_t reason) {
     return reason == POSTING_HALT_NO_RIGHT_TO_KEY || reason == POSTING_HALT_NOT_IN_STORE;
 }
 
+posting_halt_next posting_halt_next_of(uint8_t reason, bool is_switched_on) {
+    if (!posting_halt_ends_by_itself(reason)) return POSTING_HALT_NEXT_PERSON;
+    return is_switched_on ? POSTING_HALT_NEXT_GOES_ON : POSTING_HALT_NEXT_STAYS_OFF;
+}
+
+const char *posting_halt_next_words(posting_halt_next next) {
+    if (next == POSTING_HALT_NEXT_GOES_ON) return "; then the channel goes on by itself";
+    return next == POSTING_HALT_NEXT_STAYS_OFF ? "; the channel stays off until a person switches it on" : ", then switch the channel on again";
+}
+
 const char *posting_halt_word(uint8_t reason, uint16_t http_status) {
     return halt_row_of(reason, http_status)->word;
 }

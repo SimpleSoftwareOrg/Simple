@@ -15,6 +15,11 @@ static bool keys_linked(const root_page_link *links, size_t count) {
     return false;
 }
 
+static keycard_off keys_off_of(const posting_key_look *look) {
+    if (look->stays_off == 0) return KEYCARD_OFF_NONE;
+    return look->channel_on != 0 ? KEYCARD_OFF_SOME : KEYCARD_OFF_ALL;
+}
+
 keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *links, size_t count) {
     keycard_ask ask = {.linked = keys_linked(links, count)};
     size_t rows = 0;
@@ -28,6 +33,7 @@ keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *link
         ask.late_limit_s = look.late_limit_s;
         ask.state = keys_states[look.store];
         ask.held[key] = keys_helds[look.held];
+        ask.off[key] = keys_off_of(&look);
         ask.used[key] = look.channel_on != 0 || look.post_waits != 0;
     }
     return ask;

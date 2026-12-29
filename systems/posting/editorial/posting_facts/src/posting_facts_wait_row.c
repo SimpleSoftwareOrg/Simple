@@ -148,6 +148,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
     const uint32_t limit_s = post_known_limit_of(&books);
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s, .key_step = posting_answer_lines_key_step(facts->alerts, rec->channel),
+                                     .stays_off = posting_alerts_stop_next(facts->alerts, posting_alerts_stop_of(facts->alerts, rec->channel)) == POSTING_HALT_NEXT_STAYS_OFF,
                                      .why = post_known_held_send(&books, rec, facts->now_utc),
                                      .channel = rec->channel, .is_change = rec->due_utc == 0,
                                      .is_quiet = posting_facts_goes_out_on_a_quiet_day(facts, rec),

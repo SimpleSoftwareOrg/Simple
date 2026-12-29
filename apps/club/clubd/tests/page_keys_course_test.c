@@ -37,6 +37,18 @@ static void t_a_post_goes_by_itself_once_the_key_is_added(ctest_t *test) {
     CHECK(test, posts_kit_look("/", "page01") && !page_kit_says("Posts to Telegram wait"));
 }
 
+static void t_a_channel_switched_off_by_hand_stays_off(ctest_t *test) {
+    static const char words[] = "Posts to Telegram wait until it is added. The channel stays off until a person switches it on.";
+    if (!course_stops(test)) return;
+    const uint32_t before = keys_kit_sent.posts;
+    CHECK(test, posts_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":false"));
+    CHECK(test, posts_kit_look("/", "page01") && page_kit_says(words) && !page_kit_says("go out at once"));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("The channel stays off") && !page_kit_says("go out at once"));
+    course_add(STORE_KIT_LIVE);
+    CHECK(test, store_kit_settle() && course_runs(1));
+    CHECK_EQ_U64(test, keys_kit_sent.posts, before);
+}
+
 static void t_also_after_a_restart_between_the_adding_and_the_look(ctest_t *test) {
     if (!course_stops(test)) return;
     const uint32_t before = keys_kit_sent.posts;
@@ -75,6 +87,7 @@ static void t_without_a_store_there_is_no_card(ctest_t *test) {
 
 CTEST_SUITE("page_keys_course",
             {"a_post_goes_by_itself_once_the_key_is_added", t_a_post_goes_by_itself_once_the_key_is_added},
+            {"a_channel_switched_off_by_hand_stays_off", t_a_channel_switched_off_by_hand_stays_off},
             {"also_after_a_restart_between_the_adding_and_the_look", t_also_after_a_restart_between_the_adding_and_the_look},
             {"another_key_that_comes_leaves_the_post_waiting", t_another_key_that_comes_leaves_the_post_waiting},
             {"without_a_store_there_is_no_card", t_without_a_store_there_is_no_card})

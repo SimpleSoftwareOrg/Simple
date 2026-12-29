@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
@@ -16,7 +17,9 @@ static uint32_t number_for_channel(const posting_key_sources *sources, uint8_t c
 static void look_at_channel(const posting_key_sources *sources, uint8_t channel, posting_key_look *look) {
     const chan_sync_waiting_info waiting = chan_sync_waiting(sources->book, channel);
     look->has_channel = 1u;
-    if (chan_sync_switch_is_on(sources->book, channel)) look->channel_on = 1u;
+    const bool is_on = chan_sync_switch_is_on(sources->book, channel);
+    if (is_on) look->channel_on = 1u;
+    if (posting_halt_next_of(POSTING_HALT_NOT_IN_STORE, is_on) == POSTING_HALT_NEXT_STAYS_OFF) look->stays_off = 1u;
     if (waiting.total > 0u) look->post_waits = 1u;
 }
 

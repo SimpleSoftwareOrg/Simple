@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/stopped_words/stopped_words.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 static void put_withdraw(posting_view_buf *buf, const stopped_words_case *item) {
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
@@ -78,12 +79,14 @@ static void put_key_step(posting_view_buf *buf, const stopped_words_case *item) 
 static void put_own_key_step(posting_view_buf *buf, const stopped_words_case *item) {
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
     posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", item->key_step);
-    posting_view_buf_cstr(buf, ": then ");
+    posting_view_buf_cstr(buf, item->stays_off ? posting_halt_next_words(POSTING_HALT_NEXT_STAYS_OFF) : "");
+    posting_view_buf_cstr(buf, item->stays_off ? ". Then " : ": then ");
     if (item->is_for_a_person) {
         posting_view_buf_cstr(buf, "`alerts` says what a person has to do");
         return;
     }
-    posting_view_buf_cstr(buf, item->is_change ? "Simple sends the new text by itself" : "Simple sends the post by itself");
+    posting_view_buf_cstr(buf, item->is_change ? "Simple sends the new text" : "Simple sends the post");
+    posting_view_buf_cstr(buf, item->stays_off ? "" : " by itself");
     put_unless_late(buf, item);
 }
 

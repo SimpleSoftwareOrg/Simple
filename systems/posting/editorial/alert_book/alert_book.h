@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_plans/posting_plans.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_keys/posting_keys_store.h"
 #include "systems/posting/shared/posting_stops/posting_stops.h"
 
@@ -138,6 +139,7 @@ const posting_alert_record *posting_alerts_next_need(const posting_alerts_state 
                                                      const posting_alerts_need_cursor *cursor,
                                                      posting_alerts_need_cursor *next);
 bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) posting_halt_next posting_alerts_stop_next(const posting_alerts_state *state, const posting_alert_record *stop);
 const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
