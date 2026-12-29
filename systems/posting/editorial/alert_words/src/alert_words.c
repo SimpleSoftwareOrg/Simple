@@ -305,13 +305,13 @@ posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has
     return KINDS[kind].step;
 }
 
-bool posting_alerts_goes_on_alone(uint8_t kind, uint8_t reason) {
+bool posting_alerts_ends_by_itself(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_STAFF_BOT) return reason == POSTING_ALERT_REASON_STAFF_KEY_WAITS;
     return kind == POSTING_ALERT_CHANNEL_HALTED && posting_halt_ends_by_itself(reason);
 }
 
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post) {
-    if (posting_alerts_goes_on_alone(kind, reason)) return (posting_alert_action){.name = "none", .arg = POSTING_ALERT_ARG_NONE};
+    if (posting_alerts_ends_by_itself(kind, reason)) return (posting_alert_action){.name = "none", .arg = POSTING_ALERT_ARG_NONE};
     posting_alert_step step = posting_alerts_step_of(kind, reason, has_post);
     posting_alert_action action = {.name = posting_alerts_step_name(step), .arg = POSTING_ALERT_ARG_PUB};
     if (kind != POSTING_ALERT_PUB_WAIT && (!post_target_kind(kind) || has_post) && kind > 0u && kind <= POSTING_ALERT_MAX) {

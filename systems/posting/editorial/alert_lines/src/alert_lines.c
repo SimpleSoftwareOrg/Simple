@@ -46,11 +46,11 @@ static void put_halt_step(posting_view_buf *buf, const posting_alert_record *rec
     posting_view_buf_put_again(buf);
 }
 
-static void put_right_advice(posting_view_buf *buf, const posting_alert_record *record) {
+static void put_key_advice(posting_view_buf *buf, const posting_alert_record *record, posting_halt_next next) {
     posting_view_buf_cstr(buf, " do=");
     posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
-    posting_view_buf_cstr(buf, "; then the channel goes on by itself");
-    if (record->limit_s == 0u) return;
+    posting_view_buf_cstr(buf, posting_halt_next_words(next));
+    if (next != POSTING_HALT_NEXT_GOES_ON || record->limit_s == 0u) return;
     posting_view_buf_cstr(buf, " and sends at once every post that is not more than ");
     posting_view_buf_length(buf, record->limit_s);
     posting_view_buf_cstr(buf, " late");
@@ -98,12 +98,13 @@ void posting_alerts_put_halted_deletion(posting_view_buf *buf, const posting_ale
     posting_view_buf_cstr(buf, "; the deletion of the message then runs by itself");
 }
 
-void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
+void posting_alerts_put_action(posting_view_buf *buf, const posting_alerts_state *state, const posting_alert_record *record) {
+    const posting_halt_next next = posting_alerts_stop_next(state, record);
     put_named_action(buf, record);
-    if (record->kind == POSTING_ALERT_CHANNEL_HALTED && posting_halt_ends_by_itself(record->reason)) put_right_advice(buf, record);
+    if (next != POSTING_HALT_NEXT_PERSON) put_key_advice(buf, record, next);
     else if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
-    if (record->kind == POSTING_ALERT_STAFF_BOT && posting_alerts_goes_on_alone(record->kind, record->reason)) {
+    if (record->kind == POSTING_ALERT_STAFF_BOT && posting_alerts_ends_by_itself(record->kind, record->reason)) {
         put_staff_advice(buf);
         return;
     }

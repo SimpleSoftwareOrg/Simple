@@ -51,7 +51,7 @@ c_test(
 c_test(
     name = "notice_words_step_test",
     srcs = ["tests/notice_words_step_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_halt:posting_halt"],
 )
 
 c_test(

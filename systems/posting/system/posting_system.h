@@ -79,7 +79,8 @@ typedef struct posting_key_look {
     uint8_t has_channel;
     uint8_t channel_on;
     uint8_t post_waits;
-    uint8_t reserved[3];
+    uint8_t stays_off;
+    uint8_t reserved[2];
     uint32_t late_limit_s;
     uint32_t reserved_end;
 } posting_key_look;

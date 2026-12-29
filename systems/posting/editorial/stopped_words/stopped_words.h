@@ -15,6 +15,7 @@ typedef struct stopped_words_case {
     uint32_t limit_s;
     change_held_why why;
     uint8_t channel;
+    bool stays_off;
     bool is_change;
     bool has_begun;
     bool is_late;

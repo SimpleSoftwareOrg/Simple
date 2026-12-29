@@ -92,6 +92,11 @@ bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t chan
     return (state->switched_on & channel_bit(channel)) == 0;
 }
 
+posting_halt_next posting_alerts_stop_next(const posting_alerts_state *state, const posting_alert_record *stop) {
+    if (stop == NULL || stop->kind != POSTING_ALERT_CHANNEL_HALTED) return POSTING_HALT_NEXT_PERSON;
+    return posting_halt_next_of(stop->reason, !posting_alerts_switched_off(state, stop->channel));
+}
+
 uint32_t posting_alerts_active(const posting_alerts_state *state) {
     uint32_t total = 0;
     if (state == NULL) return 0;

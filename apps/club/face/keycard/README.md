@@ -18,6 +18,8 @@ counts and names only keys in use and has one button and no rows. `keycard_go` a
 Without an address (`linked` false) there are no buttons and the line names the wanting keys. The names of the keys stand in one table in
 `src/keycard_words.c`: one for a row, one for a sentence. No value of a key, and no part of one, ever comes here.
 While posts wait for a missing key the card also says how late a post may be and still go out at once; the limit is `late_limit_s`, the setting.
+That promise is only for channels that are on: `off` says for each key whether some or all of its channels are switched off, and the card then says
+that such a channel stays off until a person switches it on.
 
 The card is there only while this process runs a store. The key of the staff bot counts as used while the staff messages are on, or are off only
 because that key is missing. `PAGE_LINKS` takes the store as `https://` and a host; an address with a path, `?` or `#` is left out with a line at the start.
