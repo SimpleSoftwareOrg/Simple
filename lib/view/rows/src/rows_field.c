@@ -31,11 +31,19 @@ static bool rows_field_whole_sound(const rows_field *column) {
 }
 
 bool rows_field_sound(const rows_field *column) {
-    if (!rows_field_whole_sound(column)) return false;
+    if (!rows_field_whole_sound(column) || !rows_fact_sound(column)) return false;
     if (column->thing != NULL && (column->kind != ROWS_COLUMN_LINK || !rows_name_sound(core_str_from_cstr(column->thing)))) return false;
     if (column->kind < ROWS_COLUMN_WORDS || column->kind > ROWS_COLUMN_LINK) return false;
     if (rows_field_told(column)) return true;
     return column->kind <= ROWS_COLUMN_SWITCH && rows_field_untold(column);
+}
+
+bool rows_table_facts(const rows_table *table) {
+    if (!rows_table_told(table)) return false;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        if (table->columns[index].fact == NULL) return false;
+    }
+    return true;
 }
 
 bool rows_table_told(const rows_table *table) {
