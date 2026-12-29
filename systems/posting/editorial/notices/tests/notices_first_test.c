@@ -31,6 +31,7 @@ static void t_notices_first_message_is_harmless(ctest_t *test) {
     CHECK(test, notices_bench_tick(&first_bench, NOTICES_BENCH_NOON + 120));
     CHECK_EQ_STR(test, first_bench.sent, FIRST_WORDS);
     CHECK_EQ_STR(test, notices_first_text(), FIRST_WORDS);
+    CHECK_EQ_U64(test, first_bench.wanted.text_bytes, strlen(FIRST_WORDS));
     CHECK_EQ_U64(test, first_bench.wanted.is_first, 1u);
     CHECK_EQ_U64(test, first_bench.wanted.alerts, 0u);
     CHECK_EQ_U64(test, notices_bench_state()->told_count, 0u);
