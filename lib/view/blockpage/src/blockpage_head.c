@@ -3,7 +3,7 @@
 
 static const char head_again[] =
     ",{'id':'_again_row','component':'Column','juiRows':true,'children':['_again']}"
-    ",{'id':'_again','component':'Button','variant':'borderless','child':'_again__t','action':{'event':{'name':'_again','context':{}}}"
+    ",{'id':'_again','component':'Button','variant':'borderless','child':'_again__t','action':{'event':{'name':'_again'}}"
     ",'@accessibility':{'label':{'@path':'/_/again'}}}"
     ",{'id':'_again__t','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/as_of'}}";
 

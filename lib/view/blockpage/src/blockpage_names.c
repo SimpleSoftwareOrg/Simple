@@ -12,7 +12,7 @@ void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, boo
 void blockpage_go(core_buf_t *out, const char *name, core_str_t address) {
     frame_put(out, ",'action':{'event':{'name':'~.", core_str_from_cstr(name));
     core_buf_put_str(out, address);
-    frame_put(out, "','context':{}}}}", (core_str_t){0});
+    frame_put(out, "'}}}", (core_str_t){0});
 }
 
 void blockpage_next(core_buf_t *out) {
@@ -26,12 +26,17 @@ static void names_id(blockpage_work *work, core_str_t name) {
     core_buf_put_char(&work->parts, '"');
 }
 
+static core_str_t names_form(const screendoc *doc, core_str_t name) {
+    uint32_t index = screendoc_part_named(doc, name);
+    return index < doc->part_count ? doc->parts[doc->parts[index].form].name : name;
+}
+
 static void names_list(blockpage_work *work, const json_value_t *children) {
     if (json_type(children) == JSON_OBJECT) {
         frame_put(&work->parts, "{'path':", (core_str_t){0});
         blockpage_rename_path(&work->rename, frame_key(children, "path"));
         frame_put(&work->parts, ",'componentId':", (core_str_t){0});
-        names_id(work, frame_key(children, "componentId"));
+        names_id(work, names_form(work->block->doc, frame_key(children, "componentId")));
         core_buf_put_char(&work->parts, '}');
         return;
     }
@@ -142,23 +147,23 @@ static void names_nothing(blockpage_work *work, const screendoc_part *part) {
     frame_put(&work->parts, ",'component':'Column','children':[]}", (core_str_t){0});
 }
 
+static void names_part(blockpage_work *work, const screendoc_part *part, uint32_t index) {
+    const screendoc *doc = work->block->doc;
+    uint32_t source = frame_list_of(doc, part->value);
+    frame_put(&work->parts, ",{'id':", (core_str_t){0});
+    names_id(work, part->name);
+    if (names_plain(work, part, index)) return;
+    if (source < doc->source_count) names_wrapped(work, part, source);
+    else names_rest(work, part->value, "id");
+}
+
 void blockpage_document(blockpage_work *work) {
     const screendoc *doc = work->block->doc;
     work->rename = (blockpage_rename){.out = &work->parts, .text = &work->text, .key = work->key, .broken = work->broken};
     for (uint32_t index = 0; index < doc->part_count && !work->broken; index++) {
         const screendoc_part *part = &doc->parts[index];
-        uint32_t source = frame_list_of(doc, part->value);
-        if (blockpage_link_gone(work, part)) {
-            names_nothing(work, part);
-            continue;
-        }
-        frame_put(&work->parts, ",{'id':", (core_str_t){0});
-        names_id(work, part->name);
-        if (names_plain(work, part, index)) continue;
-        if (source < doc->source_count) {
-            names_wrapped(work, part, source);
-        } else {
-            names_rest(work, part->value, "id");
-        }
+        if (blockpage_link_gone(work, part)) names_nothing(work, part);
+        else if (part->spare) work->extra++;
+        else names_part(work, part, index);
     }
 }

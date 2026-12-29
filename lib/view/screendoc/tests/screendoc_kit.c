@@ -198,6 +198,33 @@ const char *screendoc_kit_repeated(const char *unit, uint32_t count) {
     return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
 }
 
+static void kit_letter(core_buf_t *text, char letter) {
+    if (letter == '\'') core_buf_put_char(text, '"');
+    else core_buf_put_char(text, letter);
+}
+
+static void kit_quoted(core_buf_t *text, const char *said) {
+    for (const char *letter = said; *letter != '\0'; letter++) kit_letter(text, *letter);
+}
+
+static void kit_shape(core_buf_t *text, const screendoc_kit_shape *shape) {
+    for (const char *letter = shape->pattern; *letter != '\0'; letter++) {
+        if (*letter == '^') kit_quoted(text, shape->name);
+        else if (*letter == '<') kit_quoted(text, shape->first);
+        else if (*letter == '>') kit_quoted(text, shape->second);
+        else kit_letter(text, *letter);
+    }
+}
+
+const char *screendoc_kit_shaped(const screendoc_kit_shape *shapes, size_t count) {
+    core_buf_t text = screendoc_kit_text();
+    for (size_t index = 0; index < count; index++) {
+        if (index > 0) core_buf_put_char(&text, ',');
+        kit_shape(&text, &shapes[index]);
+    }
+    return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
+}
+
 const char *screendoc_kit_small(const char *sources, const char *parts) {
     const char *head = screendoc_kit_joined(
         "{\"surfaceId\":\"today\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
