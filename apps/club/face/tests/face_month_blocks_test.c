@@ -128,14 +128,13 @@ static void month_blk_emit_fake(rows *builder, const void *subject) {
         (void)snprintf(event_id, sizeof event_id, "%s%u", spec->past ? "p" : "c", index + 1u);
         (void)snprintf(link, sizeof link, "night:%s", date);
         rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
-        rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, core_str_from_cstr(event_id));
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(event_id));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(month_blk_long_title));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_str_from_cstr("22:00"));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, core_str_from_cstr(month_blk_long_title));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_START_AT, eutime_local_to_utc(day, 22 * 3600, VENUE_CALENDAR_UTC_OFFSET_S));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(spec->past ? "completed" : "open"));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(spec->past ? "Over" : ""));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_TO, core_str_from_cstr(link));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)day);
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TO_NIGHT, core_str_from_cstr(link));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, day);
     }
     if (month_blk_more > 0) rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, month_blk_more);
 }
@@ -147,7 +146,7 @@ static void month_blk_emit_fake_due(rows *builder, const void *subject) {
         (void)snprintf(event_id, sizeof event_id, "c%u", index + 1u);
         rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE_UP_DUE);
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(event_id));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)(spec->start_day + (int32_t)index));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, spec->start_day + (int32_t)index);
     }
 }
 

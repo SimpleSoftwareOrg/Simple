@@ -47,10 +47,10 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
      .fact = "The event"},
     {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Its name"},
+     .fact = "Its name; not known: nobody entered one"},
     {.name = "title_short", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
      .label = "Event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
-     .fact = "Its name, cut after a word at 40 letters"},
+     .fact = "Its name, cut after a word at 40 letters; not known as title"},
     {.name = "night_day", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "The day of its start; a day lasts from 07:00 to 07:00"},
@@ -142,6 +142,10 @@ static const calendar_view_state_word *calendar_view_state_of(const calendar_eve
     if (core->status >= known) return &calendar_view_states[UPCOMING_DRAFT];
     if (core->status == UPCOMING_PUBLISHED && (core->flags & 1u) != 0u) return &calendar_view_state_sold_out;
     return &calendar_view_states[core->status];
+}
+
+void calendar_view_fact_state(rows *builder, const calendar_event_set *core) {
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(calendar_view_state_of(core)->word));
 }
 
 void calendar_view_data_state(rows *builder, const calendar_event_set *core) {
@@ -270,14 +274,6 @@ static void calendar_view_data_day(rows *builder, const calendar_view_upcoming_r
     calendar_view_data_day_short(builder, read->now_utc, span);
 }
 
-static void calendar_view_put_old_words(rows *builder, const venue_calendar_entry *entry) {
-    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
-    calendar_view_data_minutes(builder, CALENDAR_VIEW_KEY_END, entry->core.end_utc);
-    calendar_view_data_state(builder, &entry->core);
-    calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO, night);
-}
-
 static uint8_t calendar_view_group_shape(uint8_t group) {
     if (group == UPCOMING_GROUP_THIS_WEEK) return CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK;
     return group == UPCOMING_GROUP_NEXT_WEEK ? CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK : CALENDAR_VIEW_SHAPE_UPCOMING_LATER;
@@ -288,23 +284,25 @@ static void calendar_view_put_begins(rows *builder, uint8_t group) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_str_from_cstr(calendar_view_group_words(group)));
 }
 
-static void calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
-                                           const venue_calendar_entry *entry, upcoming_last *last) {
+static void calendar_view_put_old_words(rows *builder, const calendar_view_upcoming_read *read, const venue_calendar_entry *entry) {
     char uuid[WORDS_UUID_BYTES];
-    calendar_view_title title = calendar_view_name(entry);
-    words_span span = calendar_view_span(entry);
-    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    uint8_t group = calendar_view_group_of(words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S), shown);
-    rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
+    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     size_t length = words_uuid_text(entry->core.event_id, uuid, sizeof uuid);
     rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, (core_str_t){uuid, length});
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, (core_str_t){title.bytes, title.len});
     calendar_view_data_day(builder, read, entry);
-    calendar_view_shorten(&title);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, (core_str_t){title.bytes, title.len});
-    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
-    calendar_view_put_old_words(builder, entry);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
+    calendar_view_data_minutes(builder, CALENDAR_VIEW_KEY_END, entry->core.end_utc);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(calendar_view_state_of(&entry->core)->words));
+    calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO, night);
+}
+
+static void calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
+                                           const venue_calendar_entry *entry, upcoming_last *last) {
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    uint8_t group = calendar_view_group_of(words_span_day(calendar_view_span(entry), read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S), shown);
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
     uint8_t week = calendar_view_upcoming_facts(builder, read, entry, last->week);
+    calendar_view_put_old_words(builder, read, entry);
     if (group != last->group && read->days != CALENDAR_VIEW_PAST_DAYS) calendar_view_put_begins(builder, group);
     *last = (upcoming_last){.group = group, .week = week};
 }

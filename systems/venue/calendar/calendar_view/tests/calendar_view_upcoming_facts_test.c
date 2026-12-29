@@ -33,7 +33,7 @@ static void t_a_sold_out_night_of_a_series_says_so(ctest_t *test) {
     entry->core.flags = 1;
     entry->core.kind = 3;
     const char *shown = facts_written();
-    CHECK(test, calendar_view_kit_holds(shown, "\"kind\":\"Class\",\"series\":\"Deep House\",\"state\":\"sold_out\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"kind\":\"class\",\"series\":\"Deep House\",\"state\":\"sold_out\""));
 }
 
 static void t_a_night_without_name_kind_or_series_says_so(ctest_t *test) {
@@ -41,8 +41,8 @@ static void t_a_night_without_name_kind_or_series_says_so(ctest_t *test) {
     CHECK(test, entry != NULL);
     entry->core.kind = 0;
     const char *shown = facts_written();
-    CHECK(test, calendar_view_kit_holds(shown, "\"title\":\"(no name)\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"kind\":\"\",\"series\":\"\",\"state\":\"open\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"title\":null,\"title_short\":null,\"kind\":null,\"series\":null,"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"state\":\"open\""));
 }
 
 static bool facts_of_status(uint8_t status) {
