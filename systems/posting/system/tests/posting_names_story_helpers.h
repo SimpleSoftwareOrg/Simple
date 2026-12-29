@@ -29,14 +29,14 @@ extern char posting_names_story_eight_list[POSTING_NAMES_STORY_EVENT_LIST];
 extern char posting_names_story_nine_list[POSTING_NAMES_STORY_EVENT_LIST];
 extern char posting_names_story_two_list[POSTING_NAMES_STORY_EVENT_LIST];
 
-uint32_t posting_names_story_count(const char *text, const char *needle);
+__attribute__((warn_unused_result)) uint32_t posting_names_story_count(const char *text, const char *needle);
 void posting_names_story_no_name(ctest_t *test, const char *name);
 void posting_names_story_no_hidden(ctest_t *test);
 void posting_names_story_open(ctest_t *test);
 void posting_names_story_start_named(ctest_t *test);
 void posting_names_story_change(ctest_t *test, uint32_t variant);
-bool posting_names_story_change_is_named(uint32_t variant);
-bool posting_names_story_change_takes_it_out(uint32_t variant);
+__attribute__((warn_unused_result)) bool posting_names_story_change_is_named(uint32_t variant);
+__attribute__((warn_unused_result)) bool posting_names_story_change_takes_it_out(uint32_t variant);
 void posting_names_story_finish_change(ctest_t *test, uint32_t variant);
 void posting_names_story_change_case(ctest_t *test, uint32_t variant);
 void posting_names_story_nine_lists(ctest_t *test);

@@ -19,6 +19,6 @@ typedef struct unnamed_days_ask {
     uint8_t reserved[4];
 } unnamed_days_ask;
 
-bool unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask);
+__attribute__((warn_unused_result)) bool unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask);
 
 #endif

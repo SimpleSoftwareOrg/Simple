@@ -164,7 +164,7 @@ const pub_follow_state *posting_compose_read_follow(const ev_view *view);
 const pub_marks_state *posting_compose_read_marks(const ev_view *view);
 uint8_t posting_compose_approve_verdict(const posting_compose_run *run, const posts_entry *entry);
 unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
-bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *event);
+__attribute__((warn_unused_result)) bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *event);
 unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
 unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);

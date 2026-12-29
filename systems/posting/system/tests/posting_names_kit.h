@@ -32,19 +32,19 @@ void posting_names_kit_hex(char *out, const uint8_t *bytes);
 void posting_names_kit_event_hex(uint32_t event_num, char *out);
 void posting_names_kit_events_from(char *out, size_t cap, const char *const *ids, uint32_t count);
 void posting_names_kit_note_post(ctest_t *test);
-bool posting_names_kit_compose(ctest_t *test, const char *events);
-bool posting_names_kit_compose_numbered(ctest_t *test, uint32_t number, int64_t start_utc, const char *events);
+__attribute__((warn_unused_result)) bool posting_names_kit_compose(ctest_t *test, const char *events);
+__attribute__((warn_unused_result)) bool posting_names_kit_compose_numbered(ctest_t *test, uint32_t number, int64_t start_utc, const char *events);
 void posting_names_kit_open(ctest_t *test);
 void posting_names_kit_witness(ctest_t *test);
-const char *posting_names_kit_events(void);
+__attribute__((warn_unused_result)) const char *posting_names_kit_events(void);
 void posting_names_kit_start_bare(ctest_t *test);
 void posting_names_kit_start_named(ctest_t *test);
-bool posting_names_kit_tool(ctest_t *test, uint16_t tool, const char *more);
-bool posting_names_kit_hash(ctest_t *test, char *out);
-bool posting_names_kit_approve(ctest_t *test);
-bool posting_names_kit_approve_period(ctest_t *test, int64_t from_utc, int64_t to_utc, const char *hash);
+__attribute__((warn_unused_result)) bool posting_names_kit_tool(ctest_t *test, uint16_t tool, const char *more);
+__attribute__((warn_unused_result)) bool posting_names_kit_hash(ctest_t *test, char *out);
+__attribute__((warn_unused_result)) bool posting_names_kit_approve(ctest_t *test);
+__attribute__((warn_unused_result)) bool posting_names_kit_approve_period(ctest_t *test, int64_t from_utc, int64_t to_utc, const char *hash);
 void posting_names_kit_plan(ctest_t *test);
 void posting_names_kit_send(ctest_t *test);
-bool posting_names_kit_alerts_say(ctest_t *test, const char *needle);
+__attribute__((warn_unused_result)) bool posting_names_kit_alerts_say(ctest_t *test, const char *needle);
 
 #endif

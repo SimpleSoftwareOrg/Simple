@@ -26,11 +26,13 @@ typedef struct named_nights_ask {
     int64_t start_utc;
 } named_nights_ask;
 
-bool named_nights_read(const json_value_t *events, named_nights *given);
-const char *named_nights_form(void);
-bool named_nights_unread(posting_view_buf *words, const json_value_t *events, bool is_inline, named_nights *given);
-bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, named_nights *given);
-named_nights_ask named_nights_ask_of(const posting_content_state *content, const week_watch_state *week, const posts_entry *entry, int64_t now_utc);
-bool named_nights_put_days(posting_view_buf *words, const named_nights_ask *ask, const named_nights *given, core_str_t text);
+__attribute__((warn_unused_result)) bool named_nights_read(const json_value_t *events, named_nights *given);
+__attribute__((warn_unused_result)) const char *named_nights_form(void);
+__attribute__((warn_unused_result)) bool named_nights_unread(posting_view_buf *words, const json_value_t *events, bool is_inline, named_nights *given);
+__attribute__((warn_unused_result)) bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, named_nights *given);
+__attribute__((warn_unused_result)) named_nights_ask named_nights_ask_of(const posting_content_state *content, const week_watch_state *week,
+                                                                         const posts_entry *entry, int64_t now_utc);
+__attribute__((warn_unused_result)) bool named_nights_put_days(posting_view_buf *words, const named_nights_ask *ask, const named_nights *given,
+                                                               core_str_t text);
 
 #endif

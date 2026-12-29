@@ -15,7 +15,7 @@ typedef struct week_watch_span {
     int64_t start_utc;
 } week_watch_span;
 
-bool week_watch_passed(const week_watch_state *state, const week_watch_span *span, int64_t now_utc);
-bool week_watch_is_named(const week_watch_state *state, const uint8_t *post_id, const uint8_t *event_id);
+__attribute__((warn_unused_result)) bool week_watch_passed(const week_watch_state *state, const week_watch_span *span, int64_t now_utc);
+__attribute__((warn_unused_result)) bool week_watch_is_named(const week_watch_state *state, const uint8_t *post_id, const uint8_t *event_id);
 
 #endif
