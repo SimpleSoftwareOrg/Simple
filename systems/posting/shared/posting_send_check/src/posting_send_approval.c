@@ -11,6 +11,12 @@ static void pc_begin_approval(posting_book_post *post) {
     post->week_events = 0;
 }
 
+static void keep_setup(posting_book_post *post, const posting_content_approval *found, const posting_route_counts *counts) {
+    memset(&post->setup, 0, sizeof post->setup);
+    post->setup.route = found->route;
+    post->setup.counts = *counts;
+}
+
 bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]) {
     const post_week_source week = {.events = facts->events, .times = facts->times, .zone = facts->zone};
     posting_content_approval found;
@@ -26,9 +32,7 @@ bool posting_send_take_approval(const posting_send_facts *facts, posting_book_po
     memcpy(post->approved_around, found.around, sizeof post->approved_around);
     post->approved_button = found.current;
     post->button_known = 1;
-    memset(&post->setup, 0, sizeof post->setup);
-    post->setup.route = found.route;
-    post->setup.counts = facts->counts;
+    keep_setup(post, &found, &facts->counts);
     post->week_events = post_week_agreed(&week, post);
     return posting_send_replaces_live(&found);
 }
