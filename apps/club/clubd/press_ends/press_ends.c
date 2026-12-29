@@ -19,6 +19,9 @@ enum {
     ENDS_NIBBLES = 16,
     ENDS_ADDRESS_BYTES = 80,
     ENDS_VALUE_BYTES = 72,
+    ENDS_ARTICLE_BYTES = 24,
+    ENDS_BRACES = 2,
+    ENDS_SIGNS = 2,
     ENDS_UTF8_TAIL_MASK = 0xC0,
     ENDS_UTF8_TAIL = 0x80
 };
@@ -37,6 +40,12 @@ typedef struct ends_value {
     uint32_t found;
     char text[ENDS_VALUE_BYTES];
 } ends_value;
+
+typedef struct ends_spot {
+    uint32_t depth;
+    bool in_object;
+    bool is_next;
+} ends_spot;
 
 static const char ENDS_LABEL[] = "clubd press mark\n";
 static const char ENDS_DIGITS[] = "0123456789abcdef";
@@ -70,13 +79,13 @@ static void ends_member(json_writer_t *writer, const char *name, core_str_t valu
 
 static void ends_put_mark(json_writer_t *writer, core_str_t audience, uint32_t person) {
     uint8_t mark[PRESS_ENDS_MARK_BYTES];
-    char signs[PRESS_ENDS_MARK_BYTES * 2];
+    char signs[PRESS_ENDS_MARK_BYTES * ENDS_SIGNS];
     size_t len = 0;
     if (ends_mark(audience, person, mark)) {
         len = sizeof signs;
         for (size_t place = 0; place < sizeof mark; place++) {
-            signs[place * 2u] = ENDS_DIGITS[mark[place] / ENDS_NIBBLES];
-            signs[place * 2u + 1u] = ENDS_DIGITS[mark[place] % ENDS_NIBBLES];
+            signs[place * ENDS_SIGNS] = ENDS_DIGITS[mark[place] / ENDS_NIBBLES];
+            signs[place * ENDS_SIGNS + 1u] = ENDS_DIGITS[mark[place] % ENDS_NIBBLES];
         }
     }
     ends_member(writer, "me", (core_str_t){.ptr = signs, .len = len});
@@ -89,7 +98,7 @@ static uint8_t ends_nibble(char sign) {
 
 static void ends_number(core_str_t signs, uint8_t number[PRESS_NUMBER_BYTES]) {
     for (size_t place = 0; place < PRESS_NUMBER_BYTES; place++) {
-        uint32_t value = (uint32_t)ends_nibble(signs.ptr[place * 2u]) * ENDS_NIBBLES + ends_nibble(signs.ptr[place * 2u + 1u]);
+        uint32_t value = (uint32_t)ends_nibble(signs.ptr[place * ENDS_SIGNS]) * ENDS_NIBBLES + ends_nibble(signs.ptr[place * ENDS_SIGNS + 1u]);
         number[place] = value & UINT8_MAX;
     }
 }
@@ -117,18 +126,24 @@ static void ends_take(ends_value *value, const jpull_tok_t *token) {
     value->len = token->text.len & UINT32_MAX;
 }
 
+static uint32_t ends_depth(uint32_t depth, jpull_kind_t kind) {
+    if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) return depth + 1u;
+    return kind == JP_END_OBJ || kind == JP_END_ARR ? depth - 1u : depth;
+}
+
+static void ends_step(ends_spot *spot, const jpull_tok_t *token, ends_value *value) {
+    if (spot->is_next) ends_take(value, token);
+    if (spot->depth == 0) spot->in_object = token->kind == JP_BEGIN_OBJ;
+    spot->depth = ends_depth(spot->depth, token->kind);
+    spot->is_next = spot->in_object && spot->depth == 1u && token->kind == JP_KEY && core_str_eq(token->text, core_str_from_cstr(value->name));
+}
+
 static bool ends_walk(jpull_t *reader, ends_value *value) {
+    ends_spot spot = {0};
     jpull_tok_t token;
-    uint32_t depth = 0;
-    bool is_next = false;
-    bool in_object = false;
     for (jpull_kind_t kind = jpull_next(reader, &token); kind != JP_END; kind = jpull_next(reader, &token)) {
         if (kind == JP_ERROR || kind == JP_NEED_MORE) return false;
-        if (is_next) ends_take(value, &token);
-        if (depth == 0) in_object = kind == JP_BEGIN_OBJ;
-        if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) depth++;
-        if (kind == JP_END_OBJ || kind == JP_END_ARR) depth--;
-        is_next = in_object && depth == 1u && kind == JP_KEY && core_str_eq(token.text, core_str_from_cstr(value->name));
+        ends_step(&spot, &token, value);
     }
     return value->found == 1u && value->len > 0;
 }
@@ -146,7 +161,7 @@ __attribute__((noinline)) static bool ends_read(const press_row *row, ends_value
 static void ends_article(ends_thing *thing, const press_ends_from *from, const press_row *row, const face_day_ask *asker) {
     face_day_ask ask = *asker;
     ends_value value = {.name = "article", .kind = JP_NUMBER};
-    char digits[24];
+    char digits[ENDS_ARTICLE_BYTES];
     core_buf_t number;
     int64_t article = 0;
     if (from->is_off("knowhow") || !ends_read(row, &value)) return;
@@ -228,7 +243,7 @@ bool press_ends_splice(core_buf_t *lines, size_t most, core_str_t ends) {
     size_t head = end == NULL ? 0 : (size_t)(end - all.ptr);
     if (ends.len < 3 || head < 2 || all.ptr[head - 1u] != '}') return false;
     if (all.len > PAGESERVE_TEXT_BYTES || ends.len > most || all.len > most - ends.len + 1u) return false;
-    core_buf_insert(lines, head - 1u, ends.ptr + 1, ends.len - 2u);
+    core_buf_insert(lines, head - 1u, ends.ptr + 1, ends.len - ENDS_BRACES);
     core_buf_insert(lines, head - 1u, ",", 1u);
     return true;
 }

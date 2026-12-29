@@ -49,7 +49,8 @@ static void t_the_number_of_the_post_is_found_beside_other_members(ctest_t *test
     CHECK(test, face_posts_stage_begin(POSTING_ROLE_READER));
     CHECK(test, args_found("{\"post_id\":\"", "\",\"content_hash\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}"));
     CHECK(test, args_found("{\"more\":{\"post_id\":1,\"list\":[1,\"post_id\"]},\"post_id\":\"", "\"}"));
-    CHECK(test, args_found(" { \"note\" : \"a note that is longer than the room that one value has, so it is read past and not kept\", \"post_id\" : \"", "\" } "));
+    CHECK(test, args_found(" {\"note\": \"a note longer than the room of one value: it is read past and not kept, whatever stands in it\", \"post_id\": \"",
+                           "\" } "));
 }
 
 static void t_a_number_that_is_not_there_whole_gives_no_title(ctest_t *test) {
