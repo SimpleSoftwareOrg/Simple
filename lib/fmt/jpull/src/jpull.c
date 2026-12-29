@@ -38,6 +38,10 @@ typedef struct jp_t {
 
 _Static_assert(sizeof(jp_t) <= sizeof(jpull_t), "jpull_t too small");
 _Static_assert(_Alignof(jp_t) <= _Alignof(jpull_t), "jpull_t alignment");
+_Static_assert((int)JLEX_E_SYNTAX == (int)JPULL_E_SYNTAX && (int)JLEX_E_LIMIT == (int)JPULL_E_LIMIT &&
+                   (int)JLEX_E_NOMEM == (int)JPULL_E_NOMEM && (int)JLEX_E_UTF8 == (int)JPULL_E_UTF8 &&
+                   (int)JLEX_E_NUMBER == (int)JPULL_E_NUMBER,
+               "jlex_err_t must equal jpull_err_t");
 
 jpull_limits_t jpull_limits_default(void) { return (jpull_limits_t){JPULL_MAX_DEPTH, SIZE_MAX, false}; }
 
