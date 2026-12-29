@@ -161,8 +161,8 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
     "calendar.night",        "calendar.line_up_due",  "pos.product",           "pos.waiting_groups",
-    "posting.not_sent_posts", "posting.waiting_posts", "posting.waiting_count", "posting.planned_posts", "posting.one_post", "posting.one_yes",
-    "posting.key_store",
+    "posting.not_sent_posts", "posting.waiting_posts", "posting.waiting_count", "posting.key_store",
+    "posting.planned_posts", "posting.one_post", "posting.one_yes",
     "money.night",           "money.night_bar",       "money.night_door",
     "money.night_costs",     "money.night_tips",
 };
