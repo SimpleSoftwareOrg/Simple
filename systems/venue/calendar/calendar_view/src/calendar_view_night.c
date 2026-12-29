@@ -1,81 +1,114 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "lib/base/core/buf.h"
-#include "lib/view/face/face_words.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { NIGHT_COLUMNS = 30, NIGHT_LISTS = 4, NIGHT_WORDS_BYTES = 48, NIGHT_CALM_BYTES = 192 };
+enum { NIGHT_COLUMNS = 32, NIGHT_LISTS = 2 };
 enum { NIGHT_STATUS_CANCELLED = 3 };
 
 static const rows_field calendar_view_night_columns[NIGHT_COLUMNS] = {
     {.name = "id", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "night", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
-     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "day_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Day", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "count", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_COUNT, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Events", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "earlier", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_EARLIER, .kind = ROWS_COLUMN_LINK,
-     .label = "Night before", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
-    {.name = "later", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_LATER, .kind = ROWS_COLUMN_LINK,
-     .label = "Night after", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
-    {.name = "earlier_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_EARLIER_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Night before", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "later_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_LATER_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Night after", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "found_earlier", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_FOUND_EARLIER, .kind = ROWS_COLUMN_LINK,
-     .label = "Night before with an event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night"},
-    {.name = "found_later", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_FOUND_LATER, .kind = ROWS_COLUMN_LINK,
-     .label = "Night after with an event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night"},
-    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_NIGHT_CALM, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
-     .label = "No event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The night, YYYY-MM-DD"},
+    {.name = "night_day", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
+     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The day on which its events begin; a day lasts from 07:00 to 07:00"},
+    {.name = "events_count", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_COUNT, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Events", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
+     .fact = "How many events the night has, drafts and cancelled ones included"},
+    {.name = "left_out_count", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_LEFT_OUT, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Not in the list", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "How many of them are not in the list events, which holds at most 8"},
+    {.name = "next_title", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NEXT_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Next event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The first published event of a later night; not known: there is none"},
+    {.name = "next_day", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NEXT_DAY, .kind = ROWS_COLUMN_DAY,
+     .label = "Next night", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The night of that event"},
+    {.name = "next_start_at", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NEXT_START_AT, .kind = ROWS_COLUMN_MOMENT,
+     .label = "Next begins", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "When that event begins"},
+    {.name = "next_end_at", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NEXT_END_AT, .kind = ROWS_COLUMN_MOMENT,
+     .label = "Next ends", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "When that event ends"},
+    {.name = "next_in_days_count", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_NEXT_IN_DAYS, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Days to the next", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "Days from today to the night of that event, below zero when it has passed"},
+    {.name = "to_next", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_TO_NEXT, .kind = ROWS_COLUMN_LINK,
+     .label = "Open the next", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night",
+     .fact = "The page of that night"},
+    {.name = "earlier_day", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_EARLIER, .kind = ROWS_COLUMN_DAY,
+     .label = "Night before", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The nearest earlier night with an event, at most 62 nights away; not known: none"},
+    {.name = "later_day", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_LATER, .kind = ROWS_COLUMN_DAY,
+     .label = "Night after", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The nearest later night with an event, at most 62 nights away; not known: none"},
+    {.name = "to_earlier", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_TO_EARLIER, .kind = ROWS_COLUMN_LINK,
+     .label = "Open the night before", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night",
+     .fact = "The page of the earlier night"},
+    {.name = "to_later", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_TO_LATER, .kind = ROWS_COLUMN_LINK,
+     .label = "Open the night after", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night",
+     .fact = "The page of the later night"},
     {.name = "id", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The event"},
     {.name = "title", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
-     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "time_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_SPAN, .kind = ROWS_COLUMN_WORDS,
-     .label = "Time", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "start", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_START, .kind = ROWS_COLUMN_CLOCK,
-     .label = "From", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "end", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_END, .kind = ROWS_COLUMN_CLOCK,
-     .label = "To", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "kind", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_KIND, .kind = ROWS_COLUMN_WORDS,
-     .label = "Kind", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
+     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "Its name"},
+    {.name = "start_at", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_START_AT, .kind = ROWS_COLUMN_MOMENT,
+     .label = "Begins", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "When it begins"},
+    {.name = "end_at", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_END_AT, .kind = ROWS_COLUMN_MOMENT,
+     .label = "Ends", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "When it ends"},
+    {.name = "kind", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_KIND, .kind = ROWS_COLUMN_STATE,
+     .label = "Kind", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .states = "party social class",
+     .fact = "What it is; not known: nobody entered it"},
     {.name = "series", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_SERIES, .kind = ROWS_COLUMN_WORDS,
-     .label = "Series", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
+     .label = "Series", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
+     .fact = "The name of its series; not known: it belongs to none"},
     {.name = "state", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_STATE, .kind = ROWS_COLUMN_STATE,
-     .label = "State", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "state_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_STATE_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "State", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .states = "draft open completed cancelled hidden sold_out",
+     .fact = "Open is published and has tickets, hidden is not public"},
     {.name = "over", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_OVER, .kind = ROWS_COLUMN_SWITCH,
-     .label = "Over", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Over", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "Its end has passed, whatever its state"},
     {.name = "line_up", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_LINE_UP, .kind = ROWS_COLUMN_WORDS,
-     .label = "Line-up", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "beginning", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_BEGINNING, .kind = ROWS_COLUMN_WORDS,
-     .label = "About", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Line-up", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The names in it with commas, at most 240 bytes; not known: not in the calendar yet"},
+    {.name = "line_up_more_count", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_LINE_UP_MORE, .kind = ROWS_COLUMN_NUMBER,
+     .label = "More in the line-up", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "How many names did not fit into line_up"},
+    {.name = "about", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_BEGINNING, .kind = ROWS_COLUMN_WORDS,
+     .label = "About", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The short text of the website, cut at 280 bytes; not known: there is none"},
     {.name = "dress", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_DRESS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Dress code", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
-    {.name = "to", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_TO, .kind = ROWS_COLUMN_LINK,
-     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
+     .label = "Dress code", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
+     .fact = "The dress code, cut at 160 bytes; not known: nobody said one"},
+    {.name = "texts", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_TEXTS, .kind = ROWS_COLUMN_STATE,
+     .label = "Texts", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .states = "whole cut missing",
+     .fact = "The texts of the website here: whole, cut because too long, or not arrived"},
     {.name = "id", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The ticket: its event and place"},
     {.name = "name", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_NAME, .kind = ROWS_COLUMN_WORDS,
-     .label = "Ticket", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "price", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_PRICE, .kind = ROWS_COLUMN_MONEY,
-     .label = "Price", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "price_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_PRICE_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Price", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .words_of = CALENDAR_VIEW_KEY_PRICE},
-    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_NIGHT_NOTE, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
-     .label = "Note", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Ticket", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "Its name; not known: it has none"},
+    {.name = "number_count", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_NUMBER, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Place", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "Its place among the tickets of the event, from 1"},
+    {.name = "price_cents", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_PRICE, .kind = ROWS_COLUMN_MONEY,
+     .label = "Price", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "What it costs at the door; 0 is free"},
+    {.name = "for_two", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_FOR_TWO, .kind = ROWS_COLUMN_SWITCH,
+     .label = "For two", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "One ticket lets two people in"},
 };
 
 static const rows_list calendar_view_night_lists[NIGHT_LISTS] = {
-    {.name = "calm", .shape = CALENDAR_VIEW_SHAPE_NIGHT_CALM, .parent = CALENDAR_VIEW_SHAPE_NIGHT},
     {.name = "events", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .parent = CALENDAR_VIEW_SHAPE_NIGHT},
     {.name = "tickets", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .parent = CALENDAR_VIEW_SHAPE_NIGHT_EVENT},
-    {.name = "notes", .shape = CALENDAR_VIEW_SHAPE_NIGHT_NOTE, .parent = CALENDAR_VIEW_SHAPE_NIGHT_EVENT},
 };
 
 const rows_table calendar_view_night_table = {.columns = calendar_view_night_columns,
@@ -115,8 +148,7 @@ static bool calendar_view_night_is_public(const venue_calendar_entry *event) {
 
 static calendar_view_night_around calendar_view_night_look_around(const calendar_view_night_read *read, size_t total) {
     int32_t night = read->night;
-    calendar_view_night_around around = {.earlier = night > WORDS_FIRST_DAY ? night - 1 : night,
-                                         .later = night < WORDS_LAST_DAY ? night + 1 : night};
+    calendar_view_night_around around = {0};
     for (size_t index = 0; index < total; index++) {
         const venue_calendar_entry *event = read->scratch->events[index];
         int32_t day = calendar_view_night_of(event);
@@ -138,113 +170,59 @@ static size_t calendar_view_night_keep(const calendar_view_night_read *read, siz
     return kept;
 }
 
-static void calendar_view_night_put_day_words(core_buf_t *out, face_words *words, int32_t day) {
-    const char *near = words_near_day(day, words->today);
-    if (near != NULL) {
-        core_buf_put_str(out, core_str_from_cstr(near));
-        core_buf_put_str(out, core_str_from_cstr(", "));
+static void calendar_view_night_put_next(rows *builder, const calendar_view_night_read *read, const venue_calendar_entry *next) {
+    int32_t day = calendar_view_night_of(next);
+    calendar_view_title title = calendar_view_name(next);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_NEXT_TITLE, (core_str_t){title.bytes, title.len});
+    calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_NEXT_DAY, day);
+    calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_NEXT_START_AT, next->core.start_utc);
+    calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_NEXT_END_AT, next->core.end_utc);
+    rows_signed_data(builder, CALENDAR_VIEW_KEY_NEXT_IN_DAYS, (int64_t)day - words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO_NEXT, day);
+}
+
+static void calendar_view_night_put_sides(rows *builder, const calendar_view_night_around *around) {
+    if (around->earlier_found) {
+        calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_EARLIER, around->earlier);
+        calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO_EARLIER, around->earlier);
     }
-    core_buf_put_str(out, face_words_day(words, day));
-}
-
-static void calendar_view_night_day_words(rows *builder, uint8_t key, face_words *words, int32_t day) {
-    char place[NIGHT_WORDS_BYTES];
-    core_buf_t out;
-    CORE_BUF_START(&out, place);
-    calendar_view_night_put_day_words(&out, words, day);
-    rows_text_data(builder, key, core_buf_str(&out));
-}
-
-static void calendar_view_night_put_side(rows *builder, face_words *words, int32_t day, uint8_t link_key) {
-    uint8_t words_key = link_key == CALENDAR_VIEW_KEY_EARLIER ? CALENDAR_VIEW_KEY_EARLIER_WORDS
-                                                              : CALENDAR_VIEW_KEY_LATER_WORDS;
-    calendar_view_data_link(builder, link_key, day);
-    rows_text_data(builder, words_key, face_words_day(words, day));
+    if (around->later_found) {
+        calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_LATER, around->later);
+        calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO_LATER, around->later);
+    }
 }
 
 static void calendar_view_night_put_root(rows *builder, const calendar_view_night_read *read,
                                          const calendar_view_night_around *around, size_t count) {
     char date[WORDS_DATE_BYTES];
-    face_words words = {.today = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S),
-                        .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
+    size_t left_out = count > CALENDAR_VIEW_NIGHT_EVENTS ? count - CALENDAR_VIEW_NIGHT_EVENTS : 0;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     size_t length = words_date_text(read->night, date, sizeof date);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){date, length});
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, read->night < 0 ? 0u : (uint64_t)read->night);
-    calendar_view_night_day_words(builder, CALENDAR_VIEW_KEY_DAY_WORDS, &words, read->night);
+    calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, read->night);
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_COUNT, count);
-    calendar_view_night_put_side(builder, &words, around->earlier, CALENDAR_VIEW_KEY_EARLIER);
-    calendar_view_night_put_side(builder, &words, around->later, CALENDAR_VIEW_KEY_LATER);
-    if (around->earlier_found) calendar_view_data_link(builder, CALENDAR_VIEW_KEY_FOUND_EARLIER, around->earlier);
-    if (around->later_found) calendar_view_data_link(builder, CALENDAR_VIEW_KEY_FOUND_LATER, around->later);
-}
-
-static calendar_view_title calendar_view_night_title(const venue_calendar_entry *event) {
-    return calendar_view_name(event);
-}
-
-static void calendar_view_night_put_calm(rows *builder, const calendar_view_night_read *read,
-                                         const venue_calendar_entry *next) {
-    char place[NIGHT_CALM_BYTES];
-    core_buf_t out;
-    face_words words = {.today = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S),
-                        .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
-    CORE_BUF_START(&out, place);
-    core_buf_put_str(&out, core_str_from_cstr("No event on this night."));
-    if (next != NULL) {
-        calendar_view_title title = calendar_view_night_title(next);
-        core_buf_put_str(&out, core_str_from_cstr(" Next: "));
-        core_buf_put_str(&out, (core_str_t){title.bytes, title.len});
-        core_buf_put_str(&out, core_str_from_cstr(", "));
-        calendar_view_night_put_day_words(&out, &words, calendar_view_night_of(next));
-        core_buf_put_char(&out, '.');
-    }
-    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_CALM);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_buf_str(&out));
-}
-
-static void calendar_view_night_put_times(rows *builder, const calendar_event_set *core) {
-    char place[NIGHT_WORDS_BYTES];
-    char clock[WORDS_CLOCK_BYTES];
-    core_buf_t out;
-    CORE_BUF_START(&out, place);
-    size_t length = words_clock_text(core->start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock);
-    core_buf_put_str(&out, (core_str_t){clock, length});
-    core_buf_put_str(&out, core_str_from_cstr(" to "));
-    length = words_clock_text(core->end_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock);
-    core_buf_put_str(&out, (core_str_t){clock, length});
-    rows_text_data(builder, CALENDAR_VIEW_KEY_SPAN, core_buf_str(&out));
-    calendar_view_data_minutes(builder, CALENDAR_VIEW_KEY_START, core->start_utc);
-    calendar_view_data_minutes(builder, CALENDAR_VIEW_KEY_END, core->end_utc);
-}
-
-static void calendar_view_night_put_event_link(rows *builder, const venue_calendar_entry *event) {
-    char place[NIGHT_WORDS_BYTES];
-    char uuid[WORDS_UUID_BYTES];
-    core_buf_t out;
-    CORE_BUF_START(&out, place);
-    core_buf_put_str(&out, core_str_from_cstr("event:"));
-    core_buf_put_str(&out, (core_str_t){uuid, words_uuid_text(event->core.event_id, uuid, sizeof uuid)});
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TO, core_buf_str(&out));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_LEFT_OUT, left_out);
+    if (around->next != NULL) calendar_view_night_put_next(builder, read, around->next);
+    calendar_view_night_put_sides(builder, around);
 }
 
 static void calendar_view_night_put_event(rows *builder, const calendar_view_night_read *read,
                                           const venue_calendar_entry *event) {
     char uuid[WORDS_UUID_BYTES];
-    calendar_view_title title = calendar_view_night_title(event);
+    calendar_view_title title = calendar_view_name(event);
+    core_str_t series = venue_calendar_series_name(read->calendar, event->series);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     size_t length = words_uuid_text(event->core.event_id, uuid, sizeof uuid);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, (core_str_t){title.bytes, title.len});
-    calendar_view_night_put_times(builder, &event->core);
-    calendar_view_data_kind(builder, event->core.kind);
-    calendar_view_data_series(builder, read->calendar, event->series);
-    calendar_view_data_state(builder, &event->core);
+    calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_START_AT, event->core.start_utc);
+    calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_END_AT, event->core.end_utc);
+    calendar_view_fact_kind(builder, event->core.kind);
+    if (series.len > 0) rows_text_data(builder, CALENDAR_VIEW_KEY_SERIES, series);
+    calendar_view_fact_state(builder, &event->core);
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, event->core.end_utc <= read->now_utc ? 1u : 0u);
     calendar_view_night_texts(builder, read, event);
-    calendar_view_night_put_event_link(builder, event);
     calendar_view_night_tickets(builder, read, event);
-    calendar_view_night_notes(builder, read, event);
 }
 
 typedef struct calendar_view_night_events {
@@ -260,20 +238,6 @@ static void calendar_view_night_put_events(rows *builder, const calendar_view_ni
         calendar_view_night_put_event(builder, read, event);
         events->shown++;
     }
-}
-
-static void calendar_view_night_put_more(rows *builder, const calendar_view_night_read *read, size_t more) {
-    char place[NIGHT_CALM_BYTES];
-    char date[WORDS_DATE_BYTES];
-    core_buf_t out;
-    CORE_BUF_START(&out, place);
-    core_buf_put_u64(&out, more);
-    core_buf_put_str(&out, core_str_from_cstr(more == 1u ? " more event of this night is" : " more events of this night are"));
-    core_buf_put_str(&out, core_str_from_cstr(" not shown here. To see all of them, ask Claude: \"Show me every event on "));
-    core_buf_put_str(&out, (core_str_t){date, words_date_text(read->night, date, sizeof date)});
-    core_buf_put_str(&out, core_str_from_cstr(".\""));
-    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_CALM);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_buf_str(&out));
 }
 
 static bool calendar_view_night_read_sound(const calendar_view_night_read *read) {
@@ -320,7 +284,7 @@ static void calendar_view_night_walk_page(const calendar_view_night_read *read, 
         calendar_view_night_note_event(event, is_public, &first_public, &first_other);
     }
     const venue_calendar_entry *first = first_public != NULL ? first_public : first_other;
-    if (first != NULL) page->title = calendar_view_night_title(first);
+    if (first != NULL) page->title = calendar_view_name(first);
     calendar_view_night_copy_around(&around, page);
 }
 
@@ -338,10 +302,6 @@ static void calendar_view_night_fill(rows *builder, const void *asked) {
     calendar_view_night_around around = calendar_view_night_look_around(read, total);
     calendar_view_night_events events = {.count = calendar_view_night_keep(read, total)};
     calendar_view_night_put_root(builder, read, &around, events.count);
-    if (events.count == 0) calendar_view_night_put_calm(builder, read, around.next);
-    if (events.count > CALENDAR_VIEW_NIGHT_EVENTS) {
-        calendar_view_night_put_more(builder, read, events.count - CALENDAR_VIEW_NIGHT_EVENTS);
-    }
     calendar_view_night_put_events(builder, read, &events, true);
     calendar_view_night_put_events(builder, read, &events, false);
     rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, events.count - events.shown);

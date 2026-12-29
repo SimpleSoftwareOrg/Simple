@@ -158,24 +158,23 @@ until 09:00, and an event at 11:00 is never one of the evening before. What has 
 `calendar_view_evening_over` says whether an event of this day has ended already, so that an empty list of this day can say "nothing more" instead of
 "nothing". It looks at the same published events of the same brand; `days`, `rows` and `before` do not count.
 
-`calendar_view_night_collect` writes the rows of `calendar.night` (`calendar_view_night_table`): always exactly one row of the night (`id`
-YYYY-MM-DD, `night`, `day_words`, `count`, the links `earlier` and `later` with `earlier_words` and `later_words`), a list `calm` with one
-sentence when there is no event or when there are more than 8, and a list `events` with at most 8 of them, each with its `tickets` and `notes`.
-Published, over and cancelled events stand first, then drafts and hidden ones, each kind by start. With more than 8 the rest is counted, and
-the sentence says how many are not shown and how to ask for all of them.
+`calendar_view_night_collect` writes the facts of `calendar.night` (`calendar_view_night_table`; what each column says stands in its `fact`): always
+exactly one row of the night (`id` YYYY-MM-DD) and in it a list `events` with at most 8 of them, each with its `tickets`. No sentence, label or price
+text is written here: the documents of the blocks do that. Published, over and cancelled events stand first, then drafts and hidden ones, each kind
+by start. `events_count` counts all of them, `left_out_count` those above 8.
 
-- An event has one fixed night: the day of its start, a day beginning at 07:00, also while it runs. `night`, the link `to` of a coming
-  event, `earlier`, `later` and `shifts.mine` all use it, so a link opens a night that has the event. A block of tonight that shows an event
-  still running from the night before takes it from `calendar.upcoming`, which asks for no night, and says so in its own words
-  (`day_words`); the shift of such an event comes from `shifts.mine` without nights in the same way.
+- An event has one fixed night: the day of its start, a day beginning at 07:00, also while it runs. `night_day`, the links of a coming event,
+  `earlier_day`, `later_day` and `shifts.mine` all use it, so a link opens a night that has the event. A block of tonight that shows an event
+  still running from the night before takes it from `calendar.upcoming`, which asks for no night; the shift of such an event comes from
+  `shifts.mine` without nights in the same way.
 - All events of the night are there, also drafts, hidden and cancelled ones, each with its state, as `find_events` tells them. `over` is set
   once the event has ended.
-- `earlier` and `later` are the nearest nights within 62 with an event that is published, over or cancelled; else the day before and after.
-- `line_up` is at most 240 bytes of whole names and "and N more", `beginning` 280 and `dress` 160, cut at a space with "...". English stands
-  before Bulgarian. A text that is not UTF-8 is "(cannot be shown)".
-- `content` may be NULL; every event then has the note that the website's texts have not arrived. False for a missing pointer or a night
-  outside 0 to 84005. Every column is of the open class; the long text and the pictures are in none.
-- In `tickets`, `price_words` names `price` with `words_of`, so a list shows the price words once instead of repeating the value.
+- `next_*` is the first published event of a later night, however far. `earlier_day` and `later_day` are the nearest nights within 62 with an event
+  that is published, over or cancelled; not known when there is none.
+- `line_up` is at most 240 bytes of whole names, `line_up_more_count` the number of the others; `about` 280 and `dress` 160 bytes, cut at a space
+  with "...". English stands before Bulgarian. What is not known is not written: no line-up yet, no text, no name of a ticket.
+- `content` may be NULL; every event then has `texts` = `missing`. False for a missing pointer or a night outside 0 to 84005. Every column is of
+  the open class; the long text and the pictures are in none.
 
 `calendar_view_night_around_page` performs one walk over the sorted calendar events (`CALENDAR_VIEW_EVENTS_CAP`) using the same day, public-status,
 neighbour and title functions as `calendar_view_night_collect`, returning the title of the first event written by `calendar.night` (public before

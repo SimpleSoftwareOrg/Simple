@@ -131,12 +131,6 @@ void calendar_view_data_minutes(rows *builder, uint8_t key, int64_t utc) {
     rows_unsigned_data(builder, key, (uint64_t)second / UPCOMING_MINUTE_SECONDS);
 }
 
-void calendar_view_data_kind(rows *builder, uint8_t kind) {
-    static const char *const words[] = {"", "Party", "Social", "Class"};
-    const char *word = kind < sizeof words / sizeof words[0] ? words[kind] : "";
-    rows_text_data(builder, CALENDAR_VIEW_KEY_KIND, core_str_from_cstr(word));
-}
-
 static const calendar_view_state_word *calendar_view_state_of(const calendar_event_set *core) {
     size_t known = sizeof calendar_view_states / sizeof calendar_view_states[0];
     if (core->status >= known) return &calendar_view_states[UPCOMING_DRAFT];
@@ -144,15 +138,13 @@ static const calendar_view_state_word *calendar_view_state_of(const calendar_eve
     return &calendar_view_states[core->status];
 }
 
-void calendar_view_data_state(rows *builder, const calendar_event_set *core) {
-    const calendar_view_state_word *state = calendar_view_state_of(core);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(state->word));
-    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(state->words));
+void calendar_view_fact_state(rows *builder, const calendar_event_set *core) {
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(calendar_view_state_of(core)->word));
 }
 
-void calendar_view_data_series(rows *builder, const venue_calendar_calendar *calendar, const uint8_t series[16]) {
-    core_str_t name = venue_calendar_series_name(calendar, series);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_SERIES, name);
+void calendar_view_data_state(rows *builder, const calendar_event_set *core) {
+    calendar_view_fact_state(builder, core);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(calendar_view_state_of(core)->words));
 }
 
 void calendar_view_data_link(rows *builder, uint8_t key, int64_t day) {
