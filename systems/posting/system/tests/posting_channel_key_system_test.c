@@ -88,6 +88,22 @@ static void t_the_words_say_what_goes_out_when_the_key_comes(ctest_t *test) {
     channel_key_shows(test, POSTING_TOOL_ALERTS, "every post that is not more than 2 h late");
 }
 
+static void t_a_channel_switched_off_by_hand_stays_off(ctest_t *test) {
+    channel_key_due(test);
+    channel_key_look(test, CHANNEL_KEY_THERE, CHANNEL_KEY_MISSING, 1u);
+    channel_key_answer(test, 0u, CHANNEL_KEY_NO_SECRET, "");
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), CHANNEL_KEY_CHANNEL, 0u), EVSTEP_DONE);
+    channel_key_shows(test, POSTING_TOOL_ALERTS, "do=add the key in the key store; the channel stays off until a person switches it on");
+    CHECK(test, !approval_kit_says("by itself") && !approval_kit_says("at once"));
+    channel_key_shows(test, POSTING_TOOL_WAITING, "add the key in the key store; the channel stays off until a person switches it on. "
+                                                  "Then Simple sends the post, if it is not more than 6 h late by then");
+    CHECK(test, !approval_kit_says("by itself"));
+    channel_key_look(test, CHANNEL_KEY_THERE, CHANNEL_KEY_THERE, 1u);
+    channel_key_calls(test, 1u);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), CHANNEL_KEY_CHANNEL, 1u), EVSTEP_DONE);
+    channel_key_calls(test, 2u);
+}
+
 static void t_a_stop_for_a_refused_key_keeps_its_alert(ctest_t *test) {
     channel_key_due(test);
     channel_key_look(test, CHANNEL_KEY_MISSING, CHANNEL_KEY_MISSING, 0u);
@@ -114,5 +130,6 @@ CTEST_SUITE("posting_channel_key_system",
             {"the_key_of_another_channel_promises_and_changes_nothing", t_the_key_of_another_channel_promises_and_changes_nothing},
             {"a_key_that_is_entered_again_gives_one_try_for_each_version", t_a_key_that_is_entered_again_gives_one_try_for_each_version},
             {"the_words_say_what_goes_out_when_the_key_comes", t_the_words_say_what_goes_out_when_the_key_comes},
+            {"a_channel_switched_off_by_hand_stays_off", t_a_channel_switched_off_by_hand_stays_off},
             {"a_stop_for_a_refused_key_keeps_its_alert", t_a_stop_for_a_refused_key_keeps_its_alert},
             {"without_the_store_nothing_is_promised", t_without_the_store_nothing_is_promised})

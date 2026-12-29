@@ -52,6 +52,7 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/keys_look:keys_look",
+        "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_route:posting_route",

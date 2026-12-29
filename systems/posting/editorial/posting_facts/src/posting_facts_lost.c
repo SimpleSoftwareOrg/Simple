@@ -272,7 +272,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
         return;
     }
     if (posting_answer_lines_mark_missed(buf, record)) return;
-    posting_alerts_put_action(buf, record);
+    posting_alerts_put_action(buf, facts->alerts, record);
     posting_view_buf_mark_action(buf, posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record)).name);
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) posting_answer_lines_put_halted_bot(buf, facts->content, record);
 }

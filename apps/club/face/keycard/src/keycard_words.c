@@ -89,6 +89,18 @@ static void keycard_late_put(uint32_t limit_s, core_buf_t *out) {
     keycard_put(out, count == 1 ? " late then go out at once." : "s late then go out at once.");
 }
 
+static void keycard_after_put(const keycard_ask *ask, uint32_t names, core_buf_t *out) {
+    uint32_t counts[KEYCARD_OFF_ALL + 1] = {0};
+    for (uint32_t key = 0; key < KEYCARD_STAFF; key++) {
+        if (keycard_asks(ask, key)) counts[ask->off[key]]++;
+    }
+    if (counts[KEYCARD_OFF_ALL] < names) keycard_late_put(ask->late_limit_s, out);
+    if (counts[KEYCARD_OFF_NONE] == names) return;
+    if (counts[KEYCARD_OFF_ALL] < names) keycard_put(out, " A channel that is off");
+    else keycard_put(out, names == 1 ? " The channel" : " Each channel");
+    keycard_put(out, " stays off until a person switches it on.");
+}
+
 static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
     if (count.wanting == 0) {
         keycard_sentence_calm(count, out);
@@ -96,12 +108,13 @@ static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, c
     }
     const char *until = count.wanting > 1 ? " until then." : (count.unusable == 0 ? " until it is added." : " until it is entered again.");
     const bool is_staff_too = keycard_asks(ask, KEYCARD_STAFF);
-    if (count.wanting > (is_staff_too ? 1u : 0u)) {
+    const uint32_t names = count.wanting - (is_staff_too ? 1u : 0u);
+    if (names > 0) {
         keycard_put(out, "Posts to ");
-        keycard_names_put(ask, count.wanting - (is_staff_too ? 1u : 0u), out);
+        keycard_names_put(ask, names, out);
         keycard_put(out, " wait");
         keycard_put(out, until);
-        keycard_late_put(ask->late_limit_s, out);
+        keycard_after_put(ask, names, out);
         if (is_staff_too) keycard_put(out, " ");
     }
     if (!is_staff_too) return;
