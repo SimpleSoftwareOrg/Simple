@@ -102,8 +102,10 @@ void follow_wait(uint32_t seconds) {
     if (approval_kit_bench()->tick_at_s < until_s) pass(until_s - approval_kit_bench()->tick_at_s);
 }
 
-static bool is_quiet(void) {
-    return world.wake_at_s[next_clock()] - approval_kit_bench()->tick_at_s >= FOLLOW_QUIET_S;
+static uint32_t next_wake_in(void) {
+    const uint32_t at_s = world.wake_at_s[next_clock()];
+    const uint32_t now_s = approval_kit_bench()->tick_at_s;
+    return at_s > now_s ? at_s - now_s : 0;
 }
 
 void follow_settle(void) {
@@ -113,8 +115,8 @@ void follow_settle(void) {
             follow_answer(call, FOLLOW_END_DONE, true);
             continue;
         }
-        if (is_quiet()) return;
-        follow_wait(world.wake_at_s[next_clock()] - approval_kit_bench()->tick_at_s);
+        if (next_wake_in() >= FOLLOW_QUIET_S) return;
+        follow_wait(next_wake_in());
     }
     if (world.broken == FOLLOW_RULE_NONE) follow_break(FOLLOW_RULE_NEVER_QUIET, "every call is answered and the modules still ask for ticks");
 }
