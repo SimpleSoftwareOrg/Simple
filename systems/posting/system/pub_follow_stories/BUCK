@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "follow_kit",
+    srcs = [
+        "tests/follow_deck.c",
+        "tests/follow_far.c",
+        "tests/follow_hear.c",
+        "tests/follow_judge.c",
+        "tests/follow_moves.c",
+        "tests/follow_stage.c",
+        "tests/follow_world.c",
+    ],
+    headers = [
+        "tests/follow_moves.h",
+        "tests/follow_world.h",
+    ],
+    exported_deps = [
+        "//systems/posting/system:e2e_helpers",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+c_test(
+    name = "pub_follow_story_test",
+    srcs = ["tests/follow_kit_judge.c", "tests/pub_follow_story_test.c"],
+    deps = [":follow_kit"],
+)

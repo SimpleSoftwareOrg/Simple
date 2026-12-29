@@ -1,0 +1,112 @@
+#include "systems/posting/system/pub_follow_stories/tests/follow_world.h"
+
+#include <string.h>
+
+#include "systems/posting/system/tests/posting_kit_checks.h"
+
+static void judge_words(const follow_call *call) {
+    const follow_world *world = follow_now();
+    if (world->has_approval == 0 || !follow_same_text(&call->carries, &world->approved)) {
+        follow_break(FOLLOW_RULE_SENT_UNAPPROVED, "a text leaves that nobody approved");
+    } else if (world->is_withdrawn != 0) {
+        follow_break(FOLLOW_RULE_SENT_UNAPPROVED, "a text of a withdrawn post leaves");
+    }
+}
+
+static void judge_edit(const follow_call *call, follow_message *message) {
+    judge_words(call);
+    message->is_wished_gone = follow_now()->is_withdrawn;
+}
+
+static bool stands_in_the_way(const follow_message *message) {
+    return message->is_online != 0 && message->is_wished_gone == 0 && message->shows.place == follow_now()->place;
+}
+
+static void judge_send(const follow_call *call) {
+    const follow_world *world = follow_now();
+    judge_words(call);
+    if (call->carries.place != world->approved.place) follow_break(FOLLOW_RULE_SENT_UNAPPROVED, "a post leaves to a place that nobody approved");
+    if (world->status == FOLLOW_EVENT_HIDDEN) follow_break(FOLLOW_RULE_UNTOLD_HIDING, "a post of a hidden event leaves");
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (stands_in_the_way(&world->messages[index])) follow_break(FOLLOW_RULE_ONLINE_TWICE, "a second post leaves while one is online");
+    }
+}
+
+static bool may_be_touched(const follow_call *call, const follow_message *message) {
+    const follow_world *world = follow_now();
+    const uint16_t flag = call->operation == CHANNELS_OP_EDIT ? EDITORIAL_CHAN_CAN_EDIT : EDITORIAL_CHAN_CAN_DELETE;
+    if (message == NULL || message->is_number_typed != 0) return false;
+    return (call->rights & flag) != 0 && message->shows.place == world->place;
+}
+
+static void judge_delete(const follow_call *call, follow_message *message) {
+    const follow_world *world = follow_now();
+    if (message->is_wished_gone == 0) follow_break(FOLLOW_RULE_TOUCHED_FOREIGN, "a message is deleted that nobody took back");
+    if (message->last_delete > world->withdrawn_at) follow_break(FOLLOW_RULE_ASKED_TWICE, "one withdrawal deletes a message twice");
+    message->last_delete = call->left_at;
+}
+
+void follow_judge_leaving(const follow_call *call) {
+    follow_message *message = follow_message_of(call->number);
+    if (call->is_by_hand != 0) follow_break(FOLLOW_RULE_TOUCHED_FOREIGN, "a call leaves a channel that is worked by hand");
+    if (call->operation == CHANNELS_OP_SEND) {
+        judge_send(call);
+        return;
+    }
+    if (!may_be_touched(call, message)) {
+        follow_break(FOLLOW_RULE_TOUCHED_FOREIGN, "a message is touched that is not for Simple to touch");
+        return;
+    }
+    if (call->operation == CHANNELS_OP_EDIT) judge_edit(call, message);
+    else judge_delete(call, message);
+}
+
+static bool answer_names_the_post(void) {
+    const follow_world *world = follow_now();
+    if (world->post[0] != '\0' && approval_kit_says(world->post)) return true;
+    for (uint32_t index = 0; index < world->call_count; index++) {
+        if (approval_kit_says(world->calls[index].pub)) return true;
+    }
+    return false;
+}
+
+bool follow_is_told(void) {
+    ctest_t *test = follow_now()->test;
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
+    if (answer_names_the_post()) return true;
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
+    return answer_names_the_post();
+}
+
+static void judge_message(const follow_message *message) {
+    const follow_world *world = follow_now();
+    if (world->is_withdrawn != 0) {
+        follow_break(FOLLOW_RULE_UNTOLD_WITHDRAWAL, "a message of a withdrawn post is online and nobody knows");
+    } else if (world->status == FOLLOW_EVENT_HIDDEN) {
+        follow_break(FOLLOW_RULE_UNTOLD_HIDING, "a message of a hidden event is online and nobody knows");
+    } else if (world->status == FOLLOW_EVENT_PUBLISHED && message->shows.night != world->nights && world->declined != world->nights) {
+        follow_break(FOLLOW_RULE_UNTOLD_CHANGE, "a message shows an old event and nobody knows");
+    }
+}
+
+static void judge_newest(const follow_message *newest) {
+    const follow_world *world = follow_now();
+    if (world->has_approval == 0 || world->is_withdrawn != 0 || world->approved.place != world->place || world->status != FOLLOW_EVENT_PUBLISHED) return;
+    if (newest != NULL && follow_same_text(&newest->shows, &world->approved)) return;
+    follow_break(FOLLOW_RULE_APPROVED_BUT_OLD, "an approved text is not online and nobody knows");
+}
+
+void follow_judge_rest(void) {
+    const follow_world *world = follow_now();
+    const follow_message *newest = NULL;
+    uint32_t online = 0;
+    if (world->broken != FOLLOW_RULE_NONE || follow_is_told()) return;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        if (world->messages[index].is_online != 0 || world->messages[index].has_vanished != 0) newest = &world->messages[index];
+        if (world->messages[index].is_online == 0) continue;
+        online++;
+        judge_message(newest);
+    }
+    if (online > 1u) follow_break(FOLLOW_RULE_ONLINE_TWICE, "two messages of a post are online and nobody knows");
+    judge_newest(newest);
+}
