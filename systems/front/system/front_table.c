@@ -98,7 +98,7 @@ const declare_family front_families[FRONT_FAMILIES] = {
     {.name = "posting", .title = "Posting",
      .summary = "Review, edit, approve, schedule, reject, withdraw and track venue event posts.", .order = 20},
 #include "systems/front/system/front_families_inbox.h"
-#include "systems/front/system/front_families_screens.h"
+#include "systems/front/shared/front_screens/front_families_screens.h"
 };
 
 const declare_action front_actions[FRONT_ACTIONS] = {
@@ -440,7 +440,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "money", .name = "set_income", .tool = "set_night_income",
      .summary = "Set bar, door and visitors of one past night that has no point-of-sale receipts."},
 #include "systems/front/system/front_actions_costs.h"
-#include "systems/front/system/front_actions_screens.h"
+#include "systems/front/shared/front_screens/front_actions_screens.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {
