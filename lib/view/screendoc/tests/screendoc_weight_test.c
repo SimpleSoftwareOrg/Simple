@@ -49,7 +49,7 @@ static void weight_groups(uint32_t leaves) {
 }
 
 static void weight_kept(uint32_t letters) {
-    enum { TEXTS = 24 };
+    enum { TEXTS = 21 };
     const char *sum = screendoc_kit_sum();
     weight_begin();
     weight_groups(TEXTS);
@@ -97,11 +97,11 @@ static uint32_t weight_left(ctest_t *test, uint64_t now, uint64_t most) {
     return now < most ? (uint32_t)(most - now) / 8 * 8 : 0;
 }
 
-static void t_the_settings_of_a_document_weigh_at_most_40960(ctest_t *test) {
+static void t_the_settings_of_a_document_weigh_at_most_35840(ctest_t *test) {
     weight_kept(4);
-    uint32_t left = weight_left(test, weight_counted(test).kept, 40960);
+    uint32_t left = weight_left(test, weight_counted(test).kept, 35840);
     weight_kept(4 + left);
-    CHECK(test, weight_counted(test).kept > 40960 - 8);
+    CHECK(test, weight_counted(test).kept > 35840 - 8);
     CHECK_EQ_STR(test, weight_reasons(), "");
     weight_kept(12 + left);
     CHECK_EQ_STR(test, weight_reasons(), weight_says);
@@ -184,7 +184,7 @@ static void t_only_words_the_renderer_makes_itself_are_computed(ctest_t *test) {
 }
 
 CTEST_SUITE("screendoc_weight", {"a_part_that_is_too_much_is_named", t_a_part_that_is_too_much_is_named},
-            {"the_settings_of_a_document_weigh_at_most_40960", t_the_settings_of_a_document_weigh_at_most_40960},
+            {"the_settings_of_a_document_weigh_at_most_35840", t_the_settings_of_a_document_weigh_at_most_35840},
             {"a_part_goes_at_most_16_levels_deep_itself_counted", t_a_part_goes_at_most_16_levels_deep_itself_counted},
             {"the_message_of_a_document_weighs_at_most_57344", t_the_message_of_a_document_weighs_at_most_57344},
             {"only_words_the_renderer_makes_itself_are_computed", t_only_words_the_renderer_makes_itself_are_computed})

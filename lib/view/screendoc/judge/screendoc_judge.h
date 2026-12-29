@@ -23,13 +23,15 @@ enum {
     SCREENDOC_DEPTH_MAX = 16,
     SCREENDOC_LISTED_MAX = 24,
     SCREENDOC_ROWS_MAX = 40,
+    SCREENDOC_ROWS_LEAST = 3,
     SCREENDOC_TITLE_MAX = 40,
     SCREENDOC_WORDS_MAX = 16384,
     SCREENDOC_DRAWN_MAX = 380,
+    SCREENDOC_CROWD_MAX = 240,
     SCREENDOC_STORED_MAX = 5600,
     SCREENDOC_COMPUTED_MAX = 24576,
     SCREENDOC_SPOKEN_MAX = 5600,
-    SCREENDOC_KEPT_MAX = 40960,
+    SCREENDOC_KEPT_MAX = 35840,
     SCREENDOC_SENT_MAX = 57344,
     SCREENDOC_LINES_BEFORE_MAX = 24,
     SCREENDOC_COLUMNS_MAX = 256,
@@ -144,6 +146,8 @@ typedef struct screendoc_part {
 typedef struct screendoc_feed {
     const json_value_t *data;
     uint8_t rows[SCREENDOC_SOURCES_MAX];
+    bool least;
+    uint8_t reserved[7];
 } screendoc_feed;
 
 typedef struct screendoc_stop {

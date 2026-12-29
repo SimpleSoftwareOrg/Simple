@@ -150,10 +150,17 @@ A count looks at each drawn part at most four times, however wide its Row is (`w
 | `screendoc_spoken` | descriptions and labels for a reader | `SCREENDOC_SPOKEN_MAX` |
 | `screendoc_found` | the rows of one read that a person really finds, one bit a row | |
 
-**The weight of the parts** (`lib/view/screenweight`): a screen may keep 40,960 bytes of settings and send 57,344; the rest of the renderer's room
+**The weight of the parts** (`lib/view/screenweight`): a screen may keep 35,840 bytes of settings (`SCREENDOC_KEPT_MAX`) and send 57,344; the rest of the renderer's room
 belongs to the page around it. A shorter list does not help here, so a screen over it is refused when it is stored, not when it is opened.
 One setting has at most 768 steps and one part weighs at most 16,384 bytes. JSON in one part goes at most 16 levels deep, the part itself counted, whichever
-setting it stands in; the page reads with the same constant (`SCREENWEIGHT_DEPTH_MAX`, `blockpage_deep_test`). A deeper part is refused by its name. 40,960 is provisional: it waits for the JUI that takes it.
+setting it stands in; the page reads with the same constant (`SCREENWEIGHT_DEPTH_MAX`, `blockpage_deep_test`). A deeper part is refused by its name. A page has
+10,240 more for its head, a menu of 15 entries, its notes and the frame of the block (`SCREENFRAME_AROUND_KEPT`); very long addresses in all of them take more.
+
+**A row of too many parts** (`src/screendoc_crowd.c`): a page cuts a list to 3 rows (`SCREENDOC_ROWS_LEAST`), or to `rows` of its source when that is less, and
+then folds the block. So a screen that draws more than 240 parts (`SCREENDOC_CROWD_MAX`) with these rows is refused, and the largest row is named. Only what
+stands whatever the data counts: nothing below a `juiShown`, no list inside a row. 240 leaves room for a full menu.
+
+**One `primary` button**: a page fills one button only. A second one in the same screen is refused.
 
 **Words of a function** (`compute/src/screendoc_sized.c`) are counted from above with the values of the row: the longest branch of a choice, never
 all of them, a number with its signs, a day with the longest name. A word that a function only hands through (`juiKnown`, `juiChoose`, `juiPick`, a
@@ -193,6 +200,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_documents_test` | four whole screens pass, wrong ones are refused with the exact sentence |
 | `screendoc_refusals_test` | values, settings, paths, places, written words |
 | `screendoc_count_test` | drawn, stored and found |
+| `screendoc_crowd_test` | 240 parts drawn and one more, fewer rows, parts that may be hidden, a second filled button |
 | `screendoc_hidden_test` | ways to hide an alert: weight, width, cards, icons, long text; no setting for a colour, no part that covers |
 | `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
 | `screendoc_shown_test` | which columns and lists count as shown, two sources of one read, the most columns of a table |

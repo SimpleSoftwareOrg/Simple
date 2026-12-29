@@ -8,6 +8,7 @@ c_library(
         "src/screendoc_button.c",
         "src/screendoc_check.c",
         "src/screendoc_count.c",
+        "src/screendoc_crowd.c",
         "src/screendoc_field.c",
         "src/screendoc_forms.c",
         "src/screendoc_parts.c",
@@ -61,11 +62,13 @@ c_library(
     srcs = [
         "tests/screendoc_address_kit.c",
         "tests/screendoc_compute_kit.c",
+        "tests/screendoc_crowd_kit.c",
         "tests/screendoc_kit.c",
     ],
     headers = [
         "tests/screendoc_address_kit.h",
         "tests/screendoc_compute_kit.h",
+        "tests/screendoc_crowd_kit.h",
         "tests/screendoc_kit.h",
     ],
     deps = [],
@@ -84,6 +87,8 @@ c_test(name = "screendoc_refusals_test", srcs = ["tests/screendoc_refusals_test.
 c_test(name = "screendoc_fields_test", srcs = ["tests/screendoc_fields_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_address_test", srcs = ["tests/screendoc_address_test.c"], deps = [":kit"])
+
+c_test(name = "screendoc_crowd_test", srcs = ["tests/screendoc_crowd_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_count_test", srcs = ["tests/screendoc_count_test.c"], deps = [":kit", ":today_json"])
 
