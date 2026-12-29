@@ -35,7 +35,7 @@ so the route needs no one-way step; the raise carries no case content.
 Bindings (club): the two ticks, the two wakes and House's `rt.step_refused` to the clock; `io.blob_part` and `io.blob_close` with the
 reply `io.blob_stored` to the blob store.
 
-`house_media_fate(context, hash)` answers for the media store's sweep whether a stored part is unknown (0), used (1) or held only by
+`house_media_fate(system, hash)` reads the states of the system that it is given (`&house_system`, or the one that runs in its place) and answers for the media store's sweep whether a stored part is unknown (0), used (1) or held only by
 erased files (2), from `cases.media`. The store removes a part only for 2; `club_media_test` checks the three answers.
 
 `tests/house_inbox_test.c`: with the media handler's two places taken by its largest events both ticks still fit, a third media
@@ -44,3 +44,12 @@ event is refused, and a waiting call from another system goes every second step.
 `tests/house_system_test.c`: the declaration and budgets by value; with stand-ins for Front (`mcp`, `notify`) and Venue
 (`calendar`, `people`, `staff`) and the 22 routes (`tests/house_routes.c`), the wiring check and the plan in bench and
 strict mode, and each route but `declare.row` refused by the strict plan when removed.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `house_rows.h` holds the tables, `house_states.h` and `house_states.c` the states: one struct,
+`house_memory`, the only writable data of the package. `house_system.c` is the form that is linked into a program; `house_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `house_rows.h` and a member
+in `house_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/house_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

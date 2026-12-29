@@ -52,7 +52,7 @@ const root_config clubd_root_config = {
              .rows = MCPSERVE_KEPT_ROWS},
     .media_page = {.bytes = clubd_media_page, .len = CLUBD_PAGE_BYTES},
     .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},
-    .media_fate = {.context = NULL, .look = house_media_fate},
+    .media_fate = {.context = &house_system, .look = house_media_fate},
     .key_page = &clubd_key_page,
     .key_store = &clubd_key_store,
     .club_page = &clubd_app_page,
