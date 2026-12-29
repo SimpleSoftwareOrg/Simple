@@ -1454,7 +1454,13 @@ c_test(
 c_test(
     name = "posting_key_look_test",
     srcs = ["tests/posting_key_look_test.c"],
-    deps = [":e2e_helpers"] + _TEST_DEPS + ["//systems/posting/shared/posting_keys:posting_keys"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/channels/chan_keys:chan_keys",
+        "//systems/posting/channels/chan_sync:chan_sync",
+        "//systems/posting/editorial/notices:notices",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
 )
 
 c_test(
