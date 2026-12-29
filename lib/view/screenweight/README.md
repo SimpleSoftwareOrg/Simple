@@ -25,8 +25,8 @@ Steps: a value is one, a path is one, a key is one, a list or an object one more
 what stands in it: one for each piece of text and each `${...}`, and one that joins them. `@path`, `@call`, `args`, spaces and signs are gone. So a
 date costs far more than its letters, and the same path twice costs little. The names `event` and its braces in an `action` count nothing.
 
-The count was compared with the protocol of JUI bb1871ac9 (branch `screens/compute`): for the 1,094 parts of the blocks of the club 1,011 are equal and none is
-below; for 137,000 parts made at random none is below. It is above where a setting has more than 16 different texts: the 17th counts each time. Until the club has
+The count was compared with the protocol of JUI bb1871ac9 (branch `screens/compute`): for the 1,094 parts of the blocks of the club 1,013 are equal and none is
+below; for 115,000 parts made at random none is below. It is above where a setting has more than 16 different texts: the 17th counts each time. Until the club has
 that JUI, a page counted here can be too heavy.
 
 The limits are not here: `screendoc` has them for a screen, `screenframe` for a whole page, with the pages
