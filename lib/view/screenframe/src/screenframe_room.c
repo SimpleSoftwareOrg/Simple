@@ -3,7 +3,7 @@
 #include "lib/view/screenframe/screenframe_put.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { ROOM_DEPTH = 16, ROOM_BLOCK_HEAD = 8, ROOM_BLOCK_STEP = 4, ROOM_ELEMENTS = 32768, ROOM_HOLDS = 4, ROOM_MESSAGE_HEAD = 512 };
+enum { ROOM_DEPTH = SCREENWEIGHT_DEPTH_MAX + 3, ROOM_BLOCK_HEAD = 8, ROOM_BLOCK_STEP = 4, ROOM_ELEMENTS = 32768, ROOM_HOLDS = 4, ROOM_MESSAGE_HEAD = 512 };
 
 typedef struct room_count {
     screenframe_room *room;

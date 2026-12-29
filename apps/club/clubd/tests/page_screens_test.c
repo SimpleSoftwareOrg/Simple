@@ -33,7 +33,7 @@ typedef struct screens_look_case {
 } screens_look_case;
 
 static bool screens_call(const char *arguments) {
-    return keys_kit_call("page01", "screens", arguments);
+    return keys_kit_call("caller01", "screens", arguments);
 }
 
 static bool screens_try(const char *kind, const char *name, const char *document) {
@@ -78,7 +78,7 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
     static const screens_look_case kept[] = {{"/nights", "page02", "Three nights as a list", "Earlier nights"},
                                              {"/nights", "page01", "Three nights as a list", "not kept"}};
     CHECK(test, screens_start());
-    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "" : keys_kit_reply, "");
+    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "tried" : keys_kit_reply, "tried");
     screens_all(test, built_in, 1);
     CHECK(test, screens_keep(1));
     screens_all(test, kept, sizeof kept / sizeof kept[0]);
@@ -96,7 +96,7 @@ static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *t
         {"/nights", "page01", "Earlier nights", "Three nights"},
     };
     CHECK(test, screens_start());
-    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "" : keys_kit_reply, "");
+    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "tried" : keys_kit_reply, "tried");
     screens_all(test, looks, sizeof looks / sizeof looks[0]);
 }
 
