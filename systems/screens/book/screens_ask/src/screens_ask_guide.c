@@ -4,6 +4,8 @@
 #include "lib/view/screendoc/kinds/screendoc_kinds.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
+enum { TOPIC_START, TOPIC_DOCUMENT, TOPIC_READS, TOPIC_ACTIONS };
+
 static const char guide_way[] =
     "The screens are configuration. A page is a list of blocks at an address; a block shows what one to three reads give. Both are JSON "
     "documents of at most 32768 bytes. No build and no deploy is needed to change one.\n"
@@ -114,13 +116,18 @@ static void guide_parts(const screens_ask_run *run) {
     }
 }
 
-typedef struct guide_topic {
-    const char *name;
-    void (*tell)(const screens_ask_run *run);
-} guide_topic;
-
-static const guide_topic topics[] = {
-    {"start", guide_start}, {"document", guide_parts}, {"reads", screens_ask_guide_reads}, {"actions", screens_ask_guide_actions}};
+static bool guide_topic(const screens_ask_run *run, core_str_t about) {
+    static const char *const topics[] = {"start", "document", "reads", "actions"};
+    uint32_t topic = 0;
+    while (topic < sizeof topics / sizeof topics[0] && !core_str_eq(about, core_str_from_cstr(topics[topic]))) topic++;
+    switch (topic) {
+    case TOPIC_START: guide_start(run); return true;
+    case TOPIC_DOCUMENT: guide_parts(run); return true;
+    case TOPIC_READS: screens_ask_guide_reads(run); return true;
+    case TOPIC_ACTIONS: screens_ask_guide_actions(run); return true;
+    default: return false;
+    }
+}
 
 void screens_ask_guide(screens_ask_run *run) {
     static const char *const names[] = {"about", "read"};
@@ -135,10 +142,5 @@ void screens_ask_guide(screens_ask_run *run) {
         screens_ask_guide_read(run, read);
         return;
     }
-    for (uint32_t index = 0; index < sizeof topics / sizeof topics[0]; index++) {
-        if (!core_str_eq(about, core_str_from_cstr(topics[index].name))) continue;
-        topics[index].tell(run);
-        return;
-    }
-    screens_ask_refuse(run, about_field.wrong);
+    if (!guide_topic(run, about)) screens_ask_refuse(run, about_field.wrong);
 }
