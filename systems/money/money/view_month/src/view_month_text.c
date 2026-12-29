@@ -5,7 +5,7 @@
 #include "systems/money/money/view_month/src/view_month_part.h"
 
 void view_month_open(view_month_line *line) {
-    (void)core_buf_init(&line->out, line->place, sizeof line->place);
+    if (!core_buf_init(&line->out, line->place, sizeof line->place)) line->out = (core_buf_t){0};
 }
 
 void view_month_say(view_month_line *line, const char *words) {

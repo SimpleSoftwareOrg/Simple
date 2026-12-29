@@ -448,13 +448,15 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     }
 }
 
+enum { PLAN_VALUE_NIGHT = 0, PLAN_VALUE_MONTH, PLAN_VALUE_THING, PLAN_VALUES };
+
 static void plan_put_values(const pageaddress *address, pageblocks_plan *plan) {
-    plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = {plan_now.night, sizeof plan_now.night}};
-    plan->values[1] = (pageblocks_value){.name = core_str_from_cstr("month"), .value = core_str_from_cstr(plan_now.month)};
-    plan->value_count = 2;
+    plan->values[PLAN_VALUE_NIGHT] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = {plan_now.night, sizeof plan_now.night}};
+    plan->values[PLAN_VALUE_MONTH] = (pageblocks_value){.name = core_str_from_cstr("month"), .value = core_str_from_cstr(plan_now.month)};
+    plan->value_count = PLAN_VALUE_THING;
     if (address->path_count != 1) return;
-    plan->values[2] = (pageblocks_value){.name = core_str_from_cstr("thing"), .value = address->path[0]};
-    plan->value_count = 3;
+    plan->values[PLAN_VALUE_THING] = (pageblocks_value){.name = core_str_from_cstr("thing"), .value = address->path[0]};
+    plan->value_count = PLAN_VALUES;
 }
 
 static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *person) {

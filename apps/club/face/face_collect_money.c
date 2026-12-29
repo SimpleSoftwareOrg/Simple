@@ -67,10 +67,9 @@ static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, 
 
 static bool money_month(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     core_str_t text = {0};
-    costs_month_input input = {.book = from->state(from->context, "money.costs", sizeof(costs_book)),
-                               .venue = from->state(from->context, "money.venue", sizeof(money_venue_venue)),
-                               .sales = from->state(from->context, "money.sales_shared", sizeof(money_sales_shared_sales)),
-                               .tonight = words_shown_day(ask->now_utc, MONEY_SALES_SHARED_UTC_OFFSET_S)};
+    int32_t tonight = words_shown_day(ask->now_utc, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    view_costs_sheet_read states = money_costs(from, tonight);
+    costs_month_input input = {.book = states.book, .venue = states.venue, .sales = states.sales, .tonight = tonight};
     costs_month *month = &from->scratch->month;
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("month")), &text)) return false;
     if (!eutime_month_from_text(text, &input.first)) return false;

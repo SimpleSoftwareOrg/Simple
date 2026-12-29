@@ -3,7 +3,7 @@
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_month/src/view_month_part.h"
 
-enum { VIEW_MONTHS = 12 };
+enum { VIEW_MONTHS = 12, VIEW_MONTH_YEAR_SIGNS = 4, VIEW_MONTH_TENS_AT = 5, VIEW_MONTH_ONES_AT = 6 };
 
 static const char *const view_month_month_names[VIEW_MONTHS] = {
     "January", "February", "March", "April", "May", "June",
@@ -16,7 +16,7 @@ const char *view_month_month_name(int32_t first) {
     size_t number = 0;
     if (words_month_text(first, month, sizeof month) != WORDS_MONTH_BYTES) return "";
     while (number < VIEW_MONTHS) {
-        if (month[5] == codes[number][0] && month[6] == codes[number][1]) return view_month_month_names[number];
+        if (month[VIEW_MONTH_TENS_AT] == codes[number][0] && month[VIEW_MONTH_ONES_AT] == codes[number][1]) return view_month_month_names[number];
         number++;
     }
     return "";
@@ -28,7 +28,7 @@ size_t view_month_sheet_words(int32_t first, char *place, size_t capacity) {
     if (words_date_text(first, date, sizeof date) != WORDS_DATE_BYTES || !core_buf_init(&out, place, capacity)) return 0;
     core_buf_put_str(&out, core_str_from_cstr(view_month_month_name(first)));
     core_buf_put_str(&out, core_str_from_cstr(" "));
-    core_buf_put(&out, date, 4);
+    core_buf_put(&out, date, VIEW_MONTH_YEAR_SIGNS);
     return core_buf_overflow(&out) ? 0 : core_buf_len(&out);
 }
 
