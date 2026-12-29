@@ -147,6 +147,10 @@ static void a_planned_post_says_what_holds_it(ctest_t *test) {
     CHECK(test, viewer_holds("off", "planned"));
     posting_alerts_note_switch(&viewer_alerts, VIEWER_CHANNEL, true);
     CHECK(test, viewer_holds("itself", "goes"));
+}
+
+static void a_disabled_channel_holds_a_post_in_every_state(ctest_t *test) {
+    viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
     viewer_channels[VIEWER_CHANNEL - 1].enabled = 0u;
     CHECK(test, viewer_holds("disabled", "planned") && viewer_is("channel", "Main"));
     viewer_row.item.channel = core_str_from_cstr("");
@@ -296,6 +300,7 @@ CTEST_SUITE("posting_sheets_viewer",
             {"sending_after_all_names_every_right_that_is_missing", sending_after_all_names_every_right_that_is_missing},
             {"words_for_claude_name_no_step_that_is_refused", words_for_claude_name_no_step_that_is_refused},
             {"a_planned_post_says_what_holds_it", a_planned_post_says_what_holds_it},
+            {"a_disabled_channel_holds_a_post_in_every_state", a_disabled_channel_holds_a_post_in_every_state},
             {"a_key_nobody_reported_is_not_called_missing", a_key_nobody_reported_is_not_called_missing},
             {"a_pause_says_until_when", a_pause_says_until_when},
             {"a_post_for_a_person_is_no_fault", a_post_for_a_person_is_no_fault},

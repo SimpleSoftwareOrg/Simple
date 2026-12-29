@@ -169,6 +169,19 @@ bool posts_kit_fact_in(const char *name, const char *values) {
     return false;
 }
 
+void posts_kit_only_row(posts_kit_which which) {
+    static const char mark[] = "\"to_post\":\"/posts/";
+    char words[POSTS_TARGET_BYTES];
+    char *row;
+    char *next;
+    (void)snprintf(words, sizeof words, "%s%s", mark, posts_kit_numbers[which]);
+    row = strstr(page_kit_reply, words);
+    if (row == NULL) row = page_kit_reply + strlen(page_kit_reply);
+    next = *row == '\0' ? NULL : strstr(row + 1, mark);
+    if (next != NULL) *next = '\0';
+    memmove(page_kit_reply, row, strlen(row) + 1u);
+}
+
 bool posts_kit_fact_of(const char *number, const char *name, const char *value) {
     static const char mark[] = "\"to_post\":\"/posts/";
     char words[POSTS_TARGET_BYTES];

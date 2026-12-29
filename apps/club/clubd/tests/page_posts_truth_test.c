@@ -181,19 +181,8 @@ static void see_either(void) {
     seen.says_posted = seen.says_posted || posts_kit_fact("state", "posted");
 }
 
-static void see_only_the_row(void) {
-    static const char mark[] = "\"to_post\":\"/posts/";
-    char words[sizeof mark + TRUTH_ID + 1];
-    (void)snprintf(words, sizeof words, "%s%s", mark, posts_kit_numbers[POSTS_KIT_WAITING]);
-    char *row = strstr(page_kit_reply, words);
-    if (row == NULL) row = page_kit_reply + strlen(page_kit_reply);
-    char *next = *row == '\0' ? NULL : strstr(row + 1, mark);
-    if (next != NULL) *next = '\0';
-    memmove(page_kit_reply, row, strlen(row) + 1u);
-}
-
 static void see_row(void) {
-    see_only_the_row();
+    posts_kit_only_row(POSTS_KIT_WAITING);
     seen.is_planned_row = page_kit_says("\"leaves_at\":");
     see_either();
     seen.promises = seen.is_planned_row && !says_doubt() && (posts_kit_fact("way_out", "itself") || page_kit_says("\"way_out\":null"));

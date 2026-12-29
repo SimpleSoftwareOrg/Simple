@@ -196,8 +196,8 @@ static void only_a_post_that_needs_a_yes_is_to_be_approved(ctest_t *test) {
     }
 }
 
-static bool said_called(const said_show *show, const char *by, const char *name, const char *day) {
-    return said_is(show, "call_by", by) && said_is(show, "call_name", name) && said_is(show, "call_day", day) && said_is(show, "call_channel", "Main");
+static bool said_called(const said_show *show, const char *called_by, const char *name, const char *day) {
+    return said_is(show, "call_by", called_by) && said_is(show, "call_name", name) && said_is(show, "call_day", day) && said_is(show, "call_channel", "Main");
 }
 
 static void a_quote_does_not_end_the_sentence_for_claude(ctest_t *test) {
@@ -409,15 +409,19 @@ static bool said_service(uint8_t service, const char *channel, const char *word,
     return said_is(&show, "channel", channel) && said_is(&show, "service", word) && said_is(&show, "service_in_name", in_name);
 }
 
-static void a_channel_stands_with_its_service(ctest_t *test) {
+static void a_channel_without_a_known_service_stands_alone(ctest_t *test) {
     said_show show = said_draft("Quiz night", "Text");
     said_named("Quiz night");
     CHECK(test, said_is(&show, "service", NULL) && said_service(0u, "Main", NULL, NULL) && said_service(6u, "Main", NULL, NULL));
+    show.source.channel = 0u;
+    CHECK(test, said_is(&show, "service", NULL));
+}
+
+static void a_channel_stands_with_its_service(ctest_t *test) {
+    said_named("Quiz night");
     CHECK(test, said_service(1u, "Tg main", "telegram", "0") && said_service(1u, "Telegram main", "telegram", "1"));
     CHECK(test, said_service(2u, "Main", "viber", "0") && said_service(3u, "Main", "google", "0"));
     CHECK(test, said_service(4u, "Main", "facebook", "0") && said_service(5u, "Main", "instagram", "0"));
-    show.source.channel = 0u;
-    CHECK(test, said_is(&show, "service", NULL));
 }
 
 static void what_nobody_wrote_is_not_known(ctest_t *test) {
@@ -475,6 +479,7 @@ CTEST_SUITE("posting_sheets_row",
             {"no_fact_holds_a_number_a_key_or_an_address", no_fact_holds_a_number_a_key_or_an_address},
             {"what_is_not_known_is_to_be_looked_at", what_is_not_known_is_to_be_looked_at},
             {"a_lost_answer_asks_to_look_and_never_to_post", a_lost_answer_asks_to_look_and_never_to_post},
+            {"a_channel_without_a_known_service_stands_alone", a_channel_without_a_known_service_stands_alone},
             {"a_channel_stands_with_its_service", a_channel_stands_with_its_service},
             {"what_nobody_wrote_is_not_known", what_nobody_wrote_is_not_known},
             {"signs_of_the_page_are_not_spoken_of", signs_of_the_page_are_not_spoken_of},
