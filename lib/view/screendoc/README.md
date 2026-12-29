@@ -138,6 +138,9 @@ belongs to the page around it. A shorter list does not help here, so a screen ov
 
 **One name is kept for the page:** no source may be called `answers` (`screendoc_answers`). The page writes its own answers there.
 
+A read names its telling column in `says`: a column of any kind. A read whose columns are all facts may leave it out (NULL); then none of its rows
+is ever found.
+
 A row is found when its telling column (`says`) stands there as plain Text, word for word and with no other label for screen readers, in an
 open place and not too far down.
 

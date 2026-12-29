@@ -250,6 +250,7 @@ __attribute__((warn_unused_result)) const rows_list *rows_table_list(const rows_
 __attribute__((warn_unused_result)) bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, const rows_table *table);
 __attribute__((warn_unused_result)) bool rows_data_next(const rows_data *data, rows_place *place);
 __attribute__((warn_unused_result)) core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
+__attribute__((warn_unused_result)) bool rows_data_number(const rows_data *data, rows_place place, core_str_t name, int64_t *value);
 __attribute__((warn_unused_result)) bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
 __attribute__((warn_unused_result)) bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
 __attribute__((warn_unused_result)) bool rows_data_closed(const rows_data *data, uint32_t classes_left_out);
