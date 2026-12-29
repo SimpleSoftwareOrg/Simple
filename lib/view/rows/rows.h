@@ -124,6 +124,7 @@ typedef struct rows_field {
     const char *thing;
     const char *fact;
     const char *states;
+    const char *with;
 } rows_field;
 
 typedef struct rows_list {
@@ -242,6 +243,7 @@ __attribute__((warn_unused_result)) bool rows_collect(const rows_reply *reply, u
 __attribute__((warn_unused_result)) bool rows_table_sound(const rows_table *table);
 __attribute__((warn_unused_result)) bool rows_table_told(const rows_table *table);
 __attribute__((warn_unused_result)) bool rows_table_facts(const rows_table *table);
+__attribute__((warn_unused_result)) const rows_field *rows_fact_beside(const rows_table *table, const rows_field *column, core_str_t name);
 __attribute__((warn_unused_result)) bool rows_state_known(const rows_field *column, core_str_t word);
 __attribute__((warn_unused_result)) bool rows_state_next(core_str_t *left, core_str_t *word);
 __attribute__((warn_unused_result)) const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);

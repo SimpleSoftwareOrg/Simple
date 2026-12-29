@@ -51,10 +51,38 @@ static bool rows_fact_said(const char *fact) {
 }
 
 bool rows_fact_sound(const rows_field *column) {
-    if (column->fact == NULL) return column->states == NULL;
+    if (column->fact == NULL) return column->states == NULL && column->with == NULL;
     if (column->label == NULL || column->words_of != 0 || !rows_fact_said(column->fact)) return false;
     if (column->kind != ROWS_COLUMN_STATE) return column->states == NULL;
     return column->states != NULL && rows_states_sound(column->states);
+}
+
+static const rows_list *rows_fact_list(const rows_table *table, uint32_t shape) {
+    uint32_t index = 0;
+    while (index < table->list_count && table->lists[index].shape != shape) index++;
+    return index < table->list_count ? &table->lists[index] : NULL;
+}
+
+const rows_field *rows_fact_beside(const rows_table *table, const rows_field *column, core_str_t name) {
+    const rows_field *found = rows_table_column(table, column->shape, name);
+    const rows_list *list = rows_fact_list(table, column->shape);
+    for (uint32_t level = 0; found == NULL && list != NULL && level < ROWS_LEVELS_MAX; level++) {
+        found = rows_table_column(table, list->parent, name);
+        list = rows_fact_list(table, list->parent);
+    }
+    return found;
+}
+
+bool rows_with_sound(const rows_table *table, const rows_field *column) {
+    if (column->with == NULL) return true;
+    if (!rows_states_sound(column->with)) return false;
+    core_str_t left = core_str_from_cstr(column->with);
+    core_str_t name = {0};
+    while (rows_state_next(&left, &name)) {
+        const rows_field *beside = rows_fact_beside(table, column, name);
+        if (beside == NULL || beside == column || beside->fact == NULL) return false;
+    }
+    return true;
 }
 
 static bool rows_fact_timed(uint8_t kind) {
