@@ -74,7 +74,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "posting.not_sent_posts", .table = &posting_sheets_not_sent_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_posts", .table = &posting_sheets_waiting_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_count", .table = &posting_waiting_count_table, .says = "text"},
-    {.name = "posting.key_store", .table = &keycard_table, .says = "title", .arguments = pages_keys_asks, .argument_count = 1},
+    {.name = "posting.key_store", .table = &keycard_table, .says = "id", .arguments = pages_keys_asks, .argument_count = 1},
     {.name = "posting.planned_posts", .table = &posting_sheets_planned_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.one_post", .table = &posting_sheets_post_table, .says = "title", .arguments = pages_post_asks, .argument_count = 1},
     {.name = "posting.one_yes", .table = &yes_sheet_table, .says = "yes_words", .arguments = pages_post_asks, .argument_count = 1},
