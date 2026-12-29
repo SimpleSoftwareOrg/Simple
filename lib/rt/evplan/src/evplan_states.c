@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
@@ -70,7 +71,7 @@ static uint16_t subsystem_named(const ev_system *system, const char *name, size_
     uint16_t subsystems = system == NULL ? 0 : evplan_listed(system->subsystems, system->subsystem_count, EV_MAX_SUBSYSTEMS);
     for (uint16_t subsystem = 0; subsystem < subsystems; subsystem++) {
         const char *declared = system->subsystems[subsystem].name;
-        if (declared != NULL && strncmp(declared, name, length) == 0 && declared[length] == '\0') return subsystem;
+        if (declared != NULL && core_str_eq(core_str_from_cstr(declared), (core_str_t){name, length})) return subsystem;
     }
     return EVPLAN_NONE;
 }

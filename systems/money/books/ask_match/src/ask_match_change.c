@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
@@ -43,10 +44,9 @@ void ask_match_unmatch(const ask_match_run *run) {
         ask_match_match_id(run, &request.match);
         (void)argtext_printable(run->reader, &ask_match_why_field, &why);
     }
-    if (ask_match_settled(run)) return;
-    request.why_len = (uint16_t)why.len;
-    ask_match_commit(run->out, ask_match_emit_books_unmatch(run->out, &request, (uint32_t)why.len), why.ptr,
-                     (uint32_t)why.len);
+    if (ask_match_settled(run) || !core_narrow_u16(why.len, &request.why_len)) return;
+    ask_match_commit(run->out, ask_match_emit_books_unmatch(run->out, &request, request.why_len), why.ptr,
+                     request.why_len);
 }
 
 static void ask_match_id(const ask_match_run *run, const args_field *field, uint32_t *target) {

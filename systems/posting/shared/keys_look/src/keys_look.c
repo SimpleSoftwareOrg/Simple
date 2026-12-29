@@ -1,6 +1,5 @@
+#include "lib/base/core/str.h"
 #include "systems/posting/shared/keys_look/keys_look.h"
-
-#include <string.h>
 
 #include "systems/posting/shared/keys_look/src/keys_look_data.h"
 #include "systems/posting/shared/keys_look/src/keys_look_parts.h"
@@ -20,7 +19,7 @@ static void keys_look_part_open(core_buf_t *buf, const keys_look_part *part, con
 }
 
 static void keys_look_part_put(core_buf_t *buf, const keys_look_part *part, const keys_look_part *before) {
-    if (before == NULL || strcmp(before->name, part->name) != 0) keys_look_part_open(buf, part, before);
+    if (before == NULL || !core_str_same(before->name, part->name)) keys_look_part_open(buf, part, before);
     keys_look_add(buf, ",\"");
     keys_look_add(buf, part->key);
     keys_look_add(buf, "\":");

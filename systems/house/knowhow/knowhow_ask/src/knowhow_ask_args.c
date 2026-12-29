@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
 static const args_field article_field = {.name = "article", .missing = "article is required",
@@ -20,8 +19,8 @@ static const args_field piece_field = {.name = "piece", .wrong = "piece must be 
                                        .high = KNOWHOW_COLUMNS_PIECE_MAX};
 
 static args_field id_field(const char *name) {
-    if (strcmp(name, "version") == 0) return version_field;
-    if (strcmp(name, "target") == 0) return target_field;
+    if (core_str_same(name, "version")) return version_field;
+    if (core_str_same(name, "target")) return target_field;
     return article_field;
 }
 

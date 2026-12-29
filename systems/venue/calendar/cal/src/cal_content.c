@@ -5,9 +5,11 @@
 
 #include "systems/venue/calendar/cal/src/cal_glue.h"
 
+_Static_assert((int)VENUE_CALENDAR_CONTENT_ROWS == (int)VENUE_CALENDAR_EVENTS_CAP, "every event of the calendar has room for its content");
+
 static bool content_room_ok(const venue_calendar_content *content, const uint8_t event_id[16]) {
     if (venue_calendar_content_of(content, event_id) != NULL) return true;
-    return content->n_entries < VENUE_CALENDAR_CONTENT_CAP;
+    return content->n_entries < VENUE_CALENDAR_CONTENT_ROWS;
 }
 
 static bool djs_valid(const unsigned char *bytes, uint16_t length) {

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
 typedef void (*pos_ask_fn)(const pos_ask_run *run);
@@ -27,10 +28,10 @@ static void pos_ask_products_text(const call_request *call, pos_answered_product
                                   ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = pos_ask_emit_pos_answered_products(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = pos_ask_emit_pos_answered_products(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -38,10 +39,10 @@ static void pos_ask_categories_text(const call_request *call, pos_answered_categ
                                     ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = pos_ask_emit_pos_answered_categories(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = pos_ask_emit_pos_answered_categories(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
