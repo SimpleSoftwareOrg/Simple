@@ -7,10 +7,11 @@ same commit, `.github/ci/debt-tools.sh` reads it from the pin, so the check that
 |---|---|
 | `baseline.tsv` | the findings of the rules that the list of December 2026 already had |
 | `newer.tsv` | the findings that came only with gate 9e1c3601: rules that the judge before it did not have, and what it counts differently |
+| `unmarked_*.tsv` | the same for one rule, `missing-warn-unused-result`: header functions without the attribute, by folder (`money` is `systems/money`). `tools/guard` compares no file above 1 MiB, so they are not one |
 
 A line is COUNT, largest VALUE, RULE, TARGET, FILE, NAME, DETAIL. `tools/debtcheck.sh <base-rev>` (the sixth check of `tools/wave5-check.sh`) judges
 the packages a change touches and fails on any finding beyond the lists: a key that is new, a key that comes more times, or a size finding whose
-value grew. A finding that moves to another line keeps its key. In `newer.tsv` a finding stands once, with one of its targets: a function of
+value grew. A finding that moves to another line keeps its key. In all but `baseline.tsv` a finding stands once, with one of its targets: a function of
 a header is found again in every target that includes it, and the check credits these.
 
 ## The lists only shrink, and the check says so
