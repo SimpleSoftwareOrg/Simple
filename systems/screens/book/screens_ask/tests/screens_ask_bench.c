@@ -111,7 +111,9 @@ const char *bench_reply(bool *failed) {
     memcpy(&fixed, payload, sizeof fixed);
     if (!core_buf_init(&buffer, rendered, sizeof rendered)) return NULL;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return NULL;
-    rendered[core_buf_str(&buffer).len] = 0;
+    size_t length = core_buf_str(&buffer).len;
+    if (length == 0 || rendered[length - 1] != '\n') return NULL;
+    rendered[length - 1] = 0;
     *failed = fixed.is_error != 0u;
     return rendered;
 }

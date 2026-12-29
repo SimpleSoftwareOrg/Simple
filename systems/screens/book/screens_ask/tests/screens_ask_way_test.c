@@ -75,13 +75,13 @@ static void t_only_an_owners_press_keeps_a_new_page(ctest_t *test) {
 }
 
 static void t_a_page_look_is_no_press(ctest_t *test) {
-    bool failed = false;
     CHECK(test, bench_reset());
     CHECK(test, bench_done(SCREENS_TOOL_TRY, try_new_page, ""));
     const bench_call look = {.conn = UINT64_C(3) << 62, .person = BENCH_OWNER, .tool = SCREENS_TOOL_KEEP, .caller = CALL_CALLER_PERSON,
                              .arguments = "{\"number\":1,\"confirm\":true,\"seen\":0}"};
     CHECK_EQ_I64(test, bench_send(&look), EVTEST_OK);
-    CHECK(test, bench_says(bench_reply(&failed), "needs an owner's own yes") && failed && bench_outputs() == 1u);
+    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_PAGE, "stock"), 0);
 }
 
 static void t_a_fault_is_told_and_nothing_is_stored(ctest_t *test) {

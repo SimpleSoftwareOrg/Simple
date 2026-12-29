@@ -88,7 +88,7 @@ static void t_bad_arguments_change_nothing(ctest_t *test) {
     }
 }
 
-enum { ASK_ROOM = 65000, PART_BYTES = 34 };
+enum { ASK_ROOM = 65000, PART_BYTES = 33 };
 static char asking[ASK_ROOM];
 
 static void ask_with(uint32_t bytes, bool as_text) {
