@@ -22,7 +22,8 @@ typedef struct clubd_plan_facts {
     bool works_tonight;
     bool costs;
     bool knowhow_pressed;
-    uint8_t reserved[4];
+    bool posts_closed;
+    uint8_t reserved[3];
 } clubd_plan_facts;
 
 enum { CLUBD_PLAN_OFF_NAMES = 7 };

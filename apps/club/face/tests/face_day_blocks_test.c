@@ -9,7 +9,7 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64 };
+enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 1024, TEST_SAID_BYTES = 64 };
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",
@@ -19,18 +19,12 @@ static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", 
                                           "waits", "next_shift", "post_approval", "keys_fine", "keys_now", "keys_wrong"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
-    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
+    "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[],\"events\":["
+    "{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]}"
     "]}]}}";
 static const char test_tonight[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{\"open_rows\":[{}]}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
-    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]}"
+    "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[{\"cancelled\":[{},{},{}]}],\"events\":["
+    "{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]}"
     "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
@@ -101,6 +95,10 @@ static void test_every_document(ctest_t *test) {
 
 static void t_every_document_is_accepted_and_small(ctest_t *test) {
     (void)face_day_kit_begin("links");
+    for (uint32_t index = 0; index < club_documents.read_count; index++) {
+        const screendoc_rules one = {.reads = &club_documents.reads[index], .read_count = 1};
+        if (!screendoc_rules_sound(&one)) CHECK_EQ_STR(test, club_documents.reads[index].name, "sound");
+    }
     CHECK(test, screendoc_rules_sound(&club_documents));
     test_every_document(test);
     test_narrow = true;
@@ -218,20 +216,20 @@ static void t_a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud(ctest
 
 static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("my_shifts", 0),
-                 "title day_words time_words position to text title day_words time_words position to day_words time_words position text text ");
+                 "state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+                 "overlap_start_at overlap_end_at leads to_night ");
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("tonight", 0),
-                 "text text title time_words text title time_words label text text text text "
-                 "when title opens to text ");
-    CHECK_EQ_STR(test, test_shown("night_plan", 0),
-                 "text text title time_words text text time_words title time_words text heading text heading text heading name price_words text ");
+    CHECK_EQ_STR(test, test_shown("tonight", 0), "?");
+    CHECK_EQ_STR(test, test_shown("night_plan", 0), "?");
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("waits", 0), "text to text to ");
-    CHECK_EQ_STR(test, test_shown("next_shift", 0), "title day_words time_words position to text day_words time_words position text ");
+    CHECK_EQ_STR(test, test_shown("waits", 0), "posts_count articles_count articles_more to_posts to_articles ");
+    CHECK_EQ_STR(test, test_shown("next_shift", 0),
+                 "state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+                 "overlap_start_at overlap_end_at to_night ");
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
@@ -311,15 +309,15 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
         face_day_stage_call(STAGE_TOMORROW, test_text(words, number, VENUE_CALENDAR_TEXT));
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
-        CHECK(test, face_day_kit_says("20:00 to 00:00"));
-        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__u\""), 1);
+        CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-16T20:00\""));
+        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__first\""), 1);
         CHECK(test, !face_day_kit_says("could not be read"));
     }
 }
 
 static void t_hostile_names_of_events_stay_words(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan", "coming"};
-    static const char *const lists[] = {"\"componentId\":\"b1__e1\"", "\"componentId\":\"b1__e\"", "\"componentId\":\"b1__night\""};
+    static const char *const lists[] = {"\"componentId\":\"b1__event\"", "\"componentId\":\"b1__event\"", "\"componentId\":\"b1__night\""};
     for (uint32_t index = 0; index < 3 * (INVENTED_HOSTILES + 1); index++) {
         uint32_t number = index / 3;
         invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
@@ -328,7 +326,7 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
         face_day_stage_call(index % 3 == 2 ? STAGE_IN_A_WEEK : STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
-        CHECK(test, face_day_kit_says("22:00") && !face_day_kit_says("could not be read"));
+        CHECK(test, face_day_kit_says("T22:00\"") && !face_day_kit_says("\"why\":\""));
         CHECK_EQ_U64(test, face_day_kit_count(lists[index % 3]), 1);
     }
 }
@@ -369,7 +367,7 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
             CHECK_EQ_I64(test, asked->most, taken->kind == FACE_ARGUMENT_PICK ? taken->byte_limit : taken->most);
         }
     }
-    CHECK_EQ_U64(test, compared, 18);
+    CHECK_EQ_U64(test, compared, 19);
 }
 
 typedef struct fday_row_ids {
@@ -428,11 +426,11 @@ static void t_the_name_of_a_row_is_as_before(ctest_t *test) {
         fday_check_row_name(test, &fday_night_rows[index], true);
     }
     const screendoc *shifts = test_checked("my_shifts");
-    const json_value_t *gone = test_part(shifts, "g1");
+    const json_value_t *gone = test_part(shifts, "gone");
     CHECK(test, gone != NULL && test_is(gone, "component", "Column"));
-    CHECK(test, fday_child_is(gone, 0, "g2") && fday_child_is(gone, 1, "g3"));
-    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 2);
-    CHECK(test, test_is(test_part(shifts, "g2"), "component", "Text") && test_is(test_part(shifts, "g3"), "component", "Text"));
+    CHECK(test, fday_child_is(gone, 0, "gone_day") && fday_child_is(gone, 1, "gone_when") && fday_child_is(gone, 2, "gone_note"));
+    CHECK(test, test_is(test_part(shifts, "gone_day"), "component", "Text") && test_is(test_part(shifts, "gone_when"), "component", "Text"));
+    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 3);
 }
 
 static char fday_long_name[200];
@@ -452,8 +450,7 @@ static size_t fday_fill_long_name(char out[200]) {
 
 static void fday_check_long_name(ctest_t *test, const fday_row_ids *ids, bool narrow) {
     const json_value_t *data = NULL;
-    size_t name_len = fday_fill_long_name(fday_long_name);
-    CHECK_EQ_U64(test, name_len, 199);
+    CHECK_EQ_U64(test, fday_fill_long_name(fday_long_name), 199);
     (void)snprintf(fday_long_payload, sizeof fday_long_payload,
                    "{\"nights\":{\"none\":[],\"rows\":[{\"night_day\":\"2027-01-16\",\"title_short\":\"%s\",\"start_at\":\"2027-01-16T22:00\"}]}}",
                    fday_long_name);

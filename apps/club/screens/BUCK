@@ -5,8 +5,6 @@ c_library(
     srcs = ["clubd_pages.c", "clubd_program.c", "clubd_screens.c"],
     headers = ["clubd_pages.h", "clubd_program.h", "clubd_screens.h"],
     deps = [
-        "//apps/club/face:bar_words",
-        "//apps/club/face:day_words",
         "//apps/club/face:looks",
         "//apps/club/face:pages",
         "//apps/club/face:screens_texts",

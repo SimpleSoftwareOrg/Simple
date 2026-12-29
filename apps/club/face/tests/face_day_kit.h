@@ -30,10 +30,8 @@ typedef struct face_day_kit {
     bool may_press;
     bool has_money;
     char days[DAY_KIT_NUMBER_BYTES];
-    char calm[DAY_KIT_WORDS_BYTES];
     char title[DAY_KIT_WORDS_BYTES];
     char clock[DAY_KIT_NUMBER_BYTES];
-    pageblocks_words words;
 } face_day_kit;
 
 extern const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS];

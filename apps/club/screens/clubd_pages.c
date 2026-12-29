@@ -60,6 +60,17 @@ static bool pages_moved(const clubd_pages *pages, uint32_t place, const pageaddr
     return strcmp(row->pattern, given->pattern) != 0 || strcmp(row->thing, given->thing) != 0;
 }
 
+static pageaddress_fault pages_set(clubd_pages *pages, uint32_t place, const screenfile_page *page) {
+    uint16_t bad = 0;
+    if (place == pages->count) {
+        pages->about[place] = (clubd_page_about){0};
+        pages->count++;
+    }
+    if (!pages_put(pages, place, page)) return PAGEADDRESS_TOO_LONG;
+    pages->about[place].kept = pages->laying;
+    return pageaddress_sound(pages->rows, pages->count, &bad);
+}
+
 static pageaddress_fault pages_lay(clubd_pages *pages, const screenfile_page *page) {
     uint32_t place = pages_place(pages, page->address.name);
     if (place == PAGEADDRESS_ROWS_MAX) return PAGEADDRESS_TOO_LONG;
@@ -67,14 +78,8 @@ static pageaddress_fault pages_lay(clubd_pages *pages, const screenfile_page *pa
     pageaddress_row row = pages->rows[place];
     clubd_page_about about = pages->about[place];
     uint16_t count = pages->count;
-    uint16_t bad = 0;
     size_t mark = core_arena_mark(&pages->texts);
-    if (place == pages->count) {
-        pages->about[place] = (clubd_page_about){0};
-        pages->count++;
-    }
-    pageaddress_fault fault = pages_put(pages, place, page) ? pageaddress_sound(pages->rows, pages->count, &bad) : PAGEADDRESS_TOO_LONG;
-    pages->about[place].kept = pages->laying;
+    pageaddress_fault fault = pages_set(pages, place, page);
     if (fault == PAGEADDRESS_SOUND) return fault;
     pages->rows[place] = row;
     pages->about[place] = about;

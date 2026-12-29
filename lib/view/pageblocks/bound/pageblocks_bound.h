@@ -20,6 +20,11 @@ enum {
     PAGEBLOCKS_HANDED = 2
 };
 
+typedef struct pageblocks_value {
+    core_str_t name;
+    core_str_t value;
+} pageblocks_value;
+
 typedef struct pageblocks_words {
     const char *name;
     const char *area;

@@ -11,7 +11,8 @@
   "card": true,
   "icon": "calendarToday",
   "settings": [],
-  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": 3, "later": 1}, "also": ["id"]}],
+  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": 3, "later": 1}, "also": ["id"],
+    "words": {"name": "The coming nights", "area": "the calendar", "calm": "No event after tonight in the calendar.", "one": "event", "many": "events"}}],
   "weight": [15, 4992, 30],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "nights"]},

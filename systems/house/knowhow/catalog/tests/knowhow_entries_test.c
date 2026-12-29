@@ -203,7 +203,7 @@ static void t_create_and_list_words_and_schema(ctest_t *test) {
                  "one when left out.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Where the "
                  "body starts; a long body ends with the offset of its next part.\"},\"piece\":{\"type\":\"integer\",\"minimum\":0,"
                  "\"maximum\":4095,\"description\":\"Start at this step, heading or paragraph, counted from 0; instead of "
-                 "offset.\"}},\"required\":[\"article\"],\"additionalProperties\":false}");
+                 "offset.\"}},\"required\":[\"article\"]}");
     CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_LIST].schema,
                  "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{"
                  "\"type\":\"string\",\"description\":\"Only articles with this tag, ignoring the case of A to Z.\"},\"stale\":{"
@@ -211,8 +211,7 @@ static void t_create_and_list_words_and_schema(ctest_t *test) {
                  "\"archived\":{\"type\":\"boolean\",\"default\":false,\"description\":\"The archived articles instead of the ones "
                  "in use.\"},\"to_read\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Only required reading you have "
                  "not marked read.\"},\"newest\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Newest change first "
-                 "instead of oldest article first.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}},"
-                 "\"additionalProperties\":false}");
+                 "instead of oldest article first.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}}}");
 }
 
 CTEST_SUITE("knowhow_entries",

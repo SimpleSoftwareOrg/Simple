@@ -7,7 +7,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "ven) whether its statements cover every active day, chain their balances, hold all their lines and have their file for the accountant. S"
                  "hows the closing balance of the last statement. Reads only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
-                 "last three months (accounts), previous month (lines, suggest).\"}},\"additionalProperties\":false}",
+                 "last three months (accounts), previous month (lines, suggest).\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_bank_account",
      .title = "Add or change a bank account",
@@ -22,7 +22,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "N\",\"CZK\",\"HUF\",\"SEK\",\"DKK\",\"NOK\",\"TRY\"],\"description\":\"Only when adding.\"},\"iban\":{\"type\":\"string\",\"maxLength\":"
                  "42,\"description\":\"Spaces allowed; only when adding.\"},\"opened_date\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"descr"
                  "iption\":\"YYYY-MM-DD: first active day; required when adding.\"},\"closed_date\":{\"type\":\"string\",\"maxLength\":10,\"description\":"
-                 "\"YYYY-MM-DD: last active day; \\\"\\\" while open.\"}},\"additionalProperties\":false}",
+                 "\"YYYY-MM-DD: last active day; \\\"\\\" while open.\"}}}",
      .annotations = 0},
     {.name = "submit_bank_statement",
      .title = "Submit a bank statement",
@@ -41,7 +41,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description\":\"Invoices file record of the statement document.\"},\"entered"
                  "\":{\"type\":\"string\",\"enum\":[\"file\",\"typed\"],\"description\":\"Default file with md5, typed without.\"},\"source_file_id\":{\"t"
                  "ype\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description\":\"Invoices file record of the parsed source, if not file_id.\"}},\"requ"
-                 "ired\":[\"account\"],\"additionalProperties\":false}",
+                 "ired\":[\"account\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "submit_bank_lines",
      .title = "Submit bank statement lines",
@@ -65,7 +65,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "cription\":\"Source rows summed; default 1.\"},\"night\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-M"
                  "M-DD bar night; required when rows is above 1.\"},\"name\":{\"type\":\"string\"},\"reference\":{\"type\":\"string\"},\"party_account\":{"
                  "\"type\":\"string\",\"maxLength\":42}},\"required\":[\"booked_date\",\"amount\",\"bank_ref\",\"seq\"],\"additionalProperties\":false}}},"
-                 "\"required\":[\"statement_id\",\"lines\"],\"additionalProperties\":false}",
+                 "\"required\":[\"statement_id\",\"lines\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_bank_lines",
      .title = "List bank lines or cash entries",
@@ -78,8 +78,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  ",\"description\":\"YYYY-MM-DD: last day of the statement or range (range at most 62 days).\"},\"account\":{\"type\":\"string\",\"minLeng"
                  "th\":1,\"maxLength\":20,\"description\":\"Label or id from accounts.\"},\"source\":{\"type\":\"string\",\"enum\":[\"bank\",\"cash\"],\"d"
                  "escription\":\"Default bank.\"},\"status\":{\"type\":\"string\",\"enum\":[\"unmatched\",\"matched\",\"all\"],\"description\":\"Default u"
-                 "nmatched.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"From a cut answer's last line.\"}},\"add"
-                 "itionalProperties\":false}",
+                 "nmatched.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"From a cut answer's last line.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "suggest_matches",
      .title = "Suggest matches",
@@ -90,8 +89,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
                  "last three months (accounts), previous month (lines, suggest).\"},\"account\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"de"
                  "scription\":\"Label or id from accounts.\"},\"source\":{\"type\":\"string\",\"enum\":[\"bank\",\"cash\"],\"description\":\"Default bank."
-                 "\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"From a cut answer's last line.\"}},\"additionalPr"
-                 "operties\":false}",
+                 "\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16384,\"description\":\"From a cut answer's last line.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "apply_certain_matches",
      .title = "Apply certain suggestions",
@@ -101,7 +99,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "te; dissolve a wrong match with unmatch.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
                  "last three months (accounts), previous month (lines, suggest).\"},\"account\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20,\"de"
-                 "scription\":\"Label or id from accounts.\"}},\"required\":[\"month\"],\"additionalProperties\":false}",
+                 "scription\":\"Label or id from accounts.\"}},\"required\":[\"month\"]}",
      .annotations = 0},
     {.name = "match_money",
      .title = "Match money to documents",
@@ -125,7 +123,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD bar night, with card_income or shift_pay.\"},\"payee\":{\"t"
                  "ype\":[\"integer\",\"string\"],\"description\":\"Person id or email; with shift_pay (required) or salary.\"},\"note\":{\"type\":\"string"
                  "\",\"minLength\":1,\"maxLength\":160,\"description\":\"Required with reason other; no line breaks.\"},\"each\":{\"type\":\"boolean\",\"d"
-                 "escription\":\"One match per money item.\"}},\"additionalProperties\":false}",
+                 "escription\":\"One match per money item.\"}}}",
      .annotations = 0},
     {.name = "dissolve_match",
      .title = "Dissolve a match",
@@ -135,7 +133,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "d.",
      .schema = "{\"type\":\"object\",\"properties\":{\"match_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384,\"description\":\"From match or "
                  "lines.\"},\"why\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":160,\"description\":\"No line breaks.\"}},\"required\":[\"match_id"
-                 "\",\"why\"],\"additionalProperties\":false}",
+                 "\",\"why\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "void_bank_entry",
      .title = "Take a bank line or statement out of the books",
@@ -145,8 +143,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "line again with a new bank_ref if needed.",
      .schema = "{\"type\":\"object\",\"properties\":{\"line_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384,\"description\":\"From lines.\"},"
                  "\"statement_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1024,\"description\":\"From submit_statement or accounts.\"},\"void_rea"
-                 "son\":{\"type\":\"string\",\"enum\":[\"duplicate\",\"wrong_import\",\"other\"]}},\"required\":[\"void_reason\"],\"additionalProperties\""
-                 ":false}",
+                 "son\":{\"type\":\"string\",\"enum\":[\"duplicate\",\"wrong_import\",\"other\"]}},\"required\":[\"void_reason\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "get_month_status",
      .title = "Show the month-end checklist",
@@ -155,7 +152,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "the first gaps with the ids to act on and the tool to use, the target day of each step, and whether the month can be closed now. A close"
                  "d month also shows who closed it and whether its figures changed since. Reads only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
-                 "previous month (devices: last three).\"}},\"additionalProperties\":false}",
+                 "previous month (devices: last three).\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "confirm_month_item",
      .title = "Confirm or waive a month-end step",
@@ -170,7 +167,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "ing\",\"minLength\":1,\"maxLength\":20,\"description\":\"With item statements: one account from books accounts.\"},\"device\":{\"type\":"
                  "\"string\",\"minLength\":1,\"maxLength\":16,\"description\":\"Label or id from devices.\"},\"kind\":{\"type\":\"string\",\"enum\":[\"pay"
                  "ments\",\"vat\"],\"description\":\"payments by payment type, vat by VAT group.\"},\"note\":{\"type\":\"string\",\"maxLength\":48,\"descr"
-                 "iption\":\"Required to waive.\"}},\"required\":[\"item\"],\"additionalProperties\":false}",
+                 "iption\":\"Required to waive.\"}},\"required\":[\"item\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_fiscal_devices",
      .title = "List fiscal devices",
@@ -178,7 +175,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "eir receipts (pos, with the POS register number) or not (none), serial and fiscal memory number, the days each was in use, and for the l"
                  "ast three months which of its two monthly reports are held and from where (printed, or summed from its Z reports). Reads only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
-                 "previous month (devices: last three).\"}},\"additionalProperties\":false}",
+                 "previous month (devices: last three).\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_fiscal_device",
      .title = "Add or change a fiscal device",
@@ -196,7 +193,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "\",\"minLength\":1,\"maxLength\":16,\"description\":\"Letters and digits; only when adding.\"},\"fiscal_memory\":{\"type\":\"string\",\""
                  "maxLength\":16,\"description\":\"Letters and digits; only when adding.\"},\"from_date\":{\"type\":\"string\",\"minLength\":10,\"maxLengt"
                  "h\":10,\"description\":\"YYYY-MM-DD: first day in use; required when adding.\"},\"to_date\":{\"type\":\"string\",\"maxLength\":10,\"desc"
-                 "ription\":\"YYYY-MM-DD: last day in use; \\\"\\\" while in use.\"}},\"additionalProperties\":false}",
+                 "ription\":\"YYYY-MM-DD: last day in use; \\\"\\\" while in use.\"}}}",
      .annotations = 0},
     {.name = "submit_fiscal_report",
      .title = "Submit a fiscal device's monthly report",
@@ -227,7 +224,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "um\":1,\"maximum\":8192,\"description\":\"printed: the scan in invoices files.\"},\"review\":{\"type\":\"array\",\"maxItems\":5,\"items"
                  "\":{\"type\":\"string\",\"enum\":[\"cash\",\"card\",\"other\",\"total\",\"storno\",\"group_a\",\"group_b\",\"group_v\",\"group_g\",\"vat"
                  "\"]},\"description\":\"Figures for a person to check.\"},\"checked\":{\"type\":\"boolean\",\"description\":\"A person compared them with"
-                 " the paper.\"}},\"required\":[\"device\",\"kind\"],\"additionalProperties\":false}",
+                 " the paper.\"}},\"required\":[\"device\",\"kind\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "get_fiscal_month",
      .title = "Compare fiscal reports with receipts",
@@ -237,7 +234,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "rt against it, and any gap in the Z numbers; and the figures waiting for a person's check. The VAT split from receipts assumes the tip l"
                  "ine is the only group A item. Reads only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
-                 "previous month (devices: last three).\"}},\"additionalProperties\":false}",
+                 "previous month (devices: last three).\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_supplier_class",
      .title = "Set a supplier's expense class",
@@ -246,7 +243,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "ge built again show the new class (the answer lists the closed months affected). The change is immediate and lives only in this system.",
      .schema = "{\"type\":\"object\",\"properties\":{\"eik\":{\"type\":\"string\",\"minLength\":9,\"maxLength\":13,\"description\":\"9 or 13 digits.\"},"
                  "\"class\":{\"type\":\"string\",\"enum\":[\"stock\",\"rent\",\"utilities\",\"security\",\"services\",\"marketing\",\"equipment\",\"fees\""
-                 ",\"other\",\"none\"],\"description\":\"none removes it.\"}},\"required\":[\"eik\",\"class\"],\"additionalProperties\":false}",
+                 ",\"other\",\"none\"],\"description\":\"none removes it.\"}},\"required\":[\"eik\",\"class\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "get_month_pnl",
      .title = "Show the month's profit and loss",
@@ -258,7 +255,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  " by side. The month need not be closed; an open month's figures can change. Reads only; the real view is never exported.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
                  "previous month (devices: last three).\"},\"view\":{\"type\":\"string\",\"enum\":[\"accounting\",\"real\",\"both\"],\"description\":\"Def"
-                 "ault accounting.\"}},\"additionalProperties\":false}",
+                 "ault accounting.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "export_month",
      .title = "Export the accountant's package",
@@ -270,7 +267,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
                  "previous month (devices: last three).\"},\"part\":{\"type\":\"string\",\"enum\":[\"manifest\",\"files\",\"bank_lines\",\"fiscal\",\"purc"
                  "hases\",\"cash\"]},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":65535,\"description\":\"From a cut answer's last line.\"}}"
-                 ",\"required\":[\"month\",\"part\"],\"additionalProperties\":false}",
+                 ",\"required\":[\"month\",\"part\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "close_month",
      .title = "Close a month",
@@ -278,7 +275,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "ank statements, lines, matches and fiscal reports of that month are refused until it is reopened. Refused with the open steps listed whe"
                  "n the month is not ready. Then build the package with the pack program. The change is immediate.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
-                 "previous month (devices: last three).\"}},\"required\":[\"month\"],\"additionalProperties\":false}",
+                 "previous month (devices: last three).\"}},\"required\":[\"month\"]}",
      .annotations = 0},
     {.name = "reopen_month",
      .title = "Reopen a closed month",
@@ -286,7 +283,7 @@ const declare_tool books_rows[BOOKS_TOOLS] = {
                  "e: close the month again and send the new package. The change is immediate.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"description\":\"YYYY-MM. Default: "
                  "previous month (devices: last three).\"},\"reason\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":56,\"description\":\"No line brea"
-                 "ks.\"}},\"required\":[\"month\",\"reason\"],\"additionalProperties\":false}",
+                 "ks.\"}},\"required\":[\"month\",\"reason\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
 };
 

@@ -14,16 +14,20 @@ static const char KEEP_TRY[] =
     "\"blocks\":[{\"block\":\"categories\"}]}";
 static const char KEEP_PRESS[] = "{\"tap\":\"screens.keep\",\"fields\":{\"number\":\"1\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
 
-static bool keep_stands(screenbook_found *found) {
+static const screenbook_book *keep_book(void) {
     uint32_t bytes = 0;
     const screenbook_book *book = hostsim_state(&clubd_kit_sim, CLUB_SCREENS, screenbook_state_name, &bytes);
+    return bytes == sizeof *book ? book : NULL;
+}
+
+static const screenbook_document *keep_page(void) {
     const screenbook_name name = {.name = core_str_from_cstr("to_order"), .whose = SCREENBOOK_THE_CLUB, .kind = SCREENBOOK_PAGE};
-    return bytes == sizeof *book && screenbook_now(book, &name, found);
+    return screenbook_document_of(keep_book(), &name);
 }
 
 static bool keep_nothing_stands(void) {
-    screenbook_found found;
-    return !keep_stands(&found);
+    const screenbook_document *page = keep_page();
+    return keep_book() != NULL && (page == NULL || page->current == 0);
 }
 
 static bool keep_tried(const char *lines) {
@@ -40,20 +44,24 @@ static const char *keep_by_claude(const char *more) {
     CORE_BUF_START(&text, arguments);
     core_buf_put_str(&text, core_str_from_cstr("\"action\":\"keep\",\"number\":1,\"confirm\":true,\"seen\":0"));
     core_buf_put_str(&text, core_str_from_cstr(more));
-    return keys_kit_call("caller01", "screens", core_buf_cstr(&text)) ? keys_kit_reply : "no answer";
+    return keys_kit_call("caller01", "screens", core_buf_cstr(&text)) ? "it was done" : keys_kit_reply;
 }
 
-static void t_an_owner_keeps_a_new_page_by_a_press(ctest_t *test) {
-    screenbook_found found;
+static void t_an_owner_is_asked_before_a_new_page_is_kept(ctest_t *test) {
     CHECK(test, keep_asked());
     CHECK(test, page_kit_says("\"title\":\"Keep for everybody?\",\"lines\":[\"Number: 1\"]"));
     CHECK(test, page_kit_says("\"more\":[\"Try 1 of the page to_order is new.\",\"Everybody who may open it sees it so at once.\","
                               "\"Why: One list to order from\"]"));
     CHECK(test, keep_nothing_stands());
+}
+
+static void t_an_owner_keeps_a_new_page_by_a_press_and_only_once(ctest_t *test) {
+    CHECK(test, keep_asked());
     page_ask_clock_ms += PAGE_ASK_WAIT_MS;
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("{\"outcome\":\"done\""));
-    CHECK(test, keep_stands(&found) && found.number == 1 && found.version->doer == SCREENBOOK_BY_HAND);
+    const screenbook_document *page = keep_page();
+    CHECK(test, page != NULL && page->current == 1 && page->step_count == 1 && page->steps[0].doer == SCREENBOOK_BY_HAND);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
     CHECK_EQ_U64(test, page_ask_send(KEEP_PRESS, "page01"), 200);
@@ -67,7 +75,7 @@ static void t_claude_never_keeps_a_new_page(ctest_t *test) {
     CHECK(test, keep_tried(KEEP_ON));
     CHECK(test, strstr(keep_by_claude(""), "needs an owner's own yes") != NULL);
     for (size_t index = 0; index < sizeof strange / sizeof strange[0]; index++) {
-        CHECK(test, strstr(keep_by_claude(strange[index]), "Done.") == NULL);
+        CHECK(test, strstr(keep_by_claude(strange[index]), "unknown argument") != NULL);
         CHECK(test, keep_nothing_stands());
     }
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
@@ -120,7 +128,8 @@ static void t_a_try_thrown_away_meanwhile_is_not_kept(ctest_t *test) {
 }
 
 CTEST_SUITE("page_press_keep",
-            {"an_owner_keeps_a_new_page_by_a_press", t_an_owner_keeps_a_new_page_by_a_press},
+            {"an_owner_is_asked_before_a_new_page_is_kept", t_an_owner_is_asked_before_a_new_page_is_kept},
+            {"an_owner_keeps_a_new_page_by_a_press_and_only_once", t_an_owner_keeps_a_new_page_by_a_press_and_only_once},
             {"claude_never_keeps_a_new_page", t_claude_never_keeps_a_new_page},
             {"a_question_open_on_a_page_helps_no_other_way_in", t_a_question_open_on_a_page_helps_no_other_way_in},
             {"who_is_no_owner_keeps_nothing", t_who_is_no_owner_keeps_nothing},

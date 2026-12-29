@@ -6,7 +6,6 @@ c_library(
     headers = ["face_joins.h"],
     deps = ["//lib/view/screenblock:drawn"],
     exported_deps = [
-        "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//apps/club/face/reading:reading",

@@ -3,7 +3,6 @@
 #include "apps/club/face/keycard/keycard.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/approval/approval.h"
-#include "apps/club/face/mine/mine.h"
 #include "apps/club/face/month/month.h"
 #include "apps/club/face/presses/club_presses.h"
 #include "apps/club/face/night/night.h"
@@ -22,7 +21,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 31, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 29, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -33,6 +32,7 @@ static const screendoc_argument pages_night_asks[] = {{.name = "night", .kind = 
 static const screendoc_argument pages_mine_asks[] = {
     {.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT},
     {.name = "days", .least = 1, .most = VIEW_SHIFTS_MINE_NIGHTS, .kind = SCREENDOC_ARGUMENT_NUMBER},
+    {.name = "next", .least = 1, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER},
 };
 
 static const screendoc_argument pages_group_asks[] = {{.name = "group", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
@@ -48,8 +48,8 @@ static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1
 
 static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 3},
-    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
-    {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "title", .arguments = pages_mine_asks, .argument_count = 2},
+    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "event_title", .arguments = pages_mine_asks, .argument_count = 3},
     {.name = "pos.list_categories", .table = &view_categories_page_table, .says = "name", .arguments = pages_group_asks, .argument_count = 1},
     {.name = "pos.list_products", .table = &view_products_page_table, .says = "name", .arguments = pages_category_asks, .argument_count = 1},
     {.name = "pos.product", .table = &view_products_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
@@ -60,7 +60,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
     {.name = "posting.not_sent_posts", .table = &posting_sheets_not_sent_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_posts", .table = &posting_sheets_waiting_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
-    {.name = "posting.waiting_count", .table = &posting_waiting_count_table, .says = "text"},
+    {.name = "posting.waiting_count", .table = &posting_waiting_count_table},
     {.name = "posting.key_store", .table = &keycard_table, .says = "title", .arguments = pages_keys_asks, .argument_count = 1},
     {.name = "posting.planned_posts", .table = &posting_sheets_planned_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.one_post", .table = &posting_sheets_post_table, .says = "title", .arguments = pages_post_asks, .argument_count = 1},
@@ -70,13 +70,11 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_costs", .table = &view_costs_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
-    {.name = "club.night", .table = &night_table, .says = "day_words"},
-    {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
-    {.name = "club.shifts", .table = &mine_table, .says = "position"},
-    {.name = "club.next_shift", .table = &mine_next_table, .says = "position"},
+    {.name = "club.night", .table = &night_table, .says = NULL},
+    {.name = "club.night_plan", .table = &night_table, .says = NULL},
     {.name = "club.month", .table = &month_table, .says = NULL},
     {.name = "club.reading", .table = &reading_table, .says = "headline"},
-    {.name = "club.waits", .table = &waits_table, .says = "title"},
+    {.name = "club.waits", .table = &waits_table},
     {.name = "club.approval", .table = &face_approval_table, .says = "yes_words"},
 };
 
