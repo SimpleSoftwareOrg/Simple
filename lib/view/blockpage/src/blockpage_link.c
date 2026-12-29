@@ -1,8 +1,6 @@
 #include "lib/fmt/url/url.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-enum { LINK_PLAIN = 64 };
-
 static core_str_t link_address(const blockpage_work *work, core_str_t name) {
     const blockpage_page *page = &work->build->page;
     for (uint32_t index = 0; page->links != NULL && index < page->link_count; index++) {
@@ -19,7 +17,8 @@ static bool link_missing(const blockpage_work *work, const screendoc_part *part)
 }
 
 bool blockpage_part_plain(const blockpage_work *work, uint32_t index) {
-    if (index >= LINK_PLAIN || (work->block->plain >> index & 1) == 0) return false;
+    if (index >= SCREENDOC_PARTS_MAX) return false;
+    if ((work->block->plain[index / BLOCKPAGE_PLAIN_BITS] >> (index % BLOCKPAGE_PLAIN_BITS) & 1) == 0) return false;
     return core_str_eq(frame_key(work->block->doc->parts[index].value, "component"), core_str_from_cstr("Button"));
 }
 

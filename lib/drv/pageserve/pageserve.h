@@ -117,6 +117,7 @@ typedef struct pageserve_asks {
     core_str_t (*page_name)(void *context);
     pageserve_read (*slowest_read)(void *context);
     void (*turn_to)(void *context, uint32_t place);
+    uint64_t (*mark)(void *context);
     uint32_t places;
 } pageserve_asks;
 

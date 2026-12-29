@@ -352,8 +352,8 @@ static void t_widths_and_button_action_stay_exact(ctest_t *test) {
         "\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen\"},\"named\":true}}}";
     static const uint32_t widths[2] = {390, 1200};
     static const uint32_t people[2] = {KNOW_STAGE_STAFF, KNOW_STAGE_OWNER};
-    const screenblock_drawn *drawn = face_day_kit_drawn("article");
-    CHECK(test, drawn != NULL && strstr(drawn->document, want_action) != NULL);
+    const screenfile_block *found = face_day_kit_read("article", SCREENFILE_WIDE);
+    CHECK(test, found != NULL && strstr(found->drawn.document, want_action) != NULL);
     for (uint32_t wide_idx = 0; wide_idx < 2; wide_idx++) {
         for (uint32_t who_idx = 0; who_idx < 2; who_idx++) {
             face_day_kit *kit = know_kit("article", "101", people[who_idx]);
@@ -367,7 +367,7 @@ static void t_widths_and_button_action_stay_exact(ctest_t *test) {
     }
 }
 
-static void t_the_article_block_weight_is_true(ctest_t *test) {
+static void t_the_article_block_fits_a_page(ctest_t *test) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[262144];
     static screendoc doc;
     static char reasons[SCREENDOC_REASONS_BYTES];
@@ -378,18 +378,16 @@ static void t_the_article_block_weight_is_true(ctest_t *test) {
     core_buf_t out;
     screenweight weight = {0};
     const json_value_t *data = NULL;
-    const screenblock_drawn *drawn = face_day_kit_drawn("article");
-    const screenblock_row *row = face_day_kit_row("article");
-    CHECK(test, drawn != NULL && row != NULL && core_arena_init(&arena, bytes, sizeof bytes) && core_buf_init(&out, reasons, sizeof reasons));
-    screendoc_input input = {.text = core_str_from_cstr(drawn->document), .screen = core_str_from_cstr(drawn->name),
+    const screenfile_block *found = face_day_kit_read("article", SCREENFILE_WIDE);
+    CHECK(test, found != NULL && core_arena_init(&arena, bytes, sizeof bytes) && core_buf_init(&out, reasons, sizeof reasons));
+    screendoc_input input = {.text = core_str_from_cstr(found->drawn.document), .screen = core_str_from_cstr("article"),
                              .rules = &club_documents, .arena = &arena};
     CHECK(test, screendoc_check(&doc, &input, &out));
     CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, &data, NULL) == JSON_OK);
     for (uint32_t part = 0; part < doc.part_count; part++) CHECK(test, screenweight_add(&weight, doc.parts[part].value));
     const screendoc_feed feed = {.data = data, .rows = {1}};
-    CHECK_EQ_U64(test, ((doc.part_count + 4u) / 5u) * 5u, row->weight.parts);
-    CHECK_EQ_U64(test, ((weight.kept + 63u) / 64u) * 64u, row->weight.kept);
-    CHECK_EQ_U64(test, ((screendoc_drawn(&doc, &feed) + 4u) / 5u) * 5u, row->weight.drawn);
+    CHECK(test, doc.part_count <= 480 && weight.kept <= 24576);
+    CHECK(test, screendoc_drawn(&doc, &feed) <= 380);
 }
 
 CTEST_SUITE("face_know_blocks",
@@ -399,7 +397,7 @@ CTEST_SUITE("face_know_blocks",
             {"an_article_without_text_or_links_draws_no_empty_card", t_an_article_without_text_or_links_draws_no_empty_card},
             {"a_title_of_70_letters_stays_whole", t_a_title_of_70_letters_stays_whole},
             {"widths_and_button_action_stay_exact", t_widths_and_button_action_stay_exact},
-            {"the_article_block_weight_is_true", t_the_article_block_weight_is_true},
+            {"the_article_block_fits_a_page", t_the_article_block_fits_a_page},
             {"a_read_article_says_done", t_a_read_article_says_done},
             {"an_article_shows_the_read_button_only_when_allowed", t_an_article_shows_the_read_button_only_when_allowed},
             {"a_person_sees_the_articles_for_them_and_no_trace_of_others", t_a_person_sees_the_articles_for_them_and_no_trace_of_others},

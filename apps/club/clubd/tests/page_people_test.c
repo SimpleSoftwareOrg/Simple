@@ -7,7 +7,6 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/till_kit.h"
-#include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
@@ -217,8 +216,9 @@ static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
     static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
     static const may_person former = {.person = 5};
     static const may_person former_owner = {.person = 5, .flags = MAY_IS_OWNER};
-    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        const pageaddress_row *row = &club_addresses[index];
+    CHECK(test, clubd_plan_fresh(NULL) && clubd_plan_rules.address_count >= 14);
+    for (uint32_t index = 0; index < clubd_plan_rules.address_count; index++) {
+        const pageaddress_row *row = &clubd_plan_rules.addresses[index];
         const bool is_owners = people_owners_page(row->name);
         CHECK_EQ_STR(test, people_led(&owner, row) ? row->name : "", row->name);
         CHECK_EQ_STR(test, people_led(&active, row) ? row->name : "", is_owners ? "" : row->name);

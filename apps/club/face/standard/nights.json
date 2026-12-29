@@ -2,7 +2,12 @@
   "name": "nights",
   "title": "Nights",
   "family": "day",
+  "address": "/nights",
+  "says": "The month and every night",
   "need": ["basic"],
-  "most": 12,
-  "sheet": ["order month earlier_nights"]
+  "menu": {"place": 2, "icon": "calendarToday"},
+  "blocks": [
+    {"block": "month"},
+    {"block": "earlier_nights"}
+  ]
 }

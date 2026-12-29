@@ -345,13 +345,14 @@ static const all_page all_drawn[] = {
     {"/menu",
      ""}};
 
-static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound) {
+static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound, const pageblocks_bound *narrow) {
     core_buf_put_str(out, core_str_from_cstr(bound->part->drawn->name));
     for (uint32_t place = 0; place < pageblocks_shown(bound->part); place++) {
         const rows_table *table = pageblocks_table(bound, place);
         core_buf_put_char(out, ':');
         for (uint32_t index = 0; index < table->column_count; index++) {
-            if ((bound->sources[place].columns[index / 64U] >> (index % 64U) & 1U) == 0U) continue;
+            uint64_t shown = bound->sources[place].columns[index / 64U] | narrow->sources[place].columns[index / 64U];
+            if ((shown >> (index % 64U) & 1U) == 0U) continue;
             core_buf_put_char(out, ' ');
             core_buf_put_str(out, core_str_from_cstr(table->columns[index].name));
         }
@@ -359,18 +360,37 @@ static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound) {
     core_buf_put_str(out, core_str_from_cstr("; "));
 }
 
-static bool all_plan_drawn(core_buf_t *out, const char *address) {
-    static pageblocks_plan plan;
+typedef struct all_planned {
+    pageblocks_plan plan;
+    core_arena_t room;
+    core_arena_t scratch;
+    _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char room_bytes[PAGEBLOCKS_ROOM_BYTES];
+} all_planned;
+
+static bool all_plan(all_planned *planned, const char *address, uint32_t wide) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char scratch[PAGEBLOCKS_ARENA_BYTES];
     static pageaddress read;
     const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
     const clubd_plan_facts facts = {.memory = &clubd_kit_sim.memory, .viewer = true};
-    const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000};
-    memset(&plan, 0, sizeof plan);
+    const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000, .wide = wide};
+    memset(&planned->plan, 0, sizeof planned->plan);
+    CORE_ARENA_START(&planned->room, planned->room_bytes);
+    CORE_ARENA_START(&planned->scratch, scratch);
+    planned->plan.room = &planned->room;
+    planned->plan.scratch = &planned->scratch;
     if (!pageaddress_read(clubd_plan_rules.addresses, clubd_plan_rules.address_count, ask.address, &read)) return false;
-    if (clubd_plan_page(&facts, &read, &ask, &plan) != PAGEBLOCKS_PAGE) return false;
-    for (uint32_t index = 0; index < plan.block_count; index++) {
-        if (plan.blocks[index].bound == NULL) return false;
-        all_put_drawn(out, plan.blocks[index].bound);
+    return clubd_plan_page(&facts, &read, &ask, &planned->plan) == PAGEBLOCKS_PAGE;
+}
+
+static bool all_plan_drawn(core_buf_t *out, const char *address) {
+    static all_planned wide;
+    static all_planned narrow;
+    if (!all_plan(&wide, address, 1280) || !all_plan(&narrow, address, 390)) return false;
+    if (wide.plan.block_count != narrow.plan.block_count) return false;
+    for (uint32_t index = 0; index < wide.plan.block_count; index++) {
+        const pageblocks_bound *bound = wide.plan.blocks[index].bound;
+        if (bound == NULL || strcmp(bound->part->drawn->name, narrow.plan.blocks[index].bound->part->drawn->name) != 0) return false;
+        all_put_drawn(out, bound, narrow.plan.blocks[index].bound);
     }
     return true;
 }

@@ -336,7 +336,6 @@ c_test(
         "//apps/club/clubd/plan:plan",
         ":page",
         ":till_kit",
-        "//apps/club/face:addresses",
         "//lib/view/pageaddress:pageaddress",
         "//lib/view/pageblocks:pageblocks",
         "//lib/mod/call/catalog:catalog",
@@ -382,7 +381,7 @@ c_test(
         ":page",
         ":till_kit",
         "//apps/club/app:app",
-        "//apps/club/face/drawn:blocks",
+        "//apps/club/screens:screens",
         "//lib/view/pageblocks:pageblocks",
         "//apps/club/face:collect_day",
         "//apps/club/face:looks",
@@ -581,7 +580,7 @@ c_test(
 c_test(
     name = "page_switch_test",
     srcs = ["tests/page_switch_test.c"],
-    deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit", "//apps/club/face:addresses", "//lib/view/pageblocks:pageblocks"],
+    deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit", "//lib/view/pageblocks:pageblocks"],
 )
 
 c_test(
@@ -614,7 +613,7 @@ c_test(
     ],
 )
 
-c_test(name = "page_menu_test", srcs = ["tests/page_menu_test.c"], deps = [":page_kit", "//apps/club/face:addresses", "//lib/fmt/sha256:sha256"])
+c_test(name = "page_menu_test", srcs = ["tests/page_menu_test.c"], deps = ["//apps/club/clubd/plan:plan", ":page_kit", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit"])
 
@@ -655,7 +654,7 @@ c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//sys
 c_test(
     name = "page_addresses_test",
     srcs = ["tests/page_addresses_test.c"],
-    deps = [":club_script", "//apps/club/face:addresses", "//lib/base/core:core"],
+    deps = ["//apps/club/clubd/plan:plan", ":club_script", "//lib/base/core:core"],
 )
 
 c_test(
