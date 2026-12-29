@@ -47,7 +47,7 @@ void bank_ask_list_requests(const bank_ask_run *run) {
     bank_ask_known(run, bank_ask_list_names, 3);
     bank_ask_status(run, &answered.status);
     answered.request = bank_ask_request_id(run, &bank_ask_shown_request_field);
-    (void)args_u32(run->reader, &bank_ask_list_offset_field, &answered.offset);
-    if (bank_ask_refused(run)) return;
+    args_rc offset = args_u32(run->reader, &bank_ask_list_offset_field, &answered.offset);
+    if (bank_ask_refused(run) || offset == ARGS_FAILED) return;
     bank_ask_answer_requests(run, &answered, (core_str_t){NULL, 0});
 }

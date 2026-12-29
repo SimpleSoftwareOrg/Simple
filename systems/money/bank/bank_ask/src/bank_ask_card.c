@@ -85,8 +85,8 @@ void bank_ask_card_income(const bank_ask_run *run) {
     query.from_given = argday_day_2000(run->reader, &bank_ask_from_field, &query.from_night);
     query.to_given = argday_day_2000(run->reader, &bank_ask_to_field, &query.to_night);
     bank_ask_card_range(run, &query);
-    (void)args_u32(run->reader, &bank_ask_card_offset_field, &answered.offset);
-    if (bank_ask_refused(run)) return;
+    args_rc offset = args_u32(run->reader, &bank_ask_card_offset_field, &answered.offset);
+    if (bank_ask_refused(run) || offset == ARGS_FAILED) return;
     if (query.dated == ARGS_GIVEN) {
         answered.night = query.night;
     } else {

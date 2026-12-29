@@ -96,7 +96,8 @@ static void bank_ask_invoices(const bank_ask_run *run, bank_payreq_request *requ
             bank_ask_fail_number(run->reader, "invoice_ids: no invoice ", ids.ids[index], ".");
             return;
         }
-        request->invoices[request->invoice_count++] = ids.ids[index];
+        request->invoices[request->invoice_count] = ids.ids[index];
+        request->invoice_count++;
     }
 }
 

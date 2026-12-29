@@ -23,8 +23,11 @@ static void a_byte_ends_at_255(ctest_t *t) {
     CHECK(t, core_narrow_u8(UINT8_MAX, &byte) && byte == UINT8_MAX);
 }
 
-static void a_count_stops_at_its_limit(ctest_t *t) {
+static void a_small_count_stops_at_its_limit(ctest_t *t) {
     CHECK(t, core_at_most_u8(0, 9) == 0u && core_at_most_u8(8, 9) == 8u && core_at_most_u8(9, 9) == 9u && core_at_most_u8(10, 9) == 9u);
+}
+
+static void a_count_stops_at_its_limit(ctest_t *t) {
     CHECK(t, core_at_most_u16(299, 300) == 299u && core_at_most_u16(300, 300) == 300u && core_at_most_u16(301, 300) == 300u);
     CHECK(t, core_at_most_u32(69999, 70000) == 69999u && core_at_most_u32(70000, 70000) == 70000u);
     CHECK(t, core_at_most_u32(70001, 70000) == 70000u);
@@ -54,6 +57,7 @@ CTEST_SUITE("narrow",
     {"a_byte_ends_at_255", a_byte_ends_at_255},
     {"the_last_value_fits_and_the_next_does_not", the_last_value_fits_and_the_next_does_not},
     {"a_signed_number_has_two_ends", a_signed_number_has_two_ends},
+    {"a_small_count_stops_at_its_limit", a_small_count_stops_at_its_limit},
     {"a_count_stops_at_its_limit", a_count_stops_at_its_limit},
     {"a_count_stops_at_the_end_of_its_type", a_count_stops_at_the_end_of_its_type},
     {"nothing_is_left_when_all_is_taken", nothing_is_left_when_all_is_taken},
