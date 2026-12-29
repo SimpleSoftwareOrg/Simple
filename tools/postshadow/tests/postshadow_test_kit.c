@@ -15,7 +15,7 @@
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { KIT_FILES = 4, KIT_POST_ROUTES = 40, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES,
-       KIT_WINDOWS = 8 };
+       KIT_WINDOWS = 9 };
 
 static const ev_system *const kit_only_systems[1] = {&posting_system};
 static const ev_application kit_only_app = {.name = "posting", .systems = kit_only_systems, .system_count = 1};
