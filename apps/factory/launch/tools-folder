@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export LC_ALL=C
-usage="usage: tools-folder TREE TOOLCHAINS ARCHIVES OUT
+usage="usage: tools-folder TREE TOOLCHAINS ARCHIVES OUT [A2UI]
   TREE        the project's main, checked out by you, never an agent's tree: its list of programs decides what is taken
   TOOLCHAINS  the folder of prefetched toolchain trees
   ARCHIVES    a folder with the archives of that list, downloaded by you, each under the last part of its address
-  OUT         the folder to make, for FACTORY_TOOLCHAINS"
+  OUT         the folder to make, for FACTORY_TOOLCHAINS
+  A2UI        a git checkout of a2ui; its suites and catalogs at the commit of TREE/conformance/a2ui.version are taken along"
 fail() {
   echo "tools-folder: $1" >&2
   exit "${2:-1}"
 }
-[ "$#" = 4 ] || fail "$usage" 64
-tree="$1" toolchains="${2%/}" archives="$3" out="${4%/}"
+[ "$#" = 4 ] || [ "$#" = 5 ] || fail "$usage" 64
+tree="$1" toolchains="${2%/}" archives="$3" out="${4%/}" a2ui="${5:-}" suites=""
 list="$tree/tools/outside/programs.tsv"
 most=$((256 << 20))
 name='[A-Za-z0-9_][A-Za-z0-9._-]{0,99}' tab=$'\t' archive_sum='(sha256:[0-9a-f]{64}|sha512:[A-Za-z0-9+/]{86}==)'
@@ -37,13 +38,22 @@ done < "$list"
 [ -z "$missing" ] || fail "$archives has no archive for:$missing"
 [ -d "$toolchains" ] || fail "no toolchain folder at $toolchains"
 [ ! -e "$out" ] && [ ! -L "$out" ] || fail "$out exists already"
+if [ -n "$a2ui" ]; then
+  suites="$(cat "$tree/conformance/a2ui.version" 2> /dev/null)" || true
+  [[ "$suites" =~ ^[0-9a-f]{40}$ ]] || fail "$tree/conformance/a2ui.version names no commit"
+  [ "$(git -C "$a2ui" cat-file -t "$suites" 2> /dev/null)" = commit ] || fail "$a2ui has no commit $suites"
+fi
 part="$(mktemp -d "$out.part.XXXXXX")"
 trap 'rm -rf -- "$part" "$part.archive"' EXIT
 find -H "$toolchains" -mindepth 1 -maxdepth 1 ! -name jui-tools -exec cp -R -P --reflink=auto -t "$part" -- {} +
+if [ -n "$suites" ]; then
+  mkdir -p "$part/jui-tools/a2ui-$suites"
+  git -C "$a2ui" archive "$suites" conformance catalogs | tar -x -C "$part/jui-tools/a2ui-$suites" || fail "$a2ui has no suites and catalogs at $suites"
+fi
 whole="$(realpath -e -- "$part")"
 while IFS= read -r -d '' link; do
   [[ "$(readlink -- "$link")" != /* ]] && [[ "$(realpath -e -- "$link" 2> /dev/null)" == "$whole"/* ]] \
-    || fail "$toolchains/${link#"$part"/} is a link that leads out of the folder or nowhere"
+    || fail "${link#"$part"/} is a link that leads out of the folder or nowhere"
 done < <(find "$part" -type l -print0)
 for line in "${rows[@]}"; do
   IFS="$tab" read -r place sum address packed member <<< "$line"
@@ -59,4 +69,4 @@ chmod -R a+rX "$part"
 for line in "${rows[@]}"; do chmod 755 "$part/jui-tools/${line%%"$tab"*}"; done
 mv -T -- "$part" "$out"
 trap - EXIT
-echo "tools-folder: $out holds the toolchains and ${#rows[@]} programs of $list"
+echo "tools-folder: $out holds the toolchains and ${#rows[@]} programs of $list${suites:+, and the suites of a2ui $suites}"
