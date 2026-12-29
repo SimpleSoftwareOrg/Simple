@@ -146,14 +146,13 @@ static void answer_edited(const posting_ask_run *run, const editorial_posting_ed
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const named_nights_ask ask = named_nights_ask_of(run->facts.content, &run->facts.alerts->week, entry, run->now_us / 1000000);
     const core_str_t kept = {text, event->text_bytes};
-    const bool is_shown = run->scratch->signs.tabs + run->scratch->signs.breaks > 0u;
-    if (is_shown) (void)named_nights_put_days(&words, &ask, &run->scratch->names, kept);
+    if (run->scratch->signs.tabs + run->scratch->signs.breaks > 0u) (void)named_nights_put_days(&words, &ask, &run->scratch->names, kept);
     const bool is_hash = posting_answer_lines_put_edit_tail(&words, &run->scratch->signs, event, kept);
     posting_ask_answer_spec spec = {.post_id = event->post_id, .event_id = entry->event_id,
                                     .revision = event->revision, .count = event->text_bytes,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
                                     .has_blob = is_hash ? 1u : 0u, .tail = run->scratch->answer_tail};
-    if (!is_shown) (void)named_nights_put_days(&words, &ask, &run->scratch->names, kept);
+    if (is_hash) (void)named_nights_put_days(&words, &ask, &run->scratch->names, kept);
     if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
     posting_ask_emit_reply(run, &spec);
 }
