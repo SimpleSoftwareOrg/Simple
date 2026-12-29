@@ -4,23 +4,26 @@
 #   RIGOR_CLANG     clang 19.1.7 from the LLVM release the gate pins (gate/toolchains/BUCK, target llvm), sha256-checked;
 #   RIGOR_SYSROOT   the sysroot the gate pins (target sysroot), sha256-checked;
 #   RIGOR_MBEDTLS   the mbedTLS sources the gate pins (gate/third_party/mbedtls/BUCK), sha256-checked.
+# The gate is built and the three archives are fetched side by side, and xz unpacks with all processors, as in in-image.sh.
 # Run from the root of Simple after setup.sh (gate/ checked out).
 set -euo pipefail
 DEBT_GATE=6fd600f7826e68ef1f94cfc68f7b70c3ddb548c7
 dir="$RUNNER_TEMP/debt"
+export XZ_DEFAULTS=-T0
 
 pinned() { # pinned FILE NAME FIELD: the string FIELD of the rule named NAME in the BUCK file FILE
   awk -v name="$2" -v field="$3" '$0 ~ "name = \"" name "\"" { inside = 1 } inside && $0 ~ "^ *" field " = \"" {
     sub("^ *" field " = \"", ""); sub("\".*", ""); print; exit }' "$1"
 }
 fetch() { # fetch URL SHA256 TAR-DECOMPRESS-FLAG DIRECTORY [TAR-ARGUMENT]...: download, check the sha256, unpack
-  local url="$1" want="$2" flag="$3" into="$4" file="$dir/archive" have
+  local url="$1" want="$2" flag="$3" into="$4" file="$4.archive" start=$SECONDS have
   shift 4
   curl -fsSL --retry 3 --max-time 900 -o "$file" "$url"
   have="$(sha256sum < "$file" | cut -c1-64)"
   [ "$have" = "$want" ] || { echo "debt-tools: $url has sha256 $have, not the pin $want" >&2; exit 1; }
   tar "$flag" -x -f "$file" -C "$into" "$@"
   rm -f "$file"
+  echo "debt-tools: ${into##*/} is there after $((SECONDS - start)) s"
 }
 
 names() {
@@ -39,9 +42,14 @@ builder=$!
 
 llvm_url="$(pinned gate/toolchains/BUCK llvm url)" llvm_sha="$(pinned gate/toolchains/BUCK llvm sha256)"
 top="$(basename "$llvm_url" .tar.xz)"
+fetch "$(pinned gate/toolchains/BUCK sysroot url)" "$(pinned gate/toolchains/BUCK sysroot sha256)" -J "$dir/sysroot" &
+sysroot=$!
+fetch "$(pinned gate/third_party/mbedtls/BUCK mbedtls url)" "$(pinned gate/third_party/mbedtls/BUCK mbedtls sha256)" -j "$dir/mbedtls" --strip-components=1 &
+mbedtls=$!
 fetch "$llvm_url" "$llvm_sha" -J "$dir/llvm" --strip-components=1 "$top/bin/clang-19" "$top/lib/clang/19/include"
-fetch "$(pinned gate/toolchains/BUCK sysroot url)" "$(pinned gate/toolchains/BUCK sysroot sha256)" -J "$dir/sysroot"
-fetch "$(pinned gate/third_party/mbedtls/BUCK mbedtls url)" "$(pinned gate/third_party/mbedtls/BUCK mbedtls sha256)" -j "$dir/mbedtls" --strip-components=1
+wait "$sysroot"
+wait "$mbedtls"
 wait "$builder"
+echo "debt-tools: all is there after $SECONDS s"
 "$dir/llvm/bin/clang-19" --version | head -n 1
 names >> "$GITHUB_ENV"

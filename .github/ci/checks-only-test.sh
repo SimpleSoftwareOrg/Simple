@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/checks-only-test.sh: holds every line of checks-only.txt to what it claims, for every file it stands for in this tree. The line
 # names at least one file of the repository; no target of the build graph owns such a file (Buck2's owner()); no BUCK file or source outside
-# tools/tests names one (checks-only-named.sh) or, for a pattern, the folder of one; and no job of ci.yml but `checks` reads one, by the job's
+# tools/tests names one (checks-only-named.sh) or, for a pattern, the folder of one; and no job of ci.yml but the `checks` jobs reads one, by the job's
 # steps or by any script of .github/ci they run, followed through the scripts those run. The test and fuzz legs take the files away before
 # they build (checks-only-away.sh), so a reader that no search finds fails there. First the two scripts themselves, on a small repository.
 # Run from Simple's root after setup.sh. Needs bash, git, jq and python3 (yaml).
@@ -68,7 +68,7 @@ def short(file):
     path = pathlib.Path(file)
     return path.name if "." in path.name else "/".join(path.parts[-2:])
 for name, job in jobs.items():
-    if name == "checks":
+    if name.split("-")[0] == "checks":
         continue
     texts, todo, seen = {f"job {name}": yaml.safe_dump(job, width=10**6)}, [yaml.safe_dump(job, width=10**6)], set()
     while todo:
