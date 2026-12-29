@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argday/argday.h"
@@ -21,8 +22,8 @@ static void ask_close_label(const ask_close_run *run, books_monthend_set_device 
                         .wrong = "label: give 1 to 16 lower-case letters, digits or '-', starting with a letter."};
     core_str_t label = {NULL, 0};
     if (argcode_device_label(run->reader, &field, &label) != ARGS_GIVEN) return;
-    request->label_len = (uint8_t)label.len;
-    memcpy(request->label, label.ptr, label.len);
+    if (!core_narrow_u8(label.len, &request->label_len)) return;
+    memcpy(request->label, label.ptr, request->label_len);
     request->given |= BOOKS_DEVICE_GIVEN_LABEL;
 }
 
@@ -42,7 +43,7 @@ static void ask_close_pos(const ask_close_run *run, books_monthend_set_device *r
     request->given |= BOOKS_DEVICE_GIVEN_POS_REGISTER;
 }
 
-static uint8_t ask_close_code(const ask_close_run *run, const char *name, int64_t least, char *bytes) {
+static bool ask_close_code(const ask_close_run *run, const char *name, int64_t least, char *bytes, uint8_t *length) {
     char wrong[48];
     args_field field = {.name = name, .wrong = wrong, .low = least, .high = BOOKS_SERIAL_MAX};
     core_str_t code = {NULL, 0};
@@ -51,9 +52,10 @@ static uint8_t ask_close_code(const ask_close_run *run, const char *name, int64_
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(": give 1 to 16 letters and digits."));
     (void)core_buf_cstr(&text);
-    if (argcode_device_code(run->reader, &field, &code) != ARGS_GIVEN) return 0;
-    memcpy(bytes, code.ptr, code.len);
-    return (uint8_t)(code.len + 1u);
+    if (argcode_device_code(run->reader, &field, &code) != ARGS_GIVEN) return false;
+    if (!core_narrow_u8(code.len, length)) return false;
+    memcpy(bytes, code.ptr, *length);
+    return true;
 }
 
 static bool ask_close_day(const ask_close_run *run, const char *name, bool empty_ok, int32_t *day) {
@@ -74,12 +76,8 @@ static bool ask_close_day(const ask_close_run *run, const char *name, bool empty
 
 static void ask_close_codes(const ask_close_run *run, ask_close_device_wanted *wanted) {
     books_monthend_set_device *request = &wanted->request;
-    uint8_t serial = ask_close_code(run, "serial", 1, request->serial);
-    uint8_t memory = ask_close_code(run, "fiscal_memory", 0, request->memory);
-    wanted->serial_given = serial != 0u ? 1u : 0u;
-    request->serial_len = serial != 0u ? (uint8_t)(serial - 1u) : 0u;
-    wanted->memory_given = memory != 0u ? 1u : 0u;
-    request->memory_len = memory != 0u ? (uint8_t)(memory - 1u) : 0u;
+    wanted->serial_given = ask_close_code(run, "serial", 1, request->serial, &request->serial_len) ? 1u : 0u;
+    wanted->memory_given = ask_close_code(run, "fiscal_memory", 0, request->memory, &request->memory_len) ? 1u : 0u;
 }
 
 void ask_close_read_device(const ask_close_run *run, ask_close_device_wanted *wanted) {
