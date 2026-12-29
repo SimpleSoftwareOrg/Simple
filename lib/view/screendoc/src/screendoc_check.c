@@ -52,5 +52,5 @@ bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *r
     screendoc_parts(&judge, screendoc_get(root, "components"));
     check_words(&judge);
     check_weight(&judge);
-    return judge.reason_count == 0;
+    return judge.reason_count == 0 && screendoc_forms(doc, input->arena);
 }

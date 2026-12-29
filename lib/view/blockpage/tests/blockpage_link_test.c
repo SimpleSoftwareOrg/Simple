@@ -78,7 +78,49 @@ static void t_an_address_has_200_bytes_at_most(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__root"), "b1__card b1__list");
 }
 
+static blockpage_kit *link_two_lists(const char *last_tone) {
+    static const char list[] = "{'id':'^','component':'Column','children':{'path':'/nights/rows','componentId':'<'}}";
+    static const char row[] = "{'id':'^','component':'Column','children':['^_a','^_b','^_c','^_d']},"
+                              "{'id':'^_a','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
+                              "{'id':'^_b','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
+                              "{'id':'^_c','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
+                              "{'id':'^_d','component':'Text','juiVerbatim':true,'juiTone':'<','text':{'@path':'title'}}";
+    const screendoc_kit_shape parts[] = {
+        {"{'id':'^','component':'Column','children':['list','again']}", "root", "", ""},
+        {list, "list", "night", ""},
+        {list, "again", "other", ""},
+        {row, "night", "quiet", ""},
+        {row, "other", last_tone, ""},
+    };
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->documents[0] = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", screendoc_kit_shaped(parts, sizeof parts / sizeof parts[0]));
+    kit->count = 40;
+    return kit;
+}
+
+static void t_two_lists_with_the_same_form_of_rows_write_it_once(ctest_t *test) {
+    static const char *const last[] = {"quiet", "error"};
+    uint64_t parts[2] = {0};
+    uint64_t kept[2] = {0};
+    size_t rows[2] = {0};
+    for (size_t index = 0; index < 2; index++) {
+        blockpage_kit *kit = link_two_lists(last[index]);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK(test, blockpage_kit_part(kit, "b1__night") != NULL && blockpage_kit_part(kit, "b1__again") != NULL);
+        CHECK(test, (blockpage_kit_part(kit, "b1__other") != NULL) == (index == 1));
+        CHECK(test, blockpage_kit_shows(kit, "\"componentId\":\"b1__other\"") == (index == 1));
+        parts[index] = blockpage_kit_build()->room.components;
+        kept[index] = blockpage_kit_build()->room.kept;
+        rows[index] = json_len(blockpage_kit_at(kit, "b1/nights/rows"));
+    }
+    CHECK_EQ_U64(test, parts[1], parts[0] + 5);
+    CHECK(test, kept[1] > kept[0] + 600);
+    CHECK_EQ_U64(test, rows[1], rows[0]);
+    CHECK(test, rows[0] > 3 && rows[0] < 40);
+}
+
 CTEST_SUITE("blockpage_link", {"a_button_opens_the_address_the_page_has", t_a_button_opens_the_address_the_page_has},
             {"a_name_without_an_address_draws_no_button", t_a_name_without_an_address_draws_no_button},
             {"an_address_that_is_no_safe_one_counts_as_none", t_an_address_that_is_no_safe_one_counts_as_none},
-            {"an_address_has_200_bytes_at_most", t_an_address_has_200_bytes_at_most})
+            {"an_address_has_200_bytes_at_most", t_an_address_has_200_bytes_at_most},
+            {"two_lists_with_the_same_form_of_rows_write_it_once", t_two_lists_with_the_same_form_of_rows_write_it_once})
