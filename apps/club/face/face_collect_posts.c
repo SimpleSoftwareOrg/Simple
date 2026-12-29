@@ -141,7 +141,7 @@ static core_str_t posts_yes_person(const venue_people_people *people, core_str_t
     core_str_t name;
     if (raw.ptr == NULL || raw.len == 0u) return (core_str_t){0};
     if (!core_parse_u64(raw, &number) || number == 0u || number > UINT32_MAX) return gone;
-    person = (uint32_t)(number & UINT32_MAX);
+    person = number & UINT32_MAX;
     if (people == NULL || !venue_people_active(people, person)) return gone;
     name = venue_people_name(people, person);
     return name.len > 0u ? name : gone;
@@ -198,7 +198,7 @@ __attribute__((noinline)) static bool posts_collect_yes(const face_day_from *fro
     if (people == NULL || !posts_one(ask, &item)) return false;
     if (!yes_sheet_parse_id(item, post_id)) return true;
     const yes_sheet_ask yes_ask = {.posts = facts->posts, .content = facts->content, .post_id = post_id, .hides_person = ask->viewer};
-    if (!yes_sheet_collect(&yes_ask, raw_place, (uint32_t)(sizeof from->scratch->posts & UINT32_MAX), &raw_bytes)) return false;
+    if (!yes_sheet_collect(&yes_ask, raw_place, sizeof from->scratch->posts & UINT32_MAX, &raw_bytes)) return false;
     if (raw_bytes == 0u) return true;
     return posts_yes_answer(raw_place, people, raw_bytes, answer);
 }
