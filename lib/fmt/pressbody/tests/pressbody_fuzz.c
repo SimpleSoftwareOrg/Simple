@@ -49,10 +49,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t len;
     if (!pressbody_parse(data, size, &first)) return 0;
     len = pressbody_fuzz_write(&first, written, sizeof written);
-    if (len == 0) {
-        if (memchr(first.fields, 0, first.fields_len) != NULL) return 0;
-        abort();
-    }
+    if (len == 0) abort();
     memcpy(&written_bytes, &text, sizeof written_bytes);
     if (!pressbody_parse(written_bytes, len, &second)) abort();
     if (memcmp(&first, &second, sizeof first) != 0) abort();

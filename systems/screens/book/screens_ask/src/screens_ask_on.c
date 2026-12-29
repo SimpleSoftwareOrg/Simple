@@ -15,7 +15,7 @@ static const screens_ask_fn screens_ask_tools[SCREENS_TOOLS] = {
 };
 
 static bool envelope_holds(const call_request *call) {
-    if (call->ticket.tool >= SCREENS_TOOLS || call->ticket.reserved != 0u || call->args_bytes > CALL_ARGS_MAX) return false;
+    if (call->ticket.reserved != 0u || call->args_bytes > CALL_ARGS_MAX) return false;
     if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_MAX) return false;
     if (call->address.system < 1u || call->address.system > CALL_SYSTEM_MAX) return false;
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
@@ -65,21 +65,31 @@ static bool may_ask(const screens_ask_run *run) {
     return ticket->caller == CALL_CALLER_PERSON && screens_people_owns(run->people, ticket->person);
 }
 
+static void refuse_whole(ev_out *out, const call_request *event, const char *words) {
+    answer(out, event->ticket.conn, core_str_from_cstr(words), true);
+}
+
+static void run_tool(screens_ask_run *run) {
+    if (may_ask(run)) {
+        screens_ask_tools[run->call->ticket.tool](run);
+    } else {
+        screens_ask_refuse(run, "Refused: the screens are changed by the owners, signed in as a person. Nothing changed.");
+    }
+    answer(run->out, run->call->ticket.conn, whole(run->text), args_failing(&run->reader));
+}
+
 void screens_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     core_buf_t text;
     screens_ask_run run = {.call = event, .out = out, .book = screens_ask_read_book(view), .people = screens_ask_read_people(view)};
     (void)head;
     if (!envelope_holds(event)) return;
-    if (!open_scratch(&run, &text)) {
-        answer(out, event->ticket.conn, core_str_from_cstr("Failed: the store of the screens is not available."), true);
+    if (event->ticket.tool >= SCREENS_TOOLS) {
+        refuse_whole(out, event, "Refused: this tool is not in this version. Nothing was done.");
+    } else if (!open_scratch(&run, &text)) {
+        refuse_whole(out, event, "Failed: the store of the screens is not available.");
     } else if (!open_arguments(&run, view)) {
-        answer(out, event->ticket.conn, core_str_from_cstr("Refused: the arguments are not one JSON object, or it has too many values."), true);
+        refuse_whole(out, event, "Refused: the arguments are not one JSON object, or it has too many values.");
     } else {
-        if (may_ask(&run)) {
-            screens_ask_tools[event->ticket.tool](&run);
-        } else {
-            screens_ask_refuse(&run, "Refused: the screens are changed by the owners, signed in as a person. Nothing changed.");
-        }
-        answer(out, event->ticket.conn, whole(&text), args_failing(&run.reader));
+        run_tool(&run);
     }
 }

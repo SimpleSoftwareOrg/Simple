@@ -121,46 +121,46 @@ static void all_see(ctest_t *test, const all_page *page) {
 }
 
 static const all_page all_day[] = {{"/",
-     "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
+     "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
      "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
      "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
-     "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
+     "_.title _.as_of _.again page.today page.now nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
      "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
      "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id "
+     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.events.id "
      "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title b41.money.none.text"}, {"/shifts",
-     "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
-     "_.title _.who _.as_of _.again nav.route b5._title"}};
+     "_.title _.as_of _.again page.today page.now nav.route b3.shifts.none.text"}, {"/menu",
+     "_.title _.who _.as_of _.again page.today page.now nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
-     "_.title _.as_of _.again nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
+     "_.title _.as_of _.again page.today page.now nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
      "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
      "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
-     "_.title _.as_of _.again nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
+     "_.title _.as_of _.again page.today page.now nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
      "b22.drinks.rows.end_words"}, {"/bar/101",
-     "_.title _.as_of _.again nav.route b23.drink.rows.price b23.recipe.rows.id "
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.notes.words "
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
-     "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again nav.route b26.reading.none.text b25._title b25.articles.rows.id "
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
+     "_.title _.as_of _.again page.today page.now nav.route b26.reading.none.text b25._title b25.articles.rows.id "
      "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.line_words"}};
-static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
+static const char all_article_columns[] = "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text_card.id b27.article.rows.text_card.text.words";
 static const all_page all_posts[] = {{"/posts",
-     "_.title _.as_of _.again nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
+     "_.title _.as_of _.again page.today page.now nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
      "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
      "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b84._title b84._count "
      "b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night b84.posts.rows.title_short b84.posts.rows.reasons.id "
      "b84.posts.rows.reasons.text b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b82._title b82.posts.rows.id "
      "b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves b82.posts.rows.title_short"}, {"",
-     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where "
+     "_.title _.as_of _.again page.today page.now nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
      "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_asks.id b83.post.rows.state_asks.text "
      "b85.approval.rows.id b85.approval.rows.yes_words"}, {"",
-     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
+     "_.title _.as_of _.again page.today page.now nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
      "b83.post.rows.about.text b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
      "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_calm.id b83.post.rows.state_calm.text "
      "b85.approval.rows.id b85.approval.rows.yes_words b85.approval.rows.who.text"}};
@@ -174,7 +174,7 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -314,8 +314,9 @@ static bool all_open(const char *name) {
 static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id id text to id text to; "
-     "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
+     "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
+     "next_shift: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at to_night; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state tone to id text id text id text "
      "id text day time to miss; earlier_nights: id to day_short title_short end_words; "},
@@ -324,8 +325,8 @@ static const all_page all_drawn[] = {
      "heading text heading text heading name price_words text id; "
      "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id id title day_words time_words position to text id id id title day_words "
-     "time_words position to id day_words time_words position text text; "},
+     "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",
@@ -337,11 +338,16 @@ static const all_page all_drawn[] = {
     {"/knowhow/1",
      "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
     {"/posts",
-     "posts_waiting: id open night title_short id text id text id text id text id text id text; posts_not_sent: id open night "
-     "title_short id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
+     "posts_waiting: id to_post name_short event night_day other_year channel many_channels state said unsaid way_out "
+     "pause_ends_at id what; posts_not_sent: id to_post name_short event night_day other_year channel many_channels said "
+     "unsaid id what; posts_planned: id to_post name_short event night_day other_year channel many_channels state leaves_at "
+     "leaves_other_year way_out pause_ends_at id what; "},
     {"/posts/10000000000000000000000000000001",
-     "post: id text id name id channel state_words since id text id text id label words id label at where id text "
-     "id text id text id text id text id text; post_approval: id yes_words text text; "},
+     "post: id event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at id what service "
+     "service_in_name says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day "
+     "call_channel starts_at starts_other_year ends_at ends_other_year event_at button text id name price_cents for_two id "
+     "name id channel state since_at other_year says unsaid id what id text unsaid id text more_count id what; "
+     "post_approval: id yes person person_gone yes_at other_year why; "},
     {"/menu",
      ""}};
 

@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/screenfile/tests/screenfile_kit.h"
 
-enum { FILE_PARTS_MOST = 160, FILE_PART_BYTES = 96, FILE_COLUMN = 20, FILE_TIGHT_BYTES = 2048 };
+enum { FILE_CALM_BYTES = 512, FILE_LETTERS = 192, FILE_PARTS_MOST = 160, FILE_PART_BYTES = 96, FILE_COLUMN = 20, FILE_TIGHT_BYTES = 2048 };
 
 typedef struct file_case {
     const char *from;
@@ -36,7 +36,7 @@ static void t_a_block_is_read_whole(ctest_t *test) {
     CHECK_EQ_U64(test, block->row.number, 7);
     CHECK_EQ_U64(test, block->row.setting_count, 1);
     CHECK_EQ_STR(test, block->row.settings[0].key, "many");
-    CHECK(test, block->row.card && !block->row.quiet && block->has_narrow && !block->has_pressed && !block->own_words);
+    CHECK(test, block->row.card && !block->row.quiet && block->has_narrow && !block->has_pressed);
     CHECK_EQ_U64(test, block->drawn.source_count, 1);
     CHECK_EQ_STR(test, block->drawn.sources[0].look->read, "library.loans");
     CHECK_EQ_STR(test, block->drawn.sources[0].also[0], "id");
@@ -64,6 +64,79 @@ static void t_what_a_block_may_say(ctest_t *test) {
         {"\"card\":true", "\"card\":true,\"leads\":[\"book is out\",\"books are out\"]", ""},
     };
     file_all(test, false, cases, sizeof cases / sizeof cases[0]);
+}
+
+static core_str_t file_words(const char *whole, const char *from, const char *calm) {
+    static char words[FILE_CALM_BYTES];
+    (void)snprintf(words, sizeof words, "\"words\":{\"calm\":%s}", calm);
+    return file_kit_changed(whole, from, words);
+}
+
+static void t_which_words_an_empty_block_may_have(ctest_t *test) {
+    static const struct { const char *calm; const char *says; } cases[] = {
+        {"\"No book in ${many} days.\"", ""},
+        {"[{\"text\":\"No book.\"}]", ""},
+        {"[{\"when\":\"viewer\",\"text\":\"a\"},{\"when\":\"closed\",\"text\":\"b\"},{\"when\":\"tonight\",\"text\":\"c\"},"
+         "{\"setting\":\"many\",\"is\":\"3\",\"text\":\"d\"},{\"text\":\"e\"}]",
+         ""},
+        {"[]", "words.calm: is a text or a list of 1 to 6 cases."},
+        {"7", "calm: is needed here as text."},
+        {"\"No book in ${days} days.\"", "words.calm: between ${ and } stands the key of a setting of this block."},
+        {"\"No book in ${many days.\"", "words.calm: between ${ and } stands the key"},
+        {"[{\"when\":\"rain\",\"text\":\"a\"},{\"text\":\"b\"}]", "sources[0].words.calm[0].when: is viewer, closed or tonight."},
+        {"[{\"when\":\"viewer\",\"text\":\"a\"}]", "sources[0].words.calm[0].when: stands in every case but the last one."},
+        {"[{\"text\":\"a\"},{\"text\":\"b\"}]", "sources[0].words.calm[0].when: stands in every case but the last one."},
+        {"[{\"setting\":\"few\",\"is\":\"3\",\"text\":\"a\"},{\"text\":\"b\"}]", "sources[0].words.calm[0].setting: is no setting of this block."},
+        {"[{\"setting\":\"many\",\"is\":\"12\",\"text\":\"a\"},{\"text\":\"b\"}]", "sources[0].words.calm[0].is: is no value of this setting."},
+        {"[{\"setting\":\"many\",\"when\":\"viewer\",\"is\":\"3\",\"text\":\"a\"},{\"text\":\"b\"}]", "when: is not known here."},
+        {"[{\"when\":\"viewer\"},{\"text\":\"b\"}]", "sources[0].words.calm[0].text: is needed here as text."},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        const char *said = file_kit_check("loans", file_words(file_kit_block, "\"also\":[\"id\"]", cases[index].calm));
+        CHECK_EQ_STR(test, cases[index].says[0] == '\0' || strstr(said, cases[index].says) == NULL ? said : cases[index].says, cases[index].says);
+    }
+}
+
+static void t_a_calm_text_is_measured_with_the_longest_value(ctest_t *test) {
+    static const char tight[] = "{\"name\":\"loans\",\"title\":\"Loans\",\"says\":\"Which books are out.\",\"need\":[\"basic\"],"
+                                "\"settings\":[{\"key\":\"shelf\",\"title\":\"Where\",\"first\":\"in\",\"choices\":[\"in\",\"from the shelf\"]}],"
+                                "\"sources\":[{\"name\":\"loans\",\"read\":\"library.loans\",HERE}],"
+                                "\"document\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Out\"}]}";
+    static char calm[FILE_CALM_BYTES];
+    calm[0] = '"';
+    memset(calm + 1, 'x', FILE_LETTERS);
+    memcpy(calm + 1 + FILE_LETTERS, "${shelf}\"", sizeof "${shelf}\"");
+    const char *said = file_kit_check("loans", file_words(tight, "HERE", calm));
+    CHECK(test, strstr(said, "sources[0].words.calm: is too long with the longest value of its settings.") != NULL);
+    memmove(calm + 1, calm + 1 + FILE_LETTERS / 2, strlen(calm) - FILE_LETTERS / 2);
+    CHECK(test, strstr(file_kit_check("loans", file_words(tight, "HERE", calm)), "words.calm") == NULL);
+}
+
+static const char *file_calm_now(const screenfile_block *block, const screenfile_now *now, core_arena_t *room) {
+    return screenfile_words_now(block, now, room)[0].calm;
+}
+
+static void t_an_empty_block_says_the_first_case_that_fits(ctest_t *test) {
+    const screenfile_desk *desk = file_kit_begin(FILE_KIT_ROOM_BYTES);
+    static const char calm[] = "[{\"when\":\"viewer\",\"text\":\"Nobody.\"},{\"when\":\"closed\",\"text\":\"Closed.\"},{\"when\":\"tonight\","
+                               "\"text\":\"No other in ${many}.\"},{\"setting\":\"many\",\"is\":\"1\",\"text\":\"None.\"},"
+                               "{\"text\":\"${many} and ${many}\"}]";
+    const screenfile_ask ask = {.name = core_str_from_cstr("loans"), .text = file_words(file_kit_block, "\"also\":[\"id\"]", calm)};
+    const screenfile_block *block = screenfile_block_read(desk, &ask);
+    pageblocks_value many = {.name = core_str_from_cstr("many"), .value = core_str_from_cstr("7")};
+    screenfile_now now = {.values = &many, .value_count = 1};
+    CHECK(test, block != NULL);
+    if (block == NULL) return;
+    CHECK_EQ_STR(test, block->words[0].calm, "${many} and ${many}");
+    CHECK_EQ_STR(test, file_calm_now(block, &now, desk->room), "7 and 7");
+    many.value = core_str_from_cstr("1");
+    CHECK_EQ_STR(test, file_calm_now(block, &now, desk->room), "None.");
+    now.tonight = true;
+    CHECK_EQ_STR(test, file_calm_now(block, &now, desk->room), "No other in 1.");
+    now.closed = true;
+    CHECK_EQ_STR(test, file_calm_now(block, &now, desk->room), "Closed.");
+    now.viewer = true;
+    CHECK_EQ_STR(test, file_calm_now(block, &now, desk->room), "Nobody.");
 }
 
 static void t_what_a_block_may_not_say(ctest_t *test) {
@@ -228,6 +301,9 @@ static void t_a_glance_says_what_a_block_reads(ctest_t *test) {
 CTEST_SUITE("screenfile", {"a_block_is_read_whole", t_a_block_is_read_whole},
             {"a_narrow_form_draws_only_the_parts_it_needs", t_a_narrow_form_draws_only_the_parts_it_needs},
             {"what_a_block_may_say", t_what_a_block_may_say},
+            {"which_words_an_empty_block_may_have", t_which_words_an_empty_block_may_have},
+            {"a_calm_text_is_measured_with_the_longest_value", t_a_calm_text_is_measured_with_the_longest_value},
+            {"an_empty_block_says_the_first_case_that_fits", t_an_empty_block_says_the_first_case_that_fits},
             {"what_a_block_may_not_say", t_what_a_block_may_not_say},
             {"what_a_block_may_not_ask_and_draw", t_what_a_block_may_not_ask_and_draw},
             {"money_is_not_for_everybody", t_money_is_not_for_everybody},

@@ -518,6 +518,12 @@ c_library(
 )
 
 c_test(
+    name = "club_unknown_argument_test",
+    srcs = ["tests/club_unknown_argument_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit", "//systems/front/system:table"],
+)
+
+c_test(
     name = "club_screens_test",
     srcs = ["tests/club_screens_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

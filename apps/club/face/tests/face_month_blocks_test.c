@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "apps/club/face/face_collect_day.h"
-#include "apps/club/face/face_day_words.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/pages.h"
 #include "apps/club/face/reach/face_viewer.h"

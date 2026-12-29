@@ -11,7 +11,8 @@
   "card": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "money", "read": "money.night_tips", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "sources": [{"name": "money", "read": "money.night_tips", "arguments": {"night": {"param": "night"}}, "rows": 1,
+    "words": {"name": "The tips of this night", "area": "the money", "calm": "Nothing is known about the tips of this night."}}],
   "weight": [10, 1152, 20],
   "beside": true,
   "document": [

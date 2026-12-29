@@ -11,7 +11,7 @@
   "card": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "yes", "read": "posting.one_yes", "arguments": {"post": {"param": "thing"}}, "rows": 1, "also": ["id"]}],
+  "sources": [{"name": "yes", "read": "posting.one_yes", "arguments": {"post": {"param": "thing"}}, "rows": 1, "words": {"name": "The approval", "area": "the posts", "calm": [{"when": "closed", "text": "You may not read the posts yet. To read them, tell Claude: \"Give me the role of a reader in posting.\""}, {"text": "Not known who approved this."}]}, "also": ["id"]}],
   "weight": [10, 1408, 15],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "rows"]},

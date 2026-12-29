@@ -116,6 +116,13 @@ static void t_a_moment_before_1970_or_after_2199_has_no_words(ctest_t *test) {
     CHECK(test, words_none(face_words_moment(words, (int64_t)84005 * 86400)));
 }
 
+static void t_a_plain_kind_is_written_for_a_machine(ctest_t *test) {
+    face_words *words = words_begin();
+    CHECK(test, words_are(face_words_told(words, ROWS_PLAIN_DAY, WORDS_TODAY), "2026-12-25"));
+    CHECK(test, words_are(face_words_told(words, ROWS_PLAIN_CLOCK, 1200), "20:00"));
+    CHECK(test, words_are(face_words_told(words, ROWS_PLAIN_MOMENT, words_at(WORDS_TODAY, 22)), "2026-12-25T22:00"));
+}
+
 static void t_the_kind_of_a_column_chooses_the_words(ctest_t *test) {
     face_words *words = words_begin();
     CHECK(test, words_are(face_words_told(words, ROWS_COLUMN_NUMBER, 1200), "1,200"));
@@ -139,4 +146,5 @@ CTEST_SUITE("face_words",
             {"a_clock_has_two_digits_on_both_sides", t_a_clock_has_two_digits_on_both_sides},
             {"a_moment_follows_both_changes_of_summer_time", t_a_moment_follows_both_changes_of_summer_time},
             {"a_moment_before_1970_or_after_2199_has_no_words", t_a_moment_before_1970_or_after_2199_has_no_words},
-            {"the_kind_of_a_column_chooses_the_words", t_the_kind_of_a_column_chooses_the_words})
+            {"the_kind_of_a_column_chooses_the_words", t_the_kind_of_a_column_chooses_the_words},
+            {"a_plain_kind_is_written_for_a_machine", t_a_plain_kind_is_written_for_a_machine})

@@ -101,19 +101,23 @@ static void page_posts_put(char *text, const char *from, const char *into) {
     for (char *place = strstr(text, from); place != NULL; place = strstr(place, from)) memcpy(place, into, strlen(into));
 }
 
-static bool page_posts_same_as_missing(const char *address, const char *token) {
+static void page_posts_without_the_minute(char *text) {
+    static const char now[] = "\"now\":\"";
+    char *place = strstr(text, now);
+    for (place = place == NULL ? text + strlen(text) : place + sizeof now - 1u; *place != '\0' && *place != '"'; place++) *place = '0';
+}
+
+static bool page_posts_like_a_missing_one(const char *address, const char *token) {
     static char invented[PAGE_POSTS_LINK];
     (void)snprintf(invented, sizeof invented, "%s", address);
     page_posts_put(invented, "posts", "pasta");
     if (!posts_kit_look(invented, token)) return false;
+    page_posts_without_the_minute(page_kit_reply);
     memcpy(page_posts_kept, page_kit_reply, sizeof page_posts_kept);
     if (!posts_kit_look(address, token)) return false;
     page_posts_put(page_kit_reply, "posts", "pasta");
+    page_posts_without_the_minute(page_kit_reply);
     return strcmp(page_kit_reply, page_posts_kept) == 0;
-}
-
-static bool page_posts_like_a_missing_one(const char *address, const char *token) {
-    return page_posts_same_as_missing(address, token) || page_posts_same_as_missing(address, token);
 }
 
 static void page_posts_check_closed(ctest_t *test, const char *token) {
@@ -361,14 +365,18 @@ static void t_the_press_stays_where_it_is(ctest_t *test) {
 
 static bool page_posts_tonight_silent(const char *token) {
     if (!posts_kit_look("/", token)) return false;
-    return !page_kit_says("posts are waiting") && !page_kit_says("post is waiting") && !page_kit_says("could not be read");
+    return !page_kit_says("\"posts_count\":") && !page_kit_says("\"to_posts\":") && !page_kit_says("could not be read");
+}
+
+static bool page_posts_tonight_counted(void) {
+    if (page_kit_says("\"posts_count\":0") || page_kit_says("\"posts_count\":null")) return false;
+    return page_kit_says("\"posts_count\":") && page_kit_says("\"to_posts\":\"/posts\"");
 }
 
 static void t_tonight_respects_posts_switch_and_viewer(ctest_t *test) {
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look("/", "page01"));
-    CHECK(test, page_kit_says("posts are waiting") || page_kit_says("post is waiting"));
-    CHECK(test, page_kit_says("\"to\":\"/posts\""));
+    CHECK(test, page_posts_tonight_counted());
     CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");

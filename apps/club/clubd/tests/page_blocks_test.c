@@ -18,8 +18,8 @@ typedef struct blocks_case {
 } blocks_case;
 
 static const char BLOCKS_ON[] = "PAGE_BLOCKS=on\n";
-static const char BLOCKS_AT_BAR[] = "\"position\":\"Bar\"";
-static const char BLOCKS_AT_DOOR[] = "\"position\":\"Door\"";
+static const char BLOCKS_AT_BAR[] = "\"position_name\":\"Bar\"";
+static const char BLOCKS_AT_DOOR[] = "\"position_name\":\"Door\"";
 static const char BLOCKS_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
                                    "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const BLOCKS_CLUB[] = {"Masks and Mirrors", "Velvet Saturday", "Paper Lanterns", "Red Thread", "Owner Example", "Bar Example",

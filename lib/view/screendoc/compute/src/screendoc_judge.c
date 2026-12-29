@@ -24,22 +24,26 @@ static const judge_type judge_types[] = {
     {.type = COMPUTE_CASES, .said = " is a table of words. It takes: ", .name = "a table of words"},
 };
 enum { JUDGE_TYPES = sizeof judge_types / sizeof *judge_types };
+_Static_assert(sizeof judge_types / sizeof *judge_types <= SCREENDOC_FUNCTIONS_MAX, "a refusal names every kind of value");
 
-static core_str_t judge_name_at(const void *list, uint32_t index) {
-    const uint32_t *wanted = list;
-    uint32_t left = index;
-    for (uint32_t place = 0; place < JUDGE_TYPES; place++) {
-        if ((judge_types[place].type & *wanted) == 0) continue;
-        if (left == 0) return core_str_from_cstr(judge_types[place].name);
-        left--;
-    }
-    return core_str_from_cstr("");
-}
+typedef uint32_t (*judge_rule)(const compute_job *job, uint32_t call);
 
-static uint32_t judge_names(uint32_t wanted) {
+static const judge_rule judge_rules[] = {
+    [COMPUTE_BY_FORMAT] = compute_rule_format, [COMPUTE_BY_SUM] = compute_rule_sum,         [COMPUTE_BY_TIMES] = compute_rule_times,
+    [COMPUTE_BY_DIVIDE] = compute_rule_divide, [COMPUTE_BY_SHARE] = compute_rule_share,     [COMPUTE_BY_COMPARE] = compute_rule_compare,
+    [COMPUTE_BY_CHOOSE] = compute_rule_choose, [COMPUTE_BY_PICK] = compute_rule_pick,       [COMPUTE_BY_LIST] = compute_rule_list,
+    [COMPUTE_BY_ALL] = compute_rule_all,
+};
+
+static screendoc_names judge_names(const compute_job *job, uint32_t wanted) {
+    const char **names = job->work->names;
     uint32_t count = 0;
-    for (uint32_t place = 0; place < JUDGE_TYPES; place++) count += (judge_types[place].type & wanted) != 0 ? 1 : 0;
-    return count;
+    for (uint32_t place = 0; place < JUDGE_TYPES; place++) {
+        if ((judge_types[place].type & wanted) == 0) continue;
+        names[count] = judge_types[place].name;
+        count++;
+    }
+    return screendoc_names_text(names, count);
 }
 
 static core_str_t judge_label(const compute_job *job, const compute_node *node) {
@@ -64,7 +68,7 @@ static bool judge_fits(const compute_job *job, const compute_node *node, uint32_
     for (uint32_t place = 0; place < JUDGE_TYPES; place++) {
         if (judge_types[place].type != node->type) continue;
         screendoc_reason reason = {.before = "", .given = judge_label(job, node), .after = judge_types[place].said};
-        reason.names = (screendoc_names){.named = judge_name_at, .list = &wanted, .count = judge_names(wanted)};
+        reason.names = judge_names(job, wanted);
         compute_tell_named(job, reason);
     }
     return false;
@@ -82,7 +86,7 @@ static bool judge_argument(const compute_job *job, uint32_t call, uint32_t place
     const compute_take *take = compute_take_named(function, node->name);
     if (take == NULL) {
         screendoc_reason reason = {.before = "", .given = judge_label(job, node), .after = " is not known. Possible: "};
-        reason.names = compute_names_takes(function);
+        reason.names = compute_names_takes(job, function);
         compute_tell_named(job, reason);
         return false;
     }
@@ -116,7 +120,7 @@ static uint32_t judge_call(const compute_job *job, uint32_t call) {
         if (work->nodes[index].parent == call) sound = judge_argument(job, call, index) && sound;
     }
     if (!sound || !judge_needed(job, call)) return COMPUTE_BROKEN;
-    return function->rule == NULL ? function->gives : function->rule(job, call);
+    return function->rule == COMPUTE_BY_NOTHING ? function->gives : judge_rules[function->rule](job, call);
 }
 
 static uint32_t judge_field(const rows_field *field) {

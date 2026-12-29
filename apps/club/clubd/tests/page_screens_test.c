@@ -33,7 +33,7 @@ typedef struct screens_look_case {
 } screens_look_case;
 
 static bool screens_call(const char *arguments) {
-    return keys_kit_call("page01", "screens", arguments);
+    return keys_kit_call("caller01", "screens", arguments);
 }
 
 static bool screens_try(const char *kind, const char *name, const char *document) {
@@ -56,7 +56,7 @@ static bool screens_keep(uint32_t number) {
 }
 
 static bool screens_start(void) {
-    return page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club();
+    return page_kit_start("PAGE_BLOCKS=on\nPAGE_PRESS=screens\n") && page_kit_club();
 }
 
 static bool screens_shows(const char *address, const char *token, const char *words) {
@@ -78,7 +78,7 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
     static const screens_look_case kept[] = {{"/nights", "page02", "Three nights as a list", "Earlier nights"},
                                              {"/nights", "page01", "Three nights as a list", "not kept"}};
     CHECK(test, screens_start());
-    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "" : keys_kit_reply, "");
+    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "tried" : keys_kit_reply, "tried");
     screens_all(test, built_in, 1);
     CHECK(test, screens_keep(1));
     screens_all(test, kept, sizeof kept / sizeof kept[0]);
@@ -88,31 +88,31 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
 
 static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *test) {
     static const screens_look_case looks[] = {
-        {"/nights?try=1", "page01", "Three nights as a list", "This try is not here"},
-        {"/nights?try=1", "page01", "not kept. Only you and the owners see it here.", "This try is not here"},
-        {"/nights?try=1", "page01", "screens.keep.1", "This try is not here"},
-        {"/nights?try=1", "page02", "This try is not here, or it is not yours.", "Three nights"},
-        {"/nights?try=1", "page02", "Earlier nights", "screens.keep"},
+        {"/nights%3Ftry%3D1", "page01", "Three nights as a list", "This try is not here"},
+        {"/nights%3Ftry%3D1", "page01", "not kept. Only you and the owners see it here.", "This try is not here"},
+        {"/nights%3Ftry%3D1", "page01", "screens.keep.1", "This try is not here"},
+        {"/nights%3Ftry%3D1", "page02", "This try is not here, or it is not yours.", "Three nights"},
+        {"/nights%3Ftry%3D1", "page02", "Earlier nights", "screens.keep"},
         {"/nights", "page01", "Earlier nights", "Three nights"},
     };
     CHECK(test, screens_start());
-    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "" : keys_kit_reply, "");
+    CHECK_EQ_STR(test, screens_try_nights("earlier_nights", "Three nights") ? "tried" : keys_kit_reply, "tried");
     screens_all(test, looks, sizeof looks / sizeof looks[0]);
 }
 
 static void t_a_new_page_with_a_new_block_opens_at_its_address(ctest_t *test) {
     static const screens_look_case looks[] = {
-        {"/own/overview?try=2", "page01", "Short nights as a list", "There is no such page"},
-        {"/own/overview?try=2", "page01", "This is a try of the page", "There is no such page"},
-        {"/own/overview?try=2", "page01", "screens.keep.2", "There is no such page"},
-        {"/own/overview?try=2", "page01", "Overview", "There is no such page"},
-        {"/own/overview?try=2", "page02", "There is no such page for you.", "Short nights"},
+        {"/own/overview%3Ftry%3D2", "page01", "Short nights as a list", "There is no such page"},
+        {"/own/overview%3Ftry%3D2", "page01", "This is a try of the page", "There is no such page"},
+        {"/own/overview%3Ftry%3D2", "page01", "screens.keep.2", "There is no such page"},
+        {"/own/overview%3Ftry%3D2", "page01", "Overview", "There is no such page"},
+        {"/own/overview%3Ftry%3D2", "page02", "There is no such page for you.", "Short nights"},
         {"/own/overview", "page01", "There is no such page for you.", "Short nights"},
     };
     CHECK(test, screens_start());
     CHECK(test, screens_try_nights("short_nights", "Short nights"));
     CHECK(test, screens_keep(1));
-    CHECK(test, screens_try("page", "overview", screens_page));
+    CHECK_EQ_STR(test, screens_try("page", "overview", screens_page) ? "tried" : keys_kit_reply, "tried");
     CHECK(test, !screens_keep(2));
     CHECK(test, strstr(keys_kit_reply, "needs an owner's own yes") != NULL);
     screens_all(test, looks, sizeof looks / sizeof looks[0]);
@@ -135,7 +135,7 @@ static void t_a_block_of_owners_never_reaches_a_colleague(ctest_t *test) {
         {"/nights", "page02", "Earlier nights", "door_sum"},
     };
     CHECK(test, screens_start());
-    CHECK(test, screens_try("block", "door_sum", screens_sum));
+    CHECK_EQ_STR(test, screens_try("block", "door_sum", screens_sum) ? "tried" : keys_kit_reply, "tried");
     CHECK(test, screens_keep(1));
     CHECK(test, screens_kept_nights("{\"block\":\"earlier_nights\"},{\"block\":\"door_sum\"}"));
     screens_all(test, looks, sizeof looks / sizeof looks[0]);

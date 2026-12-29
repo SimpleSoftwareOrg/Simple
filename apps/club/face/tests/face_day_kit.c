@@ -3,8 +3,6 @@
 #include <string.h>
 
 #include "apps/club/face/face_collect_posts.h"
-#include "apps/club/face/face_day_words.h"
-#include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/tests/face_money_stage.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "apps/club/screens/clubd_program.h"
@@ -65,17 +63,12 @@ static const void *kit_state(void *context, const char *name, size_t bytes) {
     return held == NULL && kit->has_posts ? face_posts_stage_state(NULL, name, bytes) : held;
 }
 
-static const pageblocks_words *kit_posts_words(const face_day_kit *kit, const char *name) {
+static screenfile_now kit_words_now(const face_day_kit *kit, const pageblocks_block *block) {
     face_day_kit *own = &kit_one;
     const face_day_from from = {.context = own, .state = kit_state, .scratch = &kit_scratch};
-    const face_day_ask ask = {.person = kit->person.person, .owner = (kit->person.flags & MAY_IS_OWNER) != 0};
-    return face_posts_words_of(name, face_reads_posts(&from, &ask));
-}
-
-static const pageblocks_words *kit_own_words(const face_day_kit *kit, const char *name) {
-    if (strcmp(name, "my_shifts") == 0) return &kit->words;
-    if (strcmp(name, "coming") == 0 && kit->later[0] == '1') return face_words_coming_later;
-    return kit_posts_words(kit, name);
+    const face_day_ask ask = {.now_utc = kit->ask.now_utc, .person = kit->person.person, .owner = (kit->person.flags & MAY_IS_OWNER) != 0};
+    return (screenfile_now){.values = block->values, .value_count = block->value_count, .closed = !face_reads_posts(&from, &ask),
+                            .tonight = kit->tonight_drawn && face_day_works_tonight(&from, &ask)};
 }
 
 static bool kit_plan_block(const face_day_kit *kit, uint32_t index, uint32_t wide, pageblocks_plan *plan) {
@@ -85,13 +78,15 @@ static bool kit_plan_block(const face_day_kit *kit, uint32_t index, uint32_t wid
     const screenfile_block *found = kit_block(&desk, kit->names[index], kit->may_press ? form | SCREENFILE_PRESSED : form);
     pageblocks_block *block = &plan->blocks[index];
     if (found == NULL) return false;
-    *block = (pageblocks_block){.bound = &found->bound, .words = kit_own_words(kit, kit->names[index]), .key = core_str_from_cstr(keys[index]),
+    *block = (pageblocks_block){.bound = &found->bound, .key = core_str_from_cstr(keys[index]),
                                 .title = core_str_from_cstr(found->row.title), .self_titled = found->row.self_titled, .quiet = found->row.quiet,
                                 .card = found->row.card, .beside = found->row.beside, .aside = found->row.aside};
     block->values[0] = (pageblocks_value){.name = core_str_from_cstr("days"), .value = core_str_from_cstr(kit->days)};
     block->values[1] = (pageblocks_value){.name = core_str_from_cstr("rows"), .value = core_str_from_cstr(kit->rows)};
     block->values[2] = (pageblocks_value){.name = core_str_from_cstr("later"), .value = core_str_from_cstr(kit->later)};
     block->value_count = 3;
+    const screenfile_now now = kit_words_now(kit, block);
+    block->words = screenfile_words_now(found, &now, plan->room);
     return true;
 }
 
@@ -163,7 +158,6 @@ face_day_kit *face_day_kit_begin(const char *block) {
     kit->rows = "5";
     kit->later = "0";
     kit_rules(kit);
-    kit->words = face_words_my_shifts[0];
     face_day_kit_block(kit, block);
     return kit;
 }
@@ -185,24 +179,19 @@ static bool kit_head(face_day_kit *kit) {
            words_clock_text(kit->ask.now_utc, VENUE_CALENDAR_UTC_OFFSET_S, kit->clock, sizeof kit->clock) > 0;
 }
 
-static bool kit_words(face_day_kit *kit) {
-    const face_day_from from = {.context = kit->stage, .state = face_day_stage_state, .scratch = &kit_scratch};
-    const face_day_ask day = {.now_utc = kit->ask.now_utc, .person = kit->person.person};
+static bool kit_days(face_day_kit *kit) {
     core_buf_t days;
-    core_buf_t calm;
     memset(kit->days, 0, sizeof kit->days);
-    memset(kit->calm, 0, sizeof kit->calm);
-    if (!core_buf_init(&days, kit->days, sizeof kit->days - 1) || !core_buf_init(&calm, kit->calm, sizeof kit->calm - 1)) return false;
+    if (!core_buf_init(&days, kit->days, sizeof kit->days - 1)) return false;
     core_buf_put_u64(&days, kit->nights);
-    kit->words.calm = kit->calm;
-    return face_day_no_shift(kit->nights, kit->tonight_drawn && face_day_works_tonight(&from, &day), &calm);
+    return !core_buf_overflow(&days);
 }
 
 bool face_day_kit_run(face_day_kit *kit) {
     pageblocks_turn turn = PAGEBLOCKS_MORE;
     core_buf_t lines;
     memset(kit_lines, 0, sizeof kit_lines);
-    if (!kit_words(kit) || !kit_head(kit)) return false;
+    if (!kit_days(kit) || !kit_head(kit)) return false;
     if (!core_buf_init(&lines, kit_lines, sizeof kit_lines) || !pageblocks_open(&kit_look, kit_arena, sizeof kit_arena)) return false;
     if (!pageblocks_begin(&kit_look, &kit->ask, &kit->asks)) return false;
     for (uint32_t step = 0; step < DAY_KIT_STEPS && turn == PAGEBLOCKS_MORE; step++) turn = pageblocks_step(&kit_look, &lines);
