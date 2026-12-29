@@ -373,24 +373,6 @@ static void plan_note(const clubd_plan_facts *facts, blockpage_page *page) {
     page->note_count = 1;
 }
 
-static bool plan_value_is(const pageblocks_block *block, const char *name, const char *value) {
-    for (uint32_t index = 0; index < block->value_count; index++) {
-        const pageblocks_value *held = &block->values[index];
-        if (core_str_eq(held->name, core_str_from_cstr(name))) return core_str_eq(held->value, core_str_from_cstr(value));
-    }
-    return false;
-}
-
-static uint32_t plan_days(const pageblocks_block *block) {
-    uint32_t days = 0;
-    for (uint32_t index = 0; index < block->value_count; index++) {
-        const pageblocks_value *held = &block->values[index];
-        if (!core_str_eq(held->name, core_str_from_cstr("days"))) continue;
-        for (size_t place = 0; place < held->value.len; place++) days = days * 10 + ((unsigned char)held->value.ptr[place] - '0');
-    }
-    return days;
-}
-
 static bool plan_viewer_words(pageblocks_block *block, const char *name) {
     if (plan_named(name, "my_shifts")) block->words = face_words_viewer_shifts;
     if (plan_named(name, "must_read")) block->words = face_words_viewer_must_read;
@@ -400,9 +382,9 @@ static bool plan_viewer_words(pageblocks_block *block, const char *name) {
 static void plan_block_words(pageblocks_block *block, const char *name, uint32_t place, const clubd_plan_facts *facts) {
     core_buf_t calm;
     if (facts->viewer && plan_viewer_words(block, name)) return;
-    if (plan_named(name, "coming") && plan_value_is(block, "later", "1")) block->words = face_words_coming_later;
+    if (plan_named(name, "coming") && clubd_page_block_is(block, "later", "1")) block->words = face_words_coming_later;
     if (!plan_named(name, "my_shifts") || !core_buf_init(&calm, plan_now.calm_text[place], PLAN_CALM_BYTES)) return;
-    if (!face_day_no_shift(plan_days(block), facts->works_tonight, &calm)) return;
+    if (!face_day_no_shift(clubd_page_block_days(block), facts->works_tonight, &calm)) return;
     plan_now.calm[place] = face_words_my_shifts[0];
     plan_now.calm[place].calm = core_buf_cstr(&calm);
     block->words = &plan_now.calm[place];

@@ -52,5 +52,7 @@ __attribute__((warn_unused_result)) bool clubd_page_month(const pageaddress *add
 __attribute__((warn_unused_result)) core_str_t clubd_page_month_title(const char *month, char *place, size_t capacity);
 __attribute__((warn_unused_result)) const club_area *clubd_page_area(uint32_t step, bool money);
 void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
+__attribute__((warn_unused_result)) bool clubd_page_block_is(const pageblocks_block *block, const char *name, const char *value);
+__attribute__((warn_unused_result)) uint32_t clubd_page_block_days(const pageblocks_block *block);
 
 #endif

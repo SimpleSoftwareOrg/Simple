@@ -13,7 +13,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3 };
+enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3, CLUBD_PAGE_DECIMAL = 10 };
 
 static char ways_back[WAYS_BACK_BYTES];
 
@@ -111,7 +111,8 @@ core_str_t clubd_page_month_title(const char *month, char *place, size_t capacit
 }
 
 const club_area *clubd_page_area(uint32_t step, bool money) {
-    static const uint8_t behind_money[CLUB_AREAS] = {0, 1, 3, 4, 2, 5, 6};
+    static const uint8_t behind_money[CLUB_AREAS] = {
+        CLUB_AREA_TONIGHT, CLUB_AREA_NIGHTS, CLUB_AREA_MONEY, CLUB_AREA_BAR, CLUB_AREA_SHIFTS, CLUB_AREA_KNOWHOW, CLUB_AREA_POSTS};
     return &club_areas[money ? behind_money[step] : step];
 }
 
@@ -166,4 +167,22 @@ void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan 
         if (blockpage_says(core_buf_str(&title))) plan->page.title = core_buf_str(&title);
     }
     clubd_page_night_ways(&info, plan, room);
+}
+
+bool clubd_page_block_is(const pageblocks_block *block, const char *name, const char *value) {
+    for (uint32_t index = 0; index < block->value_count; index++) {
+        const pageblocks_value *held = &block->values[index];
+        if (core_str_eq(held->name, core_str_from_cstr(name))) return core_str_eq(held->value, core_str_from_cstr(value));
+    }
+    return false;
+}
+
+uint32_t clubd_page_block_days(const pageblocks_block *block) {
+    uint32_t days = 0;
+    for (uint32_t index = 0; index < block->value_count; index++) {
+        const pageblocks_value *held = &block->values[index];
+        if (!core_str_eq(held->name, core_str_from_cstr("days"))) continue;
+        for (size_t place = 0; place < held->value.len; place++) days = days * CLUBD_PAGE_DECIMAL + ((unsigned char)held->value.ptr[place] - '0');
+    }
+    return days;
 }
