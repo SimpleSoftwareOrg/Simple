@@ -91,8 +91,8 @@ static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lo
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
 
-static bool drop_delivery(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool drop_delivery(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     return delivery != NULL;
 }
 

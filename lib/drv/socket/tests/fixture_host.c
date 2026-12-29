@@ -166,11 +166,11 @@ drv socket_kit_port(void) {
     return sock_driver(&kit_sock);
 }
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     kit_outlets++;
     kit_outlets_again += delivery->again ? 1u : 0u;
-    return drvloop_deliver(&socket_kit_loop, delivery);
+    return drvloop_take(&socket_kit_loop, delivery);
 }
 
 static evhost_config host_config(void) {

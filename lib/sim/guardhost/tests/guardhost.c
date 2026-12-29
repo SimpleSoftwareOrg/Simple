@@ -69,6 +69,11 @@ static bool driver_ready(drv *port) {
     return true;
 }
 
+static bool guardhost_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    drv port = drvclock_driver(&clock_driver);
+    return port.take(outlet->context, delivery);
+}
+
 bool guardhost_open(void) {
     static evhost_config config;
     drv port;
@@ -79,7 +84,7 @@ bool guardhost_open(void) {
     config = (evhost_config){
         .application = &guardhost_application, .files = guardhost_files(), .file_name = core_str_from_cstr("events"),
         .lock = {.ops = &lock_ops}, .lock_key = core_str_from_cstr("events.lock"), .wall = simclock_wall_port(&time_now),
-        .random = simrng_port(&numbers), .outlet = {.context = port.self, .deliver = port.take}, .guard = &guard,
+        .random = simrng_port(&numbers), .outlet = {.context = port.self, .deliver = guardhost_deliver}, .guard = &guard,
         .tables = guardhost_tables(&room), .memory = {.bytes = room.memory, .size = sizeof room.memory},
         .scratch = room.scratch, .scratch_bytes = sizeof room.scratch, .group_bytes = GUARDHOST_GROUP_BYTES,
         .window_bytes = GUARDHOST_WINDOW_BYTES, .block_bytes = BLOCK_BYTES, .group_steps = GROUP_STEPS,

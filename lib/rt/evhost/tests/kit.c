@@ -148,6 +148,7 @@ static void damage_then_push(void) {
 static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
     if (kit_outlet.run_and_close) {
         kit_outlet.ran_inside = evhost_run(&kit_host, NULL);
+        evhost_stop(&kit_host);
         evhost_close(&kit_host);
     }
     if (kit_outlet.check_states) seen->states_folded = kit_states_match();
@@ -161,9 +162,9 @@ static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
     if (kit_outlet.push_unknown) kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE + delivery->head.seq, ACT_QUIET);
 }
 
-static bool kit_deliver(void *context, const evhost_delivery *delivery) {
+static bool kit_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     kit_seen *seen = &kit_outlet.seen[kit_outlet.count % KIT_SEEN];
-    (void)context;
+    (void)outlet;
     remember_delivery(seen, delivery);
     kit_outlet.count++;
     act_inside(delivery, seen);

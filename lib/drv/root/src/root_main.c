@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include <signal.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -38,8 +39,15 @@ static root_production production;
 static volatile sig_atomic_t stop_asked;
 
 static void on_signal(int signal_number) {
+    (void)signal_number;
     stop_asked = 1;
-    (void)signal(signal_number, on_signal);
+}
+
+static void catch_signals(void) {
+    struct sigaction action = {.sa_handler = on_signal};
+    (void)sigemptyset(&action.sa_mask);
+    (void)sigaction(SIGTERM, &action, NULL);
+    (void)sigaction(SIGINT, &action, NULL);
 }
 
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
@@ -132,7 +140,6 @@ int32_t root_main(const root_config *config, int32_t count, char **words) {
         return ROOT_EXIT_FAILED;
     }
     stop_asked = 0;
-    (void)signal(SIGTERM, on_signal);
-    (void)signal(SIGINT, on_signal);
+    catch_signals();
     return root_run(&production.world, &production.memory, config, &given);
 }

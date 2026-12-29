@@ -59,8 +59,8 @@ static bool lock_held(void *context) {
     return true;
 }
 
-static bool deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }

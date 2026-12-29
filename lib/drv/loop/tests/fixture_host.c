@@ -26,6 +26,8 @@ typedef struct fx_room {
     _Alignas(8) unsigned char scratch[FX_SCRATCH_BYTES];
 } fx_room;
 
+static const evhost_wait_kind calm_waits[] = {{.system = CALM, .kind = CALM_ASK}};
+
 fixture_settings fx_settings;
 drvloop fx_loop;
 evhost loop_fx_host;
@@ -143,6 +145,10 @@ static evhost_config host_config(void) {
     config.refusal_limit = fx_settings.refusal_limit;
     config.reserve_bytes = drain_bound();
     config.check_states = fx_settings.check_states;
+    if (!fx_settings.calm_waits) return config;
+    config.wait_kinds = calm_waits;
+    config.wait_kind_count = 1;
+    config.reserve_bytes = evhost_drain_bytes(&config);
     return config;
 }
 

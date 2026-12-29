@@ -14,8 +14,18 @@ bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx) {
     }
     p->sys = sys;
     p->sys_ctx = sys_ctx;
+    p->watch = NULL;
     p->deadline_ms = PORTS_NO_DEADLINE;
     p->fd = -1;
+    return true;
+}
+
+bool pnet_init_watched(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx, const pnet_watch_t *watch) {
+    if (watch == NULL || watch->clock.ops == NULL || watch->clock.ops->now_ms == NULL || watch->known == NULL ||
+        watch->said == NULL || !pnet_init(p, sys, sys_ctx)) {
+        return false;
+    }
+    p->watch = watch;
     return true;
 }
 
@@ -25,12 +35,25 @@ bool pnet_is_open(const pnet_t *p) { return p != NULL && p->fd >= 0; }
 
 int pnet_fd(const pnet_t *p) { return pnet_is_open(p) ? (int)p->fd : -1; }
 
+static uint64_t now_of(const pnet_t *p) {
+    if (p->watch != NULL) {
+        return p->watch->clock.ops->now_ms(p->watch->clock.ctx);
+    }
+    return p->sys->now_ms(p->sys_ctx);
+}
+
+static void say(const pnet_t *p, pnet_step_t step, const pnet_addr_t *addr) {
+    if (p->watch != NULL) {
+        p->watch->said(p->watch->ctx, step, addr);
+    }
+}
+
 /* WAIT of the header: ready (PNET_OK), PNET_E_TIMEOUT or PNET_E_NET. */
 static pnet_rc_t wait_fd(const pnet_t *p, int fd, uint32_t events, uint64_t deadline_ms) {
     for (;;) {
         int64_t timeout_ms = -1;
         if (deadline_ms != PORTS_NO_DEADLINE) {
-            uint64_t t = p->sys->now_ms(p->sys_ctx);
+            uint64_t t = now_of(p);
             if (t >= deadline_ms) {
                 return PNET_E_TIMEOUT;
             }
@@ -56,6 +79,7 @@ static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, 
         return PNET_E_NET;
     }
     int fd = (int)s;
+    say(p, PNET_TRYING, a);
     int64_t c = p->sys->connect(p->sys_ctx, fd, a, port);
     pnet_rc_t rc = PNET_E_NET;
     if (c == 0) {
@@ -67,6 +91,7 @@ static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, 
         }
     }
     if (rc == PNET_OK) {
+        say(p, PNET_REACHED, a);
         *fd_out = fd;
     } else {
         (void)p->sys->close(p->sys_ctx, fd);
@@ -86,6 +111,21 @@ static bool copy_host(char *name, core_str_t host) {
     return true;
 }
 
+/* The addresses to try, at most PNET_ADDR_MAX; false when there is none. */
+static bool find_addrs(const pnet_t *p, const char *name, pnet_addr_t *addrs, size_t *n) {
+    const pnet_addr_t *known = p->watch != NULL ? p->watch->known(p->watch->ctx, name) : NULL;
+    bool found = true;
+    *n = 1u;
+    if (known != NULL) {
+        addrs[0] = *known;
+    } else {
+        say(p, PNET_LOOKING, NULL);
+        found = p->sys->resolve(p->sys_ctx, name, addrs, PNET_ADDR_MAX, n) >= 0 && *n > 0u;
+    }
+    say(p, PNET_FOUND, NULL);
+    return found;
+}
+
 pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms) {
     char name[PNET_HOST_MAX + 1u];
     pnet_addr_t addrs[PNET_ADDR_MAX];
@@ -97,10 +137,10 @@ pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadl
     if (p->fd >= 0) {
         return PNET_E_OPEN;
     }
-    if (deadline_ms != PORTS_NO_DEADLINE && p->sys->now_ms(p->sys_ctx) >= deadline_ms) {
+    if (deadline_ms != PORTS_NO_DEADLINE && now_of(p) >= deadline_ms) {
         return PNET_E_TIMEOUT;
     }
-    if (p->sys->resolve(p->sys_ctx, name, addrs, PNET_ADDR_MAX, &n) < 0 || n == 0u) {
+    if (!find_addrs(p, name, addrs, &n)) {
         return PNET_E_NET;
     }
     for (size_t i = 0; i < n; i++) {
