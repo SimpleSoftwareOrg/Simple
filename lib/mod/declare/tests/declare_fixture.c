@@ -131,8 +131,8 @@ static void fill_many(void) {
         (void)snprintf(many_names[index], BENCH_NAME_BYTES, "tool_%02u", (unsigned)index);
         many_tools[index] = (declare_tool){.name = many_names[index], .title = "Many", .description = "One of many.",
                                            .schema = list_schema, .annotations = 0};
-        give_digest((uint16_t)index);
     }
+    for (uint16_t row = 0; row < BENCH_MANY_TOOLS; row++) give_digest(row);
 }
 
 static const declare_tool bad_tools[] = {
