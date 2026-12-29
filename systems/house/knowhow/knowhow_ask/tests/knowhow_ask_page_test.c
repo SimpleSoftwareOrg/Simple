@@ -168,16 +168,23 @@ static bool both_confirm(uint32_t article, uint32_t version) {
     return bench_done_is(KNOWHOW_TOOL_READ, BENCH_STAFF, both_asked, wanted);
 }
 
-static void both_test_what_the_page_asks_to_say_confirms_the_reading(ctest_t *test) {
+static uint32_t both_waiting(uint32_t article, bool *waits) {
     uint32_t ids[BOTH_IDS] = {0};
+    uint32_t count = both_page_ids(BENCH_STAFF, true, ids);
+    *waits = both_holds(ids, count, article);
+    return count;
+}
+
+static void both_test_what_the_page_asks_to_say_confirms_the_reading(ctest_t *test) {
+    bool waits = false;
     CHECK(test, both_seed());
     uint32_t article = both_articles[1];
-    uint32_t before = both_page_ids(BENCH_STAFF, true, ids);
-    CHECK(test, both_page_asks(1, 1) && both_found_by_title(1) && both_holds(ids, before, article));
+    uint32_t before = both_waiting(article, &waits);
+    CHECK(test, waits && both_page_asks(1, 1) && both_found_by_title(1));
     CHECK(test, both_confirm(article, 1));
     CHECK(test, both_page_is_done(article));
-    CHECK_EQ_U64(test, both_page_ids(BENCH_STAFF, true, ids), before - 1);
-    CHECK(test, !both_holds(ids, before - 1, article));
+    CHECK_EQ_U64(test, both_waiting(article, &waits), before - 1);
+    CHECK(test, !waits);
 }
 
 static void both_test_a_new_version_asks_again_and_the_old_one_no_longer_counts(ctest_t *test) {
