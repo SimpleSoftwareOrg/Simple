@@ -36,6 +36,8 @@ static const ev_subsystem screens_subsystems[] = {
 
 static const ev_kind_ref screens_inputs[] = {{SCREENS_CLOCK_TICK, &clock_tick_entry}};
 
+static const ev_kind_ref screens_outlets[] = {{SCREENS_CLOCK_WAKE, &clock_wake_entry}};
+
 const ev_system screens_system = {
     .name = "screens",
     .subsystems = screens_subsystems,
@@ -45,6 +47,8 @@ const ev_system screens_system = {
     .shared_count = SCREENS_SHARED_INSTANCES,
     .inputs = screens_inputs,
     .input_count = sizeof screens_inputs / sizeof screens_inputs[0],
+    .outlets = screens_outlets,
+    .outlet_count = sizeof screens_outlets / sizeof screens_outlets[0],
     .step_bytes = SCREENS_STEP_BYTES,
     .inbox_bytes = SCREENS_INBOX_BYTES,
     .inbox_inputs = SCREENS_INBOX_INPUTS,

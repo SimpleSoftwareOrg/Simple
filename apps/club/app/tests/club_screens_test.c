@@ -11,7 +11,7 @@
 #include "systems/front/system/front_table.h"
 #include "systems/screens/book/screens_ask/screens_club.h"
 
-enum { TEXT_BYTES = 32768, REPLY_BYTES = 65536, BEFORE_SYSTEMS = 8, BEFORE_ROUTES = CLUB_ROUTES - 9, BEFORE_BINDINGS = CLUB_BINDINGS - 2 };
+enum { TEXT_BYTES = 32768, REPLY_BYTES = 65536, BEFORE_SYSTEMS = 8, BEFORE_ROUTES = CLUB_ROUTES - 9, BEFORE_BINDINGS = CLUB_BINDINGS - 3 };
 enum { BEFORE_ACTIONS = FRONT_ACTIONS - SCREENS_TOOLS, BEFORE_BINDS = FRONT_SERVE_BINDS + FRONT_BLOB_BINDS - 1, SERVE = 1, DECLARE = 5 };
 
 typedef struct club_before {

@@ -8,7 +8,7 @@
 #include "systems/front/system/front_table.h"
 
 enum {
-    CLUB_SIX_SYSTEMS = 6, CLUB_SIX_ROUTES = CLUB_ROUTES - 40, CLUB_SIX_BINDINGS = CLUB_BINDINGS - 44
+    CLUB_SIX_SYSTEMS = 6, CLUB_SIX_ROUTES = CLUB_ROUTES - 40, CLUB_SIX_BINDINGS = CLUB_BINDINGS - 45
 };
 
 typedef struct club_six {

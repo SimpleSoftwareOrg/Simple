@@ -1,9 +1,9 @@
 system 9 screens
 catalog screens 0 rt 3
-catalog screens 1 screens.book 7
+catalog screens 1 screens.book 8
 catalog screens 15 screens.foreign 7
-route screens screens.book 5 call.reply front front.mcp 26 call.reply
-route screens screens.book 6 declare.row front front.mcp 27 declare.row
+route screens screens.book 6 call.reply front front.mcp 26 call.reply
+route screens screens.book 7 declare.row front front.mcp 27 declare.row
 declare screens 9 1 tool 0 list_screens
 declare screens 9 1 tool 1 show_screen
 declare screens 9 1 tool 2 get_screens_guide

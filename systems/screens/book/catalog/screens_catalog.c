@@ -2,7 +2,7 @@
 
 static const ev_entry *const screens_entries[] = {
     &screenbook_tried_entry, &screenbook_kept_entry, &screenbook_dropped_entry, &clock_tick_entry,
-    &call_asked_entry,       &call_reply_entry,      &declare_row_entry};
+    &clock_wake_entry,       &call_asked_entry,      &call_reply_entry,         &declare_row_entry};
 
 static const ev_catalog *const screens_libraries[] = {&screenbook_library, &clock_library, &call_library, &declare_library};
 
