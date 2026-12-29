@@ -407,6 +407,7 @@
 1	0	discarded-result	//lib/drv/proc:proc_kit	lib/drv/proc/tests/kit_host.c	simproc_program_add	{}
 1	0	discarded-result	//lib/drv/proc:proc_kit	lib/drv/proc/tests/kit_lab.c	kit_put	{}
 1	0	discarded-result	//lib/drv/root:root	lib/drv/root/src/root_keydir.c	entry_removed	{}
+2	0	discarded-result	//lib/drv/root:root	lib/drv/root/src/root_main.c	posix_signal_catch	{}
 1	0	discarded-result	//lib/drv/root:root_beat_kit	lib/drv/root/tests/fixture_beat.c	ev_reserve	{}
 1	0	discarded-result	//lib/drv/root:root_beat_kit	lib/drv/root/tests/fixture_beat.c	plis_init	{}
 1	0	discarded-result	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c	fx_listener_init	{}
@@ -3086,6 +3087,7 @@
 1	0	fnptr-not-constant	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_run.c	note_slow_turn	{"callback":"drvloop_slow_port.say","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_run.c	turn_one	{"callback":"drv.turn","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_run.c	wait_for_watches	{"source":"mutable"}
+1	0	fnptr-not-constant	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_drivers.c	fake_take	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_drivers.c	fake_turn	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	fx_file	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	fx_file_size	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
@@ -3441,15 +3443,6 @@
 1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_late	{"callback":"ports_clock_ops_t.now_ms","source":"port"}
 1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	run	{"callback":"ports_stream_ops_t.close","source":"port"}
 1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	wall_seconds	{"callback":"ports_wall_ops_t.now_utc","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_close	{"callback":"pnet_sys_t.close","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_connect	{"callback":"pnet_sys_t.connect","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_now	{"callback":"ports_clock_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_poll	{"callback":"pnet_sys_t.poll","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_recv	{"callback":"pnet_sys_t.recv","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_resolve	{"callback":"pnet_sys_t.resolve","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_send	{"callback":"pnet_sys_t.send","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_so_error	{"callback":"pnet_sys_t.so_error","source":"port"}
-1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_socket	{"callback":"pnet_sys_t.socket","source":"port"}
 1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/open.c	attempt	{"callback":"ports_stream_ops_t.connect","source":"port"}
 1	0	fnptr-not-constant	//lib/io/httpsx:httpsx	lib/io/httpsx/src/phase.c	phase_now	{"callback":"ports_clock_ops_t.now_ms","source":"port"}
 1	0	fnptr-not-constant	//lib/io/osal:osal	lib/io/osal/src/osal.c	apply_fifo	{"callback":"osal_sys_t.rt_prio_get","source":"port"}
@@ -3526,17 +3519,19 @@
 1	0	fnptr-not-constant	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_wait	{"callback":"plis_sys_t.wait_readable","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_wait_conn	{"callback":"plis_sys_t.wait_fd","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_wait_some	{"callback":"plis_sys_t.wait_readable","source":"port"}
+1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	end_connect	{"callback":"pnet_sys_t.so_error","source":"port"}
+1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	find_addrs	{"callback":"pnet_sys_t.resolve","source":"port"}
+1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	find_addrs	{"callback":"pnet_watch_t.known","source":"port"}
+1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	now_of	{"callback":"pnet_sys_t.now_ms","source":"port"}
+1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	now_of	{"callback":"ports_clock_ops_t.now_ms","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_close	{"callback":"pnet_sys_t.close","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"callback":"pnet_sys_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"callback":"pnet_sys_t.resolve","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"callback":"pnet_sys_t.recv","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"callback":"pnet_sys_t.recv","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"callback":"pnet_sys_t.send","source":"port"}
+1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	say	{"callback":"pnet_watch_t.said","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"callback":"pnet_sys_t.close","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"callback":"pnet_sys_t.connect","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"callback":"pnet_sys_t.so_error","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"callback":"pnet_sys_t.socket","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	wait_fd	{"callback":"pnet_sys_t.now_ms","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	wait_fd	{"callback":"pnet_sys_t.poll","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_apply_one	{"callback":"pproc_sys_t.setrlimit","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_close_loop	{"callback":"pproc_sys_t.close","source":"port"}
@@ -3776,6 +3771,7 @@
 1	0	fnptr-not-constant	//lib/sim/fleetsim:fleetsim_kit	lib/sim/fleetsim/tests/fleetkit.c	fleetkit_boot_of_box	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
 1	0	fnptr-not-constant	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep_ledger.c	fleetsweep_end_file	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
 1	0	fnptr-not-constant	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep_plant.c	sync_started	{"callback":"ports_kfs_ops_t.replace","source":"port"}
+1	0	fnptr-not-constant	//lib/sim/guardhost:guardhost	lib/sim/guardhost/tests/guardhost.c	guardhost_deliver	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/sim/guardhost:guardhost	lib/sim/guardhost/tests/guardhost.c	guardhost_seconds	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_clock.c	instance_gap	{"callback":"clockwake_probe.need","source":"port"}
 1	0	fnptr-not-constant	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_clock.c	wall_us	{"callback":"ports_wall_ops_t.now_utc","source":"port"}
@@ -4211,6 +4207,7 @@
 1	0	kept-stack-address	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c	t_wall_sec_overflow_is_unsynced	{"callee":"start_wall","into":"static storage","parameter":2,"path":["lib/io/posix_clock/tests/clock_test.c t_wall_sec_overflow_is_unsynced","lib/io/posix_clock/tests/clock_test.c start_wall","lib/io/posix_clock/tests/clock_test.c load"]}
 1	0	kept-stack-address	//lib/io/posix_flock:steps_test	lib/io/posix_flock/tests/steps_test.c	t_a_table_with_a_hole_is_refused	{"callee":"pflock_init","into":"static storage","parameter":2,"path":["lib/io/posix_flock/tests/steps_test.c t_a_table_with_a_hole_is_refused","lib/io/posix_flock/src/flock.c pflock_init"]}
 1	0	kept-stack-address	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kfs_args_test.c	t_open_rejects_a_table_with_a_null_entry	{"callee":"posix_fs_open","into":"static storage","parameter":2,"path":["lib/io/posix_fs/tests/kfs_args_test.c t_open_rejects_a_table_with_a_null_entry","lib/io/posix_fs/src/posix_fs.c posix_fs_open"]}
+1	0	kept-stack-address	//lib/io/posix_net:watch_test	lib/io/posix_net/tests/watch_test.c	t_a_watch_without_a_part_is_refused	{"callee":"pnet_init_watched","into":"static storage","parameter":4,"path":["lib/io/posix_net/tests/watch_test.c t_a_watch_without_a_part_is_refused","lib/io/posix_net/src/net.c pnet_init_watched"]}
 1	0	kept-stack-address	//lib/io/posix_rand:rand_test	lib/io/posix_rand/tests/rand_test.c	t_other_errors_fail_closed_at_once	{"callee":"start","into":"static storage","parameter":2,"path":["lib/io/posix_rand/tests/rand_test.c t_other_errors_fail_closed_at_once","lib/io/posix_rand/tests/rand_test.c start"]}
 1	0	kept-stack-address	//lib/io/posix_twin:ptwin_steps_test	lib/io/posix_twin/tests/ptwin_steps_test.c	t_a_table_with_a_hole_is_refused	{"callee":"ptwin_open","into":"static storage","parameter":2,"path":["lib/io/posix_twin/tests/ptwin_steps_test.c t_a_table_with_a_hole_is_refused","lib/io/posix_twin/src/twin.c ptwin_open"]}
 1	0	kept-stack-address	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"callee":"run_on_arena","into":"static storage","parameter":1,"path":["lib/io/rs256/src/rs256.c rs256_verify","lib/io/rs256/src/rs256.c run_on_arena"]}

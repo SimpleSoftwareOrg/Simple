@@ -130,7 +130,7 @@
 1	11	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_request_reply_round_trip	{"limit":10}
 1	21	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/connect_test.c	t_init_validates_and_makes_no_seam_call	{"limit":10}
-1	15	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":10}
+1	14	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_init	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":10}
@@ -342,7 +342,6 @@
 1	28	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
 1	29	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":20}
 1	31	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":20}
-1	23	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"limit":20}
 1	22	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	wait_fd	{"limit":20}
 1	33	function-length	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_connect_send_recv_round_trip_v4	{"limit":30}
 1	43	function-length	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":30}
@@ -1130,7 +1129,6 @@
 1	5	parameter-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	ok	{"limit":4}
 1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
 1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
-1	5	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c	memo_resolve	{"limit":4}
 1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
 1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_cond_timedwait	{"limit":4}
@@ -1397,7 +1395,6 @@
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	minor	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/httpsx/src/internal.h	tried_fd	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
@@ -2220,7 +2217,6 @@
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"byte-to-object","source":"void *","target":"rs256_key_t *"}
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
-1	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/memo.c		{"cast":"byte-to-object","source":"void *","target":"httpsx_obj_t *"}
 3	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
 2	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"byte-to-object","source":"void *","target":"pthread_t *"}
