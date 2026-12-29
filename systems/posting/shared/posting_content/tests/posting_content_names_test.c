@@ -466,10 +466,10 @@ static void posting_content_names_the_row_follows_the_post(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_WAITS);
     CHECK(test, posting_content_names_is_written_again());
     posting_content_names_withdraw();
-    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_FINISHED);
+    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_STOPPED);
     CHECK(test, posting_content_names_is_written_again());
     posting_content_names_reject();
-    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_FINISHED);
+    CHECK_EQ_U64(test, posting_content_names_use(), POST_NIGHTS_STOPPED);
 }
 
 CTEST_SUITE("posting_content_names",

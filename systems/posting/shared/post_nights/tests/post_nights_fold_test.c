@@ -125,10 +125,10 @@ static void post_nights_fold_a_full_book_takes_the_row_of_a_finished_post(ctest_
     uint8_t given_up[POST_NIGHTS_ID_BYTES] = {0};
     post_nights_fold_fill(test);
     post_nights_fold_make_id(sought, 107u);
-    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_FINISHED);
+    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_ONLINE);
     post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_DRAFT);
     CHECK(test, !post_nights_fold_take_as(200u, 500));
-    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_FINISHED);
+    post_nights_note_use(&post_nights_fold_book, sought, POST_NIGHTS_ONLINE);
     CHECK(test, post_nights_find(&post_nights_fold_book, sought) != NULL && post_nights_has_room(&post_nights_fold_book, post_nights_fold_post, 500));
     CHECK(test, post_nights_takes_from(&post_nights_fold_book, &(post_nights_fact){.post_id = post_nights_fold_post, .now_utc = 500, .count = 1}, given_up));
     CHECK_EQ_MEM(test, given_up, sizeof given_up, sought, sizeof sought);
@@ -163,10 +163,20 @@ static void post_nights_fold_a_waiting_post_never_gives_its_row(ctest_t *test) {
 
 static void post_nights_fold_a_row_that_is_over_goes_before_a_finished_one(ctest_t *test) {
     post_nights_fold_fill(test);
-    post_nights_fold_use(101u, POST_NIGHTS_FINISHED);
+    post_nights_fold_use(101u, POST_NIGHTS_ONLINE);
     post_nights_fold_book.rows[9].end_utc[0] = 400;
     CHECK_EQ_U64(test, post_nights_fold_given_up(500), 109u);
     post_nights_fold_use(109u, POST_NIGHTS_WAITS);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(500), 101u);
+}
+
+static void post_nights_fold_a_stopped_post_goes_before_one_online(ctest_t *test) {
+    post_nights_fold_fill(test);
+    post_nights_fold_use(101u, POST_NIGHTS_ONLINE);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(500), 101u);
+    post_nights_fold_use(120u, POST_NIGHTS_STOPPED);
+    CHECK_EQ_U64(test, post_nights_fold_given_up(500), 120u);
+    post_nights_fold_use(120u, POST_NIGHTS_DRAFT);
     CHECK_EQ_U64(test, post_nights_fold_given_up(500), 101u);
 }
 
@@ -188,6 +198,7 @@ CTEST_SUITE("post_nights_fold",
             {"a_full_book_takes_the_row_of_a_finished_post", post_nights_fold_a_full_book_takes_the_row_of_a_finished_post},
             {"a_waiting_post_never_gives_its_row", post_nights_fold_a_waiting_post_never_gives_its_row},
             {"a_row_that_is_over_goes_before_a_finished_one", post_nights_fold_a_row_that_is_over_goes_before_a_finished_one},
+            {"a_stopped_post_goes_before_one_online", post_nights_fold_a_stopped_post_goes_before_one_online},
             {"an_empty_list_frees_the_row", post_nights_fold_an_empty_list_frees_the_row},
             {"more_than_eight_changes_nothing", post_nights_fold_more_than_eight_changes_nothing},
             {"a_later_end_is_noted_in_every_row", post_nights_fold_a_later_end_is_noted_in_every_row},

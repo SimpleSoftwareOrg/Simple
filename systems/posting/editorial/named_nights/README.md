@@ -2,7 +2,9 @@
 
 Reads and judges the list of up to 8 calendar nights (`events`) a hand-written post names, and refuses a list whose
 first off night is removed, over, unknown, without a seat in the posting event book, or hidden. A post about one event
-of its own takes no list, a text blob carries no list, and a full book refuses only when at least one night is named, and says what makes room.
+of its own takes no list, a text blob carries no list, and a full book refuses only when at least one night is named, and says what helps:
+write the post without `events`, or wait until the week and the named nights of a watched post are over. A place is not free as soon as a post is
+online, because `week_watch` counts it until then. Withdrawing is named only for a post that is not out: it takes an online message down.
 When the post lost its list because another one needed the room, and one of its nights was not over then or a night of the past changed since
 (`POSTING_BOOK_NAMES_UNKNOWN`), an edit without `events` is refused until a new list or an empty one is given. When all were over
 (`POSTING_BOOK_NAMES_OVER`), the edit is taken. A night without a seat is called one that has no room here, not one that is gone.

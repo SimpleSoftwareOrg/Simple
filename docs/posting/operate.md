@@ -434,11 +434,14 @@ the event, or call `edit` with a list without it. A cancelled event can be named
 A named event that is over does not stop the approval, and a post whose named events are simply over goes out. When such an event is moved out
 of the past, cancelled, hidden or removed after the approval, the post is held. A new name, or another time in the past, holds nothing then.
 There are 32 places for lists. A post keeps its place while it is a draft with an event that is not over, and from its approval until it
-is online, withdrawn or rejected, whatever happens to its events. When no place is free, a list for another post is refused: withdraw a post that
-is no longer needed. A place that is free keeps its list until another post needs it. Then `show` no longer names the events, and `edit` and
+is online, withdrawn or rejected, whatever happens to its events. At most 32 hand-written posts are watched too, with or without a list: each
+one, also when it is online, until its seven days and its named events are over. While 32 are watched, or no place for a list is free, a list
+for another post is refused. Then write the post without `events` (in an edit: `events` as `[]`) and look after its events yourself, or wait
+until the week and the named events of a watched post are over. Withdraw only a post that is not out yet: withdrawing one that is online takes
+its message down. A place that is free keeps its list until another post needs it. Then `show` no longer names the events, and `edit` and
 `approve` of the post without a place ask for `events` again (a new list, or `[]`). They do not ask when all its events were over and nothing in
 the past of the calendar changed since; when something there does change, an approved post of this kind is held, whichever event it was.
-A list of a post that is online is given away too when the place is needed: `alerts` then says nothing more about its named events.
+A list of a post that is online is given away too when the place is needed, after those of withdrawn and rejected posts: `alerts` then says nothing more about its named events.
 Dates that are read: `31.12`, `31/12`, `31 December`, `December 31`, `31 декември`, `31. Dezember`, two joined ones (`28.12-31.12`, `28.12/31.12`)
 and days before or after one month (`30-31.12`, `30./31.12.`, `30 and 31 December`, `January 9 and 10`). Not read: `2030-12-31`, days without
 a month, week days, `30 and 31.12` (only the 31st), and a second day after the month when a word follows it (`January 9 and 10 at the bar`: only the 9th).

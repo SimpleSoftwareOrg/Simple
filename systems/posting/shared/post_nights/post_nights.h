@@ -9,7 +9,8 @@ enum { POST_NIGHTS_ID_BYTES = 16, POST_NIGHTS_MOST = 8, POST_NIGHTS_ROWS = 32, P
 enum {
     POST_NIGHTS_DRAFT = 0,
     POST_NIGHTS_WAITS = 1,
-    POST_NIGHTS_FINISHED = 2
+    POST_NIGHTS_ONLINE = 2,
+    POST_NIGHTS_STOPPED = 3
 };
 
 typedef struct post_nights_row {

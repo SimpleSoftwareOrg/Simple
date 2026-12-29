@@ -16,6 +16,9 @@ post, the public events its week held when its text was written, and says what d
   removed, hidden or cancelled is told, because it holds the post.
 - The row of the named nights follows the post as in the book of `posting_content`: kept from the approval until the post is online, withdrawn or
   rejected. It is also free when the post is watched no longer (`week_watch_expire`), or online without a place here.
+  A free row is given away only for another list; a withdrawn or rejected post gives its row before one that is online.
+- `week_watch_full` counts each watched post, with or without a list, until its seven days and its named nights are over. Being online frees no
+  place, so a new list can be refused while 32 posts that are online are still watched.
 - It never holds a post back and never changes one: `shared/post_week` does that.
 - `show` says it in one `week:` line, and what the line says is part of the sheet's hash
   (`week_watch_sheet_sum`): every change, also those behind "and more", in the order of the event ids. So an event that

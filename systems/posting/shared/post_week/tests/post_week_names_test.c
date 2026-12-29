@@ -388,7 +388,31 @@ static void post_week_names_was_over_knows_the_past_and_the_removed(ctest_t *tes
     CHECK(test, post_week_was_over(&post_week_names_times, event_id));
 }
 
+static void post_week_names_a_night_whose_row_was_given_away_was_over(ctest_t *test) {
+    uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES];
+    post_week_names_open();
+    post_week_names_make_event_id(event_id, 9u);
+    memcpy(post_week_names_times.gone[0].event_id, event_id, sizeof event_id);
+    post_week_names_times.gone_count = 1u;
+    CHECK(test, post_week_was_over(&post_week_names_times, event_id));
+    post_week_names_make_event_id(event_id, 10u);
+    CHECK(test, !post_week_was_over(&post_week_names_times, event_id));
+}
+
+static void post_week_names_the_use_follows_the_post(ctest_t *test) {
+    static const struct { uint8_t state; uint8_t is_live; uint8_t use; } rows[] = {
+        {POSTING_BOOK_POST_DRAFT, 0, POST_NIGHTS_DRAFT},       {POSTING_BOOK_POST_REJECTED, 0, POST_NIGHTS_STOPPED},
+        {POSTING_BOOK_POST_REJECTED, 1u, POST_NIGHTS_ONLINE},  {POSTING_BOOK_POST_WITHDRAWN, 0, POST_NIGHTS_STOPPED},
+        {POSTING_BOOK_POST_WITHDRAWN, 1u, POST_NIGHTS_STOPPED}, {POSTING_BOOK_POST_DRAFT, 1u, POST_NIGHTS_ONLINE}};
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        const posting_book_post post = {.used = 1u, .state = rows[index].state, .is_live = rows[index].is_live};
+        CHECK_EQ_U64(test, post_week_use_of(&post), rows[index].use);
+    }
+}
+
 CTEST_SUITE("post_week_names",
+            {"a_night_whose_row_was_given_away_was_over", post_week_names_a_night_whose_row_was_given_away_was_over},
+            {"the_use_follows_the_post", post_week_names_the_use_follows_the_post},
             {"a_named_night_outside_the_week_is_agreed", post_week_names_a_named_night_outside_the_week_is_agreed},
             {"a_named_night_inside_the_week_counts_once", post_week_names_a_named_night_inside_the_week_counts_once},
             {"neither_a_hidden_named_night_nor_an_ended_one_is_agreed",

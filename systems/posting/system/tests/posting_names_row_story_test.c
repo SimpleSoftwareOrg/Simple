@@ -56,7 +56,7 @@ static void row_an_approved_post_keeps_its_row(ctest_t *test) {
         posting_names_kit_plan(test);
         row_fill(test, POSTING_NAMES_STORY_WATCHED - 1u);
         CHECK(test, !posting_names_kit_compose_numbered(test, 99u, POSTING_NAMES_WEEK, row_list_of(POSTING_NAMES_STORY_SECOND)));
-        CHECK(test, approval_kit_says("Withdraw one that is no longer needed"));
+        CHECK(test, approval_kit_says("Withdraw only a post that is not out yet"));
         if (act == 1u) approval_kit_remove_event(test);
         if (act == 2u) approval_kit_event(test, APPROVAL_KIT_START + 12 * POSTING_NAMES_DAY, POSTING_NAMES_PUBLISHED);
         row_ends(test, act == 0u ? 1u : 0u);

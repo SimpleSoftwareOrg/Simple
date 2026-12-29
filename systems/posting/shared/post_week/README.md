@@ -21,8 +21,10 @@ one bit for each seat. When the event in such a seat changes (start, end, name, 
   (`POST_NIGHTS_END_UNKNOWN`) counts as no change.
 - A post whose list was given up when all its nights were over (`POSTING_BOOK_NAMES_OVER`) has no ids to compare. Each night of the past that is
   removed, hidden, cancelled or moved out of the past counts as one of its own: the list has to be given again, and an approved post is held.
-  `post_week_was_over`, asked before the fact is taken, says whether a night was over or removed.
-- `post_week_use_of` says how far a post is, for its row in `post_nights`: withdrawn, rejected or online is finished, a draft is a draft, all else waits.
+  `post_week_was_over`, asked before the fact is taken, says whether a night was over or removed, also when `posting_event_times` gave its row
+  away and only keeps its id (the newest 1,024 of these; a night forgotten there counts as new).
+- `post_week_use_of` says how far a post is, for its row in `post_nights`: withdrawn is stopped, on the channel is online, rejected without that is stopped,
+  a draft is a draft, all else waits.
 - Seats of agreed events are not given to others (`posting_event_book_place`).
 - `post_week_is_followed` is false when an event that may lie in the week has no seat, or a seat without its start. Such a post does not
   go out. That needs more than 64 coming events. An event that got no seat gets one only with its next fact: change it in the calendar once.

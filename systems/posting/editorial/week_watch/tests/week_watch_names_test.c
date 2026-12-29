@@ -408,15 +408,26 @@ static void week_names_test_the_row_follows_the_post(ctest_t *test) {
     CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_WAITS);
     CHECK(test, publications_key(week_names_post, 1u, 1u, pub_id));
     week_watch_online(&week_names_state, week_names_post, pub_id);
-    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_FINISHED);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_ONLINE);
     week_names_test_write(week_names_post, 2u, WEEK_NAMES_MONDAY);
     CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_DRAFT);
     week_watch_withdrawn(&week_names_state, week_names_post);
-    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_FINISHED);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_STOPPED);
     week_names_test_write(week_names_post, 2u, WEEK_NAMES_MONDAY);
     CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_DRAFT);
     (void)week_watch_rejected(&week_names_state, week_names_post);
-    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_FINISHED);
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_STOPPED);
+}
+
+static void week_names_test_a_rejected_correction_leaves_the_post_online(ctest_t *test) {
+    uint8_t pub_id[WEEK_WATCH_ID_BYTES];
+    week_names_test_named_post();
+    week_names_test_approve();
+    CHECK(test, publications_key(week_names_post, 1u, 1u, pub_id));
+    week_watch_online(&week_names_state, week_names_post, pub_id);
+    week_names_test_write(week_names_post, 2u, WEEK_NAMES_MONDAY);
+    CHECK(test, week_watch_rejected(&week_names_state, week_names_post));
+    CHECK_EQ_U64(test, week_names_test_use(), POST_NIGHTS_ONLINE);
 }
 
 static uint32_t week_names_test_told_when_over(uint8_t status, bool is_online) {
@@ -460,5 +471,6 @@ CTEST_SUITE("week_watch_names",
             {"the_sum_changes_with_a_named_night", week_names_test_the_sum_changes_with_a_named_night},
             {"an_empty_list_is_as_no_list", week_names_test_an_empty_list_is_as_no_list},
             {"the_row_follows_the_post", week_names_test_the_row_follows_the_post},
+            {"a_rejected_correction_leaves_the_post_online", week_names_test_a_rejected_correction_leaves_the_post_online},
             {"a_named_night_that_is_over_is_told_until_the_post_is_out",
              week_names_test_a_named_night_that_is_over_is_told_until_the_post_is_out})

@@ -6,10 +6,11 @@ It has no events, no clock of its own, no allocation and no writable static data
 - A row is free when `count` is 0; a free row is all zero bytes and two books that have
   taken the same calls are equal byte by byte.
 - A row belongs to its post until the post is finished. `use` says how far the post is: `POST_NIGHTS_DRAFT`, `POST_NIGHTS_WAITS` (approved and
-  not out) or `POST_NIGHTS_FINISHED` (withdrawn, rejected or online). A row that waits is never given away.
+  not out), `POST_NIGHTS_ONLINE` or `POST_NIGHTS_STOPPED` (withdrawn, or rejected and not online). A row that waits is never given away.
+  Room here is not all a new list needs: `week_watch` also counts each post it still watches, an online one too.
 - `post_nights_set` replaces the whole list of one post in its row and keeps its `use`. `count` 0 frees the row
   and answers true, also when there was no row. A new post takes the first free row, then the first row whose nights are all over and that does not
-  wait, then the first finished row, and starts as a draft. A full book, a count above 8, a zero post id,
+  wait, then the first row of a stopped post, then the first row of one that is online, and starts as a draft. A full book, a count above 8, a zero post id,
   a zero event id or a repeated event id answers false and leaves the book unchanged. The
   unused places of a row are zero.
 - `post_nights_find` returns the row of a post or NULL and never a free row, not even for
@@ -36,7 +37,7 @@ It has no events, no clock of its own, no allocation and no writable static data
 
 Every search is a linear scan of a fixed-size table and its work is bounded by constants.
 Finding or placing a post scans at most 32 rows of 16-byte ids. Looking for a free row,
-a row that is over or a finished row scans at most 32 rows each. `post_nights_event_end` scans 32 rows and at most 8 event
+a row that is over, of a stopped post or of one online scans at most 32 rows each. `post_nights_event_end` scans 32 rows and at most 8 event
 ids in each. `post_nights_place`, `post_nights_is_over`, `post_nights_last_end` and
 `post_nights_same` scan at most 8 ids. List validation checks at most 8 ids against at most 7
 earlier ids, 28 comparisons. No loop restarts a search from earlier input.

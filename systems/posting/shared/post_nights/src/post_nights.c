@@ -72,9 +72,9 @@ static uint32_t post_nights_free_place(const post_nights_book *book) {
     return POST_NIGHTS_ROWS;
 }
 
-static uint32_t post_nights_finished_place(const post_nights_book *book) {
+static uint32_t post_nights_place_used_as(const post_nights_book *book, uint8_t use) {
     for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
-        if (book->rows[index].use == POST_NIGHTS_FINISHED) return index;
+        if (book->rows[index].use == use) return index;
     }
     return POST_NIGHTS_ROWS;
 }
@@ -91,7 +91,9 @@ static uint32_t post_nights_room_place(const post_nights_book *book, int64_t now
     if (place < POST_NIGHTS_ROWS) return place;
     place = post_nights_over_place(book, now_utc);
     if (place < POST_NIGHTS_ROWS) return place;
-    return post_nights_finished_place(book);
+    place = post_nights_place_used_as(book, POST_NIGHTS_STOPPED);
+    if (place < POST_NIGHTS_ROWS) return place;
+    return post_nights_place_used_as(book, POST_NIGHTS_ONLINE);
 }
 
 static bool post_nights_row_update(post_nights_row *row, const post_nights_list *list) {

@@ -61,7 +61,8 @@ static const char NAMED_TEST_LIST_UPPER_TWICE[] =
     "\"0A000000000000000000000000000000\"]";
 static const char NAMED_TEST_FULL_WORDS[] =
     "Refused: 32 other hand-written posts are watched already, so nobody could be told when an event that this text names"
-    " changes. Nothing was stored. Withdraw one that is no longer needed, or try again when one of them has gone out and its week is over.";
+    " changes. Nothing was stored. Write the post without `events` (in an edit: `events` as []), or wait until the week"
+    " and the named events of one of them are over. Withdraw only a post that is not out yet: withdrawing one that is online takes its message down.";
 static const char NAMED_TEST_OWN_WORDS[] =
     "Refused: this post is about one event and follows it already; events is only for a post without an event of its own.";
 static const char NAMED_TEST_BLOB_WORDS[] =

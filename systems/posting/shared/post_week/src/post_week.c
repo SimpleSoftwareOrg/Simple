@@ -30,7 +30,9 @@ static bool post_week_holds(const post_week_source *source, int64_t first_day, i
 }
 
 uint8_t post_week_use_of(const posting_book_post *post) {
-    if (post->state == POSTING_BOOK_POST_WITHDRAWN || post->state == POSTING_BOOK_POST_REJECTED || post->is_live != 0) return POST_NIGHTS_FINISHED;
+    if (post->state == POSTING_BOOK_POST_WITHDRAWN) return POST_NIGHTS_STOPPED;
+    if (post->is_live != 0) return POST_NIGHTS_ONLINE;
+    if (post->state == POSTING_BOOK_POST_REJECTED) return POST_NIGHTS_STOPPED;
     return post->state == POSTING_BOOK_POST_DRAFT ? POST_NIGHTS_DRAFT : POST_NIGHTS_WAITS;
 }
 
@@ -197,7 +199,5 @@ void post_week_note_night(const post_week_night *night, const post_week_seen *af
 }
 
 bool post_week_was_over(const posting_event_times *times, const uint8_t event_id[POST_NIGHTS_ID_BYTES]) {
-    int64_t end_utc = 0;
-    if (!posting_event_times_end(times, event_id, &end_utc)) return posting_event_times_removed(times, event_id);
-    return end_utc < posting_event_times_now(times);
+    return posting_event_times_phase(times, event_id) == POSTING_EVENT_ENDED || posting_event_times_removed(times, event_id);
 }
