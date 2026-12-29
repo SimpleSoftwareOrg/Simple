@@ -6,6 +6,8 @@
 static const char block_keys[] = "name title says family need any pages needs_place self_titled quiet counts settings sources join weight document "
                                  "narrow pressed icon card beside aside broad leads";
 
+enum { BLOCK_LEADS = sizeof ((screenblock_row *)0)->leads / sizeof (const char *) };
+
 static bool block_plain_words(core_str_t words) {
     static const char refused[] = "0123456789.*_#`[]~>|\\";
     for (size_t index = 0; index < words.len; index++) {
@@ -15,10 +17,10 @@ static bool block_plain_words(core_str_t words) {
 }
 
 static void block_leads(screenfile_work *work, const json_value_t *root, screenblock_row *row) {
-    const json_value_t *leads = screenfile_list(work, root, "leads", 2);
+    const json_value_t *leads = screenfile_list(work, root, "leads", BLOCK_LEADS);
     if (screenfile_get(root, "leads") == NULL) return;
-    if (json_len(leads) != 2) screenfile_say(work, "leads", "is a list of two texts, for one and for many.");
-    for (size_t index = 0; index < 2; index++) {
+    if (json_len(leads) != BLOCK_LEADS) screenfile_say(work, "leads", "is a list of two texts, for one and for many.");
+    for (size_t index = 0; index < BLOCK_LEADS; index++) {
         core_str_t words = screenfile_text(json_at(leads, index));
         if (!block_plain_words(words)) screenfile_say(work, "leads", "are texts of 1 to 60 bytes without digits, full stops and signs of Markdown.");
         row->leads[index] = screenfile_kept(work, words);
@@ -80,7 +82,7 @@ const screenfile_block *screenfile_block_read(const screenfile_desk *desk, const
     block_fill(&work, ask, block);
     bool good = core_arena_reset_to(desk->scratch, mark) && work.good && block_bind(&work, block);
     if (good) return block;
-    (void)core_arena_reset_to(desk->room, kept);
+    if (!core_arena_reset_to(desk->room, kept)) screenfile_say(&work, "document", "leaves its room behind.");
     return NULL;
 }
 

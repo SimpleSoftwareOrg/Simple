@@ -52,6 +52,10 @@ static bool document_children(document_parts *all, const json_value_t *part) {
     return true;
 }
 
+static void document_value(core_buf_t *out, const json_value_t *value) {
+    if (!json_write(out, value)) core_buf_put_str(out, core_str_from_cstr("null"));
+}
+
 static bool document_reach(document_parts *all) {
     if (!document_stand(all, core_str_from_cstr("root"))) return false;
     for (uint32_t next = 0; next < all->open_count; next++) {
@@ -66,7 +70,7 @@ static void document_part_list(core_buf_t *out, const document_parts *all) {
     for (uint32_t index = 0; index < all->count; index++) {
         if (!all->standing[index]) continue;
         if (!first) core_buf_put_char(out, ',');
-        (void)json_write(out, all->parts[index]);
+        document_value(out, all->parts[index]);
         first = false;
     }
     core_buf_put_str(out, core_str_from_cstr("]}"));
@@ -75,12 +79,12 @@ static void document_part_list(core_buf_t *out, const document_parts *all) {
 static void document_field(core_buf_t *out, const char *before, const json_value_t *value) {
     if (value == NULL) return;
     core_buf_put_str(out, core_str_from_cstr(before));
-    (void)json_write(out, value);
+    document_value(out, value);
 }
 
 static void document_source(core_buf_t *out, const json_value_t *source, bool joined) {
     const json_value_t *arguments = screenfile_get(source, "arguments");
-    (void)json_write(out, screenfile_get(source, "name"));
+    document_value(out, screenfile_get(source, "name"));
     core_buf_put_str(out, core_str_from_cstr(":{"));
     document_field(out, "\"read\":", screenfile_get(source, "read"));
     if (!joined && json_len(arguments) > 0) document_field(out, ",\"args\":", arguments);

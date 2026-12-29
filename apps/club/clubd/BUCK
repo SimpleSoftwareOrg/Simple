@@ -648,7 +648,7 @@ c_test(
     deps = [":page", ":page_compose", ":page_kit", "//lib/drv/pageserve:pageserve"],
 )
 
-c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit"])
+c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit", "//lib/view/screenframe:screenframe"])
 
 c_test(
     name = "page_plain_test",

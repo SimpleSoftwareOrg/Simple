@@ -8,9 +8,9 @@
 static const char *const switch_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money", "screens"};
 static const char *const switch_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL, NULL};
 
-static bool switch_said(const pageswitch_result *result, uint64_t *bits, char *bad) {
+static bool switch_said(bool understood, const pageswitch_result *result, uint64_t *bits, char *bad) {
     *bits = result->bits;
-    if (result->understood) return true;
+    if (understood) return true;
     memcpy(bad, result->bad, result->bad_len);
     bad[result->bad_len] = '\0';
     return false;
@@ -19,15 +19,15 @@ static bool switch_said(const pageswitch_result *result, uint64_t *bits, char *b
 bool clubd_switch_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
     pageswitch_result result;
     if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
-    (void)pageswitch_read_known(line, clubd_plan_off_names, CLUBD_PLAN_OFF_NAMES, &result);
-    return switch_said(&result, bits, bad);
+    bool understood = pageswitch_read_known(line, clubd_plan_off_names, CLUBD_PLAN_OFF_NAMES, &result);
+    return switch_said(understood, &result, bits, bad);
 }
 
 bool clubd_switch_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
     pageswitch_result result;
     if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
-    (void)pageswitch_read(line, switch_press_names, CLUBD_PRESS_COUNT, &result);
-    return switch_said(&result, bits, bad);
+    bool understood = pageswitch_read(line, switch_press_names, CLUBD_PRESS_COUNT, &result);
+    return switch_said(understood, &result, bits, bad);
 }
 
 bool clubd_switch_press_on(uint64_t bits, clubd_press_family family) {

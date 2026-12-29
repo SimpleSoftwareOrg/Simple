@@ -11,6 +11,7 @@ typedef struct same_look {
     const char *token;
 } same_look;
 
+static const char SAME_VIEWER[] = "service_reader";
 static const same_look same_looks[] = {{"/", "page02"},
                                        {"/nights", "page02"},
                                        {"/nights?try=1", "page02"},
@@ -19,10 +20,10 @@ static const same_look same_looks[] = {{"/", "page02"},
                                        {"/knowhow", "page02"},
                                        {"/own/overview", "page02"},
                                        {"/own/overview?try=2", "page02"},
-                                       {"/", "service_reader"},
-                                       {"/nights", "service_reader"},
-                                       {"/nights?try=1", "service_reader"},
-                                       {"/own/overview?try=2", "service_reader"}};
+                                       {"/", SAME_VIEWER},
+                                       {"/nights", SAME_VIEWER},
+                                       {"/nights?try=1", SAME_VIEWER},
+                                       {"/own/overview?try=2", SAME_VIEWER}};
 
 enum { SAME_LOOKS = sizeof same_looks / sizeof same_looks[0] };
 
@@ -31,15 +32,18 @@ static const char same_overview[] = "{\"name\":\"overview\",\"title\":\"Overview
                                     "\"menu\":{\"place\":3,\"icon\":\"calendarToday\"},\"blocks\":[{\"block\":\"coming\"}]}";
 static uint8_t same_before[SAME_LOOKS][SHA256_BYTES];
 static char same_mark[PAGE_KIT_REPLY_BYTES];
+static core_str_t same_audience;
 
 static bool same_start(void) {
     if (!page_kit_start(same_lines) || !page_kit_club()) return false;
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
-    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    same_audience = clubd_kit_sim.memory.pages.server.config.signin.site.token.audience;
     return true;
 }
 
 static bool same_get(const char *target, const char *token) {
+    bool viewer = strcmp(token, SAME_VIEWER) == 0;
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = viewer ? hostsim_setting("audience") : same_audience;
     clubd_kit_sim.client_count = 0;
     uint32_t client = page_kit_ask(target, token);
     if (client == 0 || !page_kit_wait() || page_kit_status(client) != 200) return false;
@@ -77,7 +81,7 @@ static void t_a_colleague_cannot_tell_that_something_is_tried(ctest_t *test) {
     same_as_before(test);
     CHECK(test, same_get("/look?mark", "page02"));
     CHECK_EQ_STR(test, page_kit_reply, same_mark);
-    CHECK(test, page_screens_shows("/nights?try=1", "page01", "Three nights as a list"));
+    CHECK(test, same_get("/", "page01") && page_screens_shows("/nights?try=1", "page01", "Three nights as a list"));
 }
 
 static void t_a_colleague_cannot_tell_that_a_kept_document_fits_no_more(ctest_t *test) {
@@ -88,7 +92,7 @@ static void t_a_colleague_cannot_tell_that_a_kept_document_fits_no_more(ctest_t 
     CHECK(test, page_screens_spoil(SCREENBOOK_BLOCK, "earlier_nights", "calendar.upcoming"));
     CHECK(test, page_screens_spoil(SCREENBOOK_PAGE, "nights", "need"));
     same_as_before(test);
-    CHECK(test, page_screens_shows("/nights", "page01", "The stored page"));
+    CHECK(test, same_get("/", "page01") && page_screens_shows("/nights", "page01", "The stored page"));
     CHECK(test, page_kit_says("The stored block"));
 }
 

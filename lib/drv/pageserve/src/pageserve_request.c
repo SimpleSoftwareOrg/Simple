@@ -41,25 +41,22 @@ static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, 
     return status;
 }
 
-static uint16_t pageserve_look_status(pageserve *driver, pageserve_slot *slot, webhead_bytes target) {
-    const pageserve_asks *asks = &driver->config.asks;
+static bool pageserve_look_query(pageserve_slot *slot, webhead_bytes target) {
     size_t front = pageserve_path_part(target).len + 1u;
     webhead_bytes query = {.bytes = target.bytes + front, .len = target.len - front};
-    if (target.len <= front || !pageserve_query_read(query, &slot->target)) return PAGESERVE_BAD_REQUEST;
+    return target.len > front && pageserve_query_read(query, &slot->target);
+}
+
+__attribute__((noinline)) static uint16_t pageserve_look_status(pageserve *driver, pageserve_slot *slot, webhead_bytes target, bool mark) {
+    const pageserve_asks *asks = &driver->config.asks;
+    if (!mark && !pageserve_look_query(slot, target)) return PAGESERVE_BAD_REQUEST;
     if (pageserve_viewing(slot)) {
         slot->target.trouble_count = 0;
         return 0;
     }
     slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
-    return pageserve_rate_take(driver, slot->person.number, PAGESERVE_KIND_LOOK) ? 0 : PAGESERVE_TOO_MANY;
-}
-
-static uint16_t pageserve_mark_status(pageserve *driver, pageserve_slot *slot) {
-    const pageserve_asks *asks = &driver->config.asks;
-    if (pageserve_viewing(slot)) return 0;
-    slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
-    if (slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
-    return pageserve_rate_take(driver, slot->person.number, PAGESERVE_KIND_RECEIPT) ? 0 : PAGESERVE_TOO_MANY;
+    if (mark && slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
+    return pageserve_rate_take(driver, slot->person.number, mark ? PAGESERVE_KIND_RECEIPT : PAGESERVE_KIND_LOOK) ? 0 : PAGESERVE_TOO_MANY;
 }
 
 static uint16_t pageserve_route_status(const webhead_fields *fields, const pageserve_place *place) {
@@ -86,8 +83,8 @@ static uint16_t pageserve_head_after_signin(pageserve *driver, pageserve_slot *s
                                        : pageserve_press_status(driver, slot, fields, &out->body_len);
     }
     status = pageserve_route_status(fields, &out->place);
-    if (status == 0 && out->place.route == PAGESERVE_ROUTE_LOOK) status = pageserve_look_status(driver, slot, fields->target);
-    if (status == 0 && out->place.route == PAGESERVE_ROUTE_MARK) status = pageserve_mark_status(driver, slot);
+    bool mark = out->place.route == PAGESERVE_ROUTE_MARK;
+    if (status == 0 && (mark || out->place.route == PAGESERVE_ROUTE_LOOK)) status = pageserve_look_status(driver, slot, fields->target, mark);
     if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, out->place.route, status);
     if (status != 0 && out->place.route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
     return status;

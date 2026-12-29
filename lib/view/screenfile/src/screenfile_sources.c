@@ -2,7 +2,7 @@
 
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
-enum { SOURCES_ALSO_MOST = 24, SOURCES_READ_BYTES = 64, SOURCES_COLUMN_BYTES = 128, SOURCES_FROM_WORDS = 3, SOURCES_GIVEN_WORDS = 2 };
+enum { SOURCES_ALSO_MOST = 24, SOURCES_READ_BYTES = 64, SOURCES_COLUMN_BYTES = 128, SOURCES_FROM_WORDS = 3, SOURCES_COLUMN_AT = 2, SOURCES_GIVEN_WORDS = 2 };
 
 static const char sources_keys[] = "name read arguments rows from given also only extra words";
 static const char sources_join_keys[] = "header fill table name read rows words";
@@ -37,7 +37,7 @@ static void sources_from(screenfile_work *work, const json_value_t *given, face_
         }
         from[index].argument = screenfile_kept(work, screenfile_text(json_at(entry, 0)));
         from[index].source = screenfile_kept(work, screenfile_text(json_at(entry, 1)));
-        from[index].column = screenfile_kept(work, screenfile_text(json_at(entry, 2)));
+        from[index].column = screenfile_kept(work, screenfile_text(json_at(entry, SOURCES_COLUMN_AT)));
     }
     source->from = from;
     source->from_count = count & UINT16_MAX;
@@ -137,7 +137,7 @@ static void sources_join(screenfile_work *work, const json_value_t *join, screen
     if (join == NULL) return;
     screenfile_at(work, "", 0);
     screenfile_keys(work, join, sources_join_keys);
-    (void)screenfile_count(work, join, "rows", SCREENDOC_ROWS_MAX);
+    if (screenfile_count(work, join, "rows", SCREENDOC_ROWS_MAX) == 0 && !work->good) return;
     for (size_t index = 0; index < program->join_count; index++) {
         if (!core_str_eq(core_str_from_cstr(program->joins[index].read), read)) continue;
         block->drawn.join = program->joins[index].fill;

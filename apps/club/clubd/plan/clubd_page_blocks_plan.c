@@ -8,6 +8,7 @@
 #include "systems/front/system/front_needs.h"
 
 enum { BLOCKS_NEW_FROM = 10000, BLOCKS_COPY_MOST = 9, BLOCKS_TEXTS = 3 };
+enum { BLOCKS_LEADS = sizeof ((pageblocks_block *)0)->leads / sizeof (core_str_t) };
 
 typedef enum { BLOCKS_REPLACED = 0, BLOCKS_LEFT_OUT, BLOCKS_PAGE, BLOCKS_FULL } blocks_said;
 
@@ -293,7 +294,7 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
     *block = (pageblocks_block){.bound = &found->bound, .card = row.card, .beside = row.beside, .aside = row.aside, .broad = row.broad};
     block->key = blocks_key(work, place, row.number);
     block->title = blocks_title(work, entry, &row);
-    for (uint32_t index = 0; index < 2; index++) block->leads[index] = core_str_from_cstr(row.leads[index] == NULL ? "" : row.leads[index]);
+    for (uint32_t index = 0; index < BLOCKS_LEADS; index++) block->leads[index] = core_str_from_cstr(row.leads[index] == NULL ? "" : row.leads[index]);
     block->self_titled = row.self_titled || entry->self_titled || blocks_alone(work, row.name);
     block->counts = found->counts || entry->counts;
     if (row.quiet) block->quiet = BLOCKPAGE_QUIET_UNNAMED;
