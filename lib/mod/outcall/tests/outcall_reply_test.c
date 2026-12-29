@@ -56,8 +56,8 @@ static void check_unknown_outcome(ctest_t *test, uint8_t outcome, uint8_t exchan
 }
 
 static void t_an_outcome_it_does_not_know_is_unknown(ctest_t *test) {
-    check_unknown_outcome(test, 11, 1);
-    check_unknown_outcome(test, 11, 0);
+    check_unknown_outcome(test, 13, 1);
+    check_unknown_outcome(test, 13, 0);
     check_unknown_outcome(test, UINT8_MAX, 0);
 }
 
@@ -183,7 +183,7 @@ static void t_a_bad_answer_from_the_driver_is_bad_answer_with_its_status(ctest_t
 }
 
 static void t_each_known_outcome_is_passed_to_the_asker_unchanged(ctest_t *test) {
-    for (uint8_t outcome = 0; outcome <= OUTCALL_OUTCOME_MAX; outcome++) {
+    for (uint8_t outcome = 0; outcome <= 12u; outcome++) {
         uint64_t go_seq = open_and_send(test, 12);
         outcall_result result = outcall_bench_result_of(go_seq, outcome, 1, 200);
         outcall_done expected = done_of(12, outcome, 200);

@@ -10,6 +10,9 @@ static notice_send_verdict verdict_of(uint8_t result, uint8_t why) {
 
 static notice_send_verdict judge_driver(const outcall_answered *event) {
     if (event->outcome == OUTCALL_DRIVER_NO_SECRET) return verdict_of(CHANNELS_NOTICE_NOT_SENT, CHANNELS_NOTICE_WHY_NO_KEY);
+    if (event->outcome == OUTCALL_DRIVER_KEY_LOCKED || event->outcome == OUTCALL_DRIVER_KEY_AWAY) {
+        return verdict_of(CHANNELS_NOTICE_NOT_SENT, CHANNELS_NOTICE_WHY_KEY_WAITS);
+    }
     if (event->exchanged == 0u && event->outcome < OUTCALL_DRIVER_AGAIN) {
         return verdict_of(CHANNELS_NOTICE_NOT_SENT, CHANNELS_NOTICE_WHY_NOT_REACHED);
     }

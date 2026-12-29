@@ -27,15 +27,24 @@ static uint8_t pre_send_outcome_of(uint8_t driver) {
     if (driver == GBP_DRIVER_TOO_LARGE || driver == GBP_DRIVER_NO_ROOM) return OUTCALL_OUTCOME_TOO_LARGE; return OUTCALL_OUTCOME_UNKNOWN;
 }
 
+static uint8_t key_outcome_of(uint8_t driver) {
+    if (driver == GBP_DRIVER_KEY_LOCKED) return OUTCALL_OUTCOME_KEY_LOCKED;
+    if (driver == GBP_DRIVER_KEY_AWAY) return OUTCALL_OUTCOME_KEY_AWAY;
+    return driver == GBP_DRIVER_NO_SECRET ? OUTCALL_OUTCOME_NOT_CONFIGURED : OUTCALL_OUTCOME_UNKNOWN;
+}
+
 static uint8_t driver_outcome_of(uint8_t driver, uint8_t sent) {
-    if (driver == GBP_DRIVER_NO_SECRET) return OUTCALL_OUTCOME_NOT_CONFIGURED; if (driver == GBP_DRIVER_BUSY) return OUTCALL_OUTCOME_LIMITED;
+    const uint8_t key_outcome = key_outcome_of(driver);
+    if (key_outcome != OUTCALL_OUTCOME_UNKNOWN) return key_outcome;
+    if (driver == GBP_DRIVER_BUSY) return OUTCALL_OUTCOME_LIMITED;
     if (driver == GBP_DRIVER_BAD_ANSWER) return OUTCALL_OUTCOME_BAD_ANSWER; if (driver == GBP_DRIVER_TIMEOUT) return OUTCALL_OUTCOME_TIMEOUT;
     if (sent == 0) return pre_send_outcome_of(driver); return OUTCALL_OUTCOME_UNKNOWN;
 }
 
 void gbp_verdict_driver(const gbp_parse_input *input, gbp_parsed *parsed) {
     uint8_t driver = input->answered.outcome; uint8_t sent = input->answered.exchanged != 0 ? 1u : 0u;
-    uint8_t outcome = driver_outcome_of(driver, sent); if (driver == GBP_DRIVER_NO_SECRET || driver == GBP_DRIVER_BUSY) sent = 0;
+    uint8_t outcome = driver_outcome_of(driver, sent);
+    if (key_outcome_of(driver) != OUTCALL_OUTCOME_UNKNOWN || driver == GBP_DRIVER_BUSY) sent = 0;
     gbp_verdict_init_result(input, outcome, sent, parsed);
 }
 

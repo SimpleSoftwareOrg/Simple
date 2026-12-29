@@ -158,7 +158,7 @@ static void t_result_reserved_bytes_must_be_zero(ctest_t *test) {
 static void t_result_outcome_is_bounded_to_zero_to_ten(ctest_t *test) {
     outcall_result fixed = result_fixed();
     uint32_t length = finish(&fixed, sizeof fixed, 0);
-    expect_byte_range(test, &outcall_result_entry, length, (byte_rule){offsetof(outcall_result, outcome), OUTCALL_OUTCOME_MAX});
+    expect_byte_range(test, &outcall_result_entry, length, (byte_rule){offsetof(outcall_result, outcome), 12});
 }
 
 static void t_result_exchanged_is_zero_or_one(ctest_t *test) {
@@ -190,7 +190,7 @@ static void t_done_reserved_word_must_be_zero(ctest_t *test) {
 static void t_done_outcome_and_attempts_are_bounded(ctest_t *test) {
     outcall_done fixed = done_fixed();
     uint32_t length = finish(&fixed, sizeof fixed, 0);
-    expect_byte_range(test, &outcall_done_entry, length, (byte_rule){offsetof(outcall_done, outcome), OUTCALL_OUTCOME_MAX});
+    expect_byte_range(test, &outcall_done_entry, length, (byte_rule){offsetof(outcall_done, outcome), 12});
     poke(offsetof(outcall_done, outcome), 0);
     expect_byte_range(test, &outcall_done_entry, length, (byte_rule){offsetof(outcall_done, attempts), OUTCALL_ATTEMPTS_MAX});
 }
