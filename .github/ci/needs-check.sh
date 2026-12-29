@@ -179,7 +179,7 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event, SWITCH=switch,
                    SELECTED="all" if chosen is names else " ".join(chosen),
-                   NIGHTLY="true" if event == "schedule" else "false")
+                   NIGHTLY="true" if event == "schedule" else "false", NEAR=" ".join(few), FUZZ_RUNS="20000")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
@@ -187,10 +187,25 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
     want = [own[(after - own[0] + leg) % len(own)] for leg in range(jobs)]
     if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or taken != want:
         bad.append(f"{event} {switch} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, places {taken}, first {ran[:1]}")
+# A heavy selection: the targets far from the change make fewer tries, only where the switch is on; and with it on, never in a run of everything.
+for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_request", "on", 299, True), ("pull_request", "", 299, False),
+                                   ("merge_group", "on", 300, False), ("push", "on", 300, False), ("schedule", "on", 300, False)):
+    with tempfile.TemporaryDirectory() as work:
+        stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
+        with open(stub, "w") as file:
+            file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
+        os.chmod(stub, 0o755)
+        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR=" ".join(few), FUZZ_RUNS="20000",
+                   SELECTED="all" if many == 300 else " ".join(names[:many]), NIGHTLY="true" if event == "schedule" else "false")
+        subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ran = [target.split("=") for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split()]
+    short = {name for name, seeds in ran if "@" in seeds}
+    if sorted(name for name, _ in ran) != names[:many] or short != (set(names[3:many]) if fewer else set()):
+        bad.append(f"{event} {switch}, {many} of 300 heavy targets, three near the change: {len(ran)} run, {len(short)} with fewer tries")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: every chosen fuzz target runs once with its seeds, each job in the next place: ok")
+    print("needs-check: every chosen fuzz target runs once with its seeds, each job in the next place, and only what is far from a heavy change makes fewer tries: ok")
 sys.exit(1 if bad else 0)
 PY
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
@@ -206,6 +221,8 @@ for step in (steps["width"], steps["plan"], cut):
         bad.append(f"the step '{step['name'][:40]}' must know the event of its run, and take its numbers from width.sh")
 if steps["width"]["env"].get("SWITCH") != "${{ steps.way.outputs.switch }}" or cut["env"].get("SWITCH") != "${{ needs.plan.outputs.switch }}":
     bad.append("the test jobs and the fuzz jobs of a run must take their numbers by the same switch, that of way.sh")
+if cut["env"].get("NEAR") != "${{ needs.plan.outputs.near }}" or jobs["plan"]["outputs"].get("near") != "${{ steps.select.outputs.near }}":
+    bad.append("fuzz-plan must know which fuzz targets select.sh calls near")
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
 wide = {}

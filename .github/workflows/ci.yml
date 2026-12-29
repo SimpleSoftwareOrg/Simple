@@ -84,6 +84,7 @@ jobs:
       tested: ${{ steps.tested.outputs.tested }}
       test: ${{ steps.plan.outputs.test }}
       fuzz: ${{ steps.select.outputs.fuzz }}
+      near: ${{ steps.select.outputs.near }}
       next: ${{ steps.plan.outputs.next }}
       way: ${{ steps.way.outputs.way }}
       switch: ${{ steps.way.outputs.switch }}
@@ -162,15 +163,18 @@ jobs:
             *) exit 1 ;;
           esac
           echo "This run $words" | tee -a "$GITHUB_STEP_SUMMARY"
+          near=""
           case "$(cat "$out/scope")" in
             all) fuzz=all ;;
             none) fuzz=none ;;
             some) fuzz="$(tr '\n' ' ' < "$out/fuzz")"; fuzz="${fuzz% }"; fuzz="${fuzz:-none}"
-              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"
+              near="$fuzz"
+              [ ! -f "$out/near" ] || { near="$(tr '\n' ' ' < "$out/near")"; near="${near% }"; }
+              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"; echo "near the change: $near"
               # The names plan.sh cuts a heavy package by. Without them it stays whole.
               "$BUCK2" uquery 'simple//...' > "$RUNNER_TEMP/targets.txt" 2> /dev/null || { echo "::warning::no names of targets, so no package is cut"; : > "$RUNNER_TEMP/targets.txt"; } ;;
           esac
-          { echo "fuzz=$fuzz"; echo "words=$words"; } >> "$GITHUB_OUTPUT"
+          { echo "fuzz=$fuzz"; echo "near=$near"; echo "words=$words"; } >> "$GITHUB_OUTPUT"
       - name: How wide this run may be, and its places (.github/ci/width.sh; repository variable CI_SHARDS overrides the shards of a run of everything)
         id: width
         env:
@@ -655,10 +659,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
-      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh), in jobs of about equal work (fuzz-cut.sh)
+      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
+          NEAR: ${{ needs.plan.outputs.near }}
           NEXT: ${{ needs.plan.outputs.next }}
           EVENT: ${{ github.event_name }}
           SWITCH: ${{ needs.plan.outputs.switch }}
@@ -676,15 +681,23 @@ jobs:
           from="$(of from)" many="$(of many)" shards="$(of fuzz)"
           [ "$SELECTED" != all ] || shards="$(of smokes)"
           .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
-          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
+          # With the switch on, a selection that is too heavy gives the smokes far from the change fewer tries, and the table of seconds says so.
+          cp .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/seconds.tsv"
+          : > "$RUNNER_TEMP/tries.tsv"
+          if [ "$SWITCH" = on ] && [ "$SELECTED" != all ]; then
+            tr ' ' '\n' <<< "$NEAR" > "$RUNNER_TEMP/near.txt"
+            .github/ci/fuzz-tries.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$RUNNER_TEMP/near.txt" "$shards" .github/ci/fuzz-seconds.tsv "$FUZZ_RUNS" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/tries.tsv"
+          fi
+          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The nightly takes the date as its seed (20261224): the full runs and the merge groups have seed 1.
           night=""
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The places after the run's test jobs, from plan's output next.
-          matrix="$(jq -R -s -c --argjson next "${NEXT:-$from}" --argjson from "$from" --argjson many "$many" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" '
+          matrix="$(jq -R -s -c --argjson next "${NEXT:-$from}" --argjson from "$from" --argjson many "$many" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
             ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
-            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]])}] | group_by(.shard)
+            | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer
+            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]] + ($fewer[.[1]] // ""))}] | group_by(.shard)
             | {include: [to_entries[] | {shard: (.key + 1), place: ($from + ($next - $from + .key) % $many),
                   targets: (.value | map(.target) | join(" "))}]}' \
             "$RUNNER_TEMP/cut.tsv")"

@@ -3,7 +3,10 @@
 # differs between BASE and HEAD, or that BASE does not have. Buck2 hashes a target with its attributes, its source files' contents and all
 # it depends on (`targets --show-target-hash`), per platform (release, san, fuzz), so a changed header selects all its dependents.
 # Writes OUT/scope: `some`, `none` (nothing that a target reads: no leg runs) or `all`; with `some` also OUT/release and OUT/san (packages,
-# as plan.sh names them) and OUT/fuzz (fuzz_run targets). Says on stdout what it chose and why. `all` is the answer to every doubt: a change of
+# as plan.sh names them), OUT/fuzz (fuzz_run targets) and OUT/near, those of them near the change: in a package that owns a changed file, or
+# whose program itself names a target of such a package in its deps. What a smoke reaches only through its library is not near: for a header of
+# lib/base/core that would be 545 of 686 smokes, and not 45 (docs/ci.md, "Fewer tries"). Without an answer of Buck2 all are near.
+# Says on stdout what it chose and why. `all` is the answer to every doubt: a change of
 # the gate pin, the root configuration, a macro or a CI file, a changed file that no changed target owns, a graph Buck2 cannot read. Two kinds
 # of files are no doubt: documentation, and the files of checks-only.txt as long as no BUCK or source file names them (checks-only-named.sh).
 # Of the CI files these select nothing: those of checks-only.txt, which only `checks` runs, and the two tables of measured seconds, which divide
@@ -64,7 +67,14 @@ for mode in release san; do sed -n 's#^simple//\(.*\):.*#\1#p' "$work/changed.$m
 buck uquery --config-file .github/ci/local.buckconfig 'kind(fuzz_run, simple//...)' 2> "$work/err" | sort > "$work/smokes" && [ -s "$work/smokes" ] ||
   finish all "Buck2 cannot list the fuzz smokes"
 sort -u "$work/changed.fuzz" | comm -12 - "$work/smokes" > "$out/fuzz"
+{ cut -f2 "$work/owners" | sed 's/:.*//'; sed -nE 's#^((.*)/)?BUCK$#simple//\2#p' "$work/files"; } | sort -u > "$work/packages"
+cp "$out/fuzz" "$out/near"
+if [ -s "$out/fuzz" ] && buck uquery --config-file .github/ci/local.buckconfig --json --output-attribute '^deps$' 'filter("__bin$", simple//...)' > "$work/deps" 2> "$work/err"; then
+  jq -r 'to_entries[] | (.key | sub("__bin$"; "")) as $smoke | ($smoke, .value.deps[]?) | "\($smoke)\t\(sub(":.*"; ""))"' "$work/deps" |
+    awk -F'\t' 'FILENAME == ARGV[1] { changed[$1] = 1; next } FILENAME == ARGV[2] { known[$1] = 1; if ($2 in changed) near[$1] = 1; next }
+      ($1 in near) || !($1 in known)' "$work/packages" - "$out/fuzz" > "$work/near" && cp "$work/near" "$out/near"
+fi
 tests() { grep -c '_results$' "$work/changed.$1"; }
 all() { grep -c '_results ' "$work/head.$1"; }
 [ -s "$out/release" ] || [ -s "$out/san" ] || [ -s "$out/fuzz" ] || finish none "$(wc -l < "$work/files") changed files, none changes a target"
-finish some "$(wc -l < "$work/files") changed files reach $(wc -l < "$out/release") packages, $(tests release) of $(all release) release and $(tests san) of $(all san) san tests, $(wc -l < "$out/fuzz") of $(wc -l < "$work/smokes") fuzz smokes"
+finish some "$(wc -l < "$work/files") changed files reach $(wc -l < "$out/release") packages, $(tests release) of $(all release) release and $(tests san) of $(all san) san tests, $(wc -l < "$out/fuzz") of $(wc -l < "$work/smokes") fuzz smokes, $(wc -l < "$out/near") near"
