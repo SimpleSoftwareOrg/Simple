@@ -88,7 +88,7 @@ bool secrets_withheld(const secrets *store, core_str_t name) {
 const keybook_rule *secrets_bot_beside(const secrets *store, core_str_t name, uint16_t position) {
     const keybook_rule *rule = store == NULL ? NULL : secrets_rule_named(store, name);
     const secrets_rules rules = rule == NULL ? (secrets_rules){.rule = NULL, .count = 0} : secrets_known_rules(store);
-    const secrets_claim claim = {.rule = rule, .bot = secrets_none(), .above = 0};
+    const secrets_claim claim = {.rule = rule, .bot = secrets_none(), .above = rule == NULL ? 0 : secrets_rank(rule)};
     uint32_t left = position;
     for (size_t index = 0; index < rules.count && rule->form == KEYBOOK_FORM_BOT_TOKEN; index++) {
         const keybook_rule *other = &rules.rule[index];

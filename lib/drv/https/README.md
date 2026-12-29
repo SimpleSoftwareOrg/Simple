@@ -198,8 +198,8 @@ only, never from the credentials file, also when the file has a line of that nam
 - **When.** The fill that meets the name asks the store, so each request asks anew and a replaced key is in the next one. Two uses in
   one request ask once. A request has room for `HTTPS_STORE_KEYS` (4) different keys; a fifth is a missing key.
 - **Every account has a bot of its own** (`lib/drv/secrets`), also here. A request that uses a bot token of the table asks the store for the
-  bot tokens of the other accounts too (`secrets_bot_beside`), and the token is not used when its bot is the bot of an account that comes
-  first (`secrets_bot_yields`), there or in the credentials file: `NO_SECRET`, nothing sent. A token that is not there, or that has no
+  bot tokens of the accounts that come first too (`secrets_bot_beside`; for the live account there is none, so it asks for its own alone),
+  and the token is not used when its bot is one of those (`secrets_bot_yields`), there or in the credentials file: `NO_SECRET`, nothing sent. A token that is not there, or that has no
   usable form, is no obstacle. If the store cannot answer for one of them, or there is no room for it, nothing is sent, and the line of the
   store names that one. They are wiped with the key. So a table with bots of more than four accounts sends none of them.
 - **Where to.** The store's driver gives a name only to a host of its rule and does not ask the store for another one.
