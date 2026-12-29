@@ -48,7 +48,8 @@ static const screendoc_argument pages_product_asks[] = {{.name = "product", .lea
 static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 2, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 static const screendoc_argument pages_posts_asks[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
-static const screendoc_argument pages_keys_asks[] = {{.name = "show", .least = KEYCARD_SHOW_WRONG, .most = KEYCARD_SHOW_NOW, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+static const screendoc_argument pages_keys_asks[] = {
+    {.name = "show", .least = KEYCARD_SHOW_WRONG, .most = KEYCARD_SHOW_NOW, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
 static const screendoc_read pages_reads[PAGES_READS] = {

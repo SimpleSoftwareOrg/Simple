@@ -29,7 +29,6 @@ c_library(
         "//lib/view/blockpage:blockpage",
         "//lib/view/may:may",
         "//lib/view/screenframe:screenframe",
-        "//systems/posting/shared/posting_keys:posting_keys",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",

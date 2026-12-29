@@ -62,16 +62,22 @@ static void keycard_names_put(const keycard_ask *ask, keycard_count count, core_
     }
 }
 
-static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
-    if (count.wanting == 0 && count.refused > 0) keycard_put(out, "Posts that need a key wait. Ask whoever set it up.");
-    if (count.wanting == 0 && count.refused == 0) {
-        if (count.there < KEYCARD_KEYS) keycard_put(out, "Not every key has been looked at yet.");
-        if (count.there == KEYCARD_KEYS) {
-            core_buf_put_u64(out, count.there);
-            keycard_put(out, " keys there");
-        }
+static void keycard_sentence_calm(keycard_count count, core_buf_t *out) {
+    if (count.refused > 0) {
+        keycard_put(out, "Posts that need a key wait. Ask whoever set it up.");
+    } else if (count.there < KEYCARD_KEYS) {
+        keycard_put(out, "Not every key has been looked at yet.");
+    } else {
+        core_buf_put_u64(out, count.there);
+        keycard_put(out, " keys there");
     }
-    if (count.wanting == 0) return;
+}
+
+static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
+    if (count.wanting == 0) {
+        keycard_sentence_calm(count, out);
+        return;
+    }
     keycard_put(out, "Posts to ");
     keycard_names_put(ask, count, out);
     if (count.wanting > 1) keycard_put(out, " wait until then.");

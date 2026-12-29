@@ -38,6 +38,7 @@ enum { KEYCARD_GO_NOWHERE = 0, KEYCARD_GO_UNLOCK = 1, KEYCARD_GO_KEYS = 2, KEYCA
 typedef struct keycard_ask {
     keycard_state state;
     keycard_held held[KEYCARD_KEYS];
+    const char *entries[KEYCARD_KEYS];
     bool used[KEYCARD_KEYS];
     keycard_show show;
     bool linked;

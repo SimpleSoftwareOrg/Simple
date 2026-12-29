@@ -7,9 +7,8 @@
 #include "lib/base/core/str.h"
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/screenframe/screenframe.h"
-#include "systems/posting/shared/posting_keys/posting_keys.h"
 
-enum { CLUBD_STORE_LINKS = 1 + POSTING_KEYS_ROWS };
+enum { CLUBD_STORE_LINKS = 1 + KEYCARD_KEYS };
 
 typedef struct clubd_store_room {
     char addresses[CLUBD_STORE_LINKS][SCREENFRAME_LINK_BYTES];

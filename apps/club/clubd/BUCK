@@ -62,7 +62,6 @@ c_library(
     ],
     deps = [
         "//apps/club/face/keycard:keycard",
-        "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/posting/system:system",
         "//apps/club/clubd/plan:plan",
         ":club_emoji",

@@ -1,9 +1,7 @@
 #include "apps/club/clubd/clubd_page_keys.h"
 
-#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
 
-_Static_assert((int)KEYCARD_KEYS == (int)POSTING_KEYS_ROWS, "the card has a row for every key");
 _Static_assert((int)KEYCARD_REFUSES == (int)POSTING_KEY_STORE_REFUSES, "the card counts the states of the store as posting does");
 _Static_assert((int)KEYCARD_HELD_REFUSED == (int)POSTING_KEY_HELD_REFUSED, "and those of a key as well");
 
@@ -19,10 +17,14 @@ static bool keys_linked(const root_page_link *links, size_t count) {
 
 keycard_ask clubd_page_keys_of(const root_page_link *links, size_t count) {
     keycard_ask ask = {.linked = keys_linked(links, count)};
+    size_t rows = 0;
+    const keybook_rule *rules = posting_key_rules(&rows);
+    if (rules == NULL || rows != KEYCARD_KEYS) return ask;
     for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
         posting_key_look look;
         if (!posting_key_look_of(NULL, key + 1U, &look)) continue;
         if (look.store > KEYCARD_REFUSES || look.held > KEYCARD_HELD_REFUSED) continue;
+        ask.entries[key] = rules[key].name;
         ask.state = keys_states[look.store];
         ask.held[key] = keys_helds[look.held];
         ask.used[key] = look.channel_on != 0 || look.post_waits != 0;

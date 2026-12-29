@@ -239,20 +239,25 @@ static bool blocks_posts_closed(const pageblocks_source *source) {
     return strcmp(source->look->read, "posting.waiting_count") == 0 && clubd_plan_page_off("posts");
 }
 
-static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
-    face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+static face_day_ask blocks_day_of(const blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source) {
     face_day_ask day = blocks_asker(desk, ask);
-    face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
-    uint64_t since = blocks_clock(desk);
-    const keycard_ask keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
     day.look = source->look;
-    day.keys = &keys;
     day.arguments = source->arguments;
     day.after = source->after;
     day.now_utc = ask->now_utc;
     day.rows = source->rows;
     day.tonight_drawn = clubd_plan_shows_tonight(ask->address);
     day.may_press = clubd_page_press_on(CLUBD_PRESS_KNOWHOW) && !day.viewer;
+    return day;
+}
+
+static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
+    face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    face_day_ask day = blocks_day_of(desk, ask, source);
+    face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
+    uint64_t since = blocks_clock(desk);
+    const keycard_ask keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
+    day.keys = &keys;
     bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;

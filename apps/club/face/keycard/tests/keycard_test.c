@@ -49,6 +49,14 @@ static bool keycard_test_says(const keycard_ask *ask, const char *words) {
     return strstr(keycard_test_run(ask), words) != NULL;
 }
 
+static void keycard_test_all(ctest_t *test, const keycard_ask *ask, const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        bool absent = words[index][0] == '!';
+        const char *word = absent ? words[index] + 1 : words[index];
+        CHECK_EQ_STR(test, keycard_test_says(ask, word) == absent ? words[index] : "", "");
+    }
+}
+
 static keycard_ask keycard_test_ask(keycard_state state, keycard_held held) {
     return (keycard_ask){.state = state, .held = {held, held, held}, .used = {false, true, false}, .linked = true};
 }
@@ -78,20 +86,26 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
 }
 
 static void t_keycard_one_missing_has_its_row_and_the_others_one_line(ctest_t *test) {
+    static const char *const words[] = {"1 key is missing", "Posts to the Telegram staff group wait until it is added.",
+                                        "Telegram, staff group: add the key", "2 keys there.", "!Add the key"};
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     ask.held[2] = KEYCARD_HELD_MISSING;
-    CHECK(test, keycard_test_says(&ask, "1 key is missing"));
-    CHECK(test, keycard_test_says(&ask, "Posts to the Telegram staff group wait until it is added."));
-    CHECK(test, keycard_test_says(&ask, "Telegram, staff group: add the key") && keycard_test_says(&ask, "2 keys there"));
-    CHECK(test, keycard_adds(&ask, 2) && !keycard_adds(&ask, 1) && !keycard_adds(&ask, KEYCARD_KEYS));
-    CHECK(test, keycard_go(&ask) == KEYCARD_GO_NOWHERE && !keycard_test_says(&ask, "Add the key"));
+    keycard_test_all(test, &ask, words, sizeof words / sizeof words[0]);
+    CHECK(test, keycard_adds(&ask, 2) && !keycard_adds(&ask, 1));
+    CHECK(test, !keycard_adds(&ask, KEYCARD_KEYS));
+    CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_NOWHERE);
     ask.show = KEYCARD_SHOW_FINE;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
+}
+
+static void t_keycard_the_evening_has_one_button_and_no_rows(ctest_t *test) {
+    static const char *const words[] = {"1 key is missing", "Add the key", "!keys there", "!: add the key"};
+    keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
+    ask.held[2] = KEYCARD_HELD_MISSING;
     ask.show = KEYCARD_SHOW_NOW;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.used[2] = true;
-    CHECK(test, keycard_test_says(&ask, "1 key is missing") && keycard_test_says(&ask, "Add the key"));
-    CHECK(test, !keycard_test_says(&ask, "keys there") && !keycard_test_says(&ask, ": add the key"));
+    keycard_test_all(test, &ask, words, sizeof words / sizeof words[0]);
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEY + 2);
 }
 
@@ -165,6 +179,7 @@ CTEST_SUITE("keycard",
             {"no_picture_no_card", t_keycard_no_picture_no_card},
             {"all_there_is_calm", t_keycard_all_there_is_calm_and_never_on_the_evening},
             {"one_missing_has_its_row", t_keycard_one_missing_has_its_row_and_the_others_one_line},
+            {"the_evening_has_one_button", t_keycard_the_evening_has_one_button_and_no_rows},
             {"the_evening_names_only_keys_in_use", t_keycard_the_evening_names_only_keys_in_use},
             {"all_missing_has_three_rows", t_keycard_all_missing_has_three_rows},
             {"unusable_is_entered_again", t_keycard_unusable_is_entered_again},

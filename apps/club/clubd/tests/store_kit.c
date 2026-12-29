@@ -20,7 +20,8 @@ static void store_kit_before(void) {
 }
 
 bool store_kit_club(const char *more) {
-    const char *const parts[] = {"KEYSTORE_SOCKET=/made/up/store.sock\nKEYSTORE_ROLE=", made_role, "\nKEYSTORE_SECRET=", made_secret, "\n", keys_kit_lines, more};
+    const char *const parts[] = {"KEYSTORE_SOCKET=/made/up/store.sock\nKEYSTORE_ROLE=", made_role, "\nKEYSTORE_SECRET=", made_secret,
+                                 "\n", keys_kit_lines, more};
     core_buf_t text;
     if (!core_buf_init(&text, store_kit_lines, sizeof store_kit_lines)) return false;
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) core_buf_put_str(&text, core_str_from_cstr(parts[index]));
