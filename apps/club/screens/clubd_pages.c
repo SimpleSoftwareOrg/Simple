@@ -131,20 +131,22 @@ static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
     return pages->count == wanted;
 }
 
+static bool pages_take_stored(clubd_pages *pages, const screenbook_book *book, core_str_t name, core_arena_t *scratch) {
+    screenbook_found found;
+    return screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = name}, &found) && pages_take(pages, name, found.text, scratch);
+}
+
 static void pages_stored(clubd_pages *pages, const screenbook_book *book, core_arena_t *scratch) {
-    core_str_t names[SCREENBOOK_DOCUMENTS];
-    uint32_t count = screenbook_names(book, SCREENBOOK_PAGE, names, SCREENBOOK_DOCUMENTS);
+    static core_str_t names[SCREENBOOK_DOCUMENTS];
+    uint32_t left = screenbook_names(book, SCREENBOOK_PAGE, names, SCREENBOOK_DOCUMENTS);
     uint32_t before = UINT32_MAX;
-    uint32_t left = count;
-    bool taken[SCREENBOOK_DOCUMENTS] = {false};
     while (left > 0 && left < before) {
         before = left;
-        for (uint32_t index = 0; index < count; index++) {
-            screenbook_found found;
-            if (taken[index] || !screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = names[index]}, &found)) continue;
-            if (!pages_take(pages, names[index], found.text, scratch)) continue;
-            taken[index] = true;
-            left--;
+        left = 0;
+        for (uint32_t index = 0; index < before; index++) {
+            if (pages_take_stored(pages, book, names[index], scratch)) continue;
+            names[left] = names[index];
+            left++;
         }
     }
     pages->left_out = left;

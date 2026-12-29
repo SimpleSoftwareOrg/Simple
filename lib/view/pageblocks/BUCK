@@ -72,14 +72,7 @@ c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], d
 
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":kit"])
 
-c_test(
-    name = "pageblocks_form_test",
-    srcs = ["tests/pageblocks_form_test.c"],
-    deps = [
-        ":kit",
-        "//lib/view/facelist:list",
-    ],
-)
+c_test(name = "pageblocks_room_test", srcs = ["tests/pageblocks_room_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_late_test", srcs = ["tests/pageblocks_late_test.c"], deps = [":kit"])
 

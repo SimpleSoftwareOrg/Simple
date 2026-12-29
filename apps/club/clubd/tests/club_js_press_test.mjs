@@ -161,7 +161,7 @@ export function makeHarness(source = scriptSource, given = {}) {
   };
   const answering = context.fetch;
   context.fetch = async (target, init) => {
-    if (target !== "/look/mark") return answering(target, init);
+    if (target !== "/look?mark") return answering(target, init);
     return okResponse(200, marks.length ? `{"mark":${marks.at(-1)}}` : "{}");
   };
   const patched = source.replace(

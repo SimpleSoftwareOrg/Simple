@@ -82,7 +82,7 @@ static blocks_seat *blocks_seat_of(blocks_desk *desk) {
 }
 
 static const screenbook_book *blocks_book(const blocks_desk *desk) {
-    return desk->facts.memory == NULL ? NULL : clubd_page_state(desk->facts.memory, SCREENBOOK_STATE, sizeof(screenbook_book));
+    return desk->facts.memory == NULL ? NULL : clubd_page_state(desk->facts.memory, screenbook_state_name, sizeof(screenbook_book));
 }
 
 static void blocks_told(void *context, const root_page_facts *facts) {

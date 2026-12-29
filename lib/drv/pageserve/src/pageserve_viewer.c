@@ -7,8 +7,7 @@
 static const bool PAGESERVE_VIEWER_OPENS[PAGESERVE_ROUTES] = {[PAGESERVE_ROUTE_SHELL] = true,
                                                               [PAGESERVE_ROUTE_SIGNED_IN] = true,
                                                               [PAGESERVE_ROUTE_FILE] = true,
-                                                              [PAGESERVE_ROUTE_LOOK] = true,
-                                                              [PAGESERVE_ROUTE_MARK] = true};
+                                                              [PAGESERVE_ROUTE_LOOK] = true};
 
 bool pageserve_viewing(const pageserve_slot *slot) {
     return slot->person.standing == PAGESERVE_VIEWER;

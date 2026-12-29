@@ -483,7 +483,7 @@ function listed(name, { list, source, after }) {
 
 async function watched() {
   if (document.hidden || busy || notes.over || notes.cannot) return;
-  const now = /\d+/.exec((await request("/look/mark", new AbortController())).text)?.[0];
+  const now = /\d+/.exec((await request("/look?mark", new AbortController())).text)?.[0];
   mark ??= now;
   if (!now || now === mark || asking) return;
   mark = now;

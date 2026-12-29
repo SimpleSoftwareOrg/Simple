@@ -204,7 +204,7 @@ static core_str_t blocks_key(const blocks_work *work, uint32_t entry, uint32_t n
 }
 
 static core_str_t blocks_value(const screenfile_entry *entry, const screenblock_setting *setting) {
-    char room[CLUBD_BLOCKS_NOTE_BYTES];
+    static char room[CLUBD_BLOCKS_NOTE_BYTES];
     core_buf_t sentence;
     for (uint32_t index = 0; index < entry->value_count; index++) {
         core_str_t value = core_str_from_cstr(entry->values[index].value);
@@ -269,7 +269,7 @@ static bool blocks_may(const blocks_work *work, const screenfile_block *block) {
     return clubd_plan_sees(work->asked->asking, &block->row.need);
 }
 
-static void blocks_put(blocks_work *work, uint32_t place) {
+__attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t place) {
     const screenfile_entry *entry = &work->room->entries[place];
     const screenfile_block *found = blocks_read(work, entry);
     pageblocks_block *block = &work->plan->blocks[work->plan->block_count];
