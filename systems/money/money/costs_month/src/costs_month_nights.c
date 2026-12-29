@@ -93,7 +93,7 @@ static bool still_to_come(const costs_month_input *input, const costs_month_scra
     return day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0;
 }
 
-static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
+__attribute__((noinline)) static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
     costs_night_input one = {input->book, input->venue, input->sales, &scratch->picked, day};
     costs_month_night *night = &out->night[out->n_nights];
     costs_night_reckon(&one, &scratch->gathered, &scratch->reckoned);
