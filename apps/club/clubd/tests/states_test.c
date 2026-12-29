@@ -19,8 +19,8 @@ enum {
     STATE_ROOM = 33554432,
     TORN_BYTES = 5,
     GAP_MAX = 8,
-    DECLARED_TABLES = 22,
-    FIXED_STATES = 23
+    DECLARED_TABLES = 23,
+    FIXED_STATES = 24
 };
 
 typedef struct lines {

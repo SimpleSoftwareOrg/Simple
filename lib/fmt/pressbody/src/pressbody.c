@@ -151,12 +151,14 @@ static uint8_t pressbody_form_of(uint16_t members) {
 }
 
 static bool pressbody_skip_string(pressbody_cursor *cursor) {
+    bool escaped = false;
     cursor->pos++;
     while (cursor->pos < cursor->len) {
         unsigned char code = cursor->bytes[cursor->pos];
         if (code < PRESSBODY_FIRST_SIGN) return false;
-        cursor->pos += code == '\\' ? 2u : 1u;
-        if (code == '"') return true;
+        cursor->pos++;
+        if (code == '"' && !escaped) return true;
+        escaped = code == '\\' && !escaped;
     }
     return false;
 }
@@ -169,6 +171,7 @@ static bool pressbody_skip_object(pressbody_cursor *cursor) {
             if (!pressbody_skip_string(cursor)) return false;
             continue;
         }
+        if (code < PRESSBODY_FIRST_SIGN && !pressbody_is_space(code)) return false;
         if (code == '{' || code == '[') depth++;
         if (depth > PRESSBODY_FIELDS_DEPTH) return false;
         cursor->pos++;

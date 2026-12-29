@@ -22,7 +22,7 @@ static uint32_t stands_switch(const json_value_t *value) {
 
 static bool stands_whole(core_str_t number) {
     for (size_t index = number.len > 1 && number.ptr[0] == '-' ? 1 : 0; index < number.len; index++) {
-        if (number.ptr[index] < '0' || number.ptr[index] > '9') return false;
+        if (compute_digit(number.ptr[index]) == COMPUTE_NO_DIGIT) return false;
     }
     return number.len > 0;
 }
@@ -61,7 +61,7 @@ static uint32_t stands_required(const compute_job *job, const json_value_t *row,
 }
 
 static uint32_t stands_group(const compute_job *job, uint32_t call, uint32_t deciding) {
-    uint32_t series = (uint32_t)(compute_child(job, call, "values") - job->work->nodes);
+    uint32_t series = compute_child(job, call, "values")->place;
     uint32_t stands = deciding == STANDS_YES ? STANDS_NO : STANDS_YES;
     for (uint32_t index = series + 1; index < job->work->count; index++) {
         const compute_node *node = &job->work->nodes[index];

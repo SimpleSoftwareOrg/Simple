@@ -8,6 +8,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/view/screenweight:screenweight",
     ],
     visibility = ["//lib/view/blockpage/...", "//lib/view/pageblocks/..."],
 )

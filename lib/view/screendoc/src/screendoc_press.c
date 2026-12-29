@@ -6,37 +6,6 @@ static const char *const press_action[] = {"event"};
 static const char *const press_event[] = {"name", "context"};
 static const char *const press_binding[] = {"@path"};
 
-static const char *const press_goes_to[] = {"to"};
-static const char *const press_tap_takes[] = {"tap", "thing", "seen", "named", "kind"};
-
-const screendoc_press screendoc_moves[] = {
-    {.name = "_go", .takes = press_goes_to, .take_count = 1},
-    {.name = "_back"},
-    {.name = "_again"},
-    {.name = "_next"},
-    {.name = "_first"},
-    {.name = "_press", .takes = press_tap_takes, .take_count = 3, .may_count = 2},
-};
-const uint32_t screendoc_move_count = sizeof screendoc_moves / sizeof screendoc_moves[0];
-
-const screendoc_press *screendoc_move_named(core_str_t name) {
-    for (uint32_t index = 0; index < screendoc_move_count; index++) {
-        if (core_str_eq(name, core_str_from_cstr(screendoc_moves[index].name))) return &screendoc_moves[index];
-    }
-    return NULL;
-}
-
-static core_str_t press_name_at(const void *list, uint32_t index) {
-    const screendoc_rules *rules = list;
-    if (index < rules->press_count) return core_str_from_cstr(rules->presses[index].name);
-    return core_str_from_cstr(screendoc_moves[index - rules->press_count].name);
-}
-
-screendoc_names screendoc_names_presses(const screendoc_rules *rules) {
-    uint32_t moves = rules->moves ? screendoc_move_count : 0;
-    return (screendoc_names){.named = press_name_at, .list = rules, .count = rules->press_count + moves};
-}
-
 const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name) {
     for (uint32_t index = 0; index < rules->press_count; index++) {
         if (core_str_eq(name, core_str_from_cstr(rules->presses[index].name))) return &rules->presses[index];
@@ -53,7 +22,7 @@ core_str_t screendoc_link_of(const json_value_t *action) {
     const json_value_t *event = screendoc_get(action, press_action[0]);
     core_str_t name = {0};
     if (!core_str_eq(screendoc_text(screendoc_get(event, press_event[0])), core_str_from_cstr(screendoc_moves[0].name))) return name;
-    core_str_t text = screendoc_text(screendoc_get(screendoc_get(event, press_event[1]), press_goes_to[0]));
+    core_str_t text = screendoc_text(screendoc_get(screendoc_get(event, press_event[1]), screendoc_moves[0].takes[0]));
     return text.ptr != NULL && press_link_name(text, &name) ? name : (core_str_t){0};
 }
 
