@@ -25,8 +25,8 @@ static void fill_night(rows *builder, const void *subject) {
     rows_signed(builder, VIEW_COSTS_KEY_DAY, read->night);
     rows_unsigned(builder, VIEW_COSTS_KEY_FINAL, money_sales_shared_night_final(read->sales, read->night));
     put_income(builder, &night->income);
-    rows_unsigned(builder, VIEW_COSTS_KEY_TOO_MUCH, (night->reasons & (COSTS_NIGHT_LEFT_LIMIT | COSTS_NIGHT_LEFT_OVERFLOW)) != 0);
-    rows_unsigned(builder, VIEW_COSTS_KEY_LEFT_KNOWN, night->left_known);
+    rows_unsigned(builder, VIEW_COSTS_KEY_BEYOND, (night->reasons & (COSTS_NIGHT_LEFT_LIMIT | COSTS_NIGHT_LEFT_OVERFLOW)) != 0);
+    rows_unsigned(builder, VIEW_COSTS_KEY_KNOWN, night->left_known);
     view_costs_put_lines(builder, read);
     view_costs_put_loose(builder, read);
 }
