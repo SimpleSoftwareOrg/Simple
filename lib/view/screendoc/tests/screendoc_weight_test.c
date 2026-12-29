@@ -49,16 +49,13 @@ static void weight_groups(uint32_t leaves) {
 }
 
 static void weight_kept(uint32_t letters) {
-    enum { TEXTS = 24, HALVES = 4 };
-    const char *sum = "juiAdd(a:1,b:2)";
-    for (uint32_t half = 0; half < HALVES; half++) sum = screendoc_kit_joined(screendoc_kit_joined("juiAdd(a:", sum, ",b:"), sum, ")");
+    enum { TEXTS = 24 };
+    const char *sum = screendoc_kit_sum();
     weight_begin();
     weight_groups(TEXTS);
     for (uint32_t leaf = 0; leaf < TEXTS; leaf++) {
         weight_put(",{\"id\":\"x", leaf, "\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"");
-        weight_say("${formatNumber(value:");
         weight_say(sum);
-        weight_say(")}");
         weight_say(leaf == 0 ? screendoc_kit_repeated("w", letters) : "w");
         weight_say("\"}}}");
     }

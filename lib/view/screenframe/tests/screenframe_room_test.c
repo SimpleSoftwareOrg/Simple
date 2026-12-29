@@ -203,20 +203,20 @@ static core_str_t room_shaped(const room_shape *shape, uint32_t count) {
 static void t_a_page_of_one_kind_of_part_has_its_weight(ctest_t *test) {
     static const room_shape shapes[] = {
         {.count = 233,
-         .kept = 28674,
+         .kept = 27972,
          .part = "{\"id\":\"waiting_#_card\",\"component\":\"Text\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
                               "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"},
         {.count = 176,
-         .kept = 21663,
+         .kept = 19724,
          .part = "{\"id\":\"waiting_#_card\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"weight\":1,"
                               "\"text\":{\"@path\":\"/waiting/waiting_#\"}}"},
         {.count = 80,
-         .kept = 22295,
+         .kept = 15692,
          .part = "{\"id\":\"waiting_#_card\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\","
                               "\"args\":{\"value\":\"${formatDate(value:${/waiting/waiting_#},format:'EEE d MMM')}, ${/waiting/waiting_#}\""
                               "}}}"},
         {.count = 72,
-         .kept = 22335,
+         .kept = 17868,
          .part = "{\"id\":\"waiting_#_card\",\"component\":\"Button\",\"child\":\"waiting_#_label\",\"action\":{\"event\":{\"n"
                               "ame\":\"posts.look\",\"context\":{\"post\":{\"@path\":\"/waiting/waiting_#\"},\"state\":{\"@path\":\"/waitin"
                               "g/waiting_#\"},\"source\":\"waiting\",\"from\":\"today\"}}}},{\"id\":\"waiting_#_label\",\"component\":\"Tex"

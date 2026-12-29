@@ -170,7 +170,7 @@ static void t_a_heavy_screen_in_the_fullest_frame_becomes_a_line(ctest_t *test) 
     room_fill(kit, 200, 160);
     kit->blocks[0].folded = false;
     kit->blocks[0].line = (core_str_t){0};
-    kit->documents[0] = screendoc_kit_heavy(20);
+    kit->documents[0] = screendoc_kit_heavy(22);
     CHECK(test, blockpage_kit_write(kit) && kit->folds == 1);
     CHECK(test, blockpage_kit_part(kit, "b1__root") == NULL && blockpage_kit_part(kit, "_b12__line") != NULL);
 }
@@ -180,7 +180,7 @@ static uint32_t room_settings_folds(size_t more) {
     size_t left = more;
     room_fill(kit, 64, 24);
     kit->blocks[0] = (blockpage_block){.key = kit->blocks[0].key, .title = room_str("Nights")};
-    kit->documents[0] = screendoc_kit_heavy(17);
+    kit->documents[0] = screendoc_kit_heavy(19);
     kit->blocks[9].open = kit->blocks[10].open = kit->blocks[11].open = (core_str_t){0};
     for (uint32_t index = 1; index < 9; index++) {
         size_t taken = left < 160 ? left : 160;
