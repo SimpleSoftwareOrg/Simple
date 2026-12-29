@@ -309,6 +309,13 @@ ready) until nothing is ready, so a clean stop stores the closes that wait. Outl
 of those groups are delivered as in any run. A run that fails here closes the host as any run does; below the step
 mark nothing is written (the stated limit V1). Without marks `evhost_close` is unchanged.
 
+Stopping. `evhost_stop` is the first half of a close, for a driver in the middle of its turn: from then on the host
+says that it is not open (`EVHOST_NOT_OPEN`, no states, nothing to run), but it keeps its queues, its file and its
+lock and writes nothing. The owner ends it with `evhost_close`, which writes and delivers exactly what a close at that
+place would have; `evhost_open` on a stopped host does that first. A stop never writes or delivers, so no driver is
+called from inside its own push. Inside `deliver` and on a host that is not open it does nothing. Tests: `evhost_stop_test`,
+`drvloop_stop_test`.
+
 A crash. A waiting input is in memory like every pushed input that has not run (V1 below): a crash loses it, and
 nothing in the file refers to it. For the club's close this changes no state: the close of a connection whose reply
 was sent changes nothing (`mcpserve_calls_on_send` frees the call at the reply's last part,
@@ -351,7 +358,7 @@ Any failure in steps 2 to 7 closes the host.
 | after `deliver` returns false | nothing more of that group; the host closes with `EVHOST_OUTLET` | |
 
 A refused step's `rt.step_refused` is an outlet. Inside `deliver` the states are already those of the file (refold
-before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_close` does nothing.
+before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG`, `evhost_stop` and `evhost_close` do nothing.
 
 ## Result codes
 
