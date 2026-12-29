@@ -154,6 +154,7 @@ uint32_t text_dates_fold_point(uint32_t point) {
     if (point == 0x0401u) {
         return 0x0451u;
     }
+    if (point == 0x00C4u) return 0x00E4u;
     return point;
 }
 
@@ -218,8 +219,16 @@ static bool text_dates_left_forbidden(uint32_t point, bool valid) {
     return text_dates_left_punct(point);
 }
 
+size_t text_dates_joint(text_dates_ctx *ctx, size_t pos) {
+    uint8_t byte = text_dates_byte(ctx, pos);
+    if (byte == '-' || byte == '/') return pos + 1u;
+    if (byte != 0xE2u || text_dates_byte(ctx, pos + 1u) != 0x80u) return 0u;
+    uint8_t third = text_dates_byte(ctx, pos + 2u);
+    return third == 0x93u || third == 0x94u ? pos + 3u : 0u;
+}
+
 bool text_dates_left_ok(text_dates_ctx *ctx, size_t pos) {
-    if (pos == 0u) return true;
+    if (pos == 0u || pos == ctx->joined_at) return true;
     uint32_t point = 0u;
     size_t width = 0u;
     bool valid = text_dates_prev_point(ctx, pos, &point, &width);
@@ -250,6 +259,7 @@ bool text_dates_right_ok(text_dates_ctx *ctx, size_t pos) {
     bool valid = text_dates_decode_raw(ctx->text, pos, &point, &width);
     ctx->out->looks += (uint64_t)width;
     if (valid && point == ':') return !text_dates_is_digit(text_dates_byte(ctx, pos + 1u));
+    if (valid && point == '/') return text_dates_date_follows(ctx, pos + 1u);
     return !text_dates_right_forbidden(point, valid, width);
 }
 

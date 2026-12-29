@@ -93,6 +93,32 @@ static const text_dates_months_case TEXT_DATES_MONTHS_SHORT[] = {
     {"15 дек.", 20635, 1u, {20802, 0, 0, 0}},
 };
 
+static const text_dates_months_case TEXT_DATES_MONTHS_DE[] = {
+    {"15 Januar", 20635, 1u, {20468, 0, 0, 0}},
+    {"15. JANUAR", 20635, 1u, {20468, 0, 0, 0}},
+    {"15. Februar", 20635, 1u, {20499, 0, 0, 0}},
+    {"15. März", 20635, 1u, {20527, 0, 0, 0}},
+    {"15. MÄRZ 2026", 20635, 1u, {20527, 0, 0, 0}},
+    {"15. April", 20635, 1u, {20558, 0, 0, 0}},
+    {"1. Mai", 20635, 1u, {20574, 0, 0, 0}},
+    {"15. Juni", 20635, 1u, {20619, 0, 0, 0}},
+    {"15. Juli", 20635, 1u, {20649, 0, 0, 0}},
+    {"15. August", 20635, 1u, {20680, 0, 0, 0}},
+    {"15. September", 20635, 1u, {20711, 0, 0, 0}},
+    {"15. Oktober", 20635, 1u, {20741, 0, 0, 0}},
+    {"15. November", 20635, 1u, {20772, 0, 0, 0}},
+    {"15. Dezember 2026", 20635, 1u, {20802, 0, 0, 0}},
+    {"31. Dez.", 20635, 1u, {20453, 0, 0, 0}},
+    {"15 okt", 20635, 1u, {20741, 0, 0, 0}},
+    {"Dezember 31", 20635, 1u, {20453, 0, 0, 0}},
+    {"30. und 31. Dezember", 20635, 2u, {20817, 20453, 0, 0}},
+    {"30. bis 31. Dezember", 20635, 2u, {20817, 20453, 0, 0}},
+    {"at 10. May I", 20635, 0u, {0, 0, 0, 0}},
+    {"10. March", 20635, 0u, {0, 0, 0, 0}},
+    {"31. декември", 20635, 0u, {0, 0, 0, 0}},
+    {"31. December", 20635, 0u, {0, 0, 0, 0}},
+};
+
 static void text_dates_months_test_check(ctest_t *test, const text_dates_months_case *rows, size_t count) {
     for (size_t row = 0u; row < count; row++) {
         text_dates_ask ask = {.text = core_str_from_cstr(rows[row].text), .near_day = rows[row].near_day};
@@ -117,6 +143,10 @@ static void text_dates_months_test_short(ctest_t *test) {
                                  sizeof TEXT_DATES_MONTHS_SHORT / sizeof TEXT_DATES_MONTHS_SHORT[0]);
 }
 
+static void text_dates_months_test_german(ctest_t *test) {
+    text_dates_months_test_check(test, TEXT_DATES_MONTHS_DE, sizeof TEXT_DATES_MONTHS_DE / sizeof TEXT_DATES_MONTHS_DE[0]);
+}
+
 static void text_dates_months_test_long_row(ctest_t *test) {
     text_dates_ask ask = {.text = core_str_from_cstr("1, 2, 3, 4, 5 January"), .near_day = 20635};
     text_dates_find(&ask, &text_dates_months_out);
@@ -136,6 +166,7 @@ CTEST_SUITE(
     "text_dates_months",
     {"rule_2_months_english", text_dates_months_test_english},
     {"rule_2_months_bulgarian", text_dates_months_test_bulgarian},
+    {"rule_2_months_german", text_dates_months_test_german},
     {"rule_2_short_months", text_dates_months_test_short},
     {"rule_3_a_row_of_five_days_is_cut", text_dates_months_test_long_row}
 )

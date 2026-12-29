@@ -3,7 +3,9 @@
 #include <string.h>
 
 void text_dates_emit(text_dates_ctx *ctx, int32_t local_day, size_t start, size_t end) {
-    if (local_day < 0 || end <= start || end > ctx->text.len) return;
+    if (end <= start || end > ctx->text.len) return;
+    ctx->joined_at = text_dates_joint(ctx, end);
+    if (local_day < 0) return;
     text_dates_out *out = ctx->out;
     for (uint32_t idx = 0u; idx < out->count; idx++) {
         if (out->finds[idx].local_day == local_day) {
@@ -23,10 +25,10 @@ void text_dates_emit(text_dates_ctx *ctx, int32_t local_day, size_t start, size_
 }
 
 static size_t text_dates_try_digit(text_dates_ctx *ctx, size_t pos) {
-    size_t next = text_dates_try_numeric(ctx, pos);
-    if (next != 0u) {
-        return next;
-    }
+    size_t next = text_dates_try_pair(ctx, pos);
+    if (next != 0u) return next;
+    next = text_dates_try_numeric(ctx, pos);
+    if (next != 0u) return next;
     return text_dates_word_row(ctx, pos);
 }
 

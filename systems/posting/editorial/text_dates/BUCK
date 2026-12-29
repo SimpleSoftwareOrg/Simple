@@ -37,6 +37,12 @@ c_test(
     deps = [":text_dates"],
 )
 
+c_test(
+    name = "text_dates_joined_test",
+    srcs = ["tests/text_dates_joined_test.c"],
+    deps = [":text_dates"],
+)
+
 c_fuzz(
     name = "text_dates_fuzz",
     srcs = ["tests/text_dates_fuzz.c"],
