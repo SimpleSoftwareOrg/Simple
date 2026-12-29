@@ -36,10 +36,8 @@ bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part)
 
 bool blockpage_name_gone(const blockpage_work *work, core_str_t name) {
     const screendoc *doc = work->block->doc;
-    for (uint32_t index = 0; index < doc->part_count; index++) {
-        if (core_str_eq(doc->parts[index].name, name)) return blockpage_link_gone(work, &doc->parts[index]);
-    }
-    return false;
+    uint32_t index = screendoc_part_named(doc, name);
+    return index < doc->part_count && blockpage_link_gone(work, &doc->parts[index]);
 }
 
 bool blockpage_link_put(blockpage_work *work, const json_value_t *action) {

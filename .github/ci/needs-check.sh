@@ -62,6 +62,14 @@ for job in checks checks-debt checks-git checks-tools; do
   done
 done
 verdict_ "merge group with a failed and a cancelled matrix is red" red '{"fuzz":"failure","test":"cancelled"}'
+said_() { # said_ NAME JOBS WANT: the last line of ci green in a merge group whose jobs all succeeded but those in JOBS
+  local got
+  got="$("$here/green.sh" "$here/no-reports" /dev/null "$(jq -c --argjson jobs "$2" 'map_values({result: "success"}) + ($jobs | map_values({result: .}))' <<< "$all")" | tail -n 1)" || true
+  if [ "$got" = "ci green: a required job did not succeed: $3" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: '$got'"; fail=1; fi
+}
+said_ "the verdict names the red job, apart from those it stopped" '{"test":"cancelled","checks-debt":"failure","fuzz":"cancelled","reproducible":"skipped"}' \
+  "failed: checks-debt; cancelled: test fuzz; skipped: reproducible"
+said_ "the verdict of a group that somebody cancelled names no red job" '{"test":"cancelled"}' "none failed; cancelled: test"
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
 import re, sys, yaml
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
@@ -78,7 +86,7 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
-outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "main-red"}
+outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "main-red"} | {name for name in jobs if name.startswith("stop-")}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
 for name, job in jobs.items():
@@ -171,7 +179,7 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event, SWITCH=switch,
                    SELECTED="all" if chosen is names else " ".join(chosen),
-                   NIGHTLY="true" if event == "schedule" else "false")
+                   NIGHTLY="true" if event == "schedule" else "false", NEAR=" ".join(few), FUZZ_RUNS="20000")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
@@ -179,10 +187,25 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
     want = [own[(after - own[0] + leg) % len(own)] for leg in range(jobs)]
     if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or taken != want:
         bad.append(f"{event} {switch} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, places {taken}, first {ran[:1]}")
+# A heavy selection: the targets far from the change make fewer tries, only where the switch is on; and with it on, never in a run of everything.
+for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_request", "on", 299, True), ("pull_request", "", 299, False),
+                                   ("merge_group", "on", 300, False), ("push", "on", 300, False), ("schedule", "on", 300, False)):
+    with tempfile.TemporaryDirectory() as work:
+        stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
+        with open(stub, "w") as file:
+            file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
+        os.chmod(stub, 0o755)
+        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR=" ".join(few), FUZZ_RUNS="20000",
+                   SELECTED="all" if many == 300 else " ".join(names[:many]), NIGHTLY="true" if event == "schedule" else "false")
+        subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ran = [target.split("=") for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split()]
+    short = {name for name, seeds in ran if "@" in seeds}
+    if sorted(name for name, _ in ran) != names[:many] or short != (set(names[3:many]) if fewer else set()):
+        bad.append(f"{event} {switch}, {many} of 300 heavy targets, three near the change: {len(ran)} run, {len(short)} with fewer tries")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: every chosen fuzz target runs once with its seeds, each job in the next place: ok")
+    print("needs-check: every chosen fuzz target runs once with its seeds, each job in the next place, and only what is far from a heavy change makes fewer tries: ok")
 sys.exit(1 if bad else 0)
 PY
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
@@ -198,6 +221,8 @@ for step in (steps["width"], steps["plan"], cut):
         bad.append(f"the step '{step['name'][:40]}' must know the event of its run, and take its numbers from width.sh")
 if steps["width"]["env"].get("SWITCH") != "${{ steps.way.outputs.switch }}" or cut["env"].get("SWITCH") != "${{ needs.plan.outputs.switch }}":
     bad.append("the test jobs and the fuzz jobs of a run must take their numbers by the same switch, that of way.sh")
+if cut["env"].get("NEAR") != "${{ needs.plan.outputs.near }}" or jobs["plan"]["outputs"].get("near") != "${{ steps.select.outputs.near }}":
+    bad.append("fuzz-plan must know which fuzz targets select.sh calls near")
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
 wide = {}
@@ -270,6 +295,74 @@ for line in bad:
     print(f"needs-check: {line}")
 if not bad:
     print("needs-check: the verdict step sees the result of every job it needs, and nothing long: ok")
+sys.exit(1 if bad else 0)
+PY
+# In a merge group a red job stops the others: by a job of its own for each job that ci green needs, the only ones beside `supersede` that may cancel.
+python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
+import copy, os, subprocess, sys, tempfile, yaml
+workflow = yaml.safe_load(open(sys.argv[1]))["jobs"]
+IF = "${{ !cancelled() && github.event_name == 'merge_group' && (needs.%s.result == 'failure' || needs.%s.result == 'cancelled') }}"
+def cancels(step, api): # the exit code of a stop job's last step, what it asked GitHub for and what it said; gh ends with the exit code API
+    with tempfile.TemporaryDirectory() as work:
+        with open(os.path.join(work, "gh"), "w") as file:
+            file.write(f'#!/bin/sh\necho "$*" >> "{work}/asked"\nexit {api}\n')
+        os.chmod(os.path.join(work, "gh"), 0o755)
+        env = dict(os.environ, PATH=f"{work}:{os.environ['PATH']}", GITHUB_REPOSITORY="o/r", GITHUB_RUN_ID="7", GITHUB_JOB="stop-x")
+        ran = subprocess.run(["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", step["run"]], env=env, capture_output=True, text=True)
+        asked = open(os.path.join(work, "asked")).read() if os.path.exists(os.path.join(work, "asked")) else ""
+    return ran.returncode, asked, "::warning::" in ran.stdout
+def faults(jobs):
+    found = []
+    needed, stops = jobs["ci-green"]["needs"], {name: job for name, job in jobs.items() if name.startswith("stop-")}
+    if set(stops) != {"stop-" + name for name in needed}:
+        found.append(f"each job that ci green needs must have its stop job: {' '.join(sorted(set(stops) ^ {'stop-' + name for name in needed}))}")
+    for name, job in stops.items():
+        of = name[len("stop-"):]
+        if job.get("needs") != of or job.get("if") != IF % (of, of):
+            found.append(f"{name} must need {of} alone, and run only when it is red, in a merge group that nobody cancelled")
+        if job.get("concurrency") != jobs["supersede"]["concurrency"]:
+            found.append(f"{name} must take the place of ci green")
+        steps = job["steps"]
+        if len(steps) != 3 or steps[0] != jobs["supersede"]["steps"][0] or steps[1].get("run") != ".github/ci/guard.sh":
+            found.append(f"{name} must do nothing but the checkout of .github/ci, guard.sh and the cancel")
+        elif cancels(steps[2], 0) != (0, "api -X POST repos/o/r/actions/runs/7/cancel\n", False) or cancels(steps[2], 1)[::2] != (0, True):
+            found.append(f"{name} must cancel its own run and no other, and only warn when GitHub refuses")
+    for name, job in jobs.items():
+        may = job.get("permissions", {})
+        if (may.get("actions") == "write") != (name in stops or name == "supersede") or (name in stops and may != {"contents": "read", "actions": "write"}):
+            found.append(f"{name}: only supersede and the stop jobs may cancel runs, and they may do nothing else")
+        if name in stops and "GH_TOKEN" in str([job.get("env"), job["steps"][:-1]]):
+            found.append(f"{name} must give the token to its last step only")
+    if "stop-" in str(jobs["ci-green"].get("needs")) or jobs["ci-green"].get("if") != "${{ !cancelled() || github.event_name != 'pull_request' }}":
+        found.append("ci green must run after a cancel, and wait for no stop job")
+    return found
+bad = faults(workflow)
+CASES = {
+    "a needed job without its stop job": lambda jobs: jobs.pop("stop-checks-debt"),
+    "a new needed job without one": lambda jobs: jobs["ci-green"]["needs"].append("supersede"),
+    "a stop job that waits for all": lambda jobs: jobs["stop-test"].update(needs=["test", "fuzz"]),
+    "a stop job of another job's end": lambda jobs: jobs["stop-fuzz"].update({"if": IF % ("test", "test")}),
+    "a stop job in pull requests": lambda jobs: jobs["stop-test"].update({"if": "${{ failure() }}"}),
+    "a stop job that a skipped job starts": lambda jobs: jobs["stop-test"].update({"if": "${{ !cancelled() && github.event_name == 'merge_group' && needs.test.result != 'success' }}"}),
+    "a stop job with a place of its own": lambda jobs: jobs["stop-plan"].update(concurrency={"group": "rb-prod-stop", "queue": "max"}),
+    "a stop job that builds something": lambda jobs: jobs["stop-plan"]["steps"].insert(2, {"run": ".github/ci/setup.sh"}),
+    "a stop job that cancels another run": lambda jobs: jobs["stop-plan"]["steps"][2].update(run="gh api -X POST repos/o/r/actions/runs/8/cancel"),
+    "a stop job that is red when GitHub refuses": lambda jobs: jobs["stop-plan"]["steps"][2].update(run='gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"'),
+    "a stop job that cannot cancel": lambda jobs: jobs["stop-plan"].update(permissions={"contents": "read"}),
+    "a stop job that may do more": lambda jobs: jobs["stop-plan"].update(permissions={"contents": "write", "actions": "write"}),
+    "a test job that may cancel": lambda jobs: jobs["test"]["permissions"].update(actions="write"),
+    "a token for the whole stop job": lambda jobs: jobs["stop-plan"].update(env={"GH_TOKEN": "${{ github.token }}"}),
+    "a ci green that a cancel skips": lambda jobs: jobs["ci-green"].update({"if": "${{ !cancelled() }}"}),
+}
+for name, change in CASES.items():
+    jobs = {name: copy.deepcopy(job) for name, job in workflow.items()} # each job by itself: in the file they share their steps
+    change(jobs)
+    if len(faults(jobs)) <= len(bad):
+        bad.append(f"{name} is not refused")
+for line in bad:
+    print(f"needs-check: {line}")
+if not bad:
+    print(f"needs-check: a red job stops its merge group, {len(CASES)} faults refused: ok")
 sys.exit(1 if bad else 0)
 PY
 exit "$fail"

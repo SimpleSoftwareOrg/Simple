@@ -7,7 +7,7 @@ out="$1"
 mkdir -p "$out"
 flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_release --console simple)
 status=0
-gate/tools/buck2 build "${flags[@]}" --show-full-output simple//apps/club/clubd:clubd > "$out/listing" || status=$?
+"$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output simple//apps/club/clubd:clubd > "$out/listing" || status=$?
 gate/tools/buck2 kill > /dev/null 2>&1 || true
 [ "$status" = 0 ] || exit "$status"
 path="$(awk '$1 == "simple//apps/club/clubd:clubd" { print $2 }' "$out/listing")"

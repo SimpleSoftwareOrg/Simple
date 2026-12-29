@@ -82,13 +82,13 @@ static const char *pages_not_asked(uint32_t kind, uint32_t wide) {
     return pages_sum(kit);
 }
 
-static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 390), "23b927abd9eaae4c"); }
+static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 390), "197e1215004cac03"); }
 
-static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "1a350bc10ccf6703"); }
+static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "96906f607153470a"); }
 
-static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "535592a6499c6bf4"); }
+static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "c9dd00a228180d60"); }
 
-static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "7522ec8aa25f47f1"); }
+static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "251f293cdc10acc8"); }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
     blockpage_kit *kit = pages_kit(0, 390);

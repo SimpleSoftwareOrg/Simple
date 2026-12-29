@@ -21,7 +21,7 @@ static const char *const ways_kids[2][2] = {
 static void ways_go(core_buf_t *out, core_str_t address) {
     frame_put(out, ",'action':{'event':{'name':'_go.", (core_str_t){0});
     core_buf_put_str(out, address);
-    frame_put(out, "','context':{}}}}", (core_str_t){0});
+    frame_put(out, "'}}}", (core_str_t){0});
 }
 
 static void ways_button(core_buf_t *out, bool is_earlier, core_str_t address, bool has_spoken) {
