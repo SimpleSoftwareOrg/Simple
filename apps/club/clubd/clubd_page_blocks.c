@@ -19,6 +19,7 @@
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"

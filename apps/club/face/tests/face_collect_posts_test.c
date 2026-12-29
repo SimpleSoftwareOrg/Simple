@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"

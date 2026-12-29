@@ -69,7 +69,7 @@ static uint8_t posts_list_of(const face_look *look) {
 
 bool face_is_posts(const face_look *look) {
     return look == &club_look_posting_one_post || look == &club_look_posting_one_yes || look == &club_look_posting_waiting_posts ||
-           look == &club_look_posting_waiting_count || look == &club_look_posting_key_store ||
+           look == &club_look_posting_waiting_count ||
            look == &club_look_posting_planned_posts || look == &club_look_posting_not_sent_posts;
 }
 
@@ -251,32 +251,10 @@ static bool posts_collect_count(const face_day_from *from, const face_day_ask *a
     return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
 }
 
-bool face_shows_keys(const face_day_ask *ask) {
-    return ask->owner && !ask->viewer && ask->keys != NULL && ask->keys->state != KEYCARD_NOT_KNOWN;
-}
-
-static void posts_keys_fill(rows *builder, const void *subject) {
-    keycard_fill(builder, subject);
-}
-
-static bool posts_collect_keys(const face_day_ask *ask, face_day_answer *answer) {
-    int64_t show;
-    keycard_ask keys;
-    rows_reply reply = {.fill = posts_keys_fill, .subject = &keys};
-    if (!ask->owner || ask->viewer) return false;
-    if (!json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("show")), &show)) return false;
-    if (show < KEYCARD_SHOW_WRONG || show > KEYCARD_SHOW_NOW) return false;
-    if (!face_shows_keys(ask)) return true;
-    keys = *ask->keys;
-    keys.show = show == KEYCARD_SHOW_WRONG ? KEYCARD_SHOW_WRONG : (show == KEYCARD_SHOW_FINE ? KEYCARD_SHOW_FINE : KEYCARD_SHOW_NOW);
-    return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
-}
-
 bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     const posting_ask_access *access;
     posts_room room;
     posting_view_sheet_ask sheet;
-    if (ask->look == &club_look_posting_key_store) return posts_collect_keys(ask, answer);
     if (ask->look == &club_look_posting_waiting_count) return posts_collect_count(from, ask, answer, &room);
     access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
     if (!ask->owner || access == NULL || !face_posts_facts(from, ask->now_utc, &room.facts)) return false;
