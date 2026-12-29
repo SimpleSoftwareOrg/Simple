@@ -31,7 +31,8 @@
 # the same packages are judged as they are at the base. A finding that the base has as well, as often, with the same path and only such
 # callbacks in it, is not of this change and is credited. Every other possible cycle is a finding. A kept-stack-address follows the calls
 # only through the targets of its judge run, so it too comes and goes with the packages of the view: it is credited in the same way when the
-# base has it as well, as often, with the same path. What remains is printed as `remaining<TAB>FINDING`.
+# base has it as well, as often, with the same path. Neither is credited when its line left the lists in this change. What remains is
+# printed as `remaining<TAB>FINDING`.
 set -uo pipefail
 export LC_ALL=C
 
@@ -85,13 +86,15 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" -v seen_at_base="$4" '
+    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" -v seen_at_base="$4" -v gone_list="$5" '
         BEGIN {
             OFS = "\t"
             while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
             close(changed_list)
             while ((getline entry < seen_at_base) > 0) at_base[entry]++
             close(seen_at_base)
+            while ((getline entry < gone_list) > 0) gone[entry] = 1
+            close(gone_list)
             while ((getline entry < baseline) > 0) {
                 if (split(entry, part, "\t") < 7) continue
                 if (part[3] == "duplicate-definition") { places[part[6]] = places[part[6]] SUBSEP part[7]; continue }
@@ -167,7 +170,7 @@ credit() {
                 }
                 fixed = rule[at] == "indirect-cycle-possible"
                 seen = fixed ? blind(detail_of[at]) : rule[at] == "kept-stack-address"
-                if (seen && printed[known OFS target[at]] <= at_base[whole_of[at]]) {
+                if (seen && !(whole_of[at] in gone) && printed[known OFS target[at]] <= at_base[whole_of[at]]) {
                     print "credited", line[at], "the same in the same packages of " base; credited++
                     continue
                 }
@@ -206,7 +209,7 @@ list_names() { # the lists of old findings, those of the base and those of the w
 
 pin() { git -C "$root" ls-tree "$1" gate | awk '{ print $3 }'; }
 
-compare_lists() { # compare_lists OLD NOW: `grown<TAB>LINE` for what NOW has beyond OLD, `less<TAB>FILE` for a file of what it has no more
+compare_lists() { # compare_lists OLD NOW: `grown<TAB>LINE` for what NOW has beyond OLD, `less<TAB>FILE` for a file of what it has no more, `gone<TAB>KEY`
     awk -F'\t' '
         FNR == 1 { side++ }
         NF < 7 { next }
@@ -217,6 +220,7 @@ compare_lists() { # compare_lists OLD NOW: `grown<TAB>LINE` for what NOW has bey
         END {
             for (key in old) {
                 if (count_now[key] == count[key] && value_now[key] == value[key]) continue
+                print "gone\t" key
                 split(key, part, FS)
                 if (part[2] != "") { sub(/^\/\//, "", part[2]); sub(/:.*/, "", part[2]); print "less\t" part[2] "/BUCK"; continue }
                 gsub(/^\{"locations":\["|"\]\}$/, "", part[5])
@@ -226,8 +230,14 @@ compare_lists() { # compare_lists OLD NOW: `grown<TAB>LINE` for what NOW has bey
         }' <(echo; cat "$1") <(echo; cat "$2")
 }
 
-look_at_lists() { # fills $work/less with the files whose findings left the lists; 1: a list grew
-    local names name born=0 grown bad
+whole_numbers() { # whole_numbers LIST...: every line begins with a count and a value
+    local bad
+    bad="$(awk -F'\t' '$1 !~ /^(0|[1-9][0-9]*)$/ || $2 !~ /^(0|[1-9][0-9]*)$/ { print FNR ": " $0; exit }' "$@")" || stop "the lists cannot be read"
+    [ -z "$bad" ] || stop "a count or a value in the lists is no whole number, line $bad"
+}
+
+look_at_lists() { # fills $work/less with the files whose findings left the lists, $work/gone with these findings; 1: a list grew
+    local names name born=0 grown
     names="$(list_names)" || stop "the lists of $base cannot be read"
     : > "$work/old"; : > "$work/now"; : > "$work/born"
     while IFS= read -r name; do
@@ -243,8 +253,7 @@ look_at_lists() { # fills $work/less with the files whose findings left the list
             born=1
         fi
     done < <(sort -u <<< "$names")
-    bad="$(awk -F'\t' '$1 !~ /^(0|[1-9][0-9]*)$/ || $2 !~ /^(0|[1-9][0-9]*)$/ { print; exit }' "$work/now" "$work/born")" || stop "the lists cannot be read"
-    [ -z "$bad" ] || stop "a count or a value in the lists is no whole number: $bad"
+    whole_numbers "$work/now" "$work/born"
     compare_lists "$work/old" "$work/now" > "$work/compared" || stop "the lists cannot be compared"
     grown="$(sed -n 's/^grown\t//p' "$work/compared")"
     if [ -n "$grown" ]; then
@@ -257,6 +266,7 @@ look_at_lists() { # fills $work/less with the files whose findings left the list
         awk -F'\t' 'FNR == NR { old[$3 FS $4 FS $5 FS $6 FS $7] = $1 " " $2; next }
             ($3 FS $4 FS $5 FS $6 FS $7) in old { print "raised\t" $0 "\twas " old[$3 FS $4 FS $5 FS $6 FS $7] }' "$work/old" "$work/born"
     fi
+    sed -n 's/^gone\t//p' "$work/compared" > "$work/gone" || stop "the lists cannot be compared"
     sed -n 's/^less\t//p' "$work/compared" | sort -u > "$work/less"
 }
 
@@ -284,6 +294,7 @@ mbedtls="${RIGOR_MBEDTLS:-/data/simple-cache/gate-tc/mbedtls}"
 lists=("$root"/tools/debt/*.tsv)
 [ -z "${DEBTCHECK_BASELINE:-}" ] || lists=("$DEBTCHECK_BASELINE")
 [ -f "${lists[0]}" ] || stop "no baseline at ${lists[0]}"
+whole_numbers "${lists[@]}"
 baseline="$work/baseline.tsv"
 # One list for the tool, which wants a key once: the higher numbers count.
 awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 }
@@ -309,7 +320,7 @@ judge() { # judge NAME PACKAGE...: judges the packages below the current directo
 }
 
 verdict() { # says in $work/verdict what of the report is old, and sets status to 0 when nothing else is left
-    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" "$work/at_base" > "$work/verdict"
+    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" "$work/at_base" "$work/gone" > "$work/verdict"
     case $? in
         0) status=0 ;;
         1) status=1 ;;

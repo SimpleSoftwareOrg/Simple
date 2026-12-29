@@ -39,13 +39,14 @@ class ListsOnlyShrink(unittest.TestCase):
         return run_debtcheck(self.root, "base", environment={name: os.path.join(self.scratch, path) for name, path in environment.items()})
 
     def test_a_number_that_is_not_whole_is_no_result(self):
-        for line in (self.LINE.replace("1\t12\t", "1\t1.2e+01\t"), self.LINE.replace("1\t12\t", "one\t12\t")):
+        for line in (self.LINE.replace("1\t12\t", "1\t1.2e+01\t"), self.LINE.replace("1\t12\t", "one\t12\t"),
+                     "\n" + self.LINE.replace("1\t12\t", "1\t1.2e+01\t"), self.LINE + "\n"):
             code, output = self.check(baseline=line + self.OTHER + self.TWICE)
             self.assertEqual(code, 2, output)
             self.assertIn("no whole number", output)
 
     def test_a_large_value_reaches_the_tool_as_it_is_written(self):
-        large = self.LINE.replace("1\t12\t", "1\t14695981039346655232\t")
+        large = self.LINE.replace("1\t12\t", "1\t14695981039346656037\t")
         write(self.root, "tools/debt/baseline.tsv", large + self.OTHER + self.TWICE)
         git(self.root, "commit", "-q", "-am", "large")
         write(self.root, "lib/scratch/scratch.c", SOURCE + "\n")
@@ -77,6 +78,20 @@ class ListsOnlyShrink(unittest.TestCase):
         code, output = self.check(baseline=self.OTHER + self.TWICE)
         self.assertEqual(code, 1, output)
         self.assertIn("1 remaining", output)
+
+    def test_a_line_that_went_gets_no_credit_from_the_base(self):
+        finding = 'kept-stack-address\t//lib/scratch:scratch\tlib/scratch/scratch.c:3\tscratch_total\t{"callee":"keep","path":["scratch_total"]}\n'
+        line = "1\t0\t" + finding.replace(":3\t", "\t")
+        self.report(finding + count("kept-stack-address", 1) + "\n", 1)
+        write(self.root, "lib/scratch/scratch.c", SOURCE + "\n")
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        self.assertIn("the same in the same packages of base", output)
+        write(self.root, "tools/debt/baseline.tsv", self.LINE + self.OTHER + self.TWICE + line)
+        git(self.root, "commit", "-q", "-am", "listed")
+        code, output = self.check(baseline=self.LINE + self.OTHER + self.TWICE)
+        self.assertEqual(code, 1, output)
+        self.assertIn("\nremaining\tkept-stack-address\t", output)
 
     def test_a_new_list_needs_a_new_pin_of_the_gate(self):
         code, output = self.check(newer=self.LINE.replace("function-length", "kept"))

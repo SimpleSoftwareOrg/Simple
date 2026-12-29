@@ -41,7 +41,10 @@ at the base, and a cycle that is there too, with the same path and only such cal
 change that makes exactly this path real, by what is handed to the callback, here or elsewhere, or by what the code behind it does with it:
 that is for the full run. It goes when the gate asks for the type of
 a callback. `kept-stack-address` follows calls only through the targets of one judge run, so a finding of it can be missing in the full run and there in a
-narrower one: the same comparison with the base tells it apart, and a line of it may stand in the lists that a full run does not have.
+narrower one: the same comparison with the base tells it apart, and a line of it may stand in the lists that a full run does not have. A finding of
+either rule whose line leaves the lists, or gets a lower number, in the same change gets no such credit. The key names no object: a call that hands
+over another local object in the place of the old one, or a callee that keeps the pointer at a second place too, is taken for the old finding, as with
+a line of the lists.
 
 ## Environment of the check
 `RIGOR_GATE_DIR`, `RIGOR_CLANG`, `RIGOR_SYSROOT`, `RIGOR_MBEDTLS` (defaults: the lead's `/data/simple-cache/gate-debt`, `gate-tc`),
