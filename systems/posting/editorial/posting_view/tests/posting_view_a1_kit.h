@@ -15,11 +15,11 @@ enum {
     A1_KIND_COUNT = SHOW_KIT_COUNT + 3
 };
 
-bool a1_kit_open(posting_view_bench *bench);
+__attribute__((warn_unused_result)) bool a1_kit_open(posting_view_bench *bench);
 void a1_kit_seed_kind(posting_view_bench *bench, uint32_t which);
-bool a1_kit_render_reply(posting_view_bench *bench, uint8_t action,
-                         const unsigned char **tail, uint32_t *tail_bytes);
-bool a1_kit_open_show(posting_view_bench *bench, rows_data *data, rows_place *place);
-bool a1_kit_call_approve(core_str_t hash, editorial_posting_answered *ans);
+__attribute__((warn_unused_result)) bool a1_kit_render_reply(posting_view_bench *bench, uint8_t action,
+                                                             const unsigned char **tail, uint32_t *tail_bytes);
+__attribute__((warn_unused_result)) bool a1_kit_open_show(posting_view_bench *bench, rows_data *data, rows_place *place);
+__attribute__((warn_unused_result)) bool a1_kit_call_approve(core_str_t hash, editorial_posting_answered *ans);
 
 #endif

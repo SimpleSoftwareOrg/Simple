@@ -6,19 +6,19 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/channels/chan_picture/chan_picture.h"
 
-const chan_picture_state *chan_picture_read_state(const ev_view *view);
-const posting_content_state *chan_picture_read_content(const ev_view *view);
-chan_picture_scratch *chan_picture_room(ev_out *out);
+__attribute__((warn_unused_result)) const chan_picture_state *chan_picture_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *chan_picture_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) chan_picture_scratch *chan_picture_room(ev_out *out);
 
-bool chan_picture_emit_want(ev_out *out, const outcall_want *event);
-bool chan_picture_emit_result(ev_out *out, const outcall_result *event);
-bool chan_picture_emit_said(ev_out *out, const channels_picture_said *event);
-unsigned char *chan_picture_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool chan_picture_emit_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) bool chan_picture_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) bool chan_picture_emit_said(ev_out *out, const channels_picture_said *event);
+__attribute__((warn_unused_result)) unsigned char *chan_picture_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
 
-uint32_t chan_picture_find_call(const chan_picture_state *state, uint32_t call);
-bool chan_picture_has_waiting(const chan_picture_state *state, uint32_t but);
-core_str_t chan_picture_address(chan_picture_scratch *room, const posting_content_state *content, const chan_picture_row *row,
-                                uint8_t *count);
+__attribute__((warn_unused_result)) uint32_t chan_picture_find_call(const chan_picture_state *state, uint32_t call);
+__attribute__((warn_unused_result)) bool chan_picture_has_waiting(const chan_picture_state *state, uint32_t but);
+__attribute__((warn_unused_result)) core_str_t chan_picture_address(chan_picture_scratch *room, const posting_content_state *content,
+                                                                    const chan_picture_row *row, uint8_t *count);
 
 void chan_picture_on_wanted(const ev_view *view, const ev_head *head, const channels_picture_wanted *event, ev_out *out);
 void chan_picture_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

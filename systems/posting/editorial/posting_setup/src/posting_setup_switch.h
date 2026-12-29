@@ -31,8 +31,8 @@ typedef struct posting_setup_switch {
     uint8_t channel, is_shut, said_before, said_after, reserved[4];
 } posting_setup_switch;
 
-uint32_t posting_setup_switch_posts(const posting_setup_switch *facts);
-uint32_t posting_setup_switch_count_due(const posting_setup_switch *facts);
+__attribute__((warn_unused_result)) uint32_t posting_setup_switch_posts(const posting_setup_switch *facts);
+__attribute__((warn_unused_result)) uint32_t posting_setup_switch_count_due(const posting_setup_switch *facts);
 void posting_setup_switch_put_time(posting_view_buf *buf, const rules_state *rules, int64_t utc);
 void posting_setup_switch_put_going(posting_view_buf *buf, const posting_setup_switch *facts);
 void posting_setup_switch_put_first(posting_view_buf *buf, const posting_setup_switch *facts, const posting_out_first *first);

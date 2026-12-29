@@ -39,8 +39,8 @@ typedef struct posting_view_show_ask {
 void posting_view_note_waiting(const posting_view_facts *facts);
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch,
                                 const posting_view_waiting_ask *ask);
-bool posting_view_visit_show(const posting_view_facts *facts, void *room, const posting_view_show_ask *ask);
-bool posting_view_count_waiting(const posting_view_facts *facts, posting_view_scratch *scratch,
-                                const posting_sheets_viewer *viewer, uint32_t *count);
+__attribute__((warn_unused_result)) bool posting_view_visit_show(const posting_view_facts *facts, void *room, const posting_view_show_ask *ask);
+__attribute__((warn_unused_result)) bool posting_view_count_waiting(const posting_view_facts *facts, posting_view_scratch *scratch,
+                                                                    const posting_sheets_viewer *viewer, uint32_t *count);
 
 #endif

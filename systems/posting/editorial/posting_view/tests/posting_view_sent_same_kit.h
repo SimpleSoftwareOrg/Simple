@@ -71,14 +71,14 @@ typedef struct sent_same_state {
 } sent_same_state;
 
 void sent_same_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t number);
-uint32_t sent_same_next(sent_same_random *random);
-uint8_t sent_same_byte(size_t value);
-uint16_t sent_same_short(uint32_t value);
-uint32_t sent_same_below(sent_same_random *random, uint32_t limit);
-bool sent_same_open(sent_same_state *state, uint32_t seed);
+__attribute__((warn_unused_result)) uint32_t sent_same_next(sent_same_random *random);
+__attribute__((warn_unused_result)) uint8_t sent_same_byte(size_t value);
+__attribute__((warn_unused_result)) uint16_t sent_same_short(uint32_t value);
+__attribute__((warn_unused_result)) uint32_t sent_same_below(sent_same_random *random, uint32_t limit);
+__attribute__((warn_unused_result)) bool sent_same_open(sent_same_state *state, uint32_t seed);
 void sent_same_reset(sent_same_state *state);
-uint32_t sent_same_add_post(sent_same_state *state, const sent_same_post_spec *spec);
-uint32_t sent_same_add_pub(sent_same_state *state, const sent_same_pub_spec *spec);
+__attribute__((warn_unused_result)) uint32_t sent_same_add_post(sent_same_state *state, const sent_same_post_spec *spec);
+__attribute__((warn_unused_result)) uint32_t sent_same_add_pub(sent_same_state *state, const sent_same_pub_spec *spec);
 void sent_same_content_mismatch(sent_same_state *state, uint32_t pub_slot, uint8_t content_state, uint8_t deletion);
 void sent_same_finish_content(sent_same_state *state);
 void sent_same_add_alert(sent_same_state *state, const sent_same_alert_spec *spec);

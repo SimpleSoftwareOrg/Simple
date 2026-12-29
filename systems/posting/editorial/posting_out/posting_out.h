@@ -53,20 +53,24 @@ typedef struct posting_out_first {
     uint8_t reserved[3];
 } posting_out_first;
 
-posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
-bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_would_go_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
-bool posting_content_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
-bool posting_out_gets_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_out_first *first);
-bool posting_content_waits_for_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_out_is_held_back(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t near_slot);
-bool posting_out_is_online(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_out_way_is_free(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posting_out_pack posting_out_pack_of(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_out_may_drop_text(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posting_out_text posting_out_text_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_would_go_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                             uint16_t *route_id);
+__attribute__((warn_unused_result)) bool posting_content_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                      uint16_t *route_id);
+__attribute__((warn_unused_result)) bool posting_out_gets_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                    const posting_out_first *first);
+__attribute__((warn_unused_result)) bool posting_content_waits_for_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_out_is_held_back(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                  uint32_t near_slot);
+__attribute__((warn_unused_result)) bool posting_out_is_online(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_out_way_is_free(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_out_pack posting_out_pack_of(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_out_may_drop_text(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_out_text posting_out_text_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

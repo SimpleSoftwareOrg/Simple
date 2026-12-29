@@ -9,7 +9,7 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/switch_list/switch_list.h"
 
-posting_content_state *switch_source_kit_state(void);
+__attribute__((warn_unused_result)) posting_content_state *switch_source_kit_state(void);
 void switch_source_kit_clear(void);
 void switch_source_kit_channel(uint8_t channel, uint8_t mode, uint16_t flags);
 void switch_source_kit_place(uint8_t channel, const char *value);
@@ -25,11 +25,11 @@ void switch_source_kit_off(uint8_t channel, bool is_on);
 void switch_source_kit_pause(uint8_t channel, int64_t now_utc, uint32_t seconds);
 void switch_source_kit_stop(uint8_t channel, int64_t now_utc);
 void switch_source_kit_quiet_day(int32_t local_day, uint64_t order);
-posting_content_post *switch_source_kit_post(uint8_t mark, uint8_t channel);
-posting_content_pub *switch_source_kit_pub(uint8_t mark, const posting_content_post *post);
-bool switch_source_kit_approve(posting_book_post *post, uint8_t form);
+__attribute__((warn_unused_result)) posting_content_post *switch_source_kit_post(uint8_t mark, uint8_t channel);
+__attribute__((warn_unused_result)) posting_content_pub *switch_source_kit_pub(uint8_t mark, const posting_content_post *post);
+__attribute__((warn_unused_result)) bool switch_source_kit_approve(posting_book_post *post, uint8_t form);
 void switch_source_kit_id(uint8_t out[POSTING_BOOK_ID_BYTES], uint8_t mark);
-goes_out_facts switch_source_kit_goes(int64_t now_utc);
-bool switch_source_kit_call(uint8_t channel, int64_t now_utc, uint32_t place, switch_list_item *out);
+__attribute__((warn_unused_result)) goes_out_facts switch_source_kit_goes(int64_t now_utc);
+__attribute__((warn_unused_result)) bool switch_source_kit_call(uint8_t channel, int64_t now_utc, uint32_t place, switch_list_item *out);
 
 #endif

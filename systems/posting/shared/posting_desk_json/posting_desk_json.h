@@ -66,10 +66,10 @@ void posting_desk_json_open_tickets(posting_desk_json_writer *writer);
 void posting_desk_json_put_ticket(posting_desk_json_writer *writer, uint8_t index,
                                   const posting_desk_json_ticket *row);
 void posting_desk_json_close_tickets(posting_desk_json_writer *writer);
-posting_desk_json_result posting_desk_json_finish(posting_desk_json_writer *writer);
-posting_desk_json_result posting_desk_json_build(const posting_desk_json_fields *fields, char *out, size_t cap);
-size_t posting_desk_json_format_untypeable(uint32_t count, char *buf, size_t cap);
-size_t posting_desk_json_format_wait_note(const posting_desk_json_result *result, uint8_t image_count,
-                                          char *buf, size_t cap);
+__attribute__((warn_unused_result)) posting_desk_json_result posting_desk_json_finish(posting_desk_json_writer *writer);
+__attribute__((warn_unused_result)) posting_desk_json_result posting_desk_json_build(const posting_desk_json_fields *fields, char *out, size_t cap);
+__attribute__((warn_unused_result)) size_t posting_desk_json_format_untypeable(uint32_t count, char *buf, size_t cap);
+__attribute__((warn_unused_result)) size_t posting_desk_json_format_wait_note(const posting_desk_json_result *result, uint8_t image_count,
+                                                                              char *buf, size_t cap);
 
 #endif

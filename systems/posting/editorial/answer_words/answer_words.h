@@ -36,7 +36,7 @@ typedef struct answer_words_refusal {
     uint8_t reserved[6];
 } answer_words_refusal;
 
-size_t answer_words_quote(const answer_words_refusal *refusal, char *out, size_t out_cap);
+__attribute__((warn_unused_result)) size_t answer_words_quote(const answer_words_refusal *refusal, char *out, size_t out_cap);
 void answer_words_put_quoted(posting_view_buf *buf, uint8_t reason, core_str_t quote);
 void answer_words_text_refusal(posting_view_buf *buf, const answer_words_refusal *refusal);
 
@@ -48,7 +48,7 @@ typedef struct answer_words_choice {
     uint8_t reserved[2];
 } answer_words_choice;
 
-uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids);
+__attribute__((warn_unused_result)) uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids);
 void answer_words_period_head(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len);
 void answer_words_reason(posting_view_buf *buf, uint8_t reason);

@@ -49,20 +49,21 @@ typedef struct stands_now_answer {
     uint8_t reserved[7];
 } stands_now_answer;
 
-const char *stands_now_key_unknown_words(void);
-posting_when_promise stands_now_to_promise(const stands_now_answer *answer);
-stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
-                                        stands_now_answer *out);
-bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,
-                           posting_when_promise *out);
-stands_now_outcome stands_now_write_with(posting_view_buf *buf, const goes_out_facts *facts,
-                                         const goes_out_plan *plan, const stands_now_format *format);
-stands_now_outcome stands_now_write(posting_view_buf *buf, const goes_out_facts *facts,
-                                    const goes_out_plan *plan, bool for_schedule);
-stands_now_outcome stands_now_put(posting_view_buf *buf, const goes_out_facts *facts,
-                                  const goes_out_plan *plan, bool is_where);
-stands_now_outcome stands_now_put_change(posting_view_buf *buf, const goes_out_facts *facts,
-                                         const goes_out_plan *plan, stands_now_place place);
-bool stands_now_put_older_pack(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const char *stands_now_key_unknown_words(void);
+__attribute__((warn_unused_result)) posting_when_promise stands_now_to_promise(const stands_now_answer *answer);
+__attribute__((warn_unused_result)) stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
+                                                                            stands_now_answer *out);
+__attribute__((warn_unused_result)) bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,
+                                                               posting_when_promise *out);
+__attribute__((warn_unused_result)) stands_now_outcome stands_now_write_with(posting_view_buf *buf, const goes_out_facts *facts,
+                                                                             const goes_out_plan *plan, const stands_now_format *format);
+__attribute__((warn_unused_result)) stands_now_outcome stands_now_write(posting_view_buf *buf, const goes_out_facts *facts,
+                                                                        const goes_out_plan *plan, bool for_schedule);
+__attribute__((warn_unused_result)) stands_now_outcome stands_now_put(posting_view_buf *buf, const goes_out_facts *facts,
+                                                                      const goes_out_plan *plan, bool is_where);
+__attribute__((warn_unused_result)) stands_now_outcome stands_now_put_change(posting_view_buf *buf, const goes_out_facts *facts,
+                                                                             const goes_out_plan *plan, stands_now_place place);
+__attribute__((warn_unused_result)) bool stands_now_put_older_pack(posting_view_buf *buf, const posting_content_state *content,
+                                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

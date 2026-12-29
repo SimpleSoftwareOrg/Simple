@@ -11,8 +11,8 @@ enum {
     POSTING_RENEW_SIGN_IN_REFUSED = 3
 };
 
-uint8_t posting_renew_reason(bool key_missing, uint16_t http_status);
-const char *posting_renew_word(uint8_t reason);
-const char *posting_renew_step(uint8_t reason);
+__attribute__((warn_unused_result)) uint8_t posting_renew_reason(bool key_missing, uint16_t http_status);
+__attribute__((warn_unused_result)) const char *posting_renew_word(uint8_t reason);
+__attribute__((warn_unused_result)) const char *posting_renew_step(uint8_t reason);
 
 #endif

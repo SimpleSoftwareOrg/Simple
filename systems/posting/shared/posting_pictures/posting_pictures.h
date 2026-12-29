@@ -92,30 +92,31 @@ _Static_assert(offsetof(posting_pictures_change, images) == 24, "a change starts
 _Static_assert(sizeof(posting_pictures_row) == POSTING_PICTURES_ROW_BYTES, "posting_pictures_row is 1,216 bytes");
 _Static_assert(sizeof(posting_pictures_book) == POSTING_PICTURES_BOOK_BYTES, "posting_pictures_book is 155,656 bytes");
 
-bool posting_pictures_address_valid(core_str_t address, size_t max_bytes);
-bool posting_pictures_under_base(core_str_t base, core_str_t address);
-posting_pictures_base_rc posting_pictures_take_base(char dest[POSTING_PICTURES_ADDRESS_MAX], uint16_t *dest_bytes,
-                                                    const void *bytes, uint16_t len);
+__attribute__((warn_unused_result)) bool posting_pictures_address_valid(core_str_t address, size_t max_bytes);
+__attribute__((warn_unused_result)) bool posting_pictures_under_base(core_str_t base, core_str_t address);
+__attribute__((warn_unused_result)) posting_pictures_base_rc posting_pictures_take_base(char dest[POSTING_PICTURES_ADDRESS_MAX], uint16_t *dest_bytes,
+                                                                                        const void *bytes, uint16_t len);
 
-posting_pictures_change posting_pictures_change_of(const void *event_24_bytes, const void *images, uint32_t bytes);
-bool posting_pictures_event_list_valid(const posting_pictures_change *change);
-posting_pictures_why posting_pictures_post_list_check(const posting_pictures_change *change);
-bool posting_pictures_change_under_base(const posting_pictures_change *change, core_str_t base);
+__attribute__((warn_unused_result)) posting_pictures_change posting_pictures_change_of(const void *event_24_bytes, const void *images, uint32_t bytes);
+__attribute__((warn_unused_result)) bool posting_pictures_event_list_valid(const posting_pictures_change *change);
+__attribute__((warn_unused_result)) posting_pictures_why posting_pictures_post_list_check(const posting_pictures_change *change);
+__attribute__((warn_unused_result)) bool posting_pictures_change_under_base(const posting_pictures_change *change, core_str_t base);
 
-uint32_t posting_pictures_find(const posting_pictures_book *book, const uint8_t event_id[POSTING_PICTURES_ID_BYTES]);
-posting_pictures_list posting_pictures_of(const posting_pictures_book *book, const uint8_t event_id[POSTING_PICTURES_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t posting_pictures_find(const posting_pictures_book *book, const uint8_t event_id[POSTING_PICTURES_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_pictures_list posting_pictures_of(const posting_pictures_book *book,
+                                                                              const uint8_t event_id[POSTING_PICTURES_ID_BYTES]);
 void posting_pictures_hold(const posting_pictures_book *book, const uint8_t event_id[POSTING_PICTURES_ID_BYTES], bool closed,
                            posting_pictures_held *held);
-posting_pictures_why posting_pictures_would_set(const posting_pictures_book *book, const posting_pictures_change *change,
-                                                const posting_pictures_held *held);
-posting_pictures_why posting_pictures_set(posting_pictures_book *book, const posting_pictures_change *change,
-                                          const posting_pictures_held *held);
+__attribute__((warn_unused_result)) posting_pictures_why posting_pictures_would_set(const posting_pictures_book *book, const posting_pictures_change *change,
+                                                                                    const posting_pictures_held *held);
+__attribute__((warn_unused_result)) posting_pictures_why posting_pictures_set(posting_pictures_book *book, const posting_pictures_change *change,
+                                                                              const posting_pictures_held *held);
 
-size_t posting_pictures_name_bytes(const char slot[POSTING_PICTURES_NAME_BYTES]);
-core_str_t posting_pictures_pick(posting_pictures_list list, core_str_t name);
+__attribute__((warn_unused_result)) size_t posting_pictures_name_bytes(const char slot[POSTING_PICTURES_NAME_BYTES]);
+__attribute__((warn_unused_result)) core_str_t posting_pictures_pick(posting_pictures_list list, core_str_t name);
 void posting_pictures_addresses(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES], uint8_t name_count,
                                 core_str_t urls[POSTING_PICTURES_PER_POST]);
-bool posting_pictures_would_change(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES], uint8_t name_count,
-                                   const posting_pictures_change *change);
+__attribute__((warn_unused_result)) bool posting_pictures_would_change(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES],
+                                                                       uint8_t name_count, const posting_pictures_change *change);
 
 #endif

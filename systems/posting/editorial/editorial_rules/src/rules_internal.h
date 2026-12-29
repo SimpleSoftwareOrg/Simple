@@ -15,17 +15,17 @@ typedef struct rules_span {
 
 void rules_note_weekdays(rules_state *state, uint8_t channel, uint8_t before, uint64_t log_pos);
 void rules_note_date(rules_state *state, uint64_t log_pos);
-bool rules_all_zero(const uint8_t *bytes, size_t count);
-posting_zone_setting rules_zone_setting(const rules_zone_set *zone);
-bool rules_is_dst_at(const rules_zone_set *zone, int64_t utc);
-int64_t rules_floor_div(int64_t numerator, int64_t denominator);
-bool rules_add_i64_checked(int64_t left, int64_t right, int64_t *out);
-bool rules_sub_i64_checked(int64_t left, int64_t right, int64_t *out);
-uint8_t rules_to_u8(int64_t value);
-uint16_t rules_to_u16(int64_t value);
-int32_t rules_to_i32(int64_t value);
-uint8_t rules_size_to_u8(size_t value);
-uint32_t rules_size_to_u32(size_t value);
+__attribute__((warn_unused_result)) bool rules_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) posting_zone_setting rules_zone_setting(const rules_zone_set *zone);
+__attribute__((warn_unused_result)) bool rules_is_dst_at(const rules_zone_set *zone, int64_t utc);
+__attribute__((warn_unused_result)) int64_t rules_floor_div(int64_t numerator, int64_t denominator);
+__attribute__((warn_unused_result)) bool rules_add_i64_checked(int64_t left, int64_t right, int64_t *out);
+__attribute__((warn_unused_result)) bool rules_sub_i64_checked(int64_t left, int64_t right, int64_t *out);
+__attribute__((warn_unused_result)) uint8_t rules_to_u8(int64_t value);
+__attribute__((warn_unused_result)) uint16_t rules_to_u16(int64_t value);
+__attribute__((warn_unused_result)) int32_t rules_to_i32(int64_t value);
+__attribute__((warn_unused_result)) uint8_t rules_size_to_u8(size_t value);
+__attribute__((warn_unused_result)) uint32_t rules_size_to_u32(size_t value);
 
 void rules_answer_clear(rules_text_answer *answer);
 void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t offset, uint32_t length);

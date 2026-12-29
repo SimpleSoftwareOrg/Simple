@@ -62,7 +62,7 @@ typedef struct switch_list_sum {
 
 void switch_list_sum_of(const switch_list_ask *ask, switch_list_sum *out);
 void switch_list_write(switch_list_text *text, const switch_list_ask *ask, const switch_list_sum *sum);
-bool switch_list_code_fits(const switch_list_sum *sum, core_str_t given);
+__attribute__((warn_unused_result)) bool switch_list_code_fits(const switch_list_sum *sum, core_str_t given);
 
 _Static_assert(sizeof(switch_list_item) == 72, "switch_list_item is 72 bytes");
 _Static_assert(sizeof(switch_list_ask) == 56, "switch_list_ask is 56 bytes");

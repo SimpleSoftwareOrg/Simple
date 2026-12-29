@@ -85,21 +85,21 @@ typedef struct actor_draft_spec {
     const char *text;
 } actor_draft_spec;
 
-actor_twin_state *actor_bench_twin(void);
-bool actor_bench_open_fresh(void);
-bool actor_bench_open_without_key(void);
-bool actor_bench_restart_without_key(void);
-bool actor_bench_restart_host(void);
-bool actor_bench_flush_all(void);
-bool actor_bench_push(uint16_t kind, const void *payload, uint32_t len);
-bool actor_bench_tick(uint32_t advance_s);
-bool actor_bench_set_numbers(void);
-bool actor_bench_put_blob(const char *text, uint8_t out_hash[32], uint32_t *out_len);
-bool actor_bench_seed_thread(const actor_seed_spec *spec, uint8_t out_thread[16]);
-bool actor_bench_draft(const actor_draft_spec *spec, uint8_t out_reply[16], uint8_t out_hash[32]);
-bool actor_bench_approve(const uint8_t reply_id[16], const uint8_t text_hash[32]);
-const mail_replies_book *actor_bench_replies_state(void);
-const mail_messages_book *actor_bench_messages_state(void);
-bool actor_bench_log_lacks(const char *needle);
+__attribute__((warn_unused_result)) actor_twin_state *actor_bench_twin(void);
+__attribute__((warn_unused_result)) bool actor_bench_open_fresh(void);
+__attribute__((warn_unused_result)) bool actor_bench_open_without_key(void);
+__attribute__((warn_unused_result)) bool actor_bench_restart_without_key(void);
+__attribute__((warn_unused_result)) bool actor_bench_restart_host(void);
+__attribute__((warn_unused_result)) bool actor_bench_flush_all(void);
+__attribute__((warn_unused_result)) bool actor_bench_push(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool actor_bench_tick(uint32_t advance_s);
+__attribute__((warn_unused_result)) bool actor_bench_set_numbers(void);
+__attribute__((warn_unused_result)) bool actor_bench_put_blob(const char *text, uint8_t out_hash[32], uint32_t *out_len);
+__attribute__((warn_unused_result)) bool actor_bench_seed_thread(const actor_seed_spec *spec, uint8_t out_thread[16]);
+__attribute__((warn_unused_result)) bool actor_bench_draft(const actor_draft_spec *spec, uint8_t out_reply[16], uint8_t out_hash[32]);
+__attribute__((warn_unused_result)) bool actor_bench_approve(const uint8_t reply_id[16], const uint8_t text_hash[32]);
+__attribute__((warn_unused_result)) const mail_replies_book *actor_bench_replies_state(void);
+__attribute__((warn_unused_result)) const mail_messages_book *actor_bench_messages_state(void);
+__attribute__((warn_unused_result)) bool actor_bench_log_lacks(const char *needle);
 
 #endif

@@ -28,6 +28,6 @@ typedef struct post_stand {
     post_step_facts facts;
 } post_stand;
 
-post_stand post_stand_of(const post_stand_source *source);
+__attribute__((warn_unused_result)) post_stand post_stand_of(const post_stand_source *source);
 
 #endif

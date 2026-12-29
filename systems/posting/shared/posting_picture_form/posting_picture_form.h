@@ -57,8 +57,8 @@ typedef struct posting_picture_form_rule {
     uint8_t reserved[4];
 } posting_picture_form_rule;
 
-bool posting_picture_form_is_jpeg(core_str_t address);
-uint8_t posting_picture_form_check(const posting_picture_form_rule *rule, core_str_t address);
-posting_picture_form_text posting_picture_form_words(uint8_t why);
+__attribute__((warn_unused_result)) bool posting_picture_form_is_jpeg(core_str_t address);
+__attribute__((warn_unused_result)) uint8_t posting_picture_form_check(const posting_picture_form_rule *rule, core_str_t address);
+__attribute__((warn_unused_result)) posting_picture_form_text posting_picture_form_words(uint8_t why);
 
 #endif

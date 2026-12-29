@@ -40,6 +40,6 @@ _Static_assert(sizeof(channels_store_seen) == CHANNELS_STORE_SEEN_BYTES, "a stor
 
 extern const ev_entry channels_store_seen_entry;
 
-bool channels_store_seen_valid(const channels_store_seen *event);
+__attribute__((warn_unused_result)) bool channels_store_seen_valid(const channels_store_seen *event);
 
 #endif

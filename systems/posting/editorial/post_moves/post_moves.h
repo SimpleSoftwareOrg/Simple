@@ -20,7 +20,7 @@ typedef enum post_moves_step {
     POST_MOVES_STEPS = 10
 } post_moves_step;
 
-bool post_moves_is_online(const posting_content_approval *found);
-post_moves_step post_moves_named(const posting_content_approval *found, uint8_t post_state);
+__attribute__((warn_unused_result)) bool post_moves_is_online(const posting_content_approval *found);
+__attribute__((warn_unused_result)) post_moves_step post_moves_named(const posting_content_approval *found, uint8_t post_state);
 
 #endif

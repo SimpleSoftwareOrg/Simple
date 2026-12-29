@@ -26,9 +26,9 @@ typedef struct posting_event_texts_room {
 
 _Static_assert(sizeof(posting_event_texts_head) == POSTING_EVENT_TEXTS_HEAD_BYTES, "posting_event_texts_head is 40 bytes");
 
-posting_event_texts_head posting_event_texts_head_of(const void *event_40_bytes);
-bool posting_event_texts_valid(const posting_event_texts_head *head, const posting_event_texts_room rooms[POSTING_EVENT_TEXTS_COUNT],
-                               uint32_t tail_bytes);
+__attribute__((warn_unused_result)) posting_event_texts_head posting_event_texts_head_of(const void *event_40_bytes);
+__attribute__((warn_unused_result)) bool posting_event_texts_valid(const posting_event_texts_head *head,
+                                                                   const posting_event_texts_room rooms[POSTING_EVENT_TEXTS_COUNT], uint32_t tail_bytes);
 void posting_event_texts_put(const posting_event_texts_head *head, const posting_event_texts_room rooms[POSTING_EVENT_TEXTS_COUNT],
                              const unsigned char *tail);
 

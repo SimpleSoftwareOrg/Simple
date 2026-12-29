@@ -19,8 +19,8 @@ typedef struct text_signs_found {
     uint32_t reserved;
 } text_signs_found;
 
-text_signs_found text_signs_look(core_str_t text);
-bool text_signs_clean(core_str_t *text, char *room, size_t room_bytes);
+__attribute__((warn_unused_result)) text_signs_found text_signs_look(core_str_t text);
+__attribute__((warn_unused_result)) bool text_signs_clean(core_str_t *text, char *room, size_t room_bytes);
 void text_signs_say_refused(posting_view_buf *buf, core_str_t text, const text_signs_found *found);
 void text_signs_say_changed(posting_view_buf *buf, const text_signs_found *found);
 void text_signs_put_stored(posting_view_buf *buf, core_str_t text);

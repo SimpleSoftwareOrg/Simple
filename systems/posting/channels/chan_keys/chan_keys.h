@@ -51,12 +51,12 @@ _Static_assert(sizeof(chan_keys_state) == CHAN_KEYS_STATE_BYTES, "chan_keys_stat
 
 extern const ev_module chan_keys_module;
 
-const chan_keys_row *chan_keys_row_of(const chan_keys_state *state, uint32_t number);
-uint32_t chan_keys_change_of(const chan_keys_state *state, uint32_t number);
-core_str_t chan_keys_page_of(const chan_keys_state *state);
-uint8_t chan_keys_store_of(const chan_keys_state *state);
-uint8_t chan_keys_held_of(const chan_keys_state *state, uint32_t number);
-uint32_t chan_keys_unapplied_count(const chan_keys_state *state);
-uint32_t chan_keys_owner_of(const chan_setup_state *owners, core_str_t email);
+__attribute__((warn_unused_result)) const chan_keys_row *chan_keys_row_of(const chan_keys_state *state, uint32_t number);
+__attribute__((warn_unused_result)) uint32_t chan_keys_change_of(const chan_keys_state *state, uint32_t number);
+__attribute__((warn_unused_result)) core_str_t chan_keys_page_of(const chan_keys_state *state);
+__attribute__((warn_unused_result)) uint8_t chan_keys_store_of(const chan_keys_state *state);
+__attribute__((warn_unused_result)) uint8_t chan_keys_held_of(const chan_keys_state *state, uint32_t number);
+__attribute__((warn_unused_result)) uint32_t chan_keys_unapplied_count(const chan_keys_state *state);
+__attribute__((warn_unused_result)) uint32_t chan_keys_owner_of(const chan_setup_state *owners, core_str_t email);
 
 #endif

@@ -77,20 +77,20 @@ void bench_init_view(posting_content_view *item, const char *image_url, const ch
 void bench_init_carousel_view(posting_content_view *item, const char *caption);
 void bench_load_pc(posting_content_state *dest, const posting_content_view *item);
 void bench_set_user_id(posting_content_view *item, const char *user_id);
-outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref);
-ev_head bench_make_head(uint16_t kind, uint64_t seq, int64_t utc);
-instagram_call_record bench_make_record(uint16_t operation, uint8_t step, const char *ref);
-outcall_answered bench_make_answered(uint64_t go_seq, uint16_t status, uint8_t outcome, uint8_t exchanged);
-instagram_check_target bench_make_target(int64_t start_utc, const char *prefix, size_t prefix_len);
+__attribute__((warn_unused_result)) outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref);
+__attribute__((warn_unused_result)) ev_head bench_make_head(uint16_t kind, uint64_t seq, int64_t utc);
+__attribute__((warn_unused_result)) instagram_call_record bench_make_record(uint16_t operation, uint8_t step, const char *ref);
+__attribute__((warn_unused_result)) outcall_answered bench_make_answered(uint64_t go_seq, uint16_t status, uint8_t outcome, uint8_t exchanged);
+__attribute__((warn_unused_result)) instagram_check_target bench_make_target(int64_t start_utc, const char *prefix, size_t prefix_len);
 
-instagram_refuse_reason bench_build(const posting_content_view *item, const outcall_go *event,
-                                    bench_request_buf *buf);
+__attribute__((warn_unused_result)) instagram_refuse_reason bench_build(const posting_content_view *item, const outcall_go *event,
+                                                                        bench_request_buf *buf);
 void bench_split_parts(const outcall_request *fixed, const unsigned char *tail, bench_parts *parts);
-cred_rc bench_fill_tpl(core_str_t tpl, uint32_t most, const bench_secrets *secrets, bench_fill_dest *dest);
-bool ig_bench_contains(const unsigned char *hay, size_t hay_len, const char *needle);
-size_t ig_bench_fill_cyrillic(char *dst, size_t cap, size_t codepoints);
+__attribute__((warn_unused_result)) cred_rc bench_fill_tpl(core_str_t tpl, uint32_t most, const bench_secrets *secrets, bench_fill_dest *dest);
+__attribute__((warn_unused_result)) bool ig_bench_contains(const unsigned char *hay, size_t hay_len, const char *needle);
+__attribute__((warn_unused_result)) size_t ig_bench_fill_cyrillic(char *dst, size_t cap, size_t codepoints);
 
-bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_head *head, const void *payload);
 void bench_host_fold(const ev_module *module, void *state, const ev_head *head, const void *payload);
 
 #endif

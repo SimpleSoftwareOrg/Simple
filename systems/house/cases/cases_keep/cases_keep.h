@@ -99,17 +99,17 @@ _Static_assert(sizeof(cases_text) == CASES_KEEP_TEXT_BYTES, "cases.text is 278,5
 
 extern const ev_module cases_keep_module;
 
-bool cases_keep_accepts(const cases_case_set *event, uint32_t tail_bytes);
-uint32_t cases_keep_count(const cases_book *book);
-uint32_t cases_keep_grant_count(const cases_book *book);
-const cases_keep_case *cases_keep_find(const cases_book *book, uint32_t case_id);
-const cases_keep_grant *cases_keep_grant_of(const cases_book *book, uint32_t case_id, uint32_t person);
-uint32_t cases_keep_case_grants(const cases_book *book, uint32_t case_id);
-bool cases_keep_text_of(const cases_text *text, const cases_keep_case *found, cases_keep_texts *texts);
-uint32_t cases_keep_room(const cases_text *text, uint32_t case_id);
-uint32_t cases_keep_new_id(const cases_book *book, uint64_t salt);
-uint32_t cases_keep_next_number(const cases_book *book, uint32_t year);
-uint64_t cases_keep_mix(uint64_t value);
+__attribute__((warn_unused_result)) bool cases_keep_accepts(const cases_case_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) uint32_t cases_keep_count(const cases_book *book);
+__attribute__((warn_unused_result)) uint32_t cases_keep_grant_count(const cases_book *book);
+__attribute__((warn_unused_result)) const cases_keep_case *cases_keep_find(const cases_book *book, uint32_t case_id);
+__attribute__((warn_unused_result)) const cases_keep_grant *cases_keep_grant_of(const cases_book *book, uint32_t case_id, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t cases_keep_case_grants(const cases_book *book, uint32_t case_id);
+__attribute__((warn_unused_result)) bool cases_keep_text_of(const cases_text *text, const cases_keep_case *found, cases_keep_texts *texts);
+__attribute__((warn_unused_result)) uint32_t cases_keep_room(const cases_text *text, uint32_t case_id);
+__attribute__((warn_unused_result)) uint32_t cases_keep_new_id(const cases_book *book, uint64_t salt);
+__attribute__((warn_unused_result)) uint32_t cases_keep_next_number(const cases_book *book, uint32_t year);
+__attribute__((warn_unused_result)) uint64_t cases_keep_mix(uint64_t value);
 void cases_keep_facts(const cases_book *book, uint32_t case_id, house_case_facts *facts);
 
 #endif

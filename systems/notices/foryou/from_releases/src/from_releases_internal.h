@@ -24,15 +24,15 @@ void from_releases_writer_text(from_releases_writer *writer, const char *text);
 void from_releases_writer_str(from_releases_writer *writer, core_str_t text);
 void from_releases_writer_u64(from_releases_writer *writer, uint64_t value);
 
-bool from_releases_text_ok(core_str_t text, bool required);
-from_releases_result from_releases_prepare(uint16_t kind_number, const from_releases_meta *meta,
-                                           from_releases_out *out, from_releases_context *context);
+__attribute__((warn_unused_result)) bool from_releases_text_ok(core_str_t text, bool required);
+__attribute__((warn_unused_result)) from_releases_result from_releases_prepare(uint16_t kind_number, const from_releases_meta *meta,
+                                                                               from_releases_out *out, from_releases_context *context);
 void from_releases_put_subject(uint8_t subject[NOTICE_SUBJECT_BYTES], uint64_t key, uint32_t first, uint32_t second);
 void from_releases_init_raise(notice_raise *raise, const from_releases_meta *meta, const notice_kind_row *row,
                               bool known_holds_up);
 void from_releases_put_title(from_releases_context *context, core_str_t title);
 void from_releases_put_choices(from_releases_context *context);
 void from_releases_put_users(from_releases_writer *writer, from_releases_users users);
-from_releases_result from_releases_finish(from_releases_context *context, from_releases_out *out);
+__attribute__((warn_unused_result)) from_releases_result from_releases_finish(from_releases_context *context, from_releases_out *out);
 
 #endif

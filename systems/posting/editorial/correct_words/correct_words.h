@@ -20,8 +20,8 @@ typedef struct correct_words_case {
     correct_words_message message;
 } correct_words_case;
 
-bool correct_words_is_draftable(uint8_t post_state);
-bool correct_words_edit_is_open(const correct_words_case *item);
+__attribute__((warn_unused_result)) bool correct_words_is_draftable(uint8_t post_state);
+__attribute__((warn_unused_result)) bool correct_words_edit_is_open(const correct_words_case *item);
 void correct_words_why_not(posting_view_buf *buf, const correct_words_case *item);
 
 #endif

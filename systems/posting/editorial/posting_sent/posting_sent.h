@@ -22,7 +22,7 @@ typedef struct posting_sent_room {
 
 void posting_sent_fill(posting_sent_room *room, const post_known_books *books);
 void posting_sent_note_open_plan(posting_sent_room *room, const posts_state *posts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_sent_is_finished(const posting_sent_room *room, const posts_state *posts, uint32_t post_slot);
-bool posting_sent_pub_is_finished(const posting_sent_room *room, uint32_t pub_slot);
+__attribute__((warn_unused_result)) bool posting_sent_is_finished(const posting_sent_room *room, const posts_state *posts, uint32_t post_slot);
+__attribute__((warn_unused_result)) bool posting_sent_pub_is_finished(const posting_sent_room *room, uint32_t pub_slot);
 
 #endif

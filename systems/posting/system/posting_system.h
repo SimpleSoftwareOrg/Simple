@@ -87,11 +87,11 @@ extern const declare_table posting_editorial_tools_table;
 extern const declare_table posting_channels_tools_table;
 extern const declare_table posting_assist_tools_table;
 
-uint32_t posting_key_owner(const void *context, core_str_t email);
-uint32_t posting_key_change(const void *context, uint32_t number);
-core_str_t posting_key_page(const void *context);
-const keybook_rule *posting_key_rules(size_t *count);
-bool posting_key_look_of(const void *context, uint32_t number, posting_key_look *look);
-bool posting_key_screen(const void *context, const posting_key_ask *ask, core_buf_t *text);
+__attribute__((warn_unused_result)) uint32_t posting_key_owner(const void *context, core_str_t email);
+__attribute__((warn_unused_result)) uint32_t posting_key_change(const void *context, uint32_t number);
+__attribute__((warn_unused_result)) core_str_t posting_key_page(const void *context);
+__attribute__((warn_unused_result)) const keybook_rule *posting_key_rules(size_t *count);
+__attribute__((warn_unused_result)) bool posting_key_look_of(const void *context, uint32_t number, posting_key_look *look);
+__attribute__((warn_unused_result)) bool posting_key_screen(const void *context, const posting_key_ask *ask, core_buf_t *text);
 
 #endif
