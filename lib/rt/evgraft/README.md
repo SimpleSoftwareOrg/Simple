@@ -106,6 +106,25 @@ If `table_hits > 0 || state_hits > 0`, it returns `EVGRAFT_IN_USE` with the firs
 (for state hits), and name (if any). Otherwise it returns `EVGRAFT_OK`. Code pointers (`handle`, `fold`) are not cast
 to integers.
 
+## How a system gets its two forms
+
+The states of a system stand apart from its code and tables, so that the same rows serve a program that links the system and a file that is
+loaded beside it. For a system `x` in `systems/x/system`, without a change to any row:
+
+1. `x_states.h`: one struct `x_states` with a member for each instance that has a state, and `extern x_states x_memory;`. `x_states.c` defines
+   it, and nothing else in the package is writable. Target `:states`.
+2. `x_rows.h`: every table of the old `x_system.c`, still `static const`. An instance has `.state = X_LINKED ? &x_memory.member : NULL` and
+   `.state_bytes = sizeof(member type)`. The host's needs (`step_bytes`, inbox) and the numbers stay in `x_system.h`. Target `:rows`, with all
+   dependencies on modules as `exported_deps`.
+3. `x_system.c` and `x_file.c`: `enum { X_LINKED = 1 };` or `0`, then `#include` of the rows, then `x_system` or `x_file_system`. A table that
+   something outside reads belongs in a `.c` file of `:rows`, not in `x_system.c`: who links that file links the states as well.
+4. A function that read a state by its name takes the `ev_system` as `context` and finds the instance by its place (`X_PART_AT`), and answers
+   "unknown" when there is no system or no state.
+5. A `static` room inside a module goes to its `scratch`, to the caller or to the stack (512 bytes a function). Hidden state is refused as well.
+6. `tests/x_file_test.c` with `:formkit`: both forms have the same rows, and the file form starts in memory that it is given.
+
+Proof that nothing else changed: the old and the new program write the same event file, and give the same states for one log.
+
 ## Result codes
 
 | Code | Meaning |
