@@ -91,8 +91,8 @@ void model_param_id(model_request *out, const uint8_t identity[D1_ID_BYTES]) {
 }
 
 static void two_digits(char *out, int64_t value) {
-    out[0] = (char)('0' + value / DECIMAL % DECIMAL);
-    out[1] = (char)('0' + value % DECIMAL);
+    out[0] = '0' + value / DECIMAL % DECIMAL;
+    out[1] = '0' + value % DECIMAL;
 }
 
 bool model_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) {

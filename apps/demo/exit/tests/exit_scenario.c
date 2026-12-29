@@ -21,7 +21,7 @@ demo_load_ask exit_ask_of(uint32_t request, uint32_t counter, int32_t amount) {
     ask.request = request;
     ask.counter = counter;
     ask.amount = amount;
-    ask.label_bytes = (uint16_t)(request % 5u);
+    ask.label_bytes = request % 5u;
     memset(ask.label, 'p', ask.label_bytes);
     return ask;
 }

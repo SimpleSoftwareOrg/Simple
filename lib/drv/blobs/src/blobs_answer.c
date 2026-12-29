@@ -5,7 +5,7 @@
 #include "lib/drv/blobs/src/blobs_internal.h"
 
 static drv_push_rc push_pending(blobs *store, const blobs_pending *pending) {
-    evhost_input input = {.system = pending->system, .kind = pending->kind, .len = (uint32_t)sizeof pending->record,
+    evhost_input input = {.system = pending->system, .kind = pending->kind, .len = sizeof pending->record,
                           .payload = &pending->record};
     return drv_inlet_push(&store->inlet, &input);
 }

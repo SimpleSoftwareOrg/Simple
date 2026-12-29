@@ -49,7 +49,7 @@ static void act_thunk_note(const ev_view *view, const ev_head *head, const unsig
     probe_second second = {.index = 0, .seen = 0, .reserved = 0};
     memcpy(&event, payload, sizeof event);
     (void)head;
-    second.index = (uint32_t)(event.value % (INDEX_HIGH + 1u));
+    second.index = event.value % (INDEX_HIGH + 1u);
     second.seen = probe_seen_count(view);
     probe_emit_second(out, &second);
     if (event.value != NOTE_TWICE) return;

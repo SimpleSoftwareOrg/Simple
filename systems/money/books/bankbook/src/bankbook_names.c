@@ -109,7 +109,7 @@ static size_t bankbook_to_decimal(const uint8_t *ref, char *out, size_t cap) {
         value = (value << BANKBOOK_BITS_PER_BYTE) | ref[place - 1u];
     }
     do {
-        digits[count++] = (char)('0' + value % BANKBOOK_DECIMAL_BASE);
+        digits[count++] = '0' + value % BANKBOOK_DECIMAL_BASE;
         value /= BANKBOOK_DECIMAL_BASE;
     } while (value != 0u);
     if (cap <= count) return 0;

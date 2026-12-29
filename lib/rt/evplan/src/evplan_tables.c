@@ -60,7 +60,7 @@ static void mark(evplan_work *work, uint16_t system, uint16_t kind, uint16_t fla
         work->broken = true;
         return;
     }
-    row->flags = (uint16_t)(row->flags | flag);
+    row->flags = row->flags | flag;
 }
 
 void evplan_mark_host_only(evplan_work *work, uint16_t system, const uint16_t *kinds, uint16_t count) {

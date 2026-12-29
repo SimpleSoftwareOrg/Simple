@@ -42,7 +42,7 @@ static const char *credentials_of(uint16_t bindings) {
     size_t used = 0;
     credentials[0] = '\0';
     for (uint8_t secret = 0; secret < FZ_SECRETS; secret++) {
-        uint8_t mask = (uint8_t)(bindings >> (HOST_BITS * secret) & 7u);
+        uint8_t mask = bindings >> (HOST_BITS * secret) & 7u;
         used = put_text(put_text(put_text(used, FZ_SECRET_NAMES[secret]), "="), FZ_SECRET_VALUES[secret]);
         used = put_text(used, "\n");
         if (mask != 0) used = put_hosts(used, secret, mask);
@@ -72,7 +72,7 @@ static uint8_t number_runs(uint64_t number, uint8_t mask) {
     unsigned char digits[DECIMAL_BYTES];
     size_t start = sizeof digits;
     do {
-        digits[--start] = (unsigned char)('0' + number % 10u);
+        digits[--start] = '0' + number % 10u;
         number /= 10u;
     } while (number > 0 && start > 0);
     return fz_runs(digits + start, sizeof digits - start, mask);
@@ -109,7 +109,7 @@ static void answer_seen(uint8_t subsystem, const unsigned char *payload, uint32_
     expected->arrived = 1;
     fz_require(fixed.outcome < 16u && (expected->outcomes >> fixed.outcome & 1u) != 0);
     fz_require(fixed.exchanged == expected->exchanged);
-    fz_state.echoed = (uint8_t)(fz_state.echoed | fz_echoes(payload + OUTCALL_ANSWERED_BYTES, len - OUTCALL_ANSWERED_BYTES));
+    fz_state.echoed = fz_state.echoed | fz_echoes(payload + OUTCALL_ANSWERED_BYTES, len - OUTCALL_ANSWERED_BYTES);
     fz_require(!tail_holds(&fixed, payload + OUTCALL_ANSWERED_BYTES, len - OUTCALL_ANSWERED_BYTES, expected->held));
     fz_require(!plain_numbers_hold(&fixed, expected->held));
     fz_require(fixed.in_blob == 0 || fixed.outcome != HTTPS_ANSWERED || expected->body_held == 0);
@@ -127,7 +127,7 @@ void fz_begin(uint16_t bindings) {
     fz_state.next_seq = 1;
     bindings &= BINDINGS_ALL;
     for (uint8_t secret = 0; secret < FZ_SECRETS; secret++) {
-        fz_state.bound[secret] = (uint8_t)(bindings >> (HOST_BITS * secret) & 7u);
+        fz_state.bound[secret] = bindings >> (HOST_BITS * secret) & 7u;
     }
     https_fx_restore();
     load(bindings);

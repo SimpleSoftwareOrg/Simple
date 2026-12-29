@@ -106,7 +106,7 @@ void http_bench_add_row(uint8_t index, const char *path, uint8_t verbs) {
     row->serve = ENDPOINTS_SERVE_MCP;
     row->accepted = 1;
     if (bench_scene.rows.endpoint_count <= index % ENDPOINTS_ROWS_MAX) {
-        bench_scene.rows.endpoint_count = (uint8_t)(index % ENDPOINTS_ROWS_MAX + 1);
+        bench_scene.rows.endpoint_count = index % ENDPOINTS_ROWS_MAX + 1;
     }
 }
 

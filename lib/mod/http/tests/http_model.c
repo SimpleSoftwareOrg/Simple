@@ -127,8 +127,8 @@ uint32_t http_model_bytes(http_model_answer answer, char *out) {
         answer.allow = 0;
     }
     digits[0] = (char)('0' + status / 100);
-    digits[1] = (char)('0' + status / 10 % 10);
-    digits[2] = (char)('0' + status % 10);
+    digits[1] = '0' + status / 10 % 10;
+    digits[2] = '0' + status % 10;
     place = model_put(out, 0, "HTTP/1.1 ");
     place = model_put(out, place, digits);
     place = model_put(out, place, " ");

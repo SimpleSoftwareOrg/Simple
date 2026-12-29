@@ -132,7 +132,7 @@ static model_entry entry_of(const money_ledger_entry_added *fixed, int64_t time_
     model_entry entry = {.night = fixed->night, .amount_cents = fixed->amount_cents, .recorded_by = fixed->recorded_by,
                          .import_key = fixed->import_key, .recorded_utc = seconds_of(time_us), .direction = fixed->direction,
                          .kind = fixed->kind, .category = fixed->category, .till = fixed->till,
-                         .flags = (uint8_t)(fixed->flags & ~MODEL_VOIDED)};
+                         .flags = fixed->flags & ~MODEL_VOIDED};
     return entry;
 }
 

@@ -79,7 +79,7 @@ static uint8_t model_top_ups(const model_run *run, uint32_t invoice, const model
         flags = INVOICES_FILES_TOPPED_UP;
         whole = model_top_up(run, &topping, SLOT_DRIVE_ID, texts->drive_id) && whole;
     }
-    return whole ? flags : (uint8_t)(flags | INVOICES_FILES_TEXT_INCOMPLETE);
+    return whole ? flags : (flags | INVOICES_FILES_TEXT_INCOMPLETE);
 }
 
 static void model_file_added(const model_run *run, const invoices_submit_file *file, const model_file_texts *texts) {

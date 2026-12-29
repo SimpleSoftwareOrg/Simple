@@ -69,10 +69,10 @@ const model_tool ask_close_model_tools[MODEL_TOOLS] = {
 void ask_close_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     const model_tool *chosen = &ask_close_model_tools[tool % MODEL_TOOLS];
     memset(call, 0, sizeof *call);
-    call->tool = (uint16_t)(MODEL_FIRST_TOOL + tool % MODEL_TOOLS);
+    call->tool = MODEL_FIRST_TOOL + tool % MODEL_TOOLS;
     call->unknown = selectors[0] % 16u == 0u;
     for (uint8_t slot = 0; slot < chosen->count; slot++) {
-        call->chosen[slot] = (uint8_t)(selectors[slot + 1u] % chosen->slots[slot].count);
+        call->chosen[slot] = selectors[slot + 1u] % chosen->slots[slot].count;
     }
 }
 

@@ -29,7 +29,7 @@ static void bankbook_store_text(bankbook_book *state, bankbook_line *record, uin
     memcpy(state->pool + record->text_at[field - 1u], tail.bytes, tail.len);
     state->pool_used = record->text_at[field - 1u] + tail.len;
     *bankbook_field_length(&record->line, field) = (uint8_t)tail.len;
-    record->line.text_missing = (uint8_t)(record->line.text_missing & ~bit);
+    record->line.text_missing = record->line.text_missing & ~bit;
 }
 
 void bankbook_book_on_text_set(bankbook_book *state, const ev_head *head, const books_bankbook_text_set *event,

@@ -36,7 +36,7 @@ size_t d1_request_uuid_text(const uint8_t identity[D1_ID_BYTES], char out[D1_REQ
 
 static void put_two(char *out, int64_t value) {
     out[0] = (char)('0' + value / DECIMAL);
-    out[1] = (char)('0' + value % DECIMAL);
+    out[1] = '0' + value % DECIMAL;
 }
 
 static void put_clock(char *out, int64_t second_of_day) {

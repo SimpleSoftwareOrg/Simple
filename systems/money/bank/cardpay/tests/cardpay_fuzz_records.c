@@ -37,10 +37,10 @@ static bank_cardpay_sale sale_of(const uint8_t *seed) {
     sale.night = night_of(seed[4], sale.night);
     sale.tip_cents = seed[5] < 4 * PICKS ? pick_amount(seed[5]) : (int32_t)(seed[5] % 3u);
     sale.commission_cents = seed[6] < 4 * PICKS ? pick_amount(seed[6]) : (int32_t)(seed[6] % 5u);
-    sale.status = (uint8_t)(seed[7] % 9u);
-    sale.type = (uint8_t)(seed[8] % 3u == 0 ? seed[8] : MONEY_BANK_TYPE_CHARGE);
-    sale.flags = (uint8_t)(seed[9] % 5u);
-    sale.reserved = (uint8_t)(seed[10] == 0xFF ? 1u : 0u);
+    sale.status = seed[7] % 9u;
+    sale.type = seed[8] % 3u == 0 ? seed[8] : MONEY_BANK_TYPE_CHARGE;
+    sale.flags = seed[9] % 5u;
+    sale.reserved = seed[10] == 0xFF ? 1u : 0u;
     if (seed[11] % 4u == 0) memset(sale.sale_id, 0, sizeof sale.sale_id);
     return sale;
 }
@@ -57,16 +57,16 @@ static void stored_rejected(const uint8_t *seed, fuzz_record *record) {
     memset(&rejected, 0, sizeof rejected);
     cardpay_bench_id(rejected.sale, seed[1] % FUZZ_IDS + 1u);
     rejected.night = cardpay_fuzz_night(seed[4]);
-    rejected.command = (uint16_t)(seed[2] % 4u);
-    rejected.reason = (uint8_t)(seed[3] % 8u);
+    rejected.command = seed[2] % 4u;
+    rejected.reason = seed[3] % 8u;
     put(record, BANK_CARDPAY_REJECTED, &rejected, sizeof rejected);
 }
 
 static void stored_receipt(const uint8_t *seed, fuzz_record *record) {
     money_sales_receipt receipt = direct_receipt(seed[1] % FUZZ_IDS + 1u, pick_time(seed[2]), pick_amount(seed[3]));
     receipt.night = night_of(seed[4], receipt.night);
-    receipt.kind = (uint8_t)(seed[7] % 4u == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE);
-    receipt.status = (uint8_t)(seed[8] % 4u == 0 ? MONEY_RECEIPT_OPEN : MONEY_RECEIPT_COMPLETE);
+    receipt.kind = seed[7] % 4u == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE;
+    receipt.status = seed[8] % 4u == 0 ? MONEY_RECEIPT_OPEN : MONEY_RECEIPT_COMPLETE;
     receipt.cash_cents = seed[9] % 2u == 0 ? 0 : 50;
     put(record, MONEY_SALES_RECEIPT_SET, &receipt, sizeof receipt);
     record->for_bank = false;

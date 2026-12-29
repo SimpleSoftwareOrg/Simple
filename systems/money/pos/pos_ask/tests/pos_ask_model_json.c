@@ -135,7 +135,7 @@ static const uint32_t tool_fields[POS_TOOLS] = {0x384u, 0x000u, 0x07Eu, 0x01Fu, 
                                                 0x001u, 0x201u, 0x402u, 0x406u, 0x004u};
 
 void pos_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
-    call->tool = (uint16_t)(tool % POS_TOOLS);
+    call->tool = tool % POS_TOOLS;
     call->unknown = selectors[0] % 7u == 0u;
     call->unknown_first = (selectors[0] & 8u) != 0u;
     choose_values(call, selectors);

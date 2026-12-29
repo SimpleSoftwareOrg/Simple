@@ -181,7 +181,7 @@ static void wallet(const model_call *call, const call_request *prefix, const mod
         answered.from_day = (int32_t)first;
         answered.to_day = (int32_t)last;
         answered.include_archived = (uint8_t)call->archived->number;
-        answered.dates_given = (uint8_t)((from->shape == MODEL_GOOD ? BANK_DATES_FROM : 0) |
+        answered.dates_given = ((from->shape == MODEL_GOOD ? BANK_DATES_FROM : 0) |
                                          (until->shape == MODEL_GOOD ? BANK_DATES_TO : 0));
     }
     put_card(want, prefix, &answered, text);

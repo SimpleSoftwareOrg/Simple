@@ -85,8 +85,8 @@ static void require_results(uint8_t count) {
 
 void bankbook_fuzz_lines(model_book *model, const fuzz_op *step) {
     uint8_t pick = byte_at(step, 1);
-    uint16_t statement = pick == UINT8_MAX ? 0u : (uint16_t)(1u + pick % (model->n_statements + 1u));
-    uint8_t count = (uint8_t)(byte_at(step, 2) % MODEL_BATCH + 1u);
+    uint16_t statement = pick == UINT8_MAX ? 0u : (1u + pick % (model->n_statements + 1u));
+    uint8_t count = byte_at(step, 2) % MODEL_BATCH + 1u;
     model_batch batch = {.lines = puts, .texts = texts, .count = count, .statement = statement};
     uint8_t bytes[LINE_BYTES];
     uint8_t outcome;

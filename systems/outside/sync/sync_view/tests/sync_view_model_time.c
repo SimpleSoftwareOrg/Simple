@@ -49,7 +49,7 @@ static int64_t shown_of(int64_t utc) {
 static void put_digits(model *out, int64_t value, int width) {
     char digits[8];
     for (int index = width - 1; index >= 0; index--) {
-        digits[index] = (char)('0' + value % 10);
+        digits[index] = '0' + value % 10;
         value /= 10;
     }
     sync_view_model_put(out, digits, (size_t)width);

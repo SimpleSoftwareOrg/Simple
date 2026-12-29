@@ -47,7 +47,7 @@ static resv_record *record_for_set(resv_book *book, const resv_core *core) {
     record = resv_claim_record(book, core->reservation);
     if (record == NULL) return NULL;
     seen = (record->flags & RESV_RECORD_SEEN) != 0;
-    record->flags = (uint8_t)(RESV_RECORD_USED | RESV_RECORD_SEEN | (seen ? 0 : RESV_RECORD_FRESH));
+    record->flags = RESV_RECORD_USED | RESV_RECORD_SEEN | (seen ? 0 : RESV_RECORD_FRESH);
     record->core = *core;
     if (core->status == RESERVATIONS_STATUS_ACTIVE) record->cancelled_utc = 0;
     return record;

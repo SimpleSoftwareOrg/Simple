@@ -70,19 +70,19 @@ static size_t put_cp(char *dst, size_t at, uint32_t cp) {
     }
     if (cp < UTF8_TWO_BYTE_LIMIT) {
         put(dst, at, (unsigned char)(UTF8_TWO_BYTE_LEAD | (cp >> UTF8_CONTINUATION_BITS)));
-        put(dst, at + 1, (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK)));
+        put(dst, at + 1, UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
         return UTF8_MULTIBYTE_MIN_LENGTH;
     }
     if (cp < UNICODE_SUPPLEMENTARY_FIRST) {
         put(dst, at, (unsigned char)(UTF8_THREE_BYTE_LEAD | (cp >> UTF8_TWO_CONTINUATIONS_BITS)));
-        put(dst, at + 1, (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK)));
-        put(dst, at + THIRD_BYTE_AT, (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK)));
+        put(dst, at + 1, UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK));
+        put(dst, at + THIRD_BYTE_AT, UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
         return UTF8_BMP_MAX_LENGTH;
     }
     put(dst, at, (unsigned char)(UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)));
-    put(dst, at + 1, (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK)));
-    put(dst, at + THIRD_BYTE_AT, (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK)));
-    put(dst, at + FOURTH_BYTE_AT, (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK)));
+    put(dst, at + 1, UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK));
+    put(dst, at + THIRD_BYTE_AT, UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK));
+    put(dst, at + FOURTH_BYTE_AT, UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
     return UTF8_MAX_LENGTH;
 }
 

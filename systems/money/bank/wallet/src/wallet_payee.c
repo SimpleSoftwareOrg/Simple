@@ -8,7 +8,7 @@ static bool emit_gone(ev_out *out, const wallet_payee *payee) {
     memcpy(gone.account, payee->account, BANK_ID_BYTES);
     memcpy(gone.iban, payee->iban, sizeof gone.iban);
     gone.iban_len = payee->iban_len;
-    gone.flags = (uint8_t)((payee->flags & BANK_BENEFICIARY_ARCHIVED) | BANK_BENEFICIARY_GONE);
+    gone.flags = (payee->flags & BANK_BENEFICIARY_ARCHIVED) | BANK_BENEFICIARY_GONE;
     gone.currency = payee->currency;
     return wallet_emit_beneficiary_set(out, &gone);
 }

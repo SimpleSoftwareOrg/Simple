@@ -79,11 +79,11 @@ void fuzz_apply_fixed(shifts_row *row, const staff_put_shift *put) {
     if ((put->fix & STAFF_FIX_TIMES) != 0) {
         row->start_offset = put->start_offset;
         row->end_offset = put->end_offset;
-        row->flags = (uint8_t)(row->flags | STAFF_ROW_TIMES_FIXED);
+        row->flags = row->flags | STAFF_ROW_TIMES_FIXED;
     }
     if ((put->fix & STAFF_FIX_PAY) != 0) {
         row->pay_cents = put->pay_cents;
-        row->flags = (uint8_t)(row->flags | STAFF_ROW_PAY_FIXED);
+        row->flags = row->flags | STAFF_ROW_PAY_FIXED;
     }
 }
 

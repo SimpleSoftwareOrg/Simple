@@ -240,10 +240,10 @@ bool pair_direct_exactly_one(const pair_state *state) {
 }
 
 pair_state pair_state_of(const uint8_t *bytes) {
-    pair_state state = {(uint8_t)(bytes[0] % PAIR_FRONTS), (uint8_t)(bytes[1] % PAIR_TABLES),
-                        (uint8_t)(bytes[2] % PAIR_PATHS),  (uint8_t)(bytes[3] % PAIR_VERBS),
-                        (uint8_t)(bytes[4] % PAIR_TIMES),  (uint8_t)(bytes[5] % PAIR_STORES),
-                        (uint8_t)(bytes[6] % PAIR_BODIES), 0};
+    pair_state state = {bytes[0] % PAIR_FRONTS, bytes[1] % PAIR_TABLES,
+                        bytes[2] % PAIR_PATHS,  bytes[3] % PAIR_VERBS,
+                        bytes[4] % PAIR_TIMES,  bytes[5] % PAIR_STORES,
+                        bytes[6] % PAIR_BODIES, 0};
     return state;
 }
 
@@ -253,7 +253,7 @@ pair_state pair_state_at(uint32_t index) {
     static const uint8_t radix[PAIR_CHOICES] = {PAIR_BODIES, PAIR_STORES, PAIR_TIMES, PAIR_VERBS,
                                                 PAIR_PATHS,  PAIR_TABLES, PAIR_FRONTS};
     for (uint32_t place = 0; place < PAIR_CHOICES; place++) {
-        bytes[PAIR_CHOICES - 1u - place] = (uint8_t)(rest % radix[place]);
+        bytes[PAIR_CHOICES - 1u - place] = rest % radix[place];
         rest /= radix[place];
     }
     return pair_state_of(bytes);
