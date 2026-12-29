@@ -34,11 +34,19 @@ static bool looppick_listed(const loopread_rows *rows, int64_t run) {
     return false;
 }
 
+static bool looppick_is_newest(const loopread_rows *rows, int64_t run) {
+    for (uint32_t index = 0; index < rows->count; index++) {
+        if (rows->row[index].run > (uint64_t)run) return false;
+    }
+    return true;
+}
+
 static int64_t looppick_fresh(const loopread_rows *rows, const loopbook *book) {
     int64_t count = 0;
     for (uint32_t index = 0; index < book->tickets; index++) {
         const loopbook_ticket *ticket = &book->ticket[index];
-        count += ticket->state == LOOPBOOK_WORKS && !looppick_listed(rows, ticket->run) ? 1 : 0;
+        const bool is_new = ticket->state == LOOPBOOK_WORKS && !looppick_listed(rows, ticket->run);
+        count += is_new && (!loopbook_is_held(book, ticket->issue) || looppick_is_newest(rows, ticket->run)) ? 1 : 0;
     }
     return count;
 }
@@ -53,7 +61,10 @@ static bool looppick_is_checked(const loopread_rows *rows, const loopbook_ticket
 
 static int64_t looppick_checked(const loopread_rows *rows, const loopbook *book) {
     int64_t count = 0;
-    for (uint32_t index = 0; index < book->tickets; index++) count += looppick_is_checked(rows, &book->ticket[index]) ? 1 : 0;
+    for (uint32_t index = 0; index < book->tickets; index++) {
+        const loopbook_ticket *ticket = &book->ticket[index];
+        count += looppick_is_checked(rows, ticket) && !loopbook_is_held(book, ticket->issue) ? 1 : 0;
+    }
     return count;
 }
 
@@ -62,14 +73,18 @@ static int64_t looppick_waiting(const loopbook *book) {
     for (uint32_t index = 0; index < book->tickets; index++) {
         const loopbook_state state = book->ticket[index].state;
         const bool lands = state == LOOPBOOK_PRESSED || state == LOOPBOOK_PULL || state == LOOPBOOK_QUEUED;
-        count += lands || state == LOOPBOOK_READING || state == LOOPBOOK_YES ? 1 : 0;
+        const bool waits = lands || state == LOOPBOOK_READING || state == LOOPBOOK_YES;
+        count += waits && !loopbook_is_held(book, book->ticket[index].issue) ? 1 : 0;
     }
     return count;
 }
 
 static int64_t looppick_unread(const loopbook *book) {
     int64_t count = 0;
-    for (uint32_t index = 0; index < book->tickets; index++) count += book->ticket[index].state == LOOPBOOK_READING ? 1 : 0;
+    for (uint32_t index = 0; index < book->tickets; index++) {
+        const loopbook_ticket *ticket = &book->ticket[index];
+        count += ticket->state == LOOPBOOK_READING && !loopbook_is_held(book, ticket->issue) ? 1 : 0;
+    }
     return count;
 }
 
@@ -185,7 +200,8 @@ static bool looppick_may_go(const looppick_view *view, loopbook *book, looppick_
     const loopbook_ticket *ticket = loopbook_find(book, old->run->issue);
     const bool is_short = view->disk_gb < view->conf->old_run_disk_gb;
     bool newer;
-    if (ticket == NULL || old->run->over == 0 || old->run->later > view->now) return false;
+    if (ticket == NULL || loopbook_is_held(book, ticket->issue)) return false;
+    if (old->run->over == 0 || old->run->later > view->now) return false;
     if (!is_short && view->now - old->run->over < view->conf->old_run_hours * LOOPPICK_HOUR) return false;
     newer = ticket->run > old->run->run;
     old->needs_a_closed_issue = !newer && ticket->state == LOOPBOOK_ASIDE;
