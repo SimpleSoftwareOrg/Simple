@@ -79,7 +79,7 @@ static bool month_fuzz_link_known(core_str_t link) {
 static uint64_t month_fuzz_day(const rows_data *entries, rows_place place) {
     char digits[ROWS_DIGITS_BYTES];
     uint64_t day = 0;
-    month_fuzz_require(core_parse_u64(rows_data_text(entries, place, core_str_from_cstr("night_day"), digits), &day));
+    month_fuzz_require(core_parse_u64(rows_data_text(entries, place, core_str_from_cstr("day"), digits), &day));
     return day;
 }
 
@@ -92,7 +92,7 @@ static void month_fuzz_check_entries(const rows_data *entries, bool structured) 
         month_fuzz_require(last_day <= day);
         last_day = day;
         if (!structured) continue;
-        month_fuzz_require(month_fuzz_link_known(rows_data_text(entries, place, core_str_from_cstr("to_night"), digits)));
+        month_fuzz_require(month_fuzz_link_known(rows_data_text(entries, place, core_str_from_cstr("to"), digits)));
     }
 }
 

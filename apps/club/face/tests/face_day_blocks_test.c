@@ -235,8 +235,7 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("next_nights", 0), "title_short night_day start_at near from_before week state to_night ");
     CHECK_EQ_STR(test, test_shown("earlier_nights", 0), "title_short night_day other_year start_at to_night ");
     CHECK_EQ_STR(test, test_shown("month", 0),
-                 "coming_count coming_cut due_count today_day chosen_day past title night_day start_at state line_up_due to_night "
-                 "title_short night_day start_at state line_up_due to_night ");
+                 "coming_count coming_cut due_count today_day chosen_day past title day start state due to title_short day start state due to ");
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {

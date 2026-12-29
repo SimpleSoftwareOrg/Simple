@@ -86,7 +86,7 @@ static const char INVENTED_DAY_GOLDEN_NIGHT_LATER[] =
 
 static const char INVENTED_DAY_GOLDEN_UPCOMING[] =
     "[{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\",\"title_short\":\"Tonight Example\","
-    "\"night_day\":20833,\"other_year\":false,\"start_at\":1800043200,\"end_at\":1800064800,\"near\":\"tonight\",\"running\":false,\"from_before\":false,"
+    "\"night_day\":20833,\"other_year\":false,\"start_at\":1800043200,\"end_at\":1800064800,\"near\":\"tonight\",\"running\":true,\"from_before\":false,"
     "\"week\":\"this\",\"week_first\":true,\"kind\":\"party\",\"series\":\"Series Example\",\"state\":\"open\",\"to_night\":\"night:2027-01-15\","
     "\"event\":\"e1000000-0000-0000-0000-000000000002\",\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\",\"night\":20833,\"end\":240},"
     "{\"id\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\",\"title_short\":\"Next Sold Out Example\","

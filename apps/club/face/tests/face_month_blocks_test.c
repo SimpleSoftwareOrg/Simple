@@ -19,7 +19,8 @@ enum {
     MONTH_BLK_SHEET_BYTES = 1024,
     MONTH_BLK_COMING = 40,
     MONTH_BLK_PAST = 20,
-    MONTH_BLK_TITLE_BYTES = 199
+    MONTH_BLK_TITLE_BYTES = 199,
+    MONTH_BLK_SHORT_BYTES = 80
 };
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char month_blk_arena[PAGEBLOCKS_ARENA_BYTES];
@@ -130,7 +131,7 @@ static void month_blk_emit_fake(rows *builder, const void *subject) {
         rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(event_id));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(month_blk_long_title));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, core_str_from_cstr(month_blk_long_title));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, (core_str_t){.ptr = month_blk_long_title, .len = MONTH_BLK_SHORT_BYTES});
         rows_signed_data(builder, CALENDAR_VIEW_KEY_START_AT, eutime_local_to_utc(day, 22 * 3600, VENUE_CALENDAR_UTC_OFFSET_S));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(spec->past ? "completed" : "open"));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TO_NIGHT, core_str_from_cstr(link));
@@ -364,8 +365,8 @@ static void t_a_press_on_a_night_of_the_month_opens_it(ctest_t *test) {
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "\"to_night\":\"/night/2027-01-22\"") != NULL);
-    CHECK(test, strstr(month_blk_lines, "\"to_night\":\"/night/2027-01-14\"") != NULL);
+    CHECK(test, strstr(month_blk_lines, "\"to\":\"/night/2027-01-22\"") != NULL);
+    CHECK(test, strstr(month_blk_lines, "\"to\":\"/night/2027-01-14\"") != NULL);
 }
 
 static bool month_blk_says(const char *words) {
@@ -445,7 +446,7 @@ static void month_blk_check_no_due(ctest_t *test, uint8_t flags, uint8_t caller)
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK_EQ_U64(test, month_blk_one.due_calls, 0);
-    CHECK(test, month_blk_says("\"due_count\":null") && !month_blk_says("\"line_up_due\":true"));
+    CHECK(test, month_blk_says("\"due_count\":null") && !month_blk_says("\"due\":true"));
 }
 
 static void t_owner_sees_line_up_missing_staff_and_viewer_do_not(ctest_t *test) {
@@ -453,7 +454,7 @@ static void t_owner_sees_line_up_missing_staff_and_viewer_do_not(ctest_t *test) 
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK_EQ_U64(test, month_blk_one.due_calls, 1);
-    CHECK(test, month_blk_says("\"line_up_due\":true"));
+    CHECK(test, month_blk_says("\"due\":true"));
     CHECK(test, !month_blk_says("\"due_count\":null") && !month_blk_says("\"due_count\":0"));
     month_blk_check_no_due(test, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_check_no_due(test, MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER);
@@ -465,7 +466,7 @@ static void t_failed_due_read_marks_nothing_and_says_some(ctest_t *test) {
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK_EQ_U64(test, month_blk_one.due_calls, 1);
-    CHECK(test, !month_blk_says("\"line_up_due\":true") && month_blk_says("\"due_count\":null"));
+    CHECK(test, !month_blk_says("\"due\":true") && month_blk_says("\"due_count\":null"));
     CHECK(test, strstr(month_blk_lines, "Some of this could not be read just now.") != NULL);
 }
 
@@ -477,7 +478,7 @@ static void t_forty_missing_line_ups_fit_the_page(ctest_t *test) {
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK(test, month_blk_says("\"due_count\":40"));
-    CHECK(test, month_blk_says("\"line_up_due\":true"));
+    CHECK(test, month_blk_says("\"due\":true"));
 }
 
 CTEST_SUITE("face_month_blocks",
