@@ -261,6 +261,7 @@ jobs:
       - name: The files that no leg reads are not there, so that none can (.github/ci/checks-only-away.sh)
         run: .github/ci/checks-only-away.sh
       - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
+        id: tests
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
@@ -286,6 +287,9 @@ jobs:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
           PACKAGES: ${{ matrix.packages }}
+          VERDICT: ${{ steps.tests.outcome }}
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           out="$RUNNER_TEMP/out/$MODE"
           dir="$RUNNER_TEMP/report"
@@ -295,6 +299,12 @@ jobs:
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
           [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$PACKAGES" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          # what ran and what failed, for a statistic of the checks; it judges and prints nothing (repository variable GATE_RECORD=0: off)
+          code="$(sed -n 's/^build \([0-9]*\) .*/\1/p' "$out.build" 2> /dev/null || true)"
+          case "$VERDICT" in success) code=0 ;; failure) [ "${code:-0}" != 0 ] || code=10 ;; *) code=130 ;; esac
+          { GATE_RECORD_LEG="$MODE-$SHARD" GATE_RECORD_SPOOL="$dir/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=90 timeout -k 2 120 \
+            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform "linux_$MODE" --scope "$PACKAGES" --base "$BASE" --command ".github/ci/test.sh $MODE" \
+            --listing "$out.listing" --actions "$out.actions" --verdicts "$out.verdicts" --console "$out.err" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -742,6 +752,8 @@ jobs:
         env:
           TARGETS: ${{ matrix.targets }}
           FUZZ_NAMES_ONLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1' || '' }}
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           start=$SECONDS
           mkdir -p "$RUNNER_TEMP/fuzz"
@@ -758,6 +770,12 @@ jobs:
             echo "::endgroup::"
           fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
+          # what ran and what failed, for a statistic of the checks (as in the job test); of the nightly, whose reports are not to be seen, only the exit
+          kept=(--listing "$RUNNER_TEMP/fuzz/out.none")
+          [ -n "$FUZZ_NAMES_ONLY" ] || kept=(--verdicts "$RUNNER_TEMP/fuzz/out.verdicts" --actions "$RUNNER_TEMP/fuzz/out.actions" --console "$RUNNER_TEMP/fuzz/build.err")
+          { GATE_RECORD_LEG="fuzz-${{ matrix.shard }}" GATE_RECORD_SPOOL="$RUNNER_TEMP/fuzz/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=60 timeout -k 2 90 \
+            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform linux_fuzz --base "$BASE" --command ".github/ci/fuzz.sh" "${kept[@]}" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
+          { mkdir -p "$RUNNER_TEMP/report" && cp -r "$RUNNER_TEMP/fuzz/gate-spool" "$RUNNER_TEMP/report/"; } 2> /dev/null || true # the upload of a full run; that of a red one takes the folder fuzz
           exit "$code"
       - name: What a full run leaves for the issue main:red and the table of seconds (.github/ci/fuzz-report.sh)
         if: always() && (github.event_name == 'schedule' || inputs.full)
