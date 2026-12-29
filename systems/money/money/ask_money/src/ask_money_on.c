@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
 
 typedef void (*ask_money_fn)(const ask_money_run *run);
@@ -17,10 +18,19 @@ static bool ask_money_of_costs(uint16_t tool) {
     return tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_SET_COST;
 }
 
-static ask_money_fn ask_money_tool_of(uint16_t tool) {
-    if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
-    if (ask_money_of_costs(tool)) return ask_money_costs;
-    return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
+static bool ask_money_ours(uint16_t tool) {
+    return tool < MONEY_TOOLS_OF_MONEY || tool == MONEY_TOOL_SET_NIGHT_INCOME || ask_money_of_costs(tool);
+}
+
+static void ask_money_start(const ask_money_run *run) {
+    uint16_t tool = run->call->ticket.tool;
+    if (tool == MONEY_TOOL_SET_NIGHT_INCOME) {
+        ask_money_income(run);
+    } else if (ask_money_of_costs(tool)) {
+        ask_money_costs(run);
+    } else {
+        ask_money_tools[tool](run);
+    }
 }
 
 static ask_money_caller ask_money_caller_of(uint16_t tool) {
@@ -42,8 +52,7 @@ typedef struct ask_money_work {
 void ask_money_answer(const money_answered_money *answered, core_str_t text, ev_out *out) {
     money_answered_money fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_money_emit_money_answered_money(out, &fixed, (uint32_t)text.len);
+    if (core_narrow_u16(text.len, &fixed.text_bytes)) tail = ask_money_emit_money_answered_money(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(out);
@@ -54,10 +63,14 @@ static void ask_money_broken(const call_request *call, ev_out *out) {
     ask_money_answer(&answered, core_str_from_cstr(ask_money_internal_failure), out);
 }
 
-bool ask_money_refused(const ask_money_run *run) {
+void ask_money_refuse(const ask_money_run *run) {
     money_answered_money answered = {.call = *run->call, .outcome = MONEY_OUTCOME_BAD_ARGUMENTS};
-    if (!args_failing(run->reader)) return false;
     ask_money_answer(&answered, core_buf_str(run->reader->text), run->out);
+}
+
+bool ask_money_refused(const ask_money_run *run) {
+    if (!args_failing(run->reader)) return false;
+    ask_money_refuse(run);
     return true;
 }
 
@@ -68,10 +81,10 @@ void ask_money_close(const ask_money_run *run, money_answered_money *answered) {
     ask_money_answer(answered, (core_str_t){NULL, 0}, run->out);
 }
 
-void ask_money_known(const ask_money_run *run, const char *const *names, uint8_t count) {
+bool ask_money_known(const ask_money_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
                       .after = "."};
-    (void)args_known(run->reader, &keys);
+    return args_known(run->reader, &keys);
 }
 
 static bool ask_money_ticket_holds(const call_request *call) {
@@ -105,15 +118,15 @@ static bool ask_money_open(ask_money_work *work, const call_request *call, const
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }
 
 static bool ask_money_readable(const ask_money_run *run) {
     if (run->venue == NULL || run->book == NULL || run->sales == NULL) return false;
-    return ask_money_tool_of(run->call->ticket.tool) != NULL;
+    return ask_money_ours(run->call->ticket.tool);
 }
 
 void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
@@ -131,6 +144,6 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
     } else if (scratch == NULL || scratch_bytes < sizeof *scratch || !ask_money_open(&work, event, view, scratch)) {
         ask_money_broken(event, out);
     } else {
-        ask_money_tool_of(event->ticket.tool)(&run);
+        ask_money_start(&run);
     }
 }
