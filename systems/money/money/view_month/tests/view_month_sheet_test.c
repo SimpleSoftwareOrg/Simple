@@ -78,18 +78,18 @@ static void sheet_test_check_picture_head(ctest_t *test, const char *json) {
 
 static void sheet_test_check_picture_rows(ctest_t *test, const char *json) {
     CHECK(test, view_month_test_says(json, "\"name\":\"Came in, 7 nights, without VAT\","
-                                             "\"about\":\"29,640.00\xC2\xA0\xE2\x82\xAC with VAT\","
-                                             "\"amount\":\"24,700.00\xC2\xA0\xE2\x82\xAC\""));
+                                             "\"amount\":\"24,700.00\xC2\xA0\xE2\x82\xAC\","
+                                             "\"about\":[{\"text\":\"29,640.00\xC2\xA0\xE2\x82\xAC with VAT\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Costs of the nights\","
-                                             "\"about\":\"7 nights\","
-                                             "\"amount\":\"\xE2\x88\x92" "9,256.00\xC2\xA0\xE2\x82\xAC\""));
+                                             "\"amount\":\"\xE2\x88\x92" "9,256.00\xC2\xA0\xE2\x82\xAC\","
+                                             "\"about\":[{\"text\":\"7 nights\"}]"));
     CHECK(test, view_month_test_says(json, "\"warn\":[{\"text\":\"1 night is not complete\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Goods used\","
-                                             "\"about\":\"by recipe, 3 items have no price\","
-                                             "\"amount\":\"\xE2\x88\x92" "4,310.00\xC2\xA0\xE2\x82\xAC\""));
+                                             "\"amount\":\"\xE2\x88\x92" "4,310.00\xC2\xA0\xE2\x82\xAC\","
+                                             "\"about\":[{\"text\":\"by recipe, 3 items have no price\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Costs of the month\","
-                                             "\"about\":\"the whole month\","
-                                             "\"amount\":\"\xE2\x88\x92" "6,540.00\xC2\xA0\xE2\x82\xAC\""));
+                                             "\"amount\":\"\xE2\x88\x92" "6,540.00\xC2\xA0\xE2\x82\xAC\","
+                                             "\"about\":[{\"text\":\"the whole month\"}]"));
     CHECK(test, view_month_test_says(json, "\"short\":[{\"text\":\"Thursday 14 January is not complete: 2 costs are missing.\"}]"));
 }
 

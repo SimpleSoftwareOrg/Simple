@@ -101,19 +101,20 @@ static const char face_block_month_left_document[] =
     "\"warning\"},{\"id\":\"q\",\"component\":\"Column\",\"children\":{\"path\":\"rows\",\"componentId\":\"r\"},\"juiRows\":t"
     "rue},{\"id\":\"r\",\"component\":\"Row\",\"children\":[\"s\",\"z\",\"aa\"]},{\"id\":\"s\",\"component\":\"Column\",\"chi"
     "ldren\":[\"t\",\"u\",\"w\"],\"weight\":1},{\"id\":\"t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
-    "\"name\"}},{\"id\":\"u\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"about\"},\"juiTone\":\"quiet"
-    "\"},{\"id\":\"w\",\"component\":\"Column\",\"children\":{\"path\":\"warn\",\"componentId\":\"x\"}},{\"id\":\"x\",\"compo"
-    "nent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"juiTone\":\"warning\"},{\"id\":\"z\",\"component\":"
-    "\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"aa\",\"component\":\"Column\",\"children\":{\"p"
-    "ath\":\"gap\",\"componentId\":\"ab\"}},{\"id\":\"ab\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\""
-    "text\"},\"juiTone\":\"warning\"},{\"id\":\"ad\",\"component\":\"Column\",\"children\":{\"path\":\"last\",\"componentId\""
-    ":\"ae\"},\"juiRows\":true},{\"id\":\"ae\",\"component\":\"Row\",\"children\":[\"af\",\"ag\"]},{\"id\":\"af\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"},\"juiStrong\":true,\"weight\":1},{\"id\":\"ag\",\"compone"
-    "nt\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"},\"juiStrong\":true},{\"id\":\"ah\",\"component\":\"Co"
-    "lumn\",\"children\":{\"path\":\"short\",\"componentId\":\"ai\"}},{\"id\":\"ai\",\"component\":\"Text\",\"juiVerbatim\":t"
-    "rue,\"text\":{\"@path\":\"text\"},\"juiTone\":\"warning\"},{\"id\":\"aj\",\"component\":\"Column\",\"children\":{\"path"
-    "\":\"notes\",\"componentId\":\"ak\"}},{\"id\":\"ak\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"t"
-    "ext\"},\"juiTone\":\"quiet\"}]}";
+    "\"name\"}},{\"id\":\"u\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId\":\"v\"}},{\"id\":\"v\""
+    ",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"juiTone\":\"quiet\"},{\"id\":\"w\",\"compon"
+    "ent\":\"Column\",\"children\":{\"path\":\"warn\",\"componentId\":\"x\"}},{\"id\":\"x\",\"component\":\"Text\",\"juiVerba"
+    "tim\":true,\"text\":{\"@path\":\"text\"},\"juiTone\":\"warning\"},{\"id\":\"z\",\"component\":\"Text\",\"juiVerbatim\":t"
+    "rue,\"text\":{\"@path\":\"amount\"}},{\"id\":\"aa\",\"component\":\"Column\",\"children\":{\"path\":\"gap\",\"componentI"
+    "d\":\"ab\"}},{\"id\":\"ab\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"juiTone\":\"warn"
+    "ing\"},{\"id\":\"ad\",\"component\":\"Column\",\"children\":{\"path\":\"last\",\"componentId\":\"ae\"},\"juiRows\":true}"
+    ",{\"id\":\"ae\",\"component\":\"Row\",\"children\":[\"af\",\"ag\"]},{\"id\":\"af\",\"component\":\"Text\",\"juiVerbatim"
+    "\":true,\"text\":{\"@path\":\"name\"},\"juiStrong\":true,\"weight\":1},{\"id\":\"ag\",\"component\":\"Text\",\"juiVerbat"
+    "im\":true,\"text\":{\"@path\":\"amount\"},\"juiStrong\":true},{\"id\":\"ah\",\"component\":\"Column\",\"children\":{\"pa"
+    "th\":\"short\",\"componentId\":\"ai\"}},{\"id\":\"ai\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
+    "\"text\"},\"juiTone\":\"warning\"},{\"id\":\"aj\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentI"
+    "d\":\"ak\"}},{\"id\":\"ak\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"juiTone\":\"quie"
+    "t\"}]}";
 static const face_source face_block_month_left_sources[] = {
     {.name = "money", .look = &club_look_money_month},
 };

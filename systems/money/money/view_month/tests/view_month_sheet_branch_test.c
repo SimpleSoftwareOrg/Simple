@@ -90,7 +90,7 @@ static void t_no_line_entered(ctest_t *test) {
     json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "\"wait\":[]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Came in, 1 night, without VAT\""));
-    CHECK(test, view_month_test_says(json, "\"about\":\"2,400.00\xC2\xA0\xE2\x82\xAC with VAT\",\"amount\":\"2,000.00\xC2\xA0\xE2\x82\xAC\""));
+    CHECK(test, view_month_test_says(json, "\"amount\":\"2,000.00\xC2\xA0\xE2\x82\xAC\",\"about\":[{\"text\":\"2,400.00\xC2\xA0\xE2\x82\xAC with VAT\"}]"));
     CHECK(test, !view_month_test_says(json, "not known"));
 }
 
@@ -110,7 +110,7 @@ static void t_vat_missing(ctest_t *test) {
     month->night[0].left_known = false;
     json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "\"name\":\"Came in, 2 nights, with VAT\""));
-    CHECK(test, view_month_test_says(json, "\"about\":\"the VAT is not entered\",\"amount\":\"12,000.00\xC2\xA0\xE2\x82\xAC\""));
+    CHECK(test, view_month_test_says(json, "\"amount\":\"12,000.00\xC2\xA0\xE2\x82\xAC\",\"about\":[{\"text\":\"the VAT is not entered\"}]"));
     CHECK(test, view_month_test_says(json, "\"about\":\"5,608.33\xC2\xA0\xE2\x82\xAC with VAT less "
                                              "1,711.00\xC2\xA0\xE2\x82\xAC\""));
     CHECK(test, view_month_test_says(json, "What stays from January is not known yet."));
@@ -124,7 +124,7 @@ static void t_goods_not_known(ctest_t *test) {
     month->n_with_income = 1;
     month->goods.known = false;
     json = view_month_test_written(BRANCH_FIRST);
-    CHECK(test, view_month_test_says(json, "{\"name\":\"Goods used\",\"about\":\"by recipe\",\"amount\":\"\",\"warn\":[],\"gap\":[{\"text\":\"not known\"}]}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Goods used\",\"amount\":\"\",\"about\":[{\"text\":\"by recipe\"}],\"warn\":[],\"gap\":[{\"text\":\"not known\"}]}"));
 }
 
 static const char *branch_test_goods_part(uint32_t items, uint32_t products, uint32_t nights) {
@@ -140,17 +140,17 @@ static const char *branch_test_goods_part(uint32_t items, uint32_t products, uin
 
 static void t_goods_items_without_price_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(branch_test_goods_part(3, 0, 0),
-                                     "\"about\":\"by recipe, 3 items have no price\""));
+                                     "\"about\":[{\"text\":\"by recipe, 3 items have no price\"}]"));
 }
 
 static void t_goods_products_without_recipe_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(branch_test_goods_part(0, 2, 0),
-                                     "\"about\":\"by recipe, 2 products have no recipe\""));
+                                     "\"about\":[{\"text\":\"by recipe, 2 products have no recipe\"}]"));
 }
 
 static void t_goods_nights_without_alone(ctest_t *test) {
     CHECK(test, view_month_test_says(branch_test_goods_part(0, 0, 1),
-                                     "\"about\":\"by recipe, goods of 1 night are not known\""));
+                                     "\"about\":[{\"text\":\"by recipe, goods of 1 night are not known\"}]"));
 }
 
 static void t_four_and_more_incomplete_nights(ctest_t *test) {
