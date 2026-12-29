@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "testfit",
+    srcs = ["src/testfit.c"],
+    headers = ["testfit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "gate//rt:require",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "testfit_test", srcs = ["tests/testfit_test.c"], deps = [":testfit"])
