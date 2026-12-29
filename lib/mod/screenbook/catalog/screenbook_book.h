@@ -126,8 +126,8 @@ __attribute__((warn_unused_result)) screenbook_answer screenbook_may_try(const s
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenbook_kept *event, ev_bytes tail);
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_drop(const screenbook_book *book, const screenbook_dropped *event, ev_bytes tail);
 
-void screenbook_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail);
-void screenbook_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail);
-void screenbook_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail);
+void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail);
+void screenbook_book_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail);
+void screenbook_book_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail);
 
 #endif

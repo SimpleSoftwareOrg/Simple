@@ -1,7 +1,5 @@
 #include "lib/mod/screenbook/catalog/screenbook_catalog.h"
 
-#define SCREENBOOK_FIELDS(rows) .fields = (rows), .field_count = sizeof(rows) / sizeof((rows)[0])
-
 static const ev_field screenbook_tried_fields[] = {
     {.name = "standard", .scalar = EV_U64, .offset = offsetof(screenbook_tried, standard), .count = 1},
     {.name = "number", .scalar = EV_U32, .offset = offsetof(screenbook_tried, number), .count = 1,
@@ -68,17 +66,20 @@ static const ev_field screenbook_dropped_fields[] = {
 
 const ev_entry screenbook_tried_entry = {
     .name = "screenbook.tried", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(screenbook_tried),
-    SCREENBOOK_FIELDS(screenbook_tried_fields), .tail = EV_TAIL_TEXT,
+    .fields = screenbook_tried_fields, .field_count = sizeof screenbook_tried_fields / sizeof screenbook_tried_fields[0],
+    .tail = EV_TAIL_TEXT,
     .tail_max_bytes = SCREENBOOK_NAME_BYTES + SCREENBOOK_REASON_BYTES + SCREENBOOK_TEXT_BYTES};
 
 const ev_entry screenbook_kept_entry = {
     .name = "screenbook.kept", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(screenbook_kept),
-    SCREENBOOK_FIELDS(screenbook_kept_fields), .tail = EV_TAIL_TEXT,
+    .fields = screenbook_kept_fields, .field_count = sizeof screenbook_kept_fields / sizeof screenbook_kept_fields[0],
+    .tail = EV_TAIL_TEXT,
     .tail_max_bytes = SCREENBOOK_NAME_BYTES + SCREENBOOK_REASON_BYTES + SCREENBOOK_TEXT_BYTES};
 
 const ev_entry screenbook_dropped_entry = {
     .name = "screenbook.dropped", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(screenbook_dropped),
-    SCREENBOOK_FIELDS(screenbook_dropped_fields), .tail = EV_TAIL_TEXT,
+    .fields = screenbook_dropped_fields, .field_count = sizeof screenbook_dropped_fields / sizeof screenbook_dropped_fields[0],
+    .tail = EV_TAIL_TEXT,
     .tail_max_bytes = SCREENBOOK_NAME_BYTES + SCREENBOOK_REASON_BYTES};
 
 static const ev_entry *const screenbook_entries[] = {
