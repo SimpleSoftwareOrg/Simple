@@ -203,7 +203,7 @@ void disk_words_put_row_name(core_buf_t *buf, const disk_book_row *row) {
 }
 
 void dwords_line_begin(dwords_out *out) {
-    (void)core_buf_init(&out->buf, out->line, sizeof out->line);
+    CORE_BUF_START(&out->buf, out->line);
     if (core_buf_len(out->text) > 0u) core_buf_put_char(&out->buf, '\n');
 }
 

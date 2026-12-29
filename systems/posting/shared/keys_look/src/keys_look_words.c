@@ -12,7 +12,7 @@ static const char *const KEYS_LOOK_MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May"
                                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 static void keys_look_start(keys_look_words *words) {
-    (void)core_buf_init(&words->buf, words->bytes, sizeof words->bytes);
+    CORE_BUF_START(&words->buf, words->bytes);
 }
 
 static core_str_t keys_look_done(const keys_look_words *words) {

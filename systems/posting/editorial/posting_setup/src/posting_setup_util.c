@@ -79,7 +79,7 @@ void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audi
     look.content = run->facts.content;
     look.now_utc = run->now_us / 1000000;
     ahead = drafting_look_ahead(&look);
-    (void)core_buf_init(&text, run->scratch->show_buf, sizeof run->scratch->show_buf);
+    CORE_BUF_START(&text, run->scratch->show_buf);
     core_buf_put_str(&text, core_str_from_cstr(spec->text));
     form_setup_ahead_words(&text, ahead.fresh, ahead.anew);
     told.text = core_buf_cstr(&text);

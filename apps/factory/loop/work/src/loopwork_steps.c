@@ -14,7 +14,7 @@ static void loopwork_put_wish(const loopbook_ticket *ticket, core_buf_t *note) {
 bool loopwork_steps_note(loopwork *work, const loopbook_ticket *ticket, core_buf_t *note) {
     if (!loopwork_read_issue(work, ticket->issue)) return false;
     loopwork_answered(work, ticket);
-    (void)core_buf_init(note, work->patch, sizeof work->patch);
+    CORE_BUF_START(note, work->patch);
     looptext_put(note, "The last run was stopped before it was finished: ");
     core_buf_put_str(note, looptext_cut(work->view.cause, LOOPWORK_STEPS_CAUSE));
     looptext_put(note, ". Its patch is in the tree. Nobody has judged the patch as it is now, and nobody knows which points of the issue it meets. ");

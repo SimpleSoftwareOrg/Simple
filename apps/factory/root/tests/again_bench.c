@@ -159,7 +159,7 @@ bool again_bench_close(void) {
 
 static core_str_t call_of(const char *action, uint64_t run_id) {
     core_buf_t call;
-    (void)core_buf_init(&call, call_room, sizeof call_room);
+    CORE_BUF_START(&call, call_room);
     core_buf_put_str(&call, core_str_from_cstr(CALL_HEAD));
     core_buf_put_str(&call, core_str_from_cstr(action));
     core_buf_put_str(&call, core_str_from_cstr(strcmp(action, "start") == 0 ? "\",\"issue\":" : "\",\"run\":"));

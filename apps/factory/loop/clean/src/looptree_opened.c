@@ -100,7 +100,7 @@ bool looptree_opened(core_str_t folder) {
     core_buf_t needle;
     DIR *processes;
     bool found = false;
-    (void)core_buf_init(&needle, looptree_scan.needle, sizeof looptree_scan.needle);
+    CORE_BUF_START(&needle, looptree_scan.needle);
     core_buf_put_str(&needle, folder);
     core_buf_put_char(&needle, '/');
     looptree_scan.folder = core_buf_str(&needle);

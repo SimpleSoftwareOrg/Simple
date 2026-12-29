@@ -23,7 +23,7 @@ void loopwork_set_wait(loopwork *work, int64_t issue, int64_t seconds, core_str_
 
 static bool loopwork_say_why(loopwork *work, const char *before, int64_t issue, const char *after) {
     core_buf_t into;
-    (void)core_buf_init(&into, work->why, sizeof work->why);
+    CORE_BUF_START(&into, work->why);
     looptext_put(&into, before);
     loopwork_put_issue(&into, issue);
     looptext_put(&into, after);

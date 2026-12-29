@@ -42,7 +42,7 @@ void panel_put_age(core_buf_t *line, uint64_t age_s) {
 static void says_put_many(core_buf_t *line, const char *many, uint32_t total) {
     core_str_t before;
     core_str_t after;
-    (void)core_str_split_once(core_str_from_cstr(many), core_str_from_cstr("#"), &before, &after);
+    core_str_halve(core_str_from_cstr(many), core_str_from_cstr("#"), &before, &after);
     core_buf_put_str(line, before);
     core_buf_put_u64(line, total);
     core_buf_put_str(line, after);

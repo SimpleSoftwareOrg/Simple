@@ -47,7 +47,7 @@ static void loopwork_put_most(const loopwork *work, size_t room, core_buf_t *int
 }
 
 static bool loopwork_red_person(loopwork *work, const loopbook_ticket *ticket, const char *why) {
-    (void)core_buf_init(&work->asks, work->asks_text, sizeof work->asks_text);
+    CORE_BUF_START(&work->asks, work->asks_text);
     looptext_put(&work->asks, "checks are red: ");
     loopwork_put_most(work, LOOPWORK_NAMES_SAID, &work->asks);
     looptext_put(&work->asks, why);
@@ -62,7 +62,7 @@ static bool loopwork_red_person(loopwork *work, const loopbook_ticket *ticket, c
 static bool loopwork_base_is_green(loopwork *work, const loopbook_ticket *ticket, bool *green) {
     core_buf_t path;
     char text[LOOPWORK_WHY_BYTES / 4];
-    (void)core_buf_init(&path, text, sizeof text);
+    CORE_BUF_START(&path, text);
     looptext_put(&path, "repos/");
     core_buf_put_str(&path, work->conf.text[LOOPCONF_REPO]);
     looptext_put(&path, "/commits/");
@@ -88,7 +88,7 @@ static bool loopwork_read_log(loopwork *work, int64_t job) {
 }
 
 static void loopwork_begin_note(loopwork *work, core_buf_t *into) {
-    (void)core_buf_init(into, work->patch, sizeof work->patch);
+    CORE_BUF_START(into, work->patch);
     looptext_put(into, "The pull request of this patch is red: ");
     loopwork_put_most(work, LOOPWORK_NAMES_NOTE, into);
     looptext_put(into, ". The last lines of the job \"");

@@ -39,7 +39,7 @@ static core_str_t word(core_str_t line, uint16_t wanted) {
     core_str_t head = rest;
     for (uint16_t index = 0; index <= wanted; index++) {
         if (rest.len == 0) return (core_str_t){NULL, 0};
-        (void)core_str_split_once(rest, core_str_from_cstr(" "), &head, &rest);
+        core_str_halve(rest, core_str_from_cstr(" "), &head, &rest);
     }
     return head;
 }
