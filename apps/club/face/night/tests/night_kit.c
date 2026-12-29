@@ -283,40 +283,46 @@ const char *night_kit_to_json(const night_kit_buf *buf) {
     return night_kit_json;
 }
 
-static const char *night_kit_member_end(const char *at) {
-    uint32_t depth = 0;
-    bool inside = false;
-    for (; *at != 0; at++) {
-        if (inside) {
-            if (*at == '\\' && at[1] != 0) at++;
-            else if (*at == '"') inside = false;
-            continue;
-        }
-        if (*at == '"') inside = true;
-        if (*at == '[' || *at == '{') depth++;
-        if (depth == 0 && (*at == ',' || *at == ']' || *at == '}')) return at;
-        if (*at == ']' || *at == '}') depth--;
+static const char *night_kit_quoted_end(const char *place) {
+    while (*++place != 0 && *place != '"') {
+        if (*place == '\\' && place[1] != 0) place++;
     }
-    return at;
+    return place;
+}
+
+static bool night_kit_is(char letter, const char *letters) {
+    return letter != 0 && strchr(letters, letter) != NULL;
+}
+
+static const char *night_kit_member_end(const char *place) {
+    uint32_t depth = 0;
+    for (; *place != 0; place++) {
+        if (*place == '"') place = night_kit_quoted_end(place);
+        if (*place == 0) return place;
+        if (depth == 0 && night_kit_is(*place, ",]}")) return place;
+        if (night_kit_is(*place, "[{")) depth++;
+        if (night_kit_is(*place, "]}")) depth--;
+    }
+    return place;
 }
 
 static bool night_kit_object_holds(const char *object, core_str_t member) {
-    const char *at = object + 1;
+    const char *place = object + 1;
     for (;;) {
-        const char *end = night_kit_member_end(at);
-        if (core_str_eq((core_str_t){at, (size_t)(end - at)}, member)) return true;
+        const char *end = night_kit_member_end(place);
+        if (core_str_eq((core_str_t){place, (size_t)(end - place)}, member)) return true;
         if (*end != ',') return false;
-        at = end + 1;
+        place = end + 1;
     }
 }
 
 static bool night_kit_object_has(const char *object, const char *part) {
-    const char *at = part;
+    const char *place = part;
     for (;;) {
-        const char *end = night_kit_member_end(at);
-        if (!night_kit_object_holds(object, (core_str_t){at, (size_t)(end - at)})) return false;
+        const char *end = night_kit_member_end(place);
+        if (!night_kit_object_holds(object, (core_str_t){place, (size_t)(end - place)})) return false;
         if (*end != ',') return true;
-        at = end + 1;
+        place = end + 1;
     }
 }
 

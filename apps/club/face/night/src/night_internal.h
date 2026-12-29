@@ -194,7 +194,7 @@ typedef struct night_copy {
     uint8_t reserved[6];
 } night_copy;
 
-void night_put_cells(rows *builder, const night_ctx *ctx, night_slot slot, const night_copy *cells, uint32_t count);
+void night_put_cells(rows *builder, const night_ctx *ctx, night_slot slot, const night_copy *cells);
 void night_put_night_link(rows *builder, uint8_t key, int64_t night);
 void night_put_day(rows *builder, const night_ctx *ctx, int64_t night);
 __attribute__((warn_unused_result)) bool night_other_year(const night_ctx *ctx, int64_t day);

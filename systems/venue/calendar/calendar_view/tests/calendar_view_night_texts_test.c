@@ -65,7 +65,8 @@ static const char *texts_member(char *room, const char *name, const char *value,
 static void t_an_event_without_texts_says_what_is_missing(ctest_t *test) {
     CHECK(test, vb_standard() && vb_event(1, VB_START, VB_END, "Bare") != NULL);
     const char *shown = texts_shown_with(NULL);
-    CHECK(test, calendar_view_kit_holds(shown, "\"texts\":\"missing\",\"series\":null,\"line_up\":null,\"line_up_more_count\":null,\"about\":null,\"dress\":null"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"texts\":\"missing\",\"series\":null,\"line_up\":null,\"line_up_more_count\":null,"
+                                               "\"about\":null,\"dress\":null"));
     CHECK(test, calendar_view_kit_holds(shown, "\"tickets\":[]"));
 }
 

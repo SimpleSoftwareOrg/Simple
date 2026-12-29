@@ -75,9 +75,11 @@ static void t_a_party_of_the_night_before_has_its_own_part(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     const char *said = running_said((running_case){.state = NIGHT_READ});
     CHECK(test, night_kit_json_has(said, running_lead) && night_kit_json_has(said, running_mine));
-    CHECK(test, night_kit_json_has(said, "\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\",\"what\":\"running\",\"night_day\":\"2026-12-04\""));
+    CHECK(test, night_kit_json_has(said, "\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\",\"what\":\"running\","
+                                         "\"night_day\":\"2026-12-04\""));
     CHECK(test, night_kit_json_has(said, "\"first\":true,\"leads\":true,\"to_night\":\"night:2026-12-04\""));
-    CHECK(test, night_kit_json_has(said, "\"title\":\"Lounge\",\"what\":\"coming\"") && night_kit_json_has(said, "\"first\":false,\"leads\":false,\"to_night\":\"night:2026-12-05\""));
+    CHECK(test, night_kit_json_has(said, "\"title\":\"Lounge\",\"what\":\"coming\""));
+    CHECK(test, night_kit_json_has(said, "\"first\":false,\"leads\":false,\"to_night\":\"night:2026-12-05\""));
     CHECK(test, !night_kit_json_has(said, "host"));
 }
 

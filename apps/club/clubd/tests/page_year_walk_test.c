@@ -83,7 +83,9 @@ static void walk_past_the_end(ctest_t *test) {
     CHECK(test, walk_shows(NEW_YEAR_11_00 + 1, page_kit_first) && !page_kit_says("Masks and Mirrors"));
     CHECK(test, !page_kit_says("\"begun\":true"));
     CHECK(test, walk_second != page_kit_says("\"what\":\"next\""));
-    CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("\"what\":\"over\"") && page_kit_says("\"end_at\":\"2027-01-01T11:00\""));
+    CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/night/2026-12-31&wide=412&line=38"));
+    CHECK(test, page_kit_says("\"what\":\"over\""));
+    CHECK(test, page_kit_says("\"end_at\":\"2027-01-01T11:00\""));
 }
 
 static void walk_the_night(ctest_t *test) {

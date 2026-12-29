@@ -277,8 +277,10 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_rule_nine_shifts, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
     json = night_kit_to_json(&edge_out);
-    CHECK(test, night_kit_json_has(json, "\"mine\":[{\"id\":\"ov-1\",\"position_name\":\"barman\"") && night_kit_json_has(json, "{\"id\":\"ov-2\",\"position_name\":\"Second work\""));
-    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\",\"what\":\"over\",\"night_day\":\"2026-12-04\",\"start_at\":null,\"end_at\":null"));
+    CHECK(test, night_kit_json_has(json, "\"mine\":[{\"id\":\"ov-1\",\"position_name\":\"barman\""));
+    CHECK(test, night_kit_json_has(json, "{\"id\":\"ov-2\",\"position_name\":\"Second work\""));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\",\"what\":\"over\",\"night_day\":\"2026-12-04\","
+                                         "\"start_at\":null,\"end_at\":null"));
     CHECK(test, night_kit_json_has(json, "\"id\":\"bad-over\",\"title\":null,\"what\":\"coming\""));
 }
 

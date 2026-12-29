@@ -193,6 +193,15 @@ c_test(
     ],
 )
 
+c_library(
+    name = "say_kit",
+    srcs = ["tests/say_compute.c", "tests/say_kit.c", "tests/say_template.c"],
+    headers = ["tests/say_kit.h", "tests/say_kit_internal.h"],
+    deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
+)
+
+c_test(name = "face_night_words_test", srcs = ["tests/face_night_words_test.c"], deps = [":day_kit", ":say_kit"])
+
 c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"],

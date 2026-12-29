@@ -106,18 +106,24 @@ static face_day_kit *test_change(const char *block, const test_clock *change, in
     return kit;
 }
 
+static void test_tonight_at(ctest_t *test, const test_clock *change, int32_t hour) {
+    uint32_t running = hour == 8 ? 1 : 0;
+    face_day_kit *kit = test_change("tonight", change, hour);
+    CHECK(test, face_day_kit_run(kit));
+    CHECK(test, face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"my_state\":\"running\""), running);
+    CHECK_EQ_U64(test, face_day_kit_count("\"my_state\":\"planned\""), 1u - running);
+    CHECK(test, face_day_kit_says("\"my_position\":\"Bar\""));
+    CHECK(test, test_at_nine(change, "my_end_at"));
+    CHECK_EQ_U64(test, face_day_kit_count("\"from_before\":true"), running);
+    CHECK_EQ_U64(test, face_day_kit_count("\"more_count\":1"), running);
+    CHECK_EQ_U64(test, face_day_kit_count("\"position_name\":\"Bar\""), 1u + running);
+}
+
 static void t_tonight_is_right_on_both_nights_of_the_clock_change(ctest_t *test) {
+    static const int32_t hours[] = {2, 5, 8, 23};
     for (uint32_t index = 0; index < TEST_CHANGES; index++) {
-        for (int32_t hour = 2; hour < 24; hour += 3) {
-            if (hour > 9 && hour < 23) continue;
-            face_day_kit *kit = test_change("tonight", &test_changes[index], hour);
-            CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-            CHECK_EQ_U64(test, face_day_kit_count(hour == 8 ? "\"my_state\":\"running\"" : "\"my_state\":\"planned\""), 1);
-            CHECK(test, face_day_kit_says("\"my_position\":\"Bar\"") && test_at_nine(&test_changes[index], "my_end_at"));
-            CHECK_EQ_U64(test, face_day_kit_count("\"from_before\":true"), hour == 8 ? 1 : 0);
-            CHECK_EQ_U64(test, face_day_kit_count("\"more_count\":1"), hour == 8 ? 1 : 0);
-            CHECK_EQ_U64(test, face_day_kit_count("\"position_name\":\"Bar\""), hour == 8 ? 2 : 1);
-        }
+        for (uint32_t place = 0; place < sizeof hours / sizeof hours[0]; place++) test_tonight_at(test, &test_changes[index], hours[place]);
     }
 }
 
@@ -174,7 +180,9 @@ static void t_tonight_says_only_what_comes_next(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("tonight");
     face_day_stage_remove(STAGE_TODAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"what\":\"next\",\"title\":\"Velvet Hour\""));
-    CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-16T20:00\"") && face_day_kit_says("\"over_count\":0") && face_day_kit_says("\"cancelled_title\":null"));
+    CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-16T20:00\""));
+    CHECK(test, face_day_kit_says("\"over_count\":0"));
+    CHECK(test, face_day_kit_says("\"cancelled_title\":null"));
     kit->night = core_str_from_cstr("2027-01-17");
     kit->ask.now_utc = face_day_stage_utc("2027-01-17", 22);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"what\":\"next\",\"title\":\"Glass Harbour\""));
