@@ -102,7 +102,7 @@ static void t_it_says_since_when(ctest_t *test) {
         bool is_quick = build <= 18 || (build > 21 && build <= 30);
         buildtimes_line line = buildtimes_kit_line(build * UINT64_C(10), is_quick ? 100 : 500);
         buildtimes_answer answer;
-        buildtimes_add(&g_series, 1, &line);
+        (void)buildtimes_add(&g_series, 1, &line);
         if (rows[next].build != build) continue;
         answer = buildtimes_look(&g_series);
         CHECK_EQ_U64(test, answer.state, rows[next].state);

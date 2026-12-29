@@ -15,8 +15,8 @@ static const goodline_limits limits = {FAR_LANDINGS, FOUR_HOURS};
 
 static void begin(uint32_t first, uint32_t newest) {
     memset(&g_line, 0, sizeof g_line);
-    goodline_kit_land(&g_line, first, GOODLINE_KIT_TIME);
-    goodline_kit_green(&g_line, first);
+    (void)goodline_kit_land(&g_line, first, GOODLINE_KIT_TIME);
+    (void)goodline_kit_green(&g_line, first);
     goodline_kit_land_to(&g_line, newest);
 }
 
@@ -34,16 +34,16 @@ static void t_sixteen_landings_and_no_more(ctest_t *test) {
 
 static void t_what_lands_meanwhile_waits_for_the_next_build(ctest_t *test) {
     begin(1, 5);
-    goodline_kit_start(&g_line, 5);
+    (void)goodline_kit_start(&g_line, 5);
     goodline_kit_land_to(&g_line, 8);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 0);
-    goodline_kit_end(&g_line, 5, 0, 0);
+    (void)goodline_kit_end(&g_line, 5, 0, 0);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 8);
 }
 
 static void t_a_lost_build_is_no_step(ctest_t *test) {
     begin(1, 30);
-    goodline_kit_start(&g_line, 17);
+    (void)goodline_kit_start(&g_line, 17);
     CHECK_EQ_U64(test, goodline_kit_lost(&g_line, 17), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 17);
 }
@@ -63,13 +63,13 @@ static void t_63_landings_behind_and_64(ctest_t *test) {
     goodline_kit_land_to(&g_line, 164);
     CHECK_EQ_U64(test, goodline_look(&g_line, &limits, GOODLINE_KIT_TIME).behind, 64);
     CHECK(test, goodline_look(&g_line, &limits, GOODLINE_KIT_TIME).only_repairs);
-    goodline_kit_green(&g_line, 101);
+    (void)goodline_kit_green(&g_line, 101);
     CHECK(test, !goodline_look(&g_line, &limits, GOODLINE_KIT_TIME).only_repairs);
 }
 
 static void t_landings_before_the_first_good_count_too(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
-    goodline_kit_land(&g_line, 500, GOODLINE_KIT_TIME);
+    (void)goodline_kit_land(&g_line, 500, GOODLINE_KIT_TIME);
     goodline_kit_land_to(&g_line, 562);
     CHECK_EQ_U64(test, goodline_look(&g_line, &limits, GOODLINE_KIT_TIME).behind, 63);
     CHECK_EQ_U64(test, goodline_look(&g_line, &limits, GOODLINE_KIT_TIME).since_s, GOODLINE_KIT_TIME);
@@ -81,27 +81,27 @@ static void t_landings_before_the_first_good_count_too(ctest_t *test) {
 static void t_a_second_before_four_hours_and_four_hours(ctest_t *test) {
     begin(1, 1);
     CHECK(test, !goodline_look(&g_line, &limits, NOON + FOUR_HOURS).only_repairs);
-    goodline_kit_land(&g_line, 2, NOON);
-    goodline_kit_land(&g_line, 3, NOON + 1);
+    (void)goodline_kit_land(&g_line, 2, NOON);
+    (void)goodline_kit_land(&g_line, 3, NOON + 1);
     CHECK_EQ_U64(test, goodline_look(&g_line, &limits, NOON).since_s, NOON);
     CHECK(test, !goodline_look(&g_line, &limits, NOON - 1).only_repairs);
     CHECK(test, !goodline_look(&g_line, &limits, NOON + FOUR_HOURS - 1).only_repairs);
     CHECK(test, goodline_look(&g_line, &limits, NOON + FOUR_HOURS).only_repairs);
-    goodline_kit_green(&g_line, 2);
+    (void)goodline_kit_green(&g_line, 2);
     CHECK(test, !goodline_look(&g_line, &limits, NOON + FOUR_HOURS).only_repairs);
 }
 
 static void t_the_17th_red_holds_good_without_a_mark(ctest_t *test) {
     begin(1, 5);
     for (uint32_t index = 0; index <= GOODLINE_MARKS; index++) g_reds[index].check = CHECK_ONE + index;
-    goodline_kit_start(&g_line, 5);
+    (void)goodline_kit_start(&g_line, 5);
     CHECK_EQ_U64(test, goodline_kit_end(&g_line, 5, g_reds, GOODLINE_MARKS + 1), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE + GOODLINE_MARKS - 1).state, GOODLINE_ASKED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE + GOODLINE_MARKS).state, GOODLINE_FREE);
-    for (uint32_t index = 0; index < GOODLINE_MARKS; index++) goodline_kit_clear(&g_line, CHECK_ONE + index, 5);
+    for (uint32_t index = 0; index < GOODLINE_MARKS; index++) (void)goodline_kit_clear(&g_line, CHECK_ONE + index, 5);
     CHECK_EQ_U64(test, g_line.good, 1);
     goodline_kit_land_to(&g_line, 6);
-    goodline_kit_red(&g_line, 6, CHECK_ONE + GOODLINE_MARKS);
+    (void)goodline_kit_red(&g_line, 6, CHECK_ONE + GOODLINE_MARKS);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE + GOODLINE_MARKS).state, GOODLINE_ASKED);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE + GOODLINE_MARKS).landings[0], 1);
 }
@@ -109,10 +109,10 @@ static void t_the_17th_red_holds_good_without_a_mark(ctest_t *test) {
 static void t_a_place_that_gets_free_is_used_in_the_same_build(ctest_t *test) {
     begin(1, 5);
     for (uint32_t index = 0; index < GOODLINE_MARKS; index++) g_reds[index].check = CHECK_ONE + index;
-    goodline_kit_start(&g_line, 5);
-    goodline_kit_end(&g_line, 5, g_reds, GOODLINE_MARKS);
+    (void)goodline_kit_start(&g_line, 5);
+    (void)goodline_kit_end(&g_line, 5, g_reds, GOODLINE_MARKS);
     goodline_kit_land_to(&g_line, 6);
-    goodline_kit_red(&g_line, 6, CHECK_ONE + GOODLINE_MARKS);
+    (void)goodline_kit_red(&g_line, 6, CHECK_ONE + GOODLINE_MARKS);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE + GOODLINE_MARKS).state, GOODLINE_ASKED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE).state, GOODLINE_FREE);
 }
@@ -157,8 +157,8 @@ static void t_fifteen_landings_are_one_step_too(ctest_t *test) {
 
 static void t_an_older_green_that_is_too_far_away_is_no_first_step(ctest_t *test) {
     begin(1, 9);
-    goodline_kit_red(&g_line, 9, CHECK_ONE);
-    goodline_kit_mark(&g_line, CHECK_ONE, 5);
+    (void)goodline_kit_red(&g_line, 9, CHECK_ONE);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 5);
     goodline_kit_land_to(&g_line, GOODLINE_LANDINGS + 39);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 40), GOODLINE_APPLIED);
     goodline_kit_land_to(&g_line, GOODLINE_LANDINGS + 69);
@@ -177,18 +177,18 @@ static void t_a_forgotten_good_still_says_that_there_was_a_build(ctest_t *test) 
 
 static void t_the_first_step_is_a_landing_that_exists(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
-    goodline_kit_land(&g_line, 500, GOODLINE_KIT_TIME);
+    (void)goodline_kit_land(&g_line, 500, GOODLINE_KIT_TIME);
     goodline_kit_land_to(&g_line, 509);
-    goodline_kit_owed(&g_line, 505, CHECK_ONE + 1);
-    goodline_kit_withdraw(&g_line, 505);
-    goodline_kit_red(&g_line, 509, CHECK_ONE);
+    (void)goodline_kit_owed(&g_line, 505, CHECK_ONE + 1);
+    (void)goodline_kit_withdraw(&g_line, 505);
+    (void)goodline_kit_red(&g_line, 509, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).count, 10);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).landings[0], 500);
 }
 
 static void t_an_older_build_takes_no_step_back(ctest_t *test) {
     begin(1, 40);
-    goodline_kit_green(&g_line, 17);
+    (void)goodline_kit_green(&g_line, 17);
     CHECK_EQ_U64(test, goodline_kit_green(&g_line, 2), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 33);
 }
@@ -196,9 +196,9 @@ static void t_an_older_build_takes_no_step_back(ctest_t *test) {
 static void t_nothing_built_before_the_red_is_no_older_tree(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, 12);
-    goodline_kit_red(&g_line, 12, CHECK_ONE);
-    goodline_kit_red(&g_line, 7, CHECK_ONE);
-    goodline_kit_withdraw(&g_line, 12);
+    (void)goodline_kit_red(&g_line, 12, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 7, CHECK_ONE);
+    (void)goodline_kit_withdraw(&g_line, 12);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).count, 1);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).landings[0], 7);
 }
@@ -207,22 +207,22 @@ static void t_a_newest_tree_with_a_17th_red_is_no_first_step_for_it(ctest_t *tes
     enum { LAST = CHECK_ONE + GOODLINE_MARKS };
     begin(4, 9);
     for (uint32_t index = 0; index <= GOODLINE_MARKS; index++) g_reds[index].check = CHECK_ONE + index;
-    goodline_kit_start(&g_line, 9);
-    goodline_kit_end(&g_line, 9, g_reds, GOODLINE_MARKS + 1);
-    goodline_kit_clear(&g_line, CHECK_ONE, 9);
+    (void)goodline_kit_start(&g_line, 9);
+    (void)goodline_kit_end(&g_line, 9, g_reds, GOODLINE_MARKS + 1);
+    (void)goodline_kit_clear(&g_line, CHECK_ONE, 9);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 7, LAST), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, LAST).state, GOODLINE_GREEN_AGAIN);
     goodline_kit_land_to(&g_line, 14);
-    goodline_kit_red(&g_line, 14, LAST);
+    (void)goodline_kit_red(&g_line, 14, LAST);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, LAST).landings[0], 4);
 }
 
 static uint32_t first_step_after(uint32_t owed) {
     for (uint32_t index = 0; index < owed; index++) g_owed[index] = (goodline_red){.check = CHECK_ONE + 1 + index, .owed = true};
-    goodline_kit_start(&g_line, 9);
-    goodline_kit_end(&g_line, 9, g_owed, owed);
+    (void)goodline_kit_start(&g_line, 9);
+    (void)goodline_kit_end(&g_line, 9, g_owed, owed);
     goodline_kit_land_to(&g_line, 14);
-    goodline_kit_red(&g_line, 14, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 14, CHECK_ONE);
     return goodline_span_of(&g_line, CHECK_ONE).landings[0];
 }
 
@@ -235,18 +235,18 @@ static void t_256_reds_without_a_mark_are_known_by_name(ctest_t *test) {
 
 static void t_a_name_that_no_landing_needs_makes_room(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_owed(&g_line, 9, CHECK_ONE - 1);
-    goodline_kit_withdraw(&g_line, 9);
+    (void)goodline_kit_owed(&g_line, 9, CHECK_ONE - 1);
+    (void)goodline_kit_withdraw(&g_line, 9);
     CHECK_EQ_U64(test, first_step_after(GOODLINE_NAMES), 9);
 }
 
 static void t_a_withdrawn_answer_forgets_the_reds_without_a_name(ctest_t *test) {
     begin(4, 9);
     CHECK_EQ_U64(test, first_step_after(GOODLINE_NAMES + 1), 4);
-    goodline_kit_withdraw(&g_line, 14);
-    goodline_kit_withdraw(&g_line, 9);
-    goodline_kit_green(&g_line, 9);
-    goodline_kit_red(&g_line, 14, CHECK_ONE);
+    (void)goodline_kit_withdraw(&g_line, 14);
+    (void)goodline_kit_withdraw(&g_line, 9);
+    (void)goodline_kit_green(&g_line, 9);
+    (void)goodline_kit_red(&g_line, 14, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).landings[0], 9);
 }
 

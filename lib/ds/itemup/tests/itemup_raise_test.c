@@ -66,7 +66,7 @@ static void t_what_is_closed_does_not_pause(ctest_t *test) {
     itemup_trouble trouble = itemup_kit_trouble(2);
     itemup_kit_twelve();
     itemup_kit_close(6, ITEMBOOK_DONE);
-    itemup_kit_raise(&trouble);
+    (void)itemup_kit_raise(&trouble);
     CHECK(test, itemup_kit_acts("DP..P.P....."));
 }
 

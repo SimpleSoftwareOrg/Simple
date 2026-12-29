@@ -15,8 +15,8 @@ static void refused(ctest_t *test, itembook_rc answer, itembook_rc wanted) {
 }
 
 static void open_four(void) {
-    itembook_kit_begin(KIT_FEW);
-    for (uint64_t seq = 1; seq <= ITEMBOOK_GOALS_USUAL; seq++) itembook_kit_goal(seq, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    for (uint64_t seq = 1; seq <= ITEMBOOK_GOALS_USUAL; seq++) (void)itembook_kit_goal(seq, 0);
 }
 
 static void t_r20_a_fifth_goal_names_the_one_that_is_parked(ctest_t *test) {
@@ -35,12 +35,12 @@ static void t_r20_a_fifth_goal_names_the_one_that_is_parked(ctest_t *test) {
 static void t_only_an_open_goal_can_be_parked(ctest_t *test) {
     const itembook *book = itembook_kit_begin(KIT_FEW);
     itembook_key parks = itembook_kit_key(1);
-    itembook_kit_goal(1, 0);
-    itembook_kit_goal(2, 0);
-    itembook_kit_goal(3, 0);
-    itembook_kit_open(4, 0);
-    itembook_kit_close(2);
-    itembook_kit_park(3);
+    (void)itembook_kit_goal(1, 0);
+    (void)itembook_kit_goal(2, 0);
+    (void)itembook_kit_goal(3, 0);
+    (void)itembook_kit_open(4, 0);
+    (void)itembook_kit_close(2);
+    (void)itembook_kit_park(3);
     itembook_kit_remember();
     refused(test, itembook_kit_goal(5, UNKNOWN), ITEMBOOK_NO_SUCH_GOAL);
     refused(test, itembook_kit_goal(5, 2), ITEMBOOK_NO_SUCH_GOAL);
@@ -55,7 +55,7 @@ static void t_only_an_open_goal_can_be_parked(ctest_t *test) {
 }
 
 static void t_a_parked_goal_holds_its_branch(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     CHECK_EQ_U64(test, itembook_kit_goal(1, 0), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_open(2, 1), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_open(3, 2), ITEMBOOK_APPLIED);
@@ -100,7 +100,7 @@ static void t_a_closed_goal_frees_its_place(ctest_t *test) {
 }
 
 static void t_the_number_of_goals_is_a_setting(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     itembook_kit_goals_most(2);
     CHECK_EQ_U64(test, itembook_kit_goal(1, 0), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_goal(2, 0), ITEMBOOK_APPLIED);
@@ -114,7 +114,7 @@ static void t_the_number_of_goals_is_a_setting(ctest_t *test) {
 }
 
 static void t_a_note_is_never_ready(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     g_item = itembook_kit_item(1, 0);
     g_item.kind = ITEMBOOK_NOTE;
     g_item.title_length = 4;

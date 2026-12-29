@@ -16,11 +16,11 @@ typedef struct clubd_status_sink {
     bool (*line)(void *context, bool error, core_str_t text);
 } clubd_status_sink;
 
-const evreplay *clubd_replay_run(ports_kfs_t files, evreplay_report *report);
+__attribute__((warn_unused_result)) const evreplay *clubd_replay_run(ports_kfs_t files, evreplay_report *report);
 void clubd_put_word(core_buf_t *text, const char *word);
-bool clubd_say(clubd_status_sink sink, bool error, const core_buf_t *text);
-int32_t clubd_say_failed(clubd_status_sink sink, const char *what, uint64_t code);
-bool clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay_report *report);
-bool clubd_say_replay(clubd_status_sink sink, const evreplay_report *report);
+__attribute__((warn_unused_result)) bool clubd_say(clubd_status_sink sink, bool error, const core_buf_t *text);
+__attribute__((warn_unused_result)) int32_t clubd_say_failed(clubd_status_sink sink, const char *what, uint64_t code);
+__attribute__((warn_unused_result)) bool clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay_report *report);
+__attribute__((warn_unused_result)) bool clubd_say_replay(clubd_status_sink sink, const evreplay_report *report);
 
 #endif

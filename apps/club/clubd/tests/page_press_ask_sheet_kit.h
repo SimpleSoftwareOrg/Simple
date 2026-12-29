@@ -28,19 +28,19 @@ extern char sheet_kit_lines[SHEET_KIT_LINES_BYTES];
 extern char sheet_kit_answer[SHEET_KIT_ANSWER_BYTES];
 extern char sheet_kit_hash[PAGE_ASK_HASH_HEX + 1];
 
-bool sheet_kit_start(void);
-bool sheet_kit_start_bare(void);
-bool sheet_kit_call(const char *words);
-bool sheet_kit_on_post(const char *action, const char *post, const char *more);
-bool sheet_kit_run(uint64_t milliseconds);
-bool sheet_kit_show_post(const char *post);
-bool sheet_kit_find(const char *title, char out_id[POSTS_KIT_DIGITS + 1]);
-bool sheet_kit_switch_on(void);
-bool sheet_kit_event(char out_id[POSTS_KIT_DIGITS + 1]);
-bool sheet_kit_compose(const char *key, const char *text, char out_id[POSTS_KIT_DIGITS + 1]);
-bool sheet_kit_approve(const char *post);
-bool sheet_kit_ask(const char *post);
-bool sheet_kit_ask_seen(const char *post, const char *seen);
-bool sheet_kit_live_correction(char out_id[POSTS_KIT_DIGITS + 1]);
+__attribute__((warn_unused_result)) bool sheet_kit_start(void);
+__attribute__((warn_unused_result)) bool sheet_kit_start_bare(void);
+__attribute__((warn_unused_result)) bool sheet_kit_call(const char *words);
+__attribute__((warn_unused_result)) bool sheet_kit_on_post(const char *action, const char *post, const char *more);
+__attribute__((warn_unused_result)) bool sheet_kit_run(uint64_t milliseconds);
+__attribute__((warn_unused_result)) bool sheet_kit_show_post(const char *post);
+__attribute__((warn_unused_result)) bool sheet_kit_find(const char *title, char out_id[POSTS_KIT_DIGITS + 1]);
+__attribute__((warn_unused_result)) bool sheet_kit_switch_on(void);
+__attribute__((warn_unused_result)) bool sheet_kit_event(char out_id[POSTS_KIT_DIGITS + 1]);
+__attribute__((warn_unused_result)) bool sheet_kit_compose(const char *key, const char *text, char out_id[POSTS_KIT_DIGITS + 1]);
+__attribute__((warn_unused_result)) bool sheet_kit_approve(const char *post);
+__attribute__((warn_unused_result)) bool sheet_kit_ask(const char *post);
+__attribute__((warn_unused_result)) bool sheet_kit_ask_seen(const char *post, const char *seen);
+__attribute__((warn_unused_result)) bool sheet_kit_live_correction(char out_id[POSTS_KIT_DIGITS + 1]);
 
 #endif

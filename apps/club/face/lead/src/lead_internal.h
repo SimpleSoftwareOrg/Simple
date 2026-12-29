@@ -11,11 +11,11 @@ enum {
 };
 
 void lead_put_clean(core_buf_t *target, core_str_t source, size_t room);
-core_str_t lead_clean_into(core_str_t source, char *storage, size_t capacity);
-bool lead_prepare(const lead_facts *facts, char room[LEAD_LINE_BYTES], core_buf_t *target);
-core_str_t lead_finish(core_buf_t *target);
-bool lead_has_event(const lead_event *event);
-bool lead_next_ready(const lead_next *next);
+__attribute__((warn_unused_result)) core_str_t lead_clean_into(core_str_t source, char *storage, size_t capacity);
+__attribute__((warn_unused_result)) bool lead_prepare(const lead_facts *facts, char room[LEAD_LINE_BYTES], core_buf_t *target);
+__attribute__((warn_unused_result)) core_str_t lead_finish(core_buf_t *target);
+__attribute__((warn_unused_result)) bool lead_has_event(const lead_event *event);
+__attribute__((warn_unused_result)) bool lead_next_ready(const lead_next *next);
 void lead_write_more(core_buf_t *target, uint32_t more);
 
 #endif

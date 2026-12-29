@@ -20,9 +20,9 @@ typedef enum invented_event {
 
 extern const invented_family invented_family_calendar;
 
-bool invented_calendar_fill(invented_words words, venue_calendar_calendar *calendar, venue_calendar_content *content);
-bool invented_calendar_coming(uint32_t coming, venue_calendar_calendar *calendar, venue_calendar_content *content);
-bool invented_calendar_remove(uint32_t event, venue_calendar_calendar *calendar, venue_calendar_content *content);
+__attribute__((warn_unused_result)) bool invented_calendar_fill(invented_words words, venue_calendar_calendar *calendar, venue_calendar_content *content);
+__attribute__((warn_unused_result)) bool invented_calendar_coming(uint32_t coming, venue_calendar_calendar *calendar, venue_calendar_content *content);
+__attribute__((warn_unused_result)) bool invented_calendar_remove(uint32_t event, venue_calendar_calendar *calendar, venue_calendar_content *content);
 void invented_event_id(uint32_t event, uint8_t identity[16]);
 
 #endif

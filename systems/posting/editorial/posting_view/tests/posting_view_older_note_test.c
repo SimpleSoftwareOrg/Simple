@@ -127,7 +127,7 @@ static void view_older_check_show_page(ctest_t *test, const char *want_id, const
     view_said_row_info info;
     core_str_t hash;
     editorial_posting_answered ans = {0};
-    core_arena_init(&arena, view_older_arena_mem, sizeof view_older_arena_mem);
+    (void)core_arena_init(&arena, view_older_arena_mem, sizeof view_older_arena_mem);
     CHECK(test, view_said_oracle_render(&view_older_bench, &arena, &info));
     CHECK_EQ_U64(test, info.can_approve, 1u);
     CHECK_EQ_U64(test, info.unread, 0u);
@@ -245,7 +245,7 @@ static void t_view_older_both_in_order(ctest_t *test) {
     view_older_render_text(test, POSTING_TOOL_WAITING);
     CHECK(test, strstr(view_older_bench.rendered, view_older_both_wait) != NULL);
     view_older_check_wait_page(test, view_older_both_wait);
-    core_arena_init(&arena, view_older_arena_mem, sizeof view_older_arena_mem);
+    (void)core_arena_init(&arena, view_older_arena_mem, sizeof view_older_arena_mem);
     CHECK(test, view_said_oracle_render(&view_older_bench, &arena, &info));
     CHECK_EQ_U64(test, info.can_approve, 1u);
     CHECK_EQ_U64(test, info.unread, 0u);

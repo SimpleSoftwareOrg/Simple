@@ -385,7 +385,7 @@ static bool view_products_data_test_write_json(const rows_data *data, const json
     }
     json_w_end_array(&writer);
     if (!json_w_done(&writer)) return false;
-    core_arena_init(&arena, data_arena_buf, sizeof data_arena_buf);
+    (void)core_arena_init(&arena, data_arena_buf, sizeof data_arena_buf);
     return json_parse(&arena, core_buf_str(&buffer), NULL, root, NULL) == JSON_OK;
 }
 

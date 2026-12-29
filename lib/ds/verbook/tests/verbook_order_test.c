@@ -143,7 +143,7 @@ static void t_in_spite_of_needs_a_person_and_a_reason(ctest_t *test) {
 
 static void t_a_full_table_refuses_new_versions_but_still_goes_back(ctest_t *test) {
     begin(2);
-    for (uint32_t version = 0; g_book->count < VERBOOK_ROWS; version++) verbook_kit_bar(1000 + version);
+    for (uint32_t version = 0; g_book->count < VERBOOK_ROWS; version++) (void)verbook_kit_bar(1000 + version);
     verbook_kit_remember();
     refused(test, verbook_kit_take(3, 3), VERBOOK_FULL);
     refused(test, verbook_kit_bar(3), VERBOOK_FULL);
@@ -153,7 +153,7 @@ static void t_a_full_table_refuses_new_versions_but_still_goes_back(ctest_t *tes
 
 static void t_the_last_free_row_is_used_and_its_version_replaced(ctest_t *test) {
     begin(2);
-    for (uint32_t version = 0; g_book->count < VERBOOK_ROWS - 1; version++) verbook_kit_bar(1000 + version);
+    for (uint32_t version = 0; g_book->count < VERBOOK_ROWS - 1; version++) (void)verbook_kit_bar(1000 + version);
     CHECK_EQ_U64(test, verbook_kit_take(3, 3), VERBOOK_DONE);
     CHECK_EQ_U64(test, g_book->count, VERBOOK_ROWS);
     CHECK_EQ_U64(test, verbook_kit_take(4, 4), VERBOOK_DONE);

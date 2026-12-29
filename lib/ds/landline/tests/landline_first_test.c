@@ -92,7 +92,7 @@ static void t_a_build_that_told_nothing_tries_nothing(ctest_t *test) {
     static const landline_how ends[] = {LANDLINE_MACHINE_FAILED, LANDLINE_VOID};
     for (uint32_t index = 0; index < sizeof ends / sizeof ends[0]; index++) {
         CHECK(test, kit_begin(&g_line, STACK));
-        kit_start(&g_line, 1, 3);
+        (void)kit_start(&g_line, 1, 3);
         CHECK_EQ_U64(test, kit_end(&g_line, 1, ends[index], 0), LANDLINE_APPLIED);
         CHECK_EQ_U64(test, put_first(3), LANDLINE_APPLIED);
         seats_are(test, (const uint32_t[]){3, 1, 2, 4, 5}, STACK);
@@ -101,7 +101,7 @@ static void t_a_build_that_told_nothing_tries_nothing(ctest_t *test) {
 
 static void t_a_build_that_is_not_current_tries_nothing(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
-    kit_start(&g_line, 1, 3);
+    (void)kit_start(&g_line, 1, 3);
     CHECK_EQ_U64(test, kit_leave(&g_line, 1), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, put_first(3), LANDLINE_APPLIED);
     seats_are(test, (const uint32_t[]){3, 2, 4, 5}, STACK - 1);
@@ -139,9 +139,9 @@ static void t_a_repair_is_put_first_among_its_own_kind(ctest_t *test) {
 
 static void t_put_first_changes_no_build(ctest_t *test) {
     CHECK(test, kit_begin(&g_line, STACK));
-    kit_start(&g_line, 1, 2);
-    kit_start(&g_line, 2, TRIED);
-    kit_end(&g_line, 2, LANDLINE_MACHINE_FAILED, 0);
+    (void)kit_start(&g_line, 1, 2);
+    (void)kit_start(&g_line, 2, TRIED);
+    (void)kit_end(&g_line, 2, LANDLINE_MACHINE_FAILED, 0);
     remember();
     CHECK_EQ_U64(test, put_first(STACK), LANDLINE_APPLIED);
     CHECK_EQ_MEM(test, g_line.builds, sizeof g_line.builds, g_before.builds, sizeof g_before.builds);

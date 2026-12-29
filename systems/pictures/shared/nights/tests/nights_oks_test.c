@@ -7,7 +7,7 @@ static uint8_t oks_facts[4][NIGHTS_HASH_BYTES];
 
 static void oks_change(const char *name, uint32_t slot) {
     nights_bench_name(1, name);
-    nights_bench_hash(1, oks_facts[slot]);
+    (void)nights_bench_hash(1, oks_facts[slot]);
 }
 
 static void oks_open(const char *name) {
@@ -67,7 +67,7 @@ static void oks_send(const sets_ok_given *event, const sets_ok_record *record, u
     memcpy(payload, event, sizeof *event);
     memcpy(payload + sizeof *event, record, record_bytes);
     uint32_t fixed = sizeof *event;
-    nights_bench_fold(SETS_OK_GIVEN, payload, fixed + record_bytes);
+    (void)nights_bench_fold(SETS_OK_GIVEN, payload, fixed + record_bytes);
 }
 
 static sets_ok_record oks_record(void) {

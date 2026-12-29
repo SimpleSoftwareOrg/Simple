@@ -4,7 +4,7 @@
 #include "lib/ds/costbook/tests/costbook_kit.h"
 
 static void add_memory(uint64_t kind, uint32_t memory_kib, uint32_t times) {
-    for (uint32_t index = 0; index < times; index++) kit_add_used(kind, kit_memory(memory_kib));
+    for (uint32_t index = 0; index < times; index++) (void)kit_add_used(kind, kit_memory(memory_kib));
 }
 
 static void t_a_safe_value_is_the_highest_of_16_and_the_margin(ctest_t *test) {
@@ -25,7 +25,7 @@ static void t_a_safe_disk_space_is_made_the_same_way(ctest_t *test) {
     kit_answer answer;
     kit_begin(8);
     used.space_kib = 600;
-    kit_add_used(KIT_KIND, used);
+    (void)kit_add_used(KIT_KIND, used);
     answer = kit_ask_kind(KIT_KIND);
     CHECK_EQ_U64(test, answer.value.safe_space_kib, 600 + KIT_MARGIN);
     CHECK_EQ_U64(test, answer.source.of[COSTBOOK_SAFE_SPACE], COSTBOOK_FROM_KIND);
@@ -47,7 +47,7 @@ static void t_under_3_values_the_larger_of_kind_and_class_counts(ctest_t *test) 
 static void add_stopped(costbook_stop stop, uint32_t memory_kib) {
     costbook_end end = kit_end(KIT_KIND, kit_memory(memory_kib));
     end.stop = stop;
-    kit_add(&end);
+    (void)kit_add(&end);
 }
 
 static void answers_as(ctest_t *test, uint64_t kind, const kit_answer *wanted) {
@@ -109,7 +109,7 @@ static void t_a_safe_disk_space_is_cut_to_the_largest_machine(ctest_t *test) {
     demand used = kit_nothing();
     kit_begin(8);
     used.space_kib = 99990;
-    kit_add_used(KIT_KIND, used);
+    (void)kit_add_used(KIT_KIND, used);
     question.largest_memory_kib = 50;
     question.largest_space_kib = 100000;
     CHECK_EQ_U64(test, kit_ask(&question).value.safe_space_kib, 100000);

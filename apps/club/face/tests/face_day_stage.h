@@ -38,8 +38,8 @@ typedef struct face_day_stage {
 
 extern const face_day_texts face_day_stage_plain;
 
-face_day_stage *face_day_stage_begin(void);
-int64_t face_day_stage_utc(const char *day, int32_t hour);
+__attribute__((warn_unused_result)) face_day_stage *face_day_stage_begin(void);
+__attribute__((warn_unused_result)) int64_t face_day_stage_utc(const char *day, int32_t hour);
 void face_day_stage_remove(uint32_t event);
 void face_day_stage_forget_night(uint32_t event);
 void face_day_stage_start(uint32_t event);
@@ -51,6 +51,6 @@ void face_day_stage_texts(uint32_t event, const face_day_texts *texts);
 void face_day_stage_nights(uint32_t count);
 void face_day_stage_call(uint32_t event, core_str_t title);
 void face_day_stage_position(uint8_t number, core_str_t name);
-const void *face_day_stage_state(void *context, const char *name, size_t bytes);
+__attribute__((warn_unused_result)) const void *face_day_stage_state(void *context, const char *name, size_t bytes);
 
 #endif

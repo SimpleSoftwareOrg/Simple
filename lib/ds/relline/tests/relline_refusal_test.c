@@ -40,7 +40,7 @@ static void place_taken(ctest_t *test, place asked) {
 
 static void begin_two(ctest_t *test) {
     relline_kit_rows(g_rows);
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     place_taken(test, (place){0, 4, 0});
     place_taken(test, (place){1, 8, 0});
 }
@@ -79,7 +79,7 @@ static void t_a_bad_row_is_refused(ctest_t *test) {
 
 static void t_the_first_cut_needs_a_place(ctest_t *test) {
     relline_kit_rows(g_rows);
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     place_refused(test, (place){0, 0, 0}, RELLINE_OLDER_PLACE);
     place_refused(test, (place){1, 4, 0}, RELLINE_NO_SUCH_RELEASE);
     place_refused(test, (place){0, 0, 102}, RELLINE_NO_SUCH_RELEASE);

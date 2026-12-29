@@ -167,7 +167,7 @@ static bool tills_hold(void) {
     static icash_tills_set tills;
     static icash_tills_set again;
     club_venue_rule rule = club_venue_tills(values, &tills).rule;
-    club_venue_tills(values, &again);
+    (void)club_venue_tills(values, &again);
     if (!settled(&tills, &again, sizeof tills, rule != VENUE_OK || !any_present(CLUB_VENUE_ICASH_KEYS))) return false;
     return tills.door_count <= ICASH_TILLS_IDS && tills.bar_count <= ICASH_TILLS_IDS && tills.tip_count <= ICASH_TILLS_TIPS;
 }
@@ -176,7 +176,7 @@ static bool viva_holds(void) {
     static viva_config_set config;
     static viva_config_set again;
     club_venue_rule rule = club_venue_viva(values[0], values[1], &config).rule;
-    club_venue_viva(values[0], values[1], &again);
+    (void)club_venue_viva(values[0], values[1], &again);
     if (!settled(&config, &again, sizeof config, rule != VENUE_OK || !any_present(2))) return false;
     return config.terminal_count <= VIVA_CONFIG_TERMINALS && config.start_set <= 1;
 }
@@ -196,7 +196,7 @@ static bool brands_hold(void) {
     static club_venue_brands brands;
     static club_venue_brands again;
     club_venue_rule rule = club_venue_brands_parse(values, &brands).rule;
-    club_venue_brands_parse(values, &again);
+    (void)club_venue_brands_parse(values, &again);
     if (!settled(&brands, &again, sizeof brands, rule != VENUE_OK || !any_present(CLUB_VENUE_BRAND_KEYS))) return false;
     return brands.fixed.count <= CLUB_VENUE_BRAND_KEYS && rows_hold(&brands);
 }

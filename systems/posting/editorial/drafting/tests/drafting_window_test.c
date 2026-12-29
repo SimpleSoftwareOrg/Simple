@@ -36,11 +36,11 @@ static void t_outside_window_waits_until_tick_brings_it_inside(ctest_t *test) {
 static void seed_twenty_waiting_events(void) {
     drafting_bench_route route = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1,
                                   .enabled = 1, .lang = "en"};
-    drafting_bench_enable_channel(1, 1, "one");
-    drafting_bench_set_route(&route);
+    (void)drafting_bench_enable_channel(1, 1, "one");
+    (void)drafting_bench_set_route(&route);
     for (uint32_t num = 1; num <= 20; num++) {
         calendar_event_set event = make_event(num, 35);
-        drafting_bench_put_event(&event);
+        (void)drafting_bench_put_event(&event);
     }
 }
 

@@ -14,7 +14,7 @@ static core_str_t room_str(const char *words) {
 static const char *room_words(uint32_t bytes) {
     static char unit[16384];
     core_buf_t out;
-    core_buf_init(&out, unit, sizeof unit);
+    (void)core_buf_init(&out, unit, sizeof unit);
     core_buf_put_str(&out, room_str("{\"id\":\"n#\",\"title\":\""));
     for (uint32_t index = 0; index < bytes; index++) core_buf_put_char(&out, 'a');
     core_buf_put_str(&out, room_str("\",\"position\":\"Host\",\"day_words\":\"Friday\"}"));

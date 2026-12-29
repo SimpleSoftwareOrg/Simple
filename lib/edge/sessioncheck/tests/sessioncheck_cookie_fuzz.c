@@ -106,7 +106,7 @@ static void check_wipe(core_str_t line, bool opened) {
     put(&head_room, line.ptr, line.len);
     put_text(&head_room, head_end);
     cut = head_room.len == sizeof head_room.text;
-    core_str_split_once(whole_head(), core_str_from_cstr(head_end), &head, NULL);
+    (void)core_str_split_once(whole_head(), core_str_from_cstr(head_end), &head, NULL);
     pairs = whole_pairs((core_str_t){head.ptr + sizeof head_start - 1u, head.len - (sizeof head_start - 1u)});
     sessioncheck_wipe(bytes, head_room.len);
     require(times(head, good_pair) == 0);

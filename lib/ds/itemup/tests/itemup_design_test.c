@@ -27,7 +27,7 @@ static void t_a_brother_whose_event_changed_is_checked_again_the_others_not(ctes
 static void t_both_ends_of_a_new_event_are_checked(ctest_t *test) {
     itemup_trouble trouble = raised(2);
     itemup_kit_new_link(2, 4);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts(".C.CGGG....."));
 }
 
@@ -51,7 +51,7 @@ static void t_a_dropped_brother_gets_nothing(ctest_t *test) {
         itemup_kit_twelve();
         itemup_kit_close(6, dropped[index]);
         itemup_kit_new_link(5, 6);
-        itemup_kit_redesign(&trouble);
+        (void)itemup_kit_redesign(&trouble);
         CHECK(test, itemup_kit_acts("....C......."));
     }
 }
@@ -61,10 +61,10 @@ static void t_one_part_gets_one_repair(ctest_t *test) {
     itemup_kit_close(6, ITEMBOOK_DONE);
     itemup_kit_open_for(13, 2, 6);
     itemup_kit_new_link(5, 6);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts("....C.......C"));
     itemup_kit_close(13, ITEMBOOK_DONE);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts("....C.......R"));
 }
 
@@ -74,7 +74,7 @@ static void t_an_item_of_the_same_part_that_stays_does_not_take_the_repair(ctest
     itemup_kit_close(9, ITEMBOOK_DONE);
     itemup_kit_leaves(3);
     itemup_kit_other_event(2);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts(".CX.GGGXRX..."));
 }
 
@@ -84,7 +84,7 @@ static void t_a_gone_item_of_the_same_part_does_not_take_the_repair(ctest_t *tes
     itemup_kit_open_for(13, 4, 6);
     itemup_kit_leaves(6);
     itemup_kit_other_event(2);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts(".C..GRG.....X"));
 }
 
@@ -95,7 +95,7 @@ static void t_an_item_that_is_gone_with_the_one_above_does_not_take_the_repair(c
     itemup_kit_leaves(4);
     itemup_kit_other_event(2);
     itemup_kit_other_event(6);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts(".C.XGRG...XXX"));
 }
 
@@ -103,7 +103,7 @@ static void t_without_a_change_it_goes_one_more_level_up_with_the_same_proof(cte
     itemup_trouble trouble = raised(5);
     const itemup_answer *answer;
     itemup_kit_other_event(6);
-    itemup_kit_agree(ITEMUP_EXAMPLE, ITEMUP_KIT_PERSON, true);
+    (void)itemup_kit_agree(ITEMUP_EXAMPLE, ITEMUP_KIT_PERSON, true);
     answer = itemup_kit_redesign(&trouble);
     CHECK_EQ_U64(test, answer->word, ITEMUP_GOES_UP);
     CHECK(test, itemup_kit_is(&answer->trouble.item, 5) && itemup_kit_is(&answer->trouble.level, 1));
@@ -176,11 +176,11 @@ static void t_an_item_that_is_no_part_of_the_design_is_left_alone(ctest_t *test)
     itemup_trouble trouble = raised(2);
     itemup_kit_open_for(13, 1, 77);
     itemup_kit_other_event(2);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts(".C..GGG......"));
     itemup_kit_other_event(4);
     itemup_kit_given()->place_count = 3;
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, itemup_kit_acts(".C..GGG......"));
 }
 

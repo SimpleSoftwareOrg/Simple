@@ -42,7 +42,7 @@ static core_str_t word(const char *text) {
 
 static core_str_t next_word(core_str_t *rest) {
     core_str_t first;
-    core_str_split_once(*rest, word(" "), &first, rest);
+    (void)core_str_split_once(*rest, word(" "), &first, rest);
     return first;
 }
 
@@ -210,7 +210,7 @@ static void tell_state(story_teller *teller, core_str_t rest) {
 
 static void tell_other(story_teller *teller, core_str_t line) {
     core_str_t rest;
-    core_str_split_once(line, word(" "), NULL, &rest);
+    (void)core_str_split_once(line, word(" "), NULL, &rest);
     if (core_str_starts_with(line, word("="))) {
         tell_state(teller, rest);
     } else if (core_str_starts_with(line, word("!"))) {
@@ -226,7 +226,7 @@ static void tell_other(story_teller *teller, core_str_t line) {
 static void tell(story_teller *teller, core_str_t stories) {
     while (stories.len > 0) {
         core_str_t line;
-        core_str_split_once(stories, word("\n"), &line, &stories);
+        (void)core_str_split_once(stories, word("\n"), &line, &stories);
         if (line.len != 0 && line.ptr[0] != '#') tell_other(teller, line);
     }
     expect_all_matched(teller);

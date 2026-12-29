@@ -12,8 +12,8 @@ static void refused(ctest_t *test, itembook_rc answer, itembook_rc wanted) {
 }
 
 static void open_roots(uint64_t count) {
-    itembook_kit_begin(KIT_FEW);
-    for (uint64_t seq = 1; seq <= count; seq++) itembook_kit_open(seq, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    for (uint64_t seq = 1; seq <= count; seq++) (void)itembook_kit_open(seq, 0);
 }
 
 static void t_an_item_waits_until_it_is_freed(ctest_t *test) {
@@ -30,7 +30,7 @@ static void t_an_item_waits_until_it_is_freed(ctest_t *test) {
 
 static void t_a_pair_is_entered_once(ctest_t *test) {
     open_roots(3);
-    itembook_kit_wait(1, 2);
+    (void)itembook_kit_wait(1, 2);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(1, 2), ITEMBOOK_WAITS_ALREADY);
     refused(test, itembook_kit_free(1, 3), ITEMBOOK_DOES_NOT_WAIT);
@@ -44,25 +44,25 @@ static void t_a_ring_of_waiting_is_refused(ctest_t *test) {
     open_roots(3);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(1, 1), ITEMBOOK_RING);
-    itembook_kit_wait(1, 2);
+    (void)itembook_kit_wait(1, 2);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(2, 1), ITEMBOOK_RING);
-    itembook_kit_wait(2, 3);
+    (void)itembook_kit_wait(2, 3);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(3, 1), ITEMBOOK_RING);
-    itembook_kit_free(1, 2);
+    (void)itembook_kit_free(1, 2);
     CHECK_EQ_U64(test, itembook_kit_wait(3, 1), ITEMBOOK_APPLIED);
-    itembook_kit_open(4, 1);
+    (void)itembook_kit_open(4, 1);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(1, 4), ITEMBOOK_RING);
     refused(test, itembook_kit_wait(4, 2), ITEMBOOK_RING);
 }
 
 static void t_a_parent_and_its_child_do_not_wait_for_each_other(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
-    itembook_kit_open(2, 1);
-    itembook_kit_open(3, 2);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
+    (void)itembook_kit_open(2, 1);
+    (void)itembook_kit_open(3, 2);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(1, 2), ITEMBOOK_RING);
     refused(test, itembook_kit_wait(1, 3), ITEMBOOK_RING);
@@ -71,24 +71,24 @@ static void t_a_parent_and_its_child_do_not_wait_for_each_other(ctest_t *test) {
 }
 
 static void open_two_families(void) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
-    itembook_kit_open(2, 1);
-    itembook_kit_open(3, 1);
-    itembook_kit_open(4, 3);
-    itembook_kit_open(5, 0);
-    itembook_kit_open(6, 5);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
+    (void)itembook_kit_open(2, 1);
+    (void)itembook_kit_open(3, 1);
+    (void)itembook_kit_open(4, 3);
+    (void)itembook_kit_open(5, 0);
+    (void)itembook_kit_open(6, 5);
 }
 
 static void t_a_ring_through_a_parent_is_refused(ctest_t *test) {
     open_two_families();
-    itembook_kit_wait(5, 1);
+    (void)itembook_kit_wait(5, 1);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(4, 5), ITEMBOOK_RING);
     refused(test, itembook_kit_wait(4, 6), ITEMBOOK_RING);
     refused(test, itembook_kit_wait(1, 6), ITEMBOOK_RING);
     open_two_families();
-    itembook_kit_wait(1, 5);
+    (void)itembook_kit_wait(1, 5);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(5, 4), ITEMBOOK_RING);
     refused(test, itembook_kit_wait(6, 2), ITEMBOOK_RING);
@@ -105,7 +105,7 @@ static void t_brothers_wait_for_each_other(ctest_t *test) {
 
 static void t_children_wait_with_their_parent(ctest_t *test) {
     open_two_families();
-    itembook_kit_wait(3, 5);
+    (void)itembook_kit_wait(3, 5);
     CHECK(test, itembook_kit_waits(3) && itembook_kit_waits(4));
     CHECK(test, !itembook_kit_waits(1) && !itembook_kit_waits(2) && !itembook_kit_waits(5));
 }

@@ -47,17 +47,17 @@ static void t_every_kind_of_row_comes_back(ctest_t *test) {
     verbook *book = verbook_kit_run(2);
     verbook_order order;
     for (uint32_t version = 3; version <= 9; version++) {
-        verbook_kit_take(version, version);
-        verbook_kit_start();
-        verbook_kit_back(0);
+        (void)verbook_kit_take(version, version);
+        (void)verbook_kit_start();
+        (void)verbook_kit_back(0);
         comes_back(test, book);
     }
-    verbook_kit_bar(200);
-    verbook_kit_bar(8);
+    (void)verbook_kit_bar(200);
+    (void)verbook_kit_bar(8);
     for (verbook_freezer freezer = VERBOOK_BY_PERSON; freezer <= VERBOOK_BY_UNSTEADY_TEST; freezer++) {
-        verbook_freeze(book, freezer, VERBOOK_KIT_PERSON);
+        (void)verbook_freeze(book, freezer, VERBOOK_KIT_PERSON);
         comes_back(test, book);
-        verbook_thaw(book, freezer, VERBOOK_KIT_PERSON);
+        (void)verbook_thaw(book, freezer, VERBOOK_KIT_PERSON);
     }
     order = verbook_kit_order(1, UINT64_MAX);
     order.in_spite_of_person = UINT64_MAX;
@@ -92,7 +92,7 @@ static void t_the_longest_text_fits_exactly(ctest_t *test) {
 static void t_a_text_that_was_cut_is_not_read(ctest_t *test) {
     verbook *book = verbook_kit_run(3);
     size_t len;
-    verbook_kit_bar(3);
+    (void)verbook_kit_bar(3);
     len = strlen(write_text(test, book));
     for (size_t cut = 0; cut < len; cut++) {
         g_other.count = 1;

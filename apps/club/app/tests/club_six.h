@@ -3,6 +3,6 @@
 
 #include "lib/drv/root/root.h"
 
-const root_config *club_six_root(void);
+__attribute__((warn_unused_result)) const root_config *club_six_root(void);
 
 #endif

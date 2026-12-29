@@ -439,7 +439,9 @@ class Helper(unittest.TestCase):
 
     def test_a_helper_calling_a_function_of_the_catalog_is_helper_uses_catalog_table(self):
         for declared in ("bool counts_valid(uint32_t counter);", "static inline bool counts_valid(uint32_t counter) { return counter > 0; }",
-                         "extern bool (*counts_valid)(uint32_t counter);"):
+                         "extern bool (*counts_valid)(uint32_t counter);",
+                         "__attribute__((warn_unused_result)) bool counts_valid(uint32_t counter);",
+                         "__attribute__((format(printf, 1, 2))) extern bool counts_valid(const char *words, ...);"):
             findings = helper_findings([helper_dep(OWN_CATALOG), in_catalog(declared),
                                         helper_source("int format_line(void) {\n    return counts_valid(1);\n}\n")])
             self.assertEqual([(found.name, found.where) for found in findings],
@@ -460,6 +462,11 @@ class Helper(unittest.TestCase):
     def test_a_helper_naming_another_catalogs_table_without_the_dependency_is_helper_uses_catalog_table(self):
         self.assertEqual(names(helper_findings([helper_source("extern const ev_catalog desk_catalog;\n")])),
                          {"helper-uses-catalog-table"})
+
+    def test_an_attribute_is_the_name_of_nothing(self):
+        edits = [helper_dep(OWN_CATALOG), in_catalog("__attribute__((warn_unused_result)) bool counts_valid(uint32_t counter);"),
+                 ("write", f"{HELPER}/format.h", "#include <stdint.h>\n\n__attribute__((warn_unused_result)) uint32_t format_line(uint32_t counter);\n")]
+        self.assertEqual(helper_findings(edits), [])
 
     def test_a_catalogs_scalar_constant_type_or_static_name_is_no_table(self):
         edits = [helper_dep(OWN_CATALOG),

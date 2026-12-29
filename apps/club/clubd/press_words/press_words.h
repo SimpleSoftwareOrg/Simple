@@ -7,7 +7,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/press/press.h"
 
-const char *press_words(uint16_t family, uint16_t action, press_status status, core_str_t told);
-bool press_words_row_at(uint32_t table, uint32_t index, const char **start, const char **part);
+__attribute__((warn_unused_result)) const char *press_words(uint16_t family, uint16_t action, press_status status, core_str_t told);
+__attribute__((warn_unused_result)) bool press_words_row_at(uint32_t table, uint32_t index, const char **start, const char **part);
 
 #endif

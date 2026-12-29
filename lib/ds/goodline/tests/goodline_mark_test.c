@@ -12,9 +12,9 @@ static goodline g_line;
 static void begin(uint32_t good, uint32_t red) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, good);
-    goodline_kit_green(&g_line, good);
+    (void)goodline_kit_green(&g_line, good);
     goodline_kit_land_to(&g_line, red);
-    goodline_kit_red(&g_line, red, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, red, CHECK_ONE);
 }
 
 static void check_span(ctest_t *test, uint32_t check, uint32_t older, uint32_t asked) {
@@ -46,7 +46,7 @@ static void t_a_red_old_tree_blames_nobody(ctest_t *test) {
 static void t_a_first_build_that_is_red_has_no_older_tree(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, 7);
-    goodline_kit_red(&g_line, 7, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 7, CHECK_ONE);
     check_span(test, CHECK_ONE, 7, 7);
     CHECK_EQ_U64(test, goodline_kit_since(&g_line, CHECK_ONE, 7, 7), GOODLINE_OUTSIDE_SPAN);
     CHECK_EQ_U64(test, goodline_kit_mark(&g_line, CHECK_ONE, 7), GOODLINE_APPLIED);
@@ -55,7 +55,7 @@ static void t_a_first_build_that_is_red_has_no_older_tree(ctest_t *test) {
 
 static void t_the_same_tree_can_prove_that_the_outside_is_well_again(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 0);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 0);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 8), GOODLINE_OLD_GREEN);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 9), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, g_line.good, 9);
@@ -75,7 +75,7 @@ static void t_good_moves_up_to_the_landing_before_the_guilty_one(ctest_t *test) 
 
 static void t_nothing_more_is_built_when_good_stands_before_the_fault(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 5);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 5);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 0);
 }
 
@@ -83,11 +83,11 @@ static void t_the_first_of_two_faults_decides(ctest_t *test) {
     static const goodline_red reds[] = {{CHECK_ONE, false}, {CHECK_TWO, false}};
     begin(4, 9);
     goodline_kit_land_to(&g_line, 16);
-    goodline_kit_start(&g_line, 16);
-    goodline_kit_end(&g_line, 16, reds, 2);
-    goodline_kit_mark(&g_line, CHECK_TWO, 12);
+    (void)goodline_kit_start(&g_line, 16);
+    (void)goodline_kit_end(&g_line, 16, reds, 2);
+    (void)goodline_kit_mark(&g_line, CHECK_TWO, 12);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 11);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     CHECK_EQ_U64(test, goodline_next_build(&g_line), 6);
 }
 
@@ -95,7 +95,7 @@ static void t_a_second_red_check_is_asked_on_its_own_span(ctest_t *test) {
     static const goodline_red reds[] = {{CHECK_ONE, false}, {CHECK_TWO, false}};
     begin(4, 9);
     goodline_kit_land_to(&g_line, 16);
-    goodline_kit_start(&g_line, 16);
+    (void)goodline_kit_start(&g_line, 16);
     CHECK_EQ_U64(test, goodline_kit_end(&g_line, 16, reds, 2), GOODLINE_APPLIED);
     check_span(test, CHECK_ONE, 4, 9);
     check_span(test, CHECK_TWO, 9, 16);
@@ -105,7 +105,7 @@ static void t_a_second_red_check_is_asked_on_its_own_span(ctest_t *test) {
 
 static void t_a_whole_build_after_the_repair_ends_the_mark(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     goodline_kit_land_to(&g_line, 12);
     CHECK_EQ_U64(test, goodline_kit_green(&g_line, 6), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE).state, GOODLINE_MARKED);
@@ -116,7 +116,7 @@ static void t_a_whole_build_after_the_repair_ends_the_mark(ctest_t *test) {
 
 static void t_a_mark_that_is_gone_starts_the_next_span(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     goodline_kit_land_to(&g_line, 20);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 9), GOODLINE_OLD_GREEN);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 13), GOODLINE_APPLIED);
@@ -129,9 +129,9 @@ static void t_a_mark_that_is_gone_starts_the_next_span(ctest_t *test) {
 
 static void t_a_later_red_needs_a_later_green(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     goodline_kit_land_to(&g_line, 20);
-    goodline_kit_red(&g_line, 15, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 15, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE).fault, 7);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 15), GOODLINE_OLD_GREEN);
     CHECK_EQ_U64(test, goodline_kit_gone(&g_line, CHECK_ONE, 16), GOODLINE_APPLIED);
@@ -139,7 +139,7 @@ static void t_a_later_red_needs_a_later_green(ctest_t *test) {
 
 static void t_a_red_that_is_green_later_is_no_question(ctest_t *test) {
     begin(4, 14);
-    goodline_kit_mark(&g_line, CHECK_ONE, 9);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 9);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 8, CHECK_TWO), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_TWO).state, GOODLINE_GREEN_AGAIN);
     CHECK_EQ_U64(test, goodline_kit_mark(&g_line, CHECK_TWO, 7), GOODLINE_NOT_ASKED);
@@ -151,7 +151,7 @@ static void t_a_red_that_is_green_later_is_no_question(ctest_t *test) {
 static void t_a_question_ends_when_the_check_is_green_later(ctest_t *test) {
     begin(4, 9);
     goodline_kit_land_to(&g_line, 11);
-    goodline_kit_green(&g_line, 11);
+    (void)goodline_kit_green(&g_line, 11);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE).state, GOODLINE_FREE);
     CHECK_EQ_U64(test, goodline_kit_clear(&g_line, CHECK_ONE, 9), GOODLINE_NOT_RED);
     CHECK_EQ_U64(test, g_line.good, 11);
@@ -159,9 +159,9 @@ static void t_a_question_ends_when_the_check_is_green_later(ctest_t *test) {
 
 static void begin_gone(uint32_t gone) {
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     goodline_kit_land_to(&g_line, 20);
-    goodline_kit_gone(&g_line, CHECK_ONE, gone);
+    (void)goodline_kit_gone(&g_line, CHECK_ONE, gone);
 }
 
 static void t_an_owed_red_keeps_the_tree_where_the_mark_went(ctest_t *test) {
@@ -184,8 +184,8 @@ static void t_an_owed_red_on_the_tree_where_the_mark_went_is_red(ctest_t *test) 
 static void t_an_owed_red_gets_no_question_from_a_withdrawn_one(ctest_t *test) {
     begin(4, 9);
     goodline_kit_land_to(&g_line, 16);
-    goodline_kit_owed(&g_line, 12, CHECK_ONE);
-    goodline_kit_withdraw(&g_line, 9);
+    (void)goodline_kit_owed(&g_line, 12, CHECK_ONE);
+    (void)goodline_kit_withdraw(&g_line, 9);
     CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).count, 0);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 16, CHECK_ONE), GOODLINE_APPLIED);
     check_span(test, CHECK_ONE, 4, 16);
@@ -194,7 +194,7 @@ static void t_an_owed_red_gets_no_question_from_a_withdrawn_one(ctest_t *test) {
 static void t_a_green_between_two_reds_ends_no_question(ctest_t *test) {
     begin(4, 9);
     goodline_kit_land_to(&g_line, 12);
-    goodline_kit_red(&g_line, 12, CHECK_ONE);
+    (void)goodline_kit_red(&g_line, 12, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_kit_green(&g_line, 10), GOODLINE_APPLIED);
     CHECK_EQ_U64(test, goodline_kit_of(&g_line, CHECK_ONE).state, GOODLINE_ASKED);
     CHECK_EQ_U64(test, g_line.good, 10);
@@ -211,8 +211,8 @@ static void t_a_red_tree_stays_red_when_its_question_ends(ctest_t *test) {
 static void t_a_tree_with_an_owed_red_is_no_first_step(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
     goodline_kit_land_to(&g_line, 12);
-    goodline_kit_green(&g_line, 4);
-    goodline_kit_owed(&g_line, 9, CHECK_ONE);
+    (void)goodline_kit_green(&g_line, 4);
+    (void)goodline_kit_owed(&g_line, 9, CHECK_ONE);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 12, CHECK_ONE), GOODLINE_APPLIED);
     check_span(test, CHECK_ONE, 4, 12);
 }
@@ -220,10 +220,10 @@ static void t_a_tree_with_an_owed_red_is_no_first_step(ctest_t *test) {
 static void t_a_red_that_is_told_twice_is_one_question(ctest_t *test) {
     static const goodline_red reds[] = {{CHECK_ONE, false}, {CHECK_ONE, false}};
     begin(4, 9);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
     goodline_kit_land_to(&g_line, 13);
-    goodline_kit_gone(&g_line, CHECK_ONE, 13);
-    goodline_kit_start(&g_line, 13);
+    (void)goodline_kit_gone(&g_line, CHECK_ONE, 13);
+    (void)goodline_kit_start(&g_line, 13);
     CHECK_EQ_U64(test, goodline_kit_end(&g_line, 13, reds, 2), GOODLINE_APPLIED);
     check_span(test, CHECK_ONE, 13, 13);
 }
@@ -231,18 +231,18 @@ static void t_a_red_that_is_told_twice_is_one_question(ctest_t *test) {
 static void t_a_green_after_the_red_is_no_older_tree(ctest_t *test) {
     begin(4, 9);
     goodline_kit_land_to(&g_line, 12);
-    goodline_kit_red(&g_line, 12, CHECK_ONE);
-    goodline_kit_clear(&g_line, CHECK_ONE, 12);
-    goodline_kit_mark(&g_line, CHECK_ONE, 7);
-    goodline_kit_gone(&g_line, CHECK_ONE, 10);
+    (void)goodline_kit_red(&g_line, 12, CHECK_ONE);
+    (void)goodline_kit_clear(&g_line, CHECK_ONE, 12);
+    (void)goodline_kit_mark(&g_line, CHECK_ONE, 7);
+    (void)goodline_kit_gone(&g_line, CHECK_ONE, 10);
     CHECK_EQ_U64(test, goodline_kit_red(&g_line, 11, CHECK_ONE), GOODLINE_APPLIED);
     check_span(test, CHECK_ONE, 10, 11);
 }
 
 static void t_an_owed_red_under_a_question_moves_nothing_to_itself(ctest_t *test) {
     begin(4, 9);
-    goodline_kit_withdraw(&g_line, 4);
-    goodline_kit_owed(&g_line, 4, CHECK_ONE);
+    (void)goodline_kit_withdraw(&g_line, 4);
+    (void)goodline_kit_owed(&g_line, 4, CHECK_ONE);
     check_span(test, CHECK_ONE, 1, 9);
 }
 

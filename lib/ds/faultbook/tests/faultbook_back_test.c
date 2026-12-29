@@ -17,16 +17,16 @@ static uint32_t verdict(uint64_t fault) {
 }
 
 static void answer_and_prove(uint64_t fault, uint64_t made_in) {
-    faultbook_kit_choose_in(&g_book, fault, CHECK, made_in);
-    faultbook_kit_prove(&g_book, fault, CHECK);
+    (void)faultbook_kit_choose_in(&g_book, fault, CHECK, made_in);
+    (void)faultbook_kit_prove(&g_book, fault, CHECK);
 }
 
 static void begin(uint64_t made_in) {
     memset(&g_book, 0, sizeof g_book);
-    faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
+    (void)faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
     answer_and_prove(FIRST, made_in);
-    faultbook_kit_land(&g_book, FIRST);
-    faultbook_kit_ended(&g_book, WORK, FAULTBOOK_WORK_ALWAYS_LANDS);
+    (void)faultbook_kit_land(&g_book, FIRST);
+    (void)faultbook_kit_ended(&g_book, WORK, FAULTBOOK_WORK_ALWAYS_LANDS);
 }
 
 static void is_open_again(ctest_t *test, uint64_t taken_out) {
@@ -57,15 +57,15 @@ static void t_a_guard_that_is_taken_out_opens_the_fault_again(ctest_t *test) {
 
 static void t_a_new_guard_after_the_old_one_was_taken_out_needs_its_landing(ctest_t *test) {
     begin(WORK);
-    faultbook_kit_close(&g_book, FIRST, NOW);
-    faultbook_kit_back(&g_book, WORK);
+    (void)faultbook_kit_close(&g_book, FIRST, NOW);
+    (void)faultbook_kit_back(&g_book, WORK);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, FIRST, CHECK), FAULTBOOK_NOTHING_CHOSEN);
     answer_and_prove(FIRST, WORK);
     CHECK_EQ_U64(test, verdict(FIRST), FAULTBOOK_NOT_LANDED);
     CHECK(test, faultbook_is_open(faultbook_find(&g_book, FIRST), NOW));
-    faultbook_kit_again(&g_book, FIRST, NOW);
+    (void)faultbook_kit_again(&g_book, FIRST, NOW);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, NOW), FAULTBOOK_NOT_LANDED);
-    faultbook_kit_ended(&g_book, WORK, FAULTBOOK_WORK_ALWAYS_LANDS);
+    (void)faultbook_kit_ended(&g_book, WORK, FAULTBOOK_WORK_ALWAYS_LANDS);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, NOW), FAULTBOOK_YES);
 }
 
@@ -77,30 +77,30 @@ static void t_a_repair_made_again_has_no_proof(ctest_t *test) {
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, FIRST, CHECK), FAULTBOOK_NOTHING_CHOSEN);
     answer_and_prove(FIRST, FIRST);
     CHECK_EQ_U64(test, verdict(FIRST), FAULTBOOK_NOT_LANDED);
-    faultbook_kit_land(&g_book, FIRST);
+    (void)faultbook_kit_land(&g_book, FIRST);
     CHECK_EQ_U64(test, verdict(FIRST), FAULTBOOK_YES);
 }
 
 static void t_a_way_to_an_older_landing_counts_no_more(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
-    faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
-    faultbook_kit_item_fact(&g_book, FAULTBOOK_ITEM_GOES_TO_LANDING, FIRST);
-    faultbook_kit_back(&g_book, FIRST);
+    (void)faultbook_kit_repair(&g_book, FIRST, KIND, CHECK);
+    (void)faultbook_kit_item_fact(&g_book, FAULTBOOK_ITEM_GOES_TO_LANDING, FIRST);
+    (void)faultbook_kit_back(&g_book, FIRST);
     answer_and_prove(FIRST, FIRST);
-    faultbook_kit_wait(&g_book, FIRST);
+    (void)faultbook_kit_wait(&g_book, FIRST);
     CHECK_EQ_U64(test, verdict(FIRST), FAULTBOOK_NOT_PROVEN);
 }
 
 static void t_a_closed_item_still_waits_after_its_landing_was_taken_back(ctest_t *test) {
     begin(FIRST);
-    faultbook_kit_ended(&g_book, FIRST, FAULTBOOK_WORK_MAY_LAND);
+    (void)faultbook_kit_ended(&g_book, FIRST, FAULTBOOK_WORK_MAY_LAND);
     CHECK_EQ_U64(test, verdict(FIRST), FAULTBOOK_YES);
-    faultbook_kit_back(&g_book, FIRST);
+    (void)faultbook_kit_back(&g_book, FIRST);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->turn, FAULTBOOK_ITEM_ENDED);
     answer_and_prove(FIRST, FIRST);
     CHECK_EQ_U64(test, verdict(FIRST), FAULTBOOK_NOT_LANDED);
     answer_and_prove(FIRST, WORK);
-    faultbook_kit_ended(&g_book, WORK, FAULTBOOK_WORK_ALWAYS_LANDS);
+    (void)faultbook_kit_ended(&g_book, WORK, FAULTBOOK_WORK_ALWAYS_LANDS);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, NOW), FAULTBOOK_YES);
 }
 
@@ -113,7 +113,7 @@ static void has_no_proof(ctest_t *test, faultbook_how how) {
 
 static void t_work_that_goes_back_ends_the_proof_of_a_double(ctest_t *test) {
     begin(WORK);
-    faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
+    (void)faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
     CHECK_EQ_U64(test, faultbook_kit_double(&g_book, FIRST, SECOND), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->control, FAULTBOOK_CONTROL_PROVEN);
     CHECK_EQ_U64(test, faultbook_kit_back(&g_book, WORK), FAULTBOOK_YES);
@@ -126,29 +126,29 @@ static void t_work_that_goes_back_ends_the_proof_of_a_fault_that_was_none(ctest_
     CHECK_EQ_U64(test, faultbook_kit_none(&g_book, FIRST, YES), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_back(&g_book, FIRST), FAULTBOOK_YES);
     has_no_proof(test, FAULTBOOK_AS_NONE);
-    faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
+    (void)faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
     answer_and_prove(SECOND, FIRST);
-    faultbook_kit_land(&g_book, SECOND);
-    faultbook_kit_wait(&g_book, FIRST);
-    faultbook_kit_ended(&g_book, FIRST, FAULTBOOK_WORK_MAY_LAND);
+    (void)faultbook_kit_land(&g_book, SECOND);
+    (void)faultbook_kit_wait(&g_book, FIRST);
+    (void)faultbook_kit_ended(&g_book, FIRST, FAULTBOOK_WORK_MAY_LAND);
     CHECK_EQ_U64(test, verdict(SECOND), FAULTBOOK_NOT_PROVEN);
     answer_and_prove(SECOND, FIRST);
-    faultbook_kit_land(&g_book, FIRST);
-    faultbook_kit_ended(&g_book, FIRST, FAULTBOOK_WORK_MAY_LAND);
+    (void)faultbook_kit_land(&g_book, FIRST);
+    (void)faultbook_kit_ended(&g_book, FIRST, FAULTBOOK_WORK_MAY_LAND);
     CHECK_EQ_U64(test, verdict(SECOND), FAULTBOOK_YES);
 }
 
 static void t_the_exception_holds_when_the_guard_is_taken_out(ctest_t *test) {
     begin(WORK);
-    faultbook_kit_excuse(&g_book, FIRST, YES, END);
-    faultbook_kit_close(&g_book, FIRST, NOW);
+    (void)faultbook_kit_excuse(&g_book, FIRST, YES, END);
+    (void)faultbook_kit_close(&g_book, FIRST, NOW);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_BY_CONTROL);
-    faultbook_kit_back(&g_book, WORK);
-    faultbook_kit_again(&g_book, FIRST, NOW);
+    (void)faultbook_kit_back(&g_book, WORK);
+    (void)faultbook_kit_again(&g_book, FIRST, NOW);
     CHECK(test, faultbook_next_to_close(&g_book, NOW) == faultbook_find(&g_book, FIRST));
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, FIRST, NOW), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_BY_EXCEPTION);
-    faultbook_kit_back(&g_book, FIRST);
+    (void)faultbook_kit_back(&g_book, FIRST);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_BY_EXCEPTION);
     CHECK_EQ_U64(test, g_book.held, 1);
 }

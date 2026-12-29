@@ -15,7 +15,7 @@ static faultbook g_book;
 
 static void begin(void) {
     memset(&g_book, 0, sizeof g_book);
-    faultbook_kit_guard(&g_book, FIRST, KIND, CHECK);
+    (void)faultbook_kit_guard(&g_book, FIRST, KIND, CHECK);
 }
 
 static void control_is(ctest_t *test, uint64_t fault, faultbook_control wanted) {
@@ -37,10 +37,10 @@ static void t_a_fault_that_comes_back_marks_its_control(ctest_t *test) {
 
 static void t_the_mark_reaches_the_same_check_in_the_same_kind(ctest_t *test) {
     begin();
-    faultbook_kit_guard(&g_book, SECOND, KIND, CHECK);
-    faultbook_kit_guard(&g_book, THIRD, OTHER_KIND, CHECK);
-    faultbook_kit_guard(&g_book, FOURTH, KIND, OTHER);
-    faultbook_kit_open(&g_book, BACK, FIRST);
+    (void)faultbook_kit_guard(&g_book, SECOND, KIND, CHECK);
+    (void)faultbook_kit_guard(&g_book, THIRD, OTHER_KIND, CHECK);
+    (void)faultbook_kit_guard(&g_book, FOURTH, KIND, OTHER);
+    (void)faultbook_kit_open(&g_book, BACK, FIRST);
     control_is(test, SECOND, FAULTBOOK_CONTROL_NOT_ENOUGH);
     control_is(test, THIRD, FAULTBOOK_CONTROL_PROVEN);
     control_is(test, FOURTH, FAULTBOOK_CONTROL_PROVEN);
@@ -48,27 +48,27 @@ static void t_the_mark_reaches_the_same_check_in_the_same_kind(ctest_t *test) {
 
 static void t_a_check_that_failed_proves_no_other_fault(ctest_t *test) {
     begin();
-    faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
-    faultbook_kit_repair(&g_book, THIRD, KIND, CHECK);
-    faultbook_kit_prove(&g_book, SECOND, CHECK);
-    faultbook_kit_land(&g_book, SECOND);
+    (void)faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
+    (void)faultbook_kit_repair(&g_book, THIRD, KIND, CHECK);
+    (void)faultbook_kit_prove(&g_book, SECOND, CHECK);
+    (void)faultbook_kit_land(&g_book, SECOND);
     CHECK_EQ_U64(test, faultbook_may_close(&g_book, SECOND, NOW), FAULTBOOK_YES);
-    faultbook_kit_open(&g_book, BACK, FIRST);
+    (void)faultbook_kit_open(&g_book, BACK, FIRST);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, SECOND, NOW), FAULTBOOK_NOT_ENOUGH);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, SECOND, CHECK), FAULTBOOK_NOTHING_CHOSEN);
     CHECK_EQ_U64(test, faultbook_kit_prove(&g_book, THIRD, CHECK), FAULTBOOK_NOTHING_CHOSEN);
-    faultbook_kit_choose(&g_book, SECOND, FAULTBOOK_NEW_CHECK, CHECK);
+    (void)faultbook_kit_choose(&g_book, SECOND, FAULTBOOK_NEW_CHECK, CHECK);
     control_is(test, SECOND, FAULTBOOK_CONTROL_NOT_PROVEN);
-    faultbook_kit_prove(&g_book, SECOND, CHECK);
+    (void)faultbook_kit_prove(&g_book, SECOND, CHECK);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, SECOND, NOW), FAULTBOOK_YES);
 }
 
 static uint32_t guard_by_design(uint64_t fault) {
-    faultbook_kit_open(&g_book, fault, 0);
-    faultbook_kit_kind(&g_book, fault, KIND);
-    faultbook_kit_choose(&g_book, fault, FAULTBOOK_BY_DESIGN, 0);
-    faultbook_kit_prove(&g_book, fault, 0);
-    faultbook_kit_land(&g_book, fault);
+    (void)faultbook_kit_open(&g_book, fault, 0);
+    (void)faultbook_kit_kind(&g_book, fault, KIND);
+    (void)faultbook_kit_choose(&g_book, fault, FAULTBOOK_BY_DESIGN, 0);
+    (void)faultbook_kit_prove(&g_book, fault, 0);
+    (void)faultbook_kit_land(&g_book, fault);
     return faultbook_kit_close(&g_book, fault, NOW);
 }
 
@@ -76,19 +76,19 @@ static void t_a_control_without_a_check_is_marked_alone(ctest_t *test) {
     memset(&g_book, 0, sizeof g_book);
     CHECK_EQ_U64(test, guard_by_design(FIRST), FAULTBOOK_YES);
     CHECK_EQ_U64(test, guard_by_design(SECOND), FAULTBOOK_YES);
-    faultbook_kit_open(&g_book, BACK, FIRST);
+    (void)faultbook_kit_open(&g_book, BACK, FIRST);
     control_is(test, FIRST, FAULTBOOK_CONTROL_NOT_ENOUGH);
     control_is(test, SECOND, FAULTBOOK_CONTROL_PROVEN);
 }
 
 static void t_an_earlier_fault_that_is_still_open_marks_nothing(ctest_t *test) {
     begin();
-    faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
+    (void)faultbook_kit_repair(&g_book, SECOND, KIND, CHECK);
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, THIRD, SECOND), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, THIRD)->earlier, SECOND);
     control_is(test, FIRST, FAULTBOOK_CONTROL_PROVEN);
-    faultbook_kit_excuse(&g_book, SECOND, YES, END);
-    faultbook_kit_land(&g_book, SECOND);
+    (void)faultbook_kit_excuse(&g_book, SECOND, YES, END);
+    (void)faultbook_kit_land(&g_book, SECOND);
     CHECK_EQ_U64(test, faultbook_kit_close(&g_book, SECOND, NOW), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, FOURTH, SECOND), FAULTBOOK_YES);
     control_is(test, SECOND, FAULTBOOK_CONTROL_NOT_PROVEN);
@@ -97,10 +97,10 @@ static void t_an_earlier_fault_that_is_still_open_marks_nothing(ctest_t *test) {
 
 static void t_a_double_leads_to_the_fault_that_went_on(ctest_t *test) {
     begin();
-    faultbook_kit_repair(&g_book, SECOND, KIND, OTHER);
-    faultbook_kit_open(&g_book, THIRD, 0);
-    faultbook_kit_double(&g_book, THIRD, SECOND);
-    faultbook_kit_double(&g_book, SECOND, FIRST);
+    (void)faultbook_kit_repair(&g_book, SECOND, KIND, OTHER);
+    (void)faultbook_kit_open(&g_book, THIRD, 0);
+    (void)faultbook_kit_double(&g_book, THIRD, SECOND);
+    (void)faultbook_kit_double(&g_book, SECOND, FIRST);
     CHECK_EQ_U64(test, faultbook_kit_open(&g_book, BACK, THIRD), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, BACK)->earlier, FIRST);
     control_is(test, FIRST, FAULTBOOK_CONTROL_NOT_ENOUGH);
@@ -115,7 +115,7 @@ static void t_an_earlier_fault_that_has_left_the_book_is_no_reason_to_refuse(cte
 
 static void t_a_guard_that_was_not_enough_can_still_be_taken_out(ctest_t *test) {
     begin();
-    faultbook_kit_open(&g_book, BACK, FIRST);
+    (void)faultbook_kit_open(&g_book, BACK, FIRST);
     CHECK_EQ_U64(test, faultbook_kit_back(&g_book, FIRST), FAULTBOOK_YES);
     CHECK_EQ_U64(test, faultbook_find(&g_book, FIRST)->how, FAULTBOOK_CONTROL_TAKEN_OUT);
     control_is(test, FIRST, FAULTBOOK_CONTROL_NOT_PROVEN);

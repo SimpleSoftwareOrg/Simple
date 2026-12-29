@@ -9,7 +9,7 @@ static const char *limits_parts(uint32_t groups, uint32_t each) {
         "\"end\"]},{\"id\":\"end\",\"component\":\"Divider\"}");
     core_buf_t text;
     static char room[32768];
-    core_buf_init(&text, room, sizeof room);
+    (void)core_buf_init(&text, room, sizeof room);
     core_buf_put_str(&text, core_str_from_cstr(root));
     for (uint32_t group = 0; group < groups; group++) {
         const char letter[2] = {(char)('h' + group), '\0'};
@@ -36,7 +36,7 @@ static void t_a_hundred_and_sixty_parts_are_the_most(ctest_t *test) {
 static const char *limits_nested(uint32_t depth) {
     static char room[8192];
     core_buf_t text;
-    core_buf_init(&text, room, sizeof room);
+    (void)core_buf_init(&text, room, sizeof room);
     core_buf_put_str(&text, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Card\",\"child\":\"c2\"}"));
     for (uint32_t level = 2; level < depth; level++) {
         core_buf_put_str(&text, core_str_from_cstr(",{\"id\":\"c"));
@@ -194,7 +194,7 @@ static void t_unsound_presses_are_noticed(ctest_t *test) {
 static const char *limits_heavy_document(uint32_t groups) {
     static char room[SCREENDOC_BYTES_MAX * 2];
     core_buf_t text;
-    core_buf_init(&text, room, sizeof room);
+    (void)core_buf_init(&text, room, sizeof room);
     core_buf_put_str(&text, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":["));
     core_buf_put_str(&text, core_str_from_cstr(screendoc_kit_repeated(",\"g#\"", groups) + 1));
     core_buf_put_str(&text, core_str_from_cstr("]}"));
