@@ -95,6 +95,7 @@ typedef struct pageblocks_plan {
     pageblocks_block blocks[BLOCKPAGE_BLOCKS];
     pageblocks_value values[SCREENDOC_PARAMETERS_MAX];
     core_str_t thing;
+    pageaddress address;
     core_arena_t *room;
     core_arena_t *scratch;
     uint32_t block_count;
@@ -145,7 +146,6 @@ typedef struct pageblocks_asks {
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
-    bool (*tried)(void *context, const pageblocks_ask *ask, const pageblocks_plan *plan, pageaddress *address);
     bool (*leads)(void *context, const pageblocks_ask *ask, const pageaddress_row *page);
     bool (*late)(void *context);
 } pageblocks_asks;

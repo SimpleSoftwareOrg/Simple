@@ -36,10 +36,10 @@ static const rows_field keycard_columns[] = {
     {.name = "test_state", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_STATE, .kind = ROWS_COLUMN_STATE,
      .label = "Test channel", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "unseen there missing unusable refused",
      .fact = "The key of the Telegram test channel; not known unless the store is open and the key is asked about"},
-    {.name = "channel_state", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_STATE + 1, .kind = ROWS_COLUMN_STATE,
+    {.name = "channel_state", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_CHANNEL_STATE, .kind = ROWS_COLUMN_STATE,
      .label = "Channel", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "unseen there missing unusable refused",
      .fact = "The key of Telegram; not known unless the store is open and the key is asked about"},
-    {.name = "staff_state", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_STATE + 2, .kind = ROWS_COLUMN_STATE,
+    {.name = "staff_state", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_STAFF_STATE, .kind = ROWS_COLUMN_STATE,
      .label = "Staff group", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "unseen there missing unusable refused",
      .fact = "The key of the Telegram staff group; not known unless the store is open and the key is asked about"},
 };

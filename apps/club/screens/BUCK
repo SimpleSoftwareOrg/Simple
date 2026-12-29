@@ -23,3 +23,4 @@ c_library(
 
 
 c_test(name = "clubd_screens_test", srcs = ["tests/clubd_screens_test.c"], deps = [":screens"])
+c_test(name = "clubd_standard_test", srcs = ["tests/clubd_standard_test.c"], deps = [":screens"])

@@ -66,7 +66,7 @@ static void t_a_night_not_begun_has_no_money_card_and_its_money_page_says_so(cte
     CHECK(test, money_card("\"_seen\":[]", false));
     (void)snprintf(money, sizeof money, "%s/money", night_page_address(night_today + 27));
     CHECK_EQ_U64(test, night_ask(money, "page01"), 200);
-    CHECK(test, page_kit_says("\"source\":null,\"final\":false,\"begun\":false,\"over\":false,"));
+    CHECK(test, page_kit_says("\"final\":false,\"begun\":false,\"over\":false,"));
 }
 
 static bool costs_so_far(int32_t day, const char *token) {

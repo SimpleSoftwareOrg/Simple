@@ -192,8 +192,8 @@ static void t_the_receipts_taken_up_to_the_noon_make_a_night_final(ctest_t *test
     CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"final\":true,"));
 }
 
-static int64_t fact(const char *json, const char *name) {
-    const char *found = strstr(json, name);
+static int64_t fact(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
     return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
 }
 
@@ -242,17 +242,25 @@ static void the_text_tells_the_facts(ctest_t *test, const char *json, bool final
     if (fact(json, "\"open_count\":") > 0) the_text_tells(test, ", paid ", fact(json, "\"open_paid_cents\":"), " EUR.\n");
 }
 
+static bool the_tool_answers(void) {
+    const money_answered_money asked = vmb_get_night("2027-01-16");
+    bool is_error = true;
+    return vmb_run(&asked, &is_error)[0] != '\0' && !is_error;
+}
+
+static bool a_night_is_staged(uint32_t *seed, bool final) {
+    const vmb_figures figures = a_night_of(seed);
+    if (!vmb_reset() || !vmb_receipts(SHEET_KIT_NIGHT, &figures)) return false;
+    vmb_set_now(vmb_night_end("2027-01-16") + VMB_HOUR_S);
+    vmb_taken(final ? vmb_night_end("2027-01-16") : vmb_night_start("2027-01-16") + VMB_HOUR_S);
+    return true;
+}
+
 static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
     uint32_t seed = 29;
-    const money_answered_money asked = vmb_get_night("2027-01-16");
     for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
-        const vmb_figures figures = a_night_of(&seed);
         const bool final = night % 2 == 0;
-        bool is_error = true;
-        CHECK(test, vmb_reset() && vmb_receipts(SHEET_KIT_NIGHT, &figures));
-        vmb_set_now(vmb_night_end("2027-01-16") + VMB_HOUR_S);
-        vmb_taken(final ? vmb_night_end("2027-01-16") : vmb_night_start("2027-01-16") + VMB_HOUR_S);
-        CHECK(test, vmb_run(&asked, &is_error)[0] != '\0' && !is_error);
+        CHECK(test, a_night_is_staged(&seed, final) && the_tool_answers());
         view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
         read.sales = vmb_sales();
         the_text_tells_the_facts(test, sheet_kit_written(&read), final);

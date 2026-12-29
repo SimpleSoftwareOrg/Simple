@@ -39,14 +39,14 @@ static void off_test_said(ctest_t *test, const char *expected) {
 }
 
 static void t_nothing_of_the_costs_without_lines(ctest_t *test) {
-    static const char *const forbidden[] = {"Rent", "Kitchen", "777700", "888800", "111100", "999900", "\"missing_count\":2"};
+    static const char *const forbidden[] = {"Rent", "Kitchen", "777700", "888800", "111100", "999900", "\"part\""};
     (void)off_test_full_month();
     const char *json = view_month_test_written(OFF_FIRST);
     for (uint32_t index = 0; index < sizeof forbidden / sizeof forbidden[0]; index++) CHECK(test, !view_month_test_says(json, forbidden[index]));
     CHECK(test, view_month_test_says(json, "\"reckoned\":false,\"known\":false,\"whole\":false,\"income_whole\":true,\"estimated\":false,"));
     CHECK(test, view_month_test_says(json, "\"gross_cents\":600000,\"net_cents\":500000,\"tips_cents\":1200,"));
     CHECK(test, view_month_test_says(json, "\"nights_cents\":null,\"month_cents\":null,\"goods_cents\":null,"));
-    CHECK(test, view_month_test_says(json, "\"cost_cents\":null,\"complete\":null,"));
+    CHECK(test, view_month_test_says(json, "\"costs\":\"away\","));
 }
 
 static void t_a_month_not_begun_has_no_income(ctest_t *test) {
@@ -67,6 +67,7 @@ static void t_sums_beyond_counting_are_not_known(ctest_t *test) {
     month->gaps = COSTS_MONTH_GAP_OVERFLOW;
     off_test_said(test, "\"beyond\":true,");
     off_test_said(test, "\"gross_cents\":null,\"net_cents\":null,\"tips_cents\":null,\"nights_cents\":null,\"month_cents\":null,");
+    off_test_said(test, "\"cost_cents\":null,");
     month->gaps = COSTS_MONTH_GAP_LIMIT;
     off_test_said(test, "\"beyond\":true,");
 }
@@ -87,7 +88,7 @@ static void t_an_income_without_its_vat(ctest_t *test) {
     month->net_known = false;
     month->night[0].income_state = COSTS_NIGHT_SALES_NO_VAT;
     off_test_said(test, "\"gross_cents\":600000,\"tips_cents\":1200,");
-    off_test_said(test, "\"gross_cents\":600000,\"final\":true,\"cost_cents\":111100,\"complete\":false,\"estimated\":false,\"missing_count\":2,"
+    off_test_said(test, "\"gross_cents\":600000,\"final\":true,\"cost_cents\":111100,\"costs\":\"part\","
                         "\"event\":null,\"second_event\":null,\"net_cents\":null}");
 }
 
@@ -105,7 +106,7 @@ static void t_a_till_still_to_read_names_the_newest_night(ctest_t *test) {
 
 static void t_an_unknown_row_says_why(ctest_t *test) {
     static const uint8_t why[4] = {COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES, COSTS_WHY_NOT_KNOWN, COSTS_NIGHT_WHY_LIMIT};
-    static const char *const said[4] = {"\"why\":\"rate\",", "\"why\":\"two_rates\",", "\"why\":\"entry\",", "\"why\":\"part\","};
+    static const char *const said[4] = {"\"source\":\"no_rate\",", "\"source\":\"two_rates\",", "\"source\":\"no_entry\",", "\"source\":\"part\","};
     for (uint32_t index = 0; index < 4; index++) {
         costs_month *month = off_test_full_month();
         month->has_lines = true;
@@ -113,7 +114,7 @@ static void t_an_unknown_row_says_why(ctest_t *test) {
         month->row[0].why = why[index];
         month->below[0].known = false;
         off_test_said(test, said[index]);
-        off_test_said(test, "\"cents\":null,\"source\":null}");
+        off_test_said(test, "\"cents\":null}");
         off_test_said(test, "{\"name\":\"Kitchen\",\"cents\":null}");
         off_test_said(test, "\"unknown_count\":1,");
     }

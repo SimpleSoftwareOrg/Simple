@@ -43,13 +43,16 @@ static void t_the_newest_three_stand_alone_and_the_others_are_counted(ctest_t *t
     month->night[0].reasons = COSTS_NIGHT_LEFT_NO_SALES;
     count_test_said(test, "\"further_count\":2,");
     count_test_said(test, "\"unfinished\":[{\"night_day\":\"2027-01-03\",\"why\":\"costs\",\"missing_count\":2},"
-                          "{\"night_day\":\"2027-01-04\",\"why\":\"costs\",\"missing_count\":3},{\"night_day\":\"2027-01-05\",\"why\":\"costs\",\"missing_count\":4}]");
+                          "{\"night_day\":\"2027-01-04\",\"why\":\"costs\",\"missing_count\":3},"
+                          "{\"night_day\":\"2027-01-05\",\"why\":\"costs\",\"missing_count\":4}]");
 }
 
 static void t_why_a_night_is_not_finished(ctest_t *test) {
     costs_month *month = count_test_month();
     month->n_nights = 3;
-    for (uint32_t index = 0; index < 3; index++) month->night[index] = (costs_month_night){.final = true, .day = COUNT_FIRST + (int32_t)index, .took_place = true};
+    for (uint32_t index = 0; index < 3; index++) {
+        month->night[index] = (costs_month_night){.final = true, .day = COUNT_FIRST + (int32_t)index, .took_place = true};
+    }
     month->night[0].reasons = COSTS_NIGHT_LEFT_NO_SALES;
     month->night[1].reasons = COSTS_NIGHT_LEFT_NO_VAT;
     count_test_said(test, "\"why\":\"income\",\"missing_count\":0}");
