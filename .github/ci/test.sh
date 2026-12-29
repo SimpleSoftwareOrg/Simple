@@ -2,9 +2,9 @@
 # .github/ci/test.sh MODE OUT PATTERN...: build and test PATTERN for toolchains//:linux_MODE on the runner, every action run there
 # (.github/ci/local.buckconfig: no build cache). Run inside the worker image (in-image.sh). Everything but the test runs
 # (<name>_results) builds first with all processors; the test runs then build $TEST_JOBS at a time, so a test's fixed 10 s limit is not
-# spent waiting for a processor. Writes OUT.phases (seconds of each phase), OUT.listing (the --show-full-output listing of the second
-# build) and OUT.actions (the action-end events of both builds, for timings.sh); Buck2's console goes to stderr. Exit status: that of
-# the first build that failed.
+# spent waiting for a processor. PATTERN is a package or a target; a target that MODE cannot build is skipped, as it is in a package.
+# Writes OUT.phases (seconds of each phase), OUT.listing (the --show-full-output listing of the second build) and OUT.actions (the
+# action-end events of both builds, for timings.sh); Buck2's console goes to stderr. Exit status: that of the first build that failed.
 set -uo pipefail
 mode="$1" out="$2"
 shift 2
@@ -19,7 +19,7 @@ if [ "${#builds[@]}" -gt 0 ]; then
   actions
 fi
 built=$SECONDS
-gate/tools/buck2 build "${flags[@]}" -j "$TEST_JOBS" --show-full-output "$@" > "$out.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
+gate/tools/buck2 build "${flags[@]}" -j "$TEST_JOBS" --skip-incompatible-targets --show-full-output "$@" > "$out.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
 tested=$SECONDS
 actions
 gate/tools/buck2 kill > /dev/null 2>&1 || true

@@ -114,7 +114,7 @@ bad = []
 few = names[:3]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
 for event, after, jobs, chosen, seeds in (("merge_group", 10, 8, names, "1"), ("push", 14, 8, names, "1"), ("pull_request", 18, 8, names, "1"),
-                                          ("pull_request", 41, 8, names, "1"), ("pull_request", 42, 1, few, "1,2,3,4,5"),
+                                          ("pull_request", 41, 8, names, "1"), ("pull_request", 42, 2, few, "1,2,3,4,5"),
                                           ("schedule", 26, 8, names, tonight)):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
@@ -122,7 +122,7 @@ for event, after, jobs, chosen, seeds in (("merge_group", 10, 8, names, "1"), ("
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event,
-                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="8",
+                   SELECTED="all" if chosen is names else " ".join(chosen),
                    NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
@@ -139,25 +139,34 @@ if not bad:
 sys.exit(1 if bad else 0)
 PY
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
-import json, os, subprocess, sys, tempfile, yaml
+import json, math, os, subprocess, sys, tempfile, yaml
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[1]))))
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
 steps = {step["id"]: step for step in jobs["plan"]["steps"] if "id" in step}
 cut = [step for step in jobs["fuzz-plan"]["steps"] if step.get("id") == "plan"][0]
 script = steps["plan"]["run"]
-bad, before = [], None
+bad = []
 for step in (steps["width"], steps["plan"], cut):
-    if step["env"].get("EVENT") != "${{ github.event_name }}":
-        bad.append(f"the step '{step['name'][:40]}' must know the event of its run")
+    if step["env"].get("EVENT") != "${{ github.event_name }}" or (step is not steps["plan"] and '.github/ci/width.sh "$EVENT"' not in step["run"]):
+        bad.append(f"the step '{step['name'][:40]}' must know the event of its run, and take its numbers from width.sh")
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
-for event, places in (("merge_group", 18), ("push", 18), ("pull_request", 16)):
+wide = {}
+for event in ("merge_group", "push", "pull_request", "schedule", "workflow_dispatch"):
     with tempfile.TemporaryDirectory() as work:
         output = os.path.join(work, "output")
-        subprocess.run(["bash", "-euo", "pipefail", "-c", steps["width"]["run"]], env=dict(os.environ, GITHUB_OUTPUT=output, EVENT=event, FIXED=""),
+        subprocess.run(["bash", "-euo", "pipefail", "-c", steps["width"]["run"]], cwd=root, env=dict(os.environ, GITHUB_OUTPUT=output, EVENT=event, FIXED=""),
                        check=True, stdout=subprocess.DEVNULL)
-        tests = sum(int(part) for part in open(output).read().strip().split("=", 1)[1].split(","))
-    if tests + 8 != places:
-        bad.append(f"a full {event} run has {tests} test jobs and 8 fuzz jobs, not {places} jobs: the places in plan and fuzz-plan must follow")
+        width = wide[event] = dict(line.split("=", 1) for line in open(output).read().splitlines())
+    many = int(width["many"])
+    full = sum(int(part) for part in width["shards"].split(",")) + int(width["smokes"])
+    most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
+    if range(int(width["from"]), int(width["from"]) + many) != (range(0, 18) if event in ("merge_group", "push") else range(18, 43)):
+        bad.append(f"{event} runs must keep to their own places")
+    if full > many or most > many:
+        bad.append(f"a {event} run has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
+    if math.gcd(int(width["step"]), many) != 1 or not 0.3 < min(int(width["step"]), many - int(width["step"])) / many < 0.45:
+        bad.append(f"the step {width['step']} does not spread the {many} places of {event} runs")
 for event, number, legs in (("pull_request", 100, 8), ("pull_request", 101, 8), ("workflow_dispatch", 102, 8), ("pull_request", 103, 0),
                             ("schedule", 104, 3), ("merge_group", 105, 10), ("push", 106, 10)):
     with tempfile.TemporaryDirectory() as work:
@@ -167,26 +176,21 @@ for event, number, legs in (("pull_request", 100, 8), ("pull_request", 101, 8), 
         with open(stub, "w") as file:
             file.write(f"#!/bin/sh\necho '{planned}'\n")
         os.chmod(stub, 0o755)
+        width = wide[event]
         env = dict(os.environ, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", EVENT=event, PR="",
-                   SHARDS="3,7")
+                   SHARDS=width["shards"], TESTS=width["tests"], FROM=width["from"], MANY=width["many"], STEP=width["step"])
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=work, env=env, check=True)
         out = dict(line.split("=", 1) for line in open(output).read().splitlines())
     queue = event in ("merge_group", "push")
     own = range(0, 18) if queue else range(18, 43)
-    place = lambda leg: own[(number * 16 + leg) % len(own)]
+    place = lambda leg: own[(number * int(width["step"]) + leg) % len(own)]
     taken = [leg["place"] for leg in json.loads(out["matrix"])["include"]]
     if taken != [place(leg) for leg in range(legs)] or out["next"] != str(place(legs)) or out["test"] != ("true" if legs else "false"):
         bad.append(f"{event} run {number}: {legs} test jobs take places {taken}, the fuzz jobs go on at {out['next']}")
-    full = 18 if queue else 16
-    if len({place(leg) for leg in range(full)}) != full:
-        bad.append(f"{event} run {number}: two jobs of one full run share a place")
-    if not queue and before not in (None, place(0)):
-        bad.append(f"{event} run {number} does not go on where the run before it ended")
-    before = None if queue else place(full)
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: the queue has 18 places for itself, one for each job of a full run, and the run with the next number goes on where the one before it ended: ok")
+    print("needs-check: the queue has 18 places for itself, no run has more jobs than its event has places, and a run's jobs take one place each: ok")
 sys.exit(1 if bad else 0)
 PY
 exit "$fail"
