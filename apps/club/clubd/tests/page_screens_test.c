@@ -59,7 +59,7 @@ static bool screens_shows(const char *address, const char *token, const char *wo
 static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
     CHECK(test, screens_start());
     CHECK(test, screens_shows("/nights", "page02", "Earlier nights"));
-    CHECK(test, screens_try("block", "earlier_nights", screens_changed));
+    CHECK_EQ_STR(test, screens_try("block", "earlier_nights", screens_changed) ? "" : keys_kit_reply, "");
     CHECK(test, screens_shows("/nights", "page02", "Earlier nights") && !page_kit_says("Three nights"));
     CHECK(test, screens_keep(1));
     CHECK(test, screens_shows("/nights", "page02", "Three nights as a list") && !page_kit_says("Earlier nights"));
@@ -70,7 +70,7 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
 
 static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *test) {
     CHECK(test, screens_start());
-    CHECK(test, screens_try("block", "earlier_nights", screens_changed));
+    CHECK_EQ_STR(test, screens_try("block", "earlier_nights", screens_changed) ? "" : keys_kit_reply, "");
     CHECK(test, screens_shows("/nights?try=1", "page01", "Three nights as a list"));
     CHECK(test, page_kit_says("not kept. Only you and the owners see it here.") && page_kit_says("screens.keep.1"));
     CHECK(test, screens_shows("/nights?try=1", "page02", "This try is not here, or it is not yours."));
