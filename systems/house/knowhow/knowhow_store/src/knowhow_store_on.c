@@ -75,7 +75,7 @@ static void write_again(const knowhow_store_facts *facts, const knowhow_store_fo
         place += text->len & UINT32_MAX;
     }
     ev_commit(out);
-    (void)knowhow_store_emit_io_blob_close(out, &close);
+    knowhow_store_emit_io_blob_close(out, &close);
 }
 
 void knowhow_store_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -103,7 +103,7 @@ void knowhow_store_on_io_blob_stored(const ev_view *view, const ev_head *head, c
     if (confirms(version, event)) {
         stored.bytes = knowhow_keep_total(version->sizes);
         memcpy(stored.hash, event->hash, sizeof stored.hash);
-        if (!knowhow_store_emit_body_stored(out, &stored)) return;
+        knowhow_store_emit_body_stored(out, &stored);
     }
     if (event->outcome == IO_STORED_DISK) return;
     if (next_after(&facts, stored.article, stored.version, &found)) write_again(&facts, &found, out);

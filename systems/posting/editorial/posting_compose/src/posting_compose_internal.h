@@ -166,7 +166,7 @@ __attribute__((warn_unused_result)) uint8_t posting_compose_approve_verdict(cons
 __attribute__((warn_unused_result)) unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *event);
 __attribute__((warn_unused_result)) unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
+void posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
 __attribute__((warn_unused_result)) unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool posting_compose_caller_may(const posting_compose_run *run);

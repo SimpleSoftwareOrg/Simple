@@ -14,7 +14,7 @@ static void refuse(ev_out *out, const ev_head *head) {
     memset(&result, 0, sizeof result);
     result.go_seq = head->seq;
     result.outcome = OUTCALL_OUTCOME_REFUSED;
-    (void)viva_request_emit_result(out, &result);
+    viva_request_emit_result(out, &result);
 }
 
 static bool built(viva_request_work *work, const viva_parse_config *config, const outcall_go *event) {

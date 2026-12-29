@@ -83,13 +83,13 @@ const ev_module desk_jobs_module = {
 
 const posting_content_state *desk_jobs_read_content(const ev_view *view) { return ev_view_state(view, 0, sizeof(posting_content_state)); }
 const desk_jobs_state *desk_jobs_read_state(const ev_view *view) { return ev_view_state(view, 1, sizeof(desk_jobs_state)); }
-bool desk_jobs_emit_opened(ev_out *out, const assist_job_opened *event) {
+void desk_jobs_emit_opened(ev_out *out, const assist_job_opened *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_JOB_OPENED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool desk_jobs_emit_rejected(ev_out *out, const assist_rejected *event) {
+void desk_jobs_emit_rejected(ev_out *out, const assist_rejected *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }

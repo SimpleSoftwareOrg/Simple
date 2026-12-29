@@ -58,7 +58,7 @@ __attribute__((warn_unused_result)) const pub_follow_state *posting_ask_read_fol
 
 __attribute__((warn_unused_result)) bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 __attribute__((warn_unused_result)) bool posting_ask_emit_names(ev_out *out, const editorial_post_names_set *event);
-__attribute__((warn_unused_result)) bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
+void posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 __attribute__((warn_unused_result)) unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
@@ -72,7 +72,7 @@ __attribute__((warn_unused_result)) bool posting_ask_emit_pub_failed(ev_out *out
 __attribute__((warn_unused_result)) bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_posting_answered *event,
                                                                                      uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event);
+void posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event);
 __attribute__((warn_unused_result)) bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event);
 
 void posting_ask_emit_reply(const posting_ask_run *run, const posting_ask_answer_spec *spec);

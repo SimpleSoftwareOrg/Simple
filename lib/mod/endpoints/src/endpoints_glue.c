@@ -60,10 +60,9 @@ const endpoints_state *endpoints_read_table(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(endpoints_state));
 }
 
-bool endpoints_emit_verdict(ev_out *out, const endpoints_verdict *event) {
+void endpoints_emit_verdict(ev_out *out, const endpoints_verdict *event) {
     unsigned char *payload = ev_reserve(out, ENDPOINTS_SLOT_VERDICT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

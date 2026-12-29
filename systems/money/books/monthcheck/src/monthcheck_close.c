@@ -15,7 +15,7 @@ static void answer(const monthcheck_closing *closing, books_answered *answered) 
     int32_t month_day = closing->event->month_day;
     answered->call = closing->event->call;
     answered->month_day = month_day >= 0 && month_day <= BOOKS_DAY_MAX ? month_day : 0;
-    (void)monthcheck_emit_answered_status(closing->out, answered);
+    monthcheck_emit_answered_status(closing->out, answered);
 }
 
 static void refuse(const monthcheck_closing *closing, books_answered *answered, uint8_t reason) {

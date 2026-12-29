@@ -12,7 +12,7 @@ static void invoices_settle_payment(ev_out *out, const invoices_payment *payment
                                     const invoices_answered_list *answer) {
     invoices_request request = {.invoice = payment->invoice, .reference = payment->reference, .command = INVOICES_COMMAND_SET_PAYMENT};
     bool written = problem == INVOICES_VALID ? invoices_emit_payment(out, payment) : invoices_refused(out, &request, problem);
-    if (written && answer != NULL) invoices_answer_list(out, answer);
+    if (written && answer != NULL) invoices_emit_answered_list(out, answer);
 }
 
 void invoices_on_link_payment(const ev_view *view, const ev_head *head, const invoices_link_payment *event, ev_out *out) {

@@ -118,6 +118,8 @@ __attribute__((warn_unused_result)) bool notices_uses_its_key(const notices_stat
 __attribute__((warn_unused_result)) bool notices_in_flight(const notices_state *state, int64_t now_us);
 __attribute__((warn_unused_result)) uint32_t notices_unsure(const notices_state *state, int64_t now_us);
 __attribute__((warn_unused_result)) editorial_notices_set notices_settings(const notices_state *state);
+enum { NOTICES_FIRST_BYTES = 96 };
+
 __attribute__((warn_unused_result)) const char *notices_first_text(void);
 __attribute__((warn_unused_result)) bool notices_is_quiet(const editorial_notices_set *settings, uint32_t minute);
 __attribute__((warn_unused_result)) bool notices_times_valid(const editorial_notices_set *settings);

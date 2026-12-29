@@ -159,12 +159,11 @@ bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event) {
     return true;
 }
 
-bool chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event) {
+void chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_SWITCH_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool chan_setup_emit_watch_config(ev_out *out, const channels_watch_config *event) {
@@ -183,12 +182,11 @@ bool chan_setup_emit_watch_until_set(ev_out *out, const channels_watch_until_set
     return true;
 }
 
-bool chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event) {
+void chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_SETUP_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *chan_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

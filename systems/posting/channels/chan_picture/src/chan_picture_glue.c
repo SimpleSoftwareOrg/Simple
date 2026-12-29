@@ -158,28 +158,25 @@ const posting_content_state *chan_picture_read_content(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(posting_content_state));
 }
 
-bool chan_picture_emit_want(ev_out *out, const outcall_want *event) {
+void chan_picture_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool chan_picture_emit_result(ev_out *out, const outcall_result *event) {
+void chan_picture_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool chan_picture_emit_said(ev_out *out, const channels_picture_said *event) {
+void chan_picture_emit_said(ev_out *out, const channels_picture_said *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_PICTURE_SAID, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *chan_picture_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes) {

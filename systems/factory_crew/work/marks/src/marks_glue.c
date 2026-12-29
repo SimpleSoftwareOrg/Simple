@@ -143,10 +143,9 @@ unsigned char *marks_emit_role_set(ev_out *out, const crew_role_set *event, uint
     return payload + sizeof *event;
 }
 
-bool marks_emit_answered(ev_out *out, const crew_answered *event) {
+void marks_emit_answered(ev_out *out, const crew_answered *event) {
     unsigned char *payload = ev_reserve(out, CREW_KIND_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

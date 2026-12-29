@@ -180,10 +180,9 @@ bool costs_emit_goal_over(ev_out *out, const crew_goal_over *event) {
     return true;
 }
 
-bool costs_emit_answered(ev_out *out, const crew_answered *event) {
+void costs_emit_answered(ev_out *out, const crew_answered *event) {
     unsigned char *payload = ev_reserve(out, CREW_KIND_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

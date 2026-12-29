@@ -17,7 +17,7 @@ static void input_emit_move(const input_state *state, const input_click_plan *pl
     move.pos_x = plan->target_x;
     move.pos_y = plan->target_y;
     move.delay_us = INPUT_MOVE_DELAY_US;
-    (void)input_emit_pointer_move(out, &move);
+    input_emit_pointer_move(out, &move);
 }
 
 static void input_emit_button_step(const input_state *state, uint8_t pressed, ev_out *out) {
@@ -26,7 +26,7 @@ static void input_emit_button_step(const input_state *state, uint8_t pressed, ev
     button.delay_us = INPUT_BUTTON_DELAY_US;
     button.button = state->click.button;
     button.pressed = pressed;
-    (void)input_emit_button(out, &button);
+    input_emit_button(out, &button);
 }
 
 static void input_emit_key_step(const input_state *state, const input_key_step *step, ev_out *out) {
@@ -35,7 +35,7 @@ static void input_emit_key_step(const input_state *state, const input_key_step *
     key_event.delay_us = INPUT_KEY_DELAY_US;
     key_event.key_code = step->key_code;
     key_event.pressed = step->pressed;
-    (void)input_emit_key(out, &key_event);
+    input_emit_key(out, &key_event);
 }
 
 void input_on_move_wanted(const ev_view *view, const ev_head *head, const guest_input_move_wanted *event,
@@ -110,7 +110,7 @@ static void input_emit_blob_key_step(const input_state *state, const input_blob_
     event.length = slice->length;
     event.key_index = slice->key_index;
     event.delay_us = INPUT_KEY_DELAY_US;
-    (void)input_emit_blob_key(out, &event);
+    input_emit_blob_key(out, &event);
 }
 
 void input_on_blob_type_wanted(const ev_view *view, const ev_head *head, const guest_input_blob_type_wanted *event,
@@ -174,7 +174,7 @@ void input_on_sent(const ev_view *view, const ev_head *head, const guest_input_s
     if (event->request_id != state->last_request_id) return;
     if (state->phase == INPUT_PHASE_WAIT_DONE) {
         guest_input_done done = {.request_id = event->request_id};
-        (void)input_emit_input_done(out, &done);
+        input_emit_input_done(out, &done);
         return;
     }
     input_continue_active(state, out);

@@ -59,7 +59,7 @@ void submit_ask_refuse(const submit_ask_run *run, uint8_t reason, bool record_ev
     if (record_event && submit_ask_narrow_u8(run->call->ticket.tool, &tool_u8)) {
         sources_submit_refused refused = {.reason = reason, .tool = tool_u8};
         memcpy(refused.worker_hash, run->worker_hash, SOURCES_HASH_BYTES);
-        (void)submit_ask_emit_submit_refused(run->out, &refused);
+        submit_ask_emit_submit_refused(run->out, &refused);
     }
     submit_ask_answer(run->call, &spec, run->out);
 }

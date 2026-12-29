@@ -61,8 +61,8 @@ typedef struct recipes_ask_summary_buf {
 
 __attribute__((warn_unused_result)) unsigned char *recipes_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *recipes_ask_emit_recipe_set(ev_out *out, const recipes_recipe_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool recipes_ask_emit_recipe_dropped(ev_out *out, const recipes_recipe_dropped *event);
-__attribute__((warn_unused_result)) bool recipes_ask_emit_size_set(ev_out *out, const recipes_size_set *event);
+void recipes_ask_emit_recipe_dropped(ev_out *out, const recipes_recipe_dropped *event);
+void recipes_ask_emit_size_set(ev_out *out, const recipes_size_set *event);
 __attribute__((warn_unused_result)) const recipes_book *recipes_ask_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const recipes_sold_book *recipes_ask_read_sold(const ev_view *view);
 

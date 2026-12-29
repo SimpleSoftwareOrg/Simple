@@ -20,7 +20,7 @@ void cal_on_put_event_series(const ev_view *view, const ev_head *head, const cal
         return;
     }
     if (series_unchanged(calendar, event)) return;
-    (void)cal_emit_calendar_event_series_set(out, event);
+    cal_emit_calendar_event_series_set(out, event);
 }
 
 static uint8_t series_problem(const venue_calendar_calendar *calendar, const calendar_put_series *event, core_str_t text,

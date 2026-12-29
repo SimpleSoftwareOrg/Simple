@@ -393,28 +393,25 @@ const intake_book *intake_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(intake_book));
 }
 
-bool intake_emit_answered(ev_out *out, const landing_answered *event) {
+void intake_emit_answered(ev_out *out, const landing_answered *event) {
     unsigned char *payload = ev_reserve(out, INTAKE_SLOT_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool intake_emit_joined(ev_out *out, const landing_joined *event) {
+void intake_emit_joined(ev_out *out, const landing_joined *event) {
     unsigned char *payload = ev_reserve(out, INTAKE_SLOT_JOINED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool intake_emit_held(ev_out *out, const landing_held *event) {
+void intake_emit_held(ev_out *out, const landing_held *event) {
     unsigned char *payload = ev_reserve(out, INTAKE_SLOT_HELD, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *intake_emit_offered(ev_out *out, const landing_offered *event, uint32_t tail_bytes) {

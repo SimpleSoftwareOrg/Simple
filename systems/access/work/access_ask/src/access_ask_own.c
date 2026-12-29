@@ -26,7 +26,7 @@ uint8_t access_ask_do_passkey_remove(const access_ask_run *run) {
     if (answer == PASSKEYS_NEEDS_A_SECOND) return ACCESS_NEEDS_SECOND;
     if (answer != PASSKEYS_ALLOWED) return ACCESS_NOT_POSSIBLE;
     access_ask_answer(run, ACCESS_DONE, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_passkeys_removed(run->out, &removed);
+    access_ask_emit_passkeys_removed(run->out, &removed);
     return ACCESS_NOT_REFUSED;
 }
 
@@ -36,7 +36,7 @@ uint8_t access_ask_do_session_end(const access_ask_run *run) {
         return ACCESS_NOT_THERE;
     }
     access_ask_answer(run, ACCESS_DONE, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_passkeys_session_ended(run->out, &ended);
+    access_ask_emit_passkeys_session_ended(run->out, &ended);
     return ACCESS_NOT_REFUSED;
 }
 
@@ -51,7 +51,7 @@ uint8_t access_ask_do_act_refuse(const access_ask_run *run) {
     ended.how = ACTS_REFUSED;
     ended.asking_part = act->asking_part;
     access_ask_answer(run, ACCESS_DONE, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_acts_ended(run->out, &ended);
+    access_ask_emit_acts_ended(run->out, &ended);
     return ACCESS_NOT_REFUSED;
 }
 
@@ -66,6 +66,6 @@ uint8_t access_ask_do_content_open(const access_ask_run *run) {
         .asker_class = run->asker.kind == ACTS_ASKER_PERSON ? LOOKS_ASKER_PERSON : LOOKS_ASKER_AGENT,
     };
     access_ask_answer(run, ACCESS_WAITS, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_looks_asked(run->out, &asked);
+    access_ask_emit_looks_asked(run->out, &asked);
     return ACCESS_NOT_REFUSED;
 }

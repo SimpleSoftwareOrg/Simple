@@ -39,11 +39,11 @@ typedef struct explorebook_found_pack {
 } explorebook_found_pack;
 
 __attribute__((warn_unused_result)) const explorebook_book *explorebook_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool explorebook_emit_refused(ev_out *out, const explore_refused *event);
-__attribute__((warn_unused_result)) bool explorebook_emit_paused(ev_out *out, const explore_paused *event);
+void explorebook_emit_refused(ev_out *out, const explore_refused *event);
+void explorebook_emit_paused(ev_out *out, const explore_paused *event);
 __attribute__((warn_unused_result)) bool explorebook_emit_rule_changed(ev_out *out, const explore_rule_changed *event);
 __attribute__((warn_unused_result)) unsigned char *explorebook_emit_case_opened(ev_out *out, const explore_case_opened *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool explorebook_emit_case_seen(ev_out *out, const explore_case_seen *event);
+void explorebook_emit_case_seen(ev_out *out, const explore_case_seen *event);
 __attribute__((warn_unused_result)) bool explorebook_emit_case_closed(ev_out *out, const explore_case_closed *event);
 
 __attribute__((warn_unused_result)) explorebook_scratch *explorebook_take_scratch(ev_out *out, const explorebook_book *book);

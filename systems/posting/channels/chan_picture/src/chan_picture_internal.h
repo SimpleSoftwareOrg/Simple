@@ -10,9 +10,9 @@ __attribute__((warn_unused_result)) const chan_picture_state *chan_picture_read_
 __attribute__((warn_unused_result)) const posting_content_state *chan_picture_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) chan_picture_scratch *chan_picture_room(ev_out *out);
 
-__attribute__((warn_unused_result)) bool chan_picture_emit_want(ev_out *out, const outcall_want *event);
-__attribute__((warn_unused_result)) bool chan_picture_emit_result(ev_out *out, const outcall_result *event);
-__attribute__((warn_unused_result)) bool chan_picture_emit_said(ev_out *out, const channels_picture_said *event);
+void chan_picture_emit_want(ev_out *out, const outcall_want *event);
+void chan_picture_emit_result(ev_out *out, const outcall_result *event);
+void chan_picture_emit_said(ev_out *out, const channels_picture_said *event);
 __attribute__((warn_unused_result)) unsigned char *chan_picture_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) uint32_t chan_picture_find_call(const chan_picture_state *state, uint32_t call);

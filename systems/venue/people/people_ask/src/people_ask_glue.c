@@ -45,12 +45,11 @@ unsigned char *people_ask_emit_people_update(ev_out *out, const people_update *e
     return payload + sizeof *event;
 }
 
-bool people_ask_emit_people_remove(ev_out *out, const people_remove *event) {
+void people_ask_emit_people_remove(ev_out *out, const people_remove *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_REMOVE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *people_ask_emit_people_answered(ev_out *out, const people_answered *event, uint32_t tail_bytes) {

@@ -270,18 +270,16 @@ unsigned char *run_pull_emit_wanted(ev_out *out, const run_wanted *event, uint32
     return payload + sizeof *event;
 }
 
-bool run_pull_emit_seen(ev_out *out, const run_pull_seen *event) {
+void run_pull_emit_seen(ev_out *out, const run_pull_seen *event) {
     unsigned char *payload = ev_reserve(out, RUN_PULL_SEEN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_pull_emit_merge(ev_out *out, const run_pull_merge *event) {
+void run_pull_emit_merge(ev_out *out, const run_pull_merge *event) {
     unsigned char *payload = ev_reserve(out, RUN_PULL_MERGE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

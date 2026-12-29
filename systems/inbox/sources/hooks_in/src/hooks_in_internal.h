@@ -191,6 +191,6 @@ __attribute__((warn_unused_result)) bool hooks_in_emit_message_window(ev_out *ou
 __attribute__((warn_unused_result)) bool hooks_in_emit_text_span(ev_out *out, const sources_text_span *event);
 __attribute__((warn_unused_result)) bool hooks_in_emit_seen(ev_out *out, const sources_hook_seen *event);
 __attribute__((warn_unused_result)) bool hooks_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
-__attribute__((warn_unused_result)) bool hooks_in_emit_ended(ev_out *out, const sources_hook_ended *event);
+void hooks_in_emit_ended(ev_out *out, const sources_hook_ended *event);
 
 #endif

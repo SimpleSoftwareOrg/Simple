@@ -6,7 +6,7 @@ static void reviews_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
                                     uint8_t outcome, uint8_t reason) {
     sources_send_ended ended = {.outcome = outcome, .reason = reason};
     memcpy(ended.reply_id, reply_id, 16U);
-    (void)reviews_send_emit_send_ended(out, &ended);
+    reviews_send_emit_send_ended(out, &ended);
 }
 
 bool reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_item *item, uint16_t operation) {
@@ -161,7 +161,7 @@ static void reviews_send_finish_done(ev_out *out, const reviews_send_item *item,
     memcpy(ended.reply_id, item->reply_id, 16U);
     ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
     reviews_send_classify_end(&ended, event, &done_arg);
-    (void)reviews_send_emit_send_ended(out, &ended);
+    reviews_send_emit_send_ended(out, &ended);
 }
 
 static bool reviews_send_other_waiting(const reviews_send_book *book, uint32_t skip_slot) {

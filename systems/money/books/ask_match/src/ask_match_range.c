@@ -97,7 +97,7 @@ void ask_match_suggest(const ask_match_run *run) {
         ask_match_suggest_range(run, &request, month);
     }
     if (ask_match_settled(run)) return;
-    (void)ask_match_emit_books_suggest(run->out, &request);
+    ask_match_emit_books_suggest(run->out, &request);
 }
 
 void ask_match_apply(const ask_match_run *run) {
@@ -109,5 +109,5 @@ void ask_match_apply(const ask_match_run *run) {
         ask_match_account(run, &request.account);
     }
     if (ask_match_settled(run)) return;
-    (void)ask_match_emit_books_apply_suggestions(run->out, &request);
+    ask_match_emit_books_apply_suggestions(run->out, &request);
 }

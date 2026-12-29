@@ -30,7 +30,7 @@ static void ask(const icash_sync_sync *sync, const icash_started *started, ev_ou
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!icash_sync_emit_started(out, started)) return;
     icash_sync_after_started(out, started);
-    (void)icash_sync_emit_want(out, &want);
+    icash_sync_emit_want(out, &want);
 }
 
 void icash_sync_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

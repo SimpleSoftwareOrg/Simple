@@ -90,5 +90,5 @@ void ask_match_void(const ask_match_run *run) {
         ask_match_target(run, line, statement, &request);
     }
     if (ask_match_settled(run)) return;
-    (void)ask_match_emit_books_void(run->out, &request);
+    ask_match_emit_books_void(run->out, &request);
 }

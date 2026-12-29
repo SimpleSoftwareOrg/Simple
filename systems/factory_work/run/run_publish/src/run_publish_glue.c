@@ -256,34 +256,30 @@ unsigned char *run_publish_emit_part(ev_out *out, const io_blob_part *event, uin
     return payload + sizeof *event;
 }
 
-bool run_publish_emit_close(ev_out *out, const io_blob_close *event) {
+void run_publish_emit_close(ev_out *out, const io_blob_close *event) {
     unsigned char *payload = ev_reserve(out, RUN_IO_BLOB_CLOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_publish_emit_failed(ev_out *out, const run_publish_failed *event) {
+void run_publish_emit_failed(ev_out *out, const run_publish_failed *event) {
     unsigned char *payload = ev_reserve(out, RUN_PUBLISH_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_publish_emit_found(ev_out *out, const run_publish_found *event) {
+void run_publish_emit_found(ev_out *out, const run_publish_found *event) {
     unsigned char *payload = ev_reserve(out, RUN_PUBLISH_FOUND, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_publish_emit_published(ev_out *out, const run_published *event) {
+void run_publish_emit_published(ev_out *out, const run_published *event) {
     unsigned char *payload = ev_reserve(out, RUN_PUBLISHED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

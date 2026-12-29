@@ -33,7 +33,7 @@ void intake_answer(intake_step *step, uint64_t answer_to, const intake_place *pl
         event.change = 0;
         event.version = 0;
     }
-    (void)intake_emit_answered(step->out, &event);
+    intake_emit_answered(step->out, &event);
     intake_book_on_answered(step->after, step->head, &event);
 }
 
@@ -46,7 +46,7 @@ static void join(intake_step *step, const intake_change *row) {
         event.alone = row->alone;
     }
     step->joined--;
-    (void)intake_emit_joined(step->out, &event);
+    intake_emit_joined(step->out, &event);
     intake_book_on_joined(step->after, step->head, &event);
 }
 
@@ -54,7 +54,7 @@ static void hold(intake_step *step, const intake_change *row) {
     landing_held event = {.seat = row->seat, .change = row->offer.change, .version = row->offer.version,
                           .project = row->offer.project, .why = intake_wanted_hold(step->after, row)};
     step->held--;
-    (void)intake_emit_held(step->out, &event);
+    intake_emit_held(step->out, &event);
     intake_book_on_held(step->after, step->head, &event);
 }
 

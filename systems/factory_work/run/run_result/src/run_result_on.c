@@ -281,7 +281,7 @@ void run_result_on_ready(const ev_view *view, const ev_head *head, const run_pat
     told.met = at_most_a_byte(room->agent.met);
     told.not_met = at_most_a_byte(room->agent.not_met);
     told.not_checked = at_most_a_byte(room->agent.not_checked);
-    if ((told.met | told.not_met | told.not_checked) != 0u) (void)run_result_emit_read(out, &told);
+    if ((told.met | told.not_met | told.not_checked) != 0u) run_result_emit_read(out, &told);
 }
 
 void run_result_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {

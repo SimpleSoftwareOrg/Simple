@@ -141,7 +141,7 @@ static void send_audit(const posting_compose_run *run, const posting_compose_ans
     audited.caller = run->call->ticket.caller;
     audited.outcome = answer->audit_outcome;
     audited.reason = answer->reason;
-    (void)posting_compose_emit_audited(run->out, &audited);
+    posting_compose_emit_audited(run->out, &audited);
 }
 
 void posting_compose_answer_call(const posting_compose_run *run, const posting_compose_answer *answer) {

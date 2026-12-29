@@ -45,7 +45,7 @@ static void form_setup_audit(const form_setup_run *run, const form_setup_spec *s
     audit.setting_kind = FORM_SETUP_SETTING_KIND;
     audit.outcome = spec->outcome;
     audit.reason = spec->reason;
-    (void)form_setup_emit_audited(run->out, &audit);
+    form_setup_emit_audited(run->out, &audit);
 }
 
 static void form_setup_finish(const form_setup_run *run, const form_setup_spec *spec) {

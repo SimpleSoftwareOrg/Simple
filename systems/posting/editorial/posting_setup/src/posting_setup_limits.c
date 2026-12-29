@@ -12,7 +12,7 @@ static void posting_setup_emit_limits(posting_setup_run *run, const posting_answ
                                      .text = "Updated editorial limits.\n"};
     if (req->has_missed) {
         editorial_missed_limit_set missed_ev = {.limit_s = req->missed};
-        if (!posting_setup_emit_missed_limit_set(run->out, &missed_ev)) return;
+        posting_setup_emit_missed_limit_set(run->out, &missed_ev);
     }
     if (req->has_window) {
         editorial_planning_window_set win_ev = {.days_before = req->window};

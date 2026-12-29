@@ -30,14 +30,14 @@ static void mail_actor_refuse(const mail_actor_ctx *ctx, const uint8_t reply_id[
     memcpy(refused.reply_id, reply_id, MAIL_ID_BYTES);
     refused.detail_utc = ctx->now_utc;
     refused.reason = reason;
-    (void)mail_actor_emit_send_refused(ctx->out, &refused);
+    mail_actor_emit_send_refused(ctx->out, &refused);
     if (fail_reply) {
         mail_reply_failed failed;
         memset(&failed, 0, sizeof failed);
         memcpy(failed.reply_id, reply_id, MAIL_ID_BYTES);
         failed.failed_utc = ctx->now_utc;
         failed.reason = MAIL_REPLY_FAIL_NOT_SENT;
-        (void)mail_actor_emit_reply_failed(ctx->out, &failed);
+        mail_actor_emit_reply_failed(ctx->out, &failed);
     }
 }
 
@@ -170,7 +170,7 @@ static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_r
     mail_send_wanted wanted;
     mail_actor_fill_wanted(&wanted, ctx, ready, rec);
     if (mail_actor_channel_uses_long(ready->channel)) {
-        (void)mail_actor_emit_send_wanted_long(ctx->out, &wanted);
+        mail_actor_emit_send_wanted_long(ctx->out, &wanted);
         return;
     }
     if (mail_actor_channel_is_message(ready->channel)) {
@@ -178,10 +178,10 @@ static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_r
         int64_t closes = 0;
         (void)mail_actor_window_closes(ctx, ready->thread_id, &closes);
         mail_actor_fill_wanted_page(&page, &wanted, closes);
-        (void)mail_actor_emit_send_wanted_page(ctx->out, &page);
+        mail_actor_emit_send_wanted_page(ctx->out, &page);
         return;
     }
-    (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
+    mail_actor_emit_send_wanted(ctx->out, &wanted);
 }
 
 static void mail_actor_emit_failed_window_closed(const mail_actor_ctx *ctx,
@@ -191,7 +191,7 @@ static void mail_actor_emit_failed_window_closed(const mail_actor_ctx *ctx,
     memcpy(failed.reply_id, reply_id, MAIL_ID_BYTES);
     failed.failed_utc = when_utc;
     failed.reason = MAIL_REPLY_FAIL_WINDOW_CLOSED;
-    (void)mail_actor_emit_reply_failed_window_closed(ctx->out, &failed);
+    mail_actor_emit_reply_failed_window_closed(ctx->out, &failed);
 }
 
 static void mail_actor_emit_unsupported(const mail_actor_ctx *ctx, const mail_reply_ready *ready) {
@@ -200,7 +200,7 @@ static void mail_actor_emit_unsupported(const mail_actor_ctx *ctx, const mail_re
     memcpy(notice.reply_id, ready->reply_id, MAIL_ID_BYTES);
     notice.detail_utc = ctx->now_utc;
     notice.channel = ready->channel;
-    (void)mail_actor_emit_reply_unsupported(ctx->out, &notice);
+    mail_actor_emit_reply_unsupported(ctx->out, &notice);
 }
 
 static bool mail_actor_handle_precheck(const mail_actor_ctx *ctx, const mail_reply_ready *event) {
@@ -249,7 +249,7 @@ static void mail_actor_emit_unknown(const mail_actor_ctx *ctx, const uint8_t rep
     memcpy(fact.reply_id, reply_id, MAIL_ID_BYTES);
     fact.unknown_utc = when_utc;
     fact.reason = reason;
-    (void)mail_actor_emit_reply_unknown(ctx->out, &fact);
+    mail_actor_emit_reply_unknown(ctx->out, &fact);
 }
 
 static void mail_actor_emit_sent_event(const mail_actor_ctx *ctx, const mail_send_ended *event, int64_t when_utc) {
@@ -258,7 +258,7 @@ static void mail_actor_emit_sent_event(const mail_actor_ctx *ctx, const mail_sen
     memcpy(sent.reply_id, event->reply_id, MAIL_ID_BYTES);
     memcpy(sent.far_id_hash, event->far_id_hash, MAIL_HASH_BYTES);
     sent.sent_utc = when_utc;
-    (void)mail_actor_emit_reply_sent(ctx->out, &sent);
+    mail_actor_emit_reply_sent(ctx->out, &sent);
 }
 
 static void mail_actor_emit_failed_event(const mail_actor_ctx *ctx, const mail_send_ended *event, int64_t when_utc) {
@@ -267,8 +267,8 @@ static void mail_actor_emit_failed_event(const mail_actor_ctx *ctx, const mail_s
     memcpy(failed.reply_id, event->reply_id, MAIL_ID_BYTES);
     failed.failed_utc = when_utc;
     failed.reason = event->reason;
-    if (event->reason == MAIL_REPLY_FAIL_TOO_LONG) (void)mail_actor_emit_reply_failed_too_long(ctx->out, &failed);
-    else (void)mail_actor_emit_reply_failed(ctx->out, &failed);
+    if (event->reason == MAIL_REPLY_FAIL_TOO_LONG) mail_actor_emit_reply_failed_too_long(ctx->out, &failed);
+    else mail_actor_emit_reply_failed(ctx->out, &failed);
 }
 
 static bool mail_actor_failed_by_window(const mail_actor_ctx *ctx, const mail_send_ended *event,
@@ -333,7 +333,7 @@ static void mail_actor_cancel_reply(const ev_view *view, const uint8_t reply_id[
     memset(&cancel, 0, sizeof cancel);
     memcpy(cancel.reply_id, reply_id, MAIL_ID_BYTES);
     cancel.reason = reason;
-    (void)mail_actor_emit_send_cancel(out, &cancel);
+    mail_actor_emit_send_cancel(out, &cancel);
 }
 
 void mail_actor_on_reply_withdrawn(const ev_view *view, const ev_head *head,
@@ -370,7 +370,7 @@ void mail_actor_on_thread_erased(const ev_view *view, const ev_head *head,
         memset(&cancel, 0, sizeof cancel);
         memcpy(cancel.reply_id, flight->reply_id, MAIL_ID_BYTES);
         cancel.reason = MAIL_CANCEL_ERASED;
-        (void)mail_actor_emit_send_cancel(out, &cancel);
+        mail_actor_emit_send_cancel(out, &cancel);
     }
 }
 

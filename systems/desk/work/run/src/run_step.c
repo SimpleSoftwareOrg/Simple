@@ -123,7 +123,7 @@ static void run_emit_unstarted_stop_ctx(const run_stop_ctx *ctx, ev_out *out, ui
                                         run_stop_spec spec) {
     work_run_ended run_end;
     run_plan_run_ended_for_stop(ctx, step_index, spec, &run_end);
-    (void)run_emit_work_run_ended(out, &run_end);
+    run_emit_work_run_ended(out, &run_end);
 }
 
 static void run_emit_unstarted_stop(const run_state *state, ev_out *out, uint16_t step_index,
@@ -210,7 +210,7 @@ bool run_emit_typed_for_preview(const run_state *state, ev_out *out) {
     work_typed_fields header;
     unsigned char *tail;
     if (!run_plan_typed_begin(state, &scan, &content, &header)) return false;
-    (void)run_emit_work_typed_content(out, &content);
+    run_emit_work_typed_content(out, &content);
     tail = run_emit_work_typed_fields(out, &header, (uint32_t)scan.count * WORK_TYPED_FIELD_BYTES);
     if (tail == NULL) return true;
     if (!run_plan_typed_write(state, &scan, tail, (uint32_t)scan.count * WORK_TYPED_FIELD_BYTES)) return true;

@@ -454,10 +454,9 @@ unsigned char *monthchange_emit_notify_raise(ev_out *out, const notify_raise *ev
     return payload + sizeof *event;
 }
 
-bool monthchange_emit_raise_refused(ev_out *out, const books_raise_refused *event) {
+void monthchange_emit_raise_refused(ev_out *out, const books_raise_refused *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_RAISE_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -134,5 +134,5 @@ void people_ask_remove(const call_request *call, args_reader *reader, ev_out *ou
         return;
     }
     request.person = (uint32_t)person;
-    (void)people_ask_emit_people_remove(out, &request);
+    people_ask_emit_people_remove(out, &request);
 }

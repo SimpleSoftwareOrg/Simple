@@ -199,12 +199,11 @@ const passkeys_clock *passkeys_read_clock(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(passkeys_clock));
 }
 
-bool passkeys_emit_removed(ev_out *out, const passkeys_removed *event) {
+void passkeys_emit_removed(ev_out *out, const passkeys_removed *event) {
     unsigned char *payload = ev_reserve(out, PASSKEYS_SLOT_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool passkeys_emit_ended(ev_out *out, const passkeys_session_ended *event) {

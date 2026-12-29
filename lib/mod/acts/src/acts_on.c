@@ -83,7 +83,7 @@ void acts_on_agreed(const ev_view *view, const ev_head *head, const acts_agreed 
     if (after == NULL) return;
     refused.why = why_not(view, after, event, head->time_us);
     if (refused.why != 0u) {
-        (void)acts_emit_not_counted(out, &refused);
+        acts_emit_not_counted(out, &refused);
         return;
     }
     accepted = yes_to(acts_of(after, event->act), event, head);

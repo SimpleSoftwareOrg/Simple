@@ -34,7 +34,7 @@ __attribute__((warn_unused_result)) const money_bank_bank *watch_read_bank(const
 __attribute__((warn_unused_result)) const money_ledger_shared_ledger *watch_read_ledger(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *watch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool watch_emit_raise_refused(ev_out *out, const invoices_raise_refused *event);
+void watch_emit_raise_refused(ev_out *out, const invoices_raise_refused *event);
 
 void watch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void watch_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);

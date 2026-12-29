@@ -176,10 +176,9 @@ bool acts_emit_accepted(ev_out *out, const acts_accepted *event) {
     return true;
 }
 
-bool acts_emit_not_counted(ev_out *out, const acts_not_counted *event) {
+void acts_emit_not_counted(ev_out *out, const acts_not_counted *event) {
     unsigned char *payload = ev_reserve(out, ACTS_SLOT_NOT_COUNTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

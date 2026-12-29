@@ -46,8 +46,8 @@ __attribute__((warn_unused_result)) bool people_book_emit_team_joined(ev_out *ou
 __attribute__((warn_unused_result)) bool people_book_emit_team_left(ev_out *out, const people_team_left *event);
 __attribute__((warn_unused_result)) bool people_book_emit_invite_ended(ev_out *out, const people_invite_ended *event);
 __attribute__((warn_unused_result)) bool people_book_emit_act_ended(ev_out *out, const acts_ended *event);
-__attribute__((warn_unused_result)) bool people_book_emit_gone(ev_out *out, const caller_gone *event);
-__attribute__((warn_unused_result)) bool people_book_emit_refused(ev_out *out, const caller_refused_sealed *event);
+void people_book_emit_gone(ev_out *out, const caller_gone *event);
+void people_book_emit_refused(ev_out *out, const caller_refused_sealed *event);
 __attribute__((warn_unused_result)) unsigned char *people_book_emit_known(ev_out *out, const caller_known_sealed *event, uint32_t tail_bytes);
 
 void people_book_on_owners_set(const ev_view *view, const ev_head *head, const people_owners_set *event, ev_out *out);

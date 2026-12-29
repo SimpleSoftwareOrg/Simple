@@ -45,13 +45,13 @@ __attribute__((warn_unused_result)) const posts_state *posts_read_posts(const ev
 __attribute__((warn_unused_result)) const rules_state *posts_read_rules(const ev_view *view);
 __attribute__((warn_unused_result)) const posting_content_state *posts_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
+void posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
 __attribute__((warn_unused_result)) unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *posts_emit_post_withdrawn(ev_out *out, const editorial_post_withdrawn *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event);
-__attribute__((warn_unused_result)) bool posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event);
-__attribute__((warn_unused_result)) bool posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event);
-__attribute__((warn_unused_result)) bool posts_emit_rejected(ev_out *out, const editorial_rejected *event);
+void posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event);
+void posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event);
+void posts_emit_rejected(ev_out *out, const editorial_rejected *event);
 
 void posts_on_draft_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out);
 void posts_on_edit_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out);

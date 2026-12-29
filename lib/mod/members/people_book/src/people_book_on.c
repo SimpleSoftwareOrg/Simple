@@ -115,7 +115,7 @@ void people_book_on_person_removed(const ev_view *view, const ev_head *head, con
     people_lists lists;
     if (!people_read_lists(view, &lists) || !people_removal_counts(lists.members, head, event)) return;
     if (!leave_teams(lists.teams, event, out) || !end_invites_of(&lists, head, event, out)) return;
-    (void)people_book_emit_gone(out, &gone);
+    people_book_emit_gone(out, &gone);
 }
 
 void people_book_on_team_joined(const ev_view *view, const ev_head *head, const people_team_joined *event, ev_out *out) {

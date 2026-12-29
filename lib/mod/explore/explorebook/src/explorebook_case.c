@@ -88,10 +88,10 @@ void explorebook_on_case_opened(const ev_view *view, const ev_head *head, const 
     (void)view;
     explore_paused pause = {.case_number = head->seq, .target = event->target, .cases = event->place,
                             .limit = event->limit, .is_on = 1, .why = EXPLORE_PAUSE_SIMULATION};
-    if (event->about == EXPLORE_ABOUT_SIMULATION) (void)explorebook_emit_paused(out, &pause);
+    if (event->about == EXPLORE_ABOUT_SIMULATION) explorebook_emit_paused(out, &pause);
     if (event->place < event->limit) return;
     pause = (explore_paused){.cases = event->place, .limit = event->limit, .is_on = 1, .why = EXPLORE_PAUSE_LIMIT};
-    (void)explorebook_emit_paused(out, &pause);
+    explorebook_emit_paused(out, &pause);
 }
 
 static const explorebook_case_row *open_case_for_cause(const explorebook_book *book, uint64_t cause) {
@@ -115,5 +115,5 @@ void explorebook_try_case_seen(const explorebook_step_ctx *ctx, uint32_t cause_i
     event.target = open->target;
     event.project = open->project;
     event.times = times;
-    (void)explorebook_emit_case_seen(ctx->out, &event);
+    explorebook_emit_case_seen(ctx->out, &event);
 }

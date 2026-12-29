@@ -111,7 +111,7 @@ void ask_close_confirm(const ask_close_run *run) {
     wanted.request.call = *run->call;
     wanted.request.month_day = month.month_day;
     wanted.request.subject = wanted.account != 0u ? wanted.account : wanted.device;
-    (void)ask_close_emit_books_monthend_confirm(run->out, &wanted.request);
+    ask_close_emit_books_monthend_confirm(run->out, &wanted.request);
 }
 
 static void ask_close_class_of(const ask_close_run *run, uint8_t *supplier_class) {
@@ -136,5 +136,5 @@ void ask_close_class(const ask_close_run *run) {
     request.call = *run->call;
     request.eik_len = (uint8_t)code.len;
     memcpy(request.eik, code.ptr, code.len);
-    (void)ask_close_emit_books_monthend_set_supplier_class(run->out, &request);
+    ask_close_emit_books_monthend_set_supplier_class(run->out, &request);
 }

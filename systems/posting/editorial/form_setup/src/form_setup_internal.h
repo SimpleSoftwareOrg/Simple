@@ -82,7 +82,7 @@ __attribute__((warn_unused_result)) bool form_setup_emit_account(ev_out *out, co
 __attribute__((warn_unused_result)) bool form_setup_emit_rule_set(ev_out *out, const editorial_rule_week_batch *event);
 __attribute__((warn_unused_result)) bool form_setup_emit_route_story(ev_out *out, const editorial_route_story_set *event);
 __attribute__((warn_unused_result)) unsigned char *form_setup_emit_image(ev_out *out, const editorial_image_form_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool form_setup_emit_audited(ev_out *out, const editorial_setup_audited *event);
+void form_setup_emit_audited(ev_out *out, const editorial_setup_audited *event);
 __attribute__((warn_unused_result)) unsigned char *form_setup_emit_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const posting_setup_state *form_setup_read_owners(const ev_view *view);
 __attribute__((warn_unused_result)) const posting_content_state *form_setup_read_content(const ev_view *view);

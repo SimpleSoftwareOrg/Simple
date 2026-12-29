@@ -8,7 +8,7 @@ __attribute__((warn_unused_result)) const posting_content_state *facebook_read_c
 __attribute__((warn_unused_result)) const facebook_book *facebook_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const chan_sends_state *facebook_read_sends(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *facebook_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool facebook_emit_result(ev_out *out, const outcall_result *event);
+void facebook_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *facebook_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
 
 void facebook_book_on_outcall_go(facebook_book *book, const ev_head *head, const outcall_go *event);

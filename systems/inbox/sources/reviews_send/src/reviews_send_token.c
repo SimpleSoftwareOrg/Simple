@@ -39,7 +39,7 @@ static void reviews_send_end_token(const outcall_answered *event, uint8_t fail_r
     if (fail_reason == SOURCES_SEND_FAIL_BAD_CONFIG) result.outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
     else if (fail_reason != 0U) result.outcome = OUTCALL_OUTCOME_REFUSED;
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)reviews_send_emit_result(out, &result);
+    reviews_send_emit_result(out, &result);
 }
 
 static void reviews_send_judge_token(const reviews_send_book *book, const reviews_send_item *item,

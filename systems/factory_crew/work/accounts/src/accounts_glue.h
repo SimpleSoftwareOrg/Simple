@@ -42,7 +42,7 @@ __attribute__((warn_unused_result)) bool accounts_emit_changed(ev_out *out, cons
 __attribute__((warn_unused_result)) bool accounts_emit_lent(ev_out *out, const crew_account_lent *event);
 __attribute__((warn_unused_result)) bool accounts_emit_bound(ev_out *out, const crew_account_bound *event);
 __attribute__((warn_unused_result)) bool accounts_emit_ruled(ev_out *out, const crew_vendor_rule *event);
-__attribute__((warn_unused_result)) bool accounts_emit_answered(ev_out *out, const crew_answered *event);
+void accounts_emit_answered(ev_out *out, const crew_answered *event);
 
 __attribute__((warn_unused_result)) uint8_t accounts_add(const accounts_turn *turn, const accounts_request *request);
 __attribute__((warn_unused_result)) uint8_t accounts_set_rule(const accounts_turn *turn, const accounts_request *request);

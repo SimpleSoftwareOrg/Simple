@@ -15,8 +15,8 @@ __attribute__((warn_unused_result)) const run_said_table *run_said_read_table(co
 __attribute__((warn_unused_result)) const run_table *run_said_read_runs(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *run_said_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *run_said_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool run_said_emit_close(ev_out *out, const io_blob_close *event);
-__attribute__((warn_unused_result)) bool run_said_emit_ready(ev_out *out, const run_said_ready *event);
+void run_said_emit_close(ev_out *out, const io_blob_close *event);
+void run_said_emit_ready(ev_out *out, const run_said_ready *event);
 
 void run_said_on_blob(const ev_view *view, const ev_head *head, const io_blob_stored *event, ev_out *out);
 void run_said_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out);

@@ -7,7 +7,7 @@ static void emit_edit_request(const posting_ask_run *run, const posting_request_
         posting_ask_finish_edit(run, &input->event, input->text.len > 0 ? input->text.ptr : "");
         return;
     }
-    (void)posting_ask_emit_edit_blob(run->out, &input->event);
+    posting_ask_emit_edit_blob(run->out, &input->event);
 }
 
 static bool edit_is_refused(const posting_ask_run *run, const posts_entry *entry) {

@@ -70,10 +70,10 @@ __attribute__((warn_unused_result)) bool schedule_start_has_begun(const posts_st
 __attribute__((warn_unused_result)) const posting_content_state *schedule_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) const posts_state *schedule_read_posts(const ev_view *view);
 __attribute__((warn_unused_result)) const rules_state *schedule_read_rules(const ev_view *view);
-__attribute__((warn_unused_result)) bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
-__attribute__((warn_unused_result)) bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
-__attribute__((warn_unused_result)) bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);
-__attribute__((warn_unused_result)) bool schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
+void schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
+void schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
+void schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);
+void schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
 
 void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, const editorial_schedule_wanted *event,
                                   ev_out *out);

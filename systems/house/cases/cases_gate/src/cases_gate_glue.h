@@ -57,12 +57,12 @@ __attribute__((warn_unused_result)) const cases_book *cases_gate_read_book(const
 __attribute__((warn_unused_result)) const cases_media_book *cases_gate_read_media(const ev_view *view);
 __attribute__((warn_unused_result)) const cases_media_desk *cases_gate_read_desk(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event);
+void cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event);
 __attribute__((warn_unused_result)) bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event);
-__attribute__((warn_unused_result)) bool cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event);
-__attribute__((warn_unused_result)) bool cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event);
-__attribute__((warn_unused_result)) bool cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event);
-__attribute__((warn_unused_result)) bool cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event);
+void cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event);
+void cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event);
+void cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event);
+void cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event);
 __attribute__((warn_unused_result)) unsigned char *cases_gate_emit_media_set(ev_out *out, const cases_media_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cases_gate_emit_upload_serve(ev_out *out, const upload_serve *event, uint32_t tail_bytes);
 

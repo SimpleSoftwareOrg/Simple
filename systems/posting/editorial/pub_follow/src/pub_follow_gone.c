@@ -37,5 +37,5 @@ void pub_follow_on_gone(const ev_view *view, const ev_head *head, const channels
     memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
     closed.channel = record->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN;
-    (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    pub_follow_emit_pub_follow_closed(out, &closed);
 }

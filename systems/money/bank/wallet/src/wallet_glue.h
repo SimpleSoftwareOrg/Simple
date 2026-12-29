@@ -19,10 +19,10 @@ enum {
 
 __attribute__((warn_unused_result)) const wallet_book *wallet_read_book(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool wallet_emit_balance_set(ev_out *out, const bank_wallet_balance *event);
+void wallet_emit_balance_set(ev_out *out, const bank_wallet_balance *event);
 __attribute__((warn_unused_result)) bool wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *event);
-__attribute__((warn_unused_result)) bool wallet_emit_beneficiary_named(ev_out *out, const bank_wallet_name *event);
-__attribute__((warn_unused_result)) bool wallet_emit_txn_set(ev_out *out, const bank_wallet_txn *event);
+void wallet_emit_beneficiary_named(ev_out *out, const bank_wallet_name *event);
+void wallet_emit_txn_set(ev_out *out, const bank_wallet_txn *event);
 __attribute__((warn_unused_result)) bool wallet_emit_rejected(ev_out *out, const bank_wallet_rejected *event);
 
 void wallet_on_put_balance(const ev_view *view, const ev_head *head, const bank_wallet_balance *event, ev_out *out);

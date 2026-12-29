@@ -97,7 +97,7 @@ void chan_setup_finish(chan_setup_run *run, const chan_setup_audit_spec *spec) {
     audit.setting_kind = run->setting;
     audit.outcome = spec->outcome;
     audit.reason = spec->reason;
-    (void)chan_setup_emit_setup_audited(run->out, &audit);
+    chan_setup_emit_setup_audited(run->out, &audit);
     chan_setup_send_reply(run->out, run->call->ticket.conn, core_str_from_cstr(spec->text), spec->is_error);
 }
 

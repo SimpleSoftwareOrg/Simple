@@ -372,13 +372,13 @@ static void emit_pending_item(ev_out *out, const publications_book *book, const 
                                           .call = item->call, .attempt = item->attempt,
                                           .channel = item->channel, .actor = item->actor};
         memcpy(flight.pub_id, item->pub_id, EDITORIAL_ID_BYTES);
-        (void)publications_emit_pub_in_flight(out, &flight);
+        publications_emit_pub_in_flight(out, &flight);
     } else if (item->op_kind == PUBLICATIONS_OP_UNKNOWN) {
         editorial_pub_unknown unknown = {.call_seq = item->call_seq, .next_check_utc = item->time_utc,
                                          .http_status = item->http_status, .channel = item->channel,
                                          .reason = item->reason};
         memcpy(unknown.pub_id, item->pub_id, EDITORIAL_ID_BYTES);
-        (void)publications_emit_pub_unknown(out, &unknown);
+        publications_emit_pub_unknown(out, &unknown);
     } else if (item->op_kind == PUBLICATIONS_OP_LIVE || item->op_kind == PUBLICATIONS_OP_FAILED ||
                item->op_kind == PUBLICATIONS_OP_WAIT) {
         emit_pending_tail(out, book, item);

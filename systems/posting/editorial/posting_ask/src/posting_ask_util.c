@@ -11,7 +11,7 @@ void posting_ask_emit_reply(const posting_ask_run *run, const posting_ask_answer
     if (tail == NULL) return;
     if (spec->tail_bytes > 0 && spec->tail != NULL) memcpy(tail, spec->tail, spec->tail_bytes);
     ev_commit(run->out);
-    (void)posting_ask_emit_posting_audited(run->out, &audited);
+    posting_ask_emit_posting_audited(run->out, &audited);
 }
 
 void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint8_t outcome, uint8_t reason) {
@@ -25,9 +25,7 @@ void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint
 void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_id, uint8_t reason,
                                const posting_view_buf *words) {
     posting_ask_answer_spec spec = {.post_id = post_id, .outcome = POSTING_OUTCOME_REFUSED,
-                                    .audit_outcome = POSTING_AUDIT_REFUSED, .reason = reason, .tail = words->data};
-    if (words->overflow || !posting_values_narrow_u16(words->used, &spec.tail_bytes)) {
-        spec.tail_bytes = 0u;
-    }
+                                    .audit_outcome = POSTING_AUDIT_REFUSED, .reason = reason};
+    answer_fact_take_words(&spec, words);
     posting_ask_emit_reply(run, &spec);
 }

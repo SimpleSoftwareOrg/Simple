@@ -7,14 +7,14 @@
 static void refuse(const buslink_arrived *event, uint8_t reason, ev_out *out) {
     const buslink_refused refused = {.list = event->list, .system = event->system, .kind = event->kind, .seq = event->seq,
                                      .writer = event->writer, .bytes = event->bytes, .reason = reason};
-    (void)buslink_emit_refused(out, &refused);
+    buslink_emit_refused(out, &refused);
 }
 
 static void tell_the_hole(const buslink_ways *state, const buslink_arrived *event, ev_out *out) {
     const buslink_way *way = buslink_way_of(state, event->list, event->system);
     const buslink_hole hole = {.list = event->list, .system = event->system, .last = way == NULL ? 0 : way->last,
                                .before = event->before, .seq = event->seq};
-    if (way == NULL || way->hole_told == 0) (void)buslink_emit_hole(out, &hole);
+    if (way == NULL || way->hole_told == 0) buslink_emit_hole(out, &hole);
 }
 
 static uint16_t slot_of(const ev_view *view, uint16_t kind) {

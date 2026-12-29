@@ -26,13 +26,13 @@ static void page_run_ask(const page_run_who *who, const page_run_next *next, ev_
         asked.at_x = next->spot.point_x;
         asked.at_y = next->spot.point_y;
     }
-    (void)page_run_emit_work_page_asked(out, &asked);
+    page_run_emit_work_page_asked(out, &asked);
 }
 
 static void page_run_pause(const page_run_who *who, const page_run_next *next, ev_out *out) {
     work_page_moved moved = {.run_id = who->run_id, .state = next->page_state, .part = next->part};
     moved.step_index = run_u16_of(next->step_index);
-    (void)page_run_emit_work_page_moved(out, &moved);
+    page_run_emit_work_page_moved(out, &moved);
 }
 
 static void page_run_let_go(const page_run_who *who, uint8_t page_state, ev_out *out) {
@@ -40,26 +40,26 @@ static void page_run_let_go(const page_run_who *who, uint8_t page_state, ev_out 
     if (who->state->ending != 0u) {
         wanted.request_num = who->state->open_num;
     }
-    (void)page_run_emit_work_page_release_wanted(out, &wanted);
+    page_run_emit_work_page_release_wanted(out, &wanted);
 }
 
 static void page_run_write_link(const page_run_who *who, ev_out *out) {
     work_page_link_wanted wanted = {.request_num = who->state->last_num + 1u, .run_id = who->run_id};
     memcpy(wanted.plan_hash, who->plan_hash, sizeof wanted.plan_hash);
     memcpy(wanted.site_hash, who->site_hash, sizeof wanted.site_hash);
-    (void)page_run_emit_work_page_link_wanted(out, &wanted);
+    page_run_emit_work_page_link_wanted(out, &wanted);
 }
 
 static void page_run_press_start(const page_run_who *who, const page_run_next *next, ev_out *out) {
     work_guest_key_wanted wanted = {.key_code = GUEST_KEY_HOME, .site_id = who->site_id, .modifiers = GUEST_MOD_ALT};
     page_run_pause(who, next, out);
-    (void)page_run_emit_guest_key_wanted(out, &wanted);
+    page_run_emit_guest_key_wanted(out, &wanted);
 }
 
 static void page_run_click(const page_run_who *who, const page_run_next *next, ev_out *out) {
     work_guest_click_wanted wanted = {.pos_x = next->spot.point_x, .pos_y = next->spot.point_y, .site_id = who->site_id, .button = PAGE_RUN_BUTTON_LEFT};
     page_run_pause(who, next, out);
-    (void)page_run_emit_guest_click_wanted(out, &wanted);
+    page_run_emit_guest_click_wanted(out, &wanted);
 }
 
 static void page_run_say_stopped(const page_run_who *who, const page_run_next *next, ev_out *out) {
@@ -73,7 +73,7 @@ static void page_run_say_stopped(const page_run_who *who, const page_run_next *n
         stopped.question = state->open_num != 0u ? page_run_question(state->page_state) : 0u;
         stopped.screen = state->steps[state->step_index].screen;
     }
-    (void)page_run_emit_work_page_stopped(out, &stopped);
+    page_run_emit_work_page_stopped(out, &stopped);
 }
 
 static void page_run_end(const page_run_who *who, run_plan_stop spec, ev_out *out) {
@@ -83,7 +83,7 @@ static void page_run_end(const page_run_who *who, run_plan_stop spec, ev_out *ou
     memcpy(ctx.pub_id, who->pub_id, sizeof ctx.pub_id);
     uint16_t last_step = who->state->active != 0u ? who->state->step_index : 0u;
     run_plan_run_ended_for_stop(&ctx, last_step, spec, &ended);
-    (void)page_run_emit_work_run_ended(out, &ended);
+    page_run_emit_work_run_ended(out, &ended);
 }
 
 static void page_run_stop(const page_run_who *who, const page_run_next *next, ev_out *out) {

@@ -19,7 +19,7 @@ static void start(const signin_pace *pace, uint8_t reason, ev_out *out) {
     want.operation = SIGNIN_FETCH_OPERATION;
     want.budget_ms = SIGNIN_FETCH_BUDGET_MS;
     want.attempts_max = SIGNIN_FETCH_ATTEMPTS;
-    (void)fetch_emit_want(out, &want);
+    fetch_emit_want(out, &want);
 }
 
 void fetch_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

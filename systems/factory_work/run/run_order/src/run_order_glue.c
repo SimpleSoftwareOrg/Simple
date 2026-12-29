@@ -178,20 +178,18 @@ bool run_order_emit_reached(ev_out *out, const run_limits_reached *event) {
     return true;
 }
 
-bool run_order_emit_brief(ev_out *out, const run_brief_wanted *event) {
+void run_order_emit_brief(ev_out *out, const run_brief_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_BRIEF_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_order_emit_stop(ev_out *out, const run_container_stop *event) {
+void run_order_emit_stop(ev_out *out, const run_container_stop *event) {
     unsigned char *payload = ev_reserve(out, RUN_CONTAINER_STOP, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_order_emit_publish(ev_out *out, const run_publish_wanted *event, uint32_t tail_bytes) {
@@ -201,18 +199,16 @@ unsigned char *run_order_emit_publish(ev_out *out, const run_publish_wanted *eve
     return payload + sizeof *event;
 }
 
-bool run_order_emit_discard(ev_out *out, const run_discard_wanted *event) {
+void run_order_emit_discard(ev_out *out, const run_discard_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_DISCARD_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_order_emit_issues(ev_out *out, const run_issues_wanted *event) {
+void run_order_emit_issues(ev_out *out, const run_issues_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_ISSUES_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

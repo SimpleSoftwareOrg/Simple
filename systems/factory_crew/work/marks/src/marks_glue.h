@@ -59,7 +59,7 @@ __attribute__((warn_unused_result)) int64_t marks_safe_time(const ev_head *head)
 __attribute__((warn_unused_result)) const marks_book *marks_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *marks_emit_exam_done(ev_out *out, const crew_exam_done *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *marks_emit_role_set(ev_out *out, const crew_role_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool marks_emit_answered(ev_out *out, const crew_answered *event);
+void marks_emit_answered(ev_out *out, const crew_answered *event);
 
 __attribute__((warn_unused_result)) uint8_t marks_ask_role(const marks_turn *turn, const marks_request *request, uint64_t *made);
 __attribute__((warn_unused_result)) uint8_t marks_ask_exam(const marks_turn *turn, const marks_request *request, uint64_t *made);

@@ -97,12 +97,11 @@ unsigned char *form_setup_emit_image(ev_out *out, const editorial_image_form_set
     return payload + sizeof *event;
 }
 
-bool form_setup_emit_audited(ev_out *out, const editorial_setup_audited *event) {
+void form_setup_emit_audited(ev_out *out, const editorial_setup_audited *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SETUP_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *form_setup_emit_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

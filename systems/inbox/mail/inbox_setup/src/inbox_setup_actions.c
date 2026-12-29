@@ -276,7 +276,7 @@ static void inbox_setup_exec_erase(inbox_setup_run *run, const uint8_t thread_id
     if (!already) {
         mail_thread_erased erased = {.erased_utc = run->now_utc, .person = run->caller.person};
         memcpy(erased.thread_id, thread_id, MAIL_ID_BYTES);
-        (void)inbox_setup_emit_thread_erased(run->out, &erased);
+        inbox_setup_emit_thread_erased(run->out, &erased);
     }
     swept = inbox_setup_sweep_thread(run, thread_id);
     run->viewed->items = swept;

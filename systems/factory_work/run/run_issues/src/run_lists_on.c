@@ -63,7 +63,7 @@ void run_lists_take_exited(const ev_view *view, const proc_exited *event, ev_out
     check.length = slot->output_bytes;
     memcpy(check.hash, slot->output, sizeof check.hash);
     if (why != 0u) send_empty(out, slot, RUN_LIST_FAILED, why);
-    else (void)run_issues_emit_check(out, &check);
+    else run_issues_emit_check(out, &check);
 }
 
 void run_issues_on_check(const ev_view *view, const ev_head *head, const run_list_check *event, ev_out *out) {

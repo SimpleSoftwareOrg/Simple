@@ -98,5 +98,5 @@ void mail_link_on_call_asked(const ev_view *view, const ev_head *head,
         .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs,
         .scratch = scratch_bytes < sizeof *scratch ? NULL : scratch};
     mail_link_run_call(&run, &work, view);
-    (void)mail_link_emit_viewed(out, &viewed);
+    mail_link_emit_viewed(out, &viewed);
 }

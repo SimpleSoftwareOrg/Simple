@@ -56,7 +56,7 @@ void knowhow_ask_restore(const knowhow_ask_run *run) {
     wanted = (knowhow_version_wanted){.ticket = run->call->ticket, .article = number, .version = version->number,
                                       .bytes = knowhow_keep_total(version->sizes)};
     memcpy(wanted.hash, version->hash, sizeof wanted.hash);
-    (void)knowhow_ask_emit_version_wanted(run->out, &wanted);
+    knowhow_ask_emit_version_wanted(run->out, &wanted);
 }
 
 static void copy_parts(unsigned char *tail, const knowhow_keep_parts *parts) {
@@ -83,7 +83,7 @@ static void restore_now(const knowhow_ask_run *run, const knowhow_version_wanted
     copy_parts(tail, &shown->parts);
     ev_commit(run->out);
     memcpy(stored.hash, old->hash, sizeof stored.hash);
-    if (!knowhow_ask_emit_body_stored(run->out, &stored)) return;
+    knowhow_ask_emit_body_stored(run->out, &stored);
     knowhow_ask_reply(run->out, event->ticket.conn, &reply);
 }
 

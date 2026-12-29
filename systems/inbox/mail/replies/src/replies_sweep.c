@@ -84,7 +84,7 @@ static void emit_removed_reply_item(const mail_reply_removal_item *item, int64_t
     fact.removed_utc = now_utc;
     fact.channel = item->channel;
     fact.reason = item->reason;
-    (void)replies_emit_mail_message_removed(out, &fact);
+    replies_emit_mail_message_removed(out, &fact);
 }
 
 static void emit_slot_removed(const mail_reply_slot *item, int64_t now_utc, uint8_t reason, ev_out *out) {

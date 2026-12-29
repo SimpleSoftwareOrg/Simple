@@ -14,10 +14,10 @@
 __attribute__((warn_unused_result)) const resv_book *resv_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *resv_emit_set(ev_out *out, const reservations_core *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *resv_emit_text_set(ev_out *out, const reservations_text_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool resv_emit_cancelled_at(ev_out *out, const reservations_cancelled *event);
-__attribute__((warn_unused_result)) bool resv_emit_removed(ev_out *out, const reservations_removal *event);
-__attribute__((warn_unused_result)) bool resv_emit_changed_outside(ev_out *out, const reservations_outside *event);
-__attribute__((warn_unused_result)) bool resv_emit_applied(ev_out *out, const reservations_outcome *event);
+void resv_emit_cancelled_at(ev_out *out, const reservations_cancelled *event);
+void resv_emit_removed(ev_out *out, const reservations_removal *event);
+void resv_emit_changed_outside(ev_out *out, const reservations_outside *event);
+void resv_emit_applied(ev_out *out, const reservations_outcome *event);
 __attribute__((warn_unused_result)) bool resv_emit_failed(ev_out *out, const reservations_outcome *event);
 __attribute__((warn_unused_result)) bool resv_emit_rejected(ev_out *out, const reservations_rejected *event);
 

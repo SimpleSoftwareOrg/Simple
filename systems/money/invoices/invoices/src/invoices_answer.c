@@ -22,10 +22,6 @@ bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts
     return true;
 }
 
-void invoices_answer_list(ev_out *out, const invoices_answered_list *answer) {
-    if (!invoices_emit_answered_list(out, answer)) return;
-}
-
 static bool invoices_file_texts_fit(const invoices_texts *texts) {
     if (texts == NULL || texts->count != INVOICES_FILE_TEXTS) return false;
     return texts->part[0].len <= INVOICES_PATH_MAX && texts->part[1].len <= INVOICES_DRIVE_ID_MAX;

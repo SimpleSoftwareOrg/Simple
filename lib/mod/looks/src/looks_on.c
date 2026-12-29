@@ -42,5 +42,5 @@ void looks_on_asked(const ev_view *view, const ev_head *head, const looks_asked 
     looks_noted noted = {.asked = head->seq, .tap = event->tap, .event = event->event, .person = event->person,
                          .system = event->system, .kind = event->kind, .why = event->why};
     noted.answer = answer_to(view, event, head->time_us);
-    (void)looks_emit_noted(out, &noted);
+    looks_emit_noted(out, &noted);
 }

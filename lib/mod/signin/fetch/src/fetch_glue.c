@@ -237,12 +237,11 @@ bool fetch_emit_fetch_status(ev_out *out, const signin_fetch_status *event) {
     return true;
 }
 
-bool fetch_emit_want(ev_out *out, const outcall_want *event) {
+void fetch_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, FETCH_SLOT_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *fetch_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {

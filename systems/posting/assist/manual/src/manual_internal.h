@@ -39,9 +39,9 @@ void manual_manual_on_clock_wake(void *state, const ev_head *head, const clock_w
 
 __attribute__((warn_unused_result)) const posting_content_state *manual_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) const manual_state *manual_read_state(const ev_view *view);
-__attribute__((warn_unused_result)) bool manual_emit_opened(ev_out *out, const assist_manual_opened *event);
-__attribute__((warn_unused_result)) bool manual_emit_alerted(ev_out *out, const assist_manual_alerted *event);
-__attribute__((warn_unused_result)) bool manual_emit_rejected(ev_out *out, const assist_rejected *event);
+void manual_emit_opened(ev_out *out, const assist_manual_opened *event);
+void manual_emit_alerted(ev_out *out, const assist_manual_alerted *event);
+void manual_emit_rejected(ev_out *out, const assist_rejected *event);
 void manual_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out);
 void manual_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 

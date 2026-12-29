@@ -188,5 +188,5 @@ void invoices_on_correct(const ev_view *view, const ev_head *head, const invoice
     answer = invoices_list_answer(&event->call, event->invoice, problem);
     answer.given = event->fields;
     answer.flags = flags;
-    invoices_answer_list(out, &answer);
+    invoices_emit_answered_list(out, &answer);
 }

@@ -11,7 +11,7 @@ static void site_rest_emit_allowed(const work_run_wanted *event, ev_out *out) {
     memcpy(allowed.content_hash, event->content_hash, WORK_HASH_BYTES);
     allowed.site_id = event->site_id;
     allowed.flags = event->flags;
-    (void)site_rest_emit_start_allowed(out, &allowed);
+    site_rest_emit_start_allowed(out, &allowed);
 }
 
 void site_rest_on_run_wanted(const ev_view *view, const ev_head *head,
@@ -33,7 +33,7 @@ void site_rest_on_run_wanted(const ev_view *view, const ev_head *head,
     refused.run_id = decision.run_id;
     refused.reason = decision.reason;
     refused.stop_reason = decision.stop_reason;
-    (void)site_rest_emit_work_site_start_refused(out, &refused);
+    site_rest_emit_work_site_start_refused(out, &refused);
 }
 
 static void site_rest_maybe_emit_person(const site_rest_state *state,
@@ -52,7 +52,7 @@ static void site_rest_maybe_emit_person(const site_rest_state *state,
     emitted = *candidate;
     emitted.rest_until_us = rest_s > 0u ?
         site_rest_add_sec_sat(candidate->rest_until_us, rest_s) : 0;
-    (void)site_rest_emit_work_person_needed(out, &emitted);
+    site_rest_emit_work_person_needed(out, &emitted);
 }
 
 void site_rest_on_run_ended(const ev_view *view, const ev_head *head,
@@ -116,5 +116,5 @@ void site_rest_on_site_cleared(const ev_view *view, const ev_head *head,
     refused.person_id = event->person_id;
     refused.reason = problem;
     refused.stop_reason = event->stop_reason > WORK_STOP_MAX ? 0u : event->stop_reason;
-    (void)site_rest_emit_work_site_clear_refused(out, &refused);
+    site_rest_emit_work_site_clear_refused(out, &refused);
 }

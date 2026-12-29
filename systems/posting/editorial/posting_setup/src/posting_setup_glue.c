@@ -212,12 +212,11 @@ unsigned char *posting_setup_emit_image_base_set(ev_out *out, const editorial_im
     return payload + sizeof *event;
 }
 
-bool posting_setup_emit_missed_limit_set(ev_out *out, const editorial_missed_limit_set *event) {
+void posting_setup_emit_missed_limit_set(ev_out *out, const editorial_missed_limit_set *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_MISSED_LIMIT_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool posting_setup_emit_planning_window_set(ev_out *out, const editorial_planning_window_set *event) {
@@ -306,20 +305,18 @@ bool posting_setup_emit_rule_slot_rem(ev_out *out, const editorial_rule_slot_rem
     return true;
 }
 
-bool posting_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event) {
+void posting_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SETUP_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool posting_setup_emit_setup_show_wanted(ev_out *out, const editorial_setup_show_wanted *event) {
+void posting_setup_emit_setup_show_wanted(ev_out *out, const editorial_setup_show_wanted *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SETUP_SHOW_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *posting_setup_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes) {
@@ -329,12 +326,11 @@ unsigned char *posting_setup_emit_io_blob_part(ev_out *out, const io_blob_part *
     return payload + sizeof *event;
 }
 
-bool posting_setup_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
+void posting_setup_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_IO_BLOB_CLOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *posting_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

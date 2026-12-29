@@ -125,7 +125,7 @@ void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t tas
 
 void run_result_send_failed(ev_out *out, uint64_t run_id, uint8_t why) {
     run_patch_failed failed = {.run_id = run_id, .step = RUN_PATCH_LAST_STEP, .reason = why};
-    (void)run_result_emit_failed(out, &failed);
+    run_result_emit_failed(out, &failed);
 }
 
 static void send_ready(ev_out *out, const run_patch_ready *ready, const void *rows) {
@@ -152,7 +152,7 @@ void run_result_send_check(ev_out *out, const run_result_slot *slot) {
                              .has_report = run_result_report_kept(slot) ? 1u : 0u};
     memcpy(check.patch, slot->hash[RUN_RESULT_OUT], RUN_RESULT_HASH);
     if (check.has_report != 0u) memcpy(check.report, slot->hash[RUN_RESULT_ERR], RUN_RESULT_HASH);
-    (void)run_result_emit_check(out, &check);
+    run_result_emit_check(out, &check);
 }
 
 void run_result_send_read(ev_out *out, const run_patch_check *asked, const patch_sum *sum, uint8_t verdict) {

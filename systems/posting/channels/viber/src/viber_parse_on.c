@@ -243,5 +243,5 @@ void viber_on_answered(const ev_view *evview, const ev_head *head, const outcall
         viber_parse_body(body, scratch_room, &work->parsed);
         emit_viber_refusal(evout, slot, &result, work);
     }
-    (void)viber_emit_result(evout, &result);
+    viber_emit_result(evout, &result);
 }

@@ -24,7 +24,7 @@ static void ask(const viva_sync_sync *sync, const viva_started *started, ev_out 
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!viva_sync_emit_started(out, started)) return;
     viva_sync_after_started(out, started);
-    (void)viva_sync_emit_want(out, &want);
+    viva_sync_emit_want(out, &want);
 }
 
 void viva_sync_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

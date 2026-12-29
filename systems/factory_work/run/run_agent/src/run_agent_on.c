@@ -37,7 +37,7 @@ static bool run_agent_has_room(run_agent_pass *pass, uint32_t *sent, uint32_t mo
 static void run_agent_send_step(run_agent_pass *pass, const agent_line *line, ev_out *out) {
     run_agent_step event = {.run_id = pass->run_id, .step = pass->tally.steps, .chunk = line->chunk, .offset = line->offset};
     if (!run_agent_has_room(pass, &pass->steps_sent, RUN_AGENT_MOST_STEPS)) return;
-    (void)run_agent_emit_step(out, &event);
+    run_agent_emit_step(out, &event);
 }
 
 static void run_agent_send_tool(run_agent_pass *pass, const agent_line *line, ev_out *out) {
@@ -45,7 +45,7 @@ static void run_agent_send_tool(run_agent_pass *pass, const agent_line *line, ev
                             .state = line->tool_state};
     if (!run_agent_has_room(pass, &pass->tools_sent, RUN_AGENT_MOST_TOOLS)) return;
     memcpy(event.name, line->tool, sizeof event.name);
-    (void)run_agent_emit_tool(out, &event);
+    run_agent_emit_tool(out, &event);
 }
 
 static void run_agent_send_usage(run_agent_pass *pass, const agent_line *line, ev_out *out) {
@@ -53,7 +53,7 @@ static void run_agent_send_usage(run_agent_pass *pass, const agent_line *line, e
                              .cost_micro = line->cost_micro};
     if (!run_agent_has_room(pass, &pass->usages_sent, RUN_AGENT_MOST_USAGES)) return;
     memcpy(event.tokens, line->tokens, sizeof event.tokens);
-    (void)run_agent_emit_usage(out, &event);
+    run_agent_emit_usage(out, &event);
 }
 
 static void run_agent_line_out(run_agent_pass *pass, const agent_line *line, ev_out *out) {
@@ -138,7 +138,7 @@ static void run_agent_end_run(const ev_view *view, uint64_t run_id, const run_ag
     pass = run_agent_pass_open(out, &agents->slots[index]);
     if (pass == NULL) return;
     event = run_agent_close(pass, &agents->slots[index], end);
-    (void)run_agent_emit_ended(out, &event);
+    run_agent_emit_ended(out, &event);
 }
 
 static uint8_t run_agent_signal_of(int32_t signal) {
