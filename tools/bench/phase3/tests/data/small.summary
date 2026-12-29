@@ -140,7 +140,7 @@ kind venue people.named 8196 1 d1c7b143769a91b4
 kind venue people.seed_next 8201 1 6671162803ebbdc9
 kind venue people.update 8193 1 b41fb3791bb4c44c
 kind venue rt.started 0001 1 ddbf34fbcf0ec05d
-open 1 63e21dad68d86b84
+open 1 438420213515b3b8
 row 01.1 tool 0000 list_upcoming_events 2 ec5d76d5ba27af08
 row 01.1 tool 0001 find_events 2 54f26c924fe73a4c
 row 01.1 tool 0002 list_series 2 dc0693c6e3cb6055
@@ -597,7 +597,7 @@ row 07.1 tool 0021 posting_clear 2 937edc7d6d195eb8
 row 07.1 tool 0022 posting_compose 2 208658b3f5b6027e
 row 07.1 tool 0023 posting_resolve 2 0068f8e163def99d
 row 07.2 tool 0000 posting_chan_setup_show 2 f950413bc0258c1e
-row 07.2 tool 0001 posting_switch_set 2 abe72af8e73a96b2
+row 07.2 tool 0001 posting_switch_set 2 dff02a447ff2c517
 row 07.2 tool 0002 posting_watch_set 2 9a80e6e0423c5267
 row 07.2 tool 0003 posting_status 2 b670e6dbf3987d2a
 row 07.2 tool 0004 posting_keys 2 be5e945f9c4e2e08

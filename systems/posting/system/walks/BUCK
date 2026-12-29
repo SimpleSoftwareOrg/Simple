@@ -700,3 +700,37 @@ c_test(
         "//systems/posting/shared/posting_keys:posting_keys",
     ],
 )
+
+c_test(
+    name = "posting_switch_source_story_test",
+    srcs = [
+        "tests/posting_switch_source_print.c",
+        "tests/posting_switch_source_proof.c",
+        "tests/posting_switch_source_stories.c",
+        "tests/posting_switch_source_story.c",
+        "tests/posting_switch_source_story_test.c",
+        "tests/posting_walk_judge.c",
+    ],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/rt/rawfile:rawfile",
+        "//systems/posting/editorial/switch_source:switch_source",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+
+c_test(
+    name = "posting_switch_source_test",
+    srcs = [
+        "tests/posting_switch_source_print.c",
+        "tests/posting_switch_source_proof.c",
+        "tests/posting_switch_source_stories.c",
+        "tests/posting_switch_source_test.c",
+        "tests/posting_switch_source_wait.c",
+        "tests/posting_walk_judge.c",
+    ],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/rt/rawfile:rawfile",
+        "//systems/posting/editorial/switch_source:switch_source",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)

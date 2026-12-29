@@ -66,10 +66,14 @@ static bool way_is_plain(void) {
     return posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says("Goes out\"") && !page_kit_says("Planned for");
 }
 
+static bool way_runs_again(const char *again) {
+    return posts_kit_call(again) && posts_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true");
+}
+
 static void way_check_comes_and_goes(ctest_t *test, const way_row *row) {
     CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
     CHECK(test, posts_kit_call(row->off) && way_row_says(row));
-    CHECK(test, posts_kit_call(row->again) && way_is_plain());
+    CHECK(test, way_runs_again(row->again) && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 

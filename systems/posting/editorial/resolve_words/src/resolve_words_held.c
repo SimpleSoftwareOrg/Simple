@@ -18,6 +18,6 @@ void resolve_words_put_held(posting_view_buf *buf, const resolve_words_deletion 
     posting_view_buf_cstr(buf, ". Delete it there by hand, then ");
     resolve_words_put_gone_call(buf, told->gone_pub_id);
     posting_view_buf_cstr(buf, " Or let the channel run again with ");
-    posting_view_buf_cstr(buf, told->is_disabled != 0 ? "`channel_set`" : "`switch_set`");
+    posting_view_buf_cstr(buf, told->is_disabled != 0 ? "`channel_set`, then `switch_set`" : "`switch_set`");
     posting_view_buf_cstr(buf, RUN_AGAIN);
 }

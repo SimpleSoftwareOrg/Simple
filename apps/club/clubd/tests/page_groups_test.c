@@ -76,11 +76,11 @@ static void t_an_owner_sees_a_new_group_wait(ctest_t *test) {
 
 static void t_an_owner_sees_why_a_new_group_was_refused(ctest_t *test) {
     static const char *const refused[] = {"### Waiting for the till", "New group", "Refused by the till", "No room for it"};
-    static const char *const staff[] = {"Ciders", "Not in the till yet"};
     CHECK(test, till_kit_club(GROUPS_ON) && groups_ask(GROUPS_ADD, "/add-sale-item-group"));
     CHECK(test, groups_say("page01", refused, 4) && !page_kit_says("New name"));
     CHECK(test, groups_after_a_restart("page01"));
-    CHECK(test, groups_say("page02", staff, 2) && groups_silent(groups_refusal, 5));
+    CHECK(test, groups_say("page02", (const char *const[]){"Beer"}, 1) && groups_silent(groups_refusal, 5));
+    CHECK(test, groups_silent((const char *const[]){"Ciders", "Not in the till yet"}, 2));
 }
 
 static void t_a_refused_name_is_told_to_owners_and_never_to_staff(ctest_t *test) {

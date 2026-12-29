@@ -6,6 +6,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
@@ -27,13 +28,14 @@ typedef struct posting_setup_facts {
 typedef struct posting_setup_switch {
     const posting_setup_facts *from;
     int64_t now_us;
-    uint8_t channel, is_off, said_before, said_after, reserved[4];
+    uint8_t channel, is_shut, said_before, said_after, reserved[4];
 } posting_setup_switch;
 
 uint32_t posting_setup_switch_posts(const posting_setup_switch *facts);
 uint32_t posting_setup_switch_count_due(const posting_setup_switch *facts);
 void posting_setup_switch_put_time(posting_view_buf *buf, const rules_state *rules, int64_t utc);
 void posting_setup_switch_put_going(posting_view_buf *buf, const posting_setup_switch *facts);
+void posting_setup_switch_put_first(posting_view_buf *buf, const posting_setup_switch *facts, const posting_out_first *first);
 void posting_setup_switch_put_staying(posting_view_buf *buf, const posting_setup_switch *facts);
 void posting_setup_switch_put_answer(posting_view_buf *buf, const posting_setup_switch *facts);
 void posting_setup_impact_put(posting_view_buf *buf, const posting_setup_facts *facts, const rules_state *after,

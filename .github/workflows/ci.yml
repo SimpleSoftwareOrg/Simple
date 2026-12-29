@@ -179,6 +179,8 @@ jobs:
           .github/ci/setup.sh
           .github/ci/image.sh
           echo "set up in $((SECONDS - start)) s"
+      - name: The files that no leg reads are not there, so that none can (.github/ci/checks-only-away.sh)
+        run: .github/ci/checks-only-away.sh
       - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
         env:
           MODE: ${{ matrix.mode }}
@@ -308,6 +310,9 @@ jobs:
       - name: The club's page script in node, its presses, their notes and the emoji file (apps/club/clubd/tests/club_js_*_test.mjs)
         if: env.TESTED != 'true'
         run: for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
+      - name: The tables of the club's screens are those of their sources (tools/screenblocks.py check; apps/club/face/blocks and standard)
+        if: env.TESTED != 'true'
+        run: python3 -I -B tools/screenblocks.py check
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -359,7 +364,7 @@ jobs:
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |
-          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/local.buckconfig .buckconfig .gitmodules gate; then
+          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt .github/ci/local.buckconfig .buckconfig .gitmodules gate; then
             echo "nothing the selection rests on changed"
           else .github/ci/select-test.sh; fi
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
@@ -478,6 +483,8 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
+      - name: The files that no leg reads are not there, so that none can (.github/ci/checks-only-away.sh)
+        run: .github/ci/checks-only-away.sh
       - name: Load addresses fixed, so that a seed gives one verdict (only on a hosted runner, thrown away after the job; .github/ci/addresses.sh)
         if: runner.environment == 'github-hosted'
         env:

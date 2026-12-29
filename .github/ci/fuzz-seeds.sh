@@ -3,7 +3,7 @@
 # order of SELECTED: the most, from 5 down to 1, with which no job of fuzz-cut.sh takes over FUZZ_EXTRA (120) seconds longer by the clock
 # than the longest job of the same selection with one seed each. A target whose one run takes longer than FUZZ_EXTRA always gets one seed,
 # and so does every target when all are selected. The time of a job is calculated: seed 1 of all its targets on 4 processors, then the other
-# seeds; neither part is shorter than its longest run. A target without measured seconds counts their mean, as in fuzz-cut.sh.
+# seeds; neither part is shorter than its longest run. A target without measured seconds, or with no number there, counts their mean, as in fuzz-cut.sh.
 set -euo pipefail
 export LC_ALL=C
 [ $# = 4 ] || { echo "usage: .github/ci/fuzz-seeds.sh ALL SELECTED SHARDS SECONDS" >&2; exit 2; }
@@ -11,14 +11,14 @@ here="$(dirname "${BASH_SOURCE[0]}")"
 all="$1" selected="$2" shards="$3" seconds="$4" extra="${FUZZ_EXTRA:-120}"
 table() { # table SEEDS: SELECTED with SEEDS for each target that is short enough
   awk -F'\t' -v seeds="$1" -v extra="$extra" '
-    input == "seconds" { known[$1] = $2; sum += $2; count++; next }
+    input == "seconds" { if ($2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000) { known[$1] = $2; sum += $2; count++ } next }
     $0 != "" { time = ($1 in known) ? known[$1] : (count ? sum / count : 0); print $1 "\t" (time > extra ? 1 : seeds) }' \
     input=seconds "$seconds" input=selected "$selected"
 }
 longest() { # longest TABLE: calculated seconds of the longest job
   "$here/fuzz-cut.sh" "$all" "$1" "$shards" "$seconds" | awk -F'\t' '
     function part(work, floor) { work = work / 4; return work > floor ? work : floor }
-    input == "seconds" { known[$1] = $2; sum += $2; count++; next }
+    input == "seconds" { if ($2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000) { known[$1] = $2; sum += $2; count++ } next }
     input == "table" { seeds[$1] = $2; next }
     { time = ($2 in known) ? known[$2] : (count ? sum / count : 0); first[$1] += time; if (time > top[$1]) top[$1] = time
       more = seeds[$2] - 1; rest[$1] += time * more; if (more > 0 && time > next_top[$1]) next_top[$1] = time }

@@ -25,12 +25,17 @@ static bool money_night_sold(const face_day_from *from, const face_day_ask *ask,
     return face_sold_door(&sold, &from->scratch->door_sold);
 }
 
+static view_costs_sheet_read money_costs(const face_day_from *from, int32_t night) {
+    return (view_costs_sheet_read){.book = from->state(from->context, "money.costs", sizeof(costs_book)),
+                                   .venue = from->state(from->context, "money.venue", sizeof(money_venue_venue)),
+                                   .sales = from->state(from->context, "money.sales_shared", sizeof(money_sales_shared_sales)),
+                                   .scratch = &from->scratch->costs, .night = night};
+}
+
 static bool money_night_costs(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
-    view_costs_sheet_read read = {.book = from->state(from->context, "money.costs", sizeof(costs_book)),
-                                  .venue = from->state(from->context, "money.venue", sizeof(money_venue_venue)),
-                                  .sales = from->state(from->context, "money.sales_shared", sizeof(money_sales_shared_sales)),
-                                  .scratch = &from->scratch->costs};
-    if (!money_night(ask, &read.night)) return false;
+    int32_t night;
+    if (!money_night(ask, &night)) return false;
+    view_costs_sheet_read read = money_costs(from, night);
     return view_costs_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
@@ -40,12 +45,20 @@ static bool money_night_tips(const face_day_from *from, const face_day_ask *ask,
     return view_money_sheet_tips_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+static uint8_t money_before(const face_day_from *from, const face_day_ask *ask, const view_money_sheet_read *read) {
+    if (ask->costs_page) return VIEW_MONEY_SHEET_BEFORE_TOLD;
+    if (!read->way_to_costs || !view_money_sheet_is_before(read)) return VIEW_MONEY_SHEET_BEFORE_NOTHING;
+    view_costs_sheet_read costs = money_costs(from, read->night);
+    return view_costs_sheet_known(&costs) ? VIEW_MONEY_SHEET_BEFORE_COSTS : VIEW_MONEY_SHEET_BEFORE_NOTHING;
+}
+
 static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     view_money_sheet_read read = money_states(from, ask->now_utc);
     if (!money_night(ask, &read.night)) return false;
     face_sold_ask sold = {.context = from->context, .state = from->state, .night = read.night};
     read.costs_page = ask->costs && ask->costs_page && !ask->viewer;
     read.way_to_costs = ask->costs && !ask->costs_page && ask->lead && !ask->viewer;
+    read.before = money_before(from, ask, &read);
     read.lead = (read.costs_page || (ask->lead && !ask->viewer)) && face_sold_known(&sold);
     return view_money_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }

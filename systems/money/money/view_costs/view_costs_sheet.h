@@ -28,6 +28,7 @@ typedef struct view_costs_sheet_read {
 extern const ev_module view_costs_module;
 extern const rows_table view_costs_sheet_night_table;
 
+bool view_costs_sheet_known(const view_costs_sheet_read *read);
 bool view_costs_sheet_night_collect(const view_costs_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 #endif

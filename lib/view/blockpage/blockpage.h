@@ -76,6 +76,7 @@ typedef struct blockpage_entry {
     core_str_t address;
     core_str_t title;
     core_str_t icon;
+    core_str_t says;
     uint32_t badge;
     bool counts;
     uint8_t reserved[3];
@@ -201,7 +202,7 @@ typedef struct blockpage {
     bool open;
     bool has_body;
     bool body_foot;
-    uint8_t reserved[1];
+    bool pages_plain;
     const char *said;
     char stamp[BLOCKPAGE_STAMP];
     char surface[BLOCKPAGE_KEY];

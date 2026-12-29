@@ -68,7 +68,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
-| `systems/posting/channels/catalog` | 38-entry `posting.channels` catalog (kinds 8192..8229), lock file, codec contract, and tests |
+| `systems/posting/channels/catalog` | 39-entry `posting.channels` catalog (kinds 8192..8230), lock file, codec contract, and tests |
 | `systems/posting/channels/chan_picture` | `channels.picture`: asks the picture store whether a file was replaced since the yes |
 | `systems/posting/channels/chan_sends` | `channels.sends`: when the last send of a publication began |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |

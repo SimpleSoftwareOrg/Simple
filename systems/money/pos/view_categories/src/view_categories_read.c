@@ -38,23 +38,25 @@ static bool read_sells(const items_menu *menu, uint32_t group) {
     return items_category_describe(menu, group, &info) && info.on_sale > 0;
 }
 
-static size_t read_ordered(const items_menu *menu, uint32_t *groups, size_t count) {
+static size_t read_ordered(const view_categories_read *read, size_t count) {
+    uint32_t *groups = read->scratch->keys;
     size_t sold = 0;
     size_t idle = 0;
     for (size_t index = 0; index < count; index++) {
         uint32_t group = groups[index];
-        bool sells = read_sells(menu, group);
+        bool sells = read_sells(read->menu, group);
         groups[sells ? sold : POS_GROUPS_CAP + idle] = group;
         sold += sells ? 1 : 0;
         idle += sells ? 0 : 1;
     }
+    if (read->sold_only) return sold;
     for (size_t index = 0; index < idle; index++) groups[sold + index] = groups[POS_GROUPS_CAP + index];
     return count;
 }
 
 static size_t read_selected(const view_categories_read *read) {
     size_t count = view_categories_listed(read->menu, read->scratch->keys);
-    if (read->group == 0) return read_ordered(read->menu, read->scratch->keys, count);
+    if (read->group == 0) return read_ordered(read, count);
     for (size_t index = 0; index < count; index++) {
         if (read->scratch->keys[index] != read->group) continue;
         read->scratch->keys[0] = read->group;

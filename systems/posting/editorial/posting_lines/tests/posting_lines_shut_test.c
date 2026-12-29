@@ -41,8 +41,8 @@ static void t_shut_words_stand_behind_the_step(ctest_t *test) {
     CHECK(test, strstr(shut_todo(POSTING_SHUT_NO_KEY, POSTING_SENDS),
                        " do=call withdraw; at the end put the key for this channel in place on the server, until then") != NULL);
     CHECK(test, strstr(shut_todo(SHUT_ALL, POSTING_SENDS),
-                       "; at the end switch the channel on in its settings with channel_set and switch publishing on with switch_set"
-                       " and put the key for this channel in place on the server, until then nothing goes out there") != NULL);
+                       "; at the end switch the channel on in its settings with channel_set and put the key for this channel in place"
+                       " on the server and switch publishing on with switch_set, until then nothing goes out there") != NULL);
 }
 
 static const char *shut_unread(uint8_t more, bool is_step) {

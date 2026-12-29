@@ -111,5 +111,5 @@ void blockpage_head_words(blockpage_work *work) {
     }
     if (page->as_of.len == 0) return;
     head_data(work, "as_of", "As of ~", page->as_of);
-    head_data(work, "again", "As of ~. Read again", page->as_of);
+    head_data(work, "again", "As of ~. Load the page again", page->as_of);
 }

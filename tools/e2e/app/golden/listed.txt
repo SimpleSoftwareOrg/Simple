@@ -733,7 +733,7 @@ case listed
  \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
  \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, chat, quiet_from, quiet_to, local_day, term, event_id, due_utc.
  \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
- \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
+ \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped, leaves, from.
  \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
  \\u000a- desk_setup_show (posting_desk_setup_show): Show desk callers, site ids, lease length and playbooks without secrets. Arguments: channel.
  \\u000a- desk_caller_set (posting_desk_caller_set): Allow or revoke a desk caller person id (max 16 active). Arguments: person (required), enabled (required).
@@ -856,6 +856,8 @@ case listed
  "local_day":{"type":"integer","minimum":0,"maximum":84005,"description":"rule_set."},
  "term":{"type":"string","minLength":1,"maxLength":64,"description":"rule_set."},
  "old_publisher_stopped":{"type":"boolean","description":"switch_set."},
+ "leaves":{"type":"string","maxLength":16,"description":"switch_set."},
+ "from":{"type":"integer","minimum":1,"description":"switch_set."},
  "first_delay_s":{"type":"integer","minimum":60,"maximum":86400,"description":"watch_set."},
  "repeat_s":{"type":"integer","minimum":300,"maximum":604800,"description":"watch_set."},
  "watch_days":{"type":"integer","minimum":1,"maximum":90,"description":"watch_set."},

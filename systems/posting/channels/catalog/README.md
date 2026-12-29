@@ -50,6 +50,7 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 35 | 8227 | `channels.notice_ended` | 24 | none | 40 |
 | 36 | 8228 | `channels.picture_wanted` | 32 | none | 48 |
 | 37 | 8229 | `channels.picture_said` | 24 | none | 40 |
+| 38 | 8230 | `channels.switch_asked` | 40 | none | 56 |
 
 All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 Entry 33 (`channels.key_changed`) says what happened to one key of an outside service, never its value: fixed 32 B (`at_utc` i64,
@@ -64,6 +65,11 @@ is the number that the service names when the group has moved (else 0), for the 
 Entry 36 (`channels.picture_wanted`) asks whether the pictures of one publication were replaced since `since_utc`; entry 37
 (`channels.picture_said`) is the answer for the whole set: 1 same, 2 replaced, 3 missing, 4 silent. Neither carries an address.
 Service 7 and operation 17 belong to them.
+
+Entry 38 (`channels.switch_asked`) is the wish of an owner to switch a channel on: the call to answer, the person, the first line of the
+list to show and the code that the call gave (`has_code` 0: none; a code of another length is stored as zeros). It switches nothing on.
+`editorial` answers the call or writes `editorial.switch_agreed`. A `channels.switch_set` with person 4294967295
+(`CHANNELS_SWITCH_BY_THE_SETTINGS`) switched a channel off because it was disabled or given to people or the desk.
 
 Entry 34 (`channels.key_page`) carries the address of the page where keys are entered, 0..256 bytes of 0x21..0x7E
 (`channels_key_page_valid`); an empty address means that the page is off.

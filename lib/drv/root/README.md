@@ -57,7 +57,7 @@ LOCK_NB)`; the root calls no `open` of its own.
 
 1. Words (exit 2 on any odd word). 2. `secrets_load` of `--credentials` (directory and name split at the last
 `/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
-`root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
+`root_config.check` when it is not NULL: false prints `<program>: the start check found: <problem>` and exits 1
 before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
 `root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
 and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable

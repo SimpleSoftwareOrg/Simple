@@ -228,6 +228,7 @@ static void t_hand_and_back_at_once_sends_nothing_old(ctest_t *test) {
     CHECK(test, bench_queue_pub(1, 1, EDITORIAL_MODE_API));
     hand_mode(test, EDITORIAL_MODE_MANUAL);
     hand_mode(test, EDITORIAL_MODE_API);
+    CHECK(test, bench_set_switch(1, 1));
     CHECK(test, bench_queue_pub(2, 1, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
