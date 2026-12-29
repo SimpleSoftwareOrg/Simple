@@ -19,6 +19,8 @@ typedef struct loopbox {
     int64_t run;
     int64_t swept;
     int64_t stays;
+    int64_t from_ms;
+    uint64_t starts;
     loopcommand command;
     loopworld_answer answer;
     core_buf_t words;
@@ -42,6 +44,7 @@ typedef enum loopbox_next {
     LOOPBOX_STEP_SAYS_NO,
     LOOPBOX_STEP_NO_ANSWER,
     LOOPBOX_STEP_ENDED,
+    LOOPBOX_STEP_NEVER_BEGAN,
     LOOPBOX_STEP_BASE_NOT_GREEN
 } loopbox_next;
 

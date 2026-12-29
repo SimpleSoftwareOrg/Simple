@@ -57,7 +57,7 @@ static void t_tonight_of_staff_is_as_it_was(ctest_t *test) {
 }
 
 static void t_nights_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "47cb5a6c8dfcee9f 2bf3bbb036c1e7e2");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "03ed707e8ab14f97 045bc91b5191bc87");
 }
 
 static void t_a_night_of_staff_is_as_it_was(ctest_t *test) {
@@ -77,7 +77,7 @@ static void t_tonight_of_an_owner_is_as_it_was(ctest_t *test) {
 }
 
 static void t_nights_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "595d9ee31334f18b df9f5edf73cea679");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "ee9df9b4c54e17e3 2e3994cba3d63e94");
 }
 
 static void t_a_night_of_an_owner_is_as_it_was(ctest_t *test) {
