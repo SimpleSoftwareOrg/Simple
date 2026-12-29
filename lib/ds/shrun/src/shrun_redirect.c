@@ -3,10 +3,11 @@
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 static bool say_error(shrun *run, const shrun_frame *frame, core_str_t name, const char *why) {
-    const core_str_t parts[] = {name, core_str_from_cstr(": "), core_str_from_cstr(why), core_str_from_cstr("\n")};
-    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
-        if (!shrun_write_sink(run, frame->sinks[1], parts[index])) break;
-    }
+    int8_t sink = frame->sinks[1];
+    if (!shrun_write_sink(run, sink, name)) return false;
+    if (!shrun_write_sink(run, sink, core_str_from_cstr(": "))) return false;
+    if (!shrun_write_sink(run, sink, core_str_from_cstr(why))) return false;
+    shrun_write_sink(run, sink, core_str_from_cstr("\n"));
     return false;
 }
 
