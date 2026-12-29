@@ -114,10 +114,13 @@ with the list that it brings along and asks the run's own model for the title (m
 ## factory-life LOOK-MS CPU-STAT PROGRAM [ARGUMENT]...
 
 `factory-agent` starts every engine through it, with one look a minute (60,000 ms). A sign of life is a byte
-from the agent, or at least a twentieth of one processor used by the whole box (`usage_usec` of `cpu.stat`) since the last look. After 12
+from the agent's standard output (error output alone does not count: a program that only writes errors is not at work), or at least a
+twentieth of one processor used by the whole box (`usage_usec` of `cpu.stat`) since the last look. After 12
 looks without one it ends the agent and exits with 77; every sign starts the count anew. So a command that prints nothing for long goes on
-while it works, and one that hangs is ended too. When `cpu.stat` cannot be read, nothing is ended. The clock is in the box, so nothing outside the
-box resets it. The agent's own end is passed on, but 77 as 1.
+while it works, and one that hangs is ended too. After the agent has ended, the signs of life are watched on until its output closes; after
+12 looks without one, reading the output is stopped, one line on error output says that something still held it, and the agent's own code
+is passed on. When `cpu.stat` cannot be read, nothing is ended. The clock is in the box, so nothing outside the
+box resets it. The agent's own end is passed on, but 77 as 1 with one line on error output that names 77.
 
 Measured on the last 100 runs: up to 72 s without a line while no command was open, up to 964 s during one; a closing check used 0.6 to 6
 processors, a waiting box less than a hundredth of one.
