@@ -39,7 +39,6 @@ typedef struct month_kit_ask {
 typedef struct month_kit_night {
     char event[MONTH_KIT_ID_BYTES];
     char title[MONTH_KIT_TITLE_BYTES];
-    char title_short[MONTH_KIT_TITLE_BYTES];
     char day[MONTH_KIT_WORD_BYTES];
     char start[MONTH_KIT_WORD_BYTES];
     char state[MONTH_KIT_WORD_BYTES];

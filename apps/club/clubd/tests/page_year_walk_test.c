@@ -18,7 +18,7 @@ static const int64_t walk_running[] = {1798752600, 1798756200, 1798779540, 17987
 
 static const char WALK_CHOSEN[] = "\"chosen_day\":\"2026-12-31\"";
 static const char WALK_COMING[] = "\"day\":\"2026-12-31\"";
-static const char WALK_EARLIER[] = "\"night_day\":\"2026-12-31\",\"other_year\":true,\"start_at\":\"2026-12-31T22:00\",\"title_short\":\"Masks and Mirrors\"";
+static const char WALK_EARLIER[] = "\"title_short\":\"Masks and Mirrors\",\"night_day\":\"2026-12-31\",\"other_year\":true,\"start_at\":\"2026-12-31T22:00\"";
 
 static bool walk_second;
 
@@ -64,7 +64,7 @@ static void walk_while_it_runs(ctest_t *test, int64_t moment) {
 
 static void walk_the_nights_while_it_runs(ctest_t *test, int64_t moment) {
     CHECK(test, walk_shows(moment, "/look?at=/nights&wide=412&line=38") && page_kit_says(WALK_COMING));
-    CHECK(test, page_kit_says(WALK_CHOSEN) && !page_kit_says("\"coming_count\":0") && !page_kit_says(WALK_EARLIER));
+    CHECK(test, page_kit_says(WALK_CHOSEN) && !page_kit_says("\"coming\":0") && !page_kit_says(WALK_EARLIER));
 }
 
 static void walk_the_other_pages_while_it_runs(ctest_t *test, int64_t moment) {

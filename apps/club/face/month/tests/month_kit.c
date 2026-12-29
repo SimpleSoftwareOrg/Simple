@@ -143,9 +143,8 @@ static uint32_t kit_read_nights(const rows_data *outer, rows_place root, const c
         kit_row row = {.data = &inner, .place = place};
         kit_cell(night->event, sizeof night->event, row, "id");
         kit_cell(night->title, sizeof night->title, row, "title");
-        kit_cell(night->title_short, sizeof night->title_short, row, "title_short");
         kit_day_cell(night->day, row, "day");
-        kit_cell(night->start, sizeof night->start, row, "start");
+        kit_cell(night->start, sizeof night->start, row, "at");
         kit_cell(night->state, sizeof night->state, row, "state");
         kit_cell(night->due, sizeof night->due, row, "due");
         kit_cell(night->link, sizeof night->link, row, "to");
@@ -159,9 +158,9 @@ static void kit_read_out(const rows_data *out) {
     while (rows_data_next(out, &root)) {
         kit_row row = {.data = out, .place = root};
         seen->outer_count += 1u;
-        kit_cell(seen->coming_count, sizeof seen->coming_count, row, "coming_count");
+        kit_cell(seen->coming_count, sizeof seen->coming_count, row, "coming");
         kit_cell(seen->coming_cut, sizeof seen->coming_cut, row, "coming_cut");
-        kit_cell(seen->due_count, sizeof seen->due_count, row, "due_count");
+        kit_cell(seen->due_count, sizeof seen->due_count, row, "due");
         kit_day_cell(seen->today, row, "today_day");
         kit_day_cell(seen->chosen, row, "chosen_day");
         kit_cell(seen->past, sizeof seen->past, row, "past");

@@ -89,8 +89,7 @@ static void month_emit_night(rows *builder, uint16_t shape, const month_night *n
     uint64_t start = 0;
     rows_begin(builder, shape);
     month_copy_words(builder, MONTH_KEY_ROW, night, "id");
-    month_copy_words(builder, MONTH_KEY_TITLE, night, "title");
-    month_copy_words(builder, MONTH_KEY_TITLE_SHORT, night, "title_short");
+    month_copy_words(builder, MONTH_KEY_TITLE, night, shape == MONTH_SHAPE_LATER ? "title_short" : "title");
     rows_unsigned_data(builder, MONTH_KEY_NIGHT_DAY, (uint64_t)night->slot.day);
     if (core_parse_u64(rows_data_text(night->data, month_place_of(night->slot), core_str_from_cstr("start_at"), digits), &start)) {
         month_put_clock(builder, (int64_t)(start & INT64_MAX));
