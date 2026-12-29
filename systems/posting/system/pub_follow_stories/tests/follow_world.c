@@ -77,35 +77,50 @@ static uint32_t next_clock(void) {
     return next;
 }
 
-static void answer_in_time(uint32_t seconds) {
-    follow_call *call = follow_call_out();
-    const int64_t then_us = (POSTING_BENCH_START_UTC + (int64_t)approval_kit_bench()->tick_at_s + seconds) * 1000000;
-    if (call != NULL && then_us >= call->until_us) follow_answer(call, FOLLOW_END_DONE, true);
+static uint32_t answer_due_at(void) {
+    const follow_call *call = follow_call_out();
+    const int64_t due_s = call == NULL ? WORLD_NEVER : call->until_us / 1000000 - POSTING_BENCH_START_UTC - 1;
+    const uint32_t now_s = approval_kit_bench()->tick_at_s;
+    return due_s > now_s ? posting_kit_u32((uint64_t)due_s) : now_s;
 }
 
-static void pass(uint32_t seconds) {
-    answer_in_time(seconds);
-    simclock_advance(&approval_kit_bench()->clock, (uint64_t)seconds * 1000u);
-    approval_kit_bench()->tick_at_s += seconds;
+static void pass_to(uint32_t at_s) {
+    posting_bench *bench = approval_kit_bench();
+    if (at_s <= bench->tick_at_s) return;
+    simclock_advance(&bench->clock, (uint64_t)(at_s - bench->tick_at_s) * 1000u);
+    bench->tick_at_s = at_s;
+}
+
+static bool step_until(uint32_t until_s) {
+    const uint32_t clock = next_clock();
+    const uint32_t answer_s = answer_due_at();
+    if (answer_s <= until_s && answer_s <= world.wake_at_s[clock]) {
+        pass_to(answer_s);
+        follow_answer(follow_call_out(), FOLLOW_END_DONE, true);
+        return true;
+    }
+    if (world.wake_at_s[clock] > until_s) return false;
+    pass_to(world.wake_at_s[clock]);
+    tick(clock);
+    return true;
 }
 
 void follow_wait(uint32_t seconds) {
     const uint32_t until_s = approval_kit_bench()->tick_at_s + seconds;
-    for (uint32_t round = 0; round < WORLD_ROUNDS; round++) {
-        const uint32_t clock = next_clock();
-        const uint32_t at_s = world.wake_at_s[clock];
-        const uint32_t now_s = approval_kit_bench()->tick_at_s;
-        if (at_s > until_s || world.broken != FOLLOW_RULE_NONE) break;
-        if (at_s > now_s) pass(at_s - now_s);
-        tick(clock);
+    for (uint32_t round = 0; round < WORLD_ROUNDS && world.broken == FOLLOW_RULE_NONE; round++) {
+        if (!step_until(until_s)) break;
     }
-    if (approval_kit_bench()->tick_at_s < until_s) pass(until_s - approval_kit_bench()->tick_at_s);
+    pass_to(until_s);
 }
 
 static uint32_t next_wake_in(void) {
     const uint32_t at_s = world.wake_at_s[next_clock()];
     const uint32_t now_s = approval_kit_bench()->tick_at_s;
     return at_s > now_s ? at_s - now_s : 0;
+}
+
+bool follow_is_quiet(void) {
+    return next_wake_in() >= FOLLOW_QUIET_S;
 }
 
 void follow_settle(void) {
@@ -115,7 +130,7 @@ void follow_settle(void) {
             follow_answer(call, FOLLOW_END_DONE, true);
             continue;
         }
-        if (next_wake_in() >= FOLLOW_QUIET_S) return;
+        if (follow_is_quiet()) return;
         follow_wait(next_wake_in());
     }
     if (world.broken == FOLLOW_RULE_NONE) follow_break(FOLLOW_RULE_NEVER_QUIET, "every call is answered and the modules still ask for ticks");

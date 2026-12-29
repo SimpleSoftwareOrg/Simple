@@ -6,7 +6,7 @@
 #include "systems/posting/system/pub_follow_stories/tests/follow_world.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 
-enum { MOVE_ARGS = 256, MOVE_DAY_S = 86400, MOVE_ROW = 1024 };
+enum { MOVE_ARGS = 256, MOVE_DAY_S = 86400, MOVE_ROW = 1024, FOLLOW_SENT_S = 5, FOLLOW_SETTLED_S = 60 };
 
 static const char move_step[] = "action=resolve pub_id=";
 
@@ -243,4 +243,11 @@ void follow_play(follow_move move) {
     else if (move <= FOLLOW_MOVE_MESSAGE_VANISHES) play_answer(move);
     else play_channel(move);
     follow_hear();
+}
+
+void follow_go_online(void) {
+    follow_play(FOLLOW_MOVE_APPROVE);
+    follow_wait(FOLLOW_SENT_S);
+    follow_play(FOLLOW_MOVE_ANSWER_DONE);
+    follow_wait(FOLLOW_SETTLED_S);
 }

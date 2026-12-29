@@ -119,6 +119,8 @@ __attribute__((warn_unused_result)) const char *follow_rule_name(follow_rule rul
 void follow_hear(void);
 void follow_judge_leaving(const follow_call *call);
 void follow_judge_rest(void);
+void follow_judge_pause(void);
+bool follow_is_quiet(void);
 __attribute__((warn_unused_result)) bool follow_is_told(void);
 __attribute__((warn_unused_result)) follow_message *follow_message_of(uint32_t number);
 __attribute__((warn_unused_result)) follow_call *follow_call_out(void);

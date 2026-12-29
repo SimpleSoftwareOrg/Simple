@@ -7,7 +7,7 @@
 #include "systems/posting/system/pub_follow_stories/tests/follow_moves.h"
 #include "systems/posting/system/pub_follow_stories/tests/follow_world.h"
 
-enum { FOLLOW_ACTS = 40, FOLLOW_WAITS = 8 };
+enum { FOLLOW_ACTS = 40, FOLLOW_WAITS = 8, FOLLOW_PAUSE_S = 60 };
 
 static const uint32_t follow_waits[FOLLOW_WAITS] = {0, 1, 1, 2, 4, 5, 60, 3600};
 
@@ -21,6 +21,7 @@ static bool follow_act(ctest_draw_t *draw, uint32_t first_card) {
     if (card == 0) return false;
     follow_play(follow_card(first_card + card - 1u));
     follow_wait(follow_waits[wait]);
+    if (follow_waits[wait] >= FOLLOW_PAUSE_S) follow_judge_pause();
     return true;
 }
 
@@ -28,6 +29,7 @@ static void follow_tells(ctest_t *test, ctest_draw_t *draw, uint32_t first_card,
     uint32_t acts = 0;
     follow_now()->is_told_aloud = getenv("STORY_TELL") != NULL ? 1 : 0;
     follow_open(test, flags);
+    follow_go_online();
     while (acts < FOLLOW_ACTS && follow_act(draw, first_card)) acts++;
     if (follow_now()->is_by_hand != 0) follow_play(FOLLOW_MOVE_BACK_TO_API);
     follow_play(FOLLOW_MOVE_SWITCH_ON);

@@ -19,7 +19,7 @@ static void judge_edit(const follow_call *call, follow_message *message) {
 }
 
 static bool stands_in_the_way(const follow_message *message) {
-    return message->is_online != 0 && message->is_wished_gone == 0 && message->shows.place == follow_now()->place;
+    return message->is_online != 0;
 }
 
 static void judge_send(const follow_call *call) {
@@ -109,4 +109,10 @@ void follow_judge_rest(void) {
     }
     if (online > 1u) follow_break(FOLLOW_RULE_ONLINE_TWICE, "two messages of a post are online and nobody knows");
     judge_newest(newest);
+}
+
+void follow_judge_pause(void) {
+    const follow_world *world = follow_now();
+    if (world->broken != FOLLOW_RULE_NONE || world->is_off != 0 || world->is_by_hand != 0) return;
+    if (follow_call_out() == NULL && follow_is_quiet()) follow_judge_rest();
 }

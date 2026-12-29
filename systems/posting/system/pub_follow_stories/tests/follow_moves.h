@@ -37,6 +37,7 @@ enum { FOLLOW_DECK = 100 };
 
 __attribute__((warn_unused_result)) follow_move follow_card(uint32_t number);
 void follow_play(follow_move move);
+void follow_go_online(void);
 __attribute__((warn_unused_result)) const char *follow_move_name(follow_move move);
 
 #endif
