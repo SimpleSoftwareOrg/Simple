@@ -44,7 +44,7 @@ static void t_a_tool_from_another_system_is_accepted_into_slot_zero(ctest_t *tes
     CHECK_EQ_U64(test, state->texts.used, 11 + 13 + 16 + 17);
     CHECK_EQ_U64(test, state->menu.list_bytes, 17);
     CHECK_EQ_MEM(test, state->texts.bytes, 11, "switch_lamp", 11);
-    CHECK_EQ_STR(test, endpoints_bench_digest(state), "c4b120b2b67d199e155d9a84193ef428");
+    CHECK_EQ_STR(test, endpoints_bench_digest(state), "e2cf253fb9c976f298f3e7be0d7fc190");
 }
 
 static void t_a_family_from_another_address_is_not_front(ctest_t *test) {
@@ -66,7 +66,7 @@ static void t_a_family_row_from_another_address_changes_nothing(ctest_t *test) {
     record.row.address = rows_address(1, BENCH_FRONT_SLOT);
     CHECK(test, twin_send(&record) == ENDPOINTS_NOT_FRONT);
     CHECK(test, unchanged());
-    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "724bf959658824b8ce28ad4a314f0025");
+    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "3354d94854722771fac8b70f767b544e");
 }
 
 static void t_a_server_row_other_than_zero_is_a_second_server(ctest_t *test) {
@@ -89,10 +89,10 @@ static void t_a_tool_name_held_at_another_address_is_taken(ctest_t *test) {
     CHECK(test, rows_tool(&record, rows_address(1, 3), 0, &other_lamp));
     CHECK(test, twin_send(&record) == ENDPOINTS_NAME_TAKEN);
     CHECK(test, unchanged());
-    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "27d2554ea06ce9933ceb9e2ca0a7105a");
+    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "c877221655190b8fd7007280fdd5f65d");
 }
 
-static void t_a_family_row_of_twenty_four_is_full(ctest_t *test) {
+static void t_a_family_row_of_thirty_two_is_full(ctest_t *test) {
     CHECK(test, twin_open_front());
     CHECK(test, rows_family(&record, ENDPOINTS_FAMILIES_MAX, &garden));
     keep_before();
@@ -166,7 +166,7 @@ static void t_an_endpoint_row_is_accepted_into_the_rows_part(ctest_t *test) {
     CHECK_EQ_U64(test, state->rows.endpoints[0].verbs, 1);
     CHECK_EQ_MEM(test, state->endpoint_hash[0], ENDPOINTS_HASH_BYTES, record.row.hash, DECLARE_HASH_BYTES);
     CHECK_EQ_U64(test, state->texts.used, 0);
-    CHECK_EQ_STR(test, endpoints_bench_digest(state), "6c67975603e63434a2f50f15f2543f14");
+    CHECK_EQ_STR(test, endpoints_bench_digest(state), "48524f71e6d45167d774a1597d9efb1a");
 }
 
 CTEST_SUITE("endpoints_verdict",
@@ -175,7 +175,7 @@ CTEST_SUITE("endpoints_verdict",
             {"a_family_row_from_another_address_changes_nothing", t_a_family_row_from_another_address_changes_nothing},
             {"a_server_row_other_than_zero_is_a_second_server", t_a_server_row_other_than_zero_is_a_second_server},
             {"a_tool_name_held_at_another_address_is_taken", t_a_tool_name_held_at_another_address_is_taken},
-            {"a_family_row_of_twenty_four_is_full", t_a_family_row_of_twenty_four_is_full},
+            {"a_family_row_of_thirty_two_is_full", t_a_family_row_of_thirty_two_is_full},
             {"a_hash_that_is_not_the_wire_hash_is_malformed", t_a_hash_that_is_not_the_wire_hash_is_malformed},
             {"a_wire_shorter_than_its_header_is_malformed", t_a_wire_shorter_than_its_header_is_malformed},
             {"an_action_without_its_tool_is_malformed", t_an_action_without_its_tool_is_malformed},

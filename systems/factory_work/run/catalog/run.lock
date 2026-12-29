@@ -160,7 +160,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 55 run.patch.check f901fb3fdb4057fdca161c30f466f1bf0dd5794ae17974d7c8f34a708bcfa0ab
 range field has_report 0 1

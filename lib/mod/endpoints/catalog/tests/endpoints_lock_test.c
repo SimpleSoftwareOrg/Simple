@@ -18,7 +18,7 @@ static const range_expect range_lines[] = {
     {"range field address.slot 1 5\n", 1},
     {"range field row_kind 1 5\n", 1},
     {"range field verdict 1 6\n", 1},
-    {"range field row 0 255\n", 1},
+    {"range field row 0 319\n", 1},
 };
 
 static size_t count_lines(const char *line) {

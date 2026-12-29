@@ -5,7 +5,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/view/served/served.h"
 
-enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = 256, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
+enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = ENDPOINTS_TOOLS_MAX, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
 
 typedef struct view_build {
     const endpoints_state *table;

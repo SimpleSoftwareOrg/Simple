@@ -22,7 +22,7 @@ verdict comes back as `endpoints.verdict`, not from this catalog.
 | 2 | `address.slot` | u16, 1..5 | subsystem slot |
 | 4 | `row_kind` | u8, 1..5 | `TOOL` 1, `FAMILY` 2, `ACTION` 3, `SERVER` 4, `ENDPOINT` 5 |
 | 5 | `reserved` | u8 | zero |
-| 6 | `row` | u16, 0..191 | index of the row in its table |
+| 6 | `row` | u16, 0..319 | index of the row in its table |
 | 8 | `wire_bytes` | u32, 0..32,768 | tail part 1 |
 | 12 | `reserved_wire` | u32 | zero |
 | 16 | `hash` | u8 x 32 | hash of the row, no range |
