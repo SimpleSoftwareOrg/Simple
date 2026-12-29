@@ -6,7 +6,8 @@ c_library(
     headers = ["press_ends.h", "press_ends_desk.h"],
     deps = [
         "//apps/club/clubd/press_words:press_words",
-        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jnum:jnum",
+        "//lib/fmt/jpull:jpull",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
         "//systems/front/system:system",
@@ -31,6 +32,16 @@ c_test(
         "//apps/club/clubd/press_words:press_words",
         "//apps/club/face:posts_stage",
         "//lib/mod/press/catalog:catalog",
+        "//systems/front/system:system",
+    ],
+)
+
+c_test(
+    name = "press_ends_args_test",
+    srcs = ["tests/press_ends_args_test.c"],
+    deps = [
+        ":press_ends",
+        "//apps/club/face:posts_stage",
         "//systems/front/system:system",
     ],
 )

@@ -5,9 +5,9 @@
 #include "apps/club/clubd/press_words/press_words.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
-#include "lib/base/core/arena.h"
 #include "lib/drv/pageserve/pageserve.h"
-#include "lib/fmt/jdom/jdom.h"
+#include "lib/fmt/jnum/jnum.h"
+#include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/front/system/front_press.h"
@@ -17,8 +17,8 @@ enum {
     ENDS_PERSON_BYTES = 4,
     ENDS_INPUT_BYTES = 160,
     ENDS_NIBBLES = 16,
-    ENDS_ARENA_BYTES = 8192,
     ENDS_ADDRESS_BYTES = 80,
+    ENDS_VALUE_BYTES = 72,
     ENDS_UTF8_TAIL_MASK = 0xC0,
     ENDS_UTF8_TAIL = 0x80
 };
@@ -26,7 +26,17 @@ enum {
 typedef struct ends_thing {
     core_str_t address;
     core_str_t title;
+    char address_room[ENDS_ADDRESS_BYTES];
+    char title_room[POSTING_SHEETS_TITLE_BYTES];
 } ends_thing;
+
+typedef struct ends_value {
+    const char *name;
+    jpull_kind_t kind;
+    uint32_t len;
+    uint32_t found;
+    char text[ENDS_VALUE_BYTES];
+} ends_value;
 
 static const char ENDS_LABEL[] = "clubd press mark\n";
 static const char ENDS_DIGITS[] = "0123456789abcdef";
@@ -34,12 +44,6 @@ static const char ENDS_DIGITS[] = "0123456789abcdef";
 static const char *const ends_outcomes[] = {
     [PRESS_STATUS_UNKNOWN] = "unknown", [PRESS_STATUS_DONE] = "done", [PRESS_STATUS_REFUSED] = "refused",
     [PRESS_STATUS_NOT_KNOWN] = "unknown", [PRESS_STATUS_WAITS] = "waits", [PRESS_STATUS_OPEN] = "open"};
-
-static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char ends_arena_bytes[ENDS_ARENA_BYTES];
-static char ends_post_title[POSTING_SHEETS_TITLE_BYTES];
-static char ends_address[ENDS_ADDRESS_BYTES];
-static char ends_kept[PAGESERVE_TEXT_BYTES];
-static json_writer_t ends_writer;
 
 static bool ends_mark(core_str_t audience, uint32_t person, uint8_t mark[PRESS_ENDS_MARK_BYTES]) {
     unsigned char input[ENDS_INPUT_BYTES];
@@ -98,50 +102,83 @@ static core_str_t ends_cut(core_str_t title) {
     return (core_str_t){.ptr = title.ptr, .len = len};
 }
 
-static core_str_t ends_path(const char *start, core_str_t thing) {
+static core_str_t ends_path(ends_thing *thing, const char *start, core_str_t number) {
     core_buf_t out;
-    if (!core_buf_init(&out, ends_address, sizeof ends_address)) return (core_str_t){0};
+    CORE_BUF_START(&out, thing->address_room);
     core_buf_put_str(&out, core_str_from_cstr(start));
-    core_buf_put_str(&out, thing);
+    core_buf_put_str(&out, number);
     return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
 }
 
-static ends_thing ends_article(const press_ends_from *from, const json_value_t *args, const face_day_ask *asker) {
+static void ends_take(ends_value *value, const jpull_tok_t *token) {
+    value->found++;
+    if (token->kind != value->kind || token->overlong || token->text.len == 0 || token->text.len > sizeof value->text) return;
+    memcpy(value->text, token->text.ptr, token->text.len);
+    value->len = token->text.len & UINT32_MAX;
+}
+
+static bool ends_walk(jpull_t *reader, ends_value *value) {
+    jpull_tok_t token;
+    uint32_t depth = 0;
+    bool is_next = false;
+    bool in_object = false;
+    for (jpull_kind_t kind = jpull_next(reader, &token); kind != JP_END; kind = jpull_next(reader, &token)) {
+        if (kind == JP_ERROR || kind == JP_NEED_MORE) return false;
+        if (is_next) ends_take(value, &token);
+        if (depth == 0) in_object = kind == JP_BEGIN_OBJ;
+        if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) depth++;
+        if (kind == JP_END_OBJ || kind == JP_END_ARR) depth--;
+        is_next = in_object && depth == 1u && kind == JP_KEY && core_str_eq(token.text, core_str_from_cstr(value->name));
+    }
+    return value->found == 1u && value->len > 0;
+}
+
+__attribute__((noinline)) static bool ends_read(const press_row *row, ends_value *value) {
+    jpull_t reader;
+    char room[ENDS_VALUE_BYTES];
+    jpull_limits_t limits = jpull_limits_default();
+    limits.skip_overlong = true;
+    if (row->args_left_out != 0 || row->args_bytes > sizeof row->args) return false;
+    if (!jpull_init(&reader, room, sizeof room, &limits)) return false;
+    return jpull_feed(&reader, (core_str_t){.ptr = (const char *)row->args, .len = row->args_bytes}, true) && ends_walk(&reader, value);
+}
+
+static void ends_article(ends_thing *thing, const press_ends_from *from, const press_row *row, const face_day_ask *asker) {
     face_day_ask ask = *asker;
+    ends_value value = {.name = "article", .kind = JP_NUMBER};
     char digits[24];
     core_buf_t number;
     int64_t article = 0;
-    if (!json_get_i64(json_obj_get(args, core_str_from_cstr("article")), &article) || article <= 0) return (ends_thing){0};
-    if (from->is_off("knowhow") || !core_buf_init(&number, digits, sizeof digits)) return (ends_thing){0};
+    if (from->is_off("knowhow") || !ends_read(row, &value)) return;
+    if (!jnum_to_i64((core_str_t){.ptr = value.text, .len = value.len}, &article) || article <= 0) return;
+    CORE_BUF_START(&number, digits);
     core_buf_put_u64(&number, (uint64_t)article);
     ask.after = core_buf_str(&number);
-    core_str_t title = face_knowhow_title(&from->days, &ask);
-    if (title.len == 0) return (ends_thing){0};
-    return (ends_thing){.address = ends_path("/knowhow/", ask.after), .title = title};
+    thing->title = face_knowhow_title(&from->days, &ask);
+    if (thing->title.len > 0) thing->address = ends_path(thing, "/knowhow/", ask.after);
 }
 
-static ends_thing ends_post(const press_ends_from *from, const json_value_t *args, const face_day_ask *asker) {
+static void ends_post(ends_thing *thing, const press_ends_from *from, const press_row *row, const face_day_ask *asker) {
     face_day_ask ask = *asker;
-    if (!json_get_str(json_obj_get(args, core_str_from_cstr("post_id")), &ask.after) || from->is_off("posts")) return (ends_thing){0};
-    core_str_t title = face_posts_title(&from->days, &ask, ends_post_title);
-    if (title.len == 0) return (ends_thing){0};
-    return (ends_thing){.address = ends_path("/posts/", ask.after), .title = title};
+    ends_value value = {.name = "post_id", .kind = JP_STRING};
+    if (from->is_off("posts") || !ends_read(row, &value)) return;
+    ask.after = (core_str_t){.ptr = value.text, .len = value.len};
+    thing->title = face_posts_title(&from->days, &ask, thing->title_room);
+    if (thing->title.len > 0) thing->address = ends_path(thing, "/posts/", ask.after);
 }
 
-static ends_thing ends_thing_of(const press_ends_from *from, const press_row *row, const face_day_ask *asker) {
-    core_arena_t arena;
-    const json_value_t *args = NULL;
-    core_str_t text = {.ptr = (const char *)row->args, .len = row->args_bytes};
-    if (row->args_left_out != 0 || row->args_bytes > sizeof row->args) return (ends_thing){0};
-    if (!core_arena_init(&arena, ends_arena_bytes, sizeof ends_arena_bytes)) return (ends_thing){0};
-    if (json_parse(&arena, text, NULL, &args, NULL) != JSON_OK) return (ends_thing){0};
-    if (row->family == FRONT_PRESS_KNOWHOW) return ends_article(from, args, asker);
-    return row->family == FRONT_PRESS_POSTING ? ends_post(from, args, asker) : (ends_thing){0};
+__attribute__((noinline)) static void ends_look_up(ends_thing *thing, const press_ends_from *from, const press_row *row, const face_day_ask *asker) {
+    thing->address = (core_str_t){0};
+    thing->title = (core_str_t){0};
+    if (row == NULL) return;
+    if (row->family == FRONT_PRESS_KNOWHOW) ends_article(thing, from, row, asker);
+    else if (row->family == FRONT_PRESS_POSTING) ends_post(thing, from, row, asker);
 }
 
-static void ends_entry(json_writer_t *writer, const press_ends_from *from, core_str_t signs, const face_day_ask *asker) {
+__attribute__((noinline)) static void ends_entry(json_writer_t *writer, const press_ends_from *from, core_str_t signs, const face_day_ask *asker) {
     uint8_t number[PRESS_NUMBER_BYTES];
     const press_row *row = NULL;
+    ends_thing thing;
     ends_number(signs, number);
     press_status status = press_was(from->book, number, asker->person, &row);
     core_str_t told = row == NULL ? (core_str_t){0} : (core_str_t){.ptr = row->told, .len = row->told_bytes};
@@ -150,7 +187,7 @@ static void ends_entry(json_writer_t *writer, const press_ends_from *from, core_
     ends_member(writer, "number", signs);
     ends_member(writer, "outcome", core_str_from_cstr(ends_outcomes[status]));
     ends_member(writer, "words", core_str_from_cstr(words));
-    ends_thing thing = row == NULL ? (ends_thing){0} : ends_thing_of(from, row, asker);
+    ends_look_up(&thing, from, row, asker);
     if (thing.address.len > 0) {
         ends_member(writer, "address", thing.address);
         ends_member(writer, "title", ends_cut(thing.title));
@@ -175,13 +212,14 @@ static void ends_list(json_writer_t *writer, const press_ends_from *from, core_s
 }
 
 void press_ends_write(core_buf_t *out, const press_ends_from *from, core_str_t was, const face_day_ask *asker) {
+    json_writer_t writer;
     if (was.len == 0 && (!from->press_on || asker->person == 0)) return;
-    if (!json_w_init(&ends_writer, out)) return;
-    json_w_begin_object(&ends_writer);
-    ends_put_mark(&ends_writer, from->audience, asker->person);
-    ends_list(&ends_writer, from, was, asker);
-    json_w_end_object(&ends_writer);
-    if (!json_w_done(&ends_writer)) core_buf_truncate(out, 0);
+    if (!json_w_init(&writer, out)) return;
+    json_w_begin_object(&writer);
+    ends_put_mark(&writer, from->audience, asker->person);
+    ends_list(&writer, from, was, asker);
+    json_w_end_object(&writer);
+    if (!json_w_done(&writer)) core_buf_truncate(out, 0);
 }
 
 bool press_ends_splice(core_buf_t *lines, size_t most, core_str_t ends) {
@@ -189,11 +227,8 @@ bool press_ends_splice(core_buf_t *lines, size_t most, core_str_t ends) {
     const char *end = all.len == 0 ? NULL : memchr(all.ptr, '\n', all.len);
     size_t head = end == NULL ? 0 : (size_t)(end - all.ptr);
     if (ends.len < 3 || head < 2 || all.ptr[head - 1u] != '}') return false;
-    if (all.len > sizeof ends_kept || ends.len > most || all.len > most - ends.len + 1u) return false;
-    memcpy(ends_kept, all.ptr, all.len);
-    core_buf_truncate(lines, head - 1u);
-    core_buf_put_char(lines, ',');
-    core_buf_put(lines, ends.ptr + 1, ends.len - 1u);
-    core_buf_put(lines, ends_kept + head, all.len - head);
+    if (all.len > PAGESERVE_TEXT_BYTES || ends.len > most || all.len > most - ends.len + 1u) return false;
+    core_buf_insert(lines, head - 1u, ends.ptr + 1, ends.len - 2u);
+    core_buf_insert(lines, head - 1u, ",", 1u);
     return true;
 }
