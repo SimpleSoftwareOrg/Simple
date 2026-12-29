@@ -9,6 +9,7 @@ static void put_withdraw(posting_view_buf *buf, const stopped_words_case *item) 
 }
 
 static const char *late_words(change_held_why why) {
+    if (change_held_for_a_key(why)) return " late, so it does not go out any more: withdraw it, or schedule it for a new time";
     if (why == CHANGE_HELD_PAUSED || why == CHANGE_HELD_QUEUED) {
         return " late, so it does not go out any more: withdraw it, or schedule it for a new time after the pause";
     }
@@ -43,6 +44,16 @@ static void put_after_pause(posting_view_buf *buf, const stopped_words_case *ite
     posting_view_buf_cstr(buf, "nothing: Simple sends the ");
     posting_view_buf_cstr(buf, item->is_change ? "new text" : "post");
     posting_view_buf_cstr(buf, " by itself after the pause");
+    put_unless_late(buf, item);
+}
+
+static void put_after_key(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, item->why == CHANGE_HELD_KEY_LOCKED ? "unlock the key store: then Simple sends the "
+                                                                   : "nothing, or look whether the key store runs: Simple sends the ");
+    posting_view_buf_cstr(buf, item->is_change ? "new text" : "post");
+    posting_view_buf_cstr(buf, item->why == CHANGE_HELD_KEY_LOCKED ? " by itself" : " by itself when it answers");
     put_unless_late(buf, item);
 }
 
@@ -131,6 +142,7 @@ void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *ite
     }
     if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);
     else if (item->why == CHANGE_HELD_PAUSED) put_after_pause(buf, item);
+    else if (change_held_for_a_key(item->why)) put_after_key(buf, item);
     else if (item->why == CHANGE_HELD_NO_KEY) put_key_step(buf, item);
     else put_channel_step(buf, item);
 }

@@ -1,5 +1,6 @@
 #include "systems/pictures/shared/picture_people/tests/picture_people_bench.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 enum { BENCH_ROOM = 256, BENCH_NAME = 3 };
@@ -39,11 +40,15 @@ bool picture_people_bench_fold(uint16_t kind, const void *payload, uint32_t leng
     return false;
 }
 
+static void fold_or_stop(uint16_t kind, const void *payload, uint32_t length) {
+    if (!picture_people_bench_fold(kind, payload, length)) abort();
+}
+
 static void bench_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
     size_t length = strlen(tail);
     memcpy(bench_payload, fixed, fixed_bytes);
     memcpy(bench_payload + fixed_bytes, tail, length);
-    picture_people_bench_fold(kind, bench_payload, fixed_bytes + (length & UINT32_MAX));
+    fold_or_stop(kind, bench_payload, fixed_bytes + (length & UINT32_MAX));
 }
 
 void picture_people_bench_added(uint32_t person, const char *email) {
@@ -63,17 +68,17 @@ void picture_people_bench_email(uint32_t person, const char *email) {
 
 void picture_people_bench_removed(uint32_t person) {
     people_removed event = {.person = person};
-    picture_people_bench_fold(PICTURES_FOREIGN_PEOPLE_REMOVED, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_PEOPLE_REMOVED, &event, sizeof event);
 }
 
 void picture_people_bench_approver(uint32_t person, uint8_t enabled) {
     editorial_posting_approver_set event = {.person = person, .enabled = enabled};
-    picture_people_bench_fold(PICTURES_FOREIGN_EDITORIAL_POSTING_APPROVER_SET, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_EDITORIAL_POSTING_APPROVER_SET, &event, sizeof event);
 }
 
 void picture_people_bench_editor(uint32_t person, uint8_t role) {
     editorial_posting_editor_set event = {.person = person, .role = role};
-    picture_people_bench_fold(PICTURES_FOREIGN_EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
 }
 
 uint32_t picture_people_bench_right(const char *email, uint32_t *person) {

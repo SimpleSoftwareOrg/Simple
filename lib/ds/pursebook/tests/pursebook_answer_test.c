@@ -10,7 +10,7 @@ static void refused(ctest_t *test, pursebook_rc answer, pursebook_rc wanted) {
 }
 
 static void t_the_same_answer_twice_is_counted_once(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     pursebook_kit_reserve(KIT_RUN + 1, KIT_KEY, 100);
     pursebook_kit_use(KIT_RUN, 1, 10);
@@ -27,7 +27,7 @@ static void t_the_same_answer_twice_is_counted_once(ctest_t *test) {
 }
 
 static void t_answers_come_in_any_order_within_64(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     pursebook_kit_remember();
     refused(test, pursebook_kit_use(KIT_RUN, 0, 1), PURSEBOOK_INCOMPLETE);
@@ -42,7 +42,7 @@ static void t_answers_come_in_any_order_within_64(ctest_t *test) {
 }
 
 static void t_a_use_above_the_reservation_closes_the_purse(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 1, 100), PURSEBOOK_APPLIED);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).state, PURSEBOOK_OPEN);
@@ -57,7 +57,7 @@ static void t_a_use_above_the_reservation_closes_the_purse(ctest_t *test) {
 }
 
 static void t_a_use_is_counted_fully_also_above_the_limit(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
     pursebook_kit_reserve(KIT_RUN + 1, KIT_KEY, 900);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 1, 5000), PURSEBOOK_APPLIED_AND_CLOSED);
@@ -69,7 +69,7 @@ static void t_a_use_is_counted_fully_also_above_the_limit(ctest_t *test) {
 }
 
 static void t_an_answer_after_the_end_is_counted(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
     pursebook_kit_end(KIT_RUN);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 1, 0), PURSEBOOK_APPLIED);
@@ -82,7 +82,7 @@ static void t_an_answer_after_the_end_is_counted(ctest_t *test) {
 }
 
 static void t_an_answer_after_the_end_closes_a_purse_without_room(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
     pursebook_kit_end(KIT_RUN);
     pursebook_kit_reserve(KIT_RUN + 1, KIT_KEY, KIT_LIMIT);
@@ -92,7 +92,7 @@ static void t_an_answer_after_the_end_closes_a_purse_without_room(ctest_t *test)
 }
 
 static void t_the_largest_uses_do_not_begin_at_zero_again(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 100);
     pursebook_kit_use(KIT_RUN, 1, 30);
     pursebook_kit_use(KIT_RUN, 2, UINT64_MAX);

@@ -69,6 +69,15 @@ static void telegram_send_audit_driver_unknown_case(ctest_t *test) {
     CHECK(test, telegram_send_audit_state_unchanged());
 }
 
+static void t_tg_send_audit_driver_key_not_given_never_left(ctest_t *test) {
+    for (uint8_t driver = 12U; driver <= 13U; driver++) {
+        telegram_send_audit_driver_expect expect = {
+            .driver_outcome = driver, .exchanged = 0U, .result_outcome = 1U, .result_exchanged = 0U,
+            .ended_outcome = 2U, .ended_reason = 4U};
+        telegram_send_audit_driver_case(test, &expect);
+    }
+}
+
 static void t_tg_send_audit_driver_unreachable_before_exchanged(ctest_t *test) {
     telegram_send_audit_driver_expect expect = {
         .driver_outcome = 1U, .exchanged = 0U, .result_outcome = 2U, .result_exchanged = 0U,
@@ -222,6 +231,7 @@ static void t_tg_send_audit_driver_answered_after_exchanged(ctest_t *test) {
 }
 
 CTEST_SUITE("telegram_send_audit_driver",
+            {"key_not_given_never_left", t_tg_send_audit_driver_key_not_given_never_left},
             {"driver_unreachable_before_exchanged", t_tg_send_audit_driver_unreachable_before_exchanged},
             {"driver_unreachable_after_exchanged", t_tg_send_audit_driver_unreachable_after_exchanged},
             {"driver_tls_before_exchanged", t_tg_send_audit_driver_tls_before_exchanged},

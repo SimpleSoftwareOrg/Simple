@@ -36,6 +36,7 @@ static const ev_kind_ref keys_bench_inputs[] = {
     {CHANNELS_CALL_ASKED, &call_asked_entry},
     {CHANNELS_KEY_CHANGED, &channels_key_changed_entry},
     {CHANNELS_KEY_PAGE, &channels_key_page_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
 };
 
 static uint32_t chan_keys_bench_u32(size_t value) {
@@ -75,7 +76,7 @@ bool chan_keys_bench_open(chan_keys_bench *bench) {
                             .scratch_bytes = sizeof keys_bench_scratch, .system_number = 7u,
                             .foreign = &posting_foreign};
     evtest_kit_config extra = {.journal = keys_bench_journal, .journal_bytes = sizeof keys_bench_journal,
-                               .step_bytes = CHAN_KEYS_BENCH_STEP, .inputs = keys_bench_inputs, .input_count = 3u};
+                               .step_bytes = CHAN_KEYS_BENCH_STEP, .inputs = keys_bench_inputs, .input_count = 4u};
     memset(bench, 0, sizeof *bench);
     chan_keys_bench_reset(bench);
     return evtest_kit_open(&bench->kit, &config, &extra, &report) == EVTEST_OK;
@@ -141,6 +142,11 @@ channels_key_changed chan_keys_bench_change(uint8_t key, uint8_t action, uint32_
 
 evtest_rc chan_keys_bench_push(chan_keys_bench *bench, const channels_key_changed *event) {
     evtest_event step = {.kind = CHANNELS_KEY_CHANGED, .len = sizeof *event, .payload = event, .time_us = 1000};
+    return evtest_kit_step(&bench->kit, &step);
+}
+
+evtest_rc chan_keys_bench_store(chan_keys_bench *bench, const channels_store_seen *event) {
+    evtest_event step = {.kind = CHANNELS_STORE_SEEN, .len = sizeof *event, .payload = event, .time_us = 1000};
     return evtest_kit_step(&bench->kit, &step);
 }
 

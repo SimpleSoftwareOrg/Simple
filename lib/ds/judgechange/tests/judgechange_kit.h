@@ -1,6 +1,7 @@
 #ifndef LIB_DS_JUDGECHANGE_TESTS_JUDGECHANGE_KIT_H
 #define LIB_DS_JUDGECHANGE_TESTS_JUDGECHANGE_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/judgechange/judgechange.h"
@@ -16,7 +17,7 @@ judgechange_digest judgechange_kit_digest(uint8_t number);
 judgechange_judge judgechange_kit_judge(uint8_t gate, uint8_t toolchain, uint8_t policy, uint8_t image);
 judgechange_digest *judgechange_kit_part(judgechange_judge *judge, uint32_t part);
 void judgechange_kit_begin(judgechange_kit *kit);
-void judgechange_kit_begin_both(judgechange_kit *kit);
+bool judgechange_kit_begin_both(judgechange_kit *kit);
 judgechange_verdict *judgechange_kit_old(judgechange_kit *kit);
 judgechange_verdict *judgechange_kit_new(judgechange_kit *kit);
 

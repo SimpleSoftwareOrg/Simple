@@ -356,7 +356,7 @@ static void t_a_key_of_the_store_in_a_header_is_sent_and_wiped(ctest_t *test) {
     https_kit_made.sealed = true;
     fx_wire.exchanges = 0;
     CHECK(test, https_headers_serve("{}"));
-    CHECK(test, https_headers_refused_unsent(HTTPS_NO_SECRET));
+    CHECK(test, https_headers_refused_unsent(HTTPS_KEY_LOCKED));
     https_fx_keystore = NULL;
 }
 

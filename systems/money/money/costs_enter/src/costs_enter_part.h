@@ -2,6 +2,7 @@
 #define SYSTEMS_MONEY_MONEY_COSTS_ENTER_SRC_COSTS_ENTER_PART_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "systems/money/money/costs_enter/costs_enter.h"
@@ -14,6 +15,7 @@ typedef struct costs_enter_room {
     costs_picked picked;
     costs_night_scratch night;
     costs_night_place places[COSTS_ENTER_PLACES];
+    size_t n_places;
 } costs_enter_room;
 
 typedef struct costs_enter_call {
@@ -23,22 +25,29 @@ typedef struct costs_enter_call {
     money_costs_entry_set said;
     core_str_t reason;
     core_str_t event_given;
+    core_str_t moved_event;
+    int32_t night;
     int32_t moved_from;
     uint32_t line;
     uint8_t how;
     bool moved;
     bool has_amount;
+    bool at_source;
 } costs_enter_call;
 
 bool costs_enter_read(costs_enter_call *call);
 
 bool costs_enter_place(costs_enter_call *call);
-bool costs_enter_named(costs_enter_call *call, int32_t night, const costs_entry **entry);
+void costs_enter_digits(core_buf_t *text, const uint8_t event[MONEY_COSTS_ID_BYTES]);
+bool costs_enter_digits_are(const uint8_t event[MONEY_COSTS_ID_BYTES], core_str_t given);
+void costs_enter_choice(costs_enter_call *call, const uint8_t event[MONEY_COSTS_ID_BYTES]);
 
 bool costs_enter_build(costs_enter_call *call);
 
 void costs_enter_describe(costs_enter_call *call);
 void costs_enter_settle(costs_enter_call *call);
+bool costs_enter_sure(costs_enter_call *call);
+void costs_enter_put_events(costs_enter_call *call);
 void costs_enter_refused(costs_enter_call *call, uint8_t why);
 void costs_enter_entry_name(core_buf_t *text, uint32_t fact);
 void costs_enter_amount(core_buf_t *text, int64_t cents);

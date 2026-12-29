@@ -23,7 +23,7 @@ static void as_before(ctest_t *test) {
 }
 
 static void begin(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     CHECK_EQ_U64(test, kit_hold(&g_line, 4, 1), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_main_red(&g_line, RED), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_start(&g_line, 1, LANDS), LANDLINE_APPLIED);

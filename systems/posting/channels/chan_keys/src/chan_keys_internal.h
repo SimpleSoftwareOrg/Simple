@@ -15,6 +15,7 @@ enum {
 
 void chan_keys_book_on_key_changed(void *raw_state, const ev_head *head, const channels_key_changed *event);
 void chan_keys_book_on_key_page(void *raw_state, const ev_head *head, const channels_key_page *event, ev_bytes tail);
+void chan_keys_book_on_store_seen(void *raw_state, const ev_head *head, const channels_store_seen *event);
 void chan_keys_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
 const chan_keys_state *chan_keys_read_own(const ev_view *view);

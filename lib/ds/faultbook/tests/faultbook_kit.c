@@ -5,12 +5,16 @@
 
 static faultbook g_kit_before;
 
+static bool is_taken(uint32_t rc) {
+    return rc == FAULTBOOK_YES || rc == FAULTBOOK_ASKS_FOR_A_SWEEP;
+}
+
 uint32_t faultbook_kit_try(faultbook *book, const faultbook_fact *fact) {
     faultbook_rc rc;
     bool taken;
     memcpy(&g_kit_before, book, sizeof g_kit_before);
     rc = faultbook_apply(book, fact);
-    taken = rc == FAULTBOOK_YES || rc == FAULTBOOK_ASKS_FOR_A_SWEEP;
+    taken = is_taken(rc);
     if (!taken && memcmp(&g_kit_before, book, sizeof g_kit_before) != 0) return FAULTBOOK_KIT_BYTES_CHANGED;
     return rc;
 }
@@ -97,8 +101,8 @@ uint32_t faultbook_kit_wait(faultbook *book, uint64_t item) {
 }
 
 uint32_t faultbook_kit_land(faultbook *book, uint64_t item) {
-    faultbook_kit_item_fact(book, FAULTBOOK_ITEM_GOES_TO_LANDING, item);
-    return faultbook_kit_wait(book, item);
+    uint32_t rc = faultbook_kit_item_fact(book, FAULTBOOK_ITEM_GOES_TO_LANDING, item);
+    return is_taken(rc) ? faultbook_kit_wait(book, item) : rc;
 }
 
 uint32_t faultbook_kit_back(faultbook *book, uint64_t item) {
@@ -121,14 +125,14 @@ uint32_t faultbook_kit_sweep(faultbook *book, faultbook_what what, uint32_t proj
 }
 
 uint32_t faultbook_kit_repair(faultbook *book, uint64_t fault, uint64_t kind, uint64_t check) {
-    faultbook_kit_open(book, fault, 0);
-    faultbook_kit_kind(book, fault, kind);
-    return faultbook_kit_choose(book, fault, FAULTBOOK_NEW_CHECK, check);
+    uint32_t rc = faultbook_kit_open(book, fault, 0);
+    if (is_taken(rc)) rc = faultbook_kit_kind(book, fault, kind);
+    return is_taken(rc) ? faultbook_kit_choose(book, fault, FAULTBOOK_NEW_CHECK, check) : rc;
 }
 
 uint32_t faultbook_kit_guard(faultbook *book, uint64_t fault, uint64_t kind, uint64_t check) {
-    faultbook_kit_repair(book, fault, kind, check);
-    faultbook_kit_prove(book, fault, check);
-    faultbook_kit_land(book, fault);
-    return faultbook_kit_close(book, fault, FAULTBOOK_KIT_NOW);
+    uint32_t rc = faultbook_kit_repair(book, fault, kind, check);
+    if (is_taken(rc)) rc = faultbook_kit_prove(book, fault, check);
+    if (is_taken(rc)) rc = faultbook_kit_land(book, fault);
+    return is_taken(rc) ? faultbook_kit_close(book, fault, FAULTBOOK_KIT_NOW) : rc;
 }

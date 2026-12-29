@@ -236,7 +236,7 @@ void lab_fold_cheat(probe_seen *seen, const unsigned char *payload);
 uint32_t lab_stray_offset(uint16_t stray);
 void lab_script(const ev_view *view, ev_out *out, const unsigned char *script, uint32_t bytes);
 unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes);
-bool probe_emit_second(ev_out *out, const probe_second *event);
+void probe_emit_second(ev_out *out, const probe_second *event);
 uint16_t probe_seen_count(const ev_view *view);
 
 #endif

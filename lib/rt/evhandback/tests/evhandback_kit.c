@@ -123,8 +123,8 @@ static void reset_peer(evhandback_kit_peer *peer, const ev_application *applicat
     peer->application = application;
 }
 
-void evhandback_kit_reset(void) {
-    simfs_init(&evhandback_kit_fs, g_disk, sizeof g_disk, HB_KIT_FILES, HB_KIT_DATA_CAP);
+bool evhandback_kit_reset(void) {
+    bool mounted = simfs_init(&evhandback_kit_fs, g_disk, sizeof g_disk, HB_KIT_FILES, HB_KIT_DATA_CAP);
     simclock_init(&evhandback_kit_clock, 1);
     simclock_wall_set(&evhandback_kit_clock, 1700000000, 0);
     simrng_seed(&evhandback_kit_rng, 12345);
@@ -136,6 +136,7 @@ void evhandback_kit_reset(void) {
     memset(&evhandback_kit_answers, 0, sizeof evhandback_kit_answers);
     memset(&evhandback_kit_report, 0, sizeof evhandback_kit_report);
     memset(evhandback_kit_buffer, 0, sizeof evhandback_kit_buffer);
+    return mounted;
 }
 
 static void fill_open_result(evhandback_open_result *out, const evhost_report *report) {

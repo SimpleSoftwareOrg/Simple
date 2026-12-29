@@ -127,11 +127,11 @@ static void t_request_headers_fields_and_reserved_are_bounded(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_layout(&outcall_request_headers_entry, oheaders_payload, oheaders_build(&fixed)), EVCAT_NOT_ZERO);
 }
 
-static void t_answered_headers_accepts_outcome_eleven_and_refuses_twelve(ctest_t *test) {
-    outcall_answered_headers fixed = oheaders_answered(11);
+static void t_answered_headers_accepts_outcome_13_and_refuses_14(ctest_t *test) {
+    outcall_answered_headers fixed = oheaders_answered(13);
     uint32_t length = oheaders_finish_answered(&fixed);
     CHECK_EQ_I64(test, oheaders_verdict(&outcall_answered_headers_entry, length), EVCAT_VALID);
-    fixed.outcome = 12;
+    fixed.outcome = 14;
     length = oheaders_finish_answered(&fixed);
     CHECK_EQ_I64(test, oheaders_verdict(&outcall_answered_headers_entry, length), EVCAT_OUT_OF_RANGE);
     fixed.outcome = 0;
@@ -161,7 +161,7 @@ CTEST_SUITE("outcall_request_headers",
     {"request_headers_sizes_and_bounds_fit_the_event_limit", t_request_headers_sizes_and_bounds_fit_the_event_limit},
     {"request_headers_min_and_max_payloads_validate", t_request_headers_min_and_max_payloads_validate},
     {"request_headers_fields_and_reserved_are_bounded", t_request_headers_fields_and_reserved_are_bounded},
-    {"answered_headers_accepts_outcome_eleven_and_refuses_twelve",
-     t_answered_headers_accepts_outcome_eleven_and_refuses_twelve},
+    {"answered_headers_accepts_outcome_13_and_refuses_14",
+     t_answered_headers_accepts_outcome_13_and_refuses_14},
     {"header_tail_parts_come_after_the_body_and_in_slot_order",
      t_header_tail_parts_come_after_the_body_and_in_slot_order})

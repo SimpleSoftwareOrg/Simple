@@ -9,10 +9,18 @@
 #include "apps/club/clubd/keys_style.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/channels/catalog/channels_keys.h"
+#include "systems/posting/channels/catalog/channels_store.h"
 #include "systems/posting/system/posting_system.h"
 
 _Static_assert(sizeof(channels_key_page) + CHANNELS_KEY_PAGE_MAX <= KEYSERVE_EVENT_BYTES, "the longest page event fits the driver");
 _Static_assert(KEYBOOK_FINGERPRINT_BYTES == CHANNELS_KEY_FINGERPRINT_BYTES, "a fingerprint fits the event whole");
+_Static_assert(sizeof(channels_store_seen) <= KEYSTORE_EVENT_BYTES, "what the store tells fits the driver");
+_Static_assert((int)KEYSTORE_KEYS == (int)CHANNELS_KEYS_MAX, "every key of the store has a place in the event");
+_Static_assert((int)KEYSTORE_IS_OPEN == (int)CHANNELS_STORE_OPEN && (int)KEYSTORE_IS_LOCKED == (int)CHANNELS_STORE_LOCKED, "open and locked are the same");
+_Static_assert((int)KEYSTORE_IS_AWAY == (int)CHANNELS_STORE_AWAY && (int)KEYSTORE_REFUSES_US == (int)CHANNELS_STORE_REFUSES, "away and refused are the same");
+_Static_assert((int)KEYSTORE_KEY_THERE == (int)CHANNELS_STORE_KEY_THERE && (int)KEYSTORE_KEY_MISSING == (int)CHANNELS_STORE_KEY_MISSING, "held is held");
+_Static_assert((int)KEYSTORE_KEY_UNUSABLE == (int)CHANNELS_STORE_KEY_UNUSABLE && (int)KEYSTORE_KEY_REFUSED == (int)CHANNELS_STORE_KEY_REFUSED,
+               "and what is not held has the same reason");
 _Static_assert(KEYSERVE_ACTION_SET == CHANNELS_KEY_SET, "set is set");
 _Static_assert(KEYSERVE_ACTION_BACK == CHANNELS_KEY_BACK, "back is back");
 _Static_assert(KEYSERVE_ACTION_REMOVED == CHANNELS_KEY_REMOVED, "removed is removed");
@@ -91,14 +99,23 @@ const root_key_page clubd_key_page = {
 };
 
 static uint32_t clubd_store_seen(const keystore_news *news, unsigned char *bytes, uint32_t capacity) {
-    (void)news;
-    (void)bytes;
-    (void)capacity;
-    return 0;
+    channels_store_seen event = {.at_utc = news->at_utc};
+    const uint32_t state = (uint32_t)news->state;
+    if (capacity < sizeof event || state > CHANNELS_STORE_STATE_MAX) return 0;
+    event.state = state & UINT8_MAX;
+    for (uint32_t index = 0; index < CHANNELS_KEYS_MAX; index++) {
+        const uint32_t held = (uint32_t)news->keys[index].held;
+        if (held > CHANNELS_STORE_KEY_MAX) return 0;
+        event.held[index] = held & UINT8_MAX;
+        event.version[index] = news->keys[index].version;
+    }
+    if (!channels_store_seen_valid(&event)) return 0;
+    memcpy(bytes, &event, sizeof event);
+    return sizeof event;
 }
 
 const root_key_store clubd_key_store = {
     .rules = posting_key_rules,
     .folder = "posting",
-    .events = {.system = CLUB_POSTING, .write = clubd_store_seen},
+    .events = {.system = CLUB_POSTING, .kind = CHANNELS_STORE_SEEN, .write = clubd_store_seen},
 };

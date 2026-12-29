@@ -31,9 +31,13 @@ void model_fail_join(model_run *run, const char *before, const char *middle, con
     run->text_bytes = written < 0 ? 0u : (size_t)written;
 }
 
-bool model_format(model_run *run, model_member member) {
+void model_check_format(model_run *run, model_member member) {
     const model_pick *pick = model_pick_of(run, member);
     if (!run->failed && pick != NULL && pick->text != NULL) model_fail(run, pick->text);
+}
+
+bool model_format(model_run *run, model_member member) {
+    model_check_format(run, member);
     return !run->failed;
 }
 
@@ -72,63 +76,59 @@ void model_refuse(model_run *run) {
     ask_shifts_model_answer(run, &answered);
 }
 
-static bool event_of(model_run *run, const char *ident, shifts_event *event, const char *missing) {
+static void event_of(model_run *run, const char *ident, shifts_event *event, const char *missing) {
     uint8_t identity[STAFF_ID_BYTES];
-    if (ask_shifts_model_uuid(ident, identity) && shifts_event_of(&run->reader, identity, event)) return true;
+    if (ask_shifts_model_uuid(ident, identity) && shifts_event_of(&run->reader, identity, event)) return;
     model_fail(run, missing);
-    return false;
 }
 
-static bool event_by_date(model_run *run, shifts_event *event) {
+static void event_by_date(model_run *run, shifts_event *event) {
     const model_pick *by_date = model_pick_of(run, MEMBER_DATE);
-    if (by_date == NULL || !model_format(run, MEMBER_DATE)) return false;
+    if (by_date == NULL || !model_format(run, MEMBER_DATE)) return;
     if (by_date->lookup != NULL) model_fail(run, by_date->lookup);
-    return !run->failed && event_of(run, by_date->ident, event, "the date names no event");
+    if (!run->failed) event_of(run, by_date->ident, event, "the date names no event");
 }
 
-bool model_event(model_run *run, shifts_event *event) {
+void model_event(model_run *run, shifts_event *event) {
     const model_pick *by_id = model_pick_of(run, MEMBER_EVENT);
     bool by_date = model_given(run, MEMBER_DATE);
-    if (run->failed) return false;
+    if (run->failed) return;
     if (by_id != NULL && by_date) model_fail(run, "give event_id or date, not both");
     if (by_id == NULL && !by_date) model_fail(run, "give event_id or date");
     if (by_id != NULL && model_format(run, MEMBER_EVENT)) {
-        return event_of(run, by_id->ident, event, "event_id: no such event in the calendar or in the shifts");
+        event_of(run, by_id->ident, event, "event_id: no such event in the calendar or in the shifts");
+    } else {
+        event_by_date(run, event);
     }
-    return event_by_date(run, event);
 }
 
-bool model_position(model_run *run, bool required, uint8_t *position) {
+void model_position(model_run *run, bool required, uint8_t *position) {
     const model_pick *pick = model_pick_of(run, MEMBER_POSITION);
-    if (run->failed) return false;
+    if (run->failed) return;
     if (pick == NULL) {
         if (required) model_fail(run, "position must be a position name; list_positions shows them");
-        return !run->failed;
+        return;
     }
-    if (!model_format(run, MEMBER_POSITION)) return false;
+    if (!model_format(run, MEMBER_POSITION)) return;
     *position = shifts_position_by_name(run->reader.roster, core_str_from_cstr(pick->ident));
     if (*position == 0u) model_fail_join(run, "unknown position ", pick->ident, "; list_positions shows them");
-    return !run->failed;
 }
 
-bool ask_shifts_model_person(model_run *run, bool required, uint32_t *person) {
+void ask_shifts_model_person(model_run *run, bool required, uint32_t *person) {
     const model_pick *pick = model_pick_of(run, MEMBER_PERSON);
-    if (run->failed) return false;
+    if (run->failed) return;
     if (pick == NULL) {
         if (required) model_fail(run, "person must be a person id or an email");
-        return !run->failed;
+        return;
     }
-    if (!model_format(run, MEMBER_PERSON)) return false;
+    if (!model_format(run, MEMBER_PERSON)) return;
     if (pick->lookup != NULL) model_fail(run, pick->lookup);
     *person = (uint32_t)pick->number;
-    return !run->failed;
 }
 
-bool model_offset(model_run *run, uint32_t *offset) {
+void model_offset(model_run *run, uint32_t *offset) {
     const model_pick *pick = model_pick_of(run, MEMBER_OFFSET);
-    if (!model_format(run, MEMBER_OFFSET)) return false;
-    *offset = pick == NULL ? 0u : (uint32_t)pick->number;
-    return true;
+    if (model_format(run, MEMBER_OFFSET)) *offset = pick == NULL ? 0u : (uint32_t)pick->number;
 }
 
 void model_who(model_run *run, char *out, size_t capacity, uint32_t person) {
@@ -181,7 +181,8 @@ static void list_event(model_run *run, staff_answered_shifts *answered) {
     shifts_event event;
     const model_pick *pick = model_pick_of(run, MEMBER_EVENT);
     if (run->failed || pick == NULL || !model_format(run, MEMBER_EVENT)) return;
-    if (!event_of(run, pick->ident, &event, "event_id: no such event in the calendar or in the shifts")) return;
+    event_of(run, pick->ident, &event, "event_id: no such event in the calendar or in the shifts");
+    if (run->failed) return;
     answered->target = STAFF_TARGET_EVENT;
     memcpy(answered->event, event.identity, STAFF_ID_BYTES);
 }
@@ -195,7 +196,7 @@ static int32_t night_of(model_run *run, model_member member) {
 static void list_shifts(model_run *run) {
     staff_answered_shifts answered;
     memset(&answered, 0, sizeof answered);
-    model_format(run, MEMBER_DATE);
+    model_check_format(run, MEMBER_DATE);
     answered.from_night = night_of(run, MEMBER_FROM);
     answered.to_night = night_of(run, MEMBER_TO);
     ask_shifts_model_person(run, false, &answered.person);
