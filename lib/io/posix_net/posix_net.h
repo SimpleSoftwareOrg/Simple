@@ -227,7 +227,7 @@ __attribute__((warn_unused_result)) bool pnet_init(pnet_t *p, const pnet_sys_t *
 __attribute__((warn_unused_result)) bool pnet_init_real(pnet_t *p);
 
 /* pnet_init with a watch, which must outlive *p. Also false when `watch`, its clock or one of its functions is NULL. */
-bool pnet_init_watched(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx, const pnet_watch_t *watch);
+__attribute__((warn_unused_result)) bool pnet_init_watched(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx, const pnet_watch_t *watch);
 
 /* True iff p is non-NULL and open. */
 __attribute__((warn_unused_result)) bool pnet_is_open(const pnet_t *p);
