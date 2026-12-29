@@ -1,0 +1,45 @@
+# The clock of the full run of main (docs/ci.md, "Full runs of main"): asks whether one is due and starts ci.yml with the input `full` when it is
+# (.github/ci/full-run.sh). It tests nothing itself and copies no job. That is why it is not a schedule of ci.yml: there each tick with nothing to do would be a
+# run of `ci` on main whose jobs are all left out, and `ci green` would have to forgive that. A schedule alone would not do: GitHub starts them
+# hours late or not at all (measured: every 15 minutes became every 5.7 hours), so each push to main asks too. Without the repository variable
+# CI_FULL_ON_MAIN=on the job is skipped and takes no runner; a run by hand asks without it.
+name: full run of main, when due
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: main-full
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  due:
+    if: github.ref == 'refs/heads/main' && (vars.CI_FULL_ON_MAIN == 'on' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-pr-ci-green
+      queue: max
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Start a full run when main moved and the last one was started three hours ago (.github/ci/full-run.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/full-run.sh
