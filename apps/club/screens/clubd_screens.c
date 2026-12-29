@@ -1,0 +1,171 @@
+#include "apps/club/screens/clubd_screens.h"
+
+#include <string.h>
+
+#include "apps/club/face/screens_texts.h"
+#include "apps/club/screens/clubd_pages.h"
+#include "apps/club/screens/clubd_program.h"
+#include "lib/base/core/parse.h"
+
+enum { SCREENS_ROOM_BYTES = 65536, SCREENS_SCRATCH_BYTES = 1048576 };
+
+typedef struct screens_line {
+    core_str_t name;
+    core_str_t text;
+    uint32_t number;
+    uint8_t kind;
+    uint8_t reserved[3];
+} screens_line;
+
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char screens_room[SCREENS_ROOM_BYTES];
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char screens_scratch[SCREENS_SCRATCH_BYTES];
+static clubd_pages screens_pages;
+
+static bool screens_line_next(core_str_t *rest, screens_line *line) {
+    const core_str_t space = core_str_from_cstr(" ");
+    core_str_t whole = {0};
+    core_str_t kind = {0};
+    core_str_t number = {0};
+    core_str_t tail = {0};
+    uint64_t read = 0;
+    if (!core_str_split_once(*rest, core_str_from_cstr("\n"), &whole, rest)) return false;
+    if (!core_str_split_once(whole, space, &kind, &tail) || !core_str_split_once(tail, space, &number, &tail)) return false;
+    if (!core_str_split_once(tail, space, &line->name, &line->text) || !core_parse_u64(number, &read)) return false;
+    line->number = read & UINT16_MAX;
+    line->kind = core_str_eq(kind, core_str_from_cstr("page")) ? SCREENBOOK_PAGE : SCREENBOOK_BLOCK;
+    return true;
+}
+
+static bool screens_text(uint8_t kind, core_str_t name, screens_line *line) {
+    core_str_t rest = {(const char *)face_screens_texts, face_screens_texts_len};
+    while (screens_line_next(&rest, line)) {
+        if (line->kind == kind && core_str_eq(line->name, name)) return true;
+    }
+    return false;
+}
+
+bool clubd_screens_standard(uint8_t kind, core_str_t name, core_str_t *text) {
+    screens_line line = {0};
+    if (!screens_text(kind, name, &line)) return false;
+    *text = line.text;
+    return true;
+}
+
+uint32_t clubd_screens_standard_number(uint8_t kind, core_str_t name) {
+    screens_line line = {0};
+    return screens_text(kind, name, &line) ? line.number : 0;
+}
+
+bool clubd_screens_standard_at(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text) {
+    core_str_t rest = {(const char *)face_screens_texts, face_screens_texts_len};
+    screens_line line = {0};
+    uint32_t passed = 0;
+    while (screens_line_next(&rest, &line)) {
+        if (line.kind != kind || passed++ != index) continue;
+        *name = line.name;
+        *text = line.text;
+        return true;
+    }
+    return false;
+}
+
+void clubd_screens_desk(screenfile_desk *desk, core_arena_t *room, core_arena_t *scratch) {
+    *desk = (screenfile_desk){.program = clubd_program(), .room = room, .scratch = scratch};
+    CORE_ARENA_START(room, screens_room);
+    CORE_ARENA_START(scratch, screens_scratch);
+}
+
+static bool screens_page_fits(const screenfile_page *page, core_arena_t *scratch, core_buf_t *why) {
+    static const char *const faults[] = {
+        [PAGEADDRESS_SOUND] = "",
+        [PAGEADDRESS_BAD_ROW] = "address: this page has no sound name, title or address. One that comes with the program keeps its 'address' and its 'thing'.",
+        [PAGEADDRESS_BAD_PATTERN] = "address: is / and words of small letters, digits, _ and -, or a value such as {night}, {till}, {line} or {form}.",
+        [PAGEADDRESS_RESERVED] = "address: the program keeps this address for itself.",
+        [PAGEADDRESS_AMBIGUOUS] = "address: another page already answers at it.",
+        [PAGEADDRESS_NO_PARENT] = "parent: is no page.",
+        [PAGEADDRESS_TOO_LONG] = "address: is too long, or there are too many pages.",
+        [PAGEADDRESS_CIRCLE] = "parent: the pages lead back to themselves.",
+    };
+    if (!clubd_pages_fresh(&screens_pages, NULL, scratch)) return false;
+    pageaddress_fault fault = clubd_pages_fits(&screens_pages, page);
+    if (fault != PAGEADDRESS_SOUND && why != NULL) core_buf_put_str(why, core_str_from_cstr(faults[fault]));
+    return fault == PAGEADDRESS_SOUND;
+}
+
+static bool screens_fits(const screenfile_desk *desk, uint8_t kind, const screenfile_ask *ask) {
+    if (kind == SCREENBOOK_BLOCK) return screenfile_block_check(desk, ask);
+    const screenfile_page *page = kind == SCREENBOOK_PAGE ? screenfile_page_read(desk, ask) : NULL;
+    return page != NULL && screens_page_fits(page, desk->scratch, desk->why);
+}
+
+bool clubd_screens_check(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why) {
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_desk desk;
+    clubd_screens_desk(&desk, &room, &scratch);
+    desk.why = why;
+    bool good = screens_fits(&desk, kind, &(screenfile_ask){.name = name, .text = text});
+    if (!good && why != NULL && core_buf_len(why) == 0) core_buf_put_str(why, core_str_from_cstr("document: does not fit this program."));
+    return good;
+}
+
+static bool screens_has(const screenfile_page *page, core_str_t block) {
+    for (uint32_t index = 0; page != NULL && index < page->entry_count; index++) {
+        if (core_str_eq(core_str_from_cstr(page->entries[index].block), block)) return true;
+    }
+    return false;
+}
+
+static core_str_t screens_plain(const screenfile_page *page) {
+    core_str_t pattern = page == NULL ? (core_str_t){0} : core_str_from_cstr(page->address.pattern);
+    return core_str_find(pattern, core_str_from_cstr("{")) == CORE_NPOS ? pattern : (core_str_t){0};
+}
+
+static core_str_t screens_home_of(const screenfile_desk *desk, core_str_t block) {
+    core_str_t name = {0};
+    core_str_t text = {0};
+    for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
+        size_t mark = core_arena_mark(desk->room);
+        const screenfile_page *page = screenfile_page_read(desk, &(screenfile_ask){.name = name, .text = text});
+        core_str_t address = screens_plain(page);
+        if (address.len > 0 && screens_has(page, block)) return address;
+        if (!core_arena_reset_to(desk->room, mark)) break;
+    }
+    return core_str_from_cstr("/menu");
+}
+
+bool clubd_screens_try_address(uint8_t kind, core_str_t name, core_str_t text, uint32_t number, core_buf_t *out) {
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_desk desk;
+    if (number == 0) return false;
+    clubd_screens_desk(&desk, &room, &scratch);
+    if (kind == SCREENBOOK_BLOCK) {
+        core_buf_put_str(out, screens_home_of(&desk, name));
+    } else {
+        const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = name, .text = text});
+        if (page == NULL) return false;
+        core_buf_put_str(out, core_str_from_cstr(page->address.pattern));
+    }
+    core_buf_put_str(out, core_str_from_cstr("?try="));
+    core_buf_put_u64(out, number);
+    return !core_buf_overflow(out);
+}
+
+static bool screens_line_fits(const screens_line *line, size_t bytes) {
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_desk desk;
+    clubd_screens_desk(&desk, &room, &scratch);
+    if (!core_arena_init(&room, screens_room, bytes)) return false;
+    return screens_fits(&desk, line->kind, &(screenfile_ask){.name = line->name, .text = line->text});
+}
+
+core_str_t clubd_screens_unfit(size_t room) {
+    core_str_t rest = {(const char *)face_screens_texts, face_screens_texts_len};
+    screens_line line = {0};
+    while (screens_line_next(&rest, &line)) {
+        if (!screens_line_fits(&line, room < SCREENS_ROOM_BYTES ? room : SCREENS_ROOM_BYTES)) return line.name;
+    }
+    return (core_str_t){0};
+}

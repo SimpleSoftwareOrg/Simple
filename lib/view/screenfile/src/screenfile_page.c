@@ -2,13 +2,15 @@
 
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
-static const char page_keys[] = "name title family address parent thing says need any menu blocks";
+static const char page_keys[] = "name title short_title family address parent thing says need any menu blocks";
 static const char page_menu_keys[] = "place icon";
 static const char page_entry_keys[] = "block title width settings self_titled counts";
 
-static void page_address(screenfile_work *work, const json_value_t *root, pageaddress_row *row) {
+static void page_address(screenfile_work *work, const json_value_t *root, screenfile_page *page) {
+    pageaddress_row *row = &page->address;
     row->name = screenfile_word(work, root, (screenfile_field){.key = "name", .most = SCREENFILE_NAME_BYTES, .needed = true});
     row->title = screenfile_word(work, root, (screenfile_field){.key = "title", .most = SCREENFILE_TITLE_BYTES, .needed = true});
+    page->short_title = screenfile_word(work, root, (screenfile_field){.key = "short_title", .most = SCREENFILE_TITLE_BYTES});
     row->pattern = screenfile_word(work, root, (screenfile_field){.key = "address", .most = PAGEADDRESS_TEXT_BYTES, .needed = true});
     row->thing = screenfile_word(work, root, (screenfile_field){.key = "thing", .most = SCREENFILE_NAME_BYTES});
     const char *parent = screenfile_word(work, root, (screenfile_field){.key = "parent", .most = SCREENFILE_NAME_BYTES});
@@ -86,7 +88,7 @@ const screenfile_page *screenfile_page_read(const screenfile_desk *desk, const s
     const json_value_t *root = screenfile_open(&work, ask->name, ask->text);
     if (root != NULL) {
         screenfile_keys(&work, root, page_keys);
-        page_address(&work, root, &page->address);
+        page_address(&work, root, page);
         page_menu(&work, root, page);
         screenfile_need(&work, root, &page->need);
         page_entries(&work, root, page);

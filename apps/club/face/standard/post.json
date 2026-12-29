@@ -1,8 +1,13 @@
 {
   "name": "post",
-  "title": "One post",
+  "title": "Post",
   "family": "posting",
+  "address": "/posts/{form}",
+  "parent": "posts",
+  "thing": "post",
   "need": ["owner"],
-  "most": 12,
-  "sheet": ["order post post_approval"]
+  "blocks": [
+    {"block": "post"},
+    {"block": "post_approval"}
+  ]
 }

@@ -2,14 +2,14 @@
 
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
-enum { DOCUMENT_PARTS = SCREENDOC_PARTS_MAX, DOCUMENT_BOTH = SCREENDOC_PARTS_MAX * 2, DOCUMENT_KIND_BYTES = 40 };
+enum { DOCUMENT_PARTS = SCREENDOC_PARTS_MAX, DOCUMENT_BOTH = SCREENDOC_PARTS_MAX * 2, DOCUMENT_KIND_BYTES = 40, DOCUMENT_FIRST = 1, DOCUMENT_SECOND = 2 };
 
 typedef struct document_parts {
     const json_value_t *parts[DOCUMENT_BOTH];
     uint16_t open[DOCUMENT_BOTH];
     bool standing[DOCUMENT_BOTH];
+    uint8_t round[DOCUMENT_BOTH];
     uint32_t count;
-    uint32_t own;
     uint32_t open_count;
 } document_parts;
 
@@ -23,11 +23,13 @@ static uint32_t document_named(const document_parts *all, core_str_t name) {
     return index;
 }
 
-static void document_put(document_parts *all, const json_value_t *part) {
+static bool document_put(document_parts *all, const json_value_t *part, uint8_t round) {
     uint32_t place = document_named(all, document_id(part));
-    if (place == DOCUMENT_BOTH) return;
+    if (place == DOCUMENT_BOTH || all->round[place] == round) return false;
     all->parts[place] = part;
+    all->round[place] = round;
     if (place == all->count) all->count++;
+    return true;
 }
 
 static bool document_stand(document_parts *all, core_str_t name) {
@@ -126,10 +128,22 @@ static void document_press(screenfile_work *work, const json_value_t *root, cons
 
 static void document_take(screenfile_work *work, const json_value_t *root, const char *key, document_parts *all) {
     const json_value_t *list = screenfile_list(work, root, key, DOCUMENT_PARTS);
+    uint8_t round = all->count == 0 ? DOCUMENT_FIRST : DOCUMENT_SECOND;
+    if (json_len(list) == 0) screenfile_say(work, key, "is a list of parts.");
     for (size_t index = 0; index < json_len(list); index++) {
         document_press(work, root, json_at(list, index));
-        document_put(all, json_at(list, index));
+        if (document_put(all, json_at(list, index), round)) continue;
+        screenfile_at(work, key, index);
+        screenfile_say(work, "id", "stands twice in this list.");
+        screenfile_at(work, "", 0);
     }
+}
+
+static bool document_all_stand(const document_parts *all) {
+    for (uint32_t index = 0; index < all->count; index++) {
+        if (all->round[index] == DOCUMENT_SECOND && !all->standing[index]) return false;
+    }
+    return true;
 }
 
 static const char *document_written(screenfile_work *work, const json_value_t *root, const document_parts *all) {
@@ -146,7 +160,7 @@ static const char *document_written(screenfile_work *work, const json_value_t *r
     return "";
 }
 
-const char *screenfile_document(screenfile_work *work, const json_value_t *root, screenfile_form form) {
+const char *screenfile_document(screenfile_work *work, const json_value_t *root, uint32_t form) {
     static const char *const keys[] = {[SCREENFILE_WIDE] = NULL, [SCREENFILE_NARROW] = "narrow", [SCREENFILE_PRESSED] = "pressed"};
     document_parts *all = core_arena_alloc(work->desk->scratch, sizeof *all, _Alignof(document_parts));
     if (all == NULL) {
@@ -159,8 +173,8 @@ const char *screenfile_document(screenfile_work *work, const json_value_t *root,
     if (!work->good) return "";
     if (form == SCREENFILE_WIDE) {
         for (uint32_t index = 0; index < all->count; index++) all->standing[index] = true;
-    } else if (!document_reach(all)) {
-        screenfile_say(work, keys[form], "a part is missing, or stands twice.");
+    } else if (!document_reach(all) || !document_all_stand(all)) {
+        screenfile_say(work, keys[form], "a part is missing, stands twice, or stands nowhere.");
         return "";
     }
     return document_written(work, root, all);

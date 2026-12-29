@@ -38,6 +38,6 @@ __attribute__((warn_unused_result)) const face_look *screenfile_look_of(const sc
 void screenfile_settings(screenfile_work *work, const json_value_t *root, screenfile_block *block);
 void screenfile_sources(screenfile_work *work, const json_value_t *root, screenfile_block *block);
 void screenfile_words(screenfile_work *work, const json_value_t *root, screenfile_block *block);
-__attribute__((warn_unused_result)) const char *screenfile_document(screenfile_work *work, const json_value_t *root, screenfile_form form);
+__attribute__((warn_unused_result)) const char *screenfile_document(screenfile_work *work, const json_value_t *root, uint32_t form);
 
 #endif

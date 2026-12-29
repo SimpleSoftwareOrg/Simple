@@ -78,7 +78,7 @@ void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source) {
         screendoc_say(judge, source_where(source, NULL),
                       "needs a name of at most 32 small letters, digits and _, a letter first. It holds no __ and does not end in _.");
     }
-    if (core_str_eq(source->name, core_str_from_cstr(screendoc_answers))) {
+    if (core_str_eq(source->name, core_str_from_cstr(screendoc_answers)) || core_str_eq(source->name, core_str_from_cstr("page"))) {
         screendoc_say(judge, source_where(source, NULL), "is a name the page keeps for itself.");
     }
     if (!screendoc_only(judge, source_where(source, NULL), source->value, screendoc_names_text(source_keys, sizeof source_keys / sizeof *source_keys))) return;

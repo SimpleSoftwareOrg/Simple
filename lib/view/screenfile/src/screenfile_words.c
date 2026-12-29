@@ -36,6 +36,7 @@ static void words_of(screenfile_work *work, const json_value_t *source, uint32_t
     *words = (pageblocks_words){.name = block->row.title, .area = "this", .calm = "Nothing here now.", .one = "line", .many = "lines"};
     if (built != NULL) *words = *built;
     if (given != NULL) words_given(work, given, block->row.title, words);
+    block->own_words = block->own_words || given != NULL;
     if (one) {
         words->one = NULL;
         words->many = NULL;

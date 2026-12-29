@@ -23,15 +23,6 @@
 
 enum { PAGES_READS = 31, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
-const club_area club_areas[CLUB_AREAS] = {
-    {.page = "tonight", .icon = "home"},
-    {.page = "nights", .icon = "calendarToday"},
-    {.page = "shifts", .icon = "person"},
-    {.page = "bar", .icon = "localBar"},
-    {.page = "knowhow", .icon = "help"},
-    {.page = "posts", .icon = "send"},
-};
-
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
     {.name = "later", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER},

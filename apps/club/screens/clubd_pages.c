@@ -1,0 +1,189 @@
+#include "apps/club/screens/clubd_pages.h"
+
+#include <string.h>
+
+#include "apps/club/screens/clubd_program.h"
+#include "apps/club/screens/clubd_screens.h"
+
+void clubd_pages_close(clubd_pages *pages, const char *const *names, uint32_t count) {
+    pages->closed = names;
+    pages->closed_count = count;
+    pages->made = false;
+}
+
+const pageaddress_row *clubd_pages_row(const clubd_pages *pages, const char *name) {
+    for (uint32_t index = 0; name != NULL && index < pages->count; index++) {
+        if (strcmp(pages->rows[index].name, name) == 0) return &pages->rows[index];
+    }
+    return NULL;
+}
+
+const clubd_page_about *clubd_pages_about(const clubd_pages *pages, const char *name) {
+    const pageaddress_row *row = clubd_pages_row(pages, name);
+    return row == NULL ? NULL : &pages->about[row - pages->rows];
+}
+
+static const char *pages_text(clubd_pages *pages, const char *text) {
+    size_t bytes = text == NULL ? 0 : strlen(text) + 1;
+    char *place = text == NULL ? NULL : core_arena_alloc(&pages->texts, bytes, 1);
+    if (place != NULL) memcpy(place, text, bytes);
+    return place;
+}
+
+static bool pages_put(clubd_pages *pages, uint32_t place, const screenfile_page *page) {
+    const pageaddress_row *from = &page->address;
+    pageaddress_row row = *from;
+    row.name = pages_text(pages, from->name);
+    row.pattern = pages_text(pages, from->pattern);
+    row.parent = pages_text(pages, from->parent);
+    row.title = pages_text(pages, from->title);
+    row.thing = pages_text(pages, from->thing);
+    row.says = pages_text(pages, from->says);
+    const char *icon = pages_text(pages, page->icon);
+    if (row.name == NULL || row.pattern == NULL || row.title == NULL || row.thing == NULL || icon == NULL) return false;
+    if ((from->parent != NULL && row.parent == NULL) || (from->says != NULL && row.says == NULL)) return false;
+    pages->rows[place] = row;
+    pages->about[place].icon = icon;
+    pages->about[place].need = page->need;
+    pages->about[place].menu_place = page->menu_place;
+    return true;
+}
+
+static uint32_t pages_place(const clubd_pages *pages, const char *name) {
+    const pageaddress_row *row = clubd_pages_row(pages, name);
+    return row == NULL ? pages->count : (uint32_t)(row - pages->rows);
+}
+
+static bool pages_moved(const clubd_pages *pages, uint32_t place, const pageaddress_row *given) {
+    const pageaddress_row *row = &pages->rows[place];
+    if (place == pages->count || !pages->about[place].built_in) return false;
+    return strcmp(row->pattern, given->pattern) != 0 || strcmp(row->thing, given->thing) != 0;
+}
+
+static pageaddress_fault pages_lay(clubd_pages *pages, const screenfile_page *page) {
+    uint32_t place = pages_place(pages, page->address.name);
+    if (place == PAGEADDRESS_ROWS_MAX) return PAGEADDRESS_TOO_LONG;
+    if (pages_moved(pages, place, &page->address)) return PAGEADDRESS_BAD_ROW;
+    pageaddress_row row = pages->rows[place];
+    clubd_page_about about = pages->about[place];
+    uint16_t count = pages->count;
+    uint16_t bad = 0;
+    size_t mark = core_arena_mark(&pages->texts);
+    if (place == pages->count) {
+        pages->about[place] = (clubd_page_about){0};
+        pages->count++;
+    }
+    pageaddress_fault fault = pages_put(pages, place, page) ? pageaddress_sound(pages->rows, pages->count, &bad) : PAGEADDRESS_TOO_LONG;
+    pages->about[place].kept = pages->laying;
+    if (fault == PAGEADDRESS_SOUND) return fault;
+    pages->rows[place] = row;
+    pages->about[place] = about;
+    pages->count = count;
+    return core_arena_reset_to(&pages->texts, mark) ? fault : PAGEADDRESS_TOO_LONG;
+}
+
+static bool pages_shut(const clubd_pages *pages, const char *name) {
+    for (uint32_t index = 0; index < pages->closed_count; index++) {
+        if (strcmp(pages->closed[index], name) == 0) return true;
+    }
+    return false;
+}
+
+static void pages_closing(clubd_pages *pages) {
+    for (uint32_t pass = 0; pass < pages->count; pass++) {
+        bool more = false;
+        for (uint32_t index = 0; index < pages->count; index++) {
+            const clubd_page_about *parent = clubd_pages_about(pages, pages->rows[index].parent);
+            bool closed = pages_shut(pages, pages->rows[index].name) || (parent != NULL && parent->closed);
+            if (!closed || pages->about[index].closed) continue;
+            pages->about[index].closed = true;
+            more = true;
+        }
+        if (!more) return;
+    }
+}
+
+static const screenfile_page *pages_read(core_str_t name, core_str_t text, core_arena_t *room, core_arena_t *scratch) {
+    const screenfile_desk desk = {.program = clubd_program(), .room = room, .scratch = scratch};
+    return screenfile_page_read(&desk, &(screenfile_ask){.name = name, .text = text});
+}
+
+static bool pages_take(clubd_pages *pages, core_str_t name, core_str_t text, core_arena_t *scratch) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[sizeof(screenfile_page) + SCREENFILE_TEXT_BYTES];
+    core_arena_t room;
+    if (!core_arena_init(&room, bytes, sizeof bytes)) return false;
+    const screenfile_page *page = pages_read(name, text, &room, scratch);
+    if (page != NULL && pages_lay(pages, page) == PAGEADDRESS_SOUND) return true;
+    pages->left_out++;
+    return false;
+}
+
+static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
+    core_str_t name = {0};
+    core_str_t text = {0};
+    uint32_t wanted = 0;
+    while (clubd_screens_standard_at(SCREENBOOK_PAGE, wanted, &name, &text)) wanted++;
+    for (uint32_t pass = 0; pass < wanted && pages->count < wanted; pass++) {
+        for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) (void)pages_take(pages, name, text, scratch);
+    }
+    for (uint32_t index = 0; index < pages->count; index++) pages->about[index].built_in = true;
+    pages->left_out = 0;
+    return pages->count == wanted;
+}
+
+static void pages_stored(clubd_pages *pages, const screenbook_book *book, core_arena_t *scratch) {
+    core_str_t names[SCREENBOOK_DOCUMENTS];
+    uint32_t count = screenbook_names(book, SCREENBOOK_PAGE, names, SCREENBOOK_DOCUMENTS);
+    uint32_t before = UINT32_MAX;
+    uint32_t left = count;
+    bool taken[SCREENBOOK_DOCUMENTS] = {false};
+    while (left > 0 && left < before) {
+        before = left;
+        for (uint32_t index = 0; index < count; index++) {
+            screenbook_found found;
+            if (taken[index] || !screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = names[index]}, &found)) continue;
+            if (!pages_take(pages, names[index], found.text, scratch)) continue;
+            taken[index] = true;
+            left--;
+        }
+    }
+    pages->left_out = left;
+}
+
+bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, core_arena_t *scratch) {
+    uint64_t changes = book == NULL ? 0 : screenbook_changes(book);
+    if (pages->made && pages->changes == changes) return true;
+    pages->count = 0;
+    pages->made = false;
+    pages->laying = false;
+    pages->changes = changes;
+    memset(pages->about, 0, sizeof pages->about);
+    CORE_ARENA_START(&pages->texts, pages->text);
+    if (!pages_standard(pages, scratch)) return false;
+    pages_closing(pages);
+    pages->laying = true;
+    if (book != NULL) pages_stored(pages, book, scratch);
+    pages->laying = false;
+    pages_closing(pages);
+    pages->made = true;
+    return true;
+}
+
+pageaddress_fault clubd_pages_fits(clubd_pages *pages, const screenfile_page *page) {
+    pages->made = false;
+    return pages_lay(pages, page);
+}
+
+static clubd_pages pages_live;
+
+const clubd_pages *clubd_pages_live(const screenbook_book *book) {
+    screenfile_desk desk;
+    core_arena_t room;
+    core_arena_t scratch;
+    clubd_screens_desk(&desk, &room, &scratch);
+    return clubd_pages_fresh(&pages_live, book, &scratch) ? &pages_live : NULL;
+}
+
+void clubd_pages_live_close(const char *const *names, uint32_t count) {
+    clubd_pages_close(&pages_live, names, count);
+}

@@ -26,7 +26,7 @@ enum {
     SCREENFILE_MENU_PLACES = 1000
 };
 
-typedef enum { SCREENFILE_WIDE = 0, SCREENFILE_NARROW, SCREENFILE_PRESSED } screenfile_form;
+enum { SCREENFILE_WIDE = 0, SCREENFILE_NARROW = 1, SCREENFILE_PRESSED = 2 };
 
 typedef enum { SCREENFILE_OWN = 0, SCREENFILE_FULL, SCREENFILE_HALF, SCREENFILE_THIRD, SCREENFILE_BROAD } screenfile_width;
 
@@ -57,7 +57,7 @@ typedef struct screenfile_desk {
 typedef struct screenfile_ask {
     core_str_t name;
     core_str_t text;
-    screenfile_form form;
+    uint32_t form;
     uint32_t number;
 } screenfile_ask;
 
@@ -70,8 +70,20 @@ typedef struct screenfile_block {
     bool has_narrow;
     bool has_pressed;
     bool counts;
-    uint8_t reserved[5];
+    bool own_words;
+    uint8_t reserved[4];
 } screenfile_block;
+
+typedef struct screenfile_glance {
+    const face_look *looks[SCREENBLOCK_SOURCES];
+    screenblock_need need;
+    uint8_t look_count;
+    bool extra[SCREENBLOCK_SOURCES];
+    bool beside;
+    bool aside;
+    bool broad;
+    uint8_t reserved[5];
+} screenfile_glance;
 
 typedef struct screenfile_value {
     const char *key;
@@ -92,6 +104,7 @@ typedef struct screenfile_entry {
 typedef struct screenfile_page {
     pageaddress_row address;
     const char *icon;
+    const char *short_title;
     screenblock_need need;
     uint16_t menu_place;
     uint8_t reserved[2];
@@ -102,6 +115,6 @@ typedef struct screenfile_page {
 __attribute__((warn_unused_result)) const screenfile_block *screenfile_block_read(const screenfile_desk *desk, const screenfile_ask *ask);
 __attribute__((warn_unused_result)) bool screenfile_block_check(const screenfile_desk *desk, const screenfile_ask *ask);
 __attribute__((warn_unused_result)) const screenfile_page *screenfile_page_read(const screenfile_desk *desk, const screenfile_ask *ask);
-__attribute__((warn_unused_result)) uint32_t screenfile_looks(const screenfile_desk *desk, core_str_t text, const face_look *looks[SCREENBLOCK_SOURCES]);
+__attribute__((warn_unused_result)) bool screenfile_glance_at(const screenfile_desk *desk, const screenfile_ask *ask, screenfile_glance *glance);
 
 #endif

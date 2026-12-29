@@ -9,6 +9,8 @@ c_library(
 
 c_embed(name = "screens_lock", src = "screens.list", symbol = "face_screens_lock", max_bytes = 32768)
 
+c_embed(name = "screens_texts", src = "screens.texts", symbol = "face_screens_texts", max_bytes = 1048576, visibility = ["PUBLIC"])
+
 c_embed(name = "screens_held", src = "tests/screens.list.held", symbol = "face_screens_held", max_bytes = 32768)
 
 c_library(
@@ -39,14 +41,6 @@ c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],
     deps = [":hours", "//lib/view/words:words"],
-)
-
-c_library(
-    name = "addresses",
-    srcs = ["addresses.c"],
-    headers = ["addresses.h"],
-    exported_deps = ["//lib/view/pageaddress:pageaddress"],
-    visibility = ["PUBLIC"],
 )
 
 c_library(

@@ -2,7 +2,7 @@
 
 #include "lib/view/pageaddress/src/pageaddress_internal.h"
 
-static const char *const reserved_trees[] = {"ui", "cdn-cgi", "app", "pic"};
+static const char *const reserved_trees[] = {"ui", "cdn-cgi", "app", "pic", "look"};
 static const char *const reserved_words[] = {"look", "press", "text", "receipt", "pic-ok"};
 
 static bool fixed_byte_fits(unsigned char byte) {

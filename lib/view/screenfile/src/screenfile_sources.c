@@ -90,7 +90,10 @@ static void sources_also(screenfile_work *work, const json_value_t *given, face_
     if (count == 0) return;
     const char **also = screenfile_room(work, count * sizeof *also, _Alignof(const char *));
     if (also == NULL) return;
-    for (size_t index = 0; index < count; index++) also[index] = screenfile_kept(work, screenfile_text(json_at(list, index)));
+    for (size_t index = 0; index < count; index++) {
+        also[index] = screenfile_kept(work, screenfile_text(json_at(list, index)));
+        if (also[index][0] == '\0') screenfile_say(work, "also", "holds names of columns.");
+    }
     source->also = also;
     source->also_count = count & UINT16_MAX;
 }
@@ -104,6 +107,7 @@ static void sources_one(screenfile_work *work, const json_value_t *given, bool j
     if (core_str_eq(core_str_from_cstr(source->name), core_str_from_cstr("page"))) screenfile_say(work, "name", "\"page\" is kept for the page itself.");
     if (source->look == NULL) screenfile_say(work, "read", "is no read of this program.");
     if (!joined && screenfile_get(given, "given") != NULL) screenfile_say(work, "given", "is only for a block with a 'join'.");
+    if (screenfile_count(work, given, "rows", SCREENDOC_ROWS_MAX) == 0 && screenfile_get(given, "rows") != NULL) screenfile_say(work, "rows", "is at least 1.");
     sources_from(work, given, source);
     if (joined) sources_given(work, given, source);
     sources_also(work, given, source);
@@ -124,6 +128,7 @@ static void sources_join(screenfile_work *work, const json_value_t *join, screen
     if (join == NULL) return;
     screenfile_at(work, "", 0);
     screenfile_keys(work, join, sources_join_keys);
+    (void)screenfile_count(work, join, "rows", SCREENDOC_ROWS_MAX);
     for (size_t index = 0; index < program->join_count; index++) {
         if (!core_str_eq(core_str_from_cstr(program->joins[index].read), read)) continue;
         block->drawn.join = program->joins[index].fill;
@@ -150,20 +155,4 @@ void screenfile_sources(screenfile_work *work, const json_value_t *root, screenf
     block->drawn.sources = count == 0 ? NULL : sources;
     block->drawn.source_count = count & UINT8_MAX;
     block->row.reads = count & UINT8_MAX;
-}
-
-uint32_t screenfile_looks(const screenfile_desk *desk, core_str_t text, const face_look *looks[SCREENBLOCK_SOURCES]) {
-    const json_limits_t limits = {.max_depth = JSON_MAX_DEPTH, .max_input = SCREENFILE_TEXT_BYTES, .max_string = SCREENFILE_TEXT_BYTES,
-                                  .max_elements = SCREENDOC_VALUES_MAX};
-    const json_value_t *root = NULL;
-    uint32_t count = 0;
-    size_t mark = core_arena_mark(desk->scratch);
-    if (json_parse(desk->scratch, text, &limits, &root, NULL) == JSON_OK) {
-        const json_value_t *list = screenfile_get(root, "sources");
-        for (size_t index = 0; index < json_len(list) && index < SCREENBLOCK_SOURCES; index++) {
-            const face_look *look = screenfile_look_of(desk->program, screenfile_text(screenfile_get(json_at(list, index), "read")));
-            if (look != NULL) looks[count++] = look;
-        }
-    }
-    return core_arena_reset_to(desk->scratch, mark) ? count : 0;
 }

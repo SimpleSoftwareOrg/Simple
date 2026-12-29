@@ -6,12 +6,21 @@
 static const char block_keys[] = "name title says family need any pages needs_place self_titled quiet counts settings sources join weight document "
                                  "narrow pressed icon card beside aside broad leads";
 
+static bool block_plain_words(core_str_t words) {
+    static const char refused[] = "0123456789.*_#`[]~>|\\";
+    for (size_t index = 0; index < words.len; index++) {
+        if (memchr(refused, words.ptr[index], sizeof refused) != NULL) return false;
+    }
+    return words.len > 0 && words.len <= SCREENBLOCK_LEADS_BYTES;
+}
+
 static void block_leads(screenfile_work *work, const json_value_t *root, screenblock_row *row) {
     const json_value_t *leads = screenfile_list(work, root, "leads", 2);
-    if (leads == NULL) return;
+    if (screenfile_get(root, "leads") == NULL) return;
+    if (json_len(leads) != 2) screenfile_say(work, "leads", "is a list of two texts, for one and for many.");
     for (size_t index = 0; index < 2; index++) {
         core_str_t words = screenfile_text(json_at(leads, index));
-        if (words.len == 0 || words.len > SCREENBLOCK_LEADS_BYTES) screenfile_say(work, "leads", "is a list of two texts of 1 to 60 bytes.");
+        if (!block_plain_words(words)) screenfile_say(work, "leads", "are texts of 1 to 60 bytes without digits, full stops and signs of Markdown.");
         row->leads[index] = screenfile_kept(work, words);
     }
     if (!row->card || row->self_titled) screenfile_say(work, "leads", "needs 'card' true and 'self_titled' false.");
@@ -40,9 +49,9 @@ static bool block_bind(screenfile_work *work, screenfile_block *block) {
     return pageblocks_bind_why(&block->bound, &block->part, &block->row.need, &binding);
 }
 
-static screenfile_form block_form(const screenfile_block *block, screenfile_form form) {
-    if (form == SCREENFILE_NARROW && !block->has_narrow) return SCREENFILE_WIDE;
-    return form == SCREENFILE_PRESSED && !block->has_pressed ? SCREENFILE_WIDE : form;
+static uint32_t block_form(const screenfile_block *block, uint32_t form) {
+    if ((form & SCREENFILE_NARROW) != 0 && block->has_narrow) return SCREENFILE_NARROW;
+    return (form & SCREENFILE_PRESSED) != 0 && block->has_pressed ? SCREENFILE_PRESSED : SCREENFILE_WIDE;
 }
 
 static void block_fill(screenfile_work *work, const screenfile_ask *ask, screenfile_block *block) {
@@ -88,4 +97,29 @@ bool screenfile_block_check(const screenfile_desk *desk, const screenfile_ask *a
     asked.form = SCREENFILE_PRESSED;
     good = good && core_arena_reset_to(desk->room, mark) && (!pressed || screenfile_block_read(desk, &asked) != NULL);
     return core_arena_reset_to(desk->room, mark) && good;
+}
+
+static void block_glance(screenfile_work *work, const json_value_t *root, screenfile_glance *glance) {
+    const json_value_t *list = screenfile_get(root, "sources");
+    screenfile_need(work, root, &glance->need);
+    glance->beside = screenfile_flag(work, root, "beside");
+    glance->aside = screenfile_flag(work, root, "aside");
+    glance->broad = screenfile_flag(work, root, "broad");
+    for (size_t index = 0; index < json_len(list) && index < SCREENBLOCK_SOURCES; index++) {
+        const json_value_t *source = json_at(list, index);
+        const face_look *look = screenfile_look_of(work->desk->program, screenfile_text(screenfile_get(source, "read")));
+        if (look == NULL) continue;
+        glance->extra[glance->look_count] = screenfile_flag(work, source, "extra");
+        glance->looks[glance->look_count] = look;
+        glance->look_count++;
+    }
+}
+
+bool screenfile_glance_at(const screenfile_desk *desk, const screenfile_ask *ask, screenfile_glance *glance) {
+    screenfile_work work = {.desk = desk, .good = true};
+    size_t mark = core_arena_mark(desk->scratch);
+    const json_value_t *root = screenfile_open(&work, ask->name, ask->text);
+    *glance = (screenfile_glance){0};
+    if (root != NULL) block_glance(&work, root, glance);
+    return core_arena_reset_to(desk->scratch, mark) && work.good;
 }
