@@ -19,7 +19,7 @@
     {"id": "lost_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "drink", "component": "Column", "children": {"path": "/drink/rows", "componentId": "drink_all"}},
     {"id": "drink_all", "component": "Column", "children": ["drink_price", "sale", "waits"]},
-    {"id": "drink_price", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": {"@call": "formatMinorUnits", "catalogId": "io.github.simplesoftwareorg.jui.table.v1", "args": {"value": {"@path": "price_cents"}, "currency": "EUR"}}},
+    {"id": "drink_price", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": {"@call": "juiMoney", "args": {"value": {"@path": "price_cents"}, "currency": "EUR"}}},
     {"id": "sale", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@call": "juiEqual", "args": {"a": {"@path": "sale"}, "b": "on"}}, "b": false}}, "children": ["sale_note"]},
     {"id": "sale_note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiPick", "args": {"value": {"@path": "sale"}, "from": {"on": "", "off": "Not on sale now", "deleted": "Deleted at the till", "gone": "Gone from the till", "leaving": "To be taken off sale. The till still sells it", "coming": "To be put on sale. The till does not sell it yet"}}}},
     {"id": "waits", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@call": "juiEqual", "args": {"a": {"@path": "waits"}, "b": "none"}}, "b": false}}, "children": ["waits_note"]},
