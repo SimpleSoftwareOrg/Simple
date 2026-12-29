@@ -19,7 +19,7 @@ core_str_t looptext_head(core_str_t text, size_t bytes) {
 bool looptext_line(core_str_t *text, core_str_t *line) {
     const core_str_t whole = *text;
     if (whole.len == 0) return false;
-    (void)core_str_split_once(whole, core_str_from_cstr("\n"), line, text);
+    core_str_halve(whole, core_str_from_cstr("\n"), line, text);
     if (line->len > 0 && line->ptr[line->len - 1u] == '\r') line->len--;
     return true;
 }

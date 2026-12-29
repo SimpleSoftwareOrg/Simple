@@ -33,10 +33,11 @@ __attribute__((warn_unused_result)) bool core_buf_init(core_buf_t *b, char *stor
 
 /* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
  * A pointer or an array without a byte does not compile. A NULL `builder`: no effect. */
-#define CORE_BUF_START(builder, room) (core_buf_start_sized((builder), (room), CORE_ROOM_SIZE(char, room)))
+#define CORE_BUF_START(builder, room) (core_buf_start((builder), (room), CORE_ROOM_SIZE(char, room)))
 
-/* What CORE_BUF_START calls; not for other use. */
-void core_buf_start_sized(core_buf_t *builder, char *storage, size_t cap);
+/* The same for memory that comes in as a pointer. A NULL `storage` with cap > 0 is remembered and not returned: the builder starts
+ * overflowed and without room, so every append is ignored and the look at `core_buf_overflow` finds it. A NULL `builder`: no effect. */
+void core_buf_start(core_buf_t *builder, char *storage, size_t cap);
 
 /* Append n bytes from p. n == 0 is a successful no-op (p may then be NULL). p == NULL with n > 0
  * counts as a failed append (overflow set, nothing written). NULL `b`: no effect. */

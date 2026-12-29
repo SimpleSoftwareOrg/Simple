@@ -91,7 +91,7 @@ static bool loopwork_not_closed(loopwork *work, const loopbook_ticket *ticket) {
     char text[LOOPWORK_LEAVE_BYTES];
     core_buf_t why;
     if (!loopwork_too_often(work, ticket)) return false;
-    (void)core_buf_init(&why, text, sizeof text);
+    CORE_BUF_START(&why, text);
     looptext_put(&why, "it cannot be closed: ");
     core_buf_put_str(&why, looptext_cut_bytes(core_str_from_cstr(work->trouble), LOOPWORK_LEAVE_SAID));
     return loopwork_end_new(work, ticket, core_buf_cstr(&why));

@@ -72,7 +72,7 @@ void panels_children(panels_pen *pen, const char *parts) {
     if (!core_buf_init(&json, pen->room->json, sizeof pen->room->json) || !json_w_init(&writer, &json)) return;
     json_w_begin_array(&writer);
     while (rest.len > 0) {
-        (void)core_str_split_once(rest, core_str_from_cstr(" "), &part, &rest);
+        core_str_halve(rest, core_str_from_cstr(" "), &part, &rest);
         put_id(pen, &writer, part);
     }
     json_w_end_array(&writer);

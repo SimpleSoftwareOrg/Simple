@@ -130,8 +130,10 @@ typedef struct screendoc_part {
     uint32_t depth;
     uint32_t button;
     uint32_t source;
+    uint32_t form;
     bool placed;
-    uint8_t reserved[3];
+    bool spare;
+    uint8_t reserved[2];
 } screendoc_part;
 
 typedef struct screendoc_feed {
@@ -187,6 +189,7 @@ typedef struct screendoc_input {
     core_arena_t *arena;
 } screendoc_input;
 
+__attribute__((warn_unused_result)) uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
 __attribute__((warn_unused_result)) bool screendoc_rules_sound(const screendoc_rules *rules);
 __attribute__((warn_unused_result)) bool screendoc_text_stands(const json_value_t *part);
 __attribute__((warn_unused_result)) bool screendoc_name_sound(core_str_t name, size_t most);

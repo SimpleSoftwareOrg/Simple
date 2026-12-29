@@ -29,7 +29,7 @@ static bool loopwork_read_all(loopwork *work, const loopbook_ticket *ticket, con
     core_buf_t into;
     uint32_t count = 0;
     bool more = false;
-    (void)core_buf_init(&into, name, sizeof name);
+    CORE_BUF_START(&into, name);
     looptext_put(&into, word);
     core_buf_put_str(&into, looptext_cut_bytes(core_str_from_cstr(ticket->digest), LOOPPICK_NAMED));
     core_buf_put_char(&into, '.');

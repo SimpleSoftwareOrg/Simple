@@ -94,6 +94,13 @@ a path, a `${...}`, a picture, a label for readers, a value of a press, a list i
 Two sources of one read are marked apart; `screendoc_part.source` says to which source a part in rows belongs. A table has at most 256 columns and 64 lists; `screendoc_rules_sound` is false above that, and past
 the last mark nothing counts as shown.
 
+## Forms that are the same
+
+A part has one place: it is judged with the rows it stands in, so two lists never name one form in the document. When all is judged, `screendoc_forms` compares
+the forms the rows of the lists are drawn with, part by part with everything below. A form that is the same as an earlier one is `spare`, and so is
+everything in it; `screendoc_part.form` of its first part says which one can be drawn in its place. Only the ids and the order of the settings may differ. A
+button is never the same as another one, and two forms are only the same when they stand in the same button, or in none.
+
 ## Three counts
 
 They take the checked document and a `screendoc_feed`: the data as the page will get it, `{"source":{"rows":[],"none":[],"may":[]}}`, and how

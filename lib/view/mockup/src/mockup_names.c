@@ -2,7 +2,7 @@
 
 void mockup_put_label(const mockup_work *work, core_str_t name) {
     core_buf_t *words = &work->room->words;
-    (void)core_buf_init(words, work->room->words_bytes, sizeof work->room->words_bytes);
+    CORE_BUF_START(words, work->room->words_bytes);
     core_buf_put_char(words, 'm');
     core_buf_put_u64(words, work->variant);
     core_buf_put_char(words, '_');
@@ -33,7 +33,7 @@ static void names_path(mockup_work *work, core_str_t path) {
     const mockup_page *page = &work->room->page;
     core_buf_t *words = &work->room->words;
     bool whole = path.len > 0 && path.ptr[0] == '/';
-    (void)core_buf_init(words, work->room->words_bytes, sizeof work->room->words_bytes);
+    CORE_BUF_START(words, work->room->words_bytes);
     if (whole || !page->nodes[work->self].in_list) {
         core_buf_put_str(words, mockup_str("/m"));
         core_buf_put_u64(words, work->variant);

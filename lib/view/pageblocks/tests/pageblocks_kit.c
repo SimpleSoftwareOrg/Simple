@@ -157,7 +157,7 @@ static void kit_reads(blocks_kit *kit) {
 static void kit_bind(blocks_kit *kit) {
     static pageblocks_bound bounds[PART_COUNT];
     core_arena_t arena;
-    (void)core_arena_init(&arena, kit_blocks_arena, sizeof kit_blocks_arena);
+    CORE_ARENA_START(&arena, kit_blocks_arena);
     for (uint32_t part = 0; part < PART_COUNT; part++) {
         if (bounds[part].part == NULL) (void)pageblocks_bind(&bounds[part], blocks_kit_part(part), &blocks_kit_documents, &arena);
         kit->bounds[part] = bounds[part];
@@ -230,7 +230,7 @@ bool blocks_kit_start(blocks_kit *kit) {
     pageblocks *look = blocks_kit_look(kit->arena);
     memset(kit_blocks_lines, 0, sizeof kit_blocks_lines);
     if (kit->measures) memset(kit_blocks_arena, KIT_FILL, kit->arena);
-    (void)core_buf_init(&kit->lines, kit_blocks_lines, sizeof kit_blocks_lines);
+    CORE_BUF_START(&kit->lines, kit_blocks_lines);
     kit->steps = 0;
     kit->most_calls = 0;
     kit->waits = 0;

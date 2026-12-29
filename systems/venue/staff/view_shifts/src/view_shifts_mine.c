@@ -71,7 +71,7 @@ static void view_shifts_put_name(core_buf_t *out, const char *field, size_t capa
 static void view_shifts_data_title(rows *builder, const shifts_event *event) {
     char place[MINE_TEXT_BYTES];
     core_buf_t title;
-    (void)core_buf_init(&title, place, sizeof place);
+    CORE_BUF_START(&title, place);
     if (event->calendar == NULL) {
         core_buf_put_str(&title, core_str_from_cstr("(removed from the calendar)"));
     } else {
@@ -109,7 +109,7 @@ static void view_shifts_put_day(core_buf_t *words, const view_shifts_subject *su
 static void view_shifts_data_day(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
     char place[MINE_DAY_BYTES];
     core_buf_t words;
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     if (view_shifts_runs_since_before(subject, item)) view_shifts_put_running(&words, &item->shift);
     else view_shifts_put_day(&words, subject, &item->event);
     view_shifts_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, &words);
@@ -119,7 +119,7 @@ static void view_shifts_data_time(rows *builder, const shifts_shift *shift) {
     char place[MINE_TEXT_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     core_buf_put_str(&words, (core_str_t){clock, words_clock_text(shift->start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
     core_buf_put_str(&words, core_str_from_cstr(" to "));
     core_buf_put_str(&words, (core_str_t){clock, words_clock_text(shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
@@ -152,7 +152,7 @@ static core_str_t view_shifts_position_words(const view_shifts_subject *subject,
 static void view_shifts_data_position(rows *builder, const view_shifts_subject *subject, uint8_t position) {
     char place[MINE_TEXT_BYTES];
     core_buf_t words;
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     rows_text_data(builder, VIEW_SHIFTS_KEY_POSITION, view_shifts_position_words(subject, position, &words));
 }
 
@@ -160,7 +160,7 @@ static void view_shifts_data_identity(rows *builder, const shifts_person_shift *
     char place[MINE_TEXT_BYTES];
     char uuid[WORDS_UUID_BYTES];
     core_buf_t words;
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     core_buf_put_str(&words, (core_str_t){uuid, words_uuid_text(item->event.identity, uuid, sizeof uuid)});
     core_buf_put_char(&words, '.');
     core_buf_put_u64(&words, item->shift.position);
@@ -228,7 +228,7 @@ static void view_shifts_data_link(rows *builder, const shifts_event *event) {
     core_buf_t words;
     if (event->calendar == NULL) return;
     int32_t night = view_shifts_night_of(event);
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     core_buf_put_str(&words, core_str_from_cstr("night:"));
     core_buf_put_str(&words, (core_str_t){date, words_date_text(night, date, sizeof date)});
     view_shifts_data(builder, VIEW_SHIFTS_KEY_TO, &words);
@@ -249,8 +249,8 @@ static void view_shifts_data_work(rows *builder, const view_shifts_subject *subj
     char numbered[MINE_TEXT_BYTES];
     core_buf_t words;
     core_buf_t position;
-    (void)core_buf_init(&words, place, sizeof place);
-    (void)core_buf_init(&position, numbered, sizeof numbered);
+    CORE_BUF_START(&words, place);
+    CORE_BUF_START(&position, numbered);
     core_buf_put_str(&words, core_str_from_cstr("You work: "));
     core_buf_put_str(&words, view_shifts_position_words(subject, item->shift.position, &position));
     if (item->event.state != SHIFTS_STATE_ORPHAN) view_shifts_put_hours(&words, &item->shift);
@@ -273,7 +273,7 @@ __attribute__((noinline)) static void view_shifts_data_overlap(rows *builder, co
     core_buf_t words;
     bool earlier = other->shift.start_utc <= item->shift.start_utc;
     int64_t moment = earlier ? other->shift.end_utc : other->shift.start_utc;
-    (void)core_buf_init(&words, place, sizeof place);
+    CORE_BUF_START(&words, place);
     core_buf_put_str(&words, core_str_from_cstr("Overlaps "));
     size_t before = core_buf_len(&words);
     view_shifts_put_other_name(&words, item, other);

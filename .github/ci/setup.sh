@@ -8,7 +8,13 @@ set -euo pipefail
 gate_repo=https://github.com/SimpleSoftwareOrg/c-rigor-gate
 submodule="$(git ls-tree HEAD gate | awk '{ print $3 }')"
 rm -rf gate && mkdir gate
-git -C gate init -q && git -C gate fetch -q --depth 1 "$gate_repo" "$submodule" && git -C gate checkout -q FETCH_HEAD
+git -C gate init -q
+for wait in 5 10 0; do # ci.yml ends a download that has gone silent
+  git -C gate fetch -q --depth 1 "$gate_repo" "$submodule" && break
+  [ "$wait" != 0 ] || { echo "setup: the gate's commit $submodule could not be fetched in three tries" >&2; exit 1; }
+  sleep "$wait"
+done
+git -C gate checkout -q FETCH_HEAD
 pin="$(tr -d '[:space:]' < gate/tools/buck2.version)"
 bin="$RUNNER_TEMP/buck2"
 curl -fsSL --retry 3 --max-time 300 "$gate_repo/releases/download/tools-buck2-${pin:0:8}/buck2-x86_64-linux.zst" | zstd -q -dc > "$bin.part"

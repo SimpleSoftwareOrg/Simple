@@ -122,7 +122,7 @@ void verstore_book_write(verstore *store, core_str_t text) {
     uint8_t digest[SHA256_BYTES] = {0};
     char seal[VERSTORE_HEX_BYTES];
     core_buf_t into;
-    (void)core_buf_init(&into, sealed, VERSTORE_FILE_BYTES - VERSTORE_HEX_BYTES);
+    core_buf_start(&into, sealed, VERSTORE_FILE_BYTES - VERSTORE_HEX_BYTES);
     book->text_bytes = text.len;
     put_head(&into, book);
     put_versions(&into, book);

@@ -26,7 +26,7 @@ int main(int argc, char **argv) {
     core_buf_t text;
     if (argc != SAID_WORDS) return SAID_NOT_READ;
     paths = (said_paths){.key_file = argv[SAID_KEY_WORD], .store = argv[SAID_STORE_WORD], .list = argv[SAID_LIST_WORD]};
-    (void)core_buf_init(&text, said_out, sizeof said_out);
+    CORE_BUF_START(&text, said_out);
     if (!said_run(&paths, &text)) return SAID_NOT_READ;
     return write_all(core_buf_str(&text)) ? SAID_DONE : SAID_NOT_READ;
 }

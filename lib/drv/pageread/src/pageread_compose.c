@@ -29,7 +29,7 @@ static void pageread_put_place(core_buf_t *line, const pageread_request *request
 size_t pageread_compose(const pageread_request *request, uint32_t number, char *line) {
     core_buf_t out;
     uint8_t kind = request->fixed.kind;
-    (void)core_buf_init(&out, line, PAGEREAD_QUESTION_CAP);
+    core_buf_start(&out, line, PAGEREAD_QUESTION_CAP);
     core_buf_put_str(&out, core_str_from_cstr("read "));
     core_buf_put_u64(&out, number);
     if (kind == PAGEREAD_KIND_READY || kind == PAGEREAD_KIND_EQUAL) {

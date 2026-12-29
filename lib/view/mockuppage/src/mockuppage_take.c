@@ -41,7 +41,7 @@ static mockuppage_told take_width(mockuppage_state *state, core_str_t pixels) {
 static mockuppage_told take_look(mockuppage_state *state, const mockup_set *set, core_str_t view) {
     core_str_t verb;
     core_str_t rest;
-    (void)core_str_split_once(view, mockuppage_str(" "), &verb, &rest);
+    core_str_halve(view, mockuppage_str(" "), &verb, &rest);
     if (mockuppage_is(verb, "pair")) return take_pair(state, set, take_digit(rest));
     if (mockuppage_is(verb, "only")) return take_only(state, set, take_digit(rest));
     if (mockuppage_is(verb, "width")) return take_width(state, rest);

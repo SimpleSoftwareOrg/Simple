@@ -8,7 +8,7 @@ static bool loopwork_print_line(const loopwork *work, core_buf_t *into) {
 }
 
 static core_buf_t *loopwork_begin_line(loopwork *work, const char *words) {
-    (void)core_buf_init(&work->words, work->patch, sizeof work->patch);
+    CORE_BUF_START(&work->words, work->patch);
     looptext_put(&work->words, words);
     return &work->words;
 }

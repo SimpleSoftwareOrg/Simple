@@ -18,9 +18,9 @@ bool panels_can_take(const panels_row *rows, uint32_t row_count, core_str_t chan
     core_str_t verb;
     core_str_t name;
     core_str_t rest;
-    (void)core_str_split_once(change, core_str_from_cstr(" "), &verb, &rest);
+    core_str_halve(change, core_str_from_cstr(" "), &verb, &rest);
     if (!core_str_eq(verb, core_str_from_cstr("add"))) return true;
-    (void)core_str_split_once(rest, core_str_from_cstr(" "), &name, &rest);
+    core_str_halve(rest, core_str_from_cstr(" "), &name, &rest);
     return find_in(rows, row_count, name) < row_count;
 }
 

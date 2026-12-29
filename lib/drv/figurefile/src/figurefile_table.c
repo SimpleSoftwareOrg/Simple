@@ -71,7 +71,7 @@ static figurefile_fault figurefile_read_lines(core_str_t text, figurefile_table 
     while (rest.len > 0) {
         core_str_t line = {.ptr = NULL, .len = 0};
         figurefile_refusal refusal;
-        (void)core_str_split_once(rest, figurefile_end, &line, &rest);
+        core_str_halve(rest, figurefile_end, &line, &rest);
         number++;
         refusal = figurefile_judge_line(table, line, number);
         if (refusal != FIGUREFILE_FINE) return (figurefile_fault){.refusal = refusal, .line = number};

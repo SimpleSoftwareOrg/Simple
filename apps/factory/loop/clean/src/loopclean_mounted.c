@@ -29,7 +29,7 @@ static const json_value_t *loopclean_get(const json_value_t *root, const char *n
 static bool loopclean_free_of(loopclean *clean, const json_value_t *mount) {
     core_str_t source = {NULL, 0};
     core_buf_t place;
-    (void)core_buf_init(&place, clean->place, sizeof clean->place);
+    CORE_BUF_START(&place, clean->place);
     if (json_type(mount) != JSON_OBJECT) return false;
     if (!json_get_str(loopclean_get(mount, "Source"), &source) || source.len == 0) return true;
     if (!clean->world->ops->real(clean->world->context, source, &place) || core_buf_overflow(&place)) return false;

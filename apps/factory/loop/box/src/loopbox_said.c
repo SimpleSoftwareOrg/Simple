@@ -102,7 +102,7 @@ void loopbox_keep_said(loopbox *box, core_str_t said, bool only_red) {
     before = looptext_head(before, last.len < before.len ? before.len - last.len : 0);
     parts = loopbox_parts_of(before, only_red);
     room = sizeof box->said - 1u - loopbox_told_bytes(last, only_red);
-    (void)core_buf_init(&into, box->said, sizeof box->said);
+    CORE_BUF_START(&into, box->said);
     for (; parts > 0; parts--) {
         const core_str_t part = loopbox_take_part(&before, only_red);
         loopbox_put_part(&into, part, (room - core_buf_len(&into)) / parts, only_red);

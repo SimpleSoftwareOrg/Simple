@@ -89,7 +89,7 @@ static uiscreens_rc answer_unit(uiscreens_answer *answer, uiscreens_out *out) {
     core_buf_t unit;
     size_t len;
     if (!answer->waiting) return UISCREENS_NONE;
-    (void)core_buf_init(&unit, out->bytes, out->cap);
+    core_buf_start(&unit, out->bytes, out->cap);
     if (a2ui_encode_answered(&unit, &answer->press) != A2UI_OUT_OK) return UISCREENS_ROOM;
     len = core_buf_len(&unit);
     if (len > out->room) return UISCREENS_ROOM;
@@ -107,7 +107,7 @@ uiscreens_rc uiscreens_next(uiscreens *screens, uint32_t slot, uiscreens_out *ou
     pick.open = &screens->open[slot];
     for (uint32_t index = 0; index < screens->config.surface_count; index++) {
         pick.index = index;
-        (void)core_buf_init(&unit, out->bytes, out->cap);
+        core_buf_start(&unit, out->bytes, out->cap);
         said = surface_unit(&pick, out);
         if (said != UISCREENS_NONE) return said;
     }

@@ -117,7 +117,7 @@ static bool boxgroup_was_killed(core_str_t rest) {
     core_str_t line;
     uint64_t count;
     while (rest.len > 0) {
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        core_str_halve(rest, core_str_from_cstr("\n"), &line, &rest);
         if (core_str_starts_with(line, core_str_from_cstr(boxgroup_kills))) {
             core_str_t digits = {line.ptr + strlen(boxgroup_kills), line.len - strlen(boxgroup_kills)};
             return core_parse_u64(digits, &count) && count > 0;

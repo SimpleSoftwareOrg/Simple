@@ -17,7 +17,7 @@ bool loopread_working(core_str_t word) {
 
 static core_str_t loopread_until(core_str_t text, const char *mark) {
     core_str_t head;
-    (void)core_str_split_once(text, core_str_from_cstr(mark), &head, NULL);
+    core_str_halve(text, core_str_from_cstr(mark), &head, NULL);
     return head;
 }
 

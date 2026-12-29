@@ -6,20 +6,20 @@
 
 static bool loopclean_real(loopclean *clean, core_str_t path, char *into) {
     core_buf_t place;
-    (void)core_buf_init(&place, into, LOOPCLEAN_PATH_BYTES);
+    core_buf_start(&place, into, LOOPCLEAN_PATH_BYTES);
     return clean->world->ops->real(clean->world->context, path, &place) && !core_buf_overflow(&place);
 }
 
 static bool loopclean_name(loopclean *clean, const loopclean_asked *asked) {
     core_buf_t folder;
     core_buf_t said;
-    (void)core_buf_init(&said, clean->said, sizeof clean->said);
+    CORE_BUF_START(&said, clean->said);
     looptext_put(&said, "run ");
     core_buf_put_u64(&said, (uint64_t)asked->run);
     clean->bytes = 0;
     clean->words = "the folder of the runs is not known";
     if (asked->run <= 0 || !loopclean_real(clean, asked->runs, clean->place) || !loopclean_real(clean, asked->factory, clean->top)) return false;
-    (void)core_buf_init(&folder, clean->folder, sizeof clean->folder);
+    CORE_BUF_START(&folder, clean->folder);
     looptext_put(&folder, clean->place);
     core_buf_put_char(&folder, '/');
     core_buf_put_u64(&folder, (uint64_t)asked->run);

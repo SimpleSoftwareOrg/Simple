@@ -18,7 +18,7 @@ int main(int count, char **words) {
     if (count != 2) return refused("usage: image-signs PROGRAM < OUTPUT");
     const size_t bytes = fread(main_output, 1, sizeof main_output, stdin);
     if (ferror(stdin) != 0 || bytes == sizeof main_output) return refused("the output cannot be read, or is too long");
-    (void)core_buf_init(&signs, main_signs, sizeof main_signs);
+    CORE_BUF_START(&signs, main_signs);
     if (!imagesigns_say(&signs, core_str_from_cstr(words[1]), (core_str_t){main_output, bytes})) return refused("no such program, or a broken line");
     const bool written = fwrite(signs.data, 1, signs.len, stdout) == signs.len && fflush(stdout) == 0;
     return written ? 0 : refused("the signs cannot be written");

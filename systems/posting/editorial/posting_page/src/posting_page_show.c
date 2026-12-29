@@ -94,8 +94,8 @@ static core_str_t posting_page_format_ticket(const posting_page_ticket *ticket, 
     core_buf_t out;
     face_words words = {.base_offset_s = base_offset_s};
     int64_t cents = ticket->price < 0 ? 0 : ticket->price;
-    (void)core_buf_init(&num_buf, numbered, sizeof numbered);
-    (void)core_buf_init(&out, room->ticket, room->ticket_cap);
+    CORE_BUF_START(&num_buf, numbered);
+    core_buf_start(&out, room->ticket, room->ticket_cap);
     posting_page_put_clean_name(&out, posting_page_ticket_name(ticket, place, &num_buf));
     core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, face_words_money(&words, cents));
@@ -113,7 +113,7 @@ static void posting_page_put_more_tickets(core_buf_t *out, bool lead_newline, ui
 static size_t posting_page_more_bytes(size_t used, uint32_t remaining) {
     char suffix[24];
     core_buf_t buf;
-    (void)core_buf_init(&buf, suffix, sizeof suffix);
+    CORE_BUF_START(&buf, suffix);
     posting_page_put_more_tickets(&buf, used > 0u, remaining);
     return core_buf_str(&buf).len;
 }
@@ -168,7 +168,7 @@ static core_str_t posting_page_build_prices(const posting_page_show_input *input
         *cut = 1u;
         return (core_str_t){NULL, 0u};
     }
-    (void)core_buf_init(&out, room->prices, room->prices_cap);
+    core_buf_start(&out, room->prices, room->prices_cap);
     written = posting_page_fill_tickets(input, room, total, &out);
     if (written < total) {
         *cut = 1u;

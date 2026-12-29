@@ -22,7 +22,7 @@ core_str_t rulesteps_target_name(const buildgraph *graph, uint32_t node) {
 static core_buf_t start_buf(rulesteps_words *words) {
     core_buf_t buffer = {0};
     size_t room = RULESTEPS_TEXT_BYTES - words->text_bytes;
-    (void)core_buf_init(&buffer, words->texts + words->text_bytes, room);
+    core_buf_start(&buffer, words->texts + words->text_bytes, room);
     return buffer;
 }
 

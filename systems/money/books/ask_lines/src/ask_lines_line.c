@@ -181,7 +181,7 @@ static void ask_lines_shape(const ask_lines_line_work *work) {
 
 static void ask_lines_prefix(char *room, uint32_t index) {
     core_buf_t text;
-    (void)core_buf_init(&text, room, ASK_LINES_PREFIX_BYTES);
+    core_buf_start(&text, room, ASK_LINES_PREFIX_BYTES);
     core_buf_put_str(&text, core_str_from_cstr("lines["));
     core_buf_put_u64(&text, index);
     core_buf_put_str(&text, core_str_from_cstr("]."));

@@ -17,9 +17,9 @@ bool core_buf_init(core_buf_t *b, char *storage, size_t cap) {
     return true;
 }
 
-void core_buf_start_sized(core_buf_t *builder, char *storage, size_t cap) {
-    if (builder != NULL && storage != NULL) {
-        buf_begin(builder, storage, cap);
+void core_buf_start(core_buf_t *builder, char *storage, size_t cap) {
+    if (builder != NULL && !core_buf_init(builder, storage, cap)) {
+        *builder = (core_buf_t){.data = NULL, .cap = 0, .overflow = true};
     }
 }
 

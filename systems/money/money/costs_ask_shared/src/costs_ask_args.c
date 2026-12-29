@@ -20,7 +20,7 @@ static void refuse_far(costs_ask_work *work, int32_t day) {
     char words[96];
     core_buf_t far;
     size_t year = 0;
-    (void)core_buf_init(&far, words, sizeof words);
+    CORE_BUF_START(&far, words);
     costs_words_text(&far, "from: a day in ");
     year = core_buf_len(&far) + COSTS_ASK_YEAR_DIGITS;
     costs_words_day(&far, day);

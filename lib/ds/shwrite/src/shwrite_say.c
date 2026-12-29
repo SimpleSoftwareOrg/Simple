@@ -44,7 +44,7 @@ bool shwrite_line_next(core_str_t text, size_t *offset, shwrite_line *line) {
 }
 
 void shwrite_say_begin(shwrite_work *work) {
-    (void)core_buf_init(&work->text, work->said->text, sizeof work->said->text);
+    CORE_BUF_START(&work->text, work->said->text);
     core_buf_put_str(&work->text, work->name);
     core_buf_put(&work->text, ": ", 2);
 }

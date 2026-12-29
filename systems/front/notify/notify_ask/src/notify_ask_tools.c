@@ -91,7 +91,7 @@ void notify_ask_list(const notify_ask_run *run) {
 static void notify_ask_unknown(const notify_ask_run *run, uint64_t notification) {
     char storage[NOTIFY_ASK_UNKNOWN_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     core_buf_put_str(&line, core_str_from_cstr("notification_id: no notification "));
     core_buf_put_u64(&line, notification);
     core_buf_put_char(&line, '.');

@@ -18,7 +18,7 @@ static bool kernkeys_next_line(core_str_t *rest, core_str_t *line) {
     if (rest->len == 0u) {
         return false;
     }
-    (void)core_str_split_once(*rest, core_str_from_cstr("\n"), line, rest);
+    core_str_halve(*rest, core_str_from_cstr("\n"), line, rest);
     return true;
 }
 

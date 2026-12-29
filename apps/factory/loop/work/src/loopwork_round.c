@@ -394,7 +394,7 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     work->held = false;
     work->unknown_neighbour = 0;
     if (!loopwork_orders(work) || !loopwork_start(work)) looptext_fit(work->why, sizeof work->why, core_str_from_cstr(work->held ? "on hold" : work->trouble));
-    (void)core_buf_init(&into, work->patch, sizeof work->patch);
+    CORE_BUF_START(&into, work->patch);
     looptext_put(&into, work->why);
     loopwork_put_unknown(work, &into);
     loopwork_put_unchecked(work, &into);
@@ -402,7 +402,7 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     core_buf_put_str(&into, troubles);
     all = core_buf_str(&into);
     if (looptext_begins(all, "; ")) all = looptext_rest(all, strlen("; "));
-    (void)core_buf_init(&state, name, sizeof name);
+    CORE_BUF_START(&state, name);
     loopwork_name_state(work, &state);
     (void)loopwork_alive(work, core_buf_cstr(&state), looptext_cut(all, LOOPWORK_ALL_SAID));
 }
@@ -413,7 +413,7 @@ void loopwork_round(loopwork *work) {
         (void)loopwork_alive(work, "waits", core_str_from_cstr(work->trouble));
         return;
     }
-    (void)core_buf_init(&troubles, work->troubles, sizeof work->troubles);
+    CORE_BUF_START(&troubles, work->troubles);
     if (!loopwork_clean(work)) loopwork_add_clean(work, &troubles, "; clean-up: ");
     work->held = false;
     if (!loopwork_drop_run(work) && !work->held) loopwork_add_clean(work, &troubles, "; old runs: ");

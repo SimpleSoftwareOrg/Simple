@@ -53,7 +53,7 @@ static void data_more(blockpage_work *work, uint32_t source) {
     core_buf_t list;
     core_str_t name = work->block->doc->sources[source].name;
     bool first = data_first(work, source);
-    (void)core_buf_init(&list, list_bytes, sizeof list_bytes);
+    CORE_BUF_START(&list, list_bytes);
     blockpage_list_name(&list, work->key, name, first);
     blockpage_rest_ask ask = {.rows = &work->block->sources[source], .source_value = work->block->doc->sources[source].value,
                               .key = work->key, .source = name, .list = core_buf_str(&list), .shown = work->feed.rows[source],

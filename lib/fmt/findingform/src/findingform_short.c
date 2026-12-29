@@ -60,7 +60,7 @@ static void put_tail(core_buf_t *into, uint32_t more, uint32_t notes) {
 static size_t tail_bytes(uint32_t more, uint32_t notes) {
     char scratch[TAIL_ROOM];
     core_buf_t buffer;
-    (void)core_buf_init(&buffer, scratch, sizeof scratch);
+    CORE_BUF_START(&buffer, scratch);
     put_tail(&buffer, more, notes);
     return core_buf_len(&buffer);
 }

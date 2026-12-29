@@ -26,7 +26,7 @@ static void blockpage_pages_label(core_buf_t *out, core_buf_t *words, const bloc
 static void blockpage_pages_go(core_buf_t *out, core_str_t address) {
     frame_put(out, ",'action':{'event':{'name':'_go.", blockpage_pages_none);
     core_buf_put_str(out, address);
-    frame_put(out, "','context':{}}}}", blockpage_pages_none);
+    frame_put(out, "'}}}", blockpage_pages_none);
 }
 
 static void blockpage_pages_with_line(core_buf_t *out, core_buf_t *words, core_str_t number, const blockpage_pages_item *item) {

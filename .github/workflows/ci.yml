@@ -35,6 +35,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FUZZ_RUNS: 20000
+  # A git download that is silent for 30 s ends and is tried again (actions/checkout three times, setup.sh too). Without this a hosted machine
+  # now and then waited 5 to 8 minutes in it (29 December 2026: 5 of 1,229 jobs), and with it the whole merge group.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -80,6 +84,7 @@ jobs:
       tested: ${{ steps.tested.outputs.tested }}
       test: ${{ steps.plan.outputs.test }}
       fuzz: ${{ steps.select.outputs.fuzz }}
+      near: ${{ steps.select.outputs.near }}
       next: ${{ steps.plan.outputs.next }}
       way: ${{ steps.way.outputs.way }}
       switch: ${{ steps.way.outputs.switch }}
@@ -158,15 +163,18 @@ jobs:
             *) exit 1 ;;
           esac
           echo "This run $words" | tee -a "$GITHUB_STEP_SUMMARY"
+          near=""
           case "$(cat "$out/scope")" in
             all) fuzz=all ;;
             none) fuzz=none ;;
             some) fuzz="$(tr '\n' ' ' < "$out/fuzz")"; fuzz="${fuzz% }"; fuzz="${fuzz:-none}"
-              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"
+              near="$fuzz"
+              [ ! -f "$out/near" ] || { near="$(tr '\n' ' ' < "$out/near")"; near="${near% }"; }
+              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"; echo "near the change: $near"
               # The names plan.sh cuts a heavy package by. Without them it stays whole.
               "$BUCK2" uquery 'simple//...' > "$RUNNER_TEMP/targets.txt" 2> /dev/null || { echo "::warning::no names of targets, so no package is cut"; : > "$RUNNER_TEMP/targets.txt"; } ;;
           esac
-          { echo "fuzz=$fuzz"; echo "words=$words"; } >> "$GITHUB_OUTPUT"
+          { echo "fuzz=$fuzz"; echo "near=$near"; echo "words=$words"; } >> "$GITHUB_OUTPUT"
       - name: How wide this run may be, and its places (.github/ci/width.sh; repository variable CI_SHARDS overrides the shards of a run of everything)
         id: width
         env:
@@ -387,6 +395,9 @@ jobs:
       - name: A failed fuzz target's report and the command that reproduces it reach the job log; seeds, shares and fixed addresses (.github/ci/fuzz-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/fuzz-test.sh
+      - name: A failed download is tried again over a new connection, a failed build is not (.github/ci/downloads-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/downloads-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
@@ -648,10 +659,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
-      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh), in jobs of about equal work (fuzz-cut.sh)
+      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
+          NEAR: ${{ needs.plan.outputs.near }}
           NEXT: ${{ needs.plan.outputs.next }}
           EVENT: ${{ github.event_name }}
           SWITCH: ${{ needs.plan.outputs.switch }}
@@ -669,15 +681,23 @@ jobs:
           from="$(of from)" many="$(of many)" shards="$(of fuzz)"
           [ "$SELECTED" != all ] || shards="$(of smokes)"
           .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
-          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
+          # With the switch on, a selection that is too heavy gives the smokes far from the change fewer tries, and the table of seconds says so.
+          cp .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/seconds.tsv"
+          : > "$RUNNER_TEMP/tries.tsv"
+          if [ "$SWITCH" = on ] && [ "$SELECTED" != all ]; then
+            tr ' ' '\n' <<< "$NEAR" > "$RUNNER_TEMP/near.txt"
+            .github/ci/fuzz-tries.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$RUNNER_TEMP/near.txt" "$shards" .github/ci/fuzz-seconds.tsv "$FUZZ_RUNS" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/tries.tsv"
+          fi
+          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The nightly takes the date as its seed (20261224): the full runs and the merge groups have seed 1.
           night=""
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The places after the run's test jobs, from plan's output next.
-          matrix="$(jq -R -s -c --argjson next "${NEXT:-$from}" --argjson from "$from" --argjson many "$many" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" '
+          matrix="$(jq -R -s -c --argjson next "${NEXT:-$from}" --argjson from "$from" --argjson many "$many" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
             ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
-            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]])}] | group_by(.shard)
+            | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer
+            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]] + ($fewer[.[1]] // ""))}] | group_by(.shard)
             | {include: [to_entries[] | {shard: (.key + 1), place: ($from + ($next - $from + .key) % $many),
                   targets: (.value | map(.target) | join(" "))}]}' \
             "$RUNNER_TEMP/cut.tsv")"
@@ -1003,6 +1023,127 @@ jobs:
           path: ${{ runner.temp }}/timings/timings.tsv
           retention-days: 90
           if-no-files-found: ignore
+
+  # A red job ends its merge group at once: each job that ci green needs has a stop job beside it, which cancels this run when that job failed
+  # (docs/ci.md, "A failed merge group ends at once"). ci green runs all the same and gives its verdict. A job of its own, because the failed job has then ended:
+  # its log and reports are there, it reads `failure` and not `cancelled`, and no job that runs the code under test holds a token that may cancel.
+  # They share the place of ci green: all are seconds long. needs-check.sh holds each of them to this form.
+  stop-plan:
+    needs: plan
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.plan.result == 'failure' || needs.plan.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: &stop-place
+      group: rb-prod-ci-green
+      queue: max
+    timeout-minutes: 5
+    permissions: &stop-may
+      contents: read
+      actions: write
+    steps: &stop-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Cancel the other jobs of this merge group, which can only be red
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "a job that ci green needs is red (this is $GITHUB_JOB): the rest of run $GITHUB_RUN_ID stops"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" > /dev/null || echo "::warning::could not cancel it: its jobs run to their end"
+
+  stop-test:
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.test.result == 'failure' || needs.test.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks:
+    needs: checks
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks.result == 'failure' || needs.checks.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks-debt:
+    needs: checks-debt
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks-debt.result == 'failure' || needs.checks-debt.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks-git:
+    needs: checks-git
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks-git.result == 'failure' || needs.checks-git.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks-tools:
+    needs: checks-tools
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks-tools.result == 'failure' || needs.checks-tools.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-fuzz-plan:
+    needs: fuzz-plan
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.fuzz-plan.result == 'failure' || needs.fuzz-plan.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-fuzz:
+    needs: fuzz
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.fuzz.result == 'failure' || needs.fuzz.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-release:
+    needs: release
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.release.result == 'failure' || needs.release.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-release-twin:
+    needs: release-twin
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.release-twin.result == 'failure' || needs.release-twin.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-reproducible:
+    needs: reproducible
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.reproducible.result == 'failure' || needs.reproducible.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
 
   # After a full run: red opens or updates the issue main:red, green closes it. Not after a run that somebody cancelled. The one job that may write
   # issues beside the deploy jobs; it checks out the commit of the run, which is main's, or that of the branch somebody with the right to push started it on.

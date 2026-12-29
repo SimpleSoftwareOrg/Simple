@@ -66,7 +66,7 @@ const screenmerge_page *merge_kit_page(void) {
 const char *merge_kit_names(void) {
     static char out[KIT_TEXT];
     core_buf_t text;
-    (void)core_buf_init(&text, out, sizeof out);
+    CORE_BUF_START(&text, out);
     for (uint8_t index = 0; index < g_merge_page.count; index++) (void)merge_kit_put(&text, &g_merge_page.blocks[index].name);
     return core_buf_cstr(&text);
 }
@@ -74,7 +74,7 @@ const char *merge_kit_names(void) {
 const char *merge_kit_left_out(void) {
     static char out[KIT_TEXT];
     core_buf_t text;
-    (void)core_buf_init(&text, out, sizeof out);
+    CORE_BUF_START(&text, out);
     for (uint8_t index = 0; index < g_merge_page.left_out_count; index++) (void)merge_kit_put(&text, &g_merge_page.left_out[index]);
     return core_buf_cstr(&text);
 }
@@ -82,7 +82,7 @@ const char *merge_kit_left_out(void) {
 const char *merge_kit_menu_names(void) {
     static char out[KIT_TEXT];
     core_buf_t text;
-    (void)core_buf_init(&text, out, sizeof out);
+    CORE_BUF_START(&text, out);
     for (uint8_t index = 0; index < g_merge_menu.count; index++) (void)merge_kit_put(&text, &g_merge_menu.names[index]);
     return core_buf_cstr(&text);
 }
@@ -90,7 +90,7 @@ const char *merge_kit_menu_names(void) {
 const char *merge_kit_value(uint8_t block, uint8_t value) {
     static char out[KIT_TEXT];
     core_buf_t text;
-    (void)core_buf_init(&text, out, sizeof out);
+    CORE_BUF_START(&text, out);
     core_buf_put_str(&text, g_merge_page.blocks[block].values[value].text);
     return core_buf_cstr(&text);
 }

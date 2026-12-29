@@ -119,7 +119,7 @@ bool projects_read(core_str_t bytes, projects_list *list, core_buf_t *why) {
     while (rest.len > 0u) {
         core_str_t line;
         reading.line++;
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        core_str_halve(rest, core_str_from_cstr("\n"), &line, &rest);
         if (!take_line(&reading, line)) return false;
     }
     return list_whole(&reading);

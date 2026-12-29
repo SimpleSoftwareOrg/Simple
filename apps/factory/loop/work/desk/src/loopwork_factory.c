@@ -33,7 +33,7 @@ static bool loopwork_no_answer(loopwork *work, const char *action) {
     core_buf_t into;
     char text[LOOPWORK_SAID_BYTES];
     const int32_t code = work->answer.code;
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     looptext_put(&into, "factory-call ");
     looptext_put(&into, action);
     looptext_put(&into, code < 0 ? " was ended by signal " : " ended with ");
@@ -44,7 +44,7 @@ static bool loopwork_no_answer(loopwork *work, const char *action) {
 bool loopwork_factory(loopwork *work, const char *action, const loopwork_wish *wish) {
     loopcommand *command = &work->command;
     core_buf_t into;
-    (void)core_buf_init(&into, work->line, LOOPWORK_WISH_BYTES);
+    core_buf_start(&into, work->line, LOOPWORK_WISH_BYTES);
     if (!loopwork_write_wish(wish, &into)) return loopwork_fail(work, "the wish is too long", core_str_from_cstr(action));
     loopcommand_begin(command, work->conf.text[LOOPCONF_FACTORY_CALL], LOOPWORK_FACTORY_SECONDS);
     loopcommand_add_words(command, "--dir");
