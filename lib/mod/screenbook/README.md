@@ -26,8 +26,8 @@ Why they are so:
 - **`whose` is 0, for everybody.** It is there for versions of single people, which are not built. An event with another value is folded under that
   value and never found by a reader that asks for 0.
 - **`doer` says by hand or by an agent for that person.** Persons are numbers. No name, address or picture stands in an event.
-- A new kind of document is a new value of `kind`. The catalog lets 1 to 255 through and the fold passes over a kind it does not know, so a
-  program before the new kind still starts on the log. A bound of 2 would have made that deploy one-way.
+- A new kind of document is a new value of `kind`. The catalog lets 1 to 255 through and the fold passes over a kind it does not know (only its number counts as
+  given), so a program before the new kind still starts on the log. A bound of 2 would have made that deploy one-way.
 - `spare_*` are zero and refused with another value; a new meaning is a new event.
 
 ## Room
