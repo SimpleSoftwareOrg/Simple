@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/money/money/view_month/tests/view_month_sheet_kit.h"
