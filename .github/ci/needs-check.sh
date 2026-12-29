@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs (and the checks in the `checks` jobs) only when plan's tested.sh said so, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases
-# and the workflow file. Needs bash, jq and python3 (yaml).
+# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs only when plan's tested.sh said so, and a merge group only when plan let
+# it select and it reaches none, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases and the workflow file. Needs bash, jq and python3 (yaml).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail=0
 all="$(jq -c -n '[("plan", "test", "checks", "checks-debt", "checks-git", "checks-tools", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible") | {(.): {result: "skipped"}}]
   | add | .plan.result = "success"')"
-case_() { # case_ NAME EVENT TESTED NEEDS WANT [UNREACHED]: WANT is the sorted keys needs.sh must keep
+case_() { # case_ NAME EVENT TESTED NEEDS WANT [UNREACHED [WAY]]: WANT is the sorted keys needs.sh must keep
   local got
-  got="$("$here/needs.sh" "$2" "$3" "$4" "${6:-}" | jq -r 'keys | join(" ")')"
+  got="$("$here/needs.sh" "$2" "$3" "$4" "${6:-}" "${7:-}" | jq -r 'keys | join(" ")')"
   if [ "$got" = "$5" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: kept '$got', want '$5'"; fail=1; fi
 }
 case_ "tested push forgives skipped test and fuzz legs and clubd, never checks" push true "$all" "checks checks-debt checks-git checks-tools plan"
@@ -21,15 +21,24 @@ case_ "pull request that reaches no test" pull_request false "$all" "checks chec
 case_ "pull request never forgives checks or plan" pull_request false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "checks checks-debt checks-git checks-tools plan"
 case_ "an unreached leg that failed still fails" pull_request false '{"test":{"result":"failure"},"fuzz":{"result":"cancelled"}}' "fuzz test" "test fuzz"
 case_ "merge group forgives no unreached leg" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz"
+case_ "merge group of everything forgives no unreached leg" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz" everything
+case_ "quick check is no way for a merge group" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz" quick
+case_ "selecting merge group that reaches no test or smoke forgives them, never clubd or a check" merge_group false "$all" "checks checks-debt checks-git checks-tools plan release release-twin reproducible" "test fuzz" selected
+case_ "selecting merge group that reaches no smoke" merge_group false "$all" "checks checks-debt checks-git checks-tools plan release release-twin reproducible test" "fuzz" selected
+case_ "selecting merge group that reaches no test" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible" "test " selected
+case_ "selecting merge group that reaches both requires both" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "" selected
+case_ "an unreached leg of a selecting merge group that failed still fails" merge_group false '{"test":{"result":"failure"},"fuzz":{"result":"cancelled"}}' "fuzz test" "test fuzz" selected
+case_ "quick check of a pull request forgives legs, never a check" pull_request false "$all" "checks checks-debt checks-git checks-tools plan" "test fuzz" quick
+case_ "selected is no way for a push" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz" selected
 case_ "push forgives no unreached leg" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz"
 case_ "merge group requires everything" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
 case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
 case_ "manual run never forgives legs, even if told tested" workflow_dispatch true "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test"
 case_ "tested never forgives a failure" push true '{"plan":{"result":"success"},"test":{"result":"failure"},"checks":{"result":"cancelled"}}' "checks plan test"
-verdict_() { # verdict_ NAME WANT JOBS: what ci green says in a merge group whose jobs all succeeded but those in JOBS
+verdict_() { # verdict_ NAME WANT JOBS [UNREACHED WAY]: what ci green says in a merge group whose jobs all succeeded but those in JOBS
   local needs got=green
   needs="$(jq -c --argjson jobs "$3" 'map_values({result: "success"}) + ($jobs | map_values({result: .}))' <<< "$all")"
-  "$here/green.sh" "$here/no-reports" /dev/null "$("$here/needs.sh" merge_group false "$needs")" > /dev/null || got=red
+  "$here/green.sh" "$here/no-reports" /dev/null "$("$here/needs.sh" merge_group false "$needs" "${4:-}" "${5:-}")" > /dev/null || got=red
   if [ "$got" = "$2" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: $got, want $2"; fail=1; fi
 }
 verdict_ "merge group whose jobs all succeeded is green" green '{}'
@@ -37,12 +46,15 @@ verdict_ "merge group with a cancelled test matrix is red" red '{"test":"cancell
 verdict_ "merge group with a cancelled fuzz matrix is red" red '{"fuzz":"cancelled"}'
 verdict_ "merge group with a test matrix skipped by cancellation is red" red '{"test":"skipped"}'
 verdict_ "merge group with a fuzz matrix skipped by cancellation is red" red '{"fuzz":"skipped"}'
+verdict_ "selecting merge group that reaches nothing is green" green '{"test":"skipped","fuzz-plan":"skipped","fuzz":"skipped"}' "test fuzz" selected
+verdict_ "selecting merge group that reaches something but ran nothing is red" red '{"test":"skipped","fuzz-plan":"skipped","fuzz":"skipped"}' "" selected
+verdict_ "selecting merge group that reaches nothing, without a release build, is red" red '{"test":"skipped","fuzz-plan":"skipped","fuzz":"skipped","release":"skipped"}' "test fuzz" selected
 for job in checks checks-debt checks-git checks-tools; do
   for end in skipped cancelled failure; do verdict_ "merge group whose job $job ended as $end is red" red "{\"$job\":\"$end\"}"; done
 done
 verdict_ "merge group with a failed and a cancelled matrix is red" red '{"fuzz":"failure","test":"cancelled"}'
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
-import sys, yaml
+import re, sys, yaml
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
 cond = "needs.plan.outputs.tested != 'true'"
 bad = []
@@ -61,8 +73,8 @@ outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-agai
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
 for name in (name for name in jobs if name.startswith("checks")): # their steps: checks-steps-test.sh
-    if jobs[name].get("needs") != "plan" or "if" in jobs[name]:
-        bad.append(f"{name} must need plan and always run (ci green never forgives it)")
+    if "needs" in jobs[name] or "if" in jobs[name]:
+        bad.append(f"{name} must wait for no job and always run (ci green never forgives it)")
 for name, job in jobs.items():
     if job["steps"][1].get("run") != ".github/ci/guard.sh" or "if" in job["steps"][1]:
         bad.append(f"{name} must begin with the checkout and guard.sh")
@@ -72,6 +84,19 @@ if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}"
 step = [s for s in plan["steps"] if s.get("id") == "tested"]
 if len(step) != 1 or ".github/ci/tested.sh" not in step[0].get("run", ""):
     bad.append("plan's step tested must run .github/ci/tested.sh")
+for name, value in {"way": "${{ steps.way.outputs.way }}", "switch": "${{ steps.way.outputs.switch }}", "words": "${{ steps.select.outputs.words }}",
+                    "unreached": "${{ steps.plan.outputs.unreached }}"}.items():
+    if plan["outputs"].get(name) != value:
+        bad.append(f"plan must output {name} as {value}")
+way = [s for s in plan["steps"] if s.get("id") == "way"]
+if len(way) != 1 or way[0].get("run") != '.github/ci/way.sh "$EVENT" >> "$GITHUB_OUTPUT"' or "if" in way[0] or way[0]["env"] != {
+        "GH_TOKEN": "${{ github.token }}", "QUEUE_SELECTS": "${{ vars.CI_QUEUE_SELECTS }}", "EVENT": "${{ github.event_name }}",
+        "PR": "${{ github.event.pull_request.number }}", "REF": "${{ github.ref }}", "BASE": "${{ github.event.merge_group.base_sha }}"}:
+    bad.append("plan's step way must run way.sh with the switch, the event and the merge group's base")
+for name in ("plan", "promote"): # and each checks job: checks-steps-test.sh
+    asks = [s for s in jobs[name]["steps"] if re.search(r"/(tested|promote)\.sh ", s.get("run", ""))]
+    if len(asks) != 1 or asks[0]["env"].get("QUEUE_SELECTS") != "${{ vars.CI_QUEUE_SELECTS }}" or asks[0]["env"].get("BEFORE") != "${{ github.event.before }}" or ' "$BEFORE" ' not in asks[0]["run"]:
+        bad.append(f"{name} must tell its script the switch and where main stood before the push")
 green = jobs["ci-green"]
 if green.get("if") != "${{ !cancelled() || github.event_name != 'pull_request' }}":
     bad.append("ci green must run unless a pull request's run was cancelled, so that no failed or skipped job hides it")
@@ -79,6 +104,9 @@ run = " ".join(s.get("run", "") for s in green["steps"])
 env = {k: v for s in green["steps"] for k, v in s.get("env", {}).items()}
 if ".github/ci/needs.sh" not in run or env.get("TESTED") != "${{ needs.plan.outputs.tested }}":
     bad.append("ci green must filter its needs through needs.sh with TESTED from plan")
+for name in ("UNREACHED", "WAY", "WORDS"):
+    if env.get(name) != "${{ needs.plan.outputs.%s }}" % name.lower() or (name != "WORDS" and f'"${name}"' not in run):
+        bad.append(f"ci green must take {name} from plan, and give UNREACHED and WAY to needs.sh")
 verdict = [at for at, s in enumerate(green["steps"]) if ".github/ci/green.sh" in s.get("run", "")]
 if len(verdict) != 1 or any(key in green["steps"][verdict[0]] for key in ("if", "continue-on-error")) or "continue-on-error" in green:
     bad.append("ci green must have one verdict step, which always counts")
@@ -115,25 +143,32 @@ names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
 few = names[:3]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
-for event, after, jobs, chosen, seeds in (("merge_group", 10, 8, names, "1"), ("push", 14, 8, names, "1"), ("pull_request", 18, 8, names, "1"),
-                                          ("pull_request", 41, 8, names, "1"), ("pull_request", 42, 2, few, "1,2,3,4,5"),
-                                          ("schedule", 26, 8, names, tonight)):
+def places(event, switch): # those of width.sh
+    said = subprocess.run([os.path.join(root, ".github/ci/width.sh"), event, switch], check=True, capture_output=True, text=True).stdout
+    width = dict(line.split("=", 1) for line in said.splitlines())
+    return range(int(width["from"]), int(width["from"]) + int(width["many"]))
+for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names, "1"), ("push", "", 14, 8, names, "1"), ("pull_request", "", 0, 8, names, "1"),
+                                          ("pull_request", "", 23, 8, names, "1"), ("pull_request", "", 24, 2, few, "1,2,3,4,5"),
+                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 8, names, "1"),
+                                          ("merge_group", "on", 14, 2, few, "1,2,3,4,5"), ("pull_request", "on", 9, 2, few, "1,2,3,4,5"),
+                                          ("workflow_dispatch", "on", 8, 8, names, "1"), ("schedule", "on", 8, 8, names, tonight)):
+    own = places(event, switch)
+    after = own[at]
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
-        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event,
+        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event, SWITCH=switch,
                    SELECTED="all" if chosen is names else " ".join(chosen),
                    NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
     taken = [leg["place"] for leg in legs]
-    own = range(0, 18) if event in ("merge_group", "push") else range(18, 43)
     want = [own[(after - own[0] + leg) % len(own)] for leg in range(jobs)]
     if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or taken != want:
-        bad.append(f"{event} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, places {taken}, first {ran[:1]}")
+        bad.append(f"{event} {switch} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, places {taken}, first {ran[:1]}")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
@@ -149,28 +184,32 @@ cut = [step for step in jobs["fuzz-plan"]["steps"] if step.get("id") == "plan"][
 script = steps["plan"]["run"]
 bad = []
 for step in (steps["width"], steps["plan"], cut):
-    if step["env"].get("EVENT") != "${{ github.event_name }}" or (step is not steps["plan"] and '.github/ci/width.sh "$EVENT"' not in step["run"]):
+    if step["env"].get("EVENT") != "${{ github.event_name }}" or (step is not steps["plan"] and '.github/ci/width.sh "$EVENT" "$SWITCH"' not in step["run"]):
         bad.append(f"the step '{step['name'][:40]}' must know the event of its run, and take its numbers from width.sh")
+if steps["width"]["env"].get("SWITCH") != "${{ steps.way.outputs.switch }}" or cut["env"].get("SWITCH") != "${{ needs.plan.outputs.switch }}":
+    bad.append("the test jobs and the fuzz jobs of a run must take their numbers by the same switch, that of way.sh")
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
 wide = {}
-for event in ("merge_group", "push", "pull_request", "schedule", "workflow_dispatch"):
+QUEUE, OTHERS = {"": range(0, 18), "on": range(0, 25)}, {"": range(18, 43), "on": range(25, 43)}
+for event, switch in ((event, switch) for switch in ("", "on") for event in ("merge_group", "push", "pull_request", "schedule", "workflow_dispatch")):
     with tempfile.TemporaryDirectory() as work:
         output = os.path.join(work, "output")
-        subprocess.run(["bash", "-euo", "pipefail", "-c", steps["width"]["run"]], cwd=root, env=dict(os.environ, GITHUB_OUTPUT=output, EVENT=event, FIXED=""),
+        subprocess.run(["bash", "-euo", "pipefail", "-c", steps["width"]["run"]], cwd=root, env=dict(os.environ, GITHUB_OUTPUT=output, EVENT=event, SWITCH=switch, FIXED=""),
                        check=True, stdout=subprocess.DEVNULL)
-        width = wide[event] = dict(line.split("=", 1) for line in open(output).read().splitlines())
+        width = wide[event, switch] = dict(line.split("=", 1) for line in open(output).read().splitlines())
     many = int(width["many"])
     full = sum(int(part) for part in width["shards"].split(",")) + int(width["smokes"])
     most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
-    if range(int(width["from"]), int(width["from"]) + many) != (range(0, 18) if event in ("merge_group", "push") else range(18, 43)):
-        bad.append(f"{event} runs must keep to their own places")
+    if range(int(width["from"]), int(width["from"]) + many) != (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]:
+        bad.append(f"{event} runs must keep to their own places (switch '{switch}')")
     if full > many or most > many:
-        bad.append(f"a {event} run has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
+        bad.append(f"a {event} run (switch '{switch}') has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
     if math.gcd(int(width["step"]), many) != 1 or not 0.3 < min(int(width["step"]), many - int(width["step"])) / many < 0.45:
         bad.append(f"the step {width['step']} does not spread the {many} places of {event} runs")
-for event, number, legs in (("pull_request", 100, 8), ("pull_request", 101, 8), ("workflow_dispatch", 102, 8), ("pull_request", 103, 0),
-                            ("schedule", 104, 3), ("merge_group", 105, 10), ("push", 106, 10)):
+for event, switch, number, legs in (("pull_request", "", 100, 8), ("pull_request", "", 101, 8), ("workflow_dispatch", "", 102, 8), ("pull_request", "", 103, 0),
+                            ("schedule", "", 104, 3), ("merge_group", "", 105, 10), ("push", "", 106, 10), ("merge_group", "on", 107, 16), ("merge_group", "on", 108, 0),
+                            ("pull_request", "on", 109, 10), ("workflow_dispatch", "on", 110, 8)):
     with tempfile.TemporaryDirectory() as work:
         os.makedirs(os.path.join(work, ".github/ci"))
         output, stub = os.path.join(work, "output"), os.path.join(work, ".github/ci/plan.sh")
@@ -178,21 +217,24 @@ for event, number, legs in (("pull_request", 100, 8), ("pull_request", 101, 8), 
         with open(stub, "w") as file:
             file.write(f"#!/bin/sh\necho '{planned}'\n")
         os.chmod(stub, 0o755)
-        width = wide[event]
-        env = dict(os.environ, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", EVENT=event, PR="",
+        os.makedirs(os.path.join(work, "select"))
+        for name, text in (("scope", "some" if legs else "none"), ("release", "a\n" if legs else ""), ("san", "")):
+            with open(os.path.join(work, "select", name), "w") as file:
+                file.write(text)
+        width = wide[event, switch]
+        env = dict(os.environ, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", EVENT=event, PR="", FUZZ="simple//a:a_fuzz" if legs else "none",
                    SHARDS=width["shards"], TESTS=width["tests"], FROM=width["from"], MANY=width["many"], STEP=width["step"])
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=work, env=env, check=True)
         out = dict(line.split("=", 1) for line in open(output).read().splitlines())
-    queue = event in ("merge_group", "push")
-    own = range(0, 18) if queue else range(18, 43)
+    own = (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]
     place = lambda leg: own[(number * int(width["step"]) + leg) % len(own)]
     taken = [leg["place"] for leg in json.loads(out["matrix"])["include"]]
-    if taken != [place(leg) for leg in range(legs)] or out["next"] != str(place(legs)) or out["test"] != ("true" if legs else "false"):
+    if taken != [place(leg) for leg in range(legs)] or out["next"] != str(place(legs)) or out["test"] != ("true" if legs else "false") or out["unreached"] != ("" if legs else "test fuzz"):
         bad.append(f"{event} run {number}: {legs} test jobs take places {taken}, the fuzz jobs go on at {out['next']}")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: the queue has 18 places for itself, no run has more jobs than its event has places, and a run's jobs take one place each: ok")
+    print("needs-check: the queue has places for itself, no run has more jobs than its event has places, and a run's jobs take one place each: ok")
 sys.exit(1 if bad else 0)
 PY
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
@@ -205,7 +247,7 @@ bad = [f"the variable {name} of ci green holds the outputs of whole jobs: too lo
 def verdict(results): # what the step itself says in a merge group, when GitHub gives these results; a job it asks for and does not need has none
     given = re.sub(r"\$\{\{ needs\.([a-z-]+)\.result \}\}", lambda job: results.get(job[1], ""), step["env"].get("RESULTS", ""))
     with tempfile.TemporaryDirectory() as work:
-        env = dict(os.environ, RUNNER_TEMP=work, EVENT="merge_group", TESTED="", UNREACHED="", RESULTS=given)
+        env = dict(os.environ, RUNNER_TEMP=work, EVENT="merge_group", TESTED="", UNREACHED="", WAY="", WORDS="", GITHUB_STEP_SUMMARY=os.path.join(work, "summary"), RESULTS=given)
         return subprocess.run(["bash", "-euo", "pipefail", "-c", step["run"]], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 fine = {job: "success" for job in green["needs"]}
 if not verdict(fine):
