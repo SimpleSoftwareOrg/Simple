@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 
@@ -116,6 +118,37 @@ static void t_without_the_right_to_the_team_one_sees_only_the_own_shift(ctest_t 
     }
 }
 
+static uint32_t test_others_out(face_day_kit *kit) {
+    shifts_entry *entry = &kit->stage->roster.event[STAGE_TOMORROW];
+    uint32_t kept = 0;
+    uint32_t before = entry->n_rows;
+    for (uint32_t index = 0; index < before; index++) {
+        if (entry->row[index].person == STAGE_BORIS) continue;
+        entry->row[kept] = entry->row[index];
+        kept++;
+    }
+    entry->n_rows = kept & UINT8_MAX;
+    return before - kept;
+}
+
+static void t_nobody_can_tell_that_a_colleague_works_or_what_is_paid(ctest_t *test) {
+    static const char *const blocks[] = {"tonight", "night_plan"};
+    static char seen[PAGEBLOCKS_LINES_BYTES];
+    for (uint32_t index = 0; index < 3 * 2; index++) {
+        face_day_kit *kit = face_day_kit_begin(blocks[index % 2]);
+        kit->night = core_str_from_cstr("2027-01-16");
+        kit->ask.now_utc = face_day_stage_utc("2027-01-16", 12);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Quiet Garden"));
+        (void)snprintf(seen, sizeof seen, "%s", face_day_kit_lines());
+        shifts_entry *entry = &kit->stage->roster.event[STAGE_TOMORROW];
+        if (index / 2 == 0) CHECK_EQ_U64(test, test_others_out(kit), 1);
+        for (uint32_t row = 0; index / 2 == 1 && row < entry->n_rows; row++) entry->row[row].pay_cents = 1;
+        if (index / 2 == 2) face_day_stage_position(STAGE_DOOR, core_str_from_cstr("Cloakroom"));
+        CHECK(test, face_day_kit_run(kit));
+        CHECK_EQ_STR(test, face_day_kit_lines(), seen);
+    }
+}
+
 static void test_check_shift_missing(ctest_t *test, face_day_kit *kit, bool is_tonight) {
     CHECK(test, face_day_kit_run(kit));
     CHECK(test, face_day_kit_says("\"why\":\"shifts_unread\""));
@@ -208,5 +241,6 @@ CTEST_SUITE("face_day_night", {"dress_alone_stands_at_the_door", t_dress_alone_s
             {"tonight_has_no_way_to_other_nights", t_tonight_has_no_way_to_other_nights},
             {"a_night_shows_all_its_events_and_the_own_shifts", t_a_night_shows_all_its_events_and_the_own_shifts},
             {"without_the_right_to_the_team_one_sees_only_the_own_shift", t_without_the_right_to_the_team_one_sees_only_the_own_shift},
+            {"nobody_can_tell_that_a_colleague_works_or_what_is_paid", t_nobody_can_tell_that_a_colleague_works_or_what_is_paid},
             {"a_night_that_cannot_be_read_says_so", t_a_night_that_cannot_be_read_says_so},
             {"a_shift_whose_event_is_removed_is_told_on_its_night", t_a_shift_whose_event_is_removed_is_told_on_its_night})
