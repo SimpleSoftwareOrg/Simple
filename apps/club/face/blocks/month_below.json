@@ -7,11 +7,11 @@
   "pages": ["money_month"],
   "needs_place": "",
   "self_titled": true,
-  "quiet": false,
+  "quiet": true,
   "card": false,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "money", "read": "money.month", "arguments": {"month": {"param": "month"}}, "rows": 1}],
+  "sources": [{"name": "money", "read": "money.month", "arguments": {"month": {"param": "month"}, "card": 2}, "rows": 1}],
   "weight": [20, 4096, 150],
   "beside": true,
   "document": [

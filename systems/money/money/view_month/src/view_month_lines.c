@@ -79,7 +79,7 @@ static void view_month_put_total(rows *builder, const view_month_sheet_read *rea
 void view_month_fill_lines(rows *builder, const view_month_sheet_read *read) {
     view_month_amounts amounts;
     view_month_fold fold;
-    if (!read->month->has_lines || view_month_shown_lines(read->month) == 0) return;
+    if (!view_month_sheet_has(read->month, VIEW_MONTH_CARD_COSTS)) return;
     view_month_line_amounts(read->month, &amounts);
     uint64_t folded = view_month_folded(&amounts, VIEW_MONTH_COSTS_SINGLE);
     rows_begin(builder, VIEW_MONTH_SHAPE_COSTS);
@@ -114,11 +114,21 @@ static void view_month_below_amounts(const costs_month *month, uint32_t count, v
     }
 }
 
+static uint32_t view_month_shown_belows(const costs_month *month) {
+    return month->has_lines ? view_month_belows(month) : 0;
+}
+
+bool view_month_sheet_has(const costs_month *month, uint32_t card) {
+    if (card == VIEW_MONTH_CARD_COSTS) return month->has_lines && view_month_shown_lines(month) > 0;
+    if (card == VIEW_MONTH_CARD_APART) return view_month_shown_belows(month) > 0 || month->tip_cents != 0;
+    return true;
+}
+
 void view_month_fill_below(rows *builder, const view_month_sheet_read *read) {
-    uint32_t count = read->month->has_lines ? view_month_belows(read->month) : 0;
+    uint32_t count = view_month_shown_belows(read->month);
     view_month_amounts amounts;
     view_month_fold fold;
-    if (count == 0 && read->month->tip_cents == 0) return;
+    if (!view_month_sheet_has(read->month, VIEW_MONTH_CARD_APART)) return;
     view_month_below_amounts(read->month, count, &amounts);
     uint64_t folded = view_month_folded(&amounts, VIEW_MONTH_BELOW_SINGLE);
     rows_begin(builder, VIEW_MONTH_SHAPE_EXTRA);

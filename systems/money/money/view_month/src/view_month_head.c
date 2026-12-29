@@ -43,6 +43,23 @@ bool view_month_missing(const costs_month *month) {
     return month->has_lines && (view_month_unknown_month_rows(month) > 0 || month->n_incomplete > 0 || !month->goods.known);
 }
 
+static bool view_month_cost_entered(const costs_month *month) {
+    for (uint32_t index = 0; index < view_month_rows(month); index++) {
+        if (month->row[index].known) return true;
+    }
+    for (uint32_t index = 0; index < view_month_belows(month); index++) {
+        if (month->below[index].known) return true;
+    }
+    return month->ahead_cents != 0 || month->ahead_below_cents != 0;
+}
+
+bool view_month_empty(const costs_month *month) {
+    if (!month->begun || (month->gaps & (COSTS_MONTH_GAP_LIMIT | COSTS_MONTH_GAP_OVERFLOW)) != 0) return false;
+    if (view_month_nights(month) > 0 || month->n_with_income > 0 || month->n_incomplete > 0) return false;
+    if (month->gross_cents != 0 || month->tip_cents != 0) return false;
+    return !month->has_lines || !view_month_cost_entered(month);
+}
+
 bool view_month_so_far(const costs_month *month) {
     return month->open || month->n_not_final > 0;
 }
@@ -104,6 +121,7 @@ static void view_month_put_doubt(rows *builder, const costs_month *month) {
 void view_month_fill_leading(rows *builder, const view_month_sheet_read *read) {
     const costs_month *month = read->month;
     const char *name = view_month_month_name(read->first);
+    if (view_month_empty(month)) return;
     if (month->left_known) {
         rows_begin(builder, view_month_good(month) ? VIEW_MONTH_SHAPE_GOOD : VIEW_MONTH_SHAPE_LEAD);
         view_month_put_result_row(builder, read);
@@ -120,7 +138,7 @@ void view_month_fill_leading(rows *builder, const view_month_sheet_read *read) {
 void view_month_fill_last(rows *builder, const view_month_sheet_read *read) {
     const costs_month *month = read->month;
     const char *name = "Stays";
-    if (!month->left_known) return;
+    if (!month->left_known || view_month_empty(month)) return;
     if (view_month_so_far(month)) name = month->estimated ? "Stays so far, about" : "Stays so far";
     else name = month->estimated ? "Stays, about" : "Stays";
     if (view_month_missing(month)) name = "Stays, known so far";

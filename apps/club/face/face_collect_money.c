@@ -65,6 +65,12 @@ static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, 
     return view_money_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+uint32_t face_month_card(const face_day_ask *ask) {
+    int64_t card = 0;
+    if (ask->look != &club_look_money_month || !json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("card")), &card)) return 0;
+    return card == VIEW_MONTH_CARD_COSTS || card == VIEW_MONTH_CARD_APART ? (uint32_t)card : 0;
+}
+
 static bool money_month(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     core_str_t text = {0};
     int32_t tonight = words_shown_day(ask->now_utc, MONEY_SALES_SHARED_UTC_OFFSET_S);
@@ -77,6 +83,10 @@ static bool money_month(const face_day_from *from, const face_day_ask *ask, face
     costs_month_reckon(&input, &from->scratch->month_scratch, month);
     month->has_lines = month->has_lines && ask->costs;
     month->left_known = month->left_known && ask->costs;
+    if (!view_month_sheet_has(month, face_month_card(ask))) {
+        answer->bytes = 0;
+        return true;
+    }
     view_month_sheet_read read = {.book = input.book, .venue = input.venue, .month = month, .first = input.first};
     return view_month_sheet_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }

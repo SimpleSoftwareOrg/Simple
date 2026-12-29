@@ -16,7 +16,7 @@ static void view_month_put_came_about(rows *builder, const costs_month *month) {
     view_month_open(&line);
     if (!month->net_known) {
         view_month_say(&line, "the VAT is not entered");
-    } else {
+    } else if (month->gross_cents != month->net_cents) {
         view_month_money(&line, month->gross_cents);
         view_month_say(&line, " with VAT");
     }
@@ -111,7 +111,7 @@ static void view_month_put_month_cost(rows *builder, const costs_month *month) {
 
 void view_month_fill_rows(rows *builder, const view_month_sheet_read *read) {
     const costs_month *month = read->month;
-    if (!month->begun) return;
+    if (!month->begun || view_month_empty(month)) return;
     view_month_put_came_in(builder, month);
     if (!month->has_lines) return;
     view_month_put_nights_cost(builder, month);

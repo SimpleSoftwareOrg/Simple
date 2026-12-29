@@ -86,6 +86,7 @@ __attribute__((warn_unused_result)) uint32_t view_month_rows(const costs_month *
 __attribute__((warn_unused_result)) uint32_t view_month_belows(const costs_month *month);
 __attribute__((warn_unused_result)) uint32_t view_month_unknown_month_rows(const costs_month *month);
 __attribute__((warn_unused_result)) bool view_month_missing(const costs_month *month);
+__attribute__((warn_unused_result)) bool view_month_empty(const costs_month *month);
 __attribute__((warn_unused_result)) bool view_month_so_far(const costs_month *month);
 __attribute__((warn_unused_result)) int64_t view_month_negated(int64_t cents);
 __attribute__((warn_unused_result)) core_str_t view_month_line_name(const costs_book *book, uint32_t line);

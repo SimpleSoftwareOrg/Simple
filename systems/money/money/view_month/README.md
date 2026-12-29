@@ -10,5 +10,6 @@ Every search is bounded: the lines of the book are looked up by a checked line n
 take the newest three incomplete nights from the 31-night table, the day's events scan the 512 calendar entries once
 per night, and the list of monthly rows and investments each hold at most 48 entries.
 
-The four cards of the page are not quiet: they all read `money.month`, which always has a row, so a quiet card would never
-count as having nothing, and a read of its own for a card would reckon the month once more.
+All four cards of the page read `money.month`. The cards "Costs of the month" and "Not in the result" are quiet: they ask with
+`card` 1 or 2, and the answer has no row when that card has nothing to show, so neither the card nor its line is drawn.
+The page reckons the month once for all four.

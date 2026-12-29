@@ -12,6 +12,7 @@ enum { CLUBD_PAGE_KEPT_WORD = 16 };
 typedef struct clubd_page_kept {
     const face_look *look;
     uint32_t bytes;
+    uint32_t absent;
     char word[CLUBD_PAGE_KEPT_WORD];
     unsigned char place[PAGEBLOCKS_ANSWER_BYTES];
 } clubd_page_kept;

@@ -94,7 +94,7 @@ static void t_a_month_cost_without_an_amount_is_said(ctest_t *test) {
     month->below[0].known = false;
     const char *json = view_month_test_written(OFF_FIRST);
     CHECK(test, view_month_test_says(json, "\"missing\":[{\"name\":\"Rent\",\"how\":\"no amount entered\",\"amount\":\"not known yet\"}]"));
-    CHECK(test, view_month_test_says(json, "\"text\":\"Rent is not known yet.\""));
+    CHECK(test, !view_month_test_says(json, "Rent is not known yet."));
     CHECK(test, view_month_test_says(json, "\"name\":\"Stays, known so far\""));
     CHECK(test, view_month_test_says(json, "\"name\":\"Known so far\""));
     CHECK(test, view_month_test_says(json, "\"name\":\"Kitchen\",\"how\":\"an investment\",\"amount\":\"not known yet\""));

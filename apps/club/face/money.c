@@ -52,13 +52,16 @@ const face_look club_look_money_night_tips = {
     .class = FACE_QUIET,
 };
 
-static const face_argument money_month_arguments[] = {{.name = "month", .kind = FACE_ARGUMENT_MONTH, .required = true}};
+static const face_argument money_month_arguments[] = {
+    {.name = "month", .kind = FACE_ARGUMENT_MONTH, .required = true},
+    {.name = "card", .least = VIEW_MONTH_CARD_COSTS, .most = VIEW_MONTH_CARD_APART, .kind = FACE_ARGUMENT_NUMBER},
+};
 
 const face_look club_look_money_month = {
     .read = "money.month",
     .thing = &view_month_sheet_table,
     .arguments = money_month_arguments,
-    .argument_count = 1,
+    .argument_count = 2,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };

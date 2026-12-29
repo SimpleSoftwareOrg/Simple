@@ -137,31 +137,18 @@ uint32_t view_month_unknown_month_rows(const costs_month *month) {
     return unknown;
 }
 
-static void view_month_put_unknown_note(rows *builder, const costs_book *book, uint32_t cost) {
+static void view_month_put_empty_notes(rows *builder, const view_month_sheet_read *read) {
     view_month_line line;
-    core_str_t name = view_month_line_name(book, cost);
     view_month_open(&line);
-    core_buf_put(&line.out, name.ptr, name.len);
-    view_month_say(&line, " is not known yet.");
-    rows_begin(builder, VIEW_MONTH_SHAPE_SHORT);
+    view_month_say(&line, "Nothing is entered for ");
+    view_month_say(&line, view_month_month_name(read->first));
+    view_month_say(&line, " yet.");
+    rows_begin(builder, VIEW_MONTH_SHAPE_NOTE);
     view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
-}
-
-static void view_month_put_unknown_notes(rows *builder, const view_month_sheet_read *read) {
-    uint32_t count = view_month_rows(read->month);
-    uint32_t unknown = view_month_unknown_month_rows(read->month);
-    uint32_t said = 0;
-    view_month_line line;
-    for (uint32_t index = 0; index < count && said < VIEW_MONTH_NEWEST_NOTES; index++) {
-        const costs_night_row *row = &read->month->row[index];
-        if (row->below || row->known) continue;
-        view_month_put_unknown_note(builder, read->book, row->line);
-        said++;
-    }
-    if (unknown <= said) return;
+    if (read->month->n_to_come == 0) return;
     view_month_open(&line);
-    view_month_count(&line, unknown - said, "more cost of the month is not known yet.", "more costs of the month are not known yet.");
-    rows_begin(builder, VIEW_MONTH_SHAPE_SHORT);
+    view_month_count(&line, read->month->n_to_come, "night is still to come.", "nights are still to come.");
+    rows_begin(builder, VIEW_MONTH_SHAPE_NOTE);
     view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
 }
 
@@ -171,7 +158,10 @@ void view_month_fill_notes(rows *builder, const view_month_sheet_read *read) {
     uint32_t selected_count = 0;
     uint32_t total = 0;
     uint32_t position = 0;
-    if (month->has_lines) view_month_put_unknown_notes(builder, read);
+    if (view_month_empty(month)) {
+        view_month_put_empty_notes(builder, read);
+        return;
+    }
     if (month->has_lines) view_month_collect_newest(month, selected, &selected_count, &total);
     while (position < selected_count) {
         view_month_put_incomplete_note(builder, &month->night[selected[selected_count - 1u - position]]);

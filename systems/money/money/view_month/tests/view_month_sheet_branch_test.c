@@ -212,7 +212,7 @@ static void t_an_unknown_monthly_row(ctest_t *test) {
     json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "{\"name\":\"Rent\",\"how\":\"there is no rate for this month\","
                                              "\"amount\":\"not known yet\"}"));
-    CHECK(test, view_month_test_says(json, "\"short\":[{\"text\":\"Rent is not known yet.\"}]"));
+    CHECK(test, view_month_test_says(json, "\"short\":[]"));
     CHECK(test, view_month_test_says(json, "\"total\":[{\"name\":\"Known so far\",\"amount\":\"0.00\xC2\xA0\xE2\x82\xAC\"}]"));
 }
 
