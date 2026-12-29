@@ -203,14 +203,16 @@ static void t_the_page_carries_its_documents_until_the_browser_keeps_them(ctest_
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
     size_t bytes = strlen(page_kit_reply);
-    CHECK(test, bytes > 0u && bytes <= BLOCKS_PAGE_BYTES);
+    CHECK(test, bytes > 0u);
+    CHECK_EQ_U64(test, bytes <= BLOCKS_PAGE_BYTES ? BLOCKS_PAGE_BYTES : bytes, BLOCKS_PAGE_BYTES);
 }
 
 static void t_the_facts_of_the_page_stay_small(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
     size_t bytes = blocks_bytes_of_facts();
-    CHECK(test, bytes > 0u && bytes <= BLOCKS_FACTS_BYTES);
+    CHECK(test, bytes > 0u);
+    CHECK_EQ_U64(test, bytes <= BLOCKS_FACTS_BYTES ? BLOCKS_FACTS_BYTES : bytes, BLOCKS_FACTS_BYTES);
 }
 
 static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {
