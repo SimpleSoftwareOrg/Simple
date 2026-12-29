@@ -97,6 +97,12 @@ if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
 for name, job in jobs.items():
     if job["steps"][1].get("run") != ".github/ci/guard.sh" or "if" in job["steps"][1]:
         bad.append(f"{name} must begin with the checkout and guard.sh")
+turn = {"group": "production-${{ needs.promote.outputs.turn == '1' && '1' || '0' }}", "cancel-in-progress": False}
+for name in ("deploy", "deploy-again", "deploy-fallback"):
+    if jobs[name]["concurrency"] != turn or "promote" not in jobs[name]["needs"]:
+        bad.append(f"{name} must need promote and deploy in the group of its turn, without queue: max: of those that wait the newest stays")
+if jobs["promote"]["outputs"].get("turn") != "${{ steps.fetch.outputs.turn }}":
+    bad.append("promote must say whose turn it is")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
     bad.append("plan must output tested from its step tested")

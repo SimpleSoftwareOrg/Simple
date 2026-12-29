@@ -71,6 +71,10 @@ done << 'EOF'
 7|result=rolled_back sha=@S commit=@C live=@S reason=health data=kept archive=ok old_health=failed:no_start pulls=unchecked log=/x
 7|result=rolled_back sha=@S commit=@C live=@S reason=rollback_error old_health=unknown log=/x
 7|result=rolled_back sha=@S live=@S reason=interrupted_run why=x log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=unchecked page=ok watched=184 taken_over_by=@C log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok took_over=@S log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=already_live watch=running log=/x
+5|result=rolled_back sha=@S commit=@C live=@S reason=watch:restart took_over=@S data=kept archive=ok old_health=ok old_watch=ok pulls=ok log=/x
 9|result=status sha=@S commit=@C prev=@S active=active
 9|result=deployedx sha=@S reason=already_live
 9|deployed sha=@S reason=already_live
@@ -102,6 +106,15 @@ rehearsal: live @S against new @S on copies of the live event file, reads 2026-0
   reads calls=812 equal=811 changed=1 strict_changed=0 regressed=0 removed=0 live_errors=24 verdict=pass policy=regressions
   actions that no rehearsal reads (reads.py knows them neither as a read nor as a write): calendar.content,inbox.get
   actions new in this binary, not compared: calendar.content
+another version is in its watch: this one gets ready beside it
+takeover: 3 in a row, no more: waiting for the end of the watch
+takeover: clubd.prev does not open the file after this version (code 20): waiting for the end of the watch
+takeover: the watch of @S ends here, its last look was good; the way back stays @S
+takeover: not switched (held); the version that runs gets its whole watch now
+taken over after 184 s of the watch: a newer version comes
+unexpected error in a takeover (exit 1): rolling back
+result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=unchecked page=ok watched=184 taken_over_by=@C log=20260102-030405-678-deploy.log
+result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok took_over=@S log=20260102-030405-678-deploy.log
   oneway=no (open no, after reads no)
   oneway=unknown (open no, after reads unknown) unknown because reads_unanswered
   the club page in the rehearsal: ok
