@@ -39,12 +39,13 @@ static bool troubles_named_before(const night_ctx *ctx, uint32_t limit, core_str
 }
 
 static void troubles_elsewhere(troubles_log *log, const night_ctx *ctx, uint32_t index, rows_place place) {
-    static const night_copy title[] = {{.name = "event_title", .key = NIGHT_KEY_TITLE}, {.name = NULL}};
+    static const night_copy title[] = {{.name = "event_title", .key = NIGHT_KEY_TITLE}};
+    static const night_cells title_all = {title, sizeof title / sizeof *title, {0}};
     char digits[ROWS_DIGITS_BYTES];
     night_slot slot = {&ctx->shifts, place};
     if (troubles_named_before(ctx, index, night_read_cell(ctx, slot, "event_title", digits))) return;
     troubles_put(log, "elsewhere");
-    night_put_cells(log->builder, ctx, slot, title);
+    night_put_cells(log->builder, ctx, slot, &title_all);
 }
 
 static void troubles_put_unread(troubles_log *log, const night_ctx *ctx) {
