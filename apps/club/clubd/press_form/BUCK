@@ -40,3 +40,13 @@ c_library(
     ],
     visibility = ["//apps/club/clubd/..."],
 )
+
+c_test(
+    name = "press_form_table_test",
+    srcs = ["tests/press_form_table_test.c"],
+    deps = [
+        ":press_form",
+        "//apps/club/face/deeds:deeds",
+        "//apps/club/face/presses:presses",
+    ],
+)

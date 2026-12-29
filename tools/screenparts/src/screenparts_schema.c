@@ -12,6 +12,23 @@ static const struct {
     {.ref = "#/$defs/Weight", .kind = SCREENPARTS_NUMBER},
 };
 
+static const struct {
+    const char *way;
+    screenparts_kind kind;
+    uint8_t reserved[4];
+} schema_ways[] = {
+    {.way = "field", .kind = SCREENPARTS_FIELD},
+    {.way = "fault", .kind = SCREENPARTS_FAULT},
+    {.way = "written", .kind = SCREENPARTS_WRITTEN},
+};
+
+static const char *const schema_dynamic[] = {
+    "common_types.json#/$defs/DynamicString",
+    "common_types.json#/$defs/DynamicNumber",
+    "common_types.json#/$defs/DynamicBoolean",
+    "common_types.json#/$defs/DynamicStringList",
+};
+
 const json_value_t *screenparts_get(const json_value_t *value, const char *key) {
     return json_obj_get(value, core_str_from_cstr(key));
 }
@@ -89,9 +106,27 @@ static screenparts_kind schema_kind(const json_value_t *schema) {
     return SCREENPARTS_UNKNOWN;
 }
 
+static bool schema_is_dynamic(const json_value_t *schema) {
+    for (size_t index = 0; index < sizeof schema_dynamic / sizeof *schema_dynamic; index++) {
+        if (schema_text_is(screenparts_get(schema, "$ref"), schema_dynamic[index])) return true;
+    }
+    return false;
+}
+
+static screenparts_kind schema_way(const screenparts_setting *setting) {
+    bool plain = schema_text_is(screenparts_get(setting->schema, "type"), "string");
+    if (json_type(setting->chosen) == JSON_ARRAY && plain) return SCREENPARTS_CHOICE;
+    for (size_t index = 0; index < sizeof schema_ways / sizeof *schema_ways; index++) {
+        if (!schema_text_is(setting->chosen, schema_ways[index].way)) continue;
+        bool fits = schema_is_dynamic(setting->schema) || (plain && schema_ways[index].kind == SCREENPARTS_WRITTEN);
+        return fits ? schema_ways[index].kind : SCREENPARTS_UNKNOWN;
+    }
+    return schema_kind(setting->schema);
+}
+
 static bool schema_choices_known(const screenparts_setting *setting) {
     const json_value_t *known = screenparts_get(setting->schema, "enum");
-    for (size_t index = 0; index < json_len(setting->chosen); index++) {
+    for (size_t index = 0; known != NULL && index < json_len(setting->chosen); index++) {
         if (!screenparts_has(known, screenparts_text(json_at(setting->chosen, index)))) return false;
     }
     return json_len(setting->chosen) > 0;
@@ -113,6 +148,7 @@ static const char *schema_mismatch(const screenparts_setting *setting) {
     if (setting->kind == SCREENPARTS_UNKNOWN) return "the schema gives this setting a type the check does not know";
     if (setting->kind == SCREENPARTS_CHOICE) return schema_choice_mismatch(setting);
     if (setting->kind == SCREENPARTS_NUMBER) return schema_number_mismatch(setting);
+    if (setting->kind >= SCREENPARTS_FIELD) return NULL;
     return json_get_bool(setting->chosen, &chosen) && chosen ? NULL : "is chosen with true";
 }
 
@@ -127,7 +163,7 @@ bool screenparts_setting_at(const screenparts_job *job, const screenparts_part *
     if (setting->schema != NULL && own != NULL) return screenparts_fail(job, part->name, name, "stands in the schema and in \"own\"");
     if (setting->schema == NULL) setting->schema = own;
     if (setting->schema == NULL) return screenparts_fail(job, part->name, name, "the schema has no such setting");
-    setting->kind = schema_kind(setting->schema);
+    setting->kind = schema_way(setting);
     const char *why = schema_mismatch(setting);
     return why == NULL || screenparts_fail(job, part->name, name, why);
 }

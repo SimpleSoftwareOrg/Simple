@@ -565,7 +565,13 @@ async function press(sent, tag, { named, kind }) {
   return release(here, tag, end === "done");
 }
 
+async function filled(action) {
+  const { fill } = await import("./form.js");
+  fill(action, { request, feed, say, hex, over: refused, here: top(), look: () => look(goal) });
+}
+
 function acted({ action, error }) {
+  if (/^[a-z]+\./.test(action?.name)) filled(action);
   if (action?.name === "_again") look();
   if (action?.name === "_next" || action?.name === "_first") listed(action);
   if (action?.name === "_signin") reload();

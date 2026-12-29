@@ -63,6 +63,27 @@ static press_form_step form_refused(press_form_out *out, core_str_t words) {
     return press_form_refusal(words, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
 }
 
+static bool form_fault_named(press_form_room *room, core_str_t words) {
+    core_str_t name = {0};
+    core_str_t said = {0};
+    const pressfields_field *field;
+    core_buf_t text;
+    if (!core_str_split_once(words, core_str_from_cstr(": "), &name, &said)) return false;
+    field = pressfields_named(&room->fields, name);
+    if (field == NULL || field->filled == PRESSFIELDS_SERVER || said.len >= sizeof room->faults.rows[0].said.text) return false;
+    room->faults = (pressfields_faults){.count = 1};
+    room->faults.rows[0].name = field->name;
+    core_buf_start(&text, room->faults.rows[0].said.text, sizeof room->faults.rows[0].said.text);
+    core_buf_put_str(&text, said);
+    return !core_buf_overflow(&text);
+}
+
+static press_form_step form_look_refused(press_form_room *room, press_form_out *out) {
+    core_str_t words = core_buf_str(&room->words);
+    if (!form_fault_named(room, words)) return form_refused(out, words);
+    return press_form_faults(&room->faults, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
+}
+
 static bool form_open_room(press_form_looking *looking, const pageserve_press *press) {
     press_form_room *room = &form_place.room;
     *looking = (press_form_looking){.host = form_place.host, .memory = form_place.memory, .room = room, .now_utc = press->now_utc,
@@ -193,7 +214,7 @@ static press_form_step form_ask(press_form_looking *looking, const front_press_n
     char hex[FORM_HEX_BYTES];
     press_form_look look = press_form_look_of(name);
     if (!form_place.has_ports) return form_said(out, FORM_UNABLE);
-    if (look != NULL && !look(looking)) return form_refused(out, core_buf_str(&looking->room->words));
+    if (look != NULL && !look(looking)) return form_look_refused(looking->room, out);
     if (form_place.random.ops->fill(form_place.random.ctx, number.bytes, sizeof number.bytes) != PORTS_RANDOM_OK) return form_said(out, FORM_UNABLE);
     form_hex(&number, hex);
     if (!press_form_card(looking, name, hex, out->ready)) return form_said(out, FORM_UNABLE);

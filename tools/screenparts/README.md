@@ -14,4 +14,5 @@ Run it again when the pin of JUI changes. The present table is from
 `own` in `parts.json` describes what the renderer adds and no schema carries (JUI's `docs/catalogs/basic.md`): `juiTone`, `juiStrong`, `juiSize` and
 `juiRows`, each written like a line of a schema. A name that a schema has as well stops the tool: then it goes out of `own`.
 
-In `parts.json`, `true` takes a setting, a list takes these choices, a number is the highest number allowed.
+In `parts.json`, `"field"` takes the value of an input as the place of a field (`/form/name`), `"fault"` the sentence at a field, `"written"` a text that never
+comes from the data; a list for a plain text of the schema allows only these texts. `true` takes a setting, a list takes these choices, a number is the highest number allowed.

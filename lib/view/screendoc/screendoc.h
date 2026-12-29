@@ -85,7 +85,9 @@ typedef struct screendoc_press {
     uint16_t take_count;
     bool names_screen;
     uint8_t may_count;
-    uint8_t reserved[4];
+    uint32_t money;
+    bool fields;
+    uint8_t reserved[7];
 } screendoc_press;
 
 typedef struct screendoc_rules {
@@ -200,6 +202,7 @@ __attribute__((warn_unused_result)) bool screendoc_check(screendoc *doc, const s
 __attribute__((warn_unused_result)) size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
 __attribute__((warn_unused_result)) size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
 extern const char screendoc_answers[];
+extern const char screendoc_form[];
 __attribute__((warn_unused_result)) size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed);
 void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]);
 

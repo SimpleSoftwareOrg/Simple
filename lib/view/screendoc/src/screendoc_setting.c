@@ -121,6 +121,9 @@ static void (*const setting_judges[])(const screendoc_spot *, const json_value_t
     [SCREENDOC_CHILDREN] = setting_children,
     [SCREENDOC_PRESS] = screendoc_press_judge,
     [SCREENDOC_FLAG] = setting_flag,
+    [SCREENDOC_FIELD] = screendoc_field_judge,
+    [SCREENDOC_FAULT] = screendoc_fault_judge,
+    [SCREENDOC_WRITTEN] = screendoc_written_judge,
 };
 
 static bool setting_calendar_path(const screendoc_spot *spot) {
