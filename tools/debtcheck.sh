@@ -24,7 +24,8 @@
 # Credited findings are printed with the baseline target or locations that cover them. A list can hold a finding of a header once: every
 # target that includes the header has it again, and it is credited there. The exit is 1 only when a finding remains beyond the baseline.
 # The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge before gate 9e1c3601
-# did not see these files.
+# did not see these files. So is a declaration without a definition (declaration-type-mismatch, why "undefined"): only the touched packages
+# are judged, and the definition can be in another. A definition of another type is a finding.
 set -uo pipefail
 export LC_ALL=C
 
@@ -132,6 +133,7 @@ credit() {
         }
         $1 == "count" || NF < 5 { next }
         $3 ~ /^buck-out\// && $1 ~ /^(file-length|reserved-identifier|identifier-collision)$/ { print "credited", $0, "a generated file"; generated++; next }
+        $1 == "declaration-type-mismatch" && index($5, "\"why\":\"undefined\"") { print "credited", $0, "defined elsewhere, or nowhere"; elsewhere++; next }
         {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
@@ -155,6 +157,7 @@ credit() {
                 else remaining++
             }
             if (generated) printf "debtcheck: %d finding(s) of the length and the names of generated files left out\n", generated
+            if (elsewhere) printf "debtcheck: %d declaration(s) without a definition in the judged packages left out\n", elsewhere
             printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
             exit remaining > 0 ? 1 : 0
         }'
