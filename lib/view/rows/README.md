@@ -237,6 +237,8 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 Kinds 5 to 9 take number cells, 10 and 11 text cells; another cell fails the write. A number above 9,007,199,254,740,991 on either side of zero is
 the mark. **Words for numbers:** when the caller sets `told` in `rows_words`, it gets kind and value of every cell of kinds 5 to 9 and answers with the
 words a person reads; the JSON then holds these. No words, or words that are not UTF-8, are the mark. Without `told` the JSON holds the number.
+A day, moment or clock that is a fact is asked for as `ROWS_PLAIN_DAY`, `ROWS_PLAIN_MOMENT` or `ROWS_PLAIN_CLOCK`: the answer is its value written for a machine,
+`2026-12-31`, and no words refuse the answer.
 
 **Where a link leads.** A link column may name the one thing it leads to (`thing`), so a page can decide once for the column whether it is open.
 
@@ -303,6 +305,8 @@ to `STATE` with `words_of` 0, the same `label` and `class`, and no second column
   column and row the bytes are those of `rows_data_write`. A column that tells no class (0) is left out too. `rows_bound_misses` says whether a column was asked for that its class leaves out.
 - `rows_data_write` returns false when there is no room or a switch holds text. Then the JSON must be thrown away.
 - `rows_data_text` gives the bytes as they are stored, before mask and cleaner. A filter compares these.
+- `rows_data_number` gives a number, cents, a day or a switch of a row as `int64_t`, for C that adds or joins. False: no such cell, or text stands there.
+  A cell that is not known is a missing cell, so false is "not known", never 0.
 
 ### A read for a page (data mode)
 

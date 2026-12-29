@@ -9,7 +9,25 @@ static const struct {
     {.ref = "common_types.json#/$defs/Child", .kind = SCREENPARTS_CHILD},
     {.ref = "common_types.json#/$defs/ChildList", .kind = SCREENPARTS_CHILDREN},
     {.ref = "common_types.json#/$defs/Action", .kind = SCREENPARTS_PRESS},
+    {.ref = "common_types.json#/$defs/DynamicBoolean", .kind = SCREENPARTS_SHOWN},
     {.ref = "#/$defs/Weight", .kind = SCREENPARTS_NUMBER},
+};
+
+static const struct {
+    const char *way;
+    screenparts_kind kind;
+    uint8_t reserved[4];
+} schema_ways[] = {
+    {.way = "field", .kind = SCREENPARTS_FIELD},
+    {.way = "fault", .kind = SCREENPARTS_FAULT},
+    {.way = "written", .kind = SCREENPARTS_WRITTEN},
+};
+
+static const char *const schema_dynamic[] = {
+    "common_types.json#/$defs/DynamicString",
+    "common_types.json#/$defs/DynamicNumber",
+    "common_types.json#/$defs/DynamicBoolean",
+    "common_types.json#/$defs/DynamicStringList",
 };
 
 const json_value_t *screenparts_get(const json_value_t *value, const char *key) {
@@ -76,9 +94,33 @@ bool screenparts_part_at(const screenparts_job *job, size_t index, screenparts_p
     return true;
 }
 
+static const json_value_t *schema_enum(const json_value_t *schema) {
+    const json_value_t *any = screenparts_get(schema, "anyOf");
+    const json_value_t *found = screenparts_get(schema, "enum");
+    for (size_t index = 0; found == NULL && index < json_len(any); index++) found = screenparts_get(json_at(any, index), "enum");
+    return found;
+}
+
+bool screenparts_takes(const json_value_t *schema, const char *kind) {
+    const json_value_t *any = screenparts_get(schema, "anyOf");
+    for (size_t index = 0; index < json_len(any); index++) {
+        core_str_t name = {0};
+        core_str_t ref = screenparts_text(screenparts_get(json_at(any, index), "$ref"));
+        if (core_str_split_once(ref, core_str_from_cstr("$defs/"), &ref, &name) && core_str_eq(name, core_str_from_cstr(kind))) return true;
+    }
+    return false;
+}
+
+static bool schema_day(const json_value_t *schema) {
+    core_str_t said = screenparts_text(screenparts_get(schema, "description"));
+    bool day = core_str_find(said, core_str_from_cstr("ISO 8601")) < said.len;
+    return day && schema_text_is(screenparts_get(schema, "$ref"), "common_types.json#/$defs/DynamicString");
+}
+
 static screenparts_kind schema_kind(const json_value_t *schema) {
     const json_value_t *ref = screenparts_get(schema, "$ref");
-    if (json_type(screenparts_get(schema, "enum")) == JSON_ARRAY) return SCREENPARTS_CHOICE;
+    if (json_type(schema_enum(schema)) == JSON_ARRAY) return SCREENPARTS_CHOICE;
+    if (schema_day(schema)) return SCREENPARTS_DAY;
     if (json_type(screenparts_get(json_at(screenparts_get(schema, "oneOf"), 0), "enum")) == JSON_ARRAY) return SCREENPARTS_ICON;
     if (schema_text_is(screenparts_get(schema, "type"), "integer")) return SCREENPARTS_NUMBER;
     if (schema_text_is(screenparts_get(schema, "type"), "boolean")) return SCREENPARTS_FLAG;
@@ -89,9 +131,27 @@ static screenparts_kind schema_kind(const json_value_t *schema) {
     return SCREENPARTS_UNKNOWN;
 }
 
+static bool schema_is_dynamic(const json_value_t *schema) {
+    for (size_t index = 0; index < sizeof schema_dynamic / sizeof *schema_dynamic; index++) {
+        if (schema_text_is(screenparts_get(schema, "$ref"), schema_dynamic[index])) return true;
+    }
+    return false;
+}
+
+static screenparts_kind schema_way(const screenparts_setting *setting) {
+    bool plain = schema_text_is(screenparts_get(setting->schema, "type"), "string");
+    if (json_type(setting->chosen) == JSON_ARRAY && plain) return SCREENPARTS_CHOICE;
+    for (size_t index = 0; index < sizeof schema_ways / sizeof *schema_ways; index++) {
+        if (!schema_text_is(setting->chosen, schema_ways[index].way)) continue;
+        bool fits = schema_is_dynamic(setting->schema) || (plain && schema_ways[index].kind == SCREENPARTS_WRITTEN);
+        return fits ? schema_ways[index].kind : SCREENPARTS_UNKNOWN;
+    }
+    return schema_kind(setting->schema);
+}
+
 static bool schema_choices_known(const screenparts_setting *setting) {
-    const json_value_t *known = screenparts_get(setting->schema, "enum");
-    for (size_t index = 0; index < json_len(setting->chosen); index++) {
+    const json_value_t *known = schema_enum(setting->schema);
+    for (size_t index = 0; known != NULL && index < json_len(setting->chosen); index++) {
         if (!screenparts_has(known, screenparts_text(json_at(setting->chosen, index)))) return false;
     }
     return json_len(setting->chosen) > 0;
@@ -113,6 +173,7 @@ static const char *schema_mismatch(const screenparts_setting *setting) {
     if (setting->kind == SCREENPARTS_UNKNOWN) return "the schema gives this setting a type the check does not know";
     if (setting->kind == SCREENPARTS_CHOICE) return schema_choice_mismatch(setting);
     if (setting->kind == SCREENPARTS_NUMBER) return schema_number_mismatch(setting);
+    if (setting->kind >= SCREENPARTS_FIELD) return NULL;
     return json_get_bool(setting->chosen, &chosen) && chosen ? NULL : "is chosen with true";
 }
 
@@ -127,7 +188,7 @@ bool screenparts_setting_at(const screenparts_job *job, const screenparts_part *
     if (setting->schema != NULL && own != NULL) return screenparts_fail(job, part->name, name, "stands in the schema and in \"own\"");
     if (setting->schema == NULL) setting->schema = own;
     if (setting->schema == NULL) return screenparts_fail(job, part->name, name, "the schema has no such setting");
-    setting->kind = schema_kind(setting->schema);
+    setting->kind = schema_way(setting);
     const char *why = schema_mismatch(setting);
     return why == NULL || screenparts_fail(job, part->name, name, why);
 }

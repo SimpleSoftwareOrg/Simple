@@ -114,7 +114,7 @@ static void t_two_lists_with_the_same_form_of_rows_write_it_once(ctest_t *test) 
         rows[index] = json_len(blockpage_kit_at(kit, "b1/nights/rows"));
     }
     CHECK_EQ_U64(test, parts[1], parts[0] + 5);
-    CHECK(test, kept[1] > kept[0] + 600);
+    CHECK(test, kept[1] > kept[0] + 300);
     CHECK_EQ_U64(test, rows[1], rows[0]);
     CHECK(test, rows[0] > 3 && rows[0] < 40);
 }

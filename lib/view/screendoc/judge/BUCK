@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "judge",
+    srcs = [
+        "src/screendoc_column.c",
+        "src/screendoc_literal.c",
+        "src/screendoc_moves.c",
+        "src/screendoc_names.c",
+        "src/screendoc_pattern.c",
+        "src/screendoc_say.c",
+        "src/screendoc_shown.c",
+        "src/screendoc_value.c",
+    ],
+    headers = ["screendoc_judge.h"],
+    deps = ["//lib/view/screentext:screentext"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+        "//lib/view/screendoc/kinds:kinds",
+    ],
+    visibility = ["//lib/view/screendoc/..."],
+)

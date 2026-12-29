@@ -17,7 +17,7 @@ static void t_empty_and_one_entry_weights(ctest_t *test) {
     CHECK_EQ_U64(test, page.held[0].components, 10);
     CHECK_EQ_U64(test, page.held[0].values, 20);
     CHECK_EQ_U64(test, page.held[0].bytes, 30);
-    CHECK_EQ_U64(test, page.held[0].kept, 24576);
+    CHECK_EQ_U64(test, page.held[0].kept, SCREENFRAME_ROOM_KEPT);
     CHECK(test, holds_test_parse("p1.0123456789abcdef.10.20.30.40", &page));
     CHECK_EQ_U64(test, page.held[0].kept, 40);
 }

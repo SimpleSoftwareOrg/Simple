@@ -248,6 +248,32 @@ static void t_a_cell_is_read_by_its_name_as_text(ctest_t *test) {
     CHECK(test, !rows_data_next(&data, &place));
 }
 
+static void t_a_number_is_read_by_its_name_as_a_number(ctest_t *test) {
+    static const char *const missing[] = {"title", "price", "channel_name", "posts", "nothing"};
+    rows builder = data_builder();
+    rows_place place = {0};
+    rows_data data;
+    int64_t value = 7;
+    data_night(&builder, 42, "Lantern Night");
+    CHECK(test, data_open(&data, &builder) && rows_data_next(&data, &place));
+    CHECK(test, rows_data_number(&data, place, core_str_from_cstr("event"), &value) && value == 42);
+    for (size_t index = 0; index < sizeof missing / sizeof *missing; index++) {
+        CHECK(test, !rows_data_number(&data, place, core_str_from_cstr(missing[index]), &value) && value == 42);
+    }
+}
+
+static void t_a_number_without_a_place_is_none(ctest_t *test) {
+    rows builder = data_builder();
+    rows_place place = {0};
+    rows_data data;
+    int64_t value = 7;
+    data_night(&builder, 42, "Lantern Night");
+    CHECK(test, data_open(&data, &builder) && rows_data_next(&data, &place));
+    CHECK(test, !rows_data_number(&data, (rows_place){0}, core_str_from_cstr("event"), &value));
+    CHECK(test, !rows_data_number(NULL, place, core_str_from_cstr("event"), &value));
+    CHECK(test, !rows_data_number(&data, place, core_str_from_cstr("event"), NULL));
+}
+
 static void t_a_damaged_tail_or_table_is_never_opened(ctest_t *test) {
     static const rows_table unsound = {.columns = data_columns, .shape = DATA_NIGHT, .column_count = 8};
     rows builder = data_builder();
@@ -380,6 +406,8 @@ CTEST_SUITE("rows_data",
             {"layout_and_inner_rows_never_stand_in_for_a_missing_cell",
              t_layout_and_inner_rows_never_stand_in_for_a_missing_cell},
             {"a_cell_is_read_by_its_name_as_text", t_a_cell_is_read_by_its_name_as_text},
+            {"a_number_is_read_by_its_name_as_a_number", t_a_number_is_read_by_its_name_as_a_number},
+            {"a_number_without_a_place_is_none", t_a_number_without_a_place_is_none},
             {"a_damaged_tail_or_table_is_never_opened", t_a_damaged_tail_or_table_is_never_opened},
             {"no_room_fails_the_whole_write", t_no_room_fails_the_whole_write},
             {"a_mask_holds_in_every_kind_of_column", t_a_mask_holds_in_every_kind_of_column},

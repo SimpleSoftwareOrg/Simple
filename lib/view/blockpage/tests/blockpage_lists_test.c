@@ -175,7 +175,16 @@ static void t_a_note_has_up_to_two_buttons(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/buttons/1/note"), "alerts");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/buttons/1/words"), "Later");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/notes/1/buttons")), 0);
-    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_note\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
+    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"note.press\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
+}
+
+static void t_without_a_button_the_page_has_no_press(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    lists_notes(kit, 2);
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_note__words") != NULL);
+    CHECK(test, blockpage_kit_part(kit, "_note__button") == NULL && blockpage_kit_part(kit, "_note__press") == NULL);
+    CHECK(test, !blockpage_kit_shows(kit, "note.press"));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_note__in"), "_note__top _note__words");
 }
 
 static void t_a_seventh_note_is_left_out_with_a_word(ctest_t *test) {
@@ -404,6 +413,7 @@ CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_
             {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},
             {"pictures_are_counted_over_the_whole_page", t_pictures_are_counted_over_the_whole_page},
             {"a_note_has_up_to_two_buttons", t_a_note_has_up_to_two_buttons},
+            {"without_a_button_the_page_has_no_press", t_without_a_button_the_page_has_no_press},
             {"a_seventh_note_is_left_out_with_a_word", t_a_seventh_note_is_left_out_with_a_word},
             {"the_words_of_a_note_have_their_limits", t_the_words_of_a_note_have_their_limits},
             {"a_line_break_in_a_note_is_a_space", t_a_line_break_in_a_note_is_a_space},

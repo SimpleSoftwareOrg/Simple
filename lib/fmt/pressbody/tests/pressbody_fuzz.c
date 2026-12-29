@@ -9,7 +9,7 @@
 
 static pressbody first;
 static pressbody second;
-static char written[384];
+static char written[1280];
 
 static void pressbody_fuzz_hex(const uint8_t *bytes, size_t len, char *hex) {
     static const char digits[] = "0123456789abcdef";
@@ -32,6 +32,9 @@ static size_t pressbody_fuzz_write(const pressbody *body, char *out, size_t cap)
     if (body->form == PRESSBODY_TAP) {
         count = snprintf(out, cap, "{\"tap\":\"%.*s\",\"thing\":\"%.*s\",\"seen\":\"%.*s\",\"number\":\"%s\"%s",
                          body->tap_len, body->tap, body->thing_len, body->thing, body->seen_len, body->seen, hex, tail);
+    } else if (body->form == PRESSBODY_FILLED) {
+        count = snprintf(out, cap, "{\"tap\":\"%.*s\",\"fields\":%.*s,\"number\":\"%s\"%s", body->tap_len, body->tap, body->fields_len,
+                         body->fields, hex, tail);
     } else {
         count = snprintf(out, cap, "{\"%s\":\"%s\"%s", keys[body->form - PRESSBODY_YES], hex, tail);
     }

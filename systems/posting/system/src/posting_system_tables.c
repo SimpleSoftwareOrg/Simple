@@ -2,17 +2,17 @@
 
 const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
     {.name = "posting_waiting", .title = "List posting items waiting for a person", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xcc\xf6\x44\x66\x1a\x29\xda\x50\x71\x04\x96\xde\xa9\xe9\xe6\x28\x7a\xf1\x1e\xbc\x70\xc8\x57\x52\x47\x87\x78\x91\x51\x31\x27\xd8",
+     .digest = "\x5f\x1a\x19\xc0\x4d\x5f\x69\xf6\x82\x3b\x3e\x48\x46\xce\x51\x6b\xeb\x1f\x23\x06\xd1\xf5\x1c\x19\x31\x78\x67\xb9\x17\x5a\x4e\xca",
      .description = "Lists draft and stale posts plus failed, unknown and waiting publications oldest first, with resolving actions.",
      .schema = "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
-               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
+               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}}}"},
     {.name = "posting_show", .title = "Show one post", .annotations = DECLARE_READ_ONLY,
-     .digest = "\x69\x81\x18\x51\x6d\x62\x17\xc1\x4b\xaf\xee\x95\x73\xee\x60\x47\x85\x03\x6f\x2a\x64\x0b\xb6\xf6\xa3\x76\x42\x7b\x2a\x83\x61\x93",
+     .digest = "\xc2\xfe\x54\xe0\x1f\xa1\x99\x24\xba\x0a\x3a\x7c\x50\x44\x95\x09\x02\x0b\xb7\x44\x55\xea\x51\x84\x80\xa3\xb6\xd7\x8f\xb9\x81\x05",
      .description = "Shows one post's metadata, content hash, text by blob reference, images, cuts and publications.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
-               "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
+               "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"]}"},
     {.name = "posting_edit", .title = "Edit a post revision, text inline or as a blob", .annotations = 0,
-     .digest = "\x32\x09\xbb\x44\xf2\xa3\x90\x46\x0f\xe4\x59\xb6\x14\x33\x54\x87\x86\xb4\x65\x4c\x1f\x1e\x6a\xf5\x21\x1c\xbe\xa8\x93\xc6\xa3\xe1",
+     .digest = "\xf8\x1e\x1b\x5b\x12\xbf\xde\xed\xca\x4b\x84\x88\x7e\xee\xc2\x7b\x8f\xe8\xb0\xbb\x0f\x75\xad\x2e\x4a\xd4\x84\x4f\x8a\x11\x21\xb8",
      .description = "Creates the next post revision from text given inline or as an uploaded blob reference (at most 8192 bytes). "
                     "events: the ids of the events that a hand-written text names; left out, the list stays; [] empties it.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
@@ -23,66 +23,65 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"description\":\"Ids of the events that the text names outside the seven days from start_utc; [] empties the list.\"},"
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
-               "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
+               "\"required\":[\"post_id\"]}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
-     .digest = "\xca\x27\xcf\x92\xa3\x79\x2c\x97\xea\x78\x76\xe4\x02\x84\x84\x28\x73\xf6\x24\x5a\xa2\x19\xc8\x8c\xb0\x82\x3c\xc0\xfd\xda\x21\xc5",
+     .digest = "\xe8\xad\x36\xd6\x9f\x48\xc8\x95\x50\x35\x55\x60\xd0\x4d\x09\x3b\x78\x26\xb3\x1b\x1a\x9c\x40\x23\x2f\x22\x7c\x92\x68\xdf\x06\xe8",
      .description = "Approves one draft post if the caller holds the approver right and the content hash matches.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
-               "\"additionalProperties\":false}"},
+               "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"]}"},
     {.name = "posting_approve_period", .title = "Approve listed posts in a period", .annotations = 0,
-     .digest = "\xc6\x9b\xb9\xf4\x1e\xdd\x35\x21\x01\x2d\x4f\xc6\xb0\xfd\xea\x9f\x65\xcf\x54\x97\xb5\x53\x3f\xa7\xeb\x39\xf0\xd4\xce\x1e\xab\x7c",
+     .digest = "\xb3\x6d\xed\xfd\x6f\x34\x72\x9b\x70\xdc\x16\xda\x1b\x8a\x57\x5a\xff\x0c\xc6\x5c\x49\xe2\x67\x35\xbd\x12\xf7\x59\x8f\xcb\x72\x8d",
      .description = "Approves up to 64 listed (post_id, content_hash) pairs whose events start inside [from_utc, to_utc]. "
                     "The period is that of the events, not of the time the posts go out.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from_utc\":{\"type\":\"integer\"},\"to_utc\":{\"type\":\"integer\"},"
                "\"items\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"properties\":{"
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
-               "\"additionalProperties\":false}}},\"required\":[\"from_utc\",\"to_utc\",\"items\"],\"additionalProperties\":false}"},
+               "\"additionalProperties\":false}}},\"required\":[\"from_utc\",\"to_utc\",\"items\"]}"},
     {.name = "posting_reject", .title = "Reject a draft post", .annotations = 0,
-     .digest = "\xc4\x5a\xcc\x31\x99\xe6\x59\x05\xbf\xe1\xb2\x91\x63\x1f\x6a\x8d\x5b\x0c\x2c\x83\x03\x41\x98\xc1\x83\xa2\xd6\xe3\x4d\x02\x8a\x7e",
+     .digest = "\x88\xcc\xbc\x0f\xea\x27\x1b\x96\x91\xb1\xec\xc6\x2c\xa4\xf3\xab\x82\x7a\x48\x7f\xbb\x44\x0b\xc4\xc2\xe9\xc8\x76\xda\x6c\x36\x7c",
      .description = "Rejects a draft post with an optional reason code (1 to 4) and note (at most 512 bytes).",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
-               "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
+               "\"required\":[\"post_id\"]}"},
     {.name = "posting_withdraw", .title = "Withdraw a post", .annotations = DECLARE_DESTRUCTIVE,
-     .digest = "\x38\x59\xaf\x29\xce\x96\x71\x79\x94\x17\x0b\x13\xc3\x56\x7d\xcd\xde\x92\x66\x53\x34\xd0\x99\xea\x4e\xfc\x72\x02\x55\xca\xfb\xcf",
+     .digest = "\xdf\x7b\x1e\x36\x4b\xbb\xaa\x4c\x12\xe2\x32\xbe\xce\xf8\xe4\x7d\x47\xc8\xe9\x7b\x6a\x1c\x34\x9c\xbd\x02\x96\x25\x73\x8c\x70\x01",
      .description = "Withdraws a post before publication with an optional reason code (1 to 4) and note (at most 512 bytes).",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
-               "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
+               "\"required\":[\"post_id\"]}"},
     {.name = "posting_schedule", .title = "Schedule or reschedule an approved post", .annotations = 0,
-     .digest = "\xee\x74\x3a\x4f\x62\xed\xd4\xf9\x64\xa1\xc7\xe1\xa2\x4a\x57\x5a\x4f\xe4\x6f\xc3\x67\x57\x08\x8d\xae\x10\x06\xc2\x87\x88\x27\x17",
+     .digest = "\x24\x55\xe5\x09\x68\x49\x8c\xd9\x06\x94\xcf\xd8\x66\x00\xf7\x74\x86\x68\x38\xdd\xac\x5c\x50\x96\x77\xc5\x14\xc4\x25\xcd\x52\x01",
      .description = "Plans when an approved post goes out, or moves a planned one. With post_id alone it takes the time of the "
                     "channel's rhythm. at is a time of the venue, \"YYYY-MM-DD HH:MM\", or \"now\" to send right away. "
                     "due_utc gives the exact UTC second instead of at. The answer names the week day and the venue time.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"at\":{\"type\":\"string\",\"maxLength\":16},"
-               "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
+               "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"post_id\"]}"},
     {.name = "posting_where", .title = "Show where an event is live", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xce\x58\xc2\x11\x53\x96\x4a\x5c\xdd\x27\x96\x4c\xd4\xac\xe5\xf6\x92\x8c\x80\xcb\xc9\xbd\x90\x2b\x84\x9b\x92\x95\xbf\x61\xb5\x4b",
+     .digest = "\x92\x66\x83\x5c\xb1\xbb\xac\x21\xa2\xa0\xe3\x5c\xfe\xe3\x9b\x77\x47\xf9\xa6\xa6\x22\x6c\x38\xa4\xc9\x34\xe6\x1b\x0b\x3f\x6e\xc9",
      .description = "Lists every channel, post state, publication state and live address for one event id.",
      .schema = "{\"type\":\"object\",\"properties\":{\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
-               "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"event_id\"],\"additionalProperties\":false}"},
+               "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"event_id\"]}"},
     {.name = "posting_setup_show", .title = "Show editorial setup", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xd4\xfe\x00\x85\xdc\x9b\x0a\x61\x37\x65\xb2\x1f\x91\x63\x28\x29\x03\x30\xe5\x45\x72\x1a\x10\x1e\x46\x33\x80\x38\x44\x80\x27\x7e",
+     .digest = "\x35\xe7\xde\x39\x9c\x30\xae\xdd\xcb\x79\x25\x6c\x36\x6a\xb1\xd9\x03\xed\xca\x21\x5e\x12\x0c\x7e\xc2\x1c\x6b\xf0\xf4\xb2\xc1\x18",
      .description = "Shows editorial settings by section; uses a blob reference when long.",
      .schema = "{\"type\":\"object\",\"properties\":{\"section\":{\"type\":\"string\","
-               "\"enum\":[\"all\",\"channels\",\"routes\",\"rules\",\"limits\",\"access\"]}},\"additionalProperties\":false}"},
+               "\"enum\":[\"all\",\"channels\",\"routes\",\"rules\",\"limits\",\"access\"]}}}"},
     {.name = "posting_channel_set", .title = "Set a posting channel", .annotations = 0,
-     .digest = "\x5f\x59\xc3\xcf\xaf\xf6\x4e\x68\x2b\xd3\x31\xec\xb0\x48\xae\x87\xc8\x18\x6c\xd3\x3b\xe6\x4a\x79\x27\x62\xc8\xa1\x5e\x59\x9a\x23",
+     .digest = "\x73\xea\xaa\x03\x2e\x42\x26\x98\x40\x85\x6f\x13\x91\xbd\xe8\x16\xfc\x71\x83\xe8\x9c\x60\x40\x46\xc9\x19\x3a\x01\x8b\x1b\x68\x48",
      .description = "Sets channel mode (1-3), enabled state, language count (1-4) and label (a-z0-9_-).",
      .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"mode\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"enabled\":{\"type\":\"boolean\"},"
                "\"lang_count\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},"
                "\"name\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}},"
-               "\"required\":[\"channel\",\"mode\",\"enabled\",\"lang_count\",\"name\"],\"additionalProperties\":false}"},
+               "\"required\":[\"channel\",\"mode\",\"enabled\",\"lang_count\",\"name\"]}"},
     {.name = "posting_channel_desc_set", .title = "Set a posting channel descriptor", .annotations = 0,
-     .digest = "\x5d\xbb\x5d\x3e\xbd\xaf\xe2\x9e\xaa\xca\x41\x3e\x0e\xa6\x6b\xf9\xff\x8a\x47\xf7\x41\x54\xdd\xf8\x12\x90\x24\x38\xb2\x14\xe4\x68",
+     .digest = "\x9b\xf9\x3f\xbf\x2f\x4e\x8f\x20\x66\x8c\xc7\xd8\x93\xba\x2e\x2e\xb5\xf0\x22\x13\xba\xaa\x4a\xf6\xc4\x04\x37\x14\x7c\xe8\x08\x91",
      .description = "Sets a channel descriptor with limits, capability flags, image rules and ISO languages.",
      .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"mode\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3},"
@@ -106,47 +105,47 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"aspect_pref_x1000\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":65535},"
                "\"langs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2}},"
                "\"name\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}},"
-               "\"required\":[\"channel\",\"mode\",\"outcome_class\",\"service\",\"enabled\",\"langs\",\"name\"],\"additionalProperties\":false}"},
+               "\"required\":[\"channel\",\"mode\",\"outcome_class\",\"service\",\"enabled\",\"langs\",\"name\"]}"},
     {.name = "posting_route_set", .title = "Set a posting route", .annotations = 0,
-     .digest = "\xf1\x24\x8e\x0e\xc6\xc5\x49\x39\x8d\x17\xc5\xde\x80\x93\x7e\xa9\xe9\xc5\xff\xb7\xea\x2d\x76\xe6\x92\x67\xc6\x0e\xb4\x00\xfa\x16",
+     .digest = "\xdf\xc7\x06\x1f\x4d\x9e\xcb\x94\xc4\xf7\x19\xac\x26\xa6\x3a\x47\xc4\x55\x13\xd5\x06\x61\x1b\x4d\x0f\x54\xc7\xa8\x42\xc5\xea\xa5",
      .description = "Sets a routing slot (1-64) linking events to a channel and lowercase language.",
      .schema = "{\"type\":\"object\",\"properties\":{\"route_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":64},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},\"brand\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8},"
                "\"kind_mask\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":15},\"enabled\":{\"type\":\"boolean\"},"
                "\"lang\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2},\"lead_s\":{\"type\":\"integer\",\"minimum\":0},"
                "\"flags\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":7}},"
-               "\"required\":[\"route_id\",\"channel\",\"brand\",\"kind_mask\",\"enabled\",\"lang\"],\"additionalProperties\":false}"},
+               "\"required\":[\"route_id\",\"channel\",\"brand\",\"kind_mask\",\"enabled\",\"lang\"]}"},
     {.name = "posting_route_ids_set", .title = "Set far-side route ids", .annotations = 0,
-     .digest = "\x44\xf4\xf2\x4e\x5a\xc6\x85\x5b\xeb\x9b\xb9\xbe\x39\xa6\x8a\x7b\xd6\xc2\xe7\xe0\x13\x73\x80\xdd\xd3\xbb\xcd\x9e\x03\xc6\xfc\x02",
+     .digest = "\xd6\xaa\x9b\xe4\xad\x25\x66\x82\xc2\x8d\x2e\x03\x9e\x62\xb8\x40\x76\xbf\xb2\x95\x2b\xb2\x75\x3c\x3d\x71\xf8\xa4\x65\xf9\xea\xe1",
      .description = "Sets up to 4 non-secret far-side destination ids for a channel or route slot.",
      .schema = "{\"type\":\"object\",\"properties\":{\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"destinations\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\",\"properties\":{"
                "\"kind\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
                "\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}},\"required\":[\"kind\",\"value\"],\"additionalProperties\":false}}},"
-               "\"required\":[\"route_id\",\"channel\",\"destinations\"],\"additionalProperties\":false}"},
+               "\"required\":[\"route_id\",\"channel\",\"destinations\"]}"},
     {.name = "posting_image_base_set", .title = "Set public HTTPS image base", .annotations = 0,
-     .digest = "\x2a\xea\x00\x62\xb8\x85\xae\xbc\x0f\x78\x75\xec\xbd\xb5\x5f\xeb\x14\xd3\xf6\xe1\x66\xbe\xb0\x89\x02\xe6\x2d\x65\x64\xe6\x23\xb9",
+     .digest = "\xce\x5a\x4a\x27\x14\x6c\xaa\x5e\xba\x14\x39\x1e\xa0\x7a\xe8\x81\xc7\x7b\xe1\x23\x72\xef\x6a\x45\xad\x06\x82\xf7\x3d\x70\xef\x1c",
      .description = "Sets a public https:// image base prefix (9-256 bytes) or clears it with an empty string.",
      .schema = "{\"type\":\"object\",\"properties\":{\"base_url\":{\"type\":\"string\",\"maxLength\":256}},"
-               "\"required\":[\"base_url\"],\"additionalProperties\":false}"},
+               "\"required\":[\"base_url\"]}"},
     {.name = "posting_limits_set", .title = "Set editorial limits", .annotations = 0,
-     .digest = "\x20\xc7\x2b\x24\xe2\x52\xe6\x47\x93\xd6\x15\x1c\xc7\x4c\xc7\x09\x72\x2a\x9b\x02\x6e\x4e\x3a\x08\xa9\x3b\x56\x51\x5b\xaf\x88\xc3",
+     .digest = "\xdd\xab\xc9\xd0\xe1\x56\x4d\x13\xd1\xbf\xba\x74\x1e\xf0\xc8\x28\xf9\xbd\xce\xf1\x84\x72\x99\x3c\x9c\xe7\xfd\x49\x3e\x03\x00\xb1",
      .description = "Sets missed_limit_s (60-604800) and or planning_window_days (1-365).",
      .schema = "{\"type\":\"object\",\"properties\":{\"missed_limit_s\":{\"type\":\"integer\",\"minimum\":60,\"maximum\":604800},"
-               "\"planning_window_days\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":365}},\"additionalProperties\":false}"},
+               "\"planning_window_days\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":365}}}"},
     {.name = "posting_editors_set", .title = "Set editorial role", .annotations = 0,
-     .digest = "\xbb\xfa\x6c\x6f\xf3\x2d\xe7\x01\xee\xbd\xaf\xff\x6b\xe2\x57\x49\x2d\x68\xb2\x7f\xa5\x53\x1a\x3e\xe9\x12\xe5\x07\xb9\x93\x2a\xf1",
+     .digest = "\xd9\xd8\x36\x57\x80\x13\x62\x3d\xc7\x73\xbf\x1a\xa6\x3b\x46\xc9\xc5\xfd\x22\x57\xbf\x44\xd1\xe6\x5b\x0d\xdc\x03\xd0\x9a\xfc\xad",
      .description = "Sets a person's editorial role (0 none, 1 reader, 2 editor).",
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1},"
-               "\"role\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2}},\"required\":[\"person\",\"role\"],\"additionalProperties\":false}"},
+               "\"role\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2}},\"required\":[\"person\",\"role\"]}"},
     {.name = "posting_approvers_set", .title = "Set post approver right", .annotations = 0,
-     .digest = "\x6b\x6e\x84\x43\xa0\x81\x6e\xd9\xd4\x23\xb9\x41\xb5\x6a\x98\xa0\x5b\xb6\x65\xe5\x10\x6b\x0b\x0f\x1b\x61\x0b\xe9\x7b\xbf\x7b\x14",
+     .digest = "\x78\x60\xd6\x7b\x48\x21\x0d\x39\x6a\x5f\xf4\x84\xc3\x5d\x9a\x42\x19\x38\x53\x1c\x19\x64\x0f\xda\x9e\x15\x51\x70\xa6\xeb\x79\xf7",
      .description = "Enables or disables a person's right to approve posting drafts.",
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1},"
-               "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],\"additionalProperties\":false}"},
+               "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"]}"},
     {.name = "posting_rule_set", .title = "Set or remove editorial rules", .annotations = 0,
-     .digest = "\x35\x53\x65\x3f\xf4\x3f\x45\x77\xeb\x89\x00\x7b\xcb\x68\xa7\x74\xfd\xd4\x4f\xee\x32\x30\x3b\xbb\xe5\xb4\x7d\x3a\x35\x8d\xc0\x8b",
+     .digest = "\x86\x95\x2c\xfd\x77\xbe\xc6\x63\xc6\xbd\x21\x33\xae\x31\xe9\xab\x41\x31\x94\xf4\x88\xc3\xb1\x10\x71\x00\xdc\x86\xff\x64\xe6\x26",
      .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route, picture prefix of a channel, "
                     "test or live bot of a Telegram channel (test_account) or the messages about alerts to a staff chat (notices).",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
@@ -181,26 +180,26 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
                "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"kind\"],\"additionalProperties\":false}"},
+               "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"kind\"]}"},
     {.name = "posting_alerts", .title = "List open posting alerts", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xed\x33\xe0\x33\x7a\x2a\x84\xed\xdc\x0b\xf3\x7e\x92\xfe\xff\x48\x6f\x1c\x22\x3b\x10\xae\xe3\x73\x60\xbc\x69\x87\x21\x0b\x49\xac",
+     .digest = "\x2a\x55\xfc\x89\x83\x38\xbc\xde\x14\x9a\xcc\x73\x05\x52\xec\x26\xf3\x97\xb6\xce\xd2\x20\xb4\xf3\xe5\x92\x48\xb3\x39\x0b\xeb\x03",
      .description = "Lists open posting alerts newest first with kind, subject, reason, times, count and resolving action.",
      .schema = "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
-               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
+               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}}}"},
     {.name = "posting_waiting_all", .title = "Summarize everything waiting for a person", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xbf\x03\xe1\x5b\x09\x9d\x84\xd3\xba\x2a\xe8\xbe\x26\x93\x08\x47\x4e\xd3\x8e\x10\x57\x5c\xc1\xdc\x22\x22\xbe\x90\x31\x01\xeb\x1c",
+     .digest = "\x81\xe8\x79\xd8\x8e\x48\x65\x93\xa4\xac\x7d\x2d\x92\x73\x62\x1b\x78\x8e\x76\x65\xf5\x80\x71\x91\x8e\x52\x73\xe0\x74\x84\xf0\xcf",
      .description = "Summarizes counts, oldest age and resolving action for drafts, waiting publications, "
                     "unknowns, manual packs, desk stops and halted channels, with per-site open stops.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"},
+     .schema = "{\"type\":\"object\",\"properties\":{}}"},
     {.name = "posting_clear", .title = "Clear an open desk stop", .annotations = 0,
-     .digest = "\x4a\x48\x08\x97\x87\x19\x0e\x2a\xad\x50\x4d\x80\x23\x1b\xb6\x3e\x5e\x2f\xee\x70\x86\x31\x77\xa5\x5e\x5a\x6e\xb6\x03\xe8\x20\x4a",
+     .digest = "\xc9\x51\x36\x8e\x3c\x6e\xed\xf3\x7c\x07\x67\x54\x28\xef\x78\x7e\xe9\x6d\xf1\xae\xcc\x79\x7a\x27\xf5\x0a\xdc\x49\xe4\x17\xa0\x70",
      .description = "Closes the open desk stop for one site and stop reason after a person handled it at the console.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"site_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},"
                "\"stop_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11}},"
-               "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
+               "\"required\":[\"site_id\",\"stop_reason\"]}"},
     {.name = "posting_compose", .title = "Compose a draft post from text", .annotations = 0,
-     .digest = "\x56\xa0\x78\x8a\xb7\x27\xa5\x0d\xf5\x18\x04\x45\x7c\xe8\xb3\xc5\x3f\xbb\x9e\x54\xa4\x60\x99\x4c\xae\x25\xcf\x93\x28\xe7\x4b\xec",
+     .digest = "\x89\xed\xe9\x64\xd7\xc6\x22\x50\x99\xf6\xa9\x5a\xdc\x68\x34\x70\x2b\xac\x51\x3d\x42\x48\x32\xf1\x0e\x6d\x10\xf9\x67\x3a\x7f\x69",
      .description = "Creates a draft post from the given text and, with image_url, one finished picture; one key makes one post. "
                     "events: the ids of the events outside the seven days from start_utc that the text names, so that a change of one of them holds the post. "
                     "With only post_id and image_url it replaces that post's picture. "
@@ -218,10 +217,9 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"description\":\"Ids of the events that the text names outside the seven days from start_utc; [] empties the list.\"},"
                "\"week\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"pattern\":\"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"},"
                "\"links\":{\"type\":\"boolean\"},"
-               "\"with_picture\":{\"type\":\"boolean\"}},"
-               "\"additionalProperties\":false}"},
+               "\"with_picture\":{\"type\":\"boolean\"}}}"},
     {.name = "posting_resolve", .title = "Settle a post whose answer was lost", .annotations = 0,
-     .digest = "\xaa\x66\x13\xa5\xbd\xad\x42\x2b\x93\x97\xb3\x6d\x49\xbe\x7d\xd6\x96\x2c\x59\x85\x44\xc7\x28\x64\xae\x90\x5d\x07\xfd\xa5\xf8\xba",
+     .digest = "\x9c\x6c\xf8\x34\xa2\xcf\xde\x2c\x67\xf6\x07\x0e\xb9\xa8\x2a\xc5\x90\x3c\x16\x3f\xcb\xab\xb4\xd4\xac\x10\xd4\xf4\xc9\x39\x83\x94",
      .description = "Settles a publication whose channel answer was lost. With only pub_id it changes nothing and says how to check."
                     " After the look: outcome online records it as live (message or url makes it possible to change and delete it),"
                     " send_again sends it once more, not_online closes it.",
@@ -230,16 +228,16 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"outcome\":{\"type\":\"string\",\"enum\":[\"online\",\"send_again\",\"not_online\"]},"
                "\"message\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":128},"
                "\"url\":{\"type\":\"string\",\"maxLength\":512}},"
-               "\"required\":[\"pub_id\"],\"additionalProperties\":false}"},
+               "\"required\":[\"pub_id\"]}"},
 };
 
 const declare_tool posting_system_as_tools[POSTING_ASSIST_TOOLS] = {
     {.name = "posting_desk_claim", .title = "Claim the next desk job", .annotations = 0,
-     .digest = "\xda\xb2\x26\xa9\x0f\xe0\xb8\xf6\x63\xec\x41\x3f\x0b\x01\x94\x23\x95\x57\xa7\xb2\x19\x16\x3f\x0f\xaf\xcc\x5a\x55\x64\x8c\x3f\xb0",
+     .digest = "\x76\x6f\x2f\xdc\x23\x05\x18\x60\xcd\xe0\x7f\x2d\x40\x12\xaa\x50\xe3\x67\x6b\xdf\xcc\x85\xd8\x90\xf6\x0d\xc8\x36\x4f\xd2\x75\xcc",
      .description = "Claims the next due desk job for the authorized desk identity, returning content by reference.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"},
+     .schema = "{\"type\":\"object\",\"properties\":{}}"},
     {.name = "posting_desk_report", .title = "Report a desk job result", .annotations = 0,
-     .digest = "\xd0\xed\x23\x08\xbf\x68\x56\xdd\xb7\x3f\x19\x4e\x78\xfa\xe2\x42\xbf\x63\xe1\xb8\x43\x9e\x74\xe6\xe8\x75\xa0\x17\xcb\xc8\x0b\x03",
+     .digest = "\x01\xdf\x3b\x7f\x1f\x49\x84\x10\x6f\xbd\xa5\xc7\x1a\x7a\x76\x8f\x8a\x10\x86\xdd\x11\x90\x23\x7f\x36\x07\x37\x5c\xd5\x71\x5d\x66",
      .description = "Reports live, failed, unknown or stopped with lease_seq and SHA-256 evidence hashes.",
      .schema = "{\"type\":\"object\",\"properties\":{\"job_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},\"lease_seq\":{\"type\":\"integer\",\"minimum\":1},"
@@ -248,73 +246,72 @@ const declare_tool posting_system_as_tools[POSTING_ASSIST_TOOLS] = {
                "\"submitted\":{\"type\":\"boolean\"},\"url\":{\"type\":\"string\",\"maxLength\":512},"
                "\"evidence_hashes\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}}},"
                "\"required\":[\"job_id\",\"pub_id\",\"lease_seq\",\"result\",\"stop_reason\",\"submitted\","
-               "\"evidence_hashes\"],\"additionalProperties\":false}"},
+               "\"evidence_hashes\"]}"},
     {.name = "posting_desk_renew", .title = "Renew a desk job lease", .annotations = 0,
-     .digest = "\xd5\xd3\x25\x13\xe8\xb1\x2a\xab\x03\x95\xf1\x5d\x57\x2a\x94\xeb\x46\xc3\x3b\xa0\x87\xfa\xbe\x9c\xde\x87\x70\x3e\xd6\x2f\x1c\xc9",
+     .digest = "\x87\xed\x1b\x3f\x23\x5d\xa3\x98\xc4\x1f\x28\xfd\x34\xc8\xc6\x6c\x5a\x4e\xcd\xf6\xc3\x1c\x9d\x59\x2c\xbb\xbb\x5d\xc8\x9b\x55\xd5",
      .description = "Extends the lease of the job held by the authorized desk identity.",
      .schema = "{\"type\":\"object\",\"properties\":{\"job_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
-               "\"lease_seq\":{\"type\":\"integer\",\"minimum\":1}},\"required\":[\"job_id\",\"lease_seq\"],\"additionalProperties\":false}"},
+               "\"lease_seq\":{\"type\":\"integer\",\"minimum\":1}},\"required\":[\"job_id\",\"lease_seq\"]}"},
     {.name = "posting_desk_setup_show", .title = "Show desk setup", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xfb\xe2\x76\x77\xa3\xe4\xe8\x3b\xbe\xda\x4b\x2c\x07\xa2\x66\x20\x50\x02\x8b\x72\x21\x89\xe1\x66\x83\x13\x69\x6c\x0c\x35\x27\x81",
+     .digest = "\x71\xb4\x90\x32\xe3\xd3\x07\xc8\x6e\xe4\x63\x0a\xb9\x36\xe3\x01\x56\xc0\xd4\x39\x7d\x67\x1c\xc8\xc2\x49\xf5\xf0\xad\x6c\x27\x44",
      .description = "Shows desk callers, lease minutes, site ids and configured playbooks.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
+     .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}}}"},
     {.name = "posting_desk_caller_set", .title = "Set desk caller", .annotations = 0,
-     .digest = "\x18\xf0\xdd\xdd\xd8\xca\x04\xb8\xb2\xfd\x2d\xf7\xcc\x5c\xcf\x76\x57\xc8\x18\x9a\x92\xaa\x9c\x6c\x9d\x6c\x58\xf3\x2b\x25\x29\x80",
+     .digest = "\x52\xf3\xdb\xf2\x45\x79\xd0\x90\x95\xc3\x2e\x7f\x2d\xe4\x48\x84\xf2\x9b\x73\x7d\x07\xf4\x77\xc9\xb9\x4b\x2d\xb8\x74\x22\x9f\x7f",
      .description = "Enables or disables a desk caller id (person >= 1, max 16 active).",
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1},"
-               "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],\"additionalProperties\":false}"},
+               "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"]}"},
     {.name = "posting_desk_site_set", .title = "Set desk site mapping", .annotations = 0,
-     .digest = "\xba\x45\x36\x63\xd0\xc6\x4b\x41\x89\x25\x7a\xa9\x4a\xf3\xbd\xbb\x02\xb6\x19\x34\x64\xfb\x72\x8e\xf2\x2f\xd0\xba\xb4\x51\xbb\xea",
+     .digest = "\x71\x15\x47\xe7\xd6\xe6\x57\x3a\x42\xb9\x44\x2f\x49\xae\xd1\xfb\xf8\x2a\xc0\x18\xe8\x50\x50\x11\x12\x34\xbe\x41\x0d\xc6\x3b\x88",
      .description = "Sets channel (1-16), site_id (1-65535) and flags (0-3) for desk publishing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"site_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"flags\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},"
-               "\"required\":[\"channel\",\"site_id\",\"flags\"],\"additionalProperties\":false}"},
+               "\"required\":[\"channel\",\"site_id\",\"flags\"]}"},
     {.name = "posting_desk_lease_set", .title = "Set desk lease minutes", .annotations = 0,
-     .digest = "\x58\x03\x7a\x76\x1f\x95\xbc\xa4\x42\x3a\xbc\xac\x54\x36\x09\x5e\x71\xbc\xc6\x52\x36\x9b\x75\x56\xcc\x7d\xc7\xbd\x76\x62\xb7\xc2",
+     .digest = "\xc8\x03\x82\xa5\x4d\x0c\x0f\xf6\x1c\x37\x48\xb5\xb8\x49\x96\xfa\x01\x2c\x5c\x97\x31\x90\x6f\x57\x1b\x79\x31\x34\x71\xc2\xe3\xb1",
      .description = "Sets the desk worker job lease length between 1 and 120 minutes.",
      .schema = "{\"type\":\"object\",\"properties\":{\"lease_minutes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":120}},"
-               "\"required\":[\"lease_minutes\"],\"additionalProperties\":false}"},
+               "\"required\":[\"lease_minutes\"]}"},
     {.name = "posting_playbook_set", .title = "Set channel playbook", .annotations = 0,
-     .digest = "\x9c\x65\xf0\xf7\x71\x55\xff\xe3\xd0\x80\x37\x54\xf0\x4e\x2f\x04\x27\xb0\x20\xd2\xff\x19\x97\x47\xe9\x5a\x1e\x53\x11\xe2\xdb\x1f",
+     .digest = "\x65\x8e\x96\x21\x0e\x89\x02\xab\xa1\x57\xbb\xe3\x5c\xd1\xda\xfb\x27\x29\x9f\xc2\xae\x48\x3f\x02\x2f\xeb\xcb\xe2\xa5\x6c\x49\x3b",
      .description = "Sets a channel's playbook name ([a-z][a-z0-9_]*, 1-32 bytes) and non-zero 64-hex SHA-256 hash.",
      .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"name\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32},"
                "\"playbook_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},"
-               "\"required\":[\"channel\",\"name\",\"playbook_hash\"],\"additionalProperties\":false}"},
+               "\"required\":[\"channel\",\"name\",\"playbook_hash\"]}"},
     {.name = "posting_manual_list", .title = "List waiting manual packs", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xae\xb8\xa6\xb0\x25\x51\xa0\x8f\x1f\x0e\x7a\x4c\x32\x5b\xf9\x2b\x60\x8f\x3e\xa0\x53\x19\x7b\x45\x0e\x1a\x8d\xc9\xcb\x6f\x7c\x28",
+     .digest = "\x12\x4c\x04\x36\xe4\x01\x52\x29\x3b\x12\x93\xfa\xd8\x2a\x72\x5d\xdb\x96\x80\xfb\x27\xfc\x85\xe1\xf2\x27\xa1\x2b\x5e\x99\xfd\x2d",
      .description = "Lists waiting manual posting packs oldest first (at most 16 per page, no text).",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
-               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},"
-               "\"additionalProperties\":false}"},
+               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}}}"},
     {.name = "posting_manual_pack", .title = "Show one manual pack", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xbd\x1a\x4c\x8e\x68\x1f\x80\x06\xd8\xa7\x80\x62\x5e\xf4\x5f\x83\x77\xdc\xe4\x18\x64\x2c\x1f\x59\x10\x6f\xab\x09\xbd\xa7\x9f\x8d",
+     .digest = "\xe7\x43\x69\xb6\x16\x17\x4e\x5b\xf8\x07\x11\xa4\xe0\x1f\x5e\x57\x93\x9e\xd3\x9b\x69\xbc\xc2\x66\x38\x0e\x37\xba\x65\x42\x47\x87",
      .description = "Returns one manual pack with approved text by blob reference, images, checklist and site name.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32}},"
-               "\"required\":[\"pub_id\"],\"additionalProperties\":false}"},
+               "\"required\":[\"pub_id\"]}"},
     {.name = "posting_manual_posted", .title = "Record manual post link", .annotations = 0,
-     .digest = "\x5f\x15\xbb\xbf\x17\x9e\xab\x4c\x97\xb1\xe8\x85\x4a\x59\x94\x7d\x14\x39\xc0\x4d\x06\x05\xbf\xe1\xd6\x38\xa7\x03\x7c\x1c\x25\x9b",
+     .digest = "\x7b\xf6\xf0\x9f\x12\x51\x51\xc9\xab\x5e\x3f\x03\x38\x01\x54\x8e\x67\x87\xbf\x54\x61\x4e\xff\x8c\x6f\x57\x43\xd9\x73\xd8\x47\xec",
      .description = "Records the live HTTPS address for a waiting manual pack; repeating the same link changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"url\":{\"type\":\"string\",\"maxLength\":512},"
                "\"checklist_checked\":{\"type\":\"boolean\"}},"
-               "\"required\":[\"pub_id\",\"url\"],\"additionalProperties\":false}"},
+               "\"required\":[\"pub_id\",\"url\"]}"},
     {.name = "posting_manual_skip", .title = "Skip a manual pack", .annotations = 0,
-     .digest = "\x99\x4f\xa6\x48\xb4\x78\x28\x52\xe6\x16\x6a\xcf\x86\xe4\xc0\x46\xce\x17\x15\xa3\x30\xe8\x15\xa5\x63\x21\x15\xe4\x7b\xe9\xbc\x3b",
+     .digest = "\xde\x74\x26\xc4\xa1\xff\x55\x1f\xf3\x69\x39\x9f\x98\x94\x18\x13\xb3\x39\x53\x8b\xa0\x1e\xf8\x8f\x70\xaf\x30\x80\x68\x56\xe5\x4d",
      .description = "Closes a waiting manual pack without posting using reason code 1 to 5.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"close_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5}},"
-               "\"required\":[\"pub_id\",\"close_reason\"],\"additionalProperties\":false}"},
+               "\"required\":[\"pub_id\",\"close_reason\"]}"},
     {.name = "posting_desk_blob", .title = "Fetch leased desk job text blob", .annotations = DECLARE_READ_ONLY,
-     .digest = "\xc1\xdb\xe0\x8f\x6d\x87\xe1\x38\xd3\x90\xa2\x6b\x34\xc2\xaf\x91\xe6\xf0\x33\xd9\xe6\x40\x11\xf1\x16\x18\x7c\x78\xfb\x7b\x45\x2b",
+     .digest = "\x2d\xed\x55\xbc\x26\xd0\xd9\x7a\x40\x75\x37\xba\xf6\xd9\xe6\xb2\x9d\xc2\x83\x10\x2a\xbc\x33\xcf\x29\x76\xee\x3f\xeb\x54\x8c\x15",
      .description = "Returns the approved text blob bytes for the job currently held under a live lease.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"job_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"lease_seq\":{\"type\":\"integer\",\"minimum\":1},"
                "\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},"
-               "\"required\":[\"job_id\",\"lease_seq\",\"hash\"],\"additionalProperties\":false}"},
+               "\"required\":[\"job_id\",\"lease_seq\",\"hash\"]}"},
 };

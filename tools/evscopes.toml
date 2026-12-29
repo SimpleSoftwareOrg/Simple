@@ -11,7 +11,7 @@ systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", ro
 [[application]]
 name = "club"
 root = "apps/club"
-systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting", "systems/desk", "systems/inbox", "systems/pictures"]
+systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting", "systems/desk", "systems/inbox", "systems/pictures", "systems/screens"]
 [[application]]
 name = "desk"
 root = "apps/desk"
@@ -132,6 +132,8 @@ fragments = [
     "apps/club/app/club_house_routes.h",
     "apps/club/app/club_house_systems.h",
     "apps/club/app/club_house_tables.h",
+    "apps/club/app/club_screens_bindings.h",
+    "apps/club/app/club_screens_routes.h",
     "apps/club/app/club_trade_bindings.h",
     "apps/club/app/club_trade_routes.h",
     "apps/club/app/club_trade_systems.h",
@@ -156,14 +158,17 @@ fragments = [
     "systems/front/system/front_actions_inbox.h",
     "systems/front/system/front_actions_restock.h",
     "systems/front/system/front_actions_scheme.h",
+    "systems/front/shared/front_screens/front_actions_screens.h",
     "systems/front/system/front_actions_stock.h",
     "systems/front/system/front_actions_supply.h",
     "systems/front/system/front_actions_trade.h",
     "systems/front/system/front_binds_house.h",
     "systems/front/system/front_binds_inbox.h",
+    "systems/front/shared/front_screens/front_binds_screens.h",
     "systems/front/system/front_binds_trade.h",
     "systems/front/system/front_families_house.h",
     "systems/front/system/front_families_inbox.h",
+    "systems/front/shared/front_screens/front_families_screens.h",
     "systems/front/system/front_families_stock.h",
     "systems/front/system/front_families_supply.h",
     "systems/front/system/front_families_f536.h",

@@ -121,46 +121,46 @@ static void all_see(ctest_t *test, const all_page *page) {
 }
 
 static const all_page all_day[] = {{"/",
-     "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
+     "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
      "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
      "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
-     "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
+     "_.title _.as_of _.again page.today page.now nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
      "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
      "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id "
+     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.events.id "
      "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title b41.money.none.text"}, {"/shifts",
-     "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
-     "_.title _.who _.as_of _.again nav.route b5._title"}};
+     "_.title _.as_of _.again page.today page.now nav.route b3.shifts.none.text"}, {"/menu",
+     "_.title _.who _.as_of _.again page.today page.now nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
-     "_.title _.as_of _.again nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
+     "_.title _.as_of _.again page.today page.now nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
      "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
      "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
-     "_.title _.as_of _.again nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
+     "_.title _.as_of _.again page.today page.now nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
      "b22.drinks.rows.end_words"}, {"/bar/101",
-     "_.title _.as_of _.again nav.route b23.drink.rows.price b23.recipe.rows.id "
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.notes.words "
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
-     "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again nav.route b26.reading.none.text b25._title b25.articles.rows.id "
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
+     "_.title _.as_of _.again page.today page.now nav.route b26.reading.none.text b25._title b25.articles.rows.id "
      "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.line_words"}};
-static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
+static const char all_article_columns[] = "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text_card.id b27.article.rows.text_card.text.words";
 static const all_page all_posts[] = {{"/posts",
-     "_.title _.as_of _.again nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
+     "_.title _.as_of _.again page.today page.now nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
      "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
      "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b84._title b84._count "
      "b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night b84.posts.rows.title_short b84.posts.rows.reasons.id "
      "b84.posts.rows.reasons.text b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b82._title b82.posts.rows.id "
      "b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves b82.posts.rows.title_short"}, {"",
-     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where "
+     "_.title _.as_of _.again page.today page.now nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
      "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_asks.id b83.post.rows.state_asks.text "
      "b85.approval.rows.id b85.approval.rows.yes_words"}, {"",
-     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
+     "_.title _.as_of _.again page.today page.now nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
      "b83.post.rows.about.text b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
      "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_calm.id b83.post.rows.state_calm.text "
      "b85.approval.rows.id b85.approval.rows.yes_words b85.approval.rows.who.text"}};
@@ -174,7 +174,7 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -314,8 +314,9 @@ static bool all_open(const char *name) {
 static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id id text to id text to; "
-     "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
+     "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
+     "next_shift: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at to_night; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state tone to id text id text id text "
      "id text day time to miss; earlier_nights: id to day_short title_short end_words; "},
@@ -324,8 +325,8 @@ static const all_page all_drawn[] = {
      "heading text heading text heading name price_words text id; "
      "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id id title day_words time_words position to text id id id title day_words "
-     "time_words position to id day_words time_words position text text; "},
+     "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",
@@ -345,13 +346,14 @@ static const all_page all_drawn[] = {
     {"/menu",
      ""}};
 
-static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound) {
+static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound, const pageblocks_bound *narrow) {
     core_buf_put_str(out, core_str_from_cstr(bound->part->drawn->name));
     for (uint32_t place = 0; place < pageblocks_shown(bound->part); place++) {
         const rows_table *table = pageblocks_table(bound, place);
         core_buf_put_char(out, ':');
         for (uint32_t index = 0; index < table->column_count; index++) {
-            if ((bound->sources[place].columns[index / 64U] >> (index % 64U) & 1U) == 0U) continue;
+            uint64_t shown = bound->sources[place].columns[index / 64U] | narrow->sources[place].columns[index / 64U];
+            if ((shown >> (index % 64U) & 1U) == 0U) continue;
             core_buf_put_char(out, ' ');
             core_buf_put_str(out, core_str_from_cstr(table->columns[index].name));
         }
@@ -359,18 +361,37 @@ static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound) {
     core_buf_put_str(out, core_str_from_cstr("; "));
 }
 
-static bool all_plan_drawn(core_buf_t *out, const char *address) {
-    static pageblocks_plan plan;
+typedef struct all_planned {
+    pageblocks_plan plan;
+    core_arena_t room;
+    core_arena_t scratch;
+    _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char room_bytes[PAGEBLOCKS_ROOM_BYTES];
+} all_planned;
+
+static bool all_plan(all_planned *planned, const char *address, uint32_t wide) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char scratch[PAGEBLOCKS_ARENA_BYTES];
     static pageaddress read;
     const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
     const clubd_plan_facts facts = {.memory = &clubd_kit_sim.memory, .viewer = true};
-    const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000};
-    memset(&plan, 0, sizeof plan);
+    const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000, .wide = wide};
+    memset(&planned->plan, 0, sizeof planned->plan);
+    CORE_ARENA_START(&planned->room, planned->room_bytes);
+    CORE_ARENA_START(&planned->scratch, scratch);
+    planned->plan.room = &planned->room;
+    planned->plan.scratch = &planned->scratch;
     if (!pageaddress_read(clubd_plan_rules.addresses, clubd_plan_rules.address_count, ask.address, &read)) return false;
-    if (clubd_plan_page(&facts, &read, &ask, &plan) != PAGEBLOCKS_PAGE) return false;
-    for (uint32_t index = 0; index < plan.block_count; index++) {
-        if (plan.blocks[index].bound == NULL) return false;
-        all_put_drawn(out, plan.blocks[index].bound);
+    return clubd_plan_page(&facts, &read, &ask, &planned->plan) == PAGEBLOCKS_PAGE;
+}
+
+static bool all_plan_drawn(core_buf_t *out, const char *address) {
+    static all_planned wide;
+    static all_planned narrow;
+    if (!all_plan(&wide, address, 1280) || !all_plan(&narrow, address, 390)) return false;
+    if (wide.plan.block_count != narrow.plan.block_count) return false;
+    for (uint32_t index = 0; index < wide.plan.block_count; index++) {
+        const pageblocks_bound *bound = wide.plan.blocks[index].bound;
+        if (bound == NULL || strcmp(bound->part->drawn->name, narrow.plan.blocks[index].bound->part->drawn->name) != 0) return false;
+        all_put_drawn(out, bound, narrow.plan.blocks[index].bound);
     }
     return true;
 }

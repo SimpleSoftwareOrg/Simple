@@ -6,7 +6,7 @@
 
 #include "lib/fmt/jdom/jdom.h"
 
-enum { SCREENWEIGHT_DEPTH_MAX = 16 };
+enum { SCREENWEIGHT_DEPTH_MAX = 16, SCREENWEIGHT_STEPS_MAX = 768, SCREENWEIGHT_PART_MAX = 16384 };
 
 typedef struct screenweight_bulk {
     uint64_t values;
@@ -15,6 +15,8 @@ typedef struct screenweight_bulk {
     uint64_t bytes;
     uint64_t pieces;
     uint64_t paths;
+    uint64_t calls;
+    uint64_t numbers;
     uint64_t longest_key;
     uint64_t written;
 } screenweight_bulk;

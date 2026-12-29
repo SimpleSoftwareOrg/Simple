@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/tests/page_kit.h"
-#include "apps/club/face/addresses.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -53,39 +53,39 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "b84a3275688213a1 fc0356bf499629db");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "a497d8692b648039 483d876cf24241be");
 }
 
 static void t_nights_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "a91c8099ac75eab4 6a8ff8305dc32ae5");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "0c8204f6f54a48e7 998a641e0ae72ec5");
 }
 
 static void t_a_night_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "2aa7629762d0fde5 83f6786b13bc499c");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "2dd006d2d6af15a0 3202e20bb6d36037");
 }
 
 static void t_shifts_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "c598ac0cb5176f5b fe1c7f67b31b4964");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "7840d4381d22fa19 b8322c9c2ac2ca28");
 }
 
 static void t_more_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "d06899df6da2e93f 86e6898ea19e422a");
+    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "d4478865e3650a22 643b546b27739b10");
 }
 
 static void t_tonight_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "3c2b568bdc84cf53 23a320685f82630a");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "7cc4015bb3dab8b1 96f20db6283d12a7");
 }
 
 static void t_nights_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "631ae9a08a1e6f4a 7489db2fd77363e6");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "530bc715cdfed3dc aff1de40f898baf6");
 }
 
 static void t_a_night_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "feb3ea31984821c1 f112beb0c24699d3");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "87f47799eb3925bb 287c1b9d5a7c68a1");
 }
 
 static void t_shifts_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "aba2e6a7499a59ce 70ac2ae89c977005");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "0b46f21701af29ad 76dc45a0548346fb");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
@@ -168,10 +168,8 @@ static void t_nights_opens_the_month_at_the_first_coming_night(ctest_t *test) {
 }
 
 static const char *menu_says_of(const char *name) {
-    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        if (strcmp(club_addresses[index].name, name) == 0) return club_addresses[index].says;
-    }
-    return "missing";
+    const pageaddress_row *row = clubd_plan_row(name);
+    return row == NULL ? "missing" : row->says;
 }
 
 static void menu_check_says(ctest_t *test, const char *const *words, size_t count) {

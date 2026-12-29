@@ -2,10 +2,10 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "reach",
-    srcs = ["face_blocks_at.c", "face_costs.c", "face_states.c"],
-    headers = ["face_blocks_at.h", "face_costs.h", "face_states.h"],
+    srcs = ["face_viewer.c", "face_costs.c", "face_states.c"],
+    headers = ["face_viewer.h", "face_costs.h", "face_states.h"],
     deps = ["//apps/club/face:looks", "//systems/front/system:needs"],
-    exported_deps = ["//apps/club/face/drawn:blocks", "//lib/view/face:face", "//systems/money/money/costs:costs"],
+    exported_deps = ["//lib/view/face:face", "//lib/view/screenblock:drawn", "//systems/money/money/costs:costs"],
     visibility = ["PUBLIC"],
 )
 

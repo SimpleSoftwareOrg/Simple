@@ -7,21 +7,18 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `approval/`: shapes the `posting.one_yes` row into the `club.approval` card of the `post_approval` block.
-- `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
-  `/night/{night}/money` (the money of one night, for owners; the night page leads there from the income card),
-  `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`,
-  `/posts`, `/posts/{form}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
-  `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
+- `standard/`: one file for each built-in page: address, title, need, place in the menu, and its blocks in their order with their width. A kept page of
+  the same name takes its place, a kept page of another name is a new page (`apps/club/screens`). `address` may have places in braces (`/night/{night}`), `parent`
+  says where Back leads, `thing` which links of a list lead there.
 - `pages.c`: what the pages may show: the entries of the menu (`club_areas`), the reads, values and links a document may name (`club_documents`), and who sees which
   class of column (`club_class_needs`: `open` everyone, all others only owners; `class_needs_test` holds this approved table) with the words for what is left out.
   A page shows nothing to somebody who is not in the people list; a first call through the tools adds that person to the list, and from then on the pages
   treat them as staff (`page_people_test` holds this).
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
-- `blocks/`, `standard/`: one source file for each block and each page, written by hand.
+- `blocks/`: one file for each built-in block.
+- `screens.texts`: names the files that become part of the program, as text by kind and name; `tools/screenblocks.py write` keeps it.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.
-- `screens/screens_blocks.h`: the words of the blocks and the first arrangement of each page (`lib/view/screenblock`). `screens_blocks_test` proves that each
-  sheet is in its normal form and, laid out alone, gives exactly its own blocks, at most 12, with at most 12 reads.
 - `tests/invented/`: the invented club of the tests: people, words and family files.
 
 ## `screens.list`
@@ -55,8 +52,10 @@ source.
 | By hand | Written by `tools/screenblocks.py write`, never by hand |
 |---|---|
 | `blocks/<name>.json`, `standard/<page>.json` | new lines at the end of the lock and its held copy |
-| `gone.json`: renamed and removed blocks, when there are some | `screens/screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
-| | `drawn/face_blocks_<n>.c`, `drawn/face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
+| `gone.json`: renamed and removed blocks, when there are some | `screens.texts`: the list of the files |
+
+No C is written for a block or a page. The program holds the files as text and reads them with the same reader as a kept one (`lib/view/screenfile`),
+at each look. So the file of a built-in block is also a valid document for `try`.
 
 `tools/screenblocks.py check` says which files would change; the job `checks` of the CI runs it on every change.
 
@@ -70,17 +69,21 @@ source.
   its values by `given` (`[["days", "days"]]`: argument, name of the value), and fixed ones by `arguments`; any other block has only `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
 - **`broad`** gives a page of one column 840 in place of 720 from 1,200 on (below, every page has 840); `month` has it, because the calendar writes the names into the days only from 784 on.
-- **`narrow`** beside `document` is for a window below 600 points: its parts take the place of those with the same `id`, or are new; a part that
-  then stands nowhere is left out. It must show the same columns as `document`, so the rights and the reads of a block never depend on the
-  window. A row of a night or a post has two lines there: the name, and under it the day and the state. `weight` is that of the heavier one.
+- **`narrow`** beside `document` is for a column below 600 points: its parts take the place of those with the same `id`, or are new; a part that
+  then stands nowhere is left out. A row of a night or a post has two lines there: the name, and under it the day and the state. The rights are
+  worked out for each form by itself, so the two may show different columns.
 - **`pressed`** beside `document` takes its place in the same way while the buttons of the know-how are on (`PAGE_PRESS`), for words that are true
   only then: "Must read" says how a person says that an article is read.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`, `extra` (left out in silence for whoever may not read it). The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
-- **A page** has `name`, `title`, `family`, `need`, `most`, and `sheet`, its lines in the order `order`, `set`, `size`.
-- `since` in the table is, for a block, the place of its line among the blocks of the lock, and for a page the number of blocks when it came.
-  A block without a document has the weight 0, 0, 0.
+- **`words`** of a source, or of the `join`: what the block says when there is nothing, or when something cannot be read: `name`, `area`, `calm`, `one`,
+  `many`, `more`. `calm` is one text or a list of 1 to 6 cases, and the first one that fits is shown: `{"when": "viewer", "text": ...}` (`viewer`: a login that
+  is no person, `closed`: no role that reads posts, `tonight`: the person works tonight), `{"setting": "later", "is": "1", "text": ...}`, and last
+  `{"text": ...}` alone. `${days}` in a text is the value of that setting. The cases choose words only; who may read what is decided by the server.
+- **A page** has `name`, `title`, `address`, `need` and `blocks`, a list of `{"block": name}` in their order with, when wished, `width` (`full`, `half`,
+  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`).
+- `weight`, `pages`, `needs_place` and `family` are read by the tool only; a kept document may leave them out.
 - The words stand here as long as only the pages read them. When a system answers with them too, they move below `systems/`, which may take nothing
   from `apps/`: `WORDS` in the tool is the one place to change.
 - No file holds a number of a block, page, setting or source. The tool takes it from the lock, or the next free one of the family; settings are
@@ -123,15 +126,12 @@ states the caller hands in by name; it looks only, and keeps nothing. No right i
 `tonight_drawn` says that the page shows tonight in full. Then `days` counts from the next night, and before it stands only what the block of tonight
 does not tell: a shift that is not over and whose event was removed, or began the night before and does not take place or has ended.
 
-Two of these answers are joined before they are drawn. `night/` makes one night of the calendar and the own shifts (`club.night`). `mine/` serves two
-tables: `club.shifts` (`mine_table`, `mine_lead.c`) picks the first open non-cancelled shift into `lead` and puts the rest into `later` (at most 20 rows,
-rest counted), with cancelled notes in `err` and others in `warn`; `mine_lead_find` and `mine_lead_emit_later` each make one forward pass over `shifts`
-and `mine_lead_emit_notes` reads each emitted row's own disjoint note slice once. `club.next_shift` (`mine_next_table`, `mine_next.c`) picks the next
-shift after tonight into `open` or `gone`, with the same 14 columns and 4 lists as before. Only a row of `lead` or `open` has a button and an arrow.
+One of these answers is joined before it is drawn: `night/` makes one night of the calendar and the own shifts (`club.night`). The own shifts come as they
+are: `leads` marks the first shift that takes place, `next` asks for the one shift after tonight, and the documents choose the card and the words.
 
 False, and so "could not be read just now": a state that is missing or has another size, also the texts of the events; an argument of the wrong kind or
-outside its limits; `night` together with `days`; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
-overlap, so its note is never missing without a word. Only `calendar.upcoming` goes on after a row; the others say `gone`.
+outside its limits; two of `night`, `days` and `next` together; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
+overlap, so its note is never missing without a word. `calendar.upcoming` and `shifts.mine` go on after a row; the others say `gone`.
 
 ## The reads of the bar (`bar.c`, `face_collect_bar.h`)
 
@@ -202,8 +202,7 @@ The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sen
 the block `post` (three cards: first the state with its icon and tone, the channel, the times, the warnings, what cannot be read here and the facts, among
 them the next step; then the text; then what else there is to say: about, pictures, places, notes and hints) and the block `post_approval` (the approval of
 `posting.one_yes` shaped by `club.approval`: the state in words, who approved it and when, and the clause when it ended; with no row it says `Not known who approved this.`). They only show; nothing
-on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
-reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
+on them approves or changes a post, and the words for Claude stand beside. An owner without a role in posting gets the sentence how to get it: the case `closed` of `words` in the block's file. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).
 
 ## The states of a read (`face_states.h`)

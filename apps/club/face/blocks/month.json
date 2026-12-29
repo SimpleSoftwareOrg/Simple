@@ -23,7 +23,8 @@
     "table": "month_table",
     "name": "month",
     "read": "club.month",
-    "rows": 1
+    "rows": 1,
+    "words": {"name": "The events of this night", "area": "the calendar", "calm": "No event on this night."}
   },
   "weight": [30, 4096, 55],
   "document": [

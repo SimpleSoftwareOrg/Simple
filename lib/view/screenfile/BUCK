@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screenfile",
+    srcs = [
+        "src/screenfile_block.c",
+        "src/screenfile_calm.c",
+        "src/screenfile_document.c",
+        "src/screenfile_page.c",
+        "src/screenfile_settings.c",
+        "src/screenfile_sources.c",
+        "src/screenfile_tell.c",
+        "src/screenfile_words.c",
+    ],
+    headers = [
+        "screenfile.h",
+        "src/screenfile_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/blockpage/words:words",
+        "//lib/view/screenline:screenline",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/face:face",
+        "//lib/view/may:may",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/pageblocks/bound:bound",
+        "//lib/view/rows:rows",
+        "//lib/view/screenblock:drawn",
+        "//lib/view/screendoc:screendoc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screenfile_kit.c"],
+    headers = ["tests/screenfile_kit.h"],
+    deps = ["//lib/view/pageblocks:kit"],
+    exported_deps = [":screenfile"],
+    visibility = ["//lib/view/screenfile/..."],
+)
+
+c_test(name = "screenfile_test", srcs = ["tests/screenfile_test.c"], deps = [":kit"])
+
+c_fuzz(name = "screenfile_fuzz", srcs = ["tests/screenfile_fuzz.c"], deps = [":kit"])

@@ -77,12 +77,15 @@ typedef struct club_inbox_test_seven {
     evhost_config host;
     root_config root;
     ev_application application;
-    const ev_system *systems[8];
+    const ev_system *systems[CLUB_SYSTEMS];
+    ev_route routes[CLUB_ROUTES];
+    root_binding bindings[CLUB_BINDINGS];
     ev_system front;
     ev_subsystem parts[2];
     ev_instance instances[FRONT_INSTANCES];
-    ev_bind binds[10];
+    ev_bind binds[11];
     declare_state declared;
+    declare_family families[FRONT_FAMILIES];
     declare_action actions[FRONT_ACTIONS];
     ev_system posting;
     ev_subsystem posting_parts[3];

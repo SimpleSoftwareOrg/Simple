@@ -6,9 +6,9 @@ c_library(
         "src/pageblocks.c",
         "src/pageblocks_asks.c",
         "src/pageblocks_close.c",
-        "src/pageblocks_form.c",
         "src/pageblocks_moment.c",
         "src/pageblocks_owned.c",
+        "src/pageblocks_part.c",
         "src/pageblocks_place.c",
         "src/pageblocks_plan.c",
         "src/pageblocks_read.c",
@@ -26,9 +26,11 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
+        "//lib/view/blockpage/rename:rename",
         "//lib/view/pageblocks/holds:holds",
         "//lib/view/pageblocks/moment:moment",
         "//lib/view/pagelook:pagelook",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -59,7 +61,7 @@ c_library(
     ],
     deps = ["//lib/mod/call/catalog:catalog"],
     exported_deps = [":pageblocks"],
-    visibility = ["//lib/view/pageblocks/..."],
+    visibility = ["//lib/view/pageblocks/...", "//lib/view/screenfile/..."],
 )
 
 c_test(name = "pageblocks_test", srcs = ["tests/pageblocks_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
@@ -72,14 +74,7 @@ c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], d
 
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":kit"])
 
-c_test(
-    name = "pageblocks_form_test",
-    srcs = ["tests/pageblocks_form_test.c"],
-    deps = [
-        ":kit",
-        "//lib/view/facelist:list",
-    ],
-)
+c_test(name = "pageblocks_room_test", srcs = ["tests/pageblocks_room_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_late_test", srcs = ["tests/pageblocks_late_test.c"], deps = [":kit"])
 

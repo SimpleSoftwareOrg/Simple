@@ -1,0 +1,18 @@
+#ifndef SYSTEMS_SCREENS_SYSTEM_SCREENS_SYSTEM_H
+#define SYSTEMS_SCREENS_SYSTEM_SCREENS_SYSTEM_H
+
+#include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    SCREENS_SYSTEM_NUMBER = 9,
+    SCREENS_BOOK_SLOT = 1,
+    SCREENS_BOOK_INSTANCES = 4,
+    SCREENS_SHARED_INSTANCES = 1,
+    SCREENS_STEP_BYTES = 524288,
+    SCREENS_INBOX_BYTES = 131072,
+    SCREENS_INBOX_INPUTS = 4
+};
+
+extern const ev_system screens_system;
+
+#endif

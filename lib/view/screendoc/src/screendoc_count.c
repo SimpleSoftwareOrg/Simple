@@ -22,45 +22,62 @@ static void count_words(screendoc_size *size, core_str_t words) {
     }
 }
 
-static core_str_t count_value(const json_value_t *row, core_str_t path) {
-    const json_value_t *value = json_obj_get(row, path);
-    core_str_t words = {0};
-    bool state = false;
-    if (json_get_bool(value, &state)) return core_str_from_cstr(state ? "true" : "false");
-    return json_get_str(value, &words) || json_number_text(value, &words) ? words : (core_str_t){0};
+static void count_bound(screendoc_size *size, screendoc_bound bound) {
+    size->bytes += bound.bytes;
+    size->copied += bound.copied;
+    size->letters += bound.bytes + bound.breaks * size->width;
 }
 
-screendoc_size screendoc_words_size(const json_value_t *words, const json_value_t *row, size_t width) {
-    screendoc_size size = {.width = width};
+static void count_value(screendoc_size *size, const json_value_t *row, core_str_t path) {
+    core_str_t value = screendoc_value_words(row, path);
+    count_words(size, value);
+    if (json_type(json_obj_get(row, path)) != JSON_STRING) size->copied += value.len;
+}
+
+static void count_template(const screendoc *doc, screendoc_size *size, core_str_t left, const json_value_t *row) {
     screendoc_piece piece;
-    core_str_t left = screendoc_pattern(words);
-    count_words(&size, screendoc_text(words));
-    count_words(&size, count_value(row, screendoc_text(screendoc_get(words, "@path"))));
+    size_t pieces = 0;
+    size_t beside = 0;
     while (screendoc_piece_next(&left, &piece)) {
-        count_words(&size, piece.words);
-        if (piece.bound) count_words(&size, count_value(row, piece.path));
+        count_words(size, piece.words);
+        beside += piece.words.len;
+        if (!piece.bound) continue;
+        pieces++;
+        if (screendoc_value_words(row, piece.path).ptr != NULL) count_value(size, row, piece.path);
+        else count_bound(size, screendoc_inline_bound(doc, piece.path, row));
     }
+    if (pieces != 1 || beside > 0) size->copied = size->bytes;
+}
+
+screendoc_size screendoc_words_size(const screendoc *doc, const json_value_t *words, const screendoc_stop *stop) {
+    screendoc_size size = {.width = stop->width};
+    core_str_t left = screendoc_pattern(words);
+    core_str_t path = screendoc_text(screendoc_get(words, "@path"));
+    count_words(&size, screendoc_text(words));
+    if (path.ptr != NULL) count_value(&size, stop->row, path);
+    if (left.ptr != NULL) count_template(doc, &size, left, stop->row);
+    if (left.ptr == NULL && screendoc_get(words, "@call") != NULL) count_bound(&size, screendoc_call_bound(doc, words, stop->row));
     if (size.bytes > 0) count_line_end(&size);
     return size;
 }
 
-static size_t count_store(const screendoc_stop *stop) {
+static size_t count_store(const screendoc *doc, const screendoc_stop *stop) {
     const json_value_t *spoken = screendoc_get(stop->part, "@accessibility");
     size_t bytes = 0;
     for (uint32_t index = 0; index < sizeof count_drawn / sizeof *count_drawn; index++) {
-        bytes += screendoc_words_size(screendoc_get(stop->part, count_drawn[index]), stop->row, stop->width).bytes;
+        bytes += screendoc_words_size(doc, screendoc_get(stop->part, count_drawn[index]), stop).bytes;
     }
     bytes *= stop->button ? COUNT_BUTTON : COUNT_PLAIN;
-    bytes += screendoc_words_size(screendoc_get(stop->part, "description"), stop->row, stop->width).bytes;
-    bytes += screendoc_words_size(screendoc_get(spoken, "label"), stop->row, stop->width).bytes;
-    return bytes + screendoc_words_size(screendoc_get(spoken, "description"), stop->row, stop->width).bytes;
+    bytes += screendoc_words_size(doc, screendoc_get(stop->part, "description"), stop).bytes;
+    bytes += screendoc_words_size(doc, screendoc_get(spoken, "label"), stop).bytes;
+    return bytes + screendoc_words_size(doc, screendoc_get(spoken, "description"), stop).bytes;
 }
 
-static size_t count_height(const screendoc_stop *stop) {
+static size_t count_height(const screendoc *doc, const screendoc_stop *stop) {
     size_t lines = 0;
     if (screendoc_is(stop->part, "Image")) return COUNT_PICTURE_LINES;
     for (uint32_t index = 0; index < sizeof count_drawn / sizeof *count_drawn; index++) {
-        lines += screendoc_words_size(screendoc_get(stop->part, count_drawn[index]), stop->row, stop->width).lines;
+        lines += screendoc_words_size(doc, screendoc_get(stop->part, count_drawn[index]), stop).lines;
     }
     return lines > 0 ? lines : 1;
 }
@@ -68,7 +85,7 @@ static size_t count_height(const screendoc_stop *stop) {
 static bool count_tells(const screendoc *doc, const screendoc_stop *stop, core_str_t read) {
     if (stop->hidden || stop->source == SCREENDOC_NO_SOURCE || !screendoc_is(stop->part, "Text")) return false;
     const screendoc_read *source = doc->sources[stop->source].read;
-    if (source == NULL || !core_str_eq(read, core_str_from_cstr(source->name))) return false;
+    if (source == NULL || source->says == NULL || !core_str_eq(read, core_str_from_cstr(source->name))) return false;
     core_str_t path = screendoc_text(screendoc_get(screendoc_get(stop->part, "text"), "@path"));
     return screendoc_get(stop->part, "@accessibility") == NULL && core_str_eq(path, core_str_from_cstr(source->says));
 }
@@ -83,26 +100,36 @@ size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed) {
 size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed) {
     size_t bytes = 0;
     screendoc_walk_begin(doc, feed);
-    for (const screendoc_stop *stop = screendoc_walk_next(doc); stop != NULL; stop = screendoc_walk_next(doc)) bytes += count_store(stop);
+    for (const screendoc_stop *stop = screendoc_walk_next(doc); stop != NULL; stop = screendoc_walk_next(doc)) bytes += count_store(doc, stop);
     return bytes;
 }
 
-static size_t count_computed(const screendoc_stop *stop) {
+static size_t count_spoken(const screendoc *doc, const screendoc_stop *stop) {
     const json_value_t *spoken = screendoc_get(stop->part, "@accessibility");
-    size_t bytes = screendoc_words_size(screendoc_get(stop->part, "description"), stop->row, stop->width).bytes;
-    bytes += screendoc_words_size(screendoc_get(spoken, "label"), stop->row, stop->width).bytes;
-    bytes += screendoc_words_size(screendoc_get(spoken, "description"), stop->row, stop->width).bytes;
+    size_t bytes = screendoc_words_size(doc, screendoc_get(stop->part, "description"), stop).bytes;
+    bytes += screendoc_words_size(doc, screendoc_get(spoken, "label"), stop).bytes;
+    return bytes + screendoc_words_size(doc, screendoc_get(spoken, "description"), stop).bytes;
+}
+
+static size_t count_computed(const screendoc *doc, const screendoc_stop *stop) {
+    size_t bytes = 0;
     for (uint32_t index = 0; index < sizeof count_drawn / sizeof *count_drawn; index++) {
-        const json_value_t *words = screendoc_get(stop->part, count_drawn[index]);
-        if (screendoc_get(words, "@call") != NULL) bytes += screendoc_words_size(words, stop->row, stop->width).bytes;
+        bytes += screendoc_words_size(doc, screendoc_get(stop->part, count_drawn[index]), stop).copied;
     }
+    return bytes;
+}
+
+size_t screendoc_spoken(screendoc *doc, const screendoc_feed *feed) {
+    size_t bytes = 0;
+    screendoc_walk_begin(doc, feed);
+    for (const screendoc_stop *stop = screendoc_walk_next(doc); stop != NULL; stop = screendoc_walk_next(doc)) bytes += count_spoken(doc, stop);
     return bytes;
 }
 
 size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed) {
     size_t bytes = 0;
     screendoc_walk_begin(doc, feed);
-    for (const screendoc_stop *stop = screendoc_walk_next(doc); stop != NULL; stop = screendoc_walk_next(doc)) bytes += count_computed(stop);
+    for (const screendoc_stop *stop = screendoc_walk_next(doc); stop != NULL; stop = screendoc_walk_next(doc)) bytes += count_computed(doc, stop);
     return bytes;
 }
 
@@ -115,7 +142,7 @@ void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read
             found[stop->source] |= UINT64_C(1) << stop->row_index;
             before = 0;
         } else {
-            before += count_height(stop);
+            before += count_height(doc, stop);
         }
     }
 }

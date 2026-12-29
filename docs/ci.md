@@ -51,7 +51,7 @@ and no other job names it. `select.sh` itself runs everything when a BUCK or sou
 takes these files out of its checkout before it builds (`.github/ci/checks-only-away.sh`), so a test that reads one, undeclared and
 unnoticed, fails. The tables only divide the work over the jobs: `fuzz-test.sh`, `timings-test.sh` and `width-test.sh` hold that each target or package stays
 in exactly one job, whatever stands in them (and by the seconds a fuzz smoke may make fewer tries, never under 4000: "Fewer tries", below). A file that a target reads does not go onto the list: declare it as an input of that target.
-A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its tables is red in `checks` (`tools/screenblocks.py check`).
+A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its line in the lock is red in `checks` (`tools/screenblocks.py check`).
 `plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 

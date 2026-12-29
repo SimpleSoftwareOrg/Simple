@@ -11,7 +11,8 @@
   "settings": [],
   "sources": [{"name": "night", "read": "calendar.night", "given": [["night", "night"]]}, {"name": "mine", "read": "shifts.mine", "given": [["night", "night"]]}],
   "icon": "event",
-  "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_night_plan", "table": "night_plan_table", "name": "night", "read": "club.night_plan", "rows": 1},
+  "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_night_plan", "table": "night_plan_table", "name": "night", "read": "club.night_plan", "rows": 1,
+    "words": {"name": "The events of this night", "area": "the calendar", "calm": "No event on this night."}},
   "weight": [50, 6016, 60],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/night/rows", "componentId": "n"}},
