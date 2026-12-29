@@ -57,7 +57,7 @@ uint8_t resv_first_misfit(const resv_book *book, uint32_t freed_change, const ui
     plan.used = book->used;
     plan_forget(&plan, book, freed_change);
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
-        uint32_t length = lengths[field - 1u];
+        uint16_t length = lengths[field - 1u];
         if (length == 0) continue;
         if (length > resv_text_max(field) || !resv_plan_fits(&plan, field, length)) return field;
         resv_plan_write(&plan, field, length);
