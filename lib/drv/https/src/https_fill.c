@@ -166,22 +166,26 @@ static cred_rc fill_output(https_fill_job *job, const https_request *request) {
     return https_fill_one(job, template_of(request, output), output);
 }
 
+static cred_rc fill_outputs(https_fill_job *job, const https_request *request) {
+    https_filled *filled = job->filled;
+    for (filled->failed = 0; filled->failed < HTTPS_OUTPUTS; filled->failed++) {
+        cred_rc filled_rc = fill_output(job, request);
+        if (filled_rc != CRED_OK || filled->blob_rc != HTTPS_BLOB_OK) return filled_rc;
+    }
+    return https_headers_fill(job, request, filled);
+}
+
 static cred_rc fill_all(https *driver, const https_request *request, https_filled *filled) {
     https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled, .driver = driver,
                            .captures = request->capture.len > 0};
     const bool checks = lookup.captures || driver->config.keystore != NULL;
     cred_source source = {.lookup = checks ? lookup_checked : lookup_held, .context = &lookup, .identity = lookup_identity};
     https_fill_job job = {.driver = driver, .source = &source, .filled = filled};
+    cred_rc filled_rc;
     memset(filled, 0, sizeof *filled);
     forget_identities(driver);
-    for (filled->failed = 0; filled->failed < HTTPS_OUTPUTS; filled->failed++) {
-        cred_rc filled_rc = fill_output(&job, request);
-        if (filled_rc != CRED_OK || filled->blob_rc != HTTPS_BLOB_OK) return filled_rc;
-    }
-    {
-        cred_rc header_rc = https_headers_fill(&job, request, filled);
-        if (header_rc != CRED_OK || filled->header_rc != HTTPS_HEADER_OK) return header_rc;
-    }
+    filled_rc = fill_outputs(&job, request);
+    if (filled_rc != CRED_OK || filled->blob_rc != HTTPS_BLOB_OK || filled->header_rc != HTTPS_HEADER_OK) return filled_rc;
     add_held(driver, request->host);
     if (driver->fetched_count > 0) add_fetched(driver, lookup.captures);
     forget_identities(driver);
