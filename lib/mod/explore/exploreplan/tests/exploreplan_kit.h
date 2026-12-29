@@ -14,7 +14,8 @@ enum {
     EXPLOREPLAN_TEST_STEP_BYTES = 65536,
     EXPLOREPLAN_TEST_BUF_BYTES = 2048,
     EXPLOREPLAN_TEST_HIST_BYTES = 262144,
-    EXPLOREPLAN_TEST_HIST_MAX = 1536
+    EXPLOREPLAN_TEST_HIST_MAX = 1536,
+    EXPLOREPLAN_TEST_PAGES = 2048
 };
 
 typedef struct exploreplan_test_hist_rec {
@@ -37,6 +38,7 @@ typedef struct exploreplan_test_run {
     unsigned char buf[EXPLOREPLAN_TEST_BUF_BYTES];
     unsigned char hist[EXPLOREPLAN_TEST_HIST_BYTES];
     exploreplan_test_hist_rec hist_recs[EXPLOREPLAN_TEST_HIST_MAX];
+    evstep_page pages[EXPLOREPLAN_TEST_PAGES];
     uint32_t slot_totals[EXPLOREPLAN_BIND_COUNT];
     uint32_t hist_used;
     uint32_t hist_count;
