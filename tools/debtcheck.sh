@@ -23,7 +23,8 @@
 # is never credited.
 # Credited findings are printed with the baseline target or locations that cover them, those of a list other than baseline.tsv only
 # counted: such a list holds a finding of a header once, and every target that includes the header has it again. The exit is 1 only when a finding remains
-# beyond the baseline.
+# beyond the baseline. The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge
+# before gate 9e1c3601 did not see these files.
 set -uo pipefail
 export LC_ALL=C
 
@@ -130,6 +131,7 @@ credit() {
             return 1
         }
         $1 == "count" || NF < 5 { next }
+        $3 ~ /^buck-out\// && $1 ~ /^(file-length|reserved-identifier|identifier-collision)$/ { generated++; next }
         {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
@@ -152,6 +154,7 @@ credit() {
                 if (old) { credited++; if (from[known] == "baseline.tsv" || alone) print "credited", line[at], "old debt of " owner[known]; }
                 else remaining++
             }
+            if (generated) printf "debtcheck: %d finding(s) of the length and the names of generated files left out\n", generated
             printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
             exit remaining > 0 ? 1 : 0
         }'
