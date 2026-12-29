@@ -165,12 +165,17 @@ static void form_asks_nothing(ctest_t *test, uint16_t status) {
     CHECK(test, form_nothing_written());
 }
 
+static bool form_hangs_up(void) {
+    return hostsim_client_end(&clubd_kit_sim, clubd_kit_sim.client_count, hostsim_now(&clubd_kit_sim)) && page_kit_wait();
+}
+
 static void t_no_question_opens_when_drawing_a_number_fails(ctest_t *test) {
     CHECK(test, page_ask_start(FORM_ON));
     page_ask_random_fail = true;
     form_asks_nothing(test, page_ask_send(form_press(form_night), "page01"));
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes("00000000000000000000000000000000", "page01"), 400);
+    CHECK(test, form_hangs_up());
     CHECK_EQ_U64(test, page_ask_yes(form_next_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
     CHECK(test, form_nothing_written());
