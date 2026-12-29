@@ -10,6 +10,7 @@ typedef struct screenbook_sizes {
     uint32_t name;
     uint32_t reason;
     uint32_t text;
+    uint32_t kind;
 } screenbook_sizes;
 
 typedef struct screenbook_parts {

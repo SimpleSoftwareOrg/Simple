@@ -34,6 +34,7 @@ enum {
 };
 
 extern const ev_catalog screens_catalog;
+extern const declare_table screens_table;
 extern const declare_tool screens_rows[SCREENS_TOOLS];
 
 #endif

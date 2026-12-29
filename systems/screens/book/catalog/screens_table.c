@@ -94,3 +94,5 @@ const declare_tool screens_rows[SCREENS_TOOLS] = {
      .description = "Throws a try away that was not kept. What stands does not change. Owners only.",
      .schema = screens_drop_schema},
 };
+
+const declare_table screens_table = {.tools = screens_rows, .tool_count = SCREENS_TOOLS};

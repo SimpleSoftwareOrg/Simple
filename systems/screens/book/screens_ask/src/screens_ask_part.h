@@ -8,7 +8,7 @@
 #include "lib/view/args/args.h"
 #include "systems/screens/book/catalog/screens_catalog.h"
 #include "systems/screens/book/screens_ask/screens_ask.h"
-#include "systems/screens/book/screens_club/screens_club.h"
+#include "systems/screens/book/screens_ask/screens_club.h"
 #include "systems/screens/book/screens_people/screens_people.h"
 
 typedef struct screens_ask_run {
