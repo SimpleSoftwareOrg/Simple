@@ -152,10 +152,7 @@ static bool step_literal(shrun *run, shrun_glob_state *state, core_str_t part) {
 
 static bool skip_active(shrun *run, core_str_t part, core_str_t name) {
     if (name.len != 0 && name.ptr[0] == '.' && part.ptr[0] != '.') return true;
-    if (has_wide_name(name) && has_qmark_or_class(part)) {
-        shrun_other(run);
-        return true;
-    }
+    if (has_wide_name(name) && has_qmark_or_class(part)) return !shrun_other(run);
     return !shrun_match(part, name);
 }
 
@@ -189,10 +186,7 @@ static bool step_active(shrun *run, shrun_glob_state *state, core_str_t part) {
 static void sift_word(core_str_t *words, size_t index, size_t gap) {
     core_str_t hold = words[index];
     size_t spot = index;
-    int order = 0;
-    while (spot >= gap) {
-        shrun_tree_compare(words[spot - gap], hold, &order);
-        if (order <= 0) break;
+    while (spot >= gap && shrun_tree_order(words[spot - gap], hold) > 0) {
         words[spot] = words[spot - gap];
         spot -= gap;
     }
