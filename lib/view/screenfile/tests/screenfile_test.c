@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/screenfile/tests/screenfile_kit.h"
 
-enum { FILE_PARTS_MOST = 160, FILE_PART_BYTES = 96, FILE_TIGHT_BYTES = 2048 };
+enum { FILE_PARTS_MOST = 160, FILE_PART_BYTES = 96, FILE_COLUMN = 20, FILE_TIGHT_BYTES = 2048 };
 
 typedef struct file_case {
     const char *from;
@@ -86,7 +86,7 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
         {"\"counts\":\"books\"", "\"count\":\"books\"", "settings[0].count: is not known here."},
         {"library.loans", "library.secrets", "sources[0].read: is no read of this program."},
         {"\"name\":\"loans\",\"read\"", "\"name\":\"page\",\"read\"", "sources[0].name"},
-        {"\"also\":[\"id\"]", "\"also\":[\"no_such\"]", "no_such"},
+        {"\"also\":[\"id\"]", "\"also\":[\"no_such\"]", "sources: 'from' or 'also' names"},
         {"\"also\":[\"id\"]", "\"extra\":true", "extra"},
         {"\"also\":[\"id\"]", "\"rows\":0", "sources[0].rows"},
         {"\"also\":[\"id\"]", "\"given\":[[\"night\",\"night\"]]", "sources[0].given"},
@@ -102,7 +102,7 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
 }
 
 static void t_money_is_not_for_everybody(ctest_t *test) {
-    static const file_case open[] = {{"{\"@path\":\"day\"}", "{\"@path\":\"fee\"}", "fee"}, {"library.loans", "library.case", "library.case"}};
+    static const file_case open[] = {{"{\"@path\":\"day\"}", "{\"@path\":\"fee\"}", "need: asks for less"}, {"library.loans", "library.case", "need: asks for less"}};
     file_all(test, false, open, sizeof open / sizeof open[0]);
     core_str_t text = file_kit_changed(file_kit_block, "\"need\":[\"basic\"]", "\"need\":[\"money 1\"]");
     CHECK_EQ_STR(test, file_kit_check("loans", text), "");
@@ -114,22 +114,40 @@ static void t_several_faults_are_all_named(ctest_t *test) {
     CHECK(test, strstr(said, "title: ") != NULL && strstr(said, "says: ") != NULL && strstr(said, "more: ") != NULL);
 }
 
+static void file_column(core_buf_t *out, const char *id, char letter, uint32_t count) {
+    char part[FILE_PART_BYTES];
+    (void)snprintf(part, sizeof part, "{\"id\":\"%s\",\"component\":\"Column\",\"children\":[", id);
+    core_buf_put_str(out, core_str_from_cstr(part));
+    for (uint32_t index = 0; index < count; index++) {
+        (void)snprintf(part, sizeof part, "%s\"%c%u\"", index > 0 ? "," : "", letter, (unsigned)index);
+        core_buf_put_str(out, core_str_from_cstr(part));
+    }
+    core_buf_put_str(out, core_str_from_cstr("]}"));
+}
+
+static uint32_t file_few(uint32_t count) {
+    return count < FILE_COLUMN ? count : FILE_COLUMN;
+}
+
 static core_str_t file_parts(uint32_t parts) {
     static char text[SCREENFILE_TEXT_BYTES * 2];
     core_buf_t out;
+    const uint32_t columns = (parts + FILE_COLUMN - 2) / FILE_COLUMN;
     if (!core_buf_init(&out, text, sizeof text)) return (core_str_t){0};
-    core_buf_put_str(&out, core_str_from_cstr("{\"name\":\"many\",\"title\":\"Many\",\"need\":[\"basic\"],\"sources\":[],\"document\":[{\"id\":\"root\","
-                                              "\"component\":\"Column\",\"children\":["));
-    for (uint32_t index = 1; index < parts; index++) {
+    core_buf_put_str(&out, core_str_from_cstr("{\"name\":\"many\",\"title\":\"Many\",\"need\":[\"basic\"],\"sources\":[],\"document\":["));
+    file_column(&out, "root", 'a', columns);
+    uint32_t left = parts - 1;
+    for (uint32_t column = 0; column < columns; column++) {
         char part[FILE_PART_BYTES];
-        (void)snprintf(part, sizeof part, "%s\"p%u\"", index > 1 ? "," : "", (unsigned)index);
-        core_buf_put_str(&out, core_str_from_cstr(part));
-    }
-    core_buf_put_str(&out, core_str_from_cstr("]}"));
-    for (uint32_t index = 1; index < parts; index++) {
-        char part[FILE_PART_BYTES];
-        (void)snprintf(part, sizeof part, ",{\"id\":\"p%u\",\"component\":\"Text\",\"text\":\"Line\"}", (unsigned)index);
-        core_buf_put_str(&out, core_str_from_cstr(part));
+        const char letter = (char)('b' + (char)column);
+        (void)snprintf(part, sizeof part, "a%u", (unsigned)column);
+        core_buf_put_char(&out, ',');
+        file_column(&out, part, letter, file_few(left) - 1);
+        for (uint32_t index = 0; index + 1 < file_few(left); index++) {
+            (void)snprintf(part, sizeof part, ",{\"id\":\"%c%u\",\"component\":\"Text\",\"text\":\"Line\"}", letter, (unsigned)index);
+            core_buf_put_str(&out, core_str_from_cstr(part));
+        }
+        left -= file_few(left);
     }
     core_buf_put_str(&out, core_str_from_cstr("]}"));
     return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);

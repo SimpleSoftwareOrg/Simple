@@ -79,7 +79,8 @@ static void t_everything_that_comes_with_the_program_fits_it(ctest_t *test) {
 static void t_a_changed_block_fits(ctest_t *test) {
     static const screens_case cases[] = {
         {"night_money", "\"title\":\"Money\"", "\"title\":\"What came in\"", ""},
-        {"categories", "\"juiRows\":true", "\"juiRows\":false", ""},
+        {"categories", ",\"juiRows\":true", "", ""},
+        {"categories", "\"title\":\"The menu\"", "\"title\":\"What we sell\"", ""},
         {"categories", "\"aside\":true", "\"beside\":true", ""},
         {"categories", "\"card\":true,", "\"card\":true,\"leads\":[\"group waits\",\"groups wait\"],", ""},
     };
@@ -127,7 +128,7 @@ static void t_a_changed_page_fits_and_keeps_where_it_stands(ctest_t *test) {
         {"nights", "\"title\":\"Nights\"", "\"title\":\"All nights\"", ""},
         {"nights", "\"address\":\"/nights\"", "\"address\":\"/evenings\"", "address"},
         {"night", "\"thing\":\"night\"", "\"thing\":\"evening\"", "address"},
-        {"nights", "\"block\":\"month\"", "\"block\":\"Month!\"", "block"},
+        {"nights", "\"block\":\"month\"", "\"block\":\"Month!\"", "blocks[0].block: is no name of a block."},
         {"nights", "\"block\":\"month\"", "\"block\":\"month\",\"width\":\"huge\"", "width"},
         {"nights", "\"place\":2", "\"place\":0", "menu.place"},
         {"nights", "\"icon\":\"calendarToday\"", "\"icon\":\"no_such\"", "icon"},

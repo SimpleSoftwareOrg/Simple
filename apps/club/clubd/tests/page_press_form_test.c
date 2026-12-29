@@ -187,8 +187,8 @@ static void t_what_changed_meanwhile_takes_no_yes(ctest_t *test) {
 
 static void t_a_page_opens_only_what_is_opened_for_pages(ctest_t *test) {
     static const char *const refused[] = {
-        "{\"tap\":\"money.set_income\",\"fields\":{\"date\":\"2027-01-13\",\"bar\":1,\"door\":1,\"confirm\":true},"
-        "\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        ("{\"tap\":\"money.set_income\",\"fields\":{\"date\":\"2027-01-13\",\"bar\":1,\"door\":1,\"confirm\":true},"
+         "\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"),
         "{\"tap\":\"money.set_income\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
         "{\"tap\":\"money.set_cost\",\"fields\":{\"line\":\"Cleaning\",\"seen\":4},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
         "{\"tap\":\"money.set_cost\",\"fields\":{\"line\":\"Cleaning\",\"take_back\":true},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
