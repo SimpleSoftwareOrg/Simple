@@ -61,10 +61,10 @@ static void keycard_key(rows *builder, const keycard_ask *ask, uint32_t key) {
         keycard_bare(builder, ask, key);
         return;
     }
-    keycard_row(builder, (held == KEYCARD_HELD_THERE ? KEYCARD_SHAPE_THERE : KEYCARD_SHAPE_GONE) + key, keycard_ids[key]);
+    keycard_row(builder, KEYCARD_SHAPE_KEY + key, keycard_ids[key]);
     rows_text_data(builder, KEYCARD_KEY_NAME, core_str_from_cstr(keycard_names[key].row));
-    if (held == KEYCARD_HELD_THERE) return;
-    rows_text_data(builder, KEYCARD_KEY_WORD, core_str_from_cstr(held == KEYCARD_HELD_MISSING ? "Add" : "Enter again"));
+    if (held != KEYCARD_HELD_THERE) rows_text_data(builder, KEYCARD_KEY_WANTS, core_str_from_cstr(held == KEYCARD_HELD_MISSING ? "Missing" : "Not usable"));
+    rows_text_data(builder, KEYCARD_KEY_WAY, core_str_from_cstr(held == KEYCARD_HELD_MISSING ? "Add" : "Replace"));
 }
 
 static void keycard_button(rows *builder, const keycard_ask *ask, keycard_count count) {

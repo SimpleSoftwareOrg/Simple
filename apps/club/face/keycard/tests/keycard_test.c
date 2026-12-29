@@ -94,6 +94,7 @@ static void t_keycard_all_missing_has_rows_and_no_button(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
     CHECK(test, keycard_test_says(&ask, "Telegram, staff group"));
+    CHECK(test, keycard_test_says(&ask, "\"Missing\"") && keycard_test_says(&ask, "\"Add\"") && !keycard_test_says(&ask, "Replace"));
     CHECK(test, !keycard_test_says(&ask, "Add the key"));
 }
 
@@ -102,6 +103,7 @@ static void t_keycard_unusable_is_entered_again(ctest_t *test) {
     ask.held[1] = KEYCARD_HELD_UNUSABLE;
     CHECK(test, keycard_test_says(&ask, "1 key must be entered again"));
     CHECK(test, keycard_test_says(&ask, "Enter the key again"));
+    CHECK(test, keycard_test_says(&ask, "Not usable") && keycard_test_says(&ask, "\"Replace\""));
 }
 
 static void t_keycard_locked_has_unlock_and_no_key(ctest_t *test) {
