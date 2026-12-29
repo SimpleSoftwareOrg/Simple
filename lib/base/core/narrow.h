@@ -18,8 +18,9 @@ __attribute__((warn_unused_result)) static inline bool core_narrow_u32(uint64_t 
 }
 
 __attribute__((warn_unused_result)) static inline bool core_narrow_i32(int64_t value, int32_t *out) {
+    uint32_t bits = value & UINT32_MAX;
     if (value < INT32_MIN || value > INT32_MAX) return false;
-    *out = (int32_t)value;
+    *out = (int32_t)bits;
     return true;
 }
 
