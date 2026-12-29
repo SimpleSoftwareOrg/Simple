@@ -116,7 +116,8 @@ static void sheet_test_check_picture_below(ctest_t *test, const char *json) {
     CHECK(test, view_month_test_says(json, "\"open\":[{\"text\":\"not known\"}]"));
     CHECK(test, view_month_test_says(json, "\"amount\":\"\",\"about\":[{\"text\":\"4,000.00\xC2\xA0\xE2\x82\xAC less 1,000.00\xC2\xA0\xE2\x82\xAC"
                                              " known so far\"}]"));
-    CHECK(test, view_month_test_says(json, "\"amount\":\"4,000.00\xC2\xA0\xE2\x82\xAC\",\"about\":[{\"text\":\"5,000.00\xC2\xA0\xE2\x82\xAC less 1,000.00\xC2\xA0\xE2\x82\xAC"
+    CHECK(test, view_month_test_says(json, "\"amount\":\"4,000.00\xC2\xA0\xE2\x82\xAC\","
+                                             "\"about\":[{\"text\":\"5,000.00\xC2\xA0\xE2\x82\xAC less 1,000.00\xC2\xA0\xE2\x82\xAC"
                                              "\"}]"));
 }
 

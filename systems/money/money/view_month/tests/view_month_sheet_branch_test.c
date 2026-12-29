@@ -195,7 +195,8 @@ static void t_a_part_of_the_goods_keeps_the_month_known_so_far(ctest_t *test) {
 
 static void t_no_drink_covered_shows_no_amount(ctest_t *test) {
     costs_month_goods goods = {.drinks_sold = 7, .products_without_recipe = 1};
-    branch_test_in_part(test, goods, "\"name\":\"Goods used\",\"amount\":\"\",\"about\":[{\"text\":\"by recipe, for 0 of 7 drinks sold, 1 product has no recipe\"}]");
+    branch_test_in_part(test, goods, "\"name\":\"Goods used\",\"amount\":\"\","
+                                     "\"about\":[{\"text\":\"by recipe, for 0 of 7 drinks sold, 1 product has no recipe\"}]");
     branch_test_in_part(test, goods, "\"gap\":[{\"text\":\"not known\"}]");
 }
 

@@ -52,7 +52,7 @@ static bool take_product(const face_goods_states *states, face_goods_scratch *sc
     return true;
 }
 
-static bool take_sold(const face_goods_states *states, face_goods_scratch *scratch, int32_t night) {
+__attribute__((noinline)) static bool take_sold(const face_goods_states *states, face_goods_scratch *scratch, int32_t night) {
     const recipes_sold_night *sold = recipes_sold_night_of(states->sold, night);
     if (sold == NULL) return true;
     for (uint32_t index = 0; index < sold->count && index < RECIPES_SOLD_PRODUCTS; index++) {
@@ -83,7 +83,7 @@ static bool sales_not_named(const face_goods_states *states, int32_t night) {
     return (till != NULL && till->unknown_lines != 0u) || (sold != NULL && sold->count >= RECIPES_SOLD_PRODUCTS);
 }
 
-static bool without_goods(const face_goods_states *states, const face_goods_scratch *scratch, int32_t night, int32_t place) {
+__attribute__((noinline)) static bool without_goods(const face_goods_states *states, const face_goods_scratch *scratch, int32_t night, int32_t place) {
     const money_sales_shared_night *sales = money_sales_shared_night_of(states->sales, night);
     if (sales == NULL || sales->source == MONEY_SOURCE_NONE) return false;
     if (sales->source == MONEY_SOURCE_TOTALS || sales_not_named(states, night)) return true;
@@ -114,7 +114,7 @@ static void price_night(const face_goods_states *states, face_goods_scratch *scr
     if (scratch->sum.item_count > 0u) supply_goods_night(&books, night, &scratch->night_sum, &scratch->night_total);
 }
 
-static void take_cover(const face_goods_states *states, face_goods_scratch *scratch, int32_t night, int32_t place) {
+__attribute__((noinline)) static void take_cover(const face_goods_states *states, face_goods_scratch *scratch, int32_t night, int32_t place) {
     const recipes_sold_night *sold = recipes_sold_night_of(states->sold, night);
     const supply_night *kept = held_whole(&scratch->total, place) ? supply_nights_find(states->nights, night) : NULL;
     if (sold == NULL) return;
