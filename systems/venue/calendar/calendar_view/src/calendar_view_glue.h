@@ -56,7 +56,6 @@ __attribute__((warn_unused_result)) bool calendar_view_valid_utf8(core_str_t tex
 __attribute__((warn_unused_result)) const venue_calendar_brand *calendar_view_brand_record(const venue_calendar_calendar *calendar, uint8_t brand);
 
 void calendar_view_data_minutes(rows *builder, uint8_t key, int64_t utc);
-void calendar_view_data_state(rows *builder, const calendar_event_set *core);
 void calendar_view_data_link(rows *builder, uint8_t key, int64_t day);
 
 enum { CALENDAR_VIEW_WEEK_NONE = 0, CALENDAR_VIEW_WEEK_BEFORE = 1, CALENDAR_VIEW_WEEK_THIS = 2, CALENDAR_VIEW_WEEK_NEXT = 3, CALENDAR_VIEW_WEEK_LATER = 4 };

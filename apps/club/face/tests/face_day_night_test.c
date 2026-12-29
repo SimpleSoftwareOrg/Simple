@@ -116,7 +116,7 @@ static void t_a_night_that_cannot_be_read_says_so(ctest_t *test) {
         kit->ask.wide = face_day_kit_widths[index % DAY_KIT_WIDTHS];
         kit->stage->without = states[0];
         CHECK(test, face_day_kit_run(kit));
-        CHECK(test, face_day_kit_says("\"why\":\"calendar_unread\"") || face_day_kit_says("\"what\":\"unread\""));
+        CHECK(test, face_day_kit_says("\"text\":\"The events of this night could not be read just now."));
         CHECK(test, !face_day_kit_says("\"what\":\"none\"") && !face_day_kit_says("Lantern Night"));
         kit->stage->without = states[1 + index % 2];
         test_check_shift_missing(test, kit, index < DAY_KIT_WIDTHS);

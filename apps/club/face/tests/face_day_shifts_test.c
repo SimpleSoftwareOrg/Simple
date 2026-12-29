@@ -161,10 +161,9 @@ static void t_tonight_still_shows_its_shift(ctest_t *test) {
     face_day_kit_block(kit, "my_shifts");
     kit->tonight_drawn = true;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Velvet Hour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"what\":\"event\",\"title\":\"Velvet Hour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Velvet Hour\""), 0);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Glass Harbour\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"leads\":true"), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"leads\":false"), 0);
     kit = shifts_kit_now("my_shifts");
     kit->nights = 7;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));

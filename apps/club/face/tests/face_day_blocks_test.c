@@ -95,6 +95,10 @@ static void test_every_document(ctest_t *test) {
 
 static void t_every_document_is_accepted_and_small(ctest_t *test) {
     (void)face_day_kit_begin("links");
+    for (uint32_t index = 0; index < club_documents.read_count; index++) {
+        const screendoc_rules one = {.reads = &club_documents.reads[index], .read_count = 1};
+        if (!screendoc_rules_sound(&one)) CHECK_EQ_STR(test, club_documents.reads[index].name, "sound");
+    }
     CHECK(test, screendoc_rules_sound(&club_documents));
     test_every_document(test);
     test_narrow = true;
@@ -313,7 +317,7 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
 
 static void t_hostile_names_of_events_stay_words(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan", "coming"};
-    static const char *const lists[] = {"\"componentId\":\"b1__e1\"", "\"componentId\":\"b1__e\"", "\"componentId\":\"b1__night\""};
+    static const char *const lists[] = {"\"componentId\":\"b1__event\"", "\"componentId\":\"b1__event\"", "\"componentId\":\"b1__night\""};
     for (uint32_t index = 0; index < 3 * (INVENTED_HOSTILES + 1); index++) {
         uint32_t number = index / 3;
         invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
@@ -322,7 +326,7 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
         face_day_stage_call(index % 3 == 2 ? STAGE_IN_A_WEEK : STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
-        CHECK(test, face_day_kit_says("22:00") && !face_day_kit_says("could not be read"));
+        CHECK(test, face_day_kit_says("T22:00\"") && !face_day_kit_says("\"why\":\""));
         CHECK_EQ_U64(test, face_day_kit_count(lists[index % 3]), 1);
     }
 }

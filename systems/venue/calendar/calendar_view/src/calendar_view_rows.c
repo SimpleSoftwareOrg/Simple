@@ -108,11 +108,6 @@ void calendar_view_fact_state(rows *builder, const calendar_event_set *core) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(calendar_view_state_of(core)->word));
 }
 
-void calendar_view_data_state(rows *builder, const calendar_event_set *core) {
-    calendar_view_fact_state(builder, core);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(calendar_view_state_of(core)->words));
-}
-
 void calendar_view_data_link(rows *builder, uint8_t key, int64_t day) {
     char place[UPCOMING_LINK_BYTES];
     char date[WORDS_DATE_BYTES];

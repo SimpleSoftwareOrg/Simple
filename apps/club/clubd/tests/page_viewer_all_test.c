@@ -28,7 +28,7 @@ static const char ALL_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=01234567
                                  "PAGE_LINKS=keys=https://keys.example.org;staff:everyone=https://staff.example.org;"
                                  "shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const ALL_NEVER[] = {"Owner Example", "Bar Example", "Door Example", "Coat Example", "caller0", "page01", "@example.org",
-                                        "Must read", "I have read", "You work", "runs this", "//keys.", "//staff.", "//sheet.",
+                                        "Must read", "I have read", "\"position_name\":\"", "\"my_position\":\"", "runs this", "//keys.", "//staff.", "//sheet.",
                                         "Give me", "you need"};
 static char all_paths[ALL_PATHS][ALL_PATH_BYTES];
 static uint32_t all_path_count;

@@ -65,10 +65,10 @@ static void tonight_check_all_known(ctest_t *test) {
     face_day_kit *kit = tonight_page_begin();
     face_day_stage_texts(STAGE_TOMORROW, &face_day_stage_plain);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"label\":\"Line-up\",\"text\":\"Aster and Birch\""));
-    CHECK(test, face_day_kit_says("\"label\":\"Early entry\",\"text\":\"15.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, face_day_kit_says("\"label\":\"Dress\",\"text\":\"black\""));
-    CHECK(test, face_day_kit_says("\"label\":\"Notes\",\"text\":\"Slow music until late, two bars open.\""));
+    CHECK(test, face_day_kit_says("\"line_up\":\"Aster and Birch\""));
+    CHECK(test, face_day_kit_says("\"name\":\"Early entry\"") && face_day_kit_says("\"price_cents\":1500"));
+    CHECK(test, face_day_kit_says("\"dress\":\"black\""));
+    CHECK(test, face_day_kit_says("\"about\":\"Slow music until late, two bars open.\""));
 }
 
 static void tonight_check_tickets_only(ctest_t *test) {
@@ -76,8 +76,8 @@ static void tonight_check_tickets_only(ctest_t *test) {
     face_day_texts tickets_only = {.line_up = "", .about = "", .dress = "", .ticket = "Door"};
     face_day_stage_texts(STAGE_TOMORROW, &tickets_only);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, !face_day_kit_says("\"label\":\"Line-up\"") && !face_day_kit_says("\"label\":\"Dress\""));
-    CHECK(test, !face_day_kit_says("\"label\":\"Notes\"") && face_day_kit_says("\"label\":\"Door\""));
+    CHECK(test, face_day_kit_says("\"line_up\":null") && face_day_kit_says("\"dress\":null"));
+    CHECK(test, face_day_kit_says("\"about\":null") && face_day_kit_says("\"name\":\"Door\""));
 }
 
 static void t_only_known_facts_are_rows(ctest_t *test) {
@@ -86,7 +86,7 @@ static void t_only_known_facts_are_rows(ctest_t *test) {
     tonight_check_tickets_only(test);
     kit = tonight_page_begin();
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"facts\":[]") && !face_day_kit_says("\"Divider\""));
+    CHECK(test, face_day_kit_says("\"line_up\":null") && face_day_kit_says("\"tickets\":[]") && !face_day_kit_says("\"Divider\""));
     CHECK(test, !face_day_kit_says("Not in the calendar") && !face_day_kit_says("Not said"));
 }
 
@@ -96,8 +96,9 @@ static void t_two_kinds_of_tickets_are_two_rows(ctest_t *test) {
     face_day_stage_texts(STAGE_TOMORROW, &tickets);
     kit->stage->content.entries[0].tickets[0].price = 0;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"label\":\"Free\",\"text\":\"0.00\xC2\xA0\xE2\x82\xAC\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"label\":\"Couple\",\"text\":\"30.00\xC2\xA0\xE2\x82\xAC for two\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"Free\"") + face_day_kit_count("\"price_cents\":0"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"Couple\"") + face_day_kit_count("\"price_cents\":3000"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"for_two\":true"), 1);
 }
 
 static void t_three_articles_wait_under_the_event(ctest_t *test) {
@@ -168,7 +169,7 @@ static void t_a_quiet_monday_is_one_card(ctest_t *test) {
     CHECK_EQ_U64(test, face_day_kit_count("\"_seen\":[]"), 2);
     CHECK(test, face_day_kit_says("\"b2\":{\"_state\":[],\"_seen\":[]"));
     CHECK(test, face_day_kit_says("\"b3\":{\"_state\":[],\"_title\":\"### Your next shift\",\"_seen\":[]"));
-    CHECK(test, face_day_kit_says("Glass Harbour") && face_day_kit_says("No event tonight. Next:"));
+    CHECK(test, face_day_kit_says("Glass Harbour") && face_day_kit_says("\"what\":\"next\""));
 }
 
 static void tonight_check_without(ctest_t *test, face_day_kit *kit, const char *missing, const char *first) {
@@ -184,7 +185,7 @@ static void t_a_failed_read_is_said(ctest_t *test) {
     CHECK(test, face_day_kit_says(tonight_three_articles) && face_day_kit_says("Your shifts could not be read just now."));
     tonight_check_without(test, kit, "knowhow.book", "What waits for you could not be read just now.");
     CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says("Glass Harbour"));
-    tonight_check_without(test, kit, "staff.roster", "Your own shift could not be read just now.");
+    tonight_check_without(test, kit, "staff.roster", "\"why\":\"shifts_unread\"");
     CHECK(test, face_day_kit_says("Your shifts could not be read just now."));
     CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says(tonight_three_articles));
 }
@@ -195,7 +196,7 @@ static void tonight_check_role(ctest_t *test, uint32_t wide, const may_person *p
     kit->person = *person;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("Velvet Hour"));
-    CHECK(test, face_day_kit_says("Glass Harbour") == sees_shift);
+    CHECK(test, face_day_kit_says("\"event_title\":\"Glass Harbour\"") == sees_shift);
     CHECK(test, !face_day_kit_says("90125"));
 }
 

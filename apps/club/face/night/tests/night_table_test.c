@@ -30,7 +30,6 @@ static void table_fill_marked_cal(rows *builder, const void *subject) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr("ShownTitle"));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_START, 13371337);
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_END, 24482448);
-    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr("MARK_STATE_WORDS"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_TEXTS, core_str_from_cstr("MARK_TEXTS"));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, 0);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_TICKET);
@@ -83,7 +82,7 @@ static bool table_has_u64_le(const night_kit_buf *buf, uint64_t value) {
 
 static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
     static const char *const forbidden[9] = {
-        "MARK_CAL_ROOT_ID", "MARK_STATE_WORDS", "MARK_TEXTS", "MARK_SHIFT_TITLE", "MARK_SHIFT_DAY",
+        "MARK_CAL_ROOT_ID", "MARK_TEXTS", "MARK_SHIFT_TITLE", "MARK_SHIFT_DAY",
         "MARK_SHIFT_TIME", "MARK_POSITION", "MARK_SHIFT_TO", "MARK_SHIFT_WORK"
     };
     static const uint64_t marks[4] = {13371337, 24482448, 35593559, 46604660};
