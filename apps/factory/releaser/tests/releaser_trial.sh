@@ -132,10 +132,22 @@ await() {
 
 proven() { grep -qE "^run [0-9]+ ready " "$home/run" && grep -qx "proven ${version[$1]}" "$home/run"; }
 
+starter_answers() {
+  local said
+  said="$("$work/real-starter" "$home" status 2> /dev/null)" || return 1
+  grep -q "^state " <<< "$said" && ! grep -qx "state no starter" <<< "$said"
+}
+
 begin_starter() {
+  local left=200
   "$work/real-starter" "$home" run --ready-ms 1500 --trial-ms "$1" --end-ms 1000 --pause-ms 50 2> "$work/starter.said" &
   keeper=$!
-  await "$work/real-starter" "$home" status
+  until starter_answers; do
+    kill -0 "$keeper" 2> /dev/null || fail "the starter did not come up"
+    left=$((left - 1))
+    [ "$left" -gt 0 ] || fail "waited too long for: starter_answers"
+    sleep 0.1
+  done
 }
 
 begin_with_old() {
@@ -496,6 +508,14 @@ part_past_unproven() {
   grep -q "check .*the past may stay unproven: wanted change" "$home/release/log" || fail "the word of the person is not in the log"
 }
 
+runs_version() {
+  local said
+  said="$("$work/real-starter" "$home" status 2> /dev/null)" || return 1
+  grep -qx "state runs" <<< "$said" \
+    && grep -qx "version ${version[$1]}" <<< "$said" \
+    && grep -qx "started ${version[$1]}" <<< "$said"
+}
+
 part_old_on_trial() {
   begin_with_old
   need other
@@ -503,6 +523,7 @@ part_old_on_trial() {
   begin_starter 60000
   "$work/real-starter" "$home" take "${version[other]}" > /dev/null || fail "the starter takes nothing"
   await grep -qx other "$work/lives"
+  await runs_version other
   order_for good
   [ "$(cat "$work/code")" = 1 ] && grep -q "still on trial" "$home/release/order" || fail "a version on trial is taken for a way back"
   echo "releaser_trial: a version on trial is no way back ok"
