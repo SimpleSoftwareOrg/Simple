@@ -7,7 +7,9 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//apps/club/clubd/press_ask:press_ask",
+        "//apps/club/clubd/press_form:press_form",
         "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/system:system",
     ],

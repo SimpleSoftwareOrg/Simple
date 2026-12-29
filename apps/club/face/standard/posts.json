@@ -2,7 +2,15 @@
   "name": "posts",
   "title": "Posts",
   "family": "posting",
+  "address": "/posts",
+  "says": "What waits, what goes out, what did not",
   "need": ["owner"],
-  "most": 12,
-  "sheet": ["order keys_wrong posts_waiting posts_not_sent posts_planned keys_fine"]
+  "menu": {"place": 7, "icon": "send"},
+  "blocks": [
+    {"block": "keys_wrong"},
+    {"block": "posts_waiting"},
+    {"block": "posts_not_sent", "counts": true},
+    {"block": "posts_planned"},
+    {"block": "keys_fine"}
+  ]
 }

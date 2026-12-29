@@ -1,8 +1,14 @@
 {
   "name": "money_month",
-  "title": "The money of this month",
+  "title": "Money",
   "family": "money",
+  "address": "/money/{month}",
+  "thing": "money_month",
   "need": ["owner"],
-  "most": 12,
-  "sheet": ["order month_left month_nights month_lines month_below"]
+  "blocks": [
+    {"block": "month_left"},
+    {"block": "month_nights"},
+    {"block": "month_lines"},
+    {"block": "month_below"}
+  ]
 }

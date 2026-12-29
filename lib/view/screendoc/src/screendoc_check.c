@@ -9,7 +9,7 @@ static const json_value_t *check_read(screendoc_judge *judge, const screendoc_in
     const json_value_t *root = NULL;
     size_t place = 0;
     if (input->text.len > SCREENDOC_BYTES_MAX) {
-        screendoc_say(judge, screendoc_at("screen"), "is longer than 16384 bytes. Take parts out, or make a second screen.");
+        screendoc_say(judge, screendoc_at("screen"), "is longer than 32768 bytes. Take parts out, or make a second screen.");
         return NULL;
     }
     json_err_t error = json_parse(input->arena, input->text, &limits, &root, &place);

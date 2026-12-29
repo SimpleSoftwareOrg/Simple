@@ -15,7 +15,10 @@ typedef enum {
     SCREENDOC_NUMBER = 8,
     SCREENDOC_FLAG = 9,
     SCREENDOC_DAY = 10,
-    SCREENDOC_SHOWN = 11
+    SCREENDOC_SHOWN = 11,
+    SCREENDOC_FIELD = 12,
+    SCREENDOC_FAULT = 13,
+    SCREENDOC_WRITTEN = 14
 } screendoc_setting_kind;
 
 typedef struct screendoc_setting {

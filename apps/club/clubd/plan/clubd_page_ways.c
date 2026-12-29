@@ -5,7 +5,6 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/face/reach/face_costs.h"
-#include "apps/club/face/addresses.h"
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/view_month/view_month_sheet.h"
@@ -13,7 +12,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3, CLUBD_PAGE_DECIMAL = 10 };
+enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3 };
 
 static char ways_back[WAYS_BACK_BYTES];
 
@@ -36,13 +35,14 @@ core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool na
     char place[WORDS_LONG_DAY_BYTES];
     core_str_t words = {place, narrow ? words_day_text(day, place, sizeof place) : words_long_day_text(day, place, sizeof place)};
     if (strcmp(row->thing, "money_night") == 0) return clubd_page_money_title(words, core_str_from_cstr(row->title), title);
+    if (strcmp(row->thing, "night") != 0 && strcmp(row->thing, "sold_night") != 0) return core_str_from_cstr(row->title);
     if (strcmp(row->thing, "sold_night") == 0) return ways_title("Sold, ", words, core_str_from_cstr(row->title), title);
     core_buf_put_str(title, words);
     return core_buf_str(title);
 }
 
 bool clubd_page_is_night(const pageaddress_row *row) {
-    return strcmp(row->thing, "night") == 0 || strcmp(row->thing, "money_night") == 0 || strcmp(row->thing, "sold_night") == 0;
+    return strstr(row->pattern, "{night}") != NULL;
 }
 
 core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address) {
@@ -52,21 +52,13 @@ core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *addr
     if (strchr(above->pattern, '{') == NULL || address->path_count != 1) return written;
     parent.path[0] = address->path[0];
     if (!core_buf_init(&text, ways_back, sizeof ways_back)) return written;
-    return pageaddress_write(club_addresses, CLUB_ADDRESSES, &parent, &text) ? core_buf_str(&text) : written;
+    return pageaddress_write(clubd_plan_rules.addresses, clubd_plan_rules.address_count, &parent, &text) ? core_buf_str(&text) : written;
 }
 
 bool clubd_page_leads_money(const may_asking *asking, core_str_t address) {
     if (!core_str_eq(clubd_plan_name(address), core_str_from_cstr("night"))) return false;
-    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        if (strcmp(club_addresses[index].name, "money_night") == 0) return clubd_plan_leads(asking, &club_addresses[index]);
-    }
-    return false;
-}
-
-bool clubd_page_closes(const char *name, const pageaddress_row *row) {
-    if (strcmp(row->pattern, name) == 0) return true;
-    if (strcmp(row->name, "money") == 0) return strcmp(name, "/money/{month}") == 0;
-    return strcmp(row->name, "sold_night") == 0 && strcmp(name, "/night/{night}/money") == 0;
+    const pageaddress_row *money = clubd_plan_row("money_night");
+    return money != NULL && clubd_plan_leads(asking, money);
 }
 
 bool clubd_plan_shows_tonight(core_str_t address) {
@@ -82,12 +74,8 @@ bool clubd_page_costs(const root_memory *memory) {
     return face_costs_shown(clubd_page_state(memory, "money.costs", sizeof(costs_state)), clubd_plan_costs_off());
 }
 
-const char *clubd_page_screen(const char *page) {
-    return strcmp(page, "money") == 0 ? "money_month" : page;
-}
-
 bool clubd_page_is_month(const pageaddress_row *row) {
-    return strcmp(clubd_page_screen(row->name), "money_month") == 0;
+    return strcmp(row->name, "money") == 0 || strcmp(row->name, "money_month") == 0;
 }
 
 bool clubd_page_is_money_of_night(const pageaddress_row *row) {
@@ -108,12 +96,6 @@ core_str_t clubd_page_month_title(const char *month, char *place, size_t capacit
     if (!eutime_month_from_text(core_str_from_cstr(month), &first)) return core_str_from_cstr("Money");
     size_t length = view_month_sheet_words(first, place, capacity);
     return length > 0 ? (core_str_t){place, length} : core_str_from_cstr("Money");
-}
-
-const club_area *clubd_page_area(uint32_t step, bool money) {
-    static const uint8_t behind_money[CLUB_AREAS] = {
-        CLUB_AREA_TONIGHT, CLUB_AREA_NIGHTS, CLUB_AREA_MONEY, CLUB_AREA_BAR, CLUB_AREA_SHIFTS, CLUB_AREA_KNOWHOW, CLUB_AREA_POSTS};
-    return &club_areas[money ? behind_money[step] : step];
 }
 
 typedef struct clubd_page_way_bufs {
@@ -167,22 +149,4 @@ void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan 
         if (blockpage_says(core_buf_str(&title))) plan->page.title = core_buf_str(&title);
     }
     clubd_page_night_ways(&info, plan, room);
-}
-
-bool clubd_page_block_is(const pageblocks_block *block, const char *name, const char *value) {
-    for (uint32_t index = 0; index < block->value_count; index++) {
-        const pageblocks_value *held = &block->values[index];
-        if (core_str_eq(held->name, core_str_from_cstr(name))) return core_str_eq(held->value, core_str_from_cstr(value));
-    }
-    return false;
-}
-
-uint32_t clubd_page_block_days(const pageblocks_block *block) {
-    uint32_t days = 0;
-    for (uint32_t index = 0; index < block->value_count; index++) {
-        const pageblocks_value *held = &block->values[index];
-        if (!core_str_eq(held->name, core_str_from_cstr("days"))) continue;
-        for (size_t place = 0; place < held->value.len; place++) days = days * CLUBD_PAGE_DECIMAL + ((unsigned char)held->value.ptr[place] - '0');
-    }
-    return days;
 }

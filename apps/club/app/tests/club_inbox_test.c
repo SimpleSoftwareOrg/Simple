@@ -67,7 +67,8 @@ static bool club_inbox_test_keep_rec(void *context, const rawfile_record *rec) {
 static uint16_t club_inbox_test_seven_actions(declare_action *kept) {
     uint16_t count = 0;
     for (uint16_t index = 0; index < FRONT_ACTIONS; index++) {
-        if (strcmp(front_actions[index].family, "inbox") != 0) kept[count++] = front_actions[index];
+        const char *family = front_actions[index].family;
+        if (strcmp(family, "inbox") != 0 && strcmp(family, "screens") != 0) kept[count++] = front_actions[index];
     }
     return count;
 }
@@ -77,13 +78,13 @@ static void club_inbox_test_build_seven_front(club_inbox_test_seven *seven) {
     memcpy(seven->parts, front_system.subsystems, sizeof seven->parts);
     memcpy(seven->instances, seven->parts[0].instances, sizeof seven->instances);
     memcpy(seven->binds, seven->instances[1].binds, 7u * sizeof seven->binds[0]);
-    seven->binds[7] = seven->instances[1].binds[8];
-    seven->binds[8] = seven->instances[1].binds[9];
-    seven->binds[9] = seven->instances[1].binds[10];
+    seven->binds[7] = seven->instances[1].binds[9];
+    seven->binds[8] = seven->instances[1].binds[10];
+    seven->binds[9] = seven->instances[1].binds[11];
     seven->instances[1].binds = seven->binds;
     seven->instances[1].bind_count = 10u;
     memcpy(&seven->declared, seven->instances[5].initial, sizeof seven->declared);
-    seven->declared.table.family_count = FRONT_FAMILIES - 1u;
+    seven->declared.table.family_count = FRONT_FAMILIES - 2u;
     seven->declared.table.actions = seven->actions;
     seven->declared.table.action_count = club_inbox_test_seven_actions(seven->actions);
     seven->instances[5].initial = &seven->declared;

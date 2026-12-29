@@ -7,7 +7,6 @@
 #include "lib/base/core/str.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/may/may.h"
-#include "apps/club/face/pages.h"
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"
 
@@ -44,15 +43,10 @@ __attribute__((warn_unused_result)) bool clubd_page_is_night(const pageaddress_r
 __attribute__((warn_unused_result)) core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
 __attribute__((warn_unused_result)) bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_page_costs(const root_memory *memory);
-__attribute__((warn_unused_result)) bool clubd_page_closes(const char *name, const pageaddress_row *row);
-__attribute__((warn_unused_result)) const char *clubd_page_screen(const char *page);
 __attribute__((warn_unused_result)) bool clubd_page_is_month(const pageaddress_row *row);
 __attribute__((warn_unused_result)) bool clubd_page_is_money_of_night(const pageaddress_row *row);
 __attribute__((warn_unused_result)) bool clubd_page_month(const pageaddress *address, int32_t today, char *month);
 __attribute__((warn_unused_result)) core_str_t clubd_page_month_title(const char *month, char *place, size_t capacity);
-__attribute__((warn_unused_result)) const club_area *clubd_page_area(uint32_t step, bool money);
 void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
-__attribute__((warn_unused_result)) bool clubd_page_block_is(const pageblocks_block *block, const char *name, const char *value);
-__attribute__((warn_unused_result)) uint32_t clubd_page_block_days(const pageblocks_block *block);
 
 #endif

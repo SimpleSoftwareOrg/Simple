@@ -19,12 +19,13 @@
 #include "systems/front/system/front_needs_recipes.h"
 #include "systems/front/system/front_needs_reservations.h"
 #include "systems/front/system/front_needs_sales.h"
+#include "systems/front/system/front_needs_screens.h"
 #include "systems/front/system/front_needs_shifts.h"
 #include "systems/front/system/front_needs_supply.h"
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 32, FRONT_NEED_VIEWER = 17 };
+enum { FRONT_NEED_FAMILIES = 23, FRONT_NEED_ARGUMENTS = 32, FRONT_NEED_VIEWER = 17 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -49,6 +50,7 @@ static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_cases,
     front_needs_posting,
     front_needs_inbox,
+    front_needs_screens,
 };
 
 static const size_t front_need_counts[FRONT_NEED_FAMILIES] = {
@@ -74,6 +76,7 @@ static const size_t front_need_counts[FRONT_NEED_FAMILIES] = {
     sizeof front_needs_cases / sizeof front_needs_cases[0],
     sizeof front_needs_posting / sizeof front_needs_posting[0],
     sizeof front_needs_inbox / sizeof front_needs_inbox[0],
+    sizeof front_needs_screens / sizeof front_needs_screens[0],
 };
 
 static const front_why *const front_why_parts[FRONT_NEED_FAMILIES] = {
@@ -99,6 +102,7 @@ static const front_why *const front_why_parts[FRONT_NEED_FAMILIES] = {
     front_whys_cases,
     front_whys_posting,
     front_whys_inbox,
+    front_whys_screens,
 };
 
 static const size_t front_why_counts[FRONT_NEED_FAMILIES] = {
@@ -124,6 +128,7 @@ static const size_t front_why_counts[FRONT_NEED_FAMILIES] = {
     sizeof front_whys_cases / sizeof front_whys_cases[0],
     sizeof front_whys_posting / sizeof front_whys_posting[0],
     sizeof front_whys_inbox / sizeof front_whys_inbox[0],
+    sizeof front_whys_screens / sizeof front_whys_screens[0],
 };
 
 static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {

@@ -117,6 +117,7 @@ typedef struct pageserve_asks {
     core_str_t (*page_name)(void *context);
     pageserve_read (*slowest_read)(void *context);
     void (*turn_to)(void *context, uint32_t place);
+    uint64_t (*mark)(void *context);
     uint32_t places;
 } pageserve_asks;
 
@@ -136,6 +137,7 @@ typedef struct pageserve_press {
     core_str_t tap;
     core_str_t thing;
     core_str_t seen;
+    core_str_t fields;
     core_str_t email;
     int64_t now_utc;
     uint64_t starts;

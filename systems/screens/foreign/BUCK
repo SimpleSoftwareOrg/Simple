@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["screens_foreign.c"],
+    headers = ["screens_foreign.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "screens_foreign_lock", src = "screens_foreign.lock", symbol = "screens_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "screens_foreign_lock_test",
+    srcs = ["tests/screens_foreign_lock_test.c"],
+    deps = [":foreign", ":screens_foreign_lock", "//lib/rt/evcat:evcat"],
+)
