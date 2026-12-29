@@ -185,10 +185,20 @@ static say_value say_string(const json_value_t *takes, const say_row *scene) {
     return say_template(pattern, scene);
 }
 
+static say_value say_plural(const json_value_t *takes, const say_row *scene) {
+    static const char *const names[] = {"zero", "one", "two"};
+    say_value value = say_take(takes, "value", scene);
+    if (value.sort != SAY_NUMBER) return say_broken("a number of things that is none");
+    bool named = value.number >= 0 && value.number < (int64_t)(sizeof names / sizeof names[0]);
+    const char *name = named ? names[value.number] : "other";
+    return say_take(takes, json_obj_get(takes, core_str_from_cstr(name)) != NULL ? name : "other", scene);
+}
+
 static const say_function say_functions[] = {
     {"formatString", say_string}, {"formatDate", say_day}, {"formatNumber", say_number}, {"formatMinorUnits", say_amount},
     {"juiKnown", say_known}, {"required", say_required}, {"not", say_not}, {"and", say_and}, {"or", say_or}, {"juiChoose", say_choose},
     {"juiPick", say_pick}, {"juiEqual", say_equal}, {"juiGreater", say_greater}, {"juiAtMost", say_at_most}, {"juiCount", say_count},
+    {"pluralize", say_plural},
 };
 
 say_value say_compute(const json_value_t *given, const say_row *scene) {
