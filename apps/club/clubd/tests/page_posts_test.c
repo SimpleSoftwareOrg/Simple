@@ -101,14 +101,22 @@ static void page_posts_put(char *text, const char *from, const char *into) {
     for (char *place = strstr(text, from); place != NULL; place = strstr(place, from)) memcpy(place, into, strlen(into));
 }
 
+static void page_posts_without_the_minute(char *text) {
+    static const char now[] = "\"now\":\"";
+    char *place = strstr(text, now);
+    for (place = place == NULL ? text + strlen(text) : place + sizeof now - 1u; *place != '\0' && *place != '"'; place++) *place = '0';
+}
+
 static bool page_posts_like_a_missing_one(const char *address, const char *token) {
     static char invented[PAGE_POSTS_LINK];
     (void)snprintf(invented, sizeof invented, "%s", address);
     page_posts_put(invented, "posts", "pasta");
     if (!posts_kit_look(invented, token)) return false;
+    page_posts_without_the_minute(page_kit_reply);
     memcpy(page_posts_kept, page_kit_reply, sizeof page_posts_kept);
     if (!posts_kit_look(address, token)) return false;
     page_posts_put(page_kit_reply, "posts", "pasta");
+    page_posts_without_the_minute(page_kit_reply);
     return strcmp(page_kit_reply, page_posts_kept) == 0;
 }
 

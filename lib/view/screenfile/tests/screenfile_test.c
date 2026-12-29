@@ -8,7 +8,7 @@ enum { FILE_PARTS_MOST = 160, FILE_PART_BYTES = 96, FILE_COLUMN = 20, FILE_TIGHT
 
 #define FILE_WORDS_FROM "\"also\":[\"id\"]"
 #define FILE_CALM(calm) "\"words\":{\"calm\":" calm "}"
-#define FILE_MANY_FROM "\"most\":9}],\"sources\":[{\"name\":\"loans\",\"read\":\"library.loans\","
+#define FILE_MANY_FROM "\"least\":1,\"most\":9}],\"sources\":[{\"name\":\"loans\",\"read\":\"library.loans\","
 #define FILE_XS "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 typedef struct file_case {
@@ -95,7 +95,7 @@ static void t_which_words_an_empty_block_may_have(ctest_t *test) {
         {FILE_WORDS_FROM, FILE_CALM("[{\"setting\":\"many\",\"when\":\"viewer\",\"is\":\"3\",\"text\":\"a\"},{\"text\":\"b\"}]"), "when: is not known here."},
         {FILE_WORDS_FROM, FILE_CALM("[{\"when\":\"viewer\"},{\"text\":\"b\"}]"), "sources[0].words.calm[0].text: is needed here as text."},
         {FILE_MANY_FROM,
-         "\"most\":4000000000}],\"sources\":[{\"name\":\"loans\",\"read\":\"library.loans\",\"words\":{\"calm\":\"" FILE_XS FILE_XS FILE_XS "${many}\"},",
+         "\"choices\":[\"5\",\"from the shelf\"]}],\"sources\":[{\"name\":\"loans\",\"read\":\"library.loans\",\"words\":{\"calm\":\"" FILE_XS FILE_XS FILE_XS "${many}\"},",
          "words.calm: is too long with the longest value of its settings."},
     };
     file_all(test, false, cases, sizeof cases / sizeof cases[0]);
