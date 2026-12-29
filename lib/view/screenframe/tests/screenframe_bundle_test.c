@@ -14,7 +14,7 @@ static screenframe_bundle bundle_got;
 static bool bundle_of(const char *first, const char *second, const char *third, const char *fourth) {
     static char bytes[BUNDLE_TEXT_BYTES];
     core_buf_t text;
-    core_buf_init(&text, bytes, sizeof bytes);
+    (void)core_buf_init(&text, bytes, sizeof bytes);
     core_buf_put_str(&text, core_str_from_cstr(first));
     core_buf_put_str(&text, core_str_from_cstr(second));
     core_buf_put_str(&text, core_str_from_cstr(third));
@@ -39,7 +39,7 @@ static void t_a_page_with_one_other_file_has_another_name(ctest_t *test) {
     for (size_t index = 0; index < 4; index++) {
         static char bytes[BUNDLE_TEXT_BYTES];
         core_buf_t line;
-        core_buf_init(&line, bytes, sizeof bytes);
+        (void)core_buf_init(&line, bytes, sizeof bytes);
         core_buf_put_str(&line, core_str_from_cstr(bundle_other));
         core_buf_put_str(&line, core_str_from_cstr(files[index]));
         CHECK(test, bundle_of(core_buf_cstr(&line), own[(index + 1) % 4], own[(index + 2) % 4], own[(index + 3) % 4]));
@@ -73,7 +73,7 @@ static void t_a_list_that_is_not_whole_gives_no_name(ctest_t *test) {
     }
     static char again[BUNDLE_TEXT_BYTES];
     core_buf_t twice;
-    core_buf_init(&twice, again, sizeof again);
+    (void)core_buf_init(&twice, again, sizeof again);
     core_buf_put_str(&twice, core_str_from_cstr(bundle_fonts));
     core_buf_put_str(&twice, core_str_from_cstr(bundle_fonts));
     CHECK(test, !bundle_of(bundle_core, bundle_protocol, core_buf_cstr(&twice), bundle_site));

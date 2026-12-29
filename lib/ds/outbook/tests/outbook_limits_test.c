@@ -10,7 +10,7 @@ static const outbook_place on_disk = OUTBOOK_DISK;
 static outbook g_book;
 
 static void put(uint32_t number, outbook_place place, uint64_t used_s) {
-    outbook_kit_put(&g_book, outbook_kit_output(number, place, 0, used_s));
+    (void)outbook_kit_put(&g_book, outbook_kit_output(number, place, 0, used_s));
 }
 
 static outbook_rc put_sized(uint32_t number, outbook_place place, uint64_t used_s, uint64_t size) {
@@ -21,12 +21,12 @@ static outbook_rc put_sized(uint32_t number, outbook_place place, uint64_t used_
 
 static void pin(uint32_t number) {
     outbook_digest digest = outbook_kit_digest(number);
-    outbook_pin(&g_book, &digest);
+    (void)outbook_pin(&g_book, &digest);
 }
 
 static void unpin(uint32_t number) {
     outbook_digest digest = outbook_kit_digest(number);
-    outbook_unpin(&g_book, &digest);
+    (void)outbook_unpin(&g_book, &digest);
 }
 
 static void expect(ctest_t *test, const char *orders, uint64_t memory, uint64_t disk) {

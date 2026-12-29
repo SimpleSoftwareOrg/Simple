@@ -46,7 +46,7 @@ static bool is_current(const landline_build *build) {
 
 static void join_next(uint32_t detail) {
     static const uint16_t repairs[CLASSES] = {LANDLINE_USUAL, LANDLINE_REPAIR_OF_LATEST, LANDLINE_REPAIR_FOR_PRODUCTION};
-    rulekit_join_as(&g_line, g_line.newest_seat + 1u, repairs[detail % CLASSES], detail / CLASSES % ALONE == 1);
+    (void)rulekit_join_as(&g_line, g_line.newest_seat + 1u, repairs[detail % CLASSES], detail / CLASSES % ALONE == 1);
 }
 
 static void join(uint8_t detail) {
@@ -54,53 +54,53 @@ static void join(uint8_t detail) {
 }
 
 static void leave(uint8_t detail) {
-    rulekit_leave(&g_line, seat_of(detail));
+    (void)rulekit_leave(&g_line, seat_of(detail));
 }
 
 static void hold(uint8_t detail) {
-    rulekit_hold(&g_line, seat_of(detail), seat_of(detail / SECONDS));
+    (void)rulekit_hold(&g_line, seat_of(detail), seat_of(detail / SECONDS));
 }
 
 static void open_landing(uint8_t detail) {
-    rulekit_open(&g_line, depth_of(detail));
+    (void)rulekit_open(&g_line, depth_of(detail));
 }
 
 static void land(uint8_t detail) {
     uint32_t depth = g_line.landing != 0 ? g_line.landing : depth_of(detail);
-    landline_apply(&g_line, &(landline_fact){.kind = LANDLINE_LANDED, .digest = landline_digest(&g_line, depth)});
+    (void)landline_apply(&g_line, &(landline_fact){.kind = LANDLINE_LANDED, .digest = landline_digest(&g_line, depth)});
 }
 
 static void move_main(uint8_t detail) {
-    if (detail % LANDRULE_BATCH == 0) rulekit_main_moved(&g_line, g_line.main_number + 1u);
+    if (detail % LANDRULE_BATCH == 0) (void)rulekit_main_moved(&g_line, g_line.main_number + 1u);
 }
 
 static void redden(uint8_t detail) {
-    rulekit_main_red(&g_line, detail % CHECKS, g_now);
+    (void)rulekit_main_red(&g_line, detail % CHECKS, g_now);
 }
 
 static void unmark(uint8_t detail) {
-    if (g_line.mark_count != 0) rulekit_main_green(&g_line, g_line.marks[detail % g_line.mark_count].check);
+    if (g_line.mark_count != 0) (void)rulekit_main_green(&g_line, g_line.marks[detail % g_line.mark_count].check);
 }
 
 static void start(uint8_t detail) {
-    rulekit_start(&g_line, g_line.newest_build + 1u, stack_of(detail), g_now);
+    (void)rulekit_start(&g_line, g_line.newest_build + 1u, stack_of(detail), g_now);
 }
 
 static void end(uint8_t detail) {
     uint32_t reds = detail < HALF ? 0 : detail % CHECKS;
-    rulekit_end(&g_line, row_of(detail)->number, (landline_how)(1u + detail / LANDLINE_BUILDS % LANDLINE_VOID), reds);
+    (void)rulekit_end(&g_line, row_of(detail)->number, (landline_how)(1u + detail / LANDLINE_BUILDS % LANDLINE_VOID), reds);
 }
 
 static void end_seen(uint8_t detail) {
-    rulekit_end_seen(&g_line, row_of(detail)->number, detail / HALF, detail / (HALF / 2) % 2u);
+    (void)rulekit_end_seen(&g_line, row_of(detail)->number, detail / HALF, detail / (HALF / 2) % 2u);
 }
 
 static void clear(uint8_t detail) {
-    for (uint32_t index = 0; index <= detail % LANDLINE_NAMED_REDS; index++) rulekit_clear(&g_line, row_of(detail)->number, KIT_CHECK + index);
+    for (uint32_t index = 0; index <= detail % LANDLINE_NAMED_REDS; index++) (void)rulekit_clear(&g_line, row_of(detail)->number, KIT_CHECK + index);
 }
 
 static void build_green(uint8_t detail) {
-    rulekit_green(&g_line, g_line.newest_build + 1u, stack_of(detail), g_now);
+    (void)rulekit_green(&g_line, g_line.newest_build + 1u, stack_of(detail), g_now);
 }
 
 static void pass_time(uint8_t detail) {
@@ -196,8 +196,8 @@ static landrule_build check(void) {
 static void end_running(void) {
     for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
         uint32_t number = g_line.builds[index].number;
-        rulekit_end(&g_line, number, LANDLINE_DONE, 0);
-        for (uint32_t red = 0; red < LANDLINE_NAMED_REDS; red++) rulekit_clear(&g_line, number, KIT_CHECK + red);
+        (void)rulekit_end(&g_line, number, LANDLINE_DONE, 0);
+        for (uint32_t red = 0; red < LANDLINE_NAMED_REDS; red++) (void)rulekit_clear(&g_line, number, KIT_CHECK + red);
     }
 }
 

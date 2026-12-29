@@ -16,7 +16,7 @@ static core_str_t same_str(const char *words) {
 }
 
 static void same_begin(void) {
-    core_buf_init(&same_all, same_text, sizeof same_text);
+    (void)core_buf_init(&same_all, same_text, sizeof same_text);
     same_missing = 0;
 }
 
@@ -137,7 +137,7 @@ static void t_a_page_with_everything_around_it_is_the_same(ctest_t *test) {
 static const char *same_wide_row(void) {
     static char row[SAME_ROW];
     core_buf_t out;
-    core_buf_init(&out, row, sizeof row);
+    (void)core_buf_init(&out, row, sizeof row);
     core_buf_put_str(&out, same_str("{\"id\":\"n#\",\"title\":\"Good\""));
     for (uint32_t key = 0; key < SAME_WIDE_KEYS; key++) {
         core_buf_put_str(&out, same_str(",\"a"));

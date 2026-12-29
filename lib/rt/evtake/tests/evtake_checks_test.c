@@ -29,7 +29,7 @@ static bool refused_unchanged(uint32_t len, evtake_rc expected, uint32_t record_
 }
 
 static void reseal_at(uint32_t offset, uint32_t len) {
-    rawfile_seal(sample + offset, len - offset);
+    (void)rawfile_seal(sample + offset, len - offset);
 }
 
 static void t_framing_and_sum_are_refused(ctest_t *test) {

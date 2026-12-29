@@ -181,7 +181,7 @@ static void t_contradiction_and_after_end(ctest_t *test) {
 
 static void t_sixty_five_findings_are_refused(ctest_t *test) {
     findingformkit_sample(&form);
-    core_buf_init(&sample.into, sample.bytes, sizeof sample.bytes);
+    (void)core_buf_init(&sample.into, sample.bytes, sizeof sample.bytes);
     core_buf_put_str(&sample.into, core_str_from_cstr("reading 1\nbase " FINDINGFORMKIT_BASE_HEX "\npatch " FINDINGFORMKIT_PATCH_HEX
                                                       "\nverdict repair\n"));
     for (uint32_t place = 0u; place < FINDINGFORM_MAX; place++) {
@@ -193,7 +193,7 @@ static void t_sixty_five_findings_are_refused(ctest_t *test) {
 
 static void t_exact_size_limit(ctest_t *test) {
     size_t line_len;
-    core_buf_init(&sample.into, sample.bytes, sizeof sample.bytes);
+    (void)core_buf_init(&sample.into, sample.bytes, sizeof sample.bytes);
     core_buf_put_str(&sample.into, core_str_from_cstr("reading 1\nbase " FINDINGFORMKIT_BASE_HEX "\npatch " FINDINGFORMKIT_PATCH_HEX
                                                       "\nverdict repair\n"));
     memset(long_why, 'x', FINDINGFORM_WHY_MAX);

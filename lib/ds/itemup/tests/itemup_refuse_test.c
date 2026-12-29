@@ -122,10 +122,10 @@ static void t_one_item_has_one_place(ctest_t *test) {
 
 static void t_an_agreed_thing_of_an_unknown_kind_is_refused(ctest_t *test) {
     itemup_trouble trouble = start();
-    itemup_kit_agree((itemup_agreed_kind)(ITEMUP_MOCKUP + 1), 0, false);
+    (void)itemup_kit_agree((itemup_agreed_kind)(ITEMUP_MOCKUP + 1), 0, false);
     refuses(test, &trouble, ITEMUP_WRONG_DESIGN);
     trouble = start();
-    itemup_kit_agree((itemup_agreed_kind)0, 0, false);
+    (void)itemup_kit_agree((itemup_agreed_kind)0, 0, false);
     refuses(test, &trouble, ITEMUP_WRONG_DESIGN);
 }
 
@@ -152,8 +152,8 @@ static void t_nothing_is_written_into_the_book(ctest_t *test) {
     itemup_trouble trouble = start();
     memcpy(&state, itemup_kit_book()->state, sizeof state);
     memcpy(rows, itemup_kit_book()->rows, sizeof rows);
-    itemup_kit_raise(&trouble);
-    itemup_kit_redesign(&trouble);
+    (void)itemup_kit_raise(&trouble);
+    (void)itemup_kit_redesign(&trouble);
     CHECK(test, memcmp(&state, itemup_kit_book()->state, sizeof state) == 0);
     CHECK(test, memcmp(rows, itemup_kit_book()->rows, sizeof rows) == 0);
 }

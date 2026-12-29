@@ -8,10 +8,10 @@ enum { BOTH = FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED };
 
 static void t_free_gives_back_all_of_one_owner_and_nothing_else(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_RESERVED, "a");
-    folderhold_kit_take(2, FOLDERHOLD_RESERVED, "b");
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "c");
-    folderhold_kit_take(3, FOLDERHOLD_RESERVED, "d");
+    (void)folderhold_kit_take(1, FOLDERHOLD_RESERVED, "a");
+    (void)folderhold_kit_take(2, FOLDERHOLD_RESERVED, "b");
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "c");
+    (void)folderhold_kit_take(3, FOLDERHOLD_RESERVED, "d");
     CHECK_EQ_U64(test, folderhold_kit_free(book, 1), 2);
     folderhold_kit_remember();
     CHECK_EQ_U64(test, book->count, 2);
@@ -27,14 +27,14 @@ static void t_free_gives_back_all_of_one_owner_and_nothing_else(ctest_t *test) {
 static void t_a_freed_book_is_the_empty_book(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
     folderhold_kit_remember();
-    folderhold_kit_many(1, FOLDERHOLD_RESERVED, "lib", FOLDERHOLD_PATHS_MOST);
+    (void)folderhold_kit_many(1, FOLDERHOLD_RESERVED, "lib", FOLDERHOLD_PATHS_MOST);
     CHECK_EQ_U64(test, folderhold_kit_free(book, 1), FOLDERHOLD_PATHS_MOST);
     CHECK(test, folderhold_kit_unchanged());
 }
 
 static void t_reserved_and_expected_by_one_owner(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib");
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib");
     folderhold_kit_remember();
     CHECK_EQ_U64(test, folderhold_kit_take(1, FOLDERHOLD_RESERVED, "lib").rc, FOLDERHOLD_TAKEN);
     CHECK_EQ_U64(test, book->count, 1);
@@ -48,7 +48,7 @@ static void t_reserved_and_expected_by_one_owner(ctest_t *test) {
 
 static void t_freeing_the_expected_one_leaves_the_reserved_one(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_RESERVED, "lib");
+    (void)folderhold_kit_take(1, FOLDERHOLD_RESERVED, "lib");
     folderhold_kit_remember();
     CHECK_EQ_U64(test, folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "lib").rc, FOLDERHOLD_TAKEN);
     CHECK_EQ_U64(test, folderhold_kit_free_kind(book, 1, FOLDERHOLD_EXPECTED), 1);
@@ -58,9 +58,9 @@ static void t_freeing_the_expected_one_leaves_the_reserved_one(ctest_t *test) {
 
 static void t_one_kind_is_freed_of_one_owner_alone(ctest_t *test) {
     folderhold *book = folderhold_kit_begin();
-    folderhold_kit_take(1, FOLDERHOLD_RESERVED, "a");
-    folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "b");
-    folderhold_kit_take(2, FOLDERHOLD_RESERVED, "c");
+    (void)folderhold_kit_take(1, FOLDERHOLD_RESERVED, "a");
+    (void)folderhold_kit_take(1, FOLDERHOLD_EXPECTED, "b");
+    (void)folderhold_kit_take(2, FOLDERHOLD_RESERVED, "c");
     CHECK_EQ_U64(test, folderhold_kit_free_kind(book, 1, FOLDERHOLD_RESERVED), 1);
     folderhold_kit_remember();
     CHECK_EQ_U64(test, book->count, 2);

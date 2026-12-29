@@ -96,7 +96,7 @@ static void t_a_warning_about_two_machines_begins_only_with_both(ctest_t *test) 
         begin(test);
         put_row(&line);
         core_str_t behind = expect_once(test);
-        resilience_kit_next(&behind, "|");
+        (void)resilience_kit_next(&behind, "|");
         core_str_t begins = resilience_kit_next(&behind, "|");
         CHECK_EQ_STR(test, core_str_find(begins, core_str_from_cstr("with `into` above 0")) != CORE_NPOS ? core_buf_cstr(&made) : "begins without a machine",
                      core_buf_cstr(&made));

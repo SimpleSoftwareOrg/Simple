@@ -76,7 +76,7 @@ static void draw_ticks(uint64_t asked_ms) {
 static void draw_plan(void) {
     uint64_t asked_ms = 0;
     uint32_t machines = 1u + draw(2);
-    placesim_kit_begin();
+    (void)placesim_kit_begin();
     memset(g_meta, 0, sizeof g_meta);
     memset(g_ticks, 0, sizeof g_ticks);
     for (uint32_t index = 0; index < RANDOM_JOBS; index++) {

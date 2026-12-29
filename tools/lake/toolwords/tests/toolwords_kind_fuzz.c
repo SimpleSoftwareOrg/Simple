@@ -62,8 +62,8 @@ static void check_matches_base(core_str_t kind, core_str_t command) {
     core_buf_t base;
     core_str_t part;
     core_str_t rest;
-    core_buf_init(&stripped, stripped_text, sizeof stripped_text);
-    core_buf_init(&base, base_text, sizeof base_text);
+    (void)core_buf_init(&stripped, stripped_text, sizeof stripped_text);
+    (void)core_buf_init(&base, base_text, sizeof base_text);
     if (core_str_starts_with(kind, sleep_mark)) {
         core_buf_put_str(&stripped, sleep_mark);
         kind.ptr += sleep_mark.len;
@@ -94,7 +94,7 @@ static void check_kind(core_str_t command) {
 static core_str_t build_text(const uint8_t *data, size_t size) {
     core_buf_t text;
     size_t index;
-    core_buf_init(&text, fuzz_text, sizeof fuzz_text);
+    (void)core_buf_init(&text, fuzz_text, sizeof fuzz_text);
     for (index = 0; index < size; index++) {
         core_buf_put_str(&text, core_str_from_cstr(fuzz_parts[data[index] % (sizeof fuzz_parts / sizeof fuzz_parts[0])]));
     }

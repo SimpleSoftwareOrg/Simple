@@ -34,7 +34,7 @@ static void expect_name(const char *name) {
 static void expect_catalog(const ev_catalog *catalog, uint16_t scope) {
     uint8_t head[EVCAT_HASH_BYTES];
     memset(head, 0, sizeof head);
-    evcat_head(catalog, catalog->entry_count, head);
+    (void)evcat_head(catalog, catalog->entry_count, head);
     expect_bytes(scope, 2);
     expect_bytes(0, 2);
     expect_bytes(catalog->entry_count, 4);

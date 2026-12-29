@@ -41,7 +41,7 @@ static bool lead_seed_one(const char *name, uint8_t status, bool with_shift, con
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     venue_calendar_content_entry *content = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     content = night_kit_add_content(1);
     night_kit_add_ticket(content, "Door", 1200, 0);
     night_kit_set_djs(content, "DJ Pine");
@@ -73,8 +73,8 @@ static void t_two_events_each_name_once_and_shift_at_second(ctest_t *test) {
     night_kit_shift_spec shift = {2, NIGHT_KIT_POS_HOST, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&first);
-    night_kit_add_event(&second);
+    (void)night_kit_add_event(&first);
+    (void)night_kit_add_event(&second);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
@@ -110,7 +110,7 @@ static void t_empty_night_omits_same_calm_and_keeps_next(ctest_t *test) {
     CHECK(test, night_kit_json_has(json, "\"text\":\"No event tonight.\""));
     CHECK(test, night_kit_json_has(json, "\"calm\":[]"));
     CHECK(test, night_kit_json_has(json, "\"open_rows\":[]"));
-    night_kit_add_event(&later);
+    (void)night_kit_add_event(&later);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
     CHECK(test, night_kit_json_has(json, "Next: Cedar Night, Tomorrow, Sat 5 Dec."));
@@ -165,7 +165,7 @@ static void t_gone_shift_never_says_no_work(ctest_t *test) {
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     const char *json = NULL;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&shift);
     night_kit_drop_cal_event(1);
     lead_running.bytes = 0;
@@ -250,7 +250,7 @@ static void t_more_counts_events_that_did_not_fit(ctest_t *test) {
         char name[16];
         (void)snprintf(name, sizeof name, "Stage %u", number);
         night_kit_event_spec event = {number, "2026-12-04 22:00:00", "2026-12-05 05:00:00", name, 1, 0, {0}};
-        night_kit_add_event(&event);
+        (void)night_kit_add_event(&event);
     }
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));

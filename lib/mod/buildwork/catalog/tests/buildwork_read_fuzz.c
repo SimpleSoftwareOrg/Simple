@@ -45,7 +45,7 @@ static void check_asked(void) {
     memcpy(&asked, record.bytes, sizeof asked);
     ev_bytes text = behind(sizeof asked, 0);
     require(core_buf_init(&scratch, work_room, sizeof work_room));
-    buildwork_text_fits(&asked, (core_str_t){(const char *)text.bytes, text.len}, &scratch);
+    (void)buildwork_text_fits(&asked, (core_str_t){(const char *)text.bytes, text.len}, &scratch);
     if (!buildwork_asked_sound(&asked)) return;
     bool of_workspace = record.bytes[WHY_AT] <= 4 || record.bytes[WHY_AT] == 6;
     require((number_at(WORKSPACE_AT, 8) != 0) == of_workspace);
@@ -136,7 +136,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         take_any(data + 2, size - 2, data[1] % BUILDWORK_KIT_ENTRIES);
     }
     if (evcat_layout(buildwork_library.entries[record.entry], record.bytes, record.length) != EVCAT_VALID) return 0;
-    buildwork_kit_is_sound(&record);
+    (void)buildwork_kit_is_sound(&record);
     if (record.entry == BUILDWORK_KIT_ASKED) check_asked();
     if (record.entry == BUILDWORK_KIT_ANSWERED) check_answered();
     if (record.entry == BUILDWORK_KIT_PROOF_ASKED) check_proof();

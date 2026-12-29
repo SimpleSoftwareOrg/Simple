@@ -12,8 +12,8 @@ static void refused(ctest_t *test, itembook_rc answer, itembook_rc wanted) {
 }
 
 static void open_roots(uint64_t count) {
-    itembook_kit_begin(KIT_FEW);
-    for (uint64_t seq = 1; seq <= count; seq++) itembook_kit_open(seq, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    for (uint64_t seq = 1; seq <= count; seq++) (void)itembook_kit_open(seq, 0);
 }
 
 static void t_two_reasons_are_one_pair(ctest_t *test) {
@@ -30,8 +30,8 @@ static void t_two_reasons_are_one_pair(ctest_t *test) {
 
 static void t_it_is_free_when_the_last_reason_goes(ctest_t *test) {
     open_roots(2);
-    itembook_kit_wait_why(1, 2, KIT_WHY);
-    itembook_kit_wait_why(1, 2, FOLDER);
+    (void)itembook_kit_wait_why(1, 2, KIT_WHY);
+    (void)itembook_kit_wait_why(1, 2, FOLDER);
     itembook_kit_remember();
     refused(test, itembook_kit_free_why(1, 2, SKELETON), ITEMBOOK_DOES_NOT_WAIT);
     CHECK_EQ_U64(test, itembook_kit_free_why(1, 2, FOLDER), ITEMBOOK_APPLIED);
@@ -61,7 +61,7 @@ static void t_a_pair_holds_16_reasons(ctest_t *test) {
 
 static void t_a_reason_outside_1_to_16_is_refused(ctest_t *test) {
     open_roots(2);
-    itembook_kit_wait(1, 2);
+    (void)itembook_kit_wait(1, 2);
     itembook_kit_remember();
     refused(test, itembook_kit_wait_why(1, 2, 0), ITEMBOOK_UNKNOWN_VALUE);
     refused(test, itembook_kit_wait_why(1, 2, ITEMBOOK_WHY_MOST + 1), ITEMBOOK_UNKNOWN_VALUE);
@@ -72,15 +72,15 @@ static void t_a_reason_outside_1_to_16_is_refused(ctest_t *test) {
 
 static void t_each_pair_keeps_its_own_reasons(ctest_t *test) {
     open_roots(5);
-    itembook_kit_wait_why(1, 5, 5);
-    itembook_kit_wait_why(1, 3, 1);
-    itembook_kit_wait_why(1, 4, 4);
-    itembook_kit_wait_why(1, 2, 2);
-    itembook_kit_wait_why(1, 3, ITEMBOOK_WHY_MOST);
-    itembook_kit_free_why(1, 2, 2);
+    (void)itembook_kit_wait_why(1, 5, 5);
+    (void)itembook_kit_wait_why(1, 3, 1);
+    (void)itembook_kit_wait_why(1, 4, 4);
+    (void)itembook_kit_wait_why(1, 2, 2);
+    (void)itembook_kit_wait_why(1, 3, ITEMBOOK_WHY_MOST);
+    (void)itembook_kit_free_why(1, 2, 2);
     CHECK_EQ_U64(test, itembook_kit_why(1, 3), 0x8001);
     CHECK_EQ_U64(test, itembook_kit_why(1, 4), 0x8);
-    itembook_kit_close(4);
+    (void)itembook_kit_close(4);
     CHECK_EQ_U64(test, itembook_kit_why(1, 3), 0x8001);
     CHECK_EQ_U64(test, itembook_kit_why(1, 4), 0);
     CHECK_EQ_U64(test, itembook_kit_why(1, 5), 0x10);
@@ -88,12 +88,12 @@ static void t_each_pair_keeps_its_own_reasons(ctest_t *test) {
 
 static void t_a_close_ends_all_reasons_of_a_pair(ctest_t *test) {
     open_roots(3);
-    itembook_kit_wait_why(1, 2, KIT_WHY);
-    itembook_kit_wait_why(1, 2, FOLDER);
-    itembook_kit_double(2, 3);
+    (void)itembook_kit_wait_why(1, 2, KIT_WHY);
+    (void)itembook_kit_wait_why(1, 2, FOLDER);
+    (void)itembook_kit_double(2, 3);
     CHECK_EQ_U64(test, itembook_kit_why(1, 3), KIT_BY_DOUBLE);
-    itembook_kit_wait_why(1, 3, FOLDER);
-    itembook_kit_close(3);
+    (void)itembook_kit_wait_why(1, 3, FOLDER);
+    (void)itembook_kit_close(3);
     CHECK(test, !itembook_kit_waits(1));
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), 0);
 }

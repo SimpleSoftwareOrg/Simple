@@ -85,7 +85,7 @@ static void t_a_body_writes_only_under_its_own_names(ctest_t *test) {
 static const char *body_ask(uint32_t bytes) {
     static char words[60000];
     core_buf_t out;
-    core_buf_init(&out, words, sizeof words);
+    (void)core_buf_init(&out, words, sizeof words);
     core_buf_put_str(&out, core_str_from_cstr("{\"asked\":{\"rows\":[{\"text\":\""));
     for (uint32_t index = 0; index < bytes; index++) core_buf_put_char(&out, 'a');
     core_buf_put_str(&out, core_str_from_cstr("\"}]}}"));
@@ -110,7 +110,7 @@ static void t_a_body_with_a_text_too_long_leaves_the_page(ctest_t *test) {
 static void t_a_body_too_heavy_leaves_the_page(ctest_t *test) {
     static char data[40000];
     core_buf_t out;
-    core_buf_init(&out, data, sizeof data);
+    (void)core_buf_init(&out, data, sizeof data);
     core_buf_put_str(&out, core_str_from_cstr("{\"asked\":{\"rows\":["));
     for (uint32_t index = 0; index < 1001; index++) core_buf_put_str(&out, core_str_from_cstr(index == 0 ? "1" : ",1"));
     core_buf_put_str(&out, core_str_from_cstr("]}}"));
@@ -129,7 +129,7 @@ static body_end body_ended(const char *parts, const char *data) {
 static body_end body_of_values(uint32_t count) {
     static char data[8192];
     core_buf_t out;
-    core_buf_init(&out, data, sizeof data);
+    (void)core_buf_init(&out, data, sizeof data);
     core_buf_put_str(&out, core_str_from_cstr("{\"asked\":{\"rows\":[1"));
     for (uint32_t index = 1; index < count; index++) core_buf_put_str(&out, core_str_from_cstr(",1"));
     core_buf_put_str(&out, core_str_from_cstr("]}}"));
@@ -139,7 +139,7 @@ static body_end body_of_values(uint32_t count) {
 static body_end body_of_parts(uint32_t count) {
     static char parts[32768];
     core_buf_t out;
-    core_buf_init(&out, parts, sizeof parts);
+    (void)core_buf_init(&out, parts, sizeof parts);
     core_buf_put_str(&out, core_str_from_cstr("[{\"id\":\"c_body\",\"component\":\"Column\",\"children\":[]}"));
     for (uint32_t index = 1; index < count; index++) {
         core_buf_put_str(&out, core_str_from_cstr(",{\"id\":\"c_"));
@@ -177,7 +177,7 @@ static void t_a_page_has_blocks_or_a_body_never_both(ctest_t *test) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[BLOCKPAGE_SCRATCH_BYTES];
     core_arena_t scratch;
     blockpage_body body = {.parts = core_str_from_cstr(body_with("")), .data = core_str_from_cstr("{}")};
-    core_arena_init(&scratch, bytes, sizeof bytes);
+    (void)core_arena_init(&scratch, bytes, sizeof bytes);
     blockpage_kit *kit = blockpage_kit_begin(1);
     CHECK(test, blockpage_open(blockpage_kit_build(), &kit->page) && !blockpage_finished(blockpage_kit_build(), &body, &scratch));
     kit->page.block_count = 0;

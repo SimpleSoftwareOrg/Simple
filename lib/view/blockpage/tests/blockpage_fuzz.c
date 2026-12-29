@@ -19,8 +19,8 @@ static void fuzz_page(core_str_t parts, core_str_t data, core_str_t route) {
     screenframe_room room;
     page = (blockpage_page){.title = {"Page", 4}, .person = {"Ash", 3}, .route = route};
     blockpage_body body = {.parts = parts, .data = data};
-    core_arena_init(&arena, bytes, sizeof bytes);
-    core_buf_init(&lines, written, sizeof written);
+    (void)core_arena_init(&arena, bytes, sizeof bytes);
+    (void)core_buf_init(&lines, written, sizeof written);
     if (!blockpage_open(&build, &page)) page.route = core_str_from_cstr("/");
     fuzz_require(blockpage_open(&build, &page));
     if (!blockpage_finished(&build, &body, &arena)) fuzz_require(build.said != NULL);
@@ -57,8 +57,8 @@ static void fuzz_blocks(const uint8_t *drawn, size_t size) {
     uint32_t count = (uint32_t)(size < BLOCKPAGE_BLOCKS ? size : BLOCKPAGE_BLOCKS);
     page = (blockpage_page){.title = {"Page", 4}, .person = {"Ash", 3}, .route = {"/", 1}, .block_count = count, .wide = drawn[0] * 8U,
                            .pair = (drawn[0] & 1) != 0};
-    core_arena_init(&arena, bytes, sizeof bytes);
-    core_buf_init(&lines, written, sizeof written);
+    (void)core_arena_init(&arena, bytes, sizeof bytes);
+    (void)core_buf_init(&lines, written, sizeof written);
     fuzz_require(blockpage_open(&build, &page));
     for (uint32_t index = 0; index < count; index++) {
         fuzz_require(blockpage_put(&build, index, fuzz_block(drawn[index]), &arena));

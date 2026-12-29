@@ -12,8 +12,8 @@ static uint32_t new_line(uint8_t how) {
     kit_night_clear(&night);
     kit_night_event(&night, 1, 5);
     line = kit_book_line(&book, how);
-    kit_rate_said(&book, (kit_rate){.line = line, .since = KIT_NOVEMBER_FIRST, .days = KIT_EVERY_DAY, .cents = 1000});
-    kit_book_position(&book, line, KIT_NOVEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
+    (void)kit_rate_said(&book, (kit_rate){.line = line, .since = KIT_NOVEMBER_FIRST, .days = KIT_EVERY_DAY, .cents = 1000});
+    (void)kit_book_position(&book, line, KIT_NOVEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
     return line;
 }
 
@@ -45,7 +45,7 @@ static void t_the_hours_of_a_monthly_pay_are_left_out_first(ctest_t *test) {
 static void t_only_such_people_cost_a_real_nothing(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
     costs_source source;
-    kit_usual(&book, line, 5, 3);
+    (void)kit_usual(&book, line, 5, 3);
     kit_night_shift(&night, 1, 9, 4000);
     (void)say(covered(9, KIT_DECEMBER_FIRST));
     source = source_on(line, KIT_THURSDAY);

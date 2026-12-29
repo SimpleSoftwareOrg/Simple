@@ -13,7 +13,7 @@ static const json_value_t *weight_read(const char *text) {
     static _Alignas(16) unsigned char bytes[WEIGHT_ARENA_BYTES];
     static core_arena_t arena;
     const json_value_t *root = NULL;
-    core_arena_init(&arena, bytes, sizeof bytes);
+    (void)core_arena_init(&arena, bytes, sizeof bytes);
     return json_parse(&arena, core_str_from_cstr(text), NULL, &root, NULL) == JSON_OK ? root : NULL;
 }
 

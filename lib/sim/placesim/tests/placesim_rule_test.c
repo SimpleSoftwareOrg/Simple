@@ -34,11 +34,11 @@ static placerule_answer never_places(const placerule_question *question) {
 }
 
 static void two_machines_and_two_jobs(void) {
-    placesim_kit_begin();
-    placesim_kit_machine(1000, 1000);
-    placesim_kit_machine(1000, 1000);
-    placesim_kit_job(0, 1000, 1500);
-    placesim_kit_job(300, 1000, 1500);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(1000, 1000);
+    (void)placesim_kit_machine(1000, 1000);
+    (void)placesim_kit_job(0, 1000, 1500);
+    (void)placesim_kit_job(300, 1000, 1500);
 }
 
 static void t_a_rule_that_keeps_an_empty_machine_back_is_seen(ctest_t *test) {
@@ -53,8 +53,8 @@ static void t_a_rule_that_keeps_an_empty_machine_back_is_seen(ctest_t *test) {
 }
 
 static void t_a_rule_that_sees_twice_the_memory_books_above_the_size(ctest_t *test) {
-    placesim_kit_begin();
-    placesim_kit_machine(9000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(9000, 1000);
     placesim_kit_job(0, 1000, 1000)->truth.memory_kib = 600;
     placesim_kit_job(0, 1000, 1000)->truth.memory_kib = 401;
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
@@ -84,12 +84,12 @@ static void t_a_rule_that_never_places_leaves_the_jobs_waiting(ctest_t *test) {
 }
 
 static void t_a_prognosis_never_hears_of_an_end_before_it_happened(ctest_t *test) {
-    placesim_kit_begin();
-    placesim_kit_machine(9000, 1000);
-    placesim_kit_job(0, 1000, 1000);
-    placesim_kit_job(0, 2000, 2000);
-    placesim_kit_job(999, 1000, 1000);
-    placesim_kit_job(1000, 1000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(9000, 1000);
+    (void)placesim_kit_job(0, 1000, 1000);
+    (void)placesim_kit_job(0, 2000, 2000);
+    (void)placesim_kit_job(999, 1000, 1000);
+    (void)placesim_kit_job(1000, 1000, 1000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, placesim_kit_heard()->heard_when_asked[1], 0);
     CHECK_EQ_U64(test, placesim_kit_heard()->heard_when_asked[2], 0);
@@ -166,9 +166,9 @@ static void t_the_same_input_gives_the_same_result(ctest_t *test) {
 }
 
 static placesim_rc one_job_on(uint32_t processor_milli, uint32_t speed_milli, uint32_t run_ms) {
-    placesim_kit_begin();
-    placesim_kit_machine(processor_milli, speed_milli);
-    placesim_kit_job(5, run_ms, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_machine(processor_milli, speed_milli);
+    (void)placesim_kit_job(5, run_ms, 1000);
     return placesim_kit_run(&g_result);
 }
 
@@ -178,22 +178,22 @@ static void t_a_plan_outside_the_limits_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, one_job_on(1000, 99, 1000), PLACESIM_E_MACHINE);
     CHECK_EQ_U64(test, one_job_on(1000, 100001, 1000), PLACESIM_E_MACHINE);
     CHECK_EQ_U64(test, one_job_on(1000, 100, DEMAND_UNKNOWN), PLACESIM_E_JOB);
-    placesim_kit_begin();
-    placesim_kit_job(5, 1000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_job(5, 1000, 1000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
     CHECK_EQ_U64(test, g_result.never_fits, 1);
-    placesim_kit_job(4, 1000, 1000);
+    (void)placesim_kit_job(4, 1000, 1000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_E_JOB);
-    placesim_kit_begin();
-    placesim_kit_job(PLACESIM_LATEST_MS, 1000, 1000);
+    (void)placesim_kit_begin();
+    (void)placesim_kit_job(PLACESIM_LATEST_MS, 1000, 1000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
-    placesim_kit_job(PLACESIM_LATEST_MS + 1u, 1000, 1000);
+    (void)placesim_kit_job(PLACESIM_LATEST_MS + 1u, 1000, 1000);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_E_JOB);
-    placesim_kit_begin();
+    (void)placesim_kit_begin();
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
-    for (uint32_t index = 0; index < 64; index++) placesim_kit_job(5, DEMAND_LARGEST, 0);
+    for (uint32_t index = 0; index < 64; index++) (void)placesim_kit_job(5, DEMAND_LARGEST, 0);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_OK);
-    placesim_kit_job(5, 129, 0);
+    (void)placesim_kit_job(5, 129, 0);
     CHECK_EQ_U64(test, placesim_kit_run(&g_result), PLACESIM_E_JOB);
 }
 

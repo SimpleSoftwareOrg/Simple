@@ -172,7 +172,7 @@ static void unknown_account_blocks_session(ctest_t *test) {
 
 static void add_mixed_jobs(void) {
     placesim_kit_machine(2000, 1000)->held_s = 1;
-    placesim_kit_machine(2000, 500);
+    (void)placesim_kit_machine(2000, 500);
     for (uint32_t index = 0; index < 12; index++) {
         placesim_job *job = placesim_kit_job((uint64_t)index * 200u, 1000u + 700u * (index % 5u), 900u * (index % 4u));
         job->truth.memory_kib = index == 11 ? 5000u : 60u + 45u * (index % 6u);

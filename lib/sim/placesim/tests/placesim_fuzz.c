@@ -53,7 +53,7 @@ static void add_jobs(bool with_sets) {
 
 static void lay(bool with_limits) {
     static const placesim_pace unlimited = {0, 0, 0, 0};
-    placesim_moving_begin();
+    (void)placesim_moving_begin();
     for (uint32_t set = 0; set < PLACESIM_MOVING_SETS; set++) placesim_moving_set(g_input.set_kib[set]);
     for (uint32_t index = 0; index < MACHINES; index++) {
         placesim_moving_machine(with_limits ? g_input.paces[index] : unlimited)->size.space_kib = UINT16_MAX;

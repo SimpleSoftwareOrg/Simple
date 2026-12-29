@@ -44,11 +44,11 @@ static void t_a_full_table_still_counts_what_it_knows(ctest_t *test) {
 
 static void t_a_check_has_a_row_for_each_corner(ctest_t *test) {
     checkfigures_row *rows = checkfigures_kit_begin(ROWS);
-    checkfigures_kit_put_check(CHECKFIGURES_KIT_CHECK, CHECKFIGURES_KIT_CORNER);
-    checkfigures_kit_put_check(CHECKFIGURES_KIT_CHECK, UINT32_MAX);
-    checkfigures_kit_put_check(CHECKFIGURES_KIT_CHECK + 1, CHECKFIGURES_KIT_CORNER);
-    checkfigures_kit_miss();
-    checkfigures_kit_back();
+    (void)checkfigures_kit_put_check(CHECKFIGURES_KIT_CHECK, CHECKFIGURES_KIT_CORNER);
+    (void)checkfigures_kit_put_check(CHECKFIGURES_KIT_CHECK, UINT32_MAX);
+    (void)checkfigures_kit_put_check(CHECKFIGURES_KIT_CHECK + 1, CHECKFIGURES_KIT_CORNER);
+    (void)checkfigures_kit_miss();
+    (void)checkfigures_kit_back();
     CHECK_EQ_U64(test, checkfigures_count(rows, ROWS), 3);
     CHECK_EQ_U64(test, checkfigures_kit_look().misses, 1);
     CHECK_EQ_U64(test, checkfigures_kit_look().back_runs, 400);
@@ -61,7 +61,7 @@ static void t_a_check_has_a_row_for_each_corner(ctest_t *test) {
 
 static void t_a_row_answers_only_for_its_check_and_corner(ctest_t *test) {
     checkfigures_row *rows = checkfigures_kit_begin(1);
-    checkfigures_kit_put_check(FIRST, 3);
+    (void)checkfigures_kit_put_check(FIRST, 3);
     checkfigures_kit_remember();
     CHECK(test, checkfigures_find(rows, 1, FIRST, 3) == rows);
     CHECK(test, checkfigures_find(rows, 1, FIRST, 4) == NULL);
@@ -74,7 +74,7 @@ static void t_rows_stand_in_the_order_they_came(ctest_t *test) {
     checkfigures_row *rows = checkfigures_kit_begin(ROWS);
     for (uint32_t index = 0; index < ROWS; index++) {
         CHECK_EQ_U64(test, checkfigures_count(rows, ROWS), index);
-        checkfigures_kit_put_check(FIRST - index, index);
+        (void)checkfigures_kit_put_check(FIRST - index, index);
     }
     for (uint32_t index = 0; index < ROWS; index++) CHECK_EQ_U64(test, rows[index].check, FIRST - index);
 }
@@ -102,7 +102,7 @@ static void t_the_largest_table_holds_65535_rows(ctest_t *test) {
 
 static void t_nothing_is_written_outside_the_rows(ctest_t *test) {
     for (uint32_t capacity = 1; capacity <= ROWS; capacity++) {
-        checkfigures_kit_begin(capacity);
+        (void)checkfigures_kit_begin(capacity);
         fill(test, capacity);
         CHECK_EQ_U64(test, checkfigures_kit_put_check(FIRST + capacity, 0), CHECKFIGURES_FULL);
         CHECK(test, checkfigures_kit_outside_untouched());

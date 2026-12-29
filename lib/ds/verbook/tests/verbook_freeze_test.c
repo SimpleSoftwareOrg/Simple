@@ -25,12 +25,12 @@ static void refused(ctest_t *test, verbook_rc answer, verbook_rc wanted) {
 
 static void bring_into(uint32_t state) {
     g_book = verbook_kit_run(3);
-    if (state == 1) verbook_kit_take(4, 4);
-    if (state == 2) verbook_kit_back(0);
-    if (state == 3) verbook_kit_bar(3);
+    if (state == 1) (void)verbook_kit_take(4, 4);
+    if (state == 2) (void)verbook_kit_back(0);
+    if (state == 3) (void)verbook_kit_bar(3);
     if (state == 4) {
-        verbook_kit_back(0);
-        verbook_kit_take(4, 4);
+        (void)verbook_kit_back(0);
+        (void)verbook_kit_take(4, 4);
     }
 }
 
@@ -74,7 +74,7 @@ static void t_an_unsteady_safety_test_holds_new_versions_back(ctest_t *test) {
 
 static void t_each_freeze_ends_on_its_own(ctest_t *test) {
     g_book = verbook_kit_run(2);
-    for (uint32_t index = 0; index < FREEZERS; index++) verbook_freeze(g_book, g_freezers[index], VERBOOK_KIT_PERSON);
+    for (uint32_t index = 0; index < FREEZERS; index++) (void)verbook_freeze(g_book, g_freezers[index], VERBOOK_KIT_PERSON);
     for (uint32_t index = 0; index < FREEZERS; index++) {
         CHECK_EQ_U64(test, verbook_kit_take(3, 3), g_answers[index]);
         CHECK_EQ_U64(test, verbook_thaw(g_book, g_freezers[index], VERBOOK_KIT_PERSON), VERBOOK_DONE);
@@ -169,9 +169,9 @@ static void t_in_spite_of_passes_a_quiet_time_and_nothing_else(ctest_t *test) {
     CHECK_EQ_U64(test, verbook_make_current(g_book, &setup, verbook_kit_now()), VERBOOK_QUIET_TIME);
     g_book = verbook_kit_run(2);
     for (uint32_t index = 0; index < FREEZERS; index++) {
-        verbook_freeze(g_book, g_freezers[index], VERBOOK_KIT_PERSON);
+        (void)verbook_freeze(g_book, g_freezers[index], VERBOOK_KIT_PERSON);
         CHECK_EQ_U64(test, take_in_spite_of(&setup), g_answers[index]);
-        verbook_thaw(g_book, g_freezers[index], VERBOOK_KIT_PERSON);
+        (void)verbook_thaw(g_book, g_freezers[index], VERBOOK_KIT_PERSON);
     }
     CHECK_EQ_U64(test, take_in_spite_of(&setup), VERBOOK_DONE);
     CHECK_EQ_U64(test, verbook_make_current(g_book, &setup, verbook_kit_now()), VERBOOK_DONE);

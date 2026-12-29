@@ -25,7 +25,7 @@ static itembook_answer enter(uint64_t seq, const itembook_cause *cause) {
 
 static void enter_and_close(uint64_t seq, const itembook_cause *cause, uint64_t time_ms) {
     enter(seq, cause);
-    itembook_kit_close_at(seq, time_ms);
+    (void)itembook_kit_close_at(seq, time_ms);
 }
 
 static uint64_t known_at(const itembook_cause *cause, uint64_t now_ms) {
@@ -39,9 +39,9 @@ static void three_are_told_apart(ctest_t *test, const itembook_cause *first, con
     CHECK_EQ_U64(test, enter(2, second).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, enter(3, first).there.seq, 1);
     CHECK_EQ_U64(test, enter(3, second).there.seq, 2);
-    itembook_kit_close(1);
+    (void)itembook_kit_close(1);
     CHECK_EQ_U64(test, known_at(third, KIT_TIME), 0);
-    itembook_kit_close(2);
+    (void)itembook_kit_close(2);
     CHECK_EQ_U64(test, known_at(first, KIT_TIME), 1);
     CHECK_EQ_U64(test, known_at(second, KIT_TIME), 2);
     CHECK_EQ_U64(test, known_at(third, KIT_TIME), 0);
@@ -102,7 +102,7 @@ static void t_a_known_cause_says_how_it_ended(ctest_t *test) {
         itembook_close fact = {.item = {.seq = how}, .time_ms = KIT_TIME, .how = (itembook_how)how};
         enter(how, &cause);
         CHECK_EQ_U64(test, known_how(&cause), ITEMBOOK_OPEN);
-        itembook_closed(g_book, &fact);
+        (void)itembook_closed(g_book, &fact);
         CHECK_EQ_U64(test, known_how(&cause), how);
         CHECK_EQ_U64(test, known_at(&cause, KIT_TIME), how);
     }
@@ -114,7 +114,7 @@ static void t_the_open_item_and_then_the_last_close_count(ctest_t *test) {
     enter_and_close(1, &cause, KIT_TIME);
     CHECK_EQ_U64(test, enter(2, &cause).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, known_at(&cause, UINT64_MAX), 2);
-    itembook_kit_close_at(2, LATER);
+    (void)itembook_kit_close_at(2, LATER);
     CHECK_EQ_U64(test, known_at(&cause, LATER + month_ms), 2);
     CHECK_EQ_U64(test, known_at(&cause, LATER + month_ms + 1u), 0);
     CHECK_EQ_U64(test, itembook_kit_state_ended(), 1);
@@ -128,7 +128,7 @@ static void t_a_late_older_close_does_not_shorten_the_30_days(ctest_t *test) {
     CHECK_EQ_U64(test, known_at(&cause, LATER + month_ms), 1);
     CHECK_EQ_U64(test, known_at(&cause, LATER + month_ms + 1u), 0);
     CHECK_EQ_U64(test, enter(3, &cause).rc, ITEMBOOK_APPLIED);
-    itembook_kit_close_at(3, LATER);
+    (void)itembook_kit_close_at(3, LATER);
     CHECK_EQ_U64(test, known_at(&cause, LATER + month_ms), 3);
     CHECK_EQ_U64(test, itembook_kit_state_ended(), 1);
 }
@@ -139,7 +139,7 @@ static void t_an_item_without_a_cause_leaves_none(ctest_t *test) {
     CHECK_EQ_U64(test, enter(1, &none).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, enter(2, &none).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, known_at(&none, KIT_TIME), 0);
-    itembook_kit_close(1);
+    (void)itembook_kit_close(1);
     CHECK_EQ_U64(test, known_at(&none, KIT_TIME), 0);
     CHECK_EQ_U64(test, itembook_kit_state_ended(), 0);
 }
@@ -147,7 +147,7 @@ static void t_an_item_without_a_cause_leaves_none(ctest_t *test) {
 static void end_number(uint64_t number, uint64_t time_ms) {
     itembook_cause cause = {.number = number};
     enter_and_close(number, &cause, time_ms);
-    itembook_sweep(g_book, UINT64_MAX);
+    (void)itembook_sweep(g_book, UINT64_MAX);
 }
 
 static uint64_t known_number(uint64_t number) {
