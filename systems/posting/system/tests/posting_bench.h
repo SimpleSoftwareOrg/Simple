@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evstep/evstep.h"
@@ -35,6 +36,7 @@ enum {
     POSTING_BENCH_AREA_BYTES = 8388608,
     POSTING_BENCH_SCRATCH_BYTES = 524288,
     POSTING_BENCH_RECORDS_MAX = 256,
+    POSTING_BENCH_DECLARED_MAX = 64,
     POSTING_BENCH_START_UTC = 1800000000
 };
 
@@ -56,7 +58,11 @@ typedef struct posting_bench {
     uint64_t next_origin_seq;
     uint32_t tick_at_s;
     uint32_t record_count;
+    uint32_t declared_count;
+    bool leaves_rows_open;
+    unsigned char reserved[3];
     posting_bench_record records[POSTING_BENCH_RECORDS_MAX];
+    declare_row declared[POSTING_BENCH_DECLARED_MAX];
 } posting_bench;
 
 typedef struct posting_bench_part {
