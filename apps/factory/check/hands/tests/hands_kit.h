@@ -58,14 +58,14 @@ typedef struct hands_kit_log {
 
 void hands_kit_make_args(const procd_program *row, uint64_t run_id, uint32_t variant, hands_kit_args *out);
 void hands_kit_add_arg(hands_kit_args *out, const char *text);
-uint32_t hands_kit_pack_start(unsigned char *out, uint32_t cap, const hands_kit_start_spec *spec);
-bool hands_kit_log_begin(hands_kit_log *log, ports_kfs_t files, unsigned char *group, uint32_t group_cap);
-bool hands_kit_log_event(hands_kit_log *log, const hands_kit_event *item);
-bool hands_kit_log_finish(hands_kit_log *log);
-bool hands_kit_make_temp_dir(char *out, size_t cap);
-bool hands_kit_write_file(const char *path, const char *data, size_t len);
-bool hands_kit_read_stream(FILE *file, char *out, size_t cap, size_t *used);
-bool hands_kit_contains(const char *hay, size_t hay_len, const char *needle);
-bool hands_kit_add_sample(hands_list *list, const hands_kit_sample *sample);
+__attribute__((warn_unused_result)) uint32_t hands_kit_pack_start(unsigned char *out, uint32_t cap, const hands_kit_start_spec *spec);
+__attribute__((warn_unused_result)) bool hands_kit_log_begin(hands_kit_log *log, ports_kfs_t files, unsigned char *group, uint32_t group_cap);
+__attribute__((warn_unused_result)) bool hands_kit_log_event(hands_kit_log *log, const hands_kit_event *item);
+__attribute__((warn_unused_result)) bool hands_kit_log_finish(hands_kit_log *log);
+__attribute__((warn_unused_result)) bool hands_kit_make_temp_dir(char *out, size_t cap);
+__attribute__((warn_unused_result)) bool hands_kit_write_file(const char *path, const char *data, size_t len);
+__attribute__((warn_unused_result)) bool hands_kit_read_stream(FILE *file, char *out, size_t cap, size_t *used);
+__attribute__((warn_unused_result)) bool hands_kit_contains(const char *hay, size_t hay_len, const char *needle);
+__attribute__((warn_unused_result)) bool hands_kit_add_sample(hands_list *list, const hands_kit_sample *sample);
 
 #endif

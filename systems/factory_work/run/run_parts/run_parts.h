@@ -43,6 +43,6 @@ typedef struct run_screen_part {
     run_screen_live live;
 } run_screen_part;
 
-const run_screen_part *run_screen_part_at(uint32_t index);
+__attribute__((warn_unused_result)) const run_screen_part *run_screen_part_at(uint32_t index);
 
 #endif

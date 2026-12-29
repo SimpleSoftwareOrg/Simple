@@ -171,17 +171,17 @@ typedef struct loopstage_verdict {
 
 void loopstage_answer(loopstage *stage, const char *file, const loopstage_verdict *said);
 void loopstage_answer_for(loopstage *stage, int64_t run, const char *file, const loopstage_verdict *said);
-bool loopstage_step(loopstage *stage);
-bool loopstage_is_dead(loopstage *stage);
+__attribute__((warn_unused_result)) bool loopstage_step(loopstage *stage);
+__attribute__((warn_unused_result)) bool loopstage_is_dead(loopstage *stage);
 void loopstage_die_in_write(loopstage *stage, uint64_t write);
-bool loopstage_revive(loopstage *stage);
-bool loopstage_did(const loopstage *stage, const char *steps);
-loopstage_run *loopstage_find(loopstage *stage, int64_t run);
+__attribute__((warn_unused_result)) bool loopstage_revive(loopstage *stage);
+__attribute__((warn_unused_result)) bool loopstage_did(const loopstage *stage, const char *steps);
+__attribute__((warn_unused_result)) loopstage_run *loopstage_find(loopstage *stage, int64_t run);
 void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]);
 void loopstage_patch_of(int64_t run, core_buf_t *into);
-const char *loopstage_new_box(loopstage *stage, loopworld_answer *answer);
-core_str_t loopstage_say_box(loopstage *stage, const char *box, const char *command);
-bool loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
-bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
+__attribute__((warn_unused_result)) const char *loopstage_new_box(loopstage *stage, loopworld_answer *answer);
+__attribute__((warn_unused_result)) core_str_t loopstage_say_box(loopstage *stage, const char *box, const char *command);
+__attribute__((warn_unused_result)) bool loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
+__attribute__((warn_unused_result)) bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
 
 #endif

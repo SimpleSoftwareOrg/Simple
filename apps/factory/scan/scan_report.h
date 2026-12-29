@@ -25,8 +25,8 @@ typedef struct scan_room {
     char text[SCAN_REPORT_MAX];
 } scan_room;
 
-uint8_t scan_report(const scan_key *key, scan_room *room, const unsigned char *bytes, size_t len);
-bool scan_report_shown(scan_room *room, const unsigned char *bytes, size_t len);
-bool scan_is_patch(const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) uint8_t scan_report(const scan_key *key, scan_room *room, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool scan_report_shown(scan_room *room, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool scan_is_patch(const unsigned char *bytes, size_t len);
 
 #endif

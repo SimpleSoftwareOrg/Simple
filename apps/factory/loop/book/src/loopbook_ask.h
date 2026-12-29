@@ -3,10 +3,10 @@
 
 #include "apps/factory/loop/book/loopbook.h"
 
-bool loopbook_take_names(loopbook_ticket *ticket, const loopevent *event);
+__attribute__((warn_unused_result)) bool loopbook_take_names(loopbook_ticket *ticket, const loopevent *event);
 void loopbook_answers(loopbook_ticket *ticket, const loopevent *event);
-bool loopbook_beside(loopbook *book, loopbook_ticket *ticket, const loopevent *event);
-bool loopbook_kept(loopbook *book, loopbook_ticket *ticket, const loopevent *event);
-bool loopbook_taken_back(loopbook *book, loopbook_ticket *ticket, const loopevent *event);
+__attribute__((warn_unused_result)) bool loopbook_beside(loopbook *book, loopbook_ticket *ticket, const loopevent *event);
+__attribute__((warn_unused_result)) bool loopbook_kept(loopbook *book, loopbook_ticket *ticket, const loopevent *event);
+__attribute__((warn_unused_result)) bool loopbook_taken_back(loopbook *book, loopbook_ticket *ticket, const loopevent *event);
 
 #endif

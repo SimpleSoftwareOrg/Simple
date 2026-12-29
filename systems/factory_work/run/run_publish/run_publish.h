@@ -85,18 +85,18 @@ _Static_assert(sizeof(run_publish_table) == RUN_PUBLISH_TABLE_BYTES, "the publis
 
 extern const ev_module run_publish_module;
 
-run_publish_slot run_publish_fresh(const run_publish_wanted *want, uint64_t seq);
-uint32_t run_publish_index(const run_publish_table *table, uint64_t run_id);
-uint32_t run_publish_step_index(const run_publish_table *table, uint64_t step_id);
-uint32_t run_publish_asked_index(const run_publish_table *table, uint64_t step_id);
-uint32_t run_publish_store_index(const run_publish_table *table, uint64_t step_id);
-uint32_t run_publish_free_slot(const run_publish_table *table);
-uint8_t run_publish_refusal(const run_publish_table *table, const run_publish_wanted *want);
-uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited);
-uint8_t run_publish_next(const run_publish_slot *slot);
-uint8_t run_publish_flag(uint8_t step);
-bool run_publish_stores(uint8_t step);
-bool run_publish_compares(uint8_t step);
-bool run_publish_proves(uint8_t step);
+__attribute__((warn_unused_result)) run_publish_slot run_publish_fresh(const run_publish_wanted *want, uint64_t seq);
+__attribute__((warn_unused_result)) uint32_t run_publish_index(const run_publish_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_publish_step_index(const run_publish_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint32_t run_publish_asked_index(const run_publish_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint32_t run_publish_store_index(const run_publish_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint32_t run_publish_free_slot(const run_publish_table *table);
+__attribute__((warn_unused_result)) uint8_t run_publish_refusal(const run_publish_table *table, const run_publish_wanted *want);
+__attribute__((warn_unused_result)) uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited);
+__attribute__((warn_unused_result)) uint8_t run_publish_next(const run_publish_slot *slot);
+__attribute__((warn_unused_result)) uint8_t run_publish_flag(uint8_t step);
+__attribute__((warn_unused_result)) bool run_publish_stores(uint8_t step);
+__attribute__((warn_unused_result)) bool run_publish_compares(uint8_t step);
+__attribute__((warn_unused_result)) bool run_publish_proves(uint8_t step);
 
 #endif

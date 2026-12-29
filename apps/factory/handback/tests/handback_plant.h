@@ -6,7 +6,7 @@
 extern const evhost_skip_kind handback_plant_skip;
 
 void handback_plant_make(handback_plan *plan, uint64_t presses);
-uint16_t handback_plant_kind(void);
+__attribute__((warn_unused_result)) uint16_t handback_plant_kind(void);
 void handback_plant_stop(handback_plan *plan, bool held);
 void handback_plant_lift(handback_plan *plan);
 void handback_plant_reopen(handback_plan *plan);

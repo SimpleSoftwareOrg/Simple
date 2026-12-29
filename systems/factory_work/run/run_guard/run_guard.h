@@ -38,7 +38,7 @@ enum { RUN_GUARD_SCRATCH_BYTES = sizeof(patch_guard_room) };
 _Static_assert(sizeof(run_guard_slot) == 8248, "a slot is 8,248 bytes");
 _Static_assert(sizeof(run_guard_table) == 33000, "the table is 33,000 bytes");
 
-const run_guard_slot *run_guard_find(const run_guard_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) const run_guard_slot *run_guard_find(const run_guard_table *table, uint64_t run_id);
 
 extern const ev_module run_guard_module;
 

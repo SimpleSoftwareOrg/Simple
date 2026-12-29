@@ -86,13 +86,13 @@ typedef struct parts_question_of {
     uint8_t reserved[3];
 } parts_question_of;
 
-const parts_look *parts_look_of(uint8_t state);
+__attribute__((warn_unused_result)) const parts_look *parts_look_of(uint8_t state);
 
-uint32_t parts_head(panels_pen *pen, const panel_row *row, const panel_head *head);
-uint32_t parts_list(panels_pen *pen, const parts_rows *list);
-uint32_t parts_pair(panels_pen *pen, const char *part, const char *name, core_str_t value);
-uint32_t parts_figure(panels_pen *pen, const char *part, const char *name, const parts_figure_of *figure);
-uint32_t parts_button(panels_pen *pen, const char *part, const parts_button_of *button);
-uint32_t parts_question(panels_pen *pen, const parts_question_of *question);
+__attribute__((warn_unused_result)) uint32_t parts_head(panels_pen *pen, const panel_row *row, const panel_head *head);
+__attribute__((warn_unused_result)) uint32_t parts_list(panels_pen *pen, const parts_rows *list);
+__attribute__((warn_unused_result)) uint32_t parts_pair(panels_pen *pen, const char *part, const char *name, core_str_t value);
+__attribute__((warn_unused_result)) uint32_t parts_figure(panels_pen *pen, const char *part, const char *name, const parts_figure_of *figure);
+__attribute__((warn_unused_result)) uint32_t parts_button(panels_pen *pen, const char *part, const parts_button_of *button);
+__attribute__((warn_unused_result)) uint32_t parts_question(panels_pen *pen, const parts_question_of *question);
 
 #endif
