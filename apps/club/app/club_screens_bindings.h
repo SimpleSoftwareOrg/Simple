@@ -1,0 +1,8 @@
+#ifndef APPS_CLUB_APP_CLUB_SCREENS_BINDINGS_H
+#define APPS_CLUB_APP_CLUB_SCREENS_BINDINGS_H
+
+    {.system = CLUB_SCREENS, .kind = SCREENS_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_SCREENS, .kind = SCREENS_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_SCREENS, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+
+#endif

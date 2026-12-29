@@ -11,6 +11,16 @@
       },
       "required": ["value"]
     },
+    "Entry": {
+      "properties": {
+        "value": {"$ref": "common_types.json#/$defs/DynamicNumber"},
+        "wrong": {"$ref": "common_types.json#/$defs/DynamicString"},
+        "code": {"type": "string"},
+        "word": {"type": "string"},
+        "many": {"type": "integer"}
+      },
+      "required": ["value"]
+    },
     "Twin": {"properties": {}}
   }
 }

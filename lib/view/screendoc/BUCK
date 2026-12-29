@@ -12,6 +12,7 @@ c_library(
         "src/screendoc_count.c",
         "src/screendoc_counted.c",
         "src/screendoc_expression.c",
+        "src/screendoc_field.c",
         "src/screendoc_forms.c",
         "src/screendoc_functions.c",
         "src/screendoc_judge.c",
@@ -29,6 +30,7 @@ c_library(
         "src/screendoc_target.c",
         "src/screendoc_tree.c",
         "src/screendoc_value.c",
+        "src/screendoc_takes.c",
         "src/screendoc_verbatim.c",
         "src/screendoc_walk.c",
     ],
@@ -92,6 +94,8 @@ c_test(
 )
 
 c_test(name = "screendoc_refusals_test", srcs = ["tests/screendoc_refusals_test.c"], deps = [":kit", ":today_json", ":week_json", ":channels_json"])
+
+c_test(name = "screendoc_fields_test", srcs = ["tests/screendoc_fields_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_address_test", srcs = ["tests/screendoc_address_test.c"], deps = [":kit"])
 

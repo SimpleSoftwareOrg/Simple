@@ -18,7 +18,10 @@ typedef enum {
     SCREENPARTS_NUMBER,
     SCREENPARTS_FLAG,
     SCREENPARTS_DAY,
-    SCREENPARTS_SHOWN
+    SCREENPARTS_SHOWN,
+    SCREENPARTS_FIELD,
+    SCREENPARTS_FAULT,
+    SCREENPARTS_WRITTEN
 } screenparts_kind;
 
 typedef struct screenparts_job {

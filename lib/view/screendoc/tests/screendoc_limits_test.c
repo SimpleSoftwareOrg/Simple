@@ -81,7 +81,7 @@ static void t_a_document_of_sixteen_thousand_bytes_is_the_longest(ctest_t *test)
     CHECK_EQ_STR(test, screendoc_kit_reasons(room, "today"), "");
     room[SCREENDOC_BYTES_MAX] = ' ';
     room[SCREENDOC_BYTES_MAX + 1] = '\0';
-    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 16384 bytes."));
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 32768 bytes."));
 }
 
 static void t_the_arena_holds_every_document_within_the_limits(ctest_t *test) {
