@@ -12,7 +12,7 @@ static void mark_sends_out(drafting_state *data, const drafting_post *post) {
 
 static bool is_past_asking(const drafting_post *post, posting_event_fact_kind kind) {
     if (kind == POSTING_EVENT_IMAGES || (post->event_known == 0 && post->made_seq != 0)) return false;
-    return post->state == EDITORIAL_POST_STALE_STATE;
+    return post->state == EDITORIAL_POST_STALE_STATE || post->state == EDITORIAL_POST_REJECTED_STATE;
 }
 
 void drafting_note_change(drafting_state *data, const drafting_event *event, posting_event_fact_kind kind, uint64_t before) {
