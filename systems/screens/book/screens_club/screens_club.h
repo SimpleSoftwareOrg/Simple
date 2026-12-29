@@ -11,7 +11,16 @@
 typedef bool (*screens_check_fn)(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why);
 typedef bool (*screens_standard_fn)(uint8_t kind, core_str_t name, core_str_t *text);
 typedef bool (*screens_standard_at_fn)(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text);
-typedef bool (*screens_address_fn)(uint8_t kind, core_str_t name, core_str_t text, uint32_t number, core_buf_t *out);
+
+typedef struct screens_look {
+    core_str_t name;
+    core_str_t text;
+    uint32_t number;
+    uint8_t kind;
+    uint8_t reserved[3];
+} screens_look;
+
+typedef bool (*screens_address_fn)(const screens_look *look, core_buf_t *out);
 
 typedef struct screens_club {
     screens_check_fn check;

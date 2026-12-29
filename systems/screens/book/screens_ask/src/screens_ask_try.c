@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 typedef struct try_ask {
     screenbook_name name;
@@ -87,7 +86,8 @@ static void tell(const screens_ask_run *run, const try_ask *ask) {
     screens_ask_say(run, " of the ");
     screens_ask_thing(run, &ask->name);
     screens_ask_say(run, " is stored. Look at it: ");
-    if (!screens_of_the_club.address(ask->name.kind, ask->name.name, ask->text, number, run->text)) screens_ask_say(run, "(no address)");
+    const screens_look look = {.name = ask->name.name, .text = ask->text, .number = number, .kind = ask->name.kind};
+    screens_ask_address(run, &look);
     screens_ask_say(run, "\nOnly the owners can see it there. For everybody else ");
     if (ask->stands.stored || ask->stands.built_in) {
         screens_ask_standing(run, ask->stands.number);

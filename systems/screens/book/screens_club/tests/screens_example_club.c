@@ -51,12 +51,11 @@ static bool example_check(uint8_t kind, core_str_t name, core_str_t text, core_b
     return false;
 }
 
-static bool example_address(uint8_t kind, core_str_t name, core_str_t text, uint32_t number, core_buf_t *out) {
-    (void)text;
-    core_buf_put_str(out, core_str_from_cstr(kind == EXAMPLE_PAGE ? "/try/page/" : "/try/block/"));
-    core_buf_put_str(out, name);
+static bool example_address(const screens_look *look, core_buf_t *out) {
+    core_buf_put_str(out, core_str_from_cstr(look->kind == EXAMPLE_PAGE ? "/try/page/" : "/try/block/"));
+    core_buf_put_str(out, look->name);
     core_buf_put_str(out, core_str_from_cstr("?try="));
-    core_buf_put_u64(out, number);
+    core_buf_put_u64(out, look->number);
     return true;
 }
 

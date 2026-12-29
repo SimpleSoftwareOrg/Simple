@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 enum { WHY_SHOWN = 72, NEXT_BYTES = 0x80, NEXT_MASK = 0xC0 };
 
@@ -76,7 +75,8 @@ static void put_try(const screens_ask_run *run, const screenbook_found *found) {
     screens_ask_say(run, " | ");
     put_short(run, found->reason);
     screens_ask_say(run, " | ");
-    if (!screens_of_the_club.address(name.kind, name.name, found->text, found->number, run->text)) screens_ask_say(run, "(no address)");
+    const screens_look look = {.name = name.name, .text = found->text, .number = found->number, .kind = name.kind};
+    screens_ask_address(run, &look);
 }
 
 static void put_tries(const screens_ask_run *run, uint8_t kind) {

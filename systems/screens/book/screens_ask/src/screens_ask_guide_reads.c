@@ -1,7 +1,6 @@
 #include <stdint.h>
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 static const char *argument_words(uint8_t kind) {
     static const char *const words[] = {[SCREENDOC_ARGUMENT_NUMBER] = "number ", [SCREENDOC_ARGUMENT_NIGHT] = "a night such as 2026-12-31",

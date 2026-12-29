@@ -8,6 +8,7 @@
 #include "lib/view/args/args.h"
 #include "systems/screens/book/catalog/screens_catalog.h"
 #include "systems/screens/book/screens_ask/screens_ask.h"
+#include "systems/screens/book/screens_club/screens_club.h"
 #include "systems/screens/book/screens_people/screens_people.h"
 
 typedef struct screens_ask_run {
@@ -67,6 +68,7 @@ void screens_ask_person(const screens_ask_run *run, uint32_t person, uint8_t doe
 void screens_ask_day(const screens_ask_run *run, int64_t when_us);
 void screens_ask_thing(const screens_ask_run *run, const screenbook_name *name);
 void screens_ask_reason(const screens_ask_run *run, core_str_t reason);
+void screens_ask_address(const screens_ask_run *run, const screens_look *look);
 void screens_ask_standing(const screens_ask_run *run, uint32_t number);
 
 void screens_ask_known(screens_ask_run *run, const char *const *names, uint8_t count);

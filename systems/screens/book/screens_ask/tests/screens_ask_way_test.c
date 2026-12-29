@@ -44,10 +44,17 @@ static void t_an_outdated_change_is_refused(ctest_t *test) {
                  "Show that, put your change into it and try again. Nothing changed.");
     CHECK(test, bench_failed() && bench_outputs() == 1u);
     CHECK(test, bench_refused(SCREENS_TOOL_TRY, try_month, "made_from does not say this number"));
+    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
+}
+
+static void t_a_look_that_is_outdated_is_refused(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
+    CHECK(test, bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
     CHECK(test, bench_done(SCREENS_TOOL_TRY, again_month, ""));
     CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":3,\"confirm\":true,\"seen\":0}", "Look again without confirm."));
     CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":3,\"confirm\":true}", "confirm needs seen"));
-    CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
     CHECK(test, bench_refused(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"month\",\"seen\":7}", "Refused: not the newest state."));
     CHECK_EQ_U64(test, bench_current(SCREENBOOK_BLOCK, "month"), 1);
 }
@@ -104,6 +111,7 @@ static void t_history_and_drop(ctest_t *test) {
 
 CTEST_SUITE("screens_ask_way", {"try_look_keep_undo", t_try_look_keep_undo},
             {"an_outdated_change_is_refused", t_an_outdated_change_is_refused},
+            {"a_look_that_is_outdated_is_refused", t_a_look_that_is_outdated_is_refused},
             {"only_an_owners_press_keeps_a_new_page", t_only_an_owners_press_keeps_a_new_page},
             {"a_page_look_is_no_press", t_a_page_look_is_no_press},
             {"a_fault_is_told_and_nothing_is_stored", t_a_fault_is_told_and_nothing_is_stored},

@@ -4,7 +4,6 @@
 
 #include "lib/mod/press/catalog/press_catalog.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 static const uint64_t PRINT_START = UINT64_C(14695981039346656037);
 static const uint64_t PRINT_TIMES = UINT64_C(1099511628211);

@@ -40,7 +40,7 @@ static bool bench_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs, .input_count = 1};
     static evwire_report report;
     evtest_rc rc = evtest_kit_open(&kit, &config, &extra, &report);
-    if (rc != EVTEST_OK) { __builtin_printf("DEBUG open %d finding %d kind %u other %u bytes %llu limit %llu catalog %d inst %u\n", (int)rc, (int)report.finding, report.kind, report.other, (unsigned long long)report.bytes, (unsigned long long)report.limit, (int)report.catalog.finding, report.instance); __builtin_trap(); }
+    if (rc != EVTEST_OK) { __builtin_printf("DEBUG open %d finding %d kind %u other %u bytes %llu limit %llu catalog %d inst %u\n", (int)rc, (int)report.finding, report.kind, report.other, (unsigned long long)report.bytes, (unsigned long long)report.limit, 0, report.instance); __builtin_trap(); }
     return true;
 }
 

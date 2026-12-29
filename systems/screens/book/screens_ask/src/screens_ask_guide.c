@@ -3,7 +3,6 @@
 
 #include "lib/view/screendoc/kinds/screendoc_kinds.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 static const char guide_way[] =
     "The screens are configuration. A page is a list of blocks at an address; a block shows what one to three reads give. Both are JSON "
