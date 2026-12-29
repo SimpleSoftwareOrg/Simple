@@ -326,8 +326,8 @@ static void t_bad_asks_are_refused(ctest_t *test) {
     CHECK_EQ_STR(test, door(book, INT64_MIN), "not written");
 }
 
-static int64_t fact(const char *json, const char *name) {
-    const char *found = strstr(json, name);
+static int64_t fact(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
     return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
 }
 

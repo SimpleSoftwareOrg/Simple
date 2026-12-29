@@ -30,6 +30,7 @@ typedef struct plan_room {
     char night[WORDS_DATE_BYTES];
     char month[WORDS_MONTH_BYTES + 1];
     char owners[BLOCKPAGE_OWNERS_BYTES];
+    bool page_replaced;
 } plan_room;
 
 pageblocks_rules clubd_plan_rules = {.documents = &club_documents, .needs = &front_needs,
@@ -170,7 +171,8 @@ static uint32_t plan_homes_page(const char *page, const clubd_try *tried) {
     screenfile_desk desk;
     clubd_choice choice = plan_choice_of(page, tried);
     clubd_screens_desk(&desk, &room, &scratch);
-    const screenfile_page *found = clubd_plan_document(&desk, &choice, core_str_from_cstr(page));
+    bool replaced = false;
+    const screenfile_page *found = clubd_plan_document(&desk, &choice, core_str_from_cstr(page), &replaced);
     if (tried->given && tried->kind == SCREENBOOK_BLOCK) homes |= plan_homes_block(&desk, tried, tried->found.name);
     for (uint32_t index = 0; found != NULL && index < found->entry_count; index++) {
         homes |= plan_homes_block(&desk, tried, core_str_from_cstr(found->entries[index].block));
@@ -192,12 +194,12 @@ uint32_t clubd_plan_homes_at(core_str_t address, const clubd_try *tried) {
     return plan_homes_page(core_buf_cstr(&out), tried);
 }
 
-bool clubd_plan_tried(const clubd_plan_facts *facts, const pageblocks_ask *ask, const pageblocks_plan *plan, pageaddress *address) {
+bool clubd_plan_tried(const clubd_plan_facts *facts, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const screenfile_desk desk = {.program = clubd_program(), .room = plan->room, .scratch = plan->scratch};
     if (!facts->tried.given || facts->tried.kind != SCREENBOOK_PAGE) return false;
     const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = facts->tried.found.name, .text = facts->tried.found.text});
     if (page == NULL || clubd_plan_row(page->address.name) != NULL) return false;
-    return pageaddress_read(&page->address, 1, ask->address, address);
+    return pageaddress_read(&page->address, 1, ask->address, &plan->address);
 }
 
 static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {
@@ -349,7 +351,7 @@ static void plan_begin(const clubd_plan_facts *facts, const may_person *person, 
 static bool plan_blocks(const clubd_plan_facts *facts, const screenfile_page *page, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const may_person *person = clubd_plan_asker(ask->asking);
     const clubd_blocks_ask asked = {.facts = facts, .asking = ask->asking, .page = page, .choice = plan_choice_of(page->address.name, &facts->tried),
-                                    .outside = plan_links(facts, person, &plan->page)};
+                                    .outside = plan_links(facts, person, &plan->page), .page_replaced = plan_now.page_replaced};
     if (!clubd_plan_blocks(&asked, plan, &plan_now.blocks)) return false;
     if ((person->flags & MAY_IS_OWNER) == 0 || facts->viewer) return true;
     for (uint32_t index = 0; index < plan_now.blocks.note_count; index++) plan_note(&plan->page, &plan_now.blocks.notes[index]);
@@ -368,7 +370,7 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     plan_begin(facts, person, ask, &plan->page);
     if (address == NULL || clubd_plan_page_off(address->row->name) || !plan_opens(ask->asking, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     const clubd_choice choice = plan_choice_of(address->row->name, &facts->tried);
-    const screenfile_page *page = clubd_plan_document(&desk, &choice, core_str_from_cstr(address->row->name));
+    const screenfile_page *page = clubd_plan_document(&desk, &choice, core_str_from_cstr(address->row->name), &plan_now.page_replaced);
     if (page == NULL || !clubd_plan_sees(ask->asking, &page->need) || !plan_day(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(page, ask, day);

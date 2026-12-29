@@ -14,7 +14,7 @@ no club: the caller gives the table of blocks, the one table of rights, the addr
 
 | Step | Does |
 |---|---|
-| plan | reads the address, calls `plan`, decides **every** right |
+| plan | reads the address, calls `plan`, decides **every** right. For an address that no row has, `plan` may give a row of its own in `plan->address` (a page that is only tried); without one there is no page |
 | one for each source that is open | asks `read` once, or takes the answer the last read gave to the same question; keeps the rows as JSON |
 | one for each block | writes the block into the page |
 | close | sends, or says from which block on it must be written shorter; then those blocks are written again |

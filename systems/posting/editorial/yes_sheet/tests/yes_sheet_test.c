@@ -132,6 +132,25 @@ static void yes_sheet_test_person(ctest_t *test, const char *people, const char 
     CHECK(test, yes_sheet_test_cell(place, bytes, "person", person) && yes_sheet_test_cell(place, bytes, "person_gone", gone));
 }
 
+static uint32_t yes_sheet_test_seen(uint32_t person, const char *people, bool hides_person, unsigned char *place) {
+    uint32_t bytes = 0u;
+    const yes_sheet_test_case item = {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = person, .state = EDITORIAL_POST_SCHEDULED_STATE};
+    const yes_rows_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(), .people = people,
+                              .post_id = posting_view_bench_posts()->entries[0].post_id, .name_of = yes_sheet_test_name, .hides_person = hides_person};
+    yes_sheet_test_seed(&item);
+    return yes_sheet_collect(&ask, place, YES_SHEET_TEST_ROW_BYTES, &bytes) ? bytes : 0u;
+}
+
+static void t_the_look_only_login_cannot_tell_who_approved(ctest_t *test) {
+    static unsigned char named[YES_SHEET_TEST_ROW_BYTES];
+    static unsigned char gone[YES_SHEET_TEST_ROW_BYTES];
+    static unsigned char other[YES_SHEET_TEST_ROW_BYTES];
+    const uint32_t bytes = yes_sheet_test_seen(YES_SHEET_TEST_PERSON, "Lena Example", true, named);
+    CHECK(test, bytes > 0u && yes_sheet_test_seen(YES_SHEET_TEST_PERSON, NULL, true, gone) == bytes && memcmp(named, gone, bytes) == 0);
+    CHECK(test, yes_sheet_test_seen(YES_SHEET_TEST_PERSON + 1u, "Lena Example", true, other) == bytes && memcmp(named, other, bytes) == 0);
+    CHECK(test, yes_sheet_test_seen(YES_SHEET_TEST_PERSON, "Lena Example", false, named) != yes_sheet_test_seen(YES_SHEET_TEST_PERSON, NULL, false, gone));
+}
+
 static void t_the_person_has_a_name_or_is_gone(ctest_t *test) {
     yes_sheet_test_person(test, "Lena Example", "Lena Example", "0");
     yes_sheet_test_person(test, NULL, NULL, "1");
@@ -174,6 +193,7 @@ static void t_a_place_without_room_gives_no_half_row(ctest_t *test) {
 CTEST_SUITE("yes_sheet", {"the_row_is_that_of_yes_rows", t_the_row_is_that_of_yes_rows},
             {"a_post_that_is_not_there_has_no_row", t_a_post_that_is_not_there_has_no_row},
             {"the_look_only_login_gets_no_number", t_the_look_only_login_gets_no_number},
+            {"the_look_only_login_cannot_tell_who_approved", t_the_look_only_login_cannot_tell_who_approved},
             {"the_person_has_a_name_or_is_gone", t_the_person_has_a_name_or_is_gone},
             {"the_table_holds_facts", t_the_table_holds_facts},
             {"every_reason_is_a_state", t_every_reason_is_a_state},

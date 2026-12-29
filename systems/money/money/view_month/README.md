@@ -5,7 +5,7 @@ text: those stand in the documents `apps/club/face/blocks/month_left.json`, `mon
 income minus cost is taken there. What the nights, the goods and the monthly lines cost is reckoned by `money.costs_month`; nothing here decides a figure.
 
 What is not known is left out and arrives as not known, never as 0 (also an amount beyond 9007199254740991 cents, which no page can hold exactly).
-`known`, `whole`, `income_whole`, `so_far` and `estimated` say how far an amount may be trusted, and `beyond` that something passed a limit.
+`known`, `whole`, `income_whole`, `so_far`, `estimated` and the `costs` of a night say how far an amount may be trusted, and `beyond` that something passed a limit.
 The server chooses which nights and lines stand alone (the newest 12 nights, the largest lines, and always what is not known) and adds up the
 others in `earlier`, `more` and `more_below`, because the page never gets those rows. `unfinished` holds the newest three nights that are not
 complete and `further_count` the rest.

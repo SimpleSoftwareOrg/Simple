@@ -224,6 +224,27 @@ static void every_told_note_and_place_hides_a_long_number(ctest_t *test) {
     CHECK(test, cells_took_away(POSTING_SHEETS_SHAPE_PLACE, "refused"));
 }
 
+static uint32_t cells_told(const char *words, unsigned char *place, size_t bytes) {
+    const core_str_t told = core_str_from_cstr(words);
+    cells_shown = cells_post(0u);
+    cells_shown.item.needs = told;
+    cells_shown.item.step = told;
+    cells_shown.item.leaves_words = told;
+    cells_shown.state_says = told;
+    cells_write();
+    if (cells_pair.sheet_bytes > bytes) return 0u;
+    memcpy(place, cells_pair.sheet, cells_pair.sheet_bytes);
+    return cells_pair.sheet_bytes;
+}
+
+static void nobody_can_tell_what_was_taken_away(ctest_t *test) {
+    static unsigned char first[sizeof cells_pair.sheet];
+    static unsigned char second[sizeof cells_pair.sheet];
+    const uint32_t bytes = cells_told("chat -1001234567890 not found", first, sizeof first);
+    CHECK(test, bytes > 0u && cells_told("somebody rang from 088 123 45 67 89 about it", second, sizeof second) == bytes);
+    CHECK(test, memcmp(first, second, bytes) == 0);
+}
+
 static bool cells_says(const char *said, const char *shown) {
     cells_shown = cells_post(0u);
     cells_shown.state_says = core_str_from_cstr(said);
@@ -405,6 +426,7 @@ CTEST_SUITE("posting_sheets_cells",
             {"only_our_own_numbers_are_let_through", only_our_own_numbers_are_let_through},
             {"a_phone_number_with_a_plus_is_not_shown", a_phone_number_with_a_plus_is_not_shown},
             {"every_told_cell_of_a_post_hides_a_long_number", every_told_cell_of_a_post_hides_a_long_number},
+            {"nobody_can_tell_what_was_taken_away", nobody_can_tell_what_was_taken_away},
             {"every_told_note_and_place_hides_a_long_number", every_told_note_and_place_hides_a_long_number},
             {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
             {"a_note_that_says_the_reason_again_stays_away", a_note_that_says_the_reason_again_stays_away},

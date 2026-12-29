@@ -192,8 +192,8 @@ static void t_the_receipts_taken_up_to_the_noon_make_a_night_final(ctest_t *test
     CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"final\":true,"));
 }
 
-static int64_t fact(const char *json, const char *name) {
-    const char *found = strstr(json, name);
+static int64_t fact(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
     return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
 }
 

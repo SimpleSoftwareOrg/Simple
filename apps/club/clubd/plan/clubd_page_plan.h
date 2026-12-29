@@ -43,8 +43,7 @@ __attribute__((warn_unused_result)) const may_person *clubd_plan_asker(const may
 __attribute__((warn_unused_result)) bool clubd_plan_leads(const may_asking *asking, const pageaddress_row *page);
 __attribute__((warn_unused_result)) pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask,
                                                                      pageblocks_plan *plan);
-__attribute__((warn_unused_result)) bool clubd_plan_tried(const clubd_plan_facts *facts, const pageblocks_ask *ask, const pageblocks_plan *plan,
-                                                          pageaddress *address);
+__attribute__((warn_unused_result)) bool clubd_plan_tried(const clubd_plan_facts *facts, const pageblocks_ask *ask, pageblocks_plan *plan);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_tonight(core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_posts(core_str_t address);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes(const char *page);

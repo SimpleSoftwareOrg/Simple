@@ -4,8 +4,9 @@
 #include "apps/club/clubd/tests/month_kit.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
+#include "lib/fmt/sha256/sha256.h"
 
-enum { MONTH_CALL_BYTES = 512, MONTH_NIGHTS = 31 };
+enum { MONTH_CALL_BYTES = 512, MONTH_NIGHTS = 31, MONTH_PAGES = 5, MONTH_OTHERS = 5 };
 
 static bool month_start(void) {
     return page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club() &&
@@ -52,8 +53,8 @@ static void t_a_line_without_amount_is_silent_before_its_month(ctest_t *test) {
 static void t_a_line_without_amount_is_said_and_left_out_of_the_sum(ctest_t *test) {
     CHECK(test, month_two_nights() && month_costs() && month_kit_line("Power and water", "cost", 0));
     CHECK(test, month_kit_look("2027-01", 412));
-    CHECK(test, page_kit_says("{\"name\":\"Power and water\",\"result\":\"cost\",\"estimated\":false,\"why\":") && page_kit_says("\"unknown_count\":1,"));
-    CHECK(test, page_kit_says("\"month_cents\":50000,") && page_kit_says("\"whole\":false,"));
+    CHECK(test, page_kit_says("{\"name\":\"Power and water\",\"result\":\"cost\",\"estimated\":false,\"source\":\"no_"));
+    CHECK(test, page_kit_says("\"unknown_count\":1,") && page_kit_says("\"month_cents\":50000,") && page_kit_says("\"whole\":false,"));
 }
 
 static void t_without_cost_lines_only_what_came_in(ctest_t *test) {
@@ -171,7 +172,30 @@ static void t_nobody_but_an_owner_gets_the_page_by_its_address(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("page_month", {"an_empty_month_says_so", t_an_empty_month_says_so_and_shows_no_zero},
+static bool month_sums(uint8_t sums[MONTH_OTHERS * MONTH_PAGES][SHA256_BYTES]) {
+    static const char *const addresses[MONTH_PAGES] = {"/", "/nights", "/menu", "/money", "/money/2026-12"};
+    static const char *const tokens[MONTH_OTHERS] = {"page02", "page03", "page04", "page05", "page06"};
+    static char target[MONTH_CALL_BYTES];
+    for (size_t index = 0; index < MONTH_OTHERS * MONTH_PAGES; index++) {
+        (void)snprintf(target, sizeof target, "/look?at=%s&wide=390&line=35", addresses[index % MONTH_PAGES]);
+        clubd_kit_sim.client_count = 0;
+        (void)page_kit_get(target, tokens[index / MONTH_PAGES]);
+        if (page_kit_reply[0] == '\0' || !sha256_of(page_kit_reply, strlen(page_kit_reply), sums[index])) return false;
+    }
+    return true;
+}
+
+static void t_nobody_else_can_tell_that_there_is_money(ctest_t *test) {
+    static uint8_t before[MONTH_OTHERS * MONTH_PAGES][SHA256_BYTES];
+    static uint8_t after[MONTH_OTHERS * MONTH_PAGES][SHA256_BYTES];
+    CHECK(test, month_start() && month_sums(before));
+    CHECK(test, month_kit_income(4, 1000) && month_kit_income(11, 500) && month_costs() && month_kit_line("Power and water", "cost", 0));
+    CHECK(test, month_sums(after));
+    for (size_t index = 0; index < MONTH_OTHERS * MONTH_PAGES; index++) CHECK(test, memcmp(before[index], after[index], SHA256_BYTES) == 0);
+}
+
+CTEST_SUITE("page_month", {"nobody_else_can_tell_that_there_is_money", t_nobody_else_can_tell_that_there_is_money},
+            {"an_empty_month_says_so", t_an_empty_month_says_so_and_shows_no_zero},
             {"a_card_with_nothing_to_show_is_away", t_a_card_with_nothing_to_show_is_away},
             {"a_coming_night_has_no_way_to_its_money", t_a_coming_night_has_no_way_to_its_money},
             {"all_amounts_known_add_up_but_the_goods_do_not", t_all_amounts_known_add_up_but_the_goods_do_not},

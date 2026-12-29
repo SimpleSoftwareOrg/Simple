@@ -6,13 +6,13 @@
 enum { ROOM_THREE_AT_NIGHT = 1766797200, ROOM_FIVE_HOURS = 18000 };
 
 typedef struct room_seen {
-    uint32_t plans;
-    uint32_t tries;
+    uint64_t plans;
     size_t room;
     size_t scratch;
     bool breaks;
     bool known;
-    uint8_t reserved[6];
+    bool claims;
+    uint8_t reserved[5];
 } room_seen;
 
 static const pageaddress_row room_new = {.name = "new", .pattern = "/new", .title = "New"};
@@ -42,7 +42,8 @@ static pageblocks_found room_plan(void *context, const pageaddress *address, con
     room_all.room = plan->room->cap - plan->room->used;
     room_all.scratch = plan->scratch->cap - plan->scratch->used;
     plan->page = (blockpage_page){.title = core_str_from_cstr("Kept elsewhere"), .person = core_str_from_cstr("Ash"), .next_answered = true};
-    if (address == NULL || ask->asking == NULL) return PAGEBLOCKS_NO_PAGE;
+    if (room_all.known) plan->address = (pageaddress){.row = &room_new};
+    if ((address == NULL && !room_all.known && !room_all.claims) || ask->asking == NULL) return PAGEBLOCKS_NO_PAGE;
     for (uint32_t index = 0; index < kit->block_count; index++) {
         plan->blocks[index] = kit->blocks[index];
         if (!room_bind(plan, &plan->blocks[index]) || room_all.breaks) return PAGEBLOCKS_NO_PAGE;
@@ -51,13 +52,6 @@ static pageblocks_found room_plan(void *context, const pageaddress *address, con
     plan->values[0] = kit->value;
     plan->value_count = 1;
     return PAGEBLOCKS_PAGE;
-}
-
-static bool room_tried(void *context, const pageblocks_ask *ask, const pageblocks_plan *plan, pageaddress *address) {
-    if (context == NULL || plan->room == NULL || !core_str_eq(ask->address, core_str_from_cstr("/new?try=4"))) return false;
-    room_all.tries++;
-    *address = (pageaddress){.row = room_all.known ? &room_new : NULL};
-    return true;
 }
 
 static blocks_kit *room_page(void) {
@@ -95,28 +89,20 @@ static void t_a_store_that_changes_brings_a_new_plan_with_an_empty_room(ctest_t 
     CHECK_EQ_U64(test, room_all.room, PAGEBLOCKS_ROOM_BYTES);
 }
 
-static void t_a_page_that_is_only_tried_has_an_address(ctest_t *test) {
+static bool room_draws_new(bool known, bool claims) {
     blocks_kit *kit = room_page();
     kit->ask.address = core_str_from_cstr("/new?try=4");
-    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, !blocks_kit_says("\"Lantern Book\""));
-    kit = room_page();
-    kit->ask.address = core_str_from_cstr("/new?try=4");
-    kit->asks.tried = room_tried;
-    room_all.known = true;
-    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, room_all.tries > 0 && blocks_kit_sound() && blocks_kit_says("\"Lantern Book\""));
-    kit = room_page();
-    kit->ask.address = core_str_from_cstr("/new?try=4");
-    kit->asks.tried = room_tried;
-    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, room_all.tries > 0 && !blocks_kit_says("\"Lantern Book\""));
-    kit = room_page();
-    kit->ask.address = core_str_from_cstr("/new?try=5");
-    kit->asks.tried = room_tried;
-    room_all.known = true;
-    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, !blocks_kit_says("\"Lantern Book\""));
+    room_all.known = known;
+    room_all.claims = claims;
+    return blocks_kit_run(kit) == PAGEBLOCKS_DONE && blocks_kit_sound() && blocks_kit_says("\"Lantern Book\"");
+}
+
+static void t_a_page_that_is_only_tried_has_the_address_the_plan_gives(ctest_t *test) {
+    CHECK(test, !room_draws_new(false, false));
+    CHECK(test, room_draws_new(true, false));
+    CHECK(test, !blocks_kit_says("There is no such page"));
+    CHECK(test, !room_draws_new(false, true));
+    CHECK(test, blocks_kit_says("There is no such page"));
 }
 
 static bool room_says_today(int64_t now, const char *today) {
@@ -135,4 +121,4 @@ CTEST_SUITE("pageblocks_room", {"a_block_that_lives_in_the_look_is_drawn", t_a_b
             {"what_a_person_may_not_see_leaves_no_trace", t_what_a_person_may_not_see_leaves_no_trace},
             {"a_store_that_changes_brings_a_new_plan_with_an_empty_room", t_a_store_that_changes_brings_a_new_plan_with_an_empty_room},
             {"the_day_of_a_page_turns_in_the_morning_and_not_at_midnight", t_the_day_of_a_page_turns_in_the_morning_and_not_at_midnight},
-            {"a_page_that_is_only_tried_has_an_address", t_a_page_that_is_only_tried_has_an_address})
+            {"a_page_that_is_only_tried_has_the_address_the_plan_gives", t_a_page_that_is_only_tried_has_the_address_the_plan_gives})

@@ -95,7 +95,7 @@ static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
 
 static const char *const MENU_NARROW[] = {"\"_go./knowhow\"", "\"text\":\"Know-how\""};
 static const char MENU_ONE[] = "\"children\":[\"_page__0\"]";
-static const char MENU_TWO[] = "\"children\":[\"_page__0\",\"_page__1\"]";
+static const char MENU_THREE[] = "\"children\":[\"_page__0\",\"_page__1\",\"_page__2\"]";
 
 static void menu_check_listed(ctest_t *test, uint32_t width, const char *token) {
     CHECK(test, menu_get("/menu", width, token));
@@ -116,7 +116,7 @@ static void menu_check_staff(ctest_t *test, uint32_t width, const char *token) {
 
 static void menu_check_owner(ctest_t *test, uint32_t width) {
     menu_check_listed(test, width, "page01");
-    CHECK(test, page_kit_says(MENU_TWO) == (width == 0) && page_kit_says("\"Posts\"") && page_kit_says("\"_go./posts\""));
+    CHECK(test, page_kit_says(MENU_THREE) == (width == 0) && page_kit_says("\"Posts\"") && page_kit_says("\"_go./posts\""));
 }
 
 static void t_the_menu_lists_the_pages_at_every_width(ctest_t *test) {
@@ -202,9 +202,9 @@ static void menu_check_absent(ctest_t *test, const char *const *words, size_t co
 
 static void t_staff_and_owner_see_the_entries_they_saw(ctest_t *test) {
     static const char *const staff_yes[] = {"\"_page__0\"", "\"_go./knowhow\""};
-    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\""};
-    static const char *const owner_yes[] = {"\"_page__0\"", "\"_page__1\"", "\"_go./knowhow\"", "\"_go./posts\""};
-    static const char *const owner_no[] = {"\"_page__2\""};
+    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\"", "\"_go./money\""};
+    static const char *const owner_yes[] = {"\"_page__0\"", "\"_page__1\"", "\"_page__2\"", "\"_go./shifts\"", "\"_go./knowhow\"", "\"_go./posts\""};
+    static const char *const owner_no[] = {"\"_page__3\""};
     static const char *const small_yes[] = {"The menu and its prices", "How we run the bar and the door"};
     static const char *const small_no[] = {"What waits, what goes out, what did not"};
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());

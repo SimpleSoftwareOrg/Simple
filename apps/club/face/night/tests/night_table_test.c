@@ -25,16 +25,16 @@ static void table_fill_marked_cal(rows *builder, const void *subject) {
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("MARK_CAL_ROOT_ID"));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, 20791);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NEXT_START_AT, 13371337);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NEXT_END_AT, 24482448);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("ev-mark"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr("ShownTitle"));
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_LINE_UP_MORE, 13371337);
     rows_text_data(builder, CALENDAR_VIEW_KEY_TEXTS, core_str_from_cstr("MARK_TEXTS"));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, 0);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_TICKET);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("tk-mark"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_NAME, core_str_from_cstr("ShownTicket"));
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NUMBER, 24482448);
     rows_cents_data(builder, CALENDAR_VIEW_KEY_PRICE, 987654);
 }
 
