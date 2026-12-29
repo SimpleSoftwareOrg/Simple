@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
@@ -38,9 +39,9 @@ static void ask_match_closing(const call_request *call, uint8_t outcome, core_st
     memset(&answered, 0, sizeof answered);
     answered.call = *call;
     answered.outcome = outcome;
-    answered.text_bytes = (uint16_t)text.len;
-    ask_match_commit(out, ask_match_emit_books_answered_match(out, &answered, (uint32_t)text.len), text.ptr,
-                     (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered.text_bytes)) return;
+    ask_match_commit(out, ask_match_emit_books_answered_match(out, &answered, answered.text_bytes), text.ptr,
+                     answered.text_bytes);
 }
 
 static void ask_match_broken(const call_request *call, const char *text, ev_out *out) {

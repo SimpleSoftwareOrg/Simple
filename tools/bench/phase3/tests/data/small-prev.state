@@ -1,5 +1,5 @@
 state venue venue.calendar 1a2cc6857f88de2d
-state venue venue.calendar_content 2915c1a064849e77
+state venue venue.calendar_content 19f39f39866bc9ce
 state venue venue.people e79cf7a9986362ef
 state venue venue.money 9cf92f45a2974533
 state venue people.seed 31190090408f837a
@@ -42,7 +42,7 @@ state outside d1.sync c08931197bd86dd9
 state outside d1.walk 04f10847029d2f90
 state outside d1.brands 508f5ba745944e98
 state outside d1.image_base 44b8aa4d28701168
-state outside d1.seen 826ec70adc399209
+state outside d1.seen 0427068f7cb787a0
 state outside viva.sync 0701e6e4063a7b4c
 state outside viva.walk 9a2f853ead1f05ff
 state outside viva.config 834a709ba2534ebe

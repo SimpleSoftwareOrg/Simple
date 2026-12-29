@@ -647,6 +647,9 @@ c_test(
         ":kit",
         "//apps/club/app:app",
         "//lib/fmt/jdom:jdom",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/view/declare:declare",
     ],
 )
 

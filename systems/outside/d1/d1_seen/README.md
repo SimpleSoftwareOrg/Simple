@@ -1,16 +1,17 @@
 # outside.d1 seen
 
-What Outside last put to Venue for each website event, series and reservation, so the d1 parser (`d1.parse`) can leave
+What Outside last put to Venue for each website event, series, reservation and the content of each event, so the d1 parser (`d1.parse`) can leave
 out a row that has not changed since the last pull. Only the row's puts are left out (`calendar.put_event`, `put_name`,
 `put_slug`, `put_event_series` for an event; `calendar.put_series` for a series; `reservations.put` and `put_cancelled`
-for a reservation). The sweep-end gap, results and the walk records are emitted as before.
+for a reservation; `calendar.put_content`, `put_tickets` and `put_images`, each for itself, for the content of an
+event). The sweep-end gap, results and the walk records are emitted as before.
 
 | Part | Content |
 |---|---|
 | module | `d1.seen`; descriptor `d1_seen_module`; C prefix `d1_seen`; one instance, last in the `d1` subsystem |
-| selector | `d1.seen` (`d1_seen_rows`, 129,112 bytes): up to 768 rows of `{family, id, digest, time of the last put}` sorted by family then id, per family the time the last full listing finished, its `full` flag and the `go` of its current page, the `overflow` flag and the `readers` number; up to 2,048 reservations of `{id, digest of the last put, digest of Venue's last set, cancel time, time of the last put}` sorted by id |
-| handlers | none; `d1.parse` reads `d1.seen` and `outside.venue` and asks `d1_seen_same`, `d1_seen_booking_same` and `d1_seen_copies` |
-| folds | `outcall.go`, `outcall.result`, the five calendar puts and the two gaps above, `reservations.put`, `put_cancelled`, `drop`, `set` and `removed`, `d1.pull_again`, `rt.started` (it changes nothing; kept so the plan is unchanged) |
+| selector | `d1.seen` (`d1_seen_rows`, 149,624 bytes): up to 768 rows of `{family, id, digest, time of the last put}` sorted by family then id, per family the time the last full listing finished, its `full` flag and the `go` of its current page, the `overflow` flag and the `readers` number; up to 2,048 reservations of `{id, digest of the last put, digest of Venue's last set, cancel time, time of the last put}` sorted by id; up to 512 events of `{id, digest of the last texts, tickets and images}` in no order |
+| handlers | none; `d1.parse` reads `d1.seen` and `outside.venue` and asks `d1_seen_same`, `d1_seen_booking_same`, `d1_seen_content_same` and `d1_seen_copies` |
+| folds | `outcall.go`, `outcall.result`, the five calendar puts and the two gaps above, `reservations.put`, `put_cancelled`, `drop`, `set` and `removed`, the three content puts, `calendar.event_removed`, `d1.pull_again`, `rt.started` (it changes nothing; kept so the plan is unchanged) |
 | slot | `sync.run_wanted` (fold only) |
 
 The module is pure and changes state only in the folds of records (AE1).
@@ -39,6 +40,15 @@ The module is pure and changes state only in the folds of records (AE1).
   `reservations.set`, and no `set` at all for a refused row. Such a row is put again at every hourly listing, as every
   row was before, until a `set` carries all of it. When Venue later takes only the text it says so in
   `reservations.text_set`, which is not routed here, so the row is still put hourly until its next change.
+- **The content of an event** (`D1_OP_EVENT_CONTENT`, every ten minutes) is three records: all texts in one, all tickets
+  in one, all images in one. Each is left out while its digest equals the one of its last put and the listing is not
+  full, so one changed text puts the texts of that event and no ticket. A text changed away and back is put both times.
+  An event that ends or leaves the list keeps its row, as Venue keeps its content. When Venue removes the event it
+  clears the content too, so `calendar.event_removed` forgets the row and makes the next listing full: a place in Venue
+  is free then, and what Venue refused for want of room (`FULL`, 64 events) gets in.
+- **Content Venue refused** cannot be told here: Venue's content facts are not routed to Outside. It is put again at the
+  next full listing, at most six hours later, and at once after a change, a requested sync or a removed event. An event
+  past the 512th row is not noted and always put.
 - An event or series is left out only when the digest of all its puts equals the seen one, neither a seen row nor an event or series
   Venue holds lies between the last issued id and the row's id, the family's listing is not full and the table has not
   overflowed, and Venue holds the row as it was put.
@@ -59,8 +69,8 @@ The module is pure and changes state only in the folds of records (AE1).
   overflow or a clock that went back, the first at least six hours (`D1_SEEN_FULL_EVERY_S`) after the last full one, and
   the first after a page of a full listing whose `outcall.result` was not OK. The fold of an `outcall.go` with page 0
   decides, by the record's time. A full listing counts as done, and its time is kept, only at its sweep-end gap (the gap
-  reaching the highest id, which the last page of a listing emits once it is OK), or for reservations at the result of a
-  page with fewer than 25 rows (a first page with no row at all does not count); a listing cut by a start between pages has neither, so the next listing is full again. A listing that never reaches its sweep end (the page cap, rows
+  reaching the highest id, which the last page of a listing emits once it is OK), or for reservations and content at the
+  result of a page with fewer than 25 or 5 rows (a first page with no row at all does not count); a listing cut by a start between pages has neither, so the next listing is full again. A listing that never reaches its sweep end (the page cap, rows
   out of order) leaves every later listing full: more puts, never fewer.
 - The gap folds mirror Venue's rule (`cal_gap.c`): a `drop_event_gap` or `drop_series_gap` drops at most 8 seen rows
   of its family inside it, lowest first, with the same bounds flags. The 8 is `CALENDAR_GAP_REMOVES_MAX` of the
@@ -84,5 +94,6 @@ The module is pure and changes state only in the folds of records (AE1).
 | `src/d1_seen_fold.c`, `src/d1_seen_rows.c` | the folds |
 | `src/d1_seen_venue.c` | what Venue holds and its digest, by `outside.venue` |
 | `src/d1_seen_bookings.c` | the table of reservations, its folds and `d1_seen_booking_same` |
+| `src/d1_seen_contents.c` | the table of event content, its folds and `d1_seen_content_same` |
 | `src/d1_seen_judge.c` | `d1_seen_same` and `d1_seen_copies` |
 | `tests/` | the folds, the gap rule, the full listings, the Venue mirror, the copies and the digest |

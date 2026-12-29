@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/args/args.h"
 #include "lib/view/argtext/argtext.h"
@@ -140,7 +141,7 @@ void ask_close_reopen(const ask_close_run *run) {
     }
     request.call = *run->call;
     request.month_day = month.month_day;
-    request.reason_len = (uint8_t)reason.len;
-    memcpy(request.reason, reason.ptr, reason.len);
+    if (!core_narrow_u8(reason.len, &request.reason_len)) return;
+    memcpy(request.reason, reason.ptr, request.reason_len);
     ask_close_emit_books_monthend_reopen(run->out, &request);
 }

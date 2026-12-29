@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
@@ -110,13 +109,13 @@ bool posting_answer_lines_held_names_a_day(held_words_row row) {
 const char *posting_answer_lines_all_quiet_todo(const lost_words_step *step) {
     const char *action = step->action;
     if (action == NULL || step->todo == NULL || step->names_a_day == 0u) return step->todo;
-    if (strcmp(action, "edit") == 0) {
+    if (core_str_same(action, "edit")) {
         return "look at it with show, then call edit and approve it; every day left before the event is a quiet day; or withdraw it";
     }
-    if (strcmp(action, "approve") == 0) {
+    if (core_str_same(action, "approve")) {
         return "look at it with show, then approve it; every day left before the event is a quiet day; or withdraw it";
     }
-    if (strcmp(action, "withdraw") == 0) {
+    if (core_str_same(action, "withdraw")) {
         return "call withdraw, then edit and approve; every day left before the event is a quiet day";
     }
     return "every day left before the event is a quiet day; or withdraw it";
