@@ -85,6 +85,7 @@ void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_
                                           const channels_story_refused *event);
 void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event);
+void posting_alerts_list_on_store_seen(posting_alerts_state *state, const channels_store_seen *event);
 void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head, const channels_ended *event);
 void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev_head *head,
                                                      const channels_confirmed *event);

@@ -5,6 +5,7 @@
 #include "apps/club/clubd/tests/kit.h"
 #include "ctest/ctest.h"
 #include "lib/drv/keystore/tests/made_store.h"
+#include "systems/posting/system/posting_system.h"
 
 enum { TEXT_BYTES = 1024, LOOKS_MS = 60000, BAD_SETS = 7, SETTLED_MS = 12000 };
 
@@ -80,7 +81,12 @@ static bool memory_holds(const char *text) {
     return false;
 }
 
-static void t_the_store_is_a_driver_that_pushes_nothing_yet(ctest_t *test) {
+static uint8_t store_in_the_log(void) {
+    posting_key_look look;
+    return posting_key_look_of(NULL, 1u, &look) ? look.store : UINT8_MAX;
+}
+
+static void t_what_the_store_is_goes_into_the_log(ctest_t *test) {
     uint64_t dropped;
     CHECK(test, serving(store_lines()));
     dropped = clubd_kit_sim.memory.dropped;
@@ -88,6 +94,13 @@ static void t_the_store_is_a_driver_that_pushes_nothing_yet(ctest_t *test) {
     CHECK(test, made.asked[MADE_SEAL] > 1);
     CHECK_EQ_I64(test, keystore_state_of(&clubd_kit_sim.memory.vault.store), KEYSTORE_IS_OPEN);
     CHECK(test, clubd_kit_sim.memory.calls.config.keystore == &clubd_kit_sim.memory.vault.store);
+    CHECK_EQ_U64(test, store_in_the_log(), POSTING_KEY_STORE_OPEN);
+    made.sealed = true;
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, LOOKS_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, store_in_the_log(), POSTING_KEY_STORE_LOCKED);
+    made.sealed = false;
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, LOOKS_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, store_in_the_log(), POSTING_KEY_STORE_OPEN);
     CHECK_EQ_U64(test, clubd_kit_sim.memory.dropped, dropped);
     CHECK_EQ_I64(test, hostsim_stop(&clubd_kit_sim), ROOT_EXIT_OK);
 }
@@ -134,7 +147,7 @@ static void t_every_way_out_wipes_the_store(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_key_store",
-            {"the_store_is_a_driver_that_pushes_nothing_yet", t_the_store_is_a_driver_that_pushes_nothing_yet},
+            {"what_the_store_is_goes_into_the_log", t_what_the_store_is_goes_into_the_log},
             {"without_the_lines_there_is_no_store", t_without_the_lines_there_is_no_store},
             {"lines_that_do_not_fit_stop_the_start", t_lines_that_do_not_fit_stop_the_start},
             {"every_way_out_wipes_the_store", t_every_way_out_wipes_the_store})

@@ -154,6 +154,7 @@ typedef struct fault_row {
     const char *name;
     const char *said;
     made_fault fault;
+    uint8_t answer;
     bool sealed;
     bool down;
     bool refuses_login;
@@ -161,13 +162,13 @@ typedef struct fault_row {
 } fault_row;
 
 static const fault_row FAULT_ROWS[FAULTS] = {
-    {.name = "MADE_ONE", .said = "gave no MADE_ONE (locked)", .sealed = true},
-    {.name = "MADE_ONE", .said = "(no answer)", .down = true},
-    {.name = "MADE_ONE", .said = "(no answer)", .fault = MADE_SILENT},
-    {.name = "MADE_ONE", .said = "(it refuses us)", .refuses_login = true},
-    {.name = "MADE_ONE", .said = "(it refuses us)", .refuses_name = true},
-    {.name = "MADE_ONE", .said = "(a bad answer)", .fault = MADE_NOT_JSON},
-    {.name = "MADE_GONE", .said = "gave no MADE_GONE (no such key for this host)"}};
+    {.name = "MADE_ONE", .said = "gave no MADE_ONE (locked)", .answer = HTTPS_KEY_LOCKED, .sealed = true},
+    {.name = "MADE_ONE", .said = "(no answer)", .answer = HTTPS_KEY_AWAY, .down = true},
+    {.name = "MADE_ONE", .said = "(no answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_SILENT},
+    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_KEY_AWAY, .refuses_login = true},
+    {.name = "MADE_ONE", .said = "(it refuses us)", .answer = HTTPS_KEY_AWAY, .refuses_name = true},
+    {.name = "MADE_ONE", .said = "(a bad answer)", .answer = HTTPS_KEY_AWAY, .fault = MADE_NOT_JSON},
+    {.name = "MADE_GONE", .said = "gave no MADE_GONE (no such key for this host)", .answer = HTTPS_NO_SECRET}};
 
 static bool nothing_sent(const fault_row *row) {
     const fx_script script = fx_ok(200, "{}");
@@ -182,7 +183,7 @@ static bool nothing_sent(const fault_row *row) {
     fx_lines_begin();
     asked = ask("alpha.example", row->name, &script);
     if (strstr(fx_lines_end(), row->said) == NULL) return false;
-    return asked && fx_answer_is(FIRST, HTTPS_NO_SECRET, 0) && fx_wire.exchanges == 0 && nothing_held(KEY_ONE);
+    return asked && fx_answer_is(FIRST, row->answer, 0) && fx_wire.exchanges == 0 && nothing_held(KEY_ONE);
 }
 
 static void t_a_store_without_a_key_sends_nothing(ctest_t *test) {

@@ -75,6 +75,7 @@ static const ev_kind_ref bench_inputs[] = {
     {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
     {CHANNELS_OUTCALL_DONE, &outcall_done_entry},
     {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
     {BENCH_PUB_DUE_KIND, &editorial_pub_due_entry},
     {BENCH_CHANNEL_DESC_KIND, &editorial_channel_desc_entry},
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
@@ -252,6 +253,11 @@ bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class
     memcpy(buf, &desc, sizeof desc);
     memcpy(buf + sizeof desc, "non1", 4);
     return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+}
+
+bool bench_store_seen(uint8_t state) {
+    const channels_store_seen event = {.at_utc = 1, .state = state};
+    return bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
 }
 
 bool bench_set_switch(uint8_t channel, uint8_t enabled) {

@@ -55,7 +55,7 @@ static void emit_quota_failed_event(chan_sync_after *after, const outcall_done *
     failed.channel = channel;
     failed.result = quota_results[decision.action];
     failed.wait_s = decision.wait_s;
-    failed.outcall_outcome = event->outcome <= OUTCALL_OUTCOME_STORED_MAX ? event->outcome : OUTCALL_OUTCOME_UNKNOWN;
+    failed.outcall_outcome = event->outcome <= OUTCALL_OUTCOME_MAX ? event->outcome : OUTCALL_OUTCOME_UNKNOWN;
     if (!chan_sync_emit_quota_failed(out, &failed)) return;
     chan_sync_book_on_quota_failed(&after->book, &after->head, &failed);
 }

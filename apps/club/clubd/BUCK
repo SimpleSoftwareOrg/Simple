@@ -158,7 +158,7 @@ c_test(name = "credentials_test", srcs = ["tests/credentials_test.c"], deps = ["
 c_test(
     name = "key_store_test",
     srcs = ["tests/key_store_test.c"],
-    deps = [":kit", "//lib/drv/keystore:keystore_made"],
+    deps = [":kit", "//lib/drv/keystore:keystore_made", "//systems/posting/system:system"],
 )
 
 c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":kit"])

@@ -1,0 +1,81 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/system/tests/posting_approval_kit.h"
+
+enum { WAITS_CHANNEL = 1, WAITS_DUE = POSTING_BENCH_START_UTC + 50, DRIVER_LOCKED = 12, DRIVER_AWAY = 13, DAY_S = 86400 };
+
+static const char ONLINE[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
+
+static void waits_store(ctest_t *test, uint8_t state, uint32_t version) {
+    channels_store_seen seen = {.at_utc = WAITS_DUE, .state = state};
+    if (state == CHANNELS_STORE_OPEN) seen.held[0] = CHANNELS_STORE_KEY_THERE;
+    seen.version[0] = version;
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_STORE_SEEN, &seen, sizeof seen), EVSTEP_DONE);
+}
+
+static void waits_driver(ctest_t *test, uint8_t outcome) {
+    const e2e_answer_spec answer = {.outcome = outcome, .body = ""};
+    CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &answer), EVSTEP_DONE);
+    e2e_drain_editorial(approval_kit_bench(), 4u);
+}
+
+static void waits_due(ctest_t *test) {
+    approval_kit_open(test, WAITS_CHANNEL, 0u);
+    approval_kit_schedule(test, WAITS_CHANNEL, WAITS_DUE);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+}
+
+static bool waits_page(ctest_t *test, const char *words) {
+    return approval_kit_tool(test, POSTING_TOOL_WAITING_ALL, "{}") && approval_kit_says(words);
+}
+
+static void waits_goes_out_once(ctest_t *test, uint32_t calls) {
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+    approval_kit_answer(test, ONLINE);
+    for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+    CHECK(test, !waits_page(test, "the key store"));
+}
+
+static void t_a_locked_store_keeps_the_post_and_the_page_says_why(ctest_t *test) {
+    waits_due(test);
+    waits_driver(test, DRIVER_LOCKED);
+    CHECK(test, waits_page(test, "waits, the key store is locked"));
+    CHECK(test, waits_page(test, "unlock the key store: then Simple sends the post by itself"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0"));
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+    approval_kit_restart(test);
+    CHECK(test, waits_page(test, "waits, the key store is locked"));
+    waits_store(test, CHANNELS_STORE_OPEN, 1u);
+    waits_goes_out_once(test, 1u);
+}
+
+static void t_a_silent_store_is_named_and_a_new_key_changes_nothing_else(ctest_t *test) {
+    waits_due(test);
+    waits_driver(test, DRIVER_AWAY);
+    CHECK(test, waits_page(test, "waits, the key store gives no answer"));
+    waits_store(test, CHANNELS_STORE_LOCKED, 0u);
+    CHECK(test, waits_page(test, "waits, the key store is locked"));
+    waits_store(test, CHANNELS_STORE_OPEN, 2u);
+    waits_goes_out_once(test, 1u);
+}
+
+static void t_after_a_day_a_person_is_asked(ctest_t *test) {
+    waits_due(test);
+    waits_driver(test, DRIVER_LOCKED);
+    CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), DAY_S), EVSTEP_DONE);
+    waits_store(test, CHANNELS_STORE_OPEN, 1u);
+    for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("alerts: 0"));
+}
+
+CTEST_SUITE("posting_key_waits_system",
+            {"a_locked_store_keeps_the_post_and_the_page_says_why", t_a_locked_store_keeps_the_post_and_the_page_says_why},
+            {"a_silent_store_is_named_and_a_new_key_changes_nothing_else", t_a_silent_store_is_named_and_a_new_key_changes_nothing_else},
+            {"after_a_day_a_person_is_asked", t_after_a_day_a_person_is_asked})

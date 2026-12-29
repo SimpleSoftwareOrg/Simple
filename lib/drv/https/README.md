@@ -194,8 +194,8 @@ only, never from the credentials file, also when the file has a line of that nam
   exchange the key is only in `work`, as part of the request, and its runs are in the index; both are wiped as for any other secret.
 - **Echo.** The value and its filled forms go into the index like a held value, with the same two exceptions (`IDENTITY`, "Identifiers").
   Other keys of the host are not asked for only to search for them: the program does not have them.
-- **No key.** Whatever the store answers, the request answers `NO_SECRET`, `exchanged` 0, and nothing is sent. One more line says
-  why: `https: <host>: the key store gave no <NAME> (locked)`. The table `OUTCOME_WITHOUT_KEY` in `src/https_store.c` is the one place that
+- **No key.** Nothing is sent and `exchanged` is 0. A key the store does not have answers `NO_SECRET`; a locked store answers `KEY_LOCKED`,
+  and a store that refuses us, gives no answer or a bad one `KEY_AWAY`, so that the caller waits instead of counting a try. One more line says why: `https: <host>: the key store gave no <NAME> (locked)`. The table `OUTCOME_WITHOUT_KEY` in `src/https_store.c` is the one place that
   says which outcome each answer becomes.
 
 A fetch waits inside `turn`, at most as long as `lib/drv/keystore` promises (2.6 s in any 5 s). The budget of the exchange begins after it.

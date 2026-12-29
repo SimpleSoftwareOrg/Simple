@@ -42,6 +42,7 @@ void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number);
 bool bench_add_tokenless_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags);
 bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags);
 bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class);
+bool bench_store_seen(uint8_t state);
 bool bench_set_switch(uint8_t channel, uint8_t enabled);
 bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled);
 bool bench_set_gap(uint8_t channel, uint32_t min_gap_s);

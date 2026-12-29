@@ -129,6 +129,12 @@ static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_f
     chan_setup_status_put_held(buf, facts, channel, " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts");
 }
 
+static void chan_setup_status_append_key(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_wait_reason reason = chan_sync_waiting(facts->sync, channel).reason;
+    if (reason == CHAN_WAIT_KEY_LOCKED) chan_setup_status_put_held(buf, facts, channel, " (waits, the key store is locked)");
+    if (reason == CHAN_WAIT_KEY_AWAY) chan_setup_status_put_held(buf, facts, channel, " (waits, the key store gives no answer)");
+}
+
 static bool chan_setup_is_disabled(const chan_setup_facts *facts, uint8_t channel) {
     const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
     return sync != NULL && sync->has_desc != 0u && sync->enabled == 0u;
@@ -149,6 +155,7 @@ static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_set
     }
     chan_setup_status_append_stop(buf, facts, channel);
     chan_setup_status_append_off(buf, facts, channel);
+    chan_setup_status_append_key(buf, facts, channel);
 }
 
 void chan_setup_put_no_place(chan_setup_buf *buf, const posting_content_state *content, uint8_t channel) {
