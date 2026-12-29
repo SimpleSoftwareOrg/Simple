@@ -5,7 +5,8 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/face/face_deed.h"
 
-enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256, FORM_HEX_BYTES = SCREENASKS_NUMBER_BYTES * 2 };
+enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256, FORM_BYTE_DIGITS = 2,
+       FORM_HEX_BYTES = SCREENASKS_NUMBER_BYTES * FORM_BYTE_DIGITS };
 
 typedef struct press_form_room {
     core_arena_t arena;
@@ -21,20 +22,18 @@ typedef struct press_form_room {
 } press_form_room;
 
 typedef struct press_form_looking {
-    const press_form_host *host;
     const root_memory *memory;
     press_form_room *room;
     const json_value_t *args;
     int64_t now_utc;
+    uint64_t now_ms;
     uint32_t person;
     uint8_t reserved[4];
 } press_form_looking;
 
-typedef bool (*press_form_look)(const press_form_looking *looking);
-
 __attribute__((warn_unused_result)) const face_deed *press_form_deed(const front_press_name *name);
 __attribute__((warn_unused_result)) const char *press_form_right(const press_form_looking *looking, const front_press_name *name);
-__attribute__((warn_unused_result)) press_form_look press_form_look_of(const front_press_name *name);
+__attribute__((warn_unused_result)) bool press_form_look(const press_form_looking *looking, const front_press_name *name);
 __attribute__((warn_unused_result)) bool press_form_income_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_cost_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_keep_look(const press_form_looking *looking);

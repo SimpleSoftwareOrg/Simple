@@ -23,11 +23,9 @@ typedef struct form_kept {
 } form_kept;
 
 typedef struct form_desk {
-    const press_form_host *host;
     const root_memory *memory;
-    ports_clock_t mono;
     ports_random_t random;
-    bool has_ports;
+    bool has_random;
     uint8_t reserved[7];
     screenasks_book book;
     screenasks_question question;
@@ -37,21 +35,14 @@ typedef struct form_desk {
 
 static form_desk form_place;
 
-void press_form_told(const press_form_host *host, const root_memory *memory) {
+void press_form_told(const root_memory *memory) {
     memset(&form_place, 0, offsetof(form_desk, room));
-    form_place.host = host;
     form_place.memory = memory;
 }
 
-void press_form_ports(const ports_clock_t *mono, const ports_random_t *random) {
-    bool has_mono = mono != NULL && mono->ops != NULL && mono->ops->now_ms != NULL;
-    form_place.has_ports = has_mono && random != NULL && random->ops != NULL && random->ops->fill != NULL;
-    form_place.mono = form_place.has_ports ? *mono : (ports_clock_t){0};
-    form_place.random = form_place.has_ports ? *random : (ports_random_t){0};
-}
-
-static uint64_t form_now(void) {
-    return form_place.mono.ops->now_ms(form_place.mono.ctx);
+void press_form_random(const ports_random_t *random) {
+    form_place.has_random = random != NULL && random->ops != NULL && random->ops->fill != NULL;
+    form_place.random = form_place.has_random ? *random : (ports_random_t){0};
 }
 
 static press_form_step form_said(press_form_out *out, const char *words) {
@@ -86,7 +77,7 @@ static press_form_step form_look_refused(press_form_room *room, press_form_out *
 
 static bool form_open_room(press_form_looking *looking, const pageserve_press *press) {
     press_form_room *room = &form_place.room;
-    *looking = (press_form_looking){.host = form_place.host, .memory = form_place.memory, .room = room, .now_utc = press->now_utc,
+    *looking = (press_form_looking){.memory = form_place.memory, .room = room, .now_utc = press->now_utc, .now_ms = press->now_ms,
                                     .person = press->person.number};
     core_buf_start(&room->args, room->args_bytes, sizeof room->args_bytes);
     core_buf_start(&room->words, room->words_bytes, sizeof room->words_bytes);
@@ -172,24 +163,24 @@ static bool form_command(const press_form_looking *looking, const front_press_na
     return press_form_merge(looking, command);
 }
 
-static bool form_is_kept(uint32_t place) {
+static bool form_is_kept(uint32_t place, uint64_t now_ms) {
     const form_kept *kept = &form_place.kept[place];
-    const screenasks_press press = {.number = kept->number, .person = kept->person, .now = form_now()};
+    const screenasks_press press = {.number = kept->number, .person = kept->person, .now = now_ms};
     screenasks_question held;
     return kept->name != NULL && screenasks_look(&form_place.book, &press, &held);
 }
 
-static uint32_t form_free_place(void) {
+static uint32_t form_free_place(uint64_t now_ms) {
     uint32_t place = 0;
-    while (place < SCREENASKS_OPEN_MAX && form_is_kept(place)) place++;
+    while (place < SCREENASKS_OPEN_MAX && form_is_kept(place, now_ms)) place++;
     return place;
 }
 
 static void form_hex(const screenasks_number *number, char hex[FORM_HEX_BYTES]) {
     static const char digits[] = "0123456789abcdef";
     for (size_t index = 0; index < SCREENASKS_NUMBER_BYTES; index++) {
-        hex[index * 2u] = digits[number->bytes[index] >> FORM_NIBBLE_BITS];
-        hex[index * 2u + 1u] = digits[number->bytes[index] & FORM_NIBBLE];
+        hex[index * FORM_BYTE_DIGITS] = digits[number->bytes[index] >> FORM_NIBBLE_BITS];
+        hex[index * FORM_BYTE_DIGITS + 1u] = digits[number->bytes[index] & FORM_NIBBLE];
     }
 }
 
@@ -199,9 +190,9 @@ static const char *form_keep(const press_form_looking *looking, const front_pres
     *question = (screenasks_question){.person = looking->person, .action = press_ask_action_of(name->family, name->action), .part = 1, .parts = 1,
                                       .offers_yes = true};
     if (args.len > PRESS_FORM_ARGS_MAX || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
-    screenasks_opened opened = screenasks_open(&form_place.book, question, number, form_now());
+    screenasks_opened opened = screenasks_open(&form_place.book, question, number, looking->now_ms);
     if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
-    uint32_t place = form_free_place();
+    uint32_t place = form_free_place(looking->now_ms);
     if (place == FORM_NOWHERE) return FORM_UNABLE;
     form_kept *kept = &form_place.kept[place];
     *kept = (form_kept){.number = *number, .name = name, .person = looking->person, .args_bytes = args.len & UINT32_MAX};
@@ -212,9 +203,8 @@ static const char *form_keep(const press_form_looking *looking, const front_pres
 static press_form_step form_ask(press_form_looking *looking, const front_press_name *name, press_form_out *out) {
     screenasks_number number = {0};
     char hex[FORM_HEX_BYTES];
-    press_form_look look = press_form_look_of(name);
-    if (!form_place.has_ports) return form_said(out, FORM_UNABLE);
-    if (look != NULL && !look(looking)) return form_look_refused(looking->room, out);
+    if (!form_place.has_random) return form_said(out, FORM_UNABLE);
+    if (!press_form_look(looking, name)) return form_look_refused(looking->room, out);
     if (form_place.random.ops->fill(form_place.random.ctx, number.bytes, sizeof number.bytes) != PORTS_RANDOM_OK) return form_said(out, FORM_UNABLE);
     form_hex(&number, hex);
     if (!press_form_card(looking, name, hex, out->ready)) return form_said(out, FORM_UNABLE);
@@ -242,7 +232,7 @@ static uint32_t form_kept_place(const pageserve_press *press) {
     while (place < SCREENASKS_OPEN_MAX) {
         const form_kept *kept = &form_place.kept[place];
         bool same = kept->name != NULL && kept->person == press->person.number && memcmp(kept->number.bytes, press->number, sizeof kept->number.bytes) == 0;
-        if (same && form_place.has_ports && form_is_kept(place)) return place;
+        if (same && form_is_kept(place, press->now_ms)) return place;
         place++;
     }
     return FORM_NOWHERE;
@@ -254,20 +244,19 @@ const front_press_name *press_form_holds(const pageserve_press *press) {
 }
 
 static screenasks_press form_press_of(const pageserve_press *press) {
-    screenasks_press item = {.person = press->person.number, .now = form_now()};
+    screenasks_press item = {.person = press->person.number, .now = press->now_ms};
     memcpy(item.number.bytes, press->number, sizeof item.number.bytes);
     return item;
 }
 
 static press_form_step form_carry_out(const form_kept *kept, const pageserve_press *press, press_form_out *out) {
     press_form_looking looking;
-    press_form_look look = press_form_look_of(kept->name);
     if (!form_open_room(&looking, press)) return form_said(out, FORM_NO_QUESTION);
     core_buf_put(&looking.room->args, kept->args, kept->args_bytes);
     if (!form_read_args(&looking)) return form_said(out, FORM_NO_QUESTION);
     const char *words = press_form_right(&looking, kept->name);
     if (words != NULL) return form_said(out, words);
-    if (look != NULL && !look(&looking)) return form_refused(out, core_buf_str(&looking.room->words));
+    if (!press_form_look(&looking, kept->name)) return form_refused(out, core_buf_str(&looking.room->words));
     if (!form_mark(looking.room, out->command->shown)) return form_said(out, FORM_NO_QUESTION);
     if (memcmp(out->command->shown, form_place.question.shown, PRESS_SHOWN_BYTES) != 0) return form_said(out, FORM_CHANGED);
     return form_command(&looking, kept->name, out->command) ? PRESS_FORM_SENDS : form_said(out, FORM_NO_QUESTION);
