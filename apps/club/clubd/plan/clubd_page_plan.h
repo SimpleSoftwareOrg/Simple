@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/arena.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/pageblocks/pageblocks.h"
@@ -14,6 +15,7 @@ typedef struct clubd_plan_facts {
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
+    const keycard_ask *keys;
     bool viewer;
     bool works_tonight;
     bool costs;

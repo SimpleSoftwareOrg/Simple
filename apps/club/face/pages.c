@@ -91,7 +91,7 @@ static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {
     {.name = "thing", .kind = SCREENDOC_ARGUMENT_PICK},
 };
 
-static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site", "unlock", "key_1", "key_2", "key_3"};
+static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site", "store", "key_1", "key_2", "key_3"};
 
 const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .read_count = PAGES_READS,
                                         .parameter_count = PAGES_PARAMETERS, .link_count = PAGES_LINKS, .moves = true};

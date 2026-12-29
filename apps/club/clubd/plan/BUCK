@@ -23,6 +23,7 @@ c_library(
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = [
+        "//apps/club/face/keycard:keycard",
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/view/blockpage:blockpage",

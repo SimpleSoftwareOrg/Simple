@@ -175,13 +175,18 @@ static core_str_t blocks_thing_title(blocks_desk *desk, const pageaddress *addre
     return (core_str_t){0};
 }
 
-static void blocks_plan_keys(const blocks_desk *desk, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    const keycard_ask keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
+static bool blocks_keys(const blocks_desk *desk, const pageblocks_ask *ask, keycard_ask *keys) {
+    *keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
+    keys->show = keycard_shows(keys, KEYCARD_SHOW_WRONG) ? KEYCARD_SHOW_WRONG : KEYCARD_SHOW_FINE;
+    if (clubd_plan_shows_tonight(ask->address)) keys->show = KEYCARD_SHOW_NOW;
     face_day_ask asker = blocks_asker(desk, ask);
-    asker.keys = &keys;
-    const bool shown = face_shows_keys(&asker);
-    const bool says[KEYCARD_SHOWS] = {shown && keycard_shows(&keys, KEYCARD_SHOW_WRONG), shown && keycard_shows(&keys, KEYCARD_SHOW_FINE),
-                                      shown && keycard_shows(&keys, KEYCARD_SHOW_NOW)};
+    asker.keys = keys;
+    return face_shows_keys(&asker) && keycard_shows(keys, keys->show);
+}
+
+static void blocks_plan_keys(const keycard_ask *keys, pageblocks_plan *plan) {
+    bool says[KEYCARD_SHOWS] = {false};
+    if (keys != NULL) says[keys->show] = true;
     clubd_plan_keys(plan, says);
 }
 
@@ -204,9 +209,13 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
+    keycard_ask keys;
+    desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
+    const keycard_ask *shown = desk->facts.keys;
+    desk->facts.keys = NULL;
     if (found != PAGEBLOCKS_PAGE) return found;
-    blocks_plan_keys(desk, ask, plan);
+    blocks_plan_keys(shown, plan);
     if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);

@@ -3,7 +3,7 @@
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "lib/base/core/buf.h"
 
-enum { STORE_KIT_LINES_BYTES = 2048, STORE_KIT_SETTLE_MS = 90000 };
+enum { STORE_KIT_LINES_BYTES = 2048, STORE_KIT_SETTLE_MS = KEYSTORE_KEYS_EVERY_MS + 90000 };
 
 made_store store_kit_made;
 static char store_kit_lines[STORE_KIT_LINES_BYTES];

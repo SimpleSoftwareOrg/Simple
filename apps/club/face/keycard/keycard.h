@@ -24,13 +24,7 @@ typedef enum keycard_held {
     KEYCARD_HELD_REFUSED = 4
 } keycard_held;
 
-enum {
-    KEYCARD_SHAPE_CARD = 1,
-    KEYCARD_SHAPE_UNLOCK = 2,
-    KEYCARD_SHAPE_ADD = 3,
-    KEYCARD_SHAPE_KEY = KEYCARD_SHAPE_ADD + KEYCARD_KEYS,
-    KEYCARD_SHAPE_BARE = KEYCARD_SHAPE_KEY + KEYCARD_KEYS
-};
+enum { KEYCARD_SHAPE_CARD = 1 };
 
 typedef enum keycard_show {
     KEYCARD_SHOW_WRONG = 0,
@@ -38,6 +32,8 @@ typedef enum keycard_show {
     KEYCARD_SHOW_NOW = 2,
     KEYCARD_SHOWS = 3
 } keycard_show;
+
+enum { KEYCARD_GO_NOWHERE = 0, KEYCARD_GO_UNLOCK = 1, KEYCARD_GO_KEYS = 2, KEYCARD_GO_KEY = 3 };
 
 typedef struct keycard_ask {
     keycard_state state;
@@ -51,6 +47,8 @@ typedef struct keycard_ask {
 extern const rows_table keycard_table;
 
 bool keycard_shows(const keycard_ask *ask, keycard_show show);
+uint32_t keycard_go(const keycard_ask *ask);
+bool keycard_adds(const keycard_ask *ask, uint32_t key);
 void keycard_fill(rows *builder, const keycard_ask *ask);
 
 #endif

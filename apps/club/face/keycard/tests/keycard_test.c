@@ -67,52 +67,68 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.show = KEYCARD_SHOW_FINE;
-    CHECK(test, keycard_test_says(&ask, "All keys are there."));
+    CHECK(test, keycard_test_says(&ask, "3 keys for posting there"));
+    CHECK(test, keycard_test_says(&ask, "Open the key store") && keycard_go(&ask) == KEYCARD_GO_KEYS);
+    CHECK(test, !keycard_test_says(&ask, " keys there.") && !keycard_test_says(&ask, "add the key"));
     ask.held[0] = KEYCARD_HELD_NOT_KNOWN;
     CHECK(test, keycard_test_says(&ask, "Not every key has been looked at yet."));
-    CHECK(test, !keycard_test_says(&ask, "\"unlock\":[{"));
-    CHECK(test, !keycard_test_says(&ask, "Add the key"));
     ask.show = KEYCARD_SHOW_NOW;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
+    CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_NOWHERE);
 }
 
-static void t_keycard_one_missing_has_the_button(ctest_t *test) {
+static void t_keycard_one_missing_has_its_row_and_the_others_one_line(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     ask.held[2] = KEYCARD_HELD_MISSING;
     CHECK(test, keycard_test_says(&ask, "1 key is missing"));
     CHECK(test, keycard_test_says(&ask, "Posts to the Telegram staff group wait until it is added."));
-    CHECK(test, keycard_test_says(&ask, "Add the key"));
+    CHECK(test, keycard_test_says(&ask, "Telegram, staff group: add the key") && keycard_test_says(&ask, "2 keys there"));
+    CHECK(test, keycard_adds(&ask, 2) && !keycard_adds(&ask, 1) && !keycard_adds(&ask, KEYCARD_KEYS));
+    CHECK(test, keycard_go(&ask) == KEYCARD_GO_NOWHERE && !keycard_test_says(&ask, "Add the key"));
     ask.show = KEYCARD_SHOW_FINE;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.show = KEYCARD_SHOW_NOW;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.used[2] = true;
-    CHECK(test, keycard_test_says(&ask, "1 key is missing"));
+    CHECK(test, keycard_test_says(&ask, "1 key is missing") && keycard_test_says(&ask, "Add the key"));
+    CHECK(test, !keycard_test_says(&ask, "keys there") && !keycard_test_says(&ask, ": add the key"));
+    CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEY + 2);
 }
 
-static void t_keycard_all_missing_has_rows_and_no_button(ctest_t *test) {
+static void t_keycard_the_evening_names_only_keys_in_use(ctest_t *test) {
+    keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
+    ask.show = KEYCARD_SHOW_NOW;
+    CHECK(test, keycard_test_says(&ask, "1 key is missing") && keycard_test_says(&ask, "Posts to Telegram wait until it is added."));
+    ask.used[2] = true;
+    CHECK(test, keycard_test_says(&ask, "2 keys are missing") && keycard_test_says(&ask, "Add the first key"));
+    CHECK(test, keycard_test_says(&ask, "Posts to Telegram and the Telegram staff group wait until then."));
+    CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEY + 1);
+}
+
+static void t_keycard_all_missing_has_three_rows(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
-    CHECK(test, keycard_test_says(&ask, "Telegram, staff group"));
-    CHECK(test, keycard_test_says(&ask, "\"Missing\"") && keycard_test_says(&ask, "\"Add\"") && !keycard_test_says(&ask, "Replace"));
-    CHECK(test, !keycard_test_says(&ask, "Add the key"));
+    CHECK(test, keycard_test_says(&ask, "Posts to Telegram, the Telegram staff group and the Telegram test channel wait until then."));
+    CHECK(test, keycard_test_says(&ask, "Telegram: add the key") && keycard_test_says(&ask, "Telegram, test: add the key"));
+    CHECK(test, !keycard_test_says(&ask, "Replace") && !keycard_test_says(&ask, "there"));
 }
 
 static void t_keycard_unusable_is_entered_again(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     ask.held[1] = KEYCARD_HELD_UNUSABLE;
     CHECK(test, keycard_test_says(&ask, "1 key must be entered again"));
+    CHECK(test, keycard_test_says(&ask, "Telegram: enter the key again"));
+    ask.show = KEYCARD_SHOW_NOW;
     CHECK(test, keycard_test_says(&ask, "Enter the key again"));
-    CHECK(test, keycard_test_says(&ask, "Not usable") && keycard_test_says(&ask, "\"Replace\""));
 }
 
 static void t_keycard_locked_has_unlock_and_no_key(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_LOCKED, KEYCARD_HELD_NOT_KNOWN);
     CHECK(test, keycard_test_says(&ask, "The keys are locked"));
-    CHECK(test, keycard_test_says(&ask, "\"unlock\":[{"));
+    CHECK(test, keycard_test_says(&ask, "\"Unlock\"") && keycard_go(&ask) == KEYCARD_GO_UNLOCK);
     CHECK(test, !keycard_test_says(&ask, "Telegram"));
     ask.linked = false;
-    CHECK(test, !keycard_test_says(&ask, "\"unlock\":[{"));
+    CHECK(test, !keycard_test_says(&ask, "\"Unlock\"") && keycard_go(&ask) == KEYCARD_GO_NOWHERE);
     ask.show = KEYCARD_SHOW_NOW;
     ask.used[1] = false;
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
@@ -121,7 +137,7 @@ static void t_keycard_locked_has_unlock_and_no_key(ctest_t *test) {
 static void t_keycard_away_has_no_button(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_AWAY, KEYCARD_HELD_NOT_KNOWN);
     CHECK(test, keycard_test_says(&ask, "The keys cannot be reached"));
-    CHECK(test, !keycard_test_says(&ask, "\"unlock\":[{"));
+    CHECK(test, !keycard_test_says(&ask, "\"Unlock\"") && keycard_go(&ask) == KEYCARD_GO_NOWHERE);
     ask.state = KEYCARD_REFUSES;
     CHECK(test, keycard_test_says(&ask, "Ask whoever set it up."));
 }
@@ -130,7 +146,7 @@ static void t_keycard_without_an_address_the_rows_are_lines(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     ask.linked = false;
     CHECK(test, keycard_test_says(&ask, "Telegram: key missing"));
-    CHECK(test, !keycard_test_says(&ask, "Add the key"));
+    CHECK(test, !keycard_test_says(&ask, "dd the key") && !keycard_adds(&ask, 1));
 }
 
 static void t_keycard_a_refused_name_has_no_button(ctest_t *test) {
@@ -138,19 +154,20 @@ static void t_keycard_a_refused_name_has_no_button(ctest_t *test) {
     ask.held[1] = KEYCARD_HELD_REFUSED;
     CHECK(test, keycard_test_says(&ask, "The keys need a look"));
     CHECK(test, keycard_test_says(&ask, "Telegram: the set-up needs a look"));
-    CHECK(test, !keycard_test_says(&ask, "Add the key"));
+    CHECK(test, !keycard_test_says(&ask, "dd the key") && keycard_test_says(&ask, "2 keys there"));
     ask.show = KEYCARD_SHOW_NOW;
     CHECK(test, keycard_test_says(&ask, "The keys need a look"));
 }
 
 CTEST_SUITE("keycard",
             {"table_is_sound", t_keycard_table_is_sound},
-           {"no_picture_no_card", t_keycard_no_picture_no_card},
-           {"all_there_is_calm", t_keycard_all_there_is_calm_and_never_on_the_evening},
-           {"one_missing_has_the_button", t_keycard_one_missing_has_the_button},
-           {"all_missing_has_rows", t_keycard_all_missing_has_rows_and_no_button},
-           {"unusable_is_entered_again", t_keycard_unusable_is_entered_again},
-           {"locked_has_unlock", t_keycard_locked_has_unlock_and_no_key},
-           {"away_has_no_button", t_keycard_away_has_no_button},
-           {"without_an_address", t_keycard_without_an_address_the_rows_are_lines},
+            {"no_picture_no_card", t_keycard_no_picture_no_card},
+            {"all_there_is_calm", t_keycard_all_there_is_calm_and_never_on_the_evening},
+            {"one_missing_has_its_row", t_keycard_one_missing_has_its_row_and_the_others_one_line},
+            {"the_evening_names_only_keys_in_use", t_keycard_the_evening_names_only_keys_in_use},
+            {"all_missing_has_three_rows", t_keycard_all_missing_has_three_rows},
+            {"unusable_is_entered_again", t_keycard_unusable_is_entered_again},
+            {"locked_has_unlock", t_keycard_locked_has_unlock_and_no_key},
+            {"away_has_no_button", t_keycard_away_has_no_button},
+            {"without_an_address", t_keycard_without_an_address_the_rows_are_lines},
             {"a_refused_name_has_no_button", t_keycard_a_refused_name_has_no_button})

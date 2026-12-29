@@ -8,7 +8,7 @@ const keycard_name keycard_names[KEYCARD_KEYS] = {
 
 const uint32_t keycard_order[KEYCARD_KEYS] = {1, 2, 0};
 
-static bool keycard_wants(keycard_held held) {
+bool keycard_wants(keycard_held held) {
     return held == KEYCARD_HELD_MISSING || held == KEYCARD_HELD_UNUSABLE;
 }
 
@@ -17,7 +17,8 @@ keycard_count keycard_count_of(const keycard_ask *ask) {
     if (ask->state != KEYCARD_OPEN) return count;
     for (uint32_t place = 0; place < KEYCARD_KEYS; place++) {
         uint32_t key = keycard_order[place];
-        count.unknown += ask->held[key] == KEYCARD_HELD_NOT_KNOWN ? 1u : 0u;
+        if (ask->show == KEYCARD_SHOW_NOW && !ask->used[key]) continue;
+        count.there += ask->held[key] == KEYCARD_HELD_THERE ? 1u : 0u;
         count.refused += ask->held[key] == KEYCARD_HELD_REFUSED ? 1u : 0u;
         if (!keycard_wants(ask->held[key])) continue;
         if (count.wanting == 0) count.first = key;
@@ -50,23 +51,35 @@ void keycard_title(const keycard_ask *ask, keycard_count count, core_buf_t *out)
     keycard_put(out, keycard_count_words(count));
 }
 
-static void keycard_sentence_open(keycard_count count, core_buf_t *out) {
-    if (count.wanting == 0) {
-        const char *fine = count.unknown == 0 ? "All keys are there." : "Not every key has been looked at yet.";
-        keycard_put(out, count.refused == 0 ? fine : "Posts that need a key wait. Ask whoever set it up.");
-        return;
+static void keycard_names_put(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
+    uint32_t put = 0;
+    for (uint32_t place = 0; place < KEYCARD_KEYS; place++) {
+        uint32_t key = keycard_order[place];
+        if (!keycard_wants(ask->held[key]) || (ask->show == KEYCARD_SHOW_NOW && !ask->used[key])) continue;
+        if (put > 0) keycard_put(out, put + 1 == count.wanting ? " and " : ", ");
+        keycard_put(out, keycard_names[key].sentence);
+        put++;
     }
-    if (count.wanting > 1) {
-        keycard_put(out, "Posts that need them wait until then.");
-        return;
+}
+
+static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
+    if (count.wanting == 0 && count.refused > 0) keycard_put(out, "Posts that need a key wait. Ask whoever set it up.");
+    if (count.wanting == 0 && count.refused == 0) {
+        if (count.there < KEYCARD_KEYS) keycard_put(out, "Not every key has been looked at yet.");
+        if (count.there == KEYCARD_KEYS) {
+            core_buf_put_u64(out, count.there);
+            keycard_put(out, " keys for posting there");
+        }
     }
+    if (count.wanting == 0) return;
     keycard_put(out, "Posts to ");
-    keycard_put(out, keycard_names[count.first].sentence);
-    keycard_put(out, count.unusable == 0 ? " wait until it is added." : " wait until it is entered again.");
+    keycard_names_put(ask, count, out);
+    if (count.wanting > 1) keycard_put(out, " wait until then.");
+    if (count.wanting == 1) keycard_put(out, count.unusable == 0 ? " wait until it is added." : " wait until it is entered again.");
 }
 
 void keycard_sentence(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
-    if (ask->state == KEYCARD_OPEN) keycard_sentence_open(count, out);
+    if (ask->state == KEYCARD_OPEN) keycard_sentence_open(ask, count, out);
     if (ask->state == KEYCARD_LOCKED) keycard_put(out, "Posts that need a key wait. Everything else works.");
     if (ask->state == KEYCARD_AWAY) keycard_put(out, "Posts that need a key wait. Everything else works. This page looks again by itself.");
     if (ask->state == KEYCARD_REFUSES) keycard_put(out, "Posts that need a key wait. Ask whoever set it up.");

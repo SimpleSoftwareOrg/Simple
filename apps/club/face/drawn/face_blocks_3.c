@@ -283,26 +283,10 @@ static const char face_block_keys_fine_document[] =
     "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\""
     ":\"posting.key_store\",\"args\":{\"show\":1},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\","
     "\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"child\":\"all"
-    "\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"rows\"]},{\"id\":\"title\",\"component\""
-    ":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\":\"title\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\""
-    ",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"rows\",\"com"
-    "ponent\":\"Column\",\"juiRows\":true,\"children\":[\"k2\",\"k3\",\"k1\",\"bare\"]},{\"id\":\"k2\",\"component\":\"Column"
-    "\",\"children\":{\"path\":\"key_2\",\"componentId\":\"b2\"}},{\"id\":\"b2\",\"component\":\"Button\",\"variant\":\"borde"
-    "rless\",\"child\":\"r2\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"r2\","
-    "\"component\":\"Row\",\"align\":\"center\",\"children\":[\"n2\",\"y2\"]},{\"id\":\"n2\",\"component\":\"Text\",\"juiVerb"
-    "atim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"y2\",\"component\":\"Text\",\"juiVerbatim\":true,\"jui"
-    "Tone\":\"quiet\",\"text\":{\"@path\":\"way\"}},{\"id\":\"k3\",\"component\":\"Column\",\"children\":{\"path\":\"key_3\","
-    "\"componentId\":\"b3\"}},{\"id\":\"b3\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"r3\",\"action\":"
-    "{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},{\"id\":\"r3\",\"component\":\"Row\",\"align\":\"cen"
-    "ter\",\"children\":[\"n3\",\"y3\"]},{\"id\":\"n3\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\""
-    "@path\":\"name\"}},{\"id\":\"y3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":"
-    "\"way\"}},{\"id\":\"k1\",\"component\":\"Column\",\"children\":{\"path\":\"key_1\",\"componentId\":\"b1\"}},{\"id\":\"b1"
-    "\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"r1\",\"action\":{\"event\":{\"name\":\"_go\",\"contex"
-    "t\":{\"to\":\"link:key_1\"}}}},{\"id\":\"r1\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"n1\",\"y1\"]},{"
-    "\"id\":\"n1\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"y1\",\"c"
-    "omponent\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"way\"}},{\"id\":\"bare\",\"componen"
-    "t\":\"Column\",\"children\":{\"path\":\"bare\",\"componentId\":\"line\"}},{\"id\":\"line\",\"component\":\"Text\",\"juiV"
-    "erbatim\":true,\"text\":{\"@path\":\"line\"}}]}";
+    "\"},{\"id\":\"all\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"text\",\"go\"]},{\"id\":\"text\",\"compon"
+    "ent\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"go\",\"component\":\"Button\","
+    "\"variant\":\"borderless\",\"child\":\"go_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\""
+    "}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"go\"}}]}";
 static const face_source face_block_keys_fine_sources[] = {
     {.name = "keys", .look = &club_look_posting_key_store},
 };
@@ -312,43 +296,33 @@ static const char face_block_keys_now_document[] =
     "\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\":"
     "\"posting.key_store\",\"args\":{\"show\":2},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\""
     "children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\"war"
-    "ning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"un\",\"add_1\",\"a"
-    "dd_2\",\"add_3\",\"rows\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\""
-    ":\"title\",\"juiTone\":\"warning\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"un\",\"component\":\"Column\",\"children\":{\"pat"
-    "h\":\"unlock\",\"componentId\":\"un_b\"}},{\"id\":\"un_b\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\""
-    "un_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:unlock\"}}}},{\"id\":\"un_t\",\"component\":\""
-    "Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"label\"}},{\"id\":\"add_1\",\"component\":\"Column\",\"children\":{\"p"
-    "ath\":\"add_1\",\"componentId\":\"add_1_b\"}},{\"id\":\"add_1_b\",\"component\":\"Button\",\"variant\":\"primary\",\"chi"
-    "ld\":\"add_1_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_1\"}}}},{\"id\":\"add_1_t\",\"co"
-    "mponent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"label\"}},{\"id\":\"add_2\",\"component\":\"Column\",\"chi"
-    "ldren\":{\"path\":\"add_2\",\"componentId\":\"add_2_b\"}},{\"id\":\"add_2_b\",\"component\":\"Button\",\"variant\":\"pri"
-    "mary\",\"child\":\"add_2_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"ad"
-    "d_2_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"label\"}},{\"id\":\"add_3\",\"component\":\"Co"
-    "lumn\",\"children\":{\"path\":\"add_3\",\"componentId\":\"add_3_b\"}},{\"id\":\"add_3_b\",\"component\":\"Button\",\"var"
-    "iant\":\"primary\",\"child\":\"add_3_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},"
-    "{\"id\":\"add_3_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"label\"}},{\"id\":\"rows\",\"compo"
-    "nent\":\"Column\",\"juiRows\":true,\"children\":[\"k2\",\"k3\",\"k1\",\"bare\"]},{\"id\":\"k2\",\"component\":\"Column\""
-    ",\"children\":{\"path\":\"key_2\",\"componentId\":\"b2\"}},{\"id\":\"b2\",\"component\":\"Button\",\"variant\":\"borderl"
-    "ess\",\"child\":\"r2\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"r2\",\"c"
-    "omponent\":\"Row\",\"align\":\"center\",\"children\":[\"n2\",\"w2\",\"y2\"]},{\"id\":\"n2\",\"component\":\"Text\",\"jui"
-    "Verbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"w2\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"juiTone\":\"warning\",\"text\":{\"@path\":\"wants\"}},{\"id\":\"y2\",\"component\":\"Text\",\"juiVerbatim\":true,\"jui"
-    "Tone\":\"quiet\",\"text\":{\"@path\":\"way\"}},{\"id\":\"k3\",\"component\":\"Column\",\"children\":{\"path\":\"key_3\","
-    "\"componentId\":\"b3\"}},{\"id\":\"b3\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"r3\",\"action\":"
-    "{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:key_3\"}}}},{\"id\":\"r3\",\"component\":\"Row\",\"align\":\"cen"
-    "ter\",\"children\":[\"n3\",\"w3\",\"y3\"]},{\"id\":\"n3\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"tex"
-    "t\":{\"@path\":\"name\"}},{\"id\":\"w3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"text\":{"
-    "\"@path\":\"wants\"}},{\"id\":\"y3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path"
-    "\":\"way\"}},{\"id\":\"k1\",\"component\":\"Column\",\"children\":{\"path\":\"key_1\",\"componentId\":\"b1\"}},{\"id\":"
-    "\"b1\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"r1\",\"action\":{\"event\":{\"name\":\"_go\",\"co"
-    "ntext\":{\"to\":\"link:key_1\"}}}},{\"id\":\"r1\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"n1\",\"w1\""
-    ",\"y1\"]},{\"id\":\"n1\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\""
-    ":\"w1\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"text\":{\"@path\":\"wants\"}},{\"id\":\"y1"
-    "\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"way\"}},{\"id\":\"bare\",\"co"
-    "mponent\":\"Column\",\"children\":{\"path\":\"bare\",\"componentId\":\"line\"}},{\"id\":\"line\",\"component\":\"Text\","
-    "\"juiVerbatim\":true,\"text\":{\"@path\":\"line\"}}]}";
+    "ning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"go\"]},{\"id\":\"t"
+    "itle\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\":\"title\",\"text\":{\"@path\":\"title"
+    "\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"go\",\"compon"
+    "ent\":\"Button\",\"variant\":\"primary\",\"child\":\"go_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":"
+    "\"link:store\"}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"go\"}}]}";
 static const face_source face_block_keys_now_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
+static const char face_block_keys_wrong_document[] =
+    "{\"surfaceId\":\"keys_wrong\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
+    "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read"
+    "\":\"posting.key_store\",\"args\":{\"show\":0},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\""
+    ",\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\""
+    "warning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"go\",\"k2\",\"k"
+    "3\",\"k1\",\"there\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\":\"ti"
+    "tle\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
+    "\"text\"}},{\"id\":\"go\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"go_t\",\"action\":{\"event\":{\"n"
+    "ame\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
+    "\":{\"@path\":\"go\"}},{\"id\":\"k2\",\"component\":\"Button\",\"child\":\"k2_t\",\"action\":{\"event\":{\"name\":\"_go"
+    "\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"k2_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
+    "\":\"key_2\"}},{\"id\":\"k3\",\"component\":\"Button\",\"child\":\"k3_t\",\"action\":{\"event\":{\"name\":\"_go\",\"cont"
+    "ext\":{\"to\":\"link:key_3\"}}}},{\"id\":\"k3_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"key_"
+    "3\"}},{\"id\":\"k1\",\"component\":\"Button\",\"child\":\"k1_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\""
+    "to\":\"link:key_1\"}}}},{\"id\":\"k1_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"key_1\"}},{\""
+    "id\":\"there\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"there\"}}]}";
+static const face_source face_block_keys_wrong_sources[] = {
     {.name = "keys", .look = &club_look_posting_key_store},
 };
 
@@ -364,4 +338,5 @@ const screenblock_drawn face_blocks_3[FACE_BLOCKS_3] = {
      .sources = face_block_posts_not_sent_sources, .number = 84, .source_count = 1},
     {.name = "keys_fine", .document = face_block_keys_fine_document, .sources = face_block_keys_fine_sources, .number = 85, .source_count = 1},
     {.name = "keys_now", .document = face_block_keys_now_document, .sources = face_block_keys_now_sources, .number = 86, .source_count = 1},
+    {.name = "keys_wrong", .document = face_block_keys_wrong_document, .sources = face_block_keys_wrong_sources, .number = 87, .source_count = 1},
 };
