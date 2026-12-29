@@ -145,12 +145,18 @@ static void t_each_button_of_the_menu_reaches_its_page_and_back_returns(ctest_t 
     CHECK_EQ_STR(test, flow_missing("\"_page__0\"", "createSurface"), "");
 }
 
+static uint16_t flow_told(const char *target) {
+    uint16_t status = page_kit_get(target, "page02");
+    bool closed = hostsim_client_end(&clubd_kit_sim, clubd_kit_sim.client_count, hostsim_now(&clubd_kit_sim)) && page_kit_wait() && page_kit_open() == 0;
+    return closed ? status : 0;
+}
+
 static uint16_t flow_holding(uint32_t components, uint32_t values, uint32_t bytes, uint32_t settings) {
     char target[FLOW_TARGET_BYTES];
     int written = snprintf(target, sizeof target,
                            "/look?at=/&from=/nights&holds=p3.0123456789abcdef.%" PRIu32 ".%" PRIu32 ".%" PRIu32 ".%" PRIu32 "&wide=412&line=38", components,
                            values, bytes, settings);
-    return written > 0 && (size_t)written < sizeof target ? page_kit_get(target, "page02") : 0;
+    return written > 0 && (size_t)written < sizeof target ? flow_told(target) : 0;
 }
 
 static void t_a_phone_that_holds_the_heaviest_pages_is_answered(ctest_t *test) {
