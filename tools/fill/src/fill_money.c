@@ -1,3 +1,4 @@
+#include "systems/money/bank/payreq/payreq.h"
 #include "systems/money/bank/wallet/wallet.h"
 #include "systems/money/books/bankbook/bankbook.h"
 #include "systems/money/books/fiscal/fiscal.h"
@@ -77,6 +78,20 @@ static const fill_table tables[] = {
      sizeof(((const monthend_months *)0)->months[0]), sizeof(((const monthend_months *)0)->months), FILL_PLACES, NULL},
     {"money", "books.months", "marks", sizeof(monthend_months), offsetof(monthend_months, marks),
      sizeof(((const monthend_months *)0)->marks[0]), sizeof(((const monthend_months *)0)->marks), FILL_PLACES, NULL},
+    {"money", "books.matches", "members", sizeof(recon_matches), offsetof(recon_matches, members),
+     sizeof(((const recon_matches *)0)->members[0]), sizeof(((const recon_matches *)0)->members), FILL_PLACES, NULL},
+    {"money", "books.matches", "pool_used", sizeof(recon_matches), offsetof(recon_matches, pool_used),
+     sizeof(((const recon_matches *)0)->pool_used), RECON_POOL_BYTES, FILL_NUMBER, NULL},
+    {"money", "books.matches", "months", sizeof(recon_matches), offsetof(recon_matches, months),
+     sizeof(((const recon_matches *)0)->months[0]), sizeof(((const recon_matches *)0)->months), FILL_PLACES, NULL},
+    {"money", "books.months", "classes", sizeof(monthend_months), offsetof(monthend_months, classes),
+     sizeof(((const monthend_months *)0)->classes[0]), sizeof(((const monthend_months *)0)->classes), FILL_PLACES, NULL},
+    {"money", "books.fiscal", "devices", sizeof(fiscal_book), offsetof(fiscal_book, devices),
+     sizeof(((const fiscal_book *)0)->devices[0]), sizeof(((const fiscal_book *)0)->devices), FILL_PLACES, NULL},
+    {"money", "money.bank", "reasons_used", sizeof(money_bank_bank), offsetof(money_bank_bank, reasons_used),
+     sizeof(((const money_bank_bank *)0)->reasons_used), MONEY_BANK_REASON_POOL_BYTES, FILL_NUMBER, NULL},
+    {"money", "bank.payreq_reasons", "used", sizeof(payreq_reasons), offsetof(payreq_reasons, used),
+     sizeof(((const payreq_reasons *)0)->used), PAYREQ_REASON_POOL_BYTES, FILL_NUMBER, NULL},
 };
 
 const fill_list fill_money = {.tables = tables, .count = sizeof tables / sizeof tables[0]};

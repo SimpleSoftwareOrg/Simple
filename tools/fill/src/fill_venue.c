@@ -5,6 +5,7 @@
 #include "systems/venue/shared/venue_money/venue_money.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/contracts/contracts.h"
+#include "systems/venue/staff/labourwatch/labourwatch.h"
 #include "systems/venue/staff/shifts/shifts.h"
 #include "tools/fill/fill.h"
 
@@ -51,6 +52,10 @@ static const fill_table tables[] = {
      sizeof(((const requests_book *)0)->comment_used), sizeof(((const requests_book *)0)->comment_pool), FILL_NUMBER, NULL},
     {"venue", "venue.money", "night", sizeof(venue_money_money), offsetof(venue_money_money, night),
      sizeof(((const venue_money_money *)0)->night[0]), sizeof(((const venue_money_money *)0)->night), FILL_PLACES, NULL},
+    {"venue", "staff.contracts", "approval", sizeof(contracts_book), offsetof(contracts_book, approval),
+     sizeof(((const contracts_book *)0)->approval[0]), sizeof(((const contracts_book *)0)->approval), FILL_PLACES, NULL},
+    {"venue", "staff.labourwatch_raises", "raised", sizeof(labourwatch_raises), offsetof(labourwatch_raises, raised),
+     sizeof(((const labourwatch_raises *)0)->raised[0]), sizeof(((const labourwatch_raises *)0)->raised), FILL_PLACES, NULL},
 };
 
 const fill_list fill_venue = {.tables = tables, .count = sizeof tables / sizeof tables[0]};

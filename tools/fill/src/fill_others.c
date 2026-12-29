@@ -1,7 +1,11 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/shared/front_people/front_people.h"
-#include "systems/house/cases/cases_keep/cases_keep.h"
-#include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/inbox/mail/inbox_view/inbox_view.h"
+#include "systems/inbox/sources/hooks_in/hooks_in.h"
+#include "systems/inbox/sources/submit_ask/submit_ask.h"
+#include "systems/inbox/sources/telegram_in/telegram_in.h"
+#include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/icash/icash_seen/icash_seen.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
@@ -32,12 +36,24 @@ static const fill_table tables[] = {
      sizeof(((const d1_seen_rows *)0)->contents[0]), sizeof(((const d1_seen_rows *)0)->contents), FILL_PLACES, NULL},
     {"outside", "viva.config", "terminals", sizeof(viva_parse_config), offsetof(viva_parse_config, terminals),
      sizeof(((const viva_parse_config *)0)->terminals[0]), sizeof(((const viva_parse_config *)0)->terminals), FILL_PLACES, NULL},
-    {"house", "knowhow.book", "articles", sizeof(knowhow_book), offsetof(knowhow_book, articles),
-     sizeof(((const knowhow_book *)0)->articles[0]), sizeof(((const knowhow_book *)0)->articles), FILL_PLACES, NULL},
-    {"house", "knowhow.text", "used", sizeof(knowhow_text), offsetof(knowhow_text, used),
-     sizeof(((const knowhow_text *)0)->used), sizeof(((const knowhow_text *)0)->pool), FILL_NUMBER, NULL},
-    {"house", "cases.book", "cases", sizeof(cases_book), offsetof(cases_book, cases),
-     sizeof(((const cases_book *)0)->cases[0]), sizeof(((const cases_book *)0)->cases), FILL_PLACES, NULL},
+    {"front", "notify.list", "records", sizeof(alerts_list), offsetof(alerts_list, records),
+     sizeof(((const alerts_list *)0)->records[0]), sizeof(((const alerts_list *)0)->records), FILL_PLACES, NULL},
+    {"front", "notify.list", "note_used", sizeof(alerts_list), offsetof(alerts_list, note_used),
+     sizeof(((const alerts_list *)0)->note_used), ALERTS_NOTE_POOL, FILL_NUMBER, NULL},
+    {"outside", "d1.brands", "brand", sizeof(d1_parse_brands), offsetof(d1_parse_brands, brand),
+     sizeof(((const d1_parse_brands *)0)->brand[0]), sizeof(((const d1_parse_brands *)0)->brand), FILL_PLACES, NULL},
+    {"inbox", "mail.inbox_access", "grants", sizeof(inbox_view_access_book), offsetof(inbox_view_access_book, grants),
+     sizeof(((const inbox_view_access_book *)0)->grants[0]), sizeof(((const inbox_view_access_book *)0)->grants), FILL_PLACES, NULL},
+    {"inbox", "mail.inbox_access", "erased", sizeof(inbox_view_access_book), offsetof(inbox_view_access_book, erased),
+     sizeof(((const inbox_view_access_book *)0)->erased[0]), sizeof(((const inbox_view_access_book *)0)->erased), FILL_PLACES, NULL},
+    {"inbox", "sources.telegram_in", "allow_count", sizeof(telegram_in_poll), offsetof(telegram_in_poll, allow_count),
+     sizeof(((const telegram_in_poll *)0)->allow_count), SOURCES_ALLOW_CAP, FILL_NUMBER, NULL},
+    {"inbox", "sources.hooks_in", "account_count", sizeof(hooks_in_book), offsetof(hooks_in_book, account_count),
+     sizeof(((const hooks_in_book *)0)->account_count), SOURCES_HOOK_ACCOUNTS_MAX, FILL_NUMBER, NULL},
+    {"inbox", "sources.submit_ask", "site_count", sizeof(submit_ask_book), offsetof(submit_ask_book, site_count),
+     sizeof(((const submit_ask_book *)0)->site_count), SOURCES_SUBMIT_SITES_MAX, FILL_NUMBER, NULL},
+    {"inbox", "sources.submit_ask", "worker_count", sizeof(submit_ask_book), offsetof(submit_ask_book, worker_count),
+     sizeof(((const submit_ask_book *)0)->worker_count), SOURCES_SUBMIT_WORKERS_MAX, FILL_NUMBER, NULL},
 };
 
 const fill_list fill_others = {.tables = tables, .count = sizeof tables / sizeof tables[0]};

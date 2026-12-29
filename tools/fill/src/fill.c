@@ -10,7 +10,8 @@ typedef struct fill_totals {
     uint32_t over;
 } fill_totals;
 
-static const fill_list *const lists[] = {&fill_venue, &fill_money, &fill_trade, &fill_posting, &fill_others};
+static const fill_list *const lists[] = {&fill_venue, &fill_money, &fill_trade, &fill_posting, &fill_house,
+                                       &fill_others};
 
 static bool place_used(const unsigned char *place, uint32_t bytes) {
     for (uint32_t index = 0; index < bytes; index++) {
@@ -39,21 +40,30 @@ uint32_t fill_used(const fill_table *table, const void *state) {
 
 uint32_t fill_percent(const fill_table *table, uint32_t used) {
     uint32_t places = fill_places(table);
-    if (places == 0) return used == 0 ? 0 : HUNDRED;
+    if (places == 0) return 0;
     return (uint32_t)((uint64_t)used * HUNDRED / places);
+}
+
+static void put_places(core_buf_t *text, const fill_table *table, uint32_t used) {
+    uint32_t percent = fill_percent(table, used);
+    clubd_put_word(text, percent >= FILL_OVER_PERCENT ? "OVER " : "fill ");
+    core_buf_put_u64(text, percent);
+    clubd_put_word(text, "% used=");
+    core_buf_put_u64(text, used);
+    clubd_put_word(text, " of=");
+    core_buf_put_u64(text, fill_places(table));
 }
 
 static bool say_table(clubd_status_sink sink, const fill_table *table, uint32_t used) {
     char room[CLUBD_STATUS_LINE_BYTES];
     core_buf_t text;
-    uint32_t percent = fill_percent(table, used);
     if (!core_buf_init(&text, room, sizeof room)) return false;
-    clubd_put_word(&text, percent >= FILL_OVER_PERCENT ? "OVER " : "fill ");
-    core_buf_put_u64(&text, percent);
-    clubd_put_word(&text, table->kind == FILL_LOST ? "% lost=" : "% used=");
-    core_buf_put_u64(&text, used);
-    clubd_put_word(&text, " of=");
-    core_buf_put_u64(&text, fill_places(table));
+    if (table->kind == FILL_LOST) {
+        clubd_put_word(&text, "lost ");
+        core_buf_put_u64(&text, used);
+    } else {
+        put_places(&text, table, used);
+    }
     core_buf_put_char(&text, ' ');
     clubd_put_word(&text, table->system);
     core_buf_put_char(&text, ' ');

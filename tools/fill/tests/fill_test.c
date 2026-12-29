@@ -4,19 +4,20 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "tools/dump/new/tests/dumpkit.h"
 #include "tools/fill/fill.h"
 
-enum { LINES_MAX = 128 };
+enum { LINES_MAX = 256 };
 
 static char said[LINES_MAX][CLUBD_STATUS_LINE_BYTES];
 static uint32_t said_count;
 static uint32_t said_errors;
 static uint32_t said_room;
 
-static const fill_list *const every_list[] = {&fill_venue, &fill_money, &fill_trade, &fill_posting, &fill_others};
+static const fill_list *const every_list[] = {&fill_venue, &fill_money, &fill_trade, &fill_posting, &fill_house, &fill_others};
 
 static bool collect(void *context, bool error, core_str_t text) {
     (void)context;
@@ -96,7 +97,7 @@ static void t_an_event_that_is_over_has_no_part_in_the_coming_ones(ctest_t *test
     CHECK_EQ_U64(test, fill_used(table, &book), 2);
 }
 
-static void t_percents_and_a_loss_is_always_over(ctest_t *test) {
+static void t_percents_of_the_places(ctest_t *test) {
     const fill_table places = {.entry_bytes = 2, .room = 128, .kind = FILL_PLACES};
     const fill_table most = {.room = UINT32_MAX, .kind = FILL_NUMBER};
     const fill_table lost = {.room = 0, .kind = FILL_LOST};
@@ -106,7 +107,7 @@ static void t_percents_and_a_loss_is_always_over(ctest_t *test) {
     CHECK_EQ_U64(test, fill_percent(&places, 64), 100);
     CHECK_EQ_U64(test, fill_percent(&most, UINT32_MAX), 100);
     CHECK_EQ_U64(test, fill_percent(&lost, 0), 0);
-    CHECK_EQ_U64(test, fill_percent(&lost, 1), 100);
+    CHECK_EQ_U64(test, fill_percent(&lost, 1), 0);
 }
 
 static void t_a_counter_is_a_number_of_four_bytes(ctest_t *test) {
@@ -161,6 +162,30 @@ static void t_a_table_over_the_mark_is_named_and_counted(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines(" over=1"), 1);
 }
 
+static uint16_t system_of(const evplan *plan, const char *name) {
+    for (uint16_t system = 0; system < evplan_system_count(plan); system++) {
+        if (strcmp(plan->application->systems[system]->name, name) == 0) return system;
+    }
+    return EVPLAN_NONE;
+}
+
+static void t_a_loss_is_said_and_is_not_a_full_table(ctest_t *test) {
+    const evplan *plan = invented_club();
+    uint16_t system = plan == NULL ? EVPLAN_NONE : system_of(plan, "house");
+    uint32_t bytes = 0;
+    cases_text *state;
+    if (system == EVPLAN_NONE) {
+        CHECK(test, false);
+        return;
+    }
+    state = (cases_text *)(uintptr_t)evplan_state(plan, system, evplan_selector_named(plan, system, "cases.text"), &bytes);
+    CHECK_EQ_U64(test, bytes, sizeof *state);
+    state->dropped = 3;
+    CHECK_EQ_I64(test, fill_say(plan, fresh_sink(LINES_MAX)), FILL_OK);
+    CHECK_EQ_U64(test, count_lines("lost 3 house cases.text dropped"), 1);
+    CHECK_EQ_U64(test, count_lines(" over=0"), 1);
+}
+
 static void t_without_files_or_a_plan_nothing_is_said(ctest_t *test) {
     evreplay_report report;
     CHECK_EQ_I64(test, fill_say(NULL, fresh_sink(LINES_MAX)), FILL_FAILED);
@@ -170,8 +195,9 @@ static void t_without_files_or_a_plan_nothing_is_said(ctest_t *test) {
 
 CTEST_SUITE("fill", {"an_entry_counts_when_one_byte_of_it_is_set", t_an_entry_counts_when_one_byte_of_it_is_set},
             {"an_event_that_is_over_has_no_part_in_the_coming_ones", t_an_event_that_is_over_has_no_part_in_the_coming_ones},
-            {"percents_and_a_loss_is_always_over", t_percents_and_a_loss_is_always_over},
+            {"percents_of_the_places", t_percents_of_the_places},
             {"a_counter_is_a_number_of_four_bytes", t_a_counter_is_a_number_of_four_bytes},
             {"every_table_is_found_in_a_club_and_one_line_each", t_every_table_is_found_in_a_club_and_one_line_each},
             {"a_table_over_the_mark_is_named_and_counted", t_a_table_over_the_mark_is_named_and_counted},
+            {"a_loss_is_said_and_is_not_a_full_table", t_a_loss_is_said_and_is_not_a_full_table},
             {"without_files_or_a_plan_nothing_is_said", t_without_files_or_a_plan_nothing_is_said})

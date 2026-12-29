@@ -34,6 +34,7 @@ extern const fill_list fill_venue;
 extern const fill_list fill_money;
 extern const fill_list fill_trade;
 extern const fill_list fill_posting;
+extern const fill_list fill_house;
 extern const fill_list fill_others;
 
 __attribute__((warn_unused_result)) uint32_t fill_places(const fill_table *table);

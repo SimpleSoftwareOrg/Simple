@@ -39,6 +39,10 @@ static const fill_table tables[] = {
      sizeof(((const mix_sales_book *)0)->nights[0]), sizeof(((const mix_sales_book *)0)->nights), FILL_PLACES, NULL},
     {"trade", "mix.sold", "dropped", sizeof(mix_sold_book), offsetof(mix_sold_book, dropped),
      sizeof(((const mix_sold_book *)0)->dropped), 0, FILL_LOST, NULL},
+    {"trade", "supply.book", "suppliers[2].articles", sizeof(supply_book), offsetof(supply_book, suppliers[2].articles),
+     sizeof(((const supply_book *)0)->suppliers[2].articles[0]), sizeof(((const supply_book *)0)->suppliers[2].articles), FILL_PLACES, NULL},
+    {"trade", "supply.book", "suppliers[3].articles", sizeof(supply_book), offsetof(supply_book, suppliers[3].articles),
+     sizeof(((const supply_book *)0)->suppliers[3].articles[0]), sizeof(((const supply_book *)0)->suppliers[3].articles), FILL_PLACES, NULL},
 };
 
 const fill_list fill_trade = {.tables = tables, .count = sizeof tables / sizeof tables[0]};

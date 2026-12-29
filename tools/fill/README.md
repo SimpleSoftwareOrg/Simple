@@ -11,22 +11,30 @@ written, no network) and prints one line for each table and one with the totals.
 ```
 fill 20% used=100 of=512 venue venue.calendar events
 OVER 91% used=22 of=24 front endpoints.table menu.families
-OVER 100% lost=3 of=0 posting posting.content posts_dropped
-tables total=81 over=2
+lost 3 posting posting.content posts_dropped
+tables total=144 over=1
 ```
 
-- `OVER`: 80 % or more is used (`FILL_OVER_PERCENT`), or something was lost.
+- `OVER`: 80 % or more is used (`FILL_OVER_PERCENT`).
+- `lost`: how often a table let something go for want of room, counted since the first event. The number never falls, so it is no alarm by
+  itself: whoever runs the program every day compares it with the day before.
 - Exit code: 0 nothing is over, 3 at least one table is, 1 the file cannot be read or is newer than the program, 2 usage.
-- The fullest first: `fill_club --dir D | sort -k2 -rn`.
+- The fullest first: `fill_club --dir D | grep % | sort -k2 -rn`.
 
 ## The tables
 
-`src/fill_<system>.c` lists them. A place is used when one byte of it is not zero; a text store and the size of the tool list are read from
-their counter. The size of the state is compared, so a list that no longer fits the club stops the program and the test.
+`src/fill_<system>.c` lists them. A place is used when one byte of it is not zero; a text store and other counted tables are read from their
+counter. The size of the state is compared, so a list that no longer fits the club stops the program and the test.
 
-**Whoever adds a table that can refuse a row adds a line there.** Tables that let the oldest row go when they are full (the rings of
-the audits, sold nights, receipts, mail, posts) are not listed: they are full on purpose. Where such a table can still lose something, its
-counter of losses is listed (`FILL_LOST`), as for the posts and publications of posting and for the sold nights.
+**Whoever adds a table that can refuse a row adds a line there.** The list was made from the code: every comparison of a counter with the size
+of its table, and every answer that says "full", in the systems of the club (30 December 2026). Not listed, with the reason:
+
+- Rings: the oldest row goes when they are full (the audits, sold nights, receipts, lines of invoices, checked links). Where such a table can
+  still lose something, its counter is listed as `lost`.
+- Mail and replies, and the changes of the menu: a finished row makes room for a new one. They refuse only when no row is finished.
+- Queues of work under way (calls to other services, notices to be raised again): they empty by themselves.
+- Copies that a system keeps of the table of another, with the same number of places: the original is listed.
+- Limits of one row (grants of one case, members of one match, shifts of one night) and of one request.
 
 `d1.seen contents` refuses nothing that anybody would see: when it is full, the texts, tickets and pictures of a further event are not
 remembered as read, and are stored again at every pull. An event that is over keeps its row until it is removed.
@@ -37,5 +45,5 @@ the others): when those fill the book, the next one stays out.
 
 ## Tests
 
-`fill_test`: what counts as used, the percents, one line for each table over the invented club of `tools/dump/new`, a full table is named, and
-the exit codes.
+`fill_test`: what counts as used, the percents, one line for each table over the invented club of `tools/dump/new`, a full table is named, a loss
+is said and is no alarm, and the exit codes.
