@@ -213,3 +213,9 @@ void costs_night_walk_line(const costs_night_walk *walk) {
     costs_place place = {.line = walk->line, .day = walk->input->day};
     walk_place(walk, &place, &around);
 }
+
+void costs_night_walk_month(const costs_night_walk *walk) {
+    costs_around around = {.picked = walk->input->picked};
+    costs_place place = {.line = walk->line, .day = walk->input->day};
+    walk_place(walk, &place, &around);
+}

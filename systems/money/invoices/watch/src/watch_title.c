@@ -1,41 +1,44 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/invoices/watch/src/watch_inner.h"
 
 enum { DIGITS_MAX = 10, DECIMAL = 10, CONTROL_LAST = 0x1F, DELETE = 0x7F };
 
+static const char digit_letters[] = "0123456789";
+
 static const char title_lead[] = "Unpaid invoice ";
 
 typedef struct watch_title {
     char text[sizeof title_lead + INVOICES_NUMBER_MAX];
-    uint32_t len;
+    size_t len;
 } watch_title;
 
 static void title_add(watch_title *title, const char *text, size_t len) {
     size_t room = sizeof title->text - title->len;
     size_t taken = len < room ? len : room;
     memcpy(title->text + title->len, text, taken);
-    title->len += (uint32_t)taken;
+    title->len += taken;
 }
 
 static void title_number(watch_title *title, uint32_t number) {
     char digits[DIGITS_MAX];
     size_t count = 0;
     do {
-        digits[DIGITS_MAX - 1u - count] = (char)('0' + number % DECIMAL);
+        digits[DIGITS_MAX - 1u - count] = digit_letters[number % DECIMAL];
         number /= DECIMAL;
         count++;
     } while (number != 0 && count < DIGITS_MAX);
     title_add(title, digits + DIGITS_MAX - count, count);
 }
 
-static uint32_t title_cut(const watch_title *title) {
+static size_t title_cut(const watch_title *title) {
     const unsigned char *bytes = (const unsigned char *)title->text;
-    uint32_t taken = 0;
+    size_t taken = 0;
     while (taken < title->len) {
-        uint32_t sequence = (uint32_t)json_utf8_seq_len(bytes + taken, title->len - taken);
+        size_t sequence = json_utf8_seq_len(bytes + taken, title->len - taken);
         if (sequence == 0) sequence = 1;
         if (taken + sequence > NOTIFY_TITLE_MAX) break;
         taken += sequence;
@@ -43,22 +46,22 @@ static uint32_t title_cut(const watch_title *title) {
     return taken;
 }
 
-static uint32_t before_zero(const char *text, uint32_t len) {
+static size_t before_zero(const char *text, size_t len) {
     const char *zero = memchr(text, 0, len);
-    uint32_t kept = zero == NULL ? len : (uint32_t)(zero - text);
-    for (uint32_t place = kept; place < len; place++) {
+    size_t kept = zero == NULL ? len : (size_t)(zero - text);
+    for (size_t place = kept; place < len; place++) {
         if (text[place] != 0) return 0;
     }
     return kept;
 }
 
-static bool printable(const char *text, uint32_t len) {
+static bool printable(const char *text, size_t len) {
     const unsigned char *bytes = (const unsigned char *)text;
-    uint32_t place = 0;
+    size_t place = 0;
     while (place < len) {
-        uint32_t sequence;
+        size_t sequence;
         if (bytes[place] <= CONTROL_LAST || bytes[place] == DELETE) return false;
-        sequence = (uint32_t)json_utf8_seq_len(bytes + place, len - place);
+        sequence = json_utf8_seq_len(bytes + place, len - place);
         if (sequence == 0) return false;
         place += sequence;
     }
@@ -79,13 +82,13 @@ static void title_of(const money_invoices_slice *invoices, uint32_t invoice, wat
 
 bool watch_plan_unpaid(const money_invoices_slice *invoices, uint32_t invoice, watch_plan *plan) {
     watch_title title;
-    uint32_t len;
+    size_t len;
     memset(plan, 0, sizeof *plan);
     title_of(invoices, invoice, &title);
     len = before_zero(title.text, title_cut(&title));
     if (len == 0 || len > NOTIFY_TITLE_MAX || !printable(title.text, len)) return false;
+    if (!core_narrow_u16(len, &plan->raise.title_bytes)) return false;
     plan->raise.kind = INVOICES_NOTIFY_UNPAID;
-    plan->raise.title_bytes = (uint16_t)len;
     plan->raise.amount_cents = money_invoices_gross_cents(invoices, invoice);
     watch_subject_put(plan->raise.subject, invoice);
     memcpy(plan->title, title.text, len);

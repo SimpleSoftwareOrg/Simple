@@ -82,7 +82,12 @@ bool invoices_iban_lost(const money_invoices_slice *slice, const char *iban, uin
 }
 
 uint8_t invoices_request_status(const money_bank_bank *bank, uint32_t request) {
-    return (uint8_t)money_bank_request_state(bank, request, NULL);
+    switch (money_bank_request_state(bank, request, NULL)) {
+    case MONEY_BANK_REQUESTED: return MONEY_INVOICES_REQUEST_REQUESTED;
+    case MONEY_BANK_PAID: return MONEY_INVOICES_REQUEST_PAID;
+    case MONEY_BANK_CANCELLED: return MONEY_INVOICES_REQUEST_CANCELLED;
+    default: return MONEY_INVOICES_REQUEST_UNKNOWN;
+    }
 }
 
 money_invoices_link invoices_link_of(const invoices_sources *reads, uint32_t invoice) {

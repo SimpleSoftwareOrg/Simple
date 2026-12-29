@@ -29,14 +29,14 @@ static const args_field invoices_ask_get_md5_field = {
     .name = "md5", .wrong = "md5: give the file's MD5 checksum as 32 hexadecimal digits."};
 
 static void invoices_ask_status(const invoices_ask_run *run, invoices_answered_list *answered) {
-    argpick_choice choice = {.words = &invoices_ask_statuses};
-    if (argpick_exact_word(run->reader, &invoices_ask_status_field, &choice) != ARGS_GIVEN) return;
-    answered->status = (uint8_t)(INVOICES_LIST_UNPAID + choice.choice);
+    uint8_t status = INVOICES_LIST_UNPAID;
+    args_rc given = invoices_ask_pick(run->reader, &invoices_ask_status_field, &invoices_ask_statuses, &status);
+    if (given == ARGS_GIVEN) answered->status = status;
 }
 
 static void invoices_ask_dates(const invoices_ask_run *run, invoices_answered_list *answered) {
-    (void)argday_day_2000(run->reader, &invoices_ask_from_field, &answered->from_day);
-    (void)argday_day_2000(run->reader, &invoices_ask_to_field, &answered->to_day);
+    if (argday_day_2000(run->reader, &invoices_ask_from_field, &answered->from_day) == ARGS_FAILED) return;
+    if (argday_day_2000(run->reader, &invoices_ask_to_field, &answered->to_day) == ARGS_FAILED) return;
     if (answered->from_day != 0 && answered->to_day != 0 && answered->to_day < answered->from_day) {
         args_fail(run->reader, "to_date: must not be before from_date.");
     }
@@ -45,14 +45,16 @@ static void invoices_ask_dates(const invoices_ask_run *run, invoices_answered_li
 void invoices_ask_list(const invoices_ask_run *run) {
     invoices_answered_list answered;
     core_str_t supplier = {NULL, 0};
+    args_rc named = ARGS_FAILED;
     memset(&answered, 0, sizeof answered);
     answered.status = INVOICES_LIST_UNPAID;
     if (invoices_ask_keys(run, invoices_ask_list_names, INVOICES_ASK_LIST_KEYS)) {
         invoices_ask_status(run, &answered);
         invoices_ask_dates(run, &answered);
-        (void)argtext_printable(run->reader, &invoices_ask_supplier_field, &supplier);
-        invoices_ask_offset(run, &answered.offset);
+        named = argtext_printable(run->reader, &invoices_ask_supplier_field, &supplier);
+        if (named != ARGS_FAILED) invoices_ask_offset(run, &answered.offset);
     }
+    answered.supplier_bytes = invoices_ask_u16(run, supplier.len);
     if (invoices_ask_settled(run)) return;
     invoices_ask_answer_list(run, &answered, supplier);
 }
@@ -66,13 +68,12 @@ static void invoices_ask_found(const invoices_ask_run *run, core_str_t digits, i
 void invoices_ask_get(const invoices_ask_run *run) {
     invoices_answered_list answered;
     core_str_t digits = {NULL, 0};
-    args_rc invoice = ARGS_FAILED;
     args_rc md5 = ARGS_FAILED;
     memset(&answered, 0, sizeof answered);
     if (invoices_ask_keys(run, invoices_ask_get_names, INVOICES_ASK_GET_KEYS)) {
-        invoice = invoices_ask_invoice(run, NULL, &answered.invoice);
+        invoices_ask_invoice(run, NULL, &answered.invoice);
         md5 = argcode_md5(run->reader, &invoices_ask_get_md5_field, &digits);
-        if ((invoice == ARGS_GIVEN) == (md5 == ARGS_GIVEN)) args_fail(run->reader, "give either invoice_id or md5.");
+        if ((answered.invoice != 0u) == (md5 == ARGS_GIVEN)) args_fail(run->reader, "give either invoice_id or md5.");
     }
     if (invoices_ask_settled(run)) return;
     if (md5 == ARGS_GIVEN) invoices_ask_found(run, digits, &answered);

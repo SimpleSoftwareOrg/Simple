@@ -70,7 +70,8 @@ static uint32_t view_list_put_page(rows *builder, const view_list_subject *subje
     for (uint32_t invoice = 1; invoice <= count; invoice++) {
         rows mark = *builder;
         if (!view_list_matches(subject, filter, invoice)) continue;
-        if (index++ < subject->answered->offset) continue;
+        index++;
+        if (index <= subject->answered->offset) continue;
         invoices_lines_put_invoice_line(builder, &subject->world, invoice);
         if ((int64_t)rows_shown(builder) > limit) {
             rows_restore(builder, &mark);

@@ -82,7 +82,7 @@ void view_files_on_answered_files(const ev_view *view, const ev_head *head, cons
     call_reply fixed = {0};
     uint32_t bytes;
     unsigned char *reply_tail;
-    (void)ev_view_tail(view, &tail_bytes);
+    if (ev_view_tail(view, &tail_bytes) == NULL) tail_bytes = 0;
     plan = view_files_plan_for(&subject, tail_bytes);
     reply = (rows_reply){.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);
