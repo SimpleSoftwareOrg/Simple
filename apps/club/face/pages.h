@@ -4,7 +4,7 @@
 #include "lib/view/screenblock/screenblock_drawn.h"
 #include "lib/view/screendoc/screendoc.h"
 
-enum { CLUB_AREAS = 6 };
+enum { CLUB_AREAS = 7 };
 
 typedef struct club_area {
     const char *page;

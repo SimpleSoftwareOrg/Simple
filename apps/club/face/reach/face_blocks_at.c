@@ -8,7 +8,8 @@
 const screenblock_drawn *face_block_at(uint32_t index) {
     if (index < FACE_BLOCKS_1) return &face_blocks_1[index];
     if (index < FACE_BLOCKS_1 + FACE_BLOCKS_2) return &face_blocks_2[index - FACE_BLOCKS_1];
-    return index < FACE_BLOCKS_ALL ? &face_blocks_3[index - FACE_BLOCKS_1 - FACE_BLOCKS_2] : NULL;
+    if (index < FACE_BLOCKS_1 + FACE_BLOCKS_2 + FACE_BLOCKS_3) return &face_blocks_3[index - FACE_BLOCKS_1 - FACE_BLOCKS_2];
+    return index < FACE_BLOCKS_ALL ? &face_blocks_4[index - FACE_BLOCKS_1 - FACE_BLOCKS_2 - FACE_BLOCKS_3] : NULL;
 }
 
 static bool viewer_reads(const face_look *look) {

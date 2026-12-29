@@ -36,7 +36,8 @@ static void t_an_unknown_read_closes(ctest_t *test) {
 }
 
 static bool sold(const char *name) {
-    static const char *const closed[] = {"night_bar", "night_door", "night_costs", "night_left", "night_tips"};
+    static const char *const closed[] = {"night_bar", "night_door", "night_costs", "night_left", "night_tips",
+                                         "month_below", "month_left", "month_lines", "month_nights"};
     for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
         if (strcmp(name, closed[index]) == 0) return true;
     }

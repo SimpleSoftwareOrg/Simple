@@ -8,6 +8,7 @@
 #include "apps/club/face/addresses.h"
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/money/money/view_month/view_month_sheet.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
@@ -64,6 +65,7 @@ bool clubd_page_leads_money(const may_asking *asking, core_str_t address) {
 
 bool clubd_page_closes(const char *name, const pageaddress_row *row) {
     if (strcmp(row->pattern, name) == 0) return true;
+    if (strcmp(row->name, "money") == 0) return strcmp(name, "/money/{month}") == 0;
     return strcmp(row->name, "sold_night") == 0 && strcmp(name, "/night/{night}/money") == 0;
 }
 
@@ -78,6 +80,39 @@ bool clubd_plan_shows_posts(core_str_t address) {
 
 bool clubd_page_costs(const root_memory *memory) {
     return face_costs_shown(clubd_page_state(memory, "money.costs", sizeof(costs_state)), clubd_plan_costs_off());
+}
+
+const char *clubd_page_screen(const char *page) {
+    return strcmp(page, "money") == 0 ? "money_month" : page;
+}
+
+bool clubd_page_is_month(const pageaddress_row *row) {
+    return strcmp(clubd_page_screen(row->name), "money_month") == 0;
+}
+
+bool clubd_page_is_money_of_night(const pageaddress_row *row) {
+    return strcmp(row->name, "money_night") == 0 || strcmp(row->name, "sold_night") == 0;
+}
+
+bool clubd_page_month(const pageaddress *address, int32_t today, char *month) {
+    int32_t first = 0;
+    bool given = strcmp(address->row->name, "money_month") == 0 && address->path_count == 1;
+    if (!given) return words_month_text(today, month, WORDS_MONTH_BYTES) == WORDS_MONTH_BYTES;
+    if (!eutime_month_from_text(address->path[0], &first)) return false;
+    if (first < VIEW_MONTH_SHEET_NIGHT_MIN || first > VIEW_MONTH_SHEET_NIGHT_MAX) return false;
+    return words_month_text(first, month, WORDS_MONTH_BYTES) == WORDS_MONTH_BYTES;
+}
+
+core_str_t clubd_page_month_title(const char *month, char *place, size_t capacity) {
+    int32_t first = 0;
+    if (!eutime_month_from_text(core_str_from_cstr(month), &first)) return core_str_from_cstr("Money");
+    size_t length = view_month_sheet_words(first, place, capacity);
+    return length > 0 ? (core_str_t){place, length} : core_str_from_cstr("Money");
+}
+
+const club_area *clubd_page_area(uint32_t step, bool money) {
+    static const uint8_t behind_money[CLUB_AREAS] = {0, 1, 3, 4, 2, 5, 6};
+    return &club_areas[money ? behind_money[step] : step];
 }
 
 typedef struct clubd_page_way_bufs {

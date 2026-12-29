@@ -3,7 +3,7 @@
 
 #include "lib/view/pageaddress/pageaddress.h"
 
-enum { CLUB_ADDRESSES = 14 };
+enum { CLUB_ADDRESSES = 16 };
 
 extern const pageaddress_row club_addresses[CLUB_ADDRESSES];
 
