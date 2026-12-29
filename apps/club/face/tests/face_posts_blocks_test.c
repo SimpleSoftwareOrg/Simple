@@ -40,7 +40,8 @@ static void t_every_block_of_the_table_binds(ctest_t *test) {
     core_str_t text = {0};
     uint32_t count = 0;
     for (; clubd_screens_standard_at(SCREENBOOK_BLOCK, count, &name, &text); count++) {
-        char block[SCREENFILE_NAME_BYTES + 1] = {0};
+        static char block[SCREENFILE_NAME_BYTES + 1];
+        memset(block, 0, sizeof block);
         CHECK(test, name.len <= SCREENFILE_NAME_BYTES);
         memcpy(block, name.ptr, name.len <= SCREENFILE_NAME_BYTES ? name.len : 0);
         CHECK(test, face_day_kit_bound(face_day_kit_begin(block)));

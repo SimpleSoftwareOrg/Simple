@@ -15,13 +15,7 @@ static void put_price(rows *builder, const posting_page_ticket *ticket, uint32_t
 
 void posting_sheets_put_prices(rows *builder, const posting_page_show_source *source) {
     const posting_page_show_input *input = source->input;
-    const posting_page_show_room *room = source->room;
     const uint32_t count = input->ticket_count <= POSTING_PAGE_TICKETS_MAX ? input->ticket_count : POSTING_PAGE_TICKETS_MAX;
-    if (input->has_event == 0u || (input->tickets == NULL && room->get_ticket == NULL)) return;
-    for (uint32_t index = 0u; index < count; index++) {
-        posting_page_ticket ticket = {0};
-        if (room->get_ticket != NULL) room->get_ticket(room->place_ctx, index, &ticket);
-        else ticket = input->tickets[index];
-        put_price(builder, &ticket, index + 1u);
-    }
+    if (input->has_event == 0u || input->tickets == NULL) return;
+    for (uint32_t index = 0u; index < count; index++) put_price(builder, &input->tickets[index], index + 1u);
 }

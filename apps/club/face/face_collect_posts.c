@@ -121,8 +121,7 @@ static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const
                                                      .now_utc = facts->now_utc}}};
 }
 
-static core_str_t posts_yes_name(const void *people, uint32_t person) {
-    const venue_people_people *team = people;
+static core_str_t posts_yes_name(const venue_people_people *team, uint32_t person) {
     return venue_people_active(team, person) ? venue_people_name(team, person) : (core_str_t){0};
 }
 
@@ -133,7 +132,8 @@ __attribute__((noinline)) static bool posts_collect_yes(const face_day_from *fro
     core_str_t item = {0};
     if (people == NULL || !posts_one(ask, &item)) return false;
     if (!yes_sheet_parse_id(item, post_id)) return true;
-    const yes_rows_ask yes_ask = {.posts = facts->posts, .content = facts->content, .post_id = post_id, .people = people, .name_of = posts_yes_name,
+    const yes_rows_ask yes_ask = {.posts = facts->posts, .content = facts->content, .post_id = post_id,
+                                  .person_name = posts_yes_name(people, yes_rows_person_of(facts->posts, post_id)),
                                   .now_utc = facts->now_utc, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .hides_person = ask->viewer};
     return yes_sheet_collect(&yes_ask, answer->place, answer->capacity, &answer->bytes);
 }

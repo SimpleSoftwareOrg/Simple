@@ -30,8 +30,8 @@ static bool yes_rows_facts_of(const posts_entry *entry, const posting_content_st
     return true;
 }
 
-static void yes_rows_put_person(rows *builder, const yes_rows_ask *ask, uint32_t person) {
-    const core_str_t name = ask->name_of != NULL ? ask->name_of(ask->people, person) : (core_str_t){0};
+static void yes_rows_put_person(rows *builder, const yes_rows_ask *ask) {
+    const core_str_t name = ask->person_name;
     if (ask->hides_person) return;
     if (name.len > 0u) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_PERSON, name);
     rows_unsigned(builder, POSTING_SHEETS_APPROVAL_KEY_PERSON_GONE, name.len > 0u ? 0u : 1u);
@@ -48,11 +48,16 @@ static void yes_rows_write(rows *builder, const posts_entry *entry, const yes_ro
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_ID, core_str_from_cstr("approval"));
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_YES, core_str_from_cstr(yes_rows_word(decision->yes)));
     if (decision->yes != YES_ROWS_NONE) {
-        yes_rows_put_person(builder, ask, entry->yes_person);
+        yes_rows_put_person(builder, ask);
         rows_signed(builder, POSTING_SHEETS_APPROVAL_KEY_YES_AT, entry->yes_us / YES_ROWS_MICROS);
         rows_unsigned(builder, POSTING_SHEETS_APPROVAL_KEY_OTHER_YEAR, yes_rows_other_year(ask, entry->yes_us / YES_ROWS_MICROS));
     }
     if (decision->why != NULL) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_WHY, core_str_from_cstr(decision->why));
+}
+
+uint32_t yes_rows_person_of(const posts_state *posts, const uint8_t *post_id) {
+    const posts_entry *entry = posts == NULL || post_id == NULL ? NULL : posts_find(posts, post_id);
+    return entry == NULL ? 0u : entry->yes_person;
 }
 
 void yes_rows_put(rows *builder, const yes_rows_ask *ask) {
