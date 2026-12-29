@@ -23,7 +23,7 @@ static unsigned char escaped_symbol(core_str_t text, uint64_t offset, uint64_t *
         value = value * CRED_HEX_BASE + (unsigned)digit;
         *used = index + 1;
     }
-    return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? (unsigned char)value : 0;
+    return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? value & UINT8_MAX : 0;
 }
 
 unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used) {

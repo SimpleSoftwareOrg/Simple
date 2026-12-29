@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evhost/src/evhost_internal.h"
 
@@ -83,8 +84,7 @@ static evhost_rc commit_group(evhost_group *group) {
 }
 
 static evhost_rc count_refusals(evhost *host, uint32_t refused) {
-    uint32_t total = (uint32_t)host->refusals + refused;
-    host->refusals = total > UINT16_MAX ? UINT16_MAX : (uint16_t)total;
+    host->refusals = core_at_most_u16((uint64_t)host->refusals + refused, UINT16_MAX);
     return host->refusals >= host->config.refusal_limit ? EVHOST_REFUSALS : EVHOST_OK;
 }
 

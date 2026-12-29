@@ -1,9 +1,10 @@
+#include "lib/base/core/narrow.h"
 #include "lib/mod/endpoints/src/endpoints_internal.h"
 
 static uint32_t view_bytes(const declare_view *declared, uint8_t count, uint8_t first) {
     uint64_t total = 0;
     for (uint8_t index = first; index < count && index < ENDPOINTS_SPANS; index++) total += declared->texts[index].len;
-    return total > UINT32_MAX ? UINT32_MAX : (uint32_t)total;
+    return core_at_most_u32(total, UINT32_MAX);
 }
 
 uint32_t endpoints_list_share(uint8_t row_kind, const endpoints_run *run) {
