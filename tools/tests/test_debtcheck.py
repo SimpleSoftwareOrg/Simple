@@ -349,72 +349,104 @@ WALK_HEADER = ("#ifndef LIB_WALK_WALK_H\n#define LIB_WALK_WALK_H\n\n#include <st
 WALK_SOURCE = '#include "lib/walk/walk.h"\n\nvoid walk_each(walk_step_fn step, uint32_t left)\n{\n    if (step != 0) step(left);\n}\n'
 CALLER_BUCK = BUCK.replace("deps = []", 'deps = ["//lib/walk:walk"]')
 CALLER_HEADER = ("#ifndef LIB_SCRATCH_SCRATCH_H\n#define LIB_SCRATCH_SCRATCH_H\n\n#include <stdint.h>\n\nvoid scratch_start(uint32_t left);\n"
-                 "uint32_t scratch_again(void);\nvoid scratch_keep(void);\n\n#endif\n")
+                 "uint32_t scratch_again(void) __attribute__((warn_unused_result));\nvoid scratch_keep(void);\n\n#endif\n")
 CALLER_SOURCE = ('#include "lib/scratch/scratch.h"\n\n#include "lib/walk/walk.h"\n\ntypedef uint32_t (*scratch_count_fn)(void);\n\nstatic scratch_count_fn kept;\n\n'
                  "static void step_end(uint32_t left)\n{\n    (void)left;\n}\n\n"
                  "void scratch_start(uint32_t left)\n{\n    walk_each(step_end, left);\n}\n\n"
                  "uint32_t scratch_again(void)\n{\n    scratch_start(0u);\n    return 0u;\n}\n\n"
                  "void scratch_keep(void)\n{\n    kept = scratch_again;\n}\n")
-CYCLE = ('indirect-cycle-possible\t//lib/scratch:scratch\tlib/scratch/scratch.c:18\tscratch_again\t{"caller":"scratch_start",'
-         '"path":["scratch_again","scratch_start"],"sites":["lib/scratch/scratch.c callback:%s"]}')
+CYCLE = ('indirect-cycle-possible\t//lib/scratch:scratch\tlib/scratch/scratch.c:%d\tscratch_again\t{"caller":"scratch_start",'
+         '"path":["scratch_again",%s"scratch_start"],"sites":["lib/scratch/scratch.c %s"]}')
+SEEN = CYCLE % (18, "", "callback:walk_each")
+SEEN_ELSEWHERE = CYCLE % (22, "", "callback:walk_each")
+OTHER_PATH = CYCLE % (18, '"step",', "callback:walk_each")
+BY_POINTER = CYCLE % (18, "", "pointer")
+ONE_CYCLE = count("indirect-cycle-possible", 1)
+ENGINE_BUCK = BUCK.replace("scratch", "engine")
+ENGINE_HEADER = ("#ifndef LIB_ENGINE_ENGINE_H\n#define LIB_ENGINE_ENGINE_H\n\n#include <stdint.h>\n\nstruct engine_plan {\n"
+                 "    void (*step)(uint32_t left);\n    uint32_t left;\n};\n\nvoid engine_run(const struct engine_plan *plan);\n\n#endif\n")
+ENGINE_SOURCE = ('#include "lib/engine/engine.h"\n\nvoid engine_run(const struct engine_plan *plan)\n{\n'
+                 "    if (plan->step != 0) plan->step(plan->left);\n}\n")
+HANDS_ON_SOURCE = ('#include "lib/walk/walk.h"\n\n#include "lib/engine/engine.h"\n\nvoid walk_each(walk_step_fn step, uint32_t left)\n{\n'
+                   "    const struct engine_plan plan = {step, left};\n    engine_run(&plan);\n}\n")
 
 
-class UnseenBody(StandIn):
-    """A possible cycle through a function whose package is not judged: the check judges that package too and then decides."""
+class SecondLook(StandIn):
+    """A possible cycle: the check judges the same packages at the base, and only what the base has as well is credited."""
 
-    def setUp(self):
-        super().setUp()
-        for relative, text in (("BUCK", WALK_BUCK), ("walk.h", WALK_HEADER), ("walk.c", WALK_SOURCE)):
-            write(self.repository.root, "lib/walk/" + relative, text)
-        git(self.repository.root, "add", "-A", "lib/walk")
-        git(self.repository.root, "commit", "-q", "-m", "walk")
+    def twice(self, now, base_code, *at_base, before=""):
+        write(self.scratch, "at_base", "".join(line + "\n" for line in at_base))
+        second = f'case "$PWD" in */base) {before or ":"}; cat "{self.scratch}/at_base"; exit {base_code} ;; esac'
+        return self.check(1, *now, before=second)
 
-    def twice(self, name, second_code, *second):
-        write(self.scratch, "second", "".join(line + "\n" for line in second))
-        seen = f'echo "$*" >> "{self.scratch}/asked"\ncase " $* " in *" lib/walk "*) cat "{self.scratch}/second"; exit {second_code} ;; esac'
-        result = self.check(1, CYCLE % name, count("indirect-cycle-possible", 1), before=seen)
-        with open(os.path.join(self.scratch, "asked"), encoding="utf-8") as handle:
-            return result, len(handle.readlines())
+    def test_the_same_cycle_at_the_base_is_credited(self):
+        code, output = self.twice([SEEN, ONE_CYCLE], 1, SEEN_ELSEWHERE, ONE_CYCLE)
+        self.assertEqual(code, 0, output)
+        self.assertIn("the same in the same packages of base", output)
 
-    def test_a_cycle_that_the_wider_view_does_not_have_passes(self):
-        (code, output), asked = self.twice("walk_each", 0)
-        self.assertEqual((code, asked), (0, 2), output)
-        self.assertIn("once more with lib/walk", output)
+    def test_a_cycle_that_the_base_does_not_have_fails(self):
+        self.assertEqual(self.twice([SEEN, ONE_CYCLE], 0)[0], 1)
+        self.assertEqual(self.twice([SEEN, ONE_CYCLE], 1, OTHER_PATH, ONE_CYCLE)[0], 1)
 
-    def test_a_cycle_that_stays_in_the_wider_view_fails(self):
-        (code, output), asked = self.twice("walk_each", 1, CYCLE % "walk_each", count("indirect-cycle-possible", 1))
-        self.assertEqual((code, asked), (1, 2), output)
+    def test_a_cycle_through_a_pointer_fails_even_when_the_base_has_it(self):
+        self.assertEqual(self.twice([BY_POINTER, ONE_CYCLE], 1, BY_POINTER, ONE_CYCLE)[0], 1)
 
-    def test_another_finding_of_the_wider_view_fails(self):
-        (code, output), asked = self.twice("walk_each", 1, SECOND, count("plain-integer-type", 1))
-        self.assertEqual((code, asked), (1, 2), output)
+    def test_more_of_the_same_than_at_the_base_fails(self):
+        code, output = self.twice([SEEN, SEEN_ELSEWHERE, count("indirect-cycle-possible", 2)], 1, SEEN, ONE_CYCLE)
+        self.assertEqual(code, 1, output)
 
-    def test_a_cycle_through_a_function_that_nobody_defines_fails_at_once(self):
-        (code, output), asked = self.twice("pthread_create", 0)
-        self.assertEqual((code, asked), (1, 1), output)
+    def test_another_finding_beside_the_cycle_fails_whatever_the_base_has(self):
+        now = [SEEN, ONE_CYCLE, SECOND, count("plain-integer-type", 1)]
+        code, output = self.twice(now, 1, *now)
+        self.assertEqual(code, 1, output)
+        self.assertIn("1 finding(s) beyond the baseline credited as old debt, 1 remaining", output)
+
+    def test_no_valid_result_at_the_base_is_no_result(self):
+        self.assert_invalid(self.twice([SEEN, ONE_CYCLE], 0, before="kill -KILL $$"), "the tool ended with 137")
+        self.assert_invalid(self.twice([SEEN, ONE_CYCLE], 1, "unit-not-scanned\t//lib/scratch:scratch\tlib/scratch/scratch.c:\t\t{}",
+                                       count("unit-not-scanned", 1), SEEN, ONE_CYCLE), "a source did not scan")
+        self.assert_invalid(self.twice([SEEN, ONE_CYCLE], 1, SEEN), "the report is cut off")
+        full = 'while [ "$1" != --work ]; do shift; done; ln -sf /dev/full "${2%/*}/room"'
+        self.assert_invalid(self.twice([SEEN, ONE_CYCLE], 1, SEEN, ONE_CYCLE, before=full), "is full: the result is not valid")
 
 
 @unittest.skipUnless(HAVE_TOOLCHAIN, "the gate's debt tool and its toolchain are not here")
 class CyclesOfTheGate(unittest.TestCase):
-    def verdict(self, source):
-        files = {"lib/walk/BUCK": WALK_BUCK, "lib/walk/walk.h": WALK_HEADER, "lib/walk/walk.c": WALK_SOURCE,
-                 "lib/scratch/BUCK": CALLER_BUCK, "lib/scratch/scratch.h": CALLER_HEADER, "lib/scratch/scratch.c": source}
-        repository = Repository(files)
+    REAL = CALLER_SOURCE.replace("    (void)left;\n", "    if (left > 0u) scratch_start(left - 1u);\n")
+
+    def verdict(self, before, after, walk=WALK_SOURCE):
+        repository = Repository({
+            "lib/walk/BUCK": WALK_BUCK.replace("deps = []", 'deps = ["//lib/engine:engine"]'), "lib/walk/walk.h": WALK_HEADER, "lib/walk/walk.c": walk,
+            "lib/engine/BUCK": ENGINE_BUCK, "lib/engine/engine.h": ENGINE_HEADER, "lib/engine/engine.c": ENGINE_SOURCE,
+            "lib/scratch/BUCK": CALLER_BUCK, "lib/scratch/scratch.h": CALLER_HEADER, "lib/scratch/scratch.c": before})
         self.addCleanup(repository.close)
-        baseline = os.path.join(repository.scratch, "baseline.tsv")
         write(repository.scratch, "baseline.tsv", "")
-        write(repository.root, "lib/scratch/scratch.c", source + "\n")
-        return run_debtcheck(repository.root, "base", environment={"DEBTCHECK_BASELINE": baseline})[1]
-
-    def test_a_cycle_that_only_the_narrow_view_has_goes(self):
-        output = self.verdict(CALLER_SOURCE)
-        self.assertIn("once more with lib/walk", output)
-        self.assertNotIn("\nindirect-cycle-possible", output)
-
-    def test_a_real_cycle_through_the_other_package_stays(self):
-        output = self.verdict(CALLER_SOURCE.replace("    (void)left;\n", "    if (left > 0u) scratch_start(left - 1u);\n"))
-        self.assertIn("once more with lib/walk", output)
+        write(repository.root, "lib/scratch/scratch.c", after)
+        code, output = run_debtcheck(repository.root, "base", environment={"DEBTCHECK_BASELINE": os.path.join(repository.scratch, "baseline.tsv")})
         self.assertIn("\nindirect-cycle-possible", output)
+        self.assertIn("are judged as they are at base", output)
+        credited = "\ncredited\tindirect-cycle-possible" in output
+        self.assertIn("0 remaining" if code == 0 else "1 remaining", output)
+        return code, credited, output
+
+    def test_a_cycle_that_only_the_narrow_view_has_is_not_of_the_change(self):
+        code, credited, output = self.verdict(CALLER_SOURCE, CALLER_SOURCE + "\n")
+        self.assertEqual((code, credited), (0, True), output)
+
+    def test_a_real_cycle_of_the_change_fails(self):
+        self.assertNotEqual(self.REAL, CALLER_SOURCE)
+        plain = CALLER_SOURCE.replace("    kept = scratch_again;\n", "    kept = 0;\n")
+        real = self.REAL.replace("    kept = scratch_again;\n", "    kept = 0;\n")
+        self.assertEqual(self.verdict(plain, real)[:2], (1, False))
+
+    def test_a_real_cycle_fails_when_the_callback_is_handed_on_in_a_struct(self):
+        plain = CALLER_SOURCE.replace("    kept = scratch_again;\n", "    kept = 0;\n")
+        real = self.REAL.replace("    kept = scratch_again;\n", "    kept = 0;\n")
+        self.assertEqual(self.verdict(plain, real, walk=HANDS_ON_SOURCE)[:2], (1, False))
+
+    def test_a_real_cycle_beside_the_one_of_the_narrow_view_fails(self):
+        code, credited, output = self.verdict(CALLER_SOURCE, self.REAL)
+        self.assertEqual((code, credited), (1, True), output)
 
 
 TWIN_PACKAGE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "twin",\n    srcs = ["twin.c"],\n' \

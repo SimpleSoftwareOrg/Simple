@@ -35,9 +35,11 @@ The lead's periodic full run covers these: `debt.sh lib apps systems` with the l
 all targets together. Any key it prints beyond the baseline is a task to fix or a
 reason to stop the merge.
 
-The other way round, a cycle can be seen that is not there: a callback goes to a function whose body is in a package of no part in the run, and
-the gate must take every function whose address is taken for a possible one. `debtcheck.sh` then judges once more, together with the packages
-that define these functions. Only what is left in the wider view is a finding.
+The other way round, a cycle can be seen that is not there: a callback goes to a function whose body is in a package outside the run, and the
+gate takes every function whose address is taken for a possible one, of whatever type. `debtcheck.sh` then judges the same packages as they are
+at the base, and a cycle that is there too, with the same path and only such callbacks in it, is not of the change. What it cannot tell is a
+change that makes exactly this path real, by what it hands to the callback elsewhere: that is for the full run. It goes when the gate asks for the type of
+a callback.
 
 ## Environment of the check
 `RIGOR_GATE_DIR`, `RIGOR_CLANG`, `RIGOR_SYSROOT`, `RIGOR_MBEDTLS` (defaults: the lead's `/data/simple-cache/gate-debt`, `gate-tc`),

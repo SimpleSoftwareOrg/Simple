@@ -20,16 +20,16 @@
 # baseline does not list for that name, or a name it does not hold, stays beyond it, unless (ruling CE5) none of its location
 # files and none of the BUCK files of their packages changed against the base: the duplicate was there, whole, at the base,
 # and the full baseline run missed it because its judge batches did not put those targets together. indirect-cycle-possible
-# is never credited.
+# is credited only as said below.
 # Credited findings are printed with the baseline target or locations that cover them. A list can hold a finding of a header once: every
 # target that includes the header has it again, and it is credited there. The exit is 1 only when a finding remains beyond the baseline.
 # The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge before gate 9e1c3601
 # did not see these files. So is a declaration without a definition (declaration-type-mismatch, why "undefined"): only the touched packages
 # are judged, and the definition can be in another. A definition of another type is a finding.
 # An indirect-cycle-possible can come from the same blind spot: a callback goes to a function whose body is in a package that is not
-# judged, and the gate must then take every function of that type for a possible one. While such a finding remains, the packages that
-# define the functions it names as `callback:NAME` are judged too, all from the start, until there is no further one. What remains
-# then is a finding.
+# judged, and the gate then takes every function whose address is taken for a possible one, of whatever type. While such a finding remains,
+# the same packages are judged as they are at the base. A finding that the base has as well, as often, with the same path and only such
+# callbacks in it, is not of this change and is credited. Every other possible cycle is a finding.
 set -uo pipefail
 export LC_ALL=C
 
@@ -83,11 +83,13 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" '
+    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" -v cycles="$4" '
         BEGIN {
             OFS = "\t"
             while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
             close(changed_list)
+            while ((getline entry < cycles) > 0) at_base[entry]++
+            close(cycles)
             while ((getline entry < baseline) > 0) {
                 if (split(entry, part, "\t") < 7) continue
                 if (part[3] == "duplicate-definition") { places[part[6]] = places[part[6]] SUBSEP part[7]; continue }
@@ -135,6 +137,12 @@ credit() {
             }
             return 1
         }
+        function blind(detail,    sites) { # every site of the cycle hands a callback to a function that is not judged
+            sites = detail
+            if (!sub(/^.*"sites":\[/, "", sites)) return 0
+            sub(/\]\}$/, "", sites)
+            return sites ~ /^"[^" ]+ callback:[A-Za-z_][A-Za-z0-9_]*"(,"[^" ]+ callback:[A-Za-z_][A-Za-z0-9_]*")*$/
+        }
         $1 == "count" || NF < 5 { next }
         $3 ~ /^buck-out\// && $1 ~ /^(file-length|reserved-identifier|identifier-collision)$/ { print "credited", $0, "a generated file"; generated++; next }
         $1 == "declaration-type-mismatch" && index($5, "\"why\":\"undefined\"") { print "credited", $0, "defined elsewhere, or nowhere"; elsewhere++; next }
@@ -142,6 +150,7 @@ credit() {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
             key[NR] = $1 OFS file OFS $4 OFS detail; line[NR] = $0; name[NR] = $4; detail_of[NR] = detail
+            cycle_of[NR] = $1 OFS $2 OFS file OFS $4 OFS detail
             printed[key[NR] OFS $2]++; order[++lines] = NR
         }
         END {
@@ -155,6 +164,10 @@ credit() {
                     continue
                 }
                 fixed = rule[at] == "indirect-cycle-possible"
+                if (fixed && blind(detail_of[at]) && printed[known OFS target[at]] <= at_base[cycle_of[at]]) {
+                    print "credited", line[at], "the same in the same packages of " base; credited++
+                    continue
+                }
                 count = held[known OFS target[at]] + printed[known OFS target[at]]
                 old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
                 if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
@@ -274,12 +287,12 @@ awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7; count[key] += 0 }
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
-judge() { # judge ROUND: judges packages[]; sets status, leaves the report in report and the verdict on it in $work/verdict
-    local why
+judge() { # judge NAME PACKAGE...: judges the packages below the current directory; sets status and report
+    local why name="$1"
+    shift
     report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-        bash "$gate/tools/debt.sh" --work "$work/scans.$1" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "${packages[@]}")"
+        bash "$gate/tools/debt.sh" --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "$@")"
     status=$?
-    : > "$work/verdict"
     [ "$status" -le 1 ] || { print_report; stop "the tool ended with $status: there is no result"; }
     if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
         print_report
@@ -287,8 +300,10 @@ judge() { # judge ROUND: judges packages[]; sets status, leaves the report in re
     fi
     why="$(printf '%s\n' "$report" | whole "$status")" || { print_report; stop "${why:-the report cannot be read}: the result is not valid"; }
     head -c 1048576 /dev/zero > "$work/room" || stop "${TMPDIR:-/tmp} is full: the result is not valid"
-    [ "$status" -eq 1 ] || return 0
-    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" > "$work/verdict"
+}
+
+verdict() { # says in $work/verdict what of the report is old, and sets status to 0 when nothing else is left
+    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" "$work/cycles" > "$work/verdict"
     case $? in
         0) status=0 ;;
         1) status=1 ;;
@@ -298,35 +313,34 @@ judge() { # judge ROUND: judges packages[]; sets status, leaves the report in re
 
 print_report() { [ -z "$report" ] || printf '%s\n' "$report" || stop "cannot print the report"; }
 
-unseen_packages() { # the packages that define a function which a possible cycle calls back, and that are not judged yet
-    local name file package
-    while IFS= read -r name; do
-        while IFS= read -r file; do
-            if package="$(package_of "$file")"; then echo "$package"; fi
-        done < <(git -C "$root" grep --untracked -lE "^[A-Za-z_][^;=]*[ *]$name\([^;]*\$" -- 'lib/*.c' 'apps/*.c' 'systems/*.c')
-    done < <(printf '%s\n' "$report" | grep '^indirect-cycle-possible' | grep -oE 'callback:[A-Za-z_][A-Za-z0-9_]*' | cut -d: -f2 | sort -u) |
-        sort -u | comm -23 - <(all_judged)
+cycles_beyond() { # the possible cycles of a report, without their lines
+    awk -F'\t' '$1 == "indirect-cycle-possible" { sub(/:[0-9]*$/, "", $3); print $1 FS $2 FS $3 FS $4 FS $5 }'
 }
 
-all_judged() { # every package at or below one of packages[]
-    local package
-    for package in "${packages[@]}"; do
-        echo "$package"
-        git -C "$root" ls-files -co --exclude-standard -- "$package/BUCK" "$package/**/BUCK" | sed 's|/BUCK$||'
-    done | sort -u
+judge_the_base() { # fills $work/cycles with the possible cycles that the same packages have at the base
+    local package here=()
+    mkdir "$work/base" && git -C "$root" archive "$base" | tar -x -C "$work/base" || stop "the files of $base cannot be laid out"
+    for package in "${packages[@]}"; do [ ! -f "$work/base/$package/BUCK" ] || here+=("$package"); done
+    [ "${#here[@]}" -gt 0 ] || return 0
+    echo "debtcheck: a possible cycle: the same packages are judged as they are at $base"
+    cd "$work/base" || stop "cannot enter the files of $base"
+    judge base "${here[@]}"
+    cd "$root" || stop "cannot enter $root"
+    printf '%s\n' "$report" | cycles_beyond > "$work/cycles" || stop "the cycles of $base cannot be written"
 }
 
-round=0
-while :; do
-    judge "$round"
-    [ "$status" -eq 1 ] || break
-    mapfile -t unseen < <(unseen_packages)
-    [ "${#unseen[@]}" -gt 0 ] || break
-    rm -rf -- "$work/scans.$round"
-    round=$((round + 1))
-    echo "debtcheck: a possible cycle goes through a package that was not judged: once more with ${unseen[*]}"
-    mapfile -t packages < <(printf '%s\n' "${packages[@]}" "${unseen[@]}" | sort -u | outermost)
-done
+: > "$work/cycles"
+: > "$work/verdict"
+judge now "${packages[@]}"
+if [ "$status" -eq 1 ]; then
+    verdict
+    if [ "$status" -eq 1 ] && [ -n "$(printf '%s\n' "$report" | cycles_beyond)" ]; then
+        kept="$report"
+        judge_the_base
+        report="$kept"
+        verdict
+    fi
+fi
 print_report
 cat "$work/verdict" || stop "cannot print the verdict"
 if [ "$status" -eq 0 ]; then
