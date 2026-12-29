@@ -13,7 +13,7 @@
 #include "lib/io/posix_dl/tests/part.h"
 #include "lib/io/posix_dl/times_file_bytes.h"
 
-enum { LINE_CAP = 512 };
+enum { LINE_CAP = 256 };
 
 dl_kit_part dl_kit_add(void) { return (dl_kit_part){add_file_bytes, add_file_bytes_len}; }
 
