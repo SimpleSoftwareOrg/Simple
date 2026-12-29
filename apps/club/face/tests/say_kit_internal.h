@@ -57,6 +57,7 @@ __attribute__((warn_unused_result)) say_value say_text(core_str_t text);
 __attribute__((warn_unused_result)) say_value say_plain(const json_value_t *given);
 __attribute__((warn_unused_result)) say_value say_look(const say_row *scene, core_str_t path);
 __attribute__((warn_unused_result)) const say_function *say_function_named(core_str_t name);
+__attribute__((warn_unused_result)) say_value say_ruled(const say_call *call);
 __attribute__((warn_unused_result)) say_value say_compute(const json_value_t *given, const say_row *scene);
 __attribute__((warn_unused_result)) const json_value_t *say_pieces(core_str_t pattern);
 __attribute__((warn_unused_result)) say_value say_date(say_value moment, core_str_t pattern);

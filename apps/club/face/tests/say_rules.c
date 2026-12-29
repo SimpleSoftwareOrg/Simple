@@ -155,3 +155,7 @@ const say_function *say_function_named(core_str_t name) {
     }
     return NULL;
 }
+
+say_value say_ruled(const say_call *call) {
+    return say_functions[call->function - say_functions].rule(call);
+}

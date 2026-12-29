@@ -23,7 +23,8 @@ static bool say_one_of(char letter, const char *letters) {
 }
 
 static char say_letter(const say_reader *reader) {
-    return reader->place < reader->text.len ? reader->text.ptr[reader->place] : '\0';
+    if (reader->place >= reader->text.len) return '\0';
+    return reader->text.ptr[reader->place];
 }
 
 static void say_skip_spaces(say_reader *reader) {
@@ -127,6 +128,14 @@ static size_t say_expression_end(core_str_t pattern, size_t start) {
     return place;
 }
 
+static size_t say_put_expression(json_writer_t *writer, core_str_t pattern, size_t start) {
+    size_t close = say_expression_end(pattern, start);
+    say_reader reader = {.text = {pattern.ptr + start, close - start}, .writer = writer};
+    say_expression(&reader);
+    if (reader.place != reader.text.len) say_wrong("an expression with a rest");
+    return close + 1u;
+}
+
 const json_value_t *say_pieces(core_str_t pattern) {
     core_buf_t out = say_place();
     json_writer_t writer;
@@ -136,13 +145,7 @@ const json_value_t *say_pieces(core_str_t pattern) {
     while (place < pattern.len) {
         size_t end = say_plain_end(pattern, place);
         if (end > place) json_w_string(&writer, (core_str_t){pattern.ptr + place, end - place});
-        if (end == pattern.len) break;
-        size_t start = end + 2u;
-        size_t close = say_expression_end(pattern, start);
-        say_reader reader = {.text = {pattern.ptr + start, close - start}, .writer = &writer};
-        say_expression(&reader);
-        if (reader.place != reader.text.len) say_wrong("an expression with a rest");
-        place = close + 1u;
+        place = end < pattern.len ? say_put_expression(&writer, pattern, end + 2u) : end;
     }
     json_w_end_array(&writer);
     const json_value_t *pieces = json_w_done(&writer) ? say_parsed(core_buf_str(&out)) : NULL;

@@ -4,7 +4,7 @@ enum { SAY_CALLS = 32 };
 
 typedef struct say_work {
     const json_value_t *wanted;
-    const say_row *scene;
+    say_row scene;
     say_value value;
     size_t open;
     say_call calls[SAY_CALLS];
@@ -78,7 +78,7 @@ static void say_open(say_work *work, const say_function *function, const json_va
         return;
     }
     say_call *call = &work->calls[work->open];
-    *call = (say_call){.function = function, .takes = takes, .scene = work->scene, .list = say_list_of(function, takes)};
+    *call = (say_call){.function = function, .takes = takes, .scene = &work->scene, .list = say_list_of(function, takes)};
     if (function->gathers == SAY_GATHERS_TEXTS) call->said = say_place();
     work->open++;
 }
@@ -90,7 +90,7 @@ static void say_begin(say_work *work, const json_value_t *given) {
         return;
     }
     if (json_get_str(say_get(given, "@path"), &name)) {
-        say_deliver(work, say_look(work->scene, name));
+        say_deliver(work, say_look(&work->scene, name));
         return;
     }
     const say_function *function = json_get_str(say_get(given, "@call"), &name) ? say_function_named(name) : NULL;
@@ -111,7 +111,7 @@ static void say_go_on(say_work *work) {
     say_call *call = &work->calls[work->open - 1u];
     work->wanted = say_next(call);
     if (work->wanted != NULL) return;
-    say_value value = call->function->rule(call);
+    say_value value = say_ruled(call);
     work->open--;
     if (value.sort == SAY_LATER) work->wanted = value.list;
     else say_deliver(work, value);
@@ -119,7 +119,7 @@ static void say_go_on(say_work *work) {
 
 say_value say_compute(const json_value_t *given, const say_row *scene) {
     say_work *work = &say_working;
-    work->scene = scene;
+    work->scene = *scene;
     work->open = 0;
     work->wanted = NULL;
     say_begin(work, given);
