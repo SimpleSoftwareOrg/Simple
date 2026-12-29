@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/view/blockpage/tests/blockpage_kit.h"
+#include "lib/view/screendoc/tests/screendoc_crowd_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 #include "lib/view/screenframe/tests/screenframe_page_kit.h"
 
@@ -170,9 +171,48 @@ static void t_a_heavy_screen_in_the_fullest_frame_becomes_a_line(ctest_t *test) 
     room_fill(kit, 200, 160);
     kit->blocks[0].folded = false;
     kit->blocks[0].line = (core_str_t){0};
-    kit->documents[0] = screendoc_kit_heavy(22);
+    kit->documents[0] = screendoc_kit_heavy(21);
     CHECK(test, blockpage_kit_write(kit) && kit->folds == 1);
     CHECK(test, blockpage_kit_part(kit, "b1__root") == NULL && blockpage_kit_part(kit, "_b12__line") != NULL);
+}
+
+static uint32_t room_menu_folds(const char *document) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    room_fill(kit, 30, 30);
+    kit->page.note_count = 2;
+    kit->blocks[0] = (blockpage_block){.key = room_str("b123"), .title = room_str("Nights"), .foot = room_str("A foot."), .open = room_str("/nights"),
+                                       .quiet = BLOCKPAGE_QUIET_NAMED, .fresh = true, .counts = true, .card = true};
+    kit->documents[0] = document;
+    kit->count = 3;
+    kit->rows.before = 5;
+    return blockpage_kit_write(kit) && blockpage_kit_part(kit, "b123__root") != NULL ? kit->folds : ROOM_ROWS;
+}
+
+static const char *room_brim(uint32_t letters) {
+    static char document[SCREENDOC_BYTES_MAX];
+    const char *heavy = screendoc_kit_heavy(21);
+    const char *text = screendoc_kit_joined("\"component\":\"Text\",\"text\":\"", screendoc_kit_repeated("w", letters), "\"");
+    const char *made = screendoc_kit_edited(heavy, (screendoc_kit_edit){"\"component\":\"Divider\"", text});
+    size_t bytes = strlen(made) + 1;
+    if (bytes > sizeof document) return "";
+    memcpy(document, made, bytes);
+    return document;
+}
+
+static void t_the_heaviest_screen_stands_on_a_page_with_a_full_menu(ctest_t *test) {
+    uint32_t most = 0;
+    for (uint32_t step = 2048; step > 0; step /= 2) most += screendoc_kit_reasons(room_brim(most + step), "today")[0] == '\0' ? step : 0;
+    CHECK(test, most > 0 && most < 2700);
+    CHECK_EQ_U64(test, room_menu_folds(room_brim(most)), 0);
+}
+
+static void t_the_most_crowded_screen_stands_on_a_page_with_a_full_menu(ctest_t *test) {
+    static char document[SCREENDOC_BYTES_MAX];
+    const screendoc_kit_crowded one = {.source = "\"nights\":{\"read\":\"diary.upcoming\"}", .setting = "", .beside = 1};
+    const char *made = screendoc_kit_crowd(&one);
+    memcpy(document, made, strlen(made) + 1);
+    CHECK_EQ_STR(test, screendoc_kit_reasons(document, "today"), "");
+    CHECK_EQ_U64(test, room_menu_folds(document), 0);
 }
 
 static uint32_t room_settings_folds(size_t more) {
@@ -276,6 +316,8 @@ CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_i
             {"a_full_menu_stands_around_twelve_lines", t_a_full_menu_stands_around_twelve_lines},
             {"the_fullest_frame_of_all_stands_with_twelve_lines", t_the_fullest_frame_of_all_stands_with_twelve_lines},
             {"a_heavy_screen_in_the_fullest_frame_becomes_a_line", t_a_heavy_screen_in_the_fullest_frame_becomes_a_line},
+            {"the_heaviest_screen_stands_on_a_page_with_a_full_menu", t_the_heaviest_screen_stands_on_a_page_with_a_full_menu},
+            {"the_most_crowded_screen_stands_on_a_page_with_a_full_menu", t_the_most_crowded_screen_stands_on_a_page_with_a_full_menu},
             {"a_page_keeps_46080_bytes_of_settings_and_not_4_more", t_a_page_keeps_46080_bytes_of_settings_and_not_4_more},
             {"the_first_block_folds_last", t_the_first_block_folds_last},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},

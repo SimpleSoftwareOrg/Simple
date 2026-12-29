@@ -55,8 +55,28 @@ static void button_row(screendoc_judge *judge, const screendoc_part *button) {
                   "needs a column \"id\" from its read. Until then put the button outside the list.");
 }
 
+static bool button_filled(const screendoc_part *part) {
+    return screendoc_is(part->value, "Button") && core_str_eq(screendoc_text(screendoc_get(part->value, "variant")), core_str_from_cstr("primary"));
+}
+
+static void button_one_filled(screendoc_judge *judge) {
+    const screendoc_part *first = NULL;
+    for (uint32_t index = 0; index < judge->doc->part_count; index++) {
+        const screendoc_part *part = &judge->doc->parts[index];
+        if (!button_filled(part)) continue;
+        if (first == NULL) {
+            first = part;
+            continue;
+        }
+        screendoc_reason reason = {.before = "is a second \"primary\" button beside ", .given = first->name};
+        reason.after = ". A screen has at most 1. Give it another variant, or none.";
+        screendoc_refuse(judge, (screendoc_where){.what = "part", .name = part->name}, &reason);
+    }
+}
+
 void screendoc_buttons(screendoc_judge *judge) {
     const screendoc *doc = judge->doc;
+    button_one_filled(judge);
     for (uint32_t index = 0; index < doc->part_count; index++) {
         const screendoc_part *part = &doc->parts[index];
         if (!screendoc_is(part->value, "Button")) continue;
