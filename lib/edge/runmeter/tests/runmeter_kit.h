@@ -33,9 +33,9 @@ void runmeter_kit_claude_system(core_buf_t *into);
 void runmeter_kit_claude_assistant(core_buf_t *into);
 void runmeter_kit_claude_result(core_buf_t *into, const char *total);
 
-runmeter_run runmeter_kit_run(uint32_t row_index, const char *model, bool priced, runmeter_past past);
+__attribute__((warn_unused_result)) runmeter_run runmeter_kit_run(uint32_t row_index, const char *model, bool priced, runmeter_past past);
 void runmeter_kit_write_amount(core_buf_t *said, const runmeter_amount *amount);
-bool runmeter_kit_feed(core_buf_t *said, core_str_t text, size_t piece);
-bool runmeter_kit_read(core_buf_t *said, const runmeter_run *run, core_str_t text, size_t piece);
+__attribute__((warn_unused_result)) bool runmeter_kit_feed(core_buf_t *said, core_str_t text, size_t piece);
+__attribute__((warn_unused_result)) bool runmeter_kit_read(core_buf_t *said, const runmeter_run *run, core_str_t text, size_t piece);
 
 #endif

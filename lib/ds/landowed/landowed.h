@@ -100,10 +100,10 @@ typedef struct landowed_answer {
     uint32_t landing;
 } landowed_answer;
 
-landowed_rc landowed_apply(landowed *table, const landowed_fact *fact);
-landowed_answer landowed_look(const landowed *table, const landowed_build *build, const landowed_red *red);
-landowed_rc landowed_may_land(const landowed *table, const landowed_build *build);
-bool landowed_holds_good(const landowed *table, uint32_t landing);
-bool landowed_overdue(const landowed_row *row, uint32_t now_s);
+__attribute__((warn_unused_result)) landowed_rc landowed_apply(landowed *table, const landowed_fact *fact);
+__attribute__((warn_unused_result)) landowed_answer landowed_look(const landowed *table, const landowed_build *build, const landowed_red *red);
+__attribute__((warn_unused_result)) landowed_rc landowed_may_land(const landowed *table, const landowed_build *build);
+__attribute__((warn_unused_result)) bool landowed_holds_good(const landowed *table, uint32_t landing);
+__attribute__((warn_unused_result)) bool landowed_overdue(const landowed_row *row, uint32_t now_s);
 
 #endif

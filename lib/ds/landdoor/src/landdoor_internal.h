@@ -6,9 +6,9 @@
 
 #include "lib/ds/landdoor/landdoor.h"
 
-bool landdoor_must_be_told(uint32_t reason);
-bool landdoor_stands(const landdoor *door, uint32_t reason);
-landdoor_rc landdoor_withdraw(landdoor *door, const landdoor_fact *fact);
-landdoor_rc landdoor_prove_again(landdoor *door, const landdoor_fact *fact);
+__attribute__((warn_unused_result)) bool landdoor_must_be_told(uint32_t reason);
+__attribute__((warn_unused_result)) bool landdoor_stands(const landdoor *door, uint32_t reason);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_withdraw(landdoor *door, const landdoor_fact *fact);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_prove_again(landdoor *door, const landdoor_fact *fact);
 
 #endif

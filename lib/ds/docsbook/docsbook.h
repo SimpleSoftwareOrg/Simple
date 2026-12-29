@@ -283,29 +283,29 @@ _Static_assert(sizeof(docs_paper_row) == 352, "a paper is 352 bytes");
 _Static_assert(sizeof(docs_handed) == 32, "a hand-over is 32 bytes");
 _Static_assert(sizeof(docs_answered) == 32, "an answer without an item is 32 bytes");
 
-docs_answer docs_book_check(const docs_book *book, const docs_record *wish);
-docs_answer docs_book_fold(docs_book *book, const docs_record *record);
+__attribute__((warn_unused_result)) docs_answer docs_book_check(const docs_book *book, const docs_record *wish);
+__attribute__((warn_unused_result)) docs_answer docs_book_fold(docs_book *book, const docs_record *record);
 
-const docs_line *docs_book_line(const docs_book *book, uint32_t document);
-bool docs_line_has_mark(const docs_line *line);
-uint8_t docs_line_origin(const docs_line *line);
-const docs_slot *docs_book_slot(const docs_book *book, uint32_t document);
-const docs_sheet *docs_book_sheet(const docs_book *book, uint32_t document);
-const docs_version_row *docs_book_version(const docs_book *book, uint32_t document, uint32_t version);
-docs_reason_is docs_book_reason(const docs_book *book, const docs_words *words, ev_bytes *text);
+__attribute__((warn_unused_result)) const docs_line *docs_book_line(const docs_book *book, uint32_t document);
+__attribute__((warn_unused_result)) bool docs_line_has_mark(const docs_line *line);
+__attribute__((warn_unused_result)) uint8_t docs_line_origin(const docs_line *line);
+__attribute__((warn_unused_result)) const docs_slot *docs_book_slot(const docs_book *book, uint32_t document);
+__attribute__((warn_unused_result)) const docs_sheet *docs_book_sheet(const docs_book *book, uint32_t document);
+__attribute__((warn_unused_result)) const docs_version_row *docs_book_version(const docs_book *book, uint32_t document, uint32_t version);
+__attribute__((warn_unused_result)) docs_reason_is docs_book_reason(const docs_book *book, const docs_words *words, ev_bytes *text);
 
-const docs_link *docs_book_next_link(const docs_book *book, uint32_t document, const docs_link *after);
-docs_target docs_book_target(const docs_book *book, const docs_link *link);
+__attribute__((warn_unused_result)) const docs_link *docs_book_next_link(const docs_book *book, uint32_t document, const docs_link *after);
+__attribute__((warn_unused_result)) docs_target docs_book_target(const docs_book *book, const docs_link *link);
 void docs_book_replaced_by(const docs_book *book, uint32_t document, docs_chain *chain);
 void docs_book_replaces(const docs_book *book, uint32_t document, docs_chain *chain);
-docs_way docs_book_gives_way(const docs_book *book, uint32_t older, uint32_t newer);
+__attribute__((warn_unused_result)) docs_way docs_book_gives_way(const docs_book *book, uint32_t older, uint32_t newer);
 
-const docs_paper_row *docs_book_waits(const docs_book *book, uint64_t after);
-int64_t docs_book_written_us(const docs_paper_row *row);
-uint32_t docs_book_answer(const docs_book *book, uint64_t ask);
-uint16_t docs_book_hit(const docs_book *book, uint32_t document);
-bool docs_book_leaver(const docs_book *book, docs_leavers *leavers);
-uint32_t docs_book_fill(const docs_book *book, uint32_t *fullest);
-bool docs_book_same_work(const docs_work *left, const docs_work *right);
+__attribute__((warn_unused_result)) const docs_paper_row *docs_book_waits(const docs_book *book, uint64_t after);
+__attribute__((warn_unused_result)) int64_t docs_book_written_us(const docs_paper_row *row);
+__attribute__((warn_unused_result)) uint32_t docs_book_answer(const docs_book *book, uint64_t ask);
+__attribute__((warn_unused_result)) uint16_t docs_book_hit(const docs_book *book, uint32_t document);
+__attribute__((warn_unused_result)) bool docs_book_leaver(const docs_book *book, docs_leavers *leavers);
+__attribute__((warn_unused_result)) uint32_t docs_book_fill(const docs_book *book, uint32_t *fullest);
+__attribute__((warn_unused_result)) bool docs_book_same_work(const docs_work *left, const docs_work *right);
 
 #endif

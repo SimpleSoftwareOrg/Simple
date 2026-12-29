@@ -22,7 +22,7 @@ typedef struct crash_findings {
     uint32_t unknown_twice;
 } crash_findings;
 
-uint64_t crash_scenario_steps(void);
+__attribute__((warn_unused_result)) uint64_t crash_scenario_steps(void);
 void crash_first_process(void);
 void crash_second_process(crash_findings *findings);
 

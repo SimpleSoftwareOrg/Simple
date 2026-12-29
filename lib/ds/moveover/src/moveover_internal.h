@@ -5,6 +5,6 @@
 
 #include "lib/ds/moveover/moveover.h"
 
-bool moveover_is_part(moveover_part part);
+__attribute__((warn_unused_result)) bool moveover_is_part(moveover_part part);
 
 #endif

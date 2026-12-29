@@ -54,7 +54,7 @@ typedef struct evtake_kit_buf {
     uint32_t cap;
 } evtake_kit_buf;
 
-bool evtake_kit_open(evtake_kit *kit, const ev_application *application);
+__attribute__((warn_unused_result)) bool evtake_kit_open(evtake_kit *kit, const ev_application *application);
 void evtake_kit_reset_area(evtake_kit *kit);
 void evtake_kit_ask(evtake_kit *kit, const evtake_desk_ask *ask, const unsigned char *tail);
 void evtake_kit_mark(evtake_kit *kit, const evtake_mark_note *note, uint64_t origin_seq);
@@ -62,15 +62,15 @@ void evtake_kit_add(evtake_kit *kit, const evtake_count_add *add, uint64_t origi
 void evtake_kit_batch(evtake_kit *kit, const evtake_desk_batch *batch);
 void evtake_kit_refusal(evtake_kit *kit, uint64_t origin_seq);
 void evtake_kit_started(evtake_kit *kit, uint16_t system, uint64_t starts);
-evstep_rc evtake_kit_run(evtake_kit *kit);
-evtake_rc evtake_kit_take(evtake_kit *kit, const unsigned char *bytes, uint32_t len, evtake_report *report);
+__attribute__((warn_unused_result)) evstep_rc evtake_kit_run(evtake_kit *kit);
+__attribute__((warn_unused_result)) evtake_rc evtake_kit_take(evtake_kit *kit, const unsigned char *bytes, uint32_t len, evtake_report *report);
 void evtake_kit_save(const evtake_kit *kit, evtake_snapshot *snap);
 void evtake_kit_restore(evtake_kit *kit, const evtake_snapshot *snap);
-bool evtake_kit_same(const evtake_kit *kit, const evtake_snapshot *snap);
-bool evtake_kit_guards_hold(const evtake_kit *kit);
-uint32_t evtake_kit_append_event(evtake_kit_buf *buffer, uint16_t system, const ev_head *head, const void *payload);
-uint32_t evtake_kit_run_sample(evtake_kit *kit, unsigned char *bytes, uint32_t cap);
-uint32_t evtake_kit_make_sample(evtake_kit *kit, unsigned char *bytes, uint32_t cap);
+__attribute__((warn_unused_result)) bool evtake_kit_same(const evtake_kit *kit, const evtake_snapshot *snap);
+__attribute__((warn_unused_result)) bool evtake_kit_guards_hold(const evtake_kit *kit);
+__attribute__((warn_unused_result)) uint32_t evtake_kit_append_event(evtake_kit_buf *buffer, uint16_t system, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) uint32_t evtake_kit_run_sample(evtake_kit *kit, unsigned char *bytes, uint32_t cap);
+__attribute__((warn_unused_result)) uint32_t evtake_kit_make_sample(evtake_kit *kit, unsigned char *bytes, uint32_t cap);
 void evtake_kit_store16(unsigned char *place, uint16_t value);
 void evtake_kit_store32(unsigned char *place, uint32_t value);
 void evtake_kit_store64(unsigned char *place, uint64_t value);

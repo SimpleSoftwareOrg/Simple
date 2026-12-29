@@ -30,7 +30,7 @@ typedef struct appwire_row {
 
 extern const appwire_row appwire_rows[APPWIRE_KINDS];
 
-bool appwire_same(core_str_t text, const char *word);
-appwire_reason appwire_take(appwire_slot slot, core_str_t piece, appwire_line *line);
+__attribute__((warn_unused_result)) bool appwire_same(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) appwire_reason appwire_take(appwire_slot slot, core_str_t piece, appwire_line *line);
 
 #endif

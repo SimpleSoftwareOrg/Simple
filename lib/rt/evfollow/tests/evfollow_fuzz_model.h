@@ -5,6 +5,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-bool evfollow_fuzz_run(const uint8_t *data, size_t size);
+__attribute__((warn_unused_result)) bool evfollow_fuzz_run(const uint8_t *data, size_t size);
 
 #endif

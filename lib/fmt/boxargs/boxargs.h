@@ -74,8 +74,8 @@ typedef struct boxargs_versions {
     uint64_t smallest[BOXARGS_VERSION_PARTS];
 } boxargs_versions;
 
-boxargs_refusal boxargs_make(boxargs_list *list, const boxargs *box, char *const *command, const int32_t *filter);
-boxargs_refusal boxargs_digest(const boxargs *box, char store[BOXARGS_STORE], uint8_t digest[BOXARGS_DIGEST_BYTES]);
-boxargs_refusal boxargs_version(core_str_t text, boxargs_versions *versions);
+__attribute__((warn_unused_result)) boxargs_refusal boxargs_make(boxargs_list *list, const boxargs *box, char *const *command, const int32_t *filter);
+__attribute__((warn_unused_result)) boxargs_refusal boxargs_digest(const boxargs *box, char store[BOXARGS_STORE], uint8_t digest[BOXARGS_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) boxargs_refusal boxargs_version(core_str_t text, boxargs_versions *versions);
 
 #endif

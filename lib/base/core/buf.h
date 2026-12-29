@@ -29,7 +29,7 @@ typedef struct core_buf_t {
 /* Start an empty builder over storage[0..cap). Clears the overflow flag, sets length 0 and, if
  * cap >= 1, stores a NUL in storage[0]. Returns true on success. Returns false and changes nothing
  * when `b` is NULL or (`storage` is NULL and cap > 0). `storage == NULL` with cap == 0 is valid. */
-bool core_buf_init(core_buf_t *b, char *storage, size_t cap);
+__attribute__((warn_unused_result)) bool core_buf_init(core_buf_t *b, char *storage, size_t cap);
 
 /* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
  * A pointer or an array without a byte does not compile. A NULL `builder`: no effect. */
@@ -62,16 +62,16 @@ void core_buf_put_u64(core_buf_t *b, uint64_t v);
 void core_buf_truncate(core_buf_t *b, size_t len);
 
 /* Number of content bytes (0 for NULL). */
-size_t core_buf_len(const core_buf_t *b);
+__attribute__((warn_unused_result)) size_t core_buf_len(const core_buf_t *b);
 
 /* True if an append has failed since the last init (false for NULL). */
-bool core_buf_overflow(const core_buf_t *b);
+__attribute__((warn_unused_result)) bool core_buf_overflow(const core_buf_t *b);
 
 /* The content as a slice into the buffer ({NULL, 0} for NULL or cap == 0). */
-core_str_t core_buf_str(const core_buf_t *b);
+__attribute__((warn_unused_result)) core_str_t core_buf_str(const core_buf_t *b);
 
 /* The content as a NUL-terminated C string: the buffer itself when cap >= 1. When cap == 0 (or `b`
  * is NULL) returns a pointer to a static empty string "". */
-const char *core_buf_cstr(const core_buf_t *b);
+__attribute__((warn_unused_result)) const char *core_buf_cstr(const core_buf_t *b);
 
 #endif

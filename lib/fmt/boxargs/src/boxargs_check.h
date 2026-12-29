@@ -10,6 +10,6 @@ typedef struct boxargs_order {
     uint32_t pairs[BOXARGS_PAIRS];
 } boxargs_order;
 
-boxargs_refusal boxargs_check(const boxargs *box, boxargs_order *order);
+__attribute__((warn_unused_result)) boxargs_refusal boxargs_check(const boxargs *box, boxargs_order *order);
 
 #endif

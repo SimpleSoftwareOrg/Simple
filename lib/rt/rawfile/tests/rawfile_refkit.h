@@ -24,14 +24,14 @@ enum {
     REFKIT_WINDOW_BYTES = RAWFILE_ORIGIN_WINDOW_BYTES + 16
 };
 
-bool refkit_build(rawfile *file, uint32_t groups);
-rawfile_rc refkit_commit_group(rawfile *file, uint32_t group);
-bool refkit_build_with(rawfile *file, uint32_t groups, ports_kfs_t files);
-uint32_t refkit_put_copy(unsigned char *where, uint32_t cap, uint64_t origin_at, uint64_t seq);
-bool refkit_received(const rawfile *file, rawfile_record *record);
-rawfile_record refkit_reference(const rawfile_record *copy);
-uint32_t refkit_crc_at(uint64_t offset);
-unsigned char *refkit_window(void);
-bool refkit_truncate(uint64_t size);
+__attribute__((warn_unused_result)) bool refkit_build(rawfile *file, uint32_t groups);
+__attribute__((warn_unused_result)) rawfile_rc refkit_commit_group(rawfile *file, uint32_t group);
+__attribute__((warn_unused_result)) bool refkit_build_with(rawfile *file, uint32_t groups, ports_kfs_t files);
+__attribute__((warn_unused_result)) uint32_t refkit_put_copy(unsigned char *where, uint32_t cap, uint64_t origin_at, uint64_t seq);
+__attribute__((warn_unused_result)) bool refkit_received(const rawfile *file, rawfile_record *record);
+__attribute__((warn_unused_result)) rawfile_record refkit_reference(const rawfile_record *copy);
+__attribute__((warn_unused_result)) uint32_t refkit_crc_at(uint64_t offset);
+__attribute__((warn_unused_result)) unsigned char *refkit_window(void);
+__attribute__((warn_unused_result)) bool refkit_truncate(uint64_t size);
 
 #endif

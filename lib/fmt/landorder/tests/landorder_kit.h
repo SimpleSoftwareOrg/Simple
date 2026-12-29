@@ -15,8 +15,8 @@ typedef struct landorder_kit_text {
 extern const char *const landorder_kit_texts[LANDORDER_KIT_FORMS];
 extern const landorder landorder_kit_samples[LANDORDER_KIT_FORMS];
 
-core_str_t landorder_kit_write(landorder_kit_text *text, const landorder *order);
-core_str_t landorder_kit_change(landorder_kit_text *text, landorder_form form, const char *old, const char *fresh);
+__attribute__((warn_unused_result)) core_str_t landorder_kit_write(landorder_kit_text *text, const landorder *order);
+__attribute__((warn_unused_result)) core_str_t landorder_kit_change(landorder_kit_text *text, landorder_form form, const char *old, const char *fresh);
 void landorder_kit_edge(landorder *order, landorder_form form, bool large);
 
 #endif

@@ -40,13 +40,13 @@ extern const ev_kind_ref large_inputs[];
 extern const uint16_t large_input_count;
 extern large_table large_state;
 
-evtest_config large_config(void);
-evtest_kit_config large_extra(unsigned char *journal, uint32_t journal_bytes);
-bool large_open(evtest_kit *kit, unsigned char *journal, uint32_t journal_bytes);
-evtest_event large_event(uint16_t kind, const void *payload, uint32_t len);
-evtest_rc large_deliver_go(evtest_kit *kit, uint32_t act, uint32_t position);
-evtest_rc large_step_go(evtest_kit *kit, uint32_t act, uint32_t position);
-evtest_rc large_fold_bump(evtest_kit *kit, uint32_t position);
-const large_table *large_table_of(const evtest *bench);
+__attribute__((warn_unused_result)) evtest_config large_config(void);
+__attribute__((warn_unused_result)) evtest_kit_config large_extra(unsigned char *journal, uint32_t journal_bytes);
+__attribute__((warn_unused_result)) bool large_open(evtest_kit *kit, unsigned char *journal, uint32_t journal_bytes);
+__attribute__((warn_unused_result)) evtest_event large_event(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc large_deliver_go(evtest_kit *kit, uint32_t act, uint32_t position);
+__attribute__((warn_unused_result)) evtest_rc large_step_go(evtest_kit *kit, uint32_t act, uint32_t position);
+__attribute__((warn_unused_result)) evtest_rc large_fold_bump(evtest_kit *kit, uint32_t position);
+__attribute__((warn_unused_result)) const large_table *large_table_of(const evtest *bench);
 
 #endif

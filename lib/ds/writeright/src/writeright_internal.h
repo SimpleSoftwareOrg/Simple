@@ -6,7 +6,7 @@
 
 #include "lib/base/core/str.h"
 
-bool writeright_good(core_str_t path, bool star_allowed);
-size_t writeright_covers(core_str_t folder, core_str_t path);
+__attribute__((warn_unused_result)) bool writeright_good(core_str_t path, bool star_allowed);
+__attribute__((warn_unused_result)) size_t writeright_covers(core_str_t folder, core_str_t path);
 
 #endif

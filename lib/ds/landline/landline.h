@@ -120,9 +120,9 @@ typedef enum {
     LANDLINE_FIRST_ALREADY
 } landline_rc;
 
-landline_rc landline_apply(landline *line, const landline_fact *fact);
-uint32_t landline_waiting(const landline *line);
-uint64_t landline_digest(const landline *line, uint32_t depth);
-bool landline_depth_of(const landline *line, uint64_t digest, uint32_t *depth);
+__attribute__((warn_unused_result)) landline_rc landline_apply(landline *line, const landline_fact *fact);
+__attribute__((warn_unused_result)) uint32_t landline_waiting(const landline *line);
+__attribute__((warn_unused_result)) uint64_t landline_digest(const landline *line, uint32_t depth);
+__attribute__((warn_unused_result)) bool landline_depth_of(const landline *line, uint64_t digest, uint32_t *depth);
 
 #endif

@@ -207,8 +207,8 @@ typedef struct shtext_run {
     shtext_editing editing;
 } shtext_run;
 
-bool shtext_knows(core_str_t word);
+__attribute__((warn_unused_result)) bool shtext_knows(core_str_t word);
 void shtext_begin(shtext_run *run, const shtext_call *call);
-shtext_answer shtext_turn(shtext_run *run, size_t budget, shtext_text *output, shtext_text *errors);
+__attribute__((warn_unused_result)) shtext_answer shtext_turn(shtext_run *run, size_t budget, shtext_text *output, shtext_text *errors);
 
 #endif

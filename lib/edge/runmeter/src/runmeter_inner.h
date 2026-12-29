@@ -14,12 +14,12 @@ struct runmeter_form {
     const char *paths[RUNMETER_PLACES];
 };
 
-const runmeter_form *runmeter_form_of(const agentrow *row);
+__attribute__((warn_unused_result)) const runmeter_form *runmeter_form_of(const agentrow *row);
 void runmeter_path_begin(runmeter *meter);
 void runmeter_path_token(runmeter *meter, const jpull_tok_t *token);
-bool runmeter_line(runmeter *meter, runmeter_amount *amount);
-bool runmeter_whole(const runmeter *meter, runmeter_amount *amount);
-bool runmeter_dollars(core_str_t text, uint64_t *millionths);
-bool runmeter_priced(const runmeter *meter, const uint64_t *tokens, uint64_t *millionths);
+__attribute__((warn_unused_result)) bool runmeter_line(runmeter *meter, runmeter_amount *amount);
+__attribute__((warn_unused_result)) bool runmeter_whole(const runmeter *meter, runmeter_amount *amount);
+__attribute__((warn_unused_result)) bool runmeter_dollars(core_str_t text, uint64_t *millionths);
+__attribute__((warn_unused_result)) bool runmeter_priced(const runmeter *meter, const uint64_t *tokens, uint64_t *millionths);
 
 #endif

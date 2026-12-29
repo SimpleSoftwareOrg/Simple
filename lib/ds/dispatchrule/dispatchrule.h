@@ -68,8 +68,8 @@ typedef struct dispatchrule_decision {
     uint32_t rule;
 } dispatchrule_decision;
 
-const dispatchrule_table *dispatchrule_first_table(void);
-bool dispatchrule_fits(const dispatchrule_rule *rule, const dispatchrule_event *event);
-dispatchrule_decision dispatchrule_decide(const dispatchrule_table *table, const dispatchrule_event *event);
+__attribute__((warn_unused_result)) const dispatchrule_table *dispatchrule_first_table(void);
+__attribute__((warn_unused_result)) bool dispatchrule_fits(const dispatchrule_rule *rule, const dispatchrule_event *event);
+__attribute__((warn_unused_result)) dispatchrule_decision dispatchrule_decide(const dispatchrule_table *table, const dispatchrule_event *event);
 
 #endif

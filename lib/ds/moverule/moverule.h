@@ -35,6 +35,6 @@ typedef struct moverule_answer {
     uint32_t machine;
 } moverule_answer;
 
-moverule_answer moverule_place(const moverule_question *question);
+__attribute__((warn_unused_result)) moverule_answer moverule_place(const moverule_question *question);
 
 #endif

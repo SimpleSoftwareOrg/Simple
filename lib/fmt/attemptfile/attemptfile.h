@@ -76,19 +76,19 @@ typedef struct attemptfile_closed {
     uint64_t seqs[ATTEMPTFILE_CLOSED_KEYS];
 } attemptfile_closed;
 
-bool attemptfile_name_write(char name[ATTEMPTFILE_NAME_BYTES], const attemptfile_key *key, attemptfile_kind kind);
-bool attemptfile_name_read(core_str_t name, attemptfile_key *key, attemptfile_kind *kind);
+__attribute__((warn_unused_result)) bool attemptfile_name_write(char name[ATTEMPTFILE_NAME_BYTES], const attemptfile_key *key, attemptfile_kind kind);
+__attribute__((warn_unused_result)) bool attemptfile_name_read(core_str_t name, attemptfile_key *key, attemptfile_kind *kind);
 
-bool attemptfile_spec_write(uint8_t bytes[ATTEMPTFILE_SPEC_BYTES], const attemptfile_spec *spec);
-bool attemptfile_spec_read(core_str_t text, attemptfile_spec *spec);
-bool attemptfile_started_write(uint8_t bytes[ATTEMPTFILE_STARTED_BYTES], const attemptfile_started *started);
-bool attemptfile_started_read(core_str_t text, attemptfile_started *started);
-bool attemptfile_end_write(uint8_t bytes[ATTEMPTFILE_END_BYTES], const attemptfile_end *end);
-bool attemptfile_end_read(core_str_t text, attemptfile_end *end);
+__attribute__((warn_unused_result)) bool attemptfile_spec_write(uint8_t bytes[ATTEMPTFILE_SPEC_BYTES], const attemptfile_spec *spec);
+__attribute__((warn_unused_result)) bool attemptfile_spec_read(core_str_t text, attemptfile_spec *spec);
+__attribute__((warn_unused_result)) bool attemptfile_started_write(uint8_t bytes[ATTEMPTFILE_STARTED_BYTES], const attemptfile_started *started);
+__attribute__((warn_unused_result)) bool attemptfile_started_read(core_str_t text, attemptfile_started *started);
+__attribute__((warn_unused_result)) bool attemptfile_end_write(uint8_t bytes[ATTEMPTFILE_END_BYTES], const attemptfile_end *end);
+__attribute__((warn_unused_result)) bool attemptfile_end_read(core_str_t text, attemptfile_end *end);
 
-bool attemptfile_close(attemptfile_closed *closed, const attemptfile_key *key);
-bool attemptfile_is_closed(const attemptfile_closed *closed, const attemptfile_key *key);
-bool attemptfile_closed_write(uint8_t bytes[ATTEMPTFILE_CLOSED_BYTES], const attemptfile_closed *closed);
-bool attemptfile_closed_read(core_str_t text, attemptfile_closed *closed);
+__attribute__((warn_unused_result)) bool attemptfile_close(attemptfile_closed *closed, const attemptfile_key *key);
+__attribute__((warn_unused_result)) bool attemptfile_is_closed(const attemptfile_closed *closed, const attemptfile_key *key);
+__attribute__((warn_unused_result)) bool attemptfile_closed_write(uint8_t bytes[ATTEMPTFILE_CLOSED_BYTES], const attemptfile_closed *closed);
+__attribute__((warn_unused_result)) bool attemptfile_closed_read(core_str_t text, attemptfile_closed *closed);
 
 #endif

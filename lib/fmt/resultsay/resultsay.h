@@ -53,6 +53,6 @@ typedef struct resultsay_result {
     core_str_t not_covered;
 } resultsay_result;
 
-bool resultsay_write(core_buf_t *into, const resultsay_result *result);
+__attribute__((warn_unused_result)) bool resultsay_write(core_buf_t *into, const resultsay_result *result);
 
 #endif

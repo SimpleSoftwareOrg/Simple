@@ -144,9 +144,9 @@ typedef struct testrows_scan {
     uint64_t errors_left;
 } testrows_scan;
 
-bool testrows_begin(testrows_scan *scan, testrows_form form, testrows_given given);
-bool testrows_feed(testrows_scan *scan, core_str_t *rest, testrows_row *row);
-bool testrows_finish(testrows_scan *scan, testrows_row *row);
-core_str_t testrows_status_word(testrows_status status);
+__attribute__((warn_unused_result)) bool testrows_begin(testrows_scan *scan, testrows_form form, testrows_given given);
+__attribute__((warn_unused_result)) bool testrows_feed(testrows_scan *scan, core_str_t *rest, testrows_row *row);
+__attribute__((warn_unused_result)) bool testrows_finish(testrows_scan *scan, testrows_row *row);
+__attribute__((warn_unused_result)) core_str_t testrows_status_word(testrows_status status);
 
 #endif

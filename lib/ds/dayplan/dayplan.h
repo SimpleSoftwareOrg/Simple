@@ -57,6 +57,6 @@ typedef struct dayplan_answer {
     dayplan_row rows[DAYPLAN_ROWS];
 } dayplan_answer;
 
-bool dayplan_lay(dayplan_table *table, const dayplan_question *question, dayplan_answer *answer);
+__attribute__((warn_unused_result)) bool dayplan_lay(dayplan_table *table, const dayplan_question *question, dayplan_answer *answer);
 
 #endif

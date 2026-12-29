@@ -20,7 +20,7 @@ typedef struct landslow_kit_result {
     uint32_t questions;
 } landslow_kit_result;
 
-landslow_kit_world landslow_kit_slow(uint32_t changes, uint32_t first, uint32_t second);
-landslow_kit_result landslow_kit_ask(const landslow_kit_world *world);
+__attribute__((warn_unused_result)) landslow_kit_world landslow_kit_slow(uint32_t changes, uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) landslow_kit_result landslow_kit_ask(const landslow_kit_world *world);
 
 #endif

@@ -18,10 +18,10 @@ typedef struct guardfiles_kit_case {
 
 extern guardfiles_answer guardfiles_kit_answers[GUARDFILES_KIT_ANSWERS];
 
-guardfiles_file guardfiles_kit_file(const char *text);
-guardfiles_change guardfiles_kit_change(const char *path, const char *before, const char *after);
-guardfiles_answer guardfiles_kit_judge(const char *list, const guardfiles_change *changes, uint32_t count);
-guardfiles_answer guardfiles_kit_one(const char *way, guardfiles_file before, guardfiles_file after);
-guardfiles_answer guardfiles_kit_run(const guardfiles_kit_case *one);
+__attribute__((warn_unused_result)) guardfiles_file guardfiles_kit_file(const char *text);
+__attribute__((warn_unused_result)) guardfiles_change guardfiles_kit_change(const char *path, const char *before, const char *after);
+__attribute__((warn_unused_result)) guardfiles_answer guardfiles_kit_judge(const char *list, const guardfiles_change *changes, uint32_t count);
+__attribute__((warn_unused_result)) guardfiles_answer guardfiles_kit_one(const char *way, guardfiles_file before, guardfiles_file after);
+__attribute__((warn_unused_result)) guardfiles_answer guardfiles_kit_run(const guardfiles_kit_case *one);
 
 #endif

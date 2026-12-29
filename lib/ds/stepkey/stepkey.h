@@ -73,10 +73,10 @@ typedef struct stepkey_store {
 } stepkey_store;
 
 void stepkey_sort(stepkey_step *step);
-stepkey_refusal stepkey_make(const stepkey_step *step, stepkey_store *store, stepkey_digest *key);
-stepkey_refusal stepkey_read(core_str_t bytes, stepkey_step *step);
+__attribute__((warn_unused_result)) stepkey_refusal stepkey_make(const stepkey_step *step, stepkey_store *store, stepkey_digest *key);
+__attribute__((warn_unused_result)) stepkey_refusal stepkey_read(core_str_t bytes, stepkey_step *step);
 
 void stepkey_result_sort(stepkey_result *result);
-stepkey_refusal stepkey_result_digest(const stepkey_result *result, stepkey_store *store, stepkey_digest *digest);
+__attribute__((warn_unused_result)) stepkey_refusal stepkey_result_digest(const stepkey_result *result, stepkey_store *store, stepkey_digest *digest);
 
 #endif

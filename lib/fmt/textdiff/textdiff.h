@@ -79,8 +79,8 @@ typedef struct textdiff {
 
 _Static_assert(sizeof(textdiff) == 4856168, "a difference is 4,856,168 bytes");
 
-textdiff_answer textdiff_begin(textdiff *diff, const textdiff_ask *ask);
-bool textdiff_next(textdiff *diff, core_str_t *piece);
-textdiff_counts textdiff_stat(const textdiff *diff);
+__attribute__((warn_unused_result)) textdiff_answer textdiff_begin(textdiff *diff, const textdiff_ask *ask);
+__attribute__((warn_unused_result)) bool textdiff_next(textdiff *diff, core_str_t *piece);
+__attribute__((warn_unused_result)) textdiff_counts textdiff_stat(const textdiff *diff);
 
 #endif

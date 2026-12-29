@@ -30,8 +30,9 @@ typedef struct piecerule_answer {
     piecerule_reason reason;
 } piecerule_answer;
 
-piecerule_limits piecerule_usual(void);
+__attribute__((warn_unused_result)) piecerule_limits piecerule_usual(void);
 
-bool piecerule_judge(const piecerule_piece *piece, const piecerule_limits *limits, uint32_t today, piecerule_answer *answer);
+__attribute__((warn_unused_result)) bool piecerule_judge(const piecerule_piece *piece, const piecerule_limits *limits, uint32_t today,
+                                                         piecerule_answer *answer);
 
 #endif

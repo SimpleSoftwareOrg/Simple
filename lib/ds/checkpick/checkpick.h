@@ -46,6 +46,6 @@ typedef struct checkpick_answer {
     bool over_budget;
 } checkpick_answer;
 
-bool checkpick_choose(const checkpick_question *question, checkpick_answer *answer);
+__attribute__((warn_unused_result)) bool checkpick_choose(const checkpick_question *question, checkpick_answer *answer);
 
 #endif

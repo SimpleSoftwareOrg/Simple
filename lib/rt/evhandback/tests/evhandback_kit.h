@@ -69,15 +69,15 @@ extern evhandback_report evhandback_kit_report;
 extern evhost_report evhandback_kit_seed_report;
 extern unsigned char evhandback_kit_buffer[EVHANDBACK_MIN_BUFFER_BYTES];
 
-core_str_t evhandback_kit_source_name(void);
-core_str_t evhandback_kit_work_name(void);
-bool evhandback_kit_reset(void);
-evhandback_program evhandback_kit_program(evhandback_kit_peer *peer, uint16_t max_reason);
-evhandback_config evhandback_kit_config(const evhandback_program *new_prog, const evhandback_program *old_prog,
-                                        const evhost_input *inputs, uint32_t input_count);
-bool evhandback_kit_seed_source(uint32_t ask_count);
-uint64_t evhandback_kit_next_seq(core_str_t name);
-bool evhandback_kit_append_refusal(core_str_t name, uint16_t reason, uint64_t seq);
-bool evhandback_kit_append_bad_refusal(core_str_t name, uint32_t len, uint64_t seq);
+__attribute__((warn_unused_result)) core_str_t evhandback_kit_source_name(void);
+__attribute__((warn_unused_result)) core_str_t evhandback_kit_work_name(void);
+__attribute__((warn_unused_result)) bool evhandback_kit_reset(void);
+__attribute__((warn_unused_result)) evhandback_program evhandback_kit_program(evhandback_kit_peer *peer, uint16_t max_reason);
+__attribute__((warn_unused_result)) evhandback_config evhandback_kit_config(const evhandback_program *new_prog, const evhandback_program *old_prog,
+                                                                            const evhost_input *inputs, uint32_t input_count);
+__attribute__((warn_unused_result)) bool evhandback_kit_seed_source(uint32_t ask_count);
+__attribute__((warn_unused_result)) uint64_t evhandback_kit_next_seq(core_str_t name);
+__attribute__((warn_unused_result)) bool evhandback_kit_append_refusal(core_str_t name, uint16_t reason, uint64_t seq);
+__attribute__((warn_unused_result)) bool evhandback_kit_append_bad_refusal(core_str_t name, uint32_t len, uint64_t seq);
 
 #endif

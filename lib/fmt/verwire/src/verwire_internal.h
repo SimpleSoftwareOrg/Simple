@@ -24,8 +24,8 @@ typedef struct verwire_row {
     bool numbered;
 } verwire_row;
 
-const verwire_row *verwire_row_of(uint32_t type);
-bool verwire_values_ok(const verwire_message *message);
-uint32_t verwire_crc32c(const uint8_t *bytes, size_t length);
+__attribute__((warn_unused_result)) const verwire_row *verwire_row_of(uint32_t type);
+__attribute__((warn_unused_result)) bool verwire_values_ok(const verwire_message *message);
+__attribute__((warn_unused_result)) uint32_t verwire_crc32c(const uint8_t *bytes, size_t length);
 
 #endif

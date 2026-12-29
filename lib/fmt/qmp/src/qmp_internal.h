@@ -16,14 +16,14 @@ typedef struct qmp_bounded_text {
     bool *truncated;
 } qmp_bounded_text;
 
-jpull_kind_t qmp_next(qmp_reader *reader);
-bool qmp_skip_value(qmp_reader *reader, jpull_kind_t first);
-bool qmp_copy_bounded(const jpull_tok_t *token, qmp_bounded_text target);
-bool qmp_read_u32(qmp_reader *reader, jpull_kind_t kind, uint32_t limit, uint32_t *value);
-bool qmp_read_i64(qmp_reader *reader, jpull_kind_t kind, int64_t *value);
+__attribute__((warn_unused_result)) jpull_kind_t qmp_next(qmp_reader *reader);
+__attribute__((warn_unused_result)) bool qmp_skip_value(qmp_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) bool qmp_copy_bounded(const jpull_tok_t *token, qmp_bounded_text target);
+__attribute__((warn_unused_result)) bool qmp_read_u32(qmp_reader *reader, jpull_kind_t kind, uint32_t limit, uint32_t *value);
+__attribute__((warn_unused_result)) bool qmp_read_i64(qmp_reader *reader, jpull_kind_t kind, int64_t *value);
 
-bool qmp_parse_greeting_obj(qmp_reader *reader, qmp_version *version);
-bool qmp_parse_error_obj(qmp_reader *reader, qmp_error_info *error);
-bool qmp_parse_timestamp_obj(qmp_reader *reader, qmp_timestamp *stamp);
+__attribute__((warn_unused_result)) bool qmp_parse_greeting_obj(qmp_reader *reader, qmp_version *version);
+__attribute__((warn_unused_result)) bool qmp_parse_error_obj(qmp_reader *reader, qmp_error_info *error);
+__attribute__((warn_unused_result)) bool qmp_parse_timestamp_obj(qmp_reader *reader, qmp_timestamp *stamp);
 
 #endif

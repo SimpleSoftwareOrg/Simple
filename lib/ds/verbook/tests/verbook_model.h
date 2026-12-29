@@ -20,10 +20,10 @@ typedef struct verbook_model_sums {
 extern verbook_model_sums verbook_model_total;
 
 void verbook_model_begin(void);
-bool verbook_model_step(const uint8_t record[VERBOOK_MODEL_RECORD]);
-bool verbook_model_can_go_back(void);
-bool verbook_model_text_holds(void);
-bool verbook_model_same_text(const verbook *book, core_str_t text);
-verbook *verbook_model_book(void);
+__attribute__((warn_unused_result)) bool verbook_model_step(const uint8_t record[VERBOOK_MODEL_RECORD]);
+__attribute__((warn_unused_result)) bool verbook_model_can_go_back(void);
+__attribute__((warn_unused_result)) bool verbook_model_text_holds(void);
+__attribute__((warn_unused_result)) bool verbook_model_same_text(const verbook *book, core_str_t text);
+__attribute__((warn_unused_result)) verbook *verbook_model_book(void);
 
 #endif

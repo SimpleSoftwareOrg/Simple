@@ -32,59 +32,59 @@ typedef struct evhost_group {
     bool late;
 } evhost_group;
 
-uint64_t evhost_round8(uint64_t value);
-uint64_t evhost_add(uint64_t left, uint64_t right);
-uint32_t evhost_largest_scratch(const ev_application *application);
+__attribute__((warn_unused_result)) uint64_t evhost_round8(uint64_t value);
+__attribute__((warn_unused_result)) uint64_t evhost_add(uint64_t left, uint64_t right);
+__attribute__((warn_unused_result)) uint32_t evhost_largest_scratch(const ev_application *application);
 void evhost_marks(evhost *host);
-bool evhost_layout(evhost *host);
-evhost_rc evhost_config_check(const evhost_config *config);
+__attribute__((warn_unused_result)) bool evhost_layout(evhost *host);
+__attribute__((warn_unused_result)) evhost_rc evhost_config_check(const evhost_config *config);
 
-evhost_rc evhost_file_failure(rawfile_rc result);
-evhost_rc evhost_link_failure(evlink_rc result);
-evhost_rc evhost_recover(evhost *host, evhost_report *report);
+__attribute__((warn_unused_result)) evhost_rc evhost_file_failure(rawfile_rc result);
+__attribute__((warn_unused_result)) evhost_rc evhost_link_failure(evlink_rc result);
+__attribute__((warn_unused_result)) evhost_rc evhost_recover(evhost *host, evhost_report *report);
 
-evhost_rc evhost_read_space(evhost *host);
-evhost_rc evhost_open_space(evhost *host, evhost_report *report);
-evhost_rc evhost_write_open_group(evhost *host, evhost_report *report);
-evhost_rc evhost_redeliver(evhost *host, uint64_t *count);
-evhost_rc evhost_start_step(evhost_group *group, uint16_t system, uint16_t kind, ev_bytes payload);
-evhost_rc evhost_start_group(evhost *host);
+__attribute__((warn_unused_result)) evhost_rc evhost_read_space(evhost *host);
+__attribute__((warn_unused_result)) evhost_rc evhost_open_space(evhost *host, evhost_report *report);
+__attribute__((warn_unused_result)) evhost_rc evhost_write_open_group(evhost *host, evhost_report *report);
+__attribute__((warn_unused_result)) evhost_rc evhost_redeliver(evhost *host, uint64_t *count);
+__attribute__((warn_unused_result)) evhost_rc evhost_start_step(evhost_group *group, uint16_t system, uint16_t kind, ev_bytes payload);
+__attribute__((warn_unused_result)) evhost_rc evhost_start_group(evhost *host);
 
-bool evhost_codes_hold(const evhost_config *config);
+__attribute__((warn_unused_result)) bool evhost_codes_hold(const evhost_config *config);
 void evhost_version_note(evhost *host, const rawfile_record *record);
-evhost_rc evhost_version_step(evhost_group *group, uint16_t system);
-bool evhost_version_stamp(evhost_group *group, const evstep_input *input, uint32_t from);
+__attribute__((warn_unused_result)) evhost_rc evhost_version_step(evhost_group *group, uint16_t system);
+__attribute__((warn_unused_result)) bool evhost_version_stamp(evhost_group *group, const evstep_input *input, uint32_t from);
 
-int64_t evhost_wall_stamp(const evhost *host);
+__attribute__((warn_unused_result)) int64_t evhost_wall_stamp(const evhost *host);
 void evhost_group_start(evhost_group *group, evhost *host);
-bool evhost_group_fits(const evhost_group *group, uint16_t system, uint16_t kind, bool routed);
-evhost_rc evhost_group_step(evhost_group *group, const evstep_input *input, evhost_rc failure);
-bool evhost_trail(const unsigned char *bytes, uint32_t from, uint32_t upto, uint32_t *digest);
-evhost_rc evhost_group_finish(evhost_group *group);
+__attribute__((warn_unused_result)) bool evhost_group_fits(const evhost_group *group, uint16_t system, uint16_t kind, bool routed);
+__attribute__((warn_unused_result)) evhost_rc evhost_group_step(evhost_group *group, const evstep_input *input, evhost_rc failure);
+__attribute__((warn_unused_result)) bool evhost_trail(const unsigned char *bytes, uint32_t from, uint32_t upto, uint32_t *digest);
+__attribute__((warn_unused_result)) evhost_rc evhost_group_finish(evhost_group *group);
 
-bool evhost_is_outlet(const evhost *host, const rawfile_record *record);
-bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again);
-evhost_rc evhost_refold(evhost *host, uint16_t system);
+__attribute__((warn_unused_result)) bool evhost_is_outlet(const evhost *host, const rawfile_record *record);
+__attribute__((warn_unused_result)) bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again);
+__attribute__((warn_unused_result)) evhost_rc evhost_refold(evhost *host, uint16_t system);
 
-bool evhost_skip_rule_holds(const evhost_config *config);
-bool evhost_skip_allowed(const evhost_config *config, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evhost_skip_rule_holds(const evhost_config *config);
+__attribute__((warn_unused_result)) bool evhost_skip_allowed(const evhost_config *config, uint16_t system, uint16_t kind);
 void evhost_skip_forget(evhost *host);
 void evhost_skip_note(evhost *host, uint16_t system, uint16_t kind);
 
-bool evhost_waits_listed(const evhost_config *config);
-bool evhost_waits_hold(const evhost *host);
-bool evhost_wait_holds(const evhost *host, const evhost_input *input);
+__attribute__((warn_unused_result)) bool evhost_waits_listed(const evhost_config *config);
+__attribute__((warn_unused_result)) bool evhost_waits_hold(const evhost *host);
+__attribute__((warn_unused_result)) bool evhost_wait_holds(const evhost *host, const evhost_input *input);
 void evhost_wait_hold(evhost *host, const evhost_input *input);
-bool evhost_wait_ready(const evhost *host, uint16_t system, bool late);
-bool evhost_waits_due(evhost *host);
-bool evhost_inbox_left(const evhost *host);
+__attribute__((warn_unused_result)) bool evhost_wait_ready(const evhost *host, uint16_t system, bool late);
+__attribute__((warn_unused_result)) bool evhost_waits_due(evhost *host);
+__attribute__((warn_unused_result)) bool evhost_inbox_left(const evhost *host);
 void evhost_flush(evhost *host);
 
-bool evhost_same_catalogs(const ev_system *left, const ev_system *right);
-bool evhost_same_edges(const ev_system *left, const ev_system *right);
-bool evhost_same_routes(const ev_application *left, const ev_application *right);
+__attribute__((warn_unused_result)) bool evhost_same_catalogs(const ev_system *left, const ev_system *right);
+__attribute__((warn_unused_result)) bool evhost_same_edges(const ev_system *left, const ev_system *right);
+__attribute__((warn_unused_result)) bool evhost_same_routes(const ev_application *left, const ev_application *right);
 
 void evhost_shut(evhost *host);
-evhost_rc evhost_fail(evhost *host, evhost_rc result);
+__attribute__((warn_unused_result)) evhost_rc evhost_fail(evhost *host, evhost_rc result);
 
 #endif

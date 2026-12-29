@@ -137,10 +137,10 @@ typedef struct shgit_run {
     shgit_sizes sizes;
 } shgit_run;
 
-bool shgit_knows(core_str_t word);
+__attribute__((warn_unused_result)) bool shgit_knows(core_str_t word);
 void shgit_begin(shgit_run *run, const shgit_call *call);
-shgit_answer shgit_turn(shgit_run *run, size_t budget, shgit_text *output, shgit_text *errors);
-size_t shgit_change_count(const shgit_run *run);
-bool shgit_change_at(const shgit_run *run, size_t index, shgit_change *change);
+__attribute__((warn_unused_result)) shgit_answer shgit_turn(shgit_run *run, size_t budget, shgit_text *output, shgit_text *errors);
+__attribute__((warn_unused_result)) size_t shgit_change_count(const shgit_run *run);
+__attribute__((warn_unused_result)) bool shgit_change_at(const shgit_run *run, size_t index, shgit_change *change);
 
 #endif
