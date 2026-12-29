@@ -5,6 +5,8 @@
 
 #include "lib/rt/evgraft/src/evgraft_internal.h"
 
+enum { SETTLE_PART_BYTES = 4096 };
+
 const void *evgraft_map_find(const evgraft_map *map, const void *from) {
     evgraft_map_pair pair;
     for (uint32_t idx = 0; idx < map->count; idx++) {
@@ -37,7 +39,6 @@ void *evgraft_alloc_state(evgraft_arena *arena, size_t bytes) {
     if (span == 0) return NULL;
     ptr = arena->state + arena->state_used;
     arena->state_used += span;
-    if (span > bytes) memset((unsigned char *)ptr + bytes, 0, span - bytes);
     return ptr;
 }
 
@@ -189,18 +190,27 @@ static const ev_module *copy_module(evgraft_walk_ctx *ctx, const ev_module *src)
     return dst;
 }
 
+static void settle(unsigned char *state, const unsigned char *initial, size_t bytes) {
+    static const unsigned char blank[SETTLE_PART_BYTES] = {0};
+    size_t part;
+    for (size_t offset = 0; offset < bytes; offset += part) {
+        const unsigned char *wanted = initial == NULL ? blank : initial + offset;
+        part = bytes - offset < SETTLE_PART_BYTES ? bytes - offset : SETTLE_PART_BYTES;
+        if (memcmp(state + offset, wanted, part) != 0) memcpy(state + offset, wanted, part);
+    }
+}
+
 static void copy_instance_state(evgraft_walk_ctx *ctx, const ev_instance *src, ev_instance *dst) {
     void *initial = NULL;
-    void *state = NULL;
+    unsigned char *state = NULL;
     if (src->state_bytes > 0) {
         state = evgraft_alloc_state(ctx->arena, src->state_bytes);
         if (src->initial != NULL) {
             initial = evgraft_alloc_table(ctx->arena, src->state_bytes);
             memcpy(initial, src->initial, src->state_bytes);
-            memcpy(state, src->initial, src->state_bytes);
-        } else {
-            memset(state, 0, src->state_bytes);
         }
+        settle(state, initial, src->state_bytes);
+        settle(state + src->state_bytes, NULL, evgraft_align8(src->state_bytes) - src->state_bytes);
     }
     dst->initial = initial;
     dst->state = state;
