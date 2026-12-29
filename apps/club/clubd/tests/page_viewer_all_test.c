@@ -29,8 +29,7 @@ static const char ALL_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=01234567
                                  "shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const ALL_NEVER[] = {"Owner Example", "Bar Example", "Door Example", "Coat Example", "caller0", "page01", "@example.org",
                                         "\"confirm\":\"tell\"", "\"to_confirm\":true", "\"position_name\":\"", "\"my_position\":\"",
-                                        "runs this", "//keys.", "//staff.", "//sheet.",
-                                        "Give me", "you need"};
+                                        "runs this", "//keys.", "//staff.", "//sheet."};
 static char all_paths[ALL_PATHS][ALL_PATH_BYTES];
 static uint32_t all_path_count;
 static uint32_t all_numbers[2];
@@ -116,6 +115,7 @@ static void all_see(ctest_t *test, const all_page *page) {
     CHECK(test, all_only_looks() && !page_kit_says("Not for this login"));
     CHECK(test, page_kit_says("Signed in as Viewer, look only") == (strcmp(page->address, "/menu") == 0));
     CHECK(test, !page_kit_says("There is no such page"));
+    CHECK(test, posts_kit_only_looks() && !posts_kit_asks_openly("Give me") && !posts_kit_asks_openly("you need"));
     for (size_t index = 0; index < sizeof ALL_NEVER / sizeof ALL_NEVER[0]; index++) {
         CHECK_EQ_STR(test, page_kit_says(ALL_NEVER[index]) ? ALL_NEVER[index] : "", "");
     }
