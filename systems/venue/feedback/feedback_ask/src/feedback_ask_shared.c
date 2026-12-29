@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
@@ -48,7 +49,10 @@ args_rc feedback_ask_request(const feedback_ask_run *run, const args_field *fiel
     uint64_t number = 0;
     args_rc read = argtext_request_id(run->reader, field, &number);
     if (read != ARGS_GIVEN) return read;
-    *request = (uint32_t)number;
+    if (!core_narrow_u32(number, request)) {
+        args_fail(run->reader, field->wrong);
+        return ARGS_FAILED;
+    }
     if (requests_get(run->book, *request) != NULL) return ARGS_GIVEN;
     feedback_ask_unknown(run->reader, field->name, *request);
     return ARGS_FAILED;

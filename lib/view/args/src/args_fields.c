@@ -63,6 +63,20 @@ args_rc args_u32(args_reader *reader, const args_field *field, uint32_t *value) 
     return core_narrow_u32(read, value) ? ARGS_GIVEN : args_refuse(reader, bad_text(field));
 }
 
+args_rc args_u16(args_reader *reader, const args_field *field, uint16_t *value) {
+    uint64_t read = 0;
+    args_rc result = value == NULL ? args_refuse(reader, NULL) : args_u64(reader, field, &read);
+    if (result != ARGS_GIVEN) return result;
+    return core_narrow_u16(read, value) ? ARGS_GIVEN : args_refuse(reader, bad_text(field));
+}
+
+args_rc args_u8(args_reader *reader, const args_field *field, uint8_t *value) {
+    uint64_t read = 0;
+    args_rc result = value == NULL ? args_refuse(reader, NULL) : args_u64(reader, field, &read);
+    if (result != ARGS_GIVEN) return result;
+    return core_narrow_u8(read, value) ? ARGS_GIVEN : args_refuse(reader, bad_text(field));
+}
+
 args_rc args_i64(args_reader *reader, const args_field *field, int64_t *value) {
     const json_value_t *member = NULL;
     int64_t read = 0;

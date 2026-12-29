@@ -61,8 +61,8 @@ void ask_close_pnl(const ask_close_run *run) {
 static void ask_close_offset(const ask_close_run *run, uint32_t *offset) {
     args_field field = {.name = "offset", .wrong = "offset: give a whole number from 0 to 65535.", .low = 0,
                         .high = ASK_CLOSE_OFFSET_MAX};
-    uint64_t given = 0;
-    if (args_u64(run->reader, &field, &given) == ARGS_GIVEN) *offset = (uint32_t)given;
+    uint32_t given = 0;
+    if (args_u32(run->reader, &field, &given) == ARGS_GIVEN) *offset = given;
 }
 
 static void ask_close_export_answer(const ask_close_run *run, books_answered *answered) {

@@ -72,13 +72,13 @@ static void ask_close_z_numbers(const ask_close_run *run, books_monthend_submit_
 static void ask_close_file(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {
     args_field field = {.name = "file_id", .wrong = "file_id: give a whole number from 1 to 8192.", .low = 1,
                         .high = BOOKS_FILES_MAX};
-    uint64_t file = 0;
-    if (args_u64(run->reader, &field, &file) != ARGS_GIVEN) return;
-    if (!money_invoices_exists(run->reads->invoices, (uint32_t)file)) {
+    uint32_t file = 0;
+    if (args_u32(run->reader, &field, &file) != ARGS_GIVEN) return;
+    if (!money_invoices_exists(run->reads->invoices, file)) {
         ask_close_fail_number(run, "file_id: no file ", file, ".");
     }
     if (request->source == BOOKS_REPORT_ZSUM) args_fail(run->reader, "file_id: not with source zsum.");
-    request->file = (uint32_t)file;
+    request->file = file;
 }
 
 static void ask_close_review(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {

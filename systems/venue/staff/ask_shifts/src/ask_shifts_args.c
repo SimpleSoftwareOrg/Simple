@@ -68,10 +68,7 @@ void ask_shifts_person(const ask_shifts_run *run, bool required, uint32_t *perso
     uint64_t number = 0;
     core_str_t email = {NULL, 0};
     if (args_presence(run->reader, field, &value) != ARGS_GIVEN) return;
-    if (json_get_u64(value, &number) && number >= 1u && number <= UINT32_MAX) {
-        *person = (uint32_t)number;
-        return;
-    }
+    if (json_get_u64(value, &number) && number >= 1u && core_narrow_u32(number, person)) return;
     if (!json_get_str(value, &email) || !ask_shifts_has_at(email)) {
         args_fail(run->reader, ask_shifts_person_text);
         return;
@@ -93,8 +90,8 @@ void ask_shifts_position(const ask_shifts_run *run, bool required, uint8_t *posi
 }
 
 void ask_shifts_slot(const ask_shifts_run *run, uint8_t *slot) {
-    uint64_t read = 0;
-    if (args_u64(run->reader, &ask_shifts_slot_field, &read) == ARGS_GIVEN) *slot = (uint8_t)read;
+    uint8_t read = 0;
+    if (args_u8(run->reader, &ask_shifts_slot_field, &read) == ARGS_GIVEN) *slot = read;
 }
 
 void ask_shifts_pay(const ask_shifts_run *run, bool *given, int32_t *cents) {
@@ -103,7 +100,9 @@ void ask_shifts_pay(const ask_shifts_run *run, bool *given, int32_t *cents) {
     if (args_presence(run->reader, &ask_shifts_pay_field, &value) != ARGS_GIVEN) return;
     *given = true;
     if (json_type(value) == JSON_NULL) return;
-    if (args_i64(run->reader, &ask_shifts_pay_field, &read) == ARGS_GIVEN) *cents = (int32_t)read;
+    if (args_i64(run->reader, &ask_shifts_pay_field, &read) == ARGS_GIVEN && !core_narrow_i32(read, cents)) {
+        args_fail(run->reader, ask_shifts_pay_field.wrong);
+    }
 }
 
 void ask_shifts_series(const ask_shifts_run *run, uint8_t series[STAFF_ID_BYTES]) {

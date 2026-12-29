@@ -58,6 +58,8 @@ __attribute__((warn_unused_result)) args_rc args_presence(args_reader *reader, c
 __attribute__((warn_unused_result)) args_rc args_bool(args_reader *reader, const args_field *field, bool *value);
 __attribute__((warn_unused_result)) args_rc args_u64(args_reader *reader, const args_field *field, uint64_t *value);
 __attribute__((warn_unused_result)) args_rc args_u32(args_reader *reader, const args_field *field, uint32_t *value);
+__attribute__((warn_unused_result)) args_rc args_u16(args_reader *reader, const args_field *field, uint16_t *value);
+__attribute__((warn_unused_result)) args_rc args_u8(args_reader *reader, const args_field *field, uint8_t *value);
 __attribute__((warn_unused_result)) args_rc args_i64(args_reader *reader, const args_field *field, int64_t *value);
 __attribute__((warn_unused_result)) args_rc args_string(args_reader *reader, const args_field *field, core_str_t *value);
 void args_fail(args_reader *reader, const char *text);

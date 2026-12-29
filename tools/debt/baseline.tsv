@@ -2855,7 +2855,6 @@
 1	0	unchecked-narrowing-cast	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/view/argcode:kit	lib/view/argcode/tests/kit.c		{"cast":"narrowing","source":"int","target":"char"}
-1	0	unchecked-narrowing-cast	//lib/view/argnum:argnum	lib/view/argnum/src/argnum_rates.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/view/argnum:kit	lib/view/argnum/tests/kit.c		{"cast":"narrowing","source":"long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_ids.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_maps.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -2878,8 +2877,6 @@
 2	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_ask:bench	systems/demo_tally/counts/counts_ask/tests/counts_ask_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_tools.c		{"cast":"narrowing","source":"long","target":"int"}
-2	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 5	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 4	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/demo_tally/counts/counts_members:counts_members	systems/demo_tally/counts/counts_members/src/counts_members_fold.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
@@ -2909,7 +2906,7 @@
 1	0	unchecked-narrowing-cast	//systems/front/notify/notify_ask:notify_ask	systems/front/notify/notify_ask/src/notify_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/front/notify/notify_ask:notify_ask	systems/front/notify/notify_ask/src/notify_ask_tools.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 3	0	unchecked-narrowing-cast	//systems/front/notify/notify_ask:notify_ask	systems/front/notify/notify_ask/src/notify_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/front/notify/notify_ask:notify_ask	systems/front/notify/notify_ask/src/notify_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/front/notify/notify_ask:notify_ask	systems/front/notify/notify_ask/src/notify_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -2973,12 +2970,10 @@
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_confirm.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_figures.c		{"cast":"narrowing","source":"long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_figures.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-4	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_figures.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+2	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_figures.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_month.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_month.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 3	0	unchecked-narrowing-cast	//systems/money/books/ask_close:bench	systems/money/books/ask_close/tests/ask_close_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_close:bench	systems/money/books/ask_close/tests/ask_close_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3003,14 +2998,11 @@
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_batch.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_batch.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_common.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-4	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_common.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_common.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_common.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_line.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_line.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_range.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_range.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_statement.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_statement.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:bench	systems/money/books/ask_lines/tests/ask_lines_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
@@ -3030,14 +3022,14 @@
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:model	systems/money/books/ask_lines/tests/ask_lines_model_tools.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_lines:model	systems/money/books/ask_lines/tests/ask_lines_model_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_change.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
-4	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_change.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+2	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_change.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_change.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_match.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_match.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_range.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-2	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_range.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_range.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_why.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_why.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:bench	systems/money/books/ask_match/tests/ask_match_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
@@ -3422,15 +3414,11 @@
 3	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:model	systems/money/pos/pos_ask/tests/pos_ask_model.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:model	systems/money/pos/pos_ask/tests/pos_ask_model_json.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:model	systems/money/pos/pos_ask/tests/pos_ask_model_rules.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_categories.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_categories.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 5	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_find.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_products.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_writes.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_writes.c		{"cast":"narrowing","source":"unsigned long","target":"int"}
-2	0	unchecked-narrowing-cast	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_writes.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/pos/view_categories:bench	systems/money/pos/view_categories/tests/view_categories_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 3	0	unchecked-narrowing-cast	//systems/money/pos/view_categories:bench	systems/money/pos/view_categories/tests/view_categories_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/money/pos/view_categories:bench	systems/money/pos/view_categories/tests/view_categories_bench_reply.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3626,7 +3614,6 @@
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:bench	systems/venue/calendar/calendar_ask/tests/calendar_ask_seed.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:calendar_ask	systems/venue/calendar/calendar_ask/src/calendar_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:calendar_ask	systems/venue/calendar/calendar_ask/src/calendar_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:calendar_ask	systems/venue/calendar/calendar_ask/src/calendar_ask_tools.c		{"cast":"narrowing","source":"long","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:model	systems/venue/calendar/calendar_ask/tests/calendar_ask_model.c		{"cast":"narrowing","source":"int","target":"char"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:model	systems/venue/calendar/calendar_ask/tests/calendar_ask_model.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 4	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:model	systems/venue/calendar/calendar_ask/tests/calendar_ask_model.c		{"cast":"narrowing","source":"long","target":"int"}
@@ -3650,7 +3637,7 @@
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_reads.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_reads.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_shared.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_shared.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_status.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_status.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_texts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3693,7 +3680,7 @@
 3	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:bench	systems/venue/people/people_ask/tests/people_ask_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-4	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+2	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 4	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/venue/people/people_view:bench	systems/venue/people/people_view/tests/people_view_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/people/people_view:bench	systems/venue/people/people_view/tests/people_view_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3754,11 +3741,9 @@
 3	0	unchecked-narrowing-cast	//systems/venue/shared/venue_people:bench	systems/venue/shared/venue_people/tests/venue_people_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_approve.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_approve.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_contract.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_contract.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_contract.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
@@ -3775,15 +3760,11 @@
 4	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:model	systems/venue/staff/ask_labour/tests/ask_labour_model_expect.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:model	systems/venue/staff/ask_labour/tests/ask_labour_model_expect.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:model	systems/venue/staff/ask_labour/tests/ask_labour_model_json.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_args.c		{"cast":"narrowing","source":"long","target":"int"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"long","target":"short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_position.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_shift.c		{"cast":"narrowing","source":"long","target":"short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_shift.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:bench	systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
