@@ -126,13 +126,6 @@ static void name_waits_step(const posting_view_facts *facts, const posting_group
                        ? "resolve" : posting_alerts_action(POSTING_ALERT_PUB_WAIT, group->reason, false).name;
 }
 
-static void name_stop_step(const posting_view_facts *facts, const posting_group *group, posting_group_line *line) {
-    const posting_alert_record *stop = group->count == 0u ? NULL : posting_alerts_stop_of(facts->alerts, group->channel);
-    if (stop == NULL || !posting_alerts_goes_on_alone(stop->kind, stop->reason)) return;
-    line->action = "none";
-    line->arg = POSTING_ALERT_ARG_NONE;
-}
-
 static uint8_t append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_group_wait *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
@@ -141,7 +134,7 @@ static uint8_t append_wait_group(posting_view_buf *buf, const posting_view_ctx *
     if (group.count == 0 && is_named_only_when_used(wanted->kind)) return 0u;
     name_waits_step(&ctx->facts, &group, wanted->kind, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
-    if (wanted->kind == POSTING_VIEW_GROUP_STOPPED) name_stop_step(&ctx->facts, &group, &line);
+    if (wanted->kind == POSTING_VIEW_GROUP_STOPPED) posting_answer_lines_name_stop(ctx->facts.alerts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
     return put_group(buf, ctx, &group, line);
 }
@@ -154,9 +147,7 @@ static uint8_t append_wait_groups(posting_view_buf *buf, const posting_view_ctx 
     }
     for (size_t index = 0; index < POSTING_ANSWER_LINES_STOPS; index++) {
         posting_group group;
-        posting_group_line line = posting_answer_lines_stops[index].line;
-        posting_answer_lines_scan_stops(ctx->facts.alerts, posting_answer_lines_stops[index].kind, &group);
-        if (posting_answer_lines_stops[index].kind == POSTING_ALERT_CHANNEL_HALTED) name_stop_step(&ctx->facts, &group, &line);
+        const posting_group_line line = posting_answer_lines_read_stop(ctx->facts.alerts, index, &group);
         missing |= put_group(buf, ctx, &group, line);
     }
     return missing;

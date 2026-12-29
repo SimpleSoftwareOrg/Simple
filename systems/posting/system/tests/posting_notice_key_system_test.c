@@ -98,15 +98,20 @@ static void t_a_key_that_was_there_and_is_entered_again_brings_them_back(ctest_t
     CHECK_EQ_U64(test, notice_key_requests(test, 1u, NOTICE_KEY_DAY_TICKS), 1u);
 }
 
+static void notice_key_alert(ctest_t *test, const char *has, const char *lacks) {
+    CHECK(test, approval_kit_tool(test, NOTICES_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says(has));
+    CHECK(test, !approval_kit_says(lacks));
+}
+
 static void t_the_alert_says_what_happens_with_and_without_a_store(ctest_t *test) {
     notice_key_stops(test);
-    CHECK(test, approval_kit_tool(test, NOTICES_TOOL_ALERTS, "{}"));
-    CHECK(test, approval_kit_says("the messages to the staff group wait") && approval_kit_says("then the messages go on by themselves"));
-    CHECK(test, !approval_kit_says("sets enabled=true again") && !approval_kit_says("rule_set"));
+    notice_key_alert(test, "the messages to the staff group wait", "sets enabled=true again");
+    notice_key_alert(test, "then the messages go on by themselves", "rule_set");
     approval_kit_restart(test);
-    CHECK(test, approval_kit_tool(test, NOTICES_TOOL_ALERTS, "{}") && !approval_kit_says("by themselves"));
-    CHECK(test, approval_kit_says("sets enabled=true again"));
-    CHECK(test, notice_key_tool(test, NOTICE_KEY_SHOW, "then switch them on again.") && !approval_kit_says("by themselves"));
+    notice_key_alert(test, "sets enabled=true again", "by themselves");
+    CHECK(test, notice_key_tool(test, NOTICE_KEY_SHOW, "then switch them on again."));
+    CHECK(test, !approval_kit_says("by themselves"));
 }
 
 CTEST_SUITE("posting_notice_key_system",

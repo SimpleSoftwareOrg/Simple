@@ -37,9 +37,10 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     }
     req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = event->channel,
-                                    .reason = event->reason == CHANNELS_ALERT_NOT_CONFIGURED ? posting_alerts_missing_key(state, event->channel) : event->reason,
+                                    .reason = event->reason,
                                     .limit_s = posting_missed_limit(state->missed_limit_s),
                                     .http_status = event->http_status};
+    if (event->reason == CHANNELS_ALERT_NOT_CONFIGURED) req.reason = posting_alerts_missing_key(state, event->channel);
     posting_alerts_raise(state, &req);
 }
 

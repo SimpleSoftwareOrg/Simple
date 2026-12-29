@@ -81,7 +81,8 @@ static void t_the_words_say_what_goes_out_when_the_key_comes(ctest_t *test) {
     channel_key_answer(test, 0u, CHANNEL_KEY_NO_SECRET, "");
     channel_key_shows(test, POSTING_TOOL_ALERTS, "goes on by itself and sends at once every post that is not more than 6 h late");
     CHECK(test, approval_kit_says("action=none") && !approval_kit_says("switch_set"));
-    channel_key_shows(test, POSTING_TOOL_WAITING, "add the key in the key store: then Simple sends the post by itself, if it is not more than 6 h late by then");
+    channel_key_shows(test, POSTING_TOOL_WAITING,
+                      "add the key in the key store: then Simple sends the post by itself, if it is not more than 6 h late by then");
     CHECK(test, !approval_kit_says("switch_set"));
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_MISSED_LIMIT_SET, &limit, sizeof limit), EVSTEP_DONE);
     channel_key_shows(test, POSTING_TOOL_ALERTS, "every post that is not more than 2 h late");

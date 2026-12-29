@@ -76,7 +76,8 @@ static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test)
 
 static void t_tonight_asks_only_for_the_key_in_use(ctest_t *test) {
     static const char *const posts[] = {"2 keys are missing", "Telegram: add the key", "Telegram, staff group: add the key", "1 key there"};
-    static const char *const tonight[] = {"1 key is missing", "Posts to Telegram wait until it is added. Posts up to 6 hours late then go out at once.", "Add the key",
+    static const char *const tonight[] = {"1 key is missing", "Add the key",
+                                          "Posts to Telegram wait until it is added. Posts up to 6 hours late then go out at once.",
                                           "posting/edit/telegram-bot-token\"", "!staff-bot-token"};
     if (!keys_club(test, KEYS_LINES)) return;
     store_kit_made.entries[STORE_KIT_STAFF].there = false;

@@ -6,7 +6,6 @@
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/stopped_words/stopped_words.h"
-#include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
@@ -144,18 +143,11 @@ static void put_against_a_rule(posting_view_buf *buf, const posting_view_facts *
     posting_answer_lines_put_step(buf, &step, rec->post_id);
 }
 
-static const char *key_step_of(const posting_view_facts *facts, uint8_t channel) {
-    const posting_alert_record *stop = posting_alerts_stop_of(facts->alerts, channel);
-    if (stop == NULL || !posting_alerts_goes_on_alone(stop->kind, stop->reason)) return NULL;
-    return posting_halt_step(stop->reason, stop->http_status);
-}
-
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     const post_known_books books = posting_facts_books(facts);
     const uint32_t limit_s = post_known_limit_of(&books);
     const stopped_words_case item = {.post_id = rec->post_id,
-                                     .key_step = key_step_of(facts, rec->channel),
-                                     .limit_s = limit_s,
+                                     .limit_s = limit_s, .key_step = posting_answer_lines_key_step(facts->alerts, rec->channel),
                                      .why = post_known_held_send(&books, rec, facts->now_utc),
                                      .channel = rec->channel, .is_change = rec->due_utc == 0,
                                      .is_quiet = posting_facts_goes_out_on_a_quiet_day(facts, rec),

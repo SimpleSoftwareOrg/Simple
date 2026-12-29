@@ -96,6 +96,15 @@ static bool chan_setup_is_test(const chan_setup_facts *facts, uint8_t channel) {
     return posting_route_account_of(&facts->content->places, channel) == EDITORIAL_ACCOUNT_TEST;
 }
 
+static void put_stop_step(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel, uint8_t halt_reason) {
+    if (chan_sync_goes_on_with_its_key(facts->sync, channel)) {
+        chan_setup_buf_cstr(buf, "put the key in place in the key store; then the channel goes on by itself");
+        return;
+    }
+    chan_setup_buf_cstr(buf, posting_halt_step(halt_reason, chan_setup_halt_status(facts->sync, channel)));
+    chan_setup_buf_cstr(buf, ", then switch the channel on again");
+}
+
 static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
     const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
     uint32_t held;
@@ -109,12 +118,7 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
         chan_setup_buf_cstr(buf, ")");
     }
     chan_setup_buf_cstr(buf, " do=");
-    if (chan_sync_goes_on_with_its_key(facts->sync, channel)) {
-        chan_setup_buf_cstr(buf, "put the key in place in the key store; then the channel goes on by itself");
-    } else {
-        chan_setup_buf_cstr(buf, posting_halt_step(sync->halt_reason, chan_setup_halt_status(facts->sync, channel)));
-        chan_setup_buf_cstr(buf, ", then switch the channel on again");
-    }
+    put_stop_step(buf, facts, channel, sync->halt_reason);
     chan_setup_buf_cstr(buf, posting_halt_bot(sync->halt_reason, chan_setup_is_test(facts, channel)));
 }
 

@@ -235,14 +235,18 @@ static const char STAFF_NO_KEY[] = "the staff bot is switched off: its key is mi
 
 static const char STAFF_KEY_WAITS[] = "the messages to the staff group wait: the key store does not give the key of their bot";
 
+static const char *staff_reason_text(uint8_t reason) {
+    if (reason == POSTING_ALERT_REASON_STAFF_NO_KEY) return STAFF_NO_KEY;
+    return reason == POSTING_ALERT_REASON_STAFF_KEY_WAITS ? STAFF_KEY_WAITS : KINDS[POSTING_ALERT_STAFF_BOT].reason;
+}
+
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
     if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
     if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ATTENTION_MAX, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
-    if (kind == POSTING_ALERT_STAFF_BOT && reason == POSTING_ALERT_REASON_STAFF_NO_KEY) return STAFF_NO_KEY;
-    if (kind == POSTING_ALERT_STAFF_BOT && reason == POSTING_ALERT_REASON_STAFF_KEY_WAITS) return STAFF_KEY_WAITS;
+    if (kind == POSTING_ALERT_STAFF_BOT) return staff_reason_text(reason);
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return KINDS[kind].reason;
 }
