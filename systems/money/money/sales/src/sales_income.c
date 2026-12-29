@@ -46,7 +46,7 @@ static void answer(ev_out *out, const sales_income_step *step, uint8_t outcome, 
         answered.before_visitors = step->record->visitors;
         answered.before_source = step->record->source;
     }
-    (void)sales_emit_answered_income(out, &answered);
+    sales_emit_answered_income(out, &answered);
 }
 
 static void refuse(ev_out *out, const sales_income_step *step, uint8_t reason) {

@@ -135,5 +135,5 @@ void reservations_ask_reinstate(const reservations_ask_run *run) {
         reservations_ask_refuse(run);
         return;
     }
-    (void)reservations_ask_emit_reservations_reinstate(run->out, &request);
+    reservations_ask_emit_reservations_reinstate(run->out, &request);
 }

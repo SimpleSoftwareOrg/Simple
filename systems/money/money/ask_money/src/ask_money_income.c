@@ -38,5 +38,5 @@ void ask_money_income(const ask_money_run *run) {
     (void)args_i64(run->reader, &ask_money_visitors_field, &visitors);
     if (ask_money_refused(run)) return;
     if (visitors > 0 && visitors <= MONEY_NIGHT_MAX_VISITORS) memcpy(&income.visitors, &visitors, sizeof income.visitors);
-    (void)ask_money_emit_money_sales_put_night_income(run->out, &income);
+    ask_money_emit_money_sales_put_night_income(run->out, &income);
 }

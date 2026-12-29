@@ -74,12 +74,11 @@ unsigned char *invoices_ask_emit_invoices_link_payment(ev_out *out, const invoic
     return payload + sizeof *event;
 }
 
-bool invoices_ask_emit_invoices_unlink_payment(ev_out *out, const invoices_unlink_payment *event) {
+void invoices_ask_emit_invoices_unlink_payment(ev_out *out, const invoices_unlink_payment *event) {
     unsigned char *payload = ev_reserve(out, INVOICES_UNLINK_PAYMENT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *invoices_ask_emit_invoices_mark_not_invoice(ev_out *out, const invoices_mark_not_invoice *event,

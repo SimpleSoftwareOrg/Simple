@@ -20,7 +20,7 @@ __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_listed(ev_out
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_parse_next(ev_out *out, const icash_parse_next *event);
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_parse_slice(ev_out *out, const icash_parse_slice *event);
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_result(ev_out *out, const outcall_result *event);
-__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_pull_again(ev_out *out, const icash_pull_again *event);
+void icash_parse_receipts_emit_pull_again(ev_out *out, const icash_pull_again *event);
 
 void icash_parse_receipts_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event,
                                               ev_out *out);

@@ -123,8 +123,8 @@ void ask_shifts_send_key(const ask_shifts_run *run, uint16_t kind, const ask_shi
     key.position = args->position;
     key.slot = args->slot;
     if (kind == STAFF_SHIFTS_UNASSIGN) {
-        (void)ask_shifts_emit_staff_shifts_unassign(run->out, &key);
+        ask_shifts_emit_staff_shifts_unassign(run->out, &key);
     } else {
-        (void)ask_shifts_emit_staff_shifts_remove(run->out, &key);
+        ask_shifts_emit_staff_shifts_remove(run->out, &key);
     }
 }

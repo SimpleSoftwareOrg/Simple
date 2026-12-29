@@ -14,7 +14,7 @@ __attribute__((warn_unused_result)) bool sales_emit_night_totals_dropped(ev_out 
 __attribute__((warn_unused_result)) bool sales_emit_taken_up_to(ev_out *out, const money_sales_mark *event);
 __attribute__((warn_unused_result)) bool sales_emit_night_totals_set(ev_out *out, const money_sales_night_totals *event);
 __attribute__((warn_unused_result)) bool sales_emit_night_visitors_set(ev_out *out, const money_sales_night_visitors *event);
-__attribute__((warn_unused_result)) bool sales_emit_answered_income(ev_out *out, const money_answered_income *event);
+void sales_emit_answered_income(ev_out *out, const money_answered_income *event);
 __attribute__((warn_unused_result)) bool sales_emit_rejected(ev_out *out, const money_sales_rejected *event);
 __attribute__((warn_unused_result)) unsigned char *sales_emit_night_figures(ev_out *out, const money_sales_night_figures *event, uint32_t tail_bytes);
 

@@ -57,11 +57,11 @@ typedef struct ask_match_plan {
     uint8_t reserved[3];
 } ask_match_plan;
 
-__attribute__((warn_unused_result)) bool ask_match_emit_books_suggest(ev_out *out, const books_suggest *event);
-__attribute__((warn_unused_result)) bool ask_match_emit_books_apply_suggestions(ev_out *out, const books_apply_suggestions *event);
+void ask_match_emit_books_suggest(ev_out *out, const books_suggest *event);
+void ask_match_emit_books_apply_suggestions(ev_out *out, const books_apply_suggestions *event);
 __attribute__((warn_unused_result)) unsigned char *ask_match_emit_books_match(ev_out *out, const books_match *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_match_emit_books_unmatch(ev_out *out, const books_unmatch *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool ask_match_emit_books_void(ev_out *out, const books_void *event);
+void ask_match_emit_books_void(ev_out *out, const books_void *event);
 __attribute__((warn_unused_result)) unsigned char *ask_match_emit_books_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const bankbook_book *ask_match_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const recon_matches *ask_match_read_matches(const ev_view *view);

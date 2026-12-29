@@ -15,7 +15,7 @@ static void refuse(ev_out *out, const ev_head *head) {
     result.go_seq = head->seq;
     result.outcome = OUTCALL_OUTCOME_REFUSED;
     result.exchanged = 0;
-    (void)d1_request_emit_result(out, &result);
+    d1_request_emit_result(out, &result);
 }
 
 static bool built(d1_request_work *work, const outside_venue_venue *venue, const outcall_go *event) {

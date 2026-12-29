@@ -280,12 +280,11 @@ bool d1_sync_emit_unsure(ev_out *out, const d1_unsure *event) {
     return true;
 }
 
-bool d1_sync_emit_want(ev_out *out, const outcall_want *event) {
+void d1_sync_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, D1_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool d1_sync_emit_apply(ev_out *out, const reservations_outcome *event) {

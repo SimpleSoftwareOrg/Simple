@@ -50,7 +50,7 @@ void watch_on_step_refused(const ev_view *view, const ev_head *head, const ev_st
     invoices_raise_refused refused;
     watch_raises *after;
     if (!answer_refusal(view, event, &refused)) return;
-    (void)watch_emit_raise_refused(out, &refused);
+    watch_emit_raise_refused(out, &refused);
     after = watch_book_after(out, watch_read_raises(view));
     if (after != NULL) watch_raises_on_raise_refused(after, head, &refused);
     watch_post_step(view, head, after, out);

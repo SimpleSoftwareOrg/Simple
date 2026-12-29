@@ -70,7 +70,7 @@ void pos_ask_add_product(const pos_ask_run *run) {
     request.tax_group = (uint32_t)adding.tax_group;
     request.unit = (uint32_t)adding.unit;
     pos_ask_copy_name(request.name, adding.fields.name);
-    (void)pos_ask_emit_pos_request_add(run->out, &request);
+    pos_ask_emit_pos_request_add(run->out, &request);
 }
 
 static bool pos_ask_changes_something(const pos_ask_product_fields *fields) {
@@ -115,7 +115,7 @@ void pos_ask_update_product(const pos_ask_run *run) {
         return;
     }
     pos_ask_fill_change(&request, &fields);
-    (void)pos_ask_emit_pos_request_change(run->out, &request);
+    pos_ask_emit_pos_request_change(run->out, &request);
 }
 
 static void pos_ask_sales(const pos_ask_run *run, uint8_t forbid) {
@@ -128,7 +128,7 @@ static void pos_ask_sales(const pos_ask_run *run, uint8_t forbid) {
         pos_ask_refuse(run);
         return;
     }
-    (void)pos_ask_emit_pos_request_change(run->out, &request);
+    pos_ask_emit_pos_request_change(run->out, &request);
 }
 
 void pos_ask_remove_product(const pos_ask_run *run) {

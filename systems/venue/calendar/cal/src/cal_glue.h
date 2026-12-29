@@ -16,13 +16,13 @@ enum { CAL_ID_BYTES = 16, CAL_REMOVES_MAX = CALENDAR_GAP_REMOVES_MAX, CAL_NO_PRO
 __attribute__((warn_unused_result)) const venue_calendar_calendar *cal_read_calendar(const ev_view *view);
 __attribute__((warn_unused_result)) const venue_calendar_content *cal_read_content(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event);
+void cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_named(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_slugged(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_brand_set(ev_out *out, const calendar_brand_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool cal_emit_calendar_event_removed(ev_out *out, const calendar_drop_event *event);
 __attribute__((warn_unused_result)) bool cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event);
-__attribute__((warn_unused_result)) bool cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event);
+void cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_series_set(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *event);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_content_set(ev_out *out, const calendar_event_content_set *event,

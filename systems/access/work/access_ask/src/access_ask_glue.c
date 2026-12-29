@@ -87,60 +87,53 @@ const keyring_waiting *access_ask_read_asked(const ev_view *view) {
     return ev_view_state(view, 8, sizeof(keyring_waiting));
 }
 
-bool access_ask_emit_acts_ended(ev_out *out, const acts_ended *event) {
+void access_ask_emit_acts_ended(ev_out *out, const acts_ended *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_ACTS_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool access_ask_emit_people_person_removed(ev_out *out, const people_person_removed *event) {
+void access_ask_emit_people_person_removed(ev_out *out, const people_person_removed *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_MEMBERS_PERSON_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool access_ask_emit_people_team_left(ev_out *out, const people_team_left *event) {
+void access_ask_emit_people_team_left(ev_out *out, const people_team_left *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_MEMBERS_TEAM_LEFT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool access_ask_emit_people_invite_ended(ev_out *out, const people_invite_ended *event) {
+void access_ask_emit_people_invite_ended(ev_out *out, const people_invite_ended *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_MEMBERS_INVITE_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool access_ask_emit_passkeys_removed(ev_out *out, const passkeys_removed *event) {
+void access_ask_emit_passkeys_removed(ev_out *out, const passkeys_removed *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_PASSKEYS_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool access_ask_emit_passkeys_session_ended(ev_out *out, const passkeys_session_ended *event) {
+void access_ask_emit_passkeys_session_ended(ev_out *out, const passkeys_session_ended *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_PASSKEYS_SESSION_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool access_ask_emit_looks_asked(ev_out *out, const looks_asked *event) {
+void access_ask_emit_looks_asked(ev_out *out, const looks_asked *event) {
     unsigned char *payload = ev_reserve(out, ACCESS_KIND_LOOKS_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *access_ask_emit_access_answered(ev_out *out, const access_answered *event, uint32_t tail_bytes) {

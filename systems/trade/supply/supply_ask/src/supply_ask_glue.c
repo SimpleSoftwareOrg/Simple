@@ -43,20 +43,18 @@ unsigned char *supply_ask_emit_call_reply(ev_out *out, const call_reply *event, 
     return payload + sizeof *event;
 }
 
-bool supply_ask_emit_supplier_set(ev_out *out, const supply_supplier_set *event) {
+void supply_ask_emit_supplier_set(ev_out *out, const supply_supplier_set *event) {
     unsigned char *payload = ev_reserve(out, SUPPLY_SUPPLIER_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool supply_ask_emit_article_set(ev_out *out, const supply_article_set *event) {
+void supply_ask_emit_article_set(ev_out *out, const supply_article_set *event) {
     unsigned char *payload = ev_reserve(out, SUPPLY_ARTICLE_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *supply_ask_emit_prices_set(ev_out *out, const supply_prices_set *event, uint32_t tail_bytes) {

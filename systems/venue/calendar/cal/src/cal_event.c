@@ -34,7 +34,7 @@ void cal_on_put_event(const ev_view *view, const ev_head *head, const calendar_p
     }
     if (core_unchanged(calendar, event)) return;
     memcpy(&fact, event, sizeof fact);
-    (void)cal_emit_calendar_event_set(out, &fact);
+    cal_emit_calendar_event_set(out, &fact);
 }
 
 void cal_on_drop_event(const ev_view *view, const ev_head *head, const calendar_drop_event *event, ev_out *out) {

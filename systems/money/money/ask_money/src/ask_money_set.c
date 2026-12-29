@@ -70,5 +70,5 @@ void ask_money_set(const ask_money_run *run) {
     ask_money_part(run->reader, &ask_money_door_field, ASK_MONEY_HAS_DOOR, &put);
     ask_money_agree(run->reader, &put);
     if (ask_money_refused(run)) return;
-    (void)ask_money_emit_money_forecast_put(run->out, &put);
+    ask_money_emit_money_forecast_put(run->out, &put);
 }

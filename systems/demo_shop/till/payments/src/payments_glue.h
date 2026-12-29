@@ -32,8 +32,8 @@ __attribute__((warn_unused_result)) const payments_book *payments_read_book(cons
 __attribute__((warn_unused_result)) bool payments_emit_payment_ended(ev_out *out, const till_payment_ended *event);
 __attribute__((warn_unused_result)) bool payments_emit_outcall_want(ev_out *out, const outcall_want *event);
 __attribute__((warn_unused_result)) unsigned char *payments_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool payments_emit_outcall_result(ev_out *out, const outcall_result *event);
-__attribute__((warn_unused_result)) bool payments_emit_payment_unclear(ev_out *out, const till_payment_unclear *event);
+void payments_emit_outcall_result(ev_out *out, const outcall_result *event);
+void payments_emit_payment_unclear(ev_out *out, const till_payment_unclear *event);
 
 void payments_on_payment_opened(const ev_view *view, const ev_head *head, const till_payment_opened *event, ev_out *out);
 void payments_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

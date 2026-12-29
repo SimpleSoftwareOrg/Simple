@@ -32,7 +32,7 @@ static void emit_item_set(const items_reply *reply, const pos_put_item *put, uin
     set.forbid = put->forbid;
     set.flags = (uint8_t)(put->flags | (outside ? POS_FLAG_OUTSIDE : 0));
     memcpy(set.inv, put->inv, sizeof set.inv);
-    (void)items_emit_item_set(reply->out, &set);
+    items_emit_item_set(reply->out, &set);
 }
 
 static bool same_groups(const items_item *item, const pos_put_item *put) {
@@ -94,7 +94,7 @@ static void put_bind(const items_reply *reply, const pos_put_item *put, uint32_t
     applied.key = key;
     applied.pos_id = put->pos_id;
     applied.outcome = POS_APPLIED_STILL_WAITING;
-    (void)items_emit_change_applied(reply->out, &applied);
+    items_emit_change_applied(reply->out, &applied);
 }
 
 static void refuse_put(const items_reply *reply, uint32_t pos_id, uint32_t slot, uint8_t reason) {
@@ -112,7 +112,7 @@ static void put_new(const items_reply *reply, const pos_put_item *put) {
     }
     if (evict != ITEMS_MISSING) {
         pos_key dropped = {.key = reply->menu->items[evict].key};
-        (void)items_emit_item_dropped(reply->out, &dropped);
+        items_emit_item_dropped(reply->out, &dropped);
     }
     emit_item_set(reply, put, key, false);
 }

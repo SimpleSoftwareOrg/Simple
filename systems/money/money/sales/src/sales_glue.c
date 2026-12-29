@@ -115,12 +115,11 @@ bool sales_emit_night_visitors_set(ev_out *out, const money_sales_night_visitors
     return true;
 }
 
-bool sales_emit_answered_income(ev_out *out, const money_answered_income *event) {
+void sales_emit_answered_income(ev_out *out, const money_answered_income *event) {
     unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_INCOME, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool sales_emit_rejected(ev_out *out, const money_sales_rejected *event) {

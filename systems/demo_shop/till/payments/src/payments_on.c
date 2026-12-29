@@ -62,7 +62,7 @@ void payments_on_outcall_go(const ev_view *view, const ev_head *head, const outc
     if (book == NULL || event->service != TILL_SERVICE_PAY) return;
     place = payments_place(book, event->call);
     if (place >= PAYMENTS_MAX || !payments_waits_for(&book->items[place], event->operation)) {
-        (void)payments_emit_outcall_result(out, &unsent);
+        payments_emit_outcall_result(out, &unsent);
         return;
     }
     (void)payments_send_request(out, head, event, &book->items[place]);
@@ -72,7 +72,7 @@ void payments_on_outcall_answered(const ev_view *view, const ev_head *head, cons
     outcall_result result = payments_result_of(event);
     (void)view;
     (void)head;
-    (void)payments_emit_outcall_result(out, &result);
+    payments_emit_outcall_result(out, &result);
 }
 
 static bool never_sent(const outcall_done *event) {
@@ -105,7 +105,7 @@ void payments_on_outcall_done(const ev_view *view, const ev_head *head, const ou
         return;
     }
     if (unclear.outcome > OUTCALL_OUTCOME_MAX) unclear.outcome = OUTCALL_OUTCOME_UNKNOWN;
-    (void)payments_emit_payment_unclear(out, &unclear);
+    payments_emit_payment_unclear(out, &unclear);
 }
 
 void payments_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {

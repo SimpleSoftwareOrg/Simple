@@ -73,5 +73,5 @@ void invoices_on_submit_lines(const ev_view *view, const ev_head *head, const in
     answer.outcome = problem == INVOICES_VALID ? INVOICES_OUTCOME_DONE : INVOICES_OUTCOME_REFUSED;
     answer.result = problem == INVOICES_VALID ? INVOICES_RESULT_DONE : INVOICES_RESULT_NONE;
     answer.refusal = problem;
-    (void)invoices_emit_answered_lines(out, &answer);
+    invoices_emit_answered_lines(out, &answer);
 }

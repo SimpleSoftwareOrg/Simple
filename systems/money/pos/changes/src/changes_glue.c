@@ -218,116 +218,102 @@ const items_menu *changes_read_menu(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(items_menu));
 }
 
-bool changes_emit_item_dropped(ev_out *out, const pos_key *event) {
+void changes_emit_item_dropped(ev_out *out, const pos_key *event) {
     unsigned char *payload = ev_reserve(out, POS_ITEM_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_change_set(ev_out *out, const pos_change_set *event) {
+void changes_emit_change_set(ev_out *out, const pos_change_set *event) {
     unsigned char *payload = ev_reserve(out, POS_CHANGE_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_change_named(ev_out *out, const pos_change_named *event) {
+void changes_emit_change_named(ev_out *out, const pos_change_named *event) {
     unsigned char *payload = ev_reserve(out, POS_CHANGE_NAMED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_rejected(ev_out *out, const pos_rejected *event) {
+void changes_emit_rejected(ev_out *out, const pos_rejected *event) {
     unsigned char *payload = ev_reserve(out, POS_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_group_dropped(ev_out *out, const pos_group_id *event) {
+void changes_emit_group_dropped(ev_out *out, const pos_group_id *event) {
     unsigned char *payload = ev_reserve(out, POS_GROUP_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_category_change_set(ev_out *out, const pos_category_change_set *event) {
+void changes_emit_category_change_set(ev_out *out, const pos_category_change_set *event) {
     unsigned char *payload = ev_reserve(out, POS_CATEGORY_CHANGE_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_category_dropped(ev_out *out, const pos_group_id *event) {
+void changes_emit_category_dropped(ev_out *out, const pos_group_id *event) {
     unsigned char *payload = ev_reserve(out, POS_CATEGORY_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_change_applied(ev_out *out, const pos_change_applied *event) {
+void changes_emit_change_applied(ev_out *out, const pos_change_applied *event) {
     unsigned char *payload = ev_reserve(out, POS_CHANGE_APPLIED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_change_failed(ev_out *out, const pos_failure *event) {
+void changes_emit_change_failed(ev_out *out, const pos_failure *event) {
     unsigned char *payload = ev_reserve(out, POS_CHANGE_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_category_applied(ev_out *out, const pos_category_applied *event) {
+void changes_emit_category_applied(ev_out *out, const pos_category_applied *event) {
     unsigned char *payload = ev_reserve(out, POS_CATEGORY_APPLIED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_category_failed(ev_out *out, const pos_failure *event) {
+void changes_emit_category_failed(ev_out *out, const pos_failure *event) {
     unsigned char *payload = ev_reserve(out, POS_CATEGORY_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_category_gone(ev_out *out, const pos_group_id *event) {
+void changes_emit_category_gone(ev_out *out, const pos_group_id *event) {
     unsigned char *payload = ev_reserve(out, POS_CATEGORY_GONE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_category_set(ev_out *out, const pos_category_set *event) {
+void changes_emit_category_set(ev_out *out, const pos_category_set *event) {
     unsigned char *payload = ev_reserve(out, POS_CATEGORY_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool changes_emit_group_set(ev_out *out, const pos_group *event) {
+void changes_emit_group_set(ev_out *out, const pos_group *event) {
     unsigned char *payload = ev_reserve(out, POS_GROUP_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *changes_emit_answered_products(ev_out *out, const pos_answered_products *event, uint32_t tail_bytes) {

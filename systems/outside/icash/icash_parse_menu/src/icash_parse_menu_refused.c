@@ -81,5 +81,5 @@ void icash_parse_menu_refused_decide(const ev_view *view, const ev_head *head, c
     memset(&again, 0, sizeof again);
     again.operation = range->operation;
     memcpy(again.arg, range->arg, sizeof again.arg);
-    (void)icash_parse_menu_emit_pull_again(out, &again);
+    icash_parse_menu_emit_pull_again(out, &again);
 }

@@ -210,12 +210,11 @@ bool invoices_emit_rejected(ev_out *out, const invoices_rejected *event) {
     return true;
 }
 
-bool invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event) {
+void invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event) {
     unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_LIST, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *event, uint32_t tail_bytes) {
@@ -225,10 +224,9 @@ unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *ev
     return payload + sizeof *event;
 }
 
-bool invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event) {
+void invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event) {
     unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_LINES, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

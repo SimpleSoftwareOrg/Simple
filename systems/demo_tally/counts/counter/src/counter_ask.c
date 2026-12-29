@@ -19,7 +19,7 @@ static bool counter_held(const ev_view *view, uint32_t counter, int64_t *held) {
 }
 
 static void counter_answer(ev_out *out, const counts_answered *answered) {
-    (void)counter_emit_answered(out, answered);
+    counter_emit_answered(out, answered);
 }
 
 static void counter_answer_added(ev_out *out, counts_answered *answered, int64_t held) {

@@ -70,7 +70,7 @@ __attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_invoices_su
 __attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_invoices_correct(ev_out *out, const invoices_correct *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_invoices_link_payment(ev_out *out, const invoices_link_payment *event,
                                                                                            uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool invoices_ask_emit_invoices_unlink_payment(ev_out *out, const invoices_unlink_payment *event);
+void invoices_ask_emit_invoices_unlink_payment(ev_out *out, const invoices_unlink_payment *event);
 __attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_invoices_mark_not_invoice(ev_out *out, const invoices_mark_not_invoice *event,
                                                                                                uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_invoices_answered_files(ev_out *out, const invoices_answered_files *event,

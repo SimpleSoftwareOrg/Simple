@@ -44,10 +44,9 @@ unsigned char *viva_request_emit_request(ev_out *out, const outcall_request *eve
     return payload + sizeof *event;
 }
 
-bool viva_request_emit_result(ev_out *out, const outcall_result *event) {
+void viva_request_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, VIVA_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

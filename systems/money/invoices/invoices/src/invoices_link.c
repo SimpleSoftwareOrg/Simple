@@ -26,7 +26,7 @@ void invoices_on_link_payment(const ev_view *view, const ev_head *head, const in
     if (!invoices_refused(out, &request, problem)) return;
     answer = invoices_list_answer(&event->call, event->invoice, problem);
     if (event->paid_by == INVOICES_PAID_BY_LEDGER) answer.entry = invoices_shown(event->entry, INVOICES_HANDLED_ENTRY_MAX);
-    (void)invoices_emit_answered_list(out, &answer);
+    invoices_emit_answered_list(out, &answer);
 }
 
 static uint8_t invoices_pay_before(const invoices_sources *reads, uint32_t invoice) {
@@ -68,7 +68,7 @@ void invoices_on_unlink_payment(const ev_view *view, const ev_head *head, const 
     answer = invoices_list_answer(&event->call, event->invoice, problem);
     if (problem == INVOICES_VALID) invoices_answer_unlink(&answer, &reads, event->invoice);
     if (problem == INVOICES_VALID && !invoices_emit_payment(out, &payment)) return;
-    if (invoices_refused(out, &request, problem)) (void)invoices_emit_answered_list(out, &answer);
+    if (invoices_refused(out, &request, problem)) invoices_emit_answered_list(out, &answer);
 }
 
 void invoices_on_set_payment(const ev_view *view, const ev_head *head, const invoices_set_payment *event, ev_out *out) {

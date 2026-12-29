@@ -42,8 +42,8 @@ static void emit_bind(const items_reply *reply, const pos_group *put, uint32_t s
     applied.group = reply->menu->groups[slot].group;
     applied.pos_group = put->group;
     applied.outcome = POS_APPLIED_STILL_WAITING;
-    (void)items_emit_category_applied(reply->out, &applied);
-    (void)items_emit_group_set(reply->out, put);
+    items_emit_category_applied(reply->out, &applied);
+    items_emit_group_set(reply->out, put);
 }
 
 static void store_name(const items_reply *reply, const pos_group *put) {
@@ -57,9 +57,9 @@ static void store_name(const items_reply *reply, const pos_group *put) {
             return;
         }
         pos_group_id dropped = {.group = menu->groups[evict].group};
-        (void)items_emit_group_dropped(reply->out, &dropped);
+        items_emit_group_dropped(reply->out, &dropped);
     }
-    (void)items_emit_group_set(reply->out, put);
+    items_emit_group_set(reply->out, put);
 }
 
 void items_put_group(const items_reply *reply, const pos_group *put) {

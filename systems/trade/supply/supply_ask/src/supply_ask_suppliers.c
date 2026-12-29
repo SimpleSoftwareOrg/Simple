@@ -58,6 +58,6 @@ void supply_ask_set_supplier(const supply_ask_run *run) {
         args_fail(run->reader, "the supplier list is full: 4 suppliers.");
     }
     if (supply_ask_refused(run) || supply_ask_nobody(run)) return;
-    (void)supply_ask_emit_supplier_set(run->out, &event);
+    supply_ask_emit_supplier_set(run->out, &event);
     supply_ask_reply(run, fill_set, &event, 0);
 }

@@ -47,8 +47,8 @@ __attribute__((warn_unused_result)) unsigned char *bank_ask_emit_bank_answered_c
 __attribute__((warn_unused_result)) unsigned char *bank_ask_emit_bank_answered_requests(ev_out *out, const bank_answered_requests *event,
                                                                                         uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *bank_ask_emit_bank_payreq_request(ev_out *out, const bank_payreq_request *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool bank_ask_emit_bank_payreq_mark_paid(ev_out *out, const bank_payreq_mark_paid *event);
-__attribute__((warn_unused_result)) bool bank_ask_emit_bank_payreq_cancel(ev_out *out, const bank_payreq_cancel *event);
+void bank_ask_emit_bank_payreq_mark_paid(ev_out *out, const bank_payreq_mark_paid *event);
+void bank_ask_emit_bank_payreq_cancel(ev_out *out, const bank_payreq_cancel *event);
 __attribute__((warn_unused_result)) const money_bank_bank *bank_ask_read_bank(const ev_view *view);
 __attribute__((warn_unused_result)) const money_invoices_slice *bank_ask_read_invoices(const ev_view *view);
 __attribute__((warn_unused_result)) const money_ledger_shared_ledger *bank_ask_read_ledger(const ev_view *view);
