@@ -27,7 +27,7 @@ static void seats_are(ctest_t *test, const uint32_t *seats, uint32_t waiting, ui
 }
 
 static void begin_with_held(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     CHECK_EQ_U64(test, kit_hold(&g_line, 3, 2), LANDLINE_APPLIED);
     seats_are(test, (const uint32_t[]){1, 2, 4, 5, 3}, 4, 1);
 }
@@ -58,7 +58,7 @@ static void t_a_held_change_comes_back_when_its_blocker_left(ctest_t *test) {
 
 static void t_a_held_change_is_in_no_stack(ctest_t *test) {
     uint64_t without;
-    kit_begin(&g_line, 2);
+    CHECK(test, kit_begin(&g_line, 2));
     without = landline_digest(&g_line, 1);
     kit_hold(&g_line, 2, 1);
     CHECK_EQ_U64(test, landline_digest(&g_line, 1), without);
@@ -66,7 +66,7 @@ static void t_a_held_change_is_in_no_stack(ctest_t *test) {
 }
 
 static void t_two_held_behind_the_same_one_keep_their_order(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     kit_hold(&g_line, 4, 1);
     kit_hold(&g_line, 2, 1);
     seats_are(test, (const uint32_t[]){1, 3, 5, 2, 4}, 3, 2);
@@ -75,7 +75,7 @@ static void t_two_held_behind_the_same_one_keep_their_order(ctest_t *test) {
 }
 
 static void t_only_those_behind_the_one_that_left_come_back(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     kit_hold(&g_line, 3, 2);
     kit_hold(&g_line, 4, 1);
     kit_hold(&g_line, STACK, 2);
@@ -113,7 +113,7 @@ static void t_builds_stay_current_when_a_held_change_comes_back(ctest_t *test) {
 }
 
 static void t_a_held_repair_comes_back_behind_the_repairs(ctest_t *test) {
-    kit_begin(&g_line, 1);
+    CHECK(test, kit_begin(&g_line, 1));
     kit_join_repair(&g_line, 2);
     kit_join_repair(&g_line, 3);
     kit_join_repair(&g_line, 4);
@@ -132,7 +132,7 @@ static void t_the_line_remembers_who_was_held(ctest_t *test) {
 }
 
 static void t_a_held_change_counts_in_a_full_line(ctest_t *test) {
-    kit_begin(&g_line, LANDLINE_CHANGES);
+    CHECK(test, kit_begin(&g_line, LANDLINE_CHANGES));
     CHECK_EQ_U64(test, kit_hold(&g_line, 2, 1), LANDLINE_APPLIED);
     remember();
     refused(test, kit_join(&g_line, LANDLINE_CHANGES + 1), LANDLINE_FULL);
