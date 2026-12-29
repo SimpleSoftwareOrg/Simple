@@ -53,8 +53,8 @@ static bool lock_held(void *context) {
     return true;
 }
 
-static bool door_hears(void *context, const evhost_delivery *delivery) {
-    looks_door *here = context;
+static bool door_hears(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    looks_door *here = outlet->context;
     looks_noted noted;
     uint32_t place = 0;
     memcpy(&noted, delivery->payload, sizeof noted);

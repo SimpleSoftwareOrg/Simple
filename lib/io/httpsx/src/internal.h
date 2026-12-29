@@ -22,13 +22,12 @@ typedef struct httpsx_obj_t {
     uint32_t magic;
     httpsx_config_t cfg;
     tls_stream_t tls;
+    pnet_watch_t watch;
     pnet_t pnet;
     http_parser_t parser;
     httpsx_memo_t memo[HTTPSX_HOSTS];
     uint64_t uses;
     const httpsx_memo_t *hint;
-    pnet_addr_t tried;
-    int tried_fd;
     bool reached;
     bool connect_began;
     pnet_addr_t reached_addr;
@@ -44,7 +43,7 @@ typedef struct httpsx_obj_t {
     httpsx_spent_t spent;
 } httpsx_obj_t;
 
-const pnet_sys_t *httpsx_memo_net(void);
+bool httpsx_net_begin(httpsx_obj_t *o);
 httpsx_memo_t *httpsx_memo_find(httpsx_obj_t *o, core_str_t host);
 void httpsx_memo_keep(httpsx_obj_t *o, core_str_t host, const pnet_addr_t *addr);
 void httpsx_memo_forget(httpsx_memo_t *m);
