@@ -181,9 +181,18 @@ static bool ended(beside_ending *end, evhost_beside *resume) {
     return true;
 }
 
+static void spoil_owned_states(made_box *box) {
+    for (uint16_t system = 0; system < box->application.system_count; system++) {
+        for (uint16_t part = 0; part < box->systems[system].subsystem_count; part++) {
+            const ev_instance *instance = &box->instances[system][part];
+            if (instance->state != NULL) memset(instance->state, 0xFF, instance->state_bytes);
+        }
+    }
+}
+
 static bool back_to_the_switch(void) {
     kit_clock = kept.clock;
-    memset(&boxes[BESIDE_NEW].states, 0xFF, sizeof boxes[BESIDE_NEW].states);
+    spoil_owned_states(&boxes[BESIDE_NEW]);
     return kit_write_file(kept.bytes, kept.size);
 }
 
