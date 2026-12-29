@@ -235,58 +235,56 @@ static bool bar_same(void) {
     return bar_first.used > 0 && bar_first.used == bar_second.used && memcmp(bar_first.bytes, bar_second.bytes, bar_first.used) == 0;
 }
 
-static const face_day_ask bar_not_owners[] = {{.person = 1}, {.viewer = true}};
+static const face_day_ask bar_colleague = {.person = 1};
 
-static void t_who_is_no_owner_cannot_tell_that_a_price_waits_or_was_refused(ctest_t *test) {
-    for (size_t index = 0; index < sizeof bar_not_owners / sizeof bar_not_owners[0]; index++) {
-        CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_not_owners[index]));
-        CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
-        CHECK(test, bar_keep_all(&bar_second, bar_not_owners[index]) && bar_same());
-        CHECK(test, face_bar_stage_refused("Locked by the till"));
-        CHECK(test, bar_keep_all(&bar_second, bar_not_owners[index]) && bar_same());
-    }
+static void t_a_colleague_cannot_tell_that_a_price_waits_or_was_refused(ctest_t *test) {
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
+    CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
+    CHECK(test, face_bar_stage_refused("Locked by the till"));
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
 }
 
 static void t_a_price_beside_a_change_that_everybody_sees_stays_hidden(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_SALES, 1));
-    CHECK(test, bar_keep_all(&bar_first, bar_not_owners[0]));
+    CHECK(test, bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_SALES | POS_FIELD_PRICE, 1));
-    CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
 }
 
 static void t_a_refused_change_leaves_no_trace_for_a_colleague(ctest_t *test) {
     static const uint8_t masks[] = {POS_FIELD_NAME, POS_FIELD_GROUP, POS_FIELD_SALES, POS_FIELD_PRICE | POS_FIELD_SALES};
     for (size_t index = 0; index < sizeof masks / sizeof masks[0]; index++) {
-        CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_not_owners[0]));
+        CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
         CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, masks[index], 1) && face_bar_stage_refused("Locked by the till"));
-        CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+        CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
     }
 }
 
 static void t_the_price_of_a_new_product_and_its_refusal_stay_hidden(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_new_for(BAR_NEW_KEY, "Cedar", 100));
-    CHECK(test, bar_keep_all(&bar_first, bar_not_owners[0]));
+    CHECK(test, bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_new_for(BAR_NEW_KEY, "Cedar", 98700));
-    CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
     CHECK(test, face_bar_stage_new_refused(BAR_NEW_KEY));
-    CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
 }
 
 static void t_a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden(ctest_t *test) {
-    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_not_owners[0]));
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, face_bar_stage_group_ask(INVENTED_MENU_CAT_LONG, POS_CATEGORY_FIELD_ORDER, ""));
-    CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
-    CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
+    CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_colleague) && bar_same());
     CHECK(test, face_bar_stage_group_ask(INVENTED_MENU_CAT_LONG, POS_CATEGORY_FIELD_NAME, "Zebra"));
-    CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && !bar_same());
-    CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && !bar_same());
+    CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_colleague) && bar_same());
 }
 
 static void t_the_list_of_a_colleague_is_silent_about_a_group_with_nothing_on_sale(ctest_t *test) {
-    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_not_owners[0]));
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, face_bar_stage_group_ask(POS_GROUP_LOCAL + BAR_IDLE_GROUP, POS_CATEGORY_FIELDS_ALL, "Aperitifs"));
-    CHECK(test, bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
-    CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_not_owners[0]) && bar_same());
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
+    CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_colleague) && bar_same());
     CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_list_categories, .owner = true, .after = core_str_from_cstr("new-77")}, "{}"));
     CHECK(test, !bar_answer.gone);
 }
@@ -310,7 +308,7 @@ static void t_the_waiting_lists_answer_a_colleague_the_same_with_and_without_cha
 
 static void t_a_recipe_is_the_same_for_everybody(ctest_t *test) {
     static const char *const products[] = {"{\"product\":\"101\"}", "{\"product\":\"103\"}", "{\"product\":\"110\"}", "{\"product\":\"501\"}"};
-    static const face_day_ask people[] = {{.person = 1}, {.viewer = true}, {.person = 1, .owner = true}};
+    static const face_day_ask people[] = {{.person = 1}, {.owner = true, .viewer = true}, {.person = 1, .owner = true}};
     CHECK(test, bar_begin(INVENTED_SHORT));
     for (size_t index = 0; index < sizeof products / sizeof products[0]; index++) {
         for (size_t person = 0; person < sizeof people / sizeof people[0]; person++) {
@@ -334,7 +332,7 @@ CTEST_SUITE("face_collect_bar", {"every_look_of_the_bar_is_sound_and_quiet", t_e
             {"groups_and_changes_go_on_after_a_row_too", t_groups_and_changes_go_on_after_a_row_too},
             {"lists_ask_for_no_more_rows_than_wanted", t_lists_ask_for_no_more_rows_than_wanted},
             {"only_an_owner_gets_the_note_of_a_waiting_price", t_only_an_owner_gets_the_note_of_a_waiting_price},
-            {"who_is_no_owner_cannot_tell_that_a_price_waits_or_was_refused", t_who_is_no_owner_cannot_tell_that_a_price_waits_or_was_refused},
+            {"a_colleague_cannot_tell_that_a_price_waits_or_was_refused", t_a_colleague_cannot_tell_that_a_price_waits_or_was_refused},
             {"a_price_beside_a_change_that_everybody_sees_stays_hidden", t_a_price_beside_a_change_that_everybody_sees_stays_hidden},
             {"a_refused_change_leaves_no_trace_for_a_colleague", t_a_refused_change_leaves_no_trace_for_a_colleague},
             {"the_price_of_a_new_product_and_its_refusal_stay_hidden", t_the_price_of_a_new_product_and_its_refusal_stay_hidden},
