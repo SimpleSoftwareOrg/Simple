@@ -42,6 +42,7 @@ typedef struct host_room {
 https fx_driver;
 blobs https_fx_store;
 secrets fx_secrets;
+keystore *https_fx_keystore;
 evhost https_fx_host;
 simclock_t https_fx_clock;
 simfs_t https_fx_event_fs;
@@ -134,6 +135,7 @@ https_config https_fx_config(void) {
     config.transport = https_fx_transport();
     config.sink.say = https_fx_say;
     config.secrets = &fx_secrets;
+    config.keystore = https_fx_keystore;
     config.blobs = &https_fx_store;
     config.mono = simclock_port(&https_fx_clock);
     config.wall = simclock_wall_port(&https_fx_clock);

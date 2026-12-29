@@ -32,10 +32,9 @@ void judgechange_kit_begin(judgechange_kit *kit) {
     kit->question.verdicts = kit->verdicts;
 }
 
-void judgechange_kit_begin_both(judgechange_kit *kit) {
+bool judgechange_kit_begin_both(judgechange_kit *kit) {
     judgechange_kit_begin(kit);
-    judgechange_kit_old(kit);
-    judgechange_kit_new(kit);
+    return judgechange_kit_old(kit) != NULL && judgechange_kit_new(kit) != NULL;
 }
 
 static judgechange_verdict *add_green(judgechange_kit *kit, uint32_t checks) {

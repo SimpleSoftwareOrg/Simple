@@ -121,7 +121,29 @@ static void t_stops_a_pause_of_a_foreign_channel_or_time_is_harmless(ctest_t *te
     CHECK_EQ_U64(test, posting_stops_pause_left_s(&stops_book, 17u, STOPS_NOON), 0u);
 }
 
+static void t_stops_a_key_that_is_missed_twice_stays_away(ctest_t *test) {
+    memset(&stops_book, 0, sizeof stops_book);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, STOPS_CHANNEL), POSTING_STOPS_KEY_FREE);
+    posting_stops_key_missed(&stops_book, STOPS_CHANNEL);
+    posting_stops_key_store_open(&stops_book);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, STOPS_CHANNEL), POSTING_STOPS_KEY_FREE);
+    posting_stops_key_missed(&stops_book, STOPS_CHANNEL);
+    posting_stops_key_store_open(&stops_book);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, STOPS_CHANNEL), POSTING_STOPS_KEY_AWAY);
+    posting_stops_key_all(&stops_book, POSTING_STOPS_KEY_LOCKED);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, POSTING_STOPS_CHANNELS), POSTING_STOPS_KEY_LOCKED);
+    posting_stops_key_store_open(&stops_book);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, STOPS_CHANNEL), POSTING_STOPS_KEY_FREE);
+    posting_stops_key_missed(&stops_book, STOPS_CHANNEL);
+    posting_stops_key_came(&stops_book, STOPS_CHANNEL);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, STOPS_CHANNEL), POSTING_STOPS_KEY_FREE);
+    posting_stops_key_missed(&stops_book, 0u);
+    posting_stops_key_came(&stops_book, 17u);
+    CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, 17u), POSTING_STOPS_KEY_FREE);
+}
+
 CTEST_SUITE("posting_stops",
+            {"a_key_that_is_missed_twice_stays_away", t_stops_a_key_that_is_missed_twice_stays_away},
             {"the_longest_pause_holds_and_is_no_stop", t_stops_the_longest_pause_holds_and_is_no_stop},
             {"a_pause_of_a_foreign_channel_or_time_is_harmless", t_stops_a_pause_of_a_foreign_channel_or_time_is_harmless},
             {"a_channel_is_off_until_its_first_switch", t_stops_a_channel_is_off_until_its_first_switch},

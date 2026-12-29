@@ -39,6 +39,8 @@ typedef struct json_writer_t {
 /* Starts a writer over `b` (nothing is written yet). Returns false if w or b is NULL; then, if w is
  * non-NULL, it is left in the error state (json_w_ok false), never uninitialised. */
 bool json_w_init(json_writer_t *w, core_buf_t *b);
+/* The same for a caller that reads json_w_ok or json_w_done at the end: a missing buffer is told there. */
+void json_w_start(json_writer_t *writer, core_buf_t *buffer);
 void json_w_begin_object(json_writer_t *w);
 void json_w_end_object(json_writer_t *w);
 void json_w_begin_array(json_writer_t *w);

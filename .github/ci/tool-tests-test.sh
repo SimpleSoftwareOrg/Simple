@@ -50,6 +50,10 @@ echo 1 | write docs/a.table
 git add -A && git commit -qm base
 base="$(git rev-parse HEAD)"
 
+python_test tools/tests/test_checker.py 'self.assertTrue(True)'
+kept="$base" base=all && look
+is a_whole_run_starts_all_whatever_changed 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " 'tests/test_checker.py: Ran 1 test in ' '^tool tests: 4 files in ' "not run: $listed: " '^a stand-in for this test$'
+base="$kept" && fresh
 echo 2 > lib/other/words.txt && look
 is a_change_elsewhere_starts_nothing 0 '^tool tests: 0 files in ' "not run: $listed: needs a program that is not here$" '!: Ran '
 

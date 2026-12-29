@@ -257,7 +257,7 @@ static void t_chan_sync_gosweep_done_lost_frees_slot(ctest_t *test) {
 }
 
 static void t_chan_sync_gosweep_done_outcome_above_max_frees_slot(ctest_t *test) {
-    chan_sync_gosweep_reply reply = {.http_status = 0, .outcome = 11,
+    chan_sync_gosweep_reply reply = {.http_status = 0, .outcome = 13,
                                      .flags = CHANNELS_DONE_FLAG_EXCHANGED, .attempts = 1};
     chan_sync_gosweep_answer_reply(test, &reply);
 }

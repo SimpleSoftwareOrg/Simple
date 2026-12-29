@@ -5,7 +5,7 @@ the application's; no code and no table is here. The document half and the check
 
 | Type | Is |
 |---|---|
-| `screenblock_row` | a block: number (never used again), name, title, `says` (at most 80 bytes), need, reads, pages or `needs_place`, since, settings, weight |
+| `screenblock_row` | a block: number (never used again), name, title, `says` (at most 80 bytes), need, reads, pages or `needs_place`, since, settings, weight, whether it is a card, `beside` or `aside` |
 | `screenblock_setting` | key, title, counting word, kind: number (`least`, `most`, `step`), choice (`choices`) or values from a read (`read`); `first` as text |
 | `screenblock_need` | kind (basic, own, owner, area), rule (all, any), up to 3 terms of area and level. Same values as the rights module's need |
 | `screenblock_weight` | components, kept bytes of settings, drawn parts |

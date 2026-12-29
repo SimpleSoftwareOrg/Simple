@@ -54,7 +54,7 @@ static uint32_t folder_numbers(const landing_fold_yes *yes, uint64_t *numbers) {
     uint32_t count = 0;
     while (rest.len > 0 && count < LANDING_FOLDERS_MOST) {
         core_str_t name;
-        core_str_split_once(rest, (core_str_t){"", 1}, &name, &rest);
+        core_str_halve(rest, (core_str_t){"", 1}, &name, &rest);
         count += nameno_of(name, &numbers[count]);
     }
     return count;

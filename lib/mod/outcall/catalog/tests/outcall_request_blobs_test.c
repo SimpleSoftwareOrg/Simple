@@ -106,12 +106,12 @@ static void t_request_blobs_fields_and_reserved_are_bounded(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_layout(&outcall_request_blobs_entry, reqblobs_payload, reqblobs_build(&fixed)), EVCAT_NOT_ZERO);
 }
 
-static void t_answered_blobs_accepts_outcome_ten_and_refuses_eleven(ctest_t *test) {
-    outcall_answered_blobs fixed = reqblobs_answered_fixed(10);
+static void t_answered_blobs_accepts_outcome_13_and_refuses_14(ctest_t *test) {
+    outcall_answered_blobs fixed = reqblobs_answered_fixed(13);
     uint32_t length = reqblobs_finish(&fixed, sizeof fixed, 0);
     CHECK_EQ_U64(test, length, 104);
     CHECK_EQ_I64(test, reqblobs_verdict(&outcall_answered_blobs_entry, length), EVCAT_VALID);
-    fixed.outcome = 11;
+    fixed.outcome = 14;
     length = reqblobs_finish(&fixed, sizeof fixed, 0);
     CHECK_EQ_I64(test, reqblobs_verdict(&outcall_answered_blobs_entry, length), EVCAT_OUT_OF_RANGE);
     fixed.outcome = 0;
@@ -124,4 +124,4 @@ CTEST_SUITE("outcall_request_blobs",
             {"request_blobs_sizes_and_bounds_fit_the_event_limit", t_request_blobs_sizes_and_bounds_fit_the_event_limit},
             {"request_blobs_min_and_max_payloads_validate", t_request_blobs_min_and_max_payloads_validate},
             {"request_blobs_fields_and_reserved_are_bounded", t_request_blobs_fields_and_reserved_are_bounded},
-            {"answered_blobs_accepts_outcome_ten_and_refuses_eleven", t_answered_blobs_accepts_outcome_ten_and_refuses_eleven})
+            {"answered_blobs_accepts_outcome_13_and_refuses_14", t_answered_blobs_accepts_outcome_13_and_refuses_14})

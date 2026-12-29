@@ -78,6 +78,20 @@ static void t_a_disabled_channel_comes_first(ctest_t *test) {
     CHECK_EQ_U64(test, held_now(HELD_NOW, EDITORIAL_FOLLOW_OP_DELETE), CHANGE_HELD_OFF);
 }
 
+static void t_a_store_without_a_key_holds_what_waits_to_leave(ctest_t *test) {
+    const change_held_facts facts = {.alerts = &held_alerts, .follow = &held_follow, .channels = held_channels, .now_utc = HELD_NOW};
+    held_open(PUB_FOLLOW_STATUS_PENDING, 0);
+    CHECK_EQ_U64(test, change_held_by_key(&facts, HELD_CHANNEL), CHANGE_HELD_NOT);
+    posting_stops_key_all(&held_alerts.stops, POSTING_STOPS_KEY_LOCKED);
+    CHECK_EQ_U64(test, change_held_by_key(&facts, HELD_CHANNEL), CHANGE_HELD_KEY_LOCKED);
+    CHECK_EQ_U64(test, change_held_by_key(&facts, HELD_OTHER), CHANGE_HELD_OFF);
+    CHECK_EQ_U64(test, change_held_by_channel(&facts, HELD_CHANNEL), CHANGE_HELD_NOT);
+    posting_stops_key_store_open(&held_alerts.stops);
+    CHECK_EQ_U64(test, change_held_by_key(&facts, HELD_CHANNEL), CHANGE_HELD_NOT);
+    posting_stops_key_missed(&held_alerts.stops, HELD_CHANNEL);
+    CHECK_EQ_U64(test, change_held_by_key(&facts, HELD_CHANNEL), CHANGE_HELD_KEY_AWAY);
+}
+
 static void t_every_cause_has_words(ctest_t *test) {
     CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_NOT), "");
     CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_OFF), "the channel is switched off");
@@ -85,6 +99,8 @@ static void t_every_cause_has_words(ctest_t *test) {
     CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_PAUSED), "the channel asked for a pause");
     CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_DISABLED), "the channel is disabled");
     CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_QUEUED), "the bot takes no call for this channel now");
+    CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_KEY_LOCKED), "the key store is locked");
+    CHECK_EQ_STR(test, change_held_words(CHANGE_HELD_KEY_AWAY), "the key store gives no answer");
 }
 
 CTEST_SUITE("change_held", {"a_waiting_deletion_is_held_by_the_channel", t_a_waiting_deletion_is_held_by_the_channel},
@@ -92,4 +108,5 @@ CTEST_SUITE("change_held", {"a_waiting_deletion_is_held_by_the_channel", t_a_wai
             {"a_call_on_its_way_is_not_held", t_a_call_on_its_way_is_not_held},
             {"only_the_own_channel_counts", t_only_the_own_channel_counts},
             {"a_disabled_channel_comes_first", t_a_disabled_channel_comes_first},
+            {"a_store_without_a_key_holds_what_waits_to_leave", t_a_store_without_a_key_holds_what_waits_to_leave},
             {"every_cause_has_words", t_every_cause_has_words})

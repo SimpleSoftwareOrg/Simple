@@ -10,6 +10,9 @@ static notice_send_verdict verdict_of(uint8_t result, uint8_t why) {
 
 static notice_send_verdict judge_driver(const outcall_answered *event) {
     if (event->outcome == OUTCALL_DRIVER_NO_SECRET) return verdict_of(CHANNELS_NOTICE_NOT_SENT, CHANNELS_NOTICE_WHY_NO_KEY);
+    if (event->outcome == OUTCALL_DRIVER_KEY_LOCKED || event->outcome == OUTCALL_DRIVER_KEY_AWAY) {
+        return verdict_of(CHANNELS_NOTICE_NOT_SENT, CHANNELS_NOTICE_WHY_KEY_WAITS);
+    }
     if (event->exchanged == 0u && event->outcome < OUTCALL_DRIVER_AGAIN) {
         return verdict_of(CHANNELS_NOTICE_NOT_SENT, CHANNELS_NOTICE_WHY_NOT_REACHED);
     }
@@ -61,7 +64,7 @@ notice_send_verdict notice_send_judge(const notice_send_answer *answer, void *ar
     bool said_ok = false;
     if (answer->event->outcome != 0u) return judge_driver(answer->event);
     if (status >= 500u) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_NO_ANSWER);
-    core_arena_init(&room, arena, arena_bytes);
+    if (!core_arena_init(&room, arena, arena_bytes)) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_UNREADABLE);
     if (json_parse(&room, answer->body, NULL, &root, NULL) == JSON_OK &&
         json_get_bool(json_obj_get(root, core_str_from_cstr("ok")), &said_ok)) {
         if (said_ok && status == 200u) return judge_sent(root, answer->chat_id);

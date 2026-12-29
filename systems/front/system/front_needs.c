@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 28, FRONT_NEED_VIEWER = 16 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 29, FRONT_NEED_VIEWER = 17 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -155,11 +155,12 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "money.night_door", .argument = "night"},
     {.action = "money.night_costs", .argument = "night"},
     {.action = "money.night_tips", .argument = "night"},
+    {.action = "posting.one_yes", .argument = "post"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
     "calendar.night",        "calendar.line_up_due",  "pos.product",           "pos.waiting_groups",
-    "posting.not_sent_posts", "posting.waiting_posts", "posting.waiting_count", "posting.planned_posts", "posting.one_post",
+    "posting.not_sent_posts", "posting.waiting_posts", "posting.waiting_count", "posting.planned_posts", "posting.one_post", "posting.one_yes",
     "money.night",           "money.night_bar",       "money.night_door",
     "money.night_costs",     "money.night_tips",
 };
@@ -173,6 +174,7 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"pos.list_categories", "group"},
     {"pos.product", "product"},
     {"posting.one_post", "post"},
+    {"posting.one_yes", "post"},
     {"posting.not_sent_posts", "limit"},
     {"posting.waiting_posts", "limit"},
     {"posting.planned_posts", "limit"},
@@ -187,7 +189,7 @@ static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {
     "calendar.upcoming",  "calendar.night",        "shifts.mine",           "pos.list_categories", "pos.list_products",
     "pos.product",        "pos.check_changes",     "pos.waiting_groups",    "recipes.get",         "knowhow.list",
     "knowhow.get",        "posting.not_sent_posts", "posting.waiting_posts", "posting.planned_posts", "posting.one_post",
-    "money.night",
+    "posting.one_yes",    "money.night",
 };
 
 const may_needs front_needs = {.parts = front_need_parts,

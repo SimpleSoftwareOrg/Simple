@@ -191,9 +191,23 @@ class Wave5Check(unittest.TestCase):
             git(built.root, "add", "-f", *names)
             self.assertEqual(run_script(built.root, "base")[0], 0)
 
+    def test_the_ratchet_and_the_rest_are_the_seven(self):
+        """What the job `checks-debt` and the job `checks` run is what the script runs without a second word, each check once."""
+        edits = TAG_CASES[0][1] + [("edit", COUNTER_ON, "    (void)head;", "    int ab = 0;\n    (void)ab;\n    (void)head;")]
+        called = re.compile(r"^wave5-check: '(.*)' exited", re.MULTILINE)
+        with tree(edits, committed=True) as built:
+            whole, debt, rest = (run_script(built.root, "base", *part, environment=NO_GATE) for part in ([], ["debt"], ["rest"]))
+        self.assertEqual([whole[0], debt[0], rest[0]], [1, 1, 1], whole[1] + debt[1] + rest[1])
+        self.assertIn("1 of 1 checks failed against base", debt[1])
+        self.assertIn("2 of 6 checks failed against base", rest[1])
+        self.assertIn("3 of 7 checks failed against base", whole[1])
+        self.assertEqual(sorted(called.findall(whole[1])), sorted(called.findall(debt[1]) + called.findall(rest[1])))
+        self.assertEqual(findings_of(whole[1]), findings_of(debt[1]) + findings_of(rest[1]))
+
     def test_a_missing_base_revision_is_a_usage_error(self):
         with tree(committed=True) as built:
-            self.assertEqual(run_script(built.root)[0], 2)
+            for words in ([], [""], ["base", ""], ["base", "all"], ["base", "deb"], ["base", "debt", "rest"], ["", "rest"]):
+                self.assertEqual(run_script(built.root, *words)[0], 2, words)
             self.assertNotEqual(run_script(built.root, "no-such-revision")[0], 0)
 
     def test_this_repository_has_exactly_its_known_findings_and_no_error(self):

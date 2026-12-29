@@ -23,12 +23,11 @@ verbook *verbook_kit_begin(void) {
 }
 
 verbook *verbook_kit_run(uint32_t versions) {
-    verbook_kit_begin();
+    verbook *book = verbook_kit_begin();
     for (uint32_t version = 1; version <= versions; version++) {
-        verbook_kit_take(version, version);
-        verbook_kit_start();
+        if (verbook_kit_take(version, version) != VERBOOK_DONE || verbook_kit_start() != VERBOOK_DONE) return NULL;
     }
-    return &g_book;
+    return book;
 }
 
 uint64_t verbook_kit_now(void) {

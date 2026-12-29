@@ -347,16 +347,53 @@ static void record_ended_outcome(chan_sync_channel *chan, int64_t now_utc, const
     }
 }
 
+static void refresh_waits_for_key(chan_sync_channel *chan, chan_sync_item *item) {
+    chan->token_use_s = 0;
+    chan->refresh_used = 0;
+    chan->refresh_time_set = 0;
+    if (chan->halted != 0) chan->refresh_pending = CHAN_SYNC_REFRESH_AFTER_STOP;
+    free_item(item);
+}
+
+static void item_waits_for_key(chan_sync_item *item, const channels_ended *event) {
+    item->call = 0;
+    item->wait_s = 0;
+    item->fresh = 0;
+    item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_UNKNOWN_WAIT : CHAN_PHASE_DUE;
+    if (event->operation != CHANNELS_OP_CHECK && item->attempt > 0) item->attempt -= 1;
+}
+
+static void fold_ended_for_a_key(chan_sync_book *book, const channels_ended *event) {
+    chan_sync_channel *chan = &book->channels[event->channel - 1];
+    uint32_t index;
+    if (event->call != 0 && event->call == chan->quota.call) {
+        chan->quota.call = 0;
+        return;
+    }
+    index = chan_sync_find_by_pub(book, event->pub_id);
+    if (index == CHAN_SYNC_QUEUE_CAP || book->items[index].channel != event->channel) return;
+    if (event->operation == CHANNELS_OP_TOKEN_REFRESH) refresh_waits_for_key(chan, &book->items[index]);
+    else item_waits_for_key(&book->items[index], event);
+}
+
+static bool ended_apart(chan_sync_book *book, const channels_ended *event) {
+    if (ended_tells_of_room(event)) {
+        fold_room(&book->channels[event->channel - 1], event->operation);
+        return true;
+    }
+    chan_sync_key_on_ended(book, event);
+    if (!chan_sync_ended_for_a_key(event)) return false;
+    fold_ended_for_a_key(book, event);
+    return true;
+}
+
 void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const channels_ended *event, ev_bytes tail) {
     uint32_t index;
     chan_sync_channel *chan;
     if (!valid_channel(event->channel)) return;
     chan_sync_picture_on_ended(&book->pictures[event->channel - 1], event);
     chan = &book->channels[event->channel - 1];
-    if (ended_tells_of_room(event)) {
-        fold_room(chan, event->operation);
-        return;
-    }
+    if (ended_apart(book, event)) return;
     record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
     fold_token(chan, event);
     index = chan_sync_find_by_pub(book, event->pub_id);

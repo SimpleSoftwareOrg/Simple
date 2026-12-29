@@ -37,19 +37,24 @@ static bool plain_cards_of(const char *address, const char *holds) {
     return true;
 }
 
+static bool plain_pair_of(const char *address, const char *holds) {
+    if (!plain_look(address, 0, holds) || !page_kit_says(PLAIN_CARD) || page_kit_says(PLAIN_PAIR)) return false;
+    return plain_look(address, 1, holds) && page_kit_says(PLAIN_CARD) && page_kit_says(PLAIN_PAIR);
+}
+
 static bool plain_bar(void) {
     return till_kit_club("PAGE_BLOCKS=on\n") &&
            keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234");
 }
 
-static void t_tonight_has_its_cards_in_one_column(ctest_t *test) {
+static void t_tonight_has_its_cards_in_two_columns(ctest_t *test) {
     CHECK(test, plain_bar());
-    CHECK(test, plain_cards_of("/", "You do not work tonight."));
+    CHECK(test, plain_pair_of("/", "You do not work tonight."));
 }
 
 static void t_the_bar_pages(ctest_t *test) {
     CHECK(test, plain_bar());
-    CHECK(test, plain_cards_of("/bar", "Long drinks"));
+    CHECK(test, plain_pair_of("/bar", "Long drinks"));
     CHECK(test, plain_cards_of("/bar/group/10", "Paper Moon"));
     CHECK(test, plain_of("/bar/101", "Paper Moon"));
 }
@@ -86,7 +91,7 @@ static bool plain_posts(void) {
 static bool plain_post(posts_kit_which which) {
     static char address[PLAIN_TARGET_BYTES];
     (void)snprintf(address, sizeof address, "/posts/%s", posts_kit_numbers[which]);
-    return plain_of(address, posts_kit_texts[which]);
+    return plain_cards_of(address, posts_kit_texts[which]);
 }
 
 static void t_the_list_of_posts(ctest_t *test) {
@@ -109,7 +114,7 @@ static void t_one_post_that_was_not_sent(ctest_t *test) {
     CHECK(test, plain_post(POSTS_KIT_NOT_SENT));
 }
 
-CTEST_SUITE("clubd_page_plain", {"tonight_has_its_cards_in_one_column", t_tonight_has_its_cards_in_one_column},
+CTEST_SUITE("clubd_page_plain", {"tonight_has_its_cards_in_two_columns", t_tonight_has_its_cards_in_two_columns},
             {"the_bar_pages", t_the_bar_pages}, {"the_other_products", t_the_other_products},
             {"the_know_how_pages", t_the_know_how_pages}, {"the_list_of_posts", t_the_list_of_posts},
             {"one_post_that_waits", t_one_post_that_waits}, {"one_post_that_is_planned", t_one_post_that_is_planned},

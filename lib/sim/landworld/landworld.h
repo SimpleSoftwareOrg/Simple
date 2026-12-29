@@ -128,6 +128,7 @@ bool landworld_advance(landworld *world, uint32_t now_s);
 uint32_t landworld_open(const landworld *world, uint16_t *changes, uint32_t capacity);
 bool landworld_is_stack(const landworld *world, const landworld_stack *stack);
 landworld_rc landworld_move_main(landworld *world, const landworld_stack *stack, uint64_t digest);
+bool landworld_is_open(const landworld *world, uint32_t change);
 bool landworld_send_back(landworld *world, uint32_t change);
 bool landworld_red(const landworld *world, const landworld_stack *stack, uint32_t check);
 

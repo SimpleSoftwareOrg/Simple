@@ -1,8 +1,10 @@
+#include <fcntl.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "ctest/ctest.h"
@@ -86,8 +88,59 @@ static void t_a_credentials_directory_is_never_made(ctest_t *test) {
     CHECK(test, access(data_dir, F_OK) != 0);
 }
 
+static const keybook_rule store_rules[] = {
+    {.number = 1, .name = "MADE_ONE", .host_count = 1, .hosts = {"one.example"}, .form = KEYBOOK_FORM_LONG_KEY,
+     .service = "One", .title = "Key", .hint = ""}};
+
+static const keybook_rule *rules_of_store(size_t *count) {
+    *count = sizeof store_rules / sizeof store_rules[0];
+    return store_rules;
+}
+
+static uint32_t write_nothing(const keystore_news *news, unsigned char *bytes, uint32_t capacity) {
+    (void)news;
+    (void)bytes;
+    (void)capacity;
+    return 0;
+}
+
+static bool stop_here(void *context, char *problem, uint32_t capacity) {
+    uint32_t *reached = context;
+    (void)capacity;
+    (*reached)++;
+    problem[0] = '\0';
+    return false;
+}
+
+static bool credentials_written(const char *text) {
+    const size_t len = strlen(text);
+    int file;
+    bool written;
+    (void)unlink(credentials);
+    file = open(credentials, O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
+    if (file < 0) return false;
+    written = write(file, text, len) == (ssize_t)len;
+    return close(file) == 0 && written;
+}
+
+static void t_the_real_program_can_open_a_store(ctest_t *test) {
+    static const root_key_store plan = {.rules = rules_of_store, .folder = "posting", .events = {.write = write_nothing}};
+    uint32_t reached = 0;
+    root_config config = config_of(&application);
+    config.key_store = &plan;
+    config.check = stop_here;
+    config.check_context = &reached;
+    name_paths("absent-data", "store-credentials");
+    CHECK(test, credentials_written("ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                                    "KEYSTORE_SOCKET=/made/up/store.sock\nKEYSTORE_ROLE=made-up-role\nKEYSTORE_SECRET=made-up-secret\n"));
+    CHECK_EQ_I64(test, run_main(&config, 8), ROOT_EXIT_FAILED);
+    CHECK_EQ_U64(test, reached, 1);
+    CHECK_EQ_I64(test, unlink(credentials), 0);
+}
+
 CTEST_SUITE("root_main",
             {"bad_words_exit_2", t_bad_words_exit_2},
             {"an_invalid_configuration_exits_1", t_an_invalid_configuration_exits_1},
             {"missing_access_values_exit_1_and_make_no_directory", t_missing_access_values_exit_1_and_make_no_directory},
-            {"a_credentials_directory_is_never_made", t_a_credentials_directory_is_never_made})
+            {"a_credentials_directory_is_never_made", t_a_credentials_directory_is_never_made},
+            {"the_real_program_can_open_a_store", t_the_real_program_can_open_a_store})

@@ -4,15 +4,18 @@
 # (the limits of plan/wave5.md section 2), then debtcheck.sh (the gate-debt ratchet), then tagtypedefs.py --check (every
 # struct and union typedef tagged, ruling CB2), on the git work tree around the current directory. Every check runs, all at the
 # same time (they only read the work tree); what each printed comes in that order, one check after the other. The script exits
-# non-zero when any of them found something or failed.
+# non-zero when any of them found something or failed. A second word divides the seven for two jobs of the CI: `debt` is the ratchet alone,
+# `rest` the six others.
 # Before them: no tracked file, in any folder, that Buck2 reads by itself beside BUCK, .buckconfig and .buckroot. A line in one would change
 # the build or a rule of the gate where nobody looks. The names are those the gate forbids in a product (gate/docs/product-checks.md, forbidden-file)
 # but for *.bzl and *.bxl, which Buck2 reads only when a BUCK file or a person names them. No .gitattributes either, which git itself reads,
 # and no link: both show a reader of the change other bytes than the build sees.
 set -u
 
-if [ "$#" -ne 1 ] || [ -z "$1" ]; then
-    echo "usage: tools/wave5-check.sh <base-rev>" >&2
+part="${2-all}"
+case "$#$part" in 1all | 2debt | 2rest) ;; *) part="" ;; esac
+if [ -z "${1:-}" ] || [ -z "$part" ]; then
+    echo "usage: tools/wave5-check.sh <base-rev> [debt|rest]" >&2
     exit 2
 fi
 base="$1"
@@ -58,14 +61,17 @@ run_check() {
     names+=("${*:2}")
 }
 
-run_check python3 -I -B "$tools/evlock.py" --root "$root" lint
-run_check python3 -I -B "$tools/evlock.py" --root "$root" check
-run_check python3 -I -B "$tools/evlock.py" --root "$root" grows "$base"
-run_check python3 -I -B "$tools/evborders.py" --root "$root"
-run_check python3 -I -B "$tools/evlimits.py" --root "$root" "$base"
-run_check bash "$tools/debtcheck.sh" "$base"
-run_check python3 -I -B "$tools/tagtypedefs.py" --root "$root" --check lib apps systems tools
+if [ "$part" != debt ]; then
+    run_check python3 -I -B "$tools/evlock.py" --root "$root" lint
+    run_check python3 -I -B "$tools/evlock.py" --root "$root" check
+    run_check python3 -I -B "$tools/evlock.py" --root "$root" grows "$base"
+    run_check python3 -I -B "$tools/evborders.py" --root "$root"
+    run_check python3 -I -B "$tools/evlimits.py" --root "$root" "$base"
+fi
+[ "$part" = rest ] || run_check bash "$tools/debtcheck.sh" "$base"
+[ "$part" = debt ] || run_check python3 -I -B "$tools/tagtypedefs.py" --root "$root" --check lib apps systems tools
 
+count="${#jobs[@]}"
 failed=0
 for at in "${!jobs[@]}"; do
     wait "${jobs[$at]}"
@@ -80,7 +86,7 @@ done
 jobs=()
 
 if [ "$failed" -ne 0 ]; then
-    echo "wave5-check: $failed of 7 checks failed against $base" >&2
+    echo "wave5-check: $failed of $count checks failed against $base" >&2
     exit 1
 fi
-echo "wave5-check: 7 of 7 checks passed against $base"
+echo "wave5-check: $count of $count checks passed against $base"

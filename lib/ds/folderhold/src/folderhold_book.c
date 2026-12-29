@@ -54,14 +54,12 @@ uint32_t folderhold_meets(const folderhold *book, uint64_t owner, core_str_t pat
     return count;
 }
 
-static uint32_t take_away(folderhold *book, uint64_t owner, uint32_t kinds) {
+static void take_away(folderhold *book, uint64_t owner, uint32_t kinds) {
     uint32_t kept = 0;
-    uint32_t freed = 0;
     for (uint32_t index = 0; index < book->count; index++) {
         folderhold_row *row = &book->rows[index];
         if (row->owner == owner && (row->kinds & kinds) != 0) {
             row->kinds &= ~kinds;
-            freed++;
         }
         if (row->kinds == 0) continue;
         if (kept != index) book->rows[kept] = *row;
@@ -69,13 +67,12 @@ static uint32_t take_away(folderhold *book, uint64_t owner, uint32_t kinds) {
     }
     memset(&book->rows[kept], 0, (book->count - kept) * sizeof book->rows[0]);
     book->count = kept;
-    return freed;
 }
 
-uint32_t folderhold_free(folderhold *book, uint64_t owner) {
-    return take_away(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+void folderhold_free(folderhold *book, uint64_t owner) {
+    take_away(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
 }
 
-uint32_t folderhold_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind) {
-    return folderhold_known(kind) ? take_away(book, owner, kind) : 0;
+void folderhold_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind) {
+    if (folderhold_known(kind)) take_away(book, owner, kind);
 }

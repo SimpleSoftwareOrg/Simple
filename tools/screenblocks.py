@@ -46,7 +46,7 @@ MARKDOWN = re.compile(r"[*_#`\[\]~>|\\]")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
 BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "pressed": list, "icon": str,
-             "card": bool, "beside": bool, "leads": list}
+             "card": bool, "beside": bool, "aside": bool, "broad": bool, "leads": list}
 PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
@@ -179,6 +179,8 @@ def check_presses(block, where):
 
 
 def check_drawing(block, where):
+    if block.get("beside") and block.get("aside"):
+        raise InputError(f"{where}: the block '{block['name']}' cannot be both 'beside' and 'aside'")
     for key in ("narrow", "pressed"):
         if key in block:
             other_parts(block, key)
@@ -399,7 +401,7 @@ def lists_of(block, name):
 
 def look_words(block):
     """How the block stands on its page; only what is true is written, so the row of any other block keeps its bytes."""
-    return "".join(f" .{word} = true," for word in ("card", "beside") if block.get(word))
+    return "".join(f" .{word} = true," for word in ("card", "beside", "aside", "broad") if block.get(word))
 
 
 def leads_lines(block):

@@ -15,8 +15,7 @@ bool screendoc_only(screendoc_judge *judge, screendoc_where where, const json_va
 
 core_str_t screendoc_text(const json_value_t *value) {
     core_str_t text = {0};
-    json_get_str(value, &text);
-    return text;
+    return json_get_str(value, &text) ? text : (core_str_t){0};
 }
 
 const json_value_t *screendoc_get(const json_value_t *value, const char *key) {

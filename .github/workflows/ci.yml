@@ -3,8 +3,10 @@
 # builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh), in
 # as many jobs as let each end in about the same few minutes (.github/ci/width.sh); the merge queue, main and the nightly the whole tree.
 # Every green merge group refreshes the timings the shards are cut by. The nightly
-# (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice.
+# (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice. A full run of main (the input `full`,
+# started by main-full.yml) is the nightly with seed 1 and without an attestation; after both, `main red` opens or closes the issue `main:red`.
 name: ci
+run-name: ${{ inputs.full && 'full run' || '' }} # empty: GitHub's own name for the event. full-runs.sh knows a full run by it
 on:
   pull_request:
     branches: [main, wave5]
@@ -20,10 +22,14 @@ on:
         description: Run as the nightly (its times join those the shards are cut by)
         type: boolean
         default: false
+      full:
+        description: A full run, as main-full.yml starts it for main; red opens the issue main:red (on another branch, a trial)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || inputs.full && format('full-{0}', github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FUZZ_RUNS: 20000
@@ -35,7 +41,7 @@ jobs:
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-prod-supersede
+      group: rb-prod-ci-green
       queue: max
     timeout-minutes: 5
     permissions:
@@ -254,6 +260,9 @@ jobs:
           if-no-files-found: ignore
 
   checks:
+    # The checks are four jobs side by side, so that none takes over four minutes (docs/ci.md, "The checks"): this one, what needs no
+    # Buck2 build; checks-debt, the gate-debt ratchet; checks-git, the tests with the real git; checks-tools, the tests of the checkers and of the
+    # selection. Each always runs; what in it has nothing to judge says so (when.sh). checks-steps.tsv says where each check stands.
     needs: plan
     runs-on: ubuntu-24.04
     permissions:
@@ -261,12 +270,13 @@ jobs:
       actions: read
       pull-requests: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5') || endsWith(format('{0}', github.run_id), '6')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '7') || endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-2' || 'pr-checks-0' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
       # On a push the merge queue tested (plan's tested.sh) the checks ran in its merge group.
       TESTED: ${{ needs.plan.outputs.tested }}
+      EVENT: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -276,6 +286,14 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      - name: Base to check against
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "checking $(git rev-parse HEAD) against $base"
       - name: Runner labels (only standard free hosted runners)
         if: env.TESTED != 'true'
         run: .github/ci/labels.sh
@@ -305,7 +323,7 @@ jobs:
           sh tools/librarysheet/tests/librarysheet_test.sh
       - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
         if: env.TESTED != 'true'
-        run: timeout 300 apps/factory/launch/tests/launch_test.sh
+        run: .github/ci/when.sh launch-test apps/factory/launch apps/factory/leaks -- timeout 300 apps/factory/launch/tests/launch_test.sh
       - name: What a run's clone hides from the agent, with the real git (apps/factory/clone_rows/tests/sparse_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
@@ -318,14 +336,6 @@ jobs:
       - name: The tables of the club's screens are those of their sources (tools/screenblocks.py check; apps/club/face/blocks and standard)
         if: env.TESTED != 'true'
         run: python3 -I -B tools/screenblocks.py check
-      - name: Base to check against
-        env:
-          BEFORE: ${{ github.event.before }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
-          echo "BASE=$base" >> "$GITHUB_ENV"
-          echo "checking $(git rev-parse HEAD) against $base"
       - name: The club's shape lock against the base's, and its cases (.github/ci/shape.sh; the label oneway:ok lets an intended change through)
         if: env.TESTED != 'true'
         env:
@@ -360,28 +370,59 @@ jobs:
         run: |
           git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
           python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
-      - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
-        if: env.TESTED != 'true'
-        run: .github/ci/tool-tests.sh "$BASE"
       - name: The files of checks-only.txt are read by no target and no other job (.github/ci/checks-only-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/checks-only-test.sh
-      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
+      - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh)
         if: env.TESTED != 'true'
         run: |
-          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt .github/ci/local.buckconfig .buckconfig .gitmodules gate; then
-            echo "nothing the selection rests on changed"
-          else .github/ci/select-test.sh; fi
-      - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
+          .github/ci/when-test.sh
+          .github/ci/checks-steps-test.sh
+      - name: tools/wave5-check.sh but its ratchet (locks, growth, borders, limits, tagged typedefs)
+        if: env.TESTED != 'true'
+        run: tools/wave5-check.sh "$BASE" rest
+      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, first half, when it or the gate changed)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh --here select-first .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
+            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh first
+
+  checks-debt:
+    needs: plan
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-debt' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
+      queue: max
+    timeout-minutes: 30
+    env:
+      TESTED: ${{ needs.plan.outputs.tested }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Base to check against
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "checking $(git rev-parse HEAD) against $base"
+      - name: Gate
+        if: env.TESTED != 'true'
+        run: .github/ci/setup.sh
+      - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems, or its own, changed)
         id: debt
         if: env.TESTED != 'true'
         run: |
-          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- lib apps systems; then
-            echo "no file of lib, apps or systems changed: tools/debtcheck.sh has nothing to judge"
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          fi
+          .github/ci/when.sh --here gate-debt lib apps systems tools/debt tools/debtcheck.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
+            bash -c 'echo needed=true >> "$GITHUB_OUTPUT"'
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'
         run: |
@@ -398,16 +439,91 @@ jobs:
           sudo swapon /debt.swap
           free -m
           df -m / /tmp
-      - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
+      - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
+        if: steps.debt.outputs.needed == 'true'
+        run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE" debt
+      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, second half, when it or the gate changed)
         if: env.TESTED != 'true'
-        run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
-      - name: Every tests/real_git.sh, found by itself, with the real git and programs built in the image (tools/realgit/run.sh)
+        run: |
+          .github/ci/when.sh --here select-second .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
+            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh second
+      - name: When a full run of main starts, and what its issue main:red says (.github/ci/main-red-test.sh, when it or what it tests changed)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh main-red-test .github/ci/main-red-test.sh .github/ci/main-red.sh .github/ci/main-red-reach.sh .github/ci/full-run.sh .github/ci/full-runs.sh \
+            .github/ci/fuzz-report.sh .github/ci/fuzz-seconds.sh .github/workflows -- .github/ci/main-red-test.sh
+
+  checks-git:
+    needs: plan
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-git' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-3' || 'pr-checks-4' }}
+      queue: max
+    timeout-minutes: 30
+    env:
+      TESTED: ${{ needs.plan.outputs.tested }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Base to check against
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "checking $(git rev-parse HEAD) against $base"
+      - name: Gate
+        if: env.TESTED != 'true'
+        run: .github/ci/setup.sh
+      - name: Every tests/real_git.sh whose files or programs differ, with the real git and programs built in the image (tools/realgit/run.sh)
         if: env.TESTED != 'true'
         run: |
           start=$SECONDS
-          gate/tools/buck2 kill
-          bash tools/realgit/run.sh
+          case "$EVENT" in pull_request | merge_group) tools/realgit/run.sh "$BASE" ;; *) tools/realgit/run.sh ;; esac
           echo "real git in $((SECONDS - start)) s"
+
+  checks-tools:
+    needs: plan
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-tools' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-3' || 'pr-checks-4' }}
+      queue: max
+    timeout-minutes: 30
+    env:
+      TESTED: ${{ needs.plan.outputs.tested }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Base to check against
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "checking $(git rev-parse HEAD) against $base"
+      - name: Gate
+        if: env.TESTED != 'true'
+        run: .github/ci/setup.sh
+      - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
+        if: env.TESTED != 'true'
+        run: |
+          case "$EVENT" in pull_request | merge_group) .github/ci/tool-tests.sh "$BASE" ;; *) .github/ci/tool-tests.sh all ;; esac
 
   fuzz-plan:
     needs: plan
@@ -417,6 +533,9 @@ jobs:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-plan
       queue: max
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -429,6 +548,10 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - name: The seconds that the last full run of main measured, over those of fuzz-seconds.tsv (.github/ci/fuzz-seconds.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
       - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
@@ -513,11 +636,28 @@ jobs:
           if [ -z "$FUZZ_NAMES_ONLY" ]; then # the action of the nightly makes one try: its seconds say nothing
             echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
             jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
-              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" || true
+              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" | tee "$RUNNER_TEMP/fuzz/out.seconds" || true
             echo "::endgroup::"
           fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
           exit "$code"
+      - name: What a full run leaves for the issue main:red and the table of seconds (.github/ci/fuzz-report.sh)
+        if: always() && (github.event_name == 'schedule' || inputs.full)
+        env:
+          TARGETS: ${{ matrix.targets }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # shellcheck disable=SC2086 # TARGETS is a list of targets, each with its seeds
+          .github/ci/fuzz-report.sh "$RUNNER_TEMP/fuzz/out" "$RUNNER_TEMP/report" "$SHARD" $TARGETS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (github.event_name == 'schedule' || inputs.full)
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: report-fuzz-${{ matrix.shard }}
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && github.event_name != 'schedule' && !inputs.nightly
         continue-on-error: true
@@ -533,7 +673,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.promote.outputs.found != 'true' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-release
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-release' || 'pr-checks-0' }}
       queue: max
     timeout-minutes: 30
     permissions:
@@ -562,15 +702,18 @@ jobs:
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest
+        if: ${{ !inputs.full }} # nobody deploys the binary of a full run, so nothing vouches for it
         with:
           subject-path: ${{ runner.temp }}/clubd/clubd
       - name: The provenance bundle goes with the binary (the VM verifies it offline)
+        if: ${{ !inputs.full }}
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           [ "$(jq -s length "$BUNDLE")" = 1 ]
           cp "$BUNDLE" "$RUNNER_TEMP/clubd/clubd.sigstore.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.full }}
         with:
           name: clubd
           path: |
@@ -585,7 +728,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.promote.outputs.found != 'true' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-release-twin
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-release-twin' || 'pr-checks-1' }}
       queue: max
     timeout-minutes: 30
     outputs:
@@ -613,7 +756,7 @@ jobs:
     if: ${{ !cancelled() && needs.release.result == 'success' && needs.release-twin.result == 'success' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-release-twin
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-release-twin' || 'pr-checks-1' }}
       queue: max
     timeout-minutes: 5
     steps:
@@ -634,11 +777,11 @@ jobs:
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
 
   timings:
-    needs: test
-    if: always() && needs.test.result != 'skipped' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || inputs.nightly)
+    needs: [test, fuzz]
+    if: always() && needs.test.result != 'skipped' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || inputs.nightly || inputs.full)
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-after-test
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
       queue: max
     timeout-minutes: 10
     permissions:
@@ -670,13 +813,27 @@ jobs:
           path: ${{ runner.temp }}/timings/timings.tsv
           retention-days: 90
           if-no-files-found: error
+      - name: The same for the seconds of the fuzz targets, which only a full run measures for all of them (.github/ci/fuzz-seconds.sh)
+        if: inputs.full
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
+          .github/ci/fuzz-seconds.sh join .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/timings/fuzz-seconds.tsv" "$RUNNER_TEMP"/report/*.seconds
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.full
+        with:
+          name: fuzz-seconds
+          path: ${{ runner.temp }}/timings/fuzz-seconds.tsv
+          retention-days: 90
+          if-no-files-found: error
 
   ci-green:
     name: ci green
     # A pull request's run that a newer push cancelled ends without it: the new run waits until the old one has ended. It then reads
     # "cancelled", which is no pass. A merge group or push always gets its verdict.
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [plan, test, checks, fuzz-plan, fuzz, release, release-twin, reproducible]
+    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible]
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
@@ -706,6 +863,9 @@ jobs:
             plan=${{ needs.plan.result }}
             test=${{ needs.test.result }}
             checks=${{ needs.checks.result }}
+            checks-debt=${{ needs.checks-debt.result }}
+            checks-git=${{ needs.checks-git.result }}
+            checks-tools=${{ needs.checks-tools.result }}
             fuzz-plan=${{ needs.fuzz-plan.result }}
             fuzz=${{ needs.fuzz.result }}
             release=${{ needs.release.result }}
@@ -740,6 +900,59 @@ jobs:
           path: ${{ runner.temp }}/timings/timings.tsv
           retention-days: 90
           if-no-files-found: ignore
+
+  # After a full run: red opens or updates the issue main:red, green closes it. Not after a run that somebody cancelled. The one job that may write
+  # issues beside the deploy jobs; it checks out the commit of the run, which is main's, or that of the branch somebody with the right to push started it on.
+  main-red:
+    name: main red
+    needs: ci-green
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full) }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-pr-checks-2
+      queue: max
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      GREEN: ${{ needs.ci-green.result }}
+      EVENT: ${{ github.event_name }}
+      REF: ${{ github.ref }}
+      SHA: ${{ github.sha }}
+      RUN: ${{ github.run_id }}
+      ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: What failed, and the last green full run (.github/ci/main-red.sh find)
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/ci/main-red.sh find "$RUNNER_TEMP/red"
+          if [ -s "$RUNNER_TEMP/red/targets" ] && [ -s "$RUNNER_TEMP/red/green" ]; then echo ask=true >> "$GITHUB_OUTPUT"; fi
+      - name: Which merges since then reach a red target (.github/ci/main-red-reach.sh; no token, and no answer stops nothing)
+        if: steps.find.outputs.ask == 'true'
+        run: |
+          read -r green _ < "$RUNNER_TEMP/red/green"
+          start=$SECONDS
+          if .github/ci/setup.sh && BUCK2_BIN="$RUNNER_TEMP/buck2" timeout 480 .github/ci/main-red-reach.sh "$green" "$SHA" "$RUNNER_TEMP/red/targets" > "$RUNNER_TEMP/red/asked"; then
+            mv "$RUNNER_TEMP/red/asked" "$RUNNER_TEMP/red/reached"
+          else echo "::warning title=main red::which merges reach the red targets could not be told"; fi
+          echo "asked in $((SECONDS - start)) s"
+      - name: The issue main:red (.github/ci/main-red.sh write)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/main-red.sh write "$RUNNER_TEMP/red"
 
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

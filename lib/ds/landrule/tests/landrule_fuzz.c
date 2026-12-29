@@ -223,10 +223,10 @@ static void check_that_all_land(void) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t first = size == 0 ? 0 : data[0];
-    rulekit_begin(&g_line, 0);
+    if (!rulekit_begin(&g_line, 0)) abort();
     for (uint32_t seat = 1; seat <= first % WAITING; seat++) join_next(seat * first);
     g_now = SECONDS;
-    if (size == 0) rulekit_begin_repairs(&g_line, g_now);
+    if (size == 0 && !rulekit_begin_repairs(&g_line, g_now)) abort();
     if (first >= HALF) memset(&g_line, 0, sizeof g_line);
     for (size_t at = START; at + RECORD <= size; at += RECORD) {
         moves[data[at] % KINDS](data[at + 1u]);

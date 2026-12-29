@@ -112,6 +112,7 @@ typedef struct fx_template {
 extern https fx_driver;
 extern blobs https_fx_store;
 extern secrets fx_secrets;
+extern keystore *https_fx_keystore;
 extern evhost https_fx_host;
 extern simclock_t https_fx_clock;
 extern simfs_t https_fx_event_fs;

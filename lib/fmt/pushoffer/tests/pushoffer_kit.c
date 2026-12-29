@@ -6,8 +6,8 @@ const char pushoffer_kit_zero_id[PUSHOFFER_ID_BYTES + 1] = "00000000000000000000
 const char pushoffer_kit_aaa_id[PUSHOFFER_ID_BYTES + 1] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const char pushoffer_kit_bbb_id[PUSHOFFER_ID_BYTES + 1] = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
-void pushoffer_kit_init(pushoffer_kit_buf *kit, size_t cap) {
-    core_buf_init(&kit->buf, kit->bytes, cap);
+bool pushoffer_kit_init(pushoffer_kit_buf *kit, size_t cap) {
+    return core_buf_init(&kit->buf, kit->bytes, cap);
 }
 
 void pushoffer_kit_packet(pushoffer_kit_buf *kit, core_str_t body) {
@@ -39,7 +39,7 @@ void pushoffer_kit_command(pushoffer_kit_buf *kit, const char *old_id, const cha
 }
 
 core_str_t pushoffer_kit_push(pushoffer_kit_buf *kit, pushoffer_kit_list names, pushoffer_kit_list options) {
-    pushoffer_kit_init(kit, sizeof kit->bytes);
+    CORE_BUF_START(&kit->buf, kit->bytes);
     if (options.count > 0) {
         pushoffer_kit_packet(kit, (core_str_t){"version=1\0push-options\n", 23});
     } else {

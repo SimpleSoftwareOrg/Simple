@@ -21,7 +21,7 @@ static void start(costs_enter_call *call) {
 static bool known(costs_enter_call *call) {
     static const char *const names[] = {"line",   "date",  "month",     "event",  "amount",     "number",    "vat",
                                         "paid",   "estimated", "part",  "reason", "moved_from", "take_back", "confirm",
-                                        "seen"};
+                                        "seen",   "moved_event"};
     return costs_ask_known(&call->work, names, sizeof names / sizeof names[0]);
 }
 

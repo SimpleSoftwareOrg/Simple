@@ -28,6 +28,11 @@ typedef struct telegram_send_parsed {
     uint8_t reserved[3];
 } telegram_send_parsed;
 
+static bool telegram_send_never_left(uint8_t drv) {
+    if (drv == TELEGRAM_SEND_DRIVER_KEY_LOCKED || drv == TELEGRAM_SEND_DRIVER_KEY_AWAY) return true;
+    return drv == TELEGRAM_SEND_DRIVER_BAD_BLOB || drv == TELEGRAM_SEND_DRIVER_BUSY;
+}
+
 static void telegram_send_emit_parsed(ev_out *out, const outcall_answered_blobs *event,
                                       const telegram_send_parsed *parsed) {
     outcall_result result;
@@ -37,8 +42,7 @@ static void telegram_send_emit_parsed(ev_out *out, const outcall_answered_blobs 
     result.http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0U;
     result.outcome = parsed->outcome;
     result.exchanged = event->exchanged != 0U ? 1U : 0U;
-    if (parsed->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED || event->outcome == TELEGRAM_SEND_DRIVER_BAD_BLOB ||
-        event->outcome == TELEGRAM_SEND_DRIVER_BUSY) {
+    if (parsed->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED || telegram_send_never_left(event->outcome)) {
         result.exchanged = 0U;
     }
     memcpy(result.done_arg, &parsed->done_arg, sizeof parsed->done_arg);
@@ -50,7 +54,7 @@ static uint8_t telegram_send_driver_other(uint8_t drv, telegram_send_done_arg *d
         done_arg->fail_reason = SOURCES_SEND_FAIL_BAD_CONFIG;
         return OUTCALL_OUTCOME_NOT_CONFIGURED;
     }
-    if (drv == TELEGRAM_SEND_DRIVER_BAD_BLOB || drv == TELEGRAM_SEND_DRIVER_BUSY) {
+    if (telegram_send_never_left(drv)) {
         done_arg->fail_reason = SOURCES_SEND_FAIL_NOT_SENT;
         return OUTCALL_OUTCOME_REFUSED;
     }

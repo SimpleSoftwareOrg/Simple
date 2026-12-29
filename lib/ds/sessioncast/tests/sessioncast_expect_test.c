@@ -20,10 +20,10 @@ static void answers(ctest_t *test, sessioncast_forecast forecast, wanted right) 
 
 static void t_a_run_of_three_known_ones_uses_their_middle(ctest_t *test) {
     sessioncast_kit_begin(8);
-    sessioncast_kit_run(OTHER_LINES, 1);
-    sessioncast_kit_run(LINES, 900);
-    sessioncast_kit_run(LINES, 100);
-    sessioncast_kit_run(LINES, 500);
+    CHECK(test, sessioncast_kit_run(OTHER_LINES, 1));
+    CHECK(test, sessioncast_kit_run(LINES, 900));
+    CHECK(test, sessioncast_kit_run(LINES, 100));
+    CHECK(test, sessioncast_kit_run(LINES, 500));
     answers(test, sessioncast_kit_time(LINES), (wanted){500, SESSIONCAST_FROM_SIZE, 3});
 }
 
@@ -31,14 +31,14 @@ static void t_two_runs_are_not_enough_and_the_wider_row_answers(ctest_t *test) {
     sessioncast_who other_model = sessioncast_kit_who(LINES);
     other_model.model++;
     sessioncast_kit_begin(16);
-    sessioncast_kit_run(LINES, 900);
-    sessioncast_kit_run(LINES, 800);
+    CHECK(test, sessioncast_kit_run(LINES, 900));
+    CHECK(test, sessioncast_kit_run(LINES, 800));
     answers(test, sessioncast_kit_time(LINES), (wanted){DEMAND_UNKNOWN, SESSIONCAST_FROM_NOTHING, NONE});
     sessioncast_kit_add(other_model, sessioncast_kit_all(100), false);
     answers(test, sessioncast_kit_time(LINES), (wanted){800, SESSIONCAST_FROM_ROLE, 3});
-    sessioncast_kit_run(OTHER_LINES, 850);
+    CHECK(test, sessioncast_kit_run(OTHER_LINES, 850));
     answers(test, sessioncast_kit_time(LINES), (wanted){850, SESSIONCAST_FROM_MODEL, 3});
-    sessioncast_kit_run(LINES, 700);
+    CHECK(test, sessioncast_kit_run(LINES, 700));
     answers(test, sessioncast_kit_time(LINES), (wanted){800, SESSIONCAST_FROM_SIZE, 3});
 }
 
@@ -50,48 +50,48 @@ static void t_another_role_teaches_nothing(ctest_t *test) {
     answers(test, sessioncast_kit_time(LINES), (wanted){DEMAND_UNKNOWN, SESSIONCAST_FROM_NOTHING, NONE});
 }
 
-static uint32_t careful_after(uint32_t runs) {
+static uint32_t careful_after(ctest_t *test, uint32_t runs) {
     sessioncast_kit_begin(8);
-    for (uint32_t index = 0; index < runs; index++) sessioncast_kit_run(LINES, 10 * (1 + (index * 7) % runs));
+    for (uint32_t index = 0; index < runs; index++) CHECK(test, sessioncast_kit_run(LINES, 10 * (1 + (index * 7) % runs)));
     return sessioncast_kit_time(LINES).careful;
 }
 
 static void t_the_careful_one_of_sixteen_is_the_third_largest(ctest_t *test) {
-    CHECK_EQ_U64(test, careful_after(16), 140);
+    CHECK_EQ_U64(test, careful_after(test, 16), 140);
     CHECK_EQ_U64(test, sessioncast_kit_time(LINES).middle, 80);
     CHECK_EQ_U64(test, sessioncast_kit_time(LINES).runs, 16);
 }
 
 static void t_fewer_runs_stay_nearer_to_the_largest(ctest_t *test) {
-    CHECK_EQ_U64(test, careful_after(3), 30);
-    CHECK_EQ_U64(test, careful_after(8), 80);
-    CHECK_EQ_U64(test, careful_after(9), 80);
-    CHECK_EQ_U64(test, careful_after(13), 120);
-    CHECK_EQ_U64(test, careful_after(15), 130);
+    CHECK_EQ_U64(test, careful_after(test, 3), 30);
+    CHECK_EQ_U64(test, careful_after(test, 8), 80);
+    CHECK_EQ_U64(test, careful_after(test, 9), 80);
+    CHECK_EQ_U64(test, careful_after(test, 13), 120);
+    CHECK_EQ_U64(test, careful_after(test, 15), 130);
 }
 
 static void t_only_the_last_sixteen_count(ctest_t *test) {
     sessioncast_kit_begin(8);
-    for (uint32_t index = 0; index < 3; index++) sessioncast_kit_run(LINES, 900);
-    for (uint32_t index = 0; index < 13; index++) sessioncast_kit_run(LINES, 100);
+    for (uint32_t index = 0; index < 3; index++) CHECK(test, sessioncast_kit_run(LINES, 900));
+    for (uint32_t index = 0; index < 13; index++) CHECK(test, sessioncast_kit_run(LINES, 100));
     CHECK_EQ_U64(test, sessioncast_kit_time(LINES).careful, 900);
-    sessioncast_kit_run(LINES, 100);
+    CHECK(test, sessioncast_kit_run(LINES, 100));
     CHECK_EQ_U64(test, sessioncast_kit_time(LINES).careful, 100);
     CHECK_EQ_U64(test, sessioncast_kit_time(LINES).runs, 16);
 }
 
-static uint32_t peak_after(uint32_t highest) {
+static uint32_t peak_after(ctest_t *test, uint32_t highest) {
     sessioncast_kit_begin(8);
-    sessioncast_kit_run(LINES, highest);
-    for (uint32_t index = 0; index < 15; index++) sessioncast_kit_run(LINES, 1);
+    CHECK(test, sessioncast_kit_run(LINES, highest));
+    for (uint32_t index = 0; index < 15; index++) CHECK(test, sessioncast_kit_run(LINES, 1));
     return sessioncast_kit_peak(LINES).careful;
 }
 
 static void t_the_peak_is_the_highest_and_a_quarter(ctest_t *test) {
-    CHECK_EQ_U64(test, peak_after(4000), 5000);
+    CHECK_EQ_U64(test, peak_after(test, 4000), 5000);
     CHECK_EQ_U64(test, sessioncast_kit_peak(LINES).middle, 1);
-    CHECK_EQ_U64(test, peak_after(4001), 5002);
-    CHECK_EQ_U64(test, peak_after(DEMAND_LARGEST), DEMAND_LARGEST);
+    CHECK_EQ_U64(test, peak_after(test, 4001), 5002);
+    CHECK_EQ_U64(test, peak_after(test, DEMAND_LARGEST), DEMAND_LARGEST);
 }
 
 static void t_each_figure_has_its_own_source(ctest_t *test) {
@@ -119,27 +119,27 @@ static void t_a_first_value_is_taken_as_it_is(ctest_t *test) {
     }
 }
 
-static sessioncast_from from_between(uint32_t learned, uint32_t asked) {
+static sessioncast_from from_between(ctest_t *test, uint32_t learned, uint32_t asked) {
     sessioncast_kit_begin(8);
-    for (uint32_t index = 0; index < 3; index++) sessioncast_kit_run(learned, 5);
+    for (uint32_t index = 0; index < 3; index++) CHECK(test, sessioncast_kit_run(learned, 5));
     return sessioncast_kit_time(asked).from;
 }
 
 static void t_modules_have_four_sizes(ctest_t *test) {
     const uint32_t edges[] = {200, 600, 2000};
-    CHECK_EQ_U64(test, from_between(0, 200), SESSIONCAST_FROM_SIZE);
-    CHECK_EQ_U64(test, from_between(2001, DEMAND_LARGEST), SESSIONCAST_FROM_SIZE);
+    CHECK_EQ_U64(test, from_between(test, 0, 200), SESSIONCAST_FROM_SIZE);
+    CHECK_EQ_U64(test, from_between(test, 2001, DEMAND_LARGEST), SESSIONCAST_FROM_SIZE);
     for (uint32_t index = 0; index < 3; index++) {
-        CHECK_EQ_U64(test, from_between(edges[index], edges[index] + 1), SESSIONCAST_FROM_MODEL);
-        if (index > 0) CHECK_EQ_U64(test, from_between(edges[index - 1] + 1, edges[index]), SESSIONCAST_FROM_SIZE);
+        CHECK_EQ_U64(test, from_between(test, edges[index], edges[index] + 1), SESSIONCAST_FROM_MODEL);
+        if (index > 0) CHECK_EQ_U64(test, from_between(test, edges[index - 1] + 1, edges[index]), SESSIONCAST_FROM_SIZE);
     }
 }
 
 static void t_an_unknown_size_uses_the_wider_rows(ctest_t *test) {
-    CHECK_EQ_U64(test, from_between(DEMAND_UNKNOWN, DEMAND_UNKNOWN), SESSIONCAST_FROM_MODEL);
+    CHECK_EQ_U64(test, from_between(test, DEMAND_UNKNOWN, DEMAND_UNKNOWN), SESSIONCAST_FROM_MODEL);
     CHECK_EQ_U64(test, sessioncast_kit_used_rows(), 2);
-    CHECK_EQ_U64(test, from_between(DEMAND_UNKNOWN, OTHER_LINES), SESSIONCAST_FROM_MODEL);
-    CHECK_EQ_U64(test, from_between(OTHER_LINES, DEMAND_UNKNOWN), SESSIONCAST_FROM_MODEL);
+    CHECK_EQ_U64(test, from_between(test, DEMAND_UNKNOWN, OTHER_LINES), SESSIONCAST_FROM_MODEL);
+    CHECK_EQ_U64(test, from_between(test, OTHER_LINES, DEMAND_UNKNOWN), SESSIONCAST_FROM_MODEL);
 }
 
 CTEST_SUITE("sessioncast_expect",

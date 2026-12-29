@@ -95,6 +95,6 @@ evtest_rc need_step_due(evtest_kit *kit, uint32_t due_s, uint32_t owed);
 evtest_rc need_step_refused(evtest_kit *kit, uint32_t due_s);
 evtest_rc need_step_seen(evtest_kit *kit);
 const need_state *need_state_of(const evtest_kit *kit);
-void need_preset(evtest_kit *kit, const need_state *state);
+evtest_rc need_preset(evtest_kit *kit, const need_state *state);
 
 #endif

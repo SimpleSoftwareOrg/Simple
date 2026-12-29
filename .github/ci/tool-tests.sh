@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE. Two groups:
+# .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE; with the word `all` in its place every
+# one of them, whatever changed (the nightly, a push that was not tested, a run by hand). Two groups:
 # - tools/tests, the tests of evlock, evborders, evlimits, debtcheck, tagtypedefs and wave5-check, when something they read differs from
 #   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
 #   the repository itself on every change.)
@@ -14,12 +15,12 @@ base="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 list=.github/ci/tool-tests-not-run.txt folders=(tools/crew tools/graphask tools/lake tools/buildhand)
 start=$SECONDS failed=0
-changed="$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD)"
+[ "$base" = all ] || changed="$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 declare -A running=() known=() reason=()
 wrong() { echo "tool tests: $1"; failed=1; }
-differs() { grep -qE "$1" <<< "$changed"; }
+differs() { [ "$base" = all ] || grep -qE "$1" <<< "$changed"; }
 
 begin() { # begin NAME FOLDER COMMAND...: one test file in a process of its own
   local name="$1" folder="$2"
@@ -62,7 +63,7 @@ starts() { # starts FILE: does a file differ that its "# reads:" line names; a w
   for word in "${words[@]}"; do
     [ -n "$(git ls-files -- "$word")" ] || wrong "$1: '# reads: $word' names no file"
   done
-  [ -n "$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD -- "${words[@]}")" ]
+  [ "$base" = all ] || [ -n "$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD -- "${words[@]}")" ]
 }
 
 if differs '^\.github/ci/tool-tests[^/]*$'; then
@@ -82,7 +83,7 @@ for folder in "${folders[@]}"; do
 done
 read_list
 whole=0
-git diff --ignore-submodules=none --quiet "$base" HEAD -- "${folders[@]}" '.github/ci/tool-tests*' || whole=1
+[ "$base" != all ] && git diff --ignore-submodules=none --quiet "$base" HEAD -- "${folders[@]}" '.github/ci/tool-tests*' || whole=1
 for file in "${found[@]}"; do
   wanted=$whole
   ! starts "$file" || wanted=1

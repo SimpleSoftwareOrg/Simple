@@ -74,6 +74,10 @@ static bool host_fits(const keybook_rule *rule, core_str_t host) {
     return false;
 }
 
+bool keystore_allows(const keystore *store, const keystore_ask *ask) {
+    return keystore_serves(store, ask->name) && host_fits(&store->config.rules[row_of(store, ask->name)], ask->host);
+}
+
 static void look_soon(keystore *store, uint64_t now) {
     if (now + KEYSTORE_SOON_MS < store->clockwork.look_ms) store->clockwork.look_ms = now + KEYSTORE_SOON_MS;
 }
@@ -84,7 +88,7 @@ static void note(keystore *store, uint32_t row, keystore_rc result) {
     if (result == KEYSTORE_OK) return;
     store->seen[row] = (keystore_key){0, KEYSTORE_KEY_NOT_KNOWN};
     store->clockwork.keys_due = true;
-    if (result != KEYSTORE_ABSENT) store->clockwork.owed = true;
+    if (result != KEYSTORE_ABSENT && result != KEYSTORE_UNUSABLE) store->clockwork.owed = true;
     look_soon(store, now);
 }
 
@@ -131,9 +135,8 @@ static keystore_rc fetch_row(keystore *store, uint32_t row, core_buf_t *value) {
 keystore_rc keystore_fetch(keystore *store, const keystore_ask *ask, core_buf_t *value) {
     keystore_rc result;
     uint32_t row;
-    if (store == NULL || ask == NULL || value == NULL || store->config.rule_count == 0) return KEYSTORE_ABSENT;
+    if (ask == NULL || value == NULL || !keystore_allows(store, ask)) return KEYSTORE_ABSENT;
     row = row_of(store, ask->name);
-    if (row >= store->config.rule_count || !host_fits(&store->config.rules[row], ask->host)) return KEYSTORE_ABSENT;
     if (!may_hold(store, keystore_now(store))) {
         store->clockwork.owed = true;
         look_soon(store, keystore_now(store));

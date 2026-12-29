@@ -63,6 +63,12 @@ bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sy
     return true;
 }
 
+static void count_open_item(const chan_sync_channel *chan, const chan_sync_item *item, chan_sync_waiting_info *info) {
+    if (chan->wait_s == 0 && item->wait_s == 0) info->ready++;
+    else if (chan->wait_is_quota != 0) info->quota++;
+    else info->rate_limited++;
+}
+
 static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *item,
                            bool flying, chan_sync_waiting_info *info) {
     if (chan->has_desc == 0 || chan->mode != CHAN_SYNC_MODE_API || chan->enabled == 0) {
@@ -71,17 +77,25 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
         info->halted++;
     } else if (chan->switch_on == 0) {
         info->switch_off++;
+    } else if (chan_sync_key_waits(chan)) {
+        info->key++;
     } else if (flying) {
         info->busy++;
-    } else if (chan->wait_s > 0 || item->wait_s > 0) {
-        if (chan->wait_is_quota != 0) info->quota++;
-        else info->rate_limited++;
     } else {
-        info->ready++;
+        count_open_item(chan, item, info);
     }
 }
 
+static bool waits_for_the_key(const chan_sync_channel *chan, const chan_sync_waiting_info *info) {
+    return chan_sync_key_waits(chan) && (info->checking > 0 || chan->switch_on != 0);
+}
+
+static chan_sync_wait_reason key_reason(const chan_sync_channel *chan) {
+    return chan->key_hold == CHAN_KEY_LOCKED ? CHAN_WAIT_KEY_LOCKED : CHAN_WAIT_KEY_AWAY;
+}
+
 static chan_sync_wait_reason due_wait_reason(const chan_sync_waiting_info *info) {
+    if (info->busy > 0) return CHAN_WAIT_BUSY;
     if (info->quota > 0) return CHAN_WAIT_QUOTA;
     if (info->rate_limited > 0) return CHAN_WAIT_RATE_LIMITED;
     return CHAN_WAIT_READY;
@@ -92,9 +106,9 @@ static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const
     if (chan->has_desc == 0) return CHAN_WAIT_NO_DESC;
     if (chan->enabled == 0 || chan->mode != CHAN_SYNC_MODE_API) return CHAN_WAIT_DISABLED;
     if (chan->halted != 0) return CHAN_WAIT_HALTED;
+    if (waits_for_the_key(chan, info)) return key_reason(chan);
     if (info->checking > 0) return CHAN_WAIT_CHECKING;
     if (chan->switch_on == 0) return CHAN_WAIT_SWITCH_OFF;
-    if (info->busy > 0) return CHAN_WAIT_BUSY;
     return due_wait_reason(info);
 }
 

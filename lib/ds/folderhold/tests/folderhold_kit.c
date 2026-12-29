@@ -29,13 +29,13 @@ static void put_digits(char *text, uint32_t digits, uint32_t number) {
 
 folderhold *folderhold_kit_filled(void) {
     if (g_filled.count == 0) {
-        folderhold_kit_begin();
+        const folderhold *book = folderhold_kit_begin();
         for (uint32_t owner = 1; owner <= OWNERS; owner++) {
             char stem[TEXT_BYTES] = "o";
             put_digits(stem + 1, 3, owner);
-            folderhold_kit_many(owner, FOLDERHOLD_RESERVED, stem, FOLDERHOLD_PATHS_MOST);
+            if (folderhold_kit_many(owner, FOLDERHOLD_RESERVED, stem, FOLDERHOLD_PATHS_MOST).rc != FOLDERHOLD_TAKEN) return NULL;
         }
-        memcpy(&g_filled, &g_book, sizeof g_filled);
+        memcpy(&g_filled, book, sizeof g_filled);
     }
     memcpy(&g_book, &g_filled, sizeof g_book);
     return &g_book;
@@ -59,6 +59,26 @@ folderhold_answer folderhold_kit_many(uint64_t owner, folderhold_kind kind, cons
         g_paths[index] = core_str_from_cstr(g_texts[index]);
     }
     return folderhold_take(&g_book, &(folderhold_wish){.owner = owner, .paths = g_paths, .count = count, .kind = kind});
+}
+
+static uint32_t held(const folderhold *book, uint64_t owner, uint32_t kinds) {
+    uint32_t count = 0;
+    for (uint32_t place = 0; place < book->count; place++) {
+        if (book->rows[place].owner == owner && (book->rows[place].kinds & kinds) != 0) count++;
+    }
+    return count;
+}
+
+uint32_t folderhold_kit_free(folderhold *book, uint64_t owner) {
+    const uint32_t before = held(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+    folderhold_free(book, owner);
+    return before - held(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+}
+
+uint32_t folderhold_kit_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind) {
+    const uint32_t before = held(book, owner, kind);
+    folderhold_free_kind(book, owner, kind);
+    return before - held(book, owner, kind);
 }
 
 uint32_t folderhold_kit_meets(uint64_t owner, const char *path) {

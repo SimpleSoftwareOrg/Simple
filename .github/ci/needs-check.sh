@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
-# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs (and the checks in `checks`) only when plan's tested.sh said so, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases
+# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs (and the checks in the `checks` jobs) only when plan's tested.sh said so, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases
 # and the workflow file. Needs bash, jq and python3 (yaml).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail=0
-all="$(jq -c -n '[("plan", "test", "checks", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible") | {(.): {result: "skipped"}}]
+all="$(jq -c -n '[("plan", "test", "checks", "checks-debt", "checks-git", "checks-tools", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible") | {(.): {result: "skipped"}}]
   | add | .plan.result = "success"')"
 case_() { # case_ NAME EVENT TESTED NEEDS WANT [UNREACHED]: WANT is the sorted keys needs.sh must keep
   local got
   got="$("$here/needs.sh" "$2" "$3" "$4" "${6:-}" | jq -r 'keys | join(" ")')"
   if [ "$got" = "$5" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: kept '$got', want '$5'"; fail=1; fi
 }
-case_ "tested push forgives skipped test and fuzz legs and clubd, never checks" push true "$all" "checks plan"
-case_ "untested push requires every leg" push false "$all" "checks fuzz fuzz-plan plan test"
-case_ "pull request forgives clubd only" pull_request false "$all" "checks fuzz fuzz-plan plan test"
-case_ "pull request never forgives legs, even if told tested" pull_request true "$all" "checks fuzz fuzz-plan plan test"
-case_ "pull request that reaches no test or smoke" pull_request false "$all" "checks plan" "test fuzz"
-case_ "pull request that reaches no smoke" pull_request false "$all" "checks plan test" "fuzz"
-case_ "pull request that reaches no test" pull_request false "$all" "checks fuzz fuzz-plan plan" "test "
-case_ "pull request never forgives checks or plan" pull_request false "$all" "checks fuzz fuzz-plan plan test" "checks plan"
+case_ "tested push forgives skipped test and fuzz legs and clubd, never checks" push true "$all" "checks checks-debt checks-git checks-tools plan"
+case_ "untested push requires every leg" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test"
+case_ "pull request forgives clubd only" pull_request false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test"
+case_ "pull request never forgives legs, even if told tested" pull_request true "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test"
+case_ "pull request that reaches no test or smoke" pull_request false "$all" "checks checks-debt checks-git checks-tools plan" "test fuzz"
+case_ "pull request that reaches no smoke" pull_request false "$all" "checks checks-debt checks-git checks-tools plan test" "fuzz"
+case_ "pull request that reaches no test" pull_request false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan" "test "
+case_ "pull request never forgives checks or plan" pull_request false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "checks checks-debt checks-git checks-tools plan"
 case_ "an unreached leg that failed still fails" pull_request false '{"test":{"result":"failure"},"fuzz":{"result":"cancelled"}}' "fuzz test" "test fuzz"
-case_ "merge group forgives no unreached leg" merge_group false "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz"
-case_ "push forgives no unreached leg" push false "$all" "checks fuzz fuzz-plan plan test" "test fuzz"
-case_ "merge group requires everything" merge_group false "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
-case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
-case_ "manual run never forgives legs, even if told tested" workflow_dispatch true "$all" "checks fuzz fuzz-plan plan test"
+case_ "merge group forgives no unreached leg" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz"
+case_ "push forgives no unreached leg" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz"
+case_ "merge group requires everything" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
+case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
+case_ "manual run never forgives legs, even if told tested" workflow_dispatch true "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test"
 case_ "tested never forgives a failure" push true '{"plan":{"result":"success"},"test":{"result":"failure"},"checks":{"result":"cancelled"}}' "checks plan test"
 verdict_() { # verdict_ NAME WANT JOBS: what ci green says in a merge group whose jobs all succeeded but those in JOBS
   local needs got=green
@@ -37,6 +37,9 @@ verdict_ "merge group with a cancelled test matrix is red" red '{"test":"cancell
 verdict_ "merge group with a cancelled fuzz matrix is red" red '{"fuzz":"cancelled"}'
 verdict_ "merge group with a test matrix skipped by cancellation is red" red '{"test":"skipped"}'
 verdict_ "merge group with a fuzz matrix skipped by cancellation is red" red '{"fuzz":"skipped"}'
+for job in checks checks-debt checks-git checks-tools; do
+  for end in skipped cancelled failure; do verdict_ "merge group whose job $job ended as $end is red" red "{\"$job\":\"$end\"}"; done
+done
 verdict_ "merge group with a failed and a cancelled matrix is red" red '{"fuzz":"failure","test":"cancelled"}'
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
 import sys, yaml
@@ -54,16 +57,15 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
-checks = jobs["checks"]
-if "plan" not in ([checks["needs"]] if isinstance(checks.get("needs"), str) else checks.get("needs", [])) or "if" in checks:
-    bad.append("checks must need plan and always run (ci green never forgives it)")
-if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
-    bad.append("checks must take TESTED from plan")
-for st in checks["steps"]:
-    name, cond = st.get("name", ""), str(st.get("if", ""))
-    gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "deploy-test.sh", "shape.sh", "reads.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "timings-test.sh", "known.py", "realgit/run.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
-        bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
+outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "main-red"}
+if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
+    bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
+for name in (name for name in jobs if name.startswith("checks")): # their steps: checks-steps-test.sh
+    if jobs[name].get("needs") != "plan" or "if" in jobs[name]:
+        bad.append(f"{name} must need plan and always run (ci green never forgives it)")
+for name, job in jobs.items():
+    if job["steps"][1].get("run") != ".github/ci/guard.sh" or "if" in job["steps"][1]:
+        bad.append(f"{name} must begin with the checkout and guard.sh")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
     bad.append("plan must output tested from its step tested")
@@ -86,7 +88,7 @@ places = "rb-legs-${{ " + " || ".join(f"matrix.place == {at} && '{at}'" for at i
 for name in ("test", "fuzz"):
     if jobs[name]["concurrency"] != {"group": places, "queue": "max"}:
         bad.append(f"{name} must take one of the 43 places of rb-legs, by matrix.place")
-uploads = {"test": ("report-", "failed-"), "fuzz": ("fuzz-failed-",)}
+uploads = {"test": ("report-", "failed-"), "fuzz": ("report-", "fuzz-failed-")}
 for name, job in jobs.items():
     if "continue-on-error" in job:
         bad.append(f"job {name} must count: no continue-on-error on a job")

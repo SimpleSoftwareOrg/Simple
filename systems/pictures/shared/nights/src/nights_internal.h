@@ -20,6 +20,7 @@ void nights_count(uint32_t *counter);
 void nights_see(nights_book *book, int64_t time_us);
 int64_t nights_seconds(int64_t time_us);
 void nights_lost_remember(nights_book *book, const uint8_t *event_id, uint8_t parts);
+void nights_lost_forget(nights_book *book, const uint8_t *event_id);
 uint8_t nights_lost_take(nights_book *book, const uint8_t *event_id);
 nights_night *nights_held(nights_book *book, const uint8_t *event_id);
 nights_night *nights_claim(nights_book *book, const nights_arrival *arrival);

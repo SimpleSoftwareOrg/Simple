@@ -15,7 +15,7 @@ static void joins(ctest_t *test, uint32_t seat, uint16_t repair, bool alone) {
 }
 
 static void begin_with_alone(ctest_t *test, uint32_t count, uint32_t first, uint32_t last) {
-    rulekit_begin(&g_line, 0);
+    CHECK(test, rulekit_begin(&g_line, 0));
     for (uint32_t seat = 1; seat <= count; seat++) joins(test, seat, LANDLINE_USUAL, seat >= first && seat <= last);
 }
 
@@ -106,7 +106,7 @@ static void t_a_held_change_that_is_alone_blocks_nobody(ctest_t *test) {
 }
 
 static void t_a_repair_that_is_alone_is_built_alone_while_main_is_red(ctest_t *test) {
-    rulekit_begin(&g_line, 1);
+    CHECK(test, rulekit_begin(&g_line, 1));
     for (uint32_t seat = 2; seat <= 5; seat++) joins(test, seat, LANDLINE_REPAIR_OF_LATEST, seat == 4);
     CHECK_EQ_U64(test, rulekit_main_red(&g_line, KIT_CHECK, RED), LANDLINE_APPLIED);
     only_stack_is(test, 2);
@@ -118,7 +118,7 @@ static void t_a_repair_that_is_alone_is_built_alone_while_main_is_red(ctest_t *t
 }
 
 static void t_a_production_repair_counts_as_a_repair_while_main_is_red(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     CHECK_EQ_U64(test, rulekit_main_red(&g_line, KIT_CHECK, RED), LANDLINE_APPLIED);
     nothing(test);
     joins(test, STACK + 1, LANDLINE_REPAIR_OF_LATEST, false);

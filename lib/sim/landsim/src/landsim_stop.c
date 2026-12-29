@@ -18,7 +18,7 @@ static bool was_main(const landworld *world, uint64_t digest) {
 
 void landsim_follow_main(landsim *sim) {
     const landline_fact fact = {.kind = LANDLINE_MAIN_MOVED, .main_number = sim->world->move_count};
-    if (!is_main_known(sim)) landsim_put_fact(sim, &fact);
+    if (!is_main_known(sim)) landsim_note_fact(sim, &fact);
 }
 
 void landsim_finish_landing(landsim *sim) {
@@ -28,10 +28,10 @@ void landsim_finish_landing(landsim *sim) {
     if (line->landing == 0) return;
     if (!was_main(sim->world, fact.digest)) {
         if (!is_main_known(sim)) return;
-        landscore_landed(sim->score, sim->world, &stack);
+        if (!landscore_landed(sim->score, sim->world, &stack)) sim->stuck = true;
         if (landworld_move_main(sim->world, &stack, fact.digest) != LANDWORLD_OK) sim->stuck = true;
     }
-    landsim_put_fact(sim, &fact);
+    landsim_note_fact(sim, &fact);
 }
 
 void landsim_keep_lost(landsim *sim) {
@@ -48,7 +48,8 @@ static void lose_all(landsim *sim) {
 
 static void do_the_last_action(landsim *sim) {
     const landline_fact *last = &sim->setup->log[sim->records - 1u].fact;
-    if (last->kind == LANDLINE_LEFT && last->why == LANDLINE_SENT_BACK) landworld_send_back(sim->world, last->change);
+    const bool sends_back = last->kind == LANDLINE_LEFT && last->why == LANDLINE_SENT_BACK;
+    if (sends_back && landworld_is_open(sim->world, last->change) && !landworld_send_back(sim->world, last->change)) sim->stuck = true;
     landsim_finish_landing(sim);
 }
 
