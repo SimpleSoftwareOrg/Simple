@@ -87,3 +87,9 @@ bool screenblock_need_add(screenblock_need *all, const screenblock_need *more) {
     }
     return true;
 }
+
+bool screenblock_need_covers(const screenblock_need *asked, const screenblock_need *least) {
+    if (!screenblock_need_sound(asked) || !screenblock_need_sound(least)) return false;
+    screenblock_need both = *asked;
+    return screenblock_need_add(&both, least) && screenblock_need_same(&both, asked);
+}

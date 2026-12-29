@@ -1,8 +1,13 @@
 {
   "name": "night",
-  "title": "One night",
+  "title": "Night",
   "family": "day",
+  "address": "/night/{night}",
+  "parent": "nights",
+  "thing": "night",
   "need": ["basic"],
-  "most": 12,
-  "sheet": ["order night_plan night_money"]
+  "blocks": [
+    {"block": "night_plan"},
+    {"block": "night_money"}
+  ]
 }

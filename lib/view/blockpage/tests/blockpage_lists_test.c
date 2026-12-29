@@ -175,7 +175,7 @@ static void t_a_note_has_up_to_two_buttons(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/buttons/1/note"), "alerts");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/buttons/1/words"), "Later");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/notes/1/buttons")), 0);
-    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_note\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
+    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"note.press\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
 }
 
 static void t_a_seventh_note_is_left_out_with_a_word(ctest_t *test) {

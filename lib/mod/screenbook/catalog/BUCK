@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["screenbook_catalog.c"],
+    headers = ["screenbook_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "book",
+    srcs = ["src/screenbook_find.c", "src/screenbook_fold.c", "src/screenbook_may.c", "src/screenbook_room.c"],
+    headers = ["screenbook_book.h", "src/screenbook_inner.h"],
+    exported_deps = [
+        ":catalog",
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "screenbook_lock", src = "screenbook.lock", symbol = "screenbook_lock", max_bytes = 65536)
+
+c_test(
+    name = "screenbook_lock_test",
+    srcs = ["tests/screenbook_lock_test.c"],
+    deps = [":catalog", ":screenbook_lock", "//lib/rt/evcat:evcat"],
+)

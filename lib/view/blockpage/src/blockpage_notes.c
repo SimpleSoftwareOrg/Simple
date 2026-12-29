@@ -11,7 +11,7 @@ static const char notes_parts[] =
     ",{'id':'_note__words','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_note__press','component':'Column','align':'start','children':{'path':'buttons','componentId':'_note__button'}}"
     ",{'id':'_note__button','component':'Button','child':'_note__words'"
-    ",'action':{'event':{'name':'_note','context':{'note':{'@path':'note'},'press':{'@path':'press'}}}}}";
+    ",'action':{'event':{'name':'note.press','context':{'note':{'@path':'note'},'press':{'@path':'press'}}}}}";
 
 static bool notes_action_sound(core_str_t action) {
     for (size_t place = 0; place < action.len; place++) {

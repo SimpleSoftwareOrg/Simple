@@ -4,6 +4,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
@@ -265,6 +266,15 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
     {CLUB_INBOX, MAIL_WAITING_FOR_POSTING, CLUB_POSTING, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING,
      &mail_waiting_for_posting_entry},
+    {CLUB_FRONT, MCP_CALL_REQUEST_9, CLUB_SCREENS, SCREENS_FOREIGN_CALL_REQUEST_9, &call_request_9_entry},
+    {CLUB_FRONT, MCP_ENDPOINTS_VERDICT, CLUB_SCREENS, SCREENS_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry},
+    {CLUB_SCREENS, SCREENS_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_SCREENS, SCREENS_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_VENUE, PEOPLE_ADDED, CLUB_SCREENS, SCREENS_FOREIGN_PEOPLE_ADDED, &people_added_entry},
+    {CLUB_VENUE, PEOPLE_NAMED, CLUB_SCREENS, SCREENS_FOREIGN_PEOPLE_NAMED, &people_named_entry},
+    {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_SCREENS, SCREENS_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {CLUB_VENUE, PEOPLE_REMOVED, CLUB_SCREENS, SCREENS_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
+    {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_SCREENS, SCREENS_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -296,17 +306,19 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     HEARD, FINE, HEARD, FINE, HEARD, FINE,
     LINK, LINK, LINK, LINK,
     LINK, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK, LINK,
+    LINK, LINK, HEARD, FINE, LINK, LINK, LINK, LINK, LINK,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
-    {0, 14, 13, 18, 7, 13, 11, 5},
-    {2, 0, 21, 11, 5, 0, 0, 0},
-    {16, 21, 0, 4, 7, 0, 0, 0},
-    {5, 4, 5, 0, 4, 4, 2, 2},
-    {0, 0, 1, 6, 0, 0, 0, 0},
-    {0, 0, 0, 5, 0, 0, 0, 0},
-    {0, 0, 0, 6, 0, 0, 0, 0},
-    {0, 0, 0, 4, 0, 0, 1, 0},
+    {0, 14, 13, 18, 7, 13, 11, 5, 5},
+    {2, 0, 21, 11, 5, 0, 0, 0, 0},
+    {16, 21, 0, 4, 7, 0, 0, 0, 0},
+    {5, 4, 5, 0, 4, 4, 2, 2, 2},
+    {0, 0, 1, 6, 0, 0, 0, 0, 0},
+    {0, 0, 0, 5, 0, 0, 0, 0, 0},
+    {0, 0, 0, 6, 0, 0, 0, 0, 0},
+    {0, 0, 0, 4, 0, 0, 1, 0, 0},
+    {0, 0, 0, 2, 0, 0, 0, 0, 0},
 };
 
 static bool club_routes_is_posting_fact(const club_wanted *want) {
@@ -322,12 +334,15 @@ static bool club_routes_is_posting_fact(const club_wanted *want) {
     return false;
 }
 
+static bool whole_from_venue(uint16_t into) {
+    return into == CLUB_TRADE || into == CLUB_HOUSE || into == CLUB_INBOX || into == CLUB_SCREENS;
+}
+
 static bool takes_history(const club_wanted *want) {
-    if (want->from == CLUB_VENUE && want->into == CLUB_HOUSE) return true;
-    if (want->from == CLUB_VENUE && want->into == CLUB_INBOX) return true;
+    if (want->from == CLUB_VENUE && whole_from_venue(want->into)) return true;
     if (club_routes_is_posting_fact(want)) return true;
     if (want->from == CLUB_MONEY && want->into_kind == TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET) return want->into == CLUB_TRADE;
-    return want->from == CLUB_VENUE && want->into == CLUB_TRADE;
+    return false;
 }
 
 static void check_route(ctest_t *test, uint16_t index, const club_wanted *want) {
@@ -394,13 +409,22 @@ static bool request_routed(uint16_t from_kind, uint16_t into, const ev_entry *en
 }
 
 static void t_each_bound_serve_slot_reaches_its_system(ctest_t *test) {
-    CHECK(test, request_routed(MCP_CALL_REQUEST_1, CLUB_VENUE, &call_request_1_entry));
-    CHECK(test, request_routed(MCP_CALL_REQUEST_2, CLUB_MONEY, &call_request_2_entry));
-    CHECK(test, request_routed(MCP_CALL_REQUEST_3, CLUB_OUTSIDE, &call_request_3_entry));
-    CHECK(test, request_routed(MCP_CALL_REQUEST_5, CLUB_TRADE, &call_request_5_entry));
-    CHECK(test, request_routed(MCP_CALL_REQUEST_6, CLUB_HOUSE, &call_request_6_entry));
-    CHECK(test, request_routed(MCP_CALL_REQUEST_7, CLUB_POSTING, &call_request_7_entry));
-    CHECK(test, request_routed(MCP_CALL_REQUEST_8, CLUB_INBOX, &call_request_8_entry));
+    static const struct {
+        const ev_entry *entry;
+        uint16_t kind;
+        uint16_t into;
+        uint32_t reserved;
+    } wanted[] = {{&call_request_1_entry, MCP_CALL_REQUEST_1, CLUB_VENUE, 0},
+                  {&call_request_2_entry, MCP_CALL_REQUEST_2, CLUB_MONEY, 0},
+                  {&call_request_3_entry, MCP_CALL_REQUEST_3, CLUB_OUTSIDE, 0},
+                  {&call_request_5_entry, MCP_CALL_REQUEST_5, CLUB_TRADE, 0},
+                  {&call_request_6_entry, MCP_CALL_REQUEST_6, CLUB_HOUSE, 0},
+                  {&call_request_7_entry, MCP_CALL_REQUEST_7, CLUB_POSTING, 0},
+                  {&call_request_8_entry, MCP_CALL_REQUEST_8, CLUB_INBOX, 0},
+                  {&call_request_9_entry, MCP_CALL_REQUEST_9, CLUB_SCREENS, 0}};
+    for (size_t index = 0; index < sizeof wanted / sizeof wanted[0]; index++) {
+        CHECK(test, request_routed(wanted[index].kind, wanted[index].into, wanted[index].entry));
+    }
     for (uint16_t into = 0; into < CLUB_SYSTEMS; into++) CHECK(test, !request_routed(MCP_CALL_REQUEST_4, into, &call_request_4_entry));
 }
 
