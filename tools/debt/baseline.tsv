@@ -2622,7 +2622,7 @@
 1	0	unchecked-narrowing-cast	//lib/drv/socket:socket	lib/drv/socket/src/socket_close.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/drv/socket:socket	lib/drv/socket/src/socket_close.c		{"cast":"to-enum","source":"int","target":"sock_closed_reason"}
 1	0	unchecked-narrowing-cast	//lib/drv/socket:socket	lib/drv/socket/src/socket_read.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-4	0	unchecked-narrowing-cast	//lib/drv/socket:socket	lib/drv/socket/src/socket_send.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+3	0	unchecked-narrowing-cast	//lib/drv/socket:socket	lib/drv/socket/src/socket_send.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_app.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 3	0	unchecked-narrowing-cast	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_app.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -2667,7 +2667,6 @@
 1	0	unchecked-narrowing-cast	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_parse.c		{"cast":"narrowing","source":"credfile_kind","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_parse.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 4	0	unchecked-narrowing-cast	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_parse.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-3	0	unchecked-narrowing-cast	//lib/fmt/eutime:eutime	lib/fmt/eutime/src/eutime.c		{"cast":"narrowing","source":"long","target":"int"}
 2	0	unchecked-narrowing-cast	//lib/fmt/httpresp:httpresp	lib/fmt/httpresp/src/parse.c		{"cast":"to-enum","source":"int","target":"http_status_t"}
 1	0	unchecked-narrowing-cast	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c		{"cast":"narrowing","source":"jlex_err_t","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c		{"cast":"narrowing","source":"jpnum_t","target":"unsigned char"}
@@ -2690,7 +2689,6 @@
 1	0	unchecked-narrowing-cast	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapgen.c		{"cast":"narrowing","source":"unsigned long","target":"char"}
 1	0	unchecked-narrowing-cast	//lib/fmt/url:url	lib/fmt/url/src/split.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/answer.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//lib/io/posix_clock:posix_clock	lib/io/posix_clock/src/clock.c		{"cast":"narrowing","source":"long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c		{"cast":"narrowing","source":"long","target":"int"}
 3	0	unchecked-narrowing-cast	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
@@ -2857,7 +2855,6 @@
 1	0	unchecked-narrowing-cast	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/view/argcode:kit	lib/view/argcode/tests/kit.c		{"cast":"narrowing","source":"int","target":"char"}
-1	0	unchecked-narrowing-cast	//lib/view/argday:argday	lib/view/argday/src/argday_clock.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/view/argnum:argnum	lib/view/argnum/src/argnum_rates.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/view/argnum:kit	lib/view/argnum/tests/kit.c		{"cast":"narrowing","source":"long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_ids.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -2872,7 +2869,6 @@
 1	0	unchecked-narrowing-cast	//lib/view/rows:kit	lib/view/rows/tests/kit.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 3	0	unchecked-narrowing-cast	//lib/view/rows:rows	lib/view/rows/src/rows_build.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/view/rows:rows	lib/view/rows/src/rows_render.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-3	0	unchecked-narrowing-cast	//lib/view/words:words	lib/view/words/src/words_time.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_standin.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/demo_kiosk/desk/desk:bench	systems/demo_kiosk/desk/desk/tests/desk_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3520,7 +3516,6 @@
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:bench	systems/outside/d1/d1_request/tests/d1_request_fx.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:bench	systems/outside/d1/d1_request/tests/d1_request_fx.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:bench	systems/outside/d1/d1_request/tests/d1_request_fx.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:d1_request	systems/outside/d1/d1_request/src/d1_request_text.c		{"cast":"narrowing","source":"long","target":"int"}
 2	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:d1_request	systems/outside/d1/d1_request/src/d1_request_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:d1_request	systems/outside/d1/d1_request/src/d1_request_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_request:fuzzkit	systems/outside/d1/d1_request/tests/d1_request_fuzz_input.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
@@ -3535,10 +3530,7 @@
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:bench	systems/outside/d1/d1_sync/tests/d1_sync_bench_venue.c		{"cast":"narrowing","source":"unsigned int","target":"char"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:bench	systems/outside/d1/d1_sync/tests/d1_sync_bench_venue.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 3	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:bench	systems/outside/d1/d1_sync/tests/d1_sync_bench_venue.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:d1_sync	systems/outside/d1/d1_sync/src/d1_sync_done.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:d1_sync	systems/outside/d1/d1_sync/src/d1_sync_end.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:d1_sync	systems/outside/d1/d1_sync/src/d1_sync_pick.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:d1_sync	systems/outside/d1/d1_sync/src/d1_sync_verdict.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_model.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_model.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 3	0	unchecked-narrowing-cast	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_model_end.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
@@ -3563,8 +3555,6 @@
 2	0	unchecked-narrowing-cast	//systems/outside/icash/icash_request:icash_request	systems/outside/icash/icash_request/src/icash_request_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/outside/icash/icash_request:icash_request	systems/outside/icash/icash_request/src/icash_request_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/outside/icash/icash_sync:fuzzkit	systems/outside/icash/icash_sync/tests/icash_sync_fuzz_tie.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/outside/icash/icash_sync:icash_sync	systems/outside/icash/icash_sync/src/icash_sync_done.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/outside/icash/icash_sync:icash_sync	systems/outside/icash/icash_sync/src/icash_sync_fail.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//systems/outside/shared/outside_money:bench	systems/outside/shared/outside_money/tests/outside_money_bench_facts.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/outside/shared/outside_money:bench	systems/outside/shared/outside_money/tests/outside_money_bench_samples.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/outside/shared/outside_status:bench	systems/outside/shared/outside_status/tests/outside_status_bench_records.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
@@ -3601,7 +3591,6 @@
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_sales.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_survey.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_text.c		{"cast":"narrowing","source":"long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_verdict.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_wallets.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_wallets.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_request:bench	systems/outside/viva/viva_request/tests/viva_request_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3617,8 +3606,6 @@
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_sync:fuzzkit	systems/outside/viva/viva_sync/tests/viva_sync_fuzz_calls.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_sync:fuzzkit	systems/outside/viva/viva_sync/tests/viva_sync_fuzz_calls.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_sync:fuzzkit	systems/outside/viva/viva_sync/tests/viva_sync_fuzz_tie.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_sync:viva_sync	systems/outside/viva/viva_sync/src/viva_sync_done.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/outside/viva/viva_sync:viva_sync	systems/outside/viva/viva_sync/src/viva_sync_end.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 4	0	unchecked-narrowing-cast	//systems/venue/calendar/cal:bench	systems/venue/calendar/cal/tests/cal_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/cal:bench	systems/venue/calendar/cal/tests/cal_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/calendar/cal:bench	systems/venue/calendar/cal/tests/cal_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
@@ -3652,7 +3639,6 @@
 2	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:bench	systems/venue/calendar/calendar_view/tests/calendar_view_bench.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:bench	systems/venue/calendar/calendar_view/tests/calendar_view_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:calendar_view	systems/venue/calendar/calendar_view/src/calendar_view_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:calendar_view	systems/venue/calendar/calendar_view/src/calendar_view_time.c		{"cast":"narrowing","source":"long","target":"int"}
 2	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model.c		{"cast":"narrowing","source":"long","target":"int"}
 2	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model_find.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model_find.c		{"cast":"narrowing","source":"unsigned long","target":"int"}
@@ -3844,7 +3830,6 @@
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_approve.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_put.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_state.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_week.c		{"cast":"narrowing","source":"long","target":"int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_approve.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_approve.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_decide.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}

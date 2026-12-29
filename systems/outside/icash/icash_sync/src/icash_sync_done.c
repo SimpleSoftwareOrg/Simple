@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
 static bool is_build_refusal(const outcall_done *done, uint8_t outcome) {
@@ -78,8 +79,7 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
     ended.note = note;
     ended.outcome = icash_sync_outcome_of(done->outcome);
     ended.http_status = done->http_status <= OUTCALL_STATUS_MAX ? done->http_status : 0u;
-    ended.retry_after_s = (uint16_t)(done->retry_after_s < OUTCALL_RETRY_AFTER_MAX ? done->retry_after_s
-                                                                                  : OUTCALL_RETRY_AFTER_MAX);
+    ended.retry_after_s = core_at_most_u16(done->retry_after_s, OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     memcpy(ended.done, done->done_arg, sizeof ended.done);
     if (icash_sync_emit_ended(out, &ended)) icash_sync_after_ended(out, &ended);

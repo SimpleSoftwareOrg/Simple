@@ -2,8 +2,8 @@
 
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 
-static uint32_t at_least(int64_t floor_s, int64_t wait_s) {
-    return (uint32_t)(wait_s > floor_s ? wait_s : floor_s);
+static uint32_t at_least(uint32_t floor_s, uint32_t wait_s) {
+    return wait_s > floor_s ? wait_s : floor_s;
 }
 
 static uint32_t capped(uint32_t retry_after_s) {
@@ -38,7 +38,7 @@ static void refused_build(d1_sync_turn *turn) {
 void d1_sync_failure(d1_sync_turn *turn, uint32_t retry_after_s) {
     d1_sync_sync *sync = turn->sync;
     if (sync->streak < D1_SYNC_STREAK_MAX) sync->streak++;
-    d1_sync_set_count(sync, D1_SYNC_COUNT_RETRY, (uint32_t)d1_sync_wait_s(sync->streak, retry_after_s));
+    d1_sync_set_count(sync, D1_SYNC_COUNT_RETRY, d1_sync_wait_s(sync->streak, retry_after_s));
     abandon(turn);
 }
 
@@ -48,7 +48,7 @@ static void failed(d1_sync_turn *turn, uint8_t outcome, uint32_t retry_after_s) 
     if (outcome == OUTCALL_OUTCOME_UNAUTHORIZED) {
         d1_sync_set_count(sync, D1_SYNC_COUNT_RETRY, at_least(D1_SYNC_UNAUTHORIZED_WAIT_S, capped(retry_after_s)));
     } else if (outcome == OUTCALL_OUTCOME_LIMITED) {
-        int64_t wait = d1_sync_wait_s(sync->streak, retry_after_s);
+        uint32_t wait = d1_sync_wait_s(sync->streak, retry_after_s);
         d1_sync_set_count(sync, D1_SYNC_COUNT_RETRY, at_least(D1_SYNC_LIMITED_WAIT_S, wait));
     }
 }

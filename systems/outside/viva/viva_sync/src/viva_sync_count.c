@@ -70,10 +70,10 @@ uint32_t viva_sync_next_call(uint32_t call) {
     return call == UINT32_MAX ? 1u : call + 1u;
 }
 
-int64_t viva_sync_window_s(const viva_sync_sync *sync) {
+uint32_t viva_sync_window_s(const viva_sync_sync *sync) {
     uint32_t window = sync->window_s;
     if (window == 0 || window > VIVA_SYNC_WINDOW_MAX_S) return VIVA_SYNC_WINDOW_MAX_S;
-    return window < VIVA_SYNC_WINDOW_MIN_S ? (int64_t)VIVA_SYNC_WINDOW_MIN_S : (int64_t)window;
+    return window < VIVA_SYNC_WINDOW_MIN_S ? VIVA_SYNC_WINDOW_MIN_S : window;
 }
 
 int64_t viva_sync_plus(int64_t time_utc, int64_t seconds) {

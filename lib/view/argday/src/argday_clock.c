@@ -33,7 +33,7 @@ static args_rc read_clock(args_reader *reader, const args_field *field, uint16_t
     args_rc given = argday_text(reader, field, value, &text);
     if (given != ARGS_GIVEN) return given;
     if (!clock_of(text, &clock) || clock.hours >= hours_below) return argday_refuse(reader, argday_bad(field));
-    *value = (uint16_t)(clock.hours * MINUTES_PER_HOUR + clock.minutes);
+    *value = (clock.hours * MINUTES_PER_HOUR + clock.minutes) & UINT16_MAX;
     return ARGS_GIVEN;
 }
 

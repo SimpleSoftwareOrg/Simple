@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_glue.h"
 
 enum {
@@ -69,7 +70,7 @@ static uint8_t token_verdict(const outcall_answered *event, uint8_t done_arg[VIV
         refused.answer = VIVA_ANSWER_TOKEN_REFUSED;
         outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
     } else if (event->status == HTTP_OK && token_given(event)) {
-        token.expires_in_s = (uint32_t)event->plain_number[VIVA_PARSE_PLAIN_EXPIRES_IN];
+        token.expires_in_s = core_at_most_u32(event->plain_number[VIVA_PARSE_PLAIN_EXPIRES_IN], VIVA_TOKEN_LIFE_MAX_S);
         memcpy(done_arg, &token, sizeof token);
         return OUTCALL_OUTCOME_OK;
     }

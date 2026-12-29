@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/d1/d1_request/src/d1_request_rules.h"
 
@@ -53,7 +54,7 @@ size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) 
     if (out == NULL || millis < 0 || millis >= (LAST_DAY + 1) * ms_per_day) return 0;
     day = millis / ms_per_day;
     rest = millis % ms_per_day;
-    if (eutime_day_to_text((int32_t)day, out, D1_REQUEST_DAY_TEXT_BYTES) != D1_REQUEST_DAY_TEXT_BYTES) return 0;
+    if (eutime_day_to_text(core_clamp_i32(day), out, D1_REQUEST_DAY_TEXT_BYTES) != D1_REQUEST_DAY_TEXT_BYTES) return 0;
     out[D1_REQUEST_DAY_TEXT_BYTES] = 'T';
     put_clock(out + CLOCK_AT, rest / MS_PER_S);
     out[SECONDS_END] = '.';
