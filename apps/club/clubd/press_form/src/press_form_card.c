@@ -59,8 +59,10 @@ static char card_capital(char letter) {
 
 static void card_label(core_buf_t *line, core_str_t name) {
     for (size_t place = 0; place < name.len; place++) {
-        char letter = place == 0 ? card_capital(name.ptr[place]) : name.ptr[place];
-        core_buf_put_char(line, letter == '_' ? ' ' : letter);
+        char letter = name.ptr[place];
+        if (place == 0) letter = card_capital(letter);
+        if (letter == '_') letter = ' ';
+        core_buf_put_char(line, letter);
     }
     core_buf_put_str(line, core_str_from_cstr(": "));
 }
