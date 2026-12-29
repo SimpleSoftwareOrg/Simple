@@ -3,12 +3,14 @@
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 
+enum { STATUS_WORD_BYTES = 16, STATUS_LINE_BYTES = 1016, STATUS_COUNT_BYTES = 10, STATUS_TIME_BYTES = 20 };
+
 static const char *const CHAN_SETUP_STATUS_KEYS[1] = {"channel"};
-static const char *const CHAN_SETUP_STATUS_MODES[4] = {"none", "api", "manual", "desk"};
-static const char *const CHAN_SETUP_STATUS_RESULTS[10] = {
+static const char CHAN_SETUP_STATUS_MODES[4][STATUS_WORD_BYTES] = {"none", "api", "manual", "desk"};
+static const char CHAN_SETUP_STATUS_RESULTS[10][STATUS_WORD_BYTES] = {
     "none", "live", "retry", "rate_limited", "queue_busy",
     "content_refused", "auth_refused", "unknown", "container_ready", "refreshed"};
-static const char *const CHAN_SETUP_STATUS_OUTCOMES[11] = {
+static const char CHAN_SETUP_STATUS_OUTCOMES[11][STATUS_WORD_BYTES] = {
     "ok", "refused", "unreachable", "timeout", "bad_answer", "too_large",
     "unauthorized", "limited", "not_configured", "unknown", "lost"};
 
@@ -16,7 +18,30 @@ static const args_field CHAN_SETUP_STATUS_CHANNEL = {
     .name = "channel", .wrong = "Refused: channel must be an integer between 1 and 16.\n",
     .bad = "Refused: channel must be between 1 and 16.\n", .low = 1, .high = CHANNELS_CHANNELS_MAX};
 
-static const char *chan_setup_status_word(const char *const *table, uint8_t limit, uint8_t value) {
+static const char STATUS_FIRST[] = "Before a channel goes on, look at `alerts` first.\n";
+static const char STATUS_STOPPED[] = " (waiting, the channel is stopped: ";
+static const char STATUS_OFF[] = " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts";
+static const char STATUS_LOCKED[] = " (waits, the key store is locked)";
+static const char STATUS_AWAY[] = " (waits, the key store gives no answer)";
+static const char STATUS_DISABLED[] = " (waits, the channel is disabled) do=enable the channel with channel_set, then switch it on with"
+                                      " switch_set, or withdraw the posts";
+static const char STATUS_NO_PLACE[] = " no default destination: set it with route_ids_set, route_id 0";
+
+enum {
+    STATUS_STOP_BYTES = sizeof STATUS_STOPPED + POSTING_HALT_WORD_BYTES + sizeof ") do=" + POSTING_HALT_STEP_BYTES + POSTING_HALT_NEXT_BYTES + POSTING_HALT_BOT_BYTES,
+    STATUS_HELD_BYTES = sizeof " held= or more" + STATUS_COUNT_BYTES
+};
+
+_Static_assert(sizeof STATUS_OFF <= STATUS_STOP_BYTES && sizeof STATUS_DISABLED <= STATUS_STOP_BYTES && sizeof STATUS_LOCKED <= sizeof STATUS_AWAY,
+               "a stopped channel has the longest words about its waiting posts");
+_Static_assert(sizeof "ch= mode= switch=off halted=yes why= ok_utc= ok_id= fail_utc= fail_class= fail_reason= fail_status= missed=\n" +
+                       4u * STATUS_COUNT_BYTES + 3u * STATUS_WORD_BYTES + POSTING_HALT_WORD_BYTES + 2u * STATUS_TIME_BYTES + CHANNELS_REMOTE_ID_MAX +
+                       2u * STATUS_HELD_BYTES + STATUS_STOP_BYTES + sizeof STATUS_AWAY + sizeof STATUS_NO_PLACE <= STATUS_LINE_BYTES,
+               "the longest line of a channel fits its share of the answer");
+_Static_assert(sizeof STATUS_FIRST + CHANNELS_CHANNELS_MAX * STATUS_LINE_BYTES <= CHAN_SETUP_REPLY_BYTES - 16u,
+               "the longest line of every channel fits the answer");
+
+static const char *chan_setup_status_word(const char table[][STATUS_WORD_BYTES], uint8_t limit, uint8_t value) {
     return value <= limit ? table[value] : table[0];
 }
 
@@ -112,7 +137,7 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
     if (held > 0u) {
         chan_setup_buf_kv(buf, " held=", held);
         if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
-        chan_setup_buf_cstr(buf, " (waiting, the channel is stopped: ");
+        chan_setup_buf_cstr(buf, STATUS_STOPPED);
         chan_setup_buf_cstr(buf, chan_setup_halt_word(facts->sync, channel));
         chan_setup_buf_cstr(buf, ")");
     }
@@ -133,13 +158,13 @@ static void chan_setup_status_put_held(chan_setup_buf *buf, const chan_setup_fac
 static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
     const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
     if (sync == NULL || sync->halted != 0u || sync->switch_on != 0u) return;
-    chan_setup_status_put_held(buf, facts, channel, " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts");
+    chan_setup_status_put_held(buf, facts, channel, STATUS_OFF);
 }
 
 static void chan_setup_status_append_key(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
     const chan_sync_wait_reason reason = chan_sync_waiting(facts->sync, channel).reason;
-    if (reason == CHAN_WAIT_KEY_LOCKED) chan_setup_status_put_held(buf, facts, channel, " (waits, the key store is locked)");
-    if (reason == CHAN_WAIT_KEY_AWAY) chan_setup_status_put_held(buf, facts, channel, " (waits, the key store gives no answer)");
+    if (reason == CHAN_WAIT_KEY_LOCKED) chan_setup_status_put_held(buf, facts, channel, STATUS_LOCKED);
+    if (reason == CHAN_WAIT_KEY_AWAY) chan_setup_status_put_held(buf, facts, channel, STATUS_AWAY);
 }
 
 static bool chan_setup_is_disabled(const chan_setup_facts *facts, uint8_t channel) {
@@ -153,11 +178,9 @@ static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setu
 }
 
 static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
-    static const char DISABLED[] = " (waits, the channel is disabled) do=enable the channel with channel_set, then switch it on with"
-                                   " switch_set, or withdraw the posts";
     chan_setup_status_append_missed(buf, facts, channel);
     if (chan_setup_is_disabled(facts, channel)) {
-        chan_setup_status_put_held(buf, facts, channel, DISABLED);
+        chan_setup_status_put_held(buf, facts, channel, STATUS_DISABLED);
         return;
     }
     chan_setup_status_append_stop(buf, facts, channel);
@@ -169,7 +192,7 @@ void chan_setup_put_no_place(chan_setup_buf *buf, const posting_content_state *c
     const posting_content_channel *slot = &content->channels[channel - 1u];
     if (slot->has_desc == 0u || slot->desc.mode != EDITORIAL_MODE_API) return;
     if (posting_route_names_place(posting_route_channel_ids(&content->places, channel))) return;
-    chan_setup_buf_cstr(buf, " no default destination: set it with route_ids_set, route_id 0");
+    chan_setup_buf_cstr(buf, STATUS_NO_PLACE);
 }
 
 static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *facts,
@@ -205,12 +228,11 @@ static bool chan_setup_is_closed(const chan_setup_facts *facts, uint8_t channel)
 }
 
 static void chan_setup_status_put_first(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
-    static const char FIRST[] = "Before a channel goes on, look at `alerts` first.\n";
     bool is_closed = false;
     for (uint8_t channel = 1u; channel <= CHANNELS_CHANNELS_MAX; channel++) {
         if (filter == 0u || filter == channel) is_closed |= chan_setup_is_closed(facts, channel);
     }
-    if (is_closed) chan_setup_buf_cstr(buf, FIRST);
+    if (is_closed) chan_setup_buf_cstr(buf, STATUS_FIRST);
 }
 
 static void chan_setup_status_all(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {

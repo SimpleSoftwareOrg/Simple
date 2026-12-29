@@ -77,6 +77,7 @@ __attribute__((warn_unused_result)) bool posting_ask_emit_desk_cleared(ev_out *o
 
 void posting_ask_emit_reply(const posting_ask_run *run, const posting_ask_answer_spec *spec);
 void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint8_t outcome, uint8_t reason);
+void posting_ask_take_words(posting_ask_answer_spec *spec, const posting_view_buf *words);
 void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_id, uint8_t reason,
                                const posting_view_buf *words);
 __attribute__((warn_unused_result)) posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);

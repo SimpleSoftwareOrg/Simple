@@ -131,6 +131,23 @@ static void t_shut_a_row_that_no_longer_fits_is_taken_back_whole(ctest_t *test) 
     }
 }
 
+static void t_shut_an_answer_that_is_too_long_says_where_it_was_cut(ctest_t *test) {
+    static const char end[] = "(cut here)\n";
+    char room[24];
+    posting_view_buf buf = {.data = room, .cap = sizeof room};
+    posting_view_buf_cstr(&buf, "first line\n");
+    posting_view_buf_end_cut(&buf, (core_str_t){end, sizeof end - 1u});
+    CHECK_EQ_U64(test, buf.used, sizeof "first line\n" - 1u);
+    posting_view_buf_cstr(&buf, "the next one");
+    posting_view_buf_cstr(&buf, " is too long");
+    posting_view_buf_cstr(&buf, "!");
+    CHECK(test, buf.overflow);
+    posting_view_buf_end_cut(&buf, (core_str_t){end, sizeof end - 1u});
+    CHECK(test, !buf.overflow);
+    CHECK_EQ_U64(test, buf.used, sizeof "first line\n(cut here)\n" - 1u);
+    CHECK(test, memcmp(room, "first line\n(cut here)\n", buf.used) == 0);
+}
+
 CTEST_SUITE("posting_lines_shut",
             {"the_borrowed_room_is_given_back", t_shut_the_borrowed_room_is_given_back},
             {"a_row_that_no_longer_fits_is_taken_back_whole", t_shut_a_row_that_no_longer_fits_is_taken_back_whole},
@@ -138,4 +155,5 @@ CTEST_SUITE("posting_lines_shut",
             {"words_stand_behind_the_step", t_shut_words_stand_behind_the_step},
             {"an_unread_post_is_read_before_the_switch", t_shut_an_unread_post_is_read_before_the_switch},
             {"a_gate_the_step_names_is_not_said_twice", t_shut_a_gate_the_step_names_is_not_said_twice},
-            {"the_page_part_holds_the_words_of_the_row", t_shut_the_page_part_holds_the_words_of_the_row})
+            {"the_page_part_holds_the_words_of_the_row", t_shut_the_page_part_holds_the_words_of_the_row},
+            {"an_answer_that_is_too_long_says_where_it_was_cut", t_shut_an_answer_that_is_too_long_says_where_it_was_cut})

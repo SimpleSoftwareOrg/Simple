@@ -11,7 +11,7 @@ typedef struct sending {
     uint8_t reserved[7];
 } sending;
 
-static const char FIRST_TEXT[] = "Simple will write here from now on. If this is not your staff group, switch it off.";
+static const char FIRST_TEXT[NOTICES_FIRST_BYTES] = "Simple will write here from now on. If this is not your staff group, switch it off.";
 
 const char *notices_first_text(void) {
     return FIRST_TEXT;
