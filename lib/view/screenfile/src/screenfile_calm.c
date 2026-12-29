@@ -61,7 +61,7 @@ static void calm_check_text(screenfile_work *work, const char *key, const char *
 static uint8_t calm_when_of(const char *word) {
     static const char *const words[] = {[SCREENFILE_VIEWER] = "viewer", [SCREENFILE_CLOSED] = "closed", [SCREENFILE_TONIGHT] = "tonight"};
     for (uint8_t when = SCREENFILE_VIEWER; when <= SCREENFILE_TONIGHT; when++) {
-        if (strcmp(word, words[when]) == 0) return when;
+        if (core_str_eq(core_str_from_cstr(word), core_str_from_cstr(words[when]))) return when;
     }
     return SCREENFILE_ELSE;
 }

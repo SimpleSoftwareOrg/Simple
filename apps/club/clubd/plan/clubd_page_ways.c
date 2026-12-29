@@ -31,12 +31,16 @@ core_str_t clubd_page_money_title(core_str_t day_words, core_str_t plain, core_b
     return ways_title("Money, ", day_words, plain, title);
 }
 
+static bool ways_same(const char *name, const char *wanted) {
+    return core_str_eq(core_str_from_cstr(name), core_str_from_cstr(wanted));
+}
+
 core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool narrow, core_buf_t *title) {
     char place[WORDS_LONG_DAY_BYTES];
     core_str_t words = {place, narrow ? words_day_text(day, place, sizeof place) : words_long_day_text(day, place, sizeof place)};
-    if (strcmp(row->thing, "money_night") == 0) return clubd_page_money_title(words, core_str_from_cstr(row->title), title);
-    if (strcmp(row->thing, "night") != 0 && strcmp(row->thing, "sold_night") != 0) return core_str_from_cstr(row->title);
-    if (strcmp(row->thing, "sold_night") == 0) return ways_title("Sold, ", words, core_str_from_cstr(row->title), title);
+    if (ways_same(row->thing, "money_night")) return clubd_page_money_title(words, core_str_from_cstr(row->title), title);
+    if (!ways_same(row->thing, "night") && !ways_same(row->thing, "sold_night")) return core_str_from_cstr(row->title);
+    if (ways_same(row->thing, "sold_night")) return ways_title("Sold, ", words, core_str_from_cstr(row->title), title);
     core_buf_put_str(title, words);
     return core_buf_str(title);
 }
@@ -75,16 +79,16 @@ bool clubd_page_costs(const root_memory *memory) {
 }
 
 bool clubd_page_is_month(const pageaddress_row *row) {
-    return strcmp(row->name, "money") == 0 || strcmp(row->name, "money_month") == 0;
+    return ways_same(row->name, "money") || ways_same(row->name, "money_month");
 }
 
 bool clubd_page_is_money_of_night(const pageaddress_row *row) {
-    return strcmp(row->name, "money_night") == 0 || strcmp(row->name, "sold_night") == 0;
+    return ways_same(row->name, "money_night") || ways_same(row->name, "sold_night");
 }
 
 bool clubd_page_month(const pageaddress *address, int32_t today, char *month) {
     int32_t first = 0;
-    bool given = strcmp(address->row->name, "money_month") == 0 && address->path_count == 1;
+    bool given = ways_same(address->row->name, "money_month") && address->path_count == 1;
     if (!given) return words_month_text(today, month, WORDS_MONTH_BYTES) == WORDS_MONTH_BYTES;
     if (!eutime_month_from_text(address->path[0], &first)) return false;
     if (first < VIEW_MONTH_SHEET_NIGHT_MIN || first > VIEW_MONTH_SHEET_NIGHT_MAX) return false;

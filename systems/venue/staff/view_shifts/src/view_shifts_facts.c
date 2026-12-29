@@ -31,8 +31,8 @@ static const char *facts_near(const view_shifts_subject *subject, const shifts_e
     words_span span = {.start_utc = event->start_utc, .end_utc = event->end_utc};
     const char *near = words_near_span(span, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     if (near == NULL) return "other";
-    if (strcmp(near, "Tomorrow") == 0) return "tomorrow";
-    return strcmp(near, "Tonight") == 0 ? "tonight" : "today";
+    if (core_str_eq(core_str_from_cstr(near), core_str_from_cstr("Tomorrow"))) return "tomorrow";
+    return core_str_eq(core_str_from_cstr(near), core_str_from_cstr("Tonight")) ? "tonight" : "today";
 }
 
 static void facts_when(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {

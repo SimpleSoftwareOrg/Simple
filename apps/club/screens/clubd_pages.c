@@ -13,7 +13,7 @@ void clubd_pages_close(clubd_pages *pages, const char *const *names, uint32_t co
 
 const pageaddress_row *clubd_pages_row(const clubd_pages *pages, const char *name) {
     for (uint32_t index = 0; name != NULL && index < pages->count; index++) {
-        if (strcmp(pages->rows[index].name, name) == 0) return &pages->rows[index];
+        if (core_str_eq(core_str_from_cstr(pages->rows[index].name), core_str_from_cstr(name))) return &pages->rows[index];
     }
     return NULL;
 }
@@ -68,7 +68,8 @@ static uint32_t pages_place(const clubd_pages *pages, const char *name) {
 static bool pages_moved(const clubd_pages *pages, uint32_t place, const pageaddress_row *given) {
     const pageaddress_row *row = &pages->rows[place];
     if (place == pages->count || !pages->about[place].built_in) return false;
-    return strcmp(row->pattern, given->pattern) != 0 || strcmp(row->thing, given->thing) != 0;
+    if (!core_str_eq(core_str_from_cstr(row->pattern), core_str_from_cstr(given->pattern))) return true;
+    return !core_str_eq(core_str_from_cstr(row->thing), core_str_from_cstr(given->thing));
 }
 
 static pageaddress_fault pages_set(clubd_pages *pages, uint32_t place, const screenfile_page *page) {
@@ -100,7 +101,7 @@ static pageaddress_fault pages_lay(clubd_pages *pages, const screenfile_page *pa
 
 static bool pages_shut(const clubd_pages *pages, const char *name) {
     for (uint32_t index = 0; index < pages->closed_count; index++) {
-        if (strcmp(pages->closed[index], name) == 0) return true;
+        if (core_str_eq(core_str_from_cstr(pages->closed[index]), core_str_from_cstr(name))) return true;
     }
     return false;
 }

@@ -136,7 +136,7 @@ static void fill_bar(rows *builder, const void *subject) {
     rows_unsigned_data(builder, MIX_VIEWS_SHEET_KEY_FINAL, !read->open);
     rows_text_data(builder, MIX_VIEWS_SHEET_KEY_SOLD, core_str_from_cstr(sold));
     if (!read->money_unknown) rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_BAR, read->bar_cents);
-    if (strcmp(sold, "known") == 0) put_sold(builder, read);
+    if (core_str_eq(core_str_from_cstr(sold), core_str_from_cstr("known"))) put_sold(builder, read);
 }
 
 static bool asked_well(const mix_views_bar_read *read) {

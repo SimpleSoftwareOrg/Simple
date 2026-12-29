@@ -26,7 +26,7 @@ typedef struct blocks_counts {
 } blocks_counts;
 
 static bool blocks_named(const char *name, const char *wanted) {
-    return strcmp(name, wanted) == 0;
+    return core_str_eq(core_str_from_cstr(name), core_str_from_cstr(wanted));
 }
 
 static bool blocks_holds_areas(const may_asking *asking, const screenblock_need *need) {

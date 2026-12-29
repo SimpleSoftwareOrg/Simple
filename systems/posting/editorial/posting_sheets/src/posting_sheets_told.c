@@ -125,7 +125,7 @@ bool posting_sheets_same_said(core_str_t one, core_str_t other, uint8_t state) {
     const char *first = posting_sheets_unsaid(one, state);
     const char *second = posting_sheets_unsaid(other, state);
     if (first == NULL || second == NULL) return first == second && core_str_eq(one, other);
-    return strcmp(first, second) == 0;
+    return core_str_eq(core_str_from_cstr(first), core_str_from_cstr(second));
 }
 
 void posting_sheets_put_said(rows *builder, posting_sheets_said_keys keys, core_str_t text, uint8_t state) {

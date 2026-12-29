@@ -1,14 +1,13 @@
 #include "apps/club/face/reach/face_viewer.h"
 
 #include <stddef.h>
-#include <string.h>
 
 #include "systems/front/system/front_needs.h"
 
 bool face_viewer_reads(const face_look *look) {
     if (look == NULL || look->read == NULL) return false;
     for (size_t index = 0; index < front_needs.viewer_count; index++) {
-        if (strcmp(front_needs.viewer[index], look->read) == 0) return true;
+        if (core_str_eq(core_str_from_cstr(front_needs.viewer[index]), core_str_from_cstr(look->read))) return true;
     }
     return false;
 }
