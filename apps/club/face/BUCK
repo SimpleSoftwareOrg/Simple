@@ -195,7 +195,7 @@ c_test(
 
 c_library(
     name = "say_kit",
-    srcs = ["tests/say_compute.c", "tests/say_kit.c", "tests/say_template.c"],
+    srcs = ["tests/say_compute.c", "tests/say_kit.c", "tests/say_rules.c", "tests/say_template.c"],
     headers = ["tests/say_kit.h", "tests/say_kit_internal.h"],
     deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
 )

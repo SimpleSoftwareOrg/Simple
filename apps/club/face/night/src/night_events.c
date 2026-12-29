@@ -1,4 +1,7 @@
 #include "apps/club/face/night/src/night_internal.h"
+#include "lib/base/core/parse.h"
+
+enum { EVENTS_DECIMAL = 10 };
 
 static const night_copy events_cells[] = {
     {.name = "id", .key = NIGHT_KEY_ROW},
@@ -56,10 +59,10 @@ typedef struct events_pass {
 static bool events_cents(core_str_t text, int64_t *cents) {
     int64_t total = 0;
     for (size_t index = 0; index < text.len; index++) {
-        char letter = text.ptr[index];
-        if (letter == '.') continue;
-        if (letter < '0' || letter > '9' || total > INT32_MAX) return false;
-        total = total * 10 + (letter - '0');
+        if (text.ptr[index] == '.') continue;
+        int digit = core_parse_hex_nibble(text.ptr[index]);
+        if (digit < 0 || digit >= EVENTS_DECIMAL || total > INT32_MAX) return false;
+        total = total * EVENTS_DECIMAL + digit;
     }
     *cents = total;
     return text.len > 0;
@@ -131,25 +134,24 @@ static uint32_t events_put_running(rows *builder, const night_ctx *ctx, const ni
     return count;
 }
 
-static uint32_t events_put_night(rows *builder, const night_ctx *ctx, const night_lead *lead, events_pass pass) {
+static void events_put_night(rows *builder, const night_ctx *ctx, const night_lead *lead, events_pass *pass) {
     rows_place place = {0};
-    uint32_t count = pass.count;
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&ctx->events, &place); index++) {
-        events_one event = {.slot = {&ctx->events, place}, .night = ctx->night, .shift_bits = ctx->shift_here_bits, .first = count == 0};
+        events_one event = {.slot = {&ctx->events, place}, .night = ctx->night, .shift_bits = ctx->shift_here_bits, .first = pass->count == 0};
         if (!night_bit(ctx->event_first_bits, index)) continue;
         bool over = night_read_is(ctx, event.slot, "over", "1");
-        if (over ? !pass.over : !pass.coming) continue;
+        if (over ? !pass->over : !pass->coming) continue;
         event.what = over ? "over" : "coming";
         event.leads = events_leads(lead, false, place);
         events_put_one(builder, ctx, &event, lead);
-        count++;
+        pass->count++;
     }
-    return count;
 }
 
 void night_events_put(rows *builder, const night_ctx *ctx, const night_lead *lead) {
-    uint32_t count = events_put_running(builder, ctx, lead);
-    if (!ctx->one_night) count = events_put_night(builder, ctx, lead, (events_pass){.count = count, .over = true});
-    (void)events_put_night(builder, ctx, lead, (events_pass){.count = count, .over = ctx->one_night, .coming = true});
+    events_pass over = {.count = events_put_running(builder, ctx, lead), .over = true};
+    if (!ctx->one_night) events_put_night(builder, ctx, lead, &over);
+    events_pass coming = {.count = over.count, .over = ctx->one_night, .coming = true};
+    events_put_night(builder, ctx, lead, &coming);
     rows_rest(builder, NIGHT_SHAPE_EVENT, ctx->rest);
 }

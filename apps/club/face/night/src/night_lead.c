@@ -85,7 +85,8 @@ static void lead_put_cancelled(rows *builder, const night_ctx *ctx, uint32_t ski
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&ctx->events, &place); index++) {
         night_slot slot = {&ctx->events, place};
         if (!night_bit(ctx->event_first_bits, index) || !night_read_is(ctx, slot, "state", "cancelled")) continue;
-        if (++seen <= skipped) continue;
+        seen++;
+        if (seen <= skipped) continue;
         if (seen > skipped + NIGHT_CANCELLED_MAX) return;
         rows_begin(builder, NIGHT_SHAPE_CANCELLED);
         night_put_cells(builder, ctx, slot, &cells_all);

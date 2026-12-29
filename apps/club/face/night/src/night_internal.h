@@ -160,14 +160,14 @@ typedef struct night_lead {
     uint32_t over;
     uint32_t leading;
     uint32_t shift_slot;
-    uint8_t shift_prio;
+    night_prio shift_prio;
     bool shift_unknown;
     bool extra_running;
     bool shift_off;
     bool earlier_seen;
     bool has_cancelled;
     bool has_next;
-    uint8_t reserved[1];
+    uint8_t reserved[2];
 } night_lead;
 
 extern const rows_table night_from_event;
