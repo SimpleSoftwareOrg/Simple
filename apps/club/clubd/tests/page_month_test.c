@@ -39,10 +39,14 @@ static bool month_line(const char *name, const char *result, uint32_t amount) {
     return month_call(arguments);
 }
 
-static bool month_look(uint32_t wide) {
+static bool month_look_at(const char *month, uint32_t wide) {
     static char target[MONTH_CALL_BYTES];
-    (void)snprintf(target, sizeof target, "/look?at=/money/2026-12&wide=%u&line=36", wide);
+    (void)snprintf(target, sizeof target, "/look?at=/money/%s&wide=%u&line=36", month, wide);
     return page_kit_get(target, "page01") == 200;
+}
+
+static bool month_look(uint32_t wide) {
+    return month_look_at("2026-12", wide);
 }
 
 static bool month_two_nights(void) {
@@ -74,8 +78,11 @@ static void t_all_amounts_known_add_up_but_the_goods_do_not(ctest_t *test) {
 static void t_a_line_without_amount_is_said_and_left_out_of_the_sum(ctest_t *test) {
     CHECK(test, month_two_nights() && month_costs() && month_line("Power and water", "cost", 0));
     CHECK(test, month_look(412));
+    CHECK(test, !page_kit_says("Power and water") && !page_kit_says("1 cost is not known"));
+    CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("1,000.00"));
+    CHECK(test, month_look_at("2027-01", 412));
     CHECK(test, page_kit_says("Power and water is not known yet.") && page_kit_says("1 cost is not known"));
-    CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("1,000.00") && page_kit_says("Known so far"));
+    CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("Known so far"));
 }
 
 static void t_without_cost_lines_only_what_came_in(ctest_t *test) {
@@ -142,6 +149,6 @@ static void t_the_fullest_month_stands_whole_on_one_page(ctest_t *test) {
 
 CTEST_SUITE("page_month", {"a_coming_night_has_no_way_to_its_money", t_a_coming_night_has_no_way_to_its_money},
             {"all_amounts_known_add_up_but_the_goods_do_not", t_all_amounts_known_add_up_but_the_goods_do_not},
-            {"a_line_without_amount_is_said", t_a_line_without_amount_is_said_and_left_out_of_the_sum},
+            {"a_line_without_amount_is_said_from_its_month_on", t_a_line_without_amount_is_said_and_left_out_of_the_sum},
             {"without_cost_lines_only_what_came_in", t_without_cost_lines_only_what_came_in},
             {"the_fullest_month_stands_whole", t_the_fullest_month_stands_whole_on_one_page})

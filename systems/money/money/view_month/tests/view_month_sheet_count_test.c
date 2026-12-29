@@ -65,6 +65,20 @@ static void count_test_to_come(ctest_t *test, uint32_t count, const char *expect
     CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
 }
 
+static void t_what_is_entered_for_later_days_is_said_apart(ctest_t *test) {
+    costs_month *month;
+    view_month_test_reset(COUNT_FIRST);
+    month = view_month_test_month();
+    month->has_lines = true;
+    CHECK(test, !view_month_test_says(view_month_test_written(COUNT_FIRST), "later days"));
+    month->ahead_cents = 30000;
+    month->ahead_below_cents = 90000;
+    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "is entered for later days and not in it yet."));
+    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "Investments of "));
+    month->has_lines = false;
+    CHECK(test, !view_month_test_says(view_month_test_written(COUNT_FIRST), "later days"));
+}
+
 static void count_test_missing(ctest_t *test, uint32_t missing, const char *expected) {
     costs_month *month;
     view_month_test_reset(COUNT_FIRST);
@@ -96,4 +110,5 @@ static void t_one_and_two_of_each_count(ctest_t *test) {
     count_test_missing(test, 2, "2 costs are missing.");
 }
 
-CTEST_SUITE("view_month_sheet_count", {"one_and_two_of_each_count", t_one_and_two_of_each_count})
+CTEST_SUITE("view_month_sheet_count", {"one_and_two_of_each_count", t_one_and_two_of_each_count},
+            {"what_is_entered_for_later_days_is_said_apart", t_what_is_entered_for_later_days_is_said_apart})

@@ -20,6 +20,8 @@ static void forget_sums(costs_month *out) {
     out->tip_cents = 0;
     out->night_cents = 0;
     out->month_cents = 0;
+    out->ahead_cents = 0;
+    out->ahead_below_cents = 0;
 }
 
 static void take_goods(const costs_month_input *input, costs_month *out) {

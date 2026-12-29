@@ -82,6 +82,23 @@ static void view_month_put_tocome_note(rows *builder, uint32_t to_come) {
     view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
 }
 
+static void view_month_put_ahead_note(rows *builder, const char *before, int64_t cents, const char *after) {
+    view_month_line line;
+    if (cents == 0) return;
+    view_month_open(&line);
+    view_month_say(&line, before);
+    view_month_money(&line, cents);
+    view_month_say(&line, after);
+    rows_begin(builder, VIEW_MONTH_SHAPE_NOTE);
+    view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
+}
+
+static void view_month_put_ahead_notes(rows *builder, const costs_month *month) {
+    if (!month->has_lines) return;
+    view_month_put_ahead_note(builder, "", month->ahead_cents, " is entered for later days and not in it yet.");
+    view_month_put_ahead_note(builder, "Investments of ", month->ahead_below_cents, " are entered for later days.");
+}
+
 static void view_month_put_receipts_note(rows *builder, const costs_month *month) {
     view_month_line line;
     int32_t newest = 0;
@@ -164,5 +181,6 @@ void view_month_fill_notes(rows *builder, const view_month_sheet_read *read) {
     view_month_put_goods_note(builder, month);
     view_month_put_receipts_note(builder, month);
     view_month_put_tocome_note(builder, month->n_to_come);
+    view_month_put_ahead_notes(builder, month);
     view_month_put_gaps_note(builder, month->gaps);
 }

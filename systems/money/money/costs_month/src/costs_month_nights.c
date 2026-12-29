@@ -96,6 +96,7 @@ static void take_day(const costs_month_input *input, costs_month_scratch *scratc
     costs_night_reckon(&one, &scratch->gathered, &scratch->reckoned);
     if (day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0) {
         out->n_to_come++;
+        costs_month_take_ahead(input, scratch, out, day);
         return;
     }
     held = took_place(input, &scratch->gathered, day);
@@ -114,7 +115,11 @@ void costs_month_take_nights(const costs_month_input *input, costs_month_scratch
     int32_t last = costs_month_last(input->first);
     uint32_t to_come = costs_month_live_days_after(input, last);
     for (int32_t day = last; day >= input->first; day--) {
-        if (day <= input->tonight) take_day(input, scratch, out, day);
-        else if ((to_come >> ((day - input->first) % COSTS_MONTH_NIGHTS_CAP) & 1) != 0) out->n_to_come++;
+        if (day <= input->tonight) {
+            take_day(input, scratch, out, day);
+            continue;
+        }
+        if ((to_come >> ((day - input->first) % COSTS_MONTH_NIGHTS_CAP) & 1) != 0) out->n_to_come++;
+        costs_month_take_ahead(input, scratch, out, day);
     }
 }
