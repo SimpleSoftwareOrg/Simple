@@ -20,6 +20,7 @@ enum {
     EVSTEP_TABLE_PART = 1 << 30,
     EVSTEP_ZERO_BLOCK = 32,
     EVSTEP_ZERO_PAGE = EVSTEP_PAGE_BYTES,
+    EVSTEP_ZERO_RUN = 16 * EVSTEP_ZERO_PAGE,
     EVSTEP_PAGE_PROBES = 4,
     EVSTEP_SIZE_AT = 4,
     EVSTEP_ORIGIN_SEQ_AT = RAWFILE_FRAME_BYTES,
@@ -185,6 +186,7 @@ void evstep_state_tally(evstep_tally *tally, const unsigned char *state, uint32_
 void evstep_states_tally(const evplan *plan, evstep_tally *tally);
 __attribute__((warn_unused_result)) uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);
 __attribute__((warn_unused_result)) bool evstep_zero(const unsigned char *bytes, uint64_t count);
+__attribute__((warn_unused_result)) uint32_t evstep_zero_ahead(const unsigned char *bytes, uint32_t count);
 __attribute__((warn_unused_result)) bool evstep_area_clear(const evstep_area *area);
 void evstep_plan_used(const evplan *plan, evplan_counts *counts);
 __attribute__((warn_unused_result)) uint64_t evstep_plan_digest(evstep_work *work);
