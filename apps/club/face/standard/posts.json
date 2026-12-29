@@ -5,7 +5,7 @@
   "address": "/posts",
   "says": "What waits, what goes out, what did not",
   "need": ["owner"],
-  "menu": {"place": 6, "icon": "send"},
+  "menu": {"place": 7, "icon": "send"},
   "blocks": [
     {"block": "keys_wrong"},
     {"block": "posts_waiting"},

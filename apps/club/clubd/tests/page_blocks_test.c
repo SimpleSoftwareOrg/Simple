@@ -82,7 +82,7 @@ static void t_without_an_address_there_is_no_block_of_links(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[0], "page01"), 200);
     CHECK(test, page_kit_says("Masks and Mirrors") && !page_kit_says("openUrl") && !page_kit_says("Other pages"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
-    CHECK(test, page_kit_says("\"_page__1\"") && !page_kit_says("\"_page__2\"") && !page_kit_says("No other pages are set") && !page_kit_says("openUrl"));
+    CHECK(test, page_kit_says("\"_page__2\"") && !page_kit_says("\"_page__3\"") && !page_kit_says("No other pages are set") && !page_kit_says("openUrl"));
 }
 
 static bool blocks_menu_ends_with(const char *last, const char *next) {
@@ -94,7 +94,7 @@ static void t_links_that_are_closed_leave_no_block(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page02"), 200);
     CHECK(test, blocks_menu_ends_with("\"_page__0\"", "\"_page__1\"") && !page_kit_says("keys.example.org"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
-    CHECK(test, page_kit_says("https://keys.example.org") && blocks_menu_ends_with("\"_page__1\"", "\"_page__2\""));
+    CHECK(test, page_kit_says("https://keys.example.org") && blocks_menu_ends_with("\"_page__2\"", "\"_page__3\""));
 }
 
 static void t_the_viewer_sees_open_columns_and_prices_only(ctest_t *test) {

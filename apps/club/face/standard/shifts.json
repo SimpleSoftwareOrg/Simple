@@ -5,7 +5,7 @@
   "address": "/shifts",
   "says": "Your coming nights and times",
   "need": ["basic"],
-  "menu": {"place": 3, "icon": "person"},
+  "menu": {"place": 5, "icon": "person"},
   "blocks": [
     {"block": "my_shifts", "settings": {"days": "31"}, "self_titled": true}
   ]

@@ -76,3 +76,10 @@ block posting 86 keys_fine
 source posting 86 posting.key_store
 block posting 87 keys_now
 block posting 88 keys_wrong
+block money 47 month_below
+source money 46 money.month
+block money 48 month_left
+block money 49 month_lines
+block money 50 month_nights
+page money 43 money_month
+page money 44 money
