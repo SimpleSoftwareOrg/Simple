@@ -98,7 +98,7 @@ static bool rewrite_kind(core_str_t raw, core_str_t command, char kind[TOOLWORDS
     core_buf_t out;
     core_str_t part;
     core_str_t rest;
-    core_buf_init(&out, built, sizeof built);
+    CORE_BUF_START(&out, built);
     raw = put_sleep(&out, raw);
     while (core_str_split_once(raw, plus, &part, &rest)) {
         put_name(&out, part, command);
@@ -114,7 +114,7 @@ bool toolwords_kind(command_scan *scan, core_str_t command, char kind[TOOLWORDS_
     char raw_text[COMMAND_KIND_BYTES + 1];
     core_buf_t raw;
     if (scan == NULL || kind == NULL || length == NULL) return false;
-    core_buf_init(&raw, raw_text, sizeof raw_text);
+    CORE_BUF_START(&raw, raw_text);
     if (!command_kind(scan, &none, command, &raw) || core_buf_overflow(&raw) || core_buf_len(&raw) == 0) {
         return write_unknown(kind, length);
     }

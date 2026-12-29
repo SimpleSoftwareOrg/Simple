@@ -63,7 +63,7 @@ static bool notes_made(const frame_work *work) {
 }
 
 static core_str_t notes_made_words(frame_work *work) {
-    frame_words(work, "This version was made by ~, ", work->page->maker);
+    frame_begin_words(work, "This version was made by ~, ", work->page->maker);
     core_buf_put_str(&work->words, work->page->made);
     core_buf_put_char(&work->words, '.');
     return core_buf_str(&work->words);

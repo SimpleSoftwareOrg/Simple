@@ -147,11 +147,11 @@ static void load_reset(pagediff_side *side) {
 void pagediff_load(pagediff_room *room, pagediff_side *side, core_str_t page) {
     load_reset(side);
     if (page.len > PAGEDIFF_PAGE_BYTES) {
-        pagediff_fail(side, PAGEDIFF_TOO_LONG);
+        pagediff_mark(side, PAGEDIFF_TOO_LONG);
         return;
     }
     load_lines(room, side, page);
     if (side->state != PAGEDIFF_READ) return;
     side->line = 0;
-    if (!side->begun) pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+    if (!side->begun) pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
 }

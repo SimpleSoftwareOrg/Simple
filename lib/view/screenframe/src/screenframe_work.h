@@ -17,6 +17,7 @@ typedef struct frame_work {
     uint8_t reserved[7];
 } frame_work;
 
+void frame_begin_words(frame_work *work, const char *pattern, core_str_t name);
 core_str_t frame_words(frame_work *work, const char *pattern, core_str_t name);
 
 bool frame_asks_may(const screendoc *doc, core_str_t source);

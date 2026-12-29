@@ -57,7 +57,7 @@ static uint8_t version_refusal(const explorebook_book *book, uint64_t version, u
     return book->versions[ver_idx].target == target ? 0 : EXPLORE_REFUSED_CONTRADICTS;
 }
 
-uint8_t explorebook_book_on_judged(explorebook_book *book, const ev_head *head, const explore_judged *event, ev_bytes tail) {
+uint8_t explorebook_take_judged(explorebook_book *book, const ev_head *head, const explore_judged *event, ev_bytes tail) {
     (void)head;
     if (!explore_judged_sound(event, tail)) return EXPLORE_REFUSED_CONTRADICTS;
     uint8_t reason = version_refusal(book, event->version, event->target);
@@ -130,7 +130,7 @@ static uint8_t keep_find(explorebook_book *book, const ev_head *head, exploreboo
     return 0;
 }
 
-uint8_t explorebook_book_on_found(explorebook_book *book, const ev_head *head, const explore_found *event, ev_bytes tail) {
+uint8_t explorebook_take_found(explorebook_book *book, const ev_head *head, const explore_found *event, ev_bytes tail) {
     if (!explore_found_sound(event) || tail.len != event->rule_bytes) return EXPLORE_REFUSED_CONTRADICTS;
     uint8_t reason = version_refusal(book, event->version, event->target);
     if (reason != 0) return reason;
@@ -179,7 +179,7 @@ static uint8_t save_checked_proof(explorebook_book *book, const ev_head *head, c
     return 0;
 }
 
-uint8_t explorebook_book_on_checked(explorebook_book *book, const ev_head *head, const explore_checked *event) {
+uint8_t explorebook_take_checked(explorebook_book *book, const ev_head *head, const explore_checked *event) {
     if (!explore_checked_sound(event)) return EXPLORE_REFUSED_CONTRADICTS;
     uint32_t wait_idx = explorebook_wait_index_by_find(book, event->find);
     if (wait_idx == EXPLOREBOOK_NO_INDEX) return event->end == EXPLORE_END_ALL_RUNS ? EXPLORE_REFUSED_FIND_NOT_LISTED : 0;
@@ -262,7 +262,7 @@ static bool drop_told_wait(explorebook_book *book, const explore_case_closed *ev
     return true;
 }
 
-uint8_t explorebook_book_on_case_closed(explorebook_book *book, const ev_head *head, const explore_case_closed *event) {
+uint8_t explorebook_take_case_closed(explorebook_book *book, const ev_head *head, const explore_case_closed *event) {
     if (!explore_case_closed_sound(event)) return EXPLORE_REFUSED_CONTRADICTS;
     if (version_refusal(book, event->version, event->target) == EXPLORE_REFUSED_CONTRADICTS) return EXPLORE_REFUSED_CONTRADICTS;
     uint32_t case_idx = explorebook_case_index(book, event->case_number);
@@ -330,7 +330,7 @@ void explorebook_book_on_limit_set(explorebook_book *book, const ev_head *head, 
     book->limit_paused = 0;
 }
 
-uint8_t explorebook_book_on_found_again(explorebook_book *book, const ev_head *head, const explore_found_again *event) {
+uint8_t explorebook_take_found_again(explorebook_book *book, const ev_head *head, const explore_found_again *event) {
     if (!explore_found_again_sound(event)) return EXPLORE_REFUSED_CONTRADICTS;
     uint8_t reason = version_refusal(book, event->version, event->target);
     if (reason != 0) return reason;
@@ -345,7 +345,7 @@ uint8_t explorebook_book_on_found_again(explorebook_book *book, const ev_head *h
     return 0;
 }
 
-uint8_t explorebook_book_on_rule_named(explorebook_book *book, const ev_head *head, const explore_rule_named *event) {
+uint8_t explorebook_take_rule_named(explorebook_book *book, const ev_head *head, const explore_rule_named *event) {
     if (!explore_rule_named_sound(event)) return EXPLORE_REFUSED_CONTRADICTS;
     const explorebook_version_row *ver = explorebook_find_version(book, event->version);
     if (ver == NULL) return EXPLORE_REFUSED_VERSION_NOT_KNOWN;
@@ -387,4 +387,32 @@ void explorebook_book_on_clock_tick(explorebook_book *book, const ev_head *head,
 void explorebook_book_on_clock_wake(explorebook_book *book, const ev_head *head, const clock_wake *event) {
     (void)head;
     book->wake_s = clockwake_fold(book->wake_s, event);
+}
+
+static void keep_refusal(explorebook_book *book, uint8_t reason) {
+    if (reason != 0) book->last_refused_reason = reason;
+}
+
+void explorebook_book_on_judged(explorebook_book *book, const ev_head *head, const explore_judged *event, ev_bytes tail) {
+    keep_refusal(book, explorebook_take_judged(book, head, event, tail));
+}
+
+void explorebook_book_on_found(explorebook_book *book, const ev_head *head, const explore_found *event, ev_bytes tail) {
+    keep_refusal(book, explorebook_take_found(book, head, event, tail));
+}
+
+void explorebook_book_on_checked(explorebook_book *book, const ev_head *head, const explore_checked *event) {
+    keep_refusal(book, explorebook_take_checked(book, head, event));
+}
+
+void explorebook_book_on_case_closed(explorebook_book *book, const ev_head *head, const explore_case_closed *event) {
+    keep_refusal(book, explorebook_take_case_closed(book, head, event));
+}
+
+void explorebook_book_on_found_again(explorebook_book *book, const ev_head *head, const explore_found_again *event) {
+    keep_refusal(book, explorebook_take_found_again(book, head, event));
+}
+
+void explorebook_book_on_rule_named(explorebook_book *book, const ev_head *head, const explore_rule_named *event) {
+    keep_refusal(book, explorebook_take_rule_named(book, head, event));
 }

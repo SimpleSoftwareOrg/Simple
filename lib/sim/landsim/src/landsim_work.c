@@ -72,7 +72,7 @@ static void end_build(landsim *sim, const landline_build *build) {
     const bool is_late = next.step == LANDRULE_VOID && next.number == build->number;
     const landline_fact fact = {.kind = LANDLINE_BUILD_ENDED, .build = build->number, .machine = build->machine, .how = LANDLINE_VOID};
     uint32_t depth;
-    if (is_late || !landline_depth_of(&sim->state.line, build->digest, &depth)) landsim_put_fact(sim, &fact);
+    if (is_late || !landline_depth_of(&sim->state.line, build->digest, &depth)) landsim_note_fact(sim, &fact);
 }
 
 void landsim_end_late_jobs(landsim *sim) {
@@ -84,6 +84,6 @@ void landsim_end_late_jobs(landsim *sim) {
     for (uint32_t machine = 0; machine < LANDWORLD_MACHINES; machine++) {
         if (!landsim_is_run_open(state, machine) || sim->world->now_s - state->began_s[machine] < LANDSIM_VOID_S) continue;
         sim->next = (landsim_record){.kind = LANDSIM_RUN_ANSWERED, .run = state->runs[machine], .run_is_void = true};
-        landsim_put(sim);
+        landsim_note(sim);
     }
 }

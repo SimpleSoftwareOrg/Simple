@@ -52,7 +52,7 @@ typedef struct folderhold_answer {
 folderhold_answer folderhold_ask(const folderhold *book, const folderhold_wish *wish);
 folderhold_answer folderhold_take(folderhold *book, const folderhold_wish *wish);
 uint32_t folderhold_meets(const folderhold *book, uint64_t owner, core_str_t path);
-uint32_t folderhold_free(folderhold *book, uint64_t owner);
-uint32_t folderhold_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind);
+void folderhold_free(folderhold *book, uint64_t owner);
+void folderhold_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind);
 
 #endif

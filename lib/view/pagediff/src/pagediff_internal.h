@@ -25,6 +25,7 @@ typedef struct pagediff_pair {
 
 core_str_t pagediff_text_of(const char *words);
 bool pagediff_is(core_str_t text, const char *other);
+void pagediff_mark(pagediff_side *side, pagediff_state state);
 bool pagediff_fail(pagediff_side *side, pagediff_state state);
 int32_t pagediff_order(core_str_t left, core_str_t right);
 core_str_t pagediff_keep(pagediff_side *side, core_str_t text);

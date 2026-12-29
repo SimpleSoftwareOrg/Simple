@@ -33,7 +33,7 @@ static screendoc_column column_of_list(const screendoc_spot *spot, const screend
 static screendoc_column column_of_source(const screendoc_spot *spot, core_str_t path) {
     core_str_t name = {.ptr = path.ptr + 1, .len = path.len - 1};
     core_str_t list = core_str_from_cstr("");
-    core_str_split_once(name, core_str_from_cstr("/"), &name, &list);
+    core_str_halve(name, core_str_from_cstr("/"), &name, &list);
     const screendoc_source *source = screendoc_source_named(spot->judge->doc, name);
     if (source != NULL) return column_of_list(spot, source, list);
     screendoc_reason reason = {.before = "there is no source ", .given = name, .after = ". Sources of this screen: "};

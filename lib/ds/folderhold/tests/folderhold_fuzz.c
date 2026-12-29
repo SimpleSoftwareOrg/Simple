@@ -207,6 +207,26 @@ static void check_answer(const folderhold_answer *answer, const verdict *wanted)
     require(core_str_eq(answer->path, (core_str_t){g_texts[wanted->place], g_lengths[wanted->place] - 1u}));
 }
 
+static uint32_t held(const folderhold *book, uint64_t owner, uint32_t kinds) {
+    uint32_t count = 0;
+    for (uint32_t place = 0; place < book->count; place++) {
+        if (book->rows[place].owner == owner && (book->rows[place].kinds & kinds) != 0) count++;
+    }
+    return count;
+}
+
+static uint32_t count_free(folderhold *book, uint64_t owner) {
+    const uint32_t before = held(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+    folderhold_free(book, owner);
+    return before - held(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+}
+
+static uint32_t count_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind) {
+    const uint32_t before = held(book, owner, kind);
+    folderhold_free_kind(book, owner, kind);
+    return before - held(book, owner, kind);
+}
+
 static void play(folderhold *book, const step *now, uint32_t room) {
     folderhold_wish wish = {.owner = now->owner + 1u, .paths = now->paths, .count = now->count, .kind = now->kind};
     if (now->action <= ASK) {
@@ -215,9 +235,9 @@ static void play(folderhold *book, const step *now, uint32_t room) {
         check_answer(&answer, &wanted);
         if (now->action != ASK && wanted.rc == FOLDERHOLD_TAKEN) enter(now);
     } else if (now->action == FREE) {
-        require(folderhold_free(book, wish.owner) == strike(now->owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED));
+        require(count_free(book, wish.owner) == strike(now->owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED));
     } else if (now->action == FREE_KIND) {
-        require(folderhold_free_kind(book, wish.owner, now->kind) == strike(now->owner, now->kind));
+        require(count_free_kind(book, wish.owner, now->kind) == strike(now->owner, now->kind));
     } else {
         require(folderhold_meets(book, wish.owner, wish.paths[0]) == others(now));
     }

@@ -13,8 +13,7 @@ static evlink_rc begun_mark(evlink *links, const rawfile_record *record, uint16_
 
 static evlink_rc ended_mark(evlink *links, const rawfile_record *record, uint16_t systems, evlink_reader *reader) {
     if (systems > EV_MAX_SYSTEMS) return EVLINK_CORRUPT;
-    evlink_read_bytes(reader, (uint32_t)systems * EVLINK_IMPORT_SEQ_BYTES);
-    if (!evlink_read_done(reader)) return EVLINK_CORRUPT;
+    if (evlink_read_bytes(reader, (uint32_t)systems * EVLINK_IMPORT_SEQ_BYTES) == NULL || !evlink_read_done(reader)) return EVLINK_CORRUPT;
     if (links->import_state != EVLINK_IMPORT_BEGUN || links->opened) return EVLINK_ORDER;
     if (record->group != record->offset || record->offset > UINT64_MAX - record->size - RAWFILE_COMMIT_BYTES) {
         return EVLINK_ORDER;
