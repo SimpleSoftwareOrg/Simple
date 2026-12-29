@@ -2,7 +2,7 @@
 
 #include "apps/club/face/tests/say_kit_internal.h"
 
-enum { SAY_CENTS = 100, SAY_TENS = 10 };
+enum { SAY_CENTS = 100, SAY_TENS = 10, SAY_THOUSAND = 1000 };
 
 say_value say_text(core_str_t text) {
     return (say_value){.sort = SAY_TEXT, .text = text};
@@ -99,13 +99,27 @@ static say_value say_number(const say_call *call) {
     return say_text(core_buf_str(&out));
 }
 
-static say_value say_amount(const say_call *call) {
+static void say_put_grouped(core_buf_t *out, uint64_t number) {
+    uint64_t unit = 1;
+    while (number / unit >= SAY_THOUSAND) unit *= SAY_THOUSAND;
+    core_buf_put_u64(out, number / unit);
+    while (unit > 1u) {
+        unit /= SAY_THOUSAND;
+        uint64_t group = number / unit % SAY_THOUSAND;
+        core_buf_put_char(out, ',');
+        core_buf_put_u64(out, group / SAY_CENTS);
+        core_buf_put_u64(out, group / SAY_TENS % SAY_TENS);
+        core_buf_put_u64(out, group % SAY_TENS);
+    }
+}
+
+static say_value say_money(const say_call *call) {
     say_value value = call->got[0];
     core_buf_t out = say_place();
     if (value.sort == SAY_NONE) return value;
     if (value.sort != SAY_NUMBER || value.number < 0) return say_broken("an amount that is none");
     uint64_t cents = (uint64_t)value.number;
-    core_buf_put_u64(&out, cents / SAY_CENTS);
+    say_put_grouped(&out, cents / SAY_CENTS);
     core_buf_put_char(&out, '.');
     core_buf_put_u64(&out, cents / SAY_TENS % SAY_TENS);
     core_buf_put_u64(&out, cents % SAY_TENS);
@@ -134,7 +148,7 @@ static const say_function say_functions[] = {
     {.name = "formatString", .rule = say_string, .gathers = SAY_GATHERS_TEXTS},
     {.name = "formatDate", .takes = {"value", "format"}, .rule = say_day},
     {.name = "formatNumber", .takes = {"value"}, .rule = say_number},
-    {.name = "formatMinorUnits", .takes = {"value"}, .rule = say_amount},
+    {.name = "juiMoney", .takes = {"value"}, .rule = say_money},
     {.name = "juiKnown", .takes = {"value"}, .rule = say_known},
     {.name = "required", .takes = {"value"}, .rule = say_required},
     {.name = "not", .takes = {"value"}, .rule = say_not},
