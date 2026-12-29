@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/club/app/club_app.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "ctest/ctest.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
