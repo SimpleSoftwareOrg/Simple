@@ -94,6 +94,7 @@ int64_t loopbook_late(const loopbook *book, int64_t now, int64_t minutes) {
     for (uint32_t index = 0; index < book->tickets; index++) {
         const loopbook_ticket *ticket = &book->ticket[index];
         if (ticket->state != LOOPBOOK_READING || ticket->since == 0) continue;
+        if (loopbook_is_held(book, ticket->issue)) continue;
         if (now - ticket->since > minutes * LOOPBOOK_MINUTE && (late == 0 || ticket->run < late)) late = ticket->run;
     }
     return late;
@@ -104,6 +105,21 @@ const loopbook_word *loopbook_word_of(const loopbook *book, int64_t issue) {
         if (book->word[index].issue == issue) return &book->word[index];
     }
     return NULL;
+}
+
+bool loopbook_is_held(const loopbook *book, int64_t issue) {
+    const loopbook_word *word = loopbook_word_of(book, issue);
+    return word != NULL && word->held;
+}
+
+static void loopbook_drop_word(loopbook *book, int64_t issue) {
+    uint32_t kept = 0;
+    for (uint32_t index = 0; index < book->words; index++) {
+        if (book->word[index].issue == issue) continue;
+        book->word[kept] = book->word[index];
+        kept++;
+    }
+    book->words = kept;
 }
 
 static void loopbook_see(loopbook *book, int64_t run) {
@@ -329,6 +345,7 @@ static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopev
     loopbook_answers(ticket, event);
     loopbook_saw_work(book, ticket, event->what);
     if (event->what == LOOPEVENT_NO) ticket->red = false;
+    if (event->what == LOOPEVENT_DONE && loopbook_is_held(book, ticket->issue)) loopbook_drop_word(book, ticket->issue);
     ticket->state = loopbook_step_state(event->what);
     loopbook_count(book, ticket, event);
     return loopbook_take_names(ticket, event);
@@ -402,23 +419,16 @@ static bool loopbook_labelled(loopbook *book, loopbook_ticket *ticket, const loo
     return true;
 }
 
-static void loopbook_drop_word(loopbook *book, int64_t issue) {
-    uint32_t kept = 0;
-    for (uint32_t index = 0; index < book->words; index++) {
-        if (book->word[index].issue == issue) continue;
-        book->word[kept] = book->word[index];
-        kept++;
-    }
-    book->words = kept;
-}
-
 static bool loopbook_said(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     const core_str_t word = event->text[LOOPEVENT_WORD_TEXT];
+    const int64_t issue = event->number[LOOPEVENT_FOR];
+    const bool frees = looptext_is(word, "free");
     (void)ticket;
-    loopbook_drop_word(book, event->number[LOOPEVENT_FOR]);
-    if (looptext_is(word, "free")) return true;
+    if (loopbook_is_held(book, issue) && !frees) return true;
+    loopbook_drop_word(book, issue);
+    if (frees) return true;
     if (book->words == LOOPBOOK_WORDS) return false;
-    book->word[book->words] = (loopbook_word){event->number[LOOPEVENT_FOR], looptext_is(word, "first")};
+    book->word[book->words] = (loopbook_word){.issue = issue, .first = looptext_is(word, "first"), .held = looptext_is(word, "hold")};
     book->words++;
     return true;
 }
