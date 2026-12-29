@@ -233,6 +233,16 @@ typedef struct night_lead_state {
     uint8_t reserved[4];
 } night_lead_state;
 
+typedef struct night_lead_bufs {
+    char name_digits[ROWS_DIGITS_BYTES];
+    char time_digits[ROWS_DIGITS_BYTES];
+    char work_digits[ROWS_DIGITS_BYTES];
+    char other_digits[ROWS_DIGITS_BYTES];
+    char cancel_digits[ROWS_DIGITS_BYTES];
+    char day_text[NIGHT_LEAD_DAY_BYTES];
+    char end_text[NIGHT_LEAD_END_BYTES];
+} night_lead_bufs;
+
 struct lead_facts;
 struct lead_shift;
 __attribute__((warn_unused_result)) size_t night_lead_long_day(const night_ctx *ctx, int64_t day, char place[32]);
@@ -244,9 +254,9 @@ __attribute__((warn_unused_result)) bool night_lead_find_calm_next(const night_c
 __attribute__((warn_unused_result)) bool night_lead_match_next(const night_ctx *ctx, const night_lead_state *state, rows_place place, int64_t *night_out);
 __attribute__((warn_unused_result)) size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]);
 void night_lead_parse_work(core_str_t work, struct lead_shift *shift);
-__attribute__((warn_unused_result)) bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, struct lead_facts *facts);
+__attribute__((warn_unused_result)) bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, night_lead_bufs *bufs);
 __attribute__((warn_unused_result)) bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link, const night_ctx *none_takes_place);
-void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *facts, night_lead_skip *skip);
+void night_lead_emit(rows *builder, const night_ctx *ctx, night_lead_bufs *bufs, night_lead_skip *skip);
 
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);

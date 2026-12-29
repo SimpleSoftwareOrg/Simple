@@ -164,13 +164,10 @@ static void populate_request_input(const outcall_go *event, const channels_call_
 static void run_go_build(const ev_head *head, const outcall_go *event, facebook_scratch *scratch, ev_out *evout) {
     const posting_content_view *item = scratch->req_input.starts != 0 ? &scratch->view_room : NULL;
     const editorial_channel_desc *desc = (item != NULL && item->has_desc != 0) ? &item->desc : NULL;
-    channels_call_arg arg;
-    uint32_t err;
+    uint32_t err = fill_go_input(event, &scratch->call_arg, item);
     unsigned char *tail;
-    memcpy(&arg, event->arg, sizeof arg);
-    err = fill_go_input(event, &arg, item);
     if (err != CHANNELS_REFUSE_NONE) { refuse_go(evout, head->seq, err); return; }
-    populate_request_input(event, &arg, item, &scratch->req_input);
+    populate_request_input(event, &scratch->call_arg, item, &scratch->req_input);
     scratch->req_input.go_seq = head->seq;
     if (!facebook_request_build(&scratch->req_input, desc, &scratch->request, &scratch->req_built)) {
         (void)facebook_emit_result(evout, &scratch->req_built.refusal);
@@ -184,12 +181,12 @@ static void run_go_build(const ev_head *head, const outcall_go *event, facebook_
 
 void facebook_on_outcall_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *evout) {
     facebook_scratch *scratch = scratch_of(evout);
-    channels_call_arg arg;
     if (event->service != FACEBOOK_SERVICE) return;
     if (scratch == NULL) { refuse_go(evout, head->seq, CHANNELS_REFUSE_OVER_LIMIT); return; }
-    memcpy(&arg, event->arg, sizeof arg);
+    memcpy(&scratch->call_arg, event->arg, sizeof scratch->call_arg);
     scratch->req_input.starts = 0u;
-    const posting_content_call call = {.pub_id = arg.pub_id, .time_us = head->time_us, .operation = event->operation};
+    const posting_content_call call = {.pub_id = scratch->call_arg.pub_id, .time_us = head->time_us,
+                                       .operation = event->operation};
     if (posting_content_lookup_to_call(facebook_read_content(evview), &call, &scratch->view_room)) {
         scratch->req_input.starts = 1u;
     }
