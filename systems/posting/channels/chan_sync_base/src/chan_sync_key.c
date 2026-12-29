@@ -3,7 +3,7 @@
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 #include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
-_Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "a key is held as the event says");
+_Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "held is held");
 
 static void hold_channel(chan_sync_channel *chan, chan_sync_key_hold why, uint32_t left_s) {
     chan->key_hold = why == CHAN_KEY_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY;

@@ -4,7 +4,7 @@
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
-_Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "a key is held as the event says");
+_Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "held is held");
 
 enum { STAFF_PLACE = POSTING_KEYS_TELEGRAM_BOT_STAFF - 1 };
 
