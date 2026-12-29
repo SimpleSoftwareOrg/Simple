@@ -642,7 +642,8 @@ nothing of the host's own code:
   compared with the file: system, kind, routed or not, the value, the size and the origin of a routed record. A run
   that the model says writes nothing must return `EVHOST_IDLE` with nothing written.
 - **The close.** `evhost_close` with a held slot writes groups with every slot ready until nothing is ready (at most
-  64); the model predicts each of them, and a close without a held slot writes nothing. Only an armed fault may end
+  64); the model predicts each of them, and a close without a held slot writes nothing. Every other close comes after an
+  `evhost_stop`, which changes none of this. Only an armed fault may end
   the groups early.
 - **The version.** One input in two gives digests, and each reopen takes one of three programs: the same one or
   another. At the end every number in the file is explained before it is used, and without digests every record
