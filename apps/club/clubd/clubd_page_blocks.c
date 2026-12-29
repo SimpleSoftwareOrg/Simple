@@ -1,3 +1,4 @@
+#include "apps/club/clubd/clubd_page_keys.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
 
 #include <stdbool.h>
@@ -18,6 +19,7 @@
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -174,6 +176,25 @@ static core_str_t blocks_thing_title(blocks_desk *desk, const pageaddress *addre
     return (core_str_t){0};
 }
 
+static const keystore *blocks_store(const blocks_desk *desk) {
+    return desk->facts.memory == NULL ? NULL : &desk->facts.memory->vault.store;
+}
+
+static bool blocks_keys(const blocks_desk *desk, const pageblocks_ask *ask, keycard_ask *keys) {
+    *keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
+    keys->show = keycard_shows(keys, KEYCARD_SHOW_WRONG) ? KEYCARD_SHOW_WRONG : KEYCARD_SHOW_FINE;
+    if (clubd_plan_shows_tonight(ask->address)) keys->show = KEYCARD_SHOW_NOW;
+    face_day_ask asker = blocks_asker(desk, ask);
+    asker.keys = keys;
+    return face_shows_keys(&asker) && keycard_shows(keys, keys->show);
+}
+
+static void blocks_plan_keys(const keycard_ask *keys, pageblocks_plan *plan) {
+    bool says[KEYCARD_SHOWS] = {false};
+    if (keys != NULL) says[keys->show] = true;
+    clubd_plan_keys(plan, says);
+}
+
 static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     if (address->path_count != 1) return;
     core_str_t title = blocks_thing_title(desk, address, ask);
@@ -193,8 +214,13 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
+    keycard_ask keys;
+    desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
+    const keycard_ask *shown = desk->facts.keys;
+    desk->facts.keys = NULL;
     if (found != PAGEBLOCKS_PAGE) return found;
+    blocks_plan_keys(shown, plan);
     if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
@@ -218,11 +244,8 @@ static bool blocks_posts_closed(const pageblocks_source *source) {
     return strcmp(source->look->read, "posting.waiting_count") == 0 && clubd_plan_page_off("posts");
 }
 
-static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
-    face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+static face_day_ask blocks_day_of(const blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source) {
     face_day_ask day = blocks_asker(desk, ask);
-    face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
-    uint64_t since = blocks_clock(desk);
     day.look = source->look;
     day.arguments = source->arguments;
     day.after = source->after;
@@ -230,6 +253,16 @@ static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask
     day.rows = source->rows;
     day.tonight_drawn = clubd_plan_shows_tonight(ask->address);
     day.may_press = clubd_page_press_on(CLUBD_PRESS_KNOWHOW) && !day.viewer;
+    return day;
+}
+
+static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
+    face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    face_day_ask day = blocks_day_of(desk, ask, source);
+    face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
+    uint64_t since = blocks_clock(desk);
+    const keycard_ask keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
+    day.keys = &keys;
     bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;

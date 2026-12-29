@@ -11,6 +11,7 @@ enum { STOPPED_WORDS_NO_YES = 1, STOPPED_WORDS_HANDED_OVER = 2 };
 
 typedef struct stopped_words_case {
     const uint8_t *post_id;
+    const char *key_step;
     uint32_t limit_s;
     change_held_why why;
     uint8_t channel;

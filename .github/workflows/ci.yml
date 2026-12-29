@@ -206,7 +206,7 @@ jobs:
             *) exit 1 ;;
           esac
           echo "unreached=$unreached" >> "$GITHUB_OUTPUT"
-          # Every test and fuzz job takes one of 43 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
+          # Every test and fuzz job takes one of 63 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
           # themselves, so no pull request stands in front of what is about to merge; every other run takes the rest (width.sh). A run's jobs
           # take their places one after the other, first the tests, then the fuzz jobs, from its run number times STEP: a step of about 0.62
           # of the places spreads the starts of any runs, however many jobs each has (docs/ci.md, "Runners").
@@ -229,7 +229,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || '0' }}
+      group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || matrix.place == 43 && '43' || matrix.place == 44 && '44' || matrix.place == 45 && '45' || matrix.place == 46 && '46' || matrix.place == 47 && '47' || matrix.place == 48 && '48' || matrix.place == 49 && '49' || matrix.place == 50 && '50' || matrix.place == 51 && '51' || matrix.place == 52 && '52' || matrix.place == 53 && '53' || matrix.place == 54 && '54' || matrix.place == 55 && '55' || matrix.place == 56 && '56' || matrix.place == 57 && '57' || matrix.place == 58 && '58' || matrix.place == 59 && '59' || matrix.place == 60 && '60' || matrix.place == 61 && '61' || matrix.place == 62 && '62' || '0' }}
       queue: max
     timeout-minutes: 45
     strategy:
@@ -337,7 +337,7 @@ jobs:
       actions: read
       pull-requests: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-3' || 'pr-checks-4' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-checks-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-checks-1' || 'prod-checks-2') || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
@@ -370,7 +370,7 @@ jobs:
       - name: Runner labels (only standard free hosted runners)
         if: env.TESTED != 'true'
         run: .github/ci/labels.sh
-      - name: Runner budget (at most 60 hosted jobs at once, from the workflow files; .github/runner-budget.sh)
+      - name: Runner budget (at most 90 hosted jobs at once, from the workflow files; .github/runner-budget.sh)
         if: env.TESTED != 'true'
         run: .github/runner-budget.sh
       - name: Deploy result lines (what each line of the VM's forced command means; .github/ci/deploy-result-test.sh)
@@ -470,7 +470,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-debt' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-checks-debt-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-checks-debt-1' || 'prod-checks-debt-2') || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
@@ -536,7 +536,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks-git' || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-3' || 'pr-checks-4' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-checks-git-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-checks-git-1' || 'prod-checks-git-2') || (endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '7')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
     timeout-minutes: 30
     env:
@@ -691,7 +691,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || '0' }}
+      group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || matrix.place == 43 && '43' || matrix.place == 44 && '44' || matrix.place == 45 && '45' || matrix.place == 46 && '46' || matrix.place == 47 && '47' || matrix.place == 48 && '48' || matrix.place == 49 && '49' || matrix.place == 50 && '50' || matrix.place == 51 && '51' || matrix.place == 52 && '52' || matrix.place == 53 && '53' || matrix.place == 54 && '54' || matrix.place == 55 && '55' || matrix.place == 56 && '56' || matrix.place == 57 && '57' || matrix.place == 58 && '58' || matrix.place == 59 && '59' || matrix.place == 60 && '60' || matrix.place == 61 && '61' || matrix.place == 62 && '62' || '0' }}
       queue: max
     timeout-minutes: 45
     strategy:
@@ -770,7 +770,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.promote.outputs.found != 'true' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-release' || 'pr-checks-0' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-1' || 'prod-release-2') || 'pr-checks-0' }}
       queue: max
     timeout-minutes: 30
     permissions:
@@ -825,7 +825,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.promote.outputs.found != 'true' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-release-twin' || 'pr-checks-1' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
       queue: max
     timeout-minutes: 30
     outputs:
@@ -853,7 +853,7 @@ jobs:
     if: ${{ !cancelled() && needs.release.result == 'success' && needs.release-twin.result == 'success' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-release-twin' || 'pr-checks-1' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
       queue: max
     timeout-minutes: 5
     steps:

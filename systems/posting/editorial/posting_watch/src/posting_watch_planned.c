@@ -70,7 +70,7 @@ static void planned_fill_answer(const posting_view_facts *facts, const posts_ent
 static bool planned_has_key_halt(const posting_alert_record *stop) {
     if (stop == NULL || stop->kind != POSTING_ALERT_CHANNEL_HALTED) return false;
     return stop->reason == POSTING_HALT_KEY_REFUSED || stop->reason == POSTING_HALT_NOT_CONFIGURED ||
-           stop->reason == POSTING_HALT_NO_RIGHT_TO_KEY;
+           posting_halt_ends_by_itself(stop->reason);
 }
 
 static bool planned_is_suppressed(const posting_view_facts *facts, const posts_entry *entry, uint8_t reason) {

@@ -35,7 +35,8 @@ Unsure is never sent again. A moved group is not followed either: the owner sets
 
 `channels.notice_ended` carries `stopped`. This module, `notices` and the alert `staff_bot` all go by that one byte.
 
-- The first message ended in any way but arrived. A lost answer counts: a person switches on again.
+- The first message ended in any way but arrived. A lost answer counts: a person switches on again. A key store that is locked or gives no
+  answer does not count: the message waits.
 - Any later message was answered from another chat, from a chat that is no private group, or with a new number, or the server gave no
   key: there is none, or it is the key of a bot that posts (`lib/drv/secrets` withholds it then).
 - Not when the owner switched off or changed the chat meanwhile: then nothing is left to stop.

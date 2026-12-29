@@ -91,6 +91,21 @@ static bool may_apply(notice_setup_run *run) {
     return true;
 }
 
+static bool take_set(notice_setup_run *run, const editorial_notices_set *event) {
+    static const ev_head head = {.len = EDITORIAL_NOTICES_SET_BYTES};
+    if (!notice_setup_emit_notices_set(run->out, event)) return false;
+    notices_state_on_notices_set(&run->scratch->after, &head, event);
+    return true;
+}
+
+static bool write_change(notice_setup_run *run, const editorial_notices_set *before, const editorial_notices_set *after) {
+    const notices_state *now = &run->scratch->after;
+    run->scratch->after = *run->facts.state;
+    if (!same_settings(before, after) && !take_set(run, after)) return false;
+    if (after->enabled != 0u || args_value(&run->reader, "enabled") == NULL || now->comes_back == NOTICES_STAYS_OFF) return true;
+    return take_set(run, after);
+}
+
 static void apply(notice_setup_run *run) {
     const editorial_notices_set before = notices_settings(run->facts.state);
     editorial_notices_set after = before;
@@ -106,7 +121,7 @@ static void apply(notice_setup_run *run) {
         return;
     }
     after.person = run->call->ticket.person;
-    if (!same_settings(&before, &after) && !notice_setup_emit_notices_set(run->out, &after)) return;
+    if (!write_change(run, &before, &after)) return;
     notice_setup_show(run, &after);
     finish(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_ALLOWED, NOTICE_SETUP_REASON_OK});
 }

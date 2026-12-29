@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
 static uint32_t number_for_channel(const posting_key_sources *sources, uint8_t channel) {
@@ -23,11 +24,16 @@ bool posting_key_look_from(const posting_key_sources *sources, uint32_t number, 
     if (look == NULL) return false;
     memset(look, 0, sizeof *look);
     if (posting_keys_rule(number) == NULL) return false;
+    look->late_limit_s = posting_missed_limit(sources->book->missed_limit_s);
     look->seen_utc = sources->keys->store.at_utc;
     look->store = chan_keys_store_of(sources->keys);
     look->held = chan_keys_held_of(sources->keys, number);
     for (uint8_t channel = 1u; channel <= CHANNELS_CHANNELS_MAX; channel++) {
         if (number_for_channel(sources, channel) == number) look_at_channel(sources, channel, look);
+    }
+    if (number == POSTING_KEYS_TELEGRAM_BOT_STAFF && sources->notices != NULL && notices_uses_its_key(sources->notices)) {
+        look->has_channel = 1u;
+        look->channel_on = 1u;
     }
     return true;
 }

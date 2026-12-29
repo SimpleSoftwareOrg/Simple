@@ -60,7 +60,7 @@ static void root_pages_link_left_out(const root_crew *crew, const root_pages_par
     } else {
         core_buf_put_u64(&line, part->place);
     }
-    root_line_put(&line, " is left out");
+    root_line_put(&line, part->needs_origin ? " is left out: it must be https:// and a host, with no path, ? or # after it" : " is left out");
     root_line_say(crew, &line, true);
 }
 

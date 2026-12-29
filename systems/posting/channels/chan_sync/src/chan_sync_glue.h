@@ -17,7 +17,8 @@ enum {
     CHAN_SYNC_SLOT_CHANNEL_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
     CHAN_SYNC_SLOT_PUB_FOLLOW = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
     CHAN_SYNC_SLOT_MISSED_LIMIT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
-    CHAN_SYNC_SLOT_FOLLOW_ALERT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5
+    CHAN_SYNC_SLOT_FOLLOW_ALERT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
+    CHAN_SYNC_SLOT_ACCOUNT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6
 };
 
 typedef struct chan_sync_after {
@@ -68,6 +69,7 @@ __attribute__((warn_unused_result)) bool chan_sync_emit_refused(ev_out *out, con
 void chan_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void chan_sync_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out);
 void chan_sync_on_picture_said(const ev_view *view, const ev_head *head, const channels_picture_said *event, ev_out *out);
+void chan_sync_book_on_account(chan_sync_book *book, const ev_head *head, const editorial_channel_account *event);
 void chan_sync_book_on_store_seen(chan_sync_book *book, const ev_head *head, const channels_store_seen *event);
 void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event);
 void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event);

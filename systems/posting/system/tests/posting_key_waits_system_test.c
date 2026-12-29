@@ -10,7 +10,7 @@ static const char ONLINE[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\
 
 static void waits_store(ctest_t *test, uint8_t state, uint32_t version) {
     channels_store_seen seen = {.at_utc = WAITS_DUE, .state = state};
-    if (state == CHANNELS_STORE_OPEN) seen.held[0] = CHANNELS_STORE_KEY_THERE;
+    if (state == CHANNELS_STORE_OPEN) seen.held[0] = seen.held[1] = CHANNELS_STORE_KEY_THERE;
     seen.version[0] = version;
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_STORE_SEEN, &seen, sizeof seen), EVSTEP_DONE);
 }
@@ -99,6 +99,19 @@ static void t_after_a_day_a_person_is_asked(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=post_missed"));
 }
 
+static void t_a_missing_key_is_told_with_the_way_on(ctest_t *test) {
+    channels_store_seen seen = {.at_utc = WAITS_DUE, .state = CHANNELS_STORE_OPEN, .held = {CHANNELS_STORE_KEY_THERE, CHANNELS_STORE_KEY_MISSING}};
+    waits_due(test);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_STORE_SEEN, &seen, sizeof seen), EVSTEP_DONE);
+    waits_driver(test, DRIVER_NO_SECRET);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("its key is missing in the key store"));
+    CHECK(test, approval_kit_says("add the key in the key store; then the channel goes on by itself"));
+    approval_kit_restart(test);
+    waits_store_opens(test, 1u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0"));
+    waits_goes_out_once(test, 1u);
+}
+
 static void t_a_refused_right_is_told_once_in_its_own_words(ctest_t *test) {
     channels_store_seen seen = {.at_utc = WAITS_DUE, .state = CHANNELS_STORE_OPEN, .held = {CHANNELS_STORE_KEY_THERE, CHANNELS_STORE_KEY_REFUSED}};
     waits_due(test);
@@ -116,6 +129,7 @@ static void t_a_refused_right_is_told_once_in_its_own_words(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_key_waits_system",
+            {"a_missing_key_is_told_with_the_way_on", t_a_missing_key_is_told_with_the_way_on},
             {"a_refused_right_is_told_once_in_its_own_words", t_a_refused_right_is_told_once_in_its_own_words},
             {"a_locked_store_keeps_the_post_and_the_page_says_why", t_a_locked_store_keeps_the_post_and_the_page_says_why},
             {"a_silent_store_is_named_and_a_new_key_changes_nothing_else", t_a_silent_store_is_named_and_a_new_key_changes_nothing_else},

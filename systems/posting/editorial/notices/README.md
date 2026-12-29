@@ -38,8 +38,8 @@ A deadline is near when it is ahead and before the next daily message plus 6 hou
 
 After switching on, and after every change of the chat, one message goes out that says nothing about the club: `Simple will write
 here from now on. If this is not your staff group, switch it off.` It keeps the quiet hours, needs no open alert and goes once.
-Only when it arrived in a private group do the messages about alerts begin. With any other end (`stopped` in
-`channels.notice_ended`) the messages are off, the alert `staff_bot` is open, and a person switches on again. Another chat has
+Only when it arrived in a private group do the messages about alerts begin. With any other end but a key store that is locked or gives no
+answer (`stopped` in `channels.notice_ended`) the messages are off, the alert `staff_bot` is open, and a person switches on again. Another chat has
 been told nothing, so the book is empty for it.
 
 ## What was told
@@ -91,3 +91,12 @@ and over.
 `notice_words_line_test` covers titles, grouping, counts and the length limit. `notices_choose_test` goes over every kind,
 `notices_first_test` over the first message, `notices_send_test` over storms, limits and a restart, `notices_end_test` over every
 end of a message, `notices_time_test` over quiet hours and both clock changes.
+
+## When the key of the staff bot comes back
+
+A message without a key ends as not sent and switches the messages off. If that was the only reason, `channels.store_seen` with the key there
+again, or with a newer version of it, switches them on with the same settings (`editorial.notices_set`, person 0: nobody did it), and the
+first message goes out again. A person who says `enabled`, true or false, or names another group ends the waiting; a change of the times
+alone does not. An event that changes nothing while the messages wait is that person's off. Another reason stays off.
+
+A store that is locked or gives no answer switches nothing off: the message, the first one too, goes when the store is open again.

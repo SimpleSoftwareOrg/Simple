@@ -1,5 +1,6 @@
 #include "apps/club/face/pages.h"
 
+#include "apps/club/face/keycard/keycard.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/approval/approval.h"
 #include "apps/club/face/mine/mine.h"
@@ -20,7 +21,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 30, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 31, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -49,6 +50,8 @@ static const screendoc_argument pages_product_asks[] = {{.name = "product", .lea
 static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 2, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 static const screendoc_argument pages_posts_asks[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+static const screendoc_argument pages_keys_asks[] = {
+    {.name = "show", .least = KEYCARD_SHOW_WRONG, .most = KEYCARD_SHOW_NOW, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
 static const screendoc_read pages_reads[PAGES_READS] = {
@@ -66,6 +69,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "posting.not_sent_posts", .table = &posting_sheets_not_sent_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_posts", .table = &posting_sheets_waiting_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_count", .table = &posting_waiting_count_table, .says = "text"},
+    {.name = "posting.key_store", .table = &keycard_table, .says = "title", .arguments = pages_keys_asks, .argument_count = 1},
     {.name = "posting.planned_posts", .table = &posting_sheets_planned_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.one_post", .table = &posting_sheets_post_table, .says = "title", .arguments = pages_post_asks, .argument_count = 1},
     {.name = "posting.one_yes", .table = &yes_sheet_table, .says = "yes_words", .arguments = pages_post_asks, .argument_count = 1},
@@ -92,7 +96,7 @@ static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {
     {.name = "thing", .kind = SCREENDOC_ARGUMENT_PICK},
 };
 
-static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site"};
+static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site", "store", "key_1", "key_2", "key_3"};
 
 const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .read_count = PAGES_READS,
                                         .parameter_count = PAGES_PARAMETERS, .link_count = PAGES_LINKS, .moves = true};

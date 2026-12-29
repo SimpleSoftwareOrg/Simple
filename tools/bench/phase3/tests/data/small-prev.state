@@ -96,14 +96,14 @@ state posting editorial.schedule f2d7d5a6b8e7941a
 state posting editorial.rules 704246a744b99d7c
 state posting editorial.drafting 9b195d9934a5b71e
 state posting editorial.posting_access 57ad9ed0b75c4a91
-state posting editorial.posting_alerts 3290417b9728968e
+state posting editorial.posting_alerts dcf7e0dae1ec5f01
 state posting editorial.setup_owners 31ba956a56c04294
 state posting editorial.pub_marks 546955bc34f3779a
 state posting editorial.pub_follow b0700ff143bba0d9
 state posting editorial.week_batch fe0a87de3d96b843
 state posting editorial.posting_view_messages 374708fff7719dd5
 state posting editorial.notices ddb779dfeaae9aba
-state posting channels.sync b66254dcd05db9c0
+state posting channels.sync 5d49a0b3f3f99f7d
 state posting channels.watch 31be58ae6f4a09df
 state posting outcall.calls 38736be1108e40fc
 state posting outcall.blobs f5411ec7e51e4615

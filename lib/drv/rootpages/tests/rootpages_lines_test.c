@@ -177,6 +177,14 @@ static void t_a_bad_link_leaves_the_others(ctest_t *test) {
     CHECK_EQ_U64(test, split("keys=https://a.example,staff=https://b.example"), 1);
 }
 
+static void t_the_store_is_only_a_host(ctest_t *test) {
+    static const char *const wrong[] = {"store=https://keys.example/", "store=https://keys.example/ui", "store=https://keys.example?a=1",
+                                        "store=https://keys.example#top", "store:owner=https://keys.example/ui"};
+    CHECK(test, link_good("store=https://keys.example") && link_good("store=https://keys.example:8443"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !link_good(wrong[index]) && parts[0].needs_origin);
+    CHECK(test, !link_good("site=http://d.example/ui") && !parts[0].needs_origin);
+}
+
 static void t_a_link_holds_no_blank_and_no_quote(ctest_t *test) {
     static const char *const wrong[] = {"site=https://d.example/a b", "site=https://d.example/\"", "site=https://d.example/'",
                                         "site=https://d.example/`", "site=https://d.example/\\", "site=https://d.example/\x7f",
@@ -270,6 +278,7 @@ CTEST_SUITE("rootpages_lines",
             {"a_server_without_a_sign_in_has_no_page", t_a_server_without_a_sign_in_has_no_page},
             {"the_four_link_names_are_known", t_the_four_link_names_are_known},
             {"a_bad_link_leaves_the_others", t_a_bad_link_leaves_the_others},
+            {"the_store_is_only_a_host", t_the_store_is_only_a_host},
             {"a_link_holds_no_blank_and_no_quote", t_a_link_holds_no_blank_and_no_quote},
             {"a_link_names_nobody_before_its_host", t_a_link_names_nobody_before_its_host},
             {"a_link_has_200_bytes_at_most", t_a_link_has_200_bytes_at_most},
