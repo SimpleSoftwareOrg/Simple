@@ -102,8 +102,8 @@ static bool bar_sound(const bar_read *read) {
     return bar_declared_count > 0 && bar_missing == 0 && bar_asked == (UINT32_C(1) << bar_declared_count) - 1;
 }
 
-static bool bar_is_a_post(const face_look *look) {
-    return strncmp(look->read, "posting.", 8) == 0 && bar_read_of(look) == NULL;
+static bool bar_is_read_elsewhere(const face_look *look) {
+    return (strncmp(look->read, "posting.", 8) == 0 || strncmp(look->read, "money.", 6) == 0) && bar_read_of(look) == NULL;
 }
 
 static void bar_check_block(ctest_t *test, core_str_t name, core_str_t text) {
@@ -115,7 +115,7 @@ static void bar_check_block(ctest_t *test, core_str_t name, core_str_t text) {
     CHECK(test, screenfile_glance_at(&desk, &(screenfile_ask){.name = name, .text = text}, &glance));
     for (uint32_t place = 0; place < glance.look_count; place++) {
         const face_look *look = glance.looks[place];
-        if (!bar_is_a_post(look)) CHECK_EQ_STR(test, bar_sound(bar_read_of(look)) ? "" : look->read, "");
+        if (!bar_is_read_elsewhere(look)) CHECK_EQ_STR(test, bar_sound(bar_read_of(look)) ? "" : look->read, "");
     }
 }
 

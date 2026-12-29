@@ -183,6 +183,7 @@ c_library(
     srcs = ["tests/face_day_kit.c"],
     headers = ["tests/face_day_kit.h"],
     deps = [
+        ":bar_words",
         ":collect_day",
         ":day_words",
         ":money_stage",

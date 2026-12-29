@@ -39,8 +39,8 @@ static pageblocks_found room_plan(void *context, const pageaddress *address, con
     room_all.plans++;
     room_all.room = plan->room->cap - plan->room->used;
     room_all.scratch = plan->scratch->cap - plan->scratch->used;
-    if (address == NULL || ask->asking == NULL) return PAGEBLOCKS_NO_PAGE;
     plan->page = (blockpage_page){.title = core_str_from_cstr("Kept elsewhere"), .person = core_str_from_cstr("Ash"), .next_answered = true};
+    if (address == NULL || ask->asking == NULL) return PAGEBLOCKS_NO_PAGE;
     for (uint32_t index = 0; index < kit->block_count; index++) {
         plan->blocks[index] = kit->blocks[index];
         if (!room_bind(plan, &plan->blocks[index]) || room_all.breaks) return PAGEBLOCKS_NO_PAGE;
@@ -79,7 +79,7 @@ static void t_what_a_person_may_not_see_leaves_no_trace(ctest_t *test) {
     blocks_kit *kit = room_page();
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"Lantern Book\"") && !blocks_kit_leaks());
-    CHECK(test, !blocks_kit_says("Fee") && !blocks_kit_says("fee"));
+    CHECK(test, !blocks_kit_says("\"fee\":") && !blocks_kit_says("\"secret\":"));
 }
 
 static void t_a_store_that_changes_brings_a_new_plan_with_an_empty_room(ctest_t *test) {

@@ -26,8 +26,8 @@ static void page_addresses_an_article_has_up_to_three_numbers(ctest_t *test) {
 }
 
 static void page_addresses_a_thing_has_one_page(ctest_t *test) {
-    const pageaddress_row *rows = clubd_plan_rules.addresses;
     CHECK(test, clubd_plan_fresh(NULL));
+    const pageaddress_row *rows = clubd_plan_rules.addresses;
     for (uint32_t index = 0; index < clubd_plan_rules.address_count; index++) {
         for (uint32_t other = 0; other < index && rows[index].thing[0] != '\0'; other++) {
             CHECK(test, strcmp(rows[other].thing, rows[index].thing) != 0);
