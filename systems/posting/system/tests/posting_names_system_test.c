@@ -28,6 +28,23 @@ static void t_a_night_that_is_not_named_is_not_followed(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
 }
 
+static void t_a_text_that_names_a_night_nobody_follows_is_asked_about(ctest_t *test) {
+    static const char ASKED[] = "The text speaks of Sunday, 14 February 2027. Name that night with `events`, or nobody is told when it changes.\n";
+    char more[160];
+    posting_names_kit_start_bare(test);
+    CHECK(test, !approval_kit_says("The text speaks of"));
+    CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Party on 14.02\""));
+    CHECK(test, approval_kit_says(ASKED));
+    CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("The text speaks of Sunday, 14 February 2027."));
+    CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Party\\ton 14.02\""));
+    CHECK(test, approval_kit_says(ASKED));
+    CHECK(test, approval_kit_says("changes.\nchanged: 1 tab became a space.\nThe text as stored:\nParty on 14.02"));
+    (void)snprintf(more, sizeof more, ",\"text\":\"Party on 14.02\"%s", posting_names_kit_events());
+    CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_EDIT, more));
+    CHECK(test, !approval_kit_says("The text speaks of"));
+}
+
 static void t_a_hidden_night_has_to_leave_the_list(ctest_t *test) {
     posting_names_kit_start_named(test);
     approval_kit_event(test, POSTING_NAMES_FAR, POSTING_NAMES_HIDDEN);
@@ -138,6 +155,7 @@ static void t_a_post_of_an_event_takes_no_list(ctest_t *test) {
 
 CTEST_SUITE("posting_names_system", {"a_named_night_that_moves_takes_the_yes", t_a_named_night_that_moves_takes_the_yes},
             {"a_night_that_is_not_named_is_not_followed", t_a_night_that_is_not_named_is_not_followed},
+            {"a_text_that_names_a_night_nobody_follows_is_asked_about", t_a_text_that_names_a_night_nobody_follows_is_asked_about},
             {"a_hidden_night_has_to_leave_the_list", t_a_hidden_night_has_to_leave_the_list},
             {"a_removed_night_has_to_leave_the_list", t_a_removed_night_has_to_leave_the_list},
             {"a_correction_online_asks_the_same", t_a_correction_online_asks_the_same},

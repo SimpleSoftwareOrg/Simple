@@ -79,9 +79,22 @@ static void t_three_days_are_written_out(ctest_t *test) {
                  " Name those nights with `events`, or nobody is told when they change.");
 }
 
+static void t_a_text_with_too_many_days_says_so(ctest_t *test) {
+    memset(&unnamed_test_week, 0, sizeof unnamed_test_week);
+    CHECK_EQ_STR(test, unnamed_test_said("20.12, 21.12, 22.12, 23.12, 24.12, 25.12, 26.12, 27.12, 31.12", 0u),
+                 "The text speaks of Sunday, 20 December 2026. Name that night with `events`, or nobody is told when it changes."
+                 " The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.");
+    CHECK_EQ_STR(test, unnamed_test_said("19.12.2026, 21.12, 22.12, 23.12, 24.12, 25.12, 26.12, 27.12, 31.12", 0u),
+                 "The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.");
+    CHECK_EQ_STR(test, unnamed_test_said("Open on 27, 28, 29, 30 and 31 December", 0u),
+                 "The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.");
+    CHECK_EQ_STR(test, unnamed_test_said("19.12.2026, 21.12, 22.12, 23.12, 24.12, 25.12, 26.12, 27.12", 0u), "");
+}
+
 CTEST_SUITE("unnamed_days",
             {"a_day_outside_the_seven_days_is_asked_about", t_a_day_outside_the_seven_days_is_asked_about},
             {"a_named_night_covers_its_days", t_a_named_night_covers_its_days},
             {"the_day_is_that_of_the_venue", t_the_day_is_that_of_the_venue},
             {"a_night_the_book_does_not_hold_stops_the_question", t_a_night_the_book_does_not_hold_stops_the_question},
-            {"three_days_are_written_out", t_three_days_are_written_out})
+            {"three_days_are_written_out", t_three_days_are_written_out},
+            {"a_text_with_too_many_days_says_so", t_a_text_with_too_many_days_says_so})

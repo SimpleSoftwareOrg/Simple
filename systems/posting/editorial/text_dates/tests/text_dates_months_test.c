@@ -117,9 +117,25 @@ static void text_dates_months_test_short(ctest_t *test) {
                                  sizeof TEXT_DATES_MONTHS_SHORT / sizeof TEXT_DATES_MONTHS_SHORT[0]);
 }
 
+static void text_dates_months_test_long_row(ctest_t *test) {
+    text_dates_ask ask = {.text = core_str_from_cstr("1, 2, 3, 4, 5 January"), .near_day = 20635};
+    text_dates_find(&ask, &text_dates_months_out);
+    CHECK_EQ_U64(test, text_dates_months_out.count, 0u);
+    CHECK_EQ_U64(test, text_dates_months_out.is_cut, 1u);
+    ask.text = core_str_from_cstr("1, 2, 3, 4, 5, 6 January and 7 January");
+    text_dates_find(&ask, &text_dates_months_out);
+    CHECK_EQ_U64(test, text_dates_months_out.count, 1u);
+    CHECK_EQ_U64(test, text_dates_months_out.is_cut, 1u);
+    ask.text = core_str_from_cstr("1, 2, 3, 4 January, tables 1, 2, 3, 4, 5 and 6");
+    text_dates_find(&ask, &text_dates_months_out);
+    CHECK_EQ_U64(test, text_dates_months_out.count, 4u);
+    CHECK_EQ_U64(test, text_dates_months_out.is_cut, 0u);
+}
+
 CTEST_SUITE(
     "text_dates_months",
     {"rule_2_months_english", text_dates_months_test_english},
     {"rule_2_months_bulgarian", text_dates_months_test_bulgarian},
-    {"rule_2_short_months", text_dates_months_test_short}
+    {"rule_2_short_months", text_dates_months_test_short},
+    {"rule_3_a_row_of_five_days_is_cut", text_dates_months_test_long_row}
 )
