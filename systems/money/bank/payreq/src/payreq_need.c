@@ -58,14 +58,14 @@ void payreq_post_step(const ev_view *view, const ev_head *head, const payreq_rai
     if (world.raises == NULL) return;
     wake_s = world.raises->wake_s;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_step(out, BANK_CLOCK_WAKE, payreq_need(&world, head->time_us), wake_s);
+    clockwake_after_step(out, BANK_CLOCK_WAKE, payreq_need(&world, head->time_us), wake_s);
 }
 
 void payreq_post_lifted(const ev_view *view, ev_out *out) {
     const payreq_raises *raises = payreq_read_raises(view);
     clockwake_need lifted = {.seconds = 1, .data_time = false};
     if (raises == NULL) return;
-    (void)clockwake_after_step(out, BANK_CLOCK_WAKE, lifted, raises->wake_s);
+    clockwake_after_step(out, BANK_CLOCK_WAKE, lifted, raises->wake_s);
 }
 
 void payreq_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -80,14 +80,14 @@ void payreq_on_tick(const ev_view *view, const ev_head *head, const clock_tick *
     }
     if (world.raises == NULL) return;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_tick(out, BANK_CLOCK_WAKE, payreq_need(&world, head->time_us), event);
+    clockwake_after_tick(out, BANK_CLOCK_WAKE, payreq_need(&world, head->time_us), event);
 }
 
 void payreq_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     payreq_world world = payreq_world_of(view);
     (void)event;
     if (world.raises == NULL) return;
-    (void)clockwake_after_start(out, BANK_CLOCK_WAKE, payreq_need(&world, head->time_us));
+    clockwake_after_start(out, BANK_CLOCK_WAKE, payreq_need(&world, head->time_us));
 }
 
 void payreq_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out) {

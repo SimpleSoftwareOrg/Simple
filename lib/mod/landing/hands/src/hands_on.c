@@ -185,12 +185,12 @@ void hands_on_clock_tick(const ev_view *view, const ev_head *head, const clock_t
     hands_desk_on_clock_tick(step.after, head, event);
     end_some(&step, event->at_s);
     for (uint32_t count = 0; count < HANDS_STARTS_MOST; count++) hands_start_next(&step, 0);
-    (void)clockwake_after_tick(out, ev_view_kind(view, HANDS_BIND_CLOCK_WAKE), hands_need(step.after, head->time_us), event);
+    clockwake_after_tick(out, ev_view_kind(view, HANDS_BIND_CLOCK_WAKE), hands_need(step.after, head->time_us), event);
 }
 
 void hands_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     hands_step step;
     if (!hands_begin(&step, view, head, out)) return;
     hands_desk_on_started(step.after, head, event);
-    (void)clockwake_after_start(out, ev_view_kind(view, HANDS_BIND_CLOCK_WAKE), hands_need(step.after, head->time_us));
+    clockwake_after_start(out, ev_view_kind(view, HANDS_BIND_CLOCK_WAKE), hands_need(step.after, head->time_us));
 }

@@ -44,6 +44,36 @@ talks_part() {
   [ "$(cat talks.out)" = "$(printf '1\n2\n3\n4')" ] || fail "the lines did not come through"
 }
 unread_part() { runs unread 4 5 none.stat 'sleep 6; exit 4'; }
+kept_part() {
+  local code=0 begun=$SECONDS spent
+  idle kept.stat
+  bash factory-life 300 kept.stat bash -c 'echo said; sleep 50 & echo $! > kept.pid; exit 3' > kept.out 2> kept.err || code=$?
+  spent=$((SECONDS - begun))
+  [ ! -e kept.pid ] || kill "$(cat kept.pid)" 2> /dev/null || true
+  [ "$code" = 3 ] || fail "kept ended with $code, not with 3"
+  [ "$spent" -ge 3 ] || fail "kept ended after $spent s, before 3 s"
+  [ "$spent" -lt 20 ] || fail "kept ended after $spent s, not long before 50 s"
+  [ "$(cat kept.out)" = said ] || fail "what the agent said before keeping output is lost"
+  [ "$(wc -l < kept.err)" = 1 ] || fail "kept did not write one line on error output"
+  grep -q 'held' kept.err || fail "kept did not name why reading stopped: $(cat kept.err)"
+}
+writes_part() {
+  local code=0 begun=$SECONDS
+  idle writes.stat
+  bash factory-life 300 writes.stat bash -c 'echo 0; (for turn in 1 2 3 4; do sleep 1.3; echo "$turn"; done) & exit 3' > writes.out 2> writes.err || code=$?
+  [ "$code" = 3 ] || fail "writes ended with $code, not with 3"
+  [ "$((SECONDS - begun))" -ge 5 ] || fail "writes ended after $((SECONDS - begun)) s, before 5 s"
+  [ "$(cat writes.out)" = "$(printf '0\n1\n2\n3\n4')" ] || fail "the child lines did not all come through"
+  [ ! -s writes.err ] || fail "writes wrote to error output: $(cat writes.err)"
+}
+own77_part() {
+  local code=0
+  idle own77.stat
+  bash factory-life 300 own77.stat bash -c 'exit 77' > own77.out 2> own77.err || code=$?
+  [ "$code" = 1 ] || fail "own77 ended with $code, not with 1"
+  [ "$(wc -l < own77.err)" = 1 ] || fail "own77 did not write one line on error output"
+  grep -q '77' own77.err || fail "own77 did not name 77 on error output: $(cat own77.err)"
+}
 codes_part() {
   idle codes.stat
   runs plain 0 0 codes.stat 'exit 0'
@@ -69,7 +99,8 @@ case "$1" in
   ends) (together silent anew) || code=1 ;;
   goes_on) (together works talks unread) || code=1 ;;
   codes) (codes_part) || code=1 ;;
+  after) (together kept writes own77) || code=1 ;;
   *) fail "no part $1" ;;
 esac
-rm -f ./*.stat ./*.stat.new ./*.out
+rm -f ./*.stat ./*.stat.new ./*.out ./*.err ./*.pid
 exit "$code"

@@ -146,6 +146,6 @@ void intake_want_trials(const intake_step *step) {
 
 void intake_wake_later(const intake_step *step) {
     const intake_book *before = intake_read_book(step->view);
-    (void)clockwake_after_step(step->out, ev_view_kind(step->view, INTAKE_BIND_CLOCK_WAKE), intake_need(step->after, step->head->time_us),
+    clockwake_after_step(step->out, ev_view_kind(step->view, INTAKE_BIND_CLOCK_WAKE), intake_need(step->after, step->head->time_us),
                                before == NULL ? 0 : before->wake_s);
 }

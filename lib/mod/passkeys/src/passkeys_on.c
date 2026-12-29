@@ -46,7 +46,7 @@ void passkeys_on_opened(const ev_view *view, const ev_head *head, const passkeys
         if (!say_ended(out, event->session, PASSKEYS_KEY_GONE)) return;
         passkeys_drop_session(after, event->session);
     }
-    (void)clockwake_after_step(out, PASSKEYS_SLOT_WAKE, passkeys_need(after, head->time_us), clock->wake_s);
+    clockwake_after_step(out, PASSKEYS_SLOT_WAKE, passkeys_need(after, head->time_us), clock->wake_s);
 }
 
 static bool end_all_of(const passkeys_sessions *sessions, uint32_t person, ev_out *out) {
@@ -89,5 +89,5 @@ void passkeys_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     passkeys_sessions *after = copy_of_sessions(view, out);
     if (after == NULL) return;
     if (ev_time_known(head)) end_late(after, head->time_us, out);
-    (void)clockwake_after_tick(out, PASSKEYS_SLOT_WAKE, passkeys_need(after, head->time_us), event);
+    clockwake_after_tick(out, PASSKEYS_SLOT_WAKE, passkeys_need(after, head->time_us), event);
 }

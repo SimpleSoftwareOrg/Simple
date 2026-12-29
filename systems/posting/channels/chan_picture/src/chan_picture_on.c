@@ -41,7 +41,7 @@ void chan_picture_on_wanted(const ev_view *view, const ev_head *head, const chan
     (void)head;
     (void)event;
     if (state == NULL) return;
-    (void)clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1}, state->wake_s);
+    clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1}, state->wake_s);
 }
 
 static bool picture_is_out(const chan_picture_state *state, int64_t now_us) {
@@ -98,7 +98,7 @@ void chan_picture_on_tick(const ev_view *view, const ev_head *head, const clock_
     if (slot == CHANNELS_CHANNELS_MAX) return;
     picture_start(view, state, slot, out);
     if (chan_picture_has_waiting(state, slot)) need.seconds = 1;
-    (void)clockwake_after_tick(out, CHANNELS_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, CHANNELS_CLOCK_WAKE, need, event);
 }
 
 static uint8_t picture_said_of(const outcall_done *done) {
@@ -124,5 +124,5 @@ void chan_picture_on_done(const ev_view *view, const ev_head *head, const outcal
         chan_picture_emit_said(out, &said);
     }
     if (!has_next && !chan_picture_has_waiting(state, slot)) return;
-    (void)clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1}, state->wake_s);
+    clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1}, state->wake_s);
 }

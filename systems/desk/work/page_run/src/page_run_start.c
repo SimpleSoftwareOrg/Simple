@@ -86,7 +86,7 @@ static void page_run_begin(const ev_view *view, const page_run_state *state, con
     page_run_say_started(&who, event, out);
     page_run_carry_out(&who, &next, out);
     if (page_run_wants_wake(&next)) {
-        (void)clockwake_after_step(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
+        clockwake_after_step(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
     }
 }
 

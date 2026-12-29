@@ -191,12 +191,12 @@ void order_on_clock_tick(const ev_view *view, const ev_head *head, const clock_t
     for (uint32_t index = 0; index < ORDER_PROJECTS && done < ORDER_STEP_MANY; index++) {
         if (step.after->lines[index].project != 0 && do_next(&step, &step.after->lines[index])) done++;
     }
-    (void)clockwake_after_tick(out, ev_view_kind(view, ORDER_BIND_CLOCK_WAKE), order_need(&step.seen), event);
+    clockwake_after_tick(out, ev_view_kind(view, ORDER_BIND_CLOCK_WAKE), order_need(&step.seen), event);
 }
 
 void order_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     order_step step;
     if (!order_begin(&step, view, head, out)) return;
     order_book_on_started(step.after, head, event);
-    (void)clockwake_after_start(out, ev_view_kind(view, ORDER_BIND_CLOCK_WAKE), order_need(&step.seen));
+    clockwake_after_start(out, ev_view_kind(view, ORDER_BIND_CLOCK_WAKE), order_need(&step.seen));
 }

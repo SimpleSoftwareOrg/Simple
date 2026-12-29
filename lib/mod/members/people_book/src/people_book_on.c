@@ -47,7 +47,7 @@ void people_book_on_owners_set(const ev_view *view, const ev_head *head, const p
     people_book_run_on_owners_set(&run, head, event, tail);
     run.told = people_tell(own.lists.members, &owners, &run, out);
     open = (people_open){own.lists.members, own.lists.invites, own.agreed, &run};
-    (void)clockwake_after_step(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), run.wake_s);
+    clockwake_after_step(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), run.wake_s);
 }
 
 static bool touch_was_agreed(const desk *own, const people_owner_accepted *event) {
@@ -148,7 +148,7 @@ static bool end_replaced(const people_invites *invites, const people_invite_made
 
 static void ask_for_clock(const desk *own, const ev_head *head, ev_out *out) {
     people_open open = {own->lists.members, &own->room->invites, &own->room->agreed, own->run};
-    (void)clockwake_after_step(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), own->run->wake_s);
+    clockwake_after_step(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), own->run->wake_s);
 }
 
 void people_book_on_invite_made(const ev_view *view, const ev_head *head, const people_invite_made *event, ev_out *out) {
@@ -241,5 +241,5 @@ void people_book_on_tick(const ev_view *view, const ev_head *head, const clock_t
     if (run.heard != 0u) (void)people_do_one(&own.lists, &own.room->agreed, head, out);
     people_book_agreed_on_tick(&own.room->agreed, head, event);
     open = (people_open){own.lists.members, &own.room->invites, &own.room->agreed, &run};
-    (void)clockwake_after_tick(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), event);
+    clockwake_after_tick(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), event);
 }

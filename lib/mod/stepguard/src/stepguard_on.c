@@ -45,7 +45,7 @@ void stepguard_on_tick(const ev_view *view, const ev_head *head, const clock_tic
     stepguard_counts_on_tick(counts, head, event);
     report_many(view, rule, counts, out);
     report_quiet(view, counts, out);
-    (void)clockwake_after_tick(out, STEPGUARD_SLOT_WAKE, look, event);
+    clockwake_after_tick(out, STEPGUARD_SLOT_WAKE, look, event);
 }
 
 void stepguard_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -55,5 +55,5 @@ void stepguard_on_started(const ev_view *view, const ev_head *head, const ev_sta
     (void)event;
     if (rule == NULL || counts == NULL) return;
     report_many(view, rule, counts, out);
-    (void)clockwake_after_start(out, STEPGUARD_SLOT_WAKE, look);
+    clockwake_after_start(out, STEPGUARD_SLOT_WAKE, look);
 }

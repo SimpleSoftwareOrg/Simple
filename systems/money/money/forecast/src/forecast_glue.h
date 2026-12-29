@@ -20,11 +20,11 @@ __attribute__((warn_unused_result)) const forecast_nights *forecast_read_nights(
 
 __attribute__((warn_unused_result)) bool forecast_emit_money_forecast_set(ev_out *out, const money_forecast_set *event);
 __attribute__((warn_unused_result)) bool forecast_emit_money_forecast_rejected(ev_out *out, const money_forecast_rejected *event);
-__attribute__((warn_unused_result)) bool forecast_emit_money_answered_money(ev_out *out, const money_answered_money *event);
+__attribute__((warn_unused_result)) unsigned char *forecast_emit_money_answered_money(ev_out *out, const money_answered_money *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool forecast_emit_set(ev_out *out, const forecast_record *record);
 __attribute__((warn_unused_result)) bool forecast_emit_rejected(ev_out *out, int32_t night, uint8_t reason);
-__attribute__((warn_unused_result)) bool forecast_emit_answered(ev_out *out, const call_request *call, const forecast_result *result);
+void forecast_answer(ev_out *out, const call_request *call, const forecast_result *result);
 
 void forecast_on_put(const ev_view *view, const ev_head *head, const money_forecast_put *event, ev_out *out);
 void forecast_nights_on_set(forecast_nights *nights, const ev_head *head, const money_forecast_set *event);

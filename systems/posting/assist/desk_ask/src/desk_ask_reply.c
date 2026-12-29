@@ -189,5 +189,5 @@ void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc) {
     if (left > CLOCKWAKE_DATA_MAX_S) left = CLOCKWAKE_DATA_MAX_S;
     (void)desk_ask_narrow_u32((size_t)left, &secs);
     need = (clockwake_need){.seconds = secs, .data_time = true};
-    (void)clockwake_after_step(run->out, ASSIST_CLOCK_WAKE, need, run->facts.state->wake_s);
+    clockwake_after_step(run->out, ASSIST_CLOCK_WAKE, need, run->facts.state->wake_s);
 }

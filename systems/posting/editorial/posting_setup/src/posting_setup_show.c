@@ -10,7 +10,7 @@ static const char *const SHOW_KEYS[1] = {"section"};
 void posting_setup_do_show(posting_setup_run *run) {
     args_keys keys = {.names = SHOW_KEYS, .count = 1u};
     editorial_setup_show_wanted req = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_setup_parse_section(run->reader, &req.section) || args_failing(run->reader)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: section must be all, channels, routes, rules, limits, or access.\n");

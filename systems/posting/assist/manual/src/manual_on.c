@@ -9,7 +9,7 @@ void manual_on_pub_due(const ev_view *view, const ev_head *head, const editorial
     clockwake_need need = {.seconds = 1u, .data_time = false};
     (void)head;
     if (state == NULL || event->mode != EDITORIAL_MODE_MANUAL) return;
-    (void)clockwake_after_step(out, ASSIST_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, ASSIST_CLOCK_WAKE, need, state->wake_s);
 }
 
 static uint32_t find_pending_due(const manual_state *state) {
@@ -76,5 +76,5 @@ void manual_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
         open_pending_due(content, state, idx, out);
         if (state->pending_count > 1u) need.seconds = 1u;
     }
-    (void)clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
 }

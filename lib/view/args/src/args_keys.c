@@ -27,23 +27,27 @@ static void refuse_key(args_reader *reader, const args_keys *keys, core_str_t pr
     args_put_cstr(reader->text, keys->after);
 }
 
-bool args_known_in(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix) {
+static void judge_keys(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix) {
     size_t members = json_len(object);
     if (!args_can_read(reader) || keys == NULL) {
         (void)args_refuse(reader, NULL);
-        return false;
+        return;
     }
-    if (json_type(object) != JSON_OBJECT) return true;
+    if (json_type(object) != JSON_OBJECT) return;
     for (size_t index = 0; index < members; index++) {
         core_str_t key = json_key_at(object, index);
         if (listed(keys, key)) continue;
         refuse_key(reader, keys, prefix, key);
-        return false;
+        return;
     }
-    return true;
 }
 
-bool args_known(args_reader *reader, const args_keys *keys) {
+bool args_known_in(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix) {
+    judge_keys(reader, object, keys, prefix);
+    return !args_failing(reader);
+}
+
+void args_known(args_reader *reader, const args_keys *keys) {
     const json_value_t *root = reader == NULL ? NULL : reader->root;
-    return args_known_in(reader, root, keys, (core_str_t){NULL, 0});
+    judge_keys(reader, root, keys, (core_str_t){NULL, 0});
 }

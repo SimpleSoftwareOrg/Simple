@@ -85,10 +85,10 @@ static bool every_key_listed(const json_value_t *root, uint8_t count) {
 
 static void check_keys(args_reader *reader, uint8_t count, uint8_t echo) {
     args_keys keys = {.names = names, .count = count, .echo = echo, .before = "<", .after = ">"};
-    bool known = args_known(reader, &keys);
+    args_known(reader, &keys);
+    bool known = !args_failing(reader);
     core_str_t text = core_buf_str(reader->text);
     require(known == every_key_listed(reader->root, count));
-    require(known != args_failing(reader));
     if (known) require(text.len == 0);
     if (!known) require(text.len >= 2 && text.ptr[0] == '<' && text.ptr[text.len - 1] == '>');
     if (!known) require(text.len <= ARGS_SHOWN_MAX + 5);
