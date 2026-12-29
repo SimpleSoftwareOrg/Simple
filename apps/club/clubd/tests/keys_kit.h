@@ -47,7 +47,8 @@ extern char keys_kit_reply[KEYS_KIT_REPLY_BYTES];
 __attribute__((warn_unused_result)) bool keys_kit_credentials(const char *owner, const char *lines);
 __attribute__((warn_unused_result)) bool keys_kit_put(const char *name, const char *text);
 __attribute__((warn_unused_result)) bool keys_kit_drop(const char *name);
-extern void (*keys_kit_before)(void);
+extern const punix_sys_t *keys_kit_local;
+extern void *keys_kit_local_context;
 
 __attribute__((warn_unused_result)) bool keys_kit_start(void);
 __attribute__((warn_unused_result)) bool keys_kit_start_with(const root_config *root, const char *lines);

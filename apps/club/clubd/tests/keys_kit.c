@@ -195,7 +195,8 @@ bool keys_kit_drop(const char *name) {
     return files.ops->remove(files.ctx, core_str_from_cstr(name)) == PORTS_KFS_OK;
 }
 
-void (*keys_kit_before)(void);
+const punix_sys_t *keys_kit_local;
+void *keys_kit_local_context;
 
 bool keys_kit_start_with(const root_config *root, const char *lines) {
     uint64_t mark = hostsim_push_mark(root);
@@ -207,7 +208,10 @@ bool keys_kit_start_with(const root_config *root, const char *lines) {
     if (!club_disk_ready(&given) || !hostsim_init(&clubd_kit_sim, &given)) return false;
     if (!keys_kit_put("keys.new", "") || !keys_kit_credentials(keys_kit_owner, lines)) return false;
     if (hostsim_serve_keys(&clubd_kit_sim) != 1) return false;
-    if (keys_kit_before != NULL) keys_kit_before();
+    if (keys_kit_local != NULL) {
+        clubd_kit_sim.world.local = keys_kit_local;
+        clubd_kit_sim.world.local_context = keys_kit_local_context;
+    }
     if (!kit_begin()) return false;
     return keys_kit_call("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\"");
 }

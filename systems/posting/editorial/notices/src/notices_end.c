@@ -141,23 +141,25 @@ static bool is_held_by_store(const notices_state *state) {
     return state->settings.enabled != 0u && state->hold_us != 0 && state->last_why == CHANNELS_NOTICE_WHY_KEY_WAITS;
 }
 
+static bool ends_wait(const notices_state *state, const channels_store_seen *event, uint32_t came) {
+    if (is_held_by_store(state)) return event->state == CHANNELS_STORE_OPEN;
+    return state->comes_back != NOTICES_STAYS_OFF && (came & staff_bit()) != 0u;
+}
+
 bool notices_key_comes(const notices_state *state, const channels_store_seen *event) {
     posting_keys_told told = told_of(state);
     if (!channels_store_seen_valid(event)) return false;
-    if (is_held_by_store(state)) return event->state == CHANNELS_STORE_OPEN;
-    if (state->comes_back == NOTICES_STAYS_OFF) return false;
-    return (posting_keys_hear(&told, event->held, event->version) & staff_bit()) != 0u;
+    return ends_wait(state, event, posting_keys_hear(&told, event->held, event->version));
 }
 
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event) {
     posting_keys_told told = told_of(state);
     (void)head;
     if (!channels_store_seen_valid(event)) return;
-    if (notices_key_comes(state, event)) {
+    if (ends_wait(state, event, posting_keys_hear(&told, event->held, event->version))) {
         if (state->comes_back != NOTICES_STAYS_OFF) state->comes_back = NOTICES_COMES_NOW;
         state->hold_us = 0;
     }
-    (void)posting_keys_hear(&told, event->held, event->version);
     if (event->state == CHANNELS_STORE_REFUSES) posting_keys_refuse(&told);
     state->key_version = told.version[POSTING_KEYS_TELEGRAM_BOT_STAFF - 1];
     state->key_facts = (told.lacking & staff_bit()) != 0u ? NOTICES_STORE_RUNS | NOTICES_KEY_IS_LACKING : NOTICES_STORE_RUNS;
