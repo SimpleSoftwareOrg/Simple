@@ -66,7 +66,22 @@ static void t_a_post_that_waits_shows_with_the_key_of_its_channel(ctest_t *test)
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_TEST).post_waits, 0);
 }
 
+static uint8_t staff_used(ctest_t *test, uint8_t enabled) {
+    const editorial_notices_set set = {.chat_id = -1001234567890, .person = 1u, .daily_min = 720u, .quiet_from_min = 1320u,
+                                       .quiet_to_min = 600u, .enabled = enabled};
+    CHECK_EQ_I64(test, posting_bench_step(&look_bench, EDITORIAL_NOTICES_SET, &set, sizeof set), EVSTEP_DONE);
+    return look_at(test, POSTING_KEYS_TELEGRAM_BOT_STAFF).channel_on;
+}
+
+static void t_the_staff_key_is_used_while_staff_messages_are_on(ctest_t *test) {
+    CHECK(test, e2e_open(&look_bench));
+    CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_STAFF).channel_on, 0);
+    CHECK_EQ_U64(test, staff_used(test, 1u), 1);
+    CHECK_EQ_U64(test, staff_used(test, 0u), 0);
+}
+
 CTEST_SUITE("posting_key_look",
+            {"the_staff_key_is_used_while_staff_messages_are_on", t_the_staff_key_is_used_while_staff_messages_are_on},
             {"without_a_store_nothing_is_known", t_without_a_store_nothing_is_known},
             {"the_look_follows_the_store", t_the_look_follows_the_store},
             {"a_post_that_waits_shows_with_the_key_of_its_channel", t_a_post_that_waits_shows_with_the_key_of_its_channel})

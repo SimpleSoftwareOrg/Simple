@@ -174,7 +174,9 @@ void notices_bench_ended(notices_bench *bench, const channels_notice_ended *ende
 
 void notices_bench_store(notices_bench *bench, const channels_store_seen *seen) {
     const evtest_event event = {.kind = NOTICES_BENCH_FOREIGN + 6, .len = sizeof *seen, .payload = seen, .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
-    bench_step(bench, &event);
+    if (evtest_kit_deliver(&bench->kit, &event) != EVTEST_OK) abort();
+    bench_take(bench);
+    if (evtest_kit_fold(&bench->kit, &event) != EVTEST_OK) abort();
 }
 
 bool notices_bench_tick(notices_bench *bench, int64_t utc) {
