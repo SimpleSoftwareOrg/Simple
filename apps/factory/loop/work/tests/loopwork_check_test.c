@@ -98,7 +98,7 @@ static void red_checks_go_back_when_the_base_is_green(ctest_t *test) {
 
 static void a_base_that_is_not_green_goes_to_a_person(ctest_t *test) {
     static const char *const boxes[] = {"exited:Exited (1) 1 second ago", "exited:Exited (0) 1 second ago", "exited:Exited (124) 1 second ago",
-                                        "created:Created"};
+                                        "paused:Up 3 seconds (Paused)"};
     static const char *const said[] = {"CHECKS RED: the runner does not build\n", "", "", ""};
     for (size_t index = 0; index < sizeof boxes / sizeof boxes[0]; index++) {
         CHECK(test, loopwork_check_begin());
@@ -148,7 +148,7 @@ static void a_box_is_thrown_away_also_while_it_works(ctest_t *test) {
 
 static void checks_without_an_end_are_no_green(ctest_t *test) {
     static const char *const boxes[] = {"exited:Exited (0) 1 second ago", "exited:Exited (1) 1 second ago", "exited:Exited (124) 1 second ago",
-                                        "exited:Exited (137) 1 second ago", "exited:Exited (137) 1 second ago", "created:Created", "dead:Dead"};
+                                        "exited:Exited (137) 1 second ago", "exited:Exited (137) 1 second ago", "paused:Up 3 seconds (Paused)", "dead:Dead"};
     static const char *const said[] = {"", "CHECKS GREEN: 3\nmore\n", "CHECKS GREEN: 3\n", "CHECKS GREEN: 3\n",
                                        "CHECKS RED: size\n", "", "CHECKS GREEN: 3\n"};
     for (size_t index = 0; index < sizeof boxes / sizeof boxes[0]; index++) {
