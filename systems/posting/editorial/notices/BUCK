@@ -15,6 +15,7 @@ c_library(
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/staff_chat:staff_chat",
         "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_keys:store",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

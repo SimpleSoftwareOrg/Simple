@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
+#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
 static void hold_channel(chan_sync_channel *chan, chan_sync_key_hold why, uint32_t left_s) {
     chan->key_hold = why == CHAN_KEY_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY;
@@ -74,8 +75,8 @@ static void hear_of_the_keys(chan_sync_channel *chan, bool has_come) {
 }
 
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event) {
-    const bool has_come = channels_store_key_came(book->keys_lacking, event);
-    book->keys_lacking = channels_store_lacking(book->keys_lacking, event);
+    const bool has_come = posting_keys_one_came(book->keys_lacking, event);
+    book->keys_lacking = posting_keys_lacking(book->keys_lacking, event);
     if (event->state == CHANNELS_STORE_LOCKED || event->state == CHANNELS_STORE_AWAY) {
         hold_everything(book, event->state == CHANNELS_STORE_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY);
         return;

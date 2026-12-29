@@ -41,7 +41,5 @@ _Static_assert(sizeof(channels_store_seen) == CHANNELS_STORE_SEEN_BYTES, "a stor
 extern const ev_entry channels_store_seen_entry;
 
 bool channels_store_seen_valid(const channels_store_seen *event);
-uint32_t channels_store_lacking(uint32_t lacking, const channels_store_seen *event);
-bool channels_store_key_came(uint32_t lacking, const channels_store_seen *event);
 
 #endif

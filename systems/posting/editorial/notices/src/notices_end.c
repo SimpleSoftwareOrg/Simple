@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/notices/src/notices_internal.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
 enum { STAFF_PLACE = POSTING_KEYS_TELEGRAM_BOT_STAFF - 1 };
 
@@ -120,12 +121,12 @@ static uint32_t staff_lacking(const notices_state *state) {
 }
 
 bool notices_key_comes(const notices_state *state, const channels_store_seen *event) {
-    return state->comes_back != NOTICES_STAYS_OFF && channels_store_seen_valid(event) && channels_store_key_came(staff_lacking(state), event);
+    return state->comes_back != NOTICES_STAYS_OFF && channels_store_seen_valid(event) && posting_keys_one_came(staff_lacking(state), event);
 }
 
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event) {
     (void)head;
     if (!channels_store_seen_valid(event)) return;
     if (notices_key_comes(state, event)) state->comes_back = NOTICES_COMES_NOW;
-    state->key_lacking = (channels_store_lacking(staff_lacking(state), event) >> STAFF_PLACE & 1u) != 0u ? 1u : 0u;
+    state->key_lacking = (posting_keys_lacking(staff_lacking(state), event) >> STAFF_PLACE & 1u) != 0u ? 1u : 0u;
 }

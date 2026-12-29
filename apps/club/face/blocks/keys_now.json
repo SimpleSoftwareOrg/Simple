@@ -27,12 +27,12 @@
   ],
   "weight": [10, 1152, 10],
   "document": [
-    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
-    {"id": "card", "component": "Card", "juiTone": "warning", "child": "all"},
-    {"id": "all", "component": "Column", "children": ["title", "text", "go"]},
-    {"id": "title", "component": "Text", "juiVerbatim": true, "juiStrong": true, "juiSize": "title", "text": {"@path": "title"}},
-    {"id": "text", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
-    {"id": "go", "component": "Button", "variant": "primary", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
-    {"id": "go_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
+    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "c"}},
+    {"id": "c", "component": "Card", "juiTone": "warning", "child": "d"},
+    {"id": "d", "component": "Column", "children": ["a", "b", "e"]},
+    {"id": "a", "component": "Text", "juiVerbatim": true, "juiStrong": true, "juiSize": "title", "text": {"@path": "title"}},
+    {"id": "b", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "e", "component": "Button", "variant": "primary", "child": "f", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+    {"id": "f", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
   ]
 }
