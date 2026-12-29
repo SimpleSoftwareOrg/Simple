@@ -116,6 +116,9 @@ core_str_t face_words_told(void *context, uint8_t kind, int64_t value) {
     case ROWS_COLUMN_DAY: return face_words_day(words, value);
     case ROWS_COLUMN_MOMENT: return face_words_moment(words, value);
     case ROWS_COLUMN_CLOCK: return face_words_clock(words, value);
+    case ROWS_PLAIN_DAY: return face_words_plain(words, ROWS_COLUMN_DAY, value);
+    case ROWS_PLAIN_MOMENT: return face_words_plain(words, ROWS_COLUMN_MOMENT, value);
+    case ROWS_PLAIN_CLOCK: return face_words_clock(words, value);
     default: return (core_str_t){NULL, 0};
     }
 }

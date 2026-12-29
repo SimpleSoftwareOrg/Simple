@@ -8,7 +8,7 @@ enum { ROWS_CLOCK_MINUTES = 1440 };
 
 static const uint64_t rows_exact_max = 9007199254740991u;
 
-static bool rows_item_negative(const rows_item *item) {
+bool rows_item_negative(const rows_item *item) {
     return rows_item_number_tag(item) != ROWS_TAG_UNSIGNED && (item->value >> 63u) != 0;
 }
 
@@ -38,11 +38,13 @@ static bool rows_value_good(uint8_t kind, const rows_item *item) {
     return kind != ROWS_COLUMN_CLOCK || item->value < ROWS_CLOCK_MINUTES;
 }
 
-static void rows_write_told(const rows_words *words, uint8_t kind, const rows_item *item, json_writer_t *writer) {
+bool rows_write_told(const rows_words *words, uint8_t kind, const rows_item *item, json_writer_t *writer) {
     int64_t value = 0;
     memcpy(&value, &item->value, sizeof value);
     core_str_t told = words->told(words->context, kind, value);
-    json_w_string(writer, told.len > 0 && rows_letters_good(told) ? told : words->broken);
+    if (told.len == 0 || !rows_letters_good(told)) return false;
+    json_w_string(writer, told);
+    return true;
 }
 
 void rows_kind_write(const rows_words *words, uint8_t kind, const rows_item *item, json_writer_t *writer) {
@@ -51,7 +53,7 @@ void rows_kind_write(const rows_words *words, uint8_t kind, const rows_item *ite
     if (!rows_value_good(kind, item)) {
         json_w_string(writer, words->broken);
     } else if (words->told != NULL) {
-        rows_write_told(words, kind, item, writer);
+        if (!rows_write_told(words, kind, item, writer)) json_w_string(writer, words->broken);
     } else {
         json_w_number_text(writer, (core_str_t){digits, rows_number_text(tag, item->value, digits)});
     }
