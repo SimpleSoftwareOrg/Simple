@@ -137,15 +137,15 @@ whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`
 One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards.
 
 **Fewer tries.** A changed header deep in the tree reaches nearly every fuzz smoke: on 29 December 2026 two such merge groups had fuzz jobs of 9 to 28 minutes
-long after their tests were done. So with the switch on, a selection whose fuzz jobs would take longer than they shall (240 seconds) gives the smokes far
-from the change fewer tries, by `.github/ci/fuzz-tries.sh`. Near is a smoke in a package that owns a changed file, or whose own program names a target of such a package
-in its `deps` (`select.sh`); near smokes always make all 20,000 tries. What a smoke reaches only through its library is far: counted by the
+long after their tests were done. So with the switch on, a selection whose fuzz jobs would take longer than they shall (240 seconds) gives its slow smokes,
+first of all those far from the change, fewer tries, by `.github/ci/fuzz-tries.sh`. Near is a smoke in a package that owns a changed file, or whose own program names a target of such a package
+in its `deps` (`select.sh`). A near one makes as many tries as fit into 140 seconds, with which it ends in time when it is alone in its job: this shortens 49 of the 809 smokes, which hold 60 % of the seconds of all (`outstore_fuzz` alone takes 14 minutes). What a smoke reaches only through its library is far: counted by the
 packages' direct dependencies, 545 of 686 smokes would stand near a change of `lib/base/core`, by the programs' own it is 45. The far ones get as many tries as
 fit into a number of seconds that is the same for all, the most with which the jobs end in time, but at least 8 seconds, so that two thirds of the smokes
 make all their tries whatever changed, and at least 4000 tries. Where these two limits hold, the jobs take longer than 240 seconds. Both come from the 36
 failures of merge groups and pull requests from 15 to 29 December: of the four faults of far smokes that still can be repeated, the first showed at try
-3,784 and the others at 5,701 to 12,410, all in programs of under 8 seconds. What the fewer tries miss, the next full run of `main` finds, with 20,000 tries (at most 3 hours later, issue `main:red`). Runs of everything, the nightly, and
-every run with the switch off never make fewer. A shortened smoke has seed 1, and `fuzz.sh` calls the script of its action with that number (`TARGET=1@4000`), as it does for the seeds after the first; the
+3,784 and the others at 5,701 to 12,410, all in programs of under 8 seconds. The faults of near smokes all showed in programs of at most 51 seconds, which are not shortened. What the fewer tries miss, the next full run of `main` finds, with 20,000 tries (at most 3 hours later, issue `main:red`). Runs of everything, the nightly, and
+every run with the switch off never make fewer. `fuzz.sh` calls the script of its action with that number (`TARGET=1@4000`), as it does for the seeds after the first; the
 action does not run, so the table of seconds learns nothing from it. The gate passes no run that adds nothing to the corpus; where the fewer tries add nothing (2 of
 the 258 smokes of over 8 seconds with 4000 tries), `fuzz.sh` runs the smoke again with all of them. The log of `fuzz-plan` says how many smokes make how many tries, and that of each fuzz job too.
 
