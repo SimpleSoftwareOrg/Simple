@@ -6,7 +6,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200, PAGES_HEAVY = 17 };
+enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200, PAGES_HEAVY = 18 };
 
 static blockpage_entry pages_forty[PAGES_FORTY];
 static char pages_paths[PAGES_FORTY][PAGES_PATH_BYTES];

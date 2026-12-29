@@ -180,7 +180,7 @@ static uint32_t room_settings_folds(size_t more) {
     size_t left = more;
     room_fill(kit, 64, 24);
     kit->blocks[0] = (blockpage_block){.key = kit->blocks[0].key, .title = room_str("Nights")};
-    kit->documents[0] = screendoc_kit_heavy(19);
+    kit->documents[0] = screendoc_kit_heavy(20);
     kit->blocks[9].open = kit->blocks[10].open = kit->blocks[11].open = (core_str_t){0};
     for (uint32_t index = 1; index < 9; index++) {
         size_t taken = left < 160 ? left : 160;
