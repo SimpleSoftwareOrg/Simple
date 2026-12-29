@@ -8,14 +8,16 @@ enum { FACT_TAIL_BYTES = 512, FACT_TEXT_BYTES = 1024, FACT_COLUMNS = 7, FACT_INN
 enum { KEY_CENTS = 1, KEY_DAY, KEY_STATE, KEY_NAME, KEY_LINK, KEY_OLD };
 
 static const rows_field fact_columns[FACT_COLUMNS] = {
-    {.name = "bar_cents", .shape = 1, .key = KEY_CENTS, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = FACT_CLASS, .label = "Bar", .fact = "What came in at the bar"},
+    {.name = "bar_cents", .shape = 1, .key = KEY_CENTS, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = FACT_CLASS, .label = "Bar",
+     .fact = "What came in at the bar"},
     {.name = "night_day", .shape = 1, .key = KEY_DAY, .kind = ROWS_COLUMN_DAY, .rank = 1, .class = 1, .label = "Day", .fact = "The day the night began"},
     {.name = "source", .shape = 1, .key = KEY_STATE, .kind = ROWS_COLUMN_STATE, .rank = 1, .class = 1, .label = "From", .fact = "Where it comes from",
      .states = "receipts totals"},
     {.name = "name", .shape = 1, .key = KEY_NAME, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Name", .fact = "Its name"},
     {.name = "to_costs", .shape = 1, .key = KEY_LINK, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Costs", .fact = "The page of its costs"},
     {.name = "old", .shape = 1, .key = KEY_OLD, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 1, .label = "Old"},
-    {.name = "open_count", .shape = FACT_INNER, .key = KEY_CENTS, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = 1, .label = "Open", .fact = "How many are open"},
+    {.name = "open_count", .shape = FACT_INNER, .key = KEY_CENTS, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = 1, .label = "Open",
+     .fact = "How many are open"},
 };
 static const rows_list fact_lists[] = {{.name = "lines", .shape = FACT_INNER, .parent = 1}};
 static const rows_table fact_table = {.columns = fact_columns, .lists = fact_lists, .shape = 1, .column_count = FACT_COLUMNS, .list_count = 1};
@@ -120,29 +122,29 @@ static bool fact_sound(rows_field column) {
 }
 
 static void t_a_fact_says_what_it_is(ctest_t *test) {
-    rows_field state = fact_columns[2];
-    rows_field cents = fact_columns[0];
-    CHECK(test, fact_sound(state) && fact_sound(cents));
-    state.states = NULL;
-    CHECK(test, !fact_sound(state));
-    state.states = "one two one";
-    CHECK(test, !fact_sound(state));
-    state.states = "one  two";
-    CHECK(test, !fact_sound(state));
-    state.states = "one ";
-    CHECK(test, !fact_sound(state));
-    state.states = "One";
-    CHECK(test, !fact_sound(state));
-    cents.states = "one";
-    CHECK(test, !fact_sound(cents));
-    cents = fact_columns[0];
-    cents.fact = "";
-    CHECK(test, !fact_sound(cents));
-    cents.fact = "Ends with a stop.";
-    CHECK(test, !fact_sound(cents));
-    cents.fact = NULL;
-    cents.states = "one";
-    CHECK(test, !fact_sound(cents));
+    static const struct {
+        uint32_t column;
+        uint8_t reserved[4];
+        const char *fact;
+        const char *states;
+    } broken[] = {
+        {.column = 2, .fact = "Where it comes from"},
+        {.column = 2, .fact = "Where it comes from", .states = "one two one"},
+        {.column = 2, .fact = "Where it comes from", .states = "one  two"},
+        {.column = 2, .fact = "Where it comes from", .states = "one "},
+        {.column = 2, .fact = "Where it comes from", .states = "One"},
+        {.column = 0, .fact = "What came in at the bar", .states = "one"},
+        {.column = 0, .fact = ""},
+        {.column = 0, .fact = "Ends with a stop."},
+        {.column = 0, .states = "one"},
+    };
+    CHECK(test, fact_sound(fact_columns[2]) && fact_sound(fact_columns[0]));
+    for (size_t index = 0; index < sizeof broken / sizeof *broken; index++) {
+        rows_field column = fact_columns[broken[index].column];
+        column.fact = broken[index].fact;
+        column.states = broken[index].states;
+        CHECK(test, !fact_sound(column));
+    }
 }
 
 static void t_a_table_of_facts_has_no_other_column(ctest_t *test) {

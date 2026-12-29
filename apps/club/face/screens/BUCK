@@ -1,9 +1,0 @@
-load("@gate//rules:c.bzl", "c_library")
-
-c_library(
-    name = "screens_blocks",
-    srcs = ["screens_blocks_1.c"],
-    headers = ["screens_blocks.h"],
-    exported_deps = ["//lib/view/screenblock:screenblock"],
-    visibility = ["PUBLIC"],
-)

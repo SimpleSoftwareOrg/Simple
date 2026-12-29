@@ -3,6 +3,7 @@
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_trade.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
@@ -41,6 +42,7 @@ static const ev_system *const club_systems[] = {
 #include "apps/club/app/club_house_systems.h"
     &posting_system,
     &inbox_system,
+    &screens_system,
 };
 
 static const ev_route club_routes[CLUB_ROUTES] = {
@@ -353,6 +355,7 @@ static const ev_route club_routes[CLUB_ROUTES] = {
     {.from = CLUB_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED, .into = CLUB_POSTING,
      .into_kind = POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, .entry = &people_owners_seeded_entry, .backfill = true},
 #include "apps/club/app/club_inbox_routes.h"
+#include "apps/club/app/club_screens_routes.h"
 };
 
 const ev_application club_application = {
@@ -434,4 +437,5 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
     {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST_HEADERS,
      .reply = CHANNELS_OUTCALL_ANSWERED_HEADERS, .driver = ROOT_DRIVER_HTTPS},
 #include "apps/club/app/club_inbox_bindings.h"
+#include "apps/club/app/club_screens_bindings.h"
 };

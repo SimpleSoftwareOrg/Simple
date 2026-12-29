@@ -4,7 +4,20 @@
     "DayGrid": {
       "properties": {
         "children": {"$ref": "common_types.json#/$defs/ChildList"},
-        "value": {"$ref": "common_types.json#/$defs/DynamicString"}
+        "value": {"$ref": "common_types.json#/$defs/DynamicString"},
+        "day": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The chosen day, ISO 8601."},
+        "open": {"$ref": "common_types.json#/$defs/DynamicBoolean"},
+        "tone": {"anyOf": [{"enum": ["calm", "loud"]}, {"$ref": "common_types.json#/$defs/DataBinding"}, {"$ref": "common_types.json#/$defs/FunctionCall"}]}
+      },
+      "required": ["value"]
+    },
+    "Entry": {
+      "properties": {
+        "value": {"$ref": "common_types.json#/$defs/DynamicNumber"},
+        "wrong": {"$ref": "common_types.json#/$defs/DynamicString"},
+        "code": {"type": "string"},
+        "word": {"type": "string"},
+        "many": {"type": "integer"}
       },
       "required": ["value"]
     },

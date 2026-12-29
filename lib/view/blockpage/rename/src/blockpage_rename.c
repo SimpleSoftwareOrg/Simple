@@ -1,9 +1,15 @@
 #include "lib/view/blockpage/rename/blockpage_rename.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
+static const char rename_facts[] = "/page/";
+
+static bool rename_stays(core_str_t path) {
+    return core_str_starts_with(path, core_str_from_cstr(rename_facts));
+}
+
 void blockpage_rename_path(blockpage_rename *rename, core_str_t path) {
     core_buf_truncate(rename->text, 0);
-    if (path.len > 0 && path.ptr[0] == '/') {
+    if (path.len > 0 && path.ptr[0] == '/' && !rename_stays(path)) {
         core_buf_put_char(rename->text, '/');
         core_buf_put_str(rename->text, rename->key);
     }
@@ -16,7 +22,7 @@ static void blockpage_rename_template(blockpage_rename *rename, core_str_t words
     core_buf_truncate(rename->text, 0);
     for (size_t place = 0; place < words.len; place++) {
         core_str_t rest = {.ptr = words.ptr + place, .len = words.len - place};
-        if (core_str_starts_with(rest, mark)) {
+        if (core_str_starts_with(rest, mark) && !rename_stays((core_str_t){.ptr = rest.ptr + mark.len - 1, .len = rest.len - mark.len + 1})) {
             core_buf_put_str(rename->text, mark);
             core_buf_put_str(rename->text, rename->key);
             place += mark.len - 1;

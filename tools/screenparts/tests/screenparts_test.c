@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "tools/screenparts/basic_small.h"
 #include "tools/screenparts/form_small.h"
@@ -127,7 +129,40 @@ static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *tes
                  "};\nconst uint32_t screendoc_kind_count = 1;\n");
 }
 
+static void t_a_day_a_yes_or_no_and_a_computed_choice_have_their_own_kind(ctest_t *test) {
+    const char *source = screenparts_of(
+        "{\"parts\":{\"DayGrid\":{\"value\":true,\"day\":true,\"open\":true,\"tone\":[\"calm\"]}},\"icons\":[\"moon\"]}");
+    CHECK_EQ_STR(test, source,
+                 "#include \"lib/view/screendoc/kinds/screendoc_kinds.h\"\n\n"
+                 "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
+                 "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
+                 "static const char *const day_grid_tone[] = {\"calm\"};\n"
+                 "static const screendoc_setting day_grid_settings[] = {\n"
+                 "    {.name = \"value\", .kind = SCREENDOC_WORDS, .needed = true},\n"
+                 "    {.name = \"day\", .kind = SCREENDOC_DAY},\n"
+                 "    {.name = \"open\", .kind = SCREENDOC_SHOWN},\n"
+                 "    {.name = \"tone\", .kind = SCREENDOC_CHOICE, .choices = day_grid_tone, .choice_count = 1, .computed = true, .bound = true},\n};\n\n"
+                 "const screendoc_kind screendoc_kinds[] = {\n"
+                 "    {.name = \"DayGrid\", .catalog = \"example.form\", .settings = day_grid_settings, .setting_count = 4},\n"
+                 "};\nconst uint32_t screendoc_kind_count = 1;\n");
+}
+
+static void t_an_input_has_a_field_a_fault_and_written_words(ctest_t *test) {
+    const char *source = screenparts_of("{\"parts\":{\"Entry\":{\"value\":\"field\",\"wrong\":\"fault\","
+                                        "\"code\":[\"AAA\"],\"word\":\"written\"}},\"icons\":[\"moon\"]}");
+    CHECK(test, strstr(source, "static const char *const entry_code[] = {\"AAA\"};\n"
+                               "static const screendoc_setting entry_settings[] = {\n"
+                               "    {.name = \"value\", .kind = SCREENDOC_FIELD, .needed = true},\n"
+                               "    {.name = \"wrong\", .kind = SCREENDOC_FAULT},\n"
+                               "    {.name = \"code\", .kind = SCREENDOC_CHOICE, .choices = entry_code, .choice_count = 1},\n"
+                               "    {.name = \"word\", .kind = SCREENDOC_WRITTEN},\n};\n") != NULL);
+    CHECK_EQ_STR(test, screenparts_of("{\"parts\":{\"Entry\":{\"value\":\"field\",\"many\":\"field\"}},\"icons\":[\"moon\"]}"),
+                 "Entry.many: the schema gives this setting a type the check does not know\n");
+}
+
 CTEST_SUITE("screenparts",
+            {"a_day_a_yes_or_no_and_a_computed_choice_have_their_own_kind", t_a_day_a_yes_or_no_and_a_computed_choice_have_their_own_kind},
+            {"an_input_has_a_field_a_fault_and_written_words", t_an_input_has_a_field_a_fault_and_written_words},
             {"the_renderer_s_own_settings_stand_beside_the_schema_s", t_the_renderer_s_own_settings_stand_beside_the_schema_s},
             {"the_table_holds_what_was_chosen_with_the_schema_s_types", t_the_table_holds_what_was_chosen_with_the_schema_s_types},
             {"an_own_setting_that_does_not_fit_stops_the_tool", t_an_own_setting_that_does_not_fit_stops_the_tool},

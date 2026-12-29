@@ -5,6 +5,7 @@ static bool button_words(const json_value_t *words) {
     screendoc_piece piece;
     core_str_t left = screendoc_pattern(words);
     if (screendoc_get(words, "@path") != NULL || !screentext_blank(screendoc_text(words))) return true;
+    if (left.ptr == NULL && screendoc_get(words, "@call") != NULL) return true;
     while (screendoc_piece_next(&left, &piece)) {
         if (piece.bound || !screentext_blank(piece.words)) return true;
     }

@@ -81,7 +81,7 @@ static void t_a_document_of_sixteen_thousand_bytes_is_the_longest(ctest_t *test)
     CHECK_EQ_STR(test, screendoc_kit_reasons(room, "today"), "");
     room[SCREENDOC_BYTES_MAX] = ' ';
     room[SCREENDOC_BYTES_MAX + 1] = '\0';
-    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 16384 bytes."));
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 32768 bytes."));
 }
 
 static void t_the_arena_holds_every_document_within_the_limits(ctest_t *test) {
@@ -164,6 +164,8 @@ static void t_unsound_reads_are_noticed(ctest_t *test) {
     CHECK(test, screendoc_rules_sound(&screendoc_kit_rules));
     CHECK(test, limits_read_sound(0, read));
     read.says = "alert";
+    CHECK(test, limits_read_sound(0, read));
+    read.says = NULL;
     CHECK(test, !limits_read_sound(0, read));
     read.says = "nobody";
     CHECK(test, !limits_read_sound(0, read));

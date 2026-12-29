@@ -22,7 +22,12 @@ static void count_words(screendoc_size *size, core_str_t words) {
     }
 }
 
-static core_str_t count_value(const json_value_t *row, core_str_t path) {
+static void count_plain(screendoc_size *size, size_t letters) {
+    size->bytes += letters;
+    size->letters += letters;
+}
+
+core_str_t screendoc_value_words(const json_value_t *row, core_str_t path) {
     const json_value_t *value = json_obj_get(row, path);
     core_str_t words = {0};
     bool state = false;
@@ -35,11 +40,14 @@ screendoc_size screendoc_words_size(const json_value_t *words, const json_value_
     screendoc_piece piece;
     core_str_t left = screendoc_pattern(words);
     count_words(&size, screendoc_text(words));
-    count_words(&size, count_value(row, screendoc_text(screendoc_get(words, "@path"))));
+    count_words(&size, screendoc_value_words(row, screendoc_text(screendoc_get(words, "@path"))));
     while (screendoc_piece_next(&left, &piece)) {
         count_words(&size, piece.words);
-        if (piece.bound) count_words(&size, count_value(row, piece.path));
+        core_str_t value = screendoc_value_words(row, piece.path);
+        if (piece.bound && value.ptr != NULL) count_words(&size, value);
+        if (piece.bound && value.ptr == NULL) count_plain(&size, screendoc_piece_letters(piece.path));
     }
+    if (left.ptr == NULL && screendoc_get(words, "@call") != NULL) count_plain(&size, screendoc_call_letters(words, row));
     if (size.bytes > 0) count_line_end(&size);
     return size;
 }
@@ -68,7 +76,7 @@ static size_t count_height(const screendoc_stop *stop) {
 static bool count_tells(const screendoc *doc, const screendoc_stop *stop, core_str_t read) {
     if (stop->hidden || stop->source == SCREENDOC_NO_SOURCE || !screendoc_is(stop->part, "Text")) return false;
     const screendoc_read *source = doc->sources[stop->source].read;
-    if (source == NULL || !core_str_eq(read, core_str_from_cstr(source->name))) return false;
+    if (source == NULL || source->says == NULL || !core_str_eq(read, core_str_from_cstr(source->name))) return false;
     core_str_t path = screendoc_text(screendoc_get(screendoc_get(stop->part, "text"), "@path"));
     return screendoc_get(stop->part, "@accessibility") == NULL && core_str_eq(path, core_str_from_cstr(source->says));
 }

@@ -16,8 +16,27 @@ picture that is not a picture column; a path of the top inside a row (it would b
 columns of the same names, or are not identities or switches; a part with no place or two; written addresses, telephone numbers and marks
 nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
 
-A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`, and may have a size, `juiSize` (`title` or `figure`): all stand written in the screen. A row whose
-colour depends on its state is a short list for each state.
+A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`, and may have a size, `juiSize` (`title` or `figure`): all stand written in the screen. A
+`juiTone` may be chosen by `juiChoose` or `juiPick` when every result is a written tone, or
+an empty text for no tone.
+
+## Functions and facts
+
+A setting that shows words takes text, a path, or a function: `{"@call": "juiSum", "args": {...}}`, nested, and `${formatNumber(value: guests)}` inside the
+text of `formatString`. `src/screendoc_functions.c` is the table: what each function takes and gives. What is not in it is refused. A column with a
+`fact` (`lib/view/rows`) is a raw value, and its kind decides where it may go:
+
+- **What is shown is written.** A bare number, cents, a day, a state or a yes and no is refused with the name of the function that writes it. A column
+  without a `fact` is finished words of the server: it is shown as it is and cannot be calculated with.
+- **Like goes with like.** Money is added to money, a day is compared with a day, never two words. An amount of money is never written in a screen, only
+  numbers for units and limits. A word compared with a state, or named in `from` of `juiPick`, is one of its `states`; without `otherwise` all of them are there.
+- **Not known stays not known.** `juiKnown` gives words, never a number; `unknown` of `juiChoose` too. `not` stands only around `required`, because it
+  would turn a comparison that is not known into a yes.
+- **Lists.** `juiSum`, `juiCount`, `juiSmallest` and `juiLargest` take a list of the row or, from anywhere, of a source: `/costs/rows`. Between `${` and `}` a path from the
+  top stands alone; a function over one is written as JSON, because the page renames such paths.
+- `/page/today` (a day) and `/page/now` (a day with a time) are there everywhere, also in rows.
+- `juiShown` of a Column takes a yes or no. A setting that wants a day (the catalogue of JUI says "ISO 8601") takes a day of the data as it is.
+- One setting holds at most 128 values, paths and functions.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
   letters. U+200D passes only between two emoji, U+FE0F only where an emoji has it (`json_utf8_in_emoji`).
@@ -35,8 +54,8 @@ colour depends on its state is a short list for each state.
   server writes it. The author's own words can stand beside it.
 - **A button in rows** needs rows that keep their press: they, and every row around them, have a column `id` (`rows_table_ids`). The lists `none` and
   `may` need none: `none` has only the column `text` and `may` has no columns, so a button there can take nothing from a row. It can only open a
-  screen by its written name, which is the same for every row. A `TextField` or a `DataGrid` is not in the table of parts; whoever adds one extends `screendoc_buttons`
-  first: a field needs the same `id`, a grid a `rowKey` bound to it.
+  screen by its written name, which is the same for every row. An input stands outside every list (see the forms below). A `DataGrid` is not in the table
+  of parts; whoever adds one extends `screendoc_buttons` first: it needs a `rowKey` bound to the `id`.
 - **What a press sends** is identities and switches of its own row, never the number of a row. An action with a `word` changes something for good, so
   `screendoc_press.shown` names the taken column with the state, such as a hash of the content, and the server refuses when the thing has another
   state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
@@ -94,6 +113,18 @@ a path, a `${...}`, a picture, a label for readers, a value of a press, a list i
 Two sources of one read are marked apart; `screendoc_part.source` says to which source a part in rows belongs. A table has at most 256 columns and 64 lists; `screendoc_rules_sound` is false above that, and past
 the last mark nothing counts as shown.
 
+## Forms a person fills
+
+An action with `screendoc_press.fields` takes named fields. Its button sends an event with the name of the action, and the context gives its fields: each a value
+written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of an input of the same screen.
+
+- All of the first `take_count` fields must be there, of the others any; a name the action does not have is refused, and so is an unknown action.
+- `/form/<name>` needs an input that fills it. Inputs are `TextField`, `MoneyInput`, `Select`, `CheckBox` and `DateTimeInput`; they stand outside lists. A field of
+  money (`screendoc_press.money`) is filled only by a `MoneyInput`, which gives whole cents.
+- Every input stands in a `FormItem` with a label, whose `error` is the text at `/form/faults/<name>` of the same field: there the server's words appear.
+- The button says exactly the word of the action.
+- `form` is therefore no name of a source.
+
 ## Forms that are the same
 
 A part has one place: it is judged with the rows it stands in, so two lists never name one form in the document. When all is judged, `screendoc_forms` compares
@@ -118,6 +149,9 @@ A count looks at each drawn part at most four times, however wide its Row is (`w
 belongs to the page around it. A shorter list does not help here, so a screen over it is refused when it is stored, not when it is opened.
 
 **One name is kept for the page:** no source may be called `answers` (`screendoc_answers`). The page writes its own answers there.
+
+A read names its telling column in `says`: a column of any kind. A read whose columns are all facts may leave it out (NULL); then none of its rows
+is ever found.
 
 A row is found when its telling column (`says`) stands there as plain Text, word for word and with no other label for screen readers, in an
 open place and not too far down.
