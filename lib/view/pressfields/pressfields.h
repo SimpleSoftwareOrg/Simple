@@ -36,7 +36,8 @@ typedef struct pressfields_hint {
     uint32_t byte_limit;
     uint8_t kind;
     uint8_t filled;
-    uint8_t reserved[2];
+    uint8_t least;
+    uint8_t reserved;
 } pressfields_hint;
 
 typedef struct pressfields_action {

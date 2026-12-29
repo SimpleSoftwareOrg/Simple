@@ -25,7 +25,7 @@ c_library(
         "//systems/front/notify/notify_view:notify_view",
         "//systems/front/shared/front_people:front_people",
     ],
-    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl"],
+    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl", "//lib/view/pressfields:pressfields"],
     visibility = ["PUBLIC"],
 )
 

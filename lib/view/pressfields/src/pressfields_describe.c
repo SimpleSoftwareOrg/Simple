@@ -93,6 +93,7 @@ static bool describe_one(pressfields_field *field, const json_value_t *property,
     }
     if (!describe_choices_sound(field->choices) || !describe_limits(field, property)) return false;
     if (!describe_length(property, "maxLength", &field->byte_limit) || !describe_length(property, "minLength", &field->byte_least)) return false;
+    if (hint != NULL && field->kind == PRESSFIELDS_NUMBER && hint->least > field->low) field->low = hint->least;
     if (field->filled == PRESSFIELDS_THING || field->filled == PRESSFIELDS_SEEN) field->required = true;
     return field->kind != PRESSFIELDS_NOT_HERE || !field->required;
 }
