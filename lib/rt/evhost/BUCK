@@ -176,6 +176,8 @@ c_test(
     ],
 )
 
+c_test(name = "evhost_stop_test", srcs = ["tests/evhost_stop_test.c"], deps = _DEPS)
+
 c_test(name = "evhost_wait_test", srcs = ["tests/evhost_wait_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_wait_crash_test", srcs = ["tests/evhost_wait_crash_test.c"], deps = _DEPS)

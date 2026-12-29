@@ -144,7 +144,9 @@ static void t_a_loop_never_initialised_answers_arg(ctest_t *test) {
     CHECK_EQ_U64(test, drvloop_wait_ms(NULL), 0);
     CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
     CHECK(test, !drvloop_deliver(NULL, &delivery));
-    CHECK(test, !drvloop_deliver(&fx_loop, &delivery));
+    CHECK(test, !drvloop_deliver(&(evhost_outlet){.context = NULL}, &delivery));
+    CHECK(test, !drvloop_deliver(&(evhost_outlet){.context = &fx_loop}, &delivery));
+    CHECK(test, !drvloop_take(NULL, &delivery));
 }
 
 CTEST_SUITE("drvloop_init", {"sixteen_drivers_fit_and_seventeen_are_refused", t_sixteen_drivers_fit_and_seventeen_are_refused},

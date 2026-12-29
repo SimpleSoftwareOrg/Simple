@@ -90,8 +90,8 @@ static const signin_store *keys_of(void *context) {
     return mediakit_keys();
 }
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     return mserve_take(&porter_driver, delivery);
 }
 

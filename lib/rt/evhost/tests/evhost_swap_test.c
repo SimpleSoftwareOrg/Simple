@@ -44,9 +44,9 @@ static uint64_t value_in(const unsigned char *payload) {
     return note.value - VALUE_BASE;
 }
 
-static bool deliver_counted(void *context, const evhost_delivery *delivery) {
+static bool deliver_counted(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     uint64_t value;
-    (void)context;
+    (void)outlet;
     if (delivery->head.kind < PAIR_SUBSYSTEM_BASE) return true;
     value = value_in(delivery->payload);
     if (value >= VALUES) return true;
