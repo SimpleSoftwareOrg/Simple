@@ -65,12 +65,12 @@ _Static_assert(sizeof(buslink_row) == 24, "buslink_row is 24 bytes");
 _Static_assert(sizeof(buslink_way) == 16, "buslink_way is 16 bytes");
 _Static_assert(sizeof(buslink_ways) == 2048, "buslink_ways is 2,048 bytes without padding");
 
-const buslink_row *buslink_row_of(const buslink_ways *state, const buslink_arrived *event);
-const buslink_way *buslink_way_of(const buslink_ways *state, uint32_t list, uint16_t system);
-uint64_t buslink_last(const buslink_ways *state, uint32_t list, uint16_t system);
-buslink_answer buslink_judge(const buslink_ways *state, const buslink_arrived *event);
+__attribute__((warn_unused_result)) const buslink_row *buslink_row_of(const buslink_ways *state, const buslink_arrived *event);
+__attribute__((warn_unused_result)) const buslink_way *buslink_way_of(const buslink_ways *state, uint32_t list, uint16_t system);
+__attribute__((warn_unused_result)) uint64_t buslink_last(const buslink_ways *state, uint32_t list, uint16_t system);
+__attribute__((warn_unused_result)) buslink_answer buslink_judge(const buslink_ways *state, const buslink_arrived *event);
 void buslink_ways_on_arrived(buslink_ways *state, const ev_head *head, const buslink_arrived *event);
 
-buslink_report buslink_table_check(const ev_application *application);
+__attribute__((warn_unused_result)) buslink_report buslink_table_check(const ev_application *application);
 
 #endif

@@ -27,11 +27,11 @@ typedef struct boxkit {
 
 extern const boxsim_limits BOXKIT_LIMITS;
 
-bool boxkit_open(boxkit *kit, const machinesim_profile *profile);
-boxsim_rc boxkit_start(boxkit *kit, uint64_t name, const boxsim_script *script);
+__attribute__((warn_unused_result)) bool boxkit_open(boxkit *kit, const machinesim_profile *profile);
+__attribute__((warn_unused_result)) boxsim_rc boxkit_start(boxkit *kit, uint64_t name, const boxsim_script *script);
 void boxkit_run_to(boxkit *kit, uint64_t end_ms);
-const boxkit_seen *boxkit_end_of(const boxkit *kit, uint64_t name);
-bool boxkit_ended(const boxkit *kit, uint64_t name, boxsim_cause cause, uint64_t at_ms);
-uint32_t boxkit_count(const boxkit *kit, uint64_t started);
+__attribute__((warn_unused_result)) const boxkit_seen *boxkit_end_of(const boxkit *kit, uint64_t name);
+__attribute__((warn_unused_result)) bool boxkit_ended(const boxkit *kit, uint64_t name, boxsim_cause cause, uint64_t at_ms);
+__attribute__((warn_unused_result)) uint32_t boxkit_count(const boxkit *kit, uint64_t started);
 
 #endif

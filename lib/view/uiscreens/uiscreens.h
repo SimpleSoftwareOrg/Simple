@@ -67,11 +67,11 @@ typedef struct uiscreens_out {
     uint32_t len;
 } uiscreens_out;
 
-bool uiscreens_init(uiscreens *screens, const uiscreens_config *config);
+__attribute__((warn_unused_result)) bool uiscreens_init(uiscreens *screens, const uiscreens_config *config);
 void uiscreens_refresh(uiscreens *screens, const void *state, uint32_t bytes);
 void uiscreens_reset(uiscreens *screens, uint32_t slot);
-uiscreens_rc uiscreens_next(uiscreens *screens, uint32_t slot, uiscreens_out *out);
-uint32_t uiscreens_skipped(const uiscreens *screens, uint32_t slot);
-uint64_t uiscreens_gen(const uiscreens *screens);
+__attribute__((warn_unused_result)) uiscreens_rc uiscreens_next(uiscreens *screens, uint32_t slot, uiscreens_out *out);
+__attribute__((warn_unused_result)) uint32_t uiscreens_skipped(const uiscreens *screens, uint32_t slot);
+__attribute__((warn_unused_result)) uint64_t uiscreens_gen(const uiscreens *screens);
 
 #endif

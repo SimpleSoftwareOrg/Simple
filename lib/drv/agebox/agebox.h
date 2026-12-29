@@ -73,9 +73,9 @@ typedef struct agebox {
     unsigned char work[AGEBOX_WORK_BYTES];
 } agebox;
 
-agebox_rc agebox_init(agebox *box, const agebox_config *config);
-agebox_rc agebox_lock(agebox *box, core_str_t clear, const agebox_openers *openers, agebox_room *locked);
-agebox_rc agebox_open(agebox *box, core_str_t locked, agebox_room *clear);
+__attribute__((warn_unused_result)) agebox_rc agebox_init(agebox *box, const agebox_config *config);
+__attribute__((warn_unused_result)) agebox_rc agebox_lock(agebox *box, core_str_t clear, const agebox_openers *openers, agebox_room *locked);
+__attribute__((warn_unused_result)) agebox_rc agebox_open(agebox *box, core_str_t locked, agebox_room *clear);
 void agebox_wipe(void *bytes, size_t len);
 
 #endif

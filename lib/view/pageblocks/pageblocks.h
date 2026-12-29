@@ -250,9 +250,9 @@ typedef struct pageblocks {
     char said[PAGEBLOCKS_SAID_BYTES];
 } pageblocks;
 
-bool pageblocks_open(pageblocks *look, void *bytes, size_t capacity);
-bool pageblocks_begin(pageblocks *look, const pageblocks_ask *ask, const pageblocks_asks *asks);
-pageblocks_turn pageblocks_step(pageblocks *look, core_buf_t *lines);
+__attribute__((warn_unused_result)) bool pageblocks_open(pageblocks *look, void *bytes, size_t capacity);
+__attribute__((warn_unused_result)) bool pageblocks_begin(pageblocks *look, const pageblocks_ask *ask, const pageblocks_asks *asks);
+__attribute__((warn_unused_result)) pageblocks_turn pageblocks_step(pageblocks *look, core_buf_t *lines);
 void pageblocks_drop(pageblocks *look);
 
 #endif

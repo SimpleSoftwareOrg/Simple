@@ -19,6 +19,6 @@ typedef struct form_amount {
     uint8_t reserved[7];
 } form_amount;
 
-form_amount_rc form_amount_parse(core_str_t text, uint8_t places, form_amount *amount);
+__attribute__((warn_unused_result)) form_amount_rc form_amount_parse(core_str_t text, uint8_t places, form_amount *amount);
 
 #endif

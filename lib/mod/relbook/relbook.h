@@ -30,7 +30,7 @@ _Static_assert(offsetof(relbook_state, clock) == sizeof(relbook_table) + sizeof(
 extern const ev_module relbook_module;
 extern const clockwake_probe relbook_clock_probe;
 
-clockwake_need relbook_need(const relbook_book *book, int64_t time_us);
-clockwake_need relbook_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need relbook_need(const relbook_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need relbook_need_view(const ev_view *view, int64_t time_us);
 
 #endif

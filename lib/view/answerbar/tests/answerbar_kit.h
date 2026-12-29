@@ -23,16 +23,16 @@ typedef struct answerbar_kit {
     uint32_t seed;
 } answerbar_kit;
 
-answerbar_decision answerbar_kit_decision(answerbar_kit_kind kind);
-screenasks_number answerbar_kit_number(uint32_t seed);
-answerbar_moment answerbar_kit_moment(answerbar_kit *kit, uint64_t after);
+__attribute__((warn_unused_result)) answerbar_decision answerbar_kit_decision(answerbar_kit_kind kind);
+__attribute__((warn_unused_result)) screenasks_number answerbar_kit_number(uint32_t seed);
+__attribute__((warn_unused_result)) answerbar_moment answerbar_kit_moment(answerbar_kit *kit, uint64_t after);
 void answerbar_kit_version(answerbar_kit *kit, uint32_t version);
-bool answerbar_kit_start(answerbar_kit *kit, answerbar_kit_kind kind);
-bool answerbar_kit_show(answerbar_kit *kit, uint64_t after);
-answerbar_told answerbar_kit_choose(answerbar_kit *kit, uint32_t slot, uint64_t after);
-answerbar_told answerbar_kit_give(answerbar_kit *kit, uint32_t slot, uint64_t after);
-answerbar_told answerbar_kit_touch(answerbar_kit *kit, uint64_t touched, uint64_t after);
-answerbar_told answerbar_kit_stored(answerbar_kit *kit, bool stored, uint64_t after);
-bool answerbar_kit_nothing_given(const answerbar_kit *kit);
+__attribute__((warn_unused_result)) bool answerbar_kit_start(answerbar_kit *kit, answerbar_kit_kind kind);
+__attribute__((warn_unused_result)) bool answerbar_kit_show(answerbar_kit *kit, uint64_t after);
+__attribute__((warn_unused_result)) answerbar_told answerbar_kit_choose(answerbar_kit *kit, uint32_t slot, uint64_t after);
+__attribute__((warn_unused_result)) answerbar_told answerbar_kit_give(answerbar_kit *kit, uint32_t slot, uint64_t after);
+__attribute__((warn_unused_result)) answerbar_told answerbar_kit_touch(answerbar_kit *kit, uint64_t touched, uint64_t after);
+__attribute__((warn_unused_result)) answerbar_told answerbar_kit_stored(answerbar_kit *kit, bool stored, uint64_t after);
+__attribute__((warn_unused_result)) bool answerbar_kit_nothing_given(const answerbar_kit *kit);
 
 #endif

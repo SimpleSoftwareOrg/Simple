@@ -148,9 +148,9 @@ typedef struct uistream {
     char unit[UISTREAM_UNIT_ROOM];
 } uistream;
 
-bool uistream_init(uistream *stream, const uistream_config *config);
-drv uistream_driver(uistream *stream);
-const drv_inlet *uistream_inlet(const uistream *stream);
-const uistream_slot *uistream_slot_of(const uistream *stream, uint32_t slot);
+__attribute__((warn_unused_result)) bool uistream_init(uistream *stream, const uistream_config *config);
+__attribute__((warn_unused_result)) drv uistream_driver(uistream *stream);
+__attribute__((warn_unused_result)) const drv_inlet *uistream_inlet(const uistream *stream);
+__attribute__((warn_unused_result)) const uistream_slot *uistream_slot_of(const uistream *stream, uint32_t slot);
 
 #endif

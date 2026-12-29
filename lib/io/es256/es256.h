@@ -34,8 +34,8 @@ typedef struct es256_work_t {
 
 _Static_assert(sizeof(es256_key_t) == 64, "an ES256 public key is 64 bytes");
 
-es256_rc_t es256_key_set(es256_key_t *key, const uint8_t x[ES256_COORDINATE_BYTES],
-                         const uint8_t y[ES256_COORDINATE_BYTES]);
+__attribute__((warn_unused_result)) es256_rc_t es256_key_set(es256_key_t *key, const uint8_t x[ES256_COORDINATE_BYTES],
+                                                             const uint8_t y[ES256_COORDINATE_BYTES]);
 
-es256_rc_t es256_verify(const es256_key_t *key, es256_bytes_t message, es256_bytes_t signature, es256_work_t *work);
+__attribute__((warn_unused_result)) es256_rc_t es256_verify(const es256_key_t *key, es256_bytes_t message, es256_bytes_t signature, es256_work_t *work);
 #endif

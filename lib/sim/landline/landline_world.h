@@ -50,23 +50,23 @@ typedef struct order_world_settings {
     hands_projects hands;
 } order_world_settings;
 
-bool order_world_open(const order_world_port *port, const order_world_settings *settings);
-bool order_world_open_again(void);
+__attribute__((warn_unused_result)) bool order_world_open(const order_world_port *port, const order_world_settings *settings);
+__attribute__((warn_unused_result)) bool order_world_open_again(void);
 void order_world_restart_at(uint32_t push);
-uint32_t order_world_pushes(void);
-bool order_world_push(uint16_t kind, const void *payload, uint32_t bytes);
-bool order_world_pass(uint32_t seconds);
-bool order_world_is_quiet(void);
-uint32_t order_world_now_s(void);
-const intake_book *order_world_intake(void);
-const hands_book *order_world_hands(void);
-const order_book *order_world_order(void);
-uint32_t order_world_refused(void);
+__attribute__((warn_unused_result)) uint32_t order_world_pushes(void);
+__attribute__((warn_unused_result)) bool order_world_push(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool order_world_pass(uint32_t seconds);
+__attribute__((warn_unused_result)) bool order_world_is_quiet(void);
+__attribute__((warn_unused_result)) uint32_t order_world_now_s(void);
+__attribute__((warn_unused_result)) const intake_book *order_world_intake(void);
+__attribute__((warn_unused_result)) const hands_book *order_world_hands(void);
+__attribute__((warn_unused_result)) const order_book *order_world_order(void);
+__attribute__((warn_unused_result)) uint32_t order_world_refused(void);
 
-bool order_world_first(uint32_t project, const uint8_t *commit, const uint8_t *tree);
-bool order_world_offer(uint32_t word, uint32_t project, const uint8_t *commit);
-bool order_world_agree(uint32_t change, uint64_t run);
-bool order_world_wish(uint8_t what, uint8_t reason);
-bool order_world_take_out(uint32_t change);
+__attribute__((warn_unused_result)) bool order_world_first(uint32_t project, const uint8_t *commit, const uint8_t *tree);
+__attribute__((warn_unused_result)) bool order_world_offer(uint32_t word, uint32_t project, const uint8_t *commit);
+__attribute__((warn_unused_result)) bool order_world_agree(uint32_t change, uint64_t run);
+__attribute__((warn_unused_result)) bool order_world_wish(uint8_t what, uint8_t reason);
+__attribute__((warn_unused_result)) bool order_world_take_out(uint32_t change);
 
 #endif

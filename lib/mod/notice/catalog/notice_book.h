@@ -45,10 +45,10 @@ typedef struct notice_texts {
 _Static_assert(sizeof(notice_row) == 200, "a row of the book is 200 bytes");
 _Static_assert(sizeof(notice_book) == 1335304, "the book is 1,335,304 bytes");
 
-bool notice_book_next(const notice_book *book, uint32_t *place);
-uint32_t notice_book_by_number(const notice_book *book, uint64_t number);
-uint32_t notice_book_by_cause(const notice_book *book, uint16_t kind, const uint8_t subject[NOTICE_SUBJECT_BYTES]);
-bool notice_book_texts(const notice_book *book, uint32_t place, notice_texts *texts);
-bool notice_texts_read(const notice_raise *raise, ev_bytes tail, notice_texts *texts);
+__attribute__((warn_unused_result)) bool notice_book_next(const notice_book *book, uint32_t *place);
+__attribute__((warn_unused_result)) uint32_t notice_book_by_number(const notice_book *book, uint64_t number);
+__attribute__((warn_unused_result)) uint32_t notice_book_by_cause(const notice_book *book, uint16_t kind, const uint8_t subject[NOTICE_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) bool notice_book_texts(const notice_book *book, uint32_t place, notice_texts *texts);
+__attribute__((warn_unused_result)) bool notice_texts_read(const notice_raise *raise, ev_bytes tail, notice_texts *texts);
 
 #endif

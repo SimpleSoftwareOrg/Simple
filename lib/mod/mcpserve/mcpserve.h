@@ -127,10 +127,10 @@ _Static_assert(MCPSERVE_EVERY_SYSTEM == (1u << (MCPSERVE_SYSTEMS_SERVED + 1u)) -
 
 extern const ev_module mcpserve_module;
 
-uint32_t mcpserve_served_systems(const ev_view *view);
+__attribute__((warn_unused_result)) uint32_t mcpserve_served_systems(const ev_view *view);
 extern const clockwake_probe mcpserve_clock_probe;
 
-clockwake_need mcpserve_need(const mcpserve_calls *calls, const mcpserve_directory *emails);
-clockwake_need mcpserve_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need mcpserve_need(const mcpserve_calls *calls, const mcpserve_directory *emails);
+__attribute__((warn_unused_result)) clockwake_need mcpserve_need_view(const ev_view *view, int64_t time_us);
 
 #endif

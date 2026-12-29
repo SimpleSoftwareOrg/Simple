@@ -43,12 +43,12 @@ typedef struct boxout_took {
     size_t taken;
 } boxout_took;
 
-bool boxout_init(boxout *out, const boxout_config *config);
-boxout_took boxout_add(boxout *out, boxout_stream stream, core_str_t bytes, uint64_t now_ms);
-boxout_rc boxout_flush(boxout *out, uint64_t now_ms, bool force);
-bool boxout_waits(const boxout *out);
-size_t boxout_room(const boxout *out, boxout_stream stream);
-uint64_t boxout_dropped(const boxout *out, boxout_stream stream);
-bool boxout_digest(boxout *out, uint8_t digest[SHA256_BYTES]);
+__attribute__((warn_unused_result)) bool boxout_init(boxout *out, const boxout_config *config);
+__attribute__((warn_unused_result)) boxout_took boxout_add(boxout *out, boxout_stream stream, core_str_t bytes, uint64_t now_ms);
+__attribute__((warn_unused_result)) boxout_rc boxout_flush(boxout *out, uint64_t now_ms, bool force);
+__attribute__((warn_unused_result)) bool boxout_waits(const boxout *out);
+__attribute__((warn_unused_result)) size_t boxout_room(const boxout *out, boxout_stream stream);
+__attribute__((warn_unused_result)) uint64_t boxout_dropped(const boxout *out, boxout_stream stream);
+__attribute__((warn_unused_result)) bool boxout_digest(boxout *out, uint8_t digest[SHA256_BYTES]);
 
 #endif

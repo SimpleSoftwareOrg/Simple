@@ -40,7 +40,7 @@ typedef struct switches_difference {
     uint32_t byte;
 } switches_difference;
 
-switches_proof switches_closed(const switches_app *app, core_str_t name, const switches_examples *examples,
-                               switches_difference *difference);
+__attribute__((warn_unused_result)) switches_proof switches_closed(const switches_app *app, core_str_t name, const switches_examples *examples,
+                                                                   switches_difference *difference);
 
 #endif

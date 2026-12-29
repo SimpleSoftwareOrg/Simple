@@ -171,12 +171,12 @@ typedef struct hands_build {
 extern const ev_module hands_module;
 extern const clockwake_probe hands_clock_probe;
 
-const hands_order *hands_find(const hands_desk *desk, uint64_t order);
-const hands_change *hands_change_of(const hands_book *book, uint32_t change);
-const hands_question *hands_question_of(const hands_book *book, uint32_t build);
-uint64_t hands_run_id(const hands_order *row);
-clockwake_need hands_need(const hands_desk *desk, int64_t time_us);
-bool hands_build_order(const hands_build *from, hands_scratch *scratch, core_str_t *text);
+__attribute__((warn_unused_result)) const hands_order *hands_find(const hands_desk *desk, uint64_t order);
+__attribute__((warn_unused_result)) const hands_change *hands_change_of(const hands_book *book, uint32_t change);
+__attribute__((warn_unused_result)) const hands_question *hands_question_of(const hands_book *book, uint32_t build);
+__attribute__((warn_unused_result)) uint64_t hands_run_id(const hands_order *row);
+__attribute__((warn_unused_result)) clockwake_need hands_need(const hands_desk *desk, int64_t time_us);
+__attribute__((warn_unused_result)) bool hands_build_order(const hands_build *from, hands_scratch *scratch, core_str_t *text);
 
 _Static_assert(sizeof(hands_yes) == 48, "a yes has no hidden bytes");
 _Static_assert(sizeof(hands_change) == 432, "a change has no hidden bytes");

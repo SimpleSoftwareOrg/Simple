@@ -218,18 +218,18 @@ extern const ev_module explorebook_module;
 extern const clockwake_probe explorebook_clock_probe;
 
 void explorebook_state_init(explorebook_state *state);
-bool explorebook_target_is_on(const explorebook_book *book, uint32_t target);
-bool explorebook_version_is_on(const explorebook_book *book, uint64_t version);
-const explorebook_target_row *explorebook_find_target(const explorebook_book *book, uint32_t target);
-const explorebook_version_row *explorebook_find_version(const explorebook_book *book, uint64_t version);
-const explorebook_rule_row *explorebook_find_rule(const explorebook_book *book, const explorebook_rule_ref *ref);
-const explorebook_cause_row *explorebook_find_cause(const explorebook_book *book, uint64_t cause);
-const explorebook_case_row *explorebook_find_open_case(const explorebook_book *book, uint64_t case_number);
-const explorebook_wait_row *explorebook_find_wait_by_find(const explorebook_book *book, uint64_t find);
-const explorebook_wait_row *explorebook_find_wait_by_cause(const explorebook_book *book, uint64_t cause);
-uint8_t explorebook_rule_status(const explorebook_book *book, const explorebook_rule_ref *ref);
-bool explorebook_would_list(const explorebook_book *book, const explorebook_list_ask *ask,
-                            explorebook_list_reason *reason);
-clockwake_need explorebook_need(const explorebook_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) bool explorebook_target_is_on(const explorebook_book *book, uint32_t target);
+__attribute__((warn_unused_result)) bool explorebook_version_is_on(const explorebook_book *book, uint64_t version);
+__attribute__((warn_unused_result)) const explorebook_target_row *explorebook_find_target(const explorebook_book *book, uint32_t target);
+__attribute__((warn_unused_result)) const explorebook_version_row *explorebook_find_version(const explorebook_book *book, uint64_t version);
+__attribute__((warn_unused_result)) const explorebook_rule_row *explorebook_find_rule(const explorebook_book *book, const explorebook_rule_ref *ref);
+__attribute__((warn_unused_result)) const explorebook_cause_row *explorebook_find_cause(const explorebook_book *book, uint64_t cause);
+__attribute__((warn_unused_result)) const explorebook_case_row *explorebook_find_open_case(const explorebook_book *book, uint64_t case_number);
+__attribute__((warn_unused_result)) const explorebook_wait_row *explorebook_find_wait_by_find(const explorebook_book *book, uint64_t find);
+__attribute__((warn_unused_result)) const explorebook_wait_row *explorebook_find_wait_by_cause(const explorebook_book *book, uint64_t cause);
+__attribute__((warn_unused_result)) uint8_t explorebook_rule_status(const explorebook_book *book, const explorebook_rule_ref *ref);
+__attribute__((warn_unused_result)) bool explorebook_would_list(const explorebook_book *book, const explorebook_list_ask *ask,
+                                                                explorebook_list_reason *reason);
+__attribute__((warn_unused_result)) clockwake_need explorebook_need(const explorebook_book *book, int64_t time_us);
 
 #endif

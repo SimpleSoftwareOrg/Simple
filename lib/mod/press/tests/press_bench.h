@@ -38,25 +38,25 @@ typedef struct press_direct_out {
 } press_direct_out;
 
 void press_bench_default_settings(press_settings *settings);
-bool press_bench_open(const press_settings *settings);
-evtest_kit *press_bench_kit(void);
-const press_book *press_bench_book(void);
-press_status press_bench_status(const press_asked *event, uint32_t person);
-uint64_t press_bench_conn(uint64_t starts, uint32_t counter);
+__attribute__((warn_unused_result)) bool press_bench_open(const press_settings *settings);
+__attribute__((warn_unused_result)) evtest_kit *press_bench_kit(void);
+__attribute__((warn_unused_result)) const press_book *press_bench_book(void);
+__attribute__((warn_unused_result)) press_status press_bench_status(const press_asked *event, uint32_t person);
+__attribute__((warn_unused_result)) uint64_t press_bench_conn(uint64_t starts, uint32_t counter);
 void press_bench_number(uint8_t number[PRESS_NUMBER_BYTES], uint32_t value);
-press_asked press_bench_asked(uint32_t number_val, uint64_t starts, uint32_t counter, uint32_t person);
-evtest_rc press_bench_send_asked(const press_asked *event, const void *tail, uint32_t tail_bytes, bool stored);
-evtest_rc press_bench_send_reply(uint64_t conn, uint8_t is_error, bool stored);
-evtest_rc press_bench_send_words(uint64_t conn, uint8_t is_error, const char *words);
-evtest_rc press_bench_send_refusal(uint64_t conn, const char *words);
-evtest_rc press_bench_fold_answered(const press_answered *event);
-evtest_rc press_bench_tick(uint32_t missed);
-evtest_rc press_bench_tick_at(int64_t time_us, uint32_t missed);
-evtest_rc press_bench_start(uint64_t starts);
-uint32_t press_bench_count_kind(uint16_t kind);
-bool press_bench_get_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) press_asked press_bench_asked(uint32_t number_val, uint64_t starts, uint32_t counter, uint32_t person);
+__attribute__((warn_unused_result)) evtest_rc press_bench_send_asked(const press_asked *event, const void *tail, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) evtest_rc press_bench_send_reply(uint64_t conn, uint8_t is_error, bool stored);
+__attribute__((warn_unused_result)) evtest_rc press_bench_send_words(uint64_t conn, uint8_t is_error, const char *words);
+__attribute__((warn_unused_result)) evtest_rc press_bench_send_refusal(uint64_t conn, const char *words);
+__attribute__((warn_unused_result)) evtest_rc press_bench_fold_answered(const press_answered *event);
+__attribute__((warn_unused_result)) evtest_rc press_bench_tick(uint32_t missed);
+__attribute__((warn_unused_result)) evtest_rc press_bench_tick_at(int64_t time_us, uint32_t missed);
+__attribute__((warn_unused_result)) evtest_rc press_bench_start(uint64_t starts);
+__attribute__((warn_unused_result)) uint32_t press_bench_count_kind(uint16_t kind);
+__attribute__((warn_unused_result)) bool press_bench_get_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);
 void press_bench_direct_asked(const press_state *state, const press_asked *event, const unsigned char *tail,
                               uint32_t tail_bytes);
-const press_direct_out *press_bench_direct_result(void);
+__attribute__((warn_unused_result)) const press_direct_out *press_bench_direct_result(void);
 
 #endif

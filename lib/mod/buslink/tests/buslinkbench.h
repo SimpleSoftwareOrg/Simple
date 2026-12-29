@@ -16,17 +16,17 @@ typedef struct buslinkbench_way {
 
 extern evtest_kit buslinkbench_kit;
 
-buslink_arrived buslinkbench_event(buslinkbench_way way, uint16_t kind, uint64_t seq, uint64_t before);
-uint32_t buslinkbench_pack(unsigned char *payload, const buslink_arrived *event, const void *stored);
+__attribute__((warn_unused_result)) buslink_arrived buslinkbench_event(buslinkbench_way way, uint16_t kind, uint64_t seq, uint64_t before);
+__attribute__((warn_unused_result)) uint32_t buslinkbench_pack(unsigned char *payload, const buslink_arrived *event, const void *stored);
 
-bool buslinkbench_open(void);
-bool buslinkbench_open_with(const buslink_state *table);
-bool buslinkbench_send(const buslink_arrived *event, const void *stored);
-bool buslinkbench_count_sent(buslinkbench_way way, uint64_t seq, uint64_t before);
-bool buslinkbench_gave(uint64_t number);
-bool buslinkbench_gave_nothing(void);
-bool buslinkbench_told_hole(const buslink_hole *wanted);
-bool buslinkbench_refused_for(const buslink_arrived *event, uint8_t reason);
-uint64_t buslinkbench_last(buslinkbench_way way);
+__attribute__((warn_unused_result)) bool buslinkbench_open(void);
+__attribute__((warn_unused_result)) bool buslinkbench_open_with(const buslink_state *table);
+__attribute__((warn_unused_result)) bool buslinkbench_send(const buslink_arrived *event, const void *stored);
+__attribute__((warn_unused_result)) bool buslinkbench_count_sent(buslinkbench_way way, uint64_t seq, uint64_t before);
+__attribute__((warn_unused_result)) bool buslinkbench_gave(uint64_t number);
+__attribute__((warn_unused_result)) bool buslinkbench_gave_nothing(void);
+__attribute__((warn_unused_result)) bool buslinkbench_told_hole(const buslink_hole *wanted);
+__attribute__((warn_unused_result)) bool buslinkbench_refused_for(const buslink_arrived *event, uint8_t reason);
+__attribute__((warn_unused_result)) uint64_t buslinkbench_last(buslinkbench_way way);
 
 #endif

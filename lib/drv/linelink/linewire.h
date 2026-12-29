@@ -19,7 +19,7 @@ typedef struct linewire_message {
     const unsigned char *text;
 } linewire_message;
 
-linewire_rc linewire_read(const unsigned char *bytes, uint32_t len, linewire_message *message, uint32_t *used);
-uint32_t linewire_write(unsigned char out[LINEWIRE_MOST], const linewire_message *message);
+__attribute__((warn_unused_result)) linewire_rc linewire_read(const unsigned char *bytes, uint32_t len, linewire_message *message, uint32_t *used);
+__attribute__((warn_unused_result)) uint32_t linewire_write(unsigned char out[LINEWIRE_MOST], const linewire_message *message);
 
 #endif

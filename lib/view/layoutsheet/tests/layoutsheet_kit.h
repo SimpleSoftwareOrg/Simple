@@ -11,12 +11,12 @@ enum { LAYOUTSHEET_KIT_LAYOUT_LINE = 647, LAYOUTSHEET_KIT_LINE = 96, LAYOUTSHEET
 
 extern const layoutsheet_rules layoutsheet_kit_rules;
 
-const layoutsheet *layoutsheet_kit_sheet(void);
-const char *layoutsheet_kit_text(void);
-layoutsheet_fault layoutsheet_kit_read(const char *text);
-const char *layoutsheet_kit_again(const char *text);
-layoutsheet_fault layoutsheet_kit_change(const char *text, const char *line);
-const char *layoutsheet_kit_after(const char *text, const char *line);
+__attribute__((warn_unused_result)) const layoutsheet *layoutsheet_kit_sheet(void);
+__attribute__((warn_unused_result)) const char *layoutsheet_kit_text(void);
+__attribute__((warn_unused_result)) layoutsheet_fault layoutsheet_kit_read(const char *text);
+__attribute__((warn_unused_result)) const char *layoutsheet_kit_again(const char *text);
+__attribute__((warn_unused_result)) layoutsheet_fault layoutsheet_kit_change(const char *text, const char *line);
+__attribute__((warn_unused_result)) const char *layoutsheet_kit_after(const char *text, const char *line);
 
 typedef struct layoutsheet_walked {
     uint32_t sheets;
@@ -27,7 +27,7 @@ typedef struct layoutsheet_walked {
     uint32_t refused;
 } layoutsheet_walked;
 
-bool layoutsheet_kit_reads_back(core_str_t text);
-bool layoutsheet_kit_walk(const uint8_t *data, size_t size, layoutsheet_walked *walked);
+__attribute__((warn_unused_result)) bool layoutsheet_kit_reads_back(core_str_t text);
+__attribute__((warn_unused_result)) bool layoutsheet_kit_walk(const uint8_t *data, size_t size, layoutsheet_walked *walked);
 
 #endif

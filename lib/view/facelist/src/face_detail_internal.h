@@ -30,9 +30,10 @@ typedef struct face_detail_summary {
     uint8_t reserved[4];
 } face_detail_summary;
 
-face_list_meta face_detail_ask_meta(const face_detail_ask *ask);
-face_list_fault face_detail_build_summary(const face_detail_ask *ask, face_detail_summary *summary);
+__attribute__((warn_unused_result)) face_list_meta face_detail_ask_meta(const face_detail_ask *ask);
+__attribute__((warn_unused_result)) face_list_fault face_detail_build_summary(const face_detail_ask *ask, face_detail_summary *summary);
 void face_detail_pick_list(const face_detail_ask *ask, uint32_t list_index, face_detail_list_pick *pick);
-face_list_fault face_detail_emit(const face_detail_ask *ask, const face_detail_summary *summary, core_buf_t *out, size_t start);
+__attribute__((warn_unused_result)) face_list_fault face_detail_emit(const face_detail_ask *ask, const face_detail_summary *summary, core_buf_t *out,
+                                                                     size_t start);
 
 #endif

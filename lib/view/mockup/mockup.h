@@ -144,11 +144,11 @@ typedef struct mockup_parts {
     uint8_t reserved[4];
 } mockup_parts;
 
-bool mockup_read(mockup_set *set, const mockup_files *files, mockup_room *room, core_buf_t *fault);
-a2ui_view_rc_t mockup_draw(const mockup_look *look, a2ui_view_surface_t *surface, a2ui_view_scratch_t *scratch);
-bool mockup_split(core_str_t label, mockup_spot *spot);
-uint32_t mockup_screen(const mockup_set *set, core_str_t name);
-uint32_t mockup_tap(const mockup_set *set, uint32_t screen, core_str_t part);
-bool mockup_parents(const mockup_look *look, core_str_t part, mockup_parts *parts);
+__attribute__((warn_unused_result)) bool mockup_read(mockup_set *set, const mockup_files *files, mockup_room *room, core_buf_t *fault);
+__attribute__((warn_unused_result)) a2ui_view_rc_t mockup_draw(const mockup_look *look, a2ui_view_surface_t *surface, a2ui_view_scratch_t *scratch);
+__attribute__((warn_unused_result)) bool mockup_split(core_str_t label, mockup_spot *spot);
+__attribute__((warn_unused_result)) uint32_t mockup_screen(const mockup_set *set, core_str_t name);
+__attribute__((warn_unused_result)) uint32_t mockup_tap(const mockup_set *set, uint32_t screen, core_str_t part);
+__attribute__((warn_unused_result)) bool mockup_parents(const mockup_look *look, core_str_t part, mockup_parts *parts);
 
 #endif

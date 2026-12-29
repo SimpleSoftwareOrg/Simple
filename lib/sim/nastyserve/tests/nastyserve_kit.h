@@ -37,16 +37,16 @@ extern nastykit_service nastykit_bank;
 extern const nastyserve_fake nastykit_fakes[2];
 extern const char NASTYKIT_ANSWER[];
 
-https_outcome nastykit_serve(void *context, const https_exchange *call, https_reply *reply);
-bool nastykit_knows(void *context, const https_wire *wire);
+__attribute__((warn_unused_result)) https_outcome nastykit_serve(void *context, const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) bool nastykit_knows(void *context, const https_wire *wire);
 void nastykit_services_reset(void);
 
-nastyserve_config nastykit_config(const nastyserve_order *orders, uint32_t count);
-bool nastykit_open(const nastyserve_order *orders, uint32_t count);
-nastykit_got nastykit_send(const nastykit_ask *ask);
-nastykit_got nastykit_order(const char *body);
-nastykit_got nastykit_spoiled(nastyserve_kind kind, uint32_t value, const char *answer);
-bool nastykit_body_is(const nastykit_got *got, const char *text);
-bool nastykit_is_json(core_str_t text);
+__attribute__((warn_unused_result)) nastyserve_config nastykit_config(const nastyserve_order *orders, uint32_t count);
+__attribute__((warn_unused_result)) bool nastykit_open(const nastyserve_order *orders, uint32_t count);
+__attribute__((warn_unused_result)) nastykit_got nastykit_send(const nastykit_ask *ask);
+__attribute__((warn_unused_result)) nastykit_got nastykit_order(const char *body);
+__attribute__((warn_unused_result)) nastykit_got nastykit_spoiled(nastyserve_kind kind, uint32_t value, const char *answer);
+__attribute__((warn_unused_result)) bool nastykit_body_is(const nastykit_got *got, const char *text);
+__attribute__((warn_unused_result)) bool nastykit_is_json(core_str_t text);
 
 #endif

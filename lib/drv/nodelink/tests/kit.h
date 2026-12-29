@@ -90,18 +90,18 @@ extern const ev_application nodelink_kit_app;
 extern kit_env kit;
 
 void kit_app_reset(void);
-const kit_log *link_seen(void);
-uint32_t kit_changes(uint8_t health);
+__attribute__((warn_unused_result)) const kit_log *link_seen(void);
+__attribute__((warn_unused_result)) uint32_t kit_changes(uint8_t health);
 
 void kit_reset(void);
-bool kit_start(void);
-bool kit_turn(void);
-bool kit_run_until(uint64_t until_ms);
-bool kit_order_push(const kit_order *order);
+__attribute__((warn_unused_result)) bool kit_start(void);
+__attribute__((warn_unused_result)) bool kit_turn(void);
+__attribute__((warn_unused_result)) bool kit_run_until(uint64_t until_ms);
+__attribute__((warn_unused_result)) bool kit_order_push(const kit_order *order);
 
-nodelink_wire kit_wire(void);
+__attribute__((warn_unused_result)) nodelink_wire kit_wire(void);
 void kit_wire_reset(void);
-uint64_t kit_now(void);
+__attribute__((warn_unused_result)) uint64_t kit_now(void);
 void link_pass(uint32_t milliseconds);
 void kit_live(uint16_t count);
 void kit_queue_body(const nodeframe_body *body);

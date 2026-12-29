@@ -21,11 +21,11 @@ enum {
     OUTCALL_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6
 };
 
-const outcall_calls *outcall_read_calls(const ev_view *view);
-bool outcall_emit_go(ev_out *out, const outcall_go *event);
-bool outcall_emit_done(ev_out *out, const outcall_done *event);
-bool outcall_send_go(ev_out *out, const outcall_go *event);
-bool outcall_send_done(ev_out *out, const outcall_done *event);
+__attribute__((warn_unused_result)) const outcall_calls *outcall_read_calls(const ev_view *view);
+__attribute__((warn_unused_result)) bool outcall_emit_go(ev_out *out, const outcall_go *event);
+__attribute__((warn_unused_result)) bool outcall_emit_done(ev_out *out, const outcall_done *event);
+__attribute__((warn_unused_result)) bool outcall_send_go(ev_out *out, const outcall_go *event);
+__attribute__((warn_unused_result)) bool outcall_send_done(ev_out *out, const outcall_done *event);
 
 void outcall_on_want(const ev_view *view, const ev_head *head, const outcall_want *event, ev_out *out);
 void outcall_on_result(const ev_view *view, const ev_head *head, const outcall_result *event, ev_out *out);
@@ -46,7 +46,7 @@ typedef struct outcall_after {
 
 _Static_assert(sizeof(outcall_after) <= OUTCALL_SCRATCH_BYTES, "the copy of the queue fits the scratch");
 
-outcall_after *outcall_after_of(ev_out *out);
+__attribute__((warn_unused_result)) outcall_after *outcall_after_of(ev_out *out);
 
 void outcall_calls_on_want(outcall_calls *state, const ev_head *head, const outcall_want *event);
 void outcall_calls_on_go(outcall_calls *state, const ev_head *head, const outcall_go *event);

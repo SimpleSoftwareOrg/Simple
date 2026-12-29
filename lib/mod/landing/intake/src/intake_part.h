@@ -41,31 +41,31 @@ typedef struct intake_step {
     uint32_t held;
 } intake_step;
 
-intake_change *intake_row(intake_book *book, uint32_t change, uint32_t version);
-const intake_change *intake_next(const intake_book *book, uint32_t change);
-intake_latest *intake_project_row(intake_book *book, uint32_t project);
-bool intake_has_room_for(const intake_book *book, uint32_t project);
-uint32_t intake_project_of_order(const intake_book *book, uint64_t order);
+__attribute__((warn_unused_result)) intake_change *intake_row(intake_book *book, uint32_t change, uint32_t version);
+__attribute__((warn_unused_result)) const intake_change *intake_next(const intake_book *book, uint32_t change);
+__attribute__((warn_unused_result)) intake_latest *intake_project_row(intake_book *book, uint32_t project);
+__attribute__((warn_unused_result)) bool intake_has_room_for(const intake_book *book, uint32_t project);
+__attribute__((warn_unused_result)) uint32_t intake_project_of_order(const intake_book *book, uint64_t order);
 void intake_remember(intake_book *book, const intake_change *row, intake_end end, uint64_t stamp);
-ev_bytes intake_tail(const ev_view *view);
-bool intake_sound(const ev_entry *entry, const void *event, uint32_t bytes, ev_bytes tail);
-bool intake_same_who(const intake_who *one, const intake_who *other);
+__attribute__((warn_unused_result)) ev_bytes intake_tail(const ev_view *view);
+__attribute__((warn_unused_result)) bool intake_sound(const ev_entry *entry, const void *event, uint32_t bytes, ev_bytes tail);
+__attribute__((warn_unused_result)) bool intake_same_who(const intake_who *one, const intake_who *other);
 
-bool intake_is_among(const intake_book *book, const intake_change *row, uint32_t first);
-uint8_t intake_wanted_hold(const intake_book *book, const intake_change *row);
-bool intake_wants_trial(const intake_book *book, const intake_change *row, int64_t time_us);
-bool intake_owes(const intake_book *book, const intake_change *row);
-uint32_t intake_wait_s(uint32_t failures);
-bool intake_asks_itself(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) bool intake_is_among(const intake_book *book, const intake_change *row, uint32_t first);
+__attribute__((warn_unused_result)) uint8_t intake_wanted_hold(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) bool intake_wants_trial(const intake_book *book, const intake_change *row, int64_t time_us);
+__attribute__((warn_unused_result)) bool intake_owes(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) uint32_t intake_wait_s(uint32_t failures);
+__attribute__((warn_unused_result)) bool intake_asks_itself(const intake_book *book, const intake_change *row);
 
-intake_place intake_judge_brought(const intake_book *book, const landing_brought *event);
-intake_verdict intake_judge_agreed(const intake_book *book, const ev_head *head, const landing_agreed *event);
-intake_verdict intake_judge_not_agreed(const intake_book *book, const landing_not_agreed *event);
-intake_verdict intake_judge_wished(const intake_book *book, const landing_wished *event);
-bool intake_take_yes(const intake_book *book, const intake_change *row, const intake_word *word, intake_yes *yes);
-intake_word intake_word_of(const ev_head *head, const landing_agreed *event);
-bool intake_is_author(const intake_book *book, const intake_offer *offer, const intake_who *who);
-bool intake_is_known(const intake_book *book, uint32_t change);
+__attribute__((warn_unused_result)) intake_place intake_judge_brought(const intake_book *book, const landing_brought *event);
+__attribute__((warn_unused_result)) intake_verdict intake_judge_agreed(const intake_book *book, const ev_head *head, const landing_agreed *event);
+__attribute__((warn_unused_result)) intake_verdict intake_judge_not_agreed(const intake_book *book, const landing_not_agreed *event);
+__attribute__((warn_unused_result)) intake_verdict intake_judge_wished(const intake_book *book, const landing_wished *event);
+__attribute__((warn_unused_result)) bool intake_take_yes(const intake_book *book, const intake_change *row, const intake_word *word, intake_yes *yes);
+__attribute__((warn_unused_result)) intake_word intake_word_of(const ev_head *head, const landing_agreed *event);
+__attribute__((warn_unused_result)) bool intake_is_author(const intake_book *book, const intake_offer *offer, const intake_who *who);
+__attribute__((warn_unused_result)) bool intake_is_known(const intake_book *book, uint32_t change);
 
 void intake_book_on_offered(intake_book *book, const ev_head *head, const landing_offered *event);
 void intake_book_on_agreed(intake_book *book, const ev_head *head, const landing_agreed *event);
@@ -86,15 +86,15 @@ void intake_book_on_clock_tick(intake_book *book, const ev_head *head, const clo
 void intake_book_on_clock_wake(intake_book *book, const ev_head *head, const clock_wake *event);
 void intake_book_on_started(intake_book *book, const ev_head *head, const ev_started *event);
 
-const intake_book *intake_read_book(const ev_view *view);
-bool intake_emit_answered(ev_out *out, const landing_answered *event);
-bool intake_emit_joined(ev_out *out, const landing_joined *event);
-bool intake_emit_held(ev_out *out, const landing_held *event);
-unsigned char *intake_emit_offered(ev_out *out, const landing_offered *event, uint32_t tail_bytes);
-unsigned char *intake_emit_left(ev_out *out, const landing_left *event, uint32_t tail_bytes);
-unsigned char *intake_emit_fit_wanted(ev_out *out, const landing_fit_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const intake_book *intake_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool intake_emit_answered(ev_out *out, const landing_answered *event);
+__attribute__((warn_unused_result)) bool intake_emit_joined(ev_out *out, const landing_joined *event);
+__attribute__((warn_unused_result)) bool intake_emit_held(ev_out *out, const landing_held *event);
+__attribute__((warn_unused_result)) unsigned char *intake_emit_offered(ev_out *out, const landing_offered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *intake_emit_left(ev_out *out, const landing_left *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *intake_emit_fit_wanted(ev_out *out, const landing_fit_wanted *event, uint32_t tail_bytes);
 
-bool intake_begin(intake_step *step, const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) bool intake_begin(intake_step *step, const ev_view *view, const ev_head *head, ev_out *out);
 void intake_put_tail(ev_out *out, unsigned char *place, ev_bytes tail);
 void intake_answer(intake_step *step, uint64_t answer_to, const intake_place *place);
 void intake_leave(intake_step *step, const intake_change *row, landing_left *event, ev_bytes paths);

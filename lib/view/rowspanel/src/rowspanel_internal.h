@@ -24,17 +24,17 @@ typedef struct rowspanel_work {
     uint8_t reserved[3];
 } rowspanel_work;
 
-rowspanel_look rowspanel_look_of(const rowspanel_list *list, rowspanel_state state);
-rowspanel_look rowspanel_row_look(const rowspanel_work *work, const rowspanel_row *row);
-rowspanel_look rowspanel_head_look(const rowspanel_work *work);
-bool rowspanel_is_old(const rowspanel_news *news);
-uint32_t rowspanel_pick(const rowspanel_list *list, uint32_t *picked);
-bool rowspanel_sound(const rowspanel_list *list);
+__attribute__((warn_unused_result)) rowspanel_look rowspanel_look_of(const rowspanel_list *list, rowspanel_state state);
+__attribute__((warn_unused_result)) rowspanel_look rowspanel_row_look(const rowspanel_work *work, const rowspanel_row *row);
+__attribute__((warn_unused_result)) rowspanel_look rowspanel_head_look(const rowspanel_work *work);
+__attribute__((warn_unused_result)) bool rowspanel_is_old(const rowspanel_news *news);
+__attribute__((warn_unused_result)) uint32_t rowspanel_pick(const rowspanel_list *list, uint32_t *picked);
+__attribute__((warn_unused_result)) bool rowspanel_sound(const rowspanel_list *list);
 void rowspanel_clean(core_str_t text, size_t most, core_buf_t *line);
-core_str_t rowspanel_label(const rowspanel_list *list, const rowspanel_row *row);
-core_str_t rowspanel_rows_json(const rowspanel_work *work);
-core_str_t rowspanel_more_json(const rowspanel_work *work);
-core_str_t rowspanel_action_json(const rowspanel_work *work, core_str_t name, bool with_row);
-core_str_t rowspanel_path_json(const rowspanel_work *work, const char *path);
+__attribute__((warn_unused_result)) core_str_t rowspanel_label(const rowspanel_list *list, const rowspanel_row *row);
+__attribute__((warn_unused_result)) core_str_t rowspanel_rows_json(const rowspanel_work *work);
+__attribute__((warn_unused_result)) core_str_t rowspanel_more_json(const rowspanel_work *work);
+__attribute__((warn_unused_result)) core_str_t rowspanel_action_json(const rowspanel_work *work, core_str_t name, bool with_row);
+__attribute__((warn_unused_result)) core_str_t rowspanel_path_json(const rowspanel_work *work, const char *path);
 
 #endif

@@ -268,6 +268,6 @@ typedef struct placesim {
 
 typedef enum { PLACESIM_OK = 0, PLACESIM_E_MACHINE, PLACESIM_E_JOB } placesim_rc;
 
-placesim_rc placesim_run(placesim *sim, const placesim_plan *plan, placesim_result *result);
+__attribute__((warn_unused_result)) placesim_rc placesim_run(placesim *sim, const placesim_plan *plan, placesim_result *result);
 
 #endif

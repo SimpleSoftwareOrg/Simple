@@ -21,14 +21,14 @@ enum {
     ACTS_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6
 };
 
-const acts_waiting *acts_read_waiting(const ev_view *view);
-const acts_clock *acts_read_clock(const ev_view *view);
-const people_members *acts_read_members(const ev_view *view);
-const people_teams *acts_read_teams(const ev_view *view);
-const passkeys_keys *acts_read_keys(const ev_view *view);
-bool acts_emit_ended(ev_out *out, const acts_ended *event);
-bool acts_emit_accepted(ev_out *out, const acts_accepted *event);
-bool acts_emit_not_counted(ev_out *out, const acts_not_counted *event);
+__attribute__((warn_unused_result)) const acts_waiting *acts_read_waiting(const ev_view *view);
+__attribute__((warn_unused_result)) const acts_clock *acts_read_clock(const ev_view *view);
+__attribute__((warn_unused_result)) const people_members *acts_read_members(const ev_view *view);
+__attribute__((warn_unused_result)) const people_teams *acts_read_teams(const ev_view *view);
+__attribute__((warn_unused_result)) const passkeys_keys *acts_read_keys(const ev_view *view);
+__attribute__((warn_unused_result)) bool acts_emit_ended(ev_out *out, const acts_ended *event);
+__attribute__((warn_unused_result)) bool acts_emit_accepted(ev_out *out, const acts_accepted *event);
+__attribute__((warn_unused_result)) bool acts_emit_not_counted(ev_out *out, const acts_not_counted *event);
 
 void acts_on_asked(const ev_view *view, const ev_head *head, const acts_asked *event, ev_out *out);
 void acts_on_agreed(const ev_view *view, const ev_head *head, const acts_agreed *event, ev_out *out);

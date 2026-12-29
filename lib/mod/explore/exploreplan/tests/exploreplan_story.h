@@ -22,8 +22,8 @@ typedef struct exploreplan_story_record {
     unsigned char bytes[EXPLOREPLAN_STORY_BYTES];
 } exploreplan_story_record;
 
-size_t exploreplan_story_repeats(core_str_t line, core_str_t *block);
-bool exploreplan_story_expand(core_str_t block, size_t place, char room[EXPLOREPLAN_STORY_LINE], core_str_t *line);
-bool exploreplan_story_read(core_str_t line, exploreplan_story_record *record);
+__attribute__((warn_unused_result)) size_t exploreplan_story_repeats(core_str_t line, core_str_t *block);
+__attribute__((warn_unused_result)) bool exploreplan_story_expand(core_str_t block, size_t place, char room[EXPLOREPLAN_STORY_LINE], core_str_t *line);
+__attribute__((warn_unused_result)) bool exploreplan_story_read(core_str_t line, exploreplan_story_record *record);
 
 #endif

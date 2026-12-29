@@ -3,6 +3,6 @@
 
 #include <stdbool.h>
 
-bool buildbook_book_filled(void);
+__attribute__((warn_unused_result)) bool buildbook_book_filled(void);
 
 #endif

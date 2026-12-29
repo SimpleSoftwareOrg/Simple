@@ -31,7 +31,7 @@ void caller_model_known_plain(caller_model *model, uint32_t person, const unsign
 void caller_model_gone(caller_model *model, uint32_t person);
 void caller_model_start(caller_model *model);
 void caller_model_image(const caller_model *model, caller_emails *image);
-bool caller_model_matches(const caller_model *model, const caller_emails *state);
-uint32_t caller_model_find(const caller_model *model, const unsigned char *email, uint32_t length);
+__attribute__((warn_unused_result)) bool caller_model_matches(const caller_model *model, const caller_emails *state);
+__attribute__((warn_unused_result)) uint32_t caller_model_find(const caller_model *model, const unsigned char *email, uint32_t length);
 
 #endif

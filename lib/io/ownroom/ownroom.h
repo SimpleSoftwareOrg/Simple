@@ -14,9 +14,9 @@ typedef struct ownroom {
     char path[OWNROOM_PATH_BYTES + 1];
 } ownroom;
 
-bool ownroom_open(ownroom *room, const char *base, const char *head);
-bool ownroom_stands(const ownroom *room);
-bool ownroom_clear(const ownroom *room);
+__attribute__((warn_unused_result)) bool ownroom_open(ownroom *room, const char *base, const char *head);
+__attribute__((warn_unused_result)) bool ownroom_stands(const ownroom *room);
+__attribute__((warn_unused_result)) bool ownroom_clear(const ownroom *room);
 void ownroom_end(ownroom *room);
 
 #endif

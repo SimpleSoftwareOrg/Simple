@@ -25,24 +25,24 @@ typedef enum buildwork_code {
     BUILDWORK_CODES
 } buildwork_code;
 
-bool buildwork_code_known(buildwork_code code, uint8_t value);
-uint8_t buildwork_verdict_shown(const buildwork_answered *answered);
+__attribute__((warn_unused_result)) bool buildwork_code_known(buildwork_code code, uint8_t value);
+__attribute__((warn_unused_result)) uint8_t buildwork_verdict_shown(const buildwork_answered *answered);
 
-bool buildwork_check_number(core_str_t project, core_str_t name, uint64_t *check);
-bool buildwork_work_number(core_str_t question, core_buf_t *scratch, uint64_t *work);
+__attribute__((warn_unused_result)) bool buildwork_check_number(core_str_t project, core_str_t name, uint64_t *check);
+__attribute__((warn_unused_result)) bool buildwork_work_number(core_str_t question, core_buf_t *scratch, uint64_t *work);
 void buildwork_count_reds(buildwork_answered *answered, uint32_t red, uint32_t named);
-bool buildwork_text_fits(const buildwork_asked *asked, core_str_t question, core_buf_t *scratch);
+__attribute__((warn_unused_result)) bool buildwork_text_fits(const buildwork_asked *asked, core_str_t question, core_buf_t *scratch);
 
-bool buildwork_asked_sound(const buildwork_asked *asked);
-bool buildwork_joined_sound(const buildwork_joined *joined);
-bool buildwork_answered_sound(const buildwork_answered *answered, ev_bytes reds);
-bool buildwork_cancelled_sound(const buildwork_cancelled *cancelled);
-bool buildwork_told_sound(const buildwork_told *told);
-bool buildwork_withdrawn_sound(const buildwork_withdrawn *withdrawn, uint64_t number);
-bool buildwork_proof_asked_sound(const buildwork_proof_asked *proof, ev_bytes rows);
-bool buildwork_proof_answered_sound(const buildwork_proof_answered *answered);
-bool buildwork_night_judged_sound(const buildwork_night_judged *night);
-bool buildwork_returned_sound(const buildwork_returned *returned);
-bool buildwork_list_taken_sound(const buildwork_list_taken *taken);
+__attribute__((warn_unused_result)) bool buildwork_asked_sound(const buildwork_asked *asked);
+__attribute__((warn_unused_result)) bool buildwork_joined_sound(const buildwork_joined *joined);
+__attribute__((warn_unused_result)) bool buildwork_answered_sound(const buildwork_answered *answered, ev_bytes reds);
+__attribute__((warn_unused_result)) bool buildwork_cancelled_sound(const buildwork_cancelled *cancelled);
+__attribute__((warn_unused_result)) bool buildwork_told_sound(const buildwork_told *told);
+__attribute__((warn_unused_result)) bool buildwork_withdrawn_sound(const buildwork_withdrawn *withdrawn, uint64_t number);
+__attribute__((warn_unused_result)) bool buildwork_proof_asked_sound(const buildwork_proof_asked *proof, ev_bytes rows);
+__attribute__((warn_unused_result)) bool buildwork_proof_answered_sound(const buildwork_proof_answered *answered);
+__attribute__((warn_unused_result)) bool buildwork_night_judged_sound(const buildwork_night_judged *night);
+__attribute__((warn_unused_result)) bool buildwork_returned_sound(const buildwork_returned *returned);
+__attribute__((warn_unused_result)) bool buildwork_list_taken_sound(const buildwork_list_taken *taken);
 
 #endif

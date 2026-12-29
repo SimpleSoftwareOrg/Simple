@@ -5,8 +5,8 @@
 
 #include "lib/drv/exports/exports.h"
 
-bool exports_take(void *self, const evhost_delivery *delivery);
-bool exports_full(const exports *driver);
+__attribute__((warn_unused_result)) bool exports_take(void *self, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) bool exports_full(const exports *driver);
 void exports_answer(exports *driver, const export_written *record);
 void exports_flush(exports *driver);
 

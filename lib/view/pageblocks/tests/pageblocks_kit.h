@@ -75,20 +75,20 @@ typedef struct blocks_kit {
 extern const char blocks_kit_mark[];
 extern const screendoc_rules blocks_kit_documents;
 
-blocks_kit *blocks_kit_begin(void);
+__attribute__((warn_unused_result)) blocks_kit *blocks_kit_begin(void);
 void blocks_kit_block(blocks_kit *kit, uint32_t part);
 void blocks_kit_give(blocks_kit *kit, uint16_t area);
-pageblocks *blocks_kit_look(size_t capacity);
-pageblocks *blocks_kit_held(void);
-bool blocks_kit_clean(void);
-bool blocks_kit_start(blocks_kit *kit);
-pageblocks_turn blocks_kit_step(blocks_kit *kit);
-pageblocks_turn blocks_kit_run(blocks_kit *kit);
-const char *blocks_kit_lines(void);
-bool blocks_kit_says(const char *words);
-uint32_t blocks_kit_count(const char *words);
-bool blocks_kit_leaks(void);
-bool blocks_kit_sound(void);
-const pageblocks_part *blocks_kit_part(uint32_t part);
+__attribute__((warn_unused_result)) pageblocks *blocks_kit_look(size_t capacity);
+__attribute__((warn_unused_result)) pageblocks *blocks_kit_held(void);
+__attribute__((warn_unused_result)) bool blocks_kit_clean(void);
+__attribute__((warn_unused_result)) bool blocks_kit_start(blocks_kit *kit);
+__attribute__((warn_unused_result)) pageblocks_turn blocks_kit_step(blocks_kit *kit);
+__attribute__((warn_unused_result)) pageblocks_turn blocks_kit_run(blocks_kit *kit);
+__attribute__((warn_unused_result)) const char *blocks_kit_lines(void);
+__attribute__((warn_unused_result)) bool blocks_kit_says(const char *words);
+__attribute__((warn_unused_result)) uint32_t blocks_kit_count(const char *words);
+__attribute__((warn_unused_result)) bool blocks_kit_leaks(void);
+__attribute__((warn_unused_result)) bool blocks_kit_sound(void);
+__attribute__((warn_unused_result)) const pageblocks_part *blocks_kit_part(uint32_t part);
 
 #endif

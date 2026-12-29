@@ -62,7 +62,7 @@ typedef struct screenmerge_room {
     screensheet_laid laid;
 } screenmerge_room;
 
-bool screenmerge_lay(screenmerge_page *page, const screenmerge_input *input, screenmerge_room *room);
-bool screenmerge_names(screenmerge_menu *menu, const screenmerge_input *input, screenmerge_room *room);
+__attribute__((warn_unused_result)) bool screenmerge_lay(screenmerge_page *page, const screenmerge_input *input, screenmerge_room *room);
+__attribute__((warn_unused_result)) bool screenmerge_names(screenmerge_menu *menu, const screenmerge_input *input, screenmerge_room *room);
 
 #endif

@@ -220,8 +220,8 @@ typedef struct face_deed_fault {
     uint8_t reserved[4];
 } face_deed_fault;
 
-const face_deed *face_deed_named(const face_deeds *deeds, const char *action);
-bool face_deed_word_for_people(const char *text);
-face_deed_rc face_deeds_check(const face_deeds *deeds, const face_deed_facts *facts, face_deed_fault *fault);
+__attribute__((warn_unused_result)) const face_deed *face_deed_named(const face_deeds *deeds, const char *action);
+__attribute__((warn_unused_result)) bool face_deed_word_for_people(const char *text);
+__attribute__((warn_unused_result)) face_deed_rc face_deeds_check(const face_deeds *deeds, const face_deed_facts *facts, face_deed_fault *fault);
 
 #endif

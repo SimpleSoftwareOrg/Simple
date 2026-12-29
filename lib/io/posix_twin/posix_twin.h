@@ -40,12 +40,12 @@ typedef struct ptwin {
     ptwin_state state;
 } ptwin;
 
-ptwin_rc ptwin_open(ptwin *twin, const ptwin_sys *sys, void *context, ptwin_area area);
-ptwin_rc ptwin_open_real(ptwin *twin, ptwin_area area);
-ptwin_rc ptwin_open_copy(ptwin *twin, ptwin_area area);
-void *ptwin_true(const ptwin *twin);
-void *ptwin_begin(ptwin *twin);
-ptwin_rc ptwin_forget(ptwin *twin);
-ptwin_rc ptwin_close(ptwin *twin);
+__attribute__((warn_unused_result)) ptwin_rc ptwin_open(ptwin *twin, const ptwin_sys *sys, void *context, ptwin_area area);
+__attribute__((warn_unused_result)) ptwin_rc ptwin_open_real(ptwin *twin, ptwin_area area);
+__attribute__((warn_unused_result)) ptwin_rc ptwin_open_copy(ptwin *twin, ptwin_area area);
+__attribute__((warn_unused_result)) void *ptwin_true(const ptwin *twin);
+__attribute__((warn_unused_result)) void *ptwin_begin(ptwin *twin);
+__attribute__((warn_unused_result)) ptwin_rc ptwin_forget(ptwin *twin);
+__attribute__((warn_unused_result)) ptwin_rc ptwin_close(ptwin *twin);
 
 #endif

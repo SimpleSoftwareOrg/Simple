@@ -26,7 +26,7 @@ _Static_assert(sizeof(passkeys_state) == sizeof(passkeys_keys) + sizeof(passkeys
 extern const ev_module passkeys_module;
 extern const clockwake_probe passkeys_clock_probe;
 
-clockwake_need passkeys_need(const passkeys_sessions *sessions, int64_t time_us);
-clockwake_need passkeys_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need passkeys_need(const passkeys_sessions *sessions, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need passkeys_need_view(const ev_view *view, int64_t time_us);
 
 #endif

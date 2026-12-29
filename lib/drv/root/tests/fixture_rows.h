@@ -3,6 +3,6 @@
 
 #include "lib/view/declare/declare.h"
 
-const declare_table *fx_rows_table(void);
+__attribute__((warn_unused_result)) const declare_table *fx_rows_table(void);
 
 #endif

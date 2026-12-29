@@ -42,8 +42,8 @@ typedef struct face_detail_plan {
     uint32_t dropped;
 } face_detail_plan;
 
-face_list_fault face_detail_planned(const face_detail_ask *ask, face_detail_plan *plan);
-face_list_fault face_detail_write(const face_detail_ask *ask, core_buf_t *out);
-bool face_detail_name(const face_detail_ask *ask, const rows_data *data, core_buf_t *out);
+__attribute__((warn_unused_result)) face_list_fault face_detail_planned(const face_detail_ask *ask, face_detail_plan *plan);
+__attribute__((warn_unused_result)) face_list_fault face_detail_write(const face_detail_ask *ask, core_buf_t *out);
+__attribute__((warn_unused_result)) bool face_detail_name(const face_detail_ask *ask, const rows_data *data, core_buf_t *out);
 
 #endif
