@@ -6,6 +6,7 @@
 #include "lib/view/declare/declare.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_tools.h"
+#include "tools/e2e/golden/golden_schema.h"
 #include "tools/e2e/golden/rows_reservations.h"
 
 enum { LINE_MAX_BYTES = 40000 };
@@ -78,7 +79,7 @@ static void t_tool_rows_equal_golden(ctest_t *test) {
         CHECK(test, same_text("tool.name", row, tool->name));
         CHECK(test, same_text("tool.title", row, tool->title));
         CHECK(test, same_text("tool.description", row, tool->description));
-        CHECK(test, same_text("tool.schema", row, tool->schema));
+        CHECK(test, same_text("tool.schema", row, golden_schema_whole(tool->schema)));
         CHECK(test, golden_value("tool.flags", row, &length) != NULL);
         CHECK_EQ_I64(test, golden_value("tool.flags", row, &length)[0] - '0', tool->annotations);
     }

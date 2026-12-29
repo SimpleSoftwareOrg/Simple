@@ -31,6 +31,8 @@
 #include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/system/venue_system.h"
 
+enum { LIST_ROOM_LEAST = 2000 };
+
 static void same_table(ctest_t *test, const declare_table *list, const declare_table *initial) {
     CHECK(test, list->tools == initial->tools);
     CHECK(test, list->families == initial->families);
@@ -320,6 +322,30 @@ static void t_an_action_that_takes_away_is_marked_destructive(ctest_t *test) {
     CHECK(test, asked > 0);
 }
 
+static void t_the_tool_list_keeps_room_for_the_next_tools(ctest_t *test) {
+    char problem[160] = "";
+    uint32_t used = declare_tables_list_bytes(club_tables, CLUB_TABLES);
+    uint32_t left = used < ENDPOINTS_LIST_MAX ? ENDPOINTS_LIST_MAX - used : 0;
+    if (left < LIST_ROOM_LEAST) {
+        (void)snprintf(problem, sizeof problem, "tool list nearly full: %u bytes left, keep %u; shorten the schemas and summaries, "
+                       "or the club stops at its start", (unsigned)left, (unsigned)LIST_ROOM_LEAST);
+        (void)fprintf(stderr, "club_tables: %s\n", problem);
+    }
+    CHECK_EQ_STR(test, problem, "");
+}
+
+static void t_no_schema_repeats_the_end_that_front_writes_for_the_family(ctest_t *test) {
+    static const char end[] = "\"additionalProperties\":false}";
+    for (uint16_t table = 0; table < CLUB_TABLES; table++) {
+        for (uint16_t row = 0; row < club_tables[table]->tool_count; row++) {
+            const declare_tool *tool = &club_tables[table]->tools[row];
+            size_t length = strlen(tool->schema);
+            bool repeats = length >= sizeof end - 1 && strcmp(tool->schema + length - (sizeof end - 1), end) == 0;
+            CHECK_EQ_STR(test, repeats ? tool->name : "", "");
+        }
+    }
+}
+
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
@@ -339,4 +365,6 @@ CTEST_SUITE("club_tables",
             {"a_table_of_161_tools_stops_the_check", t_a_table_of_161_tools_stops_the_check},
             {"the_club_takes_256_tools_and_names_the_limit_at_257", t_the_club_takes_256_tools_and_names_the_limit_at_257},
             {"an_action_that_takes_away_is_marked_destructive", t_an_action_that_takes_away_is_marked_destructive},
+            {"the_tool_list_keeps_room_for_the_next_tools", t_the_tool_list_keeps_room_for_the_next_tools},
+            {"no_schema_repeats_the_end_that_front_writes_for_the_family", t_no_schema_repeats_the_end_that_front_writes_for_the_family},
             {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})
