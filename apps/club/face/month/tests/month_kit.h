@@ -11,6 +11,7 @@ enum { MONTH_KIT_ROWS = 64, MONTH_KIT_ID_BYTES = 48, MONTH_KIT_WORD_BYTES = 24, 
 typedef struct month_kit_row {
     const char *event;
     const char *title;
+    const char *title_short;
     const char *state;
     const char *link;
     int32_t day;

@@ -29,7 +29,7 @@ static const rows_field month_columns[MONTH_COLUMNS] = {
      .fact = "The event"},
     {.name = "title", .shape = MONTH_SHAPE_ENTRY, .key = MONTH_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Its name; not known: nobody entered one"},
+     .fact = "Its name, of an earlier night cut after a word at 40 letters; not known: nobody entered one"},
     {.name = "day", .shape = MONTH_SHAPE_ENTRY, .key = MONTH_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "The day of its start; a day lasts from 07:00 to 07:00"},

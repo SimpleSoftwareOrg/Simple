@@ -63,7 +63,7 @@ static void kit_put_upcoming(rows *builder, const void *subject) {
         rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(item->event));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(item->title));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, core_str_from_cstr(item->title));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, core_str_from_cstr(item->title_short != NULL ? item->title_short : item->title));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(item->state));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TO_NIGHT, core_str_from_cstr(item->link));
         rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, item->day);

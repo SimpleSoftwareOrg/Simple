@@ -75,9 +75,26 @@ static void t_the_month_is_that_of_the_chosen_day(ctest_t *test) {
     CHECK_EQ_U64(test, month_kit_seen.later_count, 0);
 }
 
+static void t_a_coming_night_keeps_its_whole_name(ctest_t *test) {
+    month_kit_row early = month_kit_make("p1", "Lantern Room with friends", "2026-12-10", "completed");
+    month_kit_row rows[2] = {month_kit_make("c1", "Cedar Night with friends", "2026-12-30", "open"),
+                             month_kit_make("c2", "Harbour Sound with friends", "2027-01-01", "open")};
+    early.title_short = "Lantern Room";
+    rows[0].title_short = "Cedar Night";
+    rows[1].title_short = "Harbour Sound";
+    month_kit_rows coming = {.rows = rows, .count = 2};
+    month_kit_rows past = {.rows = &early, .count = 1};
+    CHECK(test, month_kit_run_both(&coming, &past, month_kit_utc("2026-12-28", 18, 0)));
+    CHECK_EQ_STR(test, month_kit_seen.entries[0].title, "Lantern Room");
+    CHECK_EQ_STR(test, month_kit_seen.entries[1].title, "Cedar Night with friends");
+    CHECK_EQ_STR(test, month_kit_seen.entries[2].title, "Harbour Sound with friends");
+    CHECK_EQ_STR(test, month_kit_seen.later[0].title, "Harbour Sound");
+}
+
 CTEST_SUITE("month_merge",
             {"a_running_night_before_a_past_one_is_shown", t_a_running_night_before_a_past_one_is_shown},
             {"on_the_same_day_past_stands_before_coming", t_on_the_same_day_past_stands_before_coming},
             {"forty_and_twenty_on_the_same_day_stay_bounded", t_forty_and_twenty_on_the_same_day_stay_bounded},
             {"the_nights_after_the_month_stand_below_it", t_the_nights_after_the_month_stand_below_it},
-            {"the_month_is_that_of_the_chosen_day", t_the_month_is_that_of_the_chosen_day})
+            {"the_month_is_that_of_the_chosen_day", t_the_month_is_that_of_the_chosen_day},
+            {"a_coming_night_keeps_its_whole_name", t_a_coming_night_keeps_its_whole_name})

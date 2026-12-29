@@ -49,7 +49,8 @@ typedef struct month_night {
     const rows_data *data;
     month_slot_info slot;
     bool due;
-    uint8_t reserved[7];
+    bool short_title;
+    uint8_t reserved[6];
 } month_night;
 
 typedef struct month_coming_head {
