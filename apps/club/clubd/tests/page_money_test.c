@@ -225,23 +225,39 @@ static const void *money_state(void *context, const char *name, size_t bytes) {
     return clubd_page_state(context, name, bytes);
 }
 
-static bool money_december_has_a_month_after(uint32_t local_s, bool *after) {
+static bool money_december(uint32_t local_s, bool owner, face_day_answer *answer) {
     static face_day_scratch scratch;
-    static unsigned char place[24576];
     static char room[4096];
     core_arena_t arena;
     int32_t first_of_january = 0;
     face_day_from from = {.context = &clubd_kit_sim.memory, .state = money_state, .scratch = &scratch};
-    face_day_ask ask = {.look = &club_look_money_month, .rows = 1, .person = 1, .owner = true, .costs = true};
-    face_day_answer answer = {.place = place, .capacity = sizeof place};
+    face_day_ask ask = {.look = &club_look_money_month, .rows = 1, .person = 1, .owner = owner, .costs = true};
     if (!eutime_day_from_text(core_str_from_cstr("2027-01-01"), &first_of_january)) return false;
     ask.now_utc = eutime_local_to_utc(first_of_january, (int32_t)local_s, MONEY_SALES_SHARED_UTC_OFFSET_S);
     if (!core_arena_init(&arena, room, sizeof room)) return false;
     if (json_parse(&arena, core_str_from_cstr("{\"month\":\"2026-12\"}"), NULL, &ask.arguments, NULL) != JSON_OK) return false;
-    if (!face_collect_day(&from, &ask, &answer)) return false;
+    return face_collect_day(&from, &ask, answer);
+}
+
+static bool money_december_has_a_month_after(uint32_t local_s, bool *after) {
+    static unsigned char place[24576];
+    face_day_answer answer = {.place = place, .capacity = sizeof place};
+    if (!money_december(local_s, true, &answer)) return false;
     *after = false;
     for (uint32_t index = 0; index + 7u <= answer.bytes; index++) *after = *after || memcmp(place + index, "After: ", 7u) == 0;
     return true;
+}
+
+static void t_only_an_owner_gets_the_figures_of_a_month_asked_for_directly(ctest_t *test) {
+    static unsigned char place[24576];
+    face_day_answer answer = {.place = place, .capacity = sizeof place};
+    CHECK(test, money_stage());
+    CHECK(test, money_december(14u * 3600u, true, &answer) && answer.bytes > 0u);
+    answer = (face_day_answer){.place = place, .capacity = sizeof place};
+    memset(place, 0, sizeof place);
+    CHECK(test, !money_december(14u * 3600u, false, &answer));
+    CHECK_EQ_U64(test, answer.bytes, 0);
+    CHECK_EQ_U64(test, place[0], 0);
 }
 
 static void t_at_two_at_night_the_last_night_of_december_still_runs(ctest_t *test) {
@@ -261,5 +277,6 @@ CTEST_SUITE("page_money", {"the_owner_goes_from_the_night_to_its_money", t_the_o
             {"an_unknown_and_a_former_person_get_one_sentence", t_an_unknown_and_a_former_person_get_one_sentence},
             {"both_pages_fit_with_room_for_the_buttons", t_both_pages_fit_with_room_for_the_buttons},
             {"only_an_owner_gets_the_month", t_only_an_owner_gets_the_month_and_its_place_in_the_bar},
+            {"only_an_owner_gets_the_figures_directly", t_only_an_owner_gets_the_figures_of_a_month_asked_for_directly},
             {"a_month_page_that_is_off_leaves_the_bar", t_a_month_page_that_is_off_leaves_the_bar},
             {"at_two_at_night_december_still_runs", t_at_two_at_night_the_last_night_of_december_still_runs})

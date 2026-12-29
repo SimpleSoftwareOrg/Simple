@@ -147,8 +147,70 @@ static void t_the_fullest_month_stands_whole_on_one_page(ctest_t *test) {
     month_check_whole(test, 1200);
 }
 
+static const char *month_bar(const char *address, const char *token) {
+    static char said[MONTH_CALL_BYTES];
+    static char target[MONTH_CALL_BYTES];
+    size_t used = 0;
+    (void)snprintf(target, sizeof target, "/look?at=%s&wide=390&line=35", address);
+    said[0] = '\0';
+    if (page_kit_get(target, token) != 200) return "no page";
+    for (const char *item = strstr(page_kit_reply, "\"NavItem\""); item != NULL; item = strstr(item + 1, "\"NavItem\"")) {
+        const char *label = strstr(item, "\"label\":\"");
+        size_t length = label == NULL ? 0 : strcspn(label + 9, "\"");
+        if (label == NULL || used + length + 2 > sizeof said) return "no label";
+        memcpy(said + used, label + 9, length);
+        used += length;
+        said[used] = '|';
+        used++;
+        said[used] = '\0';
+    }
+    return said;
+}
+
+static void t_money_is_in_the_bar_of_owners_and_my_shifts_under_more(ctest_t *test) {
+    CHECK(test, month_start());
+    CHECK_EQ_STR(test, month_bar("/", "page01"), "Tonight|Nights|Money|Bar|More|");
+    CHECK(test, !page_kit_says("My shifts"));
+    CHECK_EQ_STR(test, month_bar("/menu", "page01"), "Tonight|Nights|Money|Bar|More|");
+    CHECK(test, page_kit_says("\"My shifts\"") && page_kit_says("\"_go./shifts\""));
+}
+
+static void t_who_may_not_see_money_keeps_my_shifts_in_the_bar(ctest_t *test) {
+    static const char *const tokens[] = {"page02", "page03", "page04"};
+    CHECK(test, month_start());
+    for (size_t index = 0; index < sizeof tokens / sizeof tokens[0]; index++) {
+        CHECK_EQ_STR(test, month_bar("/", tokens[index]), "Tonight|Nights|My shifts|Bar|More|");
+        CHECK_EQ_STR(test, month_bar("/menu", tokens[index]), "Tonight|Nights|My shifts|Bar|More|");
+        CHECK(test, !page_kit_says("Money") && !page_kit_says("/money"));
+    }
+}
+
+static bool month_figures(const char *reply) {
+    static const char *const figures[] = {"1,500.00", "1500", "1,000.00", "500.00", "Rent", "Insurance", "sound desk", "Came in", "Stays"};
+    for (size_t index = 0; index < sizeof figures / sizeof figures[0]; index++) {
+        if (strstr(reply, figures[index]) != NULL) return true;
+    }
+    return false;
+}
+
+static void t_nobody_but_an_owner_gets_the_page_by_its_address(ctest_t *test) {
+    static const char *const addresses[] = {"/look?at=/money&wide=390&line=35", "/look?at=/money/2026-12&wide=390&line=35",
+                                            "/look?at=/money/2026-12&wide=1280&line=80"};
+    static const char *const tokens[] = {"page02", "page03", "page04", "page05", "page06"};
+    CHECK(test, month_two_nights() && month_costs());
+    CHECK(test, page_kit_get(addresses[1], "page01") == 200 && month_figures(page_kit_reply));
+    for (size_t index = 0; index < 15; index++) {
+        clubd_kit_sim.client_count = 0;
+        (void)page_kit_get(addresses[index % 3], tokens[index / 3]);
+        CHECK(test, page_kit_reply[0] != '\0' && !month_figures(page_kit_reply) && !page_kit_says("month_left"));
+    }
+}
+
 CTEST_SUITE("page_month", {"a_coming_night_has_no_way_to_its_money", t_a_coming_night_has_no_way_to_its_money},
             {"all_amounts_known_add_up_but_the_goods_do_not", t_all_amounts_known_add_up_but_the_goods_do_not},
             {"a_line_without_amount_is_said_from_its_month_on", t_a_line_without_amount_is_said_and_left_out_of_the_sum},
             {"without_cost_lines_only_what_came_in", t_without_cost_lines_only_what_came_in},
+            {"money_is_in_the_bar_of_owners_and_my_shifts_under_more", t_money_is_in_the_bar_of_owners_and_my_shifts_under_more},
+            {"who_may_not_see_money_keeps_my_shifts_in_the_bar", t_who_may_not_see_money_keeps_my_shifts_in_the_bar},
+            {"nobody_but_an_owner_gets_the_page_by_its_address", t_nobody_but_an_owner_gets_the_page_by_its_address},
             {"the_fullest_month_stands_whole", t_the_fullest_month_stands_whole_on_one_page})
