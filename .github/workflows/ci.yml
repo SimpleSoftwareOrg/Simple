@@ -423,16 +423,6 @@ jobs:
           start=$SECONDS
           .github/ci/debt-tools.sh
           echo "debt tools in $((SECONDS - start)) s"
-      - name: Room for the judge of the gate-debt ratchet
-        # It holds about eleven times its input: 18 GB for a package with 155 test programs. The runner has 16 GB.
-        if: steps.debt.outputs.needed == 'true'
-        run: |
-          sudo fallocate -l 12G /debt.swap
-          sudo chmod 600 /debt.swap
-          sudo mkswap /debt.swap > /dev/null
-          sudo swapon /debt.swap
-          free -m
-          df -m / /tmp
       - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
         if: steps.debt.outputs.needed == 'true'
         run: DEBTCHECK_BASE="$BASE" DEBTCHECK_JOBS="$(nproc)" tools/wave5-check.sh "$BASE" debt

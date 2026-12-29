@@ -21,10 +21,10 @@
 # files and none of the BUCK files of their packages changed against the base: the duplicate was there, whole, at the base,
 # and the full baseline run missed it because its judge batches did not put those targets together. indirect-cycle-possible
 # is never credited.
-# Credited findings are printed with the baseline target or locations that cover them. A list can hold a
-# finding of a header once: every target that includes the header has it again, and it is credited there. The exit is 1 only when a finding remains
-# beyond the baseline. The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge
-# before gate 9e1c3601 did not see these files.
+# Credited findings are printed with the baseline target or locations that cover them. A list can hold a finding of a header once: every
+# target that includes the header has it again, and it is credited there. The exit is 1 only when a finding remains beyond the baseline.
+# The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge before gate 9e1c3601
+# did not see these files.
 set -uo pipefail
 export LC_ALL=C
 
