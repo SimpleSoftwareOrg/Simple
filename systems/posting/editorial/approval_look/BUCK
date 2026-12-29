@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "approval_look",
+    srcs = ["src/approval_look.c", "src/approval_look_lines.c"],
+    headers = ["approval_look.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/text_look:text_look",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "approval_look_test",
+    srcs = ["tests/approval_look_test.c"],
+    deps = [":approval_look", "//systems/posting/shared/posting_approval:posting_approval"],
+)

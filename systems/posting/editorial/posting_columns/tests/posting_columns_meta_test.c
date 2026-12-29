@@ -107,7 +107,7 @@ static const char *const posting_columns_meta_longs[POSTING_COLUMNS_STATE_COUNT]
     "Taken back", "To be posted by hand", "Nobody has said where it goes",
     "Its approval no longer counts", "Approved, no time yet", "The event has begun",
     "Posted, but no longer wanted as it is", "No text could be made",
-    "Waits until the older message is settled", "The channel is switched off",
+    "Is held back", "The channel is switched off",
     "Its day is a quiet day now", "The message is no longer on the channel",
     "The sending stopped and waits for help",
     "Taken back, but still online. Somebody has to delete it on the channel.",
