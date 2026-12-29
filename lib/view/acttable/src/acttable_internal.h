@@ -3,7 +3,7 @@
 
 #include "lib/view/acttable/acttable.h"
 
-acttable_problem acttable_row_problem(const acttable_row *row);
-bool acttable_named(const char *name);
+__attribute__((warn_unused_result)) acttable_problem acttable_row_problem(const acttable_row *row);
+__attribute__((warn_unused_result)) bool acttable_named(const char *name);
 
 #endif

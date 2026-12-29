@@ -55,21 +55,21 @@ typedef struct acts_rights {
     const passkeys_keys *keys;
 } acts_rights;
 
-uint32_t acts_held(const acts_waiting *waiting);
-const acts_open *acts_of(const acts_waiting *waiting, uint64_t act);
-const acts_open *acts_listed(const acts_waiting *waiting, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t acts_held(const acts_waiting *waiting);
+__attribute__((warn_unused_result)) const acts_open *acts_of(const acts_waiting *waiting, uint64_t act);
+__attribute__((warn_unused_result)) const acts_open *acts_listed(const acts_waiting *waiting, uint32_t index);
 
-int64_t acts_end_asked(const acts_asked *event, int64_t asked_us);
-int64_t acts_end_agreed(int64_t agreed_us);
-bool acts_over(const acts_open *act, int64_t now_us);
+__attribute__((warn_unused_result)) int64_t acts_end_asked(const acts_asked *event, int64_t asked_us);
+__attribute__((warn_unused_result)) int64_t acts_end_agreed(int64_t agreed_us);
+__attribute__((warn_unused_result)) bool acts_over(const acts_open *act, int64_t now_us);
 
-acts_asking acts_may_ask(const acts_waiting *waiting, const acts_asked *event, int64_t now_us);
-acts_answer acts_may_agree(const acts_rights *rights, const acts_open *act, uint32_t person);
-acts_answer acts_yes_fits(const acts_waiting *waiting, const acts_agreed *event, int64_t now_us);
-acts_answer acts_yes_allowed(const acts_rights *rights, const acts_open *act, const acts_agreed *event);
+__attribute__((warn_unused_result)) acts_asking acts_may_ask(const acts_waiting *waiting, const acts_asked *event, int64_t now_us);
+__attribute__((warn_unused_result)) acts_answer acts_may_agree(const acts_rights *rights, const acts_open *act, uint32_t person);
+__attribute__((warn_unused_result)) acts_answer acts_yes_fits(const acts_waiting *waiting, const acts_agreed *event, int64_t now_us);
+__attribute__((warn_unused_result)) acts_answer acts_yes_allowed(const acts_rights *rights, const acts_open *act, const acts_agreed *event);
 
-acts_use acts_may_use(const acts_asked *asked, const acts_accepted *accepted, const acts_own_clock *clock);
+__attribute__((warn_unused_result)) acts_use acts_may_use(const acts_asked *asked, const acts_accepted *accepted, const acts_own_clock *clock);
 
-bool acts_wiring_good(const ev_application *application);
+__attribute__((warn_unused_result)) bool acts_wiring_good(const ev_application *application);
 
 #endif

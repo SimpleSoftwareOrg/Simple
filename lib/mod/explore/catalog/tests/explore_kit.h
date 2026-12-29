@@ -55,17 +55,17 @@ typedef struct explore_kit_record {
 extern const char *const explore_kit_good[EXPLORE_KIT_GOOD];
 extern const explore_kit_layout explore_kit_layouts[EXPLORE_KIT_ENTRIES];
 
-uint32_t explore_kit_width(ev_scalar scalar);
-uint64_t explore_kit_number(const unsigned char *place, uint32_t width);
+__attribute__((warn_unused_result)) uint32_t explore_kit_width(ev_scalar scalar);
+__attribute__((warn_unused_result)) uint64_t explore_kit_number(const unsigned char *place, uint32_t width);
 void explore_kit_put(unsigned char *place, uint32_t width, uint64_t value);
-uint32_t explore_kit_length(uint32_t entry, const unsigned char *bytes);
-const explore_kit_field *explore_kit_find(uint32_t entry, core_str_t name);
+__attribute__((warn_unused_result)) uint32_t explore_kit_length(uint32_t entry, const unsigned char *bytes);
+__attribute__((warn_unused_result)) const explore_kit_field *explore_kit_find(uint32_t entry, core_str_t name);
 
-size_t explore_kit_repeats(core_str_t line, core_str_t *block);
-bool explore_kit_expand(core_str_t block, size_t place, char room[EXPLORE_KIT_LINE], core_str_t *line);
-bool explore_kit_read(core_str_t line, explore_kit_record *record);
-bool explore_kit_is_valid(const explore_kit_record *record);
-bool explore_kit_is_sound(const explore_kit_record *record);
-bool explore_kit_is_sound_with(const char *line, const char *changes);
+__attribute__((warn_unused_result)) size_t explore_kit_repeats(core_str_t line, core_str_t *block);
+__attribute__((warn_unused_result)) bool explore_kit_expand(core_str_t block, size_t place, char room[EXPLORE_KIT_LINE], core_str_t *line);
+__attribute__((warn_unused_result)) bool explore_kit_read(core_str_t line, explore_kit_record *record);
+__attribute__((warn_unused_result)) bool explore_kit_is_valid(const explore_kit_record *record);
+__attribute__((warn_unused_result)) bool explore_kit_is_sound(const explore_kit_record *record);
+__attribute__((warn_unused_result)) bool explore_kit_is_sound_with(const char *line, const char *changes);
 
 #endif

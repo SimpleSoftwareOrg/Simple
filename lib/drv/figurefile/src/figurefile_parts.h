@@ -4,6 +4,6 @@
 #include "lib/drv/figurefile/figurefile.h"
 
 void figurefile_look(figurefile *files, uint32_t file);
-int64_t figurefile_ms(int64_t seconds, int64_t milliseconds);
+__attribute__((warn_unused_result)) int64_t figurefile_ms(int64_t seconds, int64_t milliseconds);
 
 #endif

@@ -50,16 +50,17 @@ typedef struct webhead_session_world {
     core_str_t viewer;
 } webhead_session_world;
 
-webhead_session_world *webhead_session_kit_fresh(void);
+__attribute__((warn_unused_result)) webhead_session_world *webhead_session_kit_fresh(void);
 
-webhead_signer webhead_session_kit_signer(webhead_session_world *world, int64_t now_utc, bool with_sessions);
+__attribute__((warn_unused_result)) webhead_signer webhead_session_kit_signer(webhead_session_world *world, int64_t now_utc, bool with_sessions);
 
 void webhead_session_kit_prepare(webhead_session_world *world, size_t email_cap);
 
-uint16_t webhead_session_kit_ask(webhead_session_world *world, const webhead_fields *fields, const webhead_asked *asked, size_t email_cap);
+__attribute__((warn_unused_result)) uint16_t webhead_session_kit_ask(webhead_session_world *world, const webhead_fields *fields, const webhead_asked *asked,
+                                                                     size_t email_cap);
 
-bool webhead_session_kit_viewer(webhead_session_world *world);
+__attribute__((warn_unused_result)) bool webhead_session_kit_viewer(webhead_session_world *world);
 
-bool webhead_session_kit_all_zero(const void *data, size_t len);
+__attribute__((warn_unused_result)) bool webhead_session_kit_all_zero(const void *data, size_t len);
 
 #endif

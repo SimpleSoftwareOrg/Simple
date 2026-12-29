@@ -44,9 +44,9 @@ typedef struct outcall_model {
 void outcall_model_reset(outcall_model *model);
 void outcall_model_fold(outcall_model *model, const ev_head *head, const unsigned char *payload);
 void outcall_model_step(outcall_model *model, const ev_head *input, const unsigned char *payload);
-bool outcall_model_settled(const outcall_model *model);
-bool outcall_model_answered(const outcall_model *model);
+__attribute__((warn_unused_result)) bool outcall_model_settled(const outcall_model *model);
+__attribute__((warn_unused_result)) bool outcall_model_answered(const outcall_model *model);
 void outcall_model_post_wake(outcall_model *model, const ev_head *input, const unsigned char *payload, uint32_t first);
-uint32_t outcall_model_folded(uint32_t wake_s, const unsigned char *payload);
+__attribute__((warn_unused_result)) uint32_t outcall_model_folded(uint32_t wake_s, const unsigned char *payload);
 
 #endif

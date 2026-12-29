@@ -18,9 +18,9 @@ typedef struct acts_asker {
     bool heard;
 } acts_asker;
 
-uint64_t acts_asker_ask(acts_asker *asker, const acts_asked *wish, int64_t time_us);
+__attribute__((warn_unused_result)) uint64_t acts_asker_ask(acts_asker *asker, const acts_asked *wish, int64_t time_us);
 void acts_asker_hears(acts_asker *asker);
-acts_use acts_asker_answer(const acts_asker *asker);
-bool acts_asker_ticks(acts_asker *asker, int64_t time_us);
+__attribute__((warn_unused_result)) acts_use acts_asker_answer(const acts_asker *asker);
+__attribute__((warn_unused_result)) bool acts_asker_ticks(acts_asker *asker, int64_t time_us);
 
 #endif

@@ -29,12 +29,12 @@ typedef struct declare_gathered {
     bool reserved_clear;
 } declare_gathered;
 
-const declare_kind *declare_kind_of(uint8_t row_kind);
-uint16_t declare_row_count(const declare_table *table, uint8_t row_kind);
-bool declare_gather(const declare_table *table, declare_ref ref, declare_gathered *gathered);
-declare_problem declare_prepare(const declare_table *table, declare_ref ref, declare_view *view);
-uint32_t declare_view_bytes(const declare_view *view);
-bool declare_text_valid(const char *text, size_t length);
-bool declare_fields_allowed(const declare_kind *kind, const declare_view *view);
+__attribute__((warn_unused_result)) const declare_kind *declare_kind_of(uint8_t row_kind);
+__attribute__((warn_unused_result)) uint16_t declare_row_count(const declare_table *table, uint8_t row_kind);
+__attribute__((warn_unused_result)) bool declare_gather(const declare_table *table, declare_ref ref, declare_gathered *gathered);
+__attribute__((warn_unused_result)) declare_problem declare_prepare(const declare_table *table, declare_ref ref, declare_view *view);
+__attribute__((warn_unused_result)) uint32_t declare_view_bytes(const declare_view *view);
+__attribute__((warn_unused_result)) bool declare_text_valid(const char *text, size_t length);
+__attribute__((warn_unused_result)) bool declare_fields_allowed(const declare_kind *kind, const declare_view *view);
 
 #endif

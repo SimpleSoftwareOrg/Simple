@@ -66,22 +66,22 @@ typedef struct bookcopy_kit {
 } bookcopy_kit;
 
 void bookcopy_kit_fill(unsigned char *bytes, uint32_t size, uint8_t seed);
-bool bookcopy_kit_make(bookcopy_book *book, unsigned char *bytes, uint32_t size, uint8_t seed);
-bool bookcopy_kit_init(bookcopy_kit *kit, uint32_t receiver_count, uint64_t seed);
-bool bookcopy_kit_open_sender(bookcopy_kit *kit);
-bool bookcopy_kit_open_receiver(bookcopy_kit *kit, uint32_t index);
-bool bookcopy_kit_set_link(bookcopy_kit *kit, uint16_t from_host, uint16_t into_host, const netsim_link *link);
-bool bookcopy_kit_good_net(bookcopy_kit *kit);
-bool bookcopy_kit_cut_both(bookcopy_kit *kit, uint32_t receiver_index, bool cut);
-bool bookcopy_kit_write_book(bookcopy_kit *kit, uint32_t host, const unsigned char *bytes, uint32_t size);
-bool bookcopy_kit_offer(bookcopy_kit *kit, uint32_t size, uint8_t seed, uint64_t number);
+__attribute__((warn_unused_result)) bool bookcopy_kit_make(bookcopy_book *book, unsigned char *bytes, uint32_t size, uint8_t seed);
+__attribute__((warn_unused_result)) bool bookcopy_kit_init(bookcopy_kit *kit, uint32_t receiver_count, uint64_t seed);
+__attribute__((warn_unused_result)) bool bookcopy_kit_open_sender(bookcopy_kit *kit);
+__attribute__((warn_unused_result)) bool bookcopy_kit_open_receiver(bookcopy_kit *kit, uint32_t index);
+__attribute__((warn_unused_result)) bool bookcopy_kit_set_link(bookcopy_kit *kit, uint16_t from_host, uint16_t into_host, const netsim_link *link);
+__attribute__((warn_unused_result)) bool bookcopy_kit_good_net(bookcopy_kit *kit);
+__attribute__((warn_unused_result)) bool bookcopy_kit_cut_both(bookcopy_kit *kit, uint32_t receiver_index, bool cut);
+__attribute__((warn_unused_result)) bool bookcopy_kit_write_book(bookcopy_kit *kit, uint32_t host, const unsigned char *bytes, uint32_t size);
+__attribute__((warn_unused_result)) bool bookcopy_kit_offer(bookcopy_kit *kit, uint32_t size, uint8_t seed, uint64_t number);
 void bookcopy_kit_step(bookcopy_kit *kit);
-bool bookcopy_kit_half(bookcopy_kit *kit, uint32_t receiver_index);
-bool bookcopy_kit_revive(bookcopy_kit *kit, uint32_t receiver_index);
-ports_kfs_err_t bookcopy_kit_read(bookcopy_kit *kit, uint32_t host, const char *name, size_t *count);
-bool bookcopy_kit_same_bytes(const unsigned char *bytes, uint32_t size, uint8_t seed);
+__attribute__((warn_unused_result)) bool bookcopy_kit_half(bookcopy_kit *kit, uint32_t receiver_index);
+__attribute__((warn_unused_result)) bool bookcopy_kit_revive(bookcopy_kit *kit, uint32_t receiver_index);
+__attribute__((warn_unused_result)) ports_kfs_err_t bookcopy_kit_read(bookcopy_kit *kit, uint32_t host, const char *name, size_t *count);
+__attribute__((warn_unused_result)) bool bookcopy_kit_same_bytes(const unsigned char *bytes, uint32_t size, uint8_t seed);
 void bookcopy_kit_watch_digest(bookcopy_kit *kit, const uint8_t digest[BOOKCOPY_DIGEST_BYTES]);
-uint64_t bookcopy_kit_watched_parts(const bookcopy_kit *kit, uint32_t watch_index, uint16_t host);
+__attribute__((warn_unused_result)) uint64_t bookcopy_kit_watched_parts(const bookcopy_kit *kit, uint32_t watch_index, uint16_t host);
 void bookcopy_kit_reset_counts(bookcopy_kit *kit);
 
 #endif

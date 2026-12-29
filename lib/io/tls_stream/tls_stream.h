@@ -134,7 +134,7 @@ typedef struct tls_stream_transport_t {
  *   close: pnet_close.
  * A NULL `p` gives a transport whose connect returns EINVAL, send and recv -EINVAL, wait EINVAL, and close nothing. Everything
  * else (the logic above) is tested through fakes; the table is exercised on loopback by tests/pnet_test.c. */
-tls_stream_transport_t tls_stream_pnet_transport(pnet_t *p);
+__attribute__((warn_unused_result)) tls_stream_transport_t tls_stream_pnet_transport(pnet_t *p);
 
 /* ---- seam 2: wall-clock time for certificate validity ---------------------------------------------------- */
 
@@ -183,19 +183,19 @@ typedef struct tls_stream_config_t {
  * cfg is NULL; any transport op, clock.ops->now_ms, or wall.unix_seconds is NULL; ca_pem.ptr is NULL, ca_pem.len
  * is 0 or its last byte is not NUL; heap is NULL or heap_size < TLS_STREAM_HEAP_MIN. Nothing is parsed or
  * allocated yet. */
-bool tls_stream_init(tls_stream_t *s, const tls_stream_config_t *cfg);
+__attribute__((warn_unused_result)) bool tls_stream_init(tls_stream_t *s, const tls_stream_config_t *cfg);
 
 /* The port view of `s` (valid while `s` lives). A NULL `s` gives a port whose calls return PORTS_STREAM_E_ARG. */
-ports_stream_t tls_stream_port(tls_stream_t *s);
+__attribute__((warn_unused_result)) ports_stream_t tls_stream_port(tls_stream_t *s);
 
 /* Close if open, release everything, make `s` unusable until init() again. NULL is a no-op. */
 void tls_stream_deinit(tls_stream_t *s);
 
 /* "TLSv1.3" or "TLSv1.2" while a connection is open (also when broken), else NULL. */
-const char *tls_stream_version(const tls_stream_t *s);
+__attribute__((warn_unused_result)) const char *tls_stream_version(const tls_stream_t *s);
 
 /* Arena bytes in use now, and the highest value since init(); 0 for NULL / unusable objects. */
-size_t tls_stream_heap_used(const tls_stream_t *s);
-size_t tls_stream_heap_peak(const tls_stream_t *s);
+__attribute__((warn_unused_result)) size_t tls_stream_heap_used(const tls_stream_t *s);
+__attribute__((warn_unused_result)) size_t tls_stream_heap_peak(const tls_stream_t *s);
 
 #endif

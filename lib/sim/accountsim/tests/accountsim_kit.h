@@ -21,10 +21,10 @@ struct accountsim_kit {
     accountsim_kit_answer answer;
 };
 
-accountsim_window accountsim_kit_window(uint64_t limit, accountsim_begin begin);
+__attribute__((warn_unused_result)) accountsim_window accountsim_kit_window(uint64_t limit, accountsim_begin begin);
 void accountsim_kit_lay(accountsim_kit *kit, uint32_t turns);
-bool accountsim_kit_open(accountsim_kit *kit, uint32_t accounts, uint64_t now_ms);
-accountsim_rc accountsim_kit_start(accountsim_kit *kit, uint32_t session, uint32_t account);
-accountsim_rc accountsim_kit_go_on(accountsim_kit *kit, accountsim_place place);
+__attribute__((warn_unused_result)) bool accountsim_kit_open(accountsim_kit *kit, uint32_t accounts, uint64_t now_ms);
+__attribute__((warn_unused_result)) accountsim_rc accountsim_kit_start(accountsim_kit *kit, uint32_t session, uint32_t account);
+__attribute__((warn_unused_result)) accountsim_rc accountsim_kit_go_on(accountsim_kit *kit, accountsim_place place);
 
 #endif

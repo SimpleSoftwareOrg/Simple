@@ -56,14 +56,14 @@ extern const ev_application cl_kit_app;
 extern cl_kit_env consolelock_kit;
 
 void consolelock_kit_reset(uint32_t expected_uid, uint32_t sim_uid);
-bool consolelock_kit_start(const char *lock_name);
+__attribute__((warn_unused_result)) bool consolelock_kit_start(const char *lock_name);
 void consolelock_kit_turn(void);
-bool consolelock_kit_run(void);
-bool consolelock_kit_push_probe(uint64_t probe_num);
-bool consolelock_kit_deliver_raw(const void *payload, uint32_t len, bool again);
+__attribute__((warn_unused_result)) bool consolelock_kit_run(void);
+__attribute__((warn_unused_result)) bool consolelock_kit_push_probe(uint64_t probe_num);
+__attribute__((warn_unused_result)) bool consolelock_kit_deliver_raw(const void *payload, uint32_t len, bool again);
 void consolelock_kit_create_file(const char *name, const unsigned char *bytes, size_t len);
 void consolelock_kit_remove_file(const char *name);
-const cl_kit_state *consolelock_kit_state(void);
+__attribute__((warn_unused_result)) const cl_kit_state *consolelock_kit_state(void);
 void consolelock_kit_clear_panel(void);
 
 #endif

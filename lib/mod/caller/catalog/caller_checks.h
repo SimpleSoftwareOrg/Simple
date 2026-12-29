@@ -6,9 +6,9 @@
 
 #include "lib/mod/caller/catalog/caller_catalog.h"
 
-bool caller_ask_sealed_sound(const caller_ask_sealed *ask);
-bool caller_known_sealed_sound(const caller_known_sealed *known);
-bool caller_refused_sealed_sound(const caller_refused_sealed *refused);
-bool caller_is_of_start(uint64_t conn, uint64_t starts);
+__attribute__((warn_unused_result)) bool caller_ask_sealed_sound(const caller_ask_sealed *ask);
+__attribute__((warn_unused_result)) bool caller_known_sealed_sound(const caller_known_sealed *known);
+__attribute__((warn_unused_result)) bool caller_refused_sealed_sound(const caller_refused_sealed *refused);
+__attribute__((warn_unused_result)) bool caller_is_of_start(uint64_t conn, uint64_t starts);
 
 #endif

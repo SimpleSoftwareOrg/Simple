@@ -46,13 +46,13 @@ typedef struct nastytoy_answer {
 extern hostsim nastytoy_sim;
 extern nastytoy_plan nastytoy_given;
 
-const evhost_config *nastytoy_hosting(void);
+__attribute__((warn_unused_result)) const evhost_config *nastytoy_hosting(void);
 
-bool nastytoy_open(const nastytoy_plan *plan, nastyserve_config *config);
-bool nastytoy_run(void);
-const nastytoy_book *nastytoy_book_of(void);
-bool nastytoy_told(uint32_t number, nastytoy_answer *answer);
-bool nastytoy_one(nastyserve_kind kind, uint32_t value, nastytoy_answer *answer);
-bool nastytoy_replays_same(void);
+__attribute__((warn_unused_result)) bool nastytoy_open(const nastytoy_plan *plan, nastyserve_config *config);
+__attribute__((warn_unused_result)) bool nastytoy_run(void);
+__attribute__((warn_unused_result)) const nastytoy_book *nastytoy_book_of(void);
+__attribute__((warn_unused_result)) bool nastytoy_told(uint32_t number, nastytoy_answer *answer);
+__attribute__((warn_unused_result)) bool nastytoy_one(nastyserve_kind kind, uint32_t value, nastytoy_answer *answer);
+__attribute__((warn_unused_result)) bool nastytoy_replays_same(void);
 
 #endif

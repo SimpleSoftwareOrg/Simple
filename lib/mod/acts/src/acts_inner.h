@@ -5,7 +5,7 @@
 
 #include "lib/mod/acts/acts.h"
 
-const acts_open *acts_first_over(const acts_waiting *waiting, int64_t now_us);
+__attribute__((warn_unused_result)) const acts_open *acts_first_over(const acts_waiting *waiting, int64_t now_us);
 void acts_drop(acts_waiting *waiting, uint64_t act);
 
 #endif

@@ -266,22 +266,22 @@ typedef struct root_memory {
     char line[ROOT_LINE_BYTES];
 } root_memory;
 
-bool root_args_parse(const root_words *words, root_args *args);
-uint16_t root_port_named(const root_memory *memory, const char *name);
+__attribute__((warn_unused_result)) bool root_args_parse(const root_words *words, root_args *args);
+__attribute__((warn_unused_result)) uint16_t root_port_named(const root_memory *memory, const char *name);
 
-int32_t root_credentials_load(const root_crew *crew);
-int32_t root_access_take(const root_crew *crew);
+__attribute__((warn_unused_result)) int32_t root_credentials_load(const root_crew *crew);
+__attribute__((warn_unused_result)) int32_t root_access_take(const root_crew *crew);
 
 void root_console_init(root_console *console, const root_world *world);
-drv root_console_driver(root_console *console);
-const void *root_state_named(root_memory *memory, const char *name, uint32_t bytes);
+__attribute__((warn_unused_result)) drv root_console_driver(root_console *console);
+__attribute__((warn_unused_result)) const void *root_state_named(root_memory *memory, const char *name, uint32_t bytes);
 
 void root_line_open(const root_crew *crew, core_buf_t *line);
 void root_line_put(core_buf_t *line, const char *text);
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error);
-int32_t root_fail(const root_crew *crew, const char *text);
-int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
+__attribute__((warn_unused_result)) int32_t root_fail(const root_crew *crew, const char *text);
+__attribute__((warn_unused_result)) int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
 void root_say_lines(const root_crew *crew, core_str_t lines);
-const char *root_host_rc_name(uint32_t result);
+__attribute__((warn_unused_result)) const char *root_host_rc_name(uint32_t result);
 
 #endif

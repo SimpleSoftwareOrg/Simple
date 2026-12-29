@@ -71,7 +71,7 @@ typedef struct nowtext_answer {
     uint64_t after_now;
 } nowtext_answer;
 
-bool nowtext_write(const nowtext_question *question, core_buf_t *into, nowtext_answer *answer);
-bool nowtext_meets(core_str_t asked, core_str_t folder);
+__attribute__((warn_unused_result)) bool nowtext_write(const nowtext_question *question, core_buf_t *into, nowtext_answer *answer);
+__attribute__((warn_unused_result)) bool nowtext_meets(core_str_t asked, core_str_t folder);
 
 #endif

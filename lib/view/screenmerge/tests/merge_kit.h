@@ -14,12 +14,12 @@ typedef struct merge_kit_try {
     bool nobody;
 } merge_kit_try;
 
-bool merge_kit_lay(const merge_kit_try *how);
-bool merge_kit_menu(const merge_kit_try *how);
-const screenmerge_page *merge_kit_page(void);
-const char *merge_kit_names(void);
-const char *merge_kit_left_out(void);
-const char *merge_kit_menu_names(void);
-const char *merge_kit_value(uint8_t block, uint8_t value);
+__attribute__((warn_unused_result)) bool merge_kit_lay(const merge_kit_try *how);
+__attribute__((warn_unused_result)) bool merge_kit_menu(const merge_kit_try *how);
+__attribute__((warn_unused_result)) const screenmerge_page *merge_kit_page(void);
+__attribute__((warn_unused_result)) const char *merge_kit_names(void);
+__attribute__((warn_unused_result)) const char *merge_kit_left_out(void);
+__attribute__((warn_unused_result)) const char *merge_kit_menu_names(void);
+__attribute__((warn_unused_result)) const char *merge_kit_value(uint8_t block, uint8_t value);
 
 #endif

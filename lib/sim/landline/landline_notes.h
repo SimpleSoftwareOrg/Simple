@@ -19,8 +19,8 @@ typedef struct order_world_record {
 } order_world_record;
 
 void order_notes_clear(void);
-bool order_notes_take(const evhost_delivery *delivery);
-uint32_t order_world_count(void);
-const order_world_record *order_world_at(uint32_t index);
+__attribute__((warn_unused_result)) bool order_notes_take(const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) uint32_t order_world_count(void);
+__attribute__((warn_unused_result)) const order_world_record *order_world_at(uint32_t index);
 
 #endif

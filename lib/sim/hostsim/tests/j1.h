@@ -51,10 +51,10 @@ extern const root_binding j1_bindings[J1_BINDINGS];
 extern root_config j1_root;
 extern hostsim j1_sim;
 
-bool j1_init(void);
-const j1_echo_book *j1_book_of(uint16_t system);
-const endpoints_state *j1_table(void);
-uint32_t j1_call(const char *family, const char *token_name);
-uint32_t j1_kinds_in_file(uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool j1_init(void);
+__attribute__((warn_unused_result)) const j1_echo_book *j1_book_of(uint16_t system);
+__attribute__((warn_unused_result)) const endpoints_state *j1_table(void);
+__attribute__((warn_unused_result)) uint32_t j1_call(const char *family, const char *token_name);
+__attribute__((warn_unused_result)) uint32_t j1_kinds_in_file(uint16_t system, uint16_t kind);
 
 #endif

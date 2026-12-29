@@ -14,11 +14,11 @@ enum {
     ARGDAY_ARRIVAL_LAST = 5999
 };
 
-args_rc argday_day_1970(args_reader *reader, const args_field *field, int32_t *value);
-args_rc argday_day_2000(args_reader *reader, const args_field *field, int32_t *value);
-args_rc argday_month(args_reader *reader, const args_field *field, int32_t *value);
-args_rc argday_month_started(args_reader *reader, const args_field *field, int32_t *value);
-args_rc argday_clock_hm(args_reader *reader, const args_field *field, uint16_t *value);
-args_rc argday_arrival(args_reader *reader, const args_field *field, uint16_t *value);
+__attribute__((warn_unused_result)) args_rc argday_day_1970(args_reader *reader, const args_field *field, int32_t *value);
+__attribute__((warn_unused_result)) args_rc argday_day_2000(args_reader *reader, const args_field *field, int32_t *value);
+__attribute__((warn_unused_result)) args_rc argday_month(args_reader *reader, const args_field *field, int32_t *value);
+__attribute__((warn_unused_result)) args_rc argday_month_started(args_reader *reader, const args_field *field, int32_t *value);
+__attribute__((warn_unused_result)) args_rc argday_clock_hm(args_reader *reader, const args_field *field, uint16_t *value);
+__attribute__((warn_unused_result)) args_rc argday_arrival(args_reader *reader, const args_field *field, uint16_t *value);
 
 #endif

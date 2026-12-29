@@ -29,6 +29,6 @@ typedef struct posix_fs_foreign {
     void *context;
 } posix_fs_foreign;
 
-ports_foreign posix_fs_foreign_port(posix_fs_foreign *reader);
+__attribute__((warn_unused_result)) ports_foreign posix_fs_foreign_port(posix_fs_foreign *reader);
 
 #endif

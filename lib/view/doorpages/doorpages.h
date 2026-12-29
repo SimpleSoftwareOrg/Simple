@@ -17,6 +17,6 @@ typedef struct doorpages_file {
 
 extern const char doorpages_headers[];
 
-bool doorpages_at(uint32_t index, doorpages_file *file);
+__attribute__((warn_unused_result)) bool doorpages_at(uint32_t index, doorpages_file *file);
 
 #endif

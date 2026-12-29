@@ -13,7 +13,7 @@ typedef struct checksim_slip {
     uint32_t reds_before_good;
 } checksim_slip;
 
-static inline bool checksim_has(uint32_t mask, uint32_t place) {
+__attribute__((warn_unused_result)) static inline bool checksim_has(uint32_t mask, uint32_t place) {
     return (mask >> place & 1u) != 0;
 }
 

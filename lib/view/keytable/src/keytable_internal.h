@@ -6,9 +6,9 @@
 
 #include "lib/view/keytable/keytable.h"
 
-bool keytable_same(keytable_key left, keytable_key right);
-bool keytable_is_kept(keytable_key key);
-bool keytable_is_typed(keytable_key key);
-core_str_t keytable_place_of(const keytable *table, uint32_t action);
+__attribute__((warn_unused_result)) bool keytable_same(keytable_key left, keytable_key right);
+__attribute__((warn_unused_result)) bool keytable_is_kept(keytable_key key);
+__attribute__((warn_unused_result)) bool keytable_is_typed(keytable_key key);
+__attribute__((warn_unused_result)) core_str_t keytable_place_of(const keytable *table, uint32_t action);
 
 #endif

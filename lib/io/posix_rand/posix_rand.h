@@ -64,12 +64,12 @@ typedef struct prand_t {
 
 /* Initialise over `sys`/`sys_ctx` (passed to the seam unchanged; may be NULL). Returns false and leaves *r
  * untouched when `r` or `sys` is NULL or sys->get is NULL. Makes no seam call. */
-bool prand_init(prand_t *r, const prand_sys_t *sys, void *sys_ctx);
+__attribute__((warn_unused_result)) bool prand_init(prand_t *r, const prand_sys_t *sys, void *sys_ctx);
 
 /* The production port: stateless, over prand_sys_libc. One shared const ops table; the ctx is NULL and unused. */
-ports_random_t prand_port(void);
+__attribute__((warn_unused_result)) ports_random_t prand_port(void);
 
 /* The port view of an initialised `r` (non-NULL; valid while `r` lives; one shared const ops table). */
-ports_random_t prand_port_over(prand_t *r);
+__attribute__((warn_unused_result)) ports_random_t prand_port_over(prand_t *r);
 
 #endif

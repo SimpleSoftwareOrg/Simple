@@ -22,7 +22,7 @@ typedef struct asked_tally {
 extern asked_tally asked_counted;
 extern hostsim_gap asked_last_gap;
 
-bool asked_fuzz_open(uint32_t owed, uint32_t period_s);
-bool asked_fuzz_step(uint8_t step, uint8_t value);
+__attribute__((warn_unused_result)) bool asked_fuzz_open(uint32_t owed, uint32_t period_s);
+__attribute__((warn_unused_result)) bool asked_fuzz_step(uint8_t step, uint8_t value);
 
 #endif

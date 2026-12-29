@@ -29,12 +29,12 @@ typedef struct worktree_texts {
     ev_bytes parts[WORKTREE_PARTS_MOST];
 } worktree_texts;
 
-bool worktree_texts_read(const ev_entry *entry, const unsigned char *payload, uint32_t bytes, worktree_texts *texts);
-bool worktree_path_holds(ev_bytes path);
-bool worktree_path_next(ev_bytes *list, ev_bytes *path);
-bool worktree_paths_hold(ev_bytes list, uint32_t count);
-bool worktree_command_is_cut(const worktree_called *called);
-bool worktree_call_began(const worktree_called *called, int64_t written_us, int64_t *began_us);
-bool worktree_record_holds(const ev_entry *entry, const unsigned char *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool worktree_texts_read(const ev_entry *entry, const unsigned char *payload, uint32_t bytes, worktree_texts *texts);
+__attribute__((warn_unused_result)) bool worktree_path_holds(ev_bytes path);
+__attribute__((warn_unused_result)) bool worktree_path_next(ev_bytes *list, ev_bytes *path);
+__attribute__((warn_unused_result)) bool worktree_paths_hold(ev_bytes list, uint32_t count);
+__attribute__((warn_unused_result)) bool worktree_command_is_cut(const worktree_called *called);
+__attribute__((warn_unused_result)) bool worktree_call_began(const worktree_called *called, int64_t written_us, int64_t *began_us);
+__attribute__((warn_unused_result)) bool worktree_record_holds(const ev_entry *entry, const unsigned char *payload, uint32_t bytes);
 
 #endif

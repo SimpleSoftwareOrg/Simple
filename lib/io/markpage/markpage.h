@@ -12,10 +12,10 @@ typedef struct markpage {
     bool mapped;
 } markpage;
 
-bool markpage_open(markpage *page, const char *path);
+__attribute__((warn_unused_result)) bool markpage_open(markpage *page, const char *path);
 void markpage_sim(markpage *page, unsigned char memory[MARKPAGE_BYTES]);
-bool markpage_put(void *context, const void *bytes, uint32_t count);
-uint32_t markpage_get(void *context, void *bytes, uint32_t cap);
+__attribute__((warn_unused_result)) bool markpage_put(void *context, const void *bytes, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t markpage_get(void *context, void *bytes, uint32_t cap);
 void markpage_close(markpage *page);
 
 #endif

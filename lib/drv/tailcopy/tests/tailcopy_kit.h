@@ -104,23 +104,23 @@ typedef struct tailcopy_kit_world {
 extern const tailcopy_sys tailcopy_kit_sys;
 
 void tailcopy_kit_reset(tailcopy_kit_world *world, uint32_t machines_mask);
-tailcopy_rc tailcopy_kit_start(tailcopy_kit_world *world, uint32_t machine);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_kit_start(tailcopy_kit_world *world, uint32_t machine);
 void tailcopy_kit_connect_all(tailcopy_kit_world *world);
 void tailcopy_kit_deliver(tailcopy_kit_world *world);
 void tailcopy_kit_pass(tailcopy_kit_world *world, uint64_t span_ms);
 void tailcopy_kit_jump(tailcopy_kit_world *world, uint64_t span_ms);
 void tailcopy_kit_cut(tailcopy_kit_world *world, uint32_t first, uint32_t second, bool cut);
 
-bool tailcopy_kit_put(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob);
-bool tailcopy_kit_put_pat(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, uint64_t size);
-bool tailcopy_kit_replace(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob);
-bool tailcopy_kit_cut_file(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, uint64_t size);
-bool tailcopy_kit_erase(tailcopy_kit_disk *disk, int32_t folder, core_str_t path);
-bool tailcopy_kit_has(const tailcopy_kit_disk *disk, int32_t folder, core_str_t path);
-bool tailcopy_kit_equal(const tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob);
-bool tailcopy_kit_equal_pat(const tailcopy_kit_disk *disk, int32_t folder, core_str_t path, uint64_t size);
+__attribute__((warn_unused_result)) bool tailcopy_kit_put(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob);
+__attribute__((warn_unused_result)) bool tailcopy_kit_put_pat(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, uint64_t size);
+__attribute__((warn_unused_result)) bool tailcopy_kit_replace(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob);
+__attribute__((warn_unused_result)) bool tailcopy_kit_cut_file(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, uint64_t size);
+__attribute__((warn_unused_result)) bool tailcopy_kit_erase(tailcopy_kit_disk *disk, int32_t folder, core_str_t path);
+__attribute__((warn_unused_result)) bool tailcopy_kit_has(const tailcopy_kit_disk *disk, int32_t folder, core_str_t path);
+__attribute__((warn_unused_result)) bool tailcopy_kit_equal(const tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob);
+__attribute__((warn_unused_result)) bool tailcopy_kit_equal_pat(const tailcopy_kit_disk *disk, int32_t folder, core_str_t path, uint64_t size);
 void tailcopy_kit_revive(tailcopy_kit_disk *disk);
-uint32_t tailcopy_kit_count_told(const tailcopy_kit_world *world, uint32_t machine, tailcopy_says what);
+__attribute__((warn_unused_result)) uint32_t tailcopy_kit_count_told(const tailcopy_kit_world *world, uint32_t machine, tailcopy_says what);
 void tailcopy_kit_replay(tailcopy_kit_world *world);
 
 #endif

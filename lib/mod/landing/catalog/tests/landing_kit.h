@@ -33,12 +33,12 @@ typedef struct landing_kit_log {
     landing_kit_line lines[LANDING_KIT_LINES];
 } landing_kit_log;
 
-const landing_kit_log *landing_kit_stories(void);
-bool landing_kit_read(core_str_t line, landing_kit_record *record);
-bool landing_kit_sound(uint32_t entry, ev_bytes payload);
-bool landing_kit_valid(uint32_t entry, ev_bytes payload);
-bool landing_kit_crosses(const ev_entry *entry);
-uint32_t landing_kit_width(ev_scalar scalar);
+__attribute__((warn_unused_result)) const landing_kit_log *landing_kit_stories(void);
+__attribute__((warn_unused_result)) bool landing_kit_read(core_str_t line, landing_kit_record *record);
+__attribute__((warn_unused_result)) bool landing_kit_sound(uint32_t entry, ev_bytes payload);
+__attribute__((warn_unused_result)) bool landing_kit_valid(uint32_t entry, ev_bytes payload);
+__attribute__((warn_unused_result)) bool landing_kit_crosses(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint32_t landing_kit_width(ev_scalar scalar);
 void landing_kit_put(unsigned char *place, uint32_t width, uint64_t value);
 void landing_kit_forget(void);
 

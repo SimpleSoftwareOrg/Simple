@@ -15,9 +15,9 @@ typedef struct es256_heap_t {
     bool refused;
 } es256_heap_t;
 
-bool es256_heap_enter(es256_heap_t *heap, void *work, size_t work_size);
+__attribute__((warn_unused_result)) bool es256_heap_enter(es256_heap_t *heap, void *work, size_t work_size);
 
 void es256_heap_leave(void);
 
-size_t es256_heap_used(const es256_heap_t *heap);
+__attribute__((warn_unused_result)) size_t es256_heap_used(const es256_heap_t *heap);
 #endif

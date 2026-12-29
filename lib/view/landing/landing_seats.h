@@ -125,18 +125,18 @@ typedef enum {
     INTAKE_MISSES_AN_OWNER
 } intake_misses;
 
-const intake_change *intake_find(const intake_book *book, uint32_t change);
-const intake_past *intake_find_past(const intake_book *book, uint32_t change);
-const intake_latest *intake_latest_of(const intake_book *book, uint32_t project);
-bool intake_may_land(const intake_book *book, uint32_t change);
-bool intake_is_open(const intake_book *book, const intake_change *row);
-uint32_t intake_landing_of(const intake_book *book, const intake_change *row);
-intake_misses intake_missing(const intake_change *row);
-bool intake_trial_counts(const intake_book *book, const intake_change *row);
-bool intake_fits(const intake_change *row);
-bool intake_may_join(const intake_book *book, const intake_change *row);
-uint32_t intake_unanswered(const intake_book *book, uint32_t project);
-bool intake_is_silent(const intake_book *book, uint32_t project);
+__attribute__((warn_unused_result)) const intake_change *intake_find(const intake_book *book, uint32_t change);
+__attribute__((warn_unused_result)) const intake_past *intake_find_past(const intake_book *book, uint32_t change);
+__attribute__((warn_unused_result)) const intake_latest *intake_latest_of(const intake_book *book, uint32_t project);
+__attribute__((warn_unused_result)) bool intake_may_land(const intake_book *book, uint32_t change);
+__attribute__((warn_unused_result)) bool intake_is_open(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) uint32_t intake_landing_of(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) intake_misses intake_missing(const intake_change *row);
+__attribute__((warn_unused_result)) bool intake_trial_counts(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) bool intake_fits(const intake_change *row);
+__attribute__((warn_unused_result)) bool intake_may_join(const intake_book *book, const intake_change *row);
+__attribute__((warn_unused_result)) uint32_t intake_unanswered(const intake_book *book, uint32_t project);
+__attribute__((warn_unused_result)) bool intake_is_silent(const intake_book *book, uint32_t project);
 
 _Static_assert(sizeof(intake_yes) == 56, "the yes of a change has no hidden bytes");
 _Static_assert(sizeof(intake_offer) == 96, "an offer has no hidden bytes");
