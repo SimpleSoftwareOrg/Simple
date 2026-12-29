@@ -68,7 +68,7 @@ static uint32_t group_of(fuzz_input *input) {
 static void group_fact(fuzz_input *input, fuzz_record *record, bool listed) {
     pos_group named = {.group = group_of(input), .flags = icash_request_fuzz_byte(input) % 2u};
     pos_category_set set = {.group = named.group, .order = prices[icash_request_fuzz_byte(input) % PRICE_POOL]};
-    set.flags = (uint8_t)(icash_request_fuzz_byte(input) & POS_CATEGORY_SET_FLAGS_ALL);
+    set.flags = icash_request_fuzz_byte(input) & POS_CATEGORY_SET_FLAGS_ALL;
     text_into(input, named.name, sizeof named.name);
     if (listed) put(record, OUTSIDE_FOREIGN_POS_CATEGORY_SET, &set, sizeof set);
     else put(record, OUTSIDE_FOREIGN_POS_GROUP_SET, &named, sizeof named);
@@ -79,7 +79,7 @@ static void category_change(fuzz_input *input, fuzz_record *record) {
     set.group = group_of(input);
     input->tie_change = set.change;
     input->tie_rev = (uint8_t)set.rev;
-    set.order = (uint16_t)(icash_request_fuzz_byte(input) * 40u);
+    set.order = icash_request_fuzz_byte(input) * 40u;
     set.kind = icash_request_fuzz_byte(input) % 4u;
     set.mask = icash_request_fuzz_byte(input) % 4u;
     text_into(input, set.name, sizeof set.name);
@@ -146,7 +146,7 @@ outcall_go icash_request_fuzz_go(fuzz_input *input, bool kit) {
     uint8_t operation = icash_request_fuzz_byte(input);
     uint8_t service = icash_request_fuzz_byte(input);
     icash_arg arg = arg_of(input);
-    outcall_go outgoing = bench_go_of(operation == 0xFF ? (uint16_t)icash_request_fuzz_u32(input) : (uint16_t)(operation % 14u), &arg);
+    outcall_go outgoing = bench_go_of(operation == 0xFF ? (uint16_t)icash_request_fuzz_u32(input) : (operation % 14u), &arg);
     if ((service & 0xF0) == 0xF0) outgoing.service = service & 0x0F;
     outgoing.budget_ms = kit ? icash_request_fuzz_u32(input) % 15001u : icash_request_fuzz_u32(input);
     outgoing.starts = icash_request_fuzz_byte(input);
@@ -157,7 +157,7 @@ static void done_record(fuzz_input *input, fuzz_record *record) {
     outcall_done done = {.call = calls[icash_request_fuzz_byte(input) % CALL_POOL], .service = (icash_request_fuzz_byte(input) & 7) == 7 ? 2 : 1};
     icash_done result = {.answer = icash_request_fuzz_byte(input) % 13u, .newest_utc = icash_request_fuzz_time(input)};
     uint8_t operation = icash_request_fuzz_byte(input);
-    done.operation = (operation & 1) != 0 ? 0 : (uint16_t)(operation % 14u);
+    done.operation = (operation & 1) != 0 ? 0 : (operation % 14u);
     done.outcome = icash_request_fuzz_byte(input);
     if (done.outcome > 230) done.outcome = 255;
     else done.outcome %= 11u;

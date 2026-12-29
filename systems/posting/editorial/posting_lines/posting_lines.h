@@ -112,7 +112,8 @@ typedef struct posting_view_buf {
     uint8_t unread_more;
     uint8_t has_unread;
     bool is_unread_online;
-    uint8_t pad[3];
+    uint8_t pad;
+    uint16_t whole;
     posting_parts *parts;
 } posting_view_buf;
 
@@ -153,6 +154,7 @@ void posting_view_buf_drop_unread(posting_view_buf *buf);
 __attribute__((warn_unused_result)) const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
+void posting_view_buf_end_cut(posting_view_buf *buf, core_str_t words);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
 void posting_view_buf_u64(posting_view_buf *buf, uint64_t value);
 void posting_view_buf_i64(posting_view_buf *buf, int64_t value);

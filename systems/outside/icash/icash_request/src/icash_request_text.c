@@ -15,7 +15,7 @@ enum {
 
 static void put_two(char *out, int64_t value) {
     out[0] = (char)('0' + value / DECIMAL);
-    out[1] = (char)('0' + value % DECIMAL);
+    out[1] = '0' + value % DECIMAL;
 }
 
 size_t icash_request_local_text(int64_t utc, char out[ICASH_REQUEST_LOCAL_TEXT_BYTES]) {

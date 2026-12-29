@@ -120,7 +120,7 @@ static void emit_category_change(const model_scene *scene, const model_category_
     bool open = entry->change != 0;
     pos_category_change_set set = {.change = open ? entry->change : (scene->menu->categories.next_change == 0 ? 1u : scene->menu->categories.next_change),
                                    .rev = open ? entry->rev + 1u : 1u, .group = scene->menu->groups[edit->slot].group,
-                                   .order = open ? entry->want_order : 0, .kind = open ? entry->kind : (uint8_t)POS_CHANGE_UPDATE,
+                                   .order = open ? entry->want_order : 0, .kind = open ? entry->kind : POS_CHANGE_UPDATE,
                                    .mask = (uint8_t)merged_mask(entry, &edit->request)};
     if (open) memcpy(set.name, entry->want_name, sizeof set.name);
     if ((edit->request.mask & POS_CATEGORY_FIELD_NAME) != 0) memcpy(set.name, edit->request.name, sizeof set.name);

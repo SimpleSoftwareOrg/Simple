@@ -42,8 +42,8 @@ void items_menu_on_category_set(items_menu *state, const ev_head *head, const po
     entry->order = event->order;
     entry->stand = event->stand;
     memcpy(entry->stand_name, event->stand_name, sizeof entry->stand_name);
-    entry->flags = (uint8_t)(entry->flags & ~(ITEMS_CATEGORY_PUT_FLAGS | POS_CATEGORY_FLAG_GONE));
-    entry->flags = (uint8_t)(entry->flags | POS_CATEGORY_FLAG_LISTED | (event->flags & ITEMS_CATEGORY_PUT_FLAGS));
+    entry->flags = entry->flags & ~(ITEMS_CATEGORY_PUT_FLAGS | POS_CATEGORY_FLAG_GONE);
+    entry->flags = entry->flags | POS_CATEGORY_FLAG_LISTED | (event->flags & ITEMS_CATEGORY_PUT_FLAGS);
 }
 
 void items_menu_on_category_gone(items_menu *state, const ev_head *head, const pos_group_id *event) {
@@ -51,7 +51,7 @@ void items_menu_on_category_gone(items_menu *state, const ev_head *head, const p
     uint32_t slot = slot_of(state, event->group);
     if (slot == ITEMS_MISSING) return;
     items_category_entry *entry = &state->categories.entries[slot];
-    entry->flags = (uint8_t)(entry->flags | POS_CATEGORY_FLAG_GONE);
+    entry->flags = entry->flags | POS_CATEGORY_FLAG_GONE;
     free_category_change(entry);
     recount_changes(state);
 }
@@ -114,7 +114,7 @@ static bool take_outside_id(items_menu *menu, uint32_t slot, uint32_t pos_group)
     if (pos_group == 0 || items_group_is_local(pos_group) || items_group_at(menu, pos_group) != ITEMS_MISSING) return false;
     move_local_refs(menu, menu->groups[slot].group, pos_group);
     menu->groups[slot].group = pos_group;
-    entry->flags = (uint8_t)(entry->flags & ~POS_CATEGORY_FLAG_LOCAL);
+    entry->flags = entry->flags & ~POS_CATEGORY_FLAG_LOCAL;
     return true;
 }
 
@@ -128,7 +128,7 @@ static void apply_category_done(items_menu *menu, uint32_t slot) {
     }
     if ((entry->mask & POS_CATEGORY_FIELD_NAME) != 0) {
         memcpy(group->name, entry->want_name, sizeof group->name);
-        group->flags = (uint8_t)(group->flags & ~POS_FLAG_NAME_CUT);
+        group->flags = group->flags & ~POS_FLAG_NAME_CUT;
     }
     if ((entry->mask & POS_CATEGORY_FIELD_ORDER) != 0) entry->order = entry->want_order;
     free_category_change(entry);

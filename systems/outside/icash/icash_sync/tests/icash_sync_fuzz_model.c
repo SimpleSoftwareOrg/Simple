@@ -155,7 +155,7 @@ static bool restart_holds(const icash_sync_sync *before, const icash_sync_sync *
         expected.call = before->call;
         expected.operation = before->operation;
         expected.left_s[ICASH_SYNC_COUNT_CALL] = before->left_s[ICASH_SYNC_COUNT_CALL];
-        expected.fresh = (uint16_t)(before->fresh & CALL_BIT);
+        expected.fresh = before->fresh & CALL_BIT;
     }
     return same(after);
 }

@@ -5,7 +5,7 @@
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind) {
-    uint16_t slot = (uint16_t)(kind % EV_SCOPE_KINDS);
+    uint16_t slot = kind % EV_SCOPE_KINDS;
     if (kind / EV_SCOPE_KINDS != EV_SCOPE_SLOT) return kind;
     if (slot >= instance->view.slot_count || slot >= EV_MAX_SLOTS) return EV_NO_KIND;
     return instance->slots[slot];
@@ -28,7 +28,7 @@ static unsigned char *refused(evstep_work *work, ev_refusal reason, uint16_t kin
 
 static unsigned char *place(evstep_work *work, uint16_t kind, uint32_t len, uint16_t row) {
     unsigned char *record = work->area->bytes + work->end;
-    rawfile_event event = {.system = (uint16_t)(work->system + 1u), .origin = NULL};
+    rawfile_event event = {.system = ev_system_number(work->system), .origin = NULL};
     uint32_t size;
     event.head = (ev_head){.len = len, .kind = kind, .reserved = 0, .seq = 0, .cause = work->turn.seq,
                            .time_us = work->time_us};

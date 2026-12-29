@@ -124,7 +124,7 @@ void monthend_fuzz_read_stored(const uint8_t *seed, fuzz_record *record) {
     if (which == 3) read_class(seed, &record->body.class_set);
     if (which == 4) {
         record->body.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CONFIRM, fuzz_pool_month(seed[1]),
-                                                   (uint8_t)(1u + seed[3] % 9u), seed[4]);
+                                                   1u + seed[3] % 9u, seed[4]);
     }
 }
 
@@ -159,7 +159,7 @@ static void read_confirm(const uint8_t *seed, fuzz_record *record) {
     memcpy(event->note, mark.note, sizeof event->note);
     event->note_len = length_of(event->note, sizeof event->note, mess);
     if (mess == 5u) event->reserved[seed[14] % sizeof event->reserved] = 1u;
-    if (mess == 6u) event->note_len = (uint8_t)(MONTHEND_NOTE_BYTES + 1u + seed[14] % 200u);
+    if (mess == 6u) event->note_len = MONTHEND_NOTE_BYTES + 1u + seed[14] % 200u;
     mess_call(&event->call, seed[12]);
     record->kind = BOOKS_MONTHEND_CONFIRM;
     record->length = sizeof *event;
@@ -173,7 +173,7 @@ static void read_supplier(const uint8_t *seed, fuzz_record *record) {
     event->supplier_class = seed[10] % 12u;
     event->eik_len = length_of(event->eik, sizeof event->eik, mess);
     if (mess == 5u) event->reserved = 1u;
-    if (mess == 6u) event->eik_len = (uint8_t)(MONTHEND_EIK_BYTES + 1u + seed[14] % 200u);
+    if (mess == 6u) event->eik_len = MONTHEND_EIK_BYTES + 1u + seed[14] % 200u;
     mess_call(&event->call, seed[12]);
     record->kind = BOOKS_MONTHEND_SET_SUPPLIER_CLASS;
     record->length = sizeof *event;
@@ -187,7 +187,7 @@ static void read_reopen(const uint8_t *seed, fuzz_record *record) {
     put_text(event->reason, sizeof event->reason, seed[7]);
     event->reason_len = length_of(event->reason, sizeof event->reason, mess);
     if (mess == 5u) event->reserved[seed[14] % sizeof event->reserved] = 1u;
-    if (mess == 6u) event->reason_len = (uint8_t)(MONTHEND_REOPEN_NOTE_BYTES + 1u + seed[14] % 190u);
+    if (mess == 6u) event->reason_len = MONTHEND_REOPEN_NOTE_BYTES + 1u + seed[14] % 190u;
     mess_call(&event->call, seed[12]);
     record->kind = BOOKS_MONTHEND_REOPEN;
     record->length = sizeof *event;

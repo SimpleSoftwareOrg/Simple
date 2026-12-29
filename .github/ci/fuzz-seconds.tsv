@@ -1,5 +1,4 @@
 simple//apps/club/app:club_group_fuzz	81.7
-simple//apps/club/face/lead:lead_fuzz	0.8
 simple//apps/club/face/night:night_join_fuzz	8.1
 simple//apps/club/venue:club_venue_fuzz	0.6
 simple//apps/club/venue:club_venue_image_fuzz	0.5
@@ -416,8 +415,6 @@ simple//lib/view/screendoc:screendoc_address_fuzz	3.2
 simple//lib/view/screendoc:screendoc_fuzz	13.6
 simple//lib/view/screenframe:screenframe_fuzz	0.7
 simple//lib/view/screenline:screenline_fuzz	0.6
-simple//lib/view/screensheet:screensheet_apply_fuzz	2.4
-simple//lib/view/screensheet:screensheet_fuzz	0.5
 simple//lib/view/screentext:screentext_fuzz	0.6
 simple//lib/view/served:served_fuzz	5.7
 simple//lib/view/shell:shell_fuzz	275.6

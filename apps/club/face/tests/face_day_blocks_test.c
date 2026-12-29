@@ -9,7 +9,7 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64 };
+enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 1024, TEST_SAID_BYTES = 64 };
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",
@@ -19,18 +19,12 @@ static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", 
                                           "waits", "next_shift", "post_approval", "keys_fine", "keys_now", "keys_wrong"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
-    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
+    "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[],\"events\":["
+    "{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]}"
     "]}]}}";
 static const char test_tonight[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{\"open_rows\":[{}]}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
-    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]}"
+    "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[{\"cancelled\":[{},{},{}]}],\"events\":["
+    "{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]},{\"tickets\":[{},{},{}],\"mine\":[{},{},{}]}"
     "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
@@ -39,26 +33,23 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]},"
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]},"
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]}]}]}}",
-    "{\"nights\":{\"none\":[],\"rows\":["
-    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
-    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
-    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]}]}}", "{}",
-    "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
-    "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
+    "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}",
+    "{\"groups\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"group\":{\"none\":[],\"rows\":[{}]},"
+    "\"drinks\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"drink\":{\"none\":[],\"rows\":[{}]},\"recipe\":{\"none\":[],\"rows\":[{\"parts\":[{},{},{}],\"plain\":[]}]}}",
     "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"reading\":{\"rows\":[{\"rows\":[{},{},{}]}]}}",
+    "{\"unread\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
     "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}",
     "{\"money\":{\"rows\":[{\"total\":[{}],\"parts\":[{},{},{}],\"paid\":[{}],\"tips\":[{},{}],\"notes\":[{},{},{}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"month\":{\"rows\":[{\"need\":[{}],\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}",
+    "{\"month\":{\"rows\":[{\"entries\":[{},{},{}],\"later\":[{},{},{}]}]}}",
     "{\"waits\":{\"none\":[],\"rows\":[{\"posts\":[{}],\"rows\":[{}]}]}}",
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
-    "{\"approval\":{\"none\":[],\"rows\":[{\"who\":[{},{},{}],\"why\":[{},{},{}]}]}}",
+    "{\"yes\":{\"none\":[],\"rows\":[{}]}}",
     "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}"
 };
 
@@ -227,10 +218,17 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("tonight", 0),
-                 "text text title time_words text title time_words label text text text text "
-                 "when title opens to text ");
+                 "night_day events_count left_out_count next_title next_day next_other_year next_in_days_count why title what "
+                 "title night_day other_year start_at end_at to_night from_before begun wait_hours_count wait_minutes_count "
+                 "wait_days_count more_count over_count cancelled_title my_state my_position my_position_number my_start_at "
+                 "my_end_at my_event_title title title what start_at end_at state leads line_up line_up_more_count about dress "
+                 "name number_count price_cents for_two position_name position_number start_at end_at state leads overlap "
+                 "overlap_title overlap_start_at overlap_end_at ");
     CHECK_EQ_STR(test, test_shown("night_plan", 0),
-                 "text text title time_words text text time_words title time_words text heading text heading text heading name price_words text ");
+                 "night_day events_count left_out_count next_title next_day next_other_year next_in_days_count why title title "
+                 "what night_day other_year start_at end_at state first line_up line_up_more_count about dress name number_count "
+                 "price_cents for_two position_name position_number start_at end_at state overlap overlap_title overlap_start_at "
+                 "overlap_end_at ");
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
@@ -241,29 +239,39 @@ static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words ");
-    CHECK_EQ_STR(test, test_shown("next_nights", 0), "to day_short title_short end_words ");
-    CHECK_EQ_STR(test, test_shown("earlier_nights", 0), "to day_short title_short end_words ");
+    CHECK_EQ_STR(test, test_shown("coming", 0), "title_short night_day start_at near from_before week week_first state to_night ");
+    CHECK_EQ_STR(test, test_shown("next_nights", 0), "title_short night_day start_at near from_before week state to_night ");
+    CHECK_EQ_STR(test, test_shown("earlier_nights", 0), "title_short night_day other_year start_at to_night ");
     CHECK_EQ_STR(test, test_shown("month", 0),
-                 "headline today chosen empty_words day text time state tone to text text text text day time to miss ");
+                 "coming coming_cut due today_day chosen_day past title day at state due to title day at state due to ");
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("categories", 0), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("products", 0), "words ");
-    CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("product", 0), "price words ");
-    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name amount name ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
+    CHECK_EQ_STR(test, test_shown("categories", 0), "to_group name on_sale_count waits ");
+    CHECK_EQ_STR(test, test_shown("products", 0), "waits ");
+    CHECK_EQ_STR(test, test_shown("products", 1), "to_product name price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 0), "price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 1),
+                 "stock recipe size_milli unit used_by_count more_users_count to_product role name amount_milli unit role name article_code "
+                 "product_number amount_milli unit ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "to_group name kind state till_words new_name old_name in_till ");
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night title_short text text text text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open night leaves title_short text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night title_short text text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_waiting", 0),
+                 "to_post name_short event night_day other_year channel many_channels state said unsaid way_out pause_ends_at what ");
+    CHECK_EQ_STR(test, test_shown("posts_planned", 0),
+                 "to_post name_short event night_day other_year channel many_channels state leaves_at leaves_other_year way_out "
+                 "pause_ends_at what ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0),
+                 "to_post name_short event night_day other_year channel many_channels said unsaid what ");
     CHECK_EQ_STR(test, test_shown("post", 0),
-                 "text name channel state_words since text text label words label at where text text text text text text ");
-    CHECK_EQ_STR(test, test_shown("post_approval", 0), "yes_words text text ");
+                 "event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at what service service_in_name "
+                 "says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day call_channel starts_at "
+                 "starts_other_year ends_at ends_other_year event_at button text name price_cents for_two name channel state since_at "
+                 "other_year says unsaid what text unsaid text more_count what ");
+    CHECK_EQ_STR(test, test_shown("post_approval", 0),
+                 "yes person person_gone yes_at other_year why ");
 }
 
 static uint64_t test_kept_of(const char *block) {
@@ -280,16 +288,8 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
     static const char *const lists[3] = {"posts_not_sent", "posts_waiting", "posts_planned"};
     static const char ten[] =
         "{\"posts\":{\"none\":[],\"rows\":["
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]}]}}";
+        "{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},"
+        "{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]}]}}";
     uint64_t total_kept = 0;
     for (uint32_t index = 0; index < 3; index++) {
         const json_value_t *data = NULL;
@@ -325,7 +325,7 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
 
 static void t_hostile_names_of_events_stay_words(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan", "coming"};
-    static const char *const lists[] = {"\"componentId\":\"b1__e1\"", "\"componentId\":\"b1__e\"", "\"componentId\":\"b1__night\""};
+    static const char *const lists[] = {"\"componentId\":\"b1__event\"", "\"componentId\":\"b1__event\"", "\"componentId\":\"b1__night\""};
     for (uint32_t index = 0; index < 3 * (INVENTED_HOSTILES + 1); index++) {
         uint32_t number = index / 3;
         invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
@@ -334,7 +334,7 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
         face_day_stage_call(index % 3 == 2 ? STAGE_IN_A_WEEK : STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
-        CHECK(test, face_day_kit_says("22:00") && !face_day_kit_says("could not be read"));
+        CHECK(test, face_day_kit_says("T22:00\"") && !face_day_kit_says("\"why\":\""));
         CHECK_EQ_U64(test, face_day_kit_count(lists[index % 3]), 1);
     }
 }
@@ -460,7 +460,7 @@ static void fday_check_long_name(ctest_t *test, const fday_row_ids *ids, bool na
     const json_value_t *data = NULL;
     CHECK_EQ_U64(test, fday_fill_long_name(fday_long_name), 199);
     (void)snprintf(fday_long_payload, sizeof fday_long_payload,
-                   "{\"nights\":{\"none\":[],\"rows\":[{\"day_short\":\"Sat 16\",\"title_short\":\"%s\",\"end_words\":\"22:00\"}]}}",
+                   "{\"nights\":{\"none\":[],\"rows\":[{\"night_day\":\"2027-01-16\",\"title_short\":\"%s\",\"start_at\":\"2027-01-16T22:00\"}]}}",
                    fday_long_name);
     test_narrow = narrow;
     const screendoc *doc = test_checked(ids->block);

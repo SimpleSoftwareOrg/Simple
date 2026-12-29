@@ -150,6 +150,6 @@ uint32_t rules_world_cash(const char *night, int32_t signed_cents, uint8_t kind,
 
 bool rules_world_void_cash(uint32_t entry) {
     if (entry == 0 || entry > ledger.n_entries) return false;
-    ledger.entries[entry - 1u].flags = (uint8_t)(ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED);
+    ledger.entries[entry - 1u].flags = ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED;
     return true;
 }

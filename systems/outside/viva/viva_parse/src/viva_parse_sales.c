@@ -131,7 +131,7 @@ static bool row_ok(const viva_parse_sale_row *row, bool repeated) {
 
 static bool till(const viva_parse_config *config, uint32_t terminal) {
     uint8_t count = config->terminal_count < VIVA_PARSE_TERMINALS_MAX ? config->terminal_count
-                                                                     : (uint8_t)VIVA_PARSE_TERMINALS_MAX;
+                                                                     : VIVA_PARSE_TERMINALS_MAX;
     if (count == 0) return true;
     for (uint8_t place = 0; place < count; place++) {
         if (config->terminals[place] == terminal) return true;

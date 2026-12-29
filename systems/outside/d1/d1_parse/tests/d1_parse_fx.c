@@ -178,7 +178,7 @@ const char *fx_numbered_id(const char *prefix, size_t number) {
     if (place == NULL || length > HEX_DIGITS) return "";
     memcpy(place, prefix, length);
     for (size_t digit = 0; digit < 4; digit++) {
-        place[UUID_TEXT - 1 - digit] = (char)('0' + number % 10);
+        place[UUID_TEXT - 1 - digit] = '0' + number % 10;
         number /= 10;
     }
     memset(place + length, '0', UUID_TEXT - 4 - length);

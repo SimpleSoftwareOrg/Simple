@@ -95,6 +95,21 @@ static void t_a_gone_event_is_not_known_and_never_empty(ctest_t *test) {
     CHECK_EQ_U64(test, facts_count("\"event_title\":null"), 1);
 }
 
+static uint32_t facts_named(const char *name, const char *part) {
+    vb_event_spec lounge = {VB_LOUNGE, "2026-12-04", 23, 0, 240, name, NULL, 3};
+    view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
+    if (!view_shifts_vb_event(&lounge) || !vb_publish() || facts_of(&read)[0] != '[') return 0;
+    return facts_count(part);
+}
+
+static void t_the_longest_name_is_whole_and_a_cut_one_ends_after_a_word(ctest_t *test) {
+    static const char whole[] = "Slow Music and Long Letters: an evening for everybody w";
+    static const char filled[] = "Slow Music and Long Letters: an evening for everybody wh";
+    CHECK(test, facts_crew());
+    CHECK_EQ_U64(test, facts_named(whole, "_title\":\"Slow Music and Long Letters: an evening for everybody w\""), 2);
+    CHECK_EQ_U64(test, facts_named(filled, "_title\":\"Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6\""), 2);
+}
+
 static void t_the_first_shift_that_takes_place_leads(ctest_t *test) {
     vb_event_spec cancelled = {VB_FRI, "2026-12-04", 21, 0, 540, "Velvet Friday", VB_VELVET, 3};
     view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
@@ -160,6 +175,7 @@ static void t_the_list_goes_on_after_a_shift(ctest_t *test) {
 CTEST_SUITE("view_shifts_facts", {"a_shift_gives_its_facts", t_a_shift_gives_its_facts},
             {"an_overlap_names_the_other_shift", t_an_overlap_names_the_other_shift},
             {"a_gone_event_is_not_known_and_never_empty", t_a_gone_event_is_not_known_and_never_empty},
+            {"the_longest_name_is_whole_and_a_cut_one_ends_after_a_word", t_the_longest_name_is_whole_and_a_cut_one_ends_after_a_word},
             {"the_first_shift_that_takes_place_leads", t_the_first_shift_that_takes_place_leads},
             {"only_the_next_shift_after_tonight", t_only_the_next_shift_after_tonight},
             {"the_list_goes_on_after_a_shift", t_the_list_goes_on_after_a_shift})

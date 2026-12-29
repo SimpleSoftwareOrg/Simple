@@ -32,7 +32,7 @@ static uint64_t primary_wallet(const outside_money_money *money) {
 
 static bool account_page(const viva_sync_view *look, int64_t from, uint32_t page, viva_sync_plan *plan) {
     bool token = viva_sync_token_due(look->sync, look->clock->step_s);
-    plan->operation = token ? (uint16_t)VIVA_OP_TOKEN : (uint16_t)VIVA_OP_ACCOUNT_TXNS;
+    plan->operation = token ? VIVA_OP_TOKEN : VIVA_OP_ACCOUNT_TXNS;
     plan->arg.from_utc = from;
     plan->arg.wallet = primary_wallet(look->world->money);
     plan->arg.page = page;

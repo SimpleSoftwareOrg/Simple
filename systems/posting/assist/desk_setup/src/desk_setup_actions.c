@@ -139,6 +139,21 @@ void desk_setup_do_playbook(desk_setup_run *run) {
     desk_setup_emit_playbook(run, &item, name);
 }
 
+enum {
+    DESK_SHOW_NUMBER_BYTES = 10,
+    DESK_SHOW_SITE_BYTES = 5,
+    DESK_SHOW_SMALL_BYTES = 3,
+    DESK_SHOW_HASH_BYTES = 8,
+    DESK_SHOW_HEAD_BYTES = sizeof "desk: lease_minutes= callers=\n" + 2u * DESK_SHOW_NUMBER_BYTES,
+    DESK_SHOW_CALLER_BYTES = sizeof "  caller=\n" - 1u + DESK_SHOW_NUMBER_BYTES,
+    DESK_SHOW_CHANNEL_BYTES = sizeof "  ch= site= flags= playbook= hash=\n" - 1u + DESK_SHOW_SITE_BYTES + 2u * DESK_SHOW_SMALL_BYTES +
+                              ASSIST_PLAYBOOK_NAME_MAX + 2u * DESK_SHOW_HASH_BYTES
+};
+
+_Static_assert(DESK_SHOW_HEAD_BYTES + DESK_ASK_CALLERS_CAP * DESK_SHOW_CALLER_BYTES + ASSIST_CHANNELS_MAX * DESK_SHOW_CHANNEL_BYTES
+                       <= DESK_SETUP_REPLY_BYTES - 16u,
+               "every caller and every channel fit the answer");
+
 static void desk_setup_show_channel(desk_setup_buf *buf, const desk_setup_facts *facts, uint8_t channel) {
     const desk_ask_site *site = &facts->ask->sites[channel - 1u];
     const desk_playbook_slot *pb_slot = &facts->jobs->playbooks[channel - 1u];
@@ -152,7 +167,7 @@ static void desk_setup_show_channel(desk_setup_buf *buf, const desk_setup_facts 
         desk_setup_buf_cstr(buf, " playbook=");
         desk_setup_buf_raw(buf, pb_slot->playbook_name, pb_slot->name_bytes);
         desk_setup_buf_cstr(buf, " hash=");
-        desk_setup_buf_hex(buf, pb_slot->playbook_hash, 8u);
+        desk_setup_buf_hex(buf, pb_slot->playbook_hash, DESK_SHOW_HASH_BYTES);
     }
     desk_setup_buf_raw(buf, "\n", 1u);
 }

@@ -15,8 +15,8 @@ static uint32_t alerts_fnv_step(uint32_t hash, uint8_t byte) {
 
 static uint32_t alerts_first_slot(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]) {
     uint32_t hash = alerts_fnv_offset_basis;
-    hash = alerts_fnv_step(hash, (uint8_t)(kind & ALERTS_BYTE_MASK));
-    hash = alerts_fnv_step(hash, (uint8_t)(kind >> ALERTS_HIGH_BYTE_SHIFT));
+    hash = alerts_fnv_step(hash, kind & ALERTS_BYTE_MASK);
+    hash = alerts_fnv_step(hash, kind >> ALERTS_HIGH_BYTE_SHIFT);
     for (size_t place = 0; place < NOTIFY_SUBJECT_BYTES; place++) hash = alerts_fnv_step(hash, subject[place]);
     return hash & ALERTS_SLOT_MASK;
 }

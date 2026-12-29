@@ -68,7 +68,7 @@ core_str_t books_labels_invoice_kind_word(uint8_t kind) {
 }
 
 void books_labels_put_rate(rows *builder, uint8_t key, uint16_t rate) {
-    char decimals[3] = {(char)('0' + (rate % BOOKS_LABELS_HUNDRED) / BOOKS_LABELS_TENS), (char)('0' + rate % BOOKS_LABELS_TENS), 0};
+    char decimals[3] = {'0' + (rate % BOOKS_LABELS_HUNDRED) / BOOKS_LABELS_TENS, '0' + rate % BOOKS_LABELS_TENS, 0};
     rows_unsigned(builder, key, rate / BOOKS_LABELS_HUNDRED);
     rows_literal(builder, ".");
     rows_literal(builder, decimals);

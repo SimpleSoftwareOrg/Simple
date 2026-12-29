@@ -64,8 +64,7 @@ static bool past_shows(const char *target, const char *token) {
 static void t_a_completed_night_stands_among_the_earlier_ones_and_opens(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club());
     CHECK(test, past_shows("/look?at=/nights&wide=412&line=38", "page02"));
-    CHECK(test, page_kit_says("\"day_short\":\"Fri 15 Jan\",\"end_words\":\"21:30\",\"title_short\":\"Masks and Mirrors\""));
-    CHECK(test, !page_kit_says("\"end_words\":\"Over\""));
+    CHECK(test, page_kit_says("\"title_short\":\"Masks and Mirrors\",\"night_day\":\"2027-01-15\",\"other_year\":false,\"start_at\":\"2027-01-15T21:30\""));
 }
 
 static void t_the_page_of_a_completed_night_has_money_for_the_owner_only(ctest_t *test) {
@@ -139,8 +138,8 @@ static void t_the_title_over_on_and_forty_one(ctest_t *test) {
     CHECK(test, past_add_event((past_event_spec){1800110000, 1800120000, "Already Over", 1, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "Still Coming", 2, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Already Over\"") && page_kit_says(", over\""));
-    CHECK(test, page_kit_says("\"head_more\":[{\"title\":\"Still Coming\""));
+    CHECK(test, page_kit_says("\"title\":\"# Already Over\"") && page_kit_says("\"what\":\"over\""));
+    CHECK(test, page_kit_says("\"title\":\"Still Coming\"") && page_kit_says("\"first\":false"));
     past_check_forty_one(test);
 }
 
@@ -148,7 +147,7 @@ static void t_no_event_keeps_the_day_as_title(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club());
     CHECK_EQ_U64(test, past_open_night("2027-01-13", "page02"), 200);
     CHECK(test, page_kit_says("\"title\":\"Wednesday 13 January\"") && page_kit_says("\"# Wednesday 13 January\""));
-    CHECK(test, page_kit_says("No event on this night."));
+    CHECK(test, page_kit_says("\"events_count\":0"));
 }
 
 static void t_a_second_event_has_its_title_and_its_cards(ctest_t *test) {

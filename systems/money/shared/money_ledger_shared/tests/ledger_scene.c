@@ -173,7 +173,7 @@ static size_t append_number(char *out, size_t slot, char letter, uint32_t number
     if (slot > 0) out[slot++] = ' ';
     out[slot++] = letter;
     do {
-        digits[used++] = (char)('0' + number % 10u);
+        digits[used++] = '0' + number % 10u;
         number /= 10u;
     } while (number != 0 && used < sizeof digits);
     while (used > 0) out[slot++] = digits[--used];

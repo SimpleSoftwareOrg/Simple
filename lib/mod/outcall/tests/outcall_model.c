@@ -300,7 +300,7 @@ static void on_result(model_run *run, const unsigned char *payload, uint64_t cau
     uint32_t index = 0;
     memcpy(&result, payload, sizeof result);
     if (!flying_at(calls, result.go_seq, &index) || again(&calls->slots[index], &result)) return;
-    done = done_for(&calls->slots[index], result.outcome > 12u ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : result.outcome);
+    done = done_for(&calls->slots[index], result.outcome > 12u ? OUTCALL_OUTCOME_UNKNOWN : result.outcome);
     done.retry_after_s = capped(result.retry_after_s);
     done.commands = result.commands;
     done.http_status = result.http_status > 599u ? 0u : result.http_status;

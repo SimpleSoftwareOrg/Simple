@@ -18,7 +18,8 @@ static size_t sized_counted(ctest_t *test, const char *given, const char *row) {
     CHECK_EQ_STR(test, screendoc_kit_compute_inline(given), "");
     int length = snprintf(data, sizeof data, "{\"bill\":{\"rows\":[{%s}],\"none\":[],\"may\":[]}}", row);
     CHECK(test, length > 0 && (size_t)length < sizeof data);
-    screendoc_feed feed = screendoc_kit_feed(data);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(data);
     return screendoc_stored(screendoc_kit_read(), &feed) / 2;
 }
 
@@ -56,7 +57,8 @@ static void t_of_a_choice_only_the_longest_counts(ctest_t *test) {
                                  "\"then\":{\"@call\":\"formatString\",\"args\":{\"value\":\"It is late: ${title}, so hurry to the door.\"}},"
                                  "\"else\":\"In time.\",\"unknown\":\"Nobody knows when.\"}}";
     CHECK_EQ_STR(test, screendoc_kit_compute_text(choice), "");
-    screendoc_feed feed = screendoc_kit_feed("{\"bill\":{\"rows\":[{\"title\":\"Lantern\",\"late\":false}],\"none\":[],\"may\":[]}}");
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed("{\"bill\":{\"rows\":[{\"title\":\"Lantern\",\"late\":false}],\"none\":[],\"may\":[]}}");
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed) / 2, strlen("It is late: Lantern, so hurry to the door."));
     CHECK_EQ_U64(test, sized_counted(test, "${juiChoose(if: late, then: 'It is late today', else: 'In time')}", ""), strlen("It is late today"));
 }
@@ -77,7 +79,8 @@ static size_t sized_drawn(ctest_t *test, const sized_shown *shown) {
     const char *parts = sized_quoted(screendoc_kit_joined(part, "{'id':'word','component':'Text','juiVerbatim':true,'text':", ""));
     CHECK_EQ_STR(test, screendoc_kit_compute_part(parts, "{\"@call\":\"formatString\",\"args\":{\"value\":\"<${title}>\"}}", ""), "");
     const char *row = screendoc_kit_joined("{'bill':{'rows':[{'title':'Lantern'", shown->row, "}],'none':[],'may':[]}}");
-    screendoc_feed feed = screendoc_kit_feed(sized_quoted(row));
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(sized_quoted(row));
     size_t drawn = screendoc_drawn(screendoc_kit_read(), &feed);
     CHECK_EQ_U64(test, screendoc_computed(screendoc_kit_read(), &feed), drawn == 3 ? strlen("<Lantern>") : 0);
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), drawn == 3 ? 2 * strlen("<Lantern>") : 0);

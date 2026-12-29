@@ -85,7 +85,7 @@ static void clear(model_call *call) {
 
 void calendar_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     clear(call);
-    call->tool = (uint16_t)(tool % 3u);
+    call->tool = tool % 3u;
     call->unknown = selectors[0] % 5u == 0u;
     call->unknown_first = (selectors[0] & 8u) != 0u;
     if (call->tool == MODEL_UPCOMING) {

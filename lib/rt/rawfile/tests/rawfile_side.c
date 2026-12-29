@@ -39,7 +39,7 @@ static uint64_t load(const unsigned char *bytes, uint32_t count) {
 }
 
 static void store32(unsigned char *bytes, uint32_t value) {
-    for (uint32_t index = 0; index < 4u; index++) bytes[index] = (unsigned char)((value >> (8u * index)) & 0xFFu);
+    for (uint32_t index = 0; index < 4u; index++) bytes[index] = (value >> (8u * index)) & 0xFFu;
 }
 
 static ports_kfs_err_t read_whole(ports_kfs_t port, core_str_t name, unsigned char *into, uint64_t *size) {

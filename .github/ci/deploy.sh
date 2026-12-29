@@ -19,7 +19,8 @@
 # comment naming it (close_failed, deploy-result.sh). Deployed with page=off or page=open is 10 here: red, no issue closed, `deploy:failed`
 # opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary, and no issue is closed: an open one
 # may be about the page.
-# A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
+# Two jobs may be here at once (ci.yml, `turn`): the later one gets ready on the VM while the earlier one is watched, and takes over then.
+# A commit older than main's head (a later push deploys that; asked again after each busy) or than the live one is not deployed. The job log of a public
 # repository is public: only the lines that the VM is known to say are printed, through `public`
 # (deploy-result.sh), which takes out how a page is wrong and puts one fixed sentence for any other line, an error of ssh too.
 set -euo pipefail
@@ -243,6 +244,8 @@ while :; do
   echo "deploy: the VM is busy or not reachable; again in $delay s"
   sleep "$delay"
   delay=$((delay * 2 > 240 ? 240 : delay * 2))
+  # Another place may have taken a later commit meanwhile: this one must not go in after it.
+  if head="$(later_on_main)"; then superseded "$head"; fi
 done
 if [ "$rc" = 0 ] && [ "$(result_code "$line")" = 10 ]; then
   rc=10

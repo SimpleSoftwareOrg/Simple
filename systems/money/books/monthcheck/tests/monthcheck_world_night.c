@@ -130,7 +130,7 @@ bool world_shift(const world_shift_spec *spec) {
     event_id(night, row.event);
     row.position = POSITION;
     row.slot = spec->slot;
-    row.flags = (uint8_t)(spec->flags | STAFF_ROW_ADDED);
+    row.flags = spec->flags | STAFF_ROW_ADDED;
     row.person = spec->person;
     row.pay_cents = spec->pay;
     return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row);

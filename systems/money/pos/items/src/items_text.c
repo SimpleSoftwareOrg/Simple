@@ -81,12 +81,12 @@ static size_t fold_at(char *text, size_t bytes, size_t position) {
     }
     next = (unsigned char)text[position + 1u];
     if (next >= 0x80 && next <= 0x8F) {
-        text[position] = (char)0xD1;
+        text[position] = 0xD1;
         text[position + 1u] = (char)(next + 0x10);
     } else if (next >= 0x90 && next <= 0x9F) {
         text[position + 1u] = (char)(next + 0x20);
     } else if (next >= 0xA0 && next <= 0xAF) {
-        text[position] = (char)0xD1;
+        text[position] = 0xD1;
         text[position + 1u] = (char)(next - 0x20);
     }
     return 2;
@@ -125,7 +125,7 @@ void items_club_inv(uint32_t key, char *inv) {
     memset(inv, 0, POS_INV_BYTES);
     memcpy(inv, "CLUB-", CLUB_PREFIX_BYTES);
     do {
-        digits[count++] = (char)('0' + key % 10u);
+        digits[count++] = '0' + key % 10u;
         key /= 10u;
     } while (key != 0);
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];

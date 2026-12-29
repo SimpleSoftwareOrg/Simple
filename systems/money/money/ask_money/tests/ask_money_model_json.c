@@ -142,7 +142,7 @@ static void choose_income(model_call *call, const uint8_t selectors[MODEL_SELECT
 
 void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     clear(call);
-    call->tool = (uint16_t)(tool % 4u == 3u ? MODEL_INCOME : tool % 4u);
+    call->tool = tool % 4u == 3u ? MODEL_INCOME : tool % 4u;
     call->unknown_first = (selectors[0] & 0x80u) != 0u;
     if (selectors[0] % 16u < 4u) call->unknown = &unknown_keys[selectors[0] % 16u];
     call->date = pick(nights, sizeof nights / sizeof nights[0], selectors[1]);

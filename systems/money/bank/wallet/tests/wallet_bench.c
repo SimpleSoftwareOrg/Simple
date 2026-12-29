@@ -239,7 +239,7 @@ bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_c
     txn.subtype = 3;
     txn.type = 2;
     memcpy(txn.text, text, sizeof text - 1u);
-    txn.text_len = (uint8_t)(sizeof text - 1u);
+    txn.text_len = sizeof text - 1u;
     return txn;
 }
 

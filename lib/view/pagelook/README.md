@@ -23,7 +23,7 @@ zero: names of people do not stay behind.
 
 ## What `read` gets and gives
 
-`ask` as the caller gave it (`number` is the person, `now_utc` the time), and the `source`: the read, its arguments as the document has them, and how
+`ask` as the caller gave it (`number` is the person, `now_utc` the time, `base_offset_s` the clock a day, a moment and a time of a fact are written in), and the `source`: the read, its arguments as the document has them, and how
 many `rows` are wanted at most. The answer is what `rows_collect` writes, in `answer->place`, with its length in `answer->bytes`. A read that leaves rows out
 says so with `rows_rest`.
 

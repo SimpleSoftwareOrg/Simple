@@ -24,7 +24,7 @@ enum {
     CLUB_UTC_OFFSET_S = 7200
 };
 
-enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 4, CLUBD_PAGE_WORDED_LINKS = 4 };
+enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 6, CLUBD_PAGE_WORDED_LINKS = 4 };
 
 _Static_assert(ROOT_PAGE_LINK_BYTES <= SCREENFRAME_LINK_BYTES, "a link that the settings take fits on the page");
 
@@ -76,7 +76,7 @@ static const char CLUBD_PAGE_VIEWER[] = "Viewer, look only";
 static const char CLUBD_PAGE_CLOSED[] = "Not for this login: ";
 static const char CLUBD_PAGE_NIGHTS[] = "nights";
 static const char *const clubd_page_nights_also[] = {"id"};
-static const char *const clubd_page_viewer_columns[CLUBD_PAGE_VIEWER_COLUMNS] = {"id", "title", "day_words", "start"};
+static const char *const clubd_page_viewer_columns[CLUBD_PAGE_VIEWER_COLUMNS] = {"id", "title", "night_day", "start_at", "near", "from_before"};
 
 static const pagelook_words clubd_page_sources[CLUBD_PAGE_SOURCES] = {
     {.source = "next", .name = "Your next shift", .area = "the shifts", .calm = "No shift is known for you."},
@@ -206,7 +206,7 @@ static pagelook_ask clubd_page_ask(clubd_page_desk *desk, const pageserve_ask *a
     size_t clock_len = words_clock_text(ask->now_utc, CLUB_UTC_OFFSET_S, desk->clock, sizeof desk->clock);
     return (pagelook_ask){.route = ask->address, .title = clubd_page_title(desk, ask), .read_at = {desk->clock, clock_len},
                           .person = clubd_page_asker(desk, ask), .now_utc = ask->now_utc, .number = ask->person.number,
-                          .held = ask->holds.len > 0};
+                          .base_offset_s = CLUB_UTC_OFFSET_S, .held = ask->holds.len > 0};
 }
 
 static uint64_t clubd_page_now(const clubd_page_desk *desk) {

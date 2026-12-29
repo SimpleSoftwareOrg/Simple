@@ -199,7 +199,7 @@ void exit_cases_resealed_inputs(exit_case_list *list) {
 }
 
 static void resealed_head_values(exit_case_list *list, const exit_record *record) {
-    uint8_t system_flip = (uint8_t)(exit_byte_of_base(record->offset + 8u) ^ ABSENT_SYSTEM);
+    uint8_t system_flip = exit_byte_of_base(record->offset + 8u) ^ ABSENT_SYSTEM;
     add(list, sealed(record, RAWFILE_EVENT_HEAD_AT + HEAD_SEQ_AT, FLIP), refused(EVHOST_SEQUENCE, EVREPLAY_SEQUENCE, record->offset));
     add(list, sealed(record, RAWFILE_EVENT_HEAD_AT + HEAD_KIND_HIGH_AT, KIND_FLIP),
         refused(EVHOST_SEQUENCE, EVREPLAY_SEQUENCE, record->offset));

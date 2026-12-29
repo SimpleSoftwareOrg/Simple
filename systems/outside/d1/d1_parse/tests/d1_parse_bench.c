@@ -260,7 +260,7 @@ evtest_rc d1_parse_bench_answer_blob(uint16_t status, core_str_t body) {
     outcall_answered fixed = d1_parse_bench_answered_of(status);
     fixed.in_blob = 1;
     memset(fixed.blob_hash, 0x5A, sizeof fixed.blob_hash);
-    fixed.blob_hash[0] = (unsigned char)(last_go_seq & 0xFF);
+    fixed.blob_hash[0] = last_go_seq & 0xFF;
     memcpy(blob_hash, fixed.blob_hash, sizeof blob_hash);
     blob_bytes = (const unsigned char *)body.ptr;
     blob_length = (uint32_t)body.len;

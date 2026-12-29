@@ -11,7 +11,7 @@ static bool is_stream(const rawfile_record *record) {
 evreplay_rc evreplay_fail(evreplay *replay, evreplay_rc result, const rawfile_record *record) {
     replay->report.offset = record->offset;
     replay->report.byte = 0;
-    replay->report.system = record->system > 0 ? (uint16_t)(record->system - 1u) : (uint16_t)EVREPLAY_NO_SYSTEM;
+    replay->report.system = ev_system_place(record->system);
     replay->report.step_seq = is_stream(record) ? record->head.seq : 0;
     return result;
 }

@@ -53,7 +53,7 @@ uint8_t wallet_balance_problem(const bank_wallet_balance *balance) {
 
 uint8_t wallet_beneficiary_problem(const bank_wallet_beneficiary *beneficiary, uint8_t allowed_flags) {
     core_str_t iban = {beneficiary->iban, beneficiary->iban_len};
-    if ((beneficiary->flags & (uint8_t)~allowed_flags) != 0 || beneficiary->currency > BANK_CURRENCY_MAX) {
+    if ((beneficiary->flags & ~allowed_flags) != 0 || beneficiary->currency > BANK_CURRENCY_MAX) {
         return BANK_WALLET_REJECT_BAD_FIELD;
     }
     if (!wallet_bytes_zero(beneficiary->reserved, sizeof beneficiary->reserved)) return BANK_WALLET_REJECT_BAD_FIELD;

@@ -84,7 +84,7 @@ uint32_t model_category(const items_menu *menu, const char *text) {
 uint32_t model_product(const items_menu *menu, uint64_t number) {
     items_view shown;
     uint32_t key = 0;
-    if (number > UINT32_MAX) key = (uint32_t)(number & UINT32_MAX);
+    if (number > UINT32_MAX) key = number & UINT32_MAX;
     if (number <= UINT32_MAX) key = items_key_of_pos_id(menu, (uint32_t)number);
     if (key == 0u || !items_item_view(menu, key, &shown)) return 0;
     return key;

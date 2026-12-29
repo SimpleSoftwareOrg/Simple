@@ -70,11 +70,14 @@ static const char *view_products_data_kind_word(const items_change_info *change)
     return "change";
 }
 
-void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change) {
+core_str_t view_products_data_change_name(const items_menu *menu, const items_change_info *change) {
     items_view shown;
-    core_str_t name = {NULL, 0};
-    if (items_item_view(menu, change->key, &shown)) name = shown.name;
-    if (name.len == 0u) name = change->name;
+    if (items_item_view(menu, change->key, &shown) && shown.name.len > 0u) return shown.name;
+    return change->name;
+}
+
+static void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change) {
+    core_str_t name = view_products_data_change_name(menu, change);
     if (name.len == 0u) {
         rows_text(builder, VIEW_PRODUCTS_CHANGE_KEY_NAME, core_str_from_cstr("(no name)"));
         return;

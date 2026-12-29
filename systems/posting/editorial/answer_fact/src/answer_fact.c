@@ -60,3 +60,14 @@ answer_fact_spec answer_fact_desk(const uint8_t *post_id, const posting_desk_jso
     memcpy(&spec.tail_bytes, &len, sizeof spec.tail_bytes);
     return spec;
 }
+
+static const char ANSWER_CUT[] = "(cut here: the words have no more room; look at the post with show)\n";
+
+_Static_assert(EDITORIAL_POSTING_TAIL_MAX <= UINT16_MAX, "the length of the words of an answer fits its field");
+
+void answer_fact_take_words(answer_fact_spec *spec, const posting_view_buf *words) {
+    posting_view_buf said = *words;
+    if (said.whole > 0u) posting_view_buf_end_cut(&said, (core_str_t){ANSWER_CUT, sizeof ANSWER_CUT - 1u});
+    spec->tail = said.data;
+    spec->tail_bytes = said.overflow || said.used > UINT16_MAX ? 0u : said.used & UINT16_MAX;
+}

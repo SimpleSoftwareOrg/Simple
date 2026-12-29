@@ -79,31 +79,20 @@ static void t_what_is_over_is_listed_and_nothing_else(ctest_t *test) {
     CHECK_EQ_U64(test, past_count(), 2);
     CHECK_EQ_STR(test, past_column(0, "title"), "Just over");
     CHECK_EQ_STR(test, past_column(1, "title"), "Long over");
-    CHECK_EQ_STR(test, past_column(0, "to"), "night:2026-12-19");
+    CHECK_EQ_STR(test, past_column(0, "to_night"), "night:2026-12-19");
 }
 
-static void t_the_day_has_its_month_and_an_old_one_its_year(ctest_t *test) {
+static void t_a_night_of_another_year_says_so(ctest_t *test) {
     CHECK(test, vb_standard());
     CHECK(test, past_event(1, "2025-12-27 22:00:00", "2025-12-28 04:00:00", "Last year"));
     CHECK(test, past_event(2, "2026-12-19 22:00:00", "2026-12-20 04:00:00", "This year"));
     CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, past_collect("2026-12-20 10:00:00", 0));
-    CHECK_EQ_STR(test, past_column(0, "day_words"), "Sat 19 Dec, 22:00");
-    CHECK_EQ_STR(test, past_column(1, "day_words"), "Sat 27 Dec 2025, 22:00");
-    CHECK_EQ_STR(test, past_column(0, "day_short"), "Sat 19 Dec");
-    CHECK_EQ_STR(test, past_column(1, "day_short"), "Sat 27 Dec 2025");
-    CHECK_EQ_STR(test, past_column(1, "end_words"), "22:00");
-}
-
-static void t_no_week_heads_stand_among_the_past(ctest_t *test) {
-    CHECK(test, vb_standard());
-    CHECK(test, past_event(1, "2026-12-19 22:00:00", "2026-12-20 04:00:00", "The one"));
-    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
-    CHECK(test, past_collect("2026-12-20 10:00:00", 0));
-    static const char head[] = "This week";
-    bool found = false;
-    for (size_t place = 0; place + sizeof head - 1u <= past_bytes; place++) found = found || memcmp(past_place + place, head, sizeof head - 1u) == 0;
-    CHECK(test, !found);
+    CHECK_EQ_STR(test, past_column(0, "night_day"), "20806");
+    CHECK_EQ_STR(test, past_column(1, "night_day"), "20449");
+    CHECK_EQ_STR(test, past_column(1, "week"), "before");
+    CHECK_EQ_STR(test, past_column(0, "other_year"), "0");
+    CHECK_EQ_STR(test, past_column(1, "other_year"), "1");
 }
 
 typedef struct past_night {
@@ -167,9 +156,7 @@ static void t_a_completed_night_shows_its_time_like_the_others(ctest_t *test) {
     CHECK(test, past_mixed_book() && past_collect("2026-12-20 10:00:00", 0));
     CHECK_EQ_STR(test, past_column(1, "title"), "N7");
     CHECK_EQ_STR(test, past_column(1, "state"), "completed");
-    CHECK_EQ_STR(test, past_column(1, "end_words"), "22:00");
-    CHECK_EQ_STR(test, past_column(1, "day_short"), "Thu 17 Dec");
-    CHECK_EQ_STR(test, past_column(1, "to"), "night:2026-12-17");
+    CHECK_EQ_STR(test, past_column(1, "to_night"), "night:2026-12-17");
 }
 
 static void t_pages_over_mixed_states_lose_and_repeat_nothing(ctest_t *test) {
@@ -195,8 +182,7 @@ static void t_three_pages_and_the_last_one(ctest_t *test) {
 
 CTEST_SUITE("calendar_view_past_rows",
             {"what_is_over_is_listed_and_nothing_else", t_what_is_over_is_listed_and_nothing_else},
-            {"the_day_has_its_month_and_an_old_one_its_year", t_the_day_has_its_month_and_an_old_one_its_year},
-            {"no_week_heads_stand_among_the_past", t_no_week_heads_stand_among_the_past},
+            {"a_night_of_another_year_says_so", t_a_night_of_another_year_says_so},
             {"three_pages_and_the_last_one", t_three_pages_and_the_last_one},
             {"a_completed_night_shows_its_time_like_the_others", t_a_completed_night_shows_its_time_like_the_others},
             {"pages_over_mixed_states_lose_and_repeat_nothing", t_pages_over_mixed_states_lose_and_repeat_nothing})
