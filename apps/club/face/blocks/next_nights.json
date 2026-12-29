@@ -12,7 +12,7 @@
   "icon": "calendarToday",
   "settings": [],
   "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": 3, "later": 1}, "also": ["id"]}],
-  "weight": [15, 1856, 30],
+  "weight": [15, 4992, 30],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "nights"]},
     {"id": "calm", "component": "Column", "children": {"path": "/nights/none", "componentId": "calm_words"}},
