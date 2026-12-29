@@ -96,6 +96,7 @@ static void t_bad_arguments_change_nothing(ctest_t *test) {
 }
 
 CTEST_SUITE("screens_ask_read", {"nobody_but_an_owner", t_nobody_but_an_owner},
-            {"a_tool_of_a_newer_version_is_answered", t_a_tool_of_a_newer_version_is_answered}, {"list", t_list}, {"show_gives_text_and_number", t_show_gives_text_and_number},
+            {"a_tool_of_a_newer_version_is_answered", t_a_tool_of_a_newer_version_is_answered},
+            {"list", t_list}, {"show_gives_text_and_number", t_show_gives_text_and_number},
             {"the_guide_names_all_there_is", t_the_guide_names_all_there_is},
             {"bad_arguments_change_nothing", t_bad_arguments_change_nothing})
