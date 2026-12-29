@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_BENCH_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -58,6 +59,12 @@ typedef struct posting_bench {
     posting_bench_record records[POSTING_BENCH_RECORDS_MAX];
 } posting_bench;
 
+typedef struct posting_bench_part {
+    void *bytes;
+    size_t size;
+} posting_bench_part;
+
+size_t posting_bench_parts(posting_bench *bench, posting_bench_part *parts, size_t cap);
 bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report);
 evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
 evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);

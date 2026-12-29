@@ -33,7 +33,9 @@ c_library(
     srcs = [
         "tests/posting_walk_acts.c",
         "tests/posting_walk_held.c",
+        "tests/posting_walk_kept.c",
         "tests/posting_walk_kit.c",
+        "tests/posting_walk_play.c",
         "tests/posting_walk_place.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
@@ -47,6 +49,7 @@ c_library(
     headers = [
         "tests/posting_claims_page.h",
         "tests/posting_stand_names.h",
+        "tests/posting_walk_kept.h",
         "tests/posting_walk_kit.h",
         "tests/posting_walk_rules.h",
     ],
@@ -56,6 +59,12 @@ c_library(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
     exported_deps = ["//systems/posting/system:e2e_helpers", "//systems/posting/editorial/post_step:post_step"],
+)
+
+c_test(
+    name = "posting_walk_kept_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_kept_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS,
 )
 
 c_test(
