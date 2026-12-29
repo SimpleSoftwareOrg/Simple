@@ -60,7 +60,7 @@ static void put_example(const screens_ask_run *run, uint8_t kind) {
     screens_ask_say(run, "\n");
 }
 
-static void guide_start(screens_ask_run *run) {
+static void guide_start(const screens_ask_run *run) {
     screens_ask_say(run, guide_way);
     screens_ask_say(run, guide_block);
     put_example(run, SCREENBOOK_BLOCK);
@@ -95,7 +95,7 @@ static void put_setting(const screens_ask_run *run, const screendoc_setting *set
     screens_ask_say(run, ")");
 }
 
-static void guide_parts(screens_ask_run *run) {
+static void guide_parts(const screens_ask_run *run) {
     screens_ask_say(run, guide_document);
     for (uint32_t kind = 0; kind < screendoc_kind_count; kind++) {
         screens_ask_say(run, "\n");
@@ -116,7 +116,7 @@ static void guide_parts(screens_ask_run *run) {
 
 typedef struct guide_topic {
     const char *name;
-    void (*tell)(screens_ask_run *run);
+    void (*tell)(const screens_ask_run *run);
 } guide_topic;
 
 static const guide_topic topics[] = {

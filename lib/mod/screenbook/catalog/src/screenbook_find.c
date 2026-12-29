@@ -95,7 +95,8 @@ uint32_t screenbook_names(const screenbook_book *book, uint8_t kind, core_str_t 
     for (uint32_t place = 0; place < count && found < room; place++) {
         const screenbook_document *document = &book->documents[place];
         if (document->kind != kind || document->whose != SCREENBOOK_THE_CLUB || document->current == 0) continue;
-        names[found++] = screenbook_name_of(document).name;
+        names[found] = screenbook_name_of(document).name;
+        found++;
     }
     return found;
 }

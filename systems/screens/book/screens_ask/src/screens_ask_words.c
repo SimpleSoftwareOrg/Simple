@@ -1,9 +1,11 @@
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
-enum { MICROSECONDS = 1000000, SOFIA_OFFSET_S = 7200 };
+enum { MICROSECONDS = 1000000, SOFIA_OFFSET_S = 7200, NEXT_BYTES = 0x80, NEXT_MASK = 0xC0 };
 
 void screens_ask_put(const screens_ask_run *run, core_str_t words) {
     core_buf_put_str(run->text, words);
@@ -43,6 +45,10 @@ void screens_ask_day(const screens_ask_run *run, int64_t when_us) {
 void screens_ask_thing(const screens_ask_run *run, const screenbook_name *name) {
     screens_ask_say(run, name->kind == SCREENBOOK_PAGE ? "page " : "block ");
     screens_ask_put(run, name->name);
+}
+
+bool screens_ask_goes_on(core_str_t text, size_t place) {
+    return ((unsigned char)text.ptr[place] & NEXT_MASK) == NEXT_BYTES;
 }
 
 void screens_ask_reason(const screens_ask_run *run, core_str_t reason) {

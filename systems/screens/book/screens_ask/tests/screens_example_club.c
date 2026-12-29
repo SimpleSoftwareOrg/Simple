@@ -18,8 +18,13 @@ static const example_screen examples[] = {
 };
 
 static bool example_standard_at(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text) {
+    uint32_t before = 0;
     for (size_t place = 0; place < sizeof examples / sizeof examples[0]; place++) {
-        if (examples[place].kind != kind || index-- != 0) continue;
+        if (examples[place].kind != kind) continue;
+        if (before < index) {
+            before++;
+            continue;
+        }
         *name = core_str_from_cstr(examples[place].name);
         *text = core_str_from_cstr(examples[place].text);
         return true;

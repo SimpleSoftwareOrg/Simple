@@ -26,21 +26,21 @@ static void send(uint8_t head, const char *arguments) {
     bool failed = false;
     uint16_t tool = head % SCREENS_TOOLS;
     uint32_t person = head / SCREENS_TOOLS % 4u;
-    uint32_t next = screenbook_next_number(bench_book());
-    const char *reply = head >= 128u ? bench_press(tool, arguments) : bench_ask_as(person, tool, arguments);
+    uint32_t next = screenbook_next_number(screens_bench_book());
+    const char *reply = head >= 128u ? screens_bench_press(tool, arguments) : screens_bench_ask_as(person, tool, arguments);
     require(reply != NULL && strlen(reply) > 0);
-    failed = bench_failed();
-    require(!failed || bench_outputs() == 1u);
-    require(!failed || screenbook_next_number(bench_book()) == next);
+    failed = screens_bench_failed();
+    require(!failed || screens_bench_outputs() == 1u);
+    require(!failed || screenbook_next_number(screens_bench_book()) == next);
     require(head >= 128u || person == BENCH_OWNER || person == BENCH_OTHER_OWNER || failed);
-    require(bench_book()->refused == 0u);
+    require(screens_bench_book()->refused == 0u);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static char arguments[ROOM + 1];
-    require(bench_reset());
+    require(screens_bench_reset());
     for (uint32_t step = 0; step < STEPS && size >= HEAD; step++) {
         uint8_t head = data[0];
         uint8_t which = data[1];
