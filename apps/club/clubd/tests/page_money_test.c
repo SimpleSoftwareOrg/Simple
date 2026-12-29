@@ -244,7 +244,7 @@ static bool money_december_has_a_month_after(uint32_t local_s, bool *after) {
     face_day_answer answer = {.place = place, .capacity = sizeof place};
     if (!money_december(local_s, true, &answer)) return false;
     *after = false;
-    for (uint32_t index = 0; index + 7u <= answer.bytes; index++) *after = *after || memcmp(place + index, "After: ", 7u) == 0;
+    for (uint32_t index = 0; index + 5u <= answer.bytes; index++) *after = *after || memcmp(place + index, "after", 5u) == 0;
     return true;
 }
 

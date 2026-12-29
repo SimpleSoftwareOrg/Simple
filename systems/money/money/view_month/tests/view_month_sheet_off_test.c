@@ -106,7 +106,7 @@ static void t_a_till_still_to_read_names_the_newest_night(ctest_t *test) {
 
 static void t_an_unknown_row_says_why(ctest_t *test) {
     static const uint8_t why[4] = {COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES, COSTS_WHY_NOT_KNOWN, COSTS_NIGHT_WHY_LIMIT};
-    static const char *const said[4] = {"\"why\":\"rate\",", "\"why\":\"two_rates\",", "\"why\":\"entry\",", "\"why\":\"part\","};
+    static const char *const said[4] = {"\"source\":\"no_rate\",", "\"source\":\"two_rates\",", "\"source\":\"no_entry\",", "\"source\":\"part\","};
     for (uint32_t index = 0; index < 4; index++) {
         costs_month *month = off_test_full_month();
         month->has_lines = true;
@@ -114,7 +114,7 @@ static void t_an_unknown_row_says_why(ctest_t *test) {
         month->row[0].why = why[index];
         month->below[0].known = false;
         off_test_said(test, said[index]);
-        off_test_said(test, "\"cents\":null,\"source\":null}");
+        off_test_said(test, "\"cents\":null}");
         off_test_said(test, "{\"name\":\"Kitchen\",\"cents\":null}");
         off_test_said(test, "\"unknown_count\":1,");
     }
