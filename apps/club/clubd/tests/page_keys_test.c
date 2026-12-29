@@ -41,7 +41,8 @@ static size_t keys_place(const char *words) {
 }
 
 static void t_all_there_is_calm_below_the_posts_and_not_on_tonight(ctest_t *test) {
-    static const char *const posts[] = {"\"there_count\":3,\"unseen_count\":0,", "https://store.example.org/ui/vault/secrets/posting/list", "!Unlock", "!posting/edit/"};
+    static const char *const posts[] = {"\"there_count\":3,\"unseen_count\":0,", "https://store.example.org/ui/vault/secrets/posting/list", "!Unlock",
+                                        "!posting/edit/"};
     static const char *const tonight[] = {"!there_count", "!store.example.org"};
     if (!keys_club(test, KEYS_LINES)) return;
     keys_all(test, "/posts", posts, sizeof posts / sizeof posts[0]);
@@ -65,7 +66,8 @@ static void t_locked_is_above_the_posts_and_on_tonight_until_it_is_open(ctest_t 
 }
 
 static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test) {
-    static const char *const posts[] = {"\"missing_count\":1,\"unusable_count\":0,\"refused_count\":0,\"there_count\":2,", "\"posts_wait\":\"none\",\"first_state\":\"missing\",",
+    static const char *const posts[] = {"\"missing_count\":1,\"unusable_count\":0,\"refused_count\":0,\"there_count\":2,",
+                                        "\"posts_wait\":\"none\",\"first_state\":\"missing\",",
                                         "posting/edit/telegram-staff-bot-token", "!posting/edit/telegram-bot-token"};
     static const char *const tonight[] = {"!missing_count", "!store.example.org"};
     if (!keys_club(test, KEYS_LINES)) return;
@@ -76,7 +78,8 @@ static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test)
 }
 
 static void t_tonight_asks_only_for_the_key_in_use(ctest_t *test) {
-    static const char *const posts[] = {"\"missing_count\":2,\"unusable_count\":0,\"refused_count\":0,\"there_count\":1,", "\"posts_wait\":\"channel\",", "posting/edit/telegram-bot-token", "posting/edit/telegram-staff-bot-token"};
+    static const char *const posts[] = {"\"missing_count\":2,\"unusable_count\":0,\"refused_count\":0,\"there_count\":1,", "\"posts_wait\":\"channel\",",
+                                        "posting/edit/telegram-bot-token", "posting/edit/telegram-staff-bot-token"};
     static const char *const tonight[] = {"\"late_minutes_count\":360,", "\"missing_count\":1,",
                                           "\"posts_wait\":\"channel\",\"off\":\"none\",", "\"staff_state\":null",
                                           "posting/edit/telegram-bot-token\"", "!staff-bot-token"};
