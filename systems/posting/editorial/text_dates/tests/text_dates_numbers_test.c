@@ -1,10 +1,12 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/text_dates/text_dates.h"
 
-enum { TEXT_DATES_NUMBERS_NEAR = 20810 };
+enum { TEXT_DATES_NUMBERS_NEAR = 20810, TEXT_DATES_NUMBERS_DAYS = 31, TEXT_DATES_NUMBERS_ENDINGS = 4, TEXT_DATES_NUMBERS_ROOM = 32 };
 
 typedef struct text_dates_numbers_case {
     const char *text;
@@ -98,6 +100,29 @@ static const text_dates_numbers_case TEXT_DATES_NUMBERS_OTHERS[] = {
     {"10.12-11.12.", 2u},
 };
 
+static const text_dates_numbers_case TEXT_DATES_NUMBERS_TOUCHED[] = {
+    {"\xD0\xB0" "31.12", 0u},
+    {"\xC3\x80" "31.12", 0u},
+    {"\xE2\x82\xAC" "31.12", 0u},
+    {"\xF0\x9F\x8E\x89" "31.12", 1u},
+    {"\xC1\xA1" "31.12", 1u},
+    {"\xE0\x83\x80" "31.12", 1u},
+    {"\xF0\x80\x90\xB0" "31.12", 1u},
+    {"\xF0\x82\x82\xAC" "31.12", 1u},
+    {"\xED\xA0\x80" "31.12", 1u},
+    {"\xF4\x90\x80\x80" "31.12", 1u},
+    {"\xB0" "31.12", 1u},
+    {"31.12" "\xD0\xB0", 0u},
+    {"31.12" "\xD0", 1u},
+    {"31.12" "\xC1\xA1", 1u},
+    {"31.12" "\xE0\x83\x80", 1u},
+};
+
+static const char *const TEXT_DATES_NUMBERS_ENGLISH[TEXT_DATES_NUMBERS_ENDINGS] = {"st", "nd", "rd", "th"};
+static const char *const TEXT_DATES_NUMBERS_BULGARIAN[TEXT_DATES_NUMBERS_ENDINGS] = {"-ви", "-ри", "-ти", "-ми"};
+static const char TEXT_DATES_NUMBERS_ENGLISH_RIGHT[] = "snrttttttttttttttttt" "snrttttttt" "s";
+static const char TEXT_DATES_NUMBERS_BULGARIAN_RIGHT[] = "vrtttt**tttttttttttt" "vrtttt**tt" "v";
+
 static void text_dates_numbers_check(ctest_t *test, const text_dates_numbers_case *rows, size_t count) {
     for (size_t row = 0u; row < count; row++) {
         const text_dates_ask ask = {.text = core_str_from_cstr(rows[row].text), .near_day = TEXT_DATES_NUMBERS_NEAR};
@@ -120,5 +145,28 @@ static void text_dates_numbers_marks_and_hours(ctest_t *test) {
     text_dates_numbers_check(test, TEXT_DATES_NUMBERS_OTHERS, sizeof TEXT_DATES_NUMBERS_OTHERS / sizeof TEXT_DATES_NUMBERS_OTHERS[0]);
 }
 
+static void text_dates_numbers_characters_that_touch(ctest_t *test) {
+    text_dates_numbers_check(test, TEXT_DATES_NUMBERS_TOUCHED, sizeof TEXT_DATES_NUMBERS_TOUCHED / sizeof TEXT_DATES_NUMBERS_TOUCHED[0]);
+}
+
+static void text_dates_numbers_endings(ctest_t *test, const char *const *endings, const char *letters, const char *right, const char *month) {
+    for (uint32_t day = 1u; day <= TEXT_DATES_NUMBERS_DAYS; day++) {
+        for (size_t ending = 0u; ending < TEXT_DATES_NUMBERS_ENDINGS; ending++) {
+            char text[TEXT_DATES_NUMBERS_ROOM];
+            const bool is_right = right[day - 1u] == letters[ending] || (right[day - 1u] == '*' && ending >= 2u);
+            (void)snprintf(text, sizeof text, "%u%s %s", day, endings[ending], month);
+            const text_dates_numbers_case row = {text, is_right ? 1u : 0u};
+            text_dates_numbers_check(test, &row, 1u);
+        }
+    }
+}
+
+static void text_dates_numbers_every_day_and_ending(ctest_t *test) {
+    text_dates_numbers_endings(test, TEXT_DATES_NUMBERS_ENGLISH, "snrt", TEXT_DATES_NUMBERS_ENGLISH_RIGHT, "May");
+    text_dates_numbers_endings(test, TEXT_DATES_NUMBERS_BULGARIAN, "vrtm", TEXT_DATES_NUMBERS_BULGARIAN_RIGHT, "май");
+}
+
 CTEST_SUITE("text_dates_numbers", {"a_second_number_after_a_month", text_dates_numbers_after_a_month},
-            {"prices_and_phones", text_dates_numbers_prices_and_phones}, {"marks_and_hours", text_dates_numbers_marks_and_hours})
+            {"prices_and_phones", text_dates_numbers_prices_and_phones}, {"marks_and_hours", text_dates_numbers_marks_and_hours},
+            {"characters_that_touch_a_date", text_dates_numbers_characters_that_touch},
+            {"every_day_and_ending", text_dates_numbers_every_day_and_ending})
