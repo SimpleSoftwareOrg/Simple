@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 
 void screendoc_mark_shown(screendoc_source *source, const rows_field *column, const rows_list *list) {
     const rows_table *table = source->read->table;

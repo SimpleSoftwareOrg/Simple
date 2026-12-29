@@ -11,7 +11,7 @@
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 
-enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 24576, MONEY_BUTTONS = 1000 };
+enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 46080, MONEY_BUTTONS = 1000 };
 
 static const char MONEY_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
 static const char MONEY_NONE[] = "There is no such page for you.";

@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 
 static core_str_t names_text_at(const void *list, uint32_t index) {
     const char *const *names = list;
@@ -8,12 +8,6 @@ static core_str_t names_text_at(const void *list, uint32_t index) {
 static core_str_t names_read_at(const void *list, uint32_t index) {
     const screendoc_read *reads = list;
     return core_str_from_cstr(reads[index].name);
-}
-
-static core_str_t names_press_at(const void *list, uint32_t index) {
-    const screendoc_rules *rules = list;
-    if (index < rules->press_count) return core_str_from_cstr(rules->presses[index].name);
-    return core_str_from_cstr(screendoc_moves[index - rules->press_count].name);
 }
 
 static core_str_t names_parameter_at(const void *list, uint32_t index) {
@@ -81,11 +75,6 @@ screendoc_names screendoc_names_text(const char *const *list, uint32_t count) {
 
 screendoc_names screendoc_names_reads(const screendoc_rules *rules) {
     return (screendoc_names){.named = names_read_at, .list = rules->reads, .count = rules->read_count};
-}
-
-screendoc_names screendoc_names_presses(const screendoc_rules *rules) {
-    uint32_t moves = rules->moves ? screendoc_move_count : 0;
-    return (screendoc_names){.named = names_press_at, .list = rules, .count = rules->press_count + moves};
 }
 
 screendoc_names screendoc_names_parameters(const screendoc_rules *rules) {

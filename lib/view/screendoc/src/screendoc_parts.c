@@ -10,12 +10,6 @@ const screendoc_kind *screendoc_kind_of(const json_value_t *part) {
     return NULL;
 }
 
-uint32_t screendoc_part_named(const screendoc *doc, core_str_t name) {
-    uint32_t index = 0;
-    while (index < doc->part_count && !core_str_eq(doc->parts[index].name, name)) index++;
-    return index;
-}
-
 static void parts_add(screendoc_judge *judge, const json_value_t *value) {
     screendoc *doc = judge->doc;
     core_str_t name = screendoc_text(screendoc_get(value, "id"));
