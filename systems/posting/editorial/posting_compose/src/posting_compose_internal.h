@@ -17,6 +17,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
+#include "systems/posting/editorial/named_nights/named_nights.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
@@ -88,6 +89,7 @@ typedef struct posting_compose_scratch {
     text_signs_found signs;
     posting_approve_ask approve_ask;
     posting_compose_week_room week;
+    named_nights names;
     char text[EDITORIAL_TEXT_MAX];
 } posting_compose_scratch;
 
@@ -124,6 +126,7 @@ typedef struct posting_compose_input {
     bool links;
     bool with_picture;
     uint8_t reserved_week[3];
+    named_nights *names;
 } posting_compose_input;
 
 typedef struct posting_compose_answer {
@@ -132,6 +135,7 @@ typedef struct posting_compose_answer {
     core_str_t next;
     core_str_t stored;
     core_str_t week_text;
+    core_str_t asks;
     const posting_compose_shared *shared;
     const uint8_t *post_id;
     uint64_t units;
@@ -144,6 +148,8 @@ typedef struct posting_compose_answer {
     uint8_t reserved[4];
     int64_t watch_start_utc;
     bool watch_full;
+    uint8_t named;
+    uint8_t reserved_named[6];
     const rules_zone_set *zone;
 } posting_compose_answer;
 
@@ -158,6 +164,7 @@ __attribute__((warn_unused_result)) const pub_follow_state *posting_compose_read
 __attribute__((warn_unused_result)) const pub_marks_state *posting_compose_read_marks(const ev_view *view);
 __attribute__((warn_unused_result)) uint8_t posting_compose_approve_verdict(const posting_compose_run *run, const posts_entry *entry);
 __attribute__((warn_unused_result)) unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *event);
 __attribute__((warn_unused_result)) unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);
 __attribute__((warn_unused_result)) unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);

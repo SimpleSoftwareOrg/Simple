@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 74 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 76 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -109,6 +109,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 72 | 4168 | `editorial.notices_told` | internal | 8 | up to 512 rows of 40: 20,480 | 20,520 |
 | 73 | 4169 | `editorial.channel_account` | external | 8 | none | 40 |
 | 74 | 4170 | `editorial.switch_agreed` | external | 40 | none | 72 |
+| 75 | 4171 | `editorial.post_names_set` | external | 152 | none | 184 |
 
 ## Decisions
 

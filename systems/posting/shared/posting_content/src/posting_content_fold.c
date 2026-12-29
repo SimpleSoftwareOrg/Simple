@@ -98,6 +98,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     draft.order = pc_take_order(state);
     posting_book_start_post(&state->posts[slot], &draft);
+    pc_note_use(state, event->post_id);
     pc_note_set(state, &state->posts[slot], pc_seconds_of(head->time_us));
 }
 
@@ -107,6 +108,7 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
     if (slot == PC_NO_SLOT) return;
     pc_drop_approval(state, slot, new_state);
     state->posts[slot].state = new_state;
+    pc_note_use(state, post_id);
 }
 
 void posting_content_book_on_stale(void *raw, const ev_head *head, const editorial_post_stale *event) {
@@ -126,6 +128,7 @@ void posting_content_book_on_appr(void *raw, const ev_head *head, const editoria
     posting_book_note_approved(state->pubs, event->post_id, pc_take_approval(state, slot, event->content_hash));
     state->posts[slot].picture_since_utc = state->posts[slot].pictures_utc;
     state->posts[slot].held = 0;
+    pc_note_use(state, event->post_id);
     pc_note_held(state, event->post_id);
 }
 
@@ -138,6 +141,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     posting_book_plan(&state->posts[slot], event->due_utc);
     state->posts[slot].order = pc_take_order(state);
+    pc_note_use(state, event->post_id);
 }
 
 void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial_post_rejected *event,
@@ -199,6 +203,7 @@ void posting_content_book_on_pdue(void *raw, const ev_head *head, const editoria
     send.order = pc_take_order(state);
     bool again = posting_book_start_pub(&state->pubs[slot], &send);
     note_sent(state, &state->pubs[slot], again);
+    pc_note_use(state, event->post_id);
     state->pubs[slot].has_picture = posting_book_sends_picture(state->posts, event->post_id, event->revision);
 }
 
@@ -246,6 +251,11 @@ static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
     return sum == tail.len && pc_all_zero(event->reserved, sizeof event->reserved);
 }
 
+static void note_live(posting_content_state *state, const posting_content_pub *pub) {
+    posting_book_note_live(state->posts, pub);
+    pc_note_use(state, pub->post_id);
+}
+
 void posting_content_book_on_plive(void *raw, const ev_head *head, const editorial_pub_live *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
@@ -259,7 +269,7 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     posting_book_note_arrived(pub);
     posting_book_note_late_change(state->pubs, pub);
     if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
-    posting_book_note_live(state->posts, pub);
+    note_live(state, pub);
     pub->is_final = 1;
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
     pc_note_held(state, pub->post_id);

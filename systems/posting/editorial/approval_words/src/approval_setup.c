@@ -33,7 +33,7 @@ static void say_prefix(posting_view_buf *buf, const approval_words_case *item) {
 
 static void say_week(posting_view_buf *buf, const approval_words_case *item) {
     (void)item;
-    posting_view_buf_cstr(buf, "an event of its week was changed");
+    posting_view_buf_cstr(buf, "an event that it follows was changed");
 }
 
 typedef struct setup_word {

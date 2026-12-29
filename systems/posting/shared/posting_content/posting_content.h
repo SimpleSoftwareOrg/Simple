@@ -9,6 +9,8 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/post_nights/post_nights.h"
+#include "systems/posting/shared/post_week/post_week.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_approval/posting_button.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
@@ -79,6 +81,7 @@ typedef struct posting_content_state {
     posting_event_times times;
     posting_pictures_book pictures;
     posting_last_look_book last_look;
+    post_nights_book names;
 } posting_content_state;
 
 typedef struct posting_content_call {
@@ -205,6 +208,9 @@ __attribute__((warn_unused_result)) posting_pictures_why posting_content_picture
                                                                                         const editorial_post_images_set *event, ev_bytes tail);
 __attribute__((warn_unused_result)) bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
                                                                      posting_route_address *dest);
+__attribute__((warn_unused_result)) uint8_t posting_content_names_lost(const posting_content_state *state,
+                                                                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) post_week_named posting_content_named_why(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 __attribute__((warn_unused_result)) uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif

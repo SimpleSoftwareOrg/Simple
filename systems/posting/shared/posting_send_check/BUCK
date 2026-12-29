@@ -21,6 +21,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//systems/posting/shared/post_nights:post_nights",
         "//systems/posting/shared/post_week:post_week",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_book:posting_book",

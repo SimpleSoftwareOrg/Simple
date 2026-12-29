@@ -36,7 +36,7 @@ static core_str_t text_at(view_build *build, endpoints_text span) {
 }
 
 static bool texts_equal(view_build *build, endpoints_text left, endpoints_text right) {
-    return core_str_eq(text_at(build, left), text_at(build, right));
+    return left.bytes == right.bytes && core_str_eq(text_at(build, left), text_at(build, right));
 }
 
 static bool bit_of(const uint8_t *bits, uint16_t index) {
@@ -73,7 +73,8 @@ static uint16_t family_named(view_build *build, endpoints_text name) {
 static uint16_t tool_named(view_build *build, endpoints_text name) {
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         const endpoints_tool *tool = &build->table->menu.tools[slot];
-        if (tool_candidate(build, tool) && texts_equal(build, tool->name, name)) return slot;
+        if (tool->name.bytes != name.bytes || !tool_candidate(build, tool)) continue;
+        if (texts_equal(build, tool->name, name)) return slot;
     }
     return SERVED_NO_SLOT;
 }
@@ -115,10 +116,12 @@ static uint32_t tool_key(const endpoints_tool *tool) {
 
 static uint16_t next_tool(const view_build *build, uint32_t after, bool first) {
     uint16_t best = SERVED_NO_SLOT;
-    for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
+    uint32_t least = UINT32_MAX;
+    for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX && (first || least != after + 1u); slot++) {
         uint32_t key = tool_key(&build->table->menu.tools[slot]);
-        if (!tool_served(build, slot) || (!first && key <= after)) continue;
-        if (best == SERVED_NO_SLOT || key < tool_key(&build->table->menu.tools[best])) best = slot;
+        if (key >= least || (!first && key <= after) || !tool_served(build, slot)) continue;
+        best = slot;
+        least = key;
     }
     return best;
 }

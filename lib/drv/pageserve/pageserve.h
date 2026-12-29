@@ -332,9 +332,9 @@ typedef struct pageserve {
     pageserve_slot slots[PAGESERVE_CONNECTIONS];
 } pageserve;
 
-bool pageserve_init(pageserve *driver, const pageserve_config *config);
-bool pageserve_listen(pageserve *driver, uint16_t *port);
-drv pageserve_driver(pageserve *driver);
-core_str_t pageserve_policy(void);
+__attribute__((warn_unused_result)) bool pageserve_init(pageserve *driver, const pageserve_config *config);
+__attribute__((warn_unused_result)) bool pageserve_listen(pageserve *driver, uint16_t *port);
+__attribute__((warn_unused_result)) drv pageserve_driver(pageserve *driver);
+__attribute__((warn_unused_result)) core_str_t pageserve_policy(void);
 
 #endif

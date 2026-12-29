@@ -50,15 +50,26 @@ static void week_watch_forget_left_out(week_watch_state *state, const uint8_t *p
     if (slot < WEEK_WATCH_POSTS) memset(&state->left_out[slot], 0, sizeof state->left_out[slot]);
 }
 
+static bool week_watch_left_out_passed(const week_watch_state *state, uint32_t index, int64_t now_utc) {
+    const week_watch_span span = {.post_id = state->left_out[index].post_id, .start_utc = state->left_out[index].start_utc};
+    return week_watch_passed(state, &span, now_utc);
+}
+
+static bool week_watch_post_passed(const week_watch_state *state, uint32_t index, int64_t now_utc) {
+    const week_watch_span span = {.post_id = state->posts[index].post_id, .start_utc = state->posts[index].start_utc};
+    return week_watch_passed(state, &span, now_utc);
+}
+
 bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
-        if (state->left_out[index].used != 0 && week_watch_passed(state, state->left_out[index].start_utc, now_utc)) {
+        if (state->left_out[index].used != 0 && week_watch_left_out_passed(state, index, now_utc)) {
             memset(&state->left_out[index], 0, sizeof state->left_out[index]);
         }
     }
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
-        if (state->posts[index].used == 0 || !week_watch_passed(state, state->posts[index].start_utc, now_utc)) continue;
+        if (state->posts[index].used == 0 || !week_watch_post_passed(state, index, now_utc)) continue;
         memcpy(post_id, state->posts[index].post_id, WEEK_WATCH_ID_BYTES);
+        post_nights_note_use(&state->names, post_id, POST_NIGHTS_ONLINE);
         memset(&state->posts[index], 0, sizeof state->posts[index]);
         return true;
     }
@@ -68,7 +79,7 @@ bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id
 bool week_watch_full(const week_watch_state *state, int64_t now_utc) {
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
         if (state->posts[index].used == 0) return false;
-        if (week_watch_passed(state, state->posts[index].start_utc, now_utc)) return false;
+        if (week_watch_post_passed(state, index, now_utc)) return false;
     }
     return true;
 }
@@ -87,24 +98,41 @@ uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_
     return count;
 }
 
-static void week_watch_take_mark(const week_watch_state *state, int64_t week_start_utc, week_watch_mark *mark) {
+static void week_watch_mark_event(week_watch_mark *mark, const week_watch_event *event, uint32_t room) {
+    if (mark->count >= room) {
+        mark->cut = 1u;
+        return;
+    }
+    mark->seen[mark->count] = *event;
+    mark->count += 1u;
+}
+
+static void week_watch_take_mark(const week_watch_state *state, const week_watch_span *span, week_watch_mark *mark) {
+    uint32_t named = 0;
     memset(mark, 0, sizeof *mark);
     mark->set = 1u;
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
         const week_watch_event *event = &state->events[index];
-        if (event->has_core == 0 || !week_watch_public(event)) continue;
-        if (!week_watch_in_week(state, week_start_utc, event->start_utc)) continue;
-        if (mark->count >= WEEK_WATCH_SEEN) {
-            mark->cut = 1u;
-            continue;
-        }
-        mark->seen[mark->count] = *event;
-        mark->count += 1u;
+        if (event->has_core == 0 || !week_watch_public(event) || !week_watch_is_named(state, span->post_id, event->event_id)) continue;
+        week_watch_mark_event(mark, event, WEEK_WATCH_MARKED);
+        named += 1u;
     }
+    for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
+        const week_watch_event *event = &state->events[index];
+        if (event->has_core == 0 || !week_watch_public(event) || week_watch_is_named(state, span->post_id, event->event_id)) continue;
+        if (week_watch_in_week(state, span->start_utc, event->start_utc)) week_watch_mark_event(mark, event, named + WEEK_WATCH_SEEN);
+    }
+}
+
+void week_watch_names(week_watch_state *state, const post_nights_fact *fact) {
+    const uint32_t slot = week_watch_post_slot(state, fact->post_id);
+    if (!post_nights_take(&state->names, &state->times, fact) || slot >= WEEK_WATCH_POSTS) return;
+    memset(state->posts[slot].text_hash, 0, sizeof state->posts[slot].text_hash);
 }
 
 void week_watch_text(week_watch_state *state, const week_watch_written *written) {
     week_watch_post *post = week_watch_post_seat(state, written->post_id);
+    post_nights_note_use(&state->names, written->post_id, POST_NIGHTS_DRAFT);
     if (post == NULL) {
         week_watch_leave_out(state, written);
         return;
@@ -117,13 +145,15 @@ void week_watch_text(week_watch_state *state, const week_watch_written *written)
     post->start_utc = written->start_utc;
     if (post->written.set != 0 && memcmp(post->text_hash, written->text_hash, WEEK_WATCH_HASH_BYTES) == 0) return;
     memcpy(post->text_hash, written->text_hash, WEEK_WATCH_HASH_BYTES);
-    week_watch_take_mark(state, post->start_utc, &post->written);
+    week_watch_take_mark(state, &(week_watch_span){.post_id = post->post_id, .start_utc = post->start_utc}, &post->written);
 }
 
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
+    const bool is_online = slot < WEEK_WATCH_POSTS && state->posts[slot].newest == WEEK_WATCH_NEWEST_ONLINE;
+    post_nights_note_use(&state->names, post_id, is_online ? POST_NIGHTS_ONLINE : POST_NIGHTS_WAITS);
     if (slot >= WEEK_WATCH_POSTS) return;
-    week_watch_take_mark(state, state->posts[slot].start_utc, &state->posts[slot].written);
+    week_watch_take_mark(state, &(week_watch_span){.post_id = post_id, .start_utc = state->posts[slot].start_utc}, &state->posts[slot].written);
     state->posts[slot].sent = state->posts[slot].written;
     if (state->posts[slot].newest == WEEK_WATCH_NEWEST_HELD) state->posts[slot].newest = WEEK_WATCH_NEWEST_WAITS;
 }
@@ -136,17 +166,20 @@ bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_I
     return true;
 }
 
-static void week_watch_came_online(week_watch_post *post, const uint8_t *pub_id) {
+static void week_watch_came_online(week_watch_state *state, week_watch_post *post, const uint8_t *pub_id) {
     uint8_t newest_id[WEEK_WATCH_ID_BYTES];
     post->online = post->sent;
     if (!publications_key(post->post_id, post->revision, post->channel, newest_id)) return;
-    if (week_watch_same_id(newest_id, pub_id)) post->newest = WEEK_WATCH_NEWEST_ONLINE;
+    if (!week_watch_same_id(newest_id, pub_id)) return;
+    post->newest = WEEK_WATCH_NEWEST_ONLINE;
+    post_nights_note_use(&state->names, post->post_id, POST_NIGHTS_ONLINE);
 }
 
 void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
                        const uint8_t pub_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
-    if (slot < WEEK_WATCH_POSTS) week_watch_came_online(&state->posts[slot], pub_id);
+    if (slot >= WEEK_WATCH_POSTS) post_nights_note_use(&state->names, post_id, POST_NIGHTS_ONLINE);
+    else week_watch_came_online(state, &state->posts[slot], pub_id);
 }
 
 void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
@@ -159,10 +192,15 @@ const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[W
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
         week_watch_post *post = &state->posts[index];
         if (post->used == 0 || !week_watch_same_id(post->edit_pub, pub_id)) continue;
-        week_watch_came_online(post, pub_id);
+        week_watch_came_online(state, post, pub_id);
         return post->post_id;
     }
     return NULL;
+}
+
+void week_watch_withdrawn(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+    week_watch_drop(state, post_id);
+    post_nights_note_use(&state->names, post_id, POST_NIGHTS_STOPPED);
 }
 
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
@@ -173,7 +211,9 @@ void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_I
 
 bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
-    if (slot == WEEK_WATCH_POSTS || state->posts[slot].online.set == 0) {
+    const bool is_online = slot < WEEK_WATCH_POSTS && state->posts[slot].online.set != 0;
+    post_nights_note_use(&state->names, post_id, is_online ? POST_NIGHTS_ONLINE : POST_NIGHTS_STOPPED);
+    if (!is_online) {
         week_watch_drop(state, post_id);
         return false;
     }

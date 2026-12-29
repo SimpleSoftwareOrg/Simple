@@ -78,8 +78,8 @@ typedef struct shwrite_said {
     char text[SHWRITE_SAID];
 } shwrite_said;
 
-bool shwrite_knows(core_str_t word);
-shwrite_answer shwrite_run(const shwrite_call *call, shwrite_list *list, shwrite_said *said);
-shwrite_answer shwrite_store(const shwrite_call *call, const shwrite_save *save, shwrite_list *list, shwrite_said *said);
+__attribute__((warn_unused_result)) bool shwrite_knows(core_str_t word);
+__attribute__((warn_unused_result)) shwrite_answer shwrite_run(const shwrite_call *call, shwrite_list *list, shwrite_said *said);
+__attribute__((warn_unused_result)) shwrite_answer shwrite_store(const shwrite_call *call, const shwrite_save *save, shwrite_list *list, shwrite_said *said);
 
 #endif

@@ -56,8 +56,8 @@ static const char *const PRESS_ASK_SAID[] = {
     "online: the post was withdrawn and its message is being taken down.",
     "online: this post was withdrawn and is wanted again ",
     "online: this post was to be taken down and is wanted again ",
-    "online: this post is live and stays online as it is. Changed since then: after this post was approved, an event of its week was changed.",
-    "not sent: after this post was approved, an event of its week was changed.",
+    "online: this post is live and stays online as it is. Changed since then: after this post was approved, an event that it follows was changed.",
+    "not sent: after this post was approved, an event that it follows was changed.",
 };
 
 static const char *const PRESS_ASK_STEPS[] = {

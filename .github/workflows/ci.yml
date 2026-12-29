@@ -507,7 +507,7 @@ jobs:
         id: debt
         if: env.TESTED != 'true'
         run: |
-          .github/ci/when.sh --here gate-debt lib apps systems tools/debt tools/debtcheck.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
+          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
             bash -c 'echo needed=true >> "$GITHUB_OUTPUT"'
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'
@@ -515,19 +515,9 @@ jobs:
           start=$SECONDS
           .github/ci/debt-tools.sh
           echo "debt tools in $((SECONDS - start)) s"
-      - name: Room for the judge of the gate-debt ratchet
-        # It holds about eleven times its input: 18 GB for a package with 155 test programs. The runner has 16 GB.
-        if: steps.debt.outputs.needed == 'true'
-        run: |
-          sudo fallocate -l 12G /debt.swap
-          sudo chmod 600 /debt.swap
-          sudo mkswap /debt.swap > /dev/null
-          sudo swapon /debt.swap
-          free -m
-          df -m / /tmp
       - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
         if: steps.debt.outputs.needed == 'true'
-        run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE" debt
+        run: DEBTCHECK_BASE="$BASE" DEBTCHECK_JOBS="$(nproc)" tools/wave5-check.sh "$BASE" debt
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, second half, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |

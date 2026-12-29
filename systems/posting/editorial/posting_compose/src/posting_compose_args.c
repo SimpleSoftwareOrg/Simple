@@ -9,10 +9,10 @@
 static const int64_t COMPOSE_FIRST_START_UTC = 1;
 static const int64_t COMPOSE_LAST_START_UTC = 7258031999;
 
-static const char *const COMPOSE_NAMES[] = {"key", "channel", "lang", "brand", "start_utc", "text", "image_url"};
+static const char *const COMPOSE_NAMES[] = {"key", "channel", "lang", "brand", "start_utc", "text", "image_url", "events"};
 static const args_keys COMPOSE_KEYS = {
-    .names = COMPOSE_NAMES, .count = 7, .echo = ARGS_ECHO_NONE,
-    .before = "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc, text, image_url and week.\n"};
+    .names = COMPOSE_NAMES, .count = 8, .echo = ARGS_ECHO_NONE,
+    .before = "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc, text, image_url, events and week.\n"};
 
 static const char *const COMPOSE_WEEK_NAMES[] = {"week", "channel", "lang", "brand", "links", "with_picture"};
 static const args_keys COMPOSE_WEEK_KEYS = {
@@ -177,6 +177,11 @@ static void read_week(args_reader *reader, posting_compose_input *input) {
     (void)args_bool(reader, &WITH_PICTURE_FIELD, &input->with_picture);
 }
 
+static void read_events(args_reader *reader, posting_compose_input *input) {
+    const json_value_t *events = args_value(reader, "events");
+    if (events != NULL && !named_nights_read(events, input->names)) args_fail(reader, named_nights_form());
+}
+
 static void read_new_post(args_reader *reader, posting_compose_input *input) {
     (void)args_known(reader, &COMPOSE_KEYS);
     read_key(reader, input);
@@ -185,6 +190,7 @@ static void read_new_post(args_reader *reader, posting_compose_input *input) {
     read_small(reader, &BRAND_FIELD, &input->brand);
     read_start(reader, input);
     read_text(reader, input);
+    read_events(reader, input);
     input->pictured = args_string(reader, &IMAGE_FIELD, &input->image) == ARGS_GIVEN;
 }
 

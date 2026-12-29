@@ -7,11 +7,13 @@ becomes a draft post that is tied to no calendar event, with one finished pictur
 
 - Takes `call.asked` with tool 22 and the editorial address. `posting_ask` stays silent for this number.
 - The caller is an active person with the editor right (role 2) or higher. Service and logged callers are refused.
-- All arguments but `image_url` are required and unknown ones are refused: `key` (1 to 64 bytes of `a-z`, `0-9`, `-`), `channel` `1..16`,
+- All arguments but `image_url` and `events` are required and unknown ones are refused: `key` (1 to 64 bytes of `a-z`, `0-9`, `-`), `channel` `1..16`,
   `lang` (two lowercase letters), `brand` `1..8`, `start_utc` `1..7258031999`, `text` (1 to 8,192 bytes of UTF-8, with
   something to see in it).
 - Accepted: one `editorial.draft_wanted` (revision 1, origin and actor person, kind 0, `source_hash` the SHA-256 of the
   text), one `editorial.posting_audited`, one `call.reply` with the post id and the next action.
+- With `events` (0 to 8 ids of 32 hex digits): `named_nights` judges them; one `editorial.post_names_set` before the draft when the list
+  is not empty.
 - With `image_url`: one `editorial.post_images_set` (one row, `poster`, order 0) before the draft, whose image list is `poster`.
 - Refused: one audit record and one error reply, nothing else. The audit action is 2 (`edit`) in both cases.
 - No text, key or argument name of the caller is in an audit record or a refusal, but for one: a sign that nobody can see is

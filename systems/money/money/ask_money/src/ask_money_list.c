@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
 
@@ -36,14 +37,23 @@ static void ask_money_range(args_reader *reader, int32_t first_night, int32_t la
     core_buf_put_char(reader->text, '.');
 }
 
+static bool ask_money_list_read(const ask_money_run *run, money_answered_money *answered) {
+    int64_t offset = 0;
+    if (!ask_money_known(run, ask_money_list_names, sizeof ask_money_list_names / sizeof ask_money_list_names[0])) return false;
+    if (argday_day_2000(run->reader, &ask_money_from_field, &answered->first_night) != ARGS_GIVEN) return false;
+    if (argday_day_2000(run->reader, &ask_money_to_field, &answered->last_night) != ARGS_GIVEN) return false;
+    ask_money_range(run->reader, answered->first_night, answered->last_night);
+    if (args_i64(run->reader, &ask_money_offset_field, &offset) == ARGS_FAILED) return false;
+    if (core_narrow_u16((uint64_t)offset, &answered->offset)) return true;
+    args_fail(run->reader, ask_money_offset_field.wrong);
+    return false;
+}
+
 void ask_money_list(const ask_money_run *run) {
     money_answered_money answered = {.outcome = MONEY_OUTCOME_READ};
-    int64_t offset = 0;
-    ask_money_known(run, ask_money_list_names, 3);
-    (void)argday_day_2000(run->reader, &ask_money_from_field, &answered.first_night);
-    (void)argday_day_2000(run->reader, &ask_money_to_field, &answered.last_night);
-    ask_money_range(run->reader, answered.first_night, answered.last_night);
-    (void)args_i64(run->reader, &ask_money_offset_field, &offset);
-    answered.offset = (uint16_t)offset;
+    if (!ask_money_list_read(run, &answered)) {
+        ask_money_refuse(run);
+        return;
+    }
     ask_money_close(run, &answered);
 }

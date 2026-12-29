@@ -22,8 +22,13 @@ bool week_watch_in_week(const week_watch_state *state, int64_t week_start_utc, i
     return day >= first && day < first + WEEK_WATCH_DAYS;
 }
 
-bool week_watch_passed(const week_watch_state *state, int64_t week_start_utc, int64_t now_utc) {
-    return week_watch_local_day(state, now_utc) >= week_watch_local_day(state, week_start_utc) + WEEK_WATCH_DAYS;
+bool week_watch_passed(const week_watch_state *state, const week_watch_span *span, int64_t now_utc) {
+    if (week_watch_local_day(state, now_utc) < week_watch_local_day(state, span->start_utc) + WEEK_WATCH_DAYS) return false;
+    return post_nights_is_over(post_nights_find(&state->names, span->post_id), now_utc);
+}
+
+bool week_watch_is_named(const week_watch_state *state, const uint8_t *post_id, const uint8_t *event_id) {
+    return post_nights_place(post_nights_find(&state->names, post_id), event_id) < POST_NIGHTS_NONE;
 }
 
 static uint32_t week_watch_slot(const week_watch_state *state, const uint8_t *event_id) {
@@ -111,6 +116,7 @@ void week_watch_event_core(week_watch_state *state, const posting_event_fact *fa
     posting_event_fact taken = *fact;
     taken.end_utc = core->end_utc;
     if (!posting_event_times_take(&state->times, &taken)) return;
+    post_nights_note_end(&state->names, &state->times, fact->event_id);
     week_watch_forget_gone(state, fact->event_id);
     week_watch_event incoming = *core;
     incoming.has_core = 1u;

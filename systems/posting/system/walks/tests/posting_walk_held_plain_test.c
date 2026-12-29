@@ -40,7 +40,7 @@ static void posting_walk_held_plain_check_stale(ctest_t *test) {
 static void posting_walk_held_plain_check_week_alert(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK_EQ_U64(test, posting_walk_held_plain_rows_for_post(approval_kit_reply()), 1u);
-    CHECK(test, approval_kit_says("an event of its week was changed"));
+    CHECK(test, approval_kit_says("an event that it follows was changed"));
 }
 
 static void posting_walk_held_plain_check_held_change(ctest_t *test, const char *reason) {
@@ -112,7 +112,7 @@ static void t_a_held_correction_is_said_also_when_the_event_is_back(ctest_t *tes
     CHECK(test, walk_act(test, '7') && walk_act(test, 'e') && walk_act(test, 'a'));
     CHECK(test, walk_act(test, '7'));
     posting_walk_held_plain_no_new_call(test, 1u);
-    posting_walk_held_plain_check_held_change(test, "reason=an event of its week was changed; the old text is still online, the new one is not");
+    posting_walk_held_plain_check_held_change(test, "reason=an event that it follows was changed; the old text is still online, the new one is not");
     CHECK(test, walk_act(test, 'a'));
     walk_run();
     CHECK_EQ_U64(test, walk_now()->call.method, WALK_EDIT);
@@ -153,7 +153,7 @@ static void t_a_correction_that_lost_its_yes_by_a_rule_names_no_event(ctest_t *t
     walk_pass(5u);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says("reason=the yes for its new text has ended; the old text is still online, the new one is not"));
-    CHECK(test, !approval_kit_says("an event of its week") && !approval_kit_says("approve it again"));
+    CHECK(test, !approval_kit_says("an event that it follows") && !approval_kit_says("approve it again"));
 }
 
 static void posting_walk_held_plain_hours_pass(ctest_t *test) {
@@ -171,7 +171,7 @@ static void t_hours_after_a_new_event_the_row_does_not_say_that_a_yes_ended(ctes
         approval_kit_other_brand_event(test, APPROVAL_KIT_START + 7200, 1u);
         posting_walk_held_plain_hours_pass(test);
         CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-        CHECK(test, approval_kit_says("an event of its week was changed"));
+        CHECK(test, approval_kit_says("an event that it follows was changed"));
         CHECK(test, !approval_kit_says("the yes for its new text has ended"));
     }
 }

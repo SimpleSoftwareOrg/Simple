@@ -10,9 +10,10 @@ COPY --from=tree .github/ci/debt-tools.sh .github/ci/
 COPY --from=tree gate/toolchains/BUCK gate/toolchains/
 COPY --from=tree gate/third_party/mbedtls/BUCK gate/third_party/mbedtls/
 COPY --from=tree gate/tools/buck2.version gate/tools/
+ARG GATE
 RUN mkdir -p /opt/simple \
- && RUNNER_TEMP=/opt/simple GITHUB_ENV=/opt/simple/names bash .github/ci/debt-tools.sh \
- && cat .github/ci/debt-tools.sh gate/toolchains/BUCK gate/third_party/mbedtls/BUCK gate/tools/buck2.version | sha256sum | cut -c 1-64 > /opt/simple/made-from
+ && DEBT_GATE="$GATE" RUNNER_TEMP=/opt/simple GITHUB_ENV=/opt/simple/names bash .github/ci/debt-tools.sh \
+ && { echo "$GATE"; cat .github/ci/debt-tools.sh gate/toolchains/BUCK gate/third_party/mbedtls/BUCK gate/tools/buck2.version; } | sha256sum | cut -c 1-64 > /opt/simple/made-from
 RUN pin="$(tr -d '[:space:]' < gate/tools/buck2.version)" \
  && curl -q -fsSL --retry 3 --max-time 600 -o /build/buck2.zst \
       "https://github.com/SimpleSoftwareOrg/c-rigor-gate/releases/download/tools-buck2-$(echo "$pin" | cut -c 1-8)/buck2-x86_64-linux.zst" \

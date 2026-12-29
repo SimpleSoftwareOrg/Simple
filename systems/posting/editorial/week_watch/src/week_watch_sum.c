@@ -3,7 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/week_watch/src/week_watch_internal.h"
 
-enum { WEEK_SUM_CHANGES = WEEK_WATCH_SEEN + WEEK_WATCH_EVENTS };
+enum { WEEK_SUM_CHANGES = WEEK_WATCH_MARKED + WEEK_WATCH_EVENTS };
 
 typedef struct week_sum_event {
     int64_t start_utc;

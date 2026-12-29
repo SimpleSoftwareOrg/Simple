@@ -37,7 +37,6 @@ checks	untested	.github/ci/checks-only-test.sh
 checks	reads	.github/ci/select-test.sh first
 checks-debt	reads	.github/ci/select-test.sh second
 checks-debt	ratchet	echo "debt tools in $((SECONDS - start)) s"
-checks-debt	ratchet	sudo swapon /debt.swap
 checks-debt	ratchet	tools/wave5-check.sh "$BASE" debt
 checks	untested	tools/wave5-check.sh "$BASE" rest
 checks-git	itself	tools/realgit/run.sh "$BASE"

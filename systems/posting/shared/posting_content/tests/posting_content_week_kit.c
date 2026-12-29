@@ -254,6 +254,17 @@ void posting_content_week_tell(posting_content_state *state, const posting_conte
     else posting_content_week_tell_core(state, fact);
 }
 
+void posting_content_week_night_tell_names(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                     const uint8_t event_ids[EDITORIAL_POST_NAMES_ID_BYTES], uint8_t count) {
+    editorial_post_names_set names = {.count = count};
+    const ev_head head = {.kind = EDITORIAL_POST_NAMES_SET, .len = sizeof names, .seq = 1,
+                          .time_us = INT64_C(1000000) * POSTING_CONTENT_WEEK_KIT_FIRST_UTC};
+    if (state == NULL || post_id == NULL || event_ids == NULL || count > EDITORIAL_POST_NAMES_MOST) return;
+    memcpy(names.post_id, post_id, EDITORIAL_ID_BYTES);
+    memcpy(names.event_ids, event_ids, EDITORIAL_POST_NAMES_ID_BYTES);
+    posting_content_week_call_fold(state, &head, &names);
+}
+
 void posting_content_week_model_open(posting_content_week_model *model, uint32_t events, int64_t now_utc) {
     memset(model, 0, sizeof *model);
     if (events > POSTING_CONTENT_WEEK_KIT_MAX_EVENTS) events = POSTING_CONTENT_WEEK_KIT_MAX_EVENTS;
@@ -351,6 +362,33 @@ void posting_content_week_model_remember(posting_content_week_model *model, int6
         posting_content_week_view view;
         posting_content_week_view_of(&model->events[event_number], &view);
         if (!posting_content_week_in_week(&view, first_day, model->now_utc)) continue;
+        model->remembered[event_number].used = 1u;
+        model->remembered[event_number].seen = view;
+        model->remembered_count += 1u;
+    }
+}
+
+static bool posting_content_week_named_contains(const uint32_t *named, uint32_t named_count, uint32_t event_number) {
+    for (uint32_t index = 0; index < named_count && index < EDITORIAL_POST_NAMES_MOST; index++) {
+        if (named[index] == event_number) return true;
+    }
+    return false;
+}
+
+void posting_content_week_night_remember(posting_content_week_model *model, int64_t post_start_utc,
+                                               const uint32_t *named, uint32_t named_count) {
+    const int64_t first_day = posting_content_week_day(post_start_utc);
+    memset(model->remembered, 0, sizeof model->remembered);
+    model->remembered_count = 0;
+    for (uint32_t event_number = 0; event_number < model->event_count; event_number++) {
+        posting_content_week_view view;
+        bool in_week;
+        bool named_here;
+        posting_content_week_view_of(&model->events[event_number], &view);
+        in_week = posting_content_week_in_week(&view, first_day, model->now_utc);
+        named_here = named != NULL && posting_content_week_named_contains(named, named_count, event_number) &&
+                     posting_content_week_view_public(&view) && view.end_utc >= model->now_utc;
+        if (!in_week && !named_here) continue;
         model->remembered[event_number].used = 1u;
         model->remembered[event_number].seen = view;
         model->remembered_count += 1u;

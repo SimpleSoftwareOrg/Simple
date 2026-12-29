@@ -12,13 +12,16 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_edit", .title = "Edit a post revision, text inline or as a blob", .annotations = 0,
-     .digest = "\xa2\xea\x27\x30\xac\xec\x0f\xd7\x77\x52\x71\x06\x25\x45\xb4\x66\xe5\x5d\xaf\xb5\x1f\x03\x7a\x44\xdf\xa9\x2d\xb6\x92\x15\x21\xbe",
-     .description = "Creates the next post revision from text given inline or as an uploaded blob reference (at most 8192 bytes).",
+     .digest = "\x32\x09\xbb\x44\xf2\xa3\x90\x46\x0f\xe4\x59\xb6\x14\x33\x54\x87\x86\xb4\x65\x4c\x1f\x1e\x6a\xf5\x21\x1c\xbe\xa8\x93\xc6\xa3\xe1",
+     .description = "Creates the next post revision from text given inline or as an uploaded blob reference (at most 8192 bytes). "
+                    "events: the ids of the events that a hand-written text names; left out, the list stays; [] empties it.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
                "\"text_blob\":{\"type\":\"object\",\"properties\":{\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64},"
                "\"bytes\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192}},\"required\":[\"hash\",\"bytes\"],\"additionalProperties\":false},"
+               "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"description\":\"Ids of the events that the text names outside the seven days from start_utc; [] empties the list.\"},"
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
@@ -197,8 +200,9 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"stop_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11}},"
                "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
     {.name = "posting_compose", .title = "Compose a draft post from text", .annotations = 0,
-     .digest = "\x00\x20\xd6\x1f\xdf\x5f\xe9\x5e\xa8\xd8\x86\x3f\x37\x8a\xcb\x7a\xdc\x0e\xe5\xa4\x07\xa2\xb6\xfa\xf7\xbd\x7b\x91\x7c\x40\xb3\xcf",
+     .digest = "\x56\xa0\x78\x8a\xb7\x27\xa5\x0d\xf5\x18\x04\x45\x7c\xe8\xb3\xc5\x3f\xbb\x9e\x54\xa4\x60\x99\x4c\xae\x25\xcf\x93\x28\xe7\x4b\xec",
      .description = "Creates a draft post from the given text and, with image_url, one finished picture; one key makes one post. "
+                    "events: the ids of the events outside the seven days from start_utc that the text names, so that a change of one of them holds the post. "
                     "With only post_id and image_url it replaces that post's picture. "
                     "With week, channel and lang (and optional brand, links, with_picture) it proposes a weekly round-up text without storing anything.",
      .schema = "{\"type\":\"object\",\"properties\":{"
@@ -210,6 +214,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"image_url\":{\"type\":\"string\",\"maxLength\":256},"
+               "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"description\":\"Ids of the events that the text names outside the seven days from start_utc; [] empties the list.\"},"
                "\"week\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"pattern\":\"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"},"
                "\"links\":{\"type\":\"boolean\"},"
                "\"with_picture\":{\"type\":\"boolean\"}},"

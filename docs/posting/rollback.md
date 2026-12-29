@@ -87,6 +87,20 @@ an older build while any channel is on.
 - **Check afterwards:** look on each such channel for two posts of the same event, and delete one by hand. Once the newer build is back,
   every "online" that is in the log counts again.
 
+### Named nights of a hand-written post (from the change "a hand-written post names the nights its text is about")
+
+- **Applies** while an approved or planned post names events with `events`. To see whether a build contains the change: the directory
+  `systems/posting/shared/post_nights`.
+- **What happens:** the older build starts on the file and skips the lists. It follows only the seven days of such a post, so the post goes
+  out although a named night was moved, renamed or cancelled while the older build runs. A post that the newer build already holds stays held.
+- **Before going back:** do this before step 4 above. No call lists a planned post that waits for nobody, so take the hand-written posts from the
+  page of posts or ask who wrote them. Call `posting_show` for each: where the `week:` line says `and also`, call `posting_withdraw`, or note the
+  post and its nights.
+- **Instead:** while the older build runs, look at the noted nights in the calendar before each of these posts goes out, and withdraw the post
+  when one of them changed.
+- **Check afterwards:** once the newer build is back, the lists count again, and a post that is not out yet is held when one of its nights
+  changed meanwhile. Compare the noted posts that went out with the calendar, and correct them by hand.
+
 ### A day that became quiet after a post got its time (from the change "a planned post does not go out on a day made quiet later")
 
 - **Applies** while a post is planned for a day that became quiet later. To see whether a build contains the change: the word

@@ -15,6 +15,7 @@
 typedef struct posting_request_edit {
     editorial_posting_edit_blob event;
     core_str_t text;
+    const json_value_t *events;
     bool given_inline;
 } posting_request_edit;
 
