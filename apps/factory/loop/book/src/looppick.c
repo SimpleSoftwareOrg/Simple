@@ -34,12 +34,19 @@ static bool looppick_listed(const loopread_rows *rows, int64_t run) {
     return false;
 }
 
+static bool looppick_is_newest(const loopread_rows *rows, int64_t run) {
+    for (uint32_t index = 0; index < rows->count; index++) {
+        if (rows->row[index].run > (uint64_t)run) return false;
+    }
+    return true;
+}
+
 static int64_t looppick_fresh(const loopread_rows *rows, const loopbook *book) {
     int64_t count = 0;
     for (uint32_t index = 0; index < book->tickets; index++) {
         const loopbook_ticket *ticket = &book->ticket[index];
         const bool is_new = ticket->state == LOOPBOOK_WORKS && !looppick_listed(rows, ticket->run);
-        count += is_new && !loopbook_is_held(book, ticket->issue) ? 1 : 0;
+        count += is_new && (!loopbook_is_held(book, ticket->issue) || looppick_is_newest(rows, ticket->run)) ? 1 : 0;
     }
     return count;
 }
@@ -193,7 +200,8 @@ static bool looppick_may_go(const looppick_view *view, loopbook *book, looppick_
     const loopbook_ticket *ticket = loopbook_find(book, old->run->issue);
     const bool is_short = view->disk_gb < view->conf->old_run_disk_gb;
     bool newer;
-    if (ticket == NULL || old->run->over == 0 || old->run->later > view->now) return false;
+    if (ticket == NULL || loopbook_is_held(book, ticket->issue)) return false;
+    if (old->run->over == 0 || old->run->later > view->now) return false;
     if (!is_short && view->now - old->run->over < view->conf->old_run_hours * LOOPPICK_HOUR) return false;
     newer = ticket->run > old->run->run;
     old->needs_a_closed_issue = !newer && ticket->state == LOOPBOOK_ASIDE;

@@ -270,7 +270,24 @@ static void an_old_pull_request_stays_open_while_its_ticket_is_held(ctest_t *tes
     CHECK_EQ_I64(test, loopwork_held_ticket()->state, LOOPBOOK_DONE);
     CHECK_EQ_I64(test, loopwork_held_ticket()->pull, LOOPWORK_HELD_PULL);
     CHECK_EQ_I64(test, loopwork_held_stage.run[1].state, LOOPSTAGE_RUNNING);
+    CHECK(test, loopwork_held_has("asks.log", "HAND #7 pull request #1020: it was merged while a new run did the same change again; "
+                                              "the loop leaves issue #7 as it is and does not stop run 30\n"));
     CHECK_EQ_U64(test, loopwork_held_stage.counts.leaves, 0);
+}
+
+static void an_old_run_stays_while_its_ticket_is_held(ctest_t *test) {
+    const loopwork_held_row row = {.state = LOOPBOOK_NO};
+    CHECK(test, loopwork_held_reach(&row));
+    loopwork_held_stage.never_ends = true;
+    CHECK(test, loopwork_held_until(LOOPBOOK_WORKS, "yes"));
+    loopwork_held_order(loopwork_held_hold);
+    loopwork_held_few();
+    loopwork_held_rounds(2 * LOOPWORK_HELD_FEW, 2 * LOOPWORK_HELD_LONG_MS);
+    CHECK_EQ_U64(test, loopwork_held_stage.counts.discards, 0);
+    loopwork_held_order(loopwork_held_free);
+    loopwork_held_few();
+    CHECK_EQ_U64(test, loopwork_held_stage.counts.discards, 1);
+    CHECK_EQ_I64(test, loopwork_held_stage.discarded, LOOPSTAGE_FIRST_RUN);
 }
 
 static void a_changed_head_goes_aside_when_the_ticket_is_freed(ctest_t *test) {
@@ -384,6 +401,7 @@ CTEST_SUITE("loopwork_held", {"a_held_ticket_stands_still_in_every_state", a_hel
             {"a_freed_ticket_goes_on_where_it_stood", a_freed_ticket_goes_on_where_it_stood},
             {"a_merge_is_noticed_in_every_state", a_merge_is_noticed_in_every_state},
             {"an_old_pull_request_stays_open_while_its_ticket_is_held", an_old_pull_request_stays_open_while_its_ticket_is_held},
+            {"an_old_run_stays_while_its_ticket_is_held", an_old_run_stays_while_its_ticket_is_held},
             {"a_changed_head_goes_aside_when_the_ticket_is_freed", a_changed_head_goes_aside_when_the_ticket_is_freed},
             {"a_started_run_is_found_while_its_ticket_is_held", a_started_run_is_found_while_its_ticket_is_held},
             {"a_hold_said_during_a_round_counts_in_it", a_hold_said_during_a_round_counts_in_it},

@@ -31,6 +31,7 @@ void loopwork_put_names(const loopwork *work, core_buf_t *into, const char *betw
 bool loopwork_red(loopwork *work, const loopbook_ticket *ticket);
 bool loopwork_no_more(loopwork *work, const loopbook_ticket *ticket, core_str_t why);
 bool loopwork_from_red(loopwork *work, const loopbook_ticket *ticket, bool *goes_on);
+bool loopwork_merged_while_held(loopwork *work, const loopbook_ticket *ticket);
 bool loopwork_leave_pull(loopwork *work, const loopbook_ticket *ticket);
 loopwork_wait *loopwork_waiting(loopwork *work, int64_t issue);
 void loopwork_set_wait(loopwork *work, int64_t issue, int64_t seconds, core_str_t why);

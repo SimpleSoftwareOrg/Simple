@@ -164,13 +164,17 @@ static bool loopwork_learn_pull(loopwork *work, const loopbook_ticket *ticket) {
     return loopwork_look_at(work, ticket->run) && (!work->seen || loopwork_keep_pull(work, ticket));
 }
 
+static bool loopwork_end_as_merged(loopwork *work, loopbook_ticket *ticket) {
+    const int64_t pull = ticket->leaves > 0 ? ticket->leaves : ticket->pull;
+    if (pull == 0) return true;
+    if (!loopwork_read_pull(work, pull)) return false;
+    if (!looptext_is(work->pull.state, "MERGED")) return true;
+    return loopwork_mark(work, ticket, false) && loopwork_merged_while_held(work, ticket) && loopwork_done(work, ticket, pull);
+}
+
 bool loopwork_at_held(loopwork *work, loopbook_ticket *ticket) {
-    int64_t pull;
     work->ended[ticket - work->book.ticket].run = 0;
     if (ticket->state == LOOPBOOK_ASIDE || ticket->state == LOOPBOOK_DONE || !loopwork_looks_again(work, ticket)) return true;
     if (!loopwork_learn_pull(work, ticket)) return false;
-    pull = ticket->leaves > 0 ? ticket->leaves : ticket->pull;
-    if (pull == 0) return true;
-    if (!loopwork_read_pull(work, pull)) return false;
-    return !looptext_is(work->pull.state, "MERGED") || loopwork_done(work, ticket, pull);
+    return loopwork_end_as_merged(work, ticket);
 }

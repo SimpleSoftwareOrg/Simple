@@ -108,8 +108,10 @@ This page is the contract, and `factory-loop` is the program that does it.
   finishes and its patch is kept, a box of the checks runs to its end, and a pull request in the merge queue stays there. Only `stop --runs` ends its run.
   - It counts neither among the patches that wait nor among the open pieces, so others get its place. A coder of it that still works counts among the runs
     at work until it ends, because it needs the machine; and its patch holds back tickets that change the same files.
+    None of its runs is thrown away, however old.
   - The loop only looks: at a run it had asked for, and at the pull request, also one that a person published or the red one before a new try. When that is
-    merged, the ticket is done and the hold is over. A closed or changed one is judged when the ticket is free.
+    merged, the ticket is done and the hold is over. Was it the red one, `HAND` names the issue, which the loop leaves as it is, and the run of the new try,
+    which it does not stop. A closed or changed one is judged when the ticket is free.
   - `free` lets it go on where it stood, by the rules of that state: what was read is what is published, and when the branch of its pull request changed, the
     ticket is set aside ("somebody changed the branch"). `free` is the one word for no word, so it changes nothing for a ticket that is set aside.
   - Only `free` ends a hold: `first`, `later`, `go` and `retry` leave it, and `status` lists it with its state.
@@ -159,7 +161,7 @@ patch, branch and pull request stay, and the run can still be tried again. It as
 
 - The loop started the run itself, and the run ended `old_run_hours` ago (3 by itself). With less than `old_run_disk_gb` free (75 by itself) the hours do
   not count, and the oldest goes first.
-- The ticket has a later run, or it is done. The last run of a ticket that was set aside stays until its issue is closed.
+- The ticket has a later run, or it is done. The last run of a ticket that was set aside stays until its issue is closed, and no run of a held ticket goes.
 - The factory says that the run is not at work, has no open pull request and may be discarded. A run that waits for its reading or for its landing stays.
 
 ## The command
