@@ -61,7 +61,7 @@ static bool put_field(const book_kit_field *fields, size_t count, unsigned char 
 static bool put_fields(const book_kit_field *fields, size_t count, unsigned char *base, core_str_t rest) {
     while (rest.len > 0) {
         core_str_t pair;
-        core_str_split_once(rest, word(" "), &pair, &rest);
+        core_str_halve(rest, word(" "), &pair, &rest);
         if (!put_field(fields, count, base, pair)) return false;
     }
     return true;
@@ -77,7 +77,7 @@ static bool put_rows(book_kit_record *record, core_str_t rest) {
     const book_kit_layout *layout = &book_kit_layouts[record->entry];
     while (rest.len > 0) {
         core_str_t row;
-        core_str_split_once(rest, word(", "), &row, &rest);
+        core_str_halve(rest, word(", "), &row, &rest);
         if (record->length + layout->row_bytes > BOOK_KIT_BYTES) return false;
         if (!put_fields(layout->row, layout->row_count, record->bytes + record->length, row)) return false;
         record->length += layout->row_bytes;
@@ -114,8 +114,8 @@ bool book_kit_read(core_str_t line, book_kit_record *record) {
     core_str_t name;
     memset(record, 0, sizeof *record);
     if (!core_str_split_once(line, word(" | "), &fields, &tail)) tail = (core_str_t){0};
-    core_str_split_once(fields, word(" "), &number, &fields);
-    core_str_split_once(fields, word(" "), &name, &fields);
+    core_str_halve(fields, word(" "), &number, &fields);
+    core_str_halve(fields, word(" "), &name, &fields);
     if (!core_parse_u64(number, &record->number) || !find_entry(name, &record->entry)) return false;
     const book_kit_layout *layout = &book_kit_layouts[record->entry];
     record->length = layout->fixed_bytes;

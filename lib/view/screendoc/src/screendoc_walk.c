@@ -3,9 +3,9 @@
 enum { WALK_CARDS_MAX = 2, WALK_ROWS_MAX = 1, WALK_PLAIN_WEIGHT = 1 };
 
 static size_t walk_rows(const screendoc *doc, screendoc_stop *stop, core_str_t path) {
-    const core_str_halves_t halves = core_str_halve((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"));
-    const core_str_t name = halves.head;
-    const core_str_t list = halves.tail;
+    core_str_t name = {.ptr = path.ptr + 1, .len = path.len - 1};
+    core_str_t list = {0};
+    core_str_halve(name, core_str_from_cstr("/"), &name, &list);
     uint32_t index = 0;
     while (index < doc->source_count && !core_str_eq(doc->sources[index].name, name)) index++;
     bool rows = core_str_eq(list, core_str_from_cstr("rows"));

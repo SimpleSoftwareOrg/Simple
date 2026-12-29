@@ -48,9 +48,11 @@ static void name_gone(layoutsheet *sheet, core_str_t name) {
 static layoutsheet_fault read_layout(const layoutsheet_reader *reader, core_str_t line) {
     layout *tree = &reader->sheet->tree;
     layoutsheet_fault fault = layoutsheet_within(line.len, reader->rules->layout_line_max, LAYOUTSHEET_LONG_LAYOUT);
+    core_str_t text;
     uint32_t panel;
     if (fault.reason != LAYOUTSHEET_OK) return fault;
-    fault.layout = layout_read(tree, core_str_halve(line, core_str_from_cstr(" ")).tail);
+    core_str_halve(line, core_str_from_cstr(" "), NULL, &text);
+    fault.layout = layout_read(tree, text);
     if (fault.layout != LAYOUT_OK) fault.reason = LAYOUTSHEET_LAYOUT;
     panel = layoutsheet_first_gone(reader->rules, tree, 0);
     while (panel < tree->panel_count) {

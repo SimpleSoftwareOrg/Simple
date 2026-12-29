@@ -6,6 +6,7 @@ static bool data_is_container(const pagediff_side *side, uint32_t node) {
 
 uint32_t pagediff_find(pagediff_side *side, uint32_t base, core_str_t path) {
     core_str_t rest = path;
+    core_str_t head = {NULL, 0};
     core_str_t slash = pagediff_text_of("/");
     uint32_t place = base;
     if (core_str_find(path, pagediff_text_of("~")) != CORE_NPOS || pagediff_is(path, ".")) {
@@ -18,9 +19,8 @@ uint32_t pagediff_find(pagediff_side *side, uint32_t base, core_str_t path) {
         rest = (core_str_t){path.ptr + 1, path.len - 1};
     }
     while (rest.len > 0 && place != 0) {
-        const core_str_halves_t halves = core_str_halve(rest, slash);
-        place = pagediff_child(side, place, halves.head);
-        rest = halves.tail;
+        core_str_halve(rest, slash, &head, &rest);
+        place = pagediff_child(side, place, head);
     }
     return place;
 }

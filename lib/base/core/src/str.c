@@ -62,24 +62,31 @@ core_str_t core_str_trim(core_str_t s) {
     return r;
 }
 
-core_str_halves_t core_str_halve(core_str_t text, core_str_t sep) {
+static core_str_t behind_sep(core_str_t text, core_str_t sep, size_t *head_bytes) {
     size_t pos = sep.len == 0 ? CORE_NPOS : core_str_find(text, sep);
+    *head_bytes = pos == CORE_NPOS ? text.len : pos;
     if (pos == CORE_NPOS) {
-        return (core_str_halves_t){.head = text};
+        return (core_str_t){NULL, 0};
     }
-    return (core_str_halves_t){
-        .head = {text.ptr, pos},
-        .tail = {text.ptr + pos + sep.len, text.len - pos - sep.len},
-    };
+    return (core_str_t){text.ptr + pos + sep.len, text.len - pos - sep.len};
+}
+
+void core_str_halve(core_str_t text, core_str_t sep, core_str_t *head, core_str_t *tail) {
+    size_t head_bytes = 0;
+    core_str_t behind = behind_sep(text, sep, &head_bytes);
+    if (head != NULL) {
+        *head = (core_str_t){text.ptr, head_bytes};
+    }
+    if (tail != NULL) {
+        *tail = behind;
+    }
 }
 
 bool core_str_split_once(core_str_t s, core_str_t sep, core_str_t *head, core_str_t *tail) {
-    core_str_halves_t halves = core_str_halve(s, sep);
-    if (head != NULL) {
-        *head = halves.head;
-    }
+    core_str_t behind;
+    core_str_halve(s, sep, head, &behind);
     if (tail != NULL) {
-        *tail = halves.tail;
+        *tail = behind;
     }
-    return halves.tail.ptr != NULL;
+    return behind.ptr != NULL;
 }

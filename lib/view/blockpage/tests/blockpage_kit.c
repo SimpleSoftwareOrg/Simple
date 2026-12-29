@@ -218,7 +218,7 @@ const json_value_t *blockpage_kit_at(const blockpage_kit *kit, const char *path)
     for (uint32_t step = 0; step < KIT_KEYS && rest.len > 0; step++) {
         core_str_t key = rest;
         core_str_t after = {0};
-        core_str_split_once(rest, kit_str("/"), &key, &after);
+        core_str_halve(rest, kit_str("/"), &key, &after);
         found = json_type(found) == JSON_ARRAY ? json_at(found, (size_t)(unsigned char)key.ptr[0] - '0') : json_obj_get(found, key);
         rest = after;
     }

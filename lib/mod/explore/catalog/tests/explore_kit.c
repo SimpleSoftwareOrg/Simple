@@ -69,7 +69,7 @@ static bool put_fields(explore_kit_record *record, core_str_t rest) {
         core_str_t pair;
         core_str_t name;
         core_str_t value;
-        core_str_split_once(rest, word(" "), &pair, &rest);
+        core_str_halve(rest, word(" "), &pair, &rest);
         if (!core_str_split_once(pair, word("="), &name, &value)) return false;
         const explore_kit_field *field = explore_kit_find(record->entry, name);
         if (field == NULL || !put_value(field, record->bytes + field->offset, value)) return false;
@@ -86,7 +86,7 @@ static bool put_texts(explore_kit_record *record, core_str_t rest) {
         const unsigned char *at_count = record->bytes + layout->fields[index].offset;
         uint32_t count = layout->fields[index].role == EV_TAIL_PART ? at_count[0] + 256u * at_count[1] : 0;
         if (count == 0) continue;
-        core_str_split_once(rest, word(" ; "), &text, &rest);
+        core_str_halve(rest, word(" ; "), &text, &rest);
         if (text.len != count) return false;
         memcpy(record->bytes + place, text.ptr, text.len);
         place += count;
@@ -100,7 +100,7 @@ static bool put_row(unsigned char *place, core_str_t rest) {
     for (size_t index = 0; index < ROW_VALUES; index++) {
         core_str_t value;
         const explore_kit_field *field = &layout->row[order[index]];
-        core_str_split_once(rest, word("."), &value, &rest);
+        core_str_halve(rest, word("."), &value, &rest);
         if (!put_value(field, place + field->offset, value)) return false;
     }
     return rest.len == 0;
@@ -110,7 +110,7 @@ static bool put_rows(explore_kit_record *record, core_str_t rest) {
     uint32_t place = EXPLORE_JUDGED_BYTES;
     while (rest.len > 0) {
         core_str_t row;
-        core_str_split_once(rest, word(", "), &row, &rest);
+        core_str_halve(rest, word(", "), &row, &rest);
         if (place + EXPLORE_JUDGED_ROW_BYTES > record->length || !put_row(record->bytes + place, row)) return false;
         place += EXPLORE_JUDGED_ROW_BYTES;
     }
@@ -130,9 +130,9 @@ bool explore_kit_read(core_str_t line, explore_kit_record *record) {
     core_str_t number;
     core_str_t name;
     memset(record, 0, sizeof *record);
-    core_str_split_once(line, word(" | "), &fields, &texts);
-    core_str_split_once(fields, word(" "), &number, &fields);
-    core_str_split_once(fields, word(" "), &name, &fields);
+    core_str_halve(line, word(" | "), &fields, &texts);
+    core_str_halve(fields, word(" "), &number, &fields);
+    core_str_halve(fields, word(" "), &name, &fields);
     if (!core_parse_u64(number, &record->number) || !find_entry(name, &record->entry) || !put_fields(record, fields)) return false;
     return record->entry == EXPLORE_KIT_JUDGED ? put_rows(record, texts) : put_texts(record, texts);
 }
@@ -147,7 +147,7 @@ size_t explore_kit_repeats(core_str_t line, core_str_t *block) {
     uint64_t many = 0;
     *block = line;
     if (!core_str_starts_with(line, word("x"))) return 1;
-    core_str_split_once((core_str_t){line.ptr + 1, line.len - 1}, word(" "), &count, block);
+    core_str_halve((core_str_t){line.ptr + 1, line.len - 1}, word(" "), &count, block);
     return core_parse_u64(count, &many) && many < TWO_DIGITS ? many : 0;
 }
 
@@ -172,7 +172,7 @@ static size_t put_place(core_str_t *rest, size_t place, char *out) {
         return place < DECIMAL ? 1 + put_decimal(out + 1, place) : put_decimal(out, place);
     }
     if (core_str_starts_with(*rest, word("("))) {
-        core_str_split_once((core_str_t){rest->ptr + 1, rest->len - 1}, word("+#)"), &first, rest);
+        core_str_halve((core_str_t){rest->ptr + 1, rest->len - 1}, word("+#)"), &first, rest);
         return core_parse_u64(first, &base) ? put_decimal(out, base + place) : 0;
     }
     out[0] = rest->ptr[0];
