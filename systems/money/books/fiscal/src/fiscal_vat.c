@@ -60,7 +60,7 @@ static int64_t clamped_turnover(int64_t turnover) {
 static int64_t report_groups_vat(const books_fiscal_report_set *report) {
     int64_t groups_vat = 0;
     for (size_t group = 0; group < BOOKS_RATES; group++) {
-        uint16_t rate = report->rates[group] > BOOKS_RATE_MAX ? (uint16_t)BOOKS_RATE_MAX : report->rates[group];
+        uint16_t rate = report->rates[group] > BOOKS_RATE_MAX ? BOOKS_RATE_MAX : report->rates[group];
         groups_vat = fiscal_sum(groups_vat, fiscal_group_vat(clamped_turnover(report->amounts[group]), rate));
     }
     return groups_vat;

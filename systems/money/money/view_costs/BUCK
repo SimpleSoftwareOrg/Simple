@@ -6,7 +6,6 @@ c_library(
     headers = ["view_costs_sheet.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/view/face:face",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

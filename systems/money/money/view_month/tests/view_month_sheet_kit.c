@@ -108,7 +108,7 @@ static const char *view_month_test_render(rows_data *data, rows_place row, const
 const char *view_month_test_written(int32_t first) {
     static face_words told = {.base_offset_s = VIEW_MONTH_TEST_OFFSET_S};
     const rows_words words = {.place = view_month_test_json, .capacity = sizeof view_month_test_json - 1,
-                              .shown = view_month_test_shown, .context = &told, .told = face_words_told, .plain = face_words_plain,
+                              .shown = view_month_test_shown, .context = &told, .told = face_words_told,
                               .broken = core_str_from_cstr("BROKEN")};
     bool accepted = false;
     uint32_t bytes = view_month_test_collect(first, &accepted);

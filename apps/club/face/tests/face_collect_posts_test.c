@@ -228,7 +228,7 @@ static uint32_t posts_seed_drafts(uint32_t total) {
         const face_day_ask ask = {.look = &club_look_posting_waiting_posts, .after = {after, after_len},
                                   .person = POSTS_STAGE_OWNER, .rows = 40u, .owner = true};
         if (!posts_collect(ask, "{}") || posts_answer.bytes == 0u) break;
-        if (!rows_data_open(&data, posts_answer.place, posts_answer.bytes, &posting_sheets_waiting_table)) return UINT32_MAX;
+        if (!rows_data_open(&data, posts_answer.place, posts_answer.bytes, &posting_sheets_list_table)) return UINT32_MAX;
         while (rows_data_next(&data, &place)) {
             core_str_t ident = rows_data_text(&data, place, core_str_from_cstr("id"), posts_digits);
             if (ident.len == 32u) memcpy(after, ident.ptr, 32u);

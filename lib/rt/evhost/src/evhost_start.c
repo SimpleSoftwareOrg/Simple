@@ -22,7 +22,7 @@ evhost_rc evhost_write_open_group(evhost *host, evhost_report *report) {
 }
 
 static bool redeliverable(const evhost *host, const rawfile_record *record) {
-    uint16_t system = (uint16_t)(record->system - 1u);
+    uint16_t system = ev_system_place(record->system);
     if (!evhost_is_outlet(host, record)) return false;
     return evlink_prior_outlet(&host->links, system, record->head.kind);
 }

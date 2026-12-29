@@ -110,7 +110,7 @@ static void bankbook_account_refused(const bankbook_reply *reply, const books_se
     books_answered answered = bankbook_answered_of(reply->call, BOOKS_OUTCOME_REFUSED, problem);
     answered.account = request->account;
     answered.subject = request->account;
-    answered.added = (uint8_t)(request->account == 0u ? 1u : 0u);
+    answered.added = request->account == 0u ? 1u : 0u;
     if (problem == BOOKS_BANKBOOK_REJECT_HAS_LINES) {
         answered.from_day = bankbook_day_or_zero(bankbook_first_outside(reply->book, command));
     }
@@ -124,7 +124,7 @@ static void bankbook_account_done(const bankbook_reply *reply, const books_set_a
     if (request->account == 0u) command->account = (uint8_t)(bankbook_accounts_used(reply->book) + 1u);
     answered.account = command->account;
     answered.subject = command->account;
-    answered.added = (uint8_t)(request->account == 0u ? 1u : 0u);
+    answered.added = request->account == 0u ? 1u : 0u;
     if (outcome == BOOKS_OUTCOME_DONE && !bankbook_emit_account_set(reply->out, command)) return;
     (void)bankbook_answer_lines(reply, &answered);
 }

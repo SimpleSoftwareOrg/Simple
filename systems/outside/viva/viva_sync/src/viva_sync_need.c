@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
@@ -25,8 +26,7 @@ static viva_sync_wait smaller(viva_sync_wait first, viva_sync_wait second) {
 static viva_sync_wait data_wait(int64_t until_utc, int64_t now_utc) {
     viva_sync_wait wait = {.seconds = 0, .data_time = true};
     if (until_utc <= now_utc) return wait;
-    wait.seconds = until_utc - now_utc >= VIVA_SYNC_DATA_WAIT_MAX_S ? VIVA_SYNC_DATA_WAIT_MAX_S
-                                                                      : (uint32_t)(until_utc - now_utc);
+    wait.seconds = core_at_most_u32((uint64_t)(until_utc - now_utc), VIVA_SYNC_DATA_WAIT_MAX_S);
     return wait;
 }
 

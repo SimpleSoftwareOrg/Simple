@@ -37,5 +37,5 @@ uint16_t money_invoices_put_text(money_invoices_slice *slice, money_invoices_rec
 }
 
 void money_invoices_set_missing(money_invoices_record *record, uint16_t scope, uint16_t bits) {
-    record->text_missing = (uint16_t)((record->text_missing & ~scope) | (bits & scope));
+    record->text_missing = (record->text_missing & ~scope) | (bits & scope);
 }

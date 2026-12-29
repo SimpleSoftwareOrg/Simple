@@ -87,7 +87,7 @@ static void open_walk(uint64_t go_seq, const uint8_t *arg, uint8_t selector) {
     memset(&next, 0, sizeof next);
     next.go_seq = go_seq;
     next.call = BENCH_CALL;
-    next.operation = (uint16_t)(1u + selector % 5u);
+    next.operation = 1u + selector % 5u;
     next.rows = selector % 2u == 0 ? UINT32_MAX : (uint32_t)selector * 63u;
     next.offset = selector % 3u == 0 ? UINT32_MAX : selector;
     memset(next.hash, HASH_MARK, sizeof next.hash);
@@ -127,7 +127,7 @@ static void kit_agrees(uint16_t operation, const uint8_t *arg, uint16_t status, 
 static size_t read_arg(const uint8_t *data, size_t size, uint8_t arg[D1_ARG_BYTES]) {
     bool given = (data[3] & 8u) != 0 && size >= ARG_AT + D1_ARG_BYTES;
     memset(arg, 0, D1_ARG_BYTES);
-    arg[offsetof(d1_arg_change, kind)] = (uint8_t)(1u + (data[3] >> 4) % KINDS);
+    arg[offsetof(d1_arg_change, kind)] = 1u + (data[3] >> 4) % KINDS;
     if (given) memcpy(arg, data + ARG_AT, D1_ARG_BYTES);
     return given ? ARG_AT + D1_ARG_BYTES : ARG_AT;
 }
@@ -141,7 +141,7 @@ static void answer_raw(uint16_t status, bool blob, core_str_t text) {
 
 void fuzz_raw_case(const uint8_t *data, size_t size) {
     uint8_t arg[D1_ARG_BYTES];
-    uint16_t operation = (uint16_t)(data[1] % OPERATIONS), status = statuses[data[2] % STATUSES];
+    uint16_t operation = data[1] % OPERATIONS, status = statuses[data[2] % STATUSES];
     bool blob = (data[3] & 1u) != 0, extreme = (data[3] & 2u) != 0, walking = (data[3] & 4u) != 0;
     size_t start = read_arg(data, size, arg);
     core_str_t text = {(const char *)data + start, size - start};
@@ -160,7 +160,7 @@ void fuzz_raw_case(const uint8_t *data, size_t size) {
 static uint32_t resv_rows(const uint8_t *data, size_t size, fx_row *rows, uint32_t *kept) {
     uint32_t count = 0;
     for (size_t place = 1; place < size && count < RESV_ROWS_MOST; place++) {
-        uint8_t pick = (uint8_t)(data[place] % BROKEN_SPREAD);
+        uint8_t pick = data[place] % BROKEN_SPREAD;
         rows[count] = fx_resv_row(fx_quoted(fx_resv_one));
         if (pick < BROKEN) rows[count].value[broken[pick].column] = broken[pick].value;
         if (pick == BROKEN) rows[count].tail = ",\"party\":5";

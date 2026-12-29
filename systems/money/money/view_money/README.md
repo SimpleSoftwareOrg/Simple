@@ -87,20 +87,22 @@ before any state is read. No test needs `refold_gives_the_same_state` or `stored
 
 ## The money of one night for a page
 
-`view_money_night_sheet.h` gives `view_money_sheet_night_table` and `view_money_sheet_night_collect`, a pure function of
-`money.sales_shared`, `money.bank`, a night (2000-01-01 to 2099-12-31) and the time now. It is no tool and no part of the module's replies. One
-row, every column of the money class: `id` (the date), `day_words`, and the lists
+`view_money_night_sheet.h` gives two tables of facts and their collectors, pure functions of `money.sales_shared`,
+`money.bank`, a night (2000-01-01 to 2099-12-31) and the time now. They are no tools and no part of the module's replies. Both
+have at most one row and no list. The words, the sums and which line stands where are in the documents `night_money.json` and
+`night_tips.json` (`apps/club/face/blocks`).
 
-| List | Content |
+| Table | Facts |
 |---|---|
-| `total` | at most one: the income, VAT included, and a sentence that says whether all receipts are in, the night is over with receipts still open, or only bar and door are known |
-| `parts` | Bar, Door, and Other tills when it is not 0; they add to the total |
-| `paid` | at most one, receipt nights only: cash, card, and other ways when not 0, tips included |
-| `tips` | the tips at the till (receipt nights, 0 is a true 0) and on the card terminal ("so far" until the bank is past the night; 0 is a true 0); never added up |
-| `notes` | not begun (with `before` such a night has no row at all, so its card is left out, or only the way "Costs so far" to its money page), no income known, receipts still open, corrections refused as too late, tips not known |
-| `more` | at most one, only when the caller asks (`lead`): the way to the money page of this night (`open`) and what the way says (`words`), with the date as `id`. Only a night known from receipts has it: for a night entered by hand, a coming night and a night with nothing known both cards of that page would only say that what was sold is not known. The row comes back for every night when the costs are on the page |
+| `view_money_sheet_night_table` (class money) | `source` (`receipts`, `totals`, or not known), `final`, `begun`, `over`, `end_day`; what came in at the bar, the door and the other tills; how it was paid; the tips at the till and on the card terminal with `terminal_final`; `open_count`, `open_paid_cents`, `refused_count`; `costs_here`, `to_costs`, `to_sold` |
+| `view_money_sheet_tips_table` (class pay) | `source`, `final`, the two tips, `terminal_final` |
 
-It holds nothing about costs or pay. Sums saturate.
+An amount that is not known is not known (`null`), never 0: every amount without income, the ways of paying and the tips at the
+till for a night that was entered by hand, the tips on the terminal until the bank has told them. 0 is a true 0. The income is
+bar, door and other tills together; tips are not in it. `to_sold` stands only for a night known from receipts, because the
+page behind it could otherwise only say that nothing is known. With `left_out` there is no row, so the card is not shown.
+`view_money_sheet_test` checks that these facts are the amounts `get_night_income` tells for the same night. It holds
+nothing about costs.
 
 ## Files
 

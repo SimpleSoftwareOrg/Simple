@@ -50,7 +50,7 @@ static uint8_t header_bit(core_str_t value, uint8_t bit) {
 }
 
 static uint8_t headers_present(const edge_request *request) {
-    return (uint8_t)(header_bit(request->version, HTTP_HEADER_VERSION) | header_bit(request->method, HTTP_HEADER_METHOD) |
+    return (header_bit(request->version, HTTP_HEADER_VERSION) | header_bit(request->method, HTTP_HEADER_METHOD) |
                      header_bit(request->name, HTTP_HEADER_NAME));
 }
 
@@ -136,6 +136,6 @@ edge_rc edge_write_failed(edge_job *job) {
         return EDGE_REFUSED;
     }
     memcpy(job->out->event, &fixed, sizeof fixed);
-    job->out->len = (uint32_t)sizeof fixed;
+    job->out->len = sizeof fixed;
     return EDGE_REFUSED;
 }

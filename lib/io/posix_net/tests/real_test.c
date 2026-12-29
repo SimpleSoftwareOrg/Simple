@@ -131,6 +131,28 @@ static void t_real_table_primitives(ctest_t *t) {
     close(lfd);
 }
 
+static void write_later(int fd) {
+    (void)poll(NULL, 0, 50);
+    _exit(write(fd, "x", 1) == 1 ? 0 : 1);
+}
+
+/* 2^32 ms cut to an int is 0: poll would return at once, before the child writes. */
+static void t_real_poll_waits_longer_than_an_int_holds(ctest_t *t) {
+    int ends[2] = {-1, -1};
+    int status = 1;
+    if (pipe(ends) != 0) {
+        CHECK(t, false);
+        return;
+    }
+    pid_t pid = fork();
+    if (pid == 0) {
+        write_later(ends[1]);
+    }
+    CHECK_EQ_I64(t, pnet_sys_libc.poll(NULL, ends[0], PNET_POLL_IN, (int64_t)UINT32_MAX + 1), 1);
+    CHECK(t, waitpid(pid, &status, 0) == pid && status == 0);
+    CHECK(t, close(ends[0]) == 0 && close(ends[1]) == 0);
+}
+
 static void t_real_connect_send_recv_round_trip_v4(ctest_t *t) {
     uint16_t port = 0;
     int lfd = listen_on(AF_INET, &port);
@@ -450,6 +472,7 @@ static void t_real_connect_goes_on_when_the_option_is_refused(ctest_t *test) {
 
 CTEST_SUITE("posix_net_real",
     {"real_table_primitives", t_real_table_primitives},
+    {"real_poll_waits_longer_than_an_int_holds", t_real_poll_waits_longer_than_an_int_holds},
     {"real_connect_send_recv_round_trip_v4", t_real_connect_send_recv_round_trip_v4},
     {"real_connect_send_recv_round_trip_v6", t_real_connect_send_recv_round_trip_v6},
     {"real_connect_refused_and_passed_deadline", t_real_connect_refused_and_passed_deadline},

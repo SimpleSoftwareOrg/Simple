@@ -12,7 +12,7 @@ static uint64_t fnv_step(uint64_t hash, const uint8_t *bytes, uint32_t count) {
 
 static void put_big_endian(uint8_t *out, uint64_t value) {
     for (int index = 7; index >= 0; index--) {
-        out[index] = (uint8_t)(value & 0xFFu);
+        out[index] = value & 0xFFu;
         value >>= 8;
     }
 }
@@ -27,8 +27,8 @@ void resv_change_booking_identity(resv_request *request) {
     second = fnv_step(first, bytes, sizeof bytes);
     put_big_endian(request->resv, first);
     put_big_endian(request->resv + 8, second);
-    request->resv[6] = (uint8_t)((request->resv[6] & 0x0Fu) | 0x80u);
-    request->resv[8] = (uint8_t)((request->resv[8] & 0x3Fu) | 0x80u);
+    request->resv[6] = (request->resv[6] & 0x0Fu) | 0x80u;
+    request->resv[8] = (request->resv[8] & 0x3Fu) | 0x80u;
 }
 
 static void put_lengths(reservations_requested *event, const uint16_t *lengths) {

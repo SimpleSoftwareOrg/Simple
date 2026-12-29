@@ -20,7 +20,7 @@ uint8_t fuzz_stream_of(uint16_t operation) {
     static const uint8_t streams[] = {NO_STREAM, D1_SYNC_STREAM_RESV_CHANGED, D1_SYNC_STREAM_RESV_ALL,
                                       D1_SYNC_STREAM_RESV_MISSING, D1_SYNC_STREAM_EVENTS, D1_SYNC_STREAM_SERIES,
                                       NO_STREAM, NO_STREAM, D1_SYNC_STREAM_EVENT_CONTENT};
-    return operation < sizeof streams ? streams[operation] : (uint8_t)NO_STREAM;
+    return operation < sizeof streams ? streams[operation] : NO_STREAM;
 }
 
 uint32_t d1_sync_fuzz_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s) {
@@ -98,7 +98,7 @@ static void start_model(const d1_started *started) {
         expected.stream[stream].pages = 0;
         expected.stream[stream].skipped = 0;
         expected.stream[stream].going = stream == D1_SYNC_STREAM_RESV_CHANGED && changed.from_ms == 0
-                                            ? (uint8_t)D1_SYNC_GOING_WHOLE_TABLE : (uint8_t)D1_SYNC_GOING_PAGES;
+                                            ? D1_SYNC_GOING_WHOLE_TABLE : D1_SYNC_GOING_PAGES;
     } else if (expected.stream[stream].going == D1_SYNC_GOING_NO) {
         expected.stream[stream].going = D1_SYNC_GOING_PAGES;
     }
@@ -141,7 +141,7 @@ static bool restart_holds(const d1_sync_sync *before, const d1_sync_sync *after)
         memcpy(expected.arg, before->arg, sizeof expected.arg);
         expected.operation = before->operation;
         expected.left_s[D1_SYNC_COUNT_CALL] = before->left_s[D1_SYNC_COUNT_CALL];
-        expected.fresh = (uint16_t)(before->fresh & CALL_BIT);
+        expected.fresh = before->fresh & CALL_BIT;
     }
     return same(after);
 }

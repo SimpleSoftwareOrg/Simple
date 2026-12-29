@@ -162,7 +162,7 @@ static uint16_t put_code(money_invoices_record *record, uint8_t field, const cha
 }
 
 static void replace_bits(money_invoices_record *record, uint16_t scope, uint16_t bits) {
-    record->text_missing = (uint16_t)((record->text_missing & ~scope) | (bits & scope));
+    record->text_missing = (record->text_missing & ~scope) | (bits & scope);
 }
 
 static uint16_t given_bits(uint8_t given) {
@@ -277,7 +277,7 @@ static void correct_number(money_invoices_record *record, const invoices_correct
     if (fields & (1u << 12)) record->currency = event->currency;
     if (fields & (1u << 13)) record->method = event->method;
     if (fields & (1u << 14)) record->kind = event->kind;
-    if (fields & (1u << 15)) record->flags = (uint8_t)((record->flags & ~1u) | (event->flags & 1u));
+    if (fields & (1u << 15)) record->flags = (record->flags & ~1u) | (event->flags & 1u);
 }
 
 static uint16_t correct_texts(money_invoices_record *record, const invoices_corrected *event, const unsigned char *tail) {
@@ -329,8 +329,8 @@ static void corrected(const model_fact *fact) {
     missing |= correct_texts(record, &event, fact->bytes + sizeof event);
     missing |= correct_codes(record, &event);
     replace_bits(record, correction_scope(event.fields), missing);
-    record->corrected = (uint16_t)(record->corrected | event.fields);
-    record->review = (uint16_t)(record->review & ~event.fields);
+    record->corrected = record->corrected | event.fields;
+    record->review = record->review & ~event.fields;
     record->verdict = 1;
     record->decided_by = event.person;
     record->decided_utc = seconds(fact->time_us);

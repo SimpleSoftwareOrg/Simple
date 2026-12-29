@@ -10,6 +10,7 @@ c_library(
         "//lib/rt/evreach:evreach",
         "//lib/rt/evwire:evwire",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

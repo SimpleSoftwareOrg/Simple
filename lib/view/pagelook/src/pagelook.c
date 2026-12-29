@@ -43,6 +43,7 @@ bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_as
     if (asks->read == NULL || !look_page_whole(page) || !look_ask_whole(ask)) return false;
     look->page = *page;
     look->ask = *ask;
+    look->told.base_offset_s = ask->base_offset_s;
     look->asks = *asks;
     look->phase = LOOK_PLAN;
     return true;

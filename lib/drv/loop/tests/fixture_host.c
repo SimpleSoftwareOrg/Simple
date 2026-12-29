@@ -206,7 +206,7 @@ uint64_t fx_mono(void) {
 
 evhost_input fx_input(uint16_t system, uint32_t act, uint64_t value, fixture_ask *ask) {
     evhost_input input = {.system = system, .kind = system == TOCK || system == LONE ? TOCK_ASK : CALM_ASK,
-                          .len = (uint32_t)sizeof *ask, .payload = ask};
+                          .len = sizeof *ask, .payload = ask};
     *ask = (fixture_ask){.value = value, .act = act, .reserved = 0};
     return input;
 }

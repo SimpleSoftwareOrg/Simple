@@ -23,11 +23,14 @@ static bool know_begin(invented_words words) {
     return face_know_stage_begin(know_stage, words);
 }
 
+static const rows_table *know_table;
+
 static bool know_collect(face_day_ask ask, const char *arguments) {
     face_day_from from = {.context = know_stage, .state = face_day_stage_state, .scratch = &know_scratch};
     core_arena_t arena;
     if (!core_arena_init(&arena, know_arena, sizeof know_arena)) return false;
     if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    know_table = ask.look->thing;
     if (ask.rows == 0) ask.rows = KNOW_ROWS;
     if (ask.person == 0) ask.person = KNOW_STAGE_STAFF;
     know_answer = (face_day_answer){.place = know_place, .capacity = know_capacity};
@@ -43,7 +46,7 @@ static uint32_t know_rows(void) {
     rows_place place = {0};
     uint32_t count = 0;
     if (know_answer.bytes == 0) return 0;
-    if (!rows_data_open(&data, know_answer.place, know_answer.bytes, club_look_knowhow_list.thing)) return UINT32_MAX;
+    if (!rows_data_open(&data, know_answer.place, know_answer.bytes, know_table)) return UINT32_MAX;
     while (rows_data_next(&data, &place)) count++;
     return count;
 }
@@ -116,14 +119,21 @@ static void t_a_missing_or_strange_state_or_too_little_room_is_no_answer(ctest_t
     }
 }
 
-static void know_check_next_line(ctest_t *test, const rows_data *data, rows_place *place, const char *want) {
+typedef struct know_line {
+    const char *tags;
+    const char *other_year;
+} know_line;
+
+static void know_check_next_line(ctest_t *test, const rows_data *data, rows_place *place, know_line want) {
     char digits[ROWS_DIGITS_BYTES];
     CHECK(test, rows_data_next(data, place));
-    core_str_t got = rows_data_text(data, *place, core_str_from_cstr("line_words"), digits);
-    CHECK(test, core_str_eq(got, core_str_from_cstr(want)));
+    core_str_t tags = rows_data_text(data, *place, core_str_from_cstr("tags"), digits);
+    CHECK(test, core_str_eq(tags, core_str_from_cstr(want.tags)));
+    core_str_t other = rows_data_text(data, *place, core_str_from_cstr("other_year"), digits);
+    CHECK(test, core_str_eq(other, core_str_from_cstr(want.other_year)));
 }
 
-static void t_quiet_line_day_uses_now_utc(ctest_t *test) {
+static void t_a_day_of_another_year_is_told_by_now_utc(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     CHECK(test, know_begin(INVENTED_SHORT));
@@ -132,13 +142,13 @@ static void t_quiet_line_day_uses_now_utc(ctest_t *test) {
     face_day_ask ask = {.look = &club_look_knowhow_list, .now_utc = 1798459200};
     CHECK(test, know_collect(ask, "{\"to_read\":1}"));
     CHECK(test, rows_data_open(&data, know_answer.place, know_answer.bytes, club_look_knowhow_list.thing));
-    know_check_next_line(test, &data, &place, "bar, closing \xC2\xB7 22 Jan");
-    know_check_next_line(test, &data, &place, "bar, cellar \xC2\xB7 22 Jan 2025");
+    know_check_next_line(test, &data, &place, (know_line){"bar, closing", "0"});
+    know_check_next_line(test, &data, &place, (know_line){"bar, cellar", "1"});
 }
 
 CTEST_SUITE("face_collect_knowhow", {"both_looks_are_sound_and_quiet", t_both_looks_are_sound_and_quiet},
             {"only_what_is_unread_when_asked", t_only_what_is_unread_when_asked}, {"a_wrong_argument_is_refused", t_a_wrong_argument_is_refused},
             {"an_article_can_be_read_from_a_line_on", t_an_article_can_be_read_from_a_line_on},
             {"a_list_goes_on_after_an_article", t_a_list_goes_on_after_an_article},
-            {"quiet_line_day_uses_now_utc", t_quiet_line_day_uses_now_utc},
+            {"a_day_of_another_year_is_told_by_now_utc", t_a_day_of_another_year_is_told_by_now_utc},
             {"a_missing_or_strange_state_or_too_little_room_is_no_answer", t_a_missing_or_strange_state_or_too_little_room_is_no_answer})

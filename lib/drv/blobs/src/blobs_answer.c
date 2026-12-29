@@ -5,7 +5,7 @@
 #include "lib/drv/blobs/src/blobs_internal.h"
 
 static drv_push_rc push_pending(blobs *store, const blobs_pending *pending) {
-    evhost_input input = {.system = pending->system, .kind = pending->kind, .len = (uint32_t)sizeof pending->record,
+    evhost_input input = {.system = pending->system, .kind = pending->kind, .len = sizeof pending->record,
                           .payload = &pending->record};
     return drv_inlet_push(&store->inlet, &input);
 }
@@ -37,7 +37,7 @@ io_blob_stored blobs_stored_record(uint64_t stream, uint64_t bytes, uint16_t sys
     memset(&record, 0, sizeof record);
     record.stream = stream;
     record.bytes = bytes;
-    record.system = (uint16_t)(system + 1u);
+    record.system = ev_system_number(system);
     record.source = source;
     return record;
 }

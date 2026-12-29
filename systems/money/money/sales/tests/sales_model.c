@@ -12,7 +12,7 @@ uint32_t smodel_random_below(uint64_t *state, uint32_t bound) {
     mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9u;
     mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBu;
     mixed ^= mixed >> 31;
-    return (uint32_t)(mixed % bound);
+    return mixed % bound;
 }
 
 static void invent_amounts(uint64_t *state, money_sales_receipt *receipt) {
@@ -26,7 +26,7 @@ static void invent_amounts(uint64_t *state, money_sales_receipt *receipt) {
 
 money_sales_receipt smodel_invent(uint64_t *state, uint32_t receipt, int32_t night) {
     uint8_t status = (uint8_t)(MONEY_RECEIPT_OPEN + smodel_random_below(state, 3));
-    uint8_t kind = (uint8_t)(smodel_random_below(state, 6) == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE);
+    uint8_t kind = smodel_random_below(state, 6) == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE;
     uint8_t reg = (uint8_t)(MONEY_REG_DOOR + smodel_random_below(state, 3));
     bench_given given = {.receipt = receipt, .night = night, .status = status, .kind = kind, .reg = reg};
     money_sales_receipt invented = sales_bench_receipt(&given);

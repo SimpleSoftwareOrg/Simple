@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/socket/src/socket_internal.h"
 
 static bool kinds_sound(const sock_kinds *kinds) {
@@ -61,7 +62,7 @@ static uint32_t idle_for(const void *self) {
     }
     now = sock_now(driver);
     if (nearest <= now) return 0;
-    return nearest - now < SOCK_IDLE_MAX_MS ? (uint32_t)(nearest - now) : SOCK_IDLE_MAX_MS;
+    return core_at_most_u32(nearest - now, SOCK_IDLE_MAX_MS);
 }
 
 static bool never_busy(const void *self) {

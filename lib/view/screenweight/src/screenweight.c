@@ -46,9 +46,9 @@ static bool weight_new(weight_texts *seen, core_str_t text) {
 }
 
 static void weight_pieces(screenweight_bulk *bulk, core_str_t text) {
-    char before = '\0';
+    uint32_t before = 0;
     for (size_t index = 0; index < text.len; index++) {
-        char letter = text.ptr[index];
+        uint32_t letter = (unsigned char)text.ptr[index];
         if (letter == '$' || letter == '(' || letter == ':') bulk->pieces++;
         if (before == ':' && (letter == '-' || (letter >= '0' && letter <= '9'))) bulk->numbers++;
         if (letter != ' ') before = letter;

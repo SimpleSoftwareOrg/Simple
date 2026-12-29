@@ -17,7 +17,7 @@ void labourwatch_title_number(labourwatch_title *title, uint32_t number) {
     char digits[LABOURWATCH_DIGITS_MAX];
     uint32_t count = 0;
     do {
-        digits[LABOURWATCH_DIGITS_MAX - 1u - count] = (char)('0' + number % LABOURWATCH_DECIMAL);
+        digits[LABOURWATCH_DIGITS_MAX - 1u - count] = '0' + number % LABOURWATCH_DECIMAL;
         number /= LABOURWATCH_DECIMAL;
         count++;
     } while (number != 0 && count < LABOURWATCH_DIGITS_MAX);

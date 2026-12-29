@@ -23,7 +23,7 @@ void model_id_text(uint16_t number, char text[37]) {
     unsigned value = number;
     memcpy(text, model_prefix, sizeof model_prefix - 1);
     for (int digit = ID_TEXT - 1; digit >= ID_TEXT - DIGITS; digit--) {
-        text[digit] = (char)('0' + value % 10u);
+        text[digit] = '0' + value % 10u;
         value /= 10u;
     }
     text[ID_TEXT] = '\0';

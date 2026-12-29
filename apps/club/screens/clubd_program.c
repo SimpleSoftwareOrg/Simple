@@ -2,7 +2,6 @@
 
 #include <string.h>
 
-#include "apps/club/face/approval/approval.h"
 #include "apps/club/face/joins/face_joins.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/pages.h"
@@ -22,11 +21,9 @@ enum { PROGRAM_LOOKS = sizeof program_looks / sizeof program_looks[0] };
 
 static const screenfile_join program_joins[] = {
     {.read = "club.night", .table = &night_table, .fill = face_join_tonight},
-    {.read = "club.night_plan", .table = &night_plan_table, .fill = face_join_night_plan},
+    {.read = "club.night_plan", .table = &night_table, .fill = face_join_night_plan},
     {.read = "club.month", .table = &month_table, .fill = face_join_month},
-    {.read = "club.reading", .table = &reading_table, .fill = face_join_reading},
     {.read = "club.waits", .table = &waits_table, .fill = face_join_waits},
-    {.read = "club.approval", .table = &face_approval_table, .fill = face_approval_fill},
 };
 
 static screenblock_read_need program_needs[PROGRAM_LOOKS];

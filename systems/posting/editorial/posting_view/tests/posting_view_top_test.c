@@ -74,7 +74,7 @@ static uint32_t top_read_page(ctest_t *test, const posting_sheets_page *page, ui
     rows_data data;
     rows_place place = {0};
     uint32_t on_page = 0u;
-    CHECK(test, rows_data_open(&data, page->place, page->bytes, &posting_sheets_waiting_table));
+    CHECK(test, rows_data_open(&data, page->place, page->bytes, &posting_sheets_list_table));
     while (rows_data_next(&data, &place)) {
         core_str_t id_str = rows_data_text(&data, place, core_str_from_cstr("id"), top_digits);
         uint32_t num = top_hex_num(id_str);
@@ -102,8 +102,8 @@ __attribute__((noinline)) static uint32_t top_walk_all(ctest_t *test, uint32_t e
         if (page.bytes == 0u) break;
         collected += top_read_page(test, &page, expected_total, after_buf);
         after = (core_str_t){after_buf, EDITORIAL_ID_BYTES * 2u};
-        CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
-        rest = rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_WAITING);
+        CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
+        rest = rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_POST);
         CHECK_EQ_U64(test, rest, expected_total - collected);
         if (rest == 0u) break;
     }
@@ -136,7 +136,7 @@ static void top_seed_pub_row(uint32_t number, uint8_t state, uint8_t reason, int
 static core_str_t top_state_at(ctest_t *test, const posting_sheets_page *page, uint32_t want_row) {
     rows_data data;
     rows_place place = {0};
-    CHECK(test, rows_data_open(&data, page->place, page->bytes, &posting_sheets_waiting_table));
+    CHECK(test, rows_data_open(&data, page->place, page->bytes, &posting_sheets_list_table));
     for (uint32_t idx = 0u; idx <= want_row; idx++) CHECK(test, rows_data_next(&data, &place));
     return rows_data_text(&data, place, core_str_from_cstr("state"), top_digits);
 }
@@ -271,8 +271,8 @@ static void hostile_max_left_and_same_post_pubs(ctest_t *test) {
     viewer = top_viewer(&facts);
     page = (posting_sheets_page){.viewer = &viewer};
     CHECK(test, top_page_run(&facts, (core_str_t){0}, TOP_BIG, &page));
-    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
-    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_WAITING), TOP_MAX_LEFT - TOP_BIG);
+    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_POST), TOP_MAX_LEFT - TOP_BIG);
 }
 
 static void unwanted_online_warns_until_gone(ctest_t *test) {
@@ -294,10 +294,10 @@ static void unwanted_online_warns_until_gone(ctest_t *test) {
     viewer = top_viewer(&facts);
     page = (posting_sheets_page){.viewer = &viewer};
     CHECK(test, top_page_run(&facts, (core_str_t){0}, TOP_PAGE, &page));
-    CHECK(test, top_contains(page.place, page.bytes, "Somebody has to delete it"));
+    CHECK(test, top_contains(page.place, page.bytes, "left"));
     content->pubs[0].is_closed = 1u;
     CHECK(test, top_page_run(&facts, (core_str_t){0}, TOP_PAGE, &page));
-    CHECK(test, !top_contains(page.place, page.bytes, "Somebody has to delete it"));
+    CHECK(test, !top_contains(page.place, page.bytes, "left"));
 }
 
 CTEST_SUITE("posting_view_top",

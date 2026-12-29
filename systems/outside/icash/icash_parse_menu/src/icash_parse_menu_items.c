@@ -211,7 +211,7 @@ static void item_put_of(const menu_item_row *row, uint32_t prev, pos_put_item *p
     put->n_groups = (uint8_t)(row->ids < POS_ITEM_GROUPS ? row->ids : POS_ITEM_GROUPS);
     put->status = row->status;
     put->forbid = row->forbid;
-    put->flags = (uint8_t)(row->inv_cut ? POS_FLAG_INV_CUT : 0);
+    put->flags = row->inv_cut ? POS_FLAG_INV_CUT : 0;
     if (row->ids > POS_ITEM_GROUPS) put->flags |= POS_FLAG_GROUPS_CUT;
     memcpy(put->inv, row->inv, sizeof put->inv);
 }

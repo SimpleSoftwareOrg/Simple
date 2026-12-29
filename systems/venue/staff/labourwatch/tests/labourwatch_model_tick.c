@@ -45,7 +45,7 @@ static void put_le(uint8_t *subject, uint32_t offset, uint32_t value) {
     subject[offset] = (uint8_t)value;
     subject[offset + 1u] = (uint8_t)(value >> 8);
     subject[offset + 2u] = (uint8_t)(value >> 16);
-    subject[offset + 3u] = (uint8_t)(value >> 24);
+    subject[offset + 3u] = value >> 24;
 }
 
 static bool day_valid(int32_t day) {

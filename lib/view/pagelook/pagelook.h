@@ -9,6 +9,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/face/face_words.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "lib/view/screenframe/screenframe.h"
@@ -31,8 +32,9 @@ typedef struct pagelook_ask {
     core_str_t after;
     int64_t now_utc;
     uint32_t number;
+    int32_t base_offset_s;
     bool held;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } pagelook_ask;
 
 typedef struct pagelook_source {
@@ -109,6 +111,7 @@ typedef struct pagelook {
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char answer[PAGELOOK_ANSWER_BYTES];
     char lines[PAGELOOK_LINES_BYTES];
     char masked[PAGELOOK_MASKED_BYTES];
+    face_words told;
     char words[PAGELOOK_WORDS_BYTES];
 } pagelook;
 

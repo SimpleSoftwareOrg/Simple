@@ -26,6 +26,7 @@ void sheet_kit_taken_up_to(int32_t night);
 void sheet_kit_terminal(int32_t night, int64_t tip_cents);
 __attribute__((warn_unused_result)) view_money_sheet_read sheet_kit_asked(int32_t night);
 __attribute__((warn_unused_result)) const char *sheet_kit_written(const view_money_sheet_read *read);
+__attribute__((warn_unused_result)) const char *sheet_kit_tips(const view_money_sheet_read *read);
 __attribute__((warn_unused_result)) bool sheet_kit_says(const char *json, const char *words);
 
 #endif

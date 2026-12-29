@@ -254,12 +254,12 @@ static bool press_admit_viewer(void) {
 
 static void press_check_article_hidden(ctest_t *test, const char *path, const char *token) {
     CHECK_EQ_U64(test, press_look(path, token), 200);
-    CHECK(test, !page_kit_says("I have read this") && !page_kit_says("\"tap\":\"knowhow.read\""));
+    CHECK(test, !page_kit_says("\"to_confirm\":true") && !page_kit_says("\"tap\":\"knowhow.read\""));
 }
 
 static void press_check_article_shown(ctest_t *test, const char *path, const char *token) {
     CHECK_EQ_U64(test, press_look(path, token), 200);
-    CHECK(test, page_kit_says("I have read this") && page_kit_says("\"tap\":\"knowhow.read\""));
+    CHECK(test, page_kit_says("\"to_confirm\":true") && page_kit_says("\"tap\":\"knowhow.read\""));
 }
 
 static void t_article_page_shows_the_button_only_with_the_switch_and_person(ctest_t *test) {
@@ -279,7 +279,7 @@ static void t_removed_person_gets_no_button(ctest_t *test) {
     (void)snprintf(path, sizeof path, "/knowhow/%s", press_article_words);
     CHECK(test, keys_kit_call("caller01", "people", "\"action\":\"remove\",\"person\":2"));
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
-    CHECK(test, !page_kit_says("I have read this") && !page_kit_says("\"tap\":\"knowhow.read\""));
+    CHECK(test, !page_kit_says("\"to_confirm\":true") && !page_kit_says("\"tap\":\"knowhow.read\""));
 }
 
 static bool press_row_body(char *out, size_t cap) {
@@ -326,13 +326,13 @@ static bool press_read_on(char *path, size_t cap) {
 static bool press_to_the_last_page(char *path, size_t cap) {
     (void)snprintf(path, cap, "/knowhow/%s", press_article_words);
     if (press_look(path, "page02") != 200) return false;
-    return page_kit_says("Read on") && !page_kit_says("\"tap\":\"knowhow.read\"") && press_read_on(path, cap);
+    return page_kit_says("\"to_next\":\"") && !page_kit_says("\"tap\":\"knowhow.read\"") && press_read_on(path, cap);
 }
 
 static void press_check_read_again(ctest_t *test, const char *path) {
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
-    CHECK(test, page_kit_says("This article has changed since you began to read it. Read it again from the beginning."));
-    CHECK(test, page_kit_says("From the beginning") && !page_kit_says("\"tap\":\"knowhow.read\""));
+    CHECK(test, page_kit_says("\"changed_since\":true"));
+    CHECK(test, page_kit_says("\"to_start\":\"") && !page_kit_says("\"tap\":\"knowhow.read\""));
 }
 
 static void t_a_long_article_is_confirmed_on_its_last_page(ctest_t *test) {
@@ -346,7 +346,7 @@ static void t_a_long_article_is_confirmed_on_its_last_page(ctest_t *test) {
     CHECK_EQ_U64(test, press_play(body, "page02"), 200);
     CHECK(test, press_has_read(2, 2));
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
-    CHECK(test, page_kit_says("You have read this version.") && page_kit_says("\"words\":\"Done\""));
+    CHECK(test, page_kit_says("\"confirm\":\"read\"") && page_kit_says("\"to_confirm\":false"));
 }
 
 static void t_changed_between_the_first_page_and_the_last_is_read_again(ctest_t *test) {
@@ -354,10 +354,10 @@ static void t_changed_between_the_first_page_and_the_last_is_read_again(ctest_t 
     CHECK(test, press_start(PRESS_ON) && press_write_long("Lock the safe."));
     CHECK(test, press_to_the_last_page(path, sizeof path) && press_write_long("Lock the safe twice."));
     press_check_read_again(test, path);
-    CHECK(test, page_kit_says("To mark it as read, start again from the beginning."));
+    CHECK(test, page_kit_says("\"confirm\":\"again\""));
     CHECK(test, press_to_the_last_page(path, sizeof path));
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
-    CHECK(test, page_kit_says("\"seen\":\"3\"") && !page_kit_says("This article has changed since"));
+    CHECK(test, page_kit_says("\"seen\":\"3\"") && !page_kit_says("\"changed_since\":true"));
 }
 
 static void t_changed_between_the_last_page_and_the_press_is_refused(ctest_t *test) {
@@ -379,12 +379,12 @@ static void t_page_then_press_then_page_shows_read_once(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
     (void)snprintf(path, sizeof path, "/knowhow/%s", press_article_words);
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
-    CHECK(test, page_kit_says("I have read this") && press_row_body(body, sizeof body));
+    CHECK(test, page_kit_says("\"to_confirm\":true") && press_row_body(body, sizeof body));
     CHECK_EQ_U64(test, press_play(body, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
-    CHECK(test, page_kit_says("You have read this version.") && !page_kit_says("I have read this"));
-    CHECK(test, page_kit_says("\"words\":\"Done\"") && page_kit_says("\"waits\":false"));
+    CHECK(test, page_kit_says("\"confirm\":\"read\"") && !page_kit_says("\"to_confirm\":true"));
+    CHECK(test, page_kit_says("\"to_confirm\":false") && page_kit_says("\"tap\":\"knowhow.read\""));
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
 }
 

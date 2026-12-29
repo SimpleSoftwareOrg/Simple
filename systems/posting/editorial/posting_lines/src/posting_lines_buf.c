@@ -8,6 +8,7 @@ static const char VIEW_DIGITS[10] = "0123456789";
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len) {
     if (len == 0 || text == NULL) return;
     if (buf->used >= buf->cap || len > buf->cap - buf->used) {
+        if (!buf->overflow) buf->whole = buf->used < UINT16_MAX ? buf->used & UINT16_MAX : UINT16_MAX;
         buf->overflow = true;
         return;
     }
@@ -52,6 +53,16 @@ void posting_view_buf_i64(posting_view_buf *buf, int64_t value) {
         return;
     }
     posting_view_buf_u64(buf, (uint64_t)value);
+}
+
+void posting_view_buf_end_cut(posting_view_buf *buf, core_str_t words) {
+    size_t kept = buf->whole < buf->used ? buf->whole : buf->used;
+    if (!buf->overflow || words.len > buf->cap) return;
+    if (kept > buf->cap - words.len) kept = buf->cap - words.len;
+    while (kept > 0u && buf->data[kept - 1u] != '\n' && buf->data[kept - 1u] != ' ') kept -= 1u;
+    buf->used = kept;
+    buf->overflow = false;
+    posting_view_buf_raw(buf, words.ptr, words.len);
 }
 
 void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len) {

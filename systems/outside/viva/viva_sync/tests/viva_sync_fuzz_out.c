@@ -83,7 +83,7 @@ static uint8_t note_model(uint16_t operation, const outcall_done *done) {
                    (done->outcome == OUTCALL_OUTCOME_REFUSED && done->http_status == 0 &&
                     memcmp(done->done_arg, zero, sizeof zero) == 0);
     if (!refusal) return VIVA_NOTE_NONE;
-    return operation <= VIVA_OP_BENEFICIARIES ? (uint8_t)VIVA_NOTE_NOT_CONFIGURED : (uint8_t)VIVA_NOTE_ACCOUNT_OFF;
+    return operation <= VIVA_OP_BENEFICIARIES ? VIVA_NOTE_NOT_CONFIGURED : VIVA_NOTE_ACCOUNT_OFF;
 }
 
 static bool done_matches(uint16_t operation, const outcall_done *done, const viva_ended *ended) {
@@ -100,7 +100,7 @@ static bool done_matches(uint16_t operation, const outcall_done *done, const viv
 }
 
 static bool status_matches(const outcall_done *done, const viva_ended *ended) {
-    uint8_t outcome = done->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : done->outcome;
+    uint8_t outcome = done->outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : done->outcome;
     uint32_t retry = done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP;
     uint16_t http = done->http_status <= HTTP_TOP ? done->http_status : 0u;
     return ended->outcome == outcome && ended->retry_after_s == retry && ended->http_status == http &&

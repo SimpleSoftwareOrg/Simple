@@ -3,32 +3,28 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "night",
     srcs = [
-        "src/night_emit.c",
-        "src/night_facts.c",
+        "src/night_choose.c",
+        "src/night_events.c",
         "src/night_join.c",
         "src/night_lead.c",
-        "src/night_lead_next.c",
+        "src/night_put.c",
         "src/night_read.c",
-        "src/night_running.c",
         "src/night_table.c",
+        "src/night_troubles.c",
     ],
     headers = [
         "night.h",
         "src/night_internal.h",
     ],
     deps = [
-        "//apps/club/face/evening:evening",
-        "//apps/club/face/lead:lead",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
-    exported_deps = [
-        "//lib/view/rows:rows",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
-    ],
+    exported_deps = ["//lib/view/rows:rows"],
     visibility = ["PUBLIC"],
 )
 
@@ -40,6 +36,8 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//lib/view/pagelook:pagelook",
     ],
     exported_deps = [
         ":night",

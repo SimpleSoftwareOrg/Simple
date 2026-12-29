@@ -67,9 +67,9 @@ const char *d1_request_fx_repeat(const char *unit, size_t times) {
 const char *d1_request_fx_numbered_id(const char *prefix, size_t number) {
     size_t len = strlen(prefix);
     memcpy(numbered_room, prefix, len);
-    numbered_room[len] = (char)('0' + number / 100 % DIGIT_TEN);
-    numbered_room[len + 1] = (char)('0' + number / DIGIT_TEN % DIGIT_TEN);
-    numbered_room[len + 2] = (char)('0' + number % DIGIT_TEN);
+    numbered_room[len] = '0' + number / 100 % DIGIT_TEN;
+    numbered_room[len + 1] = '0' + number / DIGIT_TEN % DIGIT_TEN;
+    numbered_room[len + 2] = '0' + number % DIGIT_TEN;
     numbered_room[len + 3] = '\0';
     return numbered_room;
 }

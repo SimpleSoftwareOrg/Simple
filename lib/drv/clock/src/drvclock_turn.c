@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/clock/drvclock.h"
 #include "lib/drv/clock/src/drvclock_internal.h"
 
@@ -30,7 +31,7 @@ static drv_push_rc push_beside(drvclock *clock_driver, const evhost_input *input
 
 static drv_push_rc push_tick(drvclock *clock_driver, uint16_t index, const clock_tick *tick) {
     evhost_input input = {.system = clock_driver->bindings[index].system,
-                          .kind = clock_driver->bindings[index].tick_kind, .len = (uint32_t)sizeof *tick,
+                          .kind = clock_driver->bindings[index].tick_kind, .len = sizeof *tick,
                           .payload = tick};
     drv_push_rc result;
     if (clock_driver->front != index && clock_driver->inlet.holding) return push_beside(clock_driver, &input);
@@ -93,7 +94,7 @@ static uint32_t wait_until(const drvclock *clock_driver, uint32_t second, uint64
     uint64_t span = (uint64_t)second * DRVCLOCK_SECOND_MS;
     uint64_t start = span > UINT64_MAX - clock_driver->origin_ms ? UINT64_MAX : clock_driver->origin_ms + span;
     if (start <= reading) return 0;
-    return start - reading > UINT32_MAX ? UINT32_MAX : (uint32_t)(start - reading);
+    return core_at_most_u32(start - reading, UINT32_MAX);
 }
 
 uint32_t drvclock_idle_ms(const void *self) {

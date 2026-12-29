@@ -19,17 +19,10 @@ static uint16_t read_reason(const unsigned char *payload) {
     return refused.reason;
 }
 
-static uint16_t record_system(const rawfile_record *record) {
-    uint16_t system = record->system;
-    if (system == 0) return EVHOST_NONE;
-    system--;
-    return system;
-}
-
 static void note_first_place(evhandback_scan *scan, const rawfile_record *record) {
     if (scan->noted_place) return;
     scan->noted_place = true;
-    scan->report->system = record_system(record);
+    scan->report->system = ev_system_place(record->system);
     scan->report->seq = record->head.seq;
     scan->report->offset = record->offset;
 }

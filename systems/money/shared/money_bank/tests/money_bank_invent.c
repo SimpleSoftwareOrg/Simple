@@ -13,7 +13,7 @@ uint32_t money_bank_invent_below(uint64_t *state, uint32_t bound) {
     mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9u;
     mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBu;
     mixed ^= mixed >> 31;
-    return (uint32_t)(mixed % bound);
+    return mixed % bound;
 }
 
 static uint8_t invent_status(uint64_t *state) {

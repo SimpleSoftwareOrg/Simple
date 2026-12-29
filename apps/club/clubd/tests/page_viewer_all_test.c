@@ -28,7 +28,8 @@ static const char ALL_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=01234567
                                  "PAGE_LINKS=keys=https://keys.example.org;staff:everyone=https://staff.example.org;"
                                  "shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const ALL_NEVER[] = {"Owner Example", "Bar Example", "Door Example", "Coat Example", "caller0", "page01", "@example.org",
-                                        "Must read", "I have read", "You work", "runs this", "//keys.", "//staff.", "//sheet.",
+                                        "\"confirm\":\"tell\"", "\"to_confirm\":true", "\"position_name\":\"", "\"my_position\":\"",
+                                        "runs this", "//keys.", "//staff.", "//sheet.",
                                         "Give me", "you need"};
 static char all_paths[ALL_PATHS][ALL_PATH_BYTES];
 static uint32_t all_path_count;
@@ -121,33 +122,63 @@ static void all_see(ctest_t *test, const all_page *page) {
 }
 
 static const all_page all_day[] = {{"/",
-     "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
-     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
-     "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
-     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
-     "_.title _.as_of _.again page.today page.now nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
-     "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
-     "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.events.id "
-     "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title b41.money.none.text"}, {"/shifts",
+     "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.night_day b1.night.rows.events_count "
+     "b1.night.rows.next_title b1.night.rows.next_day b1.night.rows.next_in_days_count b1.night.rows.next_other_year "
+     "b1.night.rows.left_out_count b1.night.rows.lead.id b1.night.rows.lead.what b1.night.rows.lead.title "
+     "b1.night.rows.lead.start_at b1.night.rows.lead.end_at b1.night.rows.lead.night_day b1.night.rows.lead.other_year "
+     "b1.night.rows.lead.to_night b1.night.rows.lead.from_before b1.night.rows.lead.begun b1.night.rows.lead.wait_hours_count "
+     "b1.night.rows.lead.wait_minutes_count b1.night.rows.lead.my_state b1.night.rows.lead.more_count "
+     "b1.night.rows.lead.over_count b1.night.rows.lead.wait_days_count b1.night.rows.lead.cancelled_title "
+     "b1.night.rows.lead.my_position b1.night.rows.lead.my_position_number b1.night.rows.lead.my_start_at "
+     "b1.night.rows.lead.my_end_at b1.night.rows.lead.my_event_title b1.night.rows.events.id b1.night.rows.events.title "
+     "b1.night.rows.events.start_at b1.night.rows.events.end_at b1.night.rows.events.state b1.night.rows.events.what "
+     "b1.night.rows.events.leads b1.night.rows.events.line_up b1.night.rows.events.line_up_more_count b1.night.rows.events.about "
+     "b1.night.rows.events.dress b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
+     "_.title _.as_of _.again page.today page.now nav.route b8.month.rows.id b8.month.rows.coming b8.month.rows.coming_cut "
+     "b8.month.rows.today_day b8.month.rows.chosen_day b8.month.rows.past b8.month.rows.due b8.month.rows.entries.id "
+     "b8.month.rows.entries.title b8.month.rows.entries.day b8.month.rows.entries.at b8.month.rows.entries.state "
+     "b8.month.rows.entries.due b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
+     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id "
+     "b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.next_title b2.night.rows.next_day "
+     "b2.night.rows.next_in_days_count b2.night.rows.next_other_year b2.night.rows.left_out_count b2.night.rows.events.id "
+     "b2.night.rows.events.title b2.night.rows.events.start_at b2.night.rows.events.end_at b2.night.rows.events.state "
+     "b2.night.rows.events.what b2.night.rows.events.first b2.night.rows.events.night_day b2.night.rows.events.other_year "
+     "b2.night.rows.events.line_up b2.night.rows.events.line_up_more_count b2.night.rows.events.about b2.night.rows.events.dress "
+     "b41._title b41.money.none.text"}, {"/shifts",
      "_.title _.as_of _.again page.today page.now nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again page.today page.now nav.route b5._title"}};
-static const all_page all_bar[] = {{"/bar",
-     "_.title _.as_of _.again page.today page.now nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
-     "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
-     "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
-     "_.title _.as_of _.again page.today page.now nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
-     "b22.drinks.rows.end_words"}, {"/bar/101",
-     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.price b23.recipe.rows.id "
-     "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.notes.words "
-     "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
-     "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
-     "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again page.today page.now nav.route b26.reading.none.text b25._title b25.articles.rows.id "
-     "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.line_words"}};
-static const char all_article_columns[] = "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id "
-    "b27.article.rows.notes.words b27.article.rows.text_card.id b27.article.rows.text_card.text.words";
+static const all_page all_bar[] = {
+    {"/bar",
+     "_.title _.as_of _.again page.today page.now nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id "
+     "b24.changes.rows.to_product b24.changes.rows.name b24.changes.rows.kind b24.changes.rows.state b24.changes.rows.in_till "
+     "b24.changes.rows.group_asked b24.changes.rows.new_price_cents b24.changes.rows.old_name b24.changes.rows.old_group "
+     "b24.changes.rows.old_group_number b24.changes.rows.old_groups_count b24.changes.rows.old_price_cents b24.changes.rows.till_words "
+     "b24.changes.rows.new_name b24.changes.rows.new_group b24.changes.rows.new_group_number b24.changes.rows.new_sale b21._title "
+     "b21.groups.rows.id b21.groups.rows.to_group b21.groups.rows.name b21.groups.rows.on_sale_count b21.groups.rows.waits"},
+    {"/bar/group/10",
+     "_.title _.as_of _.again page.today page.now nav.route b22.group.rows.waits b22.drinks.rows.id b22.drinks.rows.to_product "
+     "b22.drinks.rows.name b22.drinks.rows.price_cents b22.drinks.rows.sale b22.drinks.rows.waits"},
+    {"/bar/101",
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.price_cents b23.drink.rows.sale b23.drink.rows.waits "
+     "b23.recipe.rows.id b23.recipe.rows.stock b23.recipe.rows.recipe b23.recipe.rows.size_milli b23.recipe.rows.unit "
+     "b23.recipe.rows.used_by_count b23.recipe.rows.more_users_count b23.recipe.rows.parts.id b23.recipe.rows.parts.to_product "
+     "b23.recipe.rows.parts.role b23.recipe.rows.parts.name b23.recipe.rows.parts.amount_milli b23.recipe.rows.parts.unit"},
+    {"/bar/501",
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.sale b23.drink.rows.waits b23.drink.rows.price_cents "
+     "b23.recipe.rows.id b23.recipe.rows.stock b23.recipe.rows.recipe b23.recipe.rows.size_milli b23.recipe.rows.unit "
+     "b23.recipe.rows.used_by_count b23.recipe.rows.more_users_count b23.recipe.rows.parts.id b23.recipe.rows.parts.to_product "
+     "b23.recipe.rows.parts.role b23.recipe.rows.parts.name b23.recipe.rows.parts.amount_milli b23.recipe.rows.parts.unit"},
+    {"/bar/999",
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"},
+    {"/knowhow",
+     "_.title _.as_of _.again page.today page.now nav.route b26.unread.none.text b25._title b25.articles.rows.id b25.articles.rows.to_article "
+     "b25.articles.rows.title b25.articles.rows.changed_day b25.articles.rows.owners_only b25.articles.rows.other_year b25.articles.rows.tags"}};
+static const char all_article_columns[] =
+    "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id b27.article.rows.version_number b27.article.rows.owners_only "
+    "b27.article.rows.article_number b27.article.rows.say_title b27.article.rows.archived b27.article.rows.for_everyone b27.article.rows.for_you "
+    "b27.article.rows.for_bar b27.article.rows.for_door b27.article.rows.for_positions b27.article.rows.changed_since b27.article.rows.confirm "
+    "b27.article.rows.tags b27.article.rows.to_confirm b27.article.rows.tap b27.article.rows.thing b27.article.rows.seen "
+    "b27.article.rows.to_next b27.article.rows.to_start b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again page.today page.now nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
      "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
@@ -174,8 +205,10 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
-     "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
+     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route "
+     "b2.night.rows.id b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.next_title "
+     "b2.night.rows.next_day b2.night.rows.next_in_days_count b2.night.rows.next_other_year b2.night.rows.left_out_count b41._title "
+     "b41.money.rows.source b41.money.rows.final"};
 
 static bool all_says_no_pay(void) {
     static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
@@ -202,7 +235,7 @@ static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *
     all_earn(test);
     all_admit();
     all_see(test, &all_earned);
-    CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
+    CHECK(test, page_kit_says("\"bar_cents\":70000,\"door_cents\":28000,\"other_cents\":0,\"cash_cents\":null"));
     all_look_for_pay(test, all_earned.address);
     all_look_for_pay(test, "/night/2027-01-15");
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_look_for_pay(test, all_day[index].address);
@@ -289,8 +322,9 @@ static const char *all_columns_of(const rows_table *table) {
 
 static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
     CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
-                 "id:money day_words:money amount:money text:money name:money amount:money text:money "
-                 "name:money amount:money text:money id:money open:money words:money");
+                 "id:money night_day:money source:money final:money begun:money over:money end_day:money bar_cents:money door_cents:money "
+                 "other_cents:money cash_cents:money card_cents:money other_paid_cents:money till_tip_cents:money terminal_tip_cents:money "
+                 "terminal_final:money open_count:money open_paid_cents:money refused_count:money costs_here:money to_costs:money to_sold:money");
 }
 
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
@@ -313,36 +347,53 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
-     "next_shift: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
-     "overlap_start_at overlap_end_at to_night; "},
+     "tonight: id night_day events_count left_out_count next_title next_day next_other_year next_in_days_count id why title id "
+     "what title night_day other_year start_at end_at to_night from_before begun wait_hours_count wait_minutes_count "
+     "wait_days_count more_count over_count cancelled_title my_state my_position my_position_number my_start_at my_end_at "
+     "my_event_title id title id title what start_at end_at state leads line_up line_up_more_count about dress id name "
+     "number_count price_cents for_two id position_name position_number start_at end_at state leads overlap overlap_title "
+     "overlap_start_at overlap_end_at; waits: id posts_count articles_count articles_more to_posts to_articles; next_shift: state "
+     "overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title overlap_start_at "
+     "overlap_end_at to_night; "},
     {"/nights",
-     "month: id headline today chosen empty_words id day text time state tone to id text id text id text "
-     "id text day time to miss; earlier_nights: id to day_short title_short end_words; "},
+     "month: id coming coming_cut due today_day chosen_day past id title day at state due to "
+     "id title day at state due to; earlier_nights: id title_short night_day other_year start_at to_night; "},
     {"/night/2027-01-16",
-     "night_plan: id text id text id title time_words text id text id time_words title time_words text "
-     "heading text heading text heading name price_words text id; "
-     "night_money: amount text name amount text name amount text open words; "},
+     "night_plan: id night_day events_count left_out_count next_title next_day next_other_year next_in_days_count id why title id "
+     "title what night_day other_year start_at end_at state first line_up line_up_more_count about dress id name number_count "
+     "price_cents for_two id position_name position_number start_at end_at state overlap overlap_title overlap_start_at "
+     "overlap_end_at; "
+     "night_money: source final begun over end_day bar_cents door_cents other_cents cash_cents card_cents other_paid_cents "
+     "till_tip_cents terminal_tip_cents terminal_final open_count open_paid_cents refused_count costs_here to_costs to_sold; "},
     {"/shifts",
      "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
      "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
-     "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
+     "till_changes: id to_group name kind state till_words new_name old_name in_till: id to_product name kind state till_words in_till new_name "
+     "old_name group_asked new_group new_group_number old_group old_group_number old_groups_count new_price_cents old_price_cents new_sale; "
+     "categories: id to_group name on_sale_count waits; "},
     {"/bar/group/10",
-     "products: words: id open name end_words; "},
+     "products: waits: id to_product name price_cents sale waits; "},
     {"/bar/101",
-     "product: price words: id words id open amount name id amount name; "},
+     "product: price_cents sale waits: id stock recipe size_milli unit used_by_count more_users_count id to_product role name amount_milli unit "
+     "id role name article_code product_number amount_milli unit; "},
     {"/knowhow",
-     "must_read: id headline id open title line_words; articles: id open title line_words; "},
+     "must_read: id to_article title tags changed_day owners_only other_year to_read_count; articles: id to_article title tags changed_day "
+     "owners_only other_year; "},
     {"/knowhow/1",
-     "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
+     "article: id tags version_number owners_only article_number say_title archived for_everyone for_you for_bar for_door for_positions "
+     "changed_since confirm to_confirm tap thing seen to_next to_start words id to_article title; "},
     {"/posts",
-     "posts_waiting: id open night title_short id text id text id text id text id text id text; posts_not_sent: id open night "
-     "title_short id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
+     "posts_waiting: id to_post name_short event night_day other_year channel many_channels state said unsaid way_out "
+     "pause_ends_at id what; posts_not_sent: id to_post name_short event night_day other_year channel many_channels said "
+     "unsaid id what; posts_planned: id to_post name_short event night_day other_year channel many_channels state leaves_at "
+     "leaves_other_year way_out pause_ends_at id what; "},
     {"/posts/10000000000000000000000000000001",
-     "post: id text id name id channel state_words since id text id text id label words id label at where id text "
-     "id text id text id text id text id text; post_approval: id yes_words text text; "},
+     "post: id event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at id what service "
+     "service_in_name says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day "
+     "call_channel starts_at starts_other_year ends_at ends_other_year event_at button text id name price_cents for_two id "
+     "name id channel state since_at other_year says unsaid id what id text unsaid id text more_count id what; "
+     "post_approval: id yes person person_gone yes_at other_year why; "},
     {"/menu",
      ""}};
 

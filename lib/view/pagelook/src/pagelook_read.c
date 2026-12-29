@@ -22,10 +22,15 @@ uint32_t pagelook_wanted(const screendoc_source *source) {
     return SCREENDOC_ROWS_MAX;
 }
 
+static core_str_t read_told(void *context, uint8_t kind, int64_t value) {
+    pagelook *look = context;
+    return face_words_told(&look->told, kind, value);
+}
+
 static bool read_row(pagelook *look, pagelook_list *list, rows_place place) {
     core_buf_t row;
     json_writer_t writer;
-    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = pagelook_plain, .context = look,
+    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = pagelook_plain, .told = read_told, .context = look,
                         .broken = core_str_from_cstr("(not readable)")};
     size_t start = list->used + (list->rows > 0 ? 1 : 0);
     if (start + READ_CLOSING_BYTES >= sizeof look->lines) return false;

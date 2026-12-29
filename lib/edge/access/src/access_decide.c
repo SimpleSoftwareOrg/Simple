@@ -34,7 +34,7 @@ static uint8_t identity_of(const edge_access_config *config, const edgetoken_res
 }
 
 static uint8_t verdict_number(edgetoken_verdict_t verdict) {
-    return (unsigned int)verdict <= HTTP_VERDICT_MAX ? (uint8_t)verdict : (uint8_t)EDGETOKEN_E_SHAPE;
+    return (unsigned int)verdict <= HTTP_VERDICT_MAX ? (uint8_t)verdict : EDGETOKEN_E_SHAPE;
 }
 
 static void take_result(edge_job *job, edgetoken_verdict_t verdict) {
@@ -44,7 +44,7 @@ static void take_result(edge_job *job, edgetoken_verdict_t verdict) {
     check->checked = 1;
     check->verdict = verdict_number(verdict);
     check->verdict_class = (uint8_t)edgetoken_class((edgetoken_verdict_t)check->verdict);
-    check->times = (uint8_t)(result->times & (EDGETOKEN_HAS_EXP | EDGETOKEN_HAS_NBF));
+    check->times = result->times & (EDGETOKEN_HAS_EXP | EDGETOKEN_HAS_NBF);
     check->exp_utc = (check->times & EDGETOKEN_HAS_EXP) != 0 ? result->exp_utc : 0;
     check->nbf_utc = (check->times & EDGETOKEN_HAS_NBF) != 0 ? result->nbf_utc : 0;
     check->identity = passed ? identity_of(job->config, result) : 0u;

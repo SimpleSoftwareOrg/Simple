@@ -40,7 +40,7 @@ drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_
 drv_push_rc https_push_fixed(https_call *call, uint8_t outcome) {
     outcall_answered fixed;
     https_answered(call, outcome, &fixed);
-    return https_push_call(call, &fixed, (uint32_t)sizeof fixed);
+    return https_push_call(call, &fixed, sizeof fixed);
 }
 
 void https_refuse(https_call *call, size_t body_len) {
@@ -82,7 +82,7 @@ static void answer_blob(https_call *call, size_t given_len) {
     }
     fixed.body_bytes = 0;
     fixed.in_blob = 1;
-    (void)https_push_call(call, &fixed, (uint32_t)sizeof fixed);
+    (void)https_push_call(call, &fixed, sizeof fixed);
 }
 
 void https_answer(https_call *call, size_t body_len) {

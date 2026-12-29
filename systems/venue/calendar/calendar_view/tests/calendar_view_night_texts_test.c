@@ -65,10 +65,9 @@ static const char *texts_member(char *room, const char *name, const char *value,
 static void t_an_event_without_texts_says_what_is_missing(ctest_t *test) {
     CHECK(test, vb_standard() && vb_event(1, VB_START, VB_END, "Bare") != NULL);
     const char *shown = texts_shown_with(NULL);
-    CHECK(test, calendar_view_kit_holds(shown, "\"line_up\":\"Not in the calendar yet\",\"beginning\":\"No text yet\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"dress\":\"Not said\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"texts\":\"missing\",\"series\":null,\"line_up\":null,\"line_up_more_count\":null,"
+                                               "\"about\":null,\"dress\":null"));
     CHECK(test, calendar_view_kit_holds(shown, "\"tickets\":[]"));
-    CHECK(test, calendar_view_kit_holds(shown, "\"notes\":[{\"text\":\"The website's texts for this event have not arrived here.\"}]"));
 }
 
 static void t_cut_texts_are_told_and_the_other_language_stands_in(ctest_t *test) {
@@ -77,8 +76,8 @@ static void t_cut_texts_are_told_and_the_other_language_stands_in(ctest_t *test)
     entry->cut_fields = 1;
     texts_put(entry->short_description_bg, &entry->short_description_bg_bytes, "Only here");
     texts_put(entry->dress_code_bg, &entry->dress_code_bg_bytes, "Black\r\nonly");
-    CHECK(test, texts_say("\"notes\":[{\"text\":\"Some texts were too long and are cut.\"}]"));
-    CHECK(test, texts_say("\"beginning\":\"Only here\",\"dress\":\"Black  only\""));
+    CHECK(test, texts_say("\"texts\":\"cut\""));
+    CHECK(test, texts_say("\"about\":\"Only here\",\"dress\":\"Black  only\""));
 }
 
 static void t_a_beginning_is_cut_at_a_space_under_280_bytes(ctest_t *test) {
@@ -86,7 +85,7 @@ static void t_a_beginning_is_cut_at_a_space_under_280_bytes(ctest_t *test) {
     CHECK(test, entry != NULL);
     texts_put(entry->short_description_en, &entry->short_description_en_bytes,
               texts_repeated(texts_given, "abcd ", TEXTS_WORDS));
-    CHECK(test, texts_say(texts_member(texts_given, "beginning", texts_repeated(texts_wanted, "abcd ", 54), "abcd...")));
+    CHECK(test, texts_say(texts_member(texts_given, "about", texts_repeated(texts_wanted, "abcd ", 54), "abcd...")));
 }
 
 static void t_a_dress_code_of_160_bytes_is_whole_and_161_are_cut(ctest_t *test) {
@@ -110,7 +109,8 @@ static void t_a_long_line_up_keeps_whole_names(ctest_t *test) {
     CHECK(test, entry != NULL);
     texts_put(entry->djs, &entry->djs_bytes, texts_repeated(texts_given, "Invented Disc Jockey\n", 16));
     CHECK(test, texts_say(texts_member(texts_given, "line_up", texts_repeated(texts_wanted, "Invented Disc Jockey, ", 9),
-                                       "Invented Disc Jockey and 6 more")));
+                                       "Invented Disc Jockey")));
+    CHECK(test, texts_say("\"line_up_more_count\":6"));
 }
 
 static bool texts_two_names(size_t second, const char *words) {
@@ -125,8 +125,8 @@ static bool texts_two_names(size_t second, const char *words) {
 }
 
 static void t_a_line_up_of_240_bytes_is_whole(ctest_t *test) {
-    CHECK(test, texts_two_names(119, "bbbb\",\"beginning\""));
-    CHECK(test, texts_two_names(120, "aaaa and 1 more\",\"beginning\""));
+    CHECK(test, texts_two_names(119, "bbbb\",\"line_up_more_count\":0"));
+    CHECK(test, texts_two_names(120, "aaaa\",\"line_up_more_count\":1"));
 }
 
 static void t_one_name_longer_than_the_line_is_cut(ctest_t *test) {
@@ -142,7 +142,7 @@ static void t_broken_text_costs_one_field(ctest_t *test) {
     texts_put(entry->djs, &entry->djs_bytes, "Fine\n\xFF");
     texts_put(entry->short_description_en, &entry->short_description_en_bytes, "\xFF");
     texts_put(entry->dress_code, &entry->dress_code_bytes, "Black");
-    CHECK(test, texts_say("\"line_up\":\"(cannot be shown)\",\"beginning\":\"(cannot be shown)\",\"dress\":\"Black\""));
+    CHECK(test, texts_say("\"line_up\":\"?\",\"line_up_more_count\":0,\"about\":\"?\",\"dress\":\"Black\""));
     CHECK(test, texts_say("\"title\":\"Velvet\""));
 }
 
@@ -153,7 +153,7 @@ static void t_a_ticket_without_a_name_has_its_number(ctest_t *test) {
     entry->tickets_count = 1;
     memset(&entry->tickets[0], 0, sizeof entry->tickets[0]);
     entry->tickets[0].price = 431050;
-    CHECK(test, texts_say("\"name\":\"Ticket 1\",\"price\":431050,\"price_words\":\"4,310.50\xC2\xA0\xE2\x82\xAC\""));
+    CHECK(test, texts_say("\"number_count\":1,\"price_cents\":431050,\"for_two\":false,\"name\":null"));
 }
 
 static uint64_t texts_left_out(void) {
@@ -167,7 +167,7 @@ static bool texts_events(unsigned count) {
     for (unsigned number = 1; number <= count; number++) {
         if (vb_event(number, VB_START + (int64_t)number, VB_END, "Many") == NULL) return false;
     }
-    return texts_say("\"count\":");
+    return texts_say("\"events_count\":");
 }
 
 static void t_a_ninth_event_is_counted_and_not_shown(ctest_t *test) {
@@ -175,24 +175,21 @@ static void t_a_ninth_event_is_counted_and_not_shown(ctest_t *test) {
     CHECK_EQ_U64(test, texts_left_out(), 0);
     CHECK(test, texts_events(9));
     CHECK_EQ_U64(test, texts_left_out(), 1);
-    CHECK(test, texts_say("\"count\":9"));
+    CHECK(test, texts_say("\"events_count\":9"));
 }
 
-static void t_more_than_eight_events_are_told_in_a_sentence(ctest_t *test) {
+static void t_the_events_above_eight_are_a_number(ctest_t *test) {
     CHECK(test, texts_events(8));
-    CHECK(test, texts_say("\"calm\":[]"));
-    CHECK(test, texts_events(9));
-    CHECK(test, texts_say("\"text\":\"1 more event of this night is not shown here. To see all of them, ask Claude: "
-                          "\\\"Show me every event on 2026-12-04.\\\"\""));
+    CHECK(test, texts_say("\"events_count\":8,\"left_out_count\":0"));
     CHECK(test, texts_events(10));
-    CHECK(test, texts_say("\"text\":\"2 more events of this night are not shown here."));
+    CHECK(test, texts_say("\"events_count\":10,\"left_out_count\":2"));
 }
 
 static bool texts_drafts_before_a_published(void) {
     if (!texts_events(8)) return false;
     for (uint32_t index = 0; index < 8; index++) vb_staged()->events[index].core.status = 0;
     if (vb_event(9, VB_START + 3600, VB_END, "Published last") == NULL) return false;
-    return texts_say("\"count\":9");
+    return texts_say("\"events_count\":9");
 }
 
 static void t_a_published_event_stands_before_eight_earlier_drafts(ctest_t *test) {
@@ -247,7 +244,7 @@ CTEST_SUITE("calendar_view_night_texts",
             {"broken_text_costs_one_field", t_broken_text_costs_one_field},
             {"a_ticket_without_a_name_has_its_number", t_a_ticket_without_a_name_has_its_number},
             {"a_ninth_event_is_counted_and_not_shown", t_a_ninth_event_is_counted_and_not_shown},
-            {"more_than_eight_events_are_told_in_a_sentence", t_more_than_eight_events_are_told_in_a_sentence},
+            {"the_events_above_eight_are_a_number", t_the_events_above_eight_are_a_number},
             {"a_published_event_stands_before_eight_earlier_drafts", t_a_published_event_stands_before_eight_earlier_drafts},
             {"nothing_but_the_named_texts_leaves", t_nothing_but_the_named_texts_leaves},
             {"no_label_is_a_word_of_the_program", t_no_label_is_a_word_of_the_program})

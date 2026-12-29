@@ -68,8 +68,32 @@ static void t_a_text_the_desk_cannot_type_names_its_first_field(ctest_t *test) {
     CHECK_EQ_U64(test, spec.tail_bytes, 7u);
 }
 
+static void t_words_without_room_end_with_a_sentence(ctest_t *test) {
+    static const char end[] = "one line\n(cut here: the words have no more room; look at the post with show)\n";
+    char room[96];
+    posting_view_buf words = {.data = room, .cap = sizeof room};
+    answer_fact_spec spec = {0};
+    posting_view_buf_cstr(&words, "one line\n");
+    answer_fact_take_words(&spec, &words);
+    CHECK_EQ_U64(test, spec.tail_bytes, sizeof "one line\n" - 1u);
+    posting_view_buf_cstr(&words, "a sentence that is much longer than the room that is left for it, which is why the answer has to be cut");
+    answer_fact_take_words(&spec, &words);
+    CHECK_EQ_U64(test, spec.tail_bytes, sizeof end - 1u);
+    CHECK(test, memcmp(spec.tail, end, sizeof end - 1u) == 0);
+}
+
+static void t_an_answer_marked_as_bare_has_no_words(ctest_t *test) {
+    char room[8];
+    const posting_view_buf words = {.data = room, .cap = sizeof room, .overflow = true};
+    answer_fact_spec spec = {.tail_bytes = 1u};
+    answer_fact_take_words(&spec, &words);
+    CHECK_EQ_U64(test, spec.tail_bytes, 0u);
+}
+
 CTEST_SUITE("answer_fact",
             {"a_text_the_desk_cannot_type_names_its_first_field", t_a_text_the_desk_cannot_type_names_its_first_field},
             {"an_answer_carries_its_call_and_every_number", t_an_answer_carries_its_call_and_every_number},
             {"the_audit_names_the_caller_and_its_own_outcome", t_the_audit_names_the_caller_and_its_own_outcome},
-            {"without_a_post_the_ids_stay_empty", t_without_a_post_the_ids_stay_empty})
+            {"without_a_post_the_ids_stay_empty", t_without_a_post_the_ids_stay_empty},
+            {"words_without_room_end_with_a_sentence", t_words_without_room_end_with_a_sentence},
+            {"an_answer_marked_as_bare_has_no_words", t_an_answer_marked_as_bare_has_no_words})

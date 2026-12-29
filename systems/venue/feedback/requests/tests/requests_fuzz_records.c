@@ -9,7 +9,7 @@ enum { NOW_SECONDS = 1795600000 };
 uint8_t fuzz_byte(reader *input) {
     if (input->place < input->size) return input->data[input->place++];
     input->mix = input->mix * 1664525u + 1013904223u;
-    return (uint8_t)(input->mix >> 24);
+    return input->mix >> 24;
 }
 
 uint32_t requests_fuzz_u32(reader *input) {
@@ -134,7 +134,7 @@ static void request_open(reader *input, unsigned char *buffer, fuzz_message *mes
     feedback_open event = {.call = pick_call(input)};
     uint32_t title;
     uint32_t body;
-    event.kind = (uint8_t)(fuzz_byte(input) % 4u);
+    event.kind = fuzz_byte(input) % 4u;
     title = requests_fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
     body = requests_fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
     event.title_bytes = (uint16_t)fuzz_declared(input, title);
@@ -149,7 +149,7 @@ static void request_edit(reader *input, const model_state *model, unsigned char 
     uint32_t title;
     uint32_t body;
     event.request = fuzz_pick_request(input, model->n_requests);
-    event.edits = (uint8_t)(fuzz_byte(input) % 5u);
+    event.edits = fuzz_byte(input) % 5u;
     title = requests_fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
     body = requests_fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
     event.title_bytes = (uint16_t)fuzz_declared(input, title);

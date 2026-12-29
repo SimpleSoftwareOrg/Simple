@@ -274,7 +274,7 @@ const model_slot *model_slot_at(uint16_t tool, uint8_t index) {
 
 static const model_pick *pick_for(const model_slot *slot, uint8_t selector) {
     uint8_t mood = selector & 0x0Fu;
-    uint8_t which = (uint8_t)((selector >> 4) % slot->count);
+    uint8_t which = (selector >> 4) % slot->count;
     if (slot->role == MODEL_ROLE_VALUE) return mood < 11u ? NULL : &slot->picks[which];
     if (slot->missing != NULL) return mood == 0u ? NULL : &slot->picks[which];
     return mood < 5u ? NULL : &slot->picks[which];
@@ -282,7 +282,7 @@ static const model_pick *pick_for(const model_slot *slot, uint8_t selector) {
 
 void invoices_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     memset(call, 0, sizeof *call);
-    call->tool = (uint16_t)(tool % MODEL_TOOLS);
+    call->tool = tool % MODEL_TOOLS;
     call->bound = true;
     for (uint8_t index = 0; index < model_slot_count(call->tool); index++) {
         call->picks[index] = pick_for(model_slot_at(call->tool, index), selectors[index]);

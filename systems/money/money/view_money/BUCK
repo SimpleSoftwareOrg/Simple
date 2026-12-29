@@ -8,7 +8,6 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
-        "//lib/view/face:face",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
@@ -125,7 +124,7 @@ c_library(
 c_test(
     name = "view_money_sheet_test",
     srcs = ["tests/view_money_sheet_test.c"],
-    deps = [":sheet_kit", "//lib/fmt/eutime:eutime"],
+    deps = [":bench", ":sheet_kit", "//lib/fmt/eutime:eutime"],
 )
 
 c_fuzz(

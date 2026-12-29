@@ -27,8 +27,8 @@ static int32_t bank_ask_today_kept(int32_t today) {
 
 static uint8_t bank_ask_dates_given(args_rc from_given, args_rc to_given) {
     uint8_t given = 0;
-    if (from_given == ARGS_GIVEN) given = (uint8_t)(given | BANK_DATES_FROM);
-    if (to_given == ARGS_GIVEN) given = (uint8_t)(given | BANK_DATES_TO);
+    if (from_given == ARGS_GIVEN) given = given | BANK_DATES_FROM;
+    if (to_given == ARGS_GIVEN) given = given | BANK_DATES_TO;
     return given;
 }
 

@@ -52,8 +52,8 @@ static bool room_for_operand(const cred_writer *writer) {
 }
 
 static void put_header(core_buf_t *out, uint8_t kind, uint8_t operands, uint16_t bytes) {
-    unsigned char header[CRED_HEADER_BYTES] = {kind, operands, (unsigned char)(bytes & LOW_BYTE),
-                                               (unsigned char)(bytes >> CRED_BYTE_BITS)};
+    unsigned char header[CRED_HEADER_BYTES] = {kind, operands, bytes & LOW_BYTE,
+                                               bytes >> CRED_BYTE_BITS};
     core_buf_put(out, header, sizeof header);
 }
 
@@ -99,8 +99,8 @@ static bool plain_ok(uint8_t kind, uint32_t most, core_str_t name) {
 }
 
 void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name) {
-    unsigned char bound[CRED_MOST_BYTES] = {(unsigned char)(most & LOW_BYTE), (unsigned char)(most >> CRED_BYTE_BITS & LOW_BYTE),
-                                            (unsigned char)(most >> CRED_THIRD_BYTE_SHIFT & LOW_BYTE), (unsigned char)(most >> CRED_FOURTH_BYTE_SHIFT)};
+    unsigned char bound[CRED_MOST_BYTES] = {most & LOW_BYTE, most >> CRED_BYTE_BITS & LOW_BYTE,
+                                            most >> CRED_THIRD_BYTE_SHIFT & LOW_BYTE, most >> CRED_FOURTH_BYTE_SHIFT};
     if (!usable(writer)) {
         return;
     }

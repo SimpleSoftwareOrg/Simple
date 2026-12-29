@@ -141,7 +141,7 @@ static void t_the_nights_that_are_over_can_be_reached(ctest_t *test) {
     CHECK(test, page_kit_says("Earlier nights") && page_kit_says("No night is over yet.") && !page_kit_says("Show earlier nights"));
     hostsim_wall_set(&clubd_kit_sim, four_nights_later);
     CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
-    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("\"day_short\":\"Sat 16 Jan\""));
+    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("\"night_day\":\"2027-01-16\""));
     CHECK(test, !page_kit_says("No night is over yet."));
 }
 
@@ -177,7 +177,7 @@ static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
-    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);
+    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "\"leads\":true"), 1);
 }
 
 static void t_no_page_has_empty_text(ctest_t *test) {

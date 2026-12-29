@@ -114,10 +114,10 @@ void icash_request_fixed_of(const icash_request_work *work, const ev_head *head,
     fixed->deadline_us = event->deadline_us;
     fixed->budget_ms = event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? event->budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
     fixed->answer_max = OUTCALL_ANSWER_MAX;
-    fixed->method_bytes = (uint16_t)(sizeof method - 1);
-    fixed->host_bytes = (uint16_t)(sizeof host - 1);
+    fixed->method_bytes = sizeof method - 1;
+    fixed->host_bytes = sizeof host - 1;
     fixed->path_bytes = (uint16_t)core_buf_len(&work->path);
-    fixed->type_bytes = (uint16_t)(sizeof content_type - 1);
+    fixed->type_bytes = sizeof content_type - 1;
     fixed->capture_bytes = (uint16_t)core_buf_len(&work->capture);
     fixed->body_bytes = (uint32_t)core_buf_len(&work->body);
     fixed->to_blob = icash_request_is_list(work->operation) ? 1u : 0u;

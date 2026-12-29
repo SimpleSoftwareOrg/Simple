@@ -174,7 +174,7 @@ static void place_raises(fuzz_reader *input) {
     memcpy(&invoice, subject, sizeof invoice);
     pending->invoice = invoice;
     pending->seq = watch_fuzz_seq(input);
-    pending->used = watch_fuzz_byte(input) % 4u == 3u ? 0u : (uint16_t)(watch_fuzz_byte(input) | 1u);
+    pending->used = watch_fuzz_byte(input) % 4u == 3u ? 0u : (watch_fuzz_byte(input) | 1u);
     raises->raised[watch_fuzz_byte(input) % WATCH_INVOICE_WORDS] |= (uint64_t)1 << (watch_fuzz_byte(input) % WORD);
     if (watch_fuzz_byte(input) % 8u == 0u) raises->n_ignored = UINT32_MAX - watch_fuzz_byte(input) % 2u;
     if (watch_fuzz_byte(input) % 8u == 0u) raises->n_pending_full = UINT32_MAX - watch_fuzz_byte(input) % 2u;

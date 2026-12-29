@@ -16,8 +16,8 @@ static int32_t words_day_bounded(int64_t day) {
 }
 
 static void words_two_digits(char *place, int64_t value) {
-    place[0] = (char)('0' + value / DECIMAL % DECIMAL);
-    place[1] = (char)('0' + value % DECIMAL);
+    place[0] = '0' + value / DECIMAL % DECIMAL;
+    place[1] = '0' + value % DECIMAL;
 }
 
 static void words_clock_of(char *place, int64_t local) {

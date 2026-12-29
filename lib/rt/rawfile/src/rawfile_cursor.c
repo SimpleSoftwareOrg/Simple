@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t window_cap, uint64_t offset) {
@@ -36,7 +37,7 @@ static rawfile_rc top_up(const rawfile *file, rawfile_cursor *cursor, uint64_t c
     rawfile_rc result;
     if (window_holds(cursor, count) || cursor->offset < cursor->window_at) return RAWFILE_OK;
     room = file->synced_end - cursor->window_at;
-    target = room < cursor->window_cap ? (uint32_t)room : cursor->window_cap;
+    target = core_at_most_u32(room, cursor->window_cap);
     if (cursor->offset + count > cursor->window_at + target || cursor->window_bytes >= target) return RAWFILE_OK;
     result = read_into(file, cursor->window_at + cursor->window_bytes, cursor->window + cursor->window_bytes,
                    target - cursor->window_bytes);

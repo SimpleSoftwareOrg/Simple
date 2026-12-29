@@ -55,7 +55,7 @@ static void knowhow_columns_put_read(rows *builder, const knowhow_columns_articl
                               article->read != 0u ? KNOWHOW_COLUMNS_STATE_READ : KNOWHOW_COLUMNS_STATE_MUST_READ);
 }
 
-void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article) {
+static void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article) {
     if (article->everyone != 0u) knowhow_columns_add_whom(buffer, "everyone");
     if (article->you != 0u) knowhow_columns_add_whom(buffer, "you");
     if (article->bar != 0u) knowhow_columns_add_whom(buffer, "the bar");

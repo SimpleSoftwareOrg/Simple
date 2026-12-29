@@ -31,7 +31,7 @@ void evplan_primaries(const ev_application *application, const evplan_seat *seat
 }
 
 uint16_t evplan_row_kind(const ev_instance *decl, const uint16_t *primary, uint16_t kind, uint16_t nth) {
-    uint16_t slot = (uint16_t)(kind % EV_SCOPE_KINDS);
+    uint16_t slot = kind % EV_SCOPE_KINDS;
     if (!is_slot(kind)) return nth == 0 ? kind : EV_NO_KIND;
     if (slot >= EV_MAX_SLOTS || primary[slot] == EV_NO_KIND) return EV_NO_KIND;
     if (nth == 0) return primary[slot];
@@ -39,7 +39,7 @@ uint16_t evplan_row_kind(const ev_instance *decl, const uint16_t *primary, uint1
 }
 
 uint16_t evplan_emit_kind(const uint16_t *primary, uint16_t kind) {
-    uint16_t slot = (uint16_t)(kind % EV_SCOPE_KINDS);
+    uint16_t slot = kind % EV_SCOPE_KINDS;
     if (!is_slot(kind)) return kind;
     if (slot >= EV_MAX_SLOTS) return EV_NO_KIND;
     return primary[slot];

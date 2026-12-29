@@ -126,7 +126,7 @@ static bool refusal_for(const rawfile_record *record, uint16_t target) {
 }
 
 static bool route_for(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind) {
-    uint16_t from = (uint16_t)(record->system - 1u);
+    uint16_t from = ev_system_place(record->system);
     uint16_t index;
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
         const evlink_route *route = &links->routes[index];

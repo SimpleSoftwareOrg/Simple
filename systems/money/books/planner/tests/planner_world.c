@@ -213,6 +213,6 @@ uint32_t scene_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8
 bool scene_void_cash(uint32_t entry) {
     money_ledger_shared_ledger *ledger = scene_ledger();
     if (entry == 0 || entry > ledger->n_entries) return false;
-    ledger->entries[entry - 1u].flags = (uint8_t)(ledger->entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED);
+    ledger->entries[entry - 1u].flags = ledger->entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED;
     return true;
 }
