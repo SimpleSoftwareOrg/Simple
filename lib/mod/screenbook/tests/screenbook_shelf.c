@@ -101,7 +101,7 @@ uint32_t shelf_try(uint8_t kind, const char *name, const char *text) {
 }
 
 bool shelf_keep(uint8_t kind, const char *name, uint32_t number) {
-    char text[SCREENBOOK_TEXT_BYTES + 1];
+    static char text[SCREENBOOK_TEXT_BYTES + 1];
     screenbook_found found;
     screenbook_kept event = {.standard = 77, .number = number, .seen = shelf_number(kind, name), .person = SHELF_OWNER, .kind = kind,
                              .doer = SCREENBOOK_BY_AGENT, .how = SCREENBOOK_KEPT_TRY};

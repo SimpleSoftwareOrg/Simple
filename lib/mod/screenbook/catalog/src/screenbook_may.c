@@ -4,6 +4,7 @@ bool screenbook_split(ev_bytes tail, const screenbook_sizes *sizes, screenbook_p
     const char *bytes = (const char *)tail.bytes;
     uint32_t text_at = sizes->name + sizes->reason;
     *parts = (screenbook_parts){0};
+    if (sizes->kind == 0 || sizes->kind > SCREENBOOK_KIND_LAST) return false;
     if (sizes->name == 0 || sizes->name > SCREENBOOK_NAME_BYTES || sizes->reason > SCREENBOOK_REASON_BYTES) return false;
     if (sizes->text > SCREENBOOK_TEXT_BYTES || tail.len != text_at + sizes->text) return false;
     parts->name = (core_str_t){.ptr = bytes, .len = sizes->name};
@@ -13,7 +14,7 @@ bool screenbook_split(ev_bytes tail, const screenbook_sizes *sizes, screenbook_p
 }
 
 screenbook_answer screenbook_may_try(const screenbook_book *book, const screenbook_tried *event, ev_bytes tail) {
-    screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, event->text_bytes};
+    screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, event->text_bytes, event->kind};
     screenbook_parts parts;
     if (!screenbook_split(tail, &sizes, &parts)) return SCREENBOOK_NO_NAME;
     if (parts.text.len == 0) return SCREENBOOK_NO_TEXT;
@@ -32,7 +33,7 @@ static screenbook_answer may_stand(const screenbook_book *book, const screenbook
 }
 
 screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenbook_kept *event, ev_bytes tail) {
-    screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, event->text_bytes};
+    screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, event->text_bytes, event->kind};
     screenbook_parts parts;
     if (!screenbook_split(tail, &sizes, &parts)) return SCREENBOOK_NO_NAME;
     if (parts.text.len == 0) return SCREENBOOK_NO_TEXT;
@@ -46,7 +47,7 @@ static screenbook_answer may_leave_try(const screenbook_book *book, uint32_t num
 }
 
 screenbook_answer screenbook_may_drop(const screenbook_book *book, const screenbook_dropped *event, ev_bytes tail) {
-    screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, 0};
+    screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, 0, event->kind};
     screenbook_parts parts;
     if (!screenbook_split(tail, &sizes, &parts)) return SCREENBOOK_NO_NAME;
     screenbook_name name = {.name = parts.name, .whose = event->whose, .kind = event->kind};

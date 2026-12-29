@@ -5,7 +5,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/rows/rows.h"
 
-enum { SCREENS_ASK_ARENA_BYTES = 229376, SCREENS_ASK_TEXT_BYTES = ROWS_TEXT_MAX - 8, SCREENS_ASK_WHY_BYTES = 4096 };
+enum { SCREENS_ASK_ARENA_BYTES = 524288, SCREENS_ASK_TEXT_BYTES = ROWS_TEXT_MAX - 8, SCREENS_ASK_WHY_BYTES = 4096 };
 
 typedef struct screens_ask_scratch {
     _Alignas(16) unsigned char arena[SCREENS_ASK_ARENA_BYTES];
@@ -14,7 +14,7 @@ typedef struct screens_ask_scratch {
     char document[SCREENBOOK_TEXT_BYTES + 8];
 } screens_ask_scratch;
 
-_Static_assert(sizeof(screens_ask_scratch) == 282624, "the ask scratch is 282,624 bytes");
+_Static_assert(sizeof(screens_ask_scratch) == 577536, "the ask scratch is 577,536 bytes");
 
 extern const ev_module screens_ask_module;
 

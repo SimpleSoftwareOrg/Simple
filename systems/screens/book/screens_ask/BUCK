@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["screens_ask.h"] + glob(["src/*.h"]),
     deps = [
+        ":screens_club",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/press/catalog:catalog",
@@ -13,7 +14,6 @@ c_library(
         "//lib/view/screendoc:screendoc",
         "//lib/view/screendoc/kinds:kinds",
         "//systems/screens/book/catalog:catalog",
-        "//systems/screens/book/screens_club:screens_club",
         "//systems/screens/book/screens_people:screens_people",
     ],
     exported_deps = [
@@ -21,6 +21,23 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
     ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "screens_club",
+    headers = ["screens_club.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screendoc:screendoc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "example",
+    srcs = ["tests/screens_example_club.c"],
+    exported_deps = [":screens_club"],
     visibility = ["PUBLIC"],
 )
 
@@ -33,7 +50,7 @@ c_library(
         "//lib/mod/press/catalog:catalog",
         "//lib/mod/screenbook:screenbook",
         "//lib/view/rows:rows",
-        "//systems/screens/book/screens_club:example",
+        ":example",
         "//systems/screens/book/screens_people:screens_people",
         "//systems/screens/foreign:foreign",
     ],

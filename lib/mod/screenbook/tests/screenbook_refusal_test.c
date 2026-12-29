@@ -97,6 +97,16 @@ static void t_a_tail_that_does_not_add_up(ctest_t *test) {
     CHECK_EQ_U64(test, screenbook_may_keep(&book, &event, (ev_bytes){.bytes = words, .len = 3}), SCREENBOOK_NO_NAME);
 }
 
+static void t_a_kind_of_a_later_program_is_passed_over(ctest_t *test) {
+    enum { LATER = SCREENBOOK_KIND_LAST + 1 };
+    screenbook_tried event = {.number = 5, .person = SHELF_OWNER, .kind = LATER, .doer = SCREENBOOK_BY_HAND};
+    CHECK(test, shelf_open());
+    CHECK_EQ_U64(test, shelf_try(SCREENBOOK_BLOCK, "month", "text"), 1);
+    CHECK(test, !shelf_tried(&event, &(shelf_words){.name = "month", .reason = "later", .text = "text"}));
+    CHECK(test, shelf_shows(LATER, "month", NULL));
+    CHECK_EQ_U64(test, shelf_try(SCREENBOOK_BLOCK, "month", "more"), 6);
+}
+
 CTEST_SUITE("screenbook_refusal",
             {"two_changes_made_from_one_state", t_two_changes_made_from_one_state},
             {"what_stands_is_not_kept_again", t_what_stands_is_not_kept_again},
@@ -104,4 +114,5 @@ CTEST_SUITE("screenbook_refusal",
             {"a_number_is_given_once", t_a_number_is_given_once},
             {"only_what_is_there_is_dropped", t_only_what_is_there_is_dropped},
             {"a_kept_one_leaves_only_from_its_place", t_a_kept_one_leaves_only_from_its_place},
-            {"a_tail_that_does_not_add_up", t_a_tail_that_does_not_add_up})
+            {"a_tail_that_does_not_add_up", t_a_tail_that_does_not_add_up},
+            {"a_kind_of_a_later_program_is_passed_over", t_a_kind_of_a_later_program_is_passed_over})

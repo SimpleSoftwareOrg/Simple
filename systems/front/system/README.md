@@ -58,6 +58,8 @@ them (`knowhow`'s article actions come after `supply`'s restock actions).
   a fragment action's tool, declared by a system the rig lacks, does not hold the rig's declaring open
   (`rig_front()`, `rig_app()`); fragment rows are covered by the club tests.
 
+The fragments `_screens` hold family 22 (`screens`), its actions 238 to 245 and the bind of system 9; all of it is for owners only.
+
 A fragment holds only initializer rows (each ending in a comma) inside its include guard. Within a fragment a family's
 actions stay together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS`
 and the pinned tests in the same PR. Owners: the `_trade` fragments lanes B and C, the `_house` fragments lane D.
