@@ -13,7 +13,7 @@
   "icon": "event",
   "settings": [{"key": "days", "title": "How far ahead", "counts": "nights", "first": "14", "choices": ["7", "14", "31"]}],
   "sources": [{"name": "shifts", "read": "shifts.mine", "arguments": {"days": {"param": "days"}}}],
-  "weight": [50, 23296, 85],
+  "weight": [50, 23040, 85],
   "document": [
     {"id": "root", "component": "Column", "children": ["none", "lead", "later", "doubt", "sheet"]},
     {"id": "none", "component": "Column", "children": {"path": "/shifts/none", "componentId": "calm"}},
@@ -39,7 +39,7 @@
     {"id": "later_head", "component": "Text", "text": "### Later shifts"},
     {"id": "later_rows", "component": "Column", "children": {"path": "/shifts/rows", "componentId": "shift"}},
     {"id": "shift", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@path": "leads"}, "b": false}}, "children": ["open", "gone", "cancelled", "over"]},
-    {"id": "open", "component": "Column", "juiShown": {"@call": "or", "args": {"values": [{"@call": "juiEqual", "args": {"a": {"@path": "state"}, "b": "planned"}}, {"@call": "juiEqual", "args": {"a": {"@path": "state"}, "b": "cancelled"}}]}}, "juiRows": true, "children": ["open_go"]},
+    {"id": "open", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@call": "juiEqual", "args": {"a": {"@path": "state"}, "b": "gone"}}, "b": false}}, "juiRows": true, "children": ["open_go"]},
     {"id": "open_go", "component": "Button", "variant": "borderless", "child": "open_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_night"}}}}},
     {"id": "open_line", "component": "Row", "align": "center", "children": ["open_what", "open_sign"]},
     {"id": "open_what", "component": "Column", "weight": 1, "children": ["open_day", "open_when"]},

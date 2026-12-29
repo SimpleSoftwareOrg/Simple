@@ -2,7 +2,7 @@
 
 #include "lib/base/core/parse.h"
 
-enum { WAITS_COLUMNS = 7, WAITS_COUNT_MAX = 40 };
+enum { WAITS_COLUMNS = 6, WAITS_COUNT_MAX = 40 };
 
 typedef struct waits_tally {
     uint64_t count;
@@ -15,8 +15,6 @@ static const rows_field waits_columns[WAITS_COLUMNS] = {
     {.name = "id", .shape = WAITS_SHAPE, .key = WAITS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY, .label = "Number",
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
      .fact = "The one row of this card"},
-    {.name = "title", .shape = WAITS_SHAPE, .key = WAITS_KEY_TITLE, .kind = ROWS_COLUMN_WORDS, .label = "Waits",
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "posts_count", .shape = WAITS_SHAPE, .key = WAITS_KEY_POSTS_COUNT, .kind = ROWS_COLUMN_NUMBER, .label = "Posts", .rank = ROWS_RANK_ALWAYS,
      .class = ROWS_CLASS_OPEN, .fact = "Posts that wait for the yes of this person; not known: not to be seen here or not read"},
     {.name = "articles_count", .shape = WAITS_SHAPE, .key = WAITS_KEY_ARTICLES_COUNT, .kind = ROWS_COLUMN_NUMBER, .label = "Articles", .rank = ROWS_RANK_ALWAYS,

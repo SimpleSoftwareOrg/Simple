@@ -315,7 +315,7 @@ static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words label text "
      "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
-     "next_shift: id state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "next_shift: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
      "overlap_start_at overlap_end_at to_night; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state tone to id text id text id text "
@@ -325,8 +325,8 @@ static const all_page all_drawn[] = {
      "heading text heading text heading name price_words text id; "
      "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
-     "overlap_start_at overlap_end_at leads to_night text; "},
+     "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",
