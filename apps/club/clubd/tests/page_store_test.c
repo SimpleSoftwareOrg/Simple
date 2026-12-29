@@ -10,7 +10,8 @@ static blockpage_link page_store_links[CLUBD_STORE_LINKS];
 
 static keycard_ask page_store_ask(keycard_state state, keycard_held held, keycard_show show) {
     return (keycard_ask){.state = state, .held = {held, held, held},
-                         .entries = {"TELEGRAM_BOT_TOKEN_TEST", "TELEGRAM_BOT_TOKEN", "TELEGRAM_STAFF_BOT_TOKEN"}, .used = {false, true, false}, .show = show, .linked = true};
+                         .entries = {"TELEGRAM_BOT_TOKEN_TEST", "TELEGRAM_BOT_TOKEN", "TELEGRAM_STAFF_BOT_TOKEN"},
+                         .used = {false, true, false}, .show = show, .linked = true};
 }
 
 static size_t page_store_made(keycard_ask ask) {

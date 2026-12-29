@@ -10,7 +10,11 @@ static const char STORE_KEY[] = "/ui/vault/secrets/posting/edit/";
 
 static void store_put_entry(core_buf_t *out, const char *name) {
     core_buf_put_str(out, core_str_from_cstr(STORE_KEY));
-    for (size_t place = 0; name[place] != '\0'; place++) core_buf_put_char(out, name[place] == '_' ? '-' : core_ascii_lower(name[place]));
+    for (size_t place = 0; name[place] != '\0'; place++) {
+        char sign = core_ascii_lower(name[place]);
+        if (sign == '_') sign = '-';
+        core_buf_put_char(out, sign);
+    }
 }
 
 static void store_put_way(core_buf_t *out, const keycard_ask *ask, uint32_t way) {
