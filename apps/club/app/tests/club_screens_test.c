@@ -172,6 +172,7 @@ static void t_try_look_keep_undo(ctest_t *test) {
     CHECK(test, does("\"action\":\"undo\",\"kind\":\"block\",\"name\":\"earlier_nights\"", "is again the one in the program (0)."));
     CHECK_EQ_U64(test, standing(), 0);
     CHECK(test, does("\"action\":\"history\",\"kind\":\"block\",\"name\":\"earlier_nights\"", "taken away"));
+    CHECK(test, club_sim_stopped());
     CHECK(test, club_sim_replays_same());
 }
 
@@ -183,6 +184,7 @@ static void t_the_longest_document_goes_all_the_way(ctest_t *test) {
     CHECK(test, does("\"action\":\"show\",\"number\":1", "The next part: the same call with from 30000"));
     CHECK(test, does("\"action\":\"show\",\"number\":1,\"from\":30000", "It is the last one"));
     CHECK_EQ_U64(test, standing(), 1);
+    CHECK(test, club_sim_stopped());
     CHECK(test, club_sim_replays_same());
 }
 
