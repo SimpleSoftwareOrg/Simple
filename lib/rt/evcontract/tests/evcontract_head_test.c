@@ -156,6 +156,16 @@ static void t_time_known_reads_only_the_time(ctest_t *test) {
     CHECK(test, ev_time_known(&head));
 }
 
+static void t_a_system_has_a_number_above_its_place(ctest_t *test) {
+    CHECK(test, ev_system_number(0) == 1u && ev_system_place(1) == 0u);
+    CHECK(test, ev_system_number(UINT16_MAX - 1u) == UINT16_MAX && ev_system_place(UINT16_MAX) == UINT16_MAX - 1u);
+}
+
+static void t_no_system_is_number_0_and_a_place_no_table_has(ctest_t *test) {
+    CHECK(test, ev_system_place(0) == EV_NO_SYSTEM && ev_system_number(EV_NO_SYSTEM) == 0u);
+    CHECK(test, EV_NO_SYSTEM == UINT16_MAX);
+}
+
 CTEST_SUITE("evcontract_head",
     {"the_head_is_32_bytes", t_the_head_is_32_bytes},
     {"the_head_fields_sit_at_their_offsets", t_the_head_fields_sit_at_their_offsets},
@@ -168,4 +178,6 @@ CTEST_SUITE("evcontract_head",
     {"the_kind_scheme_has_its_values", t_the_kind_scheme_has_its_values},
     {"no_kind_is_above_every_kind_of_a_full_catalog", t_no_kind_is_above_every_kind_of_a_full_catalog},
     {"time_is_unknown_only_at_int64_min", t_time_is_unknown_only_at_int64_min},
-    {"time_known_reads_only_the_time", t_time_known_reads_only_the_time})
+    {"time_known_reads_only_the_time", t_time_known_reads_only_the_time},
+    {"a_system_has_a_number_above_its_place", t_a_system_has_a_number_above_its_place},
+    {"no_system_is_number_0_and_a_place_no_table_has", t_no_system_is_number_0_and_a_place_no_table_has})

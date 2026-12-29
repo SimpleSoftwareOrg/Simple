@@ -158,7 +158,7 @@ static void t_no_base_or_http_base_sends_no_images(ctest_t *test) {
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 1);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 0);
-    CHECK(test, set_image_base("http://media.club.example/events/"));
+    CHECK(test, d1_parse_bench_open() && set_image_base("http://media.club.example/events/"));
     CHECK(test, pull_content(fx_text(doc), false, &result));
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 1);

@@ -80,7 +80,7 @@ static bool bankbook_from_decimal(core_str_t text, uint8_t *out) {
     }
     memset(out, 0, BOOKS_REF_BYTES);
     for (size_t place = 0; place < BANKBOOK_DECIMAL_BYTES; place++) {
-        out[place] = (uint8_t)(value >> (BANKBOOK_BITS_PER_BYTE * place));
+        out[place] = (value >> (BANKBOOK_BITS_PER_BYTE * place)) & UINT8_MAX;
     }
     return true;
 }

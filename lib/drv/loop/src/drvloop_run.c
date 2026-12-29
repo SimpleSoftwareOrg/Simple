@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/loop/src/drvloop_internal.h"
 
@@ -14,10 +15,8 @@ static bool any_busy(const drvloop *loop) {
 
 static uint32_t time_away(const drvloop *loop, uint8_t index, int64_t now) {
     uint64_t left = loop->turn_ended_ms[index];
-    uint64_t away;
     if (left == 0 || now <= 0 || (uint64_t)now <= left) return 0;
-    away = (uint64_t)now - left;
-    return away > UINT32_MAX ? UINT32_MAX : (uint32_t)away;
+    return core_at_most_u32((uint64_t)now - left, UINT32_MAX);
 }
 
 typedef struct watch_collect {

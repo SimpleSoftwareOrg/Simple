@@ -26,7 +26,7 @@ static bool answer_buffers(reply_work *work) {
 }
 
 bool reply_send_answer(reply_work *work, core_str_t answer) {
-    uint32_t total = answer.len <= REPLY_ANSWER_BYTES ? (uint32_t)answer.len : 0u;
+    uint32_t total = answer.len <= REPLY_ANSWER_BYTES ? answer.len & UINT32_MAX : 0u;
     uint32_t offset = 0;
     do {
         uint32_t bytes = total - offset < REPLY_PART_BYTES ? total - offset : REPLY_PART_BYTES;

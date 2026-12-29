@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/shared/money_sales_shared/src/money_sales_shared_part.h"
 
@@ -64,7 +65,7 @@ static uint32_t hour_of(const money_sales_shared_kept *kept) {
     int64_t hour;
     if (kept->complete_utc <= start) return 0;
     hour = (kept->complete_utc - start) / SECONDS_PER_HOUR;
-    return hour > LAST_HOUR ? LAST_HOUR : (uint32_t)hour;
+    return core_at_most_u32((uint64_t)hour, LAST_HOUR);
 }
 
 static void tally_split(money_sales_shared_split *split, const money_sales_shared_kept *kept, int64_t direction) {

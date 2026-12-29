@@ -71,5 +71,5 @@ uint32_t resv_free_entry_at(const resv_book *book) {
 
 void resv_change_owner(uint8_t *owner, uint32_t change) {
     memset(owner, 0, RESV_ID_BYTES);
-    for (size_t index = 0; index < 4; index++) owner[index] = (uint8_t)(change >> (8u * index));
+    for (size_t index = 0; index < 4; index++) owner[index] = (change >> (8u * index)) & UINT8_MAX;
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
 static const char *const op_keys[RECEIPTS_OP_KEYS] = {
@@ -135,7 +136,7 @@ static uint32_t carried_commands(const receipts_run *run) {
     if (run->operation == ICASH_OP_OPEN) ids = done->put;
     total = (uint64_t)done->put + ids / ICASH_LISTED_IDS;
     if (run->operation == ICASH_OP_COMPLETED && run->arg.mark_utc > 0) total++;
-    return total > UINT32_MAX ? UINT32_MAX : (uint32_t)total;
+    return core_at_most_u32(total, UINT32_MAX);
 }
 
 static void listing_open(receipts_run *run) {
