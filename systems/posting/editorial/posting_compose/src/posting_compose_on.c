@@ -191,7 +191,7 @@ static named_nights_ask names_ask_of(const posting_compose_run *run) {
 static core_str_t ask_about_days(const posting_compose_run *run, const posting_compose_input *input, posting_view_buf *words) {
     const named_nights_ask ask = names_ask_of(run);
     const size_t start = words->used;
-    if (!named_nights_put_days(words, &ask, input->names, input->text)) return (core_str_t){0};
+    named_nights_put_days(words, &ask, input->names, input->text);
     return (core_str_t){words->data + start, words->used - start};
 }
 

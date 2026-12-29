@@ -2,6 +2,13 @@
 
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
+enum {
+    TEXT_DATES_LEAP_YEAR = 2000,
+    TEXT_DATES_LEAP_MONTH = 2,
+    TEXT_DATES_LEAP_DAY = 29,
+    TEXT_DATES_LEAP_YEARS_APART_MOST = 8
+};
+
 typedef struct text_dates_near {
     int32_t near_day;
     int32_t best_day;
@@ -67,7 +74,7 @@ static void text_dates_near_try(int32_t year, text_dates_near *near) {
 }
 
 int32_t text_dates_nearest(text_dates_ctx *ctx, uint32_t month, uint32_t day) {
-    if (!text_dates_day_fits(2000, month, day)) {
+    if (!text_dates_day_fits(TEXT_DATES_LEAP_YEAR, month, day)) {
         return -1;
     }
     text_dates_near near = {
@@ -77,7 +84,7 @@ int32_t text_dates_nearest(text_dates_ctx *ctx, uint32_t month, uint32_t day) {
         .month = month,
         .day = day,
     };
-    int32_t span = (month == 2u && day == 29u) ? 8 : 1;
+    int32_t span = (month == TEXT_DATES_LEAP_MONTH && day == TEXT_DATES_LEAP_DAY) ? TEXT_DATES_LEAP_YEARS_APART_MOST : 1;
     for (int32_t delta = -span; delta <= span; delta++) {
         text_dates_near_try(ctx->near_year + delta, &near);
     }

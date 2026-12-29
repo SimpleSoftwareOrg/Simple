@@ -17,6 +17,7 @@ c_library(
         "text_dates.h",
     ],
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [

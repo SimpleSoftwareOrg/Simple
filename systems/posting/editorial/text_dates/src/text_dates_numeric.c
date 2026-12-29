@@ -1,8 +1,8 @@
 #include "systems/posting/editorial/text_dates/src/text_dates_internal.h"
 
 static bool text_dates_numeric_year_value(text_dates_ctx *ctx, size_t after, uint32_t *year, size_t *end) {
-    text_dates_scan scan = text_dates_read_digits(ctx, after, 4u);
-    if (scan.count != 2u && scan.count != 4u) {
+    text_dates_scan scan = text_dates_read_digits(ctx, after, TEXT_DATES_YEAR_DIGITS);
+    if (scan.count != TEXT_DATES_SHORT_YEAR_DIGITS && scan.count != TEXT_DATES_YEAR_DIGITS) {
         return false;
     }
     if (text_dates_is_digit(text_dates_byte(ctx, scan.end))) {
@@ -36,17 +36,17 @@ static bool text_dates_numeric_year(text_dates_ctx *ctx, text_dates_piece *piece
     }
     piece->year = year;
     piece->has_year = 1u;
-    piece->is_short_year = year_end - after == 2u ? 1u : 0u;
+    piece->is_short_year = year_end - after == TEXT_DATES_SHORT_YEAR_DIGITS ? 1u : 0u;
     *end = year_end;
     return true;
 }
 
 static bool text_dates_numeric_core(text_dates_ctx *ctx, size_t pos, text_dates_piece *piece, size_t *end) {
-    text_dates_scan day = text_dates_read_digits(ctx, pos, 2u);
+    text_dates_scan day = text_dates_read_digits(ctx, pos, TEXT_DATES_DAY_DIGITS);
     if (!text_dates_num_ok(ctx, &day, 1u, TEXT_DATES_DAY_MAX)) return false;
     uint8_t sep = text_dates_byte(ctx, day.end);
     if (sep != '.' && sep != '/') return false;
-    text_dates_scan month = text_dates_read_digits(ctx, day.end + 1u, 2u);
+    text_dates_scan month = text_dates_read_digits(ctx, day.end + 1u, TEXT_DATES_MONTH_DIGITS);
     if (!text_dates_num_ok(ctx, &month, 1u, TEXT_DATES_MONTH_MAX)) {
         return false;
     }
@@ -59,7 +59,7 @@ static bool text_dates_numeric_core(text_dates_ctx *ctx, size_t pos, text_dates_
     piece->has_slash = sep == '/' ? 1u : 0u;
     *end = month.end;
     if (!text_dates_numeric_year(ctx, piece, sep, end)) return false;
-    return sep == '.' || piece->has_year != 0u || month.count == 2u;
+    return sep == '.' || piece->has_year != 0u || month.count == TEXT_DATES_MONTH_DIGITS;
 }
 
 static bool text_dates_numeric_right_ok(text_dates_ctx *ctx, const text_dates_piece *piece, size_t end) {

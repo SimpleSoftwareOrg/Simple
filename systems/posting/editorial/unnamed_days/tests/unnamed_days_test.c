@@ -27,7 +27,7 @@ static const char *unnamed_test_said(const char *text, uint32_t count) {
     const unnamed_days_ask ask = {.week = &unnamed_test_week, .event_ids = unnamed_test_ids[0], .count = count, .text = core_str_from_cstr(text),
                                   .start_utc = unnamed_test_utc(12, 21, 18), .now_utc = unnamed_test_utc(12, 20, 12), .lead = ""};
     memset(unnamed_test_room, 0, sizeof unnamed_test_room);
-    if (!unnamed_days_put(&words, &ask) && words.used != 0u) return "words without an answer";
+    unnamed_days_put(&words, &ask);
     return unnamed_test_room;
 }
 

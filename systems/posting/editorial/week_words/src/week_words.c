@@ -91,7 +91,7 @@ static void week_ask_days(posting_view_buf *buf, const week_watch_state *week, c
     const post_nights_row *row = post_nights_find(&week->names, ask->post_id);
     const unnamed_days_ask days = {.week = week, .event_ids = row == NULL ? NULL : row->event_ids[0], .count = row == NULL ? 0u : row->count,
                                    .text = ask->text, .start_utc = ask->start_utc, .now_utc = ask->now_utc, .lead = " "};
-    (void)unnamed_days_put(buf, &days);
+    unnamed_days_put(buf, &days);
 }
 
 static void week_put_days(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {

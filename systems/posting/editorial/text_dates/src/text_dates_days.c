@@ -1,5 +1,53 @@
 #include "systems/posting/editorial/text_dates/src/text_dates_internal.h"
 
+enum {
+    TEXT_DATES_DECIMAL = 10,
+    TEXT_DATES_CENTURY = 2000,
+    TEXT_DATES_TEEN_FIRST = 11,
+    TEXT_DATES_ENGLISH_TEEN_LAST = 13,
+    TEXT_DATES_BULGARIAN_TEEN_LAST = 19
+};
+
+typedef enum text_dates_ending {
+    TEXT_DATES_ENDING_NONE = 0,
+    TEXT_DATES_ENDING_FIRST = 1,
+    TEXT_DATES_ENDING_SECOND = 2,
+    TEXT_DATES_ENDING_THIRD = 3,
+    TEXT_DATES_ENDING_SEVENTH = 4
+} text_dates_ending;
+
+typedef struct text_dates_ending_row {
+    const char *text;
+    text_dates_ending ending;
+    uint8_t reserved[4];
+} text_dates_ending_row;
+
+static const text_dates_ending_row TEXT_DATES_ENGLISH_ENDINGS[] = {
+    {.text = "st", .ending = TEXT_DATES_ENDING_FIRST},
+    {.text = "nd", .ending = TEXT_DATES_ENDING_SECOND},
+    {.text = "rd", .ending = TEXT_DATES_ENDING_THIRD},
+    {.text = "th", .ending = TEXT_DATES_ENDING_SEVENTH},
+    {.text = NULL}
+};
+
+static const text_dates_ending_row TEXT_DATES_BULGARIAN_ENDINGS[] = {
+    {.text = "\xD0\xB2\xD0\xB8", .ending = TEXT_DATES_ENDING_FIRST},
+    {.text = "\xD1\x80\xD0\xB8", .ending = TEXT_DATES_ENDING_SECOND},
+    {.text = "\xD1\x82\xD0\xB8", .ending = TEXT_DATES_ENDING_THIRD},
+    {.text = "\xD0\xBC\xD0\xB8", .ending = TEXT_DATES_ENDING_SEVENTH},
+    {.text = NULL}
+};
+
+static const text_dates_ending TEXT_DATES_ENGLISH_BY_DIGIT[TEXT_DATES_DECIMAL] = {
+    TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_FIRST, TEXT_DATES_ENDING_SECOND, TEXT_DATES_ENDING_THIRD, TEXT_DATES_ENDING_SEVENTH,
+    TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_SEVENTH
+};
+
+static const text_dates_ending TEXT_DATES_BULGARIAN_BY_DIGIT[TEXT_DATES_DECIMAL] = {
+    TEXT_DATES_ENDING_THIRD, TEXT_DATES_ENDING_FIRST, TEXT_DATES_ENDING_SECOND, TEXT_DATES_ENDING_THIRD, TEXT_DATES_ENDING_THIRD,
+    TEXT_DATES_ENDING_THIRD, TEXT_DATES_ENDING_THIRD, TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_SEVENTH, TEXT_DATES_ENDING_THIRD
+};
+
 text_dates_scan text_dates_read_digits(text_dates_ctx *ctx, size_t pos, uint32_t limit) {
     text_dates_scan scan = {.end = pos};
     while (scan.count < limit) {
@@ -7,8 +55,8 @@ text_dates_scan text_dates_read_digits(text_dates_ctx *ctx, size_t pos, uint32_t
         if (!text_dates_is_digit(byte)) {
             break;
         }
-        uint32_t digit = (uint32_t)byte - 0x30u;
-        scan.value = scan.value * 10u + digit;
+        uint32_t digit = (uint32_t)byte - '0';
+        scan.value = scan.value * TEXT_DATES_DECIMAL + digit;
         scan.count += 1u;
         scan.end += 1u;
     }
@@ -25,86 +73,41 @@ bool text_dates_num_ok(text_dates_ctx *ctx, const text_dates_scan *scan, uint32_
     return scan->value >= low && scan->value <= high;
 }
 
-static bool text_dates_ascii_suffix_ok(uint32_t day, uint32_t kind) {
-    uint32_t rest = day % 100u;
-    if (rest >= 11u && rest <= 13u) {
-        return kind == 4u;
-    }
-    rest = day % 10u;
-    if (rest == 1u) {
-        return kind == 1u;
-    }
-    if (rest == 2u) {
-        return kind == 2u;
-    }
-    if (rest == 3u) {
-        return kind == 3u;
-    }
-    return kind == 4u;
+static bool text_dates_english_ending_ok(uint32_t day, text_dates_ending ending) {
+    if (day >= TEXT_DATES_TEEN_FIRST && day <= TEXT_DATES_ENGLISH_TEEN_LAST) return ending == TEXT_DATES_ENDING_SEVENTH;
+    return ending == TEXT_DATES_ENGLISH_BY_DIGIT[day % TEXT_DATES_DECIMAL];
 }
 
-static bool text_dates_bg_suffix_ok(uint32_t day, uint32_t kind) {
-    const uint32_t rest = day % 10u;
-    if (day >= 11u && day <= 19u) return kind == 3u;
-    if (rest == 1u) return kind == 1u;
-    if (rest == 2u) return kind == 2u;
-    if (rest == 7u || rest == 8u) return kind == 3u || kind == 4u;
-    return kind == 3u;
+static bool text_dates_bulgarian_ending_ok(uint32_t day, text_dates_ending ending) {
+    if (day >= TEXT_DATES_TEEN_FIRST && day <= TEXT_DATES_BULGARIAN_TEEN_LAST) return ending == TEXT_DATES_ENDING_THIRD;
+    const text_dates_ending right = TEXT_DATES_BULGARIAN_BY_DIGIT[day % TEXT_DATES_DECIMAL];
+    return ending == right || (right == TEXT_DATES_ENDING_SEVENTH && ending == TEXT_DATES_ENDING_THIRD);
 }
 
-static uint32_t text_dates_ascii_ordinal(text_dates_ctx *ctx, size_t pos, size_t *end) {
-    static const char *const suffixes[] = {"st", "nd", "rd", "th"};
-    for (uint32_t idx = 0u; idx < 4u; idx++) {
-        size_t suffix_end = 0u;
-        if (text_dates_match_word(ctx, pos, suffixes[idx], &suffix_end)) {
-            *end = suffix_end;
-            return idx + 1u;
-        }
-    }
-    return 0u;
-}
-
-static uint32_t text_dates_bg_ordinal(text_dates_ctx *ctx, size_t pos, size_t *end) {
-    static const char *const suffixes[] = {
-        "\xD0\xB2\xD0\xB8",
-        "\xD1\x80\xD0\xB8",
-        "\xD1\x82\xD0\xB8",
-        "\xD0\xBC\xD0\xB8",
-    };
-    size_t cursor = pos;
-    if (text_dates_byte(ctx, cursor) == '-') {
-        cursor += 1u;
-    }
-    for (uint32_t idx = 0u; idx < 4u; idx++) {
-        size_t suffix_end = 0u;
-        if (text_dates_match_word(ctx, cursor, suffixes[idx], &suffix_end)) {
-            *end = suffix_end;
-            return idx + 1u;
-        }
-    }
-    return 0u;
+static text_dates_ending text_dates_read_ending(text_dates_ctx *ctx, size_t pos, const text_dates_ending_row *row, size_t *end) {
+    while (row->text != NULL && !text_dates_match_word(ctx, pos, row->text, end)) row += 1;
+    return row->ending;
 }
 
 static size_t text_dates_day_ordinal(text_dates_ctx *ctx, size_t token_end, uint32_t day_value) {
     uint8_t next = text_dates_byte(ctx, token_end);
-    size_t suffix_end = 0u;
+    size_t ending_end = 0u;
     if (text_dates_is_ascii_alpha(next)) {
-        uint32_t kind = text_dates_ascii_ordinal(ctx, token_end, &suffix_end);
-        if (kind == 0u) return token_end;
-        if (!text_dates_ascii_suffix_ok(day_value, kind)) return 0u;
-        return suffix_end;
+        text_dates_ending ending = text_dates_read_ending(ctx, token_end, TEXT_DATES_ENGLISH_ENDINGS, &ending_end);
+        if (ending == TEXT_DATES_ENDING_NONE) return token_end;
+        return text_dates_english_ending_ok(day_value, ending) ? ending_end : 0u;
     }
-    if (next == '-' || next == 0xD0u || next == 0xD1u) {
-        uint32_t kind = text_dates_bg_ordinal(ctx, token_end, &suffix_end);
-        if (kind == 0u) return token_end;
-        if (!text_dates_bg_suffix_ok(day_value, kind)) return 0u;
-        return suffix_end;
+    if (next == '-' || text_dates_is_cyrillic_lead(next)) {
+        size_t start = next == '-' ? token_end + 1u : token_end;
+        text_dates_ending ending = text_dates_read_ending(ctx, start, TEXT_DATES_BULGARIAN_ENDINGS, &ending_end);
+        if (ending == TEXT_DATES_ENDING_NONE) return token_end;
+        return text_dates_bulgarian_ending_ok(day_value, ending) ? ending_end : 0u;
     }
     return token_end;
 }
 
 size_t text_dates_parse_day_token(text_dates_ctx *ctx, size_t pos, uint32_t *day) {
-    text_dates_scan scan = text_dates_read_digits(ctx, pos, 2u);
+    text_dates_scan scan = text_dates_read_digits(ctx, pos, TEXT_DATES_DAY_DIGITS);
     if (!text_dates_num_ok(ctx, &scan, 1u, TEXT_DATES_DAY_MAX)) {
         return 0u;
     }
@@ -117,13 +120,11 @@ size_t text_dates_parse_day_token(text_dates_ctx *ctx, size_t pos, uint32_t *day
 }
 
 bool text_dates_year_accept(const text_dates_scan *scan, uint32_t *year) {
-    if (scan->count != 2u && scan->count != 4u) {
-        return false;
-    }
-    if (scan->count == 2u) {
-        *year = 2000u + scan->value;
+    if (scan->count == TEXT_DATES_SHORT_YEAR_DIGITS) {
+        *year = TEXT_DATES_CENTURY + scan->value;
         return true;
     }
+    if (scan->count != TEXT_DATES_YEAR_DIGITS) return false;
     if (scan->value < (uint32_t)TEXT_DATES_YEAR_MIN || scan->value > (uint32_t)TEXT_DATES_YEAR_MAX) {
         return false;
     }
@@ -132,14 +133,14 @@ bool text_dates_year_accept(const text_dates_scan *scan, uint32_t *year) {
 }
 
 static text_dates_year_status text_dates_year_digits(const text_dates_scan *scan, uint32_t *year) {
-    if (scan->count != 4u) return TEXT_DATES_YEAR_NONE;
+    if (scan->count != TEXT_DATES_YEAR_DIGITS) return TEXT_DATES_YEAR_NONE;
     if (!text_dates_year_accept(scan, year)) return TEXT_DATES_YEAR_BAD;
     return TEXT_DATES_YEAR_OK;
 }
 
 text_dates_year_status text_dates_parse_year(text_dates_ctx *ctx, size_t pos, uint32_t *year, size_t *end) {
     if (!text_dates_is_digit(text_dates_byte(ctx, pos))) return TEXT_DATES_YEAR_NONE;
-    text_dates_scan scan = text_dates_read_digits(ctx, pos, 4u);
+    text_dates_scan scan = text_dates_read_digits(ctx, pos, TEXT_DATES_YEAR_DIGITS);
     if (text_dates_is_digit(text_dates_byte(ctx, scan.end))) return TEXT_DATES_YEAR_BAD;
     uint32_t value = 0u;
     text_dates_year_status status = text_dates_year_digits(&scan, &value);

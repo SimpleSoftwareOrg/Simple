@@ -98,14 +98,13 @@ static void unnamed_put_question(posting_view_buf *words, const unnamed_days_fou
     posting_view_buf_cstr(words, found->count == 1u ? UNNAMED_DAY_ASKS : UNNAMED_DAYS_ASK);
 }
 
-bool unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask) {
+void unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask) {
     unnamed_days_found found;
-    if (ask->week == NULL || ask->text.len == 0 || ask->start_utc <= 0) return false;
+    if (ask->week == NULL || ask->text.len == 0 || ask->start_utc <= 0) return;
     unnamed_find(ask, &found);
-    if (found.count == 0 && !found.is_cut) return false;
+    if (found.count == 0 && !found.is_cut) return;
     posting_view_buf_cstr(words, ask->lead);
     if (found.count > 0) unnamed_put_question(words, &found);
     if (found.count > 0 && found.is_cut) posting_view_buf_cstr(words, " ");
     if (found.is_cut) posting_view_buf_cstr(words, UNNAMED_DAYS_CUT);
-    return true;
 }

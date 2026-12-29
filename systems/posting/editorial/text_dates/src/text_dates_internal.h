@@ -18,6 +18,13 @@ enum {
     TEXT_DATES_YEAR_LETTER = 0x0433
 };
 
+enum {
+    TEXT_DATES_DAY_DIGITS = 2,
+    TEXT_DATES_MONTH_DIGITS = 2,
+    TEXT_DATES_SHORT_YEAR_DIGITS = 2,
+    TEXT_DATES_YEAR_DIGITS = 4
+};
+
 enum { TEXT_DATES_PHONE_MOST = 16, TEXT_DATES_MARKS_OUT_OF = 10 };
 
 typedef enum text_dates_month_kind {
@@ -112,7 +119,7 @@ __attribute__((warn_unused_result)) uint8_t text_dates_u8(uint32_t value);
 __attribute__((warn_unused_result)) bool text_dates_is_digit(uint8_t byte);
 __attribute__((warn_unused_result)) bool text_dates_is_ascii_alpha(uint8_t byte);
 __attribute__((warn_unused_result)) bool text_dates_point_is_digit(uint32_t point);
-__attribute__((warn_unused_result)) bool text_dates_point_is_ascii_alpha(uint32_t point);
+__attribute__((warn_unused_result)) bool text_dates_is_cyrillic_lead(uint8_t byte);
 __attribute__((warn_unused_result)) bool text_dates_can_start_month(uint8_t byte);
 __attribute__((warn_unused_result)) size_t text_dates_skip_space(text_dates_ctx *ctx, size_t pos);
 __attribute__((warn_unused_result)) bool text_dates_decode(text_dates_ctx *ctx, size_t pos, uint32_t *point, size_t *width);

@@ -2,6 +2,37 @@
 
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
+
+enum {
+    TEXT_DATES_LEAD_PAYLOAD = 0x7F,
+    TEXT_DATES_CASE_STEP = 0x20,
+    TEXT_DATES_CYRILLIC_LEAD_FIRST = 0xD0,
+    TEXT_DATES_CYRILLIC_LEAD_LAST = 0xD1,
+    TEXT_DATES_CYRILLIC_CAPITAL_FIRST = 0x0410,
+    TEXT_DATES_CYRILLIC_CAPITAL_LAST = 0x042F,
+    TEXT_DATES_CYRILLIC_CAPITAL_IO = 0x0401,
+    TEXT_DATES_CYRILLIC_SMALL_IO = 0x0451,
+    TEXT_DATES_CAPITAL_A_UMLAUT = 0x00C4,
+    TEXT_DATES_ACCENTED_LATIN_FIRST = 0x00C0,
+    TEXT_DATES_ACCENTED_LATIN_LAST = 0x024F,
+    TEXT_DATES_MULTIPLICATION_SIGN = 0x00D7,
+    TEXT_DATES_DIVISION_SIGN = 0x00F7,
+    TEXT_DATES_GREEK_FIRST = 0x0370,
+    TEXT_DATES_CYRILLIC_LAST = 0x052F,
+    TEXT_DATES_DASH_FIRST = 0x2010,
+    TEXT_DATES_DASH_LAST = 0x2015,
+    TEXT_DATES_MINUS_SIGN = 0x2212
+};
+
+enum {
+    TEXT_DATES_LONG_DASH_LEAD = 0xE2,
+    TEXT_DATES_LONG_DASH_SECOND = 0x80,
+    TEXT_DATES_EN_DASH_END = 0x93,
+    TEXT_DATES_EM_DASH_END = 0x94,
+    TEXT_DATES_LONG_DASH_BYTES = 3
+};
+
 uint8_t text_dates_byte(text_dates_ctx *ctx, size_t pos) {
     uint8_t byte = 0;
     if (pos >= ctx->text.len) {
@@ -14,7 +45,7 @@ uint8_t text_dates_byte(text_dates_ctx *ctx, size_t pos) {
 
 uint8_t text_dates_u8(uint32_t value) {
     uint8_t byte = 0;
-    if (value > 0xFFu) {
+    if (value > UINT8_MAX) {
         return 0;
     }
     memcpy(&byte, &value, 1u);
@@ -33,13 +64,12 @@ bool text_dates_point_is_digit(uint32_t point) {
     return point >= (uint32_t)'0' && point <= (uint32_t)'9';
 }
 
-bool text_dates_point_is_ascii_alpha(uint32_t point) {
-    return (point >= (uint32_t)'A' && point <= (uint32_t)'Z') ||
-           (point >= (uint32_t)'a' && point <= (uint32_t)'z');
+bool text_dates_is_cyrillic_lead(uint8_t byte) {
+    return byte == TEXT_DATES_CYRILLIC_LEAD_FIRST || byte == TEXT_DATES_CYRILLIC_LEAD_LAST;
 }
 
 bool text_dates_can_start_month(uint8_t byte) {
-    return text_dates_is_ascii_alpha(byte) || byte == 0xD0u || byte == 0xD1u;
+    return text_dates_is_ascii_alpha(byte) || text_dates_is_cyrillic_lead(byte);
 }
 
 size_t text_dates_skip_space(text_dates_ctx *ctx, size_t pos) {
@@ -53,83 +83,23 @@ size_t text_dates_skip_space(text_dates_ctx *ctx, size_t pos) {
     return pos;
 }
 
-static uint8_t text_dates_raw_byte(core_str_t text, size_t pos) {
-    uint8_t byte = 0;
-    if (pos < text.len) {
-        memcpy(&byte, text.ptr + pos, 1u);
-    }
-    return byte;
-}
-
-static bool text_dates_cont(uint8_t byte) {
-    return (byte & 0xC0u) == 0x80u;
-}
-
-static bool text_dates_decode_two(core_str_t text, size_t pos, uint32_t *point, size_t *width) {
-    if (text.len - pos < 2u) {
-        return false;
-    }
-    uint8_t first = text_dates_raw_byte(text, pos);
-    uint8_t second = text_dates_raw_byte(text, pos + 1u);
-    if (!text_dates_cont(second)) {
-        return false;
-    }
-    *point = ((uint32_t)(first & 0x1Fu) << 6) | (uint32_t)(second & 0x3Fu);
-    *width = 2u;
-    return true;
-}
-
-static bool text_dates_decode_three(core_str_t text, size_t pos, uint32_t *point, size_t *width) {
-    if (text.len - pos < 3u) {
-        return false;
-    }
-    uint8_t first = text_dates_raw_byte(text, pos);
-    uint8_t second = text_dates_raw_byte(text, pos + 1u);
-    uint8_t third = text_dates_raw_byte(text, pos + 2u);
-    if (!text_dates_cont(second) || !text_dates_cont(third)) {
-        return false;
-    }
-    if ((first == 0xE0u && second < 0xA0u) || (first == 0xEDu && second > 0x9Fu)) {
-        return false;
-    }
-    *point = ((uint32_t)(first & 0x0Fu) << 12) | ((uint32_t)(second & 0x3Fu) << 6) |
-             (uint32_t)(third & 0x3Fu);
-    *width = 3u;
-    return true;
-}
-
-static bool text_dates_decode_four(core_str_t text, size_t pos, uint32_t *point, size_t *width) {
-    if (text.len - pos < 4u) {
-        return false;
-    }
-    uint8_t first = text_dates_raw_byte(text, pos);
-    uint8_t second = text_dates_raw_byte(text, pos + 1u);
-    uint8_t third = text_dates_raw_byte(text, pos + 2u);
-    uint8_t fourth = text_dates_raw_byte(text, pos + 3u);
-    if (!text_dates_cont(second) || !text_dates_cont(third) || !text_dates_cont(fourth)) {
-        return false;
-    }
-    if ((first == 0xF0u && second < 0x90u) || (first == 0xF4u && second > 0x8Fu)) {
-        return false;
-    }
-    *point = ((uint32_t)(first & 0x07u) << 18) | ((uint32_t)(second & 0x3Fu) << 12) |
-             ((uint32_t)(third & 0x3Fu) << 6) | (uint32_t)(fourth & 0x3Fu);
-    *width = 4u;
-    return true;
-}
-
 bool text_dates_decode_raw(core_str_t text, size_t pos, uint32_t *point, size_t *width) {
     if (pos >= text.len) return false;
-    uint8_t first = text_dates_raw_byte(text, pos);
-    if (first < 0x80u) {
-        *point = first;
+    const unsigned char *bytes = (const unsigned char *)text.ptr + pos;
+    if (bytes[0] < UTF8_ONE_BYTE_LIMIT) {
+        *point = bytes[0];
         *width = 1u;
         return true;
     }
-    if (first >= 0xC2u && first <= 0xDFu) return text_dates_decode_two(text, pos, point, width);
-    if (first >= 0xE0u && first <= 0xEFu) return text_dates_decode_three(text, pos, point, width);
-    if (first >= 0xF0u && first <= 0xF4u) return text_dates_decode_four(text, pos, point, width);
-    return false;
+    const size_t length = json_utf8_seq_len(bytes, text.len - pos);
+    if (length == 0u) return false;
+    uint32_t value = bytes[0] & ((uint32_t)TEXT_DATES_LEAD_PAYLOAD >> length);
+    for (size_t idx = 1u; idx < length; idx++) {
+        value = (value << UTF8_CONTINUATION_BITS) | (bytes[idx] & (uint32_t)UTF8_CONTINUATION_MASK);
+    }
+    *point = value;
+    *width = length;
+    return true;
 }
 
 bool text_dates_decode(text_dates_ctx *ctx, size_t pos, uint32_t *point, size_t *width) {
@@ -145,30 +115,24 @@ bool text_dates_decode(text_dates_ctx *ctx, size_t pos, uint32_t *point, size_t 
 }
 
 uint32_t text_dates_fold_point(uint32_t point) {
-    if (point >= 'A' && point <= 'Z') {
-        return point + 0x20u;
-    }
-    if (point >= 0x0410u && point <= 0x042Fu) {
-        return point + 0x20u;
-    }
-    if (point == 0x0401u) {
-        return 0x0451u;
-    }
-    if (point == 0x00C4u) return 0x00E4u;
-    return point;
+    if (point >= 'A' && point <= 'Z') return point + TEXT_DATES_CASE_STEP;
+    if (point >= TEXT_DATES_CYRILLIC_CAPITAL_FIRST && point <= TEXT_DATES_CYRILLIC_CAPITAL_LAST) return point + TEXT_DATES_CASE_STEP;
+    if (point == TEXT_DATES_CYRILLIC_CAPITAL_IO) return TEXT_DATES_CYRILLIC_SMALL_IO;
+    return point == TEXT_DATES_CAPITAL_A_UMLAUT ? point + TEXT_DATES_CASE_STEP : point;
 }
 
 bool text_dates_is_letter_point(uint32_t point) {
     if ((point >= 'A' && point <= 'Z') || (point >= 'a' && point <= 'z')) {
         return true;
     }
-    if (point >= 0x00C0u && point <= 0x024Fu) {
-        return point != 0x00D7u && point != 0x00F7u;
+    if (point >= TEXT_DATES_ACCENTED_LATIN_FIRST && point <= TEXT_DATES_ACCENTED_LATIN_LAST) {
+        return point != TEXT_DATES_MULTIPLICATION_SIGN && point != TEXT_DATES_DIVISION_SIGN;
     }
-    if (point >= 0x0370u && point <= 0x052Fu) {
-        return true;
-    }
-    return false;
+    return point >= TEXT_DATES_GREEK_FIRST && point <= TEXT_DATES_CYRILLIC_LAST;
+}
+
+static bool text_dates_is_word_point(uint32_t point) {
+    return text_dates_is_letter_point(point) || text_dates_point_is_digit(point);
 }
 
 bool text_dates_is_currency_point(uint32_t point) {
@@ -188,66 +152,36 @@ bool text_dates_is_currency_point(uint32_t point) {
     return false;
 }
 
-static bool text_dates_prev_point(text_dates_ctx *ctx, size_t pos, uint32_t *point, size_t *width) {
-    for (size_t back = 1u; back <= 4u && back <= pos; back++) {
-        size_t found = 0u;
-        if (text_dates_decode_raw(ctx->text, pos - back, point, &found) && found == back) {
-            *width = back;
-            return true;
-        }
+static bool text_dates_prev_point(core_str_t text, size_t pos, uint32_t *point, size_t *width) {
+    for (size_t back = 1u; back <= UTF8_MAX_LENGTH && back <= pos; back++) {
+        if (text_dates_decode_raw(text, pos - back, point, width) && *width == back) return true;
     }
-    if (pos == 0u) {
-        return false;
-    }
-    *point = text_dates_raw_byte(ctx->text, pos - 1u);
     *width = 1u;
     return false;
 }
 
 static bool text_dates_left_punct(uint32_t point) {
-    if (point >= 0x2010u && point <= 0x2015u) return true;
-    if (point == 0x2212u || point == 0x0024u) return true;
+    if (point >= TEXT_DATES_DASH_FIRST && point <= TEXT_DATES_DASH_LAST) return true;
+    if (point == TEXT_DATES_MINUS_SIGN) return true;
     return point == '.' || point == '/' || point == ':' || point == '-' || point == '+';
-}
-
-static bool text_dates_left_forbidden(uint32_t point, bool valid) {
-    if (!valid) {
-        if (point < 0x80u && text_dates_left_punct(point)) return true;
-        return false;
-    }
-    if (text_dates_is_letter_point(point) || text_dates_is_currency_point(point)) return true;
-    return text_dates_left_punct(point);
 }
 
 size_t text_dates_joint(text_dates_ctx *ctx, size_t pos) {
     uint8_t byte = text_dates_byte(ctx, pos);
     if (byte == '-' || byte == '/') return pos + 1u;
-    if (byte != 0xE2u || text_dates_byte(ctx, pos + 1u) != 0x80u) return 0u;
-    uint8_t third = text_dates_byte(ctx, pos + 2u);
-    return third == 0x93u || third == 0x94u ? pos + 3u : 0u;
+    if (byte != TEXT_DATES_LONG_DASH_LEAD || text_dates_byte(ctx, pos + 1u) != TEXT_DATES_LONG_DASH_SECOND) return 0u;
+    const size_t end = pos + TEXT_DATES_LONG_DASH_BYTES;
+    const uint8_t last = text_dates_byte(ctx, end - 1u);
+    return last == TEXT_DATES_EN_DASH_END || last == TEXT_DATES_EM_DASH_END ? end : 0u;
 }
 
 bool text_dates_left_ok(text_dates_ctx *ctx, size_t pos) {
     if (pos == 0u || pos == ctx->joined_at) return true;
     uint32_t point = 0u;
     size_t width = 0u;
-    bool valid = text_dates_prev_point(ctx, pos, &point, &width);
+    bool valid = text_dates_prev_point(ctx->text, pos, &point, &width);
     ctx->out->looks += (uint64_t)width;
-    if (!valid) return !text_dates_left_forbidden(point, false);
-    if (width == 1u && point >= (uint32_t)'0' && point <= (uint32_t)'9') return false;
-    return !text_dates_left_forbidden(point, true);
-}
-
-static bool text_dates_right_invalid_forbidden(uint32_t point) {
-    if (point >= 0x80u) return false;
-    return text_dates_point_is_digit(point) || text_dates_point_is_ascii_alpha(point) || point == '/';
-}
-
-static bool text_dates_right_forbidden(uint32_t point, bool valid, size_t width) {
-    if (!valid) return text_dates_right_invalid_forbidden(point);
-    if (text_dates_is_letter_point(point)) return true;
-    if (width == 1u) return text_dates_point_is_digit(point) || point == '/';
-    return false;
+    return !valid || !(text_dates_is_word_point(point) || text_dates_is_currency_point(point) || text_dates_left_punct(point));
 }
 
 bool text_dates_right_ok(text_dates_ctx *ctx, size_t pos) {
@@ -256,11 +190,11 @@ bool text_dates_right_ok(text_dates_ctx *ctx, size_t pos) {
     }
     uint32_t point = 0u;
     size_t width = 0u;
-    bool valid = text_dates_decode_raw(ctx->text, pos, &point, &width);
+    if (!text_dates_decode_raw(ctx->text, pos, &point, &width)) return true;
     ctx->out->looks += (uint64_t)width;
-    if (valid && point == ':') return !text_dates_is_digit(text_dates_byte(ctx, pos + 1u));
-    if (valid && point == '/') return text_dates_date_follows(ctx, pos + 1u);
-    return !text_dates_right_forbidden(point, valid, width);
+    if (point == ':') return !text_dates_is_digit(text_dates_byte(ctx, pos + 1u));
+    if (point == '/') return text_dates_date_follows(ctx, pos + 1u);
+    return !text_dates_is_word_point(point);
 }
 
 bool text_dates_year_right_ok(text_dates_ctx *ctx, size_t pos) {
@@ -295,14 +229,7 @@ static bool text_dates_after_word_ok(text_dates_ctx *ctx, size_t pos) {
     }
     uint32_t point = 0u;
     size_t width = 0u;
-    bool valid = text_dates_decode(ctx, pos, &point, &width);
-    if (!valid) {
-        return true;
-    }
-    if (text_dates_is_letter_point(point)) {
-        return false;
-    }
-    return !(point >= (uint32_t)'0' && point <= (uint32_t)'9');
+    return !text_dates_decode(ctx, pos, &point, &width) || !text_dates_is_word_point(point);
 }
 
 bool text_dates_match_word(text_dates_ctx *ctx, size_t pos, const char *word, size_t *end) {

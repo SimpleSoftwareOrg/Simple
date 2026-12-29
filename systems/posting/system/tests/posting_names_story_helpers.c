@@ -35,7 +35,7 @@ void posting_names_story_no_name(ctest_t *test, const char *name) {
     posting_kit_true(test, strstr(approval_kit_reply(), name) == NULL, __LINE__);
     posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING_ALL, "{}"), __LINE__);
     posting_kit_true(test, strstr(approval_kit_reply(), name) == NULL, __LINE__);
-    (void)approval_kit_tool(test, POSTING_TOOL_WHERE, where_args);
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WHERE, where_args) || strlen(approval_kit_reply()) > 0u, __LINE__);
     posting_kit_true(test, strstr(approval_kit_reply(), name) == NULL, __LINE__);
 }
 
