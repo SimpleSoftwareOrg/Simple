@@ -31,7 +31,7 @@ every	untested	.github/ci/setup.sh
 checks	untested	python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
 checks-tools	itself	.github/ci/tool-tests.sh "$BASE"
 checks	untested	.github/ci/checks-only-test.sh
-checks-tools	reads	.github/ci/select-test.sh
+checks-debt	reads	.github/ci/select-test.sh
 checks-debt	ratchet	echo "debt tools in $((SECONDS - start)) s"
 checks-debt	ratchet	sudo swapon /debt.swap
 checks-debt	ratchet	tools/wave5-check.sh "$BASE" debt

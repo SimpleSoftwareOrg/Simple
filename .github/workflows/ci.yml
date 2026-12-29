@@ -431,6 +431,11 @@ jobs:
       - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
         if: steps.debt.outputs.needed == 'true'
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE" debt
+      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh --here select-test .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
+            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh
 
   checks-git:
     needs: plan
@@ -503,11 +508,6 @@ jobs:
         if: env.TESTED != 'true'
         run: |
           case "$EVENT" in pull_request | merge_group) .github/ci/tool-tests.sh "$BASE" ;; *) .github/ci/tool-tests.sh all ;; esac
-      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
-        if: env.TESTED != 'true'
-        run: |
-          .github/ci/when.sh --here select-test .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
-            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh
 
   fuzz-plan:
     needs: plan
