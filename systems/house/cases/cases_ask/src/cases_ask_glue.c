@@ -73,12 +73,11 @@ bool cases_ask_emit_access_set(ev_out *out, const cases_access_set *event) {
     return true;
 }
 
-bool cases_ask_emit_viewed(ev_out *out, const cases_viewed *event) {
+void cases_ask_emit_viewed(ev_out *out, const cases_viewed *event) {
     unsigned char *payload = ev_reserve(out, CASES_VIEWED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *cases_ask_emit_person_set(ev_out *out, const cases_person_set *event, uint32_t tail_bytes) {

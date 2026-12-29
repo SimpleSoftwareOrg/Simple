@@ -42,7 +42,7 @@ static void hooks_send_emit_parsed(ev_out *out, const outcall_answered_blobs *ev
         result.exchanged = 0U;
     }
     memcpy(result.done_arg, &parsed->done_arg, sizeof parsed->done_arg);
-    (void)hooks_send_emit_result(out, &result);
+    hooks_send_emit_result(out, &result);
 }
 
 static uint8_t hooks_send_driver_other(uint8_t drv, hooks_send_done_arg *done_arg) {

@@ -46,15 +46,15 @@ typedef struct verify_rb_end_spec {
 
 __attribute__((warn_unused_result)) const verify_state *verify_read_state(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool verify_emit_preview_asked(ev_out *out, const work_preview_asked *event);
-__attribute__((warn_unused_result)) bool verify_emit_preview_ended(ev_out *out, const work_preview_ended *event);
-__attribute__((warn_unused_result)) bool verify_emit_verify_asked(ev_out *out, const work_verify_asked *event);
-__attribute__((warn_unused_result)) bool verify_emit_gate_opened(ev_out *out, const work_gate_opened *event);
-__attribute__((warn_unused_result)) bool verify_emit_gate_refused(ev_out *out, const work_gate_refused *event);
-__attribute__((warn_unused_result)) bool verify_emit_gate_result(ev_out *out, const work_gate_result *event);
-__attribute__((warn_unused_result)) bool verify_emit_readback_started(ev_out *out, const work_readback_started *event);
+void verify_emit_preview_asked(ev_out *out, const work_preview_asked *event);
+void verify_emit_preview_ended(ev_out *out, const work_preview_ended *event);
+void verify_emit_verify_asked(ev_out *out, const work_verify_asked *event);
+void verify_emit_gate_opened(ev_out *out, const work_gate_opened *event);
+void verify_emit_gate_refused(ev_out *out, const work_gate_refused *event);
+void verify_emit_gate_result(ev_out *out, const work_gate_result *event);
+void verify_emit_readback_started(ev_out *out, const work_readback_started *event);
 __attribute__((warn_unused_result)) unsigned char *verify_emit_readback_ended(ev_out *out, const work_readback_ended *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool verify_emit_rejected(ev_out *out, const work_rejected *event);
+void verify_emit_rejected(ev_out *out, const work_rejected *event);
 __attribute__((warn_unused_result)) bool verify_emit_move(ev_out *out, const guest_input_move_wanted *event);
 __attribute__((warn_unused_result)) bool verify_emit_click(ev_out *out, const guest_input_click_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *verify_emit_type(ev_out *out, const guest_input_type_wanted *event, uint32_t tail_bytes);

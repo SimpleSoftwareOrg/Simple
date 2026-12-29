@@ -42,12 +42,12 @@ __attribute__((warn_unused_result)) uint16_t verify_client_slot_unassigned(const
 __attribute__((warn_unused_result)) uint16_t verify_client_slot_call(const verify_client_state *state, uint32_t call);
 __attribute__((warn_unused_result)) uint16_t verify_client_slot_go(const verify_client_state *state, uint64_t go_seq);
 
-__attribute__((warn_unused_result)) bool verify_client_emit_want(ev_out *out, const outcall_want *event);
-__attribute__((warn_unused_result)) bool verify_client_emit_result(ev_out *out, const outcall_result *event);
+void verify_client_emit_want(ev_out *out, const outcall_want *event);
+void verify_client_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *verify_client_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
                                                                                     uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool verify_client_emit_replied(ev_out *out, const work_verify_replied *event);
-__attribute__((warn_unused_result)) bool verify_client_emit_usage(ev_out *out, const work_verify_usage *event);
+void verify_client_emit_replied(ev_out *out, const work_verify_replied *event);
+void verify_client_emit_usage(ev_out *out, const work_verify_usage *event);
 __attribute__((warn_unused_result)) bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event);
 
 __attribute__((warn_unused_result)) bool verify_client_local_match(const verify_client_state *state, const work_verify_asked *event,

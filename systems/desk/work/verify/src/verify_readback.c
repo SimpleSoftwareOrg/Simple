@@ -95,7 +95,7 @@ void verify_readback_begin_ex(const verify_state *state, ev_out *out, uint8_t tr
     if (state->console_locked != 0u) { verify_wake_after_step(state, out); return; }
     memcpy(started.job_id, state->active_job_id, sizeof started.job_id);
     memcpy(started.pub_id, state->active_pub_id, sizeof started.pub_id);
-    (void)verify_emit_readback_started(out, &started);
+    verify_emit_readback_started(out, &started);
     (void)verify_readback_emit_step(state, 0u, out);
     verify_wake_after_step(state, out);
 }
@@ -117,7 +117,7 @@ static void verify_rb_retry_tick(const verify_state *state, uint32_t delta, ev_o
     started.try_index += 1u;
     started.max_tries = max_tries;
     started.trigger = state->readback_trigger == 0u ? WORK_RB_TRIGGER_UNKNOWN : state->readback_trigger;
-    (void)verify_emit_readback_started(out, &started);
+    verify_emit_readback_started(out, &started);
     (void)verify_readback_emit_step(state, 0u, out);
 }
 
@@ -145,7 +145,7 @@ void verify_readback_on_frame(const verify_state *state, const work_guest_screen
     asked.run_id = state->readback_run_id;
     asked.step_index = state->readback_step_index <= WORK_STEP_INDEX_MAX ? state->readback_step_index : 0u;
     asked.question_code = WORK_QID_READBACK_OUTCOME;
-    (void)verify_emit_verify_asked(out, &asked);
+    verify_emit_verify_asked(out, &asked);
     verify_wake_after_step(state, out);
 }
 

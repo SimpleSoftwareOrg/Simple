@@ -46,7 +46,7 @@ static void telegram_send_emit_parsed(ev_out *out, const outcall_answered_blobs 
         result.exchanged = 0U;
     }
     memcpy(result.done_arg, &parsed->done_arg, sizeof parsed->done_arg);
-    (void)telegram_send_emit_result(out, &result);
+    telegram_send_emit_result(out, &result);
 }
 
 static uint8_t telegram_send_driver_other(uint8_t drv, telegram_send_done_arg *done_arg) {

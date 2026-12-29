@@ -101,7 +101,7 @@ static void reviews_send_refuse_go(ev_out *out, uint64_t go_seq, uint8_t fail_re
     reviews_send_done_arg done_arg = {.fail_reason = fail_reason};
     outcall_result result = {.go_seq = go_seq, .outcome = OUTCALL_OUTCOME_REFUSED, .exchanged = 0U};
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)reviews_send_emit_result(out, &result);
+    reviews_send_emit_result(out, &result);
 }
 
 static const reviews_send_item *reviews_send_match_go(const reviews_send_book *book,

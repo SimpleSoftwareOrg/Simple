@@ -7,7 +7,7 @@
 static void page_run_reject(ev_out *out, uint16_t reason, uint16_t detail) {
     work_rejected event;
     run_plan_reject_event(0u, reason, detail, &event);
-    (void)page_run_emit_work_rejected(out, &event);
+    page_run_emit_work_rejected(out, &event);
 }
 
 static bool page_run_same_plan(const page_run_state *state, const work_page_plan_loaded *plan) {
@@ -64,8 +64,8 @@ static void page_run_say_started(const page_run_who *who, const work_site_start_
     memcpy(started.pub_id, event->pub_id, sizeof started.pub_id);
     memcpy(started.playbook_hash, who->plan_hash, sizeof started.playbook_hash);
     memcpy(started.content_hash, event->content_hash, sizeof started.content_hash);
-    (void)page_run_emit_work_page_run_started(out, &page);
-    (void)page_run_emit_work_run_started(out, &started);
+    page_run_emit_work_page_run_started(out, &page);
+    page_run_emit_work_run_started(out, &started);
 }
 
 static page_run_next page_run_opening(const run_state *other) {

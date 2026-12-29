@@ -278,12 +278,11 @@ const landmark_check_state *landmark_check_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(landmark_check_state));
 }
 
-bool landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event) {
+void landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event) {
     unsigned char *payload = ev_reserve(out, WORK_GUEST_LANDMARK_CHECKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event) {

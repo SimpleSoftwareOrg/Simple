@@ -320,50 +320,50 @@ const ev_module verify_module = {
 
 const verify_state *verify_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(verify_state)); }
 
-bool verify_emit_preview_asked(ev_out *out, const work_preview_asked *event) {
+void verify_emit_preview_asked(ev_out *out, const work_preview_asked *event) {
     unsigned char *payload = ev_reserve(out, WORK_PREVIEW_ASKED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_preview_ended(ev_out *out, const work_preview_ended *event) {
+void verify_emit_preview_ended(ev_out *out, const work_preview_ended *event) {
     unsigned char *payload = ev_reserve(out, WORK_PREVIEW_ENDED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_verify_asked(ev_out *out, const work_verify_asked *event) {
+void verify_emit_verify_asked(ev_out *out, const work_verify_asked *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_ASKED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_gate_opened(ev_out *out, const work_gate_opened *event) {
+void verify_emit_gate_opened(ev_out *out, const work_gate_opened *event) {
     unsigned char *payload = ev_reserve(out, WORK_GATE_OPENED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_gate_refused(ev_out *out, const work_gate_refused *event) {
+void verify_emit_gate_refused(ev_out *out, const work_gate_refused *event) {
     unsigned char *payload = ev_reserve(out, WORK_GATE_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_gate_result(ev_out *out, const work_gate_result *event) {
+void verify_emit_gate_result(ev_out *out, const work_gate_result *event) {
     unsigned char *payload = ev_reserve(out, WORK_GATE_RESULT, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_readback_started(ev_out *out, const work_readback_started *event) {
+void verify_emit_readback_started(ev_out *out, const work_readback_started *event) {
     unsigned char *payload = ev_reserve(out, WORK_READBACK_STARTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *verify_emit_readback_ended(ev_out *out, const work_readback_ended *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_READBACK_ENDED, WORK_READBACK_ENDED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool verify_emit_rejected(ev_out *out, const work_rejected *event) {
+void verify_emit_rejected(ev_out *out, const work_rejected *event) {
     unsigned char *payload = ev_reserve(out, WORK_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 bool verify_emit_move(ev_out *out, const guest_input_move_wanted *event) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_MOVE, sizeof *event);

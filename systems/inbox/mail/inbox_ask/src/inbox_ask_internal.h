@@ -45,13 +45,13 @@ __attribute__((warn_unused_result)) const inbox_view_audit_book *inbox_ask_read_
 
 __attribute__((warn_unused_result)) bool inbox_ask_emit_mark_seen(ev_out *out, const mail_mark_state *event);
 __attribute__((warn_unused_result)) bool inbox_ask_emit_mark_dropped(ev_out *out, const mail_mark_state *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_reply_draft(ev_out *out, const mail_reply_draft *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_reply_rewrite(ev_out *out, const mail_reply_rewrite *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_reply_approve(ev_out *out, const mail_reply_approve *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_reply_withdraw(ev_out *out, const mail_reply_withdraw *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_reply_resolve_unknown(ev_out *out, const mail_reply_resolve_unknown *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_inbox_viewed(ev_out *out, const mail_inbox_viewed *event);
-__attribute__((warn_unused_result)) bool inbox_ask_emit_inbox_answered(ev_out *out, const mail_inbox_answered *event);
+void inbox_ask_emit_reply_draft(ev_out *out, const mail_reply_draft *event);
+void inbox_ask_emit_reply_rewrite(ev_out *out, const mail_reply_rewrite *event);
+void inbox_ask_emit_reply_approve(ev_out *out, const mail_reply_approve *event);
+void inbox_ask_emit_reply_withdraw(ev_out *out, const mail_reply_withdraw *event);
+void inbox_ask_emit_reply_resolve_unknown(ev_out *out, const mail_reply_resolve_unknown *event);
+void inbox_ask_emit_inbox_viewed(ev_out *out, const mail_inbox_viewed *event);
+void inbox_ask_emit_inbox_answered(ev_out *out, const mail_inbox_answered *event);
 
 typedef struct inbox_ask_hex_opt {
     uint8_t *bytes;

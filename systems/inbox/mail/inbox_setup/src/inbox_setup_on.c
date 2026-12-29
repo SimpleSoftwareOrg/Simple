@@ -106,5 +106,5 @@ void inbox_setup_on_call_asked(const ev_view *view, const ev_head *head,
         .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs,
         .scratch = scratch_bytes < sizeof *scratch ? NULL : scratch};
     inbox_setup_run_call(&run, &work, view);
-    (void)inbox_setup_emit_viewed(out, &viewed);
+    inbox_setup_emit_viewed(out, &viewed);
 }

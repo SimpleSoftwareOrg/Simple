@@ -174,12 +174,11 @@ const sources_setup_config_book *sources_setup_read_config(const ev_view *view) 
     return ev_view_state(view, 6, sizeof(sources_setup_config_book));
 }
 
-bool sources_setup_emit_enabled_set(ev_out *out, const sources_source_enabled_set *event) {
+void sources_setup_emit_enabled_set(ev_out *out, const sources_source_enabled_set *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_SOURCE_ENABLED_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool sources_setup_emit_settings_set(ev_out *out, const sources_settings_set *event) {
@@ -237,20 +236,18 @@ bool sources_setup_emit_chat_removed(ev_out *out, const sources_chat_change *eve
     return true;
 }
 
-bool sources_setup_emit_viewed(ev_out *out, const sources_setup_viewed *event) {
+void sources_setup_emit_viewed(ev_out *out, const sources_setup_viewed *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_SETUP_VIEWED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool sources_setup_emit_wake(ev_out *out, const clock_wake *event) {
+void sources_setup_emit_wake(ev_out *out, const clock_wake *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_CLOCK_WAKE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *sources_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

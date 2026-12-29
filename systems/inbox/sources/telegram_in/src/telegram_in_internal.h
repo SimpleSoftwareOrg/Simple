@@ -159,14 +159,14 @@ void telegram_in_poll_on_outcall_done(void *state, const ev_head *head, const ou
 
 __attribute__((warn_unused_result)) const telegram_in_poll *telegram_in_read_poll(const ev_view *view);
 __attribute__((warn_unused_result)) bool telegram_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
-__attribute__((warn_unused_result)) bool telegram_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
-__attribute__((warn_unused_result)) bool telegram_in_emit_offset_advanced(ev_out *out, const sources_offset_advanced *event);
-__attribute__((warn_unused_result)) bool telegram_in_emit_stopped(ev_out *out, const sources_stopped *event);
+void telegram_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
+void telegram_in_emit_offset_advanced(ev_out *out, const sources_offset_advanced *event);
+void telegram_in_emit_stopped(ev_out *out, const sources_stopped *event);
 __attribute__((warn_unused_result)) bool telegram_in_emit_text_span(ev_out *out, const sources_text_span *event);
-__attribute__((warn_unused_result)) bool telegram_in_emit_recipient_blob(ev_out *out, const sources_recipient_blob *event);
+void telegram_in_emit_recipient_blob(ev_out *out, const sources_recipient_blob *event);
 __attribute__((warn_unused_result)) bool telegram_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
 __attribute__((warn_unused_result)) bool telegram_in_emit_want(ev_out *out, const outcall_want *event);
-__attribute__((warn_unused_result)) bool telegram_in_emit_result(ev_out *out, const outcall_result *event);
+void telegram_in_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *telegram_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool telegram_in_emit_wake(ev_out *out, const clock_wake *event);
 

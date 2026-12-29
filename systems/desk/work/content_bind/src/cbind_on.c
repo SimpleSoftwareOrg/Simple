@@ -36,13 +36,13 @@ static void cbind_emit_fail(const cbind_job *job, const cbind_fail_spec *spec, e
     detail.untypeable_count = spec->untypeable_count;
     detail.fail_code = spec->fail_code;
     detail.blob_slot = spec->blob_slot;
-    (void)content_bind_emit_fail_detail(out, &detail);
+    content_bind_emit_fail_detail(out, &detail);
     memcpy(failed.job_id, job->job_id, WORK_CONTENT_ID_BYTES);
     memcpy(failed.pub_id, job->pub_id, WORK_CONTENT_ID_BYTES);
     failed.lease_seq = job->lease_seq;
     failed.fail_code = spec->fail_code;
     failed.blob_slot = spec->blob_slot;
-    (void)content_bind_emit_content_failed(out, &failed);
+    content_bind_emit_content_failed(out, &failed);
 }
 
 static void cbind_emit_run_start(const cbind_job *job, ev_out *out) {
@@ -51,7 +51,7 @@ static void cbind_emit_run_start(const cbind_job *job, ev_out *out) {
     memcpy(wanted.pub_id, job->pub_id, WORK_CONTENT_ID_BYTES);
     memcpy(wanted.playbook_hash, job->playbook_hash, WORK_CONTENT_HASH_BYTES);
     memcpy(wanted.content_hash, job->content_hash, WORK_CONTENT_HASH_BYTES);
-    (void)content_bind_emit_run_wanted(out, &wanted);
+    content_bind_emit_run_wanted(out, &wanted);
 }
 
 static void cbind_emit_stage(const cbind_job *job, ev_out *out) {
@@ -96,7 +96,7 @@ void content_bind_on_tick(const ev_view *view, const ev_head *head, const clock_
     if (need.seconds != 0u) {
         outcall_want want = {.call = cbind_next_call_id(state), .service = CBIND_SERVICE, .operation = CBIND_OP_BLOB,
                              .budget_ms = cbind_budget_ms(&state->config), .attempts_max = 1u};
-        (void)content_bind_emit_want(out, &want);
+        content_bind_emit_want(out, &want);
         need = (clockwake_need){.seconds = 0u, .data_time = false};
     }
     clockwake_after_tick(out, CBIND_SLOT_CLOCK_WAKE, need, event);
@@ -143,7 +143,7 @@ static void cbind_emit_go_req(const cbind_req_ctx *ctx, ev_out *out) {
     unsigned char *dst;
     if (outcome != OUTCALL_OUTCOME_OK) {
         outcall_result refused = {.go_seq = ctx->head->seq, .outcome = cbind_u8_of(outcome), .exchanged = 0u};
-        (void)content_bind_emit_result(out, &refused);
+        content_bind_emit_result(out, &refused);
         return;
     }
     dst = content_bind_emit_request(out, &built.fixed, built.tail_bytes);
@@ -190,7 +190,7 @@ static void cbind_finish_answer(const cbind_reply_ctx *ctx, const cbind_answer_s
                              .exchanged = event->exchanged != 0u ? 1u : 0u};
     memcpy(arg.job_id, state->job.job_id, WORK_CONTENT_ID_BYTES);
     memcpy(result.done_arg, &arg, sizeof arg);
-    (void)content_bind_emit_result(ctx->out, &result);
+    content_bind_emit_result(ctx->out, &result);
 }
 
 static void cbind_answer_emit(const cbind_reply_ctx *ctx, uint8_t verdict, uint8_t fail_code, uint32_t untypeable) {

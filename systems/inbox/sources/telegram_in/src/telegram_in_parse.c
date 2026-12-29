@@ -264,12 +264,12 @@ static int64_t emit_offset_and_stop(const telegram_in_poll *poll, const telegram
         work->sum.max_update_id >= work->start_offset && work->sum.max_update_id < INT64_MAX) {
         next_offset = work->sum.max_update_id + 1;
         sources_offset_advanced adv = {.offset = next_offset, .call = work->call};
-        (void)telegram_in_emit_offset_advanced(out, &adv);
+        telegram_in_emit_offset_advanced(out, &adv);
     }
     if (stop != SOURCES_STOP_NONE && !telegram_in_stopped(poll, &already_stopped)) {
         sources_stopped stopped = {.call = work->call, .http_status = work->status,
                                    .reason = stop, .channel = SOURCES_CHANNEL_TELEGRAM};
-        (void)telegram_in_emit_stopped(out, &stopped);
+        telegram_in_emit_stopped(out, &stopped);
     }
     return next_offset;
 }
@@ -278,7 +278,7 @@ static void emit_staged_messages(const telegram_in_parse_work *work, ev_out *out
     for (uint16_t index = 0; index < work->sum.accepted; index++) {
         if (!telegram_in_emit_message_ready(out, &work->ready[index])) return;
         if (!telegram_in_emit_text_span(out, &work->span[index])) return;
-        if (!telegram_in_emit_recipient_blob(out, &work->recipient[index])) return;
+        telegram_in_emit_recipient_blob(out, &work->recipient[index]);
     }
 }
 
@@ -303,8 +303,8 @@ static void emit_finish(const telegram_in_poll *poll, const telegram_in_parse_wo
     outcall_result result = {.go_seq = work->go_seq, .retry_after_s = retry_s,
                              .http_status = work->status, .outcome = work->outcome, .exchanged = work->exchanged};
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)telegram_in_emit_poll_ended(out, &ended);
-    (void)telegram_in_emit_result(out, &result);
+    telegram_in_emit_poll_ended(out, &ended);
+    telegram_in_emit_result(out, &result);
 }
 
 static void init_work(const telegram_in_poll *poll, const outcall_answered *event, telegram_in_parse_work *work) {
