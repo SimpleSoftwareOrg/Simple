@@ -2,7 +2,7 @@
 
 #include "lib/mod/screenbook/tests/screenbook_shelf.h"
 
-enum { AREA_BYTES = 262144, JOURNAL_BYTES = 8388608, STEP_BYTES = 65536, PAYLOAD_BYTES = 40 + 40 + 200 + SCREENBOOK_TEXT_BYTES };
+enum { AREA_BYTES = 262144, JOURNAL_BYTES = 33554432, STEP_BYTES = 65536, PAYLOAD_BYTES = 40 + 40 + 200 + SCREENBOOK_TEXT_BYTES };
 
 const int64_t shelf_t0 = 1798106400000000;
 
@@ -117,6 +117,11 @@ bool shelf_take_out(uint8_t kind, const char *name) {
     screenbook_dropped event = {.number = shelf_number(kind, name), .person = SHELF_OWNER, .kind = kind, .doer = SCREENBOOK_BY_HAND,
                                 .what = SCREENBOOK_DROPPED_STORED};
     return shelf_dropped(&event, &(shelf_words){name, "not needed", NULL});
+}
+
+bool shelf_forget(uint8_t kind, const char *name, uint32_t number) {
+    screenbook_dropped event = {.number = number, .person = SHELF_OWNER, .kind = kind, .doer = SCREENBOOK_BY_HAND, .what = SCREENBOOK_DROPPED_EARLIER};
+    return shelf_dropped(&event, &(shelf_words){.name = name});
 }
 
 uint32_t shelf_number(uint8_t kind, const char *name) {

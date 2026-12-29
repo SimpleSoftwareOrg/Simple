@@ -83,22 +83,7 @@ void screens_ask_keep(screens_ask_run *run) {
     if (move.reason.len == 0) move.reason = move.held.reason;
     const screens_ask_stands stands = screens_ask_stands_now(run, &move.name);
     if (!press_is_there(run, &move, &stands) || !still_newest(run, &move, &stands)) return;
-    if (!screens_ask_fits(run, &move.name, move.held.text)) return;
+    if (!screens_ask_may_open(run, &move.name) || !screens_ask_fits(run, &move.name, move.held.text)) return;
     describe(run, &move, &stands);
     settle(run, &move, stands.number);
-}
-
-void screens_ask_drop(screens_ask_run *run) {
-    static const char *const names[] = {"number"};
-    screens_ask_move move = {0};
-    screens_ask_known(run, names, 1);
-    if (!find_try(run, &move.held)) return;
-    move.name = screens_ask_name_of(&move.held);
-    move.seen = move.held.number;
-    if (!screens_ask_send_dropped(run, &move, SCREENBOOK_DROPPED_TRY)) return;
-    screens_ask_say(run, "Try ");
-    screens_ask_number(run, move.seen);
-    screens_ask_say(run, " of the ");
-    screens_ask_thing(run, &move.name);
-    screens_ask_say(run, " is thrown away. What stands did not change.");
 }

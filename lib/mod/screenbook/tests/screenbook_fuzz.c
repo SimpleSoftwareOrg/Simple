@@ -69,7 +69,7 @@ static void fold_one(const uint8_t *code, const ev_head *head) {
         require(answer != SCREENBOOK_TAKEN || standing(name_bytes, kind) == number);
     } else {
         screenbook_dropped event = {.number = code[5] < 220 && seen != 0 ? seen : number, .kind = kind, .doer = 1,
-                                    .what = (uint8_t)(1 + (code[2] >> 1 & 1)), .name_bytes = name_bytes, .reason_bytes = reason_bytes};
+                                    .what = (uint8_t)(1 + (code[2] >> 1) % 3u), .name_bytes = name_bytes, .reason_bytes = reason_bytes};
         tail.len = (uint32_t)name_bytes + reason_bytes;
         screenbook_book_on_dropped(&book, head, &event, tail);
     }
@@ -88,6 +88,20 @@ static void check_documents(void) {
         uint32_t before = screenbook_before(&book, &name);
         require(before == 0 || screenbook_a_version(&book, before, &found));
     }
+}
+
+static void check_store(void) {
+    uint32_t sum = 0;
+    for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
+        const screenbook_version *version = &book.versions[place];
+        uint32_t starts = 0;
+        sum += version->text_bytes;
+        for (uint32_t other = 0; other < SCREENBOOK_VERSIONS; other++) {
+            starts += book.versions[other].number != 0 && book.versions[other].text_at < version->text_at ? book.versions[other].text_bytes : 0;
+        }
+        require(version->number == 0 ? version->text_at == 0 : version->text_at == starts);
+    }
+    require(sum == book.store_used);
 }
 
 static void check_versions(void) {
@@ -125,5 +139,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     check_documents();
     check_versions();
+    check_store();
     return 0;
 }

@@ -10,9 +10,10 @@
 
 enum {
     SCREENBOOK_DOCUMENTS = 128,
-    SCREENBOOK_VERSIONS = 256,
+    SCREENBOOK_VERSIONS = 544,
     SCREENBOOK_TRIES = 32,
-    SCREENBOOK_STEPS = 8
+    SCREENBOOK_STEPS = 8,
+    SCREENBOOK_STORE_BYTES = 4194304
 };
 
 enum { SCREENBOOK_TAKEN_OUT = 3 };
@@ -27,12 +28,13 @@ typedef struct screenbook_version {
     uint32_t whose;
     uint32_t person;
     uint32_t text_bytes;
+    uint32_t text_at;
     uint8_t kind;
     uint8_t doer;
     uint8_t name_bytes;
     uint8_t reason_bytes;
     bool kept;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
     char name[SCREENBOOK_NAME_BYTES];
     char reason[SCREENBOOK_REASON_BYTES];
 } screenbook_version;
@@ -66,16 +68,16 @@ typedef struct screenbook_book {
     uint32_t last_number;
     uint32_t document_count;
     uint32_t refused;
-    uint32_t reserved;
+    uint32_t store_used;
     screenbook_document documents[SCREENBOOK_DOCUMENTS];
     screenbook_version versions[SCREENBOOK_VERSIONS];
-    char texts[SCREENBOOK_VERSIONS][SCREENBOOK_TEXT_BYTES];
+    char store[SCREENBOOK_STORE_BYTES];
 } screenbook_book;
 
 _Static_assert(sizeof(screenbook_version) == 288, "a version is 288 bytes");
 _Static_assert(sizeof(screenbook_step) == 224, "a step is 224 bytes");
 _Static_assert(sizeof(screenbook_document) == 1856, "a document is 1,856 bytes");
-_Static_assert(sizeof(screenbook_book) == 4505624, "the book is 4,505,624 bytes");
+_Static_assert(sizeof(screenbook_book) == 4588568, "the book is 4,588,568 bytes");
 
 typedef struct screenbook_name {
     core_str_t name;
@@ -108,7 +110,8 @@ typedef enum {
     SCREENBOOK_STANDS_ALREADY,
     SCREENBOOK_OTHER_DOCUMENT,
     SCREENBOOK_NOT_THERE,
-    SCREENBOOK_FULL
+    SCREENBOOK_FULL,
+    SCREENBOOK_NO_ROOM
 } screenbook_answer;
 
 __attribute__((warn_unused_result)) bool screenbook_now(const screenbook_book *book, const screenbook_name *name, screenbook_found *found);
@@ -122,6 +125,10 @@ __attribute__((warn_unused_result)) const screenbook_document *screenbook_docume
 __attribute__((warn_unused_result)) uint32_t screenbook_steps_held(const screenbook_document *document);
 __attribute__((warn_unused_result)) uint32_t screenbook_next_number(const screenbook_book *book);
 __attribute__((warn_unused_result)) uint32_t screenbook_before(const screenbook_book *book, const screenbook_name *name);
+__attribute__((warn_unused_result)) bool screenbook_may_open(const screenbook_book *book, const screenbook_name *name);
+__attribute__((warn_unused_result)) bool screenbook_try_has_room(const screenbook_book *book, uint32_t text_bytes);
+__attribute__((warn_unused_result)) uint32_t screenbook_try_that_leaves(const screenbook_book *book);
+__attribute__((warn_unused_result)) uint32_t screenbook_oldest_in_wait(const screenbook_book *book, uint32_t above);
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_try(const screenbook_book *book, const screenbook_tried *event, ev_bytes tail);
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenbook_kept *event, ev_bytes tail);
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_drop(const screenbook_book *book, const screenbook_dropped *event, ev_bytes tail);
