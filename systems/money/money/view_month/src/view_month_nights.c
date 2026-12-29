@@ -101,6 +101,7 @@ static void view_month_put_night(rows *builder, const view_month_sheet_read *rea
     char date[WORDS_DATE_BYTES];
     size_t length = words_date_text(night->day, date, sizeof date);
     rows_begin(builder, VIEW_MONTH_SHAPE_NIGHT);
+    rows_text(builder, VIEW_MONTH_KEY_ID, (core_str_t){date, length});
     view_month_put_link(builder, "money_night:", date, length);
     rows_signed(builder, VIEW_MONTH_KEY_NIGHT_DAY, night->day);
     view_month_put_events(builder, read, night);
@@ -132,6 +133,7 @@ static void view_month_put_earlier(rows *builder, const costs_month *month, uint
     bool costs = month->has_lines;
     for (uint32_t index = from; index < count; index++) view_month_add_night(&earlier, &month->night[index], costs);
     rows_begin(builder, VIEW_MONTH_SHAPE_EARLIER);
+    view_month_put_words(builder, VIEW_MONTH_KEY_ID, "earlier");
     view_month_put_link(builder, "page_nights:", all, sizeof all - 1);
     rows_unsigned(builder, VIEW_MONTH_KEY_NIGHTS, earlier.count);
     view_month_put_known(builder, VIEW_MONTH_KEY_INCOME, !earlier.overflow, earlier.income);
