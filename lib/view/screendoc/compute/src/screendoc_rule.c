@@ -5,8 +5,8 @@ enum { RULE_DECIMALS_MAX = 6, RULE_CURRENCY_BYTES = 3 };
 static bool rule_decimals(const compute_job *job, uint32_t call) {
     const compute_node *given = compute_child(job, call, "decimals");
     if (given == NULL) return true;
-    if (given->text.len == 1 && given->text.ptr[0] >= '0' && given->text.ptr[0] <= '0' + RULE_DECIMALS_MAX) return true;
-    return compute_wrong(job, (uint32_t)(given - job->work->nodes), " is a whole number from 0 to 6.") != COMPUTE_BROKEN;
+    if (given->text.len == 1 && compute_digit(given->text.ptr[0]) <= RULE_DECIMALS_MAX) return true;
+    return compute_wrong(job, given->place, " is a whole number from 0 to 6.") != COMPUTE_BROKEN;
 }
 
 static uint32_t rule_counted(uint32_t type) {
@@ -60,32 +60,17 @@ static const char *rule_shape(uint32_t type) {
 static bool rule_shaped(core_str_t text, const char *shape) {
     core_str_t wanted = core_str_from_cstr(shape);
     for (size_t index = 0; index < wanted.len && index < text.len; index++) {
-        bool digit = text.ptr[index] >= '0' && text.ptr[index] <= '9';
+        bool digit = compute_digit(text.ptr[index]) != COMPUTE_NO_DIGIT;
         if (wanted.ptr[index] == '0' ? !digit : text.ptr[index] != wanted.ptr[index]) return false;
     }
     return text.len == wanted.len;
 }
 
-static core_str_t rule_state_at(const void *list, uint32_t index) {
-    core_str_t left = core_str_from_cstr(((const rows_field *)list)->states);
-    core_str_t word = {0};
-    for (uint32_t place = 0; place <= index; place++) {
-        if (!rows_state_next(&left, &word)) return core_str_from_cstr("");
-    }
-    return word;
-}
-
-static screendoc_names rule_states(const rows_field *field) {
-    core_str_t left = core_str_from_cstr(field->states);
-    core_str_t word = {0};
-    uint32_t count = 0;
-    while (rows_state_next(&left, &word)) count++;
-    return (screendoc_names){.named = rule_state_at, .list = field, .count = count};
-}
-
 static bool rule_state(const compute_job *job, const rows_field *field, core_str_t word) {
     if (rows_state_known(field, word)) return true;
-    compute_tell_named(job, (screendoc_reason){.before = "", .given = word, .after = " is no state of this column. It has: ", .names = rule_states(field)});
+    screendoc_reason reason = {.before = "", .given = word, .after = " is no state of this column. It has: "};
+    reason.names = screendoc_names_states(field);
+    compute_tell_named(job, reason);
     return false;
 }
 

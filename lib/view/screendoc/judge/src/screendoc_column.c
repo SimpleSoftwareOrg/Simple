@@ -90,7 +90,8 @@ static screendoc_column column_of_page(const screendoc_spot *spot, core_str_t pa
         const rows_field *field = &column_page[index];
         if (core_str_eq(path, core_str_from_cstr(field->name))) return (screendoc_column){.known = true, .kind = field->kind, .field = field};
     }
-    screendoc_reason reason = {.before = "the page has no ", .given = path, .after = ". It has: ", .names = screendoc_names_text(names, 2)};
+    screendoc_reason reason = {.before = "the page has no ", .given = path, .after = ". It has: "};
+    reason.names = screendoc_names_text(names, sizeof names / sizeof *names);
     return column_refused(spot, &reason);
 }
 

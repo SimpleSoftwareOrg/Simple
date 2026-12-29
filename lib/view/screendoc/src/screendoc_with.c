@@ -1,7 +1,10 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
 static bool with_shown(const screendoc_source *source, const rows_field *column) {
-    return screendoc_shows_column(source, (uint32_t)(column - source->read->table->columns));
+    const rows_table *table = source->read->table;
+    uint32_t index = 0;
+    while (index < table->column_count && &table->columns[index] != column) index++;
+    return screendoc_shows_column(source, index);
 }
 
 static void with_missing(screendoc_judge *judge, const screendoc_source *source, const rows_field *column, const rows_field *beside) {

@@ -86,7 +86,7 @@ static bool say_near(core_str_t name, core_str_t given) {
 static void say_close(core_buf_t *reasons, const screendoc_reason *reason) {
     uint32_t said = 0;
     for (uint32_t index = 0; index < reason->names.count && said < NEAR_MOST; index++) {
-        core_str_t name = reason->names.named(reason->names.list, index);
+        core_str_t name = screendoc_names_at(&reason->names, index);
         if (!say_near(name, reason->given)) continue;
         say_text(reasons, said > 0 ? ", " : " Close to it: ");
         say_given(reasons, name);
@@ -98,7 +98,7 @@ static void say_close(core_buf_t *reasons, const screendoc_reason *reason) {
 static void say_names(core_buf_t *reasons, const screendoc_reason *reason) {
     for (uint32_t index = 0; index < reason->names.count; index++) {
         if (index > 0) say_text(reasons, ", ");
-        say_given(reasons, reason->names.named(reason->names.list, index));
+        say_given(reasons, screendoc_names_at(&reason->names, index));
     }
     say_text(reasons, reason->names.count == 0 ? "nothing." : ".");
 }
@@ -120,8 +120,8 @@ void screendoc_refuse(screendoc_judge *judge, screendoc_where where, const scree
     }
     say_text(reasons, reason->after);
     if (reason->more != NULL) say_text(reasons, reason->more);
-    if (reason->names.named != NULL && reason->close) say_close(reasons, reason);
-    if (reason->names.named != NULL && !reason->close) say_names(reasons, reason);
+    if (reason->names.kind != 0 && reason->close) say_close(reasons, reason);
+    if (reason->names.kind != 0 && !reason->close) say_names(reasons, reason);
     core_buf_put_char(reasons, '\n');
 }
 

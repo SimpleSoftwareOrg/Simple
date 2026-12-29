@@ -56,7 +56,7 @@ static bool branch_covers(const compute_job *job, uint32_t cases, const rows_fie
 uint32_t compute_rule_pick(const compute_job *job, uint32_t call) {
     const compute_node *value = compute_child(job, call, "value");
     const compute_node *otherwise = compute_child(job, call, "otherwise");
-    uint32_t cases = (uint32_t)(compute_child(job, call, "from") - job->work->nodes);
+    uint32_t cases = compute_child(job, call, "from")->place;
     if (value->field == NULL) return compute_wrong(job, call, " takes a state column of the data as \"value\".");
     if (!branch_states(job, cases, value->field)) return COMPUTE_BROKEN;
     if (otherwise == NULL && !branch_covers(job, cases, value->field)) return COMPUTE_BROKEN;
@@ -67,7 +67,7 @@ uint32_t compute_rule_pick(const compute_job *job, uint32_t call) {
 }
 
 uint32_t compute_rule_all(const compute_job *job, uint32_t call) {
-    uint32_t values = (uint32_t)(compute_child(job, call, "values") - job->work->nodes);
+    uint32_t values = compute_child(job, call, "values")->place;
     if ((branch_of_children(job, values) & COMPUTE_EITHER) != 0) return COMPUTE_SWITCH;
     return compute_wrong(job, call, " takes a list of comparisons and yes or no values.");
 }
@@ -111,7 +111,7 @@ uint32_t compute_rule_list(const compute_job *job, uint32_t call) {
         if (field != NULL || compute_child(job, call, "where") != NULL || compute_child(job, call, "is") != NULL) {
             return compute_wrong(job, call, " takes \"field\", \"where\" and \"is\" only with a list of the data.");
         }
-        return branch_total(job, call, branch_of_children(job, (uint32_t)(values - job->work->nodes)));
+        return branch_total(job, call, branch_of_children(job, values->place));
     }
     if (values->table == NULL || !branch_where(job, call, values)) return COMPUTE_BROKEN;
     if (function->gives != 0) return function->gives;
