@@ -75,6 +75,12 @@ static void view_month_put_states(rows *builder, const costs_month *month) {
     view_month_put_switch(builder, VIEW_MONTH_KEY_BEYOND, view_month_beyond(month));
 }
 
+static void view_month_put_cost(rows *builder, const costs_month *month, bool known) {
+    int64_t cost = month->goods.known ? month->goods.net_cents : 0;
+    bool over = __builtin_add_overflow(cost, month->night_cents, &cost) || __builtin_add_overflow(cost, month->month_cents, &cost);
+    view_month_put_known(builder, VIEW_MONTH_KEY_COST, known && !over, cost);
+}
+
 static void view_month_put_sums(rows *builder, const costs_month *month) {
     bool income = month->begun && month->sums_known;
     bool lines = month->has_lines && month->sums_known;
@@ -85,6 +91,7 @@ static void view_month_put_sums(rows *builder, const costs_month *month) {
     view_month_put_known(builder, VIEW_MONTH_KEY_MONTH_COST, lines, month->month_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_LATER, lines, month->ahead_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_LATER_BELOW, lines, month->ahead_below_cents);
+    view_month_put_cost(builder, month, lines && month->begun);
 }
 
 static void view_month_put_open_day(rows *builder, const costs_month *month) {
@@ -133,7 +140,6 @@ static void view_month_put_side(rows *builder, int32_t day, const char *side) {
     char month[WORDS_MONTH_BYTES];
     size_t length = words_month_text(day, month, sizeof month);
     rows_begin(builder, VIEW_MONTH_SHAPE_SIDE);
-    view_month_put_words(builder, VIEW_MONTH_KEY_ID, side);
     view_month_put_words(builder, VIEW_MONTH_KEY_SIDE, side);
     rows_signed(builder, VIEW_MONTH_KEY_MONTH_DAY, day);
     view_month_put_link(builder, "money_month:", month, length);

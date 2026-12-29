@@ -40,12 +40,15 @@ static bool pages_put(clubd_pages *pages, uint32_t place, const screenfile_page 
     row.thing = pages_text(pages, from->thing);
     row.says = pages_text(pages, from->says);
     const char *icon = pages_text(pages, page->icon);
-    if (row.name == NULL || row.pattern == NULL || row.title == NULL || row.thing == NULL || icon == NULL) return false;
+    const char *menu_with = pages_text(pages, page->menu_with);
+    if (row.name == NULL || row.pattern == NULL || row.title == NULL || row.thing == NULL || icon == NULL || menu_with == NULL) return false;
     if ((from->parent != NULL && row.parent == NULL) || (from->says != NULL && row.says == NULL)) return false;
     pages->rows[place] = row;
     pages->about[place].icon = icon;
     pages->about[place].need = page->need;
     pages->about[place].menu_place = page->menu_place;
+    pages->about[place].menu_with = menu_with;
+    pages->about[place].menu_with_place = page->menu_with_place;
     return true;
 }
 

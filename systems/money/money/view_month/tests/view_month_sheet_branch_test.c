@@ -44,7 +44,7 @@ static void t_goods_not_known_have_no_amount(ctest_t *test) {
 
 static void t_the_month_after_is_there_when_this_one_is_over(ctest_t *test) {
     view_month_test_reset(BRANCH_FIRST);
-    CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "{\"id\":\"after\",\"side\":\"after\",\"month_day\":\"2027-02-01\","
+    CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "{\"side\":\"after\",\"month_day\":\"2027-02-01\","
                                                                            "\"to_month\":\"money_month:2027-02\"}]"));
     view_month_test_month()->open = true;
     CHECK(test, !view_month_test_says(view_month_test_written(BRANCH_FIRST), "\"after\""));
@@ -71,8 +71,31 @@ static void t_a_day_without_a_night(ctest_t *test) {
     month->night[0].income_state = COSTS_NIGHT_SALES_ABSENT;
     month->night[0].left_known = false;
     CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST),
-                                     "\"took_place\":false,\"events_count\":0,\"final\":true,\"cost_cents\":0,\"complete\":false,"));
+                                     "\"night_day\":\"2027-01-01\",\"final\":true,\"cost_cents\":0,\"costs\":\"open\","));
     CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "\"gross_cents\":null,\"net_cents\":null}"));
+}
+
+static void t_the_costs_of_a_night_have_one_state(ctest_t *test) {
+    static const struct {
+        costs_month_night night;
+        const char *said;
+    } cases[] = {
+        {{.left_known = true}, "\"cost_cents\":0,\"costs\":\"none\","},
+        {{.left_known = true, .cost_cents = 700}, "\"cost_cents\":700,\"costs\":\"known\","},
+        {{.left_known = true, .cost_cents = 700, .estimated = true}, "\"cost_cents\":700,\"costs\":\"about\","},
+        {{.left_known = true, .estimated = true}, "\"cost_cents\":0,\"costs\":\"about\","},
+        {{.cost_cents = 700, .missing = 2, .estimated = true}, "\"cost_cents\":700,\"costs\":\"part\","},
+        {{.cost_cents = 700}, "\"cost_cents\":700,\"costs\":\"open\","},
+        {{.missing = 2}, "\"cost_cents\":0,\"costs\":\"open\","},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        view_month_test_reset(BRANCH_FIRST);
+        costs_month *month = view_month_test_month();
+        month->night[0] = cases[index].night;
+        month->night[0].day = BRANCH_JAN1;
+        month->n_nights = 1;
+        CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), cases[index].said));
+    }
 }
 
 static void t_a_line_outside_the_book_has_no_name(ctest_t *test) {
@@ -84,7 +107,7 @@ static void t_a_line_outside_the_book_has_no_name(ctest_t *test) {
     month->below[0] = (costs_month_below){.line = 10, .cents = 200, .known = true};
     month->n_below = 1;
     const char *json = view_month_test_written(BRANCH_FIRST);
-    CHECK(test, view_month_test_says(json, "{\"result\":\"cost\",\"estimated\":false,\"source\":\"entry\",\"cents\":100,\"name\":null,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"result\":\"cost\",\"estimated\":false,\"source\":\"entry\",\"cents\":100,\"name\":null}"));
     CHECK(test, view_month_test_says(json, "\"below\":[{\"cents\":200,\"name\":null}]"));
 }
 
@@ -131,6 +154,7 @@ CTEST_SUITE("view_month_sheet_branch",
             {"all_goods_counted_and_priced_are_whole", t_all_goods_counted_and_priced_are_whole},
             {"a_part_of_the_goods_is_not_whole", t_a_part_of_the_goods_is_not_whole},
             {"goods_not_known_have_no_amount", t_goods_not_known_have_no_amount},
+            {"the_costs_of_a_night_have_one_state", t_the_costs_of_a_night_have_one_state},
             {"the_month_after_is_there_when_this_one_is_over", t_the_month_after_is_there_when_this_one_is_over},
             {"two_and_three_events_on_a_day", t_two_and_three_events_on_a_day},
             {"a_day_without_a_night", t_a_day_without_a_night},

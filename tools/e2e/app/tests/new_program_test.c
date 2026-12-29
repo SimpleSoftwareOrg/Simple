@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "tools/e2e/app/e2e_program.h"
 
-enum { SLOTS = 14, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
+enum { SLOTS = 14, PATH_BYTES = 1024, READ_BYTES = 1 << 21, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
 
 enum {
     CASE_PATH,
