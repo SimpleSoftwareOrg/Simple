@@ -252,19 +252,24 @@ static void t_the_only_press_opens_a_post(ctest_t *test) {
     }
 }
 
-static const char words_list_row[] =
-    "{'posts':{'none':[],'rows':[{'name_short':'Quiz night','event':'named','channel':'Tg main','many_channels':false,'night_day':null,"
-    "'other_year':null,'state':%s,'way_out':%s,'said':%s,'unsaid':%s,'leaves_at':'2027-01-17T10:29','leaves_other_year':false,"
-    "'pause_ends_at':'2027-01-18T09:00','looks':[]}]}}";
+typedef struct words_frame {
+    const char *head;
+    const char *tail;
+} words_frame;
 
-static const char words_post_row[] =
-    "{'post':{'none':[],'rows':[{'name':'Quiz night','name_short':'Quiz night','event':'named','channel':'Tg main','state':%s,'way_out':%s,"
-    "'said':%s,'unsaid':%s,'leaves':null,'leaves_said':null,'leaves_at':null,'leaves_other_year':null,'pause_ends_at':null,'service':null,"
-    "'service_in_name':null,'says':null,'says_unsaid':null,'left_there':null,'starts_at':null,'starts_other_year':null,'ends_at':null,"
-    "'ends_other_year':null,'event_at':null,'button':null,'test':false,'step':null,'step_said':null,'lacks':null,'call_by':null,'call_name':null,"
-    "'call_day':null,'call_channel':null,'text':null,'looks':[],'pictures':[],'places':[],'firsts':[],'notes':[],'finds':[],'unread':[],"
-    "'prices':[{'name':'Early','place_number':1,'price_cents':1500,'for_two':false},{'name':'Couple','place_number':2,'price_cents':0,'for_two':true},"
-    "{'name':null,'place_number':3,'price_cents':2505,'for_two':false}]}]}}";
+static const words_frame words_list_frame = {
+    "{'posts':{'none':[],'rows':[{'name_short':'Quiz night','event':'named','channel':'Tg main','many_channels':false,'night_day':null,"
+    "'other_year':null,'leaves_at':'2027-01-17T10:29','leaves_other_year':false,'pause_ends_at':'2027-01-18T09:00','looks':[]",
+    "}]}}"};
+
+static const words_frame words_post_frame = {
+    "{'post':{'none':[],'rows':[{'name':'Quiz night','name_short':'Quiz night','event':'named','channel':'Tg main','leaves':null,"
+    "'leaves_said':null,'leaves_at':null,'leaves_other_year':null,'pause_ends_at':null,'service':null,'service_in_name':null,'says':null,"
+    "'says_unsaid':null,'left_there':null,'starts_at':null,'starts_other_year':null,'ends_at':null,'ends_other_year':null,'event_at':null,"
+    "'button':null,'test':false,'step':null,'step_said':null,'lacks':null,'call_by':null,'call_name':null,'call_day':null,'call_channel':null,"
+    "'text':null,'looks':[],'pictures':[],'places':[],'firsts':[],'notes':[],'finds':[],'unread':[]",
+    ",'prices':[{'name':'Early','place_number':1,'price_cents':1500,'for_two':false},{'name':'Couple','place_number':2,'price_cents':0,'for_two':true},"
+    "{'name':null,'place_number':3,'price_cents':2505,'for_two':false}]}]}}"};
 
 typedef struct words_row {
     const char *state;
@@ -280,8 +285,9 @@ typedef struct words_way {
 
 static const char *words_drawn(const char *block, words_row row) {
     static char data[WORDS_DATA_BYTES];
-    const char *pattern = block == words_post ? words_post_row : words_list_row;
-    int bytes = snprintf(data, sizeof data, pattern, row.state, row.way_out, row.said, row.unsaid);
+    const words_frame *frame = block == words_post ? &words_post_frame : &words_list_frame;
+    int bytes = snprintf(data, sizeof data, "%s,'state':%s,'way_out':%s,'said':%s,'unsaid':%s%s", frame->head, row.state, row.way_out, row.said,
+                         row.unsaid, frame->tail);
     if (bytes < 0 || (size_t)bytes >= sizeof data) return "no room";
     for (char *sign = strchr(data, '\''); sign != NULL; sign = strchr(sign, '\'')) *sign = '"';
     return say_kit_said(words_document(block), data);
