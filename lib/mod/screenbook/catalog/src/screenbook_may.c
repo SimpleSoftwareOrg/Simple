@@ -18,7 +18,8 @@ screenbook_answer screenbook_may_try(const screenbook_book *book, const screenbo
     screenbook_parts parts;
     if (!screenbook_split(tail, &sizes, &parts)) return SCREENBOOK_NO_NAME;
     if (parts.text.len == 0) return SCREENBOOK_NO_TEXT;
-    return event->number > book->last_number ? SCREENBOOK_TAKEN : SCREENBOOK_NO_NUMBER;
+    if (event->number <= book->last_number) return SCREENBOOK_NO_NUMBER;
+    return screenbook_try_has_room(book, event->text_bytes) ? SCREENBOOK_TAKEN : SCREENBOOK_NO_ROOM;
 }
 
 static screenbook_answer may_stand(const screenbook_book *book, const screenbook_kept *event, const screenbook_name *name) {
@@ -29,7 +30,8 @@ static screenbook_answer may_stand(const screenbook_book *book, const screenbook
     if (event->seen != current) return SCREENBOOK_NOT_NEWEST;
     if (event->number == current) return SCREENBOOK_STANDS_ALREADY;
     if (version != SCREENBOOK_VERSIONS && !screenbook_is_of(&book->versions[version], name)) return SCREENBOOK_OTHER_DOCUMENT;
-    return document != NULL || screenbook_has_document_room(book) ? SCREENBOOK_TAKEN : SCREENBOOK_FULL;
+    if (!screenbook_may_open(book, name)) return SCREENBOOK_FULL;
+    return screenbook_kept_has_room(book, version, event->text_bytes) ? SCREENBOOK_TAKEN : SCREENBOOK_NO_ROOM;
 }
 
 screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenbook_kept *event, ev_bytes tail) {
@@ -38,6 +40,14 @@ screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenb
     if (!screenbook_split(tail, &sizes, &parts)) return SCREENBOOK_NO_NAME;
     if (parts.text.len == 0) return SCREENBOOK_NO_TEXT;
     return may_stand(book, event, &(screenbook_name){.name = parts.name, .whose = event->whose, .kind = event->kind});
+}
+
+static screenbook_answer may_leave_earlier(const screenbook_book *book, uint32_t number, const screenbook_name *name) {
+    uint32_t place = screenbook_version_place(book, number);
+    const screenbook_document *document = screenbook_document_of(book, name);
+    if (place == SCREENBOOK_VERSIONS || !book->versions[place].kept) return SCREENBOOK_NOT_THERE;
+    if (!screenbook_is_of(&book->versions[place], name)) return SCREENBOOK_OTHER_DOCUMENT;
+    return document != NULL && document->current == number ? SCREENBOOK_STANDS_ALREADY : SCREENBOOK_TAKEN;
 }
 
 static screenbook_answer may_leave_try(const screenbook_book *book, uint32_t number, const screenbook_name *name) {
@@ -52,6 +62,7 @@ screenbook_answer screenbook_may_drop(const screenbook_book *book, const screenb
     if (!screenbook_split(tail, &sizes, &parts)) return SCREENBOOK_NO_NAME;
     screenbook_name name = {.name = parts.name, .whose = event->whose, .kind = event->kind};
     if (event->what == SCREENBOOK_DROPPED_TRY) return may_leave_try(book, event->number, &name);
+    if (event->what == SCREENBOOK_DROPPED_EARLIER) return may_leave_earlier(book, event->number, &name);
     const screenbook_document *document = screenbook_document_of(book, &name);
     if (document == NULL || document->current == 0) return SCREENBOOK_NOT_THERE;
     return document->current == event->number ? SCREENBOOK_TAKEN : SCREENBOOK_NOT_NEWEST;

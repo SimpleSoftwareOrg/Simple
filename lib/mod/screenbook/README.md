@@ -9,7 +9,7 @@ the history. It does not know what a document says; the caller checks the text (
 |---|---|---|
 | `screenbook.tried` | a checked text is stored to be looked at | kind, name, reason, text, `number`, `made_from`, `standard` |
 | `screenbook.kept` | a text stands for everybody from now on | the same, and `seen` and `how` (a try, or an earlier one again) |
-| `screenbook.dropped` | a try is thrown away, or a kept text is taken away so that the one in the program stands again | kind, name, `number`, `what` |
+| `screenbook.dropped` | a try is thrown away, a kept text gives way to the built-in one, or an earlier version is forgotten | kind, name, `number`, `what` |
 
 Why they are so:
 
@@ -34,18 +34,31 @@ Why they are so:
 
 | What | Most |
 |---|---:|
-| one document | 16,384 bytes |
+| one document | 32,768 bytes |
 | documents that differ from the program | 128 |
-| texts held together (standing, before and tries) | 256 |
+| texts held together (standing, before and tries) | 544 |
 | of these, tries | 32 |
+| all texts together | 4,194,304 bytes |
 | steps of a history | 8 |
 
-The book is 4,505,624 bytes, of which 4,194,304 are texts. 128 documents with three older versions each in fixed places would be 512 texts,
-8,388,608 bytes, most of them empty: few documents change four times and are 16 KB long. So the texts are shared. The 33rd try takes the place of
-the oldest one. When all places are taken, the oldest past version of the document that has the most of them goes. What stands never goes. A 129th document takes the place of one of which nothing is stored any more; if there is none, the
-answer is `SCREENBOOK_FULL`.
+The book is 4,588,568 bytes. 128 documents with three older versions each and all 32 tries have a place, with 7,700 bytes on average for a text.
+Places of 32,768 bytes for each of them would take 17.8 MB, nearly all of it empty. So the texts lie one behind the other in one store; when one leaves,
+those behind it move up and the freed end is zeroed.
 
-What has left the room is still in the log; only the memory forgets it. A step back to such a number is refused with "not there".
+Nothing leaves to make room for something else, with one exception:
+
+- When the store is full a new text is refused (`SCREENBOOK_NO_ROOM`), and the tool names the oldest ones that do not stand. Keeping a try never needs new
+  room, and neither does a step back.
+- An earlier version leaves only by `screenbook.dropped` with `what` "earlier", so it stands in the log who did it.
+- The exception: the 33rd try takes the place of the oldest one. A try is no version, an agent writes many in an hour, and the tool says which one left.
+- A 129th document takes the place of one of which nothing stands and nothing is kept any more; if there is none, the answer is `SCREENBOOK_FULL`.
+
+What has left the store is still in the log; only the memory forgets it.
+
+An event holds 65,536 bytes. A text goes raw into `tried` and `kept`, so the largest event is 33,048 bytes. The request of the tool holds the document
+as part of its arguments (65,472 bytes): as an object it has the length of its text, escapes included, so the largest always fits. (The JSON writer
+puts a line break inside a text as six bytes, so the length that counts is the one after that.) As a text inside a text every
+quote and backslash is doubled; it fits up to two of three bytes being such, which JSON of a page never reaches. The HTTP side takes 61,440 bytes.
 
 ## For readers (`catalog/screenbook_book.h`)
 

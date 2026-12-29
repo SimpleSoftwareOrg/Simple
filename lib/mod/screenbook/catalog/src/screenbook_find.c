@@ -51,11 +51,17 @@ const screenbook_document *screenbook_document_of(const screenbook_book *book, c
     return place == SCREENBOOK_DOCUMENTS ? NULL : &book->documents[place];
 }
 
+core_str_t screenbook_text_of(const screenbook_book *book, const screenbook_version *version) {
+    uint32_t used = book->store_used < SCREENBOOK_STORE_BYTES ? book->store_used : SCREENBOOK_STORE_BYTES;
+    if (version->text_at > used || version->text_bytes > used - version->text_at) return (core_str_t){0};
+    return (core_str_t){.ptr = book->store + version->text_at, .len = version->text_bytes};
+}
+
 static screenbook_found found_at(const screenbook_book *book, uint32_t place) {
     const screenbook_version *version = &book->versions[place];
     return (screenbook_found){.version = version, .number = version->number,
                               .name = text_in(version->name, version->name_bytes, SCREENBOOK_NAME_BYTES),
-                              .text = text_in(book->texts[place], version->text_bytes, SCREENBOOK_TEXT_BYTES),
+                              .text = screenbook_text_of(book, version),
                               .reason = text_in(version->reason, version->reason_bytes, SCREENBOOK_REASON_BYTES)};
 }
 

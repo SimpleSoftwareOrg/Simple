@@ -24,7 +24,7 @@ static bool take_document(screens_ask_run *run, try_ask *ask) {
     } else if (!json_get_str(given, &ask->text)) {
         screens_ask_refuse(run, "document is a JSON object or its text. Nothing was stored.");
     }
-    if (ask->text.len > SCREENBOOK_TEXT_BYTES) screens_ask_refuse(run, "document is longer than 16384 bytes. Nothing was stored.");
+    if (ask->text.len > SCREENBOOK_TEXT_BYTES) screens_ask_refuse(run, "document is longer than 32768 bytes. Nothing was stored.");
     if (ask->text.len == 0) screens_ask_refuse(run, "document is empty. Nothing was stored.");
     return !args_failing(&run->reader);
 }
@@ -96,6 +96,7 @@ static void tell(const screens_ask_run *run, const try_ask *ask) {
         screens_ask_say(run, "nothing has changed; it is new.");
     }
     tell_way(run, ask, number);
+    screens_ask_leaving(run);
 }
 
 void screens_ask_try(screens_ask_run *run) {
@@ -106,5 +107,6 @@ void screens_ask_try(screens_ask_run *run) {
     ask.reason = screens_ask_why(run, "reason is missing: what changes and why, in one sentence.");
     ask.stands = screens_ask_stands_now(run, &ask.name);
     if (!take_document(run, &ask) || !take_origin(run, &ask)) return;
-    if (screens_ask_fits(run, &ask.name, ask.text) && send_tried(run, &ask)) tell(run, &ask);
+    if (!screens_ask_fits(run, &ask.name, ask.text) || !screens_ask_has_room(run, ask.text.len & UINT16_MAX)) return;
+    if (send_tried(run, &ask)) tell(run, &ask);
 }

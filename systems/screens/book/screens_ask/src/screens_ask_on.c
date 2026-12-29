@@ -38,6 +38,11 @@ static void answer(ev_out *out, uint64_t conn, core_str_t text, bool failed) {
     ev_commit(out);
 }
 
+static core_str_t whole(const core_buf_t *text) {
+    static const char longer[] = "Failed: the answer is too long for one reply. Ask for one kind or one name.";
+    return core_buf_overflow(text) ? core_str_from_cstr(longer) : core_buf_str(text);
+}
+
 static bool open_scratch(screens_ask_run *run, core_buf_t *text) {
     uint32_t bytes = 0;
     run->scratch = ev_scratch(run->out, &bytes);
@@ -75,6 +80,6 @@ void screens_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
         } else {
             screens_ask_refuse(&run, "Refused: the screens are changed by the owners, signed in as a person. Nothing changed.");
         }
-        answer(out, event->ticket.conn, core_buf_str(&text), args_failing(&run.reader));
+        answer(out, event->ticket.conn, whole(&text), args_failing(&run.reader));
     }
 }

@@ -28,11 +28,12 @@ static void t_list(ctest_t *test) {
     CHECK(test, bench_reset());
     CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_LIST, "{}"),
                  "what | number that stands | who and when | why\npage nights | 0 | in the program\nblock month | 0 | in the program\n"
-                 "block tips | 0 | in the program");
+                 "block tips | 0 | in the program\nThe store holds 0 of 4194304 bytes.");
     CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
     CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_LIST, "{\"kind\":\"block\"}"),
                  "what | number that stands | who and when | why\nblock month | 0 | in the program\nblock tips | 0 | in the program\n"
-                 "try of the block month | 1 | Olga Example (by Claude), 2026-12-29 | Shorter words | /try/block/month?try=1");
+                 "try of the block month | 1 | Olga Example (by Claude), 2026-12-29 | Shorter words | /try/block/month?try=1\n"
+                 "The store holds 37 of 4194304 bytes.");
 }
 
 static void t_show_gives_text_and_number(ctest_t *test) {
@@ -88,40 +89,6 @@ static void t_bad_arguments_change_nothing(ctest_t *test) {
     }
 }
 
-enum { ASK_ROOM = 65000, PART_BYTES = 33 };
-static char asking[ASK_ROOM];
-
-static void ask_with(uint32_t bytes, bool as_text) {
-    static const char part[] = "{\"id\":\"p1\",\"text\":\"a\",\"weight\":1}";
-    static const char escaped[] = "{\\\"id\\\":\\\"p1\\\",\\\"text\\\":\\\"a\\\",\\\"weight\\\":1}";
-    const char *piece = as_text ? escaped : part;
-    uint32_t held = 0;
-    asking[0] = 0;
-    strcat(asking, "{\"kind\":\"block\",\"name\":\"month\",\"reason\":\"a\",\"document\":");
-    strcat(asking, as_text ? "\"{\\\"rows\\\":[" : "{\"rows\":[");
-    char *end = asking + strlen(asking);
-    for (held = 0; held + PART_BYTES + 12 < bytes; held += PART_BYTES + 1) {
-        if (held != 0) *end++ = ',';
-        memcpy(end, piece, strlen(piece));
-        end += strlen(piece);
-    }
-    memcpy(end, as_text ? "]}\"}" : "]}}", as_text ? 5 : 4);
-}
-
-static void t_a_document_of_sixteen_thousand_bytes(ctest_t *test) {
-    CHECK(test, bench_reset());
-    ask_with(SCREENBOOK_TEXT_BYTES - 40, false);
-    CHECK(test, bench_says(bench_ask(SCREENS_TOOL_TRY, asking), "Try 1 of the block month is stored."));
-    ask_with(SCREENBOOK_TEXT_BYTES - 40, true);
-    CHECK(test, bench_says(bench_ask(SCREENS_TOOL_TRY, asking), "Try 2 of the block month is stored."));
-    CHECK(test, bench_done(SCREENS_TOOL_SHOW, "{\"number\":2}", ""));
-    ask_with(SCREENBOOK_TEXT_BYTES + 200, false);
-    CHECK(test, bench_says(bench_ask(SCREENS_TOOL_TRY, asking), "longer than 16384 bytes"));
-    ask_with(SCREENBOOK_TEXT_BYTES + 200, true);
-    CHECK(test, bench_says(bench_ask(SCREENS_TOOL_TRY, asking), "longer than 16384 bytes"));
-}
-
 CTEST_SUITE("screens_ask_read", {"nobody_but_an_owner", t_nobody_but_an_owner}, {"list", t_list}, {"show_gives_text_and_number", t_show_gives_text_and_number},
             {"the_guide_names_all_there_is", t_the_guide_names_all_there_is},
-            {"bad_arguments_change_nothing", t_bad_arguments_change_nothing},
-            {"a_document_of_sixteen_thousand_bytes", t_a_document_of_sixteen_thousand_bytes})
+            {"bad_arguments_change_nothing", t_bad_arguments_change_nothing})

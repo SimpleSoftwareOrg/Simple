@@ -78,6 +78,11 @@ __attribute__((warn_unused_result)) args_rc screens_ask_count(screens_ask_run *r
 __attribute__((warn_unused_result)) bool screens_ask_flag(screens_ask_run *run, const char *name);
 __attribute__((warn_unused_result)) core_str_t screens_ask_why(screens_ask_run *run, const char *missing);
 
+void screens_ask_store(const screens_ask_run *run);
+void screens_ask_leaving(const screens_ask_run *run);
+__attribute__((warn_unused_result)) bool screens_ask_has_room(screens_ask_run *run, uint32_t text_bytes);
+__attribute__((warn_unused_result)) bool screens_ask_may_open(screens_ask_run *run, const screenbook_name *name);
+
 __attribute__((warn_unused_result)) uint64_t screens_ask_print(core_str_t text);
 __attribute__((warn_unused_result)) screens_ask_stands screens_ask_stands_now(const screens_ask_run *run, const screenbook_name *name);
 __attribute__((warn_unused_result)) uint8_t screens_ask_doer(const screens_ask_run *run);

@@ -14,7 +14,7 @@ typedef struct screens_ask_scratch {
     char document[SCREENBOOK_TEXT_BYTES + 8];
 } screens_ask_scratch;
 
-_Static_assert(sizeof(screens_ask_scratch) == 577536, "the ask scratch is 577,536 bytes");
+_Static_assert(sizeof(screens_ask_scratch) == 593920, "the ask scratch is 593,920 bytes");
 
 extern const ev_module screens_ask_module;
 

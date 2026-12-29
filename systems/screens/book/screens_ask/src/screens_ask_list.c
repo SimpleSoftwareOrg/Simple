@@ -102,4 +102,7 @@ void screens_ask_list(screens_ask_run *run) {
     screens_ask_say(run, "what | number that stands | who and when | why");
     if (kind != SCREENBOOK_BLOCK) put_kind(run, SCREENBOOK_PAGE);
     if (kind != SCREENBOOK_PAGE) put_kind(run, SCREENBOOK_BLOCK);
+    screens_ask_say(run, "\nThe store holds ");
+    screens_ask_store(run);
+    screens_ask_say(run, ".");
 }

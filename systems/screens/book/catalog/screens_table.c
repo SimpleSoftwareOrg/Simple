@@ -10,7 +10,9 @@ static const char screens_show_schema[] =
     "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"block\",\"page\"]},\"name\":{\"type\":"
     "\"string\",\"description\":\"The name from list, such as month.\"},\"number\":{\"type\":\"integer\",\"minimum\":1,"
     "\"description\":\"A try or an earlier version by its number, instead of kind and name.\"},\"built_in\":{\"type\":\"boolean\","
-    "\"default\":false,\"description\":\"The one in the program, also when a stored one stands.\"}},\"additionalProperties\":false}";
+    "\"default\":false,\"description\":\"The one in the program, also when a stored one stands.\"},\"from\":{\"type\":\"integer\","
+    "\"minimum\":0,\"description\":\"Only for a document over 30000 bytes: the number the part before gave.\"}},"
+    "\"additionalProperties\":false}";
 
 static const char screens_guide_schema[] =
     "{\"type\":\"object\",\"properties\":{\"about\":{\"type\":\"string\",\"enum\":[\"start\",\"document\",\"reads\",\"actions\"],"
@@ -22,7 +24,7 @@ static const char screens_try_schema[] =
     "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"block\",\"page\"]},\"name\":{\"type\":"
     "\"string\",\"description\":\"Small letters, digits and _. A name that exists changes that one, another name makes a new "
     "one.\"},\"document\":{\"type\":[\"object\",\"string\"],\"description\":\"The whole document, as show gives it: a JSON object, "
-    "or its text. At most 16384 bytes.\"},\"made_from\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The number show gave "
+    "or its text. At most 32768 bytes.\"},\"made_from\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The number show gave "
     "for the text you changed; 0 for the one in the program.\"},\"reason\":{\"type\":\"string\",\"description\":\"What changes and "
     "why, in one sentence of at most 200 bytes. It stays in the history.\"}},\"required\":[\"kind\",\"name\",\"document\","
     "\"reason\"],\"additionalProperties\":false}";
@@ -46,7 +48,8 @@ static const char screens_history_schema[] =
     "\"string\"}},\"required\":[\"kind\",\"name\"],\"additionalProperties\":false}";
 
 static const char screens_drop_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"number\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"The number of the try.\"}"
+    "{\"type\":\"object\",\"properties\":{\"number\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"The number of a try, or of an "
+    "earlier version that does not stand.\"}"
     "},\"required\":[\"number\"],\"additionalProperties\":false}";
 
 const declare_tool screens_rows[SCREENS_TOOLS] = {
@@ -90,8 +93,9 @@ const declare_tool screens_rows[SCREENS_TOOLS] = {
      .schema = screens_history_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "drop_screen_try",
-     .title = "Throw a try away",
-     .description = "Throws a try away that was not kept. What stands does not change. Owners only.",
+     .title = "Throw a try or an earlier version away",
+     .description = "Throws a try away that was not kept, or an earlier version nobody will go back to, when the store is full. "
+                    "What stands does not change. Owners only.",
      .schema = screens_drop_schema},
 };
 

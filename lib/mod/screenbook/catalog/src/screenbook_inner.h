@@ -28,9 +28,9 @@ __attribute__((warn_unused_result)) screenbook_name screenbook_name_of_version(c
 __attribute__((warn_unused_result)) bool screenbook_split(ev_bytes tail, const screenbook_sizes *sizes, screenbook_parts *parts);
 
 void screenbook_clear(screenbook_book *book, uint32_t place);
-__attribute__((warn_unused_result)) uint32_t screenbook_room_for_try(screenbook_book *book);
-__attribute__((warn_unused_result)) uint32_t screenbook_room_for_kept(screenbook_book *book);
-__attribute__((warn_unused_result)) bool screenbook_has_document_room(const screenbook_book *book);
+__attribute__((warn_unused_result)) uint32_t screenbook_free_place(const screenbook_book *book);
+__attribute__((warn_unused_result)) bool screenbook_kept_has_room(const screenbook_book *book, uint32_t place, uint32_t text_bytes);
+__attribute__((warn_unused_result)) core_str_t screenbook_text_of(const screenbook_book *book, const screenbook_version *version);
 __attribute__((warn_unused_result)) screenbook_document *screenbook_open_document(screenbook_book *book, const screenbook_name *name);
 
 #endif

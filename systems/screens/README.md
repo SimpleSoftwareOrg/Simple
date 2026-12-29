@@ -19,7 +19,7 @@ changed page is an event, not a deploy.
 | `keep` | `keep_screen` | yes, for everybody; without `confirm` it shows what would change |
 | `undo` | `undo_screen` | yes, for everybody, at once |
 | `history` | `get_screen_history` | no |
-| `drop` | `drop_screen_try` | throws a try away |
+| `drop` | `drop_screen_try` | throws a try away, or an earlier version when the store is full |
 
 ## Who may what
 
