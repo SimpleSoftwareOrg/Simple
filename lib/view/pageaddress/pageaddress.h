@@ -46,6 +46,8 @@ typedef struct pageaddress_row {
     const char *thing;
     uint16_t area;
     uint16_t takes;
+    uint8_t reserved[4];
+    const char *says;
 } pageaddress_row;
 
 typedef struct pageaddress_named {

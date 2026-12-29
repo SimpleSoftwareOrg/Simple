@@ -41,9 +41,9 @@ static void random_bill(uint32_t line) {
     int32_t day = FIRST_DAY + (int32_t)draw(DAYS - 3);
     uint16_t count = (uint16_t)(1 + draw(3));
     for (uint16_t index = 0; index < count; index++) {
-        rows[index] = kit_row(day + index, (uint8_t)draw(3), (uint8_t)(draw(4) == 0), 100 + draw(900));
+        rows[index] = kit_book_row(day + index, (uint8_t)draw(3), (uint8_t)(draw(4) == 0), 100 + draw(900));
     }
-    kit_bill(&book, line, rows, count);
+    kit_book_bill(&book, line, rows, count);
 }
 
 static void random_entry(uint32_t line) {
@@ -65,7 +65,7 @@ static void random_fact(void) {
     case 1: random_rate(line); break;
     case 2: random_bill(line); break;
     case 3: if (book.last_fact > 0) kit_withdraw(&book, line, 1 + draw(book.last_fact)); break;
-    case 4: kit_position(&book, line, FIRST_DAY + (int32_t)draw(DAYS), (uint8_t)(1 + draw(2))); break;
+    case 4: kit_book_position(&book, line, FIRST_DAY + (int32_t)draw(DAYS), (uint8_t)(1 + draw(2))); break;
     case 5: random_crew(line); break;
     default: random_entry(line);
     }
@@ -145,7 +145,7 @@ static uint8_t kind_of(const money_costs_rate_set *mine, uint8_t weekday) {
 
 static uint32_t rate_faults(uint32_t line, int32_t day, uint8_t series) {
     costs_when when = {.day = day, .weekday = costs_weekday(day)};
-    if (series != 0) kit_id(when.series, series);
+    if (series != 0) kit_book_id(when.series, series);
     const money_costs_rate_set *all = last_word(line, &when, false);
     const money_costs_rate_set *own = series == 0 ? NULL : last_word(line, &when, true);
     const money_costs_rate_set *right = own == NULL ? all : own;
@@ -192,7 +192,7 @@ static uint32_t day_faults(int32_t day) {
 static uint32_t round_faults(uint32_t round) {
     seed = round * UINT64_C(7919) + 11;
     kit_fresh(&book);
-    for (uint32_t line = 0; line < LINES; line++) kit_line(&book, (uint8_t)(1 + (line + round) % 6));
+    for (uint32_t line = 0; line < LINES; line++) kit_book_line(&book, (uint8_t)(1 + (line + round) % 6));
     for (uint32_t fact = 0; fact < FACTS_PER_ROUND; fact++) random_fact();
     int32_t first = FIRST_DAY + (int32_t)draw(DAYS - PICKED_DAYS);
     costs_pick(&book, first, first + PICKED_DAYS - 1, &picked);

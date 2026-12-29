@@ -1,0 +1,69 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "keystore",
+    srcs = [
+        "src/keystore.c",
+        "src/keystore_ask.c",
+        "src/keystore_job.c",
+        "src/keystore_look.c",
+        "src/keystore_wire.c",
+    ],
+    headers = [
+        "keystore.h",
+        "src/keystore_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/fmt/baoread:baoread",
+        "//lib/fmt/httpresp:httpresp",
+        "//lib/fmt/keybook:keybook",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "keystore_made",
+    srcs = ["tests/made_store.c"],
+    headers = ["tests/made_store.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_unix:posix_unix",
+        "//lib/sim/simclock:simclock",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "keystore_kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":keystore",
+        ":keystore_made",
+        "//lib/rt/evhost:evhost",
+    ],
+)
+
+c_test(name = "keystore_fetch_test", srcs = ["tests/keystore_fetch_test.c"], deps = [":keystore_kit"])
+
+c_test(name = "keystore_look_test", srcs = ["tests/keystore_look_test.c"], deps = [":keystore_kit"])
+
+c_test(name = "keystore_nothing_test", srcs = ["tests/keystore_nothing_test.c"], deps = [":keystore_kit"])
+
+c_binary(
+    name = "keystore_try",
+    srcs = ["tests/keystore_try_main.c"],
+    deps = [
+        ":keystore",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/rt/evhost:evhost",
+    ],
+)

@@ -201,6 +201,34 @@ static void block_line_parts(blockpage_work *work, bool open) {
     blockpage_go(&work->parts, "_go", work->block->open);
 }
 
+static core_str_t blockpage_block_denied_area(const blockpage_work *work) {
+    const blockpage_block *block = work->block;
+    if (block->sources != NULL && block->source_count > 0 && block->source_count <= SCREENDOC_SOURCES_MAX &&
+        blockpage_says(block->sources[0].area)) {
+        return block->sources[0].area;
+    }
+    return core_str_from_cstr("this");
+}
+
+static core_str_t blockpage_block_denied_words(blockpage_work *work) {
+    const blockpage_page *page = &work->build->page;
+    bool person = page->closed.len == 0;
+    core_str_t area = blockpage_block_denied_area(work);
+    core_buf_truncate(&work->words, 0);
+    core_buf_put_str(&work->words, person ? core_str_from_cstr("You do not have access to ") : page->closed);
+    blockpage_clean(&work->words, area, BLOCKPAGE_TITLE_BYTES);
+    if (person && page->owners.len > 0) {
+        core_buf_put_str(&work->words, core_str_from_cstr(". "));
+        core_buf_put_str(&work->words, page->owners);
+        core_buf_put_str(&work->words, core_str_from_cstr(" can give it to you."));
+    } else if (person) {
+        core_buf_put_str(&work->words, core_str_from_cstr(". Ask an owner of the club."));
+    } else {
+        core_buf_put_char(&work->words, '.');
+    }
+    return core_buf_str(&work->words);
+}
+
 bool blockpage_line(blockpage_work *work, const char *why) {
     bool denied = blockpage_block_denied(work);
     bool open = !denied && work->piece.title_bytes > 0 && blockpage_address_sound(work->block->open);
@@ -210,7 +238,7 @@ bool blockpage_line(blockpage_work *work, const char *why) {
     work->piece.quiet = false;
     work->piece.nothing = 0;
     block_line_parts(work, open);
-    blockpage_line_data(work, block_why(work, denied ? "you do not have access to this." : why), open);
+    blockpage_line_data(work, denied ? blockpage_block_denied_words(work) : block_why(work, why), open);
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 1 + work->key.len)) return false;
     blockpage_weigh_name(work);
     work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS];
