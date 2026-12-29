@@ -8,166 +8,100 @@
 enum { COUNT_FIRST = 20819 };
 
 static costs_month *count_test_month(void) {
-    costs_month *month;
     view_month_test_reset(COUNT_FIRST);
-    month = view_month_test_month();
+    costs_month *month = view_month_test_month();
     month->gross_cents = 100;
     month->net_cents = 100;
     return month;
 }
 
-static void count_test_came_in(ctest_t *test, uint32_t count, const char *expected) {
-    costs_month *month;
-    month = count_test_month();
-    month->n_with_income = count;
+static void count_test_said(ctest_t *test, const char *expected) {
     CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
 }
 
-static void count_test_nights(ctest_t *test, uint32_t count, const char *expected) {
-    costs_month *month;
-    month = count_test_month();
-    month->n_incomplete = count;
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
+static void t_each_count_stands_under_its_name(ctest_t *test) {
+    costs_month *month = count_test_month();
+    month->n_with_income = 2;
+    month->n_incomplete = 3;
+    month->n_to_come = 4;
+    month->goods.items_without_price = 5;
+    month->goods.products_without_recipe = 6;
+    month->goods.nights_without = 7;
+    month->n_rows = 2;
+    month->row[0] = (costs_night_row){.line = 1, .known = false};
+    month->row[1] = (costs_night_row){.line = 1, .known = false, .below = true};
+    count_test_said(test, "\"income_nights_count\":2,\"to_come_count\":4,\"open_count\":0,\"incomplete_count\":3,\"unknown_count\":1,");
+    count_test_said(test, "\"no_price_count\":5,\"no_recipe_count\":6,\"uncounted_count\":7,\"further_count\":3,");
 }
 
-static const char *count_test_goods(uint32_t items, uint32_t products, uint32_t nights) {
-    costs_month *month;
-    month = count_test_month();
-    month->goods.items_without_price = items;
-    month->goods.products_without_recipe = products;
-    month->goods.nights_without = nights;
-    return view_month_test_written(COUNT_FIRST);
-}
-
-static void count_test_unknown(ctest_t *test, uint32_t unknown, const char *expected) {
-    costs_month *month;
-    month = count_test_month();
-    month->n_unknown_rows = unknown;
-    for (uint32_t index = 0; index < unknown; index++) month->row[index] = (costs_night_row){.line = index + 1u, .known = false};
-    month->n_rows = unknown;
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
-}
-
-static void count_test_more(ctest_t *test, uint32_t total, const char *expected) {
-    costs_month *month;
-    uint32_t index = 0;
-    month = count_test_month();
-    month->n_nights = total;
-    while (index < total) {
-        month->night[index] = (costs_month_night){.final = true, .day = COUNT_FIRST + (int32_t)index, .left_known = false,
-                                                 .missing = 1, .took_place = true};
-        index++;
+static void t_the_newest_three_stand_alone_and_the_others_are_counted(ctest_t *test) {
+    costs_month *month = count_test_month();
+    month->n_nights = 5;
+    for (uint32_t index = 0; index < 5; index++) {
+        month->night[index] = (costs_month_night){.final = true, .day = COUNT_FIRST + (int32_t)index, .missing = index, .took_place = true};
     }
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
+    month->night[0].reasons = COSTS_NIGHT_LEFT_NO_SALES;
+    count_test_said(test, "\"further_count\":2,");
+    count_test_said(test, "\"unfinished\":[{\"night_day\":\"2027-01-03\",\"why\":\"costs\",\"missing_count\":2},"
+                          "{\"night_day\":\"2027-01-04\",\"why\":\"costs\",\"missing_count\":3},{\"night_day\":\"2027-01-05\",\"why\":\"costs\",\"missing_count\":4}]");
 }
 
-static void count_test_to_come(ctest_t *test, uint32_t count, const char *expected) {
-    costs_month *month;
-    month = count_test_month();
-    month->n_to_come = count;
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
+static void t_why_a_night_is_not_finished(ctest_t *test) {
+    costs_month *month = count_test_month();
+    month->n_nights = 3;
+    for (uint32_t index = 0; index < 3; index++) month->night[index] = (costs_month_night){.final = true, .day = COUNT_FIRST + (int32_t)index, .took_place = true};
+    month->night[0].reasons = COSTS_NIGHT_LEFT_NO_SALES;
+    month->night[1].reasons = COSTS_NIGHT_LEFT_NO_VAT;
+    count_test_said(test, "\"why\":\"income\",\"missing_count\":0}");
+    count_test_said(test, "\"why\":\"vat\",\"missing_count\":0}");
+    count_test_said(test, "\"why\":\"limit\",\"missing_count\":0}");
 }
 
-static void t_what_is_entered_for_later_days_is_said_apart(ctest_t *test) {
-    costs_month *month;
-    month = count_test_month();
-    month->has_lines = true;
-    CHECK(test, !view_month_test_says(view_month_test_written(COUNT_FIRST), "later days"));
+static void t_what_is_entered_for_later_days_stands_apart(ctest_t *test) {
+    costs_month *month = count_test_month();
+    count_test_said(test, "\"later_cents\":0,\"later_below_cents\":0,");
     month->ahead_cents = 30000;
     month->ahead_below_cents = 90000;
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "is entered for later days and not in it yet."));
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "Investments of "));
+    count_test_said(test, "\"later_cents\":30000,\"later_below_cents\":90000,");
     month->has_lines = false;
-    CHECK(test, !view_month_test_says(view_month_test_written(COUNT_FIRST), "later days"));
+    count_test_said(test, "\"later_cents\":null,\"later_below_cents\":null");
 }
 
-static void count_test_missing(ctest_t *test, uint32_t missing, const char *expected) {
-    costs_month *month;
-    month = count_test_month();
-    month->n_nights = 1;
-    month->night[0] = (costs_month_night){.final = true, .day = COUNT_FIRST, .left_known = false, .missing = missing,
-                                          .took_place = true};
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), expected));
-}
-
-static void t_one_and_two_of_each_count(ctest_t *test) {
-    count_test_came_in(test, 1, "\"name\":\"Came in, 1 night, without VAT\"");
-    count_test_came_in(test, 2, "\"name\":\"Came in, 2 nights, without VAT\"");
-    count_test_nights(test, 1, "\"warn\":[{\"text\":\"1 night is not complete\"}]");
-    count_test_nights(test, 2, "\"warn\":[{\"text\":\"2 nights are not complete\"}]");
-    CHECK(test, view_month_test_says(count_test_goods(1, 0, 0), "\"about\":[{\"text\":\"by recipe, 1 item has no price, it can become more\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(2, 0, 0), "\"about\":[{\"text\":\"by recipe, 2 items have no price, it can become more\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 1, 0), "\"about\":[{\"text\":\"by recipe, 1 product has no recipe, it can become more\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 2, 0), "\"about\":[{\"text\":\"by recipe, 2 products have no recipe, it can become more\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 0, 1), "\"warn\":[{\"text\":\"1 night is not counted\"}]"));
-    CHECK(test, view_month_test_says(count_test_goods(0, 0, 2), "\"warn\":[{\"text\":\"2 nights are not counted\"}]"));
-    count_test_unknown(test, 1, "\"warn\":[{\"text\":\"1 cost is not known\"}]");
-    count_test_unknown(test, 2, "\"warn\":[{\"text\":\"2 costs are not known\"}]");
-    count_test_more(test, 4, "\"1 more night is not complete.\"");
-    count_test_more(test, 5, "\"2 more nights are not complete.\"");
-    count_test_to_come(test, 1, "\"1 night to come is not in it yet.\"");
-    count_test_to_come(test, 2, "\"2 nights to come are not in it yet.\"");
-    count_test_missing(test, 1, "1 cost is missing.");
-    count_test_missing(test, 2, "2 costs are missing.");
-}
-
-static costs_month *count_test_empty(uint32_t to_come) {
-    costs_month *month;
+static costs_month *count_test_empty(void) {
     view_month_test_reset(COUNT_FIRST);
-    month = view_month_test_month();
-    month->n_to_come = to_come;
+    costs_month *month = view_month_test_month();
     month->row[0] = (costs_night_row){.line = 1, .known = false};
     month->n_rows = 1;
     return month;
 }
 
-static void t_a_month_with_nothing_entered_says_so_in_one_sentence(ctest_t *test) {
-    (void)count_test_empty(0);
-    const char *json = view_month_test_written(COUNT_FIRST);
-    CHECK(test, view_month_test_says(json, "\"notes\":[{\"text\":\"Nothing is entered for January yet.\"}]"));
-    CHECK(test, view_month_test_says(json, "\"rows\":[]") && view_month_test_says(json, "\"last\":[]"));
-    CHECK(test, view_month_test_says(json, "\"lead\":[]") && view_month_test_says(json, "\"wait\":[]"));
-    CHECK(test, view_month_test_says(json, "\"short\":[]") && !view_month_test_says(json, "Came in"));
-    (void)count_test_empty(1);
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "\"1 night is still to come.\""));
-    (void)count_test_empty(7);
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "\"7 nights are still to come.\""));
+static void t_a_month_with_nothing_entered_is_empty(ctest_t *test) {
+    (void)count_test_empty();
+    count_test_said(test, "\"empty\":true,\"reckoned\":true,\"known\":false,");
 }
 
-static void count_test_is_entered(ctest_t *test) {
-    const char *json = view_month_test_written(COUNT_FIRST);
-    CHECK(test, view_month_test_says(json, "Came in, ") && !view_month_test_says(json, "Nothing is entered"));
-}
-
-static void t_whatever_is_entered_ends_the_sentence(ctest_t *test) {
-    count_test_empty(0)->n_nights = 1;
-    count_test_is_entered(test);
-    count_test_empty(0)->n_with_income = 1;
-    count_test_is_entered(test);
-    count_test_empty(0)->gross_cents = 1;
-    count_test_is_entered(test);
-    count_test_empty(0)->tip_cents = 1;
-    count_test_is_entered(test);
-    count_test_empty(0)->row[0].known = true;
-    count_test_is_entered(test);
-    count_test_empty(0)->ahead_cents = 1;
-    count_test_is_entered(test);
-    count_test_empty(0)->ahead_below_cents = 1;
-    count_test_is_entered(test);
-    costs_month *month = count_test_empty(0);
+static void t_whatever_is_entered_ends_the_empty_month(ctest_t *test) {
+    static const char filled[] = "\"empty\":false,\"reckoned\":true,\"known\":true,";
+    count_test_empty()->n_nights = 1;
+    count_test_said(test, filled);
+    count_test_empty()->n_with_income = 1;
+    count_test_said(test, filled);
+    count_test_empty()->gross_cents = 1;
+    count_test_said(test, filled);
+    count_test_empty()->tip_cents = 1;
+    count_test_said(test, filled);
+    count_test_empty()->row[0].known = true;
+    count_test_said(test, filled);
+    count_test_empty()->ahead_cents = 1;
+    count_test_said(test, filled);
+    count_test_empty()->ahead_below_cents = 1;
+    count_test_said(test, filled);
+    costs_month *month = count_test_empty();
     month->below[0] = (costs_month_below){.line = 1, .known = true};
     month->n_below = 1;
-    count_test_is_entered(test);
-    count_test_empty(0)->gaps = COSTS_MONTH_GAP_LIMIT;
-    count_test_is_entered(test);
-}
-
-static void t_the_amount_with_vat_is_said_only_when_it_differs(ctest_t *test) {
-    costs_month *month = count_test_month();
-    CHECK(test, !view_month_test_says(view_month_test_written(COUNT_FIRST), "with VAT"));
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "\"about\":[],\"warn\":[]"));
-    month->gross_cents = 120;
-    CHECK(test, view_month_test_says(view_month_test_written(COUNT_FIRST), "1.20\xC2\xA0\xE2\x82\xAC with VAT"));
+    count_test_said(test, filled);
+    count_test_empty()->gaps = COSTS_MONTH_GAP_LIMIT;
+    count_test_said(test, filled);
 }
 
 static void t_a_card_is_there_only_with_something_to_show(ctest_t *test) {
@@ -180,13 +114,16 @@ static void t_a_card_is_there_only_with_something_to_show(ctest_t *test) {
     month->n_below = 1;
     month->n_rows = 1;
     CHECK(test, view_month_sheet_has(month, VIEW_MONTH_CARD_COSTS) && view_month_sheet_has(month, VIEW_MONTH_CARD_APART));
+    month->row[0].below = true;
+    CHECK(test, !view_month_sheet_has(month, VIEW_MONTH_CARD_COSTS));
     month->has_lines = false;
     CHECK(test, !view_month_sheet_has(month, VIEW_MONTH_CARD_COSTS) && !view_month_sheet_has(month, VIEW_MONTH_CARD_APART));
 }
 
-CTEST_SUITE("view_month_sheet_count", {"one_and_two_of_each_count", t_one_and_two_of_each_count},
-            {"what_is_entered_for_later_days_is_said_apart", t_what_is_entered_for_later_days_is_said_apart},
-            {"a_month_with_nothing_entered_says_so", t_a_month_with_nothing_entered_says_so_in_one_sentence},
-            {"whatever_is_entered_ends_the_sentence", t_whatever_is_entered_ends_the_sentence},
-            {"the_amount_with_vat_only_when_it_differs", t_the_amount_with_vat_is_said_only_when_it_differs},
+CTEST_SUITE("view_month_sheet_count", {"each_count_stands_under_its_name", t_each_count_stands_under_its_name},
+            {"the_newest_three_stand_alone", t_the_newest_three_stand_alone_and_the_others_are_counted},
+            {"why_a_night_is_not_finished", t_why_a_night_is_not_finished},
+            {"what_is_entered_for_later_days_stands_apart", t_what_is_entered_for_later_days_stands_apart},
+            {"a_month_with_nothing_entered_is_empty", t_a_month_with_nothing_entered_is_empty},
+            {"whatever_is_entered_ends_the_empty_month", t_whatever_is_entered_ends_the_empty_month},
             {"a_card_is_there_only_with_something", t_a_card_is_there_only_with_something_to_show})

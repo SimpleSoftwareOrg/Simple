@@ -43,25 +43,24 @@ uint64_t view_month_folded(const view_month_amounts *amounts, uint32_t single) {
     return folded;
 }
 
+bool view_month_stays(uint64_t folded, uint32_t place) {
+    return place >= COSTS_LINES_CAP || (folded >> place & 1u) == 0;
+}
+
 void view_month_sum_fold(const view_month_amounts *amounts, uint64_t folded, view_month_fold *fold) {
     *fold = (view_month_fold){0};
     for (uint32_t index = 0; index < amounts->count; index++) {
-        if ((folded >> index & 1u) == 0) continue;
+        if (view_month_stays(folded, index)) continue;
         fold->count++;
         if (!view_month_known(amounts, index)) fold->unknown++;
-        else if (__builtin_add_overflow(fold->cents, view_month_cents(amounts, index), &fold->cents)) fold->cents = 0;
+        else if (__builtin_add_overflow(fold->cents, view_month_cents(amounts, index), &fold->cents)) fold->overflow = true;
     }
 }
 
-void view_month_put_fold(rows *builder, const view_month_fold *fold, bool below) {
-    view_month_line line;
-    rows_begin(builder, below ? VIEW_MONTH_SHAPE_BELOW : VIEW_MONTH_SHAPE_LINE);
-    view_month_open(&line);
-    view_month_count(&line, fold->count, below ? "more investment" : "more cost", below ? "more investments" : "more costs");
-    view_month_put(builder, VIEW_MONTH_KEY_NAME, &line);
-    view_month_open(&line);
-    if (fold->unknown > 0) view_month_count(&line, fold->unknown, "of them is not known yet", "of them are not known yet");
-    else view_month_say(&line, "the smaller ones");
-    view_month_put(builder, VIEW_MONTH_KEY_HOW, &line);
-    view_month_put_money(builder, VIEW_MONTH_KEY_AMOUNT, "", fold->cents);
+void view_month_put_fold(rows *builder, const view_month_fold *fold, uint8_t shape) {
+    if (fold->count == 0) return;
+    rows_begin(builder, shape);
+    rows_unsigned(builder, VIEW_MONTH_KEY_LINES, fold->count);
+    rows_unsigned(builder, VIEW_MONTH_KEY_UNKNOWN, fold->unknown);
+    view_month_put_known(builder, VIEW_MONTH_KEY_CENTS, !fold->overflow, fold->cents);
 }

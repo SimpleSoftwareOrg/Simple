@@ -28,95 +28,112 @@ static costs_month *off_test_full_month(void) {
     month->gross_cents = 600000;
     month->net_cents = 500000;
     month->tip_cents = 1200;
+    month->estimated = true;
     month->has_lines = false;
     month->left_known = false;
     return month;
 }
 
-static void t_no_word_of_costs_without_lines(ctest_t *test) {
+static void off_test_said(ctest_t *test, const char *expected) {
+    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), expected));
+}
+
+static void t_nothing_of_the_costs_without_lines(ctest_t *test) {
+    static const char *const forbidden[] = {"Rent", "Kitchen", "777700", "888800", "111100", "999900", "\"missing_count\":2"};
     (void)off_test_full_month();
     const char *json = view_month_test_written(OFF_FIRST);
-    static const char *const forbidden[] = {"Costs ", " cost", "missing", "not complete", "Goods", "recipe", "Rent", "Kitchen",
-                                            "investment", "7,777", "8,888", "1,111", "9,999", "Stays", " less "};
-    for (uint32_t index = 0; index < sizeof forbidden / sizeof forbidden[0]; index++) {
-        CHECK(test, !view_month_test_says(json, forbidden[index]));
-    }
-    CHECK(test, view_month_test_says(json, "Came in, 1 night, without VAT"));
-    CHECK(test, view_month_test_says(json, "\"how\":\"for the staff\""));
-    CHECK(test, view_month_test_says(json, "3 nights to come are not in it yet."));
-    CHECK(test, view_month_test_says(json, "\"amount\":\"5,000.00\xC2\xA0\xE2\x82\xAC\""));
+    for (uint32_t index = 0; index < sizeof forbidden / sizeof forbidden[0]; index++) CHECK(test, !view_month_test_says(json, forbidden[index]));
+    CHECK(test, view_month_test_says(json, "\"reckoned\":false,\"known\":false,\"whole\":false,\"income_whole\":true,\"estimated\":false,"));
+    CHECK(test, view_month_test_says(json, "\"gross_cents\":600000,\"net_cents\":500000,\"tips_cents\":1200,"));
+    CHECK(test, view_month_test_says(json, "\"nights_cents\":null,\"month_cents\":null,\"goods_cents\":null,"));
+    CHECK(test, view_month_test_says(json, "\"cost_cents\":null,\"complete\":null,"));
 }
 
-static void t_no_vat_says_known_so_far_only_when_something_is_missing(ctest_t *test) {
+static void t_a_month_not_begun_has_no_income(ctest_t *test) {
+    costs_month *month = off_test_full_month();
+    month->begun = false;
+    off_test_said(test, "\"begun\":false,\"so_far\":false,\"empty\":false,");
+    off_test_said(test, "\"gross_cents\":null,\"net_cents\":null,");
+    CHECK(test, !view_month_test_says(view_month_test_written(OFF_FIRST), "\"side\":\"after\""));
+}
+
+static void t_sums_beyond_counting_are_not_known(ctest_t *test) {
     costs_month *month = off_test_full_month();
     month->has_lines = true;
-    month->night[0].missing = 0;
+    month->sums_known = false;
+    month->gaps = COSTS_MONTH_GAP_OVERFLOW;
+    off_test_said(test, "\"beyond\":true,");
+    off_test_said(test, "\"gross_cents\":null,\"net_cents\":null,\"tips_cents\":null,\"nights_cents\":null,\"month_cents\":null,");
+    month->gaps = COSTS_MONTH_GAP_LIMIT;
+    off_test_said(test, "\"beyond\":true,");
+}
+
+static void t_an_amount_beyond_exact_numbers_is_not_known(ctest_t *test) {
+    costs_month *month = off_test_full_month();
+    month->gross_cents = 9007199254740991;
+    month->net_cents = -9007199254740991;
+    off_test_said(test, "\"gross_cents\":9007199254740991,\"net_cents\":-9007199254740991,");
+    month->gross_cents = 9007199254740992;
+    month->net_cents = INT64_MIN;
+    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), "\"gross_cents\":null,\"net_cents\":null,"));
+}
+
+static void t_an_income_without_its_vat(ctest_t *test) {
+    costs_month *month = off_test_full_month();
+    month->has_lines = true;
+    month->net_known = false;
     month->night[0].income_state = COSTS_NIGHT_SALES_NO_VAT;
-    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), "with VAT less 1,111.00\xC2\xA0\xE2\x82\xAC\"}]"));
-    CHECK(test, !view_month_test_says(view_month_test_written(OFF_FIRST), "known so far"));
+    off_test_said(test, "\"gross_cents\":600000,\"tips_cents\":1200,");
+    off_test_said(test, "\"gross_cents\":600000,\"final\":true,\"cost_cents\":111100,\"complete\":false,\"estimated\":false,\"missing_count\":2,"
+                        "\"event\":null,\"second_event\":null,\"net_cents\":null}");
 }
 
-static void t_a_till_still_to_read_says_so_far_and_names_the_night(ctest_t *test) {
+static void t_a_till_still_to_read_names_the_newest_night(ctest_t *test) {
     costs_month *month = off_test_full_month();
-    month->has_lines = true;
-    month->open = false;
-    month->left_known = true;
-    month->left_cents = 100000;
-    month->night[0].missing = 0;
-    month->night[0].left_known = true;
+    month->night[1] = month->night[0];
     month->night[0].final = false;
-    month->n_incomplete = 0;
-    month->n_not_final = 1;
-    const char *json = view_month_test_written(OFF_FIRST);
-    CHECK(test, view_month_test_says(json, "\"good\":[]"));
-    CHECK(test, view_month_test_says(json, " so far.\"}]"));
-    CHECK(test, view_month_test_says(json, "Receipts of Thursday 14 January can still come in."));
-    CHECK(test, view_month_test_says(json, " so far\",\"amount\""));
+    month->night[1].final = false;
+    month->night[1].day = OFF_JAN14 - 1;
+    month->n_nights = 2;
+    month->n_not_final = 2;
+    off_test_said(test, "\"so_far\":true,");
+    off_test_said(test, "\"open_count\":2,\"open_day\":\"2027-01-14\"");
 }
 
 static void t_an_unknown_row_says_why(ctest_t *test) {
-    static const uint8_t why[3] = {COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES, COSTS_WHY_NOT_KNOWN};
-    static const char *const said[3] = {"there is no rate for this month", "two rates say something else", "not known yet"};
-    for (uint32_t index = 0; index < 3; index++) {
+    static const uint8_t why[4] = {COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES, COSTS_WHY_NOT_KNOWN, COSTS_NIGHT_WHY_LIMIT};
+    static const char *const said[4] = {"\"why\":\"rate\",", "\"why\":\"two_rates\",", "\"why\":\"entry\",", "\"why\":\"part\","};
+    for (uint32_t index = 0; index < 4; index++) {
         costs_month *month = off_test_full_month();
         month->has_lines = true;
         month->row[0].known = false;
         month->row[0].why = why[index];
-        CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), said[index]));
+        month->below[0].known = false;
+        off_test_said(test, said[index]);
+        off_test_said(test, "\"cents\":null,\"source\":null}");
+        off_test_said(test, "{\"name\":\"Kitchen\",\"cents\":null}");
+        off_test_said(test, "\"unknown_count\":1,");
     }
-}
-
-static void t_a_month_cost_without_an_amount_is_said(ctest_t *test) {
-    costs_month *month = off_test_full_month();
-    month->has_lines = true;
-    month->left_known = true;
-    month->row[0] = (costs_night_row){.line = 1, .known = false, .why = COSTS_WHY_NOT_KNOWN};
-    month->below[0].known = false;
-    const char *json = view_month_test_written(OFF_FIRST);
-    CHECK(test, view_month_test_says(json, "\"missing\":[{\"name\":\"Rent\",\"how\":\"no amount entered\",\"amount\":\"not known yet\"}]"));
-    CHECK(test, !view_month_test_says(json, "Rent is not known yet."));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Stays, known so far\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Known so far\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Kitchen\",\"how\":\"an investment\",\"amount\":\"not known yet\""));
-    CHECK(test, !view_month_test_says(json, "Kitchen is not known"));
 }
 
 static void t_a_long_name_is_cut_at_a_word(ctest_t *test) {
     (void)off_test_full_month();
     view_month_test_event(1, OFF_JAN14, "Бавна музика и дълги писма: вечер за всички които стоят");
-    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), "\"event\":\"Бавна музика и дълги писма:\xE2\x80\xA6\""));
+    off_test_said(test, "\"event\":\"Бавна музика и дълги писма:\xE2\x80\xA6\"");
 }
 
 static void t_a_long_word_is_never_cut_inside_a_letter(ctest_t *test) {
     (void)off_test_full_month();
     view_month_test_event(1, OFF_JAN14, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
-    CHECK(test, view_month_test_says(view_month_test_written(OFF_FIRST), "\"event\":\"ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ\xE2\x80\xA6\""));
+    off_test_said(test, "\"event\":\"ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ\xE2\x80\xA6\"");
 }
 
-CTEST_SUITE("view_month_sheet_off", {"a_till_still_to_read_says_so_far_and_names_the_night", t_a_till_still_to_read_says_so_far_and_names_the_night},
-            {"no_word_of_costs_without_lines", t_no_word_of_costs_without_lines},
-           {"known_so_far_needs_something_missing", t_no_vat_says_known_so_far_only_when_something_is_missing},
-           {"an_unknown_row_says_why", t_an_unknown_row_says_why},
-           {"a_month_cost_without_an_amount_is_said", t_a_month_cost_without_an_amount_is_said},
-           {"a_long_name_is_cut_at_a_word", t_a_long_name_is_cut_at_a_word},
-           {"a_long_word_is_never_cut_inside_a_letter", t_a_long_word_is_never_cut_inside_a_letter})
+CTEST_SUITE("view_month_sheet_off", {"nothing_of_the_costs_without_lines", t_nothing_of_the_costs_without_lines},
+            {"a_month_not_begun_has_no_income", t_a_month_not_begun_has_no_income},
+            {"sums_beyond_counting_are_not_known", t_sums_beyond_counting_are_not_known},
+            {"an_amount_beyond_exact_numbers_is_not_known", t_an_amount_beyond_exact_numbers_is_not_known},
+            {"an_income_without_its_vat", t_an_income_without_its_vat},
+            {"a_till_still_to_read_names_the_newest_night", t_a_till_still_to_read_names_the_newest_night},
+            {"an_unknown_row_says_why", t_an_unknown_row_says_why},
+            {"a_long_name_is_cut_at_a_word", t_a_long_name_is_cut_at_a_word},
+            {"a_long_word_is_never_cut_inside_a_letter", t_a_long_word_is_never_cut_inside_a_letter})

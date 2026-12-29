@@ -66,70 +66,46 @@ static void sheet_test_picture(void) {
     view_month_test_event(1, SHEET_JAN14, "Jazz Night");
 }
 
-static void sheet_test_check_picture_head(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "\"id\":\"2027-01\",\"month_words\":\"January 2027\""));
-    CHECK(test, view_month_test_says(json, "\"lead\":[{\"amount\":\"4,594.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"text\":\"stays from January so far.\"}]"));
-    CHECK(test, view_month_test_says(json, "\"good\":[]"));
-    CHECK(test, view_month_test_says(json, "\"wait\":[{\"text\":\"known so far, it can still change\"}]"));
-    CHECK(test, view_month_test_says(json, "\"last\":[{\"name\":\"Stays, known so far\","
-                                             "\"amount\":\"4,594.00\xC2\xA0\xE2\x82\xAC\"}]"));
+static void sheet_test_check_month(ctest_t *test, const char *json) {
+    CHECK(test, view_month_test_says(json, "{\"id\":\"2027-01\",\"month_day\":\"2027-01-01\",\"begun\":true,\"so_far\":true,\"empty\":false,"
+                                           "\"reckoned\":true,\"known\":true,\"whole\":false,\"income_whole\":true,\"estimated\":true,\"beyond\":false,"));
+    CHECK(test, view_month_test_says(json, "\"gross_cents\":2964000,\"net_cents\":2470000,\"tips_cents\":121240,\"nights_cents\":925600,"
+                                           "\"month_cents\":654000,\"later_cents\":0,\"later_below_cents\":0,"));
+    CHECK(test, view_month_test_says(json, "\"nights_count\":7,\"income_nights_count\":7,\"to_come_count\":0,\"open_count\":0,"
+                                           "\"incomplete_count\":1,\"unknown_count\":0,\"month_estimated\":true,"));
+    CHECK(test, view_month_test_says(json, "\"goods_cents\":431000,\"goods_whole\":false,\"sold_count\":1920,\"covered_count\":1874,"
+                                           "\"no_price_count\":3,\"no_recipe_count\":0,\"uncounted_count\":0,\"further_count\":0,"));
+    CHECK(test, view_month_test_says(json, "\"unfinished\":[{\"night_day\":\"2027-01-14\",\"why\":\"costs\",\"missing_count\":2}]"));
+    CHECK(test, view_month_test_says(json, "\"sides\":[{\"id\":\"before\",\"side\":\"before\",\"month_day\":\"2026-12-31\",\"to_month\":\"money_month:2026-12\"}]"));
 }
 
-static void sheet_test_check_picture_rows(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "\"name\":\"Came in, 7 nights, without VAT\","
-                                             "\"amount\":\"24,700.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"29,640.00\xC2\xA0\xE2\x82\xAC with VAT\"}]"));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Costs of the nights\","
-                                             "\"amount\":\"\xE2\x88\x92" "9,256.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"7 nights\"}]"));
-    CHECK(test, view_month_test_says(json, "\"warn\":[{\"text\":\"1 night is not complete\"}]"));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Goods used\","
-                                             "\"amount\":\"\xE2\x88\x92" "4,310.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"by recipe, for 1874 of 1920 products sold, "
-                                             "3 items have no price, it can become more\"}]"));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Costs of the month\","
-                                             "\"amount\":\"\xE2\x88\x92" "6,540.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"the whole month\"}]"));
-    CHECK(test, view_month_test_says(json, "\"short\":[{\"text\":\"Thursday 14 January is not complete: 2 costs are missing.\"}]"));
+static void sheet_test_check_lines(ctest_t *test, const char *json) {
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Rent\",\"result\":\"cost\",\"estimated\":false,\"source\":\"rate\",\"cents\":500000,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Power\",\"result\":\"cost\",\"estimated\":true,\"source\":\"rate\",\"cents\":62000,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Repairs fund\",\"result\":\"aside\",\"estimated\":false,\"source\":\"rate\",\"cents\":50000,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Ice machine\",\"result\":\"once\",\"estimated\":false,\"source\":\"rate\",\"cents\":24000,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Insurance\",\"result\":\"cost\",\"estimated\":false,\"source\":\"bill\",\"cents\":18000,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "\"more\":[],\"below\":[{\"name\":\"Kitchen equipment\",\"cents\":190000}],\"more_below\":[]"));
 }
 
-static void sheet_test_check_picture_lines(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "\"name\":\"Rent\",\"how\":\"every month\",\"amount\":\"5,000.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Power\",\"how\":\"estimate, until the bill is here\","
-                                             "\"amount\":\"620.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Repairs fund\",\"how\":\"set aside, not spent\","
-                                             "\"amount\":\"500.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Ice machine\",\"how\":\"comes once\","
-                                             "\"amount\":\"240.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Insurance\",\"how\":\"by bill\","
-                                             "\"amount\":\"180.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"total\":[{\"name\":\"Together, about\","
-                                             "\"amount\":\"6,540.00\xC2\xA0\xE2\x82\xAC\"}]"));
-}
-
-static void sheet_test_check_picture_below(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "\"name\":\"Kitchen equipment\",\"how\":\"an investment\","
-                                             "\"amount\":\"1,900.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"name\":\"Tips\",\"how\":\"for the staff\","
-                                             "\"amount\":\"1,212.40\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, view_month_test_says(json, "\"day\":\"Thu 14 January\",\"event\":\"Jazz Night\""));
-    CHECK(test, view_month_test_says(json, "\"open\":[{\"text\":\"not known\"}]"));
-    CHECK(test, view_month_test_says(json, "\"amount\":\"\",\"about\":[{\"text\":\"4,000.00\xC2\xA0\xE2\x82\xAC less 1,000.00\xC2\xA0\xE2\x82\xAC"
-                                             " known so far\"}]"));
-    CHECK(test, view_month_test_says(json, "\"amount\":\"4,000.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"5,000.00\xC2\xA0\xE2\x82\xAC less 1,000.00\xC2\xA0\xE2\x82\xAC"
-                                             "\"}]"));
+static void sheet_test_check_nights(ctest_t *test, const char *json) {
+    CHECK(test, view_month_test_says(json, "{\"id\":\"2027-01-14\",\"to_night\":\"money_night:2027-01-14\",\"night_day\":\"2027-01-14\",\"took_place\":true,"
+                                           "\"events_count\":1,\"event\":\"Jazz Night\",\"gross_cents\":600000,\"net_cents\":400000,\"final\":true,"
+                                           "\"cost_cents\":100000,\"complete\":false,\"estimated\":false,\"missing_count\":2,\"second_event\":null}"));
+    CHECK(test, view_month_test_says(json, "\"events_count\":0,\"gross_cents\":600000,\"net_cents\":500000,\"final\":true,\"cost_cents\":100000,"
+                                           "\"complete\":true,\"estimated\":false,\"missing_count\":0,\"event\":null,\"second_event\":null}"));
 }
 
 static void t_the_month_of_the_picture(ctest_t *test) {
-    const char *json;
     sheet_test_picture();
-    json = view_month_test_written(SHEET_FIRST);
-    sheet_test_check_picture_head(test, json);
-    sheet_test_check_picture_rows(test, json);
-    sheet_test_check_picture_lines(test, json);
-    sheet_test_check_picture_below(test, json);
+    const char *json = view_month_test_written(SHEET_FIRST);
+    sheet_test_check_month(test, json);
+    sheet_test_check_lines(test, json);
+    sheet_test_check_nights(test, json);
+}
+
+static void t_every_column_is_a_fact(ctest_t *test) {
+    CHECK(test, rows_table_facts(&view_month_sheet_table));
 }
 
 static const char *sheet_test_doubt(bool goods_known, bool income_known, bool final) {
@@ -147,18 +123,15 @@ static const char *sheet_test_doubt(bool goods_known, bool income_known, bool fi
 }
 
 static void t_only_costs_missing_can_become_less(ctest_t *test) {
-    CHECK(test, view_month_test_says(sheet_test_doubt(false, true, true), "known so far, it can become less"));
+    CHECK(test, view_month_test_says(sheet_test_doubt(false, true, true), "\"so_far\":false,\"empty\":false,\"reckoned\":true,\"known\":true,"
+                                                                          "\"whole\":false,\"income_whole\":true,"));
 }
 
 static void t_income_missing_can_still_change(ctest_t *test) {
-    CHECK(test, view_month_test_says(sheet_test_doubt(true, false, true), "known so far, it can still change"));
-    CHECK(test, view_month_test_says(sheet_test_doubt(true, true, false), "known so far, it can still change"));
-}
-
-static void t_income_and_costs_missing_can_still_change(ctest_t *test) {
-    const char *json = sheet_test_doubt(false, false, true);
-    CHECK(test, view_month_test_says(json, "known so far, it can still change"));
-    CHECK(test, !view_month_test_says(json, "become less"));
+    CHECK(test, view_month_test_says(sheet_test_doubt(true, false, true), "\"whole\":false,\"income_whole\":false,"));
+    const char *json = sheet_test_doubt(true, true, false);
+    CHECK(test, view_month_test_says(json, "\"so_far\":true,") && view_month_test_says(json, "\"whole\":true,\"income_whole\":true,"));
+    CHECK(test, view_month_test_says(json, "\"open_count\":1,\"open_day\":\"2027-01-14\","));
 }
 
 static void t_every_column_is_about_pay(ctest_t *test) {
@@ -340,7 +313,7 @@ static void t_the_largest_reply_fits(ctest_t *test) {
 CTEST_SUITE("view_month_sheet",
             {"only_costs_missing_can_become_less", t_only_costs_missing_can_become_less},
             {"income_missing_can_still_change", t_income_missing_can_still_change},
-            {"income_and_costs_missing_can_still_change", t_income_and_costs_missing_can_still_change},
+            {"every_column_is_a_fact", t_every_column_is_a_fact},
             {"the_month_of_the_picture", t_the_month_of_the_picture},
             {"every_column_is_about_pay", t_every_column_is_about_pay},
             {"the_module_reads_handles_and_stores_nothing", t_the_module_reads_handles_and_stores_nothing},
