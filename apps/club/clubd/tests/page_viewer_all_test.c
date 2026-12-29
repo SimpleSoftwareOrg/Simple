@@ -382,7 +382,7 @@ static const all_page all_drawn[] = {
      "night_money: source final begun over end_day bar_cents door_cents other_cents cash_cents card_cents other_paid_cents "
      "till_tip_cents terminal_tip_cents terminal_final open_count open_paid_cents refused_count costs_here to_costs to_sold; "},
     {"/shifts",
-     "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "my_shifts: id state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
      "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
      "till_changes: id to_group name kind state till_words new_name old_name in_till: id to_product name kind state till_words in_till new_name "
