@@ -4204,6 +4204,7 @@ pointer.
 | descriptor | `const ev_module <module>_module = {...}` with `.state_bytes = sizeof(<module>_state)` and `.scratch_bytes`, the only non-static object; in a family member `src/<module>_glue_<n>.c` (after T522e, 7.4) the one descriptor is `<module>_<n>_module`, and the member holds no slot enum, accessor or emit function |
 | read accessor | `const <type> *<module>_read_<selector>(const ev_view *view)` returning `ev_view_state(view, <k>, sizeof(<type>))`, `k` the row of that selector in the read table |
 | emit function, no tail | `bool <module>_emit_<entry>(ev_out *out, const <entry> *event)`: reserve `sizeof *event`, `memcpy` in, `ev_commit`, true; false on NULL |
+| emit function, no tail, no result | `void <module>_emit_<entry>(ev_out *out, const <entry> *event)`: the same without a result, for an event after which no caller asks whether it was taken; on NULL it returns, and the step is refused already (`ev_reserve`) |
 | emit function, tail | `unsigned char *<module>_emit_<entry>(ev_out *out, const <entry> *event, uint32_t tail_bytes)`: reserve `<ENTRY>_BYTES + tail_bytes`, `memcpy` the fixed part in, return the tail; NULL on NULL |
 | emit function, open slot | `unsigned char *<module>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes)`: returns `ev_reserve(out, ev_view_kind(view, slot), bytes)`; the handler fills the `bytes` and calls `ev_commit(out)`; at most one per glue file, only in a file with an emit row of `.entry = NULL` (exact text below) |
 
