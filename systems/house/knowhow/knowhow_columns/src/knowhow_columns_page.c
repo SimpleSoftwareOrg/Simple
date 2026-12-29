@@ -1,10 +1,12 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
-enum { KNOWHOW_COLUMNS_NUM_ROOM = 16, KNOWHOW_COLUMNS_PAGE_TAGS_ROOM = 248 };
+enum { KNOWHOW_COLUMNS_NUM_ROOM = 16, KNOWHOW_COLUMNS_YEAR_BYTES = 4, KNOWHOW_COLUMNS_PAGE_TAGS_ROOM = 248 };
 
 enum {
     KNOWHOW_COLUMNS_DELETE = 0x7F,
@@ -154,6 +156,15 @@ static bool knowhow_columns_page_says_title(const knowhow_columns_article *artic
     return true;
 }
 
+static bool knowhow_columns_page_other_year(const knowhow_columns_article *article) {
+    char changed[KNOWHOW_COLUMNS_NUM_ROOM];
+    char today[KNOWHOW_COLUMNS_NUM_ROOM];
+    if (article->changed_day <= 0 || article->today_day <= 0) return false;
+    if (eutime_day_to_text(article->changed_day, changed, sizeof changed) != EUTIME_DAY_TEXT_BYTES) return false;
+    if (eutime_day_to_text(article->today_day, today, sizeof today) != EUTIME_DAY_TEXT_BYTES) return false;
+    return memcmp(changed, today, KNOWHOW_COLUMNS_YEAR_BYTES) != 0;
+}
+
 void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article) {
     if (builder == NULL || article == NULL) return;
     rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE);
@@ -161,6 +172,7 @@ void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *
     knowhow_columns_put_way(builder, KNOWHOW_COLUMNS_KEY_OPEN, &(knowhow_columns_way){.article = article->article});
     knowhow_columns_page_cells(builder, article);
     rows_unsigned_data(builder, KNOWHOW_COLUMNS_FACT_TO_READ, knowhow_columns_page_unread(article));
+    rows_unsigned_data(builder, KNOWHOW_COLUMNS_FACT_OTHER_YEAR, knowhow_columns_page_other_year(article));
     rows_unsigned(builder, KNOWHOW_COLUMNS_FACT_TO_READ_COUNT, article->to_read_count);
 }
 

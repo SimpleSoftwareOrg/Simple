@@ -174,6 +174,8 @@ static const rows_field row_test_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "to_read"},
     {.name = "to_read_count", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_TO_READ_COUNT, .kind = ROWS_COLUMN_NUMBER,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "to_read_count"},
+    {.name = "other_year", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "other_year"},
 };
 
 static const rows_table row_test_table = {.columns = row_test_fields,

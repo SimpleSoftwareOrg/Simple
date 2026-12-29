@@ -257,7 +257,7 @@ static void knowhow_read_test_a_look_sees_all(ctest_t *test) {
     CHECK(test, !knowhow_read_test_sees(read, 999));
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
     CHECK(test, knowhow_read_test_page_holds(bytes, "ZQ-SECRET-TWO"));
-    CHECK(test, strstr(knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes), "\"to_read\":false,\"to_read_count\":0,") != NULL);
+    CHECK(test, strstr(knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes), "\"to_read\":false,\"other_year\":false,\"to_read_count\":0,") != NULL);
 }
 
 static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
@@ -289,14 +289,29 @@ static void knowhow_read_test_facts_of_a_row(ctest_t *test) {
     knowhow_keep_article *article = knowhow_world_add_article(&page_world_full, 401, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
     CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL),
                  "{\"id\":\"401\",\"to_article\":\"article:401\",\"changed_day\":20798,\"version_number\":1,\"owners_only\":false,"
-                 "\"to_read\":false,\"to_read_count\":0,\"title\":null,\"tags\":null}");
+                 "\"to_read\":false,\"other_year\":false,\"to_read_count\":0,\"title\":null,\"tags\":null}");
     knowhow_world_set_text(&page_world_full, &spec);
     article->access = KNOWHOW_ACCESS_OWNERS;
     article->marks.everyone = 1;
     CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL),
                  "{\"id\":\"401\",\"to_article\":\"article:401\",\"title\":\"Barrel\",\"tags\":\"bar, evening\",\"changed_day\":20798,"
-                 "\"version_number\":1,\"owners_only\":true,\"to_read\":true,\"to_read_count\":1}");
+                 "\"version_number\":1,\"owners_only\":true,\"to_read\":true,\"other_year\":false,\"to_read_count\":1}");
     CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_REST), "");
+}
+
+static void knowhow_read_test_another_year_is_told(ctest_t *test) {
+    static const int64_t nows[] = {1797000000, 1798759000, 1798761600, 1735689600};
+    static const bool others[] = {false, true, true, true};
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, KNOWHOW_WORLD_STAFF, 0, 10);
+    knowhow_world_reset(&page_world_full);
+    (void)knowhow_world_add_article(&page_world_full, 401, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    for (uint32_t index = 0; index < sizeof nows / sizeof nows[0]; index++) {
+        uint32_t bytes = 0;
+        read.now_utc = nows[index];
+        CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
+        const char *row = knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes);
+        CHECK(test, strstr(row, others[index] ? "\"other_year\":true" : "\"other_year\":false") != NULL);
+    }
 }
 
 static void knowhow_read_test_every_column_is_a_fact(ctest_t *test) {
@@ -411,6 +426,7 @@ CTEST_SUITE("knowhow_keep_read",
             {"a_look_sees_all", knowhow_read_test_a_look_sees_all},
             {"a_look_is_asked_nothing", knowhow_read_test_a_look_is_asked_nothing},
             {"facts_of_a_row", knowhow_read_test_facts_of_a_row},
+            {"another_year_is_told", knowhow_read_test_another_year_is_told},
             {"every_column_is_a_fact", knowhow_read_test_every_column_is_a_fact},
             {"every_row_tells_how_many_are_to_read", t_every_row_tells_how_many_are_to_read},
             {"who_sees_what", knowhow_read_test_who_sees_what},

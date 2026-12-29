@@ -68,7 +68,8 @@ enum {
     KNOWHOW_COLUMNS_FACT_CONFIRM = 44,
     KNOWHOW_COLUMNS_FACT_TO_CONFIRM = 45,
     KNOWHOW_COLUMNS_FACT_TO_NEXT = 46,
-    KNOWHOW_COLUMNS_FACT_TO_START = 47
+    KNOWHOW_COLUMNS_FACT_TO_START = 47,
+    KNOWHOW_COLUMNS_FACT_OTHER_YEAR = 48
 };
 
 enum {
@@ -94,6 +95,7 @@ typedef struct knowhow_columns_article {
     uint32_t version;
     uint32_t editor;
     int32_t changed_day;
+    int32_t today_day;
     uint32_t to_read_count;
     uint8_t has_text;
     uint8_t owners_only;
@@ -106,7 +108,7 @@ typedef struct knowhow_columns_article {
     uint8_t bar;
     uint8_t door;
     uint8_t positions;
-    uint8_t reserved[1];
+    uint8_t reserved[5];
 } knowhow_columns_article;
 
 typedef struct knowhow_columns_hit {

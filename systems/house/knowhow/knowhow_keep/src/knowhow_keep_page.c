@@ -18,6 +18,8 @@ static const rows_field knowhow_keep_page_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Owners only", .fact = "Whether only owners see it"},
     {.name = "to_read", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_TO_READ, .kind = ROWS_COLUMN_SWITCH,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "To read", .fact = "Whether this person must read it and has not confirmed it yet"},
+    {.name = "other_year", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Other year", .fact = "changed_day is in another year than today"},
     {.name = "to_read_count", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_TO_READ_COUNT, .kind = ROWS_COLUMN_NUMBER,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "All to read",
      .fact = "How many articles this person still must read, in this answer or not"},

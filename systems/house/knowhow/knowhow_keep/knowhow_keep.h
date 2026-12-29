@@ -145,6 +145,7 @@ typedef struct knowhow_keep_read {
     const knowhow_text *text;
     const knowhow_receipts *receipts;
     knowhow_keep_scratch *scratch;
+    int64_t now_utc;
     uint32_t person;
     uint32_t article;
     uint32_t line;
