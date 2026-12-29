@@ -10,6 +10,8 @@
 #include "systems/posting/editorial/week_watch/week_watch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
+enum { NAMED_NIGHTS_WORDS_BYTES = 608 };
+
 typedef struct named_nights {
     editorial_post_names_set fact;
     uint8_t is_given;

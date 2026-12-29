@@ -7,6 +7,8 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/week_watch/week_watch.h"
 
+enum { WEEK_WORDS_NIGHT_BYTES = 128 };
+
 typedef struct week_words_ask {
     const uint8_t *post_id;
     int64_t now_utc;

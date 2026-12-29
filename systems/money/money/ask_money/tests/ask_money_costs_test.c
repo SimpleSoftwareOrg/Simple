@@ -14,7 +14,10 @@ enum {
     CREW = MONEY_TOOL_SET_USUAL_CREW,
     VAT = MONEY_TOOL_SET_INCOME_VAT,
     LIST = MONEY_TOOL_LIST_COSTS,
-    ARGUMENTS_MAX = 600
+    ARGUMENTS_MAX = 600,
+    FILLED_NUMBERS_LEAST = 2800,
+    FILLED_NUMBERS_MAX = 3400,
+    FILLED_STEP = 25
 };
 
 static const int64_t call_time_us = 1796227200000000;
@@ -35,15 +38,13 @@ static void keep(const unsigned char *payload, uint32_t bytes) {
     said[length] = 0;
 }
 
-static bool call(uint16_t tool, const char *arguments) {
+static bool read_outputs(void) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
-    uint32_t outputs = 0;
+    uint32_t outputs = ask_money_bench_outputs();
     said[0] = 0;
     outcome = 0;
     facts = 0;
-    if (ask_money_bench_step(tool, arguments, call_time_us) != EVTEST_OK) return false;
-    outputs = ask_money_bench_outputs();
     for (uint32_t index = 0; index < outputs; index++) {
         bool answer = ask_money_bench_output_kind(index) == MONEY_ANSWERED_MONEY;
         if (!answer) facts++;
@@ -51,6 +52,10 @@ static bool call(uint16_t tool, const char *arguments) {
         if (answer && bench_output_payload(index, &payload, &bytes)) keep(payload, bytes);
     }
     return outcome != 0;
+}
+
+static bool call(uint16_t tool, const char *arguments) {
+    return ask_money_bench_step(tool, arguments, call_time_us) == EVTEST_OK && read_outputs();
 }
 
 static bool says(const char *words) {
@@ -211,6 +216,42 @@ static void t_the_longest_list_fits_and_says_what_it_leaves_out(ctest_t *test) {
     CHECK(test, strlen(said) <= ASK_MONEY_TEXT_BYTES);
 }
 
+static bool answered_when_filled(uint16_t tool, uint32_t numbers) {
+    static char filled[2u * FILLED_NUMBERS_MAX + 32u];
+    size_t used = strlen(strcpy(filled, "{\"line\":[1"));
+    for (uint32_t index = 1; index < numbers; index++) {
+        filled[used] = ',';
+        filled[used + 1u] = '1';
+        used += 2u;
+    }
+    (void)strcpy(filled + used, "]}");
+    return ask_money_bench_ask(tool, filled) == EVTEST_OK && read_outputs() && facts == 0 && said[0] != 0;
+}
+
+static void t_arguments_of_any_size_get_an_answer(ctest_t *test) {
+    CHECK(test, three_lines());
+    for (uint16_t tool = ADD; tool <= MONEY_TOOL_SET_COST; tool++) {
+        for (uint32_t numbers = FILLED_NUMBERS_LEAST; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
+            bool answered = answered_when_filled(tool, numbers);
+            CHECK(test, answered);
+            if (!answered) return;
+        }
+    }
+}
+
+static void t_arguments_that_leave_no_room_are_refused_in_words(ctest_t *test) {
+    uint32_t refused = 0;
+    CHECK(test, three_lines());
+    for (uint32_t numbers = FILLED_NUMBERS_LEAST; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
+        CHECK(test, answered_when_filled(ADD, numbers));
+        if (!says("the arguments are too long")) continue;
+        CHECK_EQ_U64(test, outcome, MONEY_OUTCOME_REFUSED);
+        CHECK(test, says("Nothing changed."));
+        refused++;
+    }
+    CHECK(test, refused > 0);
+}
+
 CTEST_SUITE("ask_money_costs", {"a_line_is_looked_at_then_written_once", t_a_line_is_looked_at_then_written_once},
             {"a_new_line_is_refused_in_words", t_a_new_line_is_refused_in_words},
             {"the_list_names_every_line", t_the_list_names_every_line_and_takes_no_argument},
@@ -221,4 +262,6 @@ CTEST_SUITE("ask_money_costs", {"a_line_is_looked_at_then_written_once", t_a_lin
             {"a_crew_of_several_lines_is_all_or_none", t_a_crew_of_several_lines_is_all_or_none},
             {"the_vat_of_the_income_is_said_per_till", t_the_vat_of_the_income_is_said_per_till},
             {"the_list_reads_the_state", t_the_list_reads_the_state},
-            {"the_longest_list_says_what_it_leaves_out", t_the_longest_list_fits_and_says_what_it_leaves_out})
+            {"the_longest_list_says_what_it_leaves_out", t_the_longest_list_fits_and_says_what_it_leaves_out},
+            {"arguments_of_any_size_get_an_answer", t_arguments_of_any_size_get_an_answer},
+            {"arguments_that_leave_no_room_are_refused_in_words", t_arguments_that_leave_no_room_are_refused_in_words})

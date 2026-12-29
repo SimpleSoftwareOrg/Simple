@@ -16,6 +16,17 @@ static const char UNNAMED_DAY_ASKS[] =
 static const char UNNAMED_DAYS_ASK[] =
     ". If the calendar has events on those days, name them with `events`, or nobody is told when they change.";
 
+static const char UNNAMED_DAYS_LEAD[] = "The text speaks of ";
+static const char UNNAMED_DAYS_NEXT[] = ", of ";
+static const char UNNAMED_DAYS_LAST[] = " and of ";
+static const char UNNAMED_DAYS_MORE[] = " and of more days";
+
+_Static_assert(sizeof UNNAMED_DAY_ASKS <= sizeof UNNAMED_DAYS_ASK && sizeof UNNAMED_DAYS_NEXT <= sizeof UNNAMED_DAYS_LAST,
+               "the words for several days are the longer ones");
+_Static_assert(sizeof UNNAMED_DAYS_LEAD + UNNAMED_DAYS_SAID * (POSTING_WHEN_DAY_BYTES + sizeof UNNAMED_DAYS_LAST) + sizeof UNNAMED_DAYS_MORE +
+                       sizeof UNNAMED_DAYS_ASK + sizeof UNNAMED_DAYS_CUT <= UNNAMED_DAYS_BYTES,
+               "the longest question about unnamed days fits the room that the header promises, besides its lead");
+
 typedef struct unnamed_days_found {
     int32_t days[TEXT_DATES_MOST];
     uint32_t count;
@@ -86,14 +97,14 @@ static void unnamed_put_day(posting_view_buf *words, int32_t local_day) {
 static void unnamed_put_days(posting_view_buf *words, const unnamed_days_found *found) {
     const uint32_t said = found->count < UNNAMED_DAYS_SAID ? found->count : UNNAMED_DAYS_SAID;
     for (uint32_t index = 0; index < said; index++) {
-        if (index > 0) posting_view_buf_cstr(words, index + 1u == found->count ? " and of " : ", of ");
+        if (index > 0) posting_view_buf_cstr(words, index + 1u == found->count ? UNNAMED_DAYS_LAST : UNNAMED_DAYS_NEXT);
         unnamed_put_day(words, found->days[index]);
     }
-    if (found->count > said) posting_view_buf_cstr(words, " and of more days");
+    if (found->count > said) posting_view_buf_cstr(words, UNNAMED_DAYS_MORE);
 }
 
 static void unnamed_put_question(posting_view_buf *words, const unnamed_days_found *found) {
-    posting_view_buf_cstr(words, "The text speaks of ");
+    posting_view_buf_cstr(words, UNNAMED_DAYS_LEAD);
     unnamed_put_days(words, found);
     posting_view_buf_cstr(words, found->count == 1u ? UNNAMED_DAY_ASKS : UNNAMED_DAYS_ASK);
 }
