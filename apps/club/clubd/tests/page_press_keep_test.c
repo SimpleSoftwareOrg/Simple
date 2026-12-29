@@ -57,7 +57,7 @@ static void t_an_owner_is_asked_before_a_new_page_is_kept(ctest_t *test) {
 
 static void t_an_owner_keeps_a_new_page_by_a_press_and_only_once(ctest_t *test) {
     CHECK(test, keep_asked());
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("{\"outcome\":\"done\""));
     const screenbook_document *page = keep_page();
@@ -83,7 +83,7 @@ static void t_claude_never_keeps_a_new_page(ctest_t *test) {
 
 static void t_a_question_open_on_a_page_helps_no_other_way_in(ctest_t *test) {
     CHECK(test, keep_asked());
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK(test, strstr(keep_by_claude(""), "needs an owner's own yes") != NULL);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, page_ask_no_question);
@@ -120,7 +120,7 @@ static void t_a_page_says_neither_confirm_nor_seen(ctest_t *test) {
 static void t_a_try_thrown_away_meanwhile_is_not_kept(ctest_t *test) {
     CHECK(test, keep_asked());
     CHECK(test, keys_kit_call("caller01", "screens", "\"action\":\"drop\",\"number\":1"));
-    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("This try does not wait any more"));
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);

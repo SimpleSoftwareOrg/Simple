@@ -71,6 +71,11 @@ void page_ask_install_ports(void) {
     clubd_press_ports(&page_ask_clock_port, &page_ask_random_port);
 }
 
+void page_ask_pass(uint64_t millis) {
+    page_ask_clock_ms += millis;
+    hostsim_advance(&clubd_kit_sim, millis);
+}
+
 bool page_ask_start(const char *lines) {
     static char all_lines[PAGE_ASK_BODY_MAX];
     int written = snprintf(all_lines, sizeof all_lines, "%s%s", lines, keys_kit_lines);
