@@ -2,6 +2,7 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/src/posting_key_look.h"
 #include "systems/posting/system/tests/posting_bench.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 
@@ -66,18 +67,24 @@ static void t_a_post_that_waits_shows_with_the_key_of_its_channel(ctest_t *test)
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_TEST).post_waits, 0);
 }
 
-static uint8_t staff_used(ctest_t *test, uint8_t enabled) {
-    const editorial_notices_set set = {.chat_id = -1001234567890, .person = 1u, .daily_min = 720u, .quiet_from_min = 1320u,
-                                       .quiet_to_min = 600u, .enabled = enabled};
-    CHECK_EQ_I64(test, posting_bench_step(&look_bench, EDITORIAL_NOTICES_SET, &set, sizeof set), EVSTEP_DONE);
-    return look_at(test, POSTING_KEYS_TELEGRAM_BOT_STAFF).channel_on;
+static bool staff_used(uint8_t enabled, uint8_t comes_back) {
+    static chan_keys_state keys;
+    static chan_sync_book book;
+    static posting_content_state content;
+    static notices_state notices;
+    const posting_key_sources sources = {.keys = &keys, .book = &book, .content = &content, .notices = &notices};
+    posting_key_look staff;
+    posting_key_look live;
+    notices.settings.enabled = enabled;
+    notices.comes_back = comes_back;
+    if (!posting_key_look_from(&sources, POSTING_KEYS_TELEGRAM_BOT_STAFF, &staff)) return false;
+    return posting_key_look_from(&sources, POSTING_KEYS_TELEGRAM_BOT_LIVE, &live) && live.channel_on == 0u && staff.channel_on != 0u;
 }
 
 static void t_the_staff_key_is_used_while_staff_messages_are_on(ctest_t *test) {
-    CHECK(test, e2e_open(&look_bench));
-    CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_STAFF).channel_on, 0);
-    CHECK_EQ_U64(test, staff_used(test, 1u), 1);
-    CHECK_EQ_U64(test, staff_used(test, 0u), 0);
+    CHECK(test, !staff_used(0u, NOTICES_STAYS_OFF));
+    CHECK(test, staff_used(1u, NOTICES_STAYS_OFF));
+    CHECK(test, staff_used(0u, NOTICES_WAITS_FOR_KEY));
 }
 
 CTEST_SUITE("posting_key_look",
