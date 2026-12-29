@@ -134,6 +134,10 @@ typedef struct https_fetched {
     uint8_t reserved[6];
 } https_fetched;
 
+typedef struct https_digest {
+    uint8_t bytes[HTTPS_DIGEST_BYTES];
+} https_digest;
+
 typedef struct https {
     https_config config;
     drv_inlet inlet;
@@ -144,7 +148,7 @@ typedef struct https {
     cred_index index;
     core_str_t identities[HTTPS_IDENTITIES];
     https_fetched fetched[HTTPS_STORE_KEYS];
-    uint8_t used[HTTPS_USED_KEYS][HTTPS_DIGEST_BYTES];
+    https_digest used[HTTPS_USED_KEYS];
     uint64_t starts;
     uint16_t first;
     uint16_t count;

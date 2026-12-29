@@ -183,18 +183,17 @@ static cred_rc fill_all(https *driver, const https_request *request, https_fille
     https_fill_job job = {.driver = driver, .source = &source, .filled = filled};
     cred_rc filled_rc;
     memset(filled, 0, sizeof *filled);
-    forget_identities(driver);
     filled_rc = fill_outputs(&job, request);
     if (filled_rc != CRED_OK || filled->blob_rc != HTTPS_BLOB_OK || filled->header_rc != HTTPS_HEADER_OK) return filled_rc;
     add_held(driver, request->host);
     if (driver->fetched_count > 0) add_fetched(driver, lookup.captures);
-    forget_identities(driver);
     cred_index_seal(&driver->index);
     return CRED_OK;
 }
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
     cred_rc filled_rc = fill_all(driver, request, filled);
+    forget_identities(driver);
     if (driver->config.keystore != NULL) https_store_wipe(driver);
     return filled_rc;
 }
