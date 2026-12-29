@@ -75,7 +75,7 @@ static int64_t ask_cash_pieces_sum(const money_ledger_count *request) {
 static void ask_cash_mismatch(const ask_cash_run *run, int64_t total, int64_t sum) {
     char storage[ASK_CASH_LINE_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put(&line, "total: ");
     ask_cash_put_cents(&line, total);
     ask_cash_put(&line, " does not match the pieces and coins, which make ");

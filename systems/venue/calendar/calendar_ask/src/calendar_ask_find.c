@@ -76,7 +76,7 @@ static bool calendar_ask_series_is_uuid(const args_reader *reader, uint8_t serie
     char spare[8];
     core_buf_t ignored;
     args_reader probe = *reader;
-    (void)core_buf_init(&ignored, spare, sizeof spare);
+    CORE_BUF_START(&ignored, spare);
     probe.text = &ignored;
     return argtext_uuid(&probe, &calendar_ask_series_probe, series) == ARGS_GIVEN;
 }

@@ -23,7 +23,7 @@ const char *loopchange_who_name(loopchange_who who) {
 
 static bool loopchange_fail(loopchange *change, const char *step, core_str_t said) {
     core_buf_t into;
-    (void)core_buf_init(&into, change->trouble, sizeof change->trouble);
+    CORE_BUF_START(&into, change->trouble);
     looptext_put(&into, step);
     looptext_put(&into, ": ");
     core_buf_put_str(&into, looptext_head(looptext_cut(said, LOOPCHANGE_SAID), LOOPCHANGE_SAID));
@@ -32,7 +32,7 @@ static bool loopchange_fail(loopchange *change, const char *step, core_str_t sai
 
 static bool loopchange_place(loopchange *change, const char *below, core_str_t path) {
     core_buf_t into;
-    (void)core_buf_init(&into, change->place, sizeof change->place);
+    CORE_BUF_START(&into, change->place);
     looptext_put(&into, change->top);
     looptext_put(&into, below);
     core_buf_put_str(&into, path);
@@ -77,7 +77,7 @@ static bool loopchange_make(loopchange *change) {
 
 static bool loopchange_borrow(loopchange *change) {
     core_buf_t into;
-    (void)core_buf_init(&into, change->lines, sizeof change->lines);
+    CORE_BUF_START(&into, change->lines);
     core_buf_put_str(&into, change->conf->text[LOOPCONF_MIRROR]);
     looptext_put(&into, "/objects\n");
     return loopchange_place(change, "/git/objects/info/", core_str_from_cstr("alternates")) && loopchange_lay(change, core_buf_str(&into));
@@ -113,7 +113,7 @@ static bool loopchange_read_paths(loopchange *change) {
 
 static bool loopchange_next_path(core_str_t *paths, core_str_t *path) {
     if (paths->len == 0) return false;
-    (void)core_str_split_once(*paths, (core_str_t){"", 1}, path, paths);
+    core_str_halve(*paths, (core_str_t){"", 1}, path, paths);
     return true;
 }
 
@@ -137,9 +137,9 @@ static bool loopchange_lay_side(loopchange *change, const char *below, core_str_
     core_str_t name;
     if (!loopchange_list_path(change, tree, path)) return false;
     if (change->answer.out.len == 0) return true;
-    (void)core_str_split_once(change->answer.out, core_str_from_cstr("\t"), &name, NULL);
-    (void)core_str_split_once(name, core_str_from_cstr(" "), &mode, &name);
-    (void)core_str_split_once(name, core_str_from_cstr(" "), &kind, &name);
+    core_str_halve(change->answer.out, core_str_from_cstr("\t"), &name, NULL);
+    core_str_halve(name, core_str_from_cstr(" "), &mode, &name);
+    core_str_halve(name, core_str_from_cstr(" "), &kind, &name);
     if (!loopchange_place(change, below, path)) return false;
     if (tree.ptr != change->tree && looptext_is(path, loopchange_list)) change->listed = true;
     if (looptext_is(mode, "120000") || !looptext_is(kind, "blob")) return loopchange_make(change);
@@ -155,7 +155,7 @@ static bool loopchange_lay_own_list(loopchange *change) {
     core_buf_t into;
     const core_str_t own = change->conf->text[LOOPCONF_GUARD_LIST];
     if (change->listed) return true;
-    (void)core_buf_init(&into, change->lines, sizeof change->lines);
+    CORE_BUF_START(&into, change->lines);
     if (!change->world->ops->read(change->world->context, own, &into)) return loopchange_fail(change, "cannot read", own);
     return loopchange_place(change, "/old/", core_str_from_cstr(loopchange_list)) && loopchange_lay(change, core_buf_str(&into));
 }
@@ -229,8 +229,8 @@ static bool loopchange_guard(loopchange *change) {
 static bool loopchange_begin(loopchange *change) {
     core_buf_t top;
     core_buf_t git;
-    (void)core_buf_init(&top, change->top, sizeof change->top);
-    (void)core_buf_init(&git, change->git, sizeof change->git);
+    CORE_BUF_START(&top, change->top);
+    CORE_BUF_START(&git, change->git);
     core_buf_put_str(&top, change->conf->text[LOOPCONF_WORK]);
     looptext_put(&top, "/change.loop");
     core_buf_put_str(&git, core_buf_str(&top));

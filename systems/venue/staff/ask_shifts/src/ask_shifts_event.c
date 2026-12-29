@@ -29,7 +29,7 @@ void ask_shifts_event_id(const ask_shifts_run *run, shifts_event *event) {
 static void ask_shifts_put_listed(core_buf_t *text, const shifts_event *event, bool first) {
     char storage[ASK_SHIFTS_ENTRY_BYTES];
     core_buf_t entry;
-    (void)core_buf_init(&entry, storage, sizeof storage);
+    CORE_BUF_START(&entry, storage);
     if (!first) ask_shifts_put(&entry, "; ");
     ask_shifts_put_uuid(&entry, event->identity);
     core_buf_put_char(&entry, ' ');

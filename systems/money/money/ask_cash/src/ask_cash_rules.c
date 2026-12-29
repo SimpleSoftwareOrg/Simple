@@ -36,7 +36,7 @@ static bool ask_cash_direction_fits(const ask_cash_run *run, const money_ledger_
     core_buf_t line;
     uint8_t fixed = ask_cash_kind_rules[request->kind].direction;
     if (fixed == 0u || fixed == request->direction) return true;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put_kind(&line, "direction: an entry of kind ", request->kind);
     ask_cash_put(&line, fixed == LEDGER_SHARED_OUT ? " is always out." : " is always in.");
     ask_cash_fail_line(run, &line);
@@ -58,7 +58,7 @@ static bool ask_cash_category_fits(const ask_cash_run *run, const money_ledger_a
         return false;
     }
     if (money_ledger_shared_combination_ok(request->direction, request->kind, request->category, 0)) return true;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put_kind(&line, "category: an entry of kind ", request->kind);
     ask_cash_put(&line, " takes ");
     ask_cash_put_categories(&line, &ask_cash_kind_rules[request->kind]);

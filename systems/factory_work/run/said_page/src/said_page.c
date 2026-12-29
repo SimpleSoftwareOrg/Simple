@@ -14,7 +14,7 @@ typedef struct said_row {
 } said_row;
 
 static void begin(said_row *row, const char *text) {
-    (void)core_buf_init(&row->text, row->room, sizeof row->room);
+    CORE_BUF_START(&row->text, row->room);
     core_buf_put_str(&row->text, core_str_from_cstr(text));
 }
 

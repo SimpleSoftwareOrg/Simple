@@ -79,7 +79,7 @@ static void loopstage_say_checks(const loopstage *stage, bool red, core_buf_t *i
     char text[LOOPSTAGE_CHECK_NAME];
     core_buf_t name;
     for (uint32_t other = 0; red && other < stage->others; other++) {
-        (void)core_buf_init(&name, text, sizeof text);
+        CORE_BUF_START(&name, text);
         looptext_put(&name, "checks / folder-");
         core_buf_put_u64(&name, other / LOOPSTAGE_TENS);
         core_buf_put_u64(&name, other % LOOPSTAGE_TENS);
@@ -186,7 +186,7 @@ static bool loopstage_reply(loopstage *stage, const loopcommand *command, core_b
 bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     core_buf_t into;
     bool good;
-    (void)core_buf_init(&into, stage->out, sizeof stage->out);
+    CORE_BUF_START(&into, stage->out);
     stage->counts.questions++;
     if (loopstage_has_word(command, "issue") && loopstage_has_word(command, "view")) stage->counts.looks++;
     good = !loopstage_breaks(stage, command) && loopstage_reply(stage, command, &into);

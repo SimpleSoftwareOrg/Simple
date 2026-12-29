@@ -33,7 +33,7 @@ static void loopwork_put_member(core_buf_t *into, const char *name, const char *
 
 static bool loopwork_close_request(loopwork *work, const loopbook_ticket *ticket, core_str_t request, const ports_kfs_t *files) {
     core_buf_t into;
-    (void)core_buf_init(&into, work->patch, sizeof work->patch);
+    CORE_BUF_START(&into, work->patch);
     core_buf_put_str(&into, looptext_head(request, request.len - strlen(loopwork_running)));
     loopwork_put_member(&into, ",\"check\":", loopwork_is_red(ticket) ? "red" : "ended without a green answer");
     if (loopwork_is_red(ticket)) loopwork_put_member(&into, ",\"checks\":", ticket->note);

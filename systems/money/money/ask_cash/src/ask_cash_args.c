@@ -45,7 +45,7 @@ static void ask_cash_range_fits(const ask_cash_run *run, int32_t from_night, int
         return;
     }
     if (nights <= ASK_CASH_RANGE_NIGHTS) return;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put(&line, "from_date, to_date: the range holds ");
     core_buf_put_u64(&line, (uint64_t)nights);
     ask_cash_put(&line, " nights; at most 366.");
@@ -79,7 +79,7 @@ args_rc ask_cash_entry_id(const ask_cash_run *run, const args_field *field, uint
     if (got != ARGS_GIVEN) return got;
     *entry = (uint32_t)number;
     if (money_ledger_shared_entry(run->ledger, *entry) != NULL) return ARGS_GIVEN;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put(&line, field->name);
     ask_cash_put(&line, ": no entry ");
     core_buf_put_u64(&line, number);

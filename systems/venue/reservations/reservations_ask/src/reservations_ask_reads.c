@@ -28,7 +28,7 @@ static void reservations_ask_offset_fits(const reservations_ask_run *run, const 
     char storage[RESERVATIONS_ASK_OFFSET_LINE];
     core_buf_t line;
     if ((uint64_t)offset <= highest) return;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     core_buf_put_str(&line, core_str_from_cstr("offset: expected an integer from 0 to "));
     core_buf_put_u64(&line, highest);
     args_fail(run->reader, core_buf_cstr(&line));

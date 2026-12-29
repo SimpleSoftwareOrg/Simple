@@ -18,7 +18,7 @@ static void draw_two(panels_pen *pen, const char *part, const char *first, const
 static uint32_t draw_plain(panels_pen *pen, const panel_row *row, const panel_head *head) {
     char bytes[PANEL_WHERE_MOST];
     core_buf_t line;
-    (void)core_buf_init(&line, bytes, sizeof bytes);
+    CORE_BUF_START(&line, bytes);
     panels_children(pen, panel_news_of(head) == PANEL_THERE ? "" : "head_says");
     panel_put_sentence(&line, row, head);
     parts_words(pen, "head_says", core_buf_str(&line), "");

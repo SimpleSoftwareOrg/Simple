@@ -67,7 +67,7 @@ static void feedback_ask_status_word(const feedback_ask_run *run, uint8_t *statu
 static void feedback_ask_itself(args_reader *reader, uint32_t request) {
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr("duplicate_of must name another request, not R-"));
     core_buf_put_u64(&text, request);
     core_buf_put_str(&text, core_str_from_cstr(" itself"));

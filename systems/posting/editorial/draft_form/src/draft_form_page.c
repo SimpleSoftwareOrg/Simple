@@ -65,7 +65,7 @@ static void draft_form_put_lineup(draft_form_writer *writer, core_str_t names, s
     while (rest.len > 0) {
         core_str_t name;
         core_str_t tail;
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &name, &tail);
+        core_str_halve(rest, core_str_from_cstr("\n"), &name, &tail);
         name = core_str_trim((core_str_t){name.ptr, posting_utf8_prefix(name.ptr, name.len, name_max)});
         if (name.len > 0 && !first) draft_form_put_word(writer, ", ");
         first = first && name.len == 0;

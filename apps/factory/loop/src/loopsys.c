@@ -115,7 +115,7 @@ void loopsys_close(loopsys *system) {
 bool loopsys_lock(loopsys *system) {
     const ports_lock_t lock = pflock_port(&system->lock);
     core_buf_t path;
-    (void)core_buf_init(&path, system->path, sizeof system->path);
+    CORE_BUF_START(&path, system->path);
     looptext_put(&path, system->home_path);
     looptext_put(&path, "/lock");
     return lock.ops->acquire(lock.ctx, core_buf_str(&path), LOOPSYS_ONE_TRY) == PORTS_LOCK_OK;

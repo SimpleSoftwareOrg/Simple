@@ -16,7 +16,7 @@ static int64_t loopstage_wish(const loopcommand *command, const char *name) {
     const json_value_t *root = NULL;
     core_arena_t arena;
     int64_t number = 0;
-    (void)core_arena_init(&arena, memory, sizeof memory);
+    CORE_ARENA_START(&arena, memory);
     if (json_parse(&arena, core_str_from_cstr(command->word[LOOPSTAGE_ACTION + 1]), NULL, &root, NULL) != JSON_OK) return 0;
     (void)json_get_i64(json_obj_get(root, core_str_from_cstr(name)), &number);
     return number;
@@ -67,7 +67,7 @@ static void loopstage_say_patch(loopstage *stage, const loopstage_run *run, core
     char text[64];
     char digest[65];
     core_buf_t patch;
-    (void)core_buf_init(&patch, text, sizeof text);
+    CORE_BUF_START(&patch, text);
     loopstage_patch_of(run->run, &patch);
     loopstage_keep_patch(stage, text, digest);
     looptext_put(into, "\npatch: 1 file +1 -0, ");
@@ -164,7 +164,7 @@ static void loopstage_act(loopstage *stage, const loopcommand *command, loopworl
     const core_str_t action = core_str_from_cstr(command->word[LOOPSTAGE_ACTION]);
     loopstage_run *run = loopstage_find(stage, loopstage_wish(command, "run"));
     core_buf_t into;
-    (void)core_buf_init(&into, stage->out, sizeof stage->out);
+    CORE_BUF_START(&into, stage->out);
     if (looptext_is(action, "runs")) loopstage_runs(stage, &into);
     else if (looptext_is(action, "start")) answer->code = loopstage_begin_wish(stage, command, &into);
     else if (run == NULL) answer->code = loopstage_unknown(&into);

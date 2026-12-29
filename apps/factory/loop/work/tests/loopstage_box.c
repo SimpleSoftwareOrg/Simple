@@ -13,7 +13,7 @@ const char *loopstage_new_box(loopstage *stage, loopworld_answer *answer) {
 core_str_t loopstage_say_box(loopstage *stage, const char *box, const char *command) {
     const char *start = strstr(command, "--label=start=");
     core_buf_t into;
-    (void)core_buf_init(&into, stage->boxes, sizeof stage->boxes);
+    CORE_BUF_START(&into, stage->boxes);
     looptext_put(&into, box);
     if (box[0] == '\0' || start == NULL) return core_buf_str(&into);
     core_buf_put_char(&into, ' ');
