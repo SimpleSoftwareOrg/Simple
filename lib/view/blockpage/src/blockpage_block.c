@@ -36,6 +36,13 @@ static void block_title_clean(blockpage_work *work) {
     memcpy(piece->title, core_buf_str(&work->words).ptr, piece->title_bytes);
 }
 
+static void block_standing_set(blockpage_work *work) {
+    blockpage_piece *piece = &work->piece;
+    piece->card = work->block->card;
+    piece->beside = work->block->beside;
+    piece->aside = work->block->aside;
+}
+
 bool blockpage_block_name(blockpage_work *work) {
     bool sound = blockpage_key_sound(work->block->key) && block_new_key(work);
     blockpage_piece *piece = &work->piece;
@@ -51,8 +58,7 @@ bool blockpage_block_name(blockpage_work *work) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
-    piece->card = work->block->card;
-    piece->beside = work->block->beside;
+    block_standing_set(work);
     block_title_clean(work);
     return sound;
 }
