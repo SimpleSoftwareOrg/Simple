@@ -152,11 +152,8 @@ static const ev_emit notices_raised_emits[] = {
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
-static const ev_emit notices_store_seen_emits[] = {
-    {.kind = EDITORIAL_NOTICES_SET, .most = 1, .entry = &editorial_notices_set_entry},
-};
-
 static const ev_emit notices_clock_tick_emits[] = {
+    {.kind = EDITORIAL_NOTICES_SET, .most = 1, .entry = &editorial_notices_set_entry},
     {.kind = EDITORIAL_NOTICES_TOLD, .most = 1, .entry = &editorial_notices_told_entry},
     {.kind = EDITORIAL_NOTICE_WANTED, .most = 1, .entry = &editorial_notice_wanted_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
@@ -212,8 +209,8 @@ static const ev_handler notices_handlers[] = {
      .handle = notices_thunk_notice_ended, .emits = notices_raised_emits,
      .emit_count = sizeof notices_raised_emits / sizeof notices_raised_emits[0]},
     {.kind = NOTICES_SLOT_STORE_SEEN, .least = sizeof(channels_store_seen), .entry = &channels_store_seen_entry,
-     .handle = notices_thunk_store_seen, .emits = notices_store_seen_emits,
-     .emit_count = sizeof notices_store_seen_emits / sizeof notices_store_seen_emits[0]},
+     .handle = notices_thunk_store_seen, .emits = notices_raised_emits,
+     .emit_count = sizeof notices_raised_emits / sizeof notices_raised_emits[0]},
 };
 
 static const ev_read notices_reads[] = {

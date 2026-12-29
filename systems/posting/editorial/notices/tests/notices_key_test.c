@@ -28,6 +28,8 @@ static void t_staff_notices_come_on_again_with_their_key(ctest_t *test) {
     key_seen(CHANNELS_STORE_LOCKED, CHANNELS_STORE_KEY_NOT_KNOWN);
     CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 0u);
     key_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE);
+    CHECK(test, key_bench.wake_s != 0u);
+    (void)notices_bench_tick(&key_bench, NOTICES_BENCH_NOON + NOTICES_GATHER_S);
     CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 1u);
     CHECK_EQ_I64(test, notices_bench_state()->settings.chat_id, NOTICES_BENCH_CHAT);
 }
@@ -35,11 +37,13 @@ static void t_staff_notices_come_on_again_with_their_key(ctest_t *test) {
 static void t_a_stop_for_another_reason_or_by_hand_stays(ctest_t *test) {
     key_stops(CHANNELS_NOTICE_WHY_OTHER_CHAT);
     key_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE);
+    (void)notices_bench_tick(&key_bench, NOTICES_BENCH_NOON + NOTICES_GATHER_S);
     CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 0u);
     key_stops(CHANNELS_NOTICE_WHY_NO_KEY);
     notices_bench_choose(&key_bench, NOTICES_BENCH_CHAT, 0u, NOTICES_BENCH_NOON);
     CHECK(test, !notices_uses_its_key(notices_bench_state()));
     key_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE);
+    (void)notices_bench_tick(&key_bench, NOTICES_BENCH_NOON + NOTICES_GATHER_S);
     CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 0u);
 }
 

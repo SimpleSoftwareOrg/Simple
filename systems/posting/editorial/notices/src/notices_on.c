@@ -88,10 +88,20 @@ static bool load(const ev_view *view, const ev_head *head, notices_facts *facts)
     return notices_ready(facts);
 }
 
+static bool comes_on(const ev_view *view, ev_out *out) {
+    const notices_state *state = notices_read_notices(view);
+    editorial_notices_set again;
+    if (state == NULL || state->comes_back != NOTICES_COMES_NOW || state->settings.enabled != 0u) return false;
+    again = state->settings;
+    again.enabled = 1u;
+    return notices_emit_notices_set(out, &again);
+}
+
 void notices_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     notices_facts facts;
     notices_plan plan;
     uint32_t wait_s;
+    if (comes_on(view, out)) return;
     if (!load(view, head, &facts) || facts.state->settings.enabled == 0) return;
     plan = notices_plan_of(&facts);
     wait_s = plan.wait_s != 0u ? plan.wait_s : CLOCKWAKE_DATA_MAX_S;

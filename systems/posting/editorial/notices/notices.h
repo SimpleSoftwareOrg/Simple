@@ -31,6 +31,8 @@ typedef enum notices_class {
     NOTICES_CLASS_AT_ONCE = 2
 } notices_class;
 
+enum { NOTICES_STAYS_OFF = 0, NOTICES_WAITS_FOR_KEY = 1, NOTICES_COMES_NOW = 2 };
+
 typedef struct notices_state {
     editorial_notices_set settings;
     editorial_notices_row told[EDITORIAL_NOTICES_ROWS_MAX];
