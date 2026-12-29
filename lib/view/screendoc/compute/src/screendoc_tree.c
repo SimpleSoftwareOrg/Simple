@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "lib/view/screendoc/compute/src/screendoc_compute_internal.h"
 
 void compute_tell(const compute_job *job, const char *words) {
@@ -19,14 +21,17 @@ static void tree_literal(const compute_job *job, core_str_t text) {
     if (job->spot != NULL) screendoc_literal(job->spot->judge, job->spot->where, text);
 }
 
-compute_node *compute_add(const compute_job *job, compute_node node) {
+compute_node *compute_add(const compute_job *job, uint32_t parent, core_str_t name) {
     screendoc_compute *work = job->work;
     if (work->count == SCREENDOC_NODES_MAX) {
         if (!work->broken) compute_tell(job, "holds more than 128 values, paths and functions. Give this calculation to two parts, or let the read do it.");
         return NULL;
     }
     compute_node *place = &work->nodes[work->count];
-    *place = node;
+    memset(place, 0, sizeof *place);
+    place->name = name;
+    place->parent = parent;
+    place->place = work->count;
     work->count++;
     return place;
 }
@@ -65,10 +70,15 @@ static bool tree_catalog(const compute_job *job, const compute_function *functio
     return false;
 }
 
+static bool tree_put(const compute_job *job, uint32_t parent, core_str_t name, const json_value_t *given) {
+    compute_node *node = compute_add(job, parent, name);
+    if (node != NULL) node->json = given;
+    return node != NULL;
+}
+
 static bool tree_members(const compute_job *job, uint32_t parent, const json_value_t *members) {
     for (size_t index = 0; index < json_len(members); index++) {
-        compute_node node = {.name = json_key_at(members, index), .json = json_at(members, index), .parent = parent};
-        if (compute_add(job, node) == NULL) return false;
+        if (!tree_put(job, parent, json_key_at(members, index), json_at(members, index))) return false;
     }
     return true;
 }
@@ -77,9 +87,9 @@ static const compute_function *tree_function(const compute_job *job, const json_
     static const char *const keys[] = {"@call", "args", "catalogId"};
     core_str_t name = screendoc_text(screendoc_get(given, "@call"));
     const compute_function *function = compute_function_named(name);
-    if (!compute_only(job, given, screendoc_names_text(keys, 3))) return NULL;
+    if (!compute_only(job, given, screendoc_names_text(keys, sizeof keys / sizeof *keys))) return NULL;
     if (function == NULL) {
-        screendoc_reason reason = {.before = "there is no function ", .given = name, .after = ". Possible: ", .names = compute_names_functions()};
+        screendoc_reason reason = {.before = "there is no function ", .given = name, .after = ". Possible: ", .names = compute_names_functions(job)};
         compute_tell_named(job, reason);
         return NULL;
     }
@@ -89,7 +99,7 @@ static const compute_function *tree_function(const compute_job *job, const json_
 static bool tree_call(const compute_job *job, uint32_t place, const json_value_t *given) {
     const compute_function *function = tree_function(job, given);
     const json_value_t *args = screendoc_get(given, "args");
-    if (function == NULL || !compute_only(job, args, compute_names_takes(function))) return false;
+    if (function == NULL || !compute_only(job, args, compute_names_takes(job, function))) return false;
     job->work->nodes[place].kind = COMPUTE_NODE_CALL;
     job->work->nodes[place].function = function;
     if (function != compute_functions) return tree_members(job, place, args);
@@ -122,7 +132,7 @@ static bool tree_object(const compute_job *job, uint32_t place, const json_value
 static bool tree_series(const compute_job *job, uint32_t place, const json_value_t *given) {
     job->work->nodes[place].kind = COMPUTE_NODE_SERIES;
     for (size_t index = 0; index < json_len(given); index++) {
-        if (compute_add(job, (compute_node){.name = core_str_from_cstr(""), .json = json_at(given, index), .parent = place}) == NULL) return false;
+        if (!tree_put(job, place, core_str_from_cstr(""), json_at(given, index))) return false;
     }
     return true;
 }
@@ -150,7 +160,7 @@ bool compute_tree(const compute_job *job, const json_value_t *given) {
     screendoc_compute *work = job->work;
     work->count = 0;
     work->broken = false;
-    if (compute_add(job, (compute_node){.name = core_str_from_cstr(""), .json = given}) == NULL) return false;
+    if (!tree_put(job, 0, core_str_from_cstr(""), given)) return false;
     for (uint32_t index = 0; index < work->count; index++) {
         if (work->nodes[index].json != NULL && !tree_open(job, index)) return false;
     }

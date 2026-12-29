@@ -3,7 +3,7 @@
 
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 
-enum { SCREENDOC_NODES_MAX = 128, SCREENDOC_TAKES_MAX = 7, SCREENDOC_LABEL_BYTES = 96 };
+enum { SCREENDOC_NODES_MAX = 128, SCREENDOC_TAKES_MAX = 7, SCREENDOC_FUNCTIONS_MAX = 40, SCREENDOC_LABEL_BYTES = 96 };
 
 typedef enum {
     COMPUTE_BROKEN = 0,
@@ -44,6 +44,8 @@ enum {
     COMPUTE_SIZE_TOTAL = 8
 };
 
+enum { COMPUTE_NO_DIGIT = 10 };
+
 enum { COMPUTE_MAY = 0, COMPUTE_NEEDED = 1, COMPUTE_WRITTEN = 2 };
 
 typedef enum {
@@ -78,12 +80,14 @@ typedef struct compute_node {
     uint32_t type;
     uint32_t kind;
     uint32_t stands;
+    uint32_t place;
     bool leaf;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } compute_node;
 
 struct screendoc_compute {
     compute_node nodes[SCREENDOC_NODES_MAX];
+    const char *names[SCREENDOC_FUNCTIONS_MAX];
     char label[SCREENDOC_LABEL_BYTES];
     uint32_t count;
     bool broken;
@@ -95,23 +99,36 @@ typedef struct compute_job {
     screendoc_compute *work;
 } compute_job;
 
-typedef uint32_t (*compute_rule)(const compute_job *job, uint32_t call);
+typedef enum {
+    COMPUTE_BY_NOTHING = 0,
+    COMPUTE_BY_FORMAT = 1,
+    COMPUTE_BY_SUM = 2,
+    COMPUTE_BY_TIMES = 3,
+    COMPUTE_BY_DIVIDE = 4,
+    COMPUTE_BY_SHARE = 5,
+    COMPUTE_BY_COMPARE = 6,
+    COMPUTE_BY_CHOOSE = 7,
+    COMPUTE_BY_PICK = 8,
+    COMPUTE_BY_LIST = 9,
+    COMPUTE_BY_ALL = 10
+} compute_rule_kind;
 
 struct compute_function {
     const char *name;
     const char *catalog;
-    compute_rule rule;
     compute_take takes[SCREENDOC_TAKES_MAX];
     uint32_t gives;
     uint32_t size;
+    uint32_t rule;
+    uint8_t reserved[4];
 };
 
 extern const compute_function compute_functions[];
 extern const uint32_t compute_function_count;
 
 __attribute__((warn_unused_result)) const compute_function *compute_function_named(core_str_t name);
-__attribute__((warn_unused_result)) screendoc_names compute_names_functions(void);
-__attribute__((warn_unused_result)) screendoc_names compute_names_takes(const compute_function *function);
+__attribute__((warn_unused_result)) screendoc_names compute_names_functions(const compute_job *job);
+__attribute__((warn_unused_result)) screendoc_names compute_names_takes(const compute_job *job, const compute_function *function);
 __attribute__((warn_unused_result)) const compute_take *compute_take_named(const compute_function *function, core_str_t name);
 
 void compute_tell(const compute_job *job, const char *words);
@@ -120,7 +137,9 @@ void compute_tell_named(const compute_job *job, screendoc_reason reason);
 void compute_bare(const compute_job *job, const compute_node *node);
 __attribute__((warn_unused_result)) uint32_t compute_wrong(const compute_job *job, uint32_t node, const char *why);
 
-__attribute__((warn_unused_result)) compute_node *compute_add(const compute_job *job, compute_node node);
+__attribute__((warn_unused_result)) bool compute_letter(char letter);
+__attribute__((warn_unused_result)) uint32_t compute_digit(char letter);
+__attribute__((warn_unused_result)) compute_node *compute_add(const compute_job *job, uint32_t parent, core_str_t name);
 __attribute__((warn_unused_result)) bool compute_tree(const compute_job *job, const json_value_t *given);
 __attribute__((warn_unused_result)) bool compute_expression(const compute_job *job, core_str_t text, uint32_t parent);
 __attribute__((warn_unused_result)) compute_node *compute_child(const compute_job *job, uint32_t parent, const char *name);
