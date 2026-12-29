@@ -84,7 +84,7 @@ own_check() {
   curl -q -s -m 5 -o /dev/null -w '%{http_code} %header{x-factory-signin}' --noproxy '*' --cacert "$out/ca.crt" "https://$answers/own-check" || true
 }
 bridge() {
-  local pid said code end=$((SECONDS + 10))
+  local pid said code end=$((SECONDS + 45))
   [ -S "$out/out.sock" ] && [ -r "$out/ca.crt" ] && [ -r "$out/bridge.cfg" ] || fail 69 "no way out at $out"
   "$out/haproxy/ld-linux-x86-64.so.2" --library-path "$out/haproxy" "$out/haproxy/haproxy" -db -f "$out/bridge.cfg" > /dev/null 2>&1 &
   pid=$!
