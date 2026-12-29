@@ -226,16 +226,16 @@ _Static_assert(sizeof(marks_book) == MARKS_BOOK_BYTES, "the book is 528,504 byte
 
 extern const ev_module marks_module;
 
-bool marks_owns_factory(const marks_book *book, uint64_t person);
-bool marks_parse_exam(const unsigned char *bytes, uint32_t len, marks_exam_parsed *out, marks_exam_err *err);
-const marks_exam *marks_find_exam(const marks_book *book, uint64_t number);
-const marks_run *marks_find_run(const marks_book *book, uint64_t run);
-const marks_role *marks_role_of(const marks_book *book, uint8_t job, uint8_t work_class, uint8_t rung);
-marks_choice marks_choose(const marks_book *book, const marks_pick *pick);
-scorebook_price marks_expect_price(const marks_book *book, const marks_key *key);
-scorebook_share marks_look(const marks_book *book, const marks_key *key, scorebook_measure measure, int64_t now_us);
-scorebook_sums marks_sum(const marks_book *book, const marks_key *key, int64_t now_us);
-scorebook_difference marks_compare(const marks_book *book, const marks_pair *pair, scorebook_measure measure,
-                                   int64_t now_us);
+__attribute__((warn_unused_result)) bool marks_owns_factory(const marks_book *book, uint64_t person);
+__attribute__((warn_unused_result)) bool marks_parse_exam(const unsigned char *bytes, uint32_t len, marks_exam_parsed *out, marks_exam_err *err);
+__attribute__((warn_unused_result)) const marks_exam *marks_find_exam(const marks_book *book, uint64_t number);
+__attribute__((warn_unused_result)) const marks_run *marks_find_run(const marks_book *book, uint64_t run);
+__attribute__((warn_unused_result)) const marks_role *marks_role_of(const marks_book *book, uint8_t job, uint8_t work_class, uint8_t rung);
+__attribute__((warn_unused_result)) marks_choice marks_choose(const marks_book *book, const marks_pick *pick);
+__attribute__((warn_unused_result)) scorebook_price marks_expect_price(const marks_book *book, const marks_key *key);
+__attribute__((warn_unused_result)) scorebook_share marks_look(const marks_book *book, const marks_key *key, scorebook_measure measure, int64_t now_us);
+__attribute__((warn_unused_result)) scorebook_sums marks_sum(const marks_book *book, const marks_key *key, int64_t now_us);
+__attribute__((warn_unused_result)) scorebook_difference marks_compare(const marks_book *book, const marks_pair *pair, scorebook_measure measure,
+                                                                       int64_t now_us);
 
 #endif

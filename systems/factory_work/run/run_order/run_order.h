@@ -40,12 +40,12 @@ _Static_assert((int)RUN_ORDER_ISSUE_MAX == (int)LISTING_NUMBER_MAX, "an issue nu
 
 extern const ev_module run_order_module;
 
-run_order_ask run_order_of_asked(const run_asked *asked);
-run_order_ask run_order_of_start(const run_start_asked *asked);
-run_order_ask run_order_of_project(const run_project_asked *asked);
-run_order_choice run_order_choose(const run_ledger_book *book, const run_order_ask *ask, uint64_t new_id);
-run_order_choice run_order_choose_again(const run_ledger_book *book, const run_again_asked *asked, uint64_t new_id);
-bool run_order_over(const run_ledger_row *row, uint32_t steps);
-bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event);
+__attribute__((warn_unused_result)) run_order_ask run_order_of_asked(const run_asked *asked);
+__attribute__((warn_unused_result)) run_order_ask run_order_of_start(const run_start_asked *asked);
+__attribute__((warn_unused_result)) run_order_ask run_order_of_project(const run_project_asked *asked);
+__attribute__((warn_unused_result)) run_order_choice run_order_choose(const run_ledger_book *book, const run_order_ask *ask, uint64_t new_id);
+__attribute__((warn_unused_result)) run_order_choice run_order_choose_again(const run_ledger_book *book, const run_again_asked *asked, uint64_t new_id);
+__attribute__((warn_unused_result)) bool run_order_over(const run_ledger_row *row, uint32_t steps);
+__attribute__((warn_unused_result)) bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event);
 
 #endif

@@ -45,24 +45,24 @@ typedef struct marks_role_spec {
     uint8_t vendor;
 } marks_role_spec;
 
-bool marks_model_name_ok(const unsigned char *bytes, uint32_t len);
-uint32_t marks_find_model_num(const marks_book *book, const char *model, uint16_t model_bytes);
-uint32_t marks_ensure_model_num(marks_book *book, const char *model, uint16_t model_bytes);
-const marks_exam *marks_find_exam_by_key(const marks_book *book, const marks_exam_key *key);
-bool marks_exam_matches_role(const marks_exam *exam, const marks_role_spec *spec);
-marks_role *marks_find_role_slot(marks_book *book, uint8_t job, uint8_t work_class, uint8_t rung);
-marks_run *marks_find_run_mut(marks_book *book, uint64_t run);
-scorebook_cell *marks_find_cell_mut(marks_book *book, const scorebook_key *key);
-scorebook_piece *marks_find_piece_mut(scorebook_cell *cell, uint64_t item);
-int64_t marks_safe_time(const ev_head *head);
+__attribute__((warn_unused_result)) bool marks_model_name_ok(const unsigned char *bytes, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t marks_find_model_num(const marks_book *book, const char *model, uint16_t model_bytes);
+__attribute__((warn_unused_result)) uint32_t marks_ensure_model_num(marks_book *book, const char *model, uint16_t model_bytes);
+__attribute__((warn_unused_result)) const marks_exam *marks_find_exam_by_key(const marks_book *book, const marks_exam_key *key);
+__attribute__((warn_unused_result)) bool marks_exam_matches_role(const marks_exam *exam, const marks_role_spec *spec);
+__attribute__((warn_unused_result)) marks_role *marks_find_role_slot(marks_book *book, uint8_t job, uint8_t work_class, uint8_t rung);
+__attribute__((warn_unused_result)) marks_run *marks_find_run_mut(marks_book *book, uint64_t run);
+__attribute__((warn_unused_result)) scorebook_cell *marks_find_cell_mut(marks_book *book, const scorebook_key *key);
+__attribute__((warn_unused_result)) scorebook_piece *marks_find_piece_mut(scorebook_cell *cell, uint64_t item);
+__attribute__((warn_unused_result)) int64_t marks_safe_time(const ev_head *head);
 
-const marks_book *marks_read_book(const ev_view *view);
-unsigned char *marks_emit_exam_done(ev_out *out, const crew_exam_done *event, uint32_t tail_bytes);
-unsigned char *marks_emit_role_set(ev_out *out, const crew_role_set *event, uint32_t tail_bytes);
-bool marks_emit_answered(ev_out *out, const crew_answered *event);
+__attribute__((warn_unused_result)) const marks_book *marks_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *marks_emit_exam_done(ev_out *out, const crew_exam_done *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *marks_emit_role_set(ev_out *out, const crew_role_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool marks_emit_answered(ev_out *out, const crew_answered *event);
 
-uint8_t marks_ask_role(const marks_turn *turn, const marks_request *request, uint64_t *made);
-uint8_t marks_ask_exam(const marks_turn *turn, const marks_request *request, uint64_t *made);
+__attribute__((warn_unused_result)) uint8_t marks_ask_role(const marks_turn *turn, const marks_request *request, uint64_t *made);
+__attribute__((warn_unused_result)) uint8_t marks_ask_exam(const marks_turn *turn, const marks_request *request, uint64_t *made);
 
 void marks_on_asked(const ev_view *view, const ev_head *head, const crew_asked *event, ev_out *out);
 void marks_on_work_judged(const ev_view *view, const ev_head *head, const crew_work_judged *event, ev_out *out);

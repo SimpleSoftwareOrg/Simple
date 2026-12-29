@@ -27,31 +27,31 @@ typedef struct accounts_request {
     ev_bytes text;
 } accounts_request;
 
-const accounts_loan *accounts_find_loan(const accounts_book *book, const crew_account_lent *lent);
-accounts_row *accounts_row_place(accounts_book *book);
-accounts_loan *accounts_loan_place(accounts_book *book, const crew_account_lent *lent);
-accounts_binding *accounts_binding_place(accounts_book *book, const accounts_wish *wish, int64_t now_us);
-crew_vendor_rule *accounts_rule_place(accounts_book *book, uint8_t vendor);
-bool accounts_rule_allows(const accounts_book *book, uint64_t goal, const accounts_row *row);
-bool accounts_knows_goal(const accounts_book *book, uint64_t number);
-bool accounts_next_goes(const accounts_book *book, const accounts_binding *next, const crew_seat_asked *seat);
+__attribute__((warn_unused_result)) const accounts_loan *accounts_find_loan(const accounts_book *book, const crew_account_lent *lent);
+__attribute__((warn_unused_result)) accounts_row *accounts_row_place(accounts_book *book);
+__attribute__((warn_unused_result)) accounts_loan *accounts_loan_place(accounts_book *book, const crew_account_lent *lent);
+__attribute__((warn_unused_result)) accounts_binding *accounts_binding_place(accounts_book *book, const accounts_wish *wish, int64_t now_us);
+__attribute__((warn_unused_result)) crew_vendor_rule *accounts_rule_place(accounts_book *book, uint8_t vendor);
+__attribute__((warn_unused_result)) bool accounts_rule_allows(const accounts_book *book, uint64_t goal, const accounts_row *row);
+__attribute__((warn_unused_result)) bool accounts_knows_goal(const accounts_book *book, uint64_t number);
+__attribute__((warn_unused_result)) bool accounts_next_goes(const accounts_book *book, const accounts_binding *next, const crew_seat_asked *seat);
 
-const accounts_book *accounts_read_book(const ev_view *view);
-unsigned char *accounts_emit_added(ev_out *out, const crew_account_added *event, uint32_t tail_bytes);
-bool accounts_emit_changed(ev_out *out, const crew_account_changed *event);
-bool accounts_emit_lent(ev_out *out, const crew_account_lent *event);
-bool accounts_emit_bound(ev_out *out, const crew_account_bound *event);
-bool accounts_emit_ruled(ev_out *out, const crew_vendor_rule *event);
-bool accounts_emit_answered(ev_out *out, const crew_answered *event);
+__attribute__((warn_unused_result)) const accounts_book *accounts_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *accounts_emit_added(ev_out *out, const crew_account_added *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool accounts_emit_changed(ev_out *out, const crew_account_changed *event);
+__attribute__((warn_unused_result)) bool accounts_emit_lent(ev_out *out, const crew_account_lent *event);
+__attribute__((warn_unused_result)) bool accounts_emit_bound(ev_out *out, const crew_account_bound *event);
+__attribute__((warn_unused_result)) bool accounts_emit_ruled(ev_out *out, const crew_vendor_rule *event);
+__attribute__((warn_unused_result)) bool accounts_emit_answered(ev_out *out, const crew_answered *event);
 
-uint8_t accounts_add(const accounts_turn *turn, const accounts_request *request);
-uint8_t accounts_set_rule(const accounts_turn *turn, const accounts_request *request);
-uint8_t accounts_change(const accounts_turn *turn, const accounts_request *request);
-uint8_t accounts_lend(const accounts_turn *turn, const accounts_request *request);
-uint8_t accounts_take_back(const accounts_turn *turn, const accounts_request *request);
-uint8_t accounts_bind(const accounts_turn *turn, const accounts_request *request);
+__attribute__((warn_unused_result)) uint8_t accounts_add(const accounts_turn *turn, const accounts_request *request);
+__attribute__((warn_unused_result)) uint8_t accounts_set_rule(const accounts_turn *turn, const accounts_request *request);
+__attribute__((warn_unused_result)) uint8_t accounts_change(const accounts_turn *turn, const accounts_request *request);
+__attribute__((warn_unused_result)) uint8_t accounts_lend(const accounts_turn *turn, const accounts_request *request);
+__attribute__((warn_unused_result)) uint8_t accounts_take_back(const accounts_turn *turn, const accounts_request *request);
+__attribute__((warn_unused_result)) uint8_t accounts_bind(const accounts_turn *turn, const accounts_request *request);
 void accounts_send_lent(const accounts_turn *turn, const crew_account_lent *lent);
-bool accounts_is_ahead(int64_t until_us, const ev_head *head);
+__attribute__((warn_unused_result)) bool accounts_is_ahead(int64_t until_us, const ev_head *head);
 
 void accounts_on_asked(const ev_view *view, const ev_head *head, const crew_asked *event, ev_out *out);
 void accounts_on_seat_asked(const ev_view *view, const ev_head *head, const crew_seat_asked *event, ev_out *out);

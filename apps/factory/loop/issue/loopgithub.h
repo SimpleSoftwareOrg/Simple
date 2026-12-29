@@ -33,11 +33,11 @@ typedef struct loopgithub_pull {
     bool red;
 } loopgithub_pull;
 
-bool loopgithub_read_issue(core_arena_t *arena, core_str_t text, loopissue *issue);
-bool loopgithub_read_state(core_arena_t *arena, core_str_t text, core_str_t *state);
-bool loopgithub_read_deploy(core_arena_t *arena, core_str_t text, core_str_t *conclusion);
-bool loopgithub_read_pulls(core_arena_t *arena, core_str_t text, loopissue_pulls *pulls);
-bool loopgithub_read_pull(core_arena_t *arena, core_str_t text, core_str_t required, loopgithub_pull *pull);
+__attribute__((warn_unused_result)) bool loopgithub_read_issue(core_arena_t *arena, core_str_t text, loopissue *issue);
+__attribute__((warn_unused_result)) bool loopgithub_read_state(core_arena_t *arena, core_str_t text, core_str_t *state);
+__attribute__((warn_unused_result)) bool loopgithub_read_deploy(core_arena_t *arena, core_str_t text, core_str_t *conclusion);
+__attribute__((warn_unused_result)) bool loopgithub_read_pulls(core_arena_t *arena, core_str_t text, loopissue_pulls *pulls);
+__attribute__((warn_unused_result)) bool loopgithub_read_pull(core_arena_t *arena, core_str_t text, core_str_t required, loopgithub_pull *pull);
 void loopgithub_put_log(core_str_t log, size_t most, core_buf_t *into);
 
 #endif

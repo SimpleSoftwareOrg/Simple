@@ -53,8 +53,8 @@ typedef struct decision_order {
     char sentence[DECISION_SENTENCE_MOST];
 } decision_order;
 
-uint32_t decision_draw(panels_pen *pen, const void *facts);
-bool decision_answers(const decision_facts *facts, decision_words *room, answerbar_decision *decision);
-decision_told decision_take(const decision_facts *now, const decision_press *press, decision_order *order);
+__attribute__((warn_unused_result)) uint32_t decision_draw(panels_pen *pen, const void *facts);
+__attribute__((warn_unused_result)) bool decision_answers(const decision_facts *facts, decision_words *room, answerbar_decision *decision);
+__attribute__((warn_unused_result)) decision_told decision_take(const decision_facts *now, const decision_press *press, decision_order *order);
 
 #endif

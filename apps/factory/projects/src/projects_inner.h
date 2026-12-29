@@ -39,7 +39,7 @@ typedef struct projects_key {
 
 extern const projects_key projects_keys[PROJECTS_KEYS];
 
-bool projects_put(projects_row *row, const projects_key *key, core_str_t value);
-bool projects_same(const char *first, const char *second);
+__attribute__((warn_unused_result)) bool projects_put(projects_row *row, const projects_key *key, core_str_t value);
+__attribute__((warn_unused_result)) bool projects_same(const char *first, const char *second);
 
 #endif

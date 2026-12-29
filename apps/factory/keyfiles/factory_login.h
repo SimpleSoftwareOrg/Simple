@@ -6,6 +6,6 @@
 
 enum { FACTORY_LOGIN_OTHERS = 077 };
 
-bool factory_login_refused(const factory_model_port *port, const char *file, core_buf_t *said);
+__attribute__((warn_unused_result)) bool factory_login_refused(const factory_model_port *port, const char *file, core_buf_t *said);
 
 #endif

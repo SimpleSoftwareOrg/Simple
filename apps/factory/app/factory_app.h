@@ -36,6 +36,6 @@ extern const ev_application factory_application;
 extern const factory_table_list factory_tables;
 extern const evhost_config factory_host;
 
-bool factory_check(void *context, char *problem, uint32_t capacity);
+__attribute__((warn_unused_result)) bool factory_check(void *context, char *problem, uint32_t capacity);
 
 #endif

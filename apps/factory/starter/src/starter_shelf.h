@@ -28,9 +28,9 @@ typedef struct starter_act {
 } starter_act;
 
 void starter_shelf_open(starter_shelf *shelf, ports_kfs_t files);
-bool starter_shelf_current(const starter_shelf *shelf, verbook_digest *digest);
-bool starter_shelf_back(starter_shelf *shelf, const starter_act *act, uint64_t *tried);
-bool starter_shelf_take(starter_shelf *shelf, const starter_act *act, const verbook_digest *digest);
-bool starter_shelf_rule(starter_shelf *shelf, const starter_act *act, starter_call call);
+__attribute__((warn_unused_result)) bool starter_shelf_current(const starter_shelf *shelf, verbook_digest *digest);
+__attribute__((warn_unused_result)) bool starter_shelf_back(starter_shelf *shelf, const starter_act *act, uint64_t *tried);
+__attribute__((warn_unused_result)) bool starter_shelf_take(starter_shelf *shelf, const starter_act *act, const verbook_digest *digest);
+__attribute__((warn_unused_result)) bool starter_shelf_rule(starter_shelf *shelf, const starter_act *act, starter_call call);
 
 #endif

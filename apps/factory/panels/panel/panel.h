@@ -76,20 +76,20 @@ typedef struct panel_row {
     uint8_t reserved[4];
 } panel_row;
 
-const panel_row *panel_at(uint32_t index);
-const panel_row *panel_find(core_str_t name);
+__attribute__((warn_unused_result)) const panel_row *panel_at(uint32_t index);
+__attribute__((warn_unused_result)) const panel_row *panel_find(core_str_t name);
 
-bool panel_sound(const panel_head *head);
-panel_news panel_news_of(const panel_head *head);
-uint64_t panel_age_s(const panel_head *head, uint64_t since_s);
+__attribute__((warn_unused_result)) bool panel_sound(const panel_head *head);
+__attribute__((warn_unused_result)) panel_news panel_news_of(const panel_head *head);
+__attribute__((warn_unused_result)) uint64_t panel_age_s(const panel_head *head, uint64_t since_s);
 
 void panel_words_set(panel_words *words, core_str_t text);
 void panel_says_set(panel_says *says, core_str_t text);
-core_str_t panel_says_str(const panel_says *says);
-uint32_t panel_text_set(char *room, uint32_t room_bytes, core_str_t text);
-core_str_t panel_words_str(const panel_words *words);
-bool panel_project_set(panel_project *project, uint32_t number, core_str_t name);
-core_str_t panel_project_str(const panel_project *project);
+__attribute__((warn_unused_result)) core_str_t panel_says_str(const panel_says *says);
+__attribute__((warn_unused_result)) uint32_t panel_text_set(char *room, uint32_t room_bytes, core_str_t text);
+__attribute__((warn_unused_result)) core_str_t panel_words_str(const panel_words *words);
+__attribute__((warn_unused_result)) bool panel_project_set(panel_project *project, uint32_t number, core_str_t name);
+__attribute__((warn_unused_result)) core_str_t panel_project_str(const panel_project *project);
 
 void panel_put_age(core_buf_t *line, uint64_t age_s);
 void panel_put_sentence(core_buf_t *line, const panel_row *row, const panel_head *head);

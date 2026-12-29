@@ -21,6 +21,6 @@ typedef struct run_lists_table {
 
 _Static_assert(sizeof(run_lists_table) == RUN_LISTS_TABLE_BYTES, "run.lists is 33,120 bytes");
 
-const run_issues_book *run_lists_of(const run_lists_table *table, uint32_t project);
+__attribute__((warn_unused_result)) const run_issues_book *run_lists_of(const run_lists_table *table, uint32_t project);
 
 #endif

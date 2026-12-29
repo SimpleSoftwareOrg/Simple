@@ -84,9 +84,9 @@ typedef struct loopconf_order {
     uint32_t count;
 } loopconf_order;
 
-bool loopconf_read(core_arena_t *arena, core_str_t text, loopconf *conf);
-bool loopconf_read_order(core_arena_t *arena, core_str_t text, loopconf_order *order);
-bool loopconf_in_order(const loopconf_order *order, int64_t issue);
-bool loopconf_has(const loopconf_words *words, core_str_t word);
+__attribute__((warn_unused_result)) bool loopconf_read(core_arena_t *arena, core_str_t text, loopconf *conf);
+__attribute__((warn_unused_result)) bool loopconf_read_order(core_arena_t *arena, core_str_t text, loopconf_order *order);
+__attribute__((warn_unused_result)) bool loopconf_in_order(const loopconf_order *order, int64_t issue);
+__attribute__((warn_unused_result)) bool loopconf_has(const loopconf_words *words, core_str_t word);
 
 #endif

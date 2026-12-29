@@ -3,9 +3,9 @@
 
 #include "apps/factory/app/factory_programs.h"
 
-bool factory_box_row(const container_list *list, const char *name, procd_template *templates, procd_program *row);
-bool factory_step_row(const clone_rows_list *list, const char *name, procd_template *templates, procd_program *row);
-bool factory_beside_ok(const container_spec *beside);
-bool factory_more_rows(factory_programs *programs, const factory_programs_spec *spec);
+__attribute__((warn_unused_result)) bool factory_box_row(const container_list *list, const char *name, procd_template *templates, procd_program *row);
+__attribute__((warn_unused_result)) bool factory_step_row(const clone_rows_list *list, const char *name, procd_template *templates, procd_program *row);
+__attribute__((warn_unused_result)) bool factory_beside_ok(const container_spec *beside);
+__attribute__((warn_unused_result)) bool factory_more_rows(factory_programs *programs, const factory_programs_spec *spec);
 
 #endif

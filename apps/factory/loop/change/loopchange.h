@@ -38,7 +38,7 @@ typedef struct loopchange {
     char lines[LOOPCHANGE_PATHS_BYTES];
 } loopchange;
 
-const char *loopchange_who_name(loopchange_who who);
-bool loopchange_look(loopchange *change, const loopchange_patch *patch);
+__attribute__((warn_unused_result)) const char *loopchange_who_name(loopchange_who who);
+__attribute__((warn_unused_result)) bool loopchange_look(loopchange *change, const loopchange_patch *patch);
 
 #endif

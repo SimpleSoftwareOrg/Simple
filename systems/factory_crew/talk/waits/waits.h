@@ -123,12 +123,12 @@ _Static_assert(sizeof(waits_book) == WAITS_BOOK_BYTES, "the book is 47,656 bytes
 extern const ev_module waits_module;
 extern const clockwake_probe waits_clock_probe;
 
-const waits_run *waits_find_run(const waits_book *book, uint64_t run);
-const waits_slot *waits_find_slot(const waits_book *book, uint64_t run, uint64_t key);
-bool waits_key_done(const waits_run *entry, uint64_t key);
-uint32_t waits_active_count(const waits_run *entry);
-uint32_t waits_resume_count(const waits_book *book);
-const waits_resume *waits_resume_at(const waits_book *book, uint32_t index);
-clockwake_need waits_need(const waits_book *book, int64_t now_us);
+__attribute__((warn_unused_result)) const waits_run *waits_find_run(const waits_book *book, uint64_t run);
+__attribute__((warn_unused_result)) const waits_slot *waits_find_slot(const waits_book *book, uint64_t run, uint64_t key);
+__attribute__((warn_unused_result)) bool waits_key_done(const waits_run *entry, uint64_t key);
+__attribute__((warn_unused_result)) uint32_t waits_active_count(const waits_run *entry);
+__attribute__((warn_unused_result)) uint32_t waits_resume_count(const waits_book *book);
+__attribute__((warn_unused_result)) const waits_resume *waits_resume_at(const waits_book *book, uint32_t index);
+__attribute__((warn_unused_result)) clockwake_need waits_need(const waits_book *book, int64_t now_us);
 
 #endif

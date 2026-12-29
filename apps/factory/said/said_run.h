@@ -11,6 +11,6 @@ typedef struct said_paths {
     const char *list;
 } said_paths;
 
-bool said_run(const said_paths *paths, core_buf_t *into);
+__attribute__((warn_unused_result)) bool said_run(const said_paths *paths, core_buf_t *into);
 
 #endif
