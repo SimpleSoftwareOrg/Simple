@@ -21,11 +21,11 @@ uint8_t signin_fetch_driver_outcome(uint8_t driver_outcome) {
 }
 
 uint8_t signin_fetch_known_outcome(uint8_t outcome) {
-    return outcome > SIGNIN_OUTCOME_MAX ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > SIGNIN_OUTCOME_MAX ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 static uint8_t reason_shown(uint8_t reason) {
-    return reason >= SIGNIN_SCHEDULE && reason <= SIGNIN_MANUAL ? reason : (uint8_t)SIGNIN_SCHEDULE;
+    return reason >= SIGNIN_SCHEDULE && reason <= SIGNIN_MANUAL ? reason : SIGNIN_SCHEDULE;
 }
 
 signin_fetch_status signin_fetch_ended_of(const signin_pace *pace, const outcall_done *done) {

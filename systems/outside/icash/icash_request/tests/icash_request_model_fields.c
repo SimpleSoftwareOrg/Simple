@@ -45,7 +45,7 @@ static bool bounded(model_writer *writer, const icash_arg *arg) {
 
 static void signed_field(model_writer *writer, const char *name, int64_t value, bool cents) {
     uint64_t magnitude = value < 0 ? (uint64_t)(-(value + 1)) + 1u : (uint64_t)value;
-    char tail[4] = {'.', (char)('0' + magnitude % 100 / 10), (char)('0' + magnitude % 10), '\0'};
+    char tail[4] = {'.', '0' + magnitude % 100 / 10, '0' + magnitude % 10, '\0'};
     icash_request_model_text(writer, "&");
     icash_request_model_text(writer, name);
     icash_request_model_text(writer, "=");

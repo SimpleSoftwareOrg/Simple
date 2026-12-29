@@ -202,7 +202,7 @@ static void write_digits(char *out, size_t n, int32_t value) {
     int32_t v = value;
     size_t i;
     for (i = n; i > 0; i--) {
-        out[i - 1] = (char)('0' + v % DECIMAL_BASE);
+        out[i - 1] = '0' + v % DECIMAL_BASE;
         v /= DECIMAL_BASE;
     }
 }

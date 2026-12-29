@@ -15,20 +15,20 @@ uint64_t rawfile_load64(const unsigned char *bytes) {
 }
 
 void rawfile_store16(unsigned char *bytes, uint16_t value) {
-    bytes[0] = (unsigned char)(value & 0xFFu);
-    bytes[1] = (unsigned char)(value >> 8);
+    bytes[0] = value & 0xFFu;
+    bytes[1] = value >> 8;
 }
 
 void rawfile_store32(unsigned char *bytes, uint32_t value) {
-    bytes[0] = (unsigned char)(value & 0xFFu);
-    bytes[1] = (unsigned char)((value >> 8) & 0xFFu);
-    bytes[2] = (unsigned char)((value >> 16) & 0xFFu);
-    bytes[3] = (unsigned char)(value >> 24);
+    bytes[0] = value & 0xFFu;
+    bytes[1] = (value >> 8) & 0xFFu;
+    bytes[2] = (value >> 16) & 0xFFu;
+    bytes[3] = value >> 24;
 }
 
 void rawfile_store64(unsigned char *bytes, uint64_t value) {
-    rawfile_store32(bytes, (uint32_t)(value & 0xFFFFFFFFu));
-    rawfile_store32(bytes + 4, (uint32_t)(value >> 32));
+    rawfile_store32(bytes, value & 0xFFFFFFFFu);
+    rawfile_store32(bytes + 4, value >> 32);
 }
 
 bool rawfile_aligned(const void *pointer) {

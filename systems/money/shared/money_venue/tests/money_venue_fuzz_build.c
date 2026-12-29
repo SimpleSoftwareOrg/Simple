@@ -82,9 +82,9 @@ static uint32_t build_defaults(const uint8_t *record, bool direct, unsigned char
     uint32_t present = direct ? record[5] % 14u : head.line_count;
     money_venue_bench_series_id(head.series, record[1] % 5u);
     for (unsigned index = 0; index < 14; index++) {
-        lines[index] = (money_venue_line){.position = (uint8_t)(1 + (record[3] + index) % 4u),
-                                          .count = (uint8_t)(record[4] % 3u == 0u ? record[4] : 1u + (record[4] + index) % 3u),
-                                          .start_offset = (int16_t)(record[6] * 20 - 1500), .end_offset = (int16_t)(record[7] * 20 - 1500)};
+        lines[index] = (money_venue_line){.position = 1 + (record[3] + index) % 4u,
+                                          .count = record[4] % 3u == 0u ? record[4] : 1u + (record[4] + index) % 3u,
+                                          .start_offset = record[6] * 20 - 1500, .end_offset = record[7] * 20 - 1500};
     }
     memcpy(payload, &head, sizeof head);
     memcpy(payload + sizeof head, lines, present * sizeof lines[0]);
@@ -94,7 +94,7 @@ static uint32_t build_defaults(const uint8_t *record, bool direct, unsigned char
 static uint32_t build_roster(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {
     staff_position position = {.position = record[1] % 36u, .pay_cents = (int32_t)(record[3] * 100) - 100};
     staff_shift_row row = {.position = record[2] % 5u, .slot = record[3] % 6u, .flags = record[4] % 16u, .person = record[5] % 4u,
-                           .start_offset = (int16_t)(record[6] * 20 - 1500), .end_offset = (int16_t)(record[7] * 20 - 1500),
+                           .start_offset = record[6] * 20 - 1500, .end_offset = record[7] * 20 - 1500,
                            .pay_cents = (int32_t)(record[7] * 50) - 50};
     staff_row_drop drop = {.position = row.position, .slot = row.slot};
     staff_frozen frozen = {.start_utc = money_venue_fuzz_extreme(record[3]), .end_utc = money_venue_fuzz_extreme(record[4])};

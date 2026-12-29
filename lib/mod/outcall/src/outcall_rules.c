@@ -62,7 +62,7 @@ bool outcall_slot_for_go(const outcall_calls *calls, const outcall_go *sent, uin
 }
 
 static uint8_t attempts_shown(uint8_t attempts) {
-    return attempts > OUTCALL_ATTEMPTS_MAX ? (uint8_t)OUTCALL_ATTEMPTS_MAX : attempts;
+    return attempts > OUTCALL_ATTEMPTS_MAX ? OUTCALL_ATTEMPTS_MAX : attempts;
 }
 
 static bool done_closes(const outcall_slot *slot, const outcall_done *done) {
@@ -110,11 +110,11 @@ bool outcall_service_held(const outcall_service *hold, uint32_t missed) {
 
 static uint8_t attempts_allowed(uint8_t asked) {
     if (asked == 0u) return 1u;
-    return asked > OUTCALL_ATTEMPTS_MAX ? (uint8_t)OUTCALL_ATTEMPTS_MAX : asked;
+    return asked > OUTCALL_ATTEMPTS_MAX ? OUTCALL_ATTEMPTS_MAX : asked;
 }
 
 static uint8_t known_outcome(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_STORED_MAX ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_STORED_MAX ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 bool outcall_repeats(const outcall_slot *slot, const outcall_result *result) {
@@ -179,7 +179,7 @@ outcall_go outcall_go_of(const outcall_calls *calls, const outcall_slot *slot, i
     sent.service = slot->want.service;
     sent.operation = slot->want.operation;
     sent.budget_ms = budget_ms(slot->want.budget_ms);
-    sent.attempt = slot->attempts < OUTCALL_ATTEMPTS_MAX ? (uint8_t)(slot->attempts + 1u) : (uint8_t)OUTCALL_ATTEMPTS_MAX;
+    sent.attempt = slot->attempts < OUTCALL_ATTEMPTS_MAX ? (uint8_t)(slot->attempts + 1u) : OUTCALL_ATTEMPTS_MAX;
     sent.start_by_us = later(now_us, (int64_t)OUTCALL_QUEUE_START_BY_S * OUTCALL_QUEUE_US_PER_S);
     sent.deadline_us = later(sent.start_by_us, (int64_t)sent.budget_ms * OUTCALL_QUEUE_US_PER_MS);
     memcpy(sent.arg, slot->want.arg, sizeof sent.arg);

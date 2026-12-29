@@ -116,7 +116,7 @@ static void fold_edited(model_state *model, const model_input *input) {
     if ((event.edits & 1u) != 0) {
         entry->title_len = event.title_bytes;
         memcpy(entry->title, input->tail, event.title_bytes);
-        entry->missing = (uint8_t)((entry->missing & 2u) | (event.missing & 1u));
+        entry->missing = (entry->missing & 2u) | (event.missing & 1u);
     }
     if ((event.edits & 2u) != 0) fold_body(model, entry, &event, input->tail + event.title_bytes);
     if ((event.edits & 2u) != 0) entry->missing |= event.missing & 2u;

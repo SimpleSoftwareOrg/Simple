@@ -61,7 +61,7 @@ static void requested_fields(fuzz_input *input, reservations_requested *request)
     uint8_t arrival = d1_request_fuzz_byte(input);
     const char *table = tables[d1_request_fuzz_byte(input) % TABLE_POOL];
     request->change = 1u + d1_request_fuzz_byte(input) % CHANGES;
-    request->kind = (kind & 0x80) != 0 ? kind : (uint8_t)(1u + kind % KINDS);
+    request->kind = (kind & 0x80) != 0 ? kind : (1u + kind % KINDS);
     request->fields = d1_request_fuzz_byte(input);
     request->texts = d1_request_fuzz_byte(input);
     request->party = d1_request_fuzz_byte(input);
@@ -76,7 +76,7 @@ static void read_requested(fuzz_input *input, fuzz_fold *fold) {
     memset(&fold->request, 0, sizeof fold->request);
     requested_fields(input, &fold->request);
     fold->raw_texts = (fold->request.texts & 0x80) != 0;
-    fold->request.texts = fold->raw_texts ? (uint8_t)(fold->request.texts & 0x7F) : 0;
+    fold->request.texts = fold->raw_texts ? (fold->request.texts & 0x7F) : 0;
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) fold->texts[field] = text_of(d1_request_fuzz_byte(input));
     fold->time_us = d1_request_fuzz_time(d1_request_fuzz_byte(input));
 }

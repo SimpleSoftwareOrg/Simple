@@ -105,7 +105,7 @@ static bool group_open(const evhost_group *group, uint16_t idle, uint16_t count)
 static evhost_rc fill_pass(evhost_group *group) {
     evhost *host = group->host;
     uint16_t count = evplan_system_count(&host->plan);
-    uint16_t system = host->last_system >= count ? 0 : (uint16_t)((host->last_system + 1u) % count);
+    uint16_t system = host->last_system >= count ? 0 : ((host->last_system + 1u) % count);
     uint16_t idle = 0;
     while (group_open(group, idle, count)) {
         bool took = false;
@@ -113,7 +113,7 @@ static evhost_rc fill_pass(evhost_group *group) {
         if (result != EVHOST_OK) return result;
         if (took) host->last_system = system;
         idle = took ? 0 : (uint16_t)(idle + 1u);
-        system = (uint16_t)((system + 1u) % count);
+        system = (system + 1u) % count;
     }
     return EVHOST_OK;
 }

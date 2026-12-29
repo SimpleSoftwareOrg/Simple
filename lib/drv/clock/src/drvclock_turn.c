@@ -30,7 +30,7 @@ static drv_push_rc push_beside(drvclock *clock_driver, const evhost_input *input
 
 static drv_push_rc push_tick(drvclock *clock_driver, uint16_t index, const clock_tick *tick) {
     evhost_input input = {.system = clock_driver->bindings[index].system,
-                          .kind = clock_driver->bindings[index].tick_kind, .len = (uint32_t)sizeof *tick,
+                          .kind = clock_driver->bindings[index].tick_kind, .len = sizeof *tick,
                           .payload = tick};
     drv_push_rc result;
     if (clock_driver->front != index && clock_driver->inlet.holding) return push_beside(clock_driver, &input);

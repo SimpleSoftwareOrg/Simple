@@ -172,8 +172,8 @@ void model_fill(venue_calendar_calendar *calendar, unsigned events, unsigned ser
         entry->core.event_id[15] = (uint8_t)number;
         entry->core.start_utc = (int64_t)number * 3600;
         entry->core.end_utc = entry->core.start_utc + 7200;
-        entry->core.brand = (uint8_t)(1 + number % 8);
-        entry->core.status = (uint8_t)(number % 5);
+        entry->core.brand = 1 + number % 8;
+        entry->core.status = number % 5;
     }
     calendar->n_events = events;
     for (unsigned number = 1; number <= series; number++) {

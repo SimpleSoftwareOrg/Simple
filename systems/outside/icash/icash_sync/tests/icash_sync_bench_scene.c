@@ -98,7 +98,7 @@ const scene_call *icash_sync_scene_nth_from(int64_t from_s, uint32_t nth) {
 
 uint16_t scene_op_from(int64_t from_s, uint32_t nth) {
     const scene_call *call = icash_sync_scene_nth_from(from_s, nth);
-    return call == NULL ? (uint16_t)ICASH_SYNC_OPERATION_NONE : call->operation;
+    return call == NULL ? ICASH_SYNC_OPERATION_NONE : call->operation;
 }
 
 uint32_t icash_sync_scene_between(uint16_t operation, int64_t from_s, int64_t to_s) {

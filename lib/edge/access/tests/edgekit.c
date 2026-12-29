@@ -51,7 +51,7 @@ static void fill_rows(void) {
     memset(&g_rows, 0, sizeof g_rows);
     g_rows.endpoint_count = 1;
     memcpy(g_rows.endpoints[0].path, mcp_path, sizeof mcp_path - 1u);
-    g_rows.endpoints[0].path_bytes = (uint8_t)(sizeof mcp_path - 1u);
+    g_rows.endpoints[0].path_bytes = sizeof mcp_path - 1u;
     g_rows.endpoints[0].verbs = 1u;
     g_rows.endpoints[0].serve = ENDPOINTS_SERVE_MCP;
     g_rows.endpoints[0].accepted = 1u;

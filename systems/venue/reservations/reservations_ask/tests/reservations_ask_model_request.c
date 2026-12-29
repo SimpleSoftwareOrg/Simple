@@ -61,7 +61,7 @@ static uint8_t model_fields(const model_call *call) {
                                     RESERVATIONS_CHANGE_NOTES};
     uint8_t fields = 0;
     for (size_t member = 1; member <= 4u; member++) {
-        if (reserve_ask_model_given(call->chosen[member])) fields = (uint8_t)(fields | bits[member - 1u]);
+        if (reserve_ask_model_given(call->chosen[member])) fields = fields | bits[member - 1u];
     }
     return fields;
 }

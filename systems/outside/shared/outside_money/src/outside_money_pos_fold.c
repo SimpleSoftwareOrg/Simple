@@ -103,7 +103,7 @@ void outside_money_money_on_pos_change_applied(outside_money_money *state, const
     if (change == NULL || item == NULL || change->key != event->key) return;
     item->pos_id = event->pos_id;
     if (event->outcome == POS_APPLIED_DONE) {
-        item->flags = (uint8_t)(item->flags & ~POS_FLAG_LOCAL);
+        item->flags = item->flags & ~POS_FLAG_LOCAL;
         outside_money_free_change_of(pos, event->key);
         return;
     }

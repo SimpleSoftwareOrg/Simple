@@ -53,7 +53,7 @@ static void store_value(unsigned char *bytes, const ev_field *field, int64_t val
     uint32_t size = scalar_bytes(field->scalar);
     for (uint32_t element = 0; element < field->count; element++) {
         for (uint32_t byte = 0; byte < size; byte++) {
-            bytes[field->offset + element * size + byte] = (unsigned char)(((uint64_t)value >> (8 * byte)) & 0xFF);
+            bytes[field->offset + element * size + byte] = ((uint64_t)value >> (8 * byte)) & 0xFF;
         }
     }
 }

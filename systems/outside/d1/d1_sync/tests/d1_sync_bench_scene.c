@@ -110,7 +110,7 @@ const scene_call *scene_nth_from(int64_t from_s, uint32_t nth) {
 
 uint16_t d1_sync_scene_op_from(int64_t from_s, uint32_t nth) {
     const scene_call *call = scene_nth_from(from_s, nth);
-    return call == NULL ? (uint16_t)D1_SYNC_OPERATION_NONE : call->operation;
+    return call == NULL ? D1_SYNC_OPERATION_NONE : call->operation;
 }
 
 uint32_t scene_between(uint16_t operation, int64_t from_s, int64_t to_s) {

@@ -128,7 +128,7 @@ static int64_t s_connect(void *ctx, int fd, const pnet_addr_t *addr, uint16_t po
 static int64_t s_so_error(void *ctx, int fd) {
     (void)ctx;
     int err = 0;
-    socklen_t len = (socklen_t)sizeof err;
+    socklen_t len = sizeof err;
     if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) != 0) {
         return neg_errno();
     }
@@ -139,7 +139,7 @@ static int64_t s_poll(void *ctx, int fd, uint32_t events, int64_t timeout_ms) {
     (void)ctx;
     struct pollfd pfd;
     pfd.fd = fd;
-    pfd.events = (short)(events == PNET_POLL_OUT ? POLLOUT : POLLIN);
+    pfd.events = events == PNET_POLL_OUT ? POLLOUT : POLLIN;
     pfd.revents = 0;
     int rc = poll(&pfd, 1, (int)timeout_ms);
     return rc < 0 ? neg_errno() : (int64_t)rc;

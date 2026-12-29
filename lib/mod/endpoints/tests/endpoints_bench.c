@@ -105,7 +105,7 @@ bool endpoints_bench_decides(const bench_record *record, uint8_t verdict, uint32
 const char *endpoints_bench_digest(const endpoints_state *state) {
     static const char digits[] = "0123456789abcdef";
     unsigned char hash[DECLARE_HASH_BYTES];
-    declare_wire_hash((const unsigned char *)state, (uint32_t)sizeof *state, hash);
+    declare_wire_hash((const unsigned char *)state, sizeof *state, hash);
     for (uint32_t index = 0; index < BENCH_DIGEST_BYTES; index++) {
         bench_hex[2 * index] = digits[hash[index] >> 4];
         bench_hex[2 * index + 1] = digits[hash[index] & 15u];

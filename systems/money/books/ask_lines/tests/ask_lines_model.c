@@ -200,9 +200,9 @@ static const model_pick *model_pick_of(const model_slot *slot, uint8_t selector,
 void ask_lines_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     const model_tool *shape = &ask_lines_model_tools[tool % MODEL_TOOLS];
     memset(call, 0, sizeof *call);
-    call->tool = (uint16_t)(tool % MODEL_TOOLS);
+    call->tool = tool % MODEL_TOOLS;
     call->unknown = (selectors[0] & 7u) == 0u;
-    call->line_count = (uint8_t)(1u + (selectors[0] >> 3) % MODEL_LINES);
+    call->line_count = 1u + (selectors[0] >> 3) % MODEL_LINES;
     for (uint8_t slot = 0; slot < shape->count; slot++) {
         call->top[slot] = model_pick_of(&shape->slots[slot], selectors[1 + slot], MODEL_TOP_USUAL);
     }

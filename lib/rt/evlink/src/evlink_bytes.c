@@ -68,19 +68,19 @@ static bool room_for(const evlink_writer *writer, uint32_t count) {
 
 void evlink_put16(evlink_writer *writer, uint16_t value) {
     if (!room_for(writer, 2)) return;
-    writer->bytes[writer->position] = (unsigned char)(value & 0xFFu);
-    writer->bytes[writer->position + 1] = (unsigned char)(value >> 8);
+    writer->bytes[writer->position] = value & 0xFFu;
+    writer->bytes[writer->position + 1] = value >> 8;
     writer->position += 2;
 }
 
 void evlink_put32(evlink_writer *writer, uint32_t value) {
-    evlink_put16(writer, (uint16_t)(value & 0xFFFFu));
-    evlink_put16(writer, (uint16_t)(value >> 16));
+    evlink_put16(writer, value & 0xFFFFu);
+    evlink_put16(writer, value >> 16);
 }
 
 void evlink_put64(evlink_writer *writer, uint64_t value) {
-    evlink_put32(writer, (uint32_t)(value & 0xFFFFFFFFu));
-    evlink_put32(writer, (uint32_t)(value >> 32));
+    evlink_put32(writer, value & 0xFFFFFFFFu);
+    evlink_put32(writer, value >> 32);
 }
 
 void evlink_put_bytes(evlink_writer *writer, const unsigned char *bytes, uint32_t count) {

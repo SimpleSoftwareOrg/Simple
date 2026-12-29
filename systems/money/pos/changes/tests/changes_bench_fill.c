@@ -37,7 +37,7 @@ void bench_image_item(uint32_t pos_id, uint32_t group) {
 
 void bench_image_gone(uint32_t key) {
     items_menu *menu = changes_bench_image();
-    menu->items[key - 1u].flags = (uint8_t)(menu->items[key - 1u].flags | POS_FLAG_GONE);
+    menu->items[key - 1u].flags = menu->items[key - 1u].flags | POS_FLAG_GONE;
 }
 
 void bench_image_category_gone(uint32_t group) {

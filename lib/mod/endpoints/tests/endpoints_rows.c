@@ -71,8 +71,8 @@ void rows_filled(bench_record *record, uint8_t row_kind, const uint16_t *lengths
     uint32_t place = ROWS_HEADER_BYTES;
     memset(record->wire, 0, ROWS_HEADER_BYTES);
     for (uint8_t index = 0; index < ROWS_TEXTS; index++) {
-        record->wire[2 * index] = (unsigned char)(lengths[index] & 0xFFu);
-        record->wire[2 * index + 1] = (unsigned char)(lengths[index] >> 8);
+        record->wire[2 * index] = lengths[index] & 0xFFu;
+        record->wire[2 * index + 1] = lengths[index] >> 8;
         if (place + lengths[index] > DECLARE_WIRE_MAX) return;
         memset(record->wire + place, fill + index, lengths[index]);
         place += lengths[index];
@@ -97,7 +97,7 @@ static call_address generated_address(const uint8_t *bytes) {
     switch (bytes[1] % 5) {
     case 0: return rows_address(2, 1);
     case 1: return rows_address(1, 3);
-    case 2: return rows_address(bytes[2], (uint16_t)(bytes[3] % 7));
+    case 2: return rows_address(bytes[2], bytes[3] % 7);
     default: return endpoints_bench_front();
     }
 }
@@ -106,8 +106,8 @@ static uint16_t generated_row(const uint8_t *bytes) {
     static const uint16_t edges[4] = {ENDPOINTS_FAMILIES_MAX - 1, ENDPOINTS_FAMILIES_MAX, DECLARE_ROW_MAX,
                                       DECLARE_ROW_MAX + 1};
     uint8_t choice = bytes[2] % 8;
-    if (choice < 4) return (uint16_t)(bytes[3] % 6);
-    return choice == 7 && (bytes[3] & 1u) ? (uint16_t)(bytes[3] * 257u) : edges[choice - 4];
+    if (choice < 4) return bytes[3] % 6;
+    return choice == 7 && (bytes[3] & 1u) ? (bytes[3] * 257u) : edges[choice - 4];
 }
 
 static declare_tool generated_tool;
@@ -127,8 +127,8 @@ static void generated_rows(const uint8_t *bytes) {
     generated_family = (declare_family){rows_names[bytes[3] % 8], rows_names[bytes[4] % 8], "summary", bytes[7], {0}};
     generated_action = (declare_action){rows_names[bytes[4] % 8], rows_names[bytes[3] % 8], "do", rows_tools[bytes[5] % 8]};
     generated_server = (declare_server){rows_names[bytes[3] % 8], "1.0", "ask", "a@example.org", "Reader",
-                                        (uint8_t)(bytes[7] & 1u), {0}};
-    generated_endpoint = (declare_endpoint){rows_paths[bytes[3] % 8], (uint8_t)(1 + bytes[4] % 127), 1, bytes[7], {0}};
+                                        bytes[7] & 1u, {0}};
+    generated_endpoint = (declare_endpoint){rows_paths[bytes[3] % 8], 1 + bytes[4] % 127, 1, bytes[7], {0}};
     if (bytes[6] & 4u) generated_endpoint.verbs = 0;
     if (bytes[6] & 8u) generated_endpoint.serve = 2;
 }

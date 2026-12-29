@@ -345,7 +345,7 @@ const char *view_bench_id(uint32_t request) {
     size_t count = 0;
     size_t length = 0;
     do {
-        digits[count++] = (char)('0' + request % 10u);
+        digits[count++] = '0' + request % 10u;
         request /= 10u;
     } while (request > 0u);
     scrap[length++] = 'R';

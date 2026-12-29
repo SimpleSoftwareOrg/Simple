@@ -89,8 +89,8 @@ static void write_blob(outside_venue_reservations *book, uint32_t change, const 
     place += OUTSIDE_VENUE_BLOB_HEADER;
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         uint16_t length = plan->lengths[field - 1u];
-        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u)] = (uint8_t)(length & 0xFFu);
-        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u) + 1u] = (uint8_t)(length >> 8);
+        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u)] = length & 0xFFu;
+        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u) + 1u] = length >> 8;
         if (length > 0) memcpy(place, outside_venue_texts_field(texts, field).ptr, length);
         place += length;
     }

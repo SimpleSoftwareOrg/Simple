@@ -30,7 +30,7 @@ static void emit_item_set(const items_reply *reply, const pos_put_item *put, uin
     set.n_groups = put->n_groups;
     set.status = put->status;
     set.forbid = put->forbid;
-    set.flags = (uint8_t)(put->flags | (outside ? POS_FLAG_OUTSIDE : 0));
+    set.flags = put->flags | (outside ? POS_FLAG_OUTSIDE : 0);
     memcpy(set.inv, put->inv, sizeof set.inv);
     items_emit_item_set(reply->out, &set);
 }

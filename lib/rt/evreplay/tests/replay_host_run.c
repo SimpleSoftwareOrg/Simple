@@ -113,7 +113,7 @@ static host_turn round_of(uint32_t *steps) {
     bool took = false;
     uint16_t index;
     for (index = 1; index <= systems; index++) {
-        host_turn result = turn((uint16_t)((first + index) % systems), steps);
+        host_turn result = turn((first + index) % systems, steps);
         if (result == TURN_CLOSE || result == TURN_FAIL) return result;
         if (result == TURN_TOOK) took = true;
     }

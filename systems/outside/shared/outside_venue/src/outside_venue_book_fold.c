@@ -34,7 +34,7 @@ void outside_venue_apply_set(outside_venue_reservations *state, const reservatio
     record = outside_venue_claim_record(state, core.reservation);
     if (record == NULL) return;
     seen = (record->flags & OUTSIDE_VENUE_RECORD_SEEN) != 0;
-    record->flags = (uint8_t)(OUTSIDE_VENUE_RECORD_USED | OUTSIDE_VENUE_RECORD_SEEN | (seen ? 0 : OUTSIDE_VENUE_RECORD_FRESH));
+    record->flags = OUTSIDE_VENUE_RECORD_USED | OUTSIDE_VENUE_RECORD_SEEN | (seen ? 0 : OUTSIDE_VENUE_RECORD_FRESH);
     record->core = core;
 }
 
