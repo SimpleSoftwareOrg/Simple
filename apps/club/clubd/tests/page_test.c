@@ -53,6 +53,11 @@ static bool page_test_has_emoji(const root_club_page *page) {
     return strcmp(file->name, "emoji.js") == 0 && file->bytes == clubd_club_emoji && file->len == clubd_club_emoji_len;
 }
 
+static bool page_test_has_form(const root_club_page *page) {
+    const pageserve_file *file = &page->files[3];
+    return strcmp(file->name, "form.js") == 0 && file->bytes == clubd_club_form && file->len == clubd_club_form_len;
+}
+
 static void t_the_club_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_root_config.club_page == &clubd_app_page);
     CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
@@ -70,7 +75,7 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
     CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page);
     CHECK_EQ_U64(test, clubd_blocks_page.shell.len, clubd_club_page_len);
     CHECK_EQ_U64(test, clubd_blocks_page.file_count, 4);
-    CHECK(test, strcmp(clubd_blocks_page.files[3].name, "form.js") == 0 && clubd_blocks_page.files[3].len == clubd_club_form_len);
+    CHECK(test, page_test_has_form(&clubd_blocks_page));
     CHECK(test, page_test_has_emoji(&clubd_blocks_page));
     CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
     CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);
