@@ -4,7 +4,7 @@
 #include <string.h>
 
 enum {
-    KEYS_KIT_TEXT_BYTES = 4096,
+    KEYS_KIT_TEXT_BYTES = 16384,
     KIT_YES_BYTES = 256,
     KIT_CODE_CHARS = 16,
     KEYS_KIT_BLOBS = 201326592,

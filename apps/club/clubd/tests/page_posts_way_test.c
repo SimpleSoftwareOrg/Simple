@@ -22,8 +22,7 @@ enum {
 typedef struct way_row {
     const char *off;
     const char *again;
-    const char *words;
-    const char *short_words;
+    const char *way;
 } way_row;
 
 static const char way_too_many[] = "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests: retry after 90000\","
@@ -33,37 +32,30 @@ static const char way_enabled[] = "\"action\":\"channel_set\",\"channel\":1,\"mo
 static const char way_long_enough[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                       "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"";
 static const way_row way_by_hand = {"\"action\":\"channel_set\",\"channel\":1,\"mode\":2,\"enabled\":true,\"lang_count\":1,\"name\":\"tg_main\"", way_enabled,
-                                    "Goes out by hand: somebody has to post it.", "Goes out by hand: somebody has to post it."};
+                                    "by_hand"};
 static const way_row way_at_the_desk = {
     "\"action\":\"channel_set\",\"channel\":1,\"mode\":3,\"enabled\":true,\"lang_count\":1,\"name\":\"tg_main\"", way_enabled,
-    "Goes out at the desk: somebody has to post it.", "Goes out at the desk: somebody has to post it."};
+    "desk"};
 static const way_row way_too_long = {"\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                      "\"text_max_chars\":10,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"", way_long_enough,
-                                     "Does not go out: its text is longer than ", "Too long"};
-static const char way_stopped[] = "{\"id\":\"stopped\",";
-static const char way_no_key[] = " bot is missing.";
+                                     "too_long"};
 
 static uint32_t way_sent_later(void) {
     const uint32_t before = keys_kit_sent.posts;
     return posts_kit_run(WAY_HOURS, WAY_HOUR_MS) ? keys_kit_sent.posts - before : WAY_BROKEN;
 }
 
-static bool way_says_both(const char *short_words, const char *words) {
-    if (!posts_kit_look("/posts", "page01") || !page_kit_says(short_words)) return false;
-    return posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says(words) && page_kit_says("Planned for") && !page_kit_says("Goes out\"");
+static bool way_stands(const char *way, const char *leaves) {
+    if (!posts_kit_look("/posts", "page01") || !posts_kit_fact_of(posts_kit_numbers[POSTS_KIT_WAITING], "way_out", way)) return false;
+    return posts_kit_look_at(POSTS_KIT_WAITING, "page01") && posts_kit_fact("way_out", way) && posts_kit_fact("leaves", leaves);
 }
 
-static bool way_says(const char *words) {
-    return way_says_both(words, words);
-}
-
-static bool way_row_says(const way_row *row) {
-    return way_says_both(row->short_words, row->words);
+static bool way_says(const char *way) {
+    return way_stands(way, "planned");
 }
 
 static bool way_is_plain(void) {
-    if (!posts_kit_look("/posts", "page01") || page_kit_says("Does not go out") || page_kit_says("somebody has to post it")) return false;
-    return posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says("Goes out\"") && !page_kit_says("Planned for");
+    return way_stands("itself", "goes");
 }
 
 static bool way_runs_again(const char *again) {
@@ -72,13 +64,13 @@ static bool way_runs_again(const char *again) {
 
 static void way_check_comes_and_goes(ctest_t *test, const way_row *row) {
     CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
-    CHECK(test, posts_kit_call(row->off) && way_row_says(row));
+    CHECK(test, posts_kit_call(row->off) && way_says(row->way));
     CHECK(test, way_runs_again(row->again) && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 
 static void way_check_stays(ctest_t *test, const way_row *row) {
-    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(row->off) && way_row_says(row));
+    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(row->off) && way_says(row->way));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
@@ -126,32 +118,32 @@ static bool way_long_and_due(const char *closed) {
 static void t_a_text_too_long_behind_a_closed_channel(ctest_t *test) {
     for (size_t index = 0u; index < sizeof way_closed / sizeof way_closed[0]; index++) {
         CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(way_too_long.off) && posts_kit_call(way_closed[index]));
-        CHECK(test, way_row_says(&way_too_long));
-        CHECK(test, way_long_and_due(way_closed[index]) && way_row_says(&way_too_long));
-        CHECK(test, !page_kit_says(way_stopped));
+        CHECK(test, way_says(way_too_long.way));
+        CHECK(test, way_long_and_due(way_closed[index]) && way_says(way_too_long.way));
+        CHECK(test, !posts_kit_fact("state", "stopped"));
     }
 }
 
 static void t_a_text_too_long_without_a_key(ctest_t *test) {
     CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(way_too_long.off) && keys_kit_change("POST", "/remove", "") == WAY_OK);
-    CHECK(test, way_row_says(&way_too_long));
+    CHECK(test, way_says(way_too_long.way));
 }
 
 static void t_a_due_post_without_a_key_is_not_stopped(ctest_t *test) {
     CHECK(test, way_paused(WAY_PAUSE_SOON_S) && keys_kit_change("POST", "/remove", "") == WAY_OK && posts_kit_run(WAY_WHILE, WAY_MINUTE_MS));
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("\"No key\"") && !page_kit_says(way_stopped));
-    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says("\"No key\"") && !page_kit_says(way_stopped));
+    CHECK(test, posts_kit_look("/posts", "page01") && posts_kit_fact("state", "no_key") && !posts_kit_fact("state", "stopped"));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && posts_kit_fact("state", "no_key") && !posts_kit_fact("state", "stopped"));
 }
 
 static void t_a_key_removed_and_set_again(ctest_t *test) {
     CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
-    CHECK(test, keys_kit_change("POST", "/remove", "") == WAY_OK && way_says(way_no_key));
+    CHECK(test, keys_kit_change("POST", "/remove", "") == WAY_OK && way_says("no_key"));
     CHECK(test, keys_kit_change("PUT", "", keys_kit_first) == WAY_OK && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 
 static void t_a_key_that_stays_away_sends_nothing(ctest_t *test) {
-    CHECK(test, posts_kit_open(WAY_IN_S) && keys_kit_change("POST", "/remove", "") == WAY_OK && way_says(way_no_key));
+    CHECK(test, posts_kit_open(WAY_IN_S) && keys_kit_change("POST", "/remove", "") == WAY_OK && way_says("no_key"));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
@@ -159,18 +151,18 @@ static void t_a_key_the_service_refuses_stops_the_channel(ctest_t *test) {
     CHECK(test, posts_kit_open(WAY_IN_S));
     keys_kit_sent.refused = "1000000001";
     CHECK(test, posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
-    CHECK(test, way_says("Does not go out: ") && page_kit_says(" is stopped."));
+    CHECK(test, way_says("stopped"));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
 static void t_a_pause_makes_it_later(ctest_t *test) {
-    CHECK(test, way_paused(WAY_PAUSE_SOON_S) && way_says("Goes out later than planned: ") && page_kit_says(" asked for a pause until Fri 15 Jan, 11:"));
+    CHECK(test, way_paused(WAY_PAUSE_SOON_S) && way_says("later") && posts_kit_fact("pause_ends_at", "2027-01-15T11:"));
     CHECK_EQ_U64(test, way_sent_later(), 2u);
 }
 
 static void t_a_pause_beyond_the_limit_loses_it(ctest_t *test) {
     CHECK(test, way_paused(WAY_PAUSE_SOON_S) && posts_kit_call("\"action\":\"limits_set\",\"missed_limit_s\":600"));
-    CHECK(test, way_says("Does not go out: ") && page_kit_says(" asked for a pause that ends too late for it."));
+    CHECK(test, way_says("paused"));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
@@ -193,12 +185,12 @@ static void t_another_rule_for_pictures_still_sends(ctest_t *test) {
                               "\"text_max_chars\":2200,\"image_rule\":2,\"langs\":[\"en\"],\"name\":\"tg_main\"");
 }
 
-static bool way_refused_page(const char *words) {
-    return page_kit_says("Refused by the channel. Ask Claude what the channel answered.") && page_kit_says(words) && !page_kit_says("words of the service");
+static bool way_refused_page(void) {
+    return posts_kit_fact("unsaid", "refused") && posts_kit_fact("state", "not_sent") && !page_kit_says("words of the service");
 }
 
 static bool way_refused_row(void) {
-    return page_kit_says("Not sent") && page_kit_says(posts_kit_numbers[POSTS_KIT_WAITING]) && !page_kit_says("words of the service");
+    return posts_kit_fact_of(posts_kit_numbers[POSTS_KIT_WAITING], "unsaid", "refused") && !page_kit_says("words of the service");
 }
 
 static bool way_open_with_viewer(void) {
@@ -212,7 +204,7 @@ static void t_words_of_the_service_never_stand_there(ctest_t *test) {
     keys_kit_sent.wrong = way_plain_refusal;
     CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
     CHECK(test, posts_kit_look("/posts", "page01") && way_refused_row());
-    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && way_refused_page("Not sent"));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && way_refused_page());
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
     CHECK(test, posts_kit_look("/posts", "service_reader") && way_refused_row());

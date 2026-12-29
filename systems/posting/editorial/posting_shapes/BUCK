@@ -2,10 +2,14 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "posting_shapes",
-    srcs = ["src/posting_shapes.c"],
+    srcs = ["src/posting_rows.c"],
     headers = ["posting_shapes.h"],
     exported_deps = ["//lib/view/rows:rows"],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "posting_shapes_test", srcs = ["tests/posting_shapes_test.c"], deps = [":posting_shapes"])
+c_test(
+    name = "posting_shapes_test",
+    srcs = ["tests/posting_shapes_test.c"],
+    deps = [":posting_shapes", "//systems/posting/editorial/posting_columns:posting_columns"],
+)

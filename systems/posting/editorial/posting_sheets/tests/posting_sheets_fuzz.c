@@ -3,25 +3,31 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
-#include "systems/posting/editorial/yes_rows/yes_rows.h"
 
 enum { SHEETS_FUZZ_HEAD = 8, SHEETS_FUZZ_GUARD = 16 };
 
 static unsigned char fuzz_place[ROWS_TAIL_MAX + SHEETS_FUZZ_GUARD];
 static posting_columns_show fuzz_post;
 static posting_columns_waiting fuzz_waiting;
-static posts_state fuzz_posts;
+static posting_page_show_work fuzz_work;
 
 static void fuzz_fill_post(rows *builder, const void *subject) {
     const posting_columns_show *post = subject;
-    posting_sheets_put_post(builder, post);
-    if (post->item.has_item_id == 0u) return;
-    posting_sheets_put_unread(builder, post->unread);
-    yes_rows_put(builder, &(const yes_rows_ask){.posts = &fuzz_posts, .post_id = post->item.item_id});
+    static const posting_page_show_input input;
+    posting_page_show_room room = {.work = &fuzz_work, .place_total = 1u};
+    const posting_page_show_source page = {.input = &input, .room = &room};
+    static posting_sheets_whole whole;
+    whole = (posting_sheets_whole){.page = &page, .work = &fuzz_work, .plan = {.notes_fit = 1u, .places_fit = 1u}, .source = {.text = post->text}};
+    fuzz_work.show = *post;
+    fuzz_work.notes[0] = (posting_columns_note){.note_id = core_str_from_cstr("1"), .text = post->text};
+    fuzz_work.places[0] = (posting_columns_place){.has_item_id = 1u, .channel = post->text, .says = post->text, .state = post->item.state};
+    posting_sheets_put_whole(builder, &whole);
 }
 
 static void fuzz_fill_waiting(rows *builder, const void *subject) {
-    posting_sheets_put_waiting(builder, subject);
+    const posting_sheets_source source = {.text = fuzz_waiting.item.title};
+    const posting_sheets_line line = {.row = subject, .source = &source, .wants_looks = true};
+    posting_sheets_put_row(builder, &line);
 }
 
 static void fuzz_check(const rows_reply *reply, const rows_table *table, uint32_t capacity) {
@@ -57,10 +63,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
                                        .starts = data[3], .ends = data[4], .day = data[4], .has_day = data[5] >> 4u & 1u,
                                        .unread = (uint32_t)data[1] | (uint32_t)data[2] << 8u};
     fuzz_waiting = (posting_columns_waiting){.item = fuzz_post.item, .beginning = text};
-    fuzz_posts.entries[0] = (posts_entry){.state = (uint8_t)(1u + data[0] % 6u), .reason = data[1],
-                                          .yes_person = (uint32_t)data[1] | ((uint32_t)data[2] << 8u),
-                                          .yes_us = (int64_t)data[3] + 1};
-    fuzz_check(&post, &posting_sheets_post_table, capacity);
-    fuzz_check(&waiting, &posting_sheets_waiting_table, capacity);
+    fuzz_check(&post, &posting_sheets_whole_table, capacity);
+    fuzz_check(&waiting, &posting_sheets_list_table, capacity);
     return 0;
 }

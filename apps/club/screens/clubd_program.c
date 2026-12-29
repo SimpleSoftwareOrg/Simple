@@ -2,7 +2,6 @@
 
 #include <string.h>
 
-#include "apps/club/face/approval/approval.h"
 #include "apps/club/face/joins/face_joins.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/pages.h"
@@ -25,7 +24,6 @@ static const screenfile_join program_joins[] = {
     {.read = "club.month", .table = &month_table, .fill = face_join_month},
     {.read = "club.reading", .table = &reading_table, .fill = face_join_reading},
     {.read = "club.waits", .table = &waits_table, .fill = face_join_waits},
-    {.read = "club.approval", .table = &face_approval_table, .fill = face_approval_fill},
 };
 
 static screenblock_read_need program_needs[PROGRAM_LOOKS];

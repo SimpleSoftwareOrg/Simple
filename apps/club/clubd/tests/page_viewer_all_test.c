@@ -338,11 +338,16 @@ static const all_page all_drawn[] = {
     {"/knowhow/1",
      "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
     {"/posts",
-     "posts_waiting: id open night title_short id text id text id text id text id text id text; posts_not_sent: id open night "
-     "title_short id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
+     "posts_waiting: id to_post name_short event night_day other_year channel many_channels state said unsaid way_out "
+     "pause_ends_at id what; posts_not_sent: id to_post name_short event night_day other_year channel many_channels said "
+     "unsaid id what; posts_planned: id to_post name_short event night_day other_year channel many_channels state leaves_at "
+     "leaves_other_year way_out pause_ends_at id what; "},
     {"/posts/10000000000000000000000000000001",
-     "post: id text id name id channel state_words since id text id text id label words id label at where id text "
-     "id text id text id text id text id text; post_approval: id yes_words text text; "},
+     "post: id event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at id what service "
+     "service_in_name says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day "
+     "call_channel starts_at starts_other_year ends_at ends_other_year event_at button text id name price_cents for_two id "
+     "name id channel state since_at other_year says unsaid id what id text unsaid id text more_count id what; "
+     "post_approval: id yes person person_gone yes_at other_year why; "},
     {"/menu",
      ""}};
 
