@@ -49,8 +49,8 @@ bool screens_ask_flag(screens_ask_run *run, const char *name) {
 
 static bool one_sentence(core_str_t words) {
     for (size_t place = 0; place < words.len; place++) {
-        if (words.ptr[place] < FIRST_PRINTED && words.ptr[place] >= 0) return false;
-        if (words.ptr[place] == DELETE) return false;
+        unsigned char byte = (unsigned char)words.ptr[place];
+        if (byte < FIRST_PRINTED || byte == DELETE) return false;
     }
     return words.len <= SCREENBOOK_REASON_BYTES;
 }

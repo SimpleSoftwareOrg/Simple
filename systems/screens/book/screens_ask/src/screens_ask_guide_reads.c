@@ -35,7 +35,7 @@ static void put_arguments(const screens_ask_run *run, const screendoc_read *read
     }
 }
 
-void screens_ask_guide_reads(screens_ask_run *run) {
+void screens_ask_guide_reads(const screens_ask_run *run) {
     const screendoc_rules *rules = screens_of_the_club.rules;
     screens_ask_say(run, "The reads a block can show. For the facts of one: guide with read and its name.");
     for (uint32_t index = 0; index < rules->read_count; index++) {
@@ -128,7 +128,7 @@ static void put_press(const screens_ask_run *run, const screendoc_press *press) 
     }
 }
 
-void screens_ask_guide_actions(screens_ask_run *run) {
+void screens_ask_guide_actions(const screens_ask_run *run) {
     const screendoc_rules *rules = screens_of_the_club.rules;
     screens_ask_say(run, "A button is {\"id\":\"go\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"words\","
                          "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}}. Its action has one of these names:\n"

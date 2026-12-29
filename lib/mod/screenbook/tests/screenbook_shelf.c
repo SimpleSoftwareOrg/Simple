@@ -49,9 +49,9 @@ bool shelf_same_again(void) {
 }
 
 static uint32_t put_words(unsigned char *place, const char *words) {
-    size_t bytes = words == NULL ? 0 : strlen(words);
+    uint32_t bytes = words == NULL ? 0 : strlen(words) & UINT32_MAX;
     if (bytes != 0) memcpy(place, words, bytes);
-    return (uint32_t)bytes;
+    return bytes;
 }
 
 uint32_t shelf_put(unsigned char *payload, const void *event, uint32_t bytes, const shelf_words *words) {
@@ -62,7 +62,7 @@ uint32_t shelf_put(unsigned char *payload, const void *event, uint32_t bytes, co
 }
 
 static uint16_t length_of(const char *words) {
-    return words == NULL ? 0 : (uint16_t)strlen(words);
+    return words == NULL ? 0 : strlen(words) & UINT16_MAX;
 }
 
 static bool step(uint16_t kind, uint32_t bytes) {
