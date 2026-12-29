@@ -224,7 +224,7 @@ compare_lists() { # compare_lists OLD NOW: `grown<TAB>LINE` for what NOW has bey
 }
 
 look_at_lists() { # fills $work/less with the files whose findings left the lists; 1: a list grew
-    local names name born=0 grown
+    local names name born=0 grown bad
     names="$(list_names)" || stop "the lists of $base cannot be read"
     : > "$work/old"; : > "$work/now"; : > "$work/born"
     while IFS= read -r name; do
@@ -240,6 +240,8 @@ look_at_lists() { # fills $work/less with the files whose findings left the list
             born=1
         fi
     done < <(sort -u <<< "$names")
+    bad="$(awk -F'\t' '$1 !~ /^(0|[1-9][0-9]*)$/ || $2 !~ /^(0|[1-9][0-9]*)$/ { print; exit }' "$work/now" "$work/born")" || stop "the lists cannot be read"
+    [ -z "$bad" ] || stop "a count or a value in the lists is no whole number: $bad"
     compare_lists "$work/old" "$work/now" > "$work/compared" || stop "the lists cannot be compared"
     grown="$(sed -n 's/^grown\t//p' "$work/compared")"
     if [ -n "$grown" ]; then
@@ -281,9 +283,10 @@ lists=("$root"/tools/debt/*.tsv)
 [ -f "${lists[0]}" ] || stop "no baseline at ${lists[0]}"
 baseline="$work/baseline.tsv"
 # One list for the tool, which wants a key once: the higher numbers count.
-awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7; count[key] += 0 }
-    { if ($1 + 0 > count[key] + 0) count[key] = $1; if ($2 + 0 > value[key] + 0) value[key] = $2 }
-    END { for (key in count) print count[key] FS value[key] + 0 FS key }' "${lists[@]}" > "$baseline" || stop "the lists cannot be read"
+awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 }
+    !(key in count) || $1 + 0 > count[key] + 0 { count[key] = $1 }
+    !(key in value) || $2 + 0 > value[key] + 0 { value[key] = $2 }
+    END { for (key in count) print count[key] FS value[key] FS key }' "${lists[@]}" > "$baseline" || stop "the lists cannot be read"
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"

@@ -38,6 +38,22 @@ class ListsOnlyShrink(unittest.TestCase):
         environment = {"RIGOR_GATE_DIR": "gate", "RIGOR_CLANG": "clang", "RIGOR_SYSROOT": "."}
         return run_debtcheck(self.root, "base", environment={name: os.path.join(self.scratch, path) for name, path in environment.items()})
 
+    def test_a_number_that_is_not_whole_is_no_result(self):
+        for line in (self.LINE.replace("1\t12\t", "1\t1.2e+01\t"), self.LINE.replace("1\t12\t", "one\t12\t")):
+            code, output = self.check(baseline=line + self.OTHER + self.TWICE)
+            self.assertEqual(code, 2, output)
+            self.assertIn("no whole number", output)
+
+    def test_a_large_value_reaches_the_tool_as_it_is_written(self):
+        large = self.LINE.replace("1\t12\t", "1\t14695981039346655232\t")
+        write(self.root, "tools/debt/baseline.tsv", large + self.OTHER + self.TWICE)
+        git(self.root, "commit", "-q", "-am", "large")
+        write(self.root, "lib/scratch/scratch.c", SOURCE + "\n")
+        write(self.scratch, "gate/tools/debt.sh", f'while [ "$1" != --baseline ]; do shift; done\ncp "$2" "{self.scratch}/given"\n')
+        self.assertEqual(self.check()[0], 0)
+        with open(os.path.join(self.scratch, "given"), encoding="utf-8") as handle:
+            self.assertIn(large, handle.read())
+
     def test_the_same_lists_judge_nothing(self):
         code, output = self.check(baseline=self.OTHER + self.TWICE + self.LINE)
         self.assertEqual((code, touched(output)), (0, []), output)
