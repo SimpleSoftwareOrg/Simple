@@ -230,6 +230,32 @@ static void begun_goes_before_a_word_before_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, loopbook_test_list.count, 3);
 }
 
+static void a_held_ticket_takes_no_place(ctest_t *test) {
+    static const loopevent_what whats[] = {LOOPEVENT_ASKED_READING, LOOPEVENT_YES, LOOPEVENT_PRESSED, LOOPEVENT_PULL, LOOPEVENT_QUEUED};
+    for (size_t index = 0; index < sizeof whats / sizeof whats[0]; index++) {
+        const looppick_view view = loopbook_test_view();
+        loopbook_test_plain(whats[index], 7);
+        CHECK(test, loopbook_test_start(&view)[0] != '\0');
+        loopbook_test_word(7, "hold");
+        loopbook_test_word(7, "hold");
+        CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+        CHECK_EQ_I64(test, loopbook_late(&loopbook_test_book, LOOPBOOK_TEST_NOW * 2, 1), 0);
+        loopbook_test_word(7, "free");
+        CHECK(test, loopbook_test_start(&view)[0] != '\0');
+    }
+}
+
+static void a_held_run_takes_its_place_until_the_list_is_read_again(ctest_t *test) {
+    const looppick_view view = loopbook_test_view();
+    loopbook_test_rows.count = 1;
+    loopbook_test_rows.row[0] = (loopread_row){.run = 10, .issue = 9};
+    loopbook_test_started(7, 20);
+    loopbook_test_word(7, "hold");
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "all places are taken: 1");
+    loopbook_test_rows.row[0].run = 30;
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+}
+
 static const char *loopbook_test_reader = "ben";
 
 static looppick_answer loopbook_test_answer(uint32_t count, const char *digest, const char *word) {
@@ -416,6 +442,8 @@ CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"
             {"a_retry_forgets_all_but_the_mark", a_retry_forgets_all_but_the_mark}, {"a_start_has_its_limits", a_start_has_its_limits},
             {"only_a_red_check_leaves_a_pull_request", only_a_red_check_leaves_a_pull_request},
             {"begun_goes_before_a_word_before_the_list", begun_goes_before_a_word_before_the_list},
+            {"a_held_ticket_takes_no_place", a_held_ticket_takes_no_place},
+            {"a_held_run_takes_its_place_until_the_list_is_read_again", a_held_run_takes_its_place_until_the_list_is_read_again},
             {"two_readers_have_two_names", two_readers_have_two_names},
             {"a_yes_counts_for_one_digest_and_all_readers", a_yes_counts_for_one_digest_and_all_readers},
             {"a_changed_branch_is_left_alone", a_changed_branch_is_left_alone},

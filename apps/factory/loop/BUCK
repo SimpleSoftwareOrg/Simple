@@ -12,6 +12,7 @@ c_library(
     ],
     deps = [
         "//apps/factory/loop/read:read",
+        "//apps/factory/loop/work/status:status",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jw:jw",
     ],
