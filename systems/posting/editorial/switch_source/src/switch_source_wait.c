@@ -65,11 +65,14 @@ static bool switch_source_judge(const switch_source_thing *thing, uint8_t *waits
     return switch_source_verdicts[index].is_listed != 0u;
 }
 
+static bool switch_source_has_no_time(const switch_source_thing *thing) {
+    return thing->kind == SWITCH_LIST_NEW_POST && thing->pub_id == NULL && thing->due_utc == 0;
+}
+
 static uint8_t switch_source_last_wait(const switch_source_thing *thing) {
     const switch_source_facts *source = thing->source;
     if (goes_out_key_of(source->goes, source->channel) == GOES_OUT_KEY_MISSING) return SWITCH_LIST_WAITS_KEY;
-    if (thing->kind != SWITCH_LIST_NEW_POST || thing->pub_id != NULL || thing->due_utc != 0) return SWITCH_LIST_WAITS_NOTHING;
-    return SWITCH_LIST_WAITS_TIME;
+    return switch_source_has_no_time(thing) ? SWITCH_LIST_WAITS_TIME : SWITCH_LIST_WAITS_NOTHING;
 }
 
 static void switch_source_fill_item(const switch_source_thing *thing, uint8_t waits, switch_list_item *item) {
@@ -81,6 +84,7 @@ static void switch_source_fill_item(const switch_source_thing *thing, uint8_t wa
     item->kind = thing->kind;
     item->waits = waits;
     item->is_under_way = thing->is_under_way;
+    item->has_no_time = switch_source_has_no_time(thing) ? 1u : 0u;
     item->place_sum = switch_source_place_sum(thing);
     if (thing->post != NULL && thing->post->text_bytes <= POSTING_BOOK_TEXT_MAX) {
         item->text.ptr = thing->post->text;

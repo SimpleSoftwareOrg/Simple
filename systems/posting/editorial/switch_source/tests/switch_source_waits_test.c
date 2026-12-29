@@ -231,7 +231,59 @@ static void switch_source_waits_test_a_post_nobody_planned_waits_for_its_time(ct
     CHECK_EQ_U64(test, item.waits, SWITCH_LIST_WAITS_NOTHING);
 }
 
+static posting_content_post *switch_source_waits_unplanned(void) {
+    posting_content_post *post;
+    switch_source_kit_clear();
+    switch_source_kit_channel(1u, POSTING_BOOK_MODE_API, 0u);
+    post = switch_source_kit_post(1u, 1u);
+    (void)switch_source_kit_approve(post, PC_FORM_SEND);
+    return post;
+}
+
+static void switch_source_waits_check_both(ctest_t *test, uint8_t waits, uint8_t has_no_time) {
+    switch_list_item item;
+    CHECK(test, switch_source_kit_call(1u, 0, 0u, &item));
+    CHECK_EQ_U64(test, item.waits, waits);
+    CHECK_EQ_U64(test, item.has_no_time, has_no_time);
+}
+
+static void switch_source_waits_test_no_time_stands_beside_every_other_wait(ctest_t *test) {
+    (void)switch_source_waits_unplanned();
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_TIME, 1u);
+    switch_source_kit_key_missing();
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_KEY, 1u);
+    switch_source_kit_forbid("Text");
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_WORD, 1u);
+    (void)switch_source_waits_unplanned();
+    switch_source_kit_limits(1u, 1u, 1u);
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_TOO_LONG, 1u);
+    switch_source_kit_state()->places.channel_route_ids[0].present = 0u;
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_PLACE, 1u);
+    switch_source_kit_enable(1u, 0u);
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_ENABLED, 1u);
+}
+
+static void switch_source_waits_test_a_planned_post_and_a_deletion_have_no_such_word(ctest_t *test) {
+    switch_list_item item;
+    posting_content_pub *pub;
+    posting_content_post *post = switch_source_waits_unplanned();
+    post->state = POSTING_BOOK_POST_SCHEDULED;
+    post->due_utc = 5000;
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_NOTHING, 0u);
+    switch_source_kit_key_missing();
+    switch_source_waits_check_both(test, SWITCH_LIST_WAITS_KEY, 0u);
+    pub = switch_source_waits_pub_fixture(0u);
+    pub->state = POSTING_BOOK_PUB_LIVE;
+    pub->deletion = POSTING_BOOK_DELETION_RUNS;
+    pub->due_utc = 0;
+    CHECK(test, switch_source_kit_call(1u, 5000, switch_source_waits_pub_place(0u), &item));
+    CHECK_EQ_U64(test, item.kind, SWITCH_LIST_DELETION);
+    CHECK_EQ_U64(test, item.has_no_time, 0u);
+}
+
 CTEST_SUITE("switch_source_waits",
+    {"no_time_beside_every_other_wait", switch_source_waits_test_no_time_stands_beside_every_other_wait},
+    {"planned_and_deletion_have_no_such_word", switch_source_waits_test_a_planned_post_and_a_deletion_have_no_such_word},
     {"enabled", switch_source_waits_test_enabled},
     {"place", switch_source_waits_test_place},
     {"quiet_day", switch_source_waits_test_quiet_day},
