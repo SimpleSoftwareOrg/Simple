@@ -291,7 +291,7 @@ static void handle_refresh_wait(chan_sync_done_ctx *ctx, const chan_sync_channel
 
 static void handle_refresh_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    bool takes_token = chan_sync_takes_token(chan->service);
+    bool takes_token = chan_sync_takes_token(ctx->event->service & UINT8_MAX);
     if (ctx->parsed.result == CHANNELS_RESULT_REFRESHED) {
         if (takes_token) ctx->parsed.wait_s = posting_media_clamp_wait(ctx->arg.expires_in_s);
         emit_ended_and_fold(ctx);

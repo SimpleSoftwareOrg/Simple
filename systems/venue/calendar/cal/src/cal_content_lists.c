@@ -7,7 +7,7 @@
 
 static bool content_lists_room_ok(const venue_calendar_content *content, const uint8_t event_id[16]) {
     if (venue_calendar_content_of(content, event_id) != NULL) return true;
-    return content->n_entries < VENUE_CALENDAR_CONTENT_CAP;
+    return content->n_entries < VENUE_CALENDAR_CONTENT_ROWS;
 }
 
 static bool ticket_row_valid(const calendar_ticket_row *row) {

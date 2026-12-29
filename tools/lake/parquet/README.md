@@ -5,6 +5,11 @@ yet (`plan/wave5/port.md` section 8). `lake.sql` is the one SQL file; the script
 (`duckdb==2.0.1`) through `uv run --offline`, so nothing is downloaded: the package must already be in the uv cache.
 `UV_CACHE_DIR` defaults to `/data/simple-cache/lake/uv`; `LAKE_UV` names the `uv` binary (default `uv`).
 
+| Variable | What |
+|---|---|
+| `LAKE_PYTHON` | a Python that already has that DuckDB, for a timer that shall not depend on a cache; `uv` is then not used |
+| `LAKE_MEMORY` | the most DuckDB may hold, such as `1500MB`; the rest goes to disk below `.batch`. Without it DuckDB decides |
+
 ## Layout
 
 ```
@@ -96,6 +101,22 @@ with a `lakeprint` from before, the run stops and the lake stays as it was.
 A crash before `ready` repeats the batch: the marks are unchanged, so the same rows print again under the same names.
 After `ready` the next run finishes the renames and the marks, so nothing is lost or written twice.
 
+## Merging closed days
+
+`merge.py <lake directory> [--today <yyyy-mm-dd>]` puts the part files of each system, kind and day into one file, for
+every day except today (UTC). A lake that grows every hour has thousands of small files without it. Run it with the
+Python of `lake.sh`, and **never beside `lake.sh`** on the same lake.
+
+```
+"$LAKE_PYTHON" -I -B tools/lake/parquet/merge.py <lake directory>
+```
+
+The new file is named by the lowest and highest `seq` of the old ones, holds their rows in `seq` order and is counted
+against them before it takes their place. A file `.merge` in the lake names what is being replaced: a run that was
+stopped is finished or undone by the next one, so no row is lost or left twice. A question asked between the rename
+and the removal of the old files of one folder sees those rows twice. `LAKE_MEMORY` holds here too. Exit codes: 0 done,
+1 usage, 2 the directory is no lake, 3 the files of a folder overlap or the counts differ, and nothing of it is removed.
+
 ## Tests
 
 `tests/test_lake.py`, run by hand from the repository root with the built tools:
@@ -108,6 +129,8 @@ LAKEPRINT=<lakeprint> LAKEGEN=<lakegen> LAKE_UV=<uv> UV_CACHE_DIR=<cache under /
 `lakegen` is `//tools/lake/print:lakegen`. Without the variables the tests skip.
 
 - `test_duckdb_reads_every_column_back`: every printed row comes back with every column, its type, and its place.
+- `test_merge_keeps_every_row_of_closed_days`, `test_merge_stopped_between_the_steps_is_finished`: the merged lake
+  holds the same rows, today's folders are left alone, and a run killed before or after the rename ends the same.
 - `test_a_rerun_after_a_crash_gives_each_row_once`: the script is killed at each call of `uv`, `mv` and `sync` in turn,
   run again, then run once more after the raw file grows; each time the lake equals that of a run with no crash.
 - `test_old_days_are_unknown`: a lake with old files (no `version` column) and new rows answers one query over both,

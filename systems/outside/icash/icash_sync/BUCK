@@ -187,6 +187,7 @@ c_library(
     name = "fuzzkit",
     srcs = [
         "tests/icash_sync_fuzz_backfill.c",
+        "tests/icash_sync_fuzz_doubt.c",
         "tests/icash_sync_fuzz_host.c",
         "tests/icash_sync_fuzz_model.c",
         "tests/icash_sync_fuzz_out.c",
@@ -204,6 +205,7 @@ c_library(
 c_fuzz(
     name = "icash_sync_fuzz",
     srcs = ["tests/icash_sync_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [":fuzzkit"],
 )
 
