@@ -10,6 +10,12 @@ __attribute__((warn_unused_result)) const week_watch_event *week_watch_current(c
 
 __attribute__((warn_unused_result)) bool week_watch_was_removed(const week_watch_state *state, const uint8_t *event_id);
 
-__attribute__((warn_unused_result)) bool week_watch_passed(const week_watch_state *state, int64_t week_start_utc, int64_t now_utc);
+typedef struct week_watch_span {
+    const uint8_t *post_id;
+    int64_t start_utc;
+} week_watch_span;
+
+__attribute__((warn_unused_result)) bool week_watch_passed(const week_watch_state *state, const week_watch_span *span, int64_t now_utc);
+__attribute__((warn_unused_result)) bool week_watch_is_named(const week_watch_state *state, const uint8_t *post_id, const uint8_t *event_id);
 
 #endif

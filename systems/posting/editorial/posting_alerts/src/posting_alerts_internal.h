@@ -37,6 +37,7 @@ void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_h
 void posting_alerts_drafted_rows(posting_alerts_state *state, const ev_head *head, const editorial_post_drafted *event);
 void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_head *head,
                                                  const editorial_post_stale *event);
+void posting_alerts_list_on_post_names(posting_alerts_state *state, const ev_head *head, const editorial_post_names_set *event);
 void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_post_approved *event);
 void posting_alerts_approved_rows(posting_alerts_state *state, const ev_head *head, const editorial_post_approved *event);

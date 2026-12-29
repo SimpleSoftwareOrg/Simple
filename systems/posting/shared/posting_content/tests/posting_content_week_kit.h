@@ -94,9 +94,13 @@ void posting_content_week_event_id(uint32_t number, uint8_t out[CALENDAR_ID_BYTE
 void posting_content_week_build(posting_content_week_calendar *calendar, uint32_t events, bool late, uint32_t seed);
 void posting_content_week_tick(posting_content_state *state, int64_t time_utc);
 void posting_content_week_tell(posting_content_state *state, const posting_content_week_fact *fact);
+void posting_content_week_night_tell_names(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                     const uint8_t event_ids[EDITORIAL_POST_NAMES_ID_BYTES], uint8_t count);
 void posting_content_week_model_open(posting_content_week_model *model, uint32_t events, int64_t now_utc);
 void posting_content_week_model_apply(posting_content_week_model *model, const posting_content_week_fact *fact);
 void posting_content_week_model_remember(posting_content_week_model *model, int64_t post_start_utc);
+void posting_content_week_night_remember(posting_content_week_model *model, int64_t post_start_utc,
+                                               const uint32_t *named, uint32_t named_count);
 void posting_content_week_model_view_at(const posting_content_week_model *model, uint32_t event_number,
                                             posting_content_week_view *out);
 __attribute__((warn_unused_result)) bool posting_content_week_views_same(const posting_content_week_view *left,

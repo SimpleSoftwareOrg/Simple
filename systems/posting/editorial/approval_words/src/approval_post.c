@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/approval_words/src/approval_named.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -49,7 +50,7 @@ static bool is_held_up(const posting_content_approval *found) {
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found) {
     if (!look_up(post, found) || is_being_sent(post)) return false;
     if (blocked_by(post) != NULL || found->without_number != 0) return false;
-    if (approval_words_too_late(found) != POSTING_APPROVAL_OK) return false;
+    if (approval_words_too_late(found) != POSTING_APPROVAL_OK || approval_named_is_off(post)) return false;
     return !is_held_up(found) && !lacks_room(post, found) && found->route_why == POSTING_APPROVAL_OK;
 }
 
@@ -104,11 +105,16 @@ static uint8_t late_why(const approval_words_post *post, const posting_content_a
     return post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
 }
 
+static bool waits_for_a_yes(const approval_words_post *post, const posting_content_approval *found) {
+    return post->state == EDITORIAL_POST_DRAFT || post->state == EDITORIAL_POST_STALE_STATE || found->approve_again != 0;
+}
+
 static uint8_t post_why(const approval_words_post *post, const posting_content_approval *found) {
     if (!may_go_out(post) && blocked_by(post) != NULL) return POSTING_APPROVAL_UNCLEAR;
     if (is_being_sent(post)) return APPROVAL_WORDS_BEING_SENT;
     if (found->without_number != 0) return POSTING_APPROVAL_NO_NUMBER;
     if (lacks_room(post, found)) return APPROVAL_WORDS_NO_ROOM;
+    if (waits_for_a_yes(post, found) && approval_named_is_off(post)) return APPROVAL_WORDS_NAMED_OFF;
     if (went_with_its_event(post)) return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_NOT_APPROVED;
     return late_why(post, found);
 }

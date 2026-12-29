@@ -144,6 +144,8 @@ static const char P_TWO_HOURS[] = "Not planned: that hour comes twice. The clock
 static const char P_NO_ZONE[] = "Not planned: the venue's time zone is not set. Tell an owner.";
 static const char P_BAD_TIME[] = "Not planned: the date or time is not right.";
 static const char P_NO_CLOCK[] = "Not planned now. Try again in a minute.";
+static const char A_NAMED[] = "Not approved: the text names an event that is hidden or was removed from the calendar.";
+static const char P_NAMED[] = "Not planned: the text names an event that is hidden or was removed from the calendar.";
 
 static const words_pair causes[APPROVAL_WORDS_WHYS] = {
     [1] = {A_NOT_YET, P_NOT_YET},
@@ -175,6 +177,7 @@ static const words_pair causes[APPROVAL_WORDS_WHYS] = {
     [27] = {A_BEGUN, P_BEGUN},
     [28] = {A_SENDING, P_SENDING},
     [29] = {A_NO_ROOM, P_NO_ROOM},
+    [30] = {A_NAMED, P_NAMED},
 };
 
 static const words_pair reasons[POSTING_REASON_END] = {
@@ -297,7 +300,9 @@ static void check_cause(ctest_t *test, approval_words_case *item, words_pair exp
 
 static void check_cause_variants(ctest_t *test, uint8_t why) {
     static posting_content_approval found;
-    approval_words_case item = {.found = &found, .why = why, .state = EDITORIAL_POST_DRAFT};
+    static const posting_content_state content;
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {1u};
+    approval_words_case item = {.found = &found, .content = &content, .post_id = post_id, .why = why, .state = EDITORIAL_POST_DRAFT};
     memset(&found, 0, sizeof found);
     check_cause(test, &item, causes[why]);
     item.too_long = 1;
@@ -309,7 +314,7 @@ static void check_cause_variants(ctest_t *test, uint8_t why) {
 }
 
 static void t_posting_every_cause_of_an_approval(ctest_t *test) {
-    CHECK_EQ_U64(test, APPROVAL_WORDS_WHYS, 30);
+    CHECK_EQ_U64(test, APPROVAL_WORDS_WHYS, 31);
     for (uint8_t why = POSTING_APPROVAL_OK + 1; why < APPROVAL_WORDS_WHYS; why++) check_cause_variants(test, why);
 }
 

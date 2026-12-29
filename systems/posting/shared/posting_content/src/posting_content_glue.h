@@ -43,6 +43,7 @@ void posting_content_book_on_iform(void *state, const ev_head *head, const edito
 void posting_content_book_on_ibase(void *state, const ev_head *head, const editorial_image_base_set *event,
                                    ev_bytes tail);
 void posting_content_book_on_pics(void *raw, const ev_head *head, const editorial_post_images_set *event, ev_bytes tail);
+void posting_content_book_on_names(void *raw, const ev_head *head, const editorial_post_names_set *event);
 void posting_content_book_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
 void posting_content_book_on_limit(void *raw, const ev_head *head, const editorial_missed_limit_set *event);
 void posting_content_book_on_quiet(void *raw, const ev_head *head, const editorial_rule_quiet_date *event);

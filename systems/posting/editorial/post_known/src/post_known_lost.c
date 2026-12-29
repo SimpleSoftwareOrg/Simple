@@ -45,7 +45,7 @@ bool post_known_week_took_the_yes(const post_known_books *books, const uint8_t p
 }
 
 static const lost_words_step YES_ENDS = {.action = "show", .sends = POSTING_SENDS,
-                                         .todo = "it does not go out: its approval ends now, because an event of its week changed;"
+                                         .todo = "it does not go out: its approval ends now, because an event that it follows changed;"
                                                  " look at this list again, then it says what to do"};
 
 bool post_known_new_text_is_held(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -94,7 +94,7 @@ static bool post_known_put_settled_week(const post_known_books *books, posting_v
     if (entry == NULL || books->content == NULL || !posting_approval_has_no_event(entry->event_id)) return false;
     if (!posting_content_approval_of(books->content, lost->post_id, &found)) return false;
     if (found.earlier_why != POSTING_APPROVAL_SETUP_CHANGED || found.marks != 0) return false;
-    posting_view_buf_cstr(buf, "after this post was approved, the channel's setup or an event of its week was changed.");
+    posting_view_buf_cstr(buf, "after this post was approved, the channel's setup or an event that it follows was changed.");
     return true;
 }
 

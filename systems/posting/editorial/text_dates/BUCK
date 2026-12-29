@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "text_dates",
+    srcs = [
+        "src/text_dates_bytes.c",
+        "src/text_dates_calendar.c",
+        "src/text_dates_days.c",
+        "src/text_dates_months.c",
+        "src/text_dates_numeric.c",
+        "src/text_dates_refuse.c",
+        "src/text_dates_scan.c",
+        "src/text_dates_words.c",
+    ],
+    headers = [
+        "src/text_dates_internal.h",
+        "text_dates.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "text_dates_test",
+    srcs = ["tests/text_dates_test.c"],
+    deps = [":text_dates"],
+)
+
+c_test(
+    name = "text_dates_months_test",
+    srcs = ["tests/text_dates_months_test.c"],
+    deps = [":text_dates"],
+)
+
+c_test(
+    name = "text_dates_joined_test",
+    srcs = ["tests/text_dates_joined_test.c"],
+    deps = [":text_dates"],
+)
+
+c_test(
+    name = "text_dates_numbers_test",
+    srcs = ["tests/text_dates_numbers_test.c"],
+    deps = [":text_dates"],
+)
+
+c_fuzz(
+    name = "text_dates_fuzz",
+    srcs = ["tests/text_dates_fuzz.c"],
+    deps = [":text_dates"],
+)

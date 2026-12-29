@@ -11,6 +11,7 @@ static void posting_compose_thunk_call_asked(const ev_view *view, const ev_head 
 
 static const ev_emit posting_compose_call_asked_emits[] = {
     {.kind = EDITORIAL_POST_IMAGES_SET, .most = 1, .entry = &editorial_post_images_set_entry},
+    {.kind = EDITORIAL_POST_NAMES_SET, .most = 1, .entry = &editorial_post_names_set_entry},
     {.kind = EDITORIAL_DRAFT_WANTED, .most = 1, .entry = &editorial_draft_wanted_entry},
     {.kind = EDITORIAL_POSTING_AUDITED, .most = 1, .entry = &editorial_posting_audited_entry},
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
@@ -92,6 +93,14 @@ const pub_follow_state *posting_compose_read_follow(const ev_view *view) {
 
 const pub_marks_state *posting_compose_read_marks(const ev_view *view) {
     return ev_view_state(view, 8, sizeof(pub_marks_state));
+}
+
+bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_POST_NAMES_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {

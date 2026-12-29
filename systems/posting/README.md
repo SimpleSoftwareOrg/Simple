@@ -38,8 +38,8 @@ Subsystems and shared instances in `posting_system`:
 ## Built so far
 
 - `systems/posting/foreign` — 13-entry `posting.foreign` catalog, lock file, and tests.
-- `systems/posting/editorial/catalog` — 70-entry `posting.editorial` catalog (ends with
-  `editorial.post_images_set`), lock file, and tests.
+- `systems/posting/editorial/catalog` — 76-entry `posting.editorial` catalog (ends with
+  `editorial.post_names_set`), lock file, and tests.
 - `systems/posting/channels/catalog` — 35-entry `posting.channels` catalog (ends with `channels.key_page`),
   lock file, and tests.
 - `systems/posting/assist/catalog` — 26-entry `posting.assist` catalog (ends with `assist.desk_blob_audited`), lock
@@ -48,13 +48,13 @@ Subsystems and shared instances in `posting_system`:
   `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_facts`, `posting_alerts`, `posting_setup`, and
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`, `posts_book`,
   `alert_book`, `alert_lines`, `alert_words`, `answer_words`, `channel_side`, `correct_words`, `draft_event`, `drafting_book`, `failed_words`, `held_words`, `kept_words`, `live_words`,
-  `lost_words`, `message_number`, `missed_words`, `need_words`, `post_moves`, `posting_groups`, `posting_order`, `posting_out`, `posting_plans`, `posting_request`,
+  `lost_words`, `message_number`, `missed_words`, `named_nights`, `need_words`, `post_moves`, `posting_groups`, `posting_order`, `posting_out`, `posting_plans`, `posting_request`,
   `pub_fields`, `pub_follow_book`, `resolve_number`, `resolve_words`, `sent_place`,
   `sent_words`, `shown_state`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_sends`, `chan_whose`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`, with the helper `gbp_common` of `gbp`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
-- shared modules — `posting_approval`, `posting_book`, `posting_calls`, `posting_channel_mode`, `posting_event_book`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`,
+- shared modules — `posting_approval`, `posting_book`, `posting_calls`, `posting_channel_mode`, `posting_event_book`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`, `post_nights`, `post_week`,
   `posting_last_look`, `posting_missed`, `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`,
   `posting_roles`, `posting_route`, `posting_stops`, and `posting_utf8`.
 - `editorial/posting_setup`, `channels/chan_setup`, and `assist/desk_setup` — owner-only setup actions for settings

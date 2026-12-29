@@ -42,7 +42,7 @@ static const char *why_without_a_name(const post_known_books *books, const uint8
     posting_content_approval found = {0};
     const bool is_known = books->content != NULL && posting_content_approval_of(books->content, post_id, &found);
     const bool is_changed = is_known && (found.marks & POSTING_ROUTE_WEEK_CHANGED) != 0;
-    return !is_changed && post_known_new_text_is_held(books, post_id) ? "the yes for its new text has ended" : "an event of its week was changed";
+    return !is_changed && post_known_new_text_is_held(books, post_id) ? "the yes for its new text has ended" : "an event that it follows was changed";
 }
 
 void post_known_put_week_reason(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *record,

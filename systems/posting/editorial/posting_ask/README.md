@@ -45,7 +45,8 @@ define no unschedule transition; use `withdraw` to stop a scheduled post or `sch
 ## Text for `edit`
 
 The caller gives exactly one of `text` and `text_blob`. Both together are refused with `35`, neither with `39`.
-`images` works the same with both.
+`images` works the same with both. `events` (the nights that a hand-written text names) needs inline `text`: a blob arrives later, and
+the list would have to be judged a second time.
 
 Inline `text` is a JSON string of 0..8,192 bytes of UTF-8 after decoding. Not a string is `35`, longer is `3`, invalid
 UTF-8 (a lone surrogate escape included) is `47`. The call handler runs the post checks and emits `edit_wanted` with
@@ -218,7 +219,8 @@ line by line for every kind of event that `show` and `approve` read, and counts 
   listed draft whose hash still matches and refuses each other listed pair with its reason (`49` when outside the
   period). Drafts in the period not listed in `items` are counted in `revision` (`unlisted_in_period`), never approved,
   and the call still answers OK when a listed pair is approved or no pairs are listed.
-- `edit`: text, inline or as a blob, 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
+- `edit`: text, inline or as a blob, 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`); optional `events` 0..8
+  event ids: `named_nights` judges them, and a list that differs from the kept one is one `editorial.post_names_set` before the edit.
 - `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. A draft may be rejected, and an
   approved text that is held back beside an older post or whose change was given up with nothing sent (`posting_out_may_drop_text`). Then
   only that text is given up: the older post stays, no call goes out, and the approval before counts again as what should be online, for

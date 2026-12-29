@@ -167,6 +167,12 @@ static void posting_content_book_thunk_iform(void *state, const ev_head *head, c
     posting_content_book_on_iform(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_names(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_names_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_names(state, head, &event);
+}
+
 static void posting_content_book_thunk_ibase(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_image_base_set event;
     memcpy(&event, payload, sizeof event);
@@ -350,6 +356,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_channel_account_entry, .fold = posting_content_book_thunk_account},
     {.kind = EDITORIAL_POST_IMAGES_SET, .least = sizeof(editorial_post_images_set),
      .entry = &editorial_post_images_set_entry, .fold = posting_content_book_thunk_pics},
+    {.kind = EDITORIAL_POST_NAMES_SET, .least = sizeof(editorial_post_names_set),
+     .entry = &editorial_post_names_set_entry, .fold = posting_content_book_thunk_names},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set),
      .entry = &editorial_image_base_set_entry, .fold = posting_content_book_thunk_ibase},
     {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set),

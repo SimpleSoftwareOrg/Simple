@@ -61,6 +61,7 @@ typedef struct book_marks {
     uint8_t live_picture;
     uint8_t sent_again;
     uint8_t button_known;
+    uint8_t names_lost;
 } book_marks;
 
 static uint8_t older_mark(const posting_book_post *post) {
@@ -73,7 +74,8 @@ static book_marks book_marks_of(const posting_book_post *post) {
                         .earlier_why = post->earlier_why,
                         .live_picture = post->live_picture,
                         .sent_again = post->sent_again,
-                        .button_known = post->button_known};
+                        .button_known = post->button_known,
+                        .names_lost = post->names_lost};
 }
 
 static void book_put_marks(posting_book_post *post, const book_marks *marks) {
@@ -82,6 +84,7 @@ static void book_put_marks(posting_book_post *post, const book_marks *marks) {
     post->live_picture = marks->live_picture;
     post->sent_again = marks->sent_again;
     post->button_known = marks->button_known;
+    post->names_lost = marks->names_lost;
 }
 
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {

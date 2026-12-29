@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "unnamed_days",
+    srcs = ["src/unnamed_days.c"],
+    headers = ["unnamed_days.h"],
+    deps = [
+        "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/text_dates:text_dates",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/week_watch:week_watch",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "unnamed_days_test",
+    srcs = ["tests/unnamed_days_test.c"],
+    deps = [":unnamed_days"],
+)

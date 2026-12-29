@@ -47,6 +47,7 @@ const sheet_rows_kind SHEET_ROWS_KINDS[] = {
     {.name = "editorial.post_drafted", .row = "text"},
     {.name = "editorial.post_images_set", .why_not = "pictures of a post written with compose: row `picture` of posting_sheet_cells_system"},
     {.name = "editorial.post_missed", .why_not = "a planned post that came too late: `approve` changes nothing before it is edited"},
+    {.name = "editorial.post_names_set", .why_not = "nights that a text without an event names: posting_names_story changes each of them after a yes"},
     {.name = "editorial.post_rejected", .row = "rejected"},
     {.name = "editorial.post_scheduled", .row = "another post planned"},
     {.name = "editorial.post_stale", .row = "another post lost its approval"},

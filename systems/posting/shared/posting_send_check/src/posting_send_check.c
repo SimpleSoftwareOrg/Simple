@@ -10,7 +10,7 @@ _Static_assert((int)POSTING_BOOK_AROUND_BYTES == (int)POSTING_APPROVAL_HALF_BYTE
 _Static_assert((int)POSTING_EVENT_BOOK_NAME_MAX == (int)POSTING_APPROVAL_TITLE_MAX, "an approval covers the whole event title");
 
 static uint8_t pc_week_why(const posting_send_facts *facts, const posting_book_post *post) {
-    const post_week_source week = {.events = facts->events, .times = facts->times, .zone = facts->zone};
+    const post_week_source week = {.events = facts->events, .times = facts->times, .names = facts->names, .zone = facts->zone};
     return post->is_live != 0 || post_week_is_followed(&week, post) ? POSTING_APPROVAL_OK : POSTING_APPROVAL_EVENT_NO_ROOM;
 }
 

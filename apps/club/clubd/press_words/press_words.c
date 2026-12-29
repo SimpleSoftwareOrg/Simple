@@ -118,6 +118,10 @@ static const char APPROVE_CANCELLED[] = "Not approved: the event was cancelled."
 static const char PLAN_CANCELLED[] = "Not planned: the event was cancelled.";
 static const char APPROVE_HIDDEN[] = "Not approved: the event is not published in the calendar.";
 static const char PLAN_HIDDEN[] = "Not planned: the event is not published in the calendar.";
+static const char APPROVE_NAMED[] = "Not approved: the text names an event that is hidden or was removed from the calendar.";
+static const char PLAN_NAMED[] = "Not planned: the text names an event that is hidden or was removed from the calendar.";
+static const char APPROVE_NAMES_LOST[] = "Not approved: the list of the events that the text names is gone. Edit the post and name them again.";
+static const char PLAN_NAMES_LOST[] = "Not planned: the list of the events that the text names is gone. Edit the post and name them again.";
 static const char APPROVE_SHOWN_AGAIN[] = "Not approved: the event was hidden and shown again. Look at the post and approve it again.";
 static const char PLAN_SHOWN_AGAIN[] = "Not planned: the event was hidden and shown again. Look at the post and approve it again.";
 static const char APPROVE_OVER[] = "Not approved: the event is over.";
@@ -210,6 +214,8 @@ static const press_words_row cause_rows[] = {
     {"a picture has no address", NULL, {APPROVE_PICTURE_FORM, PLAN_PICTURE_FORM}},
     {"with this channel's picture prefix", NULL, {APPROVE_PICTURE_FORM, PLAN_PICTURE_FORM}},
     {"the post has ", NULL, {APPROVE_PICTURES, PLAN_PICTURES}},
+    {"the post names nights, but ", NULL, {APPROVE_NAMES_LOST, PLAN_NAMES_LOST}},
+    {"the post names ", NULL, {APPROVE_NAMED, PLAN_NAMED}},
     {"this post may already be online", "Simple is still looking", {APPROVE_LOOKING, PLAN_LOOKING}},
     {"this post may already be online", NULL, {APPROVE_SETTLE, PLAN_SETTLE}},
     {"Simple cannot change the post that is online, because its number", NULL, {APPROVE_SETTLE, PLAN_SETTLE}},

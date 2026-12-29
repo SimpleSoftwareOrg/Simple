@@ -61,6 +61,12 @@ typedef enum posting_book_change {
     POSTING_BOOK_CHANGE_UNSENT = 3
 } posting_book_change;
 
+enum {
+    POSTING_BOOK_NAMES_KEPT = 0,
+    POSTING_BOOK_NAMES_OVER = 1,
+    POSTING_BOOK_NAMES_UNKNOWN = 2
+};
+
 typedef enum posting_book_call {
     POSTING_BOOK_CALL_LEFT_NOTHING = 0,
     POSTING_BOOK_CALL_ANSWERED_LIVE = 1,
@@ -143,6 +149,7 @@ typedef struct posting_book_post {
     uint8_t sent_again;
     uint8_t held;
     uint8_t is_kept_back;
+    uint8_t names_lost;
     posting_route_setup setup;
     posting_book_kept_hash kept;
 } posting_book_post;
