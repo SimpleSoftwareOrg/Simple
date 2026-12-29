@@ -134,7 +134,7 @@ class Lock:
         self.lines = text.split("\n")
         if self.lines.pop():
             raise InputError(f"{LOCK}: the last line has no end, here or in the held copy")
-        self.ranges, self.numbers, self.places = {}, {kind: {} for kind in KINDS}, {}
+        self.ranges, self.numbers = {}, {kind: {} for kind in KINDS}
         for line in self.lines:
             words = line.split(" ")
             if len(words) != 4 or not words[2].isdecimal() or (words[0] == "family" and not words[3].isdecimal()):
@@ -148,7 +148,6 @@ class Lock:
         if kind not in KINDS or name in self.numbers[kind] or number in self.numbers[kind].values():
             raise InputError(f"{LOCK}: {kind} {number} {name}: an unknown kind, or a number or name that stands twice")
         self.numbers[kind][name] = number
-        self.places[kind, name] = len(self.numbers["block"])
 
     def agree(self, main):
         """No number of main has moved, and none stands for another name here. What main has and this branch not yet is no fault."""
