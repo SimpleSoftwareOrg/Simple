@@ -7,6 +7,7 @@
 enum { FACTS_ROWS = 10, FACTS_HOUR = 3600, FACTS_START = 1796500800 };
 
 static calendar_view_kit_reply facts_reply;
+static calendar_view_kit_reply facts_without;
 static _Alignas(16) calendar_view_scratch facts_scratch;
 
 static const char *facts_written_at(int64_t now_utc) {
@@ -67,13 +68,57 @@ static bool facts_end(const char *start, const char *end, const char *day, const
 }
 
 static void t_the_end_is_the_moment_the_clock_of_the_venue_shows(ctest_t *test) {
-    CHECK(test, facts_end("2027-03-27 22:00:00", "2027-03-28 07:00:00", "\"night_day\":20904,", "\"end_at\":1806206400,"));
-    CHECK(test, facts_end("2027-10-30 22:00:00", "2027-10-31 04:00:00", "\"night_day\":21121,", "\"end_at\":1824948000,"));
-    CHECK(test, facts_end("2026-12-31 22:00:00", "2027-01-01 00:00:00", "\"night_day\":20818,", "\"end_at\":1798754400,"));
+    CHECK(test, facts_end("2027-03-27 22:00:00", "2027-03-28 07:00:00", "\"night_day\":\"2027-03-27\",", "\"end_at\":\"2027-03-28T07:00\","));
+    CHECK(test, facts_end("2027-10-30 22:00:00", "2027-10-31 04:00:00", "\"night_day\":\"2027-10-30\",", "\"end_at\":\"2027-10-31T04:00\","));
+    CHECK(test, facts_end("2026-12-31 22:00:00", "2027-01-01 00:00:00", "\"night_day\":\"2026-12-31\",", "\"end_at\":\"2027-01-01T00:00\","));
+}
+
+static bool facts_block(calendar_view_kit_reply *reply, uint8_t days) {
+    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &facts_scratch, .now_utc = FACTS_START - FACTS_HOUR, .rows = 1, .days = days};
+    return calendar_view_upcoming_collect(&read, reply->place, sizeof reply->place, &reply->bytes);
+}
+
+static bool facts_open_book(void) {
+    static const int32_t hours[] = {-240, -120, 0, 48, 96};
+    if (!vb_standard()) return false;
+    for (unsigned index = 0; index < sizeof hours / sizeof hours[0]; index++) {
+        int64_t start = FACTS_START + (int64_t)hours[index] * FACTS_HOUR;
+        if (vb_event(index + 1u, start, start + FACTS_HOUR, "Told") == NULL) return false;
+    }
+    return calendar_view_vb_publish() == EVTEST_OK;
+}
+
+static bool facts_add_untold(uint8_t status) {
+    static const int32_t hours[] = {-200, -100, 1, 24, 72, 500};
+    for (unsigned index = 0; index < sizeof hours / sizeof hours[0]; index++) {
+        int64_t start = FACTS_START + (int64_t)hours[index] * FACTS_HOUR;
+        venue_calendar_entry *entry = vb_event(index + 20u, start, start + FACTS_HOUR, "Not told");
+        if (entry == NULL) return false;
+        entry->core.status = status;
+    }
+    return calendar_view_vb_publish() == EVTEST_OK;
+}
+
+static void facts_same_with(ctest_t *test, uint8_t status, uint8_t days) {
+    CHECK(test, facts_open_book() && facts_block(&facts_without, days));
+    CHECK(test, facts_add_untold(status) && facts_block(&facts_reply, days));
+    CHECK_EQ_U64(test, facts_reply.bytes, facts_without.bytes);
+    CHECK(test, facts_without.bytes > 0 && memcmp(facts_reply.place, facts_without.place, facts_without.bytes) == 0);
+}
+
+static void t_nobody_can_tell_that_an_untold_night_waits(ctest_t *test) {
+    static const uint8_t untold[] = {0, 3, 4};
+    for (unsigned index = 0; index < sizeof untold; index++) {
+        for (uint8_t days = CALENDAR_VIEW_EVERY_DAY; days <= CALENDAR_VIEW_PAST_DAYS; days++) facts_same_with(test, untold[index], days);
+    }
+    CHECK(test, facts_open_book() && facts_block(&facts_without, CALENDAR_VIEW_LATER_DAYS));
+    CHECK(test, facts_add_untold(1) && facts_block(&facts_reply, CALENDAR_VIEW_LATER_DAYS));
+    CHECK(test, memcmp(facts_reply.place, facts_without.place, facts_without.bytes) != 0);
 }
 
 CTEST_SUITE("calendar_view_upcoming_facts",
             {"a_sold_out_night_of_a_series_says_so", t_a_sold_out_night_of_a_series_says_so},
             {"a_night_without_name_kind_or_series_says_so", t_a_night_without_name_kind_or_series_says_so},
             {"only_a_published_night_is_a_coming_one", t_only_a_published_night_is_a_coming_one},
-            {"the_end_is_the_moment_the_clock_of_the_venue_shows", t_the_end_is_the_moment_the_clock_of_the_venue_shows})
+            {"the_end_is_the_moment_the_clock_of_the_venue_shows", t_the_end_is_the_moment_the_clock_of_the_venue_shows},
+            {"nobody_can_tell_that_an_untold_night_waits", t_nobody_can_tell_that_an_untold_night_waits})
