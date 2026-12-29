@@ -1,5 +1,5 @@
-#ifndef SYSTEMS_FRONT_SYSTEM_FRONT_ACTIONS_SCREENS_H
-#define SYSTEMS_FRONT_SYSTEM_FRONT_ACTIONS_SCREENS_H
+#ifndef SYSTEMS_FRONT_SHARED_FRONT_SCREENS_FRONT_ACTIONS_SCREENS_H
+#define SYSTEMS_FRONT_SHARED_FRONT_SCREENS_FRONT_ACTIONS_SCREENS_H
 
     {.family = "screens", .name = "list", .tool = "list_screens",
      .summary = "List the pages and blocks with the number that stands, and the tries that wait (owners)."},
@@ -16,6 +16,6 @@
     {.family = "screens", .name = "history", .tool = "get_screen_history",
      .summary = "Show the last changes of a page or block: number, when, who and why (owners)."},
     {.family = "screens", .name = "drop", .tool = "drop_screen_try",
-     .summary = "Throw a try away that was not kept (owners)."},
+     .summary = "Throw away a try, or an earlier version that does not stand (owners)."},
 
 #endif

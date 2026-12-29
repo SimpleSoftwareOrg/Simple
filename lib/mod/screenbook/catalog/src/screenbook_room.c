@@ -54,15 +54,16 @@ uint32_t screenbook_oldest_in_wait(const screenbook_book *book, uint32_t above) 
 }
 
 void screenbook_clear(screenbook_book *book, uint32_t place) {
-    screenbook_version gone = book->versions[place];
-    char *hole = book->store + gone.text_at;
-    book->versions[place] = (screenbook_version){0};
-    if (gone.text_bytes == 0) return;
-    memmove(hole, hole + gone.text_bytes, book->store_used - gone.text_at - gone.text_bytes);
-    book->store_used -= gone.text_bytes;
-    memset(book->store + book->store_used, 0, gone.text_bytes);
+    const uint32_t start = book->versions[place].text_at;
+    const uint32_t length = book->versions[place].text_bytes;
+    char *hole = book->store + start;
+    memset(&book->versions[place], 0, sizeof book->versions[place]);
+    if (length == 0) return;
+    memmove(hole, hole + length, book->store_used - start - length);
+    book->store_used -= length;
+    memset(book->store + book->store_used, 0, length);
     for (uint32_t other = 0; other < SCREENBOOK_VERSIONS; other++) {
-        if (book->versions[other].text_at > gone.text_at) book->versions[other].text_at -= gone.text_bytes;
+        if (book->versions[other].text_at > start) book->versions[other].text_at -= length;
     }
 }
 
