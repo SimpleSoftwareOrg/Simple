@@ -9,7 +9,7 @@ c_library(
         "//lib/view/face:face",
         "//lib/view/screenblock:drawn",
         "//lib/view/words:words",
-        "//systems/posting/editorial/yes_sheet:yes_sheet",
+        "//systems/posting/editorial/posting_view:posting_view",
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = ["//lib/view/rows:rows"],
