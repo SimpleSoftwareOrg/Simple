@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_compute.h"
+#include "lib/view/screendoc/compute/src/screendoc_compute_internal.h"
 
 static const struct {
     uint32_t type;
@@ -25,9 +25,9 @@ void compute_bare(const compute_job *job, const compute_node *node) {
 }
 
 bool screendoc_compute_begin(screendoc_judge *judge, core_arena_t *arena) {
-    judge->compute = core_arena_alloc(arena, sizeof *judge->compute, _Alignof(screendoc_compute));
-    if (judge->compute == NULL) screendoc_say(judge, screendoc_at("screen"), "holds too many values, or lists inside lists too deep. Take parts out.");
-    return judge->compute != NULL;
+    judge->doc->compute = core_arena_alloc(arena, sizeof *judge->doc->compute, _Alignof(screendoc_compute));
+    if (judge->doc->compute == NULL) screendoc_say(judge, screendoc_at("screen"), "holds too many values, or lists inside lists too deep. Take parts out.");
+    return judge->doc->compute != NULL;
 }
 
 static uint32_t target_type(const compute_job *job, const json_value_t *given) {
@@ -35,7 +35,7 @@ static uint32_t target_type(const compute_job *job, const json_value_t *given) {
 }
 
 static compute_job target_job(const screendoc_spot *spot) {
-    return (compute_job){.spot = spot, .work = spot->judge->compute};
+    return (compute_job){.spot = spot, .work = spot->judge->doc->compute};
 }
 
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given) {
@@ -85,6 +85,11 @@ static bool target_opens(const compute_node *node) {
     return core_str_eq(name, core_str_from_cstr("juiPick")) || core_str_eq(name, core_str_from_cstr("juiChoose"));
 }
 
+static bool target_named(const compute_node *node, const screendoc_names *choices, bool first) {
+    if (node->kind != COMPUTE_NODE_TEXT) return false;
+    return (!first && node->text.len == 0) || screendoc_names_have(choices, node->text);
+}
+
 void screendoc_chosen(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
     compute_job job = target_job(spot);
     screendoc_names choices = screendoc_names_text(setting->choices, setting->choice_count);
@@ -93,9 +98,7 @@ void screendoc_chosen(const screendoc_spot *spot, const screendoc_setting *setti
         compute_node *node = &job.work->nodes[index];
         const compute_node *around = &job.work->nodes[node->parent];
         node->leaf = index == 0 || (around->leaf && target_given(node, around));
-        if (!node->leaf || target_opens(node)) continue;
-        bool plain = index > 0 && node->text.len == 0;
-        if (node->kind == COMPUTE_NODE_TEXT && (plain || screendoc_names_have(&choices, node->text))) continue;
+        if (!node->leaf || target_opens(node) || target_named(node, &choices, index == 0)) continue;
         screendoc_refuse(spot->judge, spot->where,
                          &(screendoc_reason){.before = "is chosen by name: each result of juiChoose or juiPick is written in the screen. Possible: ",
                                              .after = "", .names = choices});

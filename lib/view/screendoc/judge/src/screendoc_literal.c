@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 #include "lib/view/screentext/screentext.h"
 
 void screendoc_literal(screendoc_judge *judge, screendoc_where where, core_str_t text) {

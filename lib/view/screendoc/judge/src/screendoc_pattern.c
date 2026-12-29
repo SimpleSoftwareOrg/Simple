@@ -1,6 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
-
-enum { PATTERN_VALUE_LETTERS = 24 };
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 
 static size_t pattern_end(core_str_t text) {
     char quote = '\0';
@@ -15,23 +13,6 @@ static size_t pattern_end(core_str_t text) {
         }
     }
     return text.len + 1;
-}
-
-size_t screendoc_piece_letters(core_str_t expression) {
-    size_t longest = 0;
-    size_t start = 0;
-    char quote = '\0';
-    for (size_t index = 0; index < expression.len; index++) {
-        char letter = expression.ptr[index];
-        if (quote == '\0' && (letter == '\'' || letter == '"')) {
-            quote = letter;
-            start = index + 1;
-        } else if (quote != '\0' && letter == quote) {
-            quote = '\0';
-            if (index - start > longest) longest = index - start;
-        }
-    }
-    return longest + PATTERN_VALUE_LETTERS;
 }
 
 bool screendoc_piece_next(core_str_t *left, screendoc_piece *piece) {

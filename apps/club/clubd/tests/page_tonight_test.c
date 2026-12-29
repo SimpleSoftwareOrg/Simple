@@ -15,7 +15,7 @@ static const int64_t SATURDAY_01_30_00 = 1800055800;
 static const int64_t SATURDAY_01_31_00 = 1800055860;
 static const int64_t SATURDAY_06_59_00 = 1800075540;
 static const int64_t SATURDAY_07_00_00 = 1800075600;
-static const uint64_t KEPT_LIMIT = 24576;
+static const uint64_t KEPT_LIMIT = 46080;
 static const uint64_t ONE_MENU_ENTRY_KEPT = 335;
 static const char LONG_SHEET[] = "https://sheet.example.org/"
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

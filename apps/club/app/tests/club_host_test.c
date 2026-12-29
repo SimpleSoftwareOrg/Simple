@@ -6,6 +6,7 @@
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "apps/demo/app/demo_app.h"
@@ -25,7 +26,7 @@
 #include "systems/venue/system/venue_system.h"
 
 enum { MEDIA_PLACES = 2 };
-enum { MARK_F = 28197328, MARK_S = 32399864, MARK_D = 140869632, MARK_P = 173269496 };
+enum { MARK_F = 28729848, MARK_S = 32932384, MARK_D = 142966784, MARK_P = 175899168 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -214,7 +215,7 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
     }
-    CHECK_EQ_U64(test, clocks, 25);
+    CHECK_EQ_U64(test, clocks, 26);
     CHECK_EQ_U64(test, inputs_of(CLUB_VENUE, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_MONEY, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &clock_tick_entry, true), 4);
@@ -223,6 +224,7 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &clock_tick_entry, true), 2);
     CHECK_EQ_U64(test, inputs_of(CLUB_POSTING, &clock_tick_entry, true), 3);
     CHECK_EQ_U64(test, inputs_of(CLUB_INBOX, &clock_tick_entry, true), 2);
+    CHECK_EQ_U64(test, inputs_of(CLUB_SCREENS, &clock_tick_entry, true), 1);
 }
 
 static uint16_t clock_bindings_of(const ev_application *application, const root_binding *bindings, uint16_t count,
@@ -287,10 +289,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_I64(test, (int64_t)24199472 - (int64_t)MARK_F, -3997856);
-    CHECK_EQ_I64(test, (int64_t)32596312 - (int64_t)MARK_S, 196448);
-    CHECK_EQ_I64(test, (int64_t)MARK_D - (int64_t)62914560, 77955072);
-    CHECK_EQ_I64(test, (int64_t)MARK_P - (int64_t)95510872, 77758624);
+    CHECK_EQ_I64(test, (int64_t)24199472 - (int64_t)MARK_F, -4530376);
+    CHECK_EQ_I64(test, (int64_t)32596312 - (int64_t)MARK_S, -336072);
+    CHECK_EQ_I64(test, (int64_t)MARK_D - (int64_t)62914560, 80052224);
+    CHECK_EQ_I64(test, (int64_t)MARK_P - (int64_t)95510872, 80388296);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -349,7 +351,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
-    CHECK_EQ_U64(test, club_host.memory.size, 9052240);
+    CHECK_EQ_U64(test, club_host.memory.size, 9125968);
 }
 
 static void t_only_fronts_close_may_wait(ctest_t *test) {

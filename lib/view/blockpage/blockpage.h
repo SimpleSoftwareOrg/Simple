@@ -44,7 +44,7 @@ enum {
     BLOCKPAGE_SCRATCH_BYTES = 1048576,
     BLOCKPAGE_BODY_MEMBERS = 8,
     BLOCKPAGE_STAMP = 16,
-    BLOCKPAGE_COSTS = 9,
+    BLOCKPAGE_COSTS = 10,
     BLOCKPAGE_LIST_BYTES = 24,
     BLOCKPAGE_SOURCE_BYTES = 15,
     BLOCKPAGE_PLAIN_BITS = 64,
@@ -226,7 +226,6 @@ __attribute__((warn_unused_result)) uint32_t blockpage_room_column(const blockpa
 __attribute__((warn_unused_result)) bool blockpage_open(blockpage *build, const blockpage_page *page);
 __attribute__((warn_unused_result)) bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 __attribute__((warn_unused_result)) bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
-void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first);
 __attribute__((warn_unused_result)) blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
 
 #endif

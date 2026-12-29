@@ -1,27 +1,27 @@
-#include "lib/view/screendoc/src/screendoc_compute.h"
+#include "lib/view/screendoc/compute/src/screendoc_compute_internal.h"
 
 typedef struct judge_type {
     uint32_t type;
     uint8_t reserved[4];
-    const char *is;
+    const char *said;
     const char *name;
 } judge_type;
 
 static const judge_type judge_types[] = {
-    {.type = COMPUTE_TEXT, .is = " is text. It takes: ", .name = "text"},
-    {.type = COMPUTE_NUMBER, .is = " is a number of the data. It takes: ", .name = "a number"},
-    {.type = COMPUTE_PLAIN, .is = " is a written number. It takes: ", .name = "a written number"},
-    {.type = COMPUTE_MONEY, .is = " is money. It takes: ", .name = "money"},
-    {.type = COMPUTE_DAY, .is = " is a day. It takes: ", .name = "a day"},
-    {.type = COMPUTE_MOMENT, .is = " is a day with a time. It takes: ", .name = "a day with a time"},
-    {.type = COMPUTE_CLOCK, .is = " is a time of day. It takes: ", .name = "a time of day"},
-    {.type = COMPUTE_STATE, .is = " is a state. It takes: ", .name = "a state"},
-    {.type = COMPUTE_SWITCH, .is = " is a yes or no that can be not known. It takes: ", .name = "a yes or no"},
-    {.type = COMPUTE_SURE, .is = " is a yes or no. It takes: ", .name = "the function required"},
-    {.type = COMPUTE_LINK, .is = " is a link. It takes: ", .name = "a link"},
-    {.type = COMPUTE_LIST, .is = " is a list. It takes: ", .name = "a list"},
-    {.type = COMPUTE_SERIES, .is = " is a written list. It takes: ", .name = "a written list"},
-    {.type = COMPUTE_CASES, .is = " is a table of words. It takes: ", .name = "a table of words"},
+    {.type = COMPUTE_TEXT, .said = " is text. It takes: ", .name = "text"},
+    {.type = COMPUTE_NUMBER, .said = " is a number of the data. It takes: ", .name = "a number"},
+    {.type = COMPUTE_PLAIN, .said = " is a written number. It takes: ", .name = "a written number"},
+    {.type = COMPUTE_MONEY, .said = " is money. It takes: ", .name = "money"},
+    {.type = COMPUTE_DAY, .said = " is a day. It takes: ", .name = "a day"},
+    {.type = COMPUTE_MOMENT, .said = " is a day with a time. It takes: ", .name = "a day with a time"},
+    {.type = COMPUTE_CLOCK, .said = " is a time of day. It takes: ", .name = "a time of day"},
+    {.type = COMPUTE_STATE, .said = " is a state. It takes: ", .name = "a state"},
+    {.type = COMPUTE_SWITCH, .said = " is a yes or no that can be not known. It takes: ", .name = "a yes or no"},
+    {.type = COMPUTE_SURE, .said = " is a yes or no. It takes: ", .name = "the function required"},
+    {.type = COMPUTE_LINK, .said = " is a link. It takes: ", .name = "a link"},
+    {.type = COMPUTE_LIST, .said = " is a list. It takes: ", .name = "a list"},
+    {.type = COMPUTE_SERIES, .said = " is a written list. It takes: ", .name = "a written list"},
+    {.type = COMPUTE_CASES, .said = " is a table of words. It takes: ", .name = "a table of words"},
 };
 enum { JUDGE_TYPES = sizeof judge_types / sizeof *judge_types };
 
@@ -63,7 +63,7 @@ static bool judge_fits(const compute_job *job, const compute_node *node, uint32_
     if ((node->type & wanted) != 0) return true;
     for (uint32_t place = 0; place < JUDGE_TYPES; place++) {
         if (judge_types[place].type != node->type) continue;
-        screendoc_reason reason = {.before = "", .given = judge_label(job, node), .after = judge_types[place].is};
+        screendoc_reason reason = {.before = "", .given = judge_label(job, node), .after = judge_types[place].said};
         reason.names = (screendoc_names){.named = judge_name_at, .list = &wanted, .count = judge_names(wanted)};
         compute_tell_named(job, reason);
     }

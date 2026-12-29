@@ -4,8 +4,9 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/blockpage/tests/blockpage_kit.h"
+#include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200 };
+enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200, PAGES_HEAVY = 15 };
 
 static blockpage_entry pages_forty[PAGES_FORTY];
 static char pages_paths[PAGES_FORTY][PAGES_PATH_BYTES];
@@ -174,7 +175,7 @@ static uint32_t pages_list_cards(const blockpage_kit *kit) {
         const json_value_t *part = json_at(kit->parts, index);
         core_str_t name = pages_key_str(part, "id");
         if (!core_str_eq(pages_key_str(part, "component"), pages_str("Card"))) continue;
-        if (core_str_eq(name, pages_str("note.press")) || core_str_eq(name, pages_str("_answer"))) continue;
+        if (core_str_eq(name, pages_str("_note")) || core_str_eq(name, pages_str("_answer"))) continue;
         cards++;
     }
     return cards;
@@ -224,7 +225,7 @@ static void pages_forty_notes(blockpage_kit *kit) {
 static blockpage_kit *pages_forty_kit(size_t says_len, bool heavy) {
     static char long_path[BLOCKPAGE_ADDRESS_BYTES + 1];
     static char long_title[BLOCKPAGE_TITLE_BYTES + 1];
-    blockpage_kit *kit = blockpage_kit_begin(0);
+    blockpage_kit *kit = blockpage_kit_begin(heavy ? 1 : 0);
     memset(pages_long_says, 'a', sizeof pages_long_says);
     memset(long_path, 'p', sizeof long_path);
     long_path[0] = '/';
@@ -239,6 +240,7 @@ static blockpage_kit *pages_forty_kit(size_t says_len, bool heavy) {
     kit->page.entry_count = PAGES_FORTY;
     kit->page.wide = 320;
     kit->page.lists_pages = true;
+    kit->documents[0] = screendoc_kit_heavy(PAGES_HEAVY);
     if (heavy) pages_forty_notes(kit);
     return kit;
 }
@@ -261,7 +263,7 @@ static void pages_forty_check_dropped(ctest_t *test, size_t says_len) {
     CHECK(test, blockpage_kit_build()->pages_plain);
     CHECK(test, blockpage_kit_part(kit, "_page__0__s") == NULL);
     CHECK(test, blockpage_kit_part(kit, "_page__11__s") == NULL);
-    CHECK(test, blockpage_kit_build()->room.kept <= 24576);
+    CHECK(test, blockpage_kit_build()->room.kept <= SCREENFRAME_ROOM_KEPT);
 }
 
 static void pages_forty_check_edge(ctest_t *test) {

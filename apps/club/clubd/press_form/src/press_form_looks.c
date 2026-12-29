@@ -1,7 +1,6 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/fmt/eutime/eutime.h"
-#include "lib/view/args/args.h"
-#include "systems/money/money/costs_enter/costs_enter.h"
+#include "systems/money/money/ask_money/ask_money_sheet.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 
 void press_form_say(core_buf_t *out, const char *words) {
@@ -47,14 +46,14 @@ bool press_form_income_look(const press_form_looking *looking) {
     return look_income_stands(&looking->room->words, night);
 }
 
-static bool look_cost_sets(core_buf_t *sets, const costs_ask_plan *plan) {
+static bool look_cost_sets(core_buf_t *sets, const ask_money_sheet_cost *cost) {
     press_form_say(sets, "{\"confirm\":true,\"seen\":");
-    core_buf_put_u64(sets, (uint64_t)plan->look.seen);
+    core_buf_put_u64(sets, (uint64_t)cost->seen);
     press_form_say(sets, ",\"amount\":");
-    if (!pressfields_put_money(sets, plan->entry.amount_cents)) return false;
-    if (plan->look.event[0] != '\0') {
+    if (!pressfields_put_money(sets, cost->amount_cents)) return false;
+    if (cost->event[0] != '\0') {
         press_form_say(sets, ",\"event\":\"");
-        press_form_say(sets, plan->look.event);
+        press_form_say(sets, cost->event);
         press_form_say(sets, "\"");
     }
     press_form_say(sets, "}");
@@ -63,20 +62,13 @@ static bool look_cost_sets(core_buf_t *sets, const costs_ask_plan *plan) {
 
 bool press_form_cost_look(const press_form_looking *looking) {
     press_form_room *room = looking->room;
-    args_reader reader;
-    costs_ask_in input = {.reader = &reader, .person = looking->person, .tool = MONEY_TOOL_SET_COST,
-                          .book = looking->host->state(looking->memory, "money.costs", sizeof(costs_book)),
-                          .venue = looking->host->state(looking->memory, "money.venue", sizeof(money_venue_venue)),
-                          .sales = looking->host->state(looking->memory, "money.sales_shared", sizeof(money_sales_shared_sales)),
-                          .today = eutime_night(looking->now_utc, MONEY_VENUE_UTC_OFFSET_S)};
-    costs_ask_plan *plan = core_arena_alloc(&room->arena, sizeof *plan, _Alignof(costs_ask_plan));
-    input.shifts = core_arena_alloc(&room->arena, MONEY_VENUE_PER_EVENT * sizeof *input.shifts, _Alignof(money_venue_shifts_shift));
-    if (plan == NULL || input.shifts == NULL || input.book == NULL || input.venue == NULL || input.sales == NULL ||
-        !args_open(&reader, &room->arena, core_buf_str(&room->args), &room->words)) {
-        return press_form_look_refuse(looking, "The costs cannot be read now. Nothing changed.");
-    }
-    costs_enter_plan_tool(&input, plan);
-    if (!plan->look.stands || args_failing(&reader)) return false;
-    core_buf_truncate(&room->words, plan->look.said_bytes);
-    return look_cost_sets(&room->sets, plan);
+    ask_money_sheet_cost cost;
+    const ask_money_sheet_read read = {.book = looking->host->state(looking->memory, "money.costs", sizeof(costs_book)),
+                                       .venue = looking->host->state(looking->memory, "money.venue", sizeof(money_venue_venue)),
+                                       .sales = looking->host->state(looking->memory, "money.sales_shared", sizeof(money_sales_shared_sales)),
+                                       .arena = &room->arena, .text = &room->words, .arguments = core_buf_str(&room->args),
+                                       .person = looking->person, .today = eutime_night(looking->now_utc, MONEY_VENUE_UTC_OFFSET_S)};
+    ask_money_sheet_rc found = ask_money_sheet_set_cost(&read, &cost);
+    if (found == ASK_MONEY_SHEET_UNREADABLE) return press_form_look_refuse(looking, "The costs cannot be read now. Nothing changed.");
+    return found == ASK_MONEY_SHEET_STANDS && look_cost_sets(&room->sets, &cost);
 }

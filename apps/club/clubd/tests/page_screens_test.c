@@ -44,7 +44,11 @@ static bool screens_keep(uint32_t number) {
 }
 
 static bool screens_start(void) {
-    return page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club();
+    bool good = page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club();
+    for (uint32_t index = 0; !good && index < hostsim_line_count(&clubd_kit_sim); index++) {
+        (void)fprintf(stderr, "LINE %s\n", hostsim_line_at(&clubd_kit_sim, index)->text);
+    }
+    return good;
 }
 
 static bool screens_shows(const char *address, const char *token, const char *words) {
