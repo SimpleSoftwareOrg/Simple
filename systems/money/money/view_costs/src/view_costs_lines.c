@@ -37,12 +37,17 @@ static bool left_out(const costs_night_row *row) {
     return (row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0;
 }
 
-static const char *source_word(const costs_night_row *row) {
-    bool nothing = row->cents == 0 && !row->estimated;
+static const char *word_of_nothing(const costs_night_row *row) {
     if (left_out(row) && nothing_counts(row)) return "cancelled";
+    if (row->cents != 0 || row->estimated || row->how == MONEY_COSTS_SHARE_OF_DOOR) return NULL;
+    if (row->from == COSTS_FROM_RATE) return "free";
+    return row->from == COSTS_FROM_SHIFTS && row->number == 0 ? "salary" : NULL;
+}
+
+static const char *source_word(const costs_night_row *row) {
+    const char *nothing = word_of_nothing(row);
+    if (nothing != NULL) return nothing;
     if (row->how == MONEY_COSTS_SHARE_OF_DOOR && row->from == COSTS_FROM_RATE) return "share";
-    if (nothing && row->from == COSTS_FROM_RATE) return "free";
-    if (nothing && row->from == COSTS_FROM_SHIFTS && row->number == 0 && row->how != MONEY_COSTS_SHARE_OF_DOOR) return "salary";
     return row->from < sizeof source_words / sizeof source_words[0] ? source_words[row->from] : NULL;
 }
 
