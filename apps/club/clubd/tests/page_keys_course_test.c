@@ -8,7 +8,7 @@ enum { COURSE_SEND_MS = 720000, COURSE_LINES = 2048 };
 
 static const char LINES[] = "PAGE_BLOCKS=on\nPAGE_LINKS=store=https://store.example.org\n";
 
-static const char WAITS[] = "\"posts_wait\":\"channel\",\"off\":\"none\",\"first_state\":\"missing\",";
+static const char WAITS[] = "\"posts_wait\":\"channel\",\"waiting\":\"posts\",\"off\":\"none\",";
 
 static bool course_runs(uint32_t times) {
     return hostsim_run_for(&clubd_kit_sim, times * COURSE_SEND_MS) == HOSTSIM_RUNNING;
@@ -40,7 +40,7 @@ static void t_a_post_goes_by_itself_once_the_key_is_added(ctest_t *test) {
 }
 
 static bool course_promises_nothing(const char *address) {
-    return posts_kit_look(address, "page01") && page_kit_says("\"posts_wait\":\"channel\",\"off\":\"all\",") &&
+    return posts_kit_look(address, "page01") && page_kit_says("\"posts_wait\":\"channel\",\"waiting\":\"posts\",\"off\":\"all\",") &&
            page_kit_says("stays off until a person switches it on.") && !page_kit_says(WAITS);
 }
 

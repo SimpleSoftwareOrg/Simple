@@ -202,7 +202,7 @@ static void menu_check_absent(ctest_t *test, const char *const *words, size_t co
 
 static void t_staff_and_owner_see_the_entries_they_saw(ctest_t *test) {
     static const char *const staff_yes[] = {"\"_page__0\"", "\"_go./knowhow\""};
-    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\""};
+    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\"", "\"_go./money\""};
     static const char *const owner_yes[] = {"\"_page__0\"", "\"_page__1\"", "\"_page__2\"", "\"_go./shifts\"", "\"_go./knowhow\"", "\"_go./posts\""};
     static const char *const owner_no[] = {"\"_page__3\""};
     static const char *const small_yes[] = {"The menu and its prices", "How we run the bar and the door"};

@@ -874,7 +874,7 @@ c_library(
     exported_deps = [":posts_kit", "//lib/drv/keystore:keystore_made"],
 )
 
-c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit"])
+c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "page_keys_course_test", srcs = ["tests/page_keys_course_test.c"], deps = [":store_kit"])
 
@@ -888,7 +888,7 @@ c_test(
 c_test(
     name = "page_month_test",
     srcs = ["tests/page_month_test.c"],
-    deps = [":month_kit", ":page", ":page_kit"],
+    deps = [":month_kit", ":page", ":page_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
