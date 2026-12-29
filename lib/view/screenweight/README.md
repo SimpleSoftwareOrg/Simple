@@ -9,7 +9,7 @@ it is not drawn whole. This module counts both from above, so that nobody has to
   path of so many bytes. Counted against JUI aedb2173ca53, whose records it equals.
 
 The renderer keeps each setting as a small program, even `true`: 12 bytes, 8 for each step, 8 for each number, and the texts. A text that stands
-twice in one setting (a path, the name of an argument, `EUR`) counts once, for the first 22 texts. A path is one step and a function is one. A list,
+twice in one setting (a path, the name of an argument, `EUR`) counts once, for the first 16 texts. A path is one step and a function is one. A list,
 an object and each key are a step too, and a template has up to two steps for each `$`, `(` and `:`. So a button's action or a date costs far more
 than its letters. These numbers wait for the JUI of branch `screens/compute`; until the club has that JUI, a page counted here can be too heavy. Written children cost 13 bytes and 4 for each.
 

@@ -13,7 +13,7 @@ enum {
     WEIGHT_WRITE = 56,
     WEIGHT_WRITE_STEP = 8,
     WEIGHT_TEN = 10,
-    WEIGHT_TEXTS = 22,
+    WEIGHT_TEXTS = 16,
     WEIGHT_CALL = 4
 };
 
