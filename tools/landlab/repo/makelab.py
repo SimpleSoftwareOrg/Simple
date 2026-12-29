@@ -18,8 +18,9 @@ SIMPLE = pathlib.Path(__file__).resolve().parents[3]
 PEOPLE = "lab <lab@example.invalid> %d +0000"
 START = 1700000000
 COPIED = (".buckconfig", ".buckroot", ".github/ci/local.buckconfig", ".github/ci/quarantine.txt", ".github/ci/results.sh", "gate/.buckconfig",
-          "gate/.buckroot", "gate/LICENSE-APACHE", "gate/LICENSE-MIT", "gate/tools/buck2", "gate/tools/buck2.version")
-FOLDERS = ("gate/ctest", "gate/gate/rigor_lib", "gate/rules", "gate/toolchains")
+          "gate/.buckroot", "gate/LICENSE", "gate/NOTICE", "gate/tools/buck2", "gate/tools/buck2.version")
+FOLDERS = ("gate/ctest", "gate/native", "gate/rt", "gate/rules", "gate/third_party", "gate/toolchains")
+LEFT_OUT = ("gate/native/tests/cases/", "gate/native/tests/oracle/")
 
 
 class Refused(Exception):
@@ -33,7 +34,7 @@ def copied(simple):
         found = [path for path in (simple / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts]
         if not found:
             raise Refused("%s is empty: is the gate checked out?" % folder)
-        names += [path.relative_to(simple).as_posix() for path in found]
+        names += [name for name in (path.relative_to(simple).as_posix() for path in found) if not name.startswith(LEFT_OUT)]
     try:
         return {name: (os.access(simple / name, os.X_OK), (simple / name).read_bytes()) for name in names}
     except OSError as error:

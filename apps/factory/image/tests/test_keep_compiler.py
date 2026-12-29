@@ -10,7 +10,7 @@ import unittest
 IMAGE = pathlib.Path(__file__).resolve().parent.parent
 KEEP = IMAGE / "simple" / "keep-compiler.sh"
 RULE = 'fetched_tree(\n    name = "llvm",\n    url = "https://example.org/llvm",\n)\n'
-VERIFY = 'import pathlib, sys\ntree, manifest = map(pathlib.Path, sys.argv[2:4])\nsys.exit((tree / "clang").read_text() != manifest.read_text())\n'
+VERIFY = 'cmp -s "$1/clang" "$2"\n'
 DOCKER = '''#!/bin/sh
 echo "$1" >> "$SAID"
 case "$1" in
@@ -38,7 +38,7 @@ class Keep(unittest.TestCase):
         self.env = dict(os.environ, PATH=f"{self.base / 'tools'}:/usr/bin:/bin", SAID=str(self.base / "said"), BOXES=str(self.base / "boxes"), GIVES="one",
                         KEEP_URL=str(self.main), KEEP_FREE_GB="0", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_COUNT="1",
                         GIT_CONFIG_KEY_0="protocol.file.allow", GIT_CONFIG_VALUE_0="always")
-        for name, text in (("BUCK", RULE), ("fetch.bzl", "rule"), ("llvm.manifest", "one"), ("verify_tree.py", VERIFY)):
+        for name, text in (("BUCK", RULE), ("fetch.bzl", "rule"), ("llvm.manifest", "one"), ("tree_manifest.sh", VERIFY)):
             (self.gate / "toolchains" / name).write_text(text)
         self.git(self.gate, "init", "-q", "-b", "main")
         self.commit(self.gate)

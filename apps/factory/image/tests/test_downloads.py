@@ -25,10 +25,7 @@ def rule(url, total, prefix=""):
     return f'fetched_tree(\n    name = "one",\n    {prefix}url = "{url}",\n    {prefix}sha256 = "{total}",\n)\n'
 
 
-VERIFY = """import pathlib, sys
-tree, manifest = map(pathlib.Path, sys.argv[2:4])
-sys.exit((tree / "clang").read_text() != manifest.read_text())
-"""
+VERIFY = 'cmp -s "$1/clang" "$2"\n'
 COMPILER = "".join(f'fetched_tree(\n    name = "{name}",\n    url = "https://example.org/{name}",\n)\n' for name in ("llvm", "sysroot"))
 NAME = hashlib.sha256("".join(hashlib.sha256(text.encode()).hexdigest() + "\n" for text in ("right", COMPILER, "rule")).encode()).hexdigest()
 
@@ -119,7 +116,7 @@ class Downloads(unittest.TestCase):
     def compiler(self, kept):
         self.build.write_text(COMPILER)
         (self.gate / "toolchains" / "llvm.manifest").write_text("right")
-        (self.gate / "toolchains" / "verify_tree.py").write_text(VERIFY)
+        (self.gate / "toolchains" / "tree_manifest.sh").write_text(VERIFY)
         (self.gate / "toolchains" / "fetch.bzl").write_text("rule")
         self.keep(OTHER, "sysroot", "other")
         if kept is not None:

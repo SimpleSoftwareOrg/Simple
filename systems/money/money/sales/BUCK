@@ -110,5 +110,6 @@ c_library(
 c_fuzz(
     name = "sales_fuzz",
     srcs = ["tests/sales_fuzz.c"],
+    corpus = glob(["tests/corpus/**"]),
     deps = [":model"],
 )
