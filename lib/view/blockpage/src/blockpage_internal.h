@@ -2,6 +2,7 @@
 #define LIB_VIEW_BLOCKPAGE_SRC_BLOCKPAGE_INTERNAL_H
 
 #include "lib/view/blockpage/blockpage.h"
+#include "lib/view/blockpage/rename/blockpage_put.h"
 #include "lib/view/blockpage/rename/blockpage_rename.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
@@ -57,8 +58,6 @@ void blockpage_work_again(blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_good(const blockpage_work *work);
 void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 
-void blockpage_go(core_buf_t *out, const char *name, core_str_t address);
-void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_part_plain(const blockpage_work *work, uint32_t index);
 __attribute__((warn_unused_result)) bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part);
