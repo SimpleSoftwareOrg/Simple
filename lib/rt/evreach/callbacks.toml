@@ -1,0 +1,7 @@
+[module."//lib/rt/evreach:evreach"]
+callbacks = [
+    "evreach_each_input:rule",
+    "evreach_each_route:rule",
+    "evreach_row_first:test",
+    "instances_of:visitor",
+]

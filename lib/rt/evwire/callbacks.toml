@@ -1,0 +1,9 @@
+[module."//lib/rt/evwire:evwire"]
+callbacks = [
+    "evwire_each_route:rule",
+    "evwire_each_system:visitor",
+    "evwire_row_first:test",
+    "instances_of:visitor",
+    "refs_of:rule",
+    "system_subsystems:visitor",
+]

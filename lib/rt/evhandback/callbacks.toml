@@ -1,0 +1,12 @@
+[module."//lib/rt/evhandback:evhandback"]
+callbacks = [
+    "evhandback_program.close",
+    "evhandback_program.look",
+    "evhandback_program.open",
+    "evhandback_program.push",
+    "evhandback_program.run",
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.replace",
+]

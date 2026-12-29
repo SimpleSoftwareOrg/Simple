@@ -1,0 +1,14 @@
+[module."//lib/rt/evfollow:evfollow"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+]
+
+[module."//lib/rt/evfollow:evfollow_kit"]
+callbacks = [
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.replace",
+    "ports_kfs_ops_t.truncate",
+]

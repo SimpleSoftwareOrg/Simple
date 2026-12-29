@@ -1,0 +1,22 @@
+[module."//lib/rt/evhost:evhost"]
+callbacks = [
+    "evhost.blobs",
+    "evhost_outlet.deliver",
+    "evhost_scan:visit",
+    "ports_kfs_ops_t.free_bytes",
+    "ports_lock_ops_t.acquire",
+    "ports_lock_ops_t.release",
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//lib/rt/evhost:fuzz_kit"]
+callbacks = [
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//lib/rt/evhost:host_kit"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]
