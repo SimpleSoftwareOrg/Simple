@@ -1,4 +1,4 @@
-#include "systems/posting/channels/chan_sync/stories/tests/story_stage.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_stage.h"
 
 #include <string.h>
 

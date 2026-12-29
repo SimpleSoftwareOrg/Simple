@@ -1,4 +1,4 @@
-#include "systems/posting/channels/chan_sync/stories/tests/story_world.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 
 static const char *const rule_names[STORY_RULES] = {
     [STORY_RULE_NONE] = "none",

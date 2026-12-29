@@ -4,8 +4,8 @@
 
 #include "ctest/ctest.h"
 #include "ctest/property.h"
-#include "systems/posting/channels/chan_sync/stories/tests/story_moves.h"
-#include "systems/posting/channels/chan_sync/stories/tests/story_world.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_moves.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 
 enum { STORY_ACTS = 60, STORY_WAITS = 8 };
 

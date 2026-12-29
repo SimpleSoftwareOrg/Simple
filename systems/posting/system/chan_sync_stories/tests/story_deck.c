@@ -1,4 +1,4 @@
-#include "systems/posting/channels/chan_sync/stories/tests/story_moves.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_moves.h"
 
 typedef struct deck_part {
     story_move move;

@@ -1,4 +1,4 @@
-# Stories for the sender (`systems/posting/channels/chan_sync/stories`)
+# Stories for the sender (`systems/posting/system/chan_sync_stories`)
 
 Tests of `chan_sync` that play random orders of events and ask after each one whether the rules still hold. One story opens three
 channels, plays up to 60 moves with a wait after each, then sets everything back to normal, answers all calls with success and waits

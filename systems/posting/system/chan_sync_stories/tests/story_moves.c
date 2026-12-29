@@ -1,9 +1,9 @@
-#include "systems/posting/channels/chan_sync/stories/tests/story_moves.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_moves.h"
 
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/stories/tests/story_answers.h"
-#include "systems/posting/channels/chan_sync/stories/tests/story_world.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_answers.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 
 enum { MOVES_MANY = 30, MOVES_MANY_EDITS = 6, MOVES_SPELL = 6, MOVES_BACK_S = 900, MOVES_AHEAD_S = 7200, MOVES_ALMOST_LATE_S = STORY_LIMIT_S - 600 };
 

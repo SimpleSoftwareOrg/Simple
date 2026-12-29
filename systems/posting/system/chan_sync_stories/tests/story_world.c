@@ -1,9 +1,9 @@
-#include "systems/posting/channels/chan_sync/stories/tests/story_world.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 
 #include <stdio.h>
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/stories/tests/story_answers.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_answers.h"
 
 enum { WORLD_MICROS = 1000000, WORLD_WAKES_MOST = 4000, WORLD_ROUNDS_MOST = 1500, WORLD_FIRST_S = 100 };
 

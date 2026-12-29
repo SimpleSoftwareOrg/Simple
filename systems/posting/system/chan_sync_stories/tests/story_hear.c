@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/stories/tests/story_world.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 #include "systems/posting/shared/posting_calls/posting_calls.h"
 
 static bool makes_a_post(uint16_t operation) {

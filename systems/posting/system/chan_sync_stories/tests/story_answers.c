@@ -1,8 +1,8 @@
-#include "systems/posting/channels/chan_sync/stories/tests/story_answers.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_answers.h"
 
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/stories/tests/story_world.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 
 enum { ANSWER_WAIT_S = 600, ANSWER_TOKEN_S = 3600 };
 

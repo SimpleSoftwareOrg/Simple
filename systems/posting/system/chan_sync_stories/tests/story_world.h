@@ -1,11 +1,11 @@
-#ifndef SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_STORIES_TESTS_STORY_WORLD_H
-#define SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_STORIES_TESTS_STORY_WORLD_H
+#ifndef SYSTEMS_POSTING_SYSTEM_CHAN_SYNC_STORIES_TESTS_STORY_WORLD_H
+#define SYSTEMS_POSTING_SYSTEM_CHAN_SYNC_STORIES_TESTS_STORY_WORLD_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "systems/posting/channels/chan_sync/stories/tests/story_moves.h"
-#include "systems/posting/channels/chan_sync/stories/tests/story_stage.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_moves.h"
+#include "systems/posting/system/chan_sync_stories/tests/story_stage.h"
 
 enum { STORY_CHANNELS = 3, STORY_PUBS = 224, STORY_NOBODY = STORY_PUBS, STORY_GAP_S = 300, STORY_LIMIT_S = 21600 };
 
