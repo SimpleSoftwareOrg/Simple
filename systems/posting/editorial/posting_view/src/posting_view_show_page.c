@@ -80,12 +80,10 @@ static posting_page_ticket show_ticket_of(const calendar_ticket_row *row) {
 
 static void show_put_tickets(const posting_view_ctx *ctx, posting_page_show_input *input) {
     const drafting_event *draft = drafting_event_find(ctx->facts.drafting, ctx->scratch->show_event_id);
-    posting_page_ticket *tickets = ctx->show_work->tickets;
-    for (uint32_t index = 0u; index < POSTING_PAGE_TICKETS_MAX; index++) {
-        const bool is_there = draft != NULL && index < draft->tickets_count && index < CALENDAR_TICKETS_MAX;
-        tickets[index] = is_there ? show_ticket_of(&draft->tickets[index]) : (posting_page_ticket){0};
+    input->tickets = ctx->show_work->tickets;
+    for (uint32_t index = 0u; draft != NULL && index < draft->tickets_count && index < CALENDAR_TICKETS_MAX && index < POSTING_PAGE_TICKETS_MAX; index++) {
+        ctx->show_work->tickets[index] = show_ticket_of(&draft->tickets[index]);
     }
-    input->tickets = tickets;
 }
 
 static uint8_t show_place_word(const pub_marks_books *books, const publications_channel_view *item,
