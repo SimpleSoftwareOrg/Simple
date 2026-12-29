@@ -144,7 +144,7 @@ before the start, because the page tells what to do about it: when the agent its
 - **Temporary files.** `TMPDIR` is `/run/factory/tmp`, a memory disk of 2 GiB on which programs start, so that a build can run what it
   made (#839). The start is refused (66, nothing copied) when nothing starts there, or when something starts in `$HOME`, beside the login.
 - **The way out.** The container has no network. `/run/factory/out` is the folder of `apps/factory/out`: the start opens port 443 of the loopback
-  address as its inner end and asks for an address that is not listed until the refusal (403) comes, for up to 10 seconds. An open port
+  address as its inner end and asks for an address that is not listed until the refusal (403) comes, for up to 45 seconds. An open port
   alone says nothing: the inner end opens it also when nobody is behind it. agy trusts that way's own certificate (`SSL_CERT_FILE`).
 - **stdout and stderr.** `factory-log --agy-login FILE` writes `[login]` in place of every token, in the events and in the readable lines.
   FILE is the mounted original, never the copy that agy rewrites. Every text of 16 or more characters in FILE counts as a token, whatever its

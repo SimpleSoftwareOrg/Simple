@@ -122,10 +122,10 @@ if len(verdict) != 1 or any(key in green["steps"][verdict[0]] for key in ("if", 
     bad.append("ci green must have one verdict step, which always counts")
 elif not all(s.get("continue-on-error") is True and s.get("timeout-minutes") for s in green["steps"][verdict[0] + 1:]):
     bad.append("no step after ci green's verdict may change it: each needs continue-on-error and a time limit")
-places = "rb-legs-${{ " + " || ".join(f"matrix.place == {at} && '{at}'" for at in range(1, 43)) + " || '0' }}"
+places = "rb-legs-${{ " + " || ".join(f"matrix.place == {at} && '{at}'" for at in range(1, 63)) + " || '0' }}"
 for name in ("test", "fuzz"):
     if jobs[name]["concurrency"] != {"group": places, "queue": "max"}:
-        bad.append(f"{name} must take one of the 43 places of rb-legs, by matrix.place")
+        bad.append(f"{name} must take one of the 63 places of rb-legs, by matrix.place")
 uploads = {"test": ("report-", "failed-"), "fuzz": ("report-", "fuzz-failed-")}
 for name, job in jobs.items():
     if "continue-on-error" in job:
@@ -201,7 +201,7 @@ if steps["width"]["env"].get("SWITCH") != "${{ steps.way.outputs.switch }}" or c
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
 wide = {}
-QUEUE, OTHERS = {"": range(0, 18), "on": range(0, 25)}, {"": range(18, 43), "on": range(25, 43)}
+QUEUE, OTHERS = {"": range(0, 27), "on": range(0, 41)}, {"": range(27, 63), "on": range(41, 63)}
 for event, switch in ((event, switch) for switch in ("", "on") for event in ("merge_group", "push", "pull_request", "schedule", "workflow_dispatch")):
     with tempfile.TemporaryDirectory() as work:
         output = os.path.join(work, "output")
