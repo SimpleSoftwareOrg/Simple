@@ -425,6 +425,18 @@ class ScreenblocksTest(unittest.TestCase):
             self.pressed_block("knowhow.get", **told)
             self.refused("'named': true or a 'kind', not both")
 
+    def test_an_extra_source_stands_in_a_joined_block_and_nothing_hangs_on_it(self):
+        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
+        first, extra = {"name": "one", "read": "library.books"}, {"name": "two", "read": "library.loans", "extra": True}
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[first, extra])
+        self.written()
+        self.assertIn('{.name = "two", .look = &club_look_library_loans, .extra = true}', self.club.read(screenblocks.DRAWN.format(1)))
+        for sources in ([extra, first], [first, extra, {"name": "three", "read": "library.loans", "from": [["book", "two", "id"]]}]):
+            self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
+            self.refused("stands in a joined block, not first")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[first, extra])
+        self.refused("stands in a joined block, not first")
+
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},

@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "rootstore",
+    srcs = ["src/rootstore.c"],
+    headers = ["rootstore.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/loop:loop",
+        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/secrets:secrets",
+        "//lib/fmt/credfile:credfile",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/drv/keystore:keystore",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+    visibility = ["PUBLIC"],
+)

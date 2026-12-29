@@ -22,9 +22,16 @@ A pull request builds and tests only the packages its changes reach (`.github/ci
 attributes, its source files' contents and everything it depends on, for the release, san and fuzz platforms, on the base and on the
 merge of the pull request; a target whose hash differs, or that is new, selects its package (a fuzz smoke, itself). A changed header of a
 library therefore selects all its dependents. Everything runs when the change touches the gate pin, the root configuration, a macro
-or a CI file, when a changed file belongs to no changed target, or when Buck2 cannot read either graph.
-Documentation that no target reads, and the files listed one by one in `.github/ci/checks-only.txt`, select nothing: only `checks` runs, and its
-`.github/ci/checks-only-test.sh` fails when a target, a source file or another job reads one of those files. `plan` prints the scope, the reason and the packages, also in the
+or a CI file (but those below), when a changed file belongs to no changed target, or when Buck2 cannot read either graph.
+Documentation that no target reads, the files of `.github/ci/checks-only.txt` (a line is a file or a pattern) and the two tables of measured
+seconds (`fuzz-seconds.tsv`, `timings.tsv`) select nothing: only `checks` runs. Three things hold that such a file cannot change a result.
+`.github/ci/checks-only-test.sh` in `checks` asks for every file behind every line, on every run, that no target owns it and no source file
+and no other job names it. `select.sh` itself runs everything when a BUCK or source file names a changed one. And every `test` and `fuzz` job
+takes these files out of its checkout before it builds (`.github/ci/checks-only-away.sh`), so a test that reads one, undeclared and
+unnoticed, fails. The tables only divide the work over the jobs: `fuzz-test.sh` and `timings-test.sh` hold that each target or package stays in
+exactly one job, whatever stands in them. A file that a target reads does not go onto the list: declare it as an input of that target.
+A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its tables is red in `checks` (`tools/screenblocks.py check`).
+`plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 
 **The Python tests of the tools.** `.github/ci/tool-tests.sh` in `checks` also runs every `tests/test_*.py` below `tools/crew`, `tools/graphask` and

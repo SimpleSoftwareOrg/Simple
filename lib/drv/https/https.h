@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
+#include "lib/drv/keystore/keystore.h"
 #include "lib/drv/loop/drvport.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/fmt/cred/cred.h"
@@ -23,7 +24,8 @@ enum {
     HTTPS_WORK_BYTES = 54272,
     HTTPS_SYSTEMS = 6,
     HTTPS_IDENTITIES = 4,
-    HTTPS_HEADERS = 4
+    HTTPS_HEADERS = 4,
+    HTTPS_STORE_KEYS = 4
 };
 
 typedef enum {
@@ -102,6 +104,7 @@ typedef struct https_config {
     https_transport transport;
     https_sink sink;
     secrets *secrets;
+    keystore *keystore;
     blobs *blobs;
     ports_clock_t mono;
     ports_wall_t wall;
@@ -120,6 +123,14 @@ typedef struct https_slot {
     unsigned char bytes[HTTPS_REQUEST_MAX];
 } https_slot;
 
+typedef struct https_fetched {
+    size_t name_len;
+    size_t value_len;
+    char name[SECRETS_NAME_MAX];
+    char value[KEYSTORE_VALUE_MAX + 1];
+    uint8_t reserved[7];
+} https_fetched;
+
 typedef struct https {
     https_config config;
     drv_inlet inlet;
@@ -129,11 +140,13 @@ typedef struct https {
     unsigned char answer[HTTPS_BODY_MAX];
     cred_index index;
     core_str_t identities[HTTPS_IDENTITIES];
+    https_fetched fetched[HTTPS_STORE_KEYS];
     uint64_t starts;
     uint16_t first;
     uint16_t count;
     uint8_t identity_count;
-    uint8_t reserved[3];
+    uint8_t fetched_count;
+    uint8_t reserved[2];
 } https;
 
 bool https_init(https *https_driver, const https_config *config);

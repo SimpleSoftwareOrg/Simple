@@ -37,10 +37,15 @@ set_up() {
   cp "$here/../keep" "$version/keep"
   export WORK="$work" PATH="$work/bin:$PATH"
   printf 'FACTORY_ENGINE=agy\nFACTORY_AGY_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=4\n' "$work/way" > "$work/settings"
+  cp "$work/settings" "$work/settings.agy"
+  printf 'FACTORY_OPENCODE_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=2\nFACTORY_MODEL_KEY_FILE=%s\n' "$work/way" "$work/model-key" > "$work/settings.opencode"
   stand_in "$work/bin/docker" <<< '[ ! -e "$WORK/docker-hangs" ] || exec sleep 9; [ ! -e "$WORK/no-docker" ]'
   stand_in "$work/bin/curl" << 'SCRIPT'
 [[ "$*" =~ /way/([1-4])/box/out.sock ]] || exit 7
 [ -e "$WORK/out.${BASH_REMATCH[1]}" ] || exit 7
+name=oauth2.googleapis.com
+! grep -q -- '--program opencode' "$WORK/out.words" || name=opencode.ai
+[[ "$*" == *" https://$name/own-check" ]] || exit 7
 printf 403
 SCRIPT
   stand_in "$version/factory-call" <<< '[ -e "$WORK/answers" ]'
@@ -49,6 +54,7 @@ place="${2##*/}"
 [ ! -e /proc/self/fd/3 ] || touch "$WORK/pipe-leaks"
 echo "$$" > "$WORK/out.$place"
 echo "out $place" >> "$WORK/order"
+echo "$*" >> "$WORK/out.words"
 [ ! -e "$WORK/out-ends" ] || { sleep 0.3; exit 2; }
 mkdir -p "$2/private"
 echo "$$" > "$2/private/out.cfg"
@@ -66,7 +72,7 @@ SCRIPT
 }
 
 begin() {
-  rm -f "$work/order" "$work/pipe" "$work/said" "$work/answers" "$work/launch-ends" "$work"/out.* "$work/launch.pid" "$dir/port"
+  rm -f "$work/order" "$work/pipe" "$work/said" "$work/answers" "$work/launch-ends" "$work"/out.[1-4] "$work/out.words" "$work/launch.pid" "$dir/port"
   : > "$work/pipe"
   "$version/keep" --haproxy "$work/tree" --dir "$dir" --settings "$work/settings" --no-window 3>> "$work/pipe" 2> "${1:-$work/said}" &
   keeper=$!
@@ -216,6 +222,31 @@ test_hanging_call() {
   rm "$work/docker-hangs"
 }
 
+test_opencode() {
+  local engine
+  for engine in "" FACTORY_ENGINE=opencode; do
+    { cat "$work/settings.opencode"; echo "$engine"; } > "$work/settings"
+    begin
+    await test -e "$work/launch.pid"
+    [ "$(wc -l < "$work/order")" = 3 ] || fail "two places of OpenCode do not have two ways out"
+    [ "$(sort "$work/out.words")" = "$(printf -- '--dir %s --haproxy %s --program opencode --login %s\n' \
+      "$work/way/1" "$work/tree" "$work/model-key" "$work/way/2" "$work/tree" "$work/model-key")" ] || fail "OpenCode's ways out have other words"
+    kill -TERM "$keeper"
+    ended
+  done
+  echo FACTORY_ENGINE=opencode > "$work/settings"
+  begin
+  ended
+  [ "$(cat "$work/code")" = 2 ] && grep -q 'FACTORY_OPENCODE_OUT_DIR is missing' "$work/said" || fail "OpenCode starts without a way out"
+  { cat "$work/settings.opencode"; cat "$work/settings.agy"; } > "$work/settings"
+  begin
+  await test -e "$work/launch.pid"
+  [ "$(grep -c -- '--program' "$work/out.words" || true)" = 0 ] || fail "agy's ways out have the words of OpenCode"
+  kill -TERM "$keeper"
+  ended
+  cp "$work/settings.agy" "$work/settings"
+}
+
 test_words() {
   local code=0
   "$version/keep" --dir "$dir" 2> /dev/null || code=$?
@@ -223,7 +254,7 @@ test_words() {
 }
 
 set_up
-for part in ready end crash halt halt_in_between docker foreign_out out_ends_again no_log new_folder hanging_call words; do
+for part in ready end crash halt halt_in_between docker foreign_out out_ends_again no_log new_folder hanging_call opencode words; do
   "test_$part"
   echo "keep_test: $part ok"
 done

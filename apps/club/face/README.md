@@ -57,7 +57,7 @@ source.
 | `gone.json`: renamed and removed blocks, when there are some | `screens/screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
 | | `drawn/face_blocks_<n>.c`, `drawn/face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
 
-`tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
+`tools/screenblocks.py check` says which files would change; the job `checks` of the CI runs it on every change.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),
@@ -72,7 +72,7 @@ source.
 - **`pressed`** beside `document` takes its place in the same way while the buttons of the know-how are on (`PAGE_PRESS`), for words that are true
   only then: "Must read" says how a person says that an article is read.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
-- **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
+- **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`, `extra` (left out in silence for whoever may not read it). The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
 - **A page** has `name`, `title`, `family`, `need`, `most`, and `sheet`, its lines in the order `order`, `set`, `size`.
 - `since` in the table is, for a block, the place of its line among the blocks of the lock, and for a page the number of blocks when it came.

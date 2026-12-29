@@ -82,7 +82,7 @@ static core_str_t month_time_words(core_str_t start) {
     return start;
 }
 
-static void month_emit_entry(rows *builder, const rows_data *data, month_slot_info info) {
+static void month_emit_entry(rows *builder, const rows_data *data, month_slot_info info, bool is_due) {
     char digits[ROWS_DIGITS_BYTES];
     char date[WORDS_DATE_BYTES];
     rows_place place = month_place_of(info);
@@ -94,21 +94,22 @@ static void month_emit_entry(rows *builder, const rows_data *data, month_slot_in
     rows_text_data(builder, MONTH_KEY_DAY, (core_str_t){.ptr = date, .len = date_len});
     rows_text_data(builder, MONTH_KEY_TEXT, rows_data_text(data, place, core_str_from_cstr("title"), digits));
     rows_text_data(builder, MONTH_KEY_TIME, month_time_words(rows_data_text(data, place, core_str_from_cstr("start"), digits)));
-    rows_text_data(builder, MONTH_KEY_STATE, rows_data_text(data, place, core_str_from_cstr("state_words"), digits));
+    month_emit_entry_state(builder, rows_data_text(data, place, core_str_from_cstr("state_words"), digits), is_due);
     rows_text_data(builder, MONTH_KEY_TO, rows_data_text(data, place, core_str_from_cstr("to"), digits));
 }
 
-void month_merge_entries(rows *builder, const month_list *past, const month_list *coming) {
+void month_merge_entries(rows *builder, const month_list *past, const month_list *coming, uint64_t due_bits) {
     uint32_t past_index = 0;
     uint32_t coming_index = 0;
     while (past_index < past->count || coming_index < coming->count) {
         bool take_past = coming_index >= coming->count ||
                          (past_index < past->count && past->items[past_index].day <= coming->items[coming_index].day);
         if (take_past) {
-            month_emit_entry(builder, past->data, past->items[past_index]);
+            month_emit_entry(builder, past->data, past->items[past_index], false);
             past_index += 1u;
         } else {
-            month_emit_entry(builder, coming->data, coming->items[coming_index]);
+            month_emit_entry(builder, coming->data, coming->items[coming_index],
+                             month_due_is_marked(due_bits, coming_index));
             coming_index += 1u;
         }
     }
@@ -127,7 +128,7 @@ void month_emit_with_coming(rows *builder, const month_ask *ask, const month_lis
     month_collect_past(ask, coming, &past, &past_cut);
     month_header_info base = {.today = today, .chosen = head->chosen_day, .past_cut = past_cut};
     month_finish_header(builder, ask, head, &base);
-    month_merge_entries(builder, &past, coming);
+    month_merge_entries(builder, &past, coming, head->due_bits);
     if (!month_read_ready(ask->past_state, ask->past)) month_emit_past_trouble(builder);
-    month_emit_after_month(builder, coming, head->chosen_day);
+    month_emit_after_month(builder, coming, head->chosen_day, head->due_bits);
 }

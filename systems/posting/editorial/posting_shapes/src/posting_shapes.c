@@ -147,6 +147,10 @@ static const rows_field sheet_not_sent_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Channel"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_REASON, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_REASON, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Why it was not sent"},
 };
 
 static const rows_field sheet_post_fields[] = {
@@ -282,6 +286,7 @@ static const rows_list sheet_planned_lists[] = {
 static const rows_list sheet_not_sent_lists[] = {
     {.name = "about", .shape = POSTING_SHEETS_SHAPE_ABOUT, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "hints", .shape = POSTING_SHEETS_SHAPE_MORE, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
+    {.name = "reasons", .shape = POSTING_SHEETS_SHAPE_REASON, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "warnings", .shape = POSTING_SHEETS_SHAPE_WARNING, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "state_bad", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "channels", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},

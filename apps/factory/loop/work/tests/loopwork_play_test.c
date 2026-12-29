@@ -16,6 +16,7 @@ enum {
     LOOPWORK_PLAY_HOUR_MS = 3600000,
     LOOPWORK_PLAY_TWO_READERS = 10,
     LOOPWORK_PLAY_DEATHS = 10,
+    LOOPWORK_PLAY_CLEARING = 40,
     LOOPWORK_PLAY_SHORT_DISK = 10,
     LOOPWORK_PLAY_FULL_DISK = 100,
     LOOPWORK_PLAY_SHIFT = 33
@@ -34,6 +35,8 @@ typedef struct loopwork_play_sum {
     uint32_t publishes;
     uint32_t queues;
     uint32_t kills;
+    uint32_t clashes;
+    uint32_t left;
     uint32_t wrong;
 } loopwork_play_sum;
 
@@ -65,6 +68,7 @@ static bool loopwork_play_open(void) {
     memset(work->stuck_ms, 0, sizeof work->stuck_ms);
     memset(work->said_stuck, 0, sizeof work->said_stuck);
     work->ask_closed_from = 0;
+    loopwork_play_stage.clearing = 0;
     return loopwork_open(work, &loopwork_play_stage.world) && loopwork_read_settings(work) && loopwork_read_journal(work, true);
 }
 
@@ -224,6 +228,7 @@ static bool loopwork_play_course(uint64_t course) {
     loopstage_init(&loopwork_play_stage);
     loopwork_play_stage.guard_code = loopwork_play_roll(2) == 0 ? 0 : LOOPWORK_PLAY_TWO_READERS;
     if (loopwork_play_beside) loopstage_add_settings(&loopwork_play_stage, loopwork_play_settings);
+    loopwork_play_stage.clears_for = LOOPWORK_PLAY_CLEARING * loopwork_play_roll(2);
     good = loopwork_play_open();
     for (uint32_t step = 0; good && step < LOOPWORK_PLAY_STEPS; step++) {
         if (loopwork_play_beside) loopwork_play_beside_something();
@@ -233,6 +238,8 @@ static bool loopwork_play_course(uint64_t course) {
         loopwork_play_judge();
         good = loopwork_play_revives();
     }
+    loopwork_play_sums.clashes += loopwork_play_stage.counts.clashes;
+    loopwork_play_sums.left += loopwork_play_stage.counts.left;
     return good;
 }
 
@@ -241,6 +248,8 @@ static void nothing_goes_out_without_its_yes_or_after_a_no(ctest_t *test) {
     loopwork_play_sums = (loopwork_play_sum){0};
     for (uint64_t course = 0; course < LOOPWORK_PLAY_COURSES; course++) CHECK(test, loopwork_play_course(course));
     CHECK_EQ_U64(test, loopwork_play_sums.wrong, 0);
+    CHECK_EQ_U64(test, loopwork_play_sums.clashes, 0);
+    CHECK(test, loopwork_play_sums.left > 0);
     CHECK(test, loopwork_play_sums.publishes > LOOPWORK_PLAY_COURSES / 4);
     CHECK(test, loopwork_play_sums.queues > LOOPWORK_PLAY_COURSES / 4);
     CHECK(test, loopwork_play_sums.kills > LOOPWORK_PLAY_COURSES);
@@ -251,6 +260,8 @@ static void nothing_goes_out_without_a_yes_and_a_green_check_in_any_order(ctest_
     loopwork_play_sums = (loopwork_play_sum){0};
     for (uint64_t course = 0; course < LOOPWORK_PLAY_BESIDE_COURSES; course++) CHECK(test, loopwork_play_course(course));
     CHECK_EQ_U64(test, loopwork_play_sums.wrong, 0);
+    CHECK_EQ_U64(test, loopwork_play_sums.clashes, 0);
+    CHECK(test, loopwork_play_sums.left > 0);
     CHECK(test, loopwork_play_sums.publishes > LOOPWORK_PLAY_BESIDE_COURSES / 8);
     CHECK(test, loopwork_play_sums.queues > LOOPWORK_PLAY_BESIDE_COURSES / 8);
     CHECK(test, loopwork_play_sums.kills > LOOPWORK_PLAY_BESIDE_COURSES / 4);

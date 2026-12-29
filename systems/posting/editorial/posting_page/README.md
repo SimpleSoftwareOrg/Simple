@@ -6,7 +6,7 @@ depends on no event module, and never allocates.
 
 Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_page_fill_text_line`,
 `posting_page_put_held_back`, `posting_page_old_post_stays`, `posting_page_put_taken_down`,
-`posting_page_say_changed_setup`, `posting_page_put_answer_words`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"`.
+`posting_page_say_changed_setup`, `posting_page_put_answer_words`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Needs a yes"`.
 
 ## Waiting rows
 

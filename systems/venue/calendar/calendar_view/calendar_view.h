@@ -24,7 +24,8 @@ enum {
     CALENDAR_VIEW_SHAPE_NIGHT_CALM = 10,
     CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK = 11,
     CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK = 12,
-    CALENDAR_VIEW_SHAPE_UPCOMING_LATER = 13
+    CALENDAR_VIEW_SHAPE_UPCOMING_LATER = 13,
+    CALENDAR_VIEW_SHAPE_LINE_UP_DUE = 14
 };
 
 enum {
@@ -134,6 +135,23 @@ extern const rows_table calendar_view_night_table;
 
 bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
                                  uint32_t *bytes);
+
+enum {
+    CALENDAR_VIEW_LINE_UP_DUE_MAX = 40,
+    CALENDAR_VIEW_LINE_UP_WAIT_S = 7 * 86400
+};
+
+typedef struct calendar_view_line_up_due_read {
+    const venue_calendar_calendar *calendar;
+    const venue_calendar_content *content;
+    calendar_view_scratch *scratch;
+    int64_t now_utc;
+} calendar_view_line_up_due_read;
+
+extern const rows_table calendar_view_line_up_due_table;
+
+bool calendar_view_line_up_due_collect(const calendar_view_line_up_due_read *read, unsigned char *place,
+                                       uint32_t capacity, uint32_t *bytes);
 
 enum { CALENDAR_VIEW_NAME_BYTES = VENUE_CALENDAR_TEXT + 3 };
 

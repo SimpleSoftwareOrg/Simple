@@ -39,3 +39,12 @@ uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape)
     }
     return rest;
 }
+
+uint32_t rows_data_after(const rows_data *data, uint32_t kept) {
+    rows_place place = {0};
+    uint64_t rows = 0;
+    if (data == NULL || data->table == NULL) return 0;
+    while (rows_data_next(data, &place)) rows++;
+    uint64_t rest = rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape);
+    return rest > UINT32_MAX - rows || rows + rest < kept ? 0 : (rows + rest - kept) & UINT32_MAX;
+}

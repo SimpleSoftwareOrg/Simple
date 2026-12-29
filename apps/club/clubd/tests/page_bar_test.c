@@ -15,7 +15,7 @@
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 
-enum { BAR_READS = 11, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
+enum { BAR_READS = 13, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
 
 typedef struct bar_read {
     const face_look *look;
@@ -26,6 +26,7 @@ typedef struct bar_read {
 static char bar_article[BAR_ARTICLE_BYTES];
 static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}", "Velvet Saturday"},
                                               {&club_look_calendar_night, "{\"night\":\"2027-01-17\"}", "Slow Music"},
+                                              {&club_look_calendar_line_up_due, "{}", ""},
                                               {&club_look_shifts_mine, "{}", ""},
                                               {&club_look_pos_list_categories, "{}", "Long drinks"},
                                               {&club_look_pos_list_products, "{\"category\":\"10\"}", "Paper Moon"},
@@ -34,7 +35,8 @@ static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}
                                               {&club_look_pos_waiting_groups, "{}", "Ciders"},
                                               {&club_look_recipes_get, "{\"product\":\"101\"}", "House gin"},
                                               {&club_look_knowhow_list, "{}", "Closing the bar"},
-                                              {&club_look_knowhow_get, bar_article, "Wipe the counter."}};
+                                              {&club_look_knowhow_get, bar_article, "Wipe the counter."},
+                                              {&club_look_posting_waiting_count, "{}", ""}};
 static uint32_t bar_asked;
 static uint32_t bar_missing;
 static const char *const *bar_declared;
@@ -127,7 +129,7 @@ static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
     const uint32_t menu = venue | UINT32_C(1) << CLUB_MONEY;
     for (size_t index = 0; index < sizeof live / sizeof live[0]; index++) CHECK_EQ_U64(test, clubd_plan_homes(live[index]), venue);
-    CHECK_EQ_U64(test, clubd_plan_homes("tonight"), venue | UINT32_C(1) << CLUB_HOUSE);
+    CHECK_EQ_U64(test, clubd_plan_homes("tonight"), venue | UINT32_C(1) << CLUB_HOUSE | UINT32_C(1) << CLUB_POSTING);
     CHECK_EQ_U64(test, clubd_plan_homes("night"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("bar"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("group"), menu);

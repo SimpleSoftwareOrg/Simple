@@ -120,15 +120,6 @@ static void rows_leave_links(pageblocks *look, const rows_table *table, uint64_t
     }
 }
 
-static uint32_t rows_not_kept(const rows_data *data, uint64_t wanted, uint32_t kept) {
-    rows_place place = {0};
-    uint64_t rows = 0;
-    if (wanted != UINT64_MAX) return 0;
-    while (rows_data_next(data, &place)) rows++;
-    uint64_t rest = rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape);
-    return rest > UINT32_MAX - rows ? 0 : (rows + rest - kept) & UINT32_MAX;
-}
-
 static bool pageblocks_rows_kept_run(pageblocks *look, uint32_t index, rows_text_kept *kept, uint64_t wanted) {
     const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
     uint32_t place = index % SCREENBLOCK_SOURCES;
@@ -158,7 +149,7 @@ bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data
     whole = rows_values_fit(look, &kept) && whole;
     slot->bytes = (kept.used & UINT32_MAX) + 1;
     slot->cut = (slot->cut || !whole) && many;
-    slot->rest = slot->cut ? rows_not_kept(data, wanted, kept.rows) : 0;
+    slot->rest = slot->cut && wanted == UINT64_MAX ? rows_data_after(data, kept.rows) : 0;
     slot->state = rows_state(&kept, whole);
     return slot->state != SCREENFRAME_FAILED;
 }
@@ -200,7 +191,7 @@ static void join_sources(const pageblocks *look, join_work *work) {
         if (read) read = rows_data_open(source, look->kept + slot->from, slot->bytes, drawn->sources[place].look->thing);
         work->joining.read[place] = read;
         work->joining.cut[place] = slot->cut;
-        work->failed = work->failed || !read;
+        work->failed = work->failed || !(read || slot->left_out);
         work->any = work->any || read;
         work->cut = work->cut || slot->cut;
     }

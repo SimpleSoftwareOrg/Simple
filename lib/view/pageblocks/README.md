@@ -123,6 +123,8 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
 - `only`: the one row whose `id` is `plan->thing`. Not found, but rows were left out: could not be read.
 - `join`: the answers are kept as they came, cut at whole rows, and joined after the last one. One missing: the rows of the others and "Some of this could
   not be read just now." No rows then: could not be read, never "nothing".
+- `extra` of a joined block: a source the page can do without. Whoever may not read it gets the block without it and without a word about it, it is not
+  asked, and the join finds `read` false. Without `extra` one denied source denies the block. One that fails is said as above. Never the first source.
 
 ## Links out of the club
 
@@ -171,6 +173,7 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | Test | What |
 |---|---|
 | `pageblocks_test` | steps, one question asked once, failed, empty and folded blocks, signs without a letter |
+| `pageblocks_extra_test` | a source left out in silence for whoever may not read it |
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |

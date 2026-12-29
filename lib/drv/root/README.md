@@ -144,6 +144,8 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   connection, stores the body blob and pushes one `hooks.received` entry to the bound system, and closes its
   listener at exit. It routes nothing further; a later application route consumes the entry. Its limits and answers
   are those of `lib/drv/hookserve/README.md`.
+- `root_config.key_store` and a `KEYSTORE_` line in the credentials file put the key store (`lib/drv/rootstore`) in the table, before the socket
+  driver, and give it to the HTTPS driver. A store that is named and cannot begin stops the start with exit 1.
 - `ROOT_DRIVER_KEYS` (10) is the owners' key page (`lib/drv/rootkeys`, `lib/drv/keyserve`). No binding names it and it is in no
   application's table: when the four `KEYS_*` lines are good and `root_config.key_page` is given, it gets a row before the
   socket's. `src/root_keydir.c` opens its directory (never makes it; refuses a link, another owner and any right for group or others, a `keys.book` that is a link or that

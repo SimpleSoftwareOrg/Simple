@@ -41,10 +41,13 @@ typedef struct month_blk_env {
     may_asking asking;
     may_person person;
     uint32_t block_count;
+    uint32_t due_calls;
     bool fail_coming;
     bool fail_past;
+    bool fail_due;
     bool use_sixty;
-    uint8_t reserved;
+    bool due_all_forty;
+    uint8_t reserved[3];
 } month_blk_env;
 
 static month_blk_env month_blk_one;
@@ -137,6 +140,17 @@ static void month_blk_emit_fake(rows *builder, const void *subject) {
     if (month_blk_more > 0) rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, month_blk_more);
 }
 
+static void month_blk_emit_fake_due(rows *builder, const void *subject) {
+    const month_blk_fake_spec *spec = subject;
+    char event_id[16];
+    for (uint32_t index = 0; index < spec->count; index++) {
+        (void)snprintf(event_id, sizeof event_id, "c%u", index + 1u);
+        rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE_UP_DUE);
+        rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(event_id));
+        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)(spec->start_day + (int32_t)index));
+    }
+}
+
 static bool month_blk_now_cb(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
     const month_blk_env *env = context;
     *moment = (pageblocks_moment){.store = 1, .now_ms = 1, .now_s = ask->now_utc, .person = env->person};
@@ -178,12 +192,17 @@ static pageblocks_state month_blk_read_sixty(const pageblocks_source *source, pa
     return whole ? PAGEBLOCKS_READ : PAGEBLOCKS_FAILED;
 }
 
-static pageblocks_state month_blk_read_cb(void *context, const pageblocks_ask *ask, const pageblocks_source *source,
-                                          pageblocks_answer *answer) {
-    month_blk_env *env = context;
-    bool is_past = json_obj_get(source->arguments, core_str_from_cstr("past")) != NULL;
-    if ((is_past && env->fail_past) || (!is_past && env->fail_coming)) return PAGEBLOCKS_FAILED;
-    if (env->use_sixty) return month_blk_read_sixty(source, answer);
+static pageblocks_state month_blk_read_due_forty(pageblocks_answer *answer) {
+    int32_t start = 0;
+    (void)eutime_day_from_text(core_str_from_cstr("2027-01-16"), &start);
+    month_blk_fake_spec spec = {.start_day = start, .count = MONTH_BLK_COMING, .past = false};
+    rows_reply reply = {.fill = month_blk_emit_fake_due, .subject = &spec};
+    bool whole = rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
+    return whole ? PAGEBLOCKS_READ : PAGEBLOCKS_FAILED;
+}
+
+static pageblocks_state month_blk_read_collect(month_blk_env *env, const pageblocks_ask *ask,
+                                               const pageblocks_source *source, pageblocks_answer *answer) {
     const may_person *person = month_blk_asker(env, ask->asking);
     face_day_from from = {.context = env, .state = month_blk_state_cb, .scratch = &month_blk_scratch};
     face_day_ask day = {.look = source->look, .arguments = source->arguments, .after = source->after,
@@ -195,6 +214,24 @@ static pageblocks_state month_blk_read_cb(void *context, const pageblocks_ask *a
     answer->before = read.before;
     answer->gone = read.gone;
     return whole ? PAGEBLOCKS_READ : PAGEBLOCKS_FAILED;
+}
+
+static pageblocks_state month_blk_read_due(month_blk_env *env, const pageblocks_ask *ask,
+                                           const pageblocks_source *source, pageblocks_answer *answer) {
+    env->due_calls += 1u;
+    if (env->fail_due) return PAGEBLOCKS_FAILED;
+    if (env->due_all_forty) return month_blk_read_due_forty(answer);
+    return month_blk_read_collect(env, ask, source, answer);
+}
+
+static pageblocks_state month_blk_read_cb(void *context, const pageblocks_ask *ask, const pageblocks_source *source,
+                                          pageblocks_answer *answer) {
+    month_blk_env *env = context;
+    if (source->look == &club_look_calendar_line_up_due) return month_blk_read_due(env, ask, source, answer);
+    bool is_past = json_obj_get(source->arguments, core_str_from_cstr("past")) != NULL;
+    if (is_past ? env->fail_past : env->fail_coming) return PAGEBLOCKS_FAILED;
+    if (env->use_sixty) return month_blk_read_sixty(source, answer);
+    return month_blk_read_collect(env, ask, source, answer);
 }
 
 static bool month_blk_leads_cb(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {
@@ -400,6 +437,51 @@ static void t_a_login_without_the_right_sees_no_month(ctest_t *test) {
     CHECK(test, strstr(month_blk_lines, "\"component\":\"Calendar\"") == NULL);
 }
 
+static void month_blk_check_no_due(ctest_t *test, uint8_t flags, uint8_t caller) {
+    month_blk_begin(390, flags, caller);
+    CHECK(test, month_blk_add_block(&month_blk_one, "month"));
+    CHECK(test, month_blk_run());
+    CHECK_EQ_U64(test, month_blk_one.due_calls, 0);
+    CHECK(test, strstr(month_blk_lines, "Line-up missing") == NULL);
+    CHECK(test, strstr(month_blk_lines, "need you") == NULL);
+    CHECK(test, strstr(month_blk_lines, "needs you") == NULL);
+}
+
+static void t_owner_sees_line_up_missing_staff_and_viewer_do_not(ctest_t *test) {
+    bool has_need = false;
+    month_blk_begin(390, MAY_IS_ACTIVE | MAY_IS_OWNER, CALL_CALLER_PERSON);
+    CHECK(test, month_blk_add_block(&month_blk_one, "month"));
+    CHECK(test, month_blk_run());
+    CHECK_EQ_U64(test, month_blk_one.due_calls, 1);
+    CHECK(test, strstr(month_blk_lines, "Line-up missing") != NULL);
+    CHECK(test, strstr(month_blk_lines, "\"juiTone\":\"warning\"") != NULL);
+    has_need = strstr(month_blk_lines, "need you") != NULL || strstr(month_blk_lines, "needs you") != NULL;
+    CHECK(test, has_need);
+    month_blk_check_no_due(test, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
+    month_blk_check_no_due(test, MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER);
+}
+
+static void t_failed_due_read_marks_nothing_and_says_some(ctest_t *test) {
+    month_blk_begin(390, MAY_IS_ACTIVE | MAY_IS_OWNER, CALL_CALLER_PERSON);
+    month_blk_one.fail_due = true;
+    CHECK(test, month_blk_add_block(&month_blk_one, "month"));
+    CHECK(test, month_blk_run());
+    CHECK_EQ_U64(test, month_blk_one.due_calls, 1);
+    CHECK(test, strstr(month_blk_lines, "Line-up missing") == NULL);
+    CHECK(test, strstr(month_blk_lines, "Some of this could not be read just now.") != NULL);
+}
+
+static void t_forty_missing_line_ups_fit_the_page(ctest_t *test) {
+    month_blk_fill_long_title();
+    month_blk_begin(390, MAY_IS_ACTIVE | MAY_IS_OWNER, CALL_CALLER_PERSON);
+    month_blk_one.use_sixty = true;
+    month_blk_one.due_all_forty = true;
+    CHECK(test, month_blk_add_block(&month_blk_one, "month"));
+    CHECK(test, month_blk_run());
+    CHECK(test, strstr(month_blk_lines, "40 need you") != NULL);
+    CHECK(test, strstr(month_blk_lines, "Line-up missing") != NULL);
+}
+
 CTEST_SUITE("face_month_blocks",
             {"nights_shows_one_month", t_nights_shows_one_month},
             {"a_draft_in_the_month_says_so", t_a_draft_in_the_month_says_so},
@@ -409,4 +491,7 @@ CTEST_SUITE("face_month_blocks",
             {"sixty_entries_fit_the_page", t_sixty_entries_fit_the_page},
             {"more_nights_than_the_reads_gave_are_said", t_more_nights_than_the_reads_gave_are_said},
             {"nothing_at_all", t_nothing_at_all},
-            {"a_login_without_the_right_sees_no_month", t_a_login_without_the_right_sees_no_month})
+            {"a_login_without_the_right_sees_no_month", t_a_login_without_the_right_sees_no_month},
+            {"owner_sees_line_up_missing_staff_and_viewer_do_not", t_owner_sees_line_up_missing_staff_and_viewer_do_not},
+            {"failed_due_read_marks_nothing_and_says_some", t_failed_due_read_marks_nothing_and_says_some},
+            {"forty_missing_line_ups_fit_the_page", t_forty_missing_line_ups_fit_the_page})
