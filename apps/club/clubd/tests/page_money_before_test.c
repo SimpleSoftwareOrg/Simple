@@ -120,18 +120,21 @@ static bool income_enter(uint32_t bar) {
     return keys_kit_call("caller01", "money", call);
 }
 
+static bool unseen_keep(char kept[UNSEEN_ADDRESSES][PAGE_KIT_REPLY_BYTES], const char *token) {
+    for (uint32_t index = 0; index < UNSEEN_ADDRESSES; index++) {
+        if (!unseen_page(kept[index], index, token)) return false;
+    }
+    return true;
+}
+
 static uint32_t unseen_changed(const char *token, bool (*more)(void), bool (*first)(void)) {
     static char without[UNSEEN_ADDRESSES][PAGE_KIT_REPLY_BYTES];
-    static char with[PAGE_KIT_REPLY_BYTES];
+    static char with[UNSEEN_ADDRESSES][PAGE_KIT_REPLY_BYTES];
     uint32_t changed = 0;
-    if (!night_stage("") || !first()) return UINT32_MAX;
+    if (!night_stage("") || !first() || !unseen_keep(without, token)) return UINT32_MAX;
+    if (!night_stage("") || !first() || !more() || !unseen_keep(with, token)) return UINT32_MAX;
     for (uint32_t index = 0; index < UNSEEN_ADDRESSES; index++) {
-        if (!unseen_page(without[index], index, token)) return UINT32_MAX;
-    }
-    if (!night_stage("") || !first() || !more()) return UINT32_MAX;
-    for (uint32_t index = 0; index < UNSEEN_ADDRESSES; index++) {
-        if (!unseen_page(with, index, token)) return UINT32_MAX;
-        if (strcmp(with, without[index]) != 0) changed |= 1u << index;
+        if (strcmp(with[index], without[index]) != 0) changed |= 1u << index;
     }
     return changed;
 }
