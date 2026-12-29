@@ -986,7 +986,6 @@
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_counts.c	money_ledger_shared_counts_between	{}
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_list.c	money_ledger_shared_lines	{}
 1	0	discarded-result	//systems/money/money/view_cash_write:bench	systems/money/money/view_cash_write/tests/view_cash_write_bench.c	cwb_stage_entry	{}
-1	0	discarded-result	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_sheet.c	words_long_day_text	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_item	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_name	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	ev_reserve	{}
@@ -4290,7 +4289,6 @@
 1	2	magic-literal	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_summary.c		{}
 1	100	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_after.c		{}
 1	2	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_glue.c		{}
-1	2	magic-literal	//systems/money/money/view_costs:view_costs	systems/money/money/view_costs/src/view_costs_lines.c		{}
 1	2	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_glue.c		{}
 8	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
 2	10	magic-literal	//systems/money/pos/changes:changes	systems/money/pos/changes/src/changes_text.c		{}

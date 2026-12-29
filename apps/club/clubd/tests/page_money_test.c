@@ -15,10 +15,10 @@ enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 46080,
 
 static const char MONEY_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
 static const char MONEY_NONE[] = "There is no such page for you.";
-static const char MONEY_WAY[] = "\"words\":\"What was sold\"";
-static const char MONEY_SUM[] = "980.00";
+static const char MONEY_WAY[] = "\"to_sold\":\"/night/2027-01-13/money\"";
+static const char MONEY_SUM[] = "\"bar_cents\":70000,\"door_cents\":28000,\"other_cents\":0,";
 static const char MONEY_ABOUT[] = "VAT included";
-static const char *const MONEY_ROW[] = {"\"words\":\"What was sold\"", "2027-01-13/money", "\"open\":\"", "\"words\":\"", "\"more\":[{\""};
+static const char *const MONEY_ROW[] = {"\"to_sold\":\"", "2027-01-13/money"};
 
 static bool money_entered(void) {
     if (!page_kit_start(MONEY_VIEWED) || !page_kit_club()) return false;
