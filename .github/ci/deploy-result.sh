@@ -71,6 +71,13 @@ tools/list 200 after about @N s
 health ok; clubd answered again @N s after the stop
 watching for @N s \(every @N s\): no restart, clean journal, tools/list unchanged, event file growing
 watch ok: the event file grew; pulls @W
+another version is in its watch: this one gets ready beside it
+takeover: @N in a row, no more: waiting for the end of the watch
+takeover: clubd\.prev does not open the file after this version \(code @N\): waiting for the end of the watch
+takeover: the watch of @S ends here, its last look was good; the way back stays @S
+takeover: not switched \(@R\); the version that runs gets its whole watch now
+taken over after @N s of the watch: a newer version comes
+unexpected error in a takeover \(exit @N\): rolling back
 WARNING: the (service|new binary in the rehearsal) needs more memory than is good for it; the figures are in the log on the server
 ROLLBACK: @R
 the previous binary cannot open the file the new one left: restored the copy taken at the stop \(new file kept in failed/@I\)

@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/assist/desk_setup/tests/desk_setup_bench.h"
@@ -237,6 +238,32 @@ static void t_desk_setup_audit_caller_sixteenth_allowed(ctest_t *test) {
     CHECK(test, desk_setup_audit_state_same());
 }
 
+static void desk_setup_audit_show_fill(void) {
+    desk_ask_state *ask = desk_setup_bench_ask_state();
+    desk_jobs_state *jobs = desk_setup_bench_jobs();
+    for (uint32_t slot = 0u; slot < DESK_ASK_CALLERS_CAP; slot++) {
+        ask->callers[slot] = (desk_ask_caller){.person = UINT32_MAX - slot, .enabled = 1u, .used = 1u};
+    }
+    for (uint32_t slot = 0u; slot < ASSIST_CHANNELS_MAX; slot++) {
+        ask->sites[slot] = (desk_ask_site){.site_id = UINT16_MAX, .flags = UINT8_MAX, .present = 1u};
+        jobs->playbooks[slot].present = 1u;
+        jobs->playbooks[slot].name_bytes = ASSIST_PLAYBOOK_NAME_MAX;
+        memset(jobs->playbooks[slot].playbook_name, 'p', ASSIST_PLAYBOOK_NAME_MAX);
+        memset(jobs->playbooks[slot].playbook_hash, 0xAB, ASSIST_HASH_BYTES);
+    }
+}
+
+static void t_desk_setup_audit_show_with_everything_set_is_whole(ctest_t *test) {
+    static const char last[] = "  ch=16 site=65535 flags=255 playbook=pppppppppppppppppppppppppppppppp hash=abababababababab\n";
+    const char *text = desk_setup_audit_show_caller_bench.reply_text;
+    CHECK(test, desk_setup_audit_open_seeded(&desk_setup_audit_show_caller_bench, "owner@venue-example.test", "owner@venue-example.test"));
+    desk_setup_audit_show_fill();
+    CHECK_EQ_I64(test, desk_setup_audit_ask_call(&desk_setup_audit_show_caller_bench, 3u, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, desk_setup_audit_show_caller_bench.reply_error, 0);
+    CHECK(test, strstr(text, "  caller=4294967280\n") != NULL);
+    CHECK(test, strlen(text) > sizeof last && strcmp(text + strlen(text) + 1u - sizeof last, last) == 0);
+}
+
 CTEST_SUITE("desk_setup_audit_show_caller",
             {"show_channel_wrong_type", t_desk_setup_audit_show_channel_wrong_type},
             {"show_channel_zero", t_desk_setup_audit_show_channel_zero},
@@ -257,4 +284,5 @@ CTEST_SUITE("desk_setup_audit_show_caller",
             {"caller_invalid_json", t_desk_setup_audit_caller_invalid_json},
             {"caller_sixteenth_allowed", t_desk_setup_audit_caller_sixteenth_allowed},
             {"caller_full_seventeenth", t_desk_setup_audit_caller_full_seventeenth},
-            {"show_missing_channel_shows_all", t_desk_setup_audit_show_missing_channel_shows_all})
+            {"show_missing_channel_shows_all", t_desk_setup_audit_show_missing_channel_shows_all},
+            {"show_with_everything_set_is_whole", t_desk_setup_audit_show_with_everything_set_is_whole})

@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum { POSTING_ALERT_STOP_ACTION_BYTES = 80, POSTING_ALERT_STOP_REASON_BYTES = 24 };
+
 enum {
     POSTING_ALERT_DRAFT_WAIT = 1,
     POSTING_ALERT_PUB_WAIT = 2,
