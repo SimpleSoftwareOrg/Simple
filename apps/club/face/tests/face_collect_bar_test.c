@@ -274,21 +274,25 @@ static void t_the_price_of_a_new_product_and_its_refusal_stay_hidden(ctest_t *te
     CHECK(test, bar_still_same());
 }
 
+static bool bar_group_refusal_leaves_no_trace(void) {
+    return face_bar_stage_group_refused() && bar_still_same();
+}
+
 static void t_a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, face_bar_stage_group_ask(INVENTED_MENU_CAT_LONG, POS_CATEGORY_FIELD_ORDER, ""));
     CHECK(test, bar_still_same());
-    CHECK(test, face_bar_stage_group_refused() && bar_still_same());
+    CHECK(test, bar_group_refusal_leaves_no_trace());
     CHECK(test, face_bar_stage_group_ask(INVENTED_MENU_CAT_LONG, POS_CATEGORY_FIELD_NAME, "Zebra"));
     CHECK(test, bar_keep_all(&bar_second, bar_colleague) && !bar_same());
-    CHECK(test, face_bar_stage_group_refused() && bar_still_same());
+    CHECK(test, bar_group_refusal_leaves_no_trace());
 }
 
 static void t_the_list_is_silent_about_a_group_with_nothing_on_sale(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, face_bar_stage_group_ask(POS_GROUP_LOCAL + BAR_IDLE_GROUP, POS_CATEGORY_FIELDS_ALL, "Aperitifs"));
     CHECK(test, bar_still_same());
-    CHECK(test, face_bar_stage_group_refused() && bar_still_same());
+    CHECK(test, bar_group_refusal_leaves_no_trace());
     CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_list_categories, .owner = true, .after = core_str_from_cstr("new-77")}, "{}"));
     CHECK(test, !bar_answer.gone);
 }

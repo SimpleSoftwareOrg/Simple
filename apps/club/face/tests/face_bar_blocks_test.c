@@ -155,13 +155,17 @@ static void t_only_an_owner_sees_what_waits_for_the_till(ctest_t *test) {
     CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"Gin tonic\""), 1);
 }
 
+static bool bar_changes_look_as_before(invented_words words) {
+    return face_day_kit_run(bar_kit("till_changes", "", words)) && bar_same_as_before();
+}
+
 static void t_staff_see_nothing_of_what_waits_for_the_till(ctest_t *test) {
     face_day_kit *kit = bar_kit("till_changes", "", INVENTED_SHORT);
     CHECK(test, kit != NULL && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
     CHECK(test, face_day_kit_run(kit));
     bar_keep();
-    CHECK(test, face_day_kit_run(bar_kit("till_changes", "", INVENTED_EMPTY)) && bar_same_as_before());
-    CHECK(test, face_day_kit_run(bar_kit("till_changes", "", INVENTED_SHORT)) && bar_same_as_before());
+    CHECK(test, bar_changes_look_as_before(INVENTED_EMPTY));
+    CHECK(test, bar_changes_look_as_before(INVENTED_SHORT));
     CHECK(test, !face_day_kit_says("12345") && !face_day_kit_says("Gin tonic") && !face_day_kit_says("Price blocked by till"));
 }
 
