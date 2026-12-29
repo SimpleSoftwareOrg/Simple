@@ -11,7 +11,8 @@
   "card": false,
   "icon": "warning",
   "settings": [],
-  "sources": [{"name": "unread", "read": "knowhow.list", "arguments": {"to_read": 1}, "also": ["id"]}],
+  "sources": [{"name": "unread", "read": "knowhow.list", "arguments": {"to_read": 1}, "also": ["id"],
+    "words": {"name": "What you must read", "area": "the know-how", "calm": [{"when": "viewer", "text": "This login is no person, so it has nothing to read."}, {"text": "You have read everything you must read."}], "one": "article", "many": "articles"}}],
   "weight": [15, 1920, 30],
   "document": [
     {"id": "root", "component": "Column", "children": ["headline", "card"], "juiShown": {"@call": "required", "args": {"value": {"@path": "/unread/rows"}}}},

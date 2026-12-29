@@ -141,7 +141,9 @@ screendoc_bound screendoc_call_bound(const screendoc *doc, const json_value_t *c
 screendoc_bound screendoc_inline_bound(const screendoc *doc, core_str_t expression, const json_value_t *row) {
     const compute_job job = {.work = doc->compute};
     job.work->count = 0;
-    compute_node *top = compute_add(&job, (compute_node){.name = core_str_from_cstr(""), .kind = COMPUTE_NODE_CALL});
-    if (top != NULL) top->function = compute_functions;
-    return sized_tree(&job, row, top != NULL && compute_expression(&job, expression, 0));
+    compute_node *top = compute_add(&job, 0, core_str_from_cstr(""));
+    if (top == NULL) return sized_tree(&job, row, false);
+    top->kind = COMPUTE_NODE_CALL;
+    top->function = compute_functions;
+    return sized_tree(&job, row, compute_expression(&job, expression, 0));
 }

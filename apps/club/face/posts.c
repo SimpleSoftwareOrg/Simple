@@ -3,15 +3,13 @@
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 #include "systems/posting/editorial/yes_sheet/yes_sheet.h"
 
-enum { POSTS_THING_BYTES = 32, POSTS_COUNT_COLUMNS = 3 };
+enum { POSTS_THING_BYTES = 32, POSTS_COUNT_COLUMNS = 2 };
 
 static const rows_field posts_waiting_count_columns[POSTS_COUNT_COLUMNS] = {
     {.name = "id", .shape = POSTING_WAITING_COUNT_SHAPE, .key = POSTING_WAITING_COUNT_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .fact = "The one row of this read"},
     {.name = "count", .shape = POSTING_WAITING_COUNT_SHAPE, .key = POSTING_WAITING_COUNT_KEY_COUNT, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Count", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = POSTING_WAITING_COUNT_SHAPE, .key = POSTING_WAITING_COUNT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
-     .label = "Waiting", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Count", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .fact = "Posts that wait for the yes of this person"},
 };
 
 const rows_table posting_waiting_count_table = {

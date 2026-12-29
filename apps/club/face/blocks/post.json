@@ -10,7 +10,8 @@
   "quiet": false,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "post", "read": "posting.one_post", "arguments": {"post": {"param": "thing"}}, "rows": 1, "also": ["id", "about/id", "warnings/id", "hints/id", "facts/id", "times/id", "pictures/id", "places/id", "notes/id", "unread/id", "state_bad/id", "state_asks/id", "state_calm/id"]}],
+  "sources": [{"name": "post", "read": "posting.one_post", "arguments": {"post": {"param": "thing"}}, "rows": 1, "also": ["id", "about/id", "warnings/id", "hints/id", "facts/id", "times/id", "pictures/id", "places/id", "notes/id", "unread/id", "state_bad/id", "state_asks/id", "state_calm/id"],
+    "words": {"name": "This post", "area": "the posts", "calm": [{"when": "closed", "text": "You may not read the posts yet. To read them, tell Claude: \"Give me the role of a reader in posting.\""}, {"text": "This post is not here."}]}}],
   "weight": [50, 5952, 65],
   "document": [
     {"id": "root", "component": "Column", "children": ["l", "p"]},

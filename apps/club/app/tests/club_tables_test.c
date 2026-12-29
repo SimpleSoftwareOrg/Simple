@@ -31,7 +31,7 @@
 #include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { LIST_ROOM_LEAST = 2000 };
+enum { LIST_BYTES_OF_ANY_PROGRAM = 131072, LIST_ROOM_LEAST = 2000 };
 
 static void same_table(ctest_t *test, const declare_table *list, const declare_table *initial) {
     CHECK(test, list->tools == initial->tools);
@@ -323,12 +323,13 @@ static void t_an_action_that_takes_away_is_marked_destructive(ctest_t *test) {
 }
 
 static void t_the_tool_list_keeps_room_for_the_next_tools(ctest_t *test) {
-    char problem[160] = "";
+    char problem[192] = "";
     uint32_t used = declare_tables_list_bytes(club_tables, CLUB_TABLES);
-    uint32_t left = used < ENDPOINTS_LIST_MAX ? ENDPOINTS_LIST_MAX - used : 0;
+    uint32_t left = used < LIST_BYTES_OF_ANY_PROGRAM ? LIST_BYTES_OF_ANY_PROGRAM - used : 0;
     if (left < LIST_ROOM_LEAST) {
-        (void)snprintf(problem, sizeof problem, "tool list nearly full: %u bytes left, keep %u; shorten the schemas and summaries, "
-                       "or the club stops at its start", (unsigned)left, (unsigned)LIST_ROOM_LEAST);
+        (void)snprintf(problem, sizeof problem, "tool list nearly full: %u bytes left, keep %u; shorten schemas and summaries, "
+                       "an older program takes no more than %u in all", (unsigned)left, (unsigned)LIST_ROOM_LEAST,
+                       (unsigned)LIST_BYTES_OF_ANY_PROGRAM);
         (void)fprintf(stderr, "club_tables: %s\n", problem);
     }
     CHECK_EQ_STR(test, problem, "");

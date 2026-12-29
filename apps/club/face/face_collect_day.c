@@ -76,27 +76,42 @@ static bool day_line_up_due(const face_day_from *from, const face_day_ask *ask, 
     return calendar_view_line_up_due_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+static bool day_mine_next(const json_value_t *next, view_shifts_mine_read *read) {
+    int64_t one = 0;
+    if (!day_number(next, 1, 1, &one)) return false;
+    read->only_next = true;
+    read->from_night = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + 1;
+    read->to_night = read->from_night + VIEW_SHIFTS_RANGE_NIGHTS - 1;
+    return true;
+}
+
+static bool day_mine_days(const json_value_t *days, bool tonight_drawn, view_shifts_mine_read *read) {
+    int64_t count = 0;
+    if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
+    uint8_t nights = count & UINT8_MAX;
+    read->from_night = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (tonight_drawn ? 1 : 0);
+    read->to_night = read->from_night + nights - 1;
+    read->earlier = tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;
+    return true;
+}
+
 static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read) {
     const json_value_t *night = day_given(ask, "night");
     const json_value_t *days = day_given(ask, "days");
-    int64_t count = 0;
-    uint8_t nights = 0;
-    if (night == NULL && days == NULL) return true;
-    if (night != NULL) {
-        if (days != NULL || !day_night(night, &read->from_night)) return false;
-        read->to_night = read->from_night;
-        return true;
-    }
-    if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
-    nights = count & UINT8_MAX;
-    read->from_night = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (ask->tonight_drawn ? 1 : 0);
-    read->to_night = read->from_night + nights - 1;
-    read->earlier = ask->tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;
+    const json_value_t *next = day_given(ask, "next");
+    uint32_t given = (night != NULL ? 1u : 0u) + (days != NULL ? 1u : 0u) + (next != NULL ? 1u : 0u);
+    if (given == 0) return true;
+    if (given > 1) return false;
+    if (next != NULL) return day_mine_next(next, read);
+    if (days != NULL) return day_mine_days(days, ask->tonight_drawn, read);
+    if (!day_night(night, &read->from_night)) return false;
+    read->to_night = read->from_night;
     return true;
 }
 
 static bool day_mine(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     if (ask->viewer) return true;
+    rows_start start = {.after = ask->after};
     view_shifts_mine_read read = {.roster = from->state(from->context, "staff.roster", sizeof(shifts_roster)),
                                   .calendar = day_calendar(from),
                                   .people = from->state(from->context, "venue.people", sizeof(venue_people_people)),
@@ -105,8 +120,12 @@ static bool day_mine(const face_day_from *from, const face_day_ask *ask, face_da
                                   .person = ask->person,
                                   .rows = ask->rows,
                                   .names_lost = true,
-                                  .overlaps = &from->scratch->overlaps};
-    return day_mine_nights(ask, &read) && view_shifts_mine_collect(&read, answer->place, answer->capacity, &answer->bytes);
+                                  .overlaps = &from->scratch->overlaps,
+                                  .start = &start};
+    if (!day_mine_nights(ask, &read) || !view_shifts_mine_collect(&read, answer->place, answer->capacity, &answer->bytes)) return false;
+    answer->gone = ask->after.len > 0 && !start.found;
+    answer->before = start.before;
+    return true;
 }
 
 bool face_day_works_tonight(const face_day_from *from, const face_day_ask *ask) {

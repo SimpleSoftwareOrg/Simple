@@ -235,8 +235,8 @@ static bool flow_round(uint32_t round, uint32_t phones) {
 static void t_eight_phones_beside_a_hundred_calls_get_their_own_answers(ctest_t *test) {
     CHECK(test, flow_ready(""));
     for (uint32_t round = 0; round < FLOW_CALLS; round++) CHECK(test, flow_round(round, FLOW_PHONES));
-    CHECK(test, strstr(flow_kept[2], "\"position\":\"Bar\"") != NULL && strstr(flow_kept[3], "\"position\":\"Bar\"") == NULL);
-    CHECK(test, strstr(flow_kept[3], "\"position\":\"Door\"") != NULL);
+    CHECK(test, strstr(flow_kept[2], "\"position_name\":\"Bar\"") != NULL && strstr(flow_kept[3], "\"position_name\":\"Bar\"") == NULL);
+    CHECK(test, strstr(flow_kept[3], "\"position_name\":\"Door\"") != NULL);
     CHECK(test, strstr(flow_kept[7], "keys.example.org") != NULL && strstr(flow_kept[4], "keys.example.org") == NULL);
     CHECK_EQ_U64(test, page_kit_open(), 0);
 }

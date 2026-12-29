@@ -330,8 +330,9 @@ static bool all_open(const char *name) {
 static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id id text to id text to; "
-     "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
+     "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
+     "next_shift: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at to_night; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state tone to id text id text id text "
      "id text day time to miss; earlier_nights: id to day_short title_short end_words; "},
@@ -340,8 +341,8 @@ static const all_page all_drawn[] = {
      "heading text heading text heading name price_words text id; "
      "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id id title day_words time_words position to text id id id title day_words "
-     "time_words position to id day_words time_words position text text; "},
+     "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
      "till_changes: id to_group name kind state till_words new_name old_name in_till: id to_product name kind state till_words in_till new_name "
      "old_name group_asked new_group new_group_number old_group old_group_number old_groups_count new_price_cents old_price_cents new_sale; "

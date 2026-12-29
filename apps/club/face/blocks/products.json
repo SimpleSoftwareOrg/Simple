@@ -11,8 +11,10 @@
   "card": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "group", "read": "pos.list_categories", "arguments": {"group": {"param": "thing"}}, "rows": 1},
-    {"name": "drinks", "read": "pos.list_products", "arguments": {"category": {"param": "thing"}}, "also": ["id"]}],
+  "sources": [{"name": "group", "read": "pos.list_categories", "arguments": {"group": {"param": "thing"}}, "rows": 1,
+    "words": {"name": "This group", "area": "the menu", "calm": "This group is not on the menu."}},
+    {"name": "drinks", "read": "pos.list_products", "arguments": {"category": {"param": "thing"}}, "also": ["id"],
+      "words": {"name": "What is on sale", "area": "the menu", "calm": "Nothing of this group is on sale now.", "one": "product", "many": "products"}}],
   "weight": [15, 2176, 25],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "group", "calm", "drinks"]},

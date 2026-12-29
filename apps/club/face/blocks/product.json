@@ -10,8 +10,10 @@
   "quiet": false,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "drink", "read": "pos.product", "arguments": {"product": {"param": "thing"}}, "rows": 1},
-    {"name": "recipe", "read": "recipes.get", "arguments": {"product": {"param": "thing"}}, "rows": 1, "also": ["id", "parts/id", "plain/id"]}],
+  "sources": [{"name": "drink", "read": "pos.product", "arguments": {"product": {"param": "thing"}}, "rows": 1,
+    "words": {"name": "This product", "area": "the menu", "calm": "This product is not on the menu."}},
+    {"name": "recipe", "read": "recipes.get", "arguments": {"product": {"param": "thing"}}, "rows": 1, "also": ["id", "parts/id", "plain/id"],
+      "words": {"name": "Its recipe", "area": "the recipes", "calm": "No recipe is known for it."}}],
   "weight": [30, 3968, 40],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "drink", "bare", "recipe"]},

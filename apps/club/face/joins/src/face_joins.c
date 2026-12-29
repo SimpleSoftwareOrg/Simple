@@ -30,11 +30,6 @@ void face_join_night_plan(rows *builder, const void *subject) {
     night_fill(builder, &ask);
 }
 
-void face_join_my_shifts(rows *builder, const void *subject) {
-    const screenblock_joining *joining = subject;
-    mine_fill(builder, &joining->sources[0]);
-}
-
 void face_join_month(rows *builder, const void *subject) {
     const screenblock_joining *joining = subject;
     month_ask ask = {.coming = &joining->sources[JOIN_COMING], .past = &joining->sources[JOIN_PAST],
@@ -50,12 +45,6 @@ void face_join_waits(rows *builder, const void *subject) {
     const screenblock_joining *joining = subject;
     waits_ask ask = {.articles = &joining->sources[0], .posts = &joining->sources[1],
                      .articles_read = joining->read[0], .articles_cut = joining->cut[0],
-                     .posts_read = joining->read[1], .posts_cut = joining->cut[1]};
+                     .posts_read = joining->read[1]};
     waits_fill(builder, &ask);
-}
-
-void face_join_next_shift(rows *builder, const void *subject) {
-    const screenblock_joining *joining = subject;
-    if (!joining->read[0]) return;
-    mine_next_fill(builder, &joining->sources[0], joining->now_utc);
 }

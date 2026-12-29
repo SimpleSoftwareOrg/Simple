@@ -10,7 +10,8 @@
   "quiet": false,
   "icon": "help",
   "settings": [],
-  "sources": [{"name": "article", "read": "knowhow.get", "arguments": {"article": {"param": "thing"}}, "rows": 1, "also": ["id", "links/id"]}],
+  "sources": [{"name": "article", "read": "knowhow.get", "arguments": {"article": {"param": "thing"}}, "rows": 1, "also": ["id", "links/id"],
+    "words": {"name": "This article", "area": "the know-how", "calm": "There is no such page for you."}}],
   "weight": [40, 6528, 40],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "article"]},

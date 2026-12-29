@@ -12,7 +12,8 @@
   "aside": true,
   "icon": "info",
   "settings": [],
-  "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"]}],
+  "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"],
+    "words": {"name": "The menu", "area": "the menu", "calm": "The menu has no groups yet.", "one": "group", "many": "groups"}}],
   "weight": [10, 1408, 20],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "groups"]},
