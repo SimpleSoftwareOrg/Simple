@@ -196,10 +196,10 @@ typedef struct procd {
     _Alignas(16) unsigned char output[PROCD_RUNS_MAX][PROCD_STREAMS][PROCD_CHUNK_BYTES];
 } procd;
 
-bool procd_init(procd *driver, const procd_config *config);
-drv procd_driver(procd *driver);
-uint32_t procd_active(const procd *driver);
-procd_counts procd_get_counts(const procd *driver);
-const procd_run *procd_run_of(const procd *driver, uint64_t run_id);
+__attribute__((warn_unused_result)) bool procd_init(procd *driver, const procd_config *config);
+__attribute__((warn_unused_result)) drv procd_driver(procd *driver);
+__attribute__((warn_unused_result)) uint32_t procd_active(const procd *driver);
+__attribute__((warn_unused_result)) procd_counts procd_get_counts(const procd *driver);
+__attribute__((warn_unused_result)) const procd_run *procd_run_of(const procd *driver, uint64_t run_id);
 
 #endif

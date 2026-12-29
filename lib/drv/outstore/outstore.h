@@ -123,15 +123,16 @@ typedef struct outstore {
     uint32_t queues[OUTBOOK_QUEUES][OUTBOOK_ROWS];
 } outstore;
 
-bool outstore_init(outstore *store, const outstore_config *config);
-outstore_rc outstore_put(outstore *store, core_str_t bytes, const outstore_owner *owner, outindex_digest *digest);
-outstore_rc outstore_put_file(outstore *store, const outstore_source *source, const outstore_owner *owner, outindex_digest *digest);
-outstore_rc outstore_use(outstore *store, const outindex_digest *digest, const outstore_owner *owner);
-outstore_rc outstore_note(outstore *store, const outindex_result *results, size_t count);
-outstore_rc outstore_open(outstore *store, const outindex_digest *digest, int32_t *descriptor);
-outstore_rc outstore_pin(outstore *store, const outindex_digest *digests, size_t count);
-outstore_rc outstore_unpin(outstore *store, const outindex_digest *digests, size_t count);
-outstore_rc outstore_settle(outstore *store, const outstore_round *round, outstore_report *report);
-int64_t outstore_open_real(void *context, outbook_place place, const char *name);
+__attribute__((warn_unused_result)) bool outstore_init(outstore *store, const outstore_config *config);
+__attribute__((warn_unused_result)) outstore_rc outstore_put(outstore *store, core_str_t bytes, const outstore_owner *owner, outindex_digest *digest);
+__attribute__((warn_unused_result)) outstore_rc outstore_put_file(outstore *store, const outstore_source *source, const outstore_owner *owner,
+                                                                  outindex_digest *digest);
+__attribute__((warn_unused_result)) outstore_rc outstore_use(outstore *store, const outindex_digest *digest, const outstore_owner *owner);
+__attribute__((warn_unused_result)) outstore_rc outstore_note(outstore *store, const outindex_result *results, size_t count);
+__attribute__((warn_unused_result)) outstore_rc outstore_open(outstore *store, const outindex_digest *digest, int32_t *descriptor);
+__attribute__((warn_unused_result)) outstore_rc outstore_pin(outstore *store, const outindex_digest *digests, size_t count);
+__attribute__((warn_unused_result)) outstore_rc outstore_unpin(outstore *store, const outindex_digest *digests, size_t count);
+__attribute__((warn_unused_result)) outstore_rc outstore_settle(outstore *store, const outstore_round *round, outstore_report *report);
+__attribute__((warn_unused_result)) int64_t outstore_open_real(void *context, outbook_place place, const char *name);
 
 #endif

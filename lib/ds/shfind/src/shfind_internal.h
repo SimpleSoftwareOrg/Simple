@@ -66,20 +66,20 @@ typedef struct shfind_sign {
     core_str_t text;
 } shfind_sign;
 
-bool shfind_is(core_str_t text, const char *word);
-bool shfind_one_of(char byte, const char *signs);
-core_str_t shfind_behind(core_str_t text, size_t bytes);
-core_str_t shfind_part(core_str_t text, size_t begin, size_t end);
-uint8_t shfind_byte(core_str_t text, size_t index);
-bool shfind_is_rest(core_str_t text, size_t index);
-bool shfind_is_letter(uint8_t byte);
-bool shfind_is_digit(uint8_t byte);
-bool shfind_number(core_str_t text, uint64_t *number);
-bool shfind_is_ascii(core_str_t text);
-size_t shfind_sign_length(core_str_t text, size_t place);
-bool shfind_is_sound(core_str_t text);
+__attribute__((warn_unused_result)) bool shfind_is(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool shfind_one_of(char byte, const char *signs);
+__attribute__((warn_unused_result)) core_str_t shfind_behind(core_str_t text, size_t bytes);
+__attribute__((warn_unused_result)) core_str_t shfind_part(core_str_t text, size_t begin, size_t end);
+__attribute__((warn_unused_result)) uint8_t shfind_byte(core_str_t text, size_t index);
+__attribute__((warn_unused_result)) bool shfind_is_rest(core_str_t text, size_t index);
+__attribute__((warn_unused_result)) bool shfind_is_letter(uint8_t byte);
+__attribute__((warn_unused_result)) bool shfind_is_digit(uint8_t byte);
+__attribute__((warn_unused_result)) bool shfind_number(core_str_t text, uint64_t *number);
+__attribute__((warn_unused_result)) bool shfind_is_ascii(core_str_t text);
+__attribute__((warn_unused_result)) size_t shfind_sign_length(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) bool shfind_is_sound(core_str_t text);
 
-bool shfind_has(const shfind_run *run, uint32_t flags);
+__attribute__((warn_unused_result)) bool shfind_has(const shfind_run *run, uint32_t flags);
 void shfind_spend(shfind_run *run, size_t bytes);
 void shfind_put(shfind_run *run, core_str_t text);
 void shfind_put_word(shfind_run *run, const char *text);
@@ -87,31 +87,31 @@ void shfind_put_number(shfind_run *run, uint64_t number);
 void shfind_complain(shfind_run *run, shfind_found found);
 void shfind_help_step(shfind_run *run);
 
-shfind_token shfind_read(const shfind_run *run, shfind_reader *reader);
-bool shfind_read_options(shfind_run *run);
+__attribute__((warn_unused_result)) shfind_token shfind_read(const shfind_run *run, shfind_reader *reader);
+__attribute__((warn_unused_result)) bool shfind_read_options(shfind_run *run);
 
-shfind_sign shfind_next_sign(core_str_t text, bool extended, size_t *place);
-bool shfind_syntax_ok(core_str_t text, bool extended, bool ripgrep);
+__attribute__((warn_unused_result)) shfind_sign shfind_next_sign(core_str_t text, bool extended, size_t *place);
+__attribute__((warn_unused_result)) bool shfind_syntax_ok(core_str_t text, bool extended, bool ripgrep);
 void shfind_make_keys(shfind_run *run);
-bool shfind_make_pattern(shfind_run *run);
+__attribute__((warn_unused_result)) bool shfind_make_pattern(shfind_run *run);
 void shfind_choose_probes(shfind_key *key);
-bool shfind_scan(const shfind_key *key, bool fold, core_str_t text, size_t *place);
-bool shfind_is_clear(const shfind_run *run, core_str_t line);
-uint64_t shfind_count_lines(core_str_t text);
+__attribute__((warn_unused_result)) bool shfind_scan(const shfind_key *key, bool fold, core_str_t text, size_t *place);
+__attribute__((warn_unused_result)) bool shfind_is_clear(const shfind_run *run, core_str_t line);
+__attribute__((warn_unused_result)) uint64_t shfind_count_lines(core_str_t text);
 
-bool shfind_glob_ok(const shfind_run *run, core_str_t glob);
-bool shfind_glob_match(core_str_t glob, core_str_t text);
-bool shfind_glob_match_path(core_str_t glob, core_str_t path);
-core_str_t shfind_base(core_str_t path);
-bool shfind_type_of(core_str_t name, uint32_t *type);
-bool shfind_wanted_named(const shfind_run *run, core_str_t name, bool folder);
-bool shfind_wanted_below(const shfind_run *run, core_str_t name, bool folder);
+__attribute__((warn_unused_result)) bool shfind_glob_ok(const shfind_run *run, core_str_t glob);
+__attribute__((warn_unused_result)) bool shfind_glob_match(core_str_t glob, core_str_t text);
+__attribute__((warn_unused_result)) bool shfind_glob_match_path(core_str_t glob, core_str_t path);
+__attribute__((warn_unused_result)) core_str_t shfind_base(core_str_t path);
+__attribute__((warn_unused_result)) bool shfind_type_of(core_str_t name, uint32_t *type);
+__attribute__((warn_unused_result)) bool shfind_wanted_named(const shfind_run *run, core_str_t name, bool folder);
+__attribute__((warn_unused_result)) bool shfind_wanted_below(const shfind_run *run, core_str_t name, bool folder);
 
-core_str_t shfind_path(const shfind_spot *spot);
-bool shfind_climb(shfind_spot *spot);
-bool shfind_add(shfind_spot *spot, core_str_t part);
-bool shfind_is_folder(const treerows_row *row);
-shfind_found shfind_resolve(const shfind_run *run, core_str_t word, shfind_spot *spot);
+__attribute__((warn_unused_result)) core_str_t shfind_path(const shfind_spot *spot);
+__attribute__((warn_unused_result)) bool shfind_climb(shfind_spot *spot);
+__attribute__((warn_unused_result)) bool shfind_add(shfind_spot *spot, core_str_t part);
+__attribute__((warn_unused_result)) bool shfind_is_folder(const treerows_row *row);
+__attribute__((warn_unused_result)) shfind_found shfind_resolve(const shfind_run *run, core_str_t word, shfind_spot *spot);
 
 void shfind_operand_step(shfind_run *run);
 void shfind_walk_step(shfind_run *run);
@@ -127,6 +127,6 @@ void shfind_behind_step(shfind_run *run);
 void shfind_lead_step(shfind_run *run);
 void shfind_show_step(shfind_run *run);
 void shfind_parts_step(shfind_run *run);
-bool shfind_shows_names(const shfind_run *run);
+__attribute__((warn_unused_result)) bool shfind_shows_names(const shfind_run *run);
 
 #endif
