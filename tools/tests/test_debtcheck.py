@@ -423,8 +423,14 @@ class ListsOnlyShrink(unittest.TestCase):
         write(self.root, "lib/scratch/scratch.c", SOURCE + "\n")
         code, output = self.check(newer="1\t0\tmissing\t//lib/scratch:scratch\tlib/scratch/scratch.h\tscratch_total\t{}\n")
         self.assertEqual(code, 0, output)
-        self.assertNotIn("credited\t", output)
         self.assertIn("2 finding(s) beyond the baseline credited as old debt, 0 remaining", output)
+
+    def test_the_length_and_the_names_of_a_generated_file_are_left_out(self):
+        finding = "file-length\t//lib/scratch:scratch\t{0}/scratch_text.c:501\t\t{{}} value=900\n"
+        write(self.root, "lib/scratch/scratch.c", SOURCE + "\n")
+        for folder, code in (("buck-out/v2/gen/simple/gen/lib/scratch", 0), ("lib/scratch", 1)):
+            self.report(finding.format(folder) + count("file-length", 1) + "\n", 1)
+            self.assertEqual(self.check()[0], code)
 
 
 def twin_source(*names):

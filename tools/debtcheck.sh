@@ -21,8 +21,8 @@
 # files and none of the BUCK files of their packages changed against the base: the duplicate was there, whole, at the base,
 # and the full baseline run missed it because its judge batches did not put those targets together. indirect-cycle-possible
 # is never credited.
-# Credited findings are printed with the baseline target or locations that cover them, those of a list other than baseline.tsv only
-# counted: such a list holds a finding of a header once, and every target that includes the header has it again. The exit is 1 only when a finding remains
+# Credited findings are printed with the baseline target or locations that cover them. A list can hold a
+# finding of a header once: every target that includes the header has it again, and it is credited there. The exit is 1 only when a finding remains
 # beyond the baseline. The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge
 # before gate 9e1c3601 did not see these files.
 set -uo pipefail
@@ -78,7 +78,7 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v alone="${DEBTCHECK_BASELINE:+1}" -v baseline="$1" -v changed_list="$2" -v base="$3" '
+    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" '
         BEGIN {
             OFS = "\t"
             while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
@@ -89,7 +89,7 @@ credit() {
                 whole = part[3] OFS part[5] OFS part[6] OFS part[7]
                 held[whole OFS part[4]] = part[1]
                 if (!(whole in most_count) || part[1] + 0 > most_count[whole]) {
-                    most_count[whole] = part[1] + 0; owner[whole] = part[4]; from[whole] = part[8]
+                    most_count[whole] = part[1] + 0; owner[whole] = part[4]
                 }
                 if (!(whole in most_value) || part[2] + 0 > most_value[whole]) most_value[whole] = part[2] + 0
             }
@@ -131,7 +131,7 @@ credit() {
             return 1
         }
         $1 == "count" || NF < 5 { next }
-        $3 ~ /^buck-out\// && $1 ~ /^(file-length|reserved-identifier|identifier-collision)$/ { generated++; next }
+        $3 ~ /^buck-out\// && $1 ~ /^(file-length|reserved-identifier|identifier-collision)$/ { print "credited", $0, "a generated file"; generated++; next }
         {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
@@ -151,7 +151,7 @@ credit() {
                 fixed = rule[at] == "indirect-cycle-possible"
                 count = held[known OFS target[at]] + printed[known OFS target[at]]
                 old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
-                if (old) { credited++; if (from[known] == "baseline.tsv" || alone) print "credited", line[at], "old debt of " owner[known]; }
+                if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
                 else remaining++
             }
             if (generated) printf "debtcheck: %d finding(s) of the length and the names of generated files left out\n", generated
@@ -260,10 +260,10 @@ lists=("$root"/tools/debt/*.tsv)
 [ -z "${DEBTCHECK_BASELINE:-}" ] || lists=("$DEBTCHECK_BASELINE")
 [ -f "${lists[0]}" ] || stop "no baseline at ${lists[0]}"
 baseline="$work/baseline.tsv"
-# One list for the tool, which wants a key once: the higher numbers count. The eighth column is the name of the list, only credit reads it.
-awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 } !(key in count) { from[key] = FILENAME; sub(/.*\//, "", from[key]) }
+# One list for the tool, which wants a key once: the higher numbers count.
+awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7; count[key] += 0 }
     { if ($1 + 0 > count[key] + 0) count[key] = $1; if ($2 + 0 > value[key] + 0) value[key] = $2 }
-    END { for (key in count) print count[key] FS value[key] + 0 FS key FS from[key] }' "${lists[@]}" > "$baseline" || stop "the lists cannot be read"
+    END { for (key in count) print count[key] FS value[key] + 0 FS key }' "${lists[@]}" > "$baseline" || stop "the lists cannot be read"
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
