@@ -331,8 +331,7 @@ static void posting_content_names_a_list_after_the_yes_is_not_agreed_and_still_h
     fact.end_utc += 3600;
     posting_content_week_tell(&posting_content_names_state, &fact);
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 0);
-    CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED,
-                 POSTING_ROUTE_WEEK_CHANGED);
+    CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED, POSTING_ROUTE_WEEK_CHANGED);
     CHECK(test, posting_content_kit_approve(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID));
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 1);
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks, 0);

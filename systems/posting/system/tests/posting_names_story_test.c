@@ -147,7 +147,8 @@ static void posting_names_story_the_33rd_post_with_a_list_is_refused_and_without
     CHECK(test, !posting_names_kit_compose_numbered(test, POSTING_NAMES_STORY_WATCHED, POSTING_NAMES_WEEK,
                                                     posting_names_kit_events()));
     CHECK(test, approval_kit_says("Refused: 32 other hand-written posts are watched already"));
-    CHECK(test, approval_kit_says("Nothing was stored. Withdraw one that is no longer needed, or try again when one of them has gone out and its week is over."));
+    CHECK(test, approval_kit_says("Nothing was stored. Withdraw one that is no longer needed, or try again"
+                                  " when one of them has gone out and its week is over."));
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_DRAFTED), drafted_before);
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_NAMES_SET), 0);
     CHECK(test, posting_names_kit_compose_numbered(test, POSTING_NAMES_STORY_WATCHED, POSTING_NAMES_WEEK, ""));

@@ -67,29 +67,32 @@ static void take_core(posting_content_event *dest, const calendar_event_set *eve
     dest->has_core = 1;
 }
 
-void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar_event_set *event) {
-    posting_content_state *state = raw;
-    const posting_event_fact fact = pc_told(head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc, .kind = POSTING_EVENT_CORE});
-    const post_week_seen after = post_week_told(event->start_utc, event->end_utc, event->status);
-    posting_content_event *dest;
+static bool core_valid(const calendar_event_set *event) {
+    return !pc_all_zero(event->event_id, CALENDAR_ID_BYTES) && event->end_utc > event->start_utc && pc_all_zero(event->reserved, sizeof event->reserved);
+}
+
+static void seat_core(posting_content_state *state, posting_event_fact fact, const calendar_event_set *event) {
+    posting_content_event *dest = pc_seat_event(state, fact);
     post_week_change change;
-    post_week_night night;
-    if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->end_utc <= event->start_utc ||
-        !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        pc_bump_unapplied(state);
-        return;
-    }
-    night = pc_night(state, head, event->event_id);
-    if (!posting_event_times_take(&state->times, &fact)) return;
-    post_week_note_night(&night, &after);
-    post_nights_note_end(&state->names, &state->times, event->event_id);
-    dest = pc_seat_event(state, fact);
     if (dest == NULL) return;
     change = pc_week_before(state, dest);
     take_core(dest, event);
     post_week_changed(&change, dest);
-    pc_note_changes(state, head->time_us);
+    pc_note_changes(state, fact.time_us);
     pc_keep_hashes_of_event(state, event->event_id);
+}
+
+void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar_event_set *event) {
+    posting_content_state *state = raw;
+    const posting_event_fact fact = pc_told(head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc, .kind = POSTING_EVENT_CORE});
+    const post_week_seen after = post_week_told(event->start_utc, event->end_utc, event->status);
+    post_week_night night;
+    if (!core_valid(event)) { pc_bump_unapplied(state); return; }
+    night = pc_night(state, head, event->event_id);
+    if (!posting_event_times_take(&state->times, &fact)) return;
+    post_week_note_night(&night, &after);
+    post_nights_note_end(&state->names, &state->times, event->event_id);
+    seat_core(state, fact, event);
 }
 
 static bool pc_short_text_valid(const calendar_put_name *event, ev_bytes tail) {

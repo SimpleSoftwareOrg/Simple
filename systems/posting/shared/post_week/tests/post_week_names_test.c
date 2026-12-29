@@ -370,7 +370,8 @@ static void post_week_names_a_list_given_up_is_asked_for_after_a_change_of_the_p
     CHECK_EQ_U64(test, post_week_names_lost_after(over, POST_WEEK_NAMES_PAST, POST_WEEK_NAMES_PAST, POST_WEEK_NAMES_SHOWN), over);
     CHECK_EQ_U64(test, post_week_names_lost_after(over, POST_WEEK_NAMES_AHEAD, POST_WEEK_NAMES_AHEAD, POST_WEEK_NAMES_GONE), over);
     CHECK(test, !post_week_names_is_marked());
-    CHECK_EQ_U64(test, post_week_names_lost_after(POSTING_BOOK_NAMES_KEPT, POST_WEEK_NAMES_PAST, POST_WEEK_NAMES_AHEAD, POST_WEEK_NAMES_SHOWN), POSTING_BOOK_NAMES_KEPT);
+    CHECK_EQ_U64(test, post_week_names_lost_after(POSTING_BOOK_NAMES_KEPT, POST_WEEK_NAMES_PAST, POST_WEEK_NAMES_AHEAD, POST_WEEK_NAMES_SHOWN),
+                 POSTING_BOOK_NAMES_KEPT);
     CHECK(test, !post_week_names_is_marked());
 }
 

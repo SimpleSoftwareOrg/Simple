@@ -20,10 +20,7 @@ void posting_content_book_on_names(void *raw, const ev_head *head, const editori
     uint8_t given_up[EDITORIAL_ID_BYTES];
     const bool is_taken = post_nights_takes_from(&state->names, &fact, given_up);
     const bool is_over = is_taken && post_nights_is_over(post_nights_find(&state->names, given_up), fact.now_utc);
-    if (!post_nights_take(&state->names, &state->times, &fact)) {
-        pc_bump_unapplied(state);
-        return;
-    }
+    if (!post_nights_take(&state->names, &state->times, &fact)) { pc_bump_unapplied(state); return; }
     pc_note_names(state, event->post_id, POSTING_BOOK_NAMES_KEPT);
     pc_note_use(state, event->post_id);
     if (is_taken) pc_note_names(state, given_up, is_over ? POSTING_BOOK_NAMES_OVER : POSTING_BOOK_NAMES_UNKNOWN);

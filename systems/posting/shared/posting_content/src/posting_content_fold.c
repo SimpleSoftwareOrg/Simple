@@ -251,6 +251,11 @@ static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
     return sum == tail.len && pc_all_zero(event->reserved, sizeof event->reserved);
 }
 
+static void note_live(posting_content_state *state, const posting_content_pub *pub) {
+    posting_book_note_live(state->posts, pub);
+    pc_note_use(state, pub->post_id);
+}
+
 void posting_content_book_on_plive(void *raw, const ev_head *head, const editorial_pub_live *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
@@ -264,8 +269,7 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     posting_book_note_arrived(pub);
     posting_book_note_late_change(state->pubs, pub);
     if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
-    posting_book_note_live(state->posts, pub);
-    pc_note_use(state, pub->post_id);
+    note_live(state, pub);
     pub->is_final = 1;
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
     pc_note_held(state, pub->post_id);
