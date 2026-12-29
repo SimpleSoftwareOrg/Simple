@@ -293,7 +293,7 @@ static void view_shifts_data_notes(rows *builder, const char *state) {
     if (state[0] == 'g') view_shifts_data_note(builder, "This event is no longer in the calendar. Ask who plans the shifts.");
 }
 
-static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item,
+__attribute__((noinline)) static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item,
                                      const view_shifts_overlaps *overlaps) {
     char uuid[WORDS_UUID_BYTES];
     const char *state = view_shifts_state_word(&item->event);

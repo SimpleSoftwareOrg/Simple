@@ -231,7 +231,7 @@ static void knowhow_ask_gpiece_walk_60k(ctest_t *test) {
     uint32_t cursor = 0;
     uint32_t pages = 0;
     uint32_t expected_total = 0;
-    knowhow_pieces walk;
+    static knowhow_pieces walk;
     knowhow_piece item;
     CHECK(test, bench_reset());
     article = bench_create("{\"title\":\"SixtyK\"}");
@@ -391,7 +391,7 @@ static bool knowhow_ask_gpiece_read_next(ctest_t *test, const rows_data *data, u
     return true;
 }
 
-static bool knowhow_ask_gpiece_walk_one_page(ctest_t *test, uint32_t article, uint32_t *cursor, uint32_t *token) {
+__attribute__((noinline)) static bool knowhow_ask_gpiece_walk_one_page(ctest_t *test, uint32_t article, uint32_t *cursor, uint32_t *token) {
     rows_data data;
     core_arena_t arena;
     const json_value_t *root = NULL;
@@ -414,7 +414,7 @@ static void knowhow_ask_gpiece_walk_words(ctest_t *test) {
     uint32_t cursor = 0;
     uint32_t token = 1;
     uint32_t pages = 0;
-    rows_data data;
+    static rows_data data;
     rows_place place = {0};
     char total_text[16];
     CHECK(test, bench_reset());

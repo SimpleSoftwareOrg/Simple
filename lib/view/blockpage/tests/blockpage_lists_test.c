@@ -26,8 +26,8 @@ static void t_a_longer_list_offers_the_next_rows(ctest_t *test) {
                                          "{\"list\":{\"@path\":\"list\"},\"after\":{\"@path\":\"after\"}}}}"));
     kit->page.next_answered = false;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/note/0/words"), "There are more nights. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask an owner of the club.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/note/0/words"), "There are more nights. Ask an owner of the club.");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 0);
     kit->rows.cut = false;
     CHECK(test, blockpage_kit_write(kit));
@@ -44,8 +44,8 @@ static void t_a_known_rest_is_said_as_a_number(ctest_t *test) {
     kit->rows.rest = 1;
     kit->page.next_answered = false;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "1 more night. Ask Claude for the whole list.");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/note/0/words"), "1 more night. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "1 more night. Ask an owner of the club.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/note/0/words"), "1 more night. Ask an owner of the club.");
 }
 
 static void t_rows_left_out_here_count_with_the_rest(ctest_t *test) {
@@ -94,7 +94,7 @@ static void t_an_id_that_fits_no_address_has_no_button(ctest_t *test) {
         kit->rows.cut = true;
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 5);
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask an owner of the club.");
         CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 0);
     }
 }
@@ -185,7 +185,7 @@ static void t_a_seventh_note_is_left_out_with_a_word(ctest_t *test) {
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 0);
     kit->page.note_count = 7;
     CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes")) == 6);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 note.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: notes.");
 }
 
 static void t_a_note_that_is_not_sound_leaves_the_page_whole(ctest_t *test) {
@@ -202,13 +202,13 @@ static void t_a_note_that_is_not_sound_leaves_the_page_whole(ctest_t *test) {
         lists_notes(kit, 3);
         kit->notes[1] = wrong[index];
         CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes")) == 2);
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 note.");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: notes.");
         lists_notes(kit, 2);
         kit->notes[1].buttons[0] = silent[index];
         kit->notes[1].buttons[1] = (blockpage_button){.words = lists_str("La\nter"), .action = lists_str("later")};
         CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes/1/buttons")) == 1);
         CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/1/buttons/0/words"), "La ter");
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 button.");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: buttons.");
     }
 }
 
@@ -268,7 +268,7 @@ static void t_a_list_nobody_can_go_on_with_has_no_button(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 1);
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/more/0/next")), 0);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/more/0/words"), "There are more nights. Ask an owner of the club.");
 }
 
 static void t_a_list_made_shorter_goes_on_though_its_end_is_here(ctest_t *test) {
@@ -286,12 +286,12 @@ static const struct {
     const char *button;
     const char *sentence;
 } lists_ten_cases[] = {
-    {1, "Show 1 more", "1 more night. Ask Claude for the whole list."},
-    {3, "Show 3 more", "3 more nights. Ask Claude for the whole list."},
-    {10, "Show 10 more", "10 more nights. Ask Claude for the whole list."},
-    {11, "Show the next 10 of 11", "11 more nights. Ask Claude for the whole list."},
-    {34, "Show the next 10 of 34", "34 more nights. Ask Claude for the whole list."},
-    {0, "Show the next ones", "There are more nights. Ask Claude for the whole list."},
+    {1, "Show 1 more", "1 more night. Ask an owner of the club."},
+    {3, "Show 3 more", "3 more nights. Ask an owner of the club."},
+    {10, "Show 10 more", "10 more nights. Ask an owner of the club."},
+    {11, "Show the next 10 of 11", "11 more nights. Ask an owner of the club."},
+    {34, "Show the next 10 of 34", "34 more nights. Ask an owner of the club."},
+    {0, "Show the next ones", "There are more nights. Ask an owner of the club."},
 };
 
 static void t_block_rows_ten_covers_edges_with_and_without_next(ctest_t *test) {
@@ -363,6 +363,19 @@ static void t_refresh_in_place_updates_rest_number_with_rows(ctest_t *test) {
     CHECK(test, blockpage_kit_shows(kit, "\"more\":[]") && !blockpage_kit_shows(kit, "Show "));
 }
 
+static void t_a_full_page_names_what_is_left_out(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    lists_notes(kit, 7);
+    kit->notes[0].buttons[0] = (blockpage_button){.words = lists_str("Show")};
+    kit->page.entries = NULL;
+    kit->page.entry_count = 0;
+    kit->page.back = (blockpage_way){.address = lists_str("/nights")};
+    CHECK(test, blockpage_kit_write(kit));
+    const char *text = blockpage_kit_words(kit, "_/quiet/0/text");
+    CHECK_EQ_STR(test, text, "This page is too full to show everything. Left out: notes, buttons, ways to other pages.");
+    CHECK(test, strstr(text, "1 ") == NULL && strstr(text, "2 ") == NULL);
+}
+
 static void t_failed_list_says_only_that_without_more_button(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     kit->rows.state = SCREENFRAME_FAILED;
@@ -379,6 +392,7 @@ CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_
             {"block_rows_ten_covers_edges_with_and_without_next", t_block_rows_ten_covers_edges_with_and_without_next},
             {"block_rows_ten_zero_left_omits_button", t_block_rows_ten_zero_left_omits_button},
             {"refresh_in_place_updates_rest_number_with_rows", t_refresh_in_place_updates_rest_number_with_rows},
+            {"a_full_page_names_what_is_left_out", t_a_full_page_names_what_is_left_out},
             {"failed_list_says_only_that_without_more_button", t_failed_list_says_only_that_without_more_button},
             {"a_known_rest_is_said_as_a_number", t_a_known_rest_is_said_as_a_number},
             {"more_button_counts_zero_one_two_twelve_forty_and_forty_one", t_more_button_counts_zero_one_two_twelve_forty_and_forty_one},

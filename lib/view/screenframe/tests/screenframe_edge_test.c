@@ -116,7 +116,7 @@ static void t_the_second_closed_source_speaks_when_the_first_is_asked_for(ctest_
     kit->sources[1].state = SCREENFRAME_DENIED;
     CHECK(test, core_str_eq(kit->sources[0].area, kit->sources[1].area) && page_kit_write(kit));
     CHECK(test, page_kit_part(kit, "_state__one") == NULL && page_kit_part(kit, "_state__two") != NULL);
-    CHECK_EQ_STR(test, page_kit_word(kit, "state__two"), "You do not have access to posting. An owner can give it to you: Linden.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__two"), "You do not have access to posting. Linden can give it to you.");
 }
 
 static void t_an_alert_drawn_twice_counts_once(ctest_t *test) {
@@ -163,7 +163,7 @@ static void t_a_name_loses_signs_nobody_sees(ctest_t *test) {
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
     CHECK(test, page_kit_write(kit));
     CHECK_EQ_STR(test, page_kit_word(kit, "who"), "Signed in as Ash \xE2\x9D\xA4\xEF\xB8\x8F");
-    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. An owner can give it to you: Linden.");
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. Linden can give it to you.");
     CHECK_EQ_STR(test, page_kit_word(kit, "made"), "This version was made by Birch, today.");
 }
 

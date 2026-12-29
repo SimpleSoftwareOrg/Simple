@@ -1,6 +1,6 @@
 {
   "name": "post",
-  "title": "Post",
+  "title": "One post",
   "family": "posting",
   "need": ["owner"],
   "most": 12,

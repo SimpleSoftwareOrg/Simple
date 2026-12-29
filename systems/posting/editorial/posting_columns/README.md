@@ -34,7 +34,7 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 16 | 13 | `has_begun` | Has begun | The event has begun | normal (1) |
 | 17 | 14 | `out_of_date` | Out of date | Posted, but no longer wanted as it is | needed (2) |
 | 18 | NO_TEXT | `no_text` | No text | No text could be made | broken (3) |
-| 19 | 17 | `waits` | Waits | Waits until the older message is settled | needed (2) |
+| 19 | 17 | `waits` | Waits | Is held back | needed (2) |
 | 20 | 18 | `switched_off` | Switched off | The channel is switched off | needed (2) |
 | 21 | 19 | `quiet_day` | Quiet day | Its day is a quiet day now | needed (2) |
 | 22 | GONE | `gone` | Gone | The message is no longer on the channel | broken (3) |

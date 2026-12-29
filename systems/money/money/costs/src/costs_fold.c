@@ -182,3 +182,16 @@ void costs_book_on_usual_set(costs_book *book, const ev_head *head, const money_
     book->n_usual++;
     touch(book, said->line, said->fact);
 }
+
+void costs_book_on_entry_set(costs_book *book, const ev_head *head, const money_costs_entry_set *said, ev_bytes reason) {
+    (void)head;
+    costs_entry *entry;
+    if (costs_entry_refused(book, said) != COSTS_ENTRY_STANDS || !reason_holds(said->reason_bytes, reason)) {
+        refuse(book);
+        return;
+    }
+    entry = &book->entry[book->n_entries];
+    book->n_entries++;
+    entry->said = *said;
+    keep_text(entry->reason, MONEY_COSTS_REASON_MAX, reason);
+}

@@ -16,7 +16,7 @@ static void t_a_read_the_person_may_not_do_is_never_asked(ctest_t *test) {
     kit->reads[BLOCKS_DUTY].title = blocks_kit_mark;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_DUTY].calls, 0);
-    CHECK(test, blocks_kit_says("You do not have access to the duty list. An owner can give it to you: Linden."));
+    CHECK(test, blocks_kit_says("You do not have access to the duty list. Linden can give it to you."));
     CHECK(test, blocks_kit_says("Winter Hours") && !blocks_kit_leaks());
     blocks_kit_give(kit, BLOCKS_SHELVES);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
@@ -55,7 +55,7 @@ static void t_a_folded_block_that_is_denied_shows_only_who_can_give_it(ctest_t *
     kit->blocks[0].line = core_str_from_cstr(blocks_kit_mark);
     kit->blocks[0].open = core_str_from_cstr("/loans");
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, !blocks_kit_leaks() && blocks_kit_says("You do not have access to all things. An owner can give it to you: Linden."));
+    CHECK(test, !blocks_kit_leaks() && blocks_kit_says("You do not have access to all things. Linden can give it to you."));
 }
 
 static void t_the_line_of_a_folded_block_stands_only_when_every_source_is_open(ctest_t *test) {
@@ -71,7 +71,7 @@ static void t_the_line_of_a_folded_block_stands_only_when_every_source_is_open(c
     CHECK(test, blocks_kit_leaks());
     kit->bounds[PART_TEAM].part = NULL;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, !blocks_kit_leaks() && blocks_kit_says("Team: could not be shown just now."));
+    CHECK(test, !blocks_kit_leaks() && blocks_kit_says("Team: could not be shown just now. Load the page again."));
 }
 
 static void t_a_column_the_person_may_not_see_is_left_out_and_named(ctest_t *test) {
@@ -80,8 +80,8 @@ static void t_a_column_the_person_may_not_see_is_left_out_and_named(ctest_t *tes
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("Lantern Book") && !blocks_kit_says("\"fee\":") && !blocks_kit_says("12.34"));
     CHECK(test, !blocks_kit_says("Reader Moss") && !blocks_kit_says("\"readers\":"));
-    CHECK_EQ_U64(test, blocks_kit_count("You do not have access to the money. An owner can give it to you: Linden."), 1);
-    CHECK_EQ_U64(test, blocks_kit_count("You do not have access to the readers. An owner can give it to you: Linden."), 1);
+    CHECK_EQ_U64(test, blocks_kit_count("You do not have access to the money. Linden can give it to you."), 1);
+    CHECK_EQ_U64(test, blocks_kit_count("You do not have access to the readers. Linden can give it to you."), 1);
     blocks_kit_give(kit, BLOCKS_MONEY);
     blocks_kit_give(kit, BLOCKS_READERS);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
