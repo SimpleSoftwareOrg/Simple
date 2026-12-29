@@ -27,9 +27,9 @@ static uint64_t value_size(int64_t number) {
     return number < 0 ? (uint64_t)0 - (uint64_t)number : (uint64_t)number;
 }
 
-bool pressfields_hundredths(core_buf_t *out, int64_t hundredths) {
-    uint64_t size = value_size(hundredths);
-    if (hundredths < 0) core_buf_put_char(out, '-');
+bool pressfields_put_money(core_buf_t *out, int64_t cents) {
+    uint64_t size = value_size(cents);
+    if (cents < 0) core_buf_put_char(out, '-');
     core_buf_put_u64(out, size / PRESSFIELDS_CENTS);
     core_buf_put_char(out, '.');
     value_two_digits(out, size % PRESSFIELDS_CENTS);
@@ -62,7 +62,7 @@ static form_rc value_amount(const pressfields_field *field, core_str_t typed, co
     form_rc found = money ? form_read_money(typed, &range, &number, put->said) : form_read_decimal(typed, &decimal, &number, put->said);
     if (found != FORM_READ) return found;
     core_buf_truncate(put->clean, 0);
-    if (!pressfields_hundredths(put->clean, money ? number : number / VALUE_DECIMAL_BASE)) return value_fault(put->said, VALUE_CHOOSE);
+    if (!pressfields_put_money(put->clean, money ? number : number / VALUE_DECIMAL_BASE)) return value_fault(put->said, VALUE_CHOOSE);
     json_w_number_text(put->writer, core_buf_str(put->clean));
     return FORM_READ;
 }

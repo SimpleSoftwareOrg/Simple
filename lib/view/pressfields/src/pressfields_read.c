@@ -18,7 +18,7 @@ static void read_number(const pressfields_field *field, const json_value_t *valu
     int64_t cents = 0;
     typed->sound = json_number_text(value, &typed->text);
     if (field->kind != PRESSFIELDS_MONEY) return;
-    typed->sound = json_get_i64(value, &cents) && core_buf_init(&room, typed->room, sizeof typed->room) && pressfields_hundredths(&room, cents);
+    typed->sound = json_get_i64(value, &cents) && core_buf_init(&room, typed->room, sizeof typed->room) && pressfields_put_money(&room, cents);
     if (typed->sound) typed->text = core_buf_str(&room);
 }
 

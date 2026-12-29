@@ -38,7 +38,8 @@ typedef struct front_press_name {
     const pressfields_hint *hints;
     uint32_t hint_count;
     uint8_t opened;
-    uint8_t reserved[3];
+    bool says_why;
+    uint8_t reserved[2];
 } front_press_name;
 
 extern const front_press_name front_press_names[FRONT_PRESS_RULES];

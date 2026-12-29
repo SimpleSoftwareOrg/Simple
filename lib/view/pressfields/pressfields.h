@@ -88,6 +88,7 @@ typedef enum { PRESSFIELDS_READ = 0, PRESSFIELDS_FAULTS = 1, PRESSFIELDS_STRANGE
 
 __attribute__((warn_unused_result)) bool pressfields_describe(pressfields *fields, const pressfields_action *action, core_arena_t *arena);
 __attribute__((warn_unused_result)) const pressfields_field *pressfields_named(const pressfields *fields, core_str_t name);
+__attribute__((warn_unused_result)) bool pressfields_put_money(core_buf_t *out, int64_t cents);
 __attribute__((warn_unused_result)) const char *pressfields_kind_word(uint8_t kind);
 __attribute__((warn_unused_result)) pressfields_rc pressfields_read(const pressfields *fields, const pressfields_given *given, core_buf_t *arguments,
                                                                     pressfields_faults *faults);

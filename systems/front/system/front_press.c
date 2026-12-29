@@ -31,10 +31,12 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_NOTIFICATIONS, .action = FRONT_PRESS_NOTIFICATIONS_DONE, .deed = "notifications.mark_done",
      .tool = "mark_notification_done", .why = "Closed: no page asks for it yet, and it cannot be taken back."},
     {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_INCOME, .deed = "money.set_income", .tool = "set_night_income",
-     .opened = FRONT_PRESS_ASKED, .hints = press_income_hints, .hint_count = sizeof press_income_hints / sizeof press_income_hints[0],
+     .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_income_hints,
+     .hint_count = sizeof press_income_hints / sizeof press_income_hints[0],
      .why = "Only owners, it stays in this system, and entering it again corrects it."},
     {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST, .deed = "money.set_cost", .tool = "set_cost",
-     .opened = FRONT_PRESS_ASKED, .hints = press_cost_hints, .hint_count = sizeof press_cost_hints / sizeof press_cost_hints[0],
+     .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_cost_hints,
+     .hint_count = sizeof press_cost_hints / sizeof press_cost_hints[0],
      .why = "Only owners, it stays in this system, and entering it again corrects it. Taking an entry away stays with Claude."}};
 
 const press_state front_press_initial = {
