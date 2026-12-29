@@ -17,7 +17,7 @@ enum {
 
 enum { SCREENBOOK_TAKEN_OUT = 3 };
 
-#define SCREENBOOK_STATE "screenbook.book"
+extern const char screenbook_state_name[];
 
 typedef struct screenbook_version {
     uint64_t standard;
@@ -28,7 +28,7 @@ typedef struct screenbook_version {
     uint32_t person;
     uint32_t text_bytes;
     uint8_t kind;
-    uint8_t by;
+    uint8_t doer;
     uint8_t name_bytes;
     uint8_t reason_bytes;
     bool kept;
@@ -42,7 +42,7 @@ typedef struct screenbook_step {
     uint32_t number;
     uint32_t before;
     uint32_t person;
-    uint8_t by;
+    uint8_t doer;
     uint8_t how;
     uint8_t reason_bytes;
     uint8_t reserved;

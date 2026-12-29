@@ -56,11 +56,11 @@ static void fold_one(const uint8_t *code, const ev_head *head) {
     memset(tail_bytes + name_bytes, code[7], TAIL_BYTES - name_bytes);
     if (code[7] == UINT8_MAX) tail.len--;
     if (code[0] % 3u == 0) {
-        screenbook_tried event = {.number = number, .kind = kind, .by = 1, .name_bytes = name_bytes, .reason_bytes = reason_bytes,
+        screenbook_tried event = {.number = number, .kind = kind, .doer = 1, .name_bytes = name_bytes, .reason_bytes = reason_bytes,
                                   .text_bytes = text_bytes};
         screenbook_book_on_tried(&book, head, &event, tail);
     } else if (code[0] % 3u == 1) {
-        screenbook_kept event = {.number = number, .seen = seen, .kind = kind, .by = 2, .how = 1, .name_bytes = name_bytes,
+        screenbook_kept event = {.number = number, .seen = seen, .kind = kind, .doer = 2, .how = 1, .name_bytes = name_bytes,
                                  .reason_bytes = reason_bytes, .text_bytes = text_bytes};
         screenbook_answer answer = screenbook_may_keep(&book, &event, tail);
         uint64_t changes = book.changes;
@@ -68,7 +68,7 @@ static void fold_one(const uint8_t *code, const ev_head *head) {
         require(book.changes == changes + (answer == SCREENBOOK_TAKEN ? 1u : 0u));
         require(answer != SCREENBOOK_TAKEN || standing(name_bytes, kind) == number);
     } else {
-        screenbook_dropped event = {.number = code[5] < 220 && seen != 0 ? seen : number, .kind = kind, .by = 1,
+        screenbook_dropped event = {.number = code[5] < 220 && seen != 0 ? seen : number, .kind = kind, .doer = 1,
                                     .what = (uint8_t)(1 + (code[2] >> 1 & 1)), .name_bytes = name_bytes, .reason_bytes = reason_bytes};
         tail.len = (uint32_t)name_bytes + reason_bytes;
         screenbook_book_on_dropped(&book, head, &event, tail);

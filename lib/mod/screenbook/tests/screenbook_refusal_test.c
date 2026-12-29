@@ -6,7 +6,7 @@
 static const shelf_words MONTH = {"month", "why", "text"};
 
 static screenbook_kept keeping(uint32_t number, uint32_t seen) {
-    return (screenbook_kept){.number = number, .seen = seen, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .by = SCREENBOOK_BY_HAND,
+    return (screenbook_kept){.number = number, .seen = seen, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .doer = SCREENBOOK_BY_HAND,
                              .how = SCREENBOOK_KEPT_TRY};
 }
 
@@ -43,7 +43,7 @@ static void t_a_number_of_another_document(ctest_t *test) {
 }
 
 static void t_a_number_is_given_once(ctest_t *test) {
-    screenbook_tried event = {.number = 5, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .by = SCREENBOOK_BY_HAND};
+    screenbook_tried event = {.number = 5, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .doer = SCREENBOOK_BY_HAND};
     CHECK(test, shelf_open());
     CHECK(test, shelf_tried(&event, &MONTH));
     CHECK(test, !shelf_tried(&event, &MONTH));
@@ -55,7 +55,7 @@ static void t_a_number_is_given_once(ctest_t *test) {
 }
 
 static void t_only_what_is_there_is_dropped(ctest_t *test) {
-    screenbook_dropped event = {.number = 1, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .by = SCREENBOOK_BY_HAND,
+    screenbook_dropped event = {.number = 1, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .doer = SCREENBOOK_BY_HAND,
                                 .what = SCREENBOOK_DROPPED_TRY};
     CHECK(test, shelf_open());
     CHECK(test, !shelf_dropped(&event, &(shelf_words){.name = "month"}));
@@ -70,7 +70,7 @@ static void t_only_what_is_there_is_dropped(ctest_t *test) {
 }
 
 static void t_a_kept_one_leaves_only_from_its_place(ctest_t *test) {
-    screenbook_dropped event = {.number = 1, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .by = SCREENBOOK_BY_HAND,
+    screenbook_dropped event = {.number = 1, .person = SHELF_OWNER, .kind = SCREENBOOK_BLOCK, .doer = SCREENBOOK_BY_HAND,
                                 .what = SCREENBOOK_DROPPED_TRY};
     CHECK(test, shelf_open());
     CHECK(test, shelf_keep(SCREENBOOK_BLOCK, "month", shelf_try(SCREENBOOK_BLOCK, "month", "one")));

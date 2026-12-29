@@ -1,5 +1,7 @@
 #include "lib/mod/screenbook/catalog/src/screenbook_inner.h"
 
+const char screenbook_state_name[] = "screenbook.book";
+
 static core_str_t text_in(const char *bytes, uint32_t length, uint32_t most) {
     return (core_str_t){.ptr = bytes, .len = length < most ? length : most};
 }

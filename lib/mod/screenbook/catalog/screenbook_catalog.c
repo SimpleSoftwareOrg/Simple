@@ -9,7 +9,7 @@ static const ev_field screenbook_tried_fields[] = {
     {.name = "person", .scalar = EV_U32, .offset = offsetof(screenbook_tried, person), .count = 1},
     {.name = "kind", .scalar = EV_U8, .offset = offsetof(screenbook_tried, kind), .count = 1,
      .bounded = true, .low = SCREENBOOK_BLOCK, .high = SCREENBOOK_KIND_LAST},
-    {.name = "by", .scalar = EV_U8, .offset = offsetof(screenbook_tried, by), .count = 1,
+    {.name = "doer", .scalar = EV_U8, .offset = offsetof(screenbook_tried, doer), .count = 1,
      .bounded = true, .low = SCREENBOOK_BY_HAND, .high = SCREENBOOK_BY_AGENT},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(screenbook_tried, name_bytes),
      .count = 1, .bounded = true, .low = 1, .high = SCREENBOOK_NAME_BYTES},
@@ -29,7 +29,7 @@ static const ev_field screenbook_kept_fields[] = {
     {.name = "person", .scalar = EV_U32, .offset = offsetof(screenbook_kept, person), .count = 1},
     {.name = "kind", .scalar = EV_U8, .offset = offsetof(screenbook_kept, kind), .count = 1,
      .bounded = true, .low = SCREENBOOK_BLOCK, .high = SCREENBOOK_KIND_LAST},
-    {.name = "by", .scalar = EV_U8, .offset = offsetof(screenbook_kept, by), .count = 1,
+    {.name = "doer", .scalar = EV_U8, .offset = offsetof(screenbook_kept, doer), .count = 1,
      .bounded = true, .low = SCREENBOOK_BY_HAND, .high = SCREENBOOK_BY_AGENT},
     {.name = "how", .scalar = EV_U8, .offset = offsetof(screenbook_kept, how), .count = 1,
      .bounded = true, .low = SCREENBOOK_KEPT_TRY, .high = SCREENBOOK_KEPT_AGAIN},
@@ -52,7 +52,7 @@ static const ev_field screenbook_dropped_fields[] = {
     {.name = "person", .scalar = EV_U32, .offset = offsetof(screenbook_dropped, person), .count = 1},
     {.name = "kind", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, kind), .count = 1,
      .bounded = true, .low = SCREENBOOK_BLOCK, .high = SCREENBOOK_KIND_LAST},
-    {.name = "by", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, by), .count = 1,
+    {.name = "doer", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, doer), .count = 1,
      .bounded = true, .low = SCREENBOOK_BY_HAND, .high = SCREENBOOK_BY_AGENT},
     {.name = "what", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, what), .count = 1,
      .bounded = true, .low = SCREENBOOK_DROPPED_TRY, .high = SCREENBOOK_DROPPED_STORED},
@@ -62,6 +62,8 @@ static const ev_field screenbook_dropped_fields[] = {
      .count = 1, .bounded = true, .low = 1, .high = SCREENBOOK_NAME_BYTES},
     {.name = "reason_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(screenbook_dropped, reason_bytes),
      .count = 1, .bounded = true, .low = 0, .high = SCREENBOOK_REASON_BYTES},
+    {.name = "spare_number", .scalar = EV_U32, .offset = offsetof(screenbook_dropped, spare_number), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
 };
 
 const ev_entry screenbook_tried_entry = {

@@ -96,7 +96,7 @@ bool shelf_dropped(const screenbook_dropped *event, const shelf_words *words) {
 
 uint32_t shelf_try(uint8_t kind, const char *name, const char *text) {
     screenbook_tried event = {.standard = 77, .number = screenbook_next_number(shelf_book()), .made_from = shelf_number(kind, name),
-                              .person = SHELF_OWNER, .kind = kind, .by = SCREENBOOK_BY_AGENT};
+                              .person = SHELF_OWNER, .kind = kind, .doer = SCREENBOOK_BY_AGENT};
     return shelf_tried(&event, &(shelf_words){name, "a try", text}) ? event.number : 0;
 }
 
@@ -104,7 +104,7 @@ bool shelf_keep(uint8_t kind, const char *name, uint32_t number) {
     char text[SCREENBOOK_TEXT_BYTES + 1];
     screenbook_found found;
     screenbook_kept event = {.standard = 77, .number = number, .seen = shelf_number(kind, name), .person = SHELF_OWNER, .kind = kind,
-                             .by = SCREENBOOK_BY_AGENT, .how = SCREENBOOK_KEPT_TRY};
+                             .doer = SCREENBOOK_BY_AGENT, .how = SCREENBOOK_KEPT_TRY};
     if (!screenbook_a_version(shelf_book(), number, &found)) return false;
     event.how = found.version->kept ? SCREENBOOK_KEPT_AGAIN : SCREENBOOK_KEPT_TRY;
     event.made_from = found.version->made_from;
@@ -114,7 +114,7 @@ bool shelf_keep(uint8_t kind, const char *name, uint32_t number) {
 }
 
 bool shelf_take_out(uint8_t kind, const char *name) {
-    screenbook_dropped event = {.number = shelf_number(kind, name), .person = SHELF_OWNER, .kind = kind, .by = SCREENBOOK_BY_HAND,
+    screenbook_dropped event = {.number = shelf_number(kind, name), .person = SHELF_OWNER, .kind = kind, .doer = SCREENBOOK_BY_HAND,
                                 .what = SCREENBOOK_DROPPED_STORED};
     return shelf_dropped(&event, &(shelf_words){name, "not needed", NULL});
 }
