@@ -50,6 +50,15 @@ static void put_right_advice(posting_view_buf *buf, const posting_alert_record *
     posting_view_buf_cstr(buf, " do=");
     posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
     posting_view_buf_cstr(buf, "; then the channel goes on by itself");
+    if (record->limit_s == 0u) return;
+    posting_view_buf_cstr(buf, " and sends at once every post that is not more than ");
+    posting_view_buf_length(buf, record->limit_s);
+    posting_view_buf_cstr(buf, " late");
+}
+
+static void put_staff_advice(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, " do=add the key of the staff bot in the key store, or give Simple the right to read it; "
+                               "then the messages go on by themselves");
 }
 
 static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *record) {
@@ -94,6 +103,10 @@ void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED && posting_halt_ends_by_itself(record->reason)) put_right_advice(buf, record);
     else if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
+    if (record->kind == POSTING_ALERT_STAFF_BOT && posting_alerts_goes_on_alone(record->kind, record->reason)) {
+        put_staff_advice(buf);
+        return;
+    }
     if (posting_alerts_advice(record->kind) == NULL) return;
     posting_view_buf_cstr(buf, " do=");
     posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));

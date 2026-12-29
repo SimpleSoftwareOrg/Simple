@@ -33,6 +33,8 @@ typedef enum notices_class {
 
 enum { NOTICES_STAYS_OFF = 0, NOTICES_WAITS_FOR_KEY = 1, NOTICES_COMES_NOW = 2 };
 
+enum { NOTICES_KEY_IS_LACKING = 1, NOTICES_STORE_RUNS = 2 };
+
 typedef struct notices_state {
     editorial_notices_set settings;
     editorial_notices_row told[EDITORIAL_NOTICES_ROWS_MAX];
@@ -64,8 +66,8 @@ typedef struct notices_state {
     uint8_t last_is_first;
     uint8_t stop_why;
     uint8_t comes_back;
-    uint8_t key_lacking;
-    uint8_t reserved[4];
+    uint8_t key_facts;
+    uint32_t key_version;
 } notices_state;
 
 _Static_assert(sizeof(notices_state) <= 20600, "the notices keep their book small");
@@ -109,7 +111,9 @@ void notices_state_on_notice_wanted(notices_state *state, const ev_head *head, c
 void notices_state_on_notices_told(notices_state *state, const ev_head *head, const editorial_notices_told *event,
                                    ev_bytes tail);
 void notices_state_on_notice_ended(notices_state *state, const ev_head *head, const channels_notice_ended *event);
+void notices_state_on_started(notices_state *state, const ev_head *head, const ev_started *event);
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event);
+bool notices_goes_on_alone(const notices_state *state);
 bool notices_uses_its_key(const notices_state *state);
 bool notices_in_flight(const notices_state *state, int64_t now_us);
 uint32_t notices_unsure(const notices_state *state, int64_t now_us);

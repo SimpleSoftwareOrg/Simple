@@ -43,6 +43,7 @@ typedef struct keycard_ask {
     keycard_show show;
     bool linked;
     uint8_t reserved[3];
+    uint32_t late_limit_s;
 } keycard_ask;
 
 extern const rows_table keycard_table;

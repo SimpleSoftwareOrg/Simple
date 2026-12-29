@@ -75,8 +75,24 @@ static void put_key_step(posting_view_buf *buf, const stopped_words_case *item) 
     if (!item->is_for_a_person) put_unless_late(buf, item);
 }
 
+static void put_own_key_step(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", item->key_step);
+    posting_view_buf_cstr(buf, ": then ");
+    if (item->is_for_a_person) {
+        posting_view_buf_cstr(buf, "`alerts` says what a person has to do");
+        return;
+    }
+    posting_view_buf_cstr(buf, item->is_change ? "Simple sends the new text by itself" : "Simple sends the post by itself");
+    put_unless_late(buf, item);
+}
+
 static void put_channel_step(posting_view_buf *buf, const stopped_words_case *item) {
     const bool is_disabled = item->why == CHANGE_HELD_DISABLED;
+    if (item->key_step != NULL && item->why == CHANGE_HELD_STOPPED) {
+        put_own_key_step(buf, item);
+        return;
+    }
     if (posting_view_buf_put_read_step(buf)) return;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, is_disabled ? "channel_set" : "switch_set");

@@ -13,7 +13,9 @@ void posting_alerts_list_on_notice_ended(posting_alerts_state *state, const ev_h
         posting_alerts_note_unapplied(state);
         return;
     }
-    if (event->stopped != 0u) posting_alerts_raise(state, &req);
+    if (event->stopped == 0u) return;
+    posting_alerts_raise(state, &req);
+    posting_alerts_name_stops(state);
 }
 
 void posting_alerts_list_on_notices_set(posting_alerts_state *state, const ev_head *head, const editorial_notices_set *event) {

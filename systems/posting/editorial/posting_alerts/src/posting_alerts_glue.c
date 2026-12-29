@@ -282,7 +282,23 @@ static void posting_alerts_list_thunk_follow_op(void *state, const ev_head *head
     posting_alerts_list_on_follow_op(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_channel_desc(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_channel_desc event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_channel_desc(state, head, &event);
+}
+
+static void posting_alerts_list_thunk_channel_account(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_channel_account event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_channel_account(state, head, &event);
+}
+
 static const ev_fold posting_alerts_list_folds[] = {
+    {.kind = EDITORIAL_CHANNEL_DESC, .least = sizeof(editorial_channel_desc),
+     .entry = &editorial_channel_desc_entry, .fold = posting_alerts_list_thunk_channel_desc},
+    {.kind = EDITORIAL_CHANNEL_ACCOUNT, .least = sizeof(editorial_channel_account),
+     .entry = &editorial_channel_account_entry, .fold = posting_alerts_list_thunk_channel_account},
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .least = sizeof(editorial_pub_follow_op),
      .entry = &editorial_pub_follow_op_entry, .fold = posting_alerts_list_thunk_follow_op},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set),

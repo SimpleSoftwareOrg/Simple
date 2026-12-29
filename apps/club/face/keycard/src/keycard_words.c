@@ -1,6 +1,6 @@
 #include "apps/club/face/keycard/src/keycard_internal.h"
 
-enum { KEYCARD_STAFF = 2 };
+enum { KEYCARD_STAFF = 2, KEYCARD_HOUR_S = 3600, KEYCARD_MINUTE_S = 60 };
 
 const keycard_name keycard_names[KEYCARD_KEYS] = {
     {.row = "Telegram, test", .sentence = "the Telegram test channel"},
@@ -79,6 +79,16 @@ static void keycard_sentence_calm(keycard_count count, core_buf_t *out) {
     }
 }
 
+static void keycard_late_put(uint32_t limit_s, core_buf_t *out) {
+    const bool is_hours = limit_s % KEYCARD_HOUR_S == 0;
+    const uint32_t count = limit_s / (is_hours ? KEYCARD_HOUR_S : KEYCARD_MINUTE_S);
+    if (count == 0) return;
+    keycard_put(out, " Posts up to ");
+    core_buf_put_u64(out, count);
+    keycard_put(out, is_hours ? " hour" : " minute");
+    keycard_put(out, count == 1 ? " late then go out at once." : "s late then go out at once.");
+}
+
 static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, core_buf_t *out) {
     if (count.wanting == 0) {
         keycard_sentence_calm(count, out);
@@ -91,6 +101,7 @@ static void keycard_sentence_open(const keycard_ask *ask, keycard_count count, c
         keycard_names_put(ask, count.wanting - (is_staff_too ? 1u : 0u), out);
         keycard_put(out, " wait");
         keycard_put(out, until);
+        keycard_late_put(ask->late_limit_s, out);
         if (is_staff_too) keycard_put(out, " ");
     }
     if (!is_staff_too) return;

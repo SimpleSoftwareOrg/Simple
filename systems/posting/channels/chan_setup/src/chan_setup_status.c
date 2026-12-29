@@ -109,8 +109,12 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
         chan_setup_buf_cstr(buf, ")");
     }
     chan_setup_buf_cstr(buf, " do=");
-    chan_setup_buf_cstr(buf, posting_halt_step(sync->halt_reason, chan_setup_halt_status(facts->sync, channel)));
-    chan_setup_buf_cstr(buf, ", then switch the channel on again");
+    if (chan_sync_goes_on_with_its_key(facts->sync, channel)) {
+        chan_setup_buf_cstr(buf, "put the key in place in the key store; then the channel goes on by itself");
+    } else {
+        chan_setup_buf_cstr(buf, posting_halt_step(sync->halt_reason, chan_setup_halt_status(facts->sync, channel)));
+        chan_setup_buf_cstr(buf, ", then switch the channel on again");
+    }
     chan_setup_buf_cstr(buf, posting_halt_bot(sync->halt_reason, chan_setup_is_test(facts, channel)));
 }
 

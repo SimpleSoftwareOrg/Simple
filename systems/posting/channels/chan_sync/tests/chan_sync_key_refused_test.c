@@ -33,7 +33,7 @@ static void refused_stops(ctest_t *test) {
 }
 
 static bool refused_seen(uint8_t state, uint8_t held) {
-    const channels_store_seen event = {.at_utc = 1, .state = state, .held = {held, CHANNELS_STORE_KEY_THERE * (held != 0)}};
+    const channels_store_seen event = {.at_utc = 1, .state = state, .held = {CHANNELS_STORE_KEY_THERE * (held != 0), held}};
     return bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
 }
 
@@ -72,6 +72,35 @@ static void t_one_of_two_missing_keys_gives_one_try_and_a_new_alert(ctest_t *tes
     CHECK(test, bench_step(CHANNELS_STORE_SEEN, &one, sizeof one));
     refused_stops(test);
     CHECK(test, bench_step(CHANNELS_STORE_SEEN, &one, sizeof one));
+    CHECK_EQ_U64(test, refused_leaves(test), 0);
+}
+
+static void t_only_its_own_key_frees_a_channel(ctest_t *test) {
+    const editorial_channel_account test_bot = {.channel = ONE, .account = EDITORIAL_ACCOUNT_TEST};
+    const channels_store_seen none = {.at_utc = 1, .state = CHANNELS_STORE_OPEN, .held = {CHANNELS_STORE_KEY_MISSING, CHANNELS_STORE_KEY_MISSING}};
+    channels_store_seen seen = none;
+    refused_open(test);
+    CHECK(test, bench_step(BENCH_ACCOUNT_KIND, &test_bot, sizeof test_bot));
+    CHECK(test, bench_step(CHANNELS_STORE_SEEN, &none, sizeof none));
+    refused_stops(test);
+    CHECK(test, chan_sync_goes_on_with_its_key(bench_book(), ONE));
+    seen.held[1] = CHANNELS_STORE_KEY_THERE;
+    CHECK(test, bench_step(CHANNELS_STORE_SEEN, &seen, sizeof seen));
+    CHECK_EQ_U64(test, refused_leaves(test), 0);
+    seen.held[0] = CHANNELS_STORE_KEY_THERE;
+    CHECK(test, bench_step(CHANNELS_STORE_SEEN, &seen, sizeof seen));
+    CHECK(test, refused_leaves(test) != 0);
+}
+
+static void t_a_channel_without_a_key_in_the_store_waits_for_a_person(ctest_t *test) {
+    CHECK(test, chan_sync_bench_open());
+    CHECK(test, bench_add_channel(ONE, CHANNELS_SERVICE_BROADCAST, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(ONE, 1));
+    CHECK(test, bench_queue_pub(1, ONE, EDITORIAL_MODE_API));
+    CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_MISSING));
+    refused_stops(test);
+    CHECK(test, !chan_sync_goes_on_with_its_key(bench_book(), ONE));
+    CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE));
     CHECK_EQ_U64(test, refused_leaves(test), 0);
 }
 
@@ -122,6 +151,8 @@ CTEST_SUITE("chan_sync_key_refused",
             {"a_refused_right_alerts_once_and_its_repair_frees_the_channel", t_a_refused_right_alerts_once_and_its_repair_frees_the_channel},
             {"a_missing_key_that_comes_frees_the_channel", t_a_missing_key_that_comes_frees_the_channel},
             {"one_of_two_missing_keys_gives_one_try_and_a_new_alert", t_one_of_two_missing_keys_gives_one_try_and_a_new_alert},
+            {"only_its_own_key_frees_a_channel", t_only_its_own_key_frees_a_channel},
+            {"a_channel_without_a_key_in_the_store_waits_for_a_person", t_a_channel_without_a_key_in_the_store_waits_for_a_person},
             {"a_stop_for_another_reason_stays", t_a_stop_for_another_reason_stays},
             {"without_a_look_a_missing_key_waits_for_a_person", t_without_a_look_a_missing_key_waits_for_a_person},
             {"a_late_post_is_told_although_every_look_says_locked", t_a_late_post_is_told_although_every_look_says_locked})

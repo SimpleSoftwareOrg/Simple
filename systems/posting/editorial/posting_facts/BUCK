@@ -27,6 +27,7 @@ c_library(
         "//systems/posting/editorial/stopped_words:stopped_words",
         "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],

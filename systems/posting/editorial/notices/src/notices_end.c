@@ -1,12 +1,9 @@
 #include <string.h>
 
 #include "systems/posting/editorial/notices/src/notices_internal.h"
-#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
 _Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "held is held");
-
-enum { STAFF_PLACE = POSTING_KEYS_TELEGRAM_BOT_STAFF - 1 };
 
 static const int64_t MICROS = 1000000;
 
@@ -39,9 +36,15 @@ static void forget_chat(notices_state *state) {
     state->unsure = 0u;
 }
 
+static bool is_only_a_time(const editorial_notices_set *before, const editorial_notices_set *after) {
+    if (after->enabled != 0u || after->chat_id != before->chat_id) return false;
+    return after->daily_min != before->daily_min || after->quiet_from_min != before->quiet_from_min ||
+           after->quiet_to_min != before->quiet_to_min;
+}
+
 void notices_note_set(notices_state *state, const editorial_notices_set *event) {
     bool is_other = event->chat_id != state->settings.chat_id;
-    state->comes_back = NOTICES_STAYS_OFF;
+    if (!is_only_a_time(&state->settings, event)) state->comes_back = NOTICES_STAYS_OFF;
     if (!is_other && (event->enabled == 0u || state->settings.enabled != 0u)) return;
     if (state->is_waiting != 0u) lose(state);
     if (is_other) forget_chat(state);
@@ -93,10 +96,11 @@ static void take_back(notices_state *state, int64_t now_us) {
 }
 
 static void stop(notices_state *state, const channels_notice_ended *event) {
+    const bool was_on = state->settings.enabled != 0u;
     state->settings.enabled = 0u;
     state->is_started = 0u;
     state->stop_why = event->why;
-    state->comes_back = event->why == CHANNELS_NOTICE_WHY_NO_KEY ? NOTICES_WAITS_FOR_KEY : NOTICES_STAYS_OFF;
+    state->comes_back = was_on && event->why == CHANNELS_NOTICE_WHY_NO_KEY ? NOTICES_WAITS_FOR_KEY : NOTICES_STAYS_OFF;
     state->new_chat_id = event->new_chat_id;
 }
 
@@ -118,18 +122,49 @@ bool notices_uses_its_key(const notices_state *state) {
     return state->settings.enabled != 0u || state->comes_back != NOTICES_STAYS_OFF;
 }
 
-static uint32_t staff_lacking(const notices_state *state) {
-    return state->key_lacking != 0u ? UINT32_C(1) << STAFF_PLACE : 0u;
+bool notices_goes_on_alone(const notices_state *state) {
+    if (state->comes_back == NOTICES_COMES_NOW) return true;
+    return state->comes_back == NOTICES_WAITS_FOR_KEY && state->key_facts == (NOTICES_KEY_IS_LACKING | NOTICES_STORE_RUNS);
+}
+
+static uint32_t staff_bit(void) {
+    return posting_keys_bit(POSTING_KEYS_TELEGRAM_BOT_STAFF);
+}
+
+static posting_keys_told told_of(const notices_state *state) {
+    posting_keys_told told = {.lacking = (state->key_facts & NOTICES_KEY_IS_LACKING) != 0u ? staff_bit() : 0u};
+    told.version[POSTING_KEYS_TELEGRAM_BOT_STAFF - 1] = state->key_version;
+    return told;
+}
+
+static bool is_held_by_store(const notices_state *state) {
+    return state->settings.enabled != 0u && state->hold_us != 0 && state->last_why == CHANNELS_NOTICE_WHY_KEY_WAITS;
 }
 
 bool notices_key_comes(const notices_state *state, const channels_store_seen *event) {
-    return state->comes_back != NOTICES_STAYS_OFF && channels_store_seen_valid(event) && posting_keys_one_came(staff_lacking(state), event->held);
+    posting_keys_told told = told_of(state);
+    if (!channels_store_seen_valid(event)) return false;
+    if (is_held_by_store(state)) return event->state == CHANNELS_STORE_OPEN;
+    if (state->comes_back == NOTICES_STAYS_OFF) return false;
+    return (posting_keys_hear(&told, event->held, event->version) & staff_bit()) != 0u;
 }
 
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event) {
+    posting_keys_told told = told_of(state);
     (void)head;
     if (!channels_store_seen_valid(event)) return;
-    if (notices_key_comes(state, event)) state->comes_back = NOTICES_COMES_NOW;
-    state->key_lacking = (posting_keys_lacking(staff_lacking(state), event->held) >> STAFF_PLACE & 1u) != 0u ? 1u : 0u;
-    if (event->state == CHANNELS_STORE_REFUSES) state->key_lacking = 1u;
+    if (notices_key_comes(state, event)) {
+        if (state->comes_back != NOTICES_STAYS_OFF) state->comes_back = NOTICES_COMES_NOW;
+        state->hold_us = 0;
+    }
+    (void)posting_keys_hear(&told, event->held, event->version);
+    if (event->state == CHANNELS_STORE_REFUSES) posting_keys_refuse(&told);
+    state->key_version = told.version[POSTING_KEYS_TELEGRAM_BOT_STAFF - 1];
+    state->key_facts = (told.lacking & staff_bit()) != 0u ? NOTICES_STORE_RUNS | NOTICES_KEY_IS_LACKING : NOTICES_STORE_RUNS;
+}
+
+void notices_state_on_started(notices_state *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->key_facts &= NOTICES_KEY_IS_LACKING;
 }

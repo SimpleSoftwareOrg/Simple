@@ -8,6 +8,8 @@ void posting_alerts_list_on_rt_started(posting_alerts_state *state, const ev_hea
     (void)event;
     state->has_started = ev_time_known(head) ? 1u : 0u;
     state->started_us = state->has_started != 0 ? head->time_us : 0;
+    state->store_runs = 0u;
+    posting_alerts_name_stops(state);
 }
 
 void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_head *head,
@@ -18,6 +20,7 @@ void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_h
         return;
     }
     state->missed_limit_s = event->limit_s;
+    posting_alerts_name_stops(state);
 }
 
 void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev_head *head,

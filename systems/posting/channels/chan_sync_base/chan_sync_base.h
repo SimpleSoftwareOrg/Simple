@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 #include "systems/posting/shared/posting_media/posting_media.h"
 
 enum {
@@ -125,7 +126,8 @@ typedef struct chan_sync_channel {
     uint8_t key_hold;
     uint16_t key_left_s;
     uint8_t key_misses;
-    uint8_t reserved[3];
+    uint8_t is_test;
+    uint8_t reserved[2];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -182,7 +184,9 @@ typedef struct chan_sync_book {
     uint32_t ignored;
     uint32_t dropped;
     uint32_t missed_limit_s;
-    uint32_t keys_lacking;
+    posting_keys_told keys;
+    uint8_t store_runs;
+    uint8_t reserved[3];
 } chan_sync_book;
 
 typedef struct chan_sync_state {
@@ -245,6 +249,7 @@ bool chan_sync_key_waits(const chan_sync_channel *chan);
 bool chan_sync_ended_for_a_key(const channels_ended *event);
 void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event);
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event);
+bool chan_sync_goes_on_with_its_key(const chan_sync_book *book, uint8_t channel);
 void chan_sync_key_tick(chan_sync_channel *chan, uint64_t step_s);
 uint32_t chan_sync_pick_follow(const chan_sync_book *book, uint8_t channel);
 

@@ -5,7 +5,7 @@
 
 #include "lib/view/rows/rows.h"
 
-enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 65536, SETUP_STEP = 65536 };
+enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 98304, SETUP_STEP = 65536 };
 
 
 static posting_setup_state setup_owners;

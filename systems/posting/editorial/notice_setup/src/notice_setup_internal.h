@@ -37,6 +37,7 @@ typedef struct notice_setup_scratch {
     char text[NOTICE_SETUP_TEXT_BYTES];
     char reply[NOTICE_SETUP_REPLY_BYTES];
     char switch_list[NOTICE_SETUP_SWITCH_LIST_BYTES];
+    notices_state after;
 } notice_setup_scratch;
 
 typedef struct notice_setup_run {
@@ -74,7 +75,7 @@ unsigned char *notice_setup_emit_call_reply(ev_out *out, const call_reply *event
 
 bool notice_setup_times(notice_setup_run *run, editorial_notices_set *settings);
 const char *notice_setup_switch(notice_setup_run *run, const editorial_notices_set *before, editorial_notices_set *after);
-void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts);
+void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts, const editorial_notices_set *settings);
 void notice_setup_put_stop(posting_view_buf *buf, const notices_state *state, const editorial_notices_set *settings);
 void notice_setup_put_first(posting_view_buf *buf, const notices_state *state, const editorial_notices_set *settings);
 void notice_setup_show(notice_setup_run *run, const editorial_notices_set *settings);

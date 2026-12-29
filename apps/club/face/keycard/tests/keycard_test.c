@@ -119,6 +119,20 @@ static void t_keycard_the_evening_names_only_keys_in_use(ctest_t *test) {
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEY + 1);
 }
 
+static void t_keycard_says_how_late_a_post_still_goes(ctest_t *test) {
+    keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
+    ask.show = KEYCARD_SHOW_NOW;
+    ask.late_limit_s = 21600u;
+    CHECK(test, keycard_test_says(&ask, "wait until it is added. Posts up to 6 hours late then go out at once."));
+    ask.late_limit_s = 3600u;
+    CHECK(test, keycard_test_says(&ask, "Posts up to 1 hour late then go out at once."));
+    ask.late_limit_s = 5400u;
+    CHECK(test, keycard_test_says(&ask, "Posts up to 90 minutes late then go out at once."));
+    ask.used[1] = false;
+    ask.used[2] = true;
+    CHECK(test, keycard_test_says(&ask, "staff group until it is added.") && !keycard_test_says(&ask, " late then go out"));
+}
+
 static void t_keycard_all_missing_has_three_rows(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
@@ -182,6 +196,7 @@ CTEST_SUITE("keycard",
             {"one_missing_has_its_row", t_keycard_one_missing_has_its_row_and_the_others_one_line},
             {"the_evening_has_one_button", t_keycard_the_evening_has_one_button_and_no_rows},
             {"the_evening_names_only_keys_in_use", t_keycard_the_evening_names_only_keys_in_use},
+            {"says_how_late_a_post_still_goes", t_keycard_says_how_late_a_post_still_goes},
             {"all_missing_has_three_rows", t_keycard_all_missing_has_three_rows},
             {"unusable_is_entered_again", t_keycard_unusable_is_entered_again},
             {"locked_has_unlock", t_keycard_locked_has_unlock_and_no_key},

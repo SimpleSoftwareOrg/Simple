@@ -14,6 +14,7 @@ void posting_answer_lines_scan_stops(const posting_alerts_state *alerts, uint8_t
         const posting_alert_record *record = &alerts->records[slot];
         if (record->active == 0 || posting_alerts_stop_kind(record->kind) != kind) continue;
         posting_groups_note(group, record->first_us, record->subject);
+        if (group->count > 1u && posting_alerts_goes_on_alone(record->kind, record->reason)) continue;
         group->channel = record->channel;
         group->reason = record->reason;
         group->site_id = record->site_id;

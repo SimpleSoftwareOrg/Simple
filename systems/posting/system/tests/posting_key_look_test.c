@@ -16,6 +16,10 @@ static posting_key_look look_at(ctest_t *test, uint32_t number) {
     return look;
 }
 
+static void look_holds(ctest_t *test, uint32_t number, uint8_t held) {
+    CHECK_EQ_U64(test, look_at(test, number).held, held);
+}
+
 static void see_store(ctest_t *test, const channels_store_seen *seen) {
     CHECK_EQ_I64(test, posting_bench_step(&look_bench, CHANNELS_STORE_SEEN, seen, sizeof *seen), EVSTEP_DONE);
 }
@@ -44,17 +48,17 @@ static void t_without_a_store_nothing_is_known(ctest_t *test) {
 }
 
 static void t_the_look_follows_the_store(ctest_t *test) {
-    const channels_store_seen open = {.at_utc = 1800000000, .state = 1u, .held = {1u, 2u, 3u}};
-    const channels_store_seen locked = {.at_utc = 1800000060, .state = 2u};
+    static const channels_store_seen open = {.at_utc = 1800000000, .state = 1u, .held = {1u, 2u, 3u}};
+    static const channels_store_seen locked = {.at_utc = 1800000060, .state = 2u};
     open_a_channel(test, 1u);
     see_store(test, &open);
-    CHECK_EQ_U64(test, look_at(test, 1u).held, POSTING_KEY_HELD_THERE);
-    CHECK_EQ_U64(test, look_at(test, 2u).held, POSTING_KEY_HELD_MISSING);
+    look_holds(test, 1u, POSTING_KEY_HELD_THERE);
+    look_holds(test, 2u, POSTING_KEY_HELD_MISSING);
     CHECK_EQ_U64(test, look_at(test, 2u).channel_on, 1);
-    CHECK_EQ_U64(test, look_at(test, 3u).held, POSTING_KEY_HELD_UNUSABLE);
+    look_holds(test, 3u, POSTING_KEY_HELD_UNUSABLE);
     see_store(test, &locked);
     CHECK_EQ_U64(test, look_at(test, 2u).store, POSTING_KEY_STORE_LOCKED);
-    CHECK_EQ_U64(test, look_at(test, 2u).held, POSTING_KEY_HELD_NOT_KNOWN);
+    look_holds(test, 2u, POSTING_KEY_HELD_NOT_KNOWN);
     CHECK_EQ_I64(test, look_at(test, 2u).seen_utc, 1800000060);
 }
 
@@ -65,6 +69,14 @@ static void t_a_post_that_waits_shows_with_the_key_of_its_channel(ctest_t *test)
     CHECK_EQ_I64(test, e2e_schedule_to_due(&look_bench, &post), EVSTEP_DONE);
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_LIVE).post_waits, 1);
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_TEST).post_waits, 0);
+}
+
+static void t_the_look_names_the_limit_of_the_setting(ctest_t *test) {
+    const editorial_missed_limit_set limit = {.limit_s = 5400u};
+    open_a_channel(test, 0u);
+    CHECK_EQ_U64(test, look_at(test, 1u).late_limit_s, 21600u);
+    CHECK_EQ_I64(test, posting_bench_step(&look_bench, EDITORIAL_MISSED_LIMIT_SET, &limit, sizeof limit), EVSTEP_DONE);
+    CHECK_EQ_U64(test, look_at(test, 1u).late_limit_s, 5400u);
 }
 
 static bool staff_used(uint8_t enabled, uint8_t comes_back) {
@@ -91,4 +103,5 @@ CTEST_SUITE("posting_key_look",
             {"the_staff_key_is_used_while_staff_messages_are_on", t_the_staff_key_is_used_while_staff_messages_are_on},
             {"without_a_store_nothing_is_known", t_without_a_store_nothing_is_known},
             {"the_look_follows_the_store", t_the_look_follows_the_store},
+            {"the_look_names_the_limit_of_the_setting", t_the_look_names_the_limit_of_the_setting},
             {"a_post_that_waits_shows_with_the_key_of_its_channel", t_a_post_that_waits_shows_with_the_key_of_its_channel})

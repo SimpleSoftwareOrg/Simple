@@ -94,6 +94,7 @@ static bool comes_on(const ev_view *view, ev_out *out) {
     if (state == NULL || state->comes_back != NOTICES_COMES_NOW || state->settings.enabled != 0u) return false;
     again = state->settings;
     again.enabled = 1u;
+    again.person = 0u;
     return notices_emit_notices_set(out, &again);
 }
 

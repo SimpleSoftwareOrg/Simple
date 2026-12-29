@@ -53,6 +53,7 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/keys_look:keys_look",
         "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_route:posting_route",
     ],
     exported_deps = [
@@ -1018,6 +1019,29 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_pictures:kit",
         "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_notice_key_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_notice_key_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_channel_key_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_channel_key_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
     ],
 )
 

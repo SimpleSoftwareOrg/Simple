@@ -51,7 +51,7 @@ buffer that is too small for the value gets nothing and `KEYSTORE_BAD_ANSWER`.
 So a request to a wrong host looks like a missing key. Who wonders why a key that the picture calls "there" is absent looks at the hosts of its row.
 
 A request that ends as "locked" or "away" waits and goes out by itself. "No such key" stops the channel with one alert; its post stays queued,
-and the channel goes on by itself when a later look finds a key that was missing, unusable or refused at the look before.
+and the channel goes on by itself when a later look finds its own key that was missing, unusable or refused at the look before, or another version of it.
 
 ## The state, as an event
 

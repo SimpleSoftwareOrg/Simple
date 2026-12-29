@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_plans/posting_plans.h"
+#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 #include "systems/posting/shared/posting_stops/posting_stops.h"
 
 enum {
@@ -18,7 +19,7 @@ enum {
     POSTING_ALERTS_KEY_BYTES = 16,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 464192
+    POSTING_ALERTS_STATE_BYTES = 464216
 };
 
 typedef enum posting_alerts_key_state {
@@ -101,6 +102,11 @@ typedef struct posting_alerts_state {
     posting_stops stops;
     week_watch_state week;
     posting_alerts_key_row keys[POSTING_ALERTS_KEYS];
+    posting_keys_told keys_told;
+    uint16_t bot_channels;
+    uint16_t test_channels;
+    uint8_t store_runs;
+    uint8_t reserved_end[3];
 } posting_alerts_state;
 
 _Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 88 bytes");
@@ -115,7 +121,7 @@ _Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out i
 _Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
 _Static_assert(sizeof(posting_alerts_key_row) == POSTING_ALERTS_KEY_BYTES, "an alert key row is 16 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 394512 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 464216 bytes");
 _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is at 72");
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 

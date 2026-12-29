@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
 static uint32_t number_for_channel(const posting_key_sources *sources, uint8_t channel) {
@@ -23,6 +24,7 @@ bool posting_key_look_from(const posting_key_sources *sources, uint32_t number, 
     if (look == NULL) return false;
     memset(look, 0, sizeof *look);
     if (posting_keys_rule(number) == NULL) return false;
+    look->late_limit_s = posting_missed_limit(sources->book->missed_limit_s);
     look->seen_utc = sources->keys->store.at_utc;
     look->store = chan_keys_store_of(sources->keys);
     look->held = chan_keys_held_of(sources->keys, number);

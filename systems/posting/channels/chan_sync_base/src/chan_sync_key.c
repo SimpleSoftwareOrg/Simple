@@ -1,7 +1,6 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
-#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 
 _Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "held is held");
 
@@ -65,6 +64,10 @@ void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event) {
     }
 }
 
+static uint32_t key_bit_of(const chan_sync_channel *chan) {
+    return posting_keys_bit(posting_keys_of_channel(chan->service == CHANNELS_SERVICE_BOT, chan->is_test != 0));
+}
+
 static void hear_of_the_keys(chan_sync_channel *chan, bool has_come) {
     if (!has_come || chan->halted == 0 || chan->halt_reason != CHANNELS_ALERT_NOT_CONFIGURED) {
         free_after_misses(chan);
@@ -77,13 +80,22 @@ static void hear_of_the_keys(chan_sync_channel *chan, bool has_come) {
 }
 
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event) {
-    const bool has_come = posting_keys_one_came(book->keys_lacking, event->held);
-    book->keys_lacking = event->state == CHANNELS_STORE_REFUSES ? UINT32_MAX : posting_keys_lacking(book->keys_lacking, event->held);
+    const uint32_t came = posting_keys_hear(&book->keys, event->held, event->version);
+    book->store_runs = 1;
+    if (event->state == CHANNELS_STORE_REFUSES) posting_keys_refuse(&book->keys);
     if (event->state == CHANNELS_STORE_LOCKED || event->state == CHANNELS_STORE_AWAY) {
         hold_everything(book, event->state == CHANNELS_STORE_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY);
         return;
     }
-    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) hear_of_the_keys(&book->channels[index], has_come);
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        hear_of_the_keys(&book->channels[index], (came & key_bit_of(&book->channels[index])) != 0);
+    }
+}
+
+bool chan_sync_goes_on_with_its_key(const chan_sync_book *book, uint8_t channel) {
+    const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
+    if (chan == NULL || book->store_runs == 0 || chan->halted == 0 || chan->halt_reason != CHANNELS_ALERT_NOT_CONFIGURED) return false;
+    return (book->keys.lacking & key_bit_of(chan)) != 0;
 }
 
 void chan_sync_key_tick(chan_sync_channel *chan, uint64_t step_s) {

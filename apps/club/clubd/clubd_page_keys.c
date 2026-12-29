@@ -25,6 +25,7 @@ keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *link
         if (!posting_key_look_of(NULL, key + 1U, &look)) continue;
         if (look.store > KEYCARD_REFUSES || look.held > KEYCARD_HELD_REFUSED) continue;
         ask.entries[key] = rules[key].name;
+        ask.late_limit_s = look.late_limit_s;
         ask.state = keys_states[look.store];
         ask.held[key] = keys_helds[look.held];
         ask.used[key] = look.channel_on != 0 || look.post_waits != 0;

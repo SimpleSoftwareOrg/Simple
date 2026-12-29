@@ -23,7 +23,7 @@ static const char *const ENDS[CHANNELS_NOTICE_WHY_MAX + 1] = {
     [CHANNELS_NOTICE_WHY_KEY_WAITS] = "It was not sent: the key store is locked or cannot be reached.",
 };
 
-void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts) {
+void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts, const editorial_notices_set *settings) {
     const notices_state *state = facts->state;
     if (state->is_waiting != 0u) {
         posting_view_buf_cstr(buf, notices_in_flight(state, facts->now_us) ? "It is on its way.\n" : ENDS[CHANNELS_NOTICE_WHY_NO_ANSWER]);
@@ -32,7 +32,7 @@ void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts) {
     }
     if (state->last_result == 0u || state->last_why > CHANNELS_NOTICE_WHY_MAX) return;
     posting_view_buf_cstr(buf, ENDS[state->last_why]);
-    if (state->last_result == CHANNELS_NOTICE_NOT_SENT && state->settings.enabled != 0u) {
+    if (state->last_result == CHANNELS_NOTICE_NOT_SENT && settings->enabled != 0u) {
         posting_view_buf_cstr(buf, " Simple tries again later.");
     }
     posting_view_buf_cstr(buf, "\n");
@@ -47,7 +47,7 @@ static void put_new_number(posting_view_buf *buf, int64_t chat_id) {
 
 void notice_setup_put_stop(posting_view_buf *buf, const notices_state *state, const editorial_notices_set *settings) {
     if (state->stop_why == 0u || settings->enabled != 0u) return;
-    if (state->comes_back != NOTICES_STAYS_OFF && state->key_lacking != 0u) {
+    if (notices_goes_on_alone(state)) {
         posting_view_buf_cstr(buf, "Simple switched the messages off after the last one. They come on by themselves once the key is in the key store.\n");
         return;
     }

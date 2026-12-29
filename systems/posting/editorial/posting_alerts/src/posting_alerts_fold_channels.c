@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
 
 _Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
@@ -22,15 +23,6 @@ static bool switch_set_valid(const channels_switch_set *event) {
            posting_alerts_zero(event->reserved, sizeof event->reserved);
 }
 
-static uint8_t missing_key_reason(const posting_alerts_state *state) {
-    uint8_t reason = POSTING_HALT_NOT_CONFIGURED;
-    for (uint32_t index = 0; index < POSTING_ALERTS_KEYS; index++) {
-        if (state->keys[index].store_held == CHANNELS_STORE_KEY_REFUSED) return POSTING_HALT_NO_RIGHT_TO_KEY;
-        if (state->keys[index].store_held > CHANNELS_STORE_KEY_THERE) reason = POSTING_HALT_NOT_IN_STORE;
-    }
-    return reason;
-}
-
 static void raise_channel_halted(posting_alerts_state *state, const ev_head *head, const channels_alert *event) {
     uint8_t subject[EDITORIAL_ID_BYTES];
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
@@ -45,7 +37,8 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     }
     req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = event->channel,
-                                    .reason = event->reason == CHANNELS_ALERT_NOT_CONFIGURED ? missing_key_reason(state) : event->reason,
+                                    .reason = event->reason == CHANNELS_ALERT_NOT_CONFIGURED ? posting_alerts_missing_key(state, event->channel) : event->reason,
+                                    .limit_s = posting_missed_limit(state->missed_limit_s),
                                     .http_status = event->http_status};
     posting_alerts_raise(state, &req);
 }
@@ -188,55 +181,6 @@ static void key_waits(posting_stops *stops, const channels_ended *event) {
     if (event->outcall_outcome == OUTCALL_OUTCOME_KEY_LOCKED) posting_stops_key_all(stops, POSTING_STOPS_KEY_LOCKED);
     else if (event->outcall_outcome == OUTCALL_OUTCOME_KEY_AWAY) posting_stops_key_missed(stops, event->channel);
     else if (ended_with_its_key(event)) posting_stops_key_came(stops, event->channel);
-}
-
-static uint8_t held_of(const channels_store_seen *event, uint32_t index) {
-    return event->state == CHANNELS_STORE_REFUSES ? CHANNELS_STORE_KEY_REFUSED : event->held[index];
-}
-
-static bool take_held(posting_alerts_state *state, const channels_store_seen *event) {
-    bool has_come = false;
-    for (uint32_t index = 0; index < POSTING_ALERTS_KEYS; index++) {
-        const uint8_t held = held_of(event, index);
-        if (held == CHANNELS_STORE_KEY_NOT_KNOWN) continue;
-        if (held == CHANNELS_STORE_KEY_THERE && state->keys[index].store_held > CHANNELS_STORE_KEY_THERE) has_come = true;
-        state->keys[index].store_held = held;
-    }
-    return has_come;
-}
-
-static void name_the_stops(posting_alerts_state *state) {
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || record->kind != POSTING_ALERT_CHANNEL_HALTED) continue;
-        if (record->reason == POSTING_HALT_NOT_CONFIGURED || posting_halt_ends_by_itself(record->reason)) record->reason = missing_key_reason(state);
-    }
-}
-
-static bool stopped_for_a_key(const posting_alert_record *stop) {
-    if (stop == NULL) return false;
-    if (stop->kind == POSTING_ALERT_REFRESH_FAILED) return stop->reason == POSTING_RENEW_KEY_MISSING;
-    return stop->reason == POSTING_HALT_NOT_CONFIGURED || posting_halt_ends_by_itself(stop->reason);
-}
-
-static void resume_after_a_key(posting_alerts_state *state, int64_t time_us) {
-    for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
-        if (!stopped_for_a_key(posting_alerts_stop_of(state, channel))) continue;
-        posting_alerts_close_channel(state, channel);
-        posting_stops_resume(&state->stops, channel, time_us);
-    }
-}
-
-static void hear_of_the_keys(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event) {
-    posting_stops_key_store_open(&state->stops);
-    if (take_held(state, event)) resume_after_a_key(state, head->time_us);
-    name_the_stops(state);
-}
-
-void posting_alerts_list_on_store_seen(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event) {
-    if (!channels_store_seen_valid(event)) return;
-    if (event->state == CHANNELS_STORE_OPEN || event->state == CHANNELS_STORE_REFUSES) hear_of_the_keys(state, head, event);
-    else posting_stops_key_all(&state->stops, event->state == CHANNELS_STORE_LOCKED ? POSTING_STOPS_KEY_LOCKED : POSTING_STOPS_KEY_AWAY);
 }
 
 void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head,

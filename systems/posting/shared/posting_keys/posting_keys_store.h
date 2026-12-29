@@ -4,9 +4,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "systems/posting/shared/posting_keys/posting_keys.h"
+
 enum { POSTING_KEYS_PLACES = 32, POSTING_KEYS_NOT_KNOWN = 0, POSTING_KEYS_THERE = 1 };
 
-uint32_t posting_keys_lacking(uint32_t lacking, const uint8_t held[POSTING_KEYS_PLACES]);
-bool posting_keys_one_came(uint32_t lacking, const uint8_t held[POSTING_KEYS_PLACES]);
+typedef struct posting_keys_told {
+    uint32_t lacking;
+    uint32_t version[POSTING_KEYS_ROWS];
+} posting_keys_told;
+
+uint32_t posting_keys_bit(uint32_t number);
+uint32_t posting_keys_of_channel(bool is_bot, bool is_test);
+uint32_t posting_keys_hear(posting_keys_told *told, const uint8_t held[POSTING_KEYS_PLACES], const uint32_t version[POSTING_KEYS_PLACES]);
+void posting_keys_refuse(posting_keys_told *told);
 
 #endif

@@ -56,7 +56,7 @@ enum {
 
 enum { POSTING_ALERT_DESK_STOP_MAX = 11 };
 
-enum { POSTING_ALERT_REASON_STAFF_NO_KEY = 5 };
+enum { POSTING_ALERT_REASON_STAFF_NO_KEY = 5, POSTING_ALERT_REASON_STAFF_KEY_WAITS = 32 };
 
 enum {
     POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP = 4,
@@ -124,6 +124,7 @@ const char *posting_alerts_seen_not_found_words(void);
 const char *posting_alerts_step_name(posting_alert_step step);
 posting_alert_tool posting_alerts_step_tool(posting_alert_step step);
 posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post);
+bool posting_alerts_goes_on_alone(uint8_t kind, uint8_t reason);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
 
 #endif

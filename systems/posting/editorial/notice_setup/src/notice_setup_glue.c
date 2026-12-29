@@ -15,7 +15,7 @@ static void notice_setup_thunk_switch_asked(const ev_view *view, const ev_head *
 }
 
 static const ev_emit notice_setup_call_asked_emits[] = {
-    {.kind = EDITORIAL_NOTICES_SET, .most = 1, .entry = &editorial_notices_set_entry},
+    {.kind = EDITORIAL_NOTICES_SET, .most = 2, .entry = &editorial_notices_set_entry},
     {.kind = EDITORIAL_SETUP_AUDITED, .most = 1, .entry = &editorial_setup_audited_entry},
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };

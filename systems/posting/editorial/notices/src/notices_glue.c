@@ -110,6 +110,12 @@ static void notices_state_thunk_store_seen(void *state, const ev_head *head, con
     notices_state_on_store_seen(state, head, &event);
 }
 
+static void notices_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    notices_state_on_started(state, head, &event);
+}
+
 static void notices_state_thunk_notices_set(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_notices_set event;
     memcpy(&event, payload, sizeof event);
@@ -227,6 +233,7 @@ static const ev_read notices_reads[] = {
 };
 
 static const ev_fold notices_state_folds[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = notices_state_thunk_started},
     {.kind = EDITORIAL_NOTICES_SET, .least = sizeof(editorial_notices_set), .entry = &editorial_notices_set_entry,
      .fold = notices_state_thunk_notices_set},
     {.kind = EDITORIAL_NOTICE_WANTED, .least = sizeof(editorial_notice_wanted), .entry = &editorial_notice_wanted_entry,

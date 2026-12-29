@@ -33,6 +33,20 @@ static void t_staff_notices_come_on_again_with_their_key(ctest_t *test) {
     (void)notices_bench_tick(&key_bench, NOTICES_BENCH_NOON + NOTICES_GAP_S + NOTICES_GATHER_S);
     CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 1u);
     CHECK_EQ_I64(test, notices_bench_state()->settings.chat_id, NOTICES_BENCH_CHAT);
+    CHECK_EQ_U64(test, notices_bench_state()->settings.person, 0u);
+}
+
+static void t_an_off_while_the_message_is_on_its_way_stays(ctest_t *test) {
+    channels_notice_ended ended = {.result = CHANNELS_NOTICE_NOT_SENT, .stopped = 1u, .why = CHANNELS_NOTICE_WHY_NO_KEY};
+    notices_bench_open(&key_bench);
+    notices_bench_switch(&key_bench, 1u, NOTICES_BENCH_NOON);
+    ended.number = notices_bench_state()->number;
+    key_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_MISSING);
+    notices_bench_choose(&key_bench, NOTICES_BENCH_CHAT, 0u, NOTICES_BENCH_NOON);
+    notices_bench_ended(&key_bench, &ended, NOTICES_BENCH_NOON);
+    key_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE);
+    (void)notices_bench_tick(&key_bench, NOTICES_BENCH_NOON + NOTICES_GAP_S + NOTICES_GATHER_S);
+    CHECK_EQ_U64(test, notices_bench_state()->settings.enabled, 0u);
 }
 
 static void t_a_stop_for_another_reason_or_by_hand_stays(ctest_t *test) {
@@ -50,4 +64,5 @@ static void t_a_stop_for_another_reason_or_by_hand_stays(ctest_t *test) {
 
 CTEST_SUITE("notices_key",
             {"staff_notices_come_on_again_with_their_key", t_staff_notices_come_on_again_with_their_key},
+            {"an_off_while_the_message_is_on_its_way_stays", t_an_off_while_the_message_is_on_its_way_stays},
             {"a_stop_for_another_reason_or_by_hand_stays", t_a_stop_for_another_reason_or_by_hand_stays})
