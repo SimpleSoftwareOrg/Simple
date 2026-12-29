@@ -86,7 +86,7 @@ int32_t root_start_check(root_job *job) {
     memset(problem, 0, ROOT_PROBLEM_BYTES);
     if (job->config->check(job->config->check_context, problem, ROOT_PROBLEM_BYTES)) return settings_check(job);
     problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
-    return root_fail_on(&crew, "the tool table is invalid: ", core_str_from_cstr(problem));
+    return root_fail_on(&crew, "the start check found: ", core_str_from_cstr(problem));
 }
 
 static void say_counts(root_job *job) {

@@ -65,7 +65,7 @@ static bool know_unread_are(face_day_kit *kit, bool closing, bool barrel) {
 static void t_what_must_be_read_leaves_the_list_once_it_is_confirmed(ctest_t *test) {
     face_day_kit *kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_unread_are(kit, true, true));
-    CHECK(test, face_day_kit_says("An article stays here until you tell Claude that you have read it.") && !face_day_kit_says("\"_seen\":[]"));
+    CHECK(test, face_day_kit_says("An article stays here until you have said that you read it.") && !face_day_kit_says("\"_seen\":[]"));
     CHECK(test, face_know_stage_read(INVENTED_ART_CLOSING, KNOW_STAGE_STAFF) && know_unread_are(kit, false, true));
     CHECK(test, face_know_stage_read(INVENTED_ART_BARREL, KNOW_STAGE_STAFF) && know_unread_are(kit, false, false));
     CHECK(test, face_day_kit_says("\"_seen\":[]"));

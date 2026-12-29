@@ -22,37 +22,37 @@ static const char *same_sum(look_kit *kit) {
 
 static void t_an_ordinary_page_is_the_same_bytes(ctest_t *test) {
     look_kit *kit = look_kit_begin();
-    CHECK_EQ_STR(test, same_sum(kit), "01b4db618a8fec43bf844b2eb64585fa");
+    CHECK_EQ_STR(test, same_sum(kit), "c5075783e55b002bb2732ae4493f36c4");
     kit->ask.held = true;
-    CHECK_EQ_STR(test, same_sum(kit), "f8e2c0a9c8fc8c1fac8a897447b70cd3");
+    CHECK_EQ_STR(test, same_sum(kit), "99ce3f6497f774c17e6145cd1a281350");
 }
 
 static void t_a_page_with_words_to_clean_is_the_same_bytes(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->reads[KIT_NEXT].title = "Fern\u200b \U0001f389\tand\u202e \u0424\u0435\u043d\u0435\u0440";
     kit->reads[KIT_NIGHTS].title = "Lantern \xff Night";
-    CHECK_EQ_STR(test, same_sum(kit), "8b065b9e75664cb024d90a68191fe80d");
+    CHECK_EQ_STR(test, same_sum(kit), "5d7eaae407a8058edf4d0e674d3eae8c");
 }
 
 static void t_a_shortened_page_is_the_same_bytes(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->reads[KIT_NIGHTS].count = 90;
-    CHECK_EQ_STR(test, same_sum(kit), "a8f8fbb852c4591a3172a2456cdb6df2");
+    CHECK_EQ_STR(test, same_sum(kit), "7d960a83d73019644b73d9f307172bb6");
     kit->page.next_answered = true;
     kit->ask.after_source = core_str_from_cstr("nights");
     kit->ask.after = core_str_from_cstr("n5");
     kit->reads[KIT_NIGHTS].before = 40;
-    CHECK_EQ_STR(test, same_sum(kit), "c8ac6fe6b051f4764927a97569114af7");
+    CHECK_EQ_STR(test, same_sum(kit), "d9a379ca80b9bbae1095425092dcb8fd");
 }
 
 static void t_a_page_of_failed_denied_and_empty_sources_is_the_same_bytes(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->reads[KIT_NEXT].state = PAGELOOK_DENIED;
     kit->reads[KIT_NIGHTS].state = PAGELOOK_FAILED;
-    CHECK_EQ_STR(test, same_sum(kit), "9808b236be25c0a52ed369056d4579af");
+    CHECK_EQ_STR(test, same_sum(kit), "ab40db2edef7b53d990fabe8f164c452");
     kit->reads[KIT_NEXT].state = kit->reads[KIT_NIGHTS].state = PAGELOOK_READ;
     kit->reads[KIT_NEXT].count = kit->reads[KIT_NIGHTS].count = 0;
-    CHECK_EQ_STR(test, same_sum(kit), "7e63da460bc089be409be871ec095cd1");
+    CHECK_EQ_STR(test, same_sum(kit), "8fdd6ac280deec7acfd3bd47c66e243a");
 }
 
 CTEST_SUITE("pagelook_same", {"an_ordinary_page_is_the_same_bytes", t_an_ordinary_page_is_the_same_bytes},

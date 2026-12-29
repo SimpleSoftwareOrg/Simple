@@ -83,14 +83,33 @@ static void fill_night(rows *builder, const void *subject) {
     view_costs_fill_lines(builder, read);
 }
 
-bool view_costs_sheet_night_collect(const view_costs_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
-    rows_reply reply = {.fill = fill_night, .subject = read};
-    if (bytes != NULL) *bytes = 0;
+static bool sheet_reckoned(const view_costs_sheet_read *read) {
     if (read == NULL || read->book == NULL || read->venue == NULL || read->sales == NULL || read->scratch == NULL ||
         read->night < VIEW_COSTS_SHEET_NIGHT_MIN || read->night > VIEW_COSTS_SHEET_NIGHT_MAX) return false;
     costs_night_input input = {.book = read->book, .venue = read->venue, .sales = read->sales,
                                .picked = &read->scratch->picked, .day = read->night};
     costs_night_pick(read->book, read->night, &read->scratch->picked);
     costs_night_reckon(&input, &read->scratch->gathered, &read->scratch->reckoned);
-    return rows_collect(&reply, place, capacity, bytes);
+    return true;
+}
+
+static bool said_for_the_night(const costs_night_row *row) {
+    return row->from == COSTS_FROM_BILL || row->from == COSTS_FROM_ENTRY || row->from == COSTS_FROM_SHIFTS || row->from == COSTS_NIGHT_FROM_SEVERAL;
+}
+
+bool view_costs_sheet_known(const view_costs_sheet_read *read) {
+    if (!sheet_reckoned(read)) return false;
+    const costs_night *night = &read->scratch->reckoned;
+    if (night->n_rows == 0) return false;
+    if (night->n_loose > 0) return true;
+    for (uint32_t index = 0; index < night->n_rows; index++) {
+        if (said_for_the_night(&night->row[index])) return true;
+    }
+    return false;
+}
+
+bool view_costs_sheet_night_collect(const view_costs_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
+    rows_reply reply = {.fill = fill_night, .subject = read};
+    if (bytes != NULL) *bytes = 0;
+    return sheet_reckoned(read) && rows_collect(&reply, place, capacity, bytes);
 }

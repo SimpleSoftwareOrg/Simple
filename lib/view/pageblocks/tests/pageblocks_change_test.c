@@ -322,14 +322,14 @@ static pageblocks_found change_full_plan(void *context, const pageaddress *addre
     return found;
 }
 
-static void t_the_longest_plan_has_room_and_what_is_left_out_is_counted(ctest_t *test) {
+static void t_the_longest_plan_has_room_and_what_is_left_out_is_named(ctest_t *test) {
     blocks_kit *kit = blocks_kit_begin();
     while (kit->block_count < BLOCKPAGE_BLOCKS) blocks_kit_block(kit, PART_TEAM);
     kit->ask.wide = 390;
     change_kit_asks = kit->asks;
     kit->asks.plan = change_full_plan;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_sound() && blocks_kit_says("15 entries of the menu") && blocks_kit_says("8 notes"));
+    CHECK(test, blocks_kit_sound() && blocks_kit_says("Left out: entries of the menu, notes"));
     CHECK(test, blocks_kit_count("wwwww\\u2026") + blocks_kit_count("wwwww\u2026") > 0);
 }
 
@@ -343,4 +343,4 @@ CTEST_SUITE("pageblocks_change",
             {"a_page_begins_anew_twice_and_then_ends_when_a_right_changes", t_a_page_begins_anew_twice_and_then_ends_when_a_right_changes},
             {"a_recorded_look_is_written_down_once_when_the_page_begins_anew", t_a_recorded_look_is_written_down_once_when_the_page_begins_anew},
             {"writing_a_look_down_is_no_change_of_the_page", t_writing_a_look_down_is_no_change_of_the_page},
-            {"the_longest_plan_has_room_and_what_is_left_out_is_counted", t_the_longest_plan_has_room_and_what_is_left_out_is_counted})
+            {"the_longest_plan_has_room_and_what_is_left_out_is_named", t_the_longest_plan_has_room_and_what_is_left_out_is_named})

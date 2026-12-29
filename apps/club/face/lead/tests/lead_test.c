@@ -141,11 +141,11 @@ static void lead_test_t_shift_replaces_next_and_calendar_failed(ctest_t *test) {
     lead_test_facts.shift.other = lead_test_str("Hidden Hall");
     lead_test_set_shift(LEAD_SHIFT_RUNNING, "Bar 2", "22:00", "05:00");
     CHECK_EQ_STR(test, lead_test_call_name(), "");
-    CHECK_EQ_STR(test, lead_test_call_first(), "The events of tonight could not be read just now.");
+    CHECK_EQ_STR(test, lead_test_call_first(), "The events of tonight could not be read just now. Load the page again.");
     CHECK_EQ_STR(test, lead_test_call_second(), "You: Bar 2, until 05:00.");
 
     lead_test_set_shift(LEAD_SHIFT_UNKNOWN, "", "", "");
-    CHECK_EQ_STR(test, lead_test_call_first(), "The events of tonight could not be read just now.");
+    CHECK_EQ_STR(test, lead_test_call_first(), "The events of tonight could not be read just now. Load the page again.");
     CHECK_EQ_STR(test, lead_test_call_second(), "");
 
     lead_test_set_shift(LEAD_SHIFT_NONE, "", "", "");

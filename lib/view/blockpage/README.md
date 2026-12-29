@@ -32,7 +32,7 @@ writing of the body live in `lib/view/blockpage/body/`.
   `list` becomes `b12__list`, the path `/waiting/rows` becomes `/b12/waiting/rows`, also inside `${...}` (`lib/view/blockpage/rename/`). A path without a slash is one of the row and
   stays. Names of the frame begin with `_`, names of a document hold no `__`, so no two can be equal.
 - **A block that fails does not take the page with it.** No document or a wrong number of sources: in its place stands
-  "Close the night: could not be shown just now." It keeps its name `_b12`. Only a key that is wrong or taken gives `_line__<place>`.
+  "Close the night: could not be shown just now. Load the page again." It keeps its name `_b12`. Only a key that is wrong or taken gives `_line__<place>`.
 - **A block that is too heavy folds, not its neighbours.** Too heavy is a block that cannot stand beside the head and the menu alone, with 3 rows of
   each list, or that has a text the renderer refuses. Only when every block fits by itself and the sum does not, they fold from the last one up, the first
   one last. When not even twelve lines fit, as many stand as there is room for, and the last line says "The rest of this page is too long to be shown
@@ -42,7 +42,7 @@ writing of the body live in `lib/view/blockpage/body/`.
   denied is not nothing. With `BLOCKPAGE_QUIET_UNNAMED` the last line does not name it either: for a block that only speaks when something is wrong.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
   path of a source and no count goes out. With the page's `closed` those words and the area stand there, and no owner is
-  named. Without its document it is "Close the night: you do not have access to this."
+  named. Without its document it is "You do not have access to <area>. <Owner> can give it to you." (or "this" without an area, and "Ask an owner of the club." without an owner name).
 - `ends_here` has a bit for each source whose list ends with the rows handed in: behind the last of them the rest is named, without the button.
 - `plain` has a bit for each of the first 64 parts: a button with one becomes its words alone, without an
   `arrowForward` inside it. It is for a link to a page this person may not open.
@@ -74,7 +74,7 @@ Nothing a person has written takes the page away. Every word that is handed in i
 signs are left out except those of an emoji, a broken letter becomes `?`, and what is over the limit ends with `…`. A page without a title is "This page".
 
 An entry of the menu, a note, a button or a way without words or with an address or a name that is not sound is left out, and so is everything over the
-limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes." That line, "Nothing now: …" and "There is nothing on this page yet."
+limit. One line at the end says so: "This page is too full to show everything. Left out: entries of the menu, notes." That line, "Nothing now: …" and "There is nothing on this page yet."
 (or `page.empty`, the caller's own sentence) for a page without blocks stand in `_quiet`, which is always there.
 
 ## The stamp
@@ -136,6 +136,10 @@ is what a screen reader hears, `says` when it is empty.
 The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
+**On a phone the list `_scroll` stands directly in `root`,** with nothing between them: whenever the menu is not at the side and no width is left free.
+The renderer lets a list reach the edges of the window, with the 16 px inside it, only when nothing but a Column, Tabs or a List stands above it. A finger
+at the very edge then scrolls the page and has the scroll bar. Otherwise `_middle`, a Row, holds the list and the free width `_beside`.
+
 **Two columns** (`beside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block with `beside` and
 one without, the blocks stand in `_pair`, a `Row` of `_pair__main` (those without `beside`) and `_pair__side` (those with it), each in the order of the
 page and each with `weight` 1. A screen reader and Tab go through the whole left column, then the right one. The two take up to `BLOCKPAGE_ROOM_PAIR`
@@ -148,9 +152,9 @@ rounded down to 40, at least 200.
 
 One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
-- **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Read again"` for screen readers.
-- **More rows** (`lib/view/blockpage/rest/`): When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button with data-bound words: `"Show <N> more"` when `1 <= N <= rows`, `"Show the next <rows> of <N>"` when `N > rows` (where `rows` is the source's configured `rows`, defaulting to `40`), or `"Show the next ones"` when the remaining count is unknown. The words of the button have the tone `accent`, the sentence has none. `note` is empty, so no sentence stands beside it and a screen reader hears only the button words. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`). With nothing left, `more` is empty.
-- **All pages**: With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks; on a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries so none are repeated, and `"Signed in as"` stays shown. When nothing is left to list and there are no blocks, `page.empty` is shown.
+- **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Load the page again"` for screen readers.
+- **More rows** (`lib/view/blockpage/rest/`): When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button with data-bound words: `"Show <N> more"` when `1 <= N <= rows`, `"Show the next <rows> of <N>"` when `N > rows` (where `rows` is the source's configured `rows`, defaulting to `40`), or `"Show the next ones"` when the remaining count is unknown. The words of the button have the tone `accent`, the sentence has none. `note` is empty, so no sentence stands beside it and a screen reader hears only the button words. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask an owner of the club."` or `"There are more <many>. Ask an owner of the club."`). With nothing left, `more` is empty.
+- **All pages** (`lib/view/blockpage/pages/`): With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks, wrapped in one `Card` (`_pages`) around the `Column` (`_pages__in`, `juiRows: true`). Each row is one borderless button with a trailing `arrowForward` icon (`juiTone: "quiet"`). When an entry carries a `says` line with visible text, the button displays it as a quiet caption (`variant: "caption"`, `juiTone: "quiet"`, `juiVerbatim: true`) cleaned with `blockpage_clean` to `BLOCKPAGE_TITLE_BYTES` (160), and carries `@accessibility.label` set to `<title>, <says>` so a screen reader announces both lines as one button. An entry without a line shows its title alone with no empty line below it. When the page does not fit inside `BLOCKPAGE_*` limits, all `says` lines are dropped first (leaving titles, arrows, and the card); only if it still does not fit are blocks shortened or folded as usual. On a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries (at most `BLOCKPAGE_ENTRIES`, 15) so `blockpage_lists_pages` is false and no card is drawn; `"Signed in as"` stays shown. When nothing is left to list, no card is drawn and (with no blocks) `page.empty` is shown.
 
 ## What a page can send
 

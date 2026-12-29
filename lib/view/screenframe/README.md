@@ -50,12 +50,12 @@ old page stays. The caller has done the reads and knows the person; the document
   A note without words, or with only one of button and action, makes the whole page false. So do two notes with one name: a page with a key twice is
   refused when it is counted.
 - **The title line** has the `title` on the left and "As of 23:40" (`read_at`) on the right. The time is itself the button that reads again
-  (`_again`); a screen reader hears "As of 23:40. Read again". Without a title there is no line, and a time without a title makes the page false.
+  (`_again`); a screen reader hears "As of 23:40. Load the page again". Without a title there is no line, and a time without a title makes the page false.
 - **Links** (`links`, at most 4) are buttons with an edge below the screen that open an address outside. A document cannot hold one, so they come from the
   caller: words and an address of at most 200 bytes that `http_url_opens` accepts: `https://` in small letters and then the
   host itself. A name before the host shows one place and opens another. Anything else makes the page false.
 - Everything a caller hands in is written as one JSON value: the surface to drop, screen, title and icon of a tab, words and actions.
-- `owners` may be empty: then the sentence for a closed area ends without names. With `closed` the sentence is those words and the area, and no owner is named:
+- `owners` may be empty: then the sentence for a closed area says "Ask an owner of the club." With `closed` the sentence is those words and the area, and no owner is named:
   for a login that is no person.
 - **Names inside our sentences lose hidden signs**, such as one that turns the reading direction. Those of an emoji stay. Everything else a caller hands in
   is written as it is.
