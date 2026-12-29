@@ -14,17 +14,17 @@
 enum {
     COMPARED_IN_CLUB = 19,
     DERIVED_IN_CLUB = 14,
-    STARTING_IN_CLUB = 103,
+    STARTING_IN_CLUB = 106,
     NOT_COMPARED_IN_CLUB = 0,
-    NEW_ONLY_IN_CLUB = 78,
-    SELECTORS_IN_CLUB = 214,
+    NEW_ONLY_IN_CLUB = 80,
+    SELECTORS_IN_CLUB = 219,
     VENUE_SELECTORS = 26,
     FRONT_SELECTORS = 15,
     MONEY_SELECTORS = 34,
     OUTSIDE_SELECTORS = 27,
     VENUE_PRINTABLE = 9,
     FRONT_PRINTABLE = 3,
-    SEEN_ROWS = 142
+    SEEN_ROWS = 144
 };
 
 typedef struct tally {
@@ -297,7 +297,8 @@ static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
     CHECK(test, !dump_new_walk(NULL, &demo_application, count_selector, &counts));
 }
 
-static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house", "posting", "inbox"};
+static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house", "posting", "inbox",
+                                                       "screens"};
 
 static bool checked_in_its_system(const dump_new_row *row) {
     char prefix[DUMP_NEW_QUALIFIED_BYTES];

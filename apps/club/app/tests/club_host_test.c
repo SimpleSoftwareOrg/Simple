@@ -26,7 +26,7 @@
 #include "systems/venue/system/venue_system.h"
 
 enum { MEDIA_PLACES = 2 };
-enum { MARK_F = 29254136, MARK_S = 33456672, MARK_D = 145063936, MARK_P = 178520608 };
+enum { MARK_F = 28729848, MARK_S = 32932384, MARK_D = 142966784, MARK_P = 175899168 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -289,10 +289,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_I64(test, (int64_t)24199472 - (int64_t)MARK_F, -5054664);
-    CHECK_EQ_I64(test, (int64_t)32596312 - (int64_t)MARK_S, -860360);
-    CHECK_EQ_I64(test, (int64_t)MARK_D - (int64_t)62914560, 82149376);
-    CHECK_EQ_I64(test, (int64_t)MARK_P - (int64_t)95510872, 83009736);
+    CHECK_EQ_I64(test, (int64_t)24199472 - (int64_t)MARK_F, -4530376);
+    CHECK_EQ_I64(test, (int64_t)32596312 - (int64_t)MARK_S, -336072);
+    CHECK_EQ_I64(test, (int64_t)MARK_D - (int64_t)62914560, 80052224);
+    CHECK_EQ_I64(test, (int64_t)MARK_P - (int64_t)95510872, 80388296);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
