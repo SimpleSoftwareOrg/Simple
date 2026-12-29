@@ -11,6 +11,7 @@ names, the sums and what is left. Which source counts is decided by `money.costs
   `COSTS_NIGHT_FLAG_LEFT_OUT`.
 - Only rows in the result hide "left": an unknown investment does not. A row not known keeps its known parts in the sum.
 - An event is on the night of its calendar start; one that left the calendar on the night its shifts were frozen, else the day of the newest entry or share that names it.
-- Hours of a shift are rounded to the nearest quarter. A monthly line is no row of a night.
+- Hours of a shift are rounded to the nearest quarter. A monthly line is no row of a night; `costs_night_month_row` gives its row
+  for `money.costs_month`, by the same rules.
 - More than 8 events or 64 manned shifts: rows the shift list would feed are not known, and "left" is not known.
 - The book must come from the fold of `money.costs`: the rules do not guard amounts the fold refuses.

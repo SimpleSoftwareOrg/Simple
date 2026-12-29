@@ -13,6 +13,10 @@ enum {
     INVOICES_UNCHANGED = 0xFF,
     INVOICES_US_PER_SECOND = 1000000,
     INVOICES_TEXT_PARTS = 4,
+    INVOICES_FILE_TEXTS = 2,
+    INVOICES_PART_SUPPLIER = 0,
+    INVOICES_PART_NUMBER = 1,
+    INVOICES_PART_VAT_NO = 2,
     INVOICES_FIXED_FILE_ADDED = 40,
     INVOICES_FIXED_READING_SET = 128,
     INVOICES_FIXED_CORRECTED = 112,
@@ -53,6 +57,7 @@ typedef struct invoices_payment {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;
+    uint16_t note_len;
     uint8_t paid_by;
     ev_bytes note;
 } invoices_payment;
@@ -109,7 +114,8 @@ __attribute__((warn_unused_result)) bool invoices_reject(ev_out *out, const invo
 __attribute__((warn_unused_result)) bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem);
 __attribute__((warn_unused_result)) invoices_answered_list invoices_list_answer(const call_request *call, uint32_t invoice, uint8_t problem);
 __attribute__((warn_unused_result)) bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts);
-__attribute__((warn_unused_result)) bool invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts);
+void invoices_answer_list(ev_out *out, const invoices_answered_list *answer);
+void invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts);
 __attribute__((warn_unused_result)) uint8_t invoices_payment_problem(const invoices_sources *reads, const invoices_payment *payment, int64_t seconds);
 __attribute__((warn_unused_result)) bool invoices_emit_payment(ev_out *out, const invoices_payment *payment);
 

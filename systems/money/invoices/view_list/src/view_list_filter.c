@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
 view_list_filter view_list_filter_of(const view_list_subject *subject) {
@@ -11,18 +12,15 @@ view_list_filter view_list_filter_of(const view_list_subject *subject) {
 
 static bool view_list_all_digits(core_str_t text) {
     for (size_t position = 0; position < text.len; position++) {
-        if (text.ptr[position] < '0' || text.ptr[position] > '9') return false;
+        unsigned char digit = (unsigned char)text.ptr[position];
+        if (digit < '0' || digit > '9') return false;
     }
     return true;
 }
 
-static char view_list_lower(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter + ('a' - 'A')) : letter;
-}
-
 static bool view_list_matches_at(core_str_t text, size_t offset, core_str_t part) {
     for (size_t position = 0; position < part.len; position++) {
-        if (view_list_lower(text.ptr[offset + position]) != view_list_lower(part.ptr[position])) return false;
+        if (core_ascii_lower(text.ptr[offset + position]) != core_ascii_lower(part.ptr[position])) return false;
     }
     return true;
 }
