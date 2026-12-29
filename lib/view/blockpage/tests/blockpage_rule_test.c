@@ -26,19 +26,19 @@ static const char *rule_sum(uint32_t quiet, uint32_t empty) {
     return words;
 }
 
-static void t_a_first_block_that_stands_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "182f29da41b03225"); }
+static void t_a_first_block_that_stands_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "2298e145c82769f4"); }
 
-static void t_a_first_block_that_stands_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, 0), "ad236c5b60f6dfd5"); }
+static void t_a_first_block_that_stands_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, 0), "977435ad0c5baa17"); }
 
-static void t_a_quiet_second_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "ba0b2cf2d075bb50"); }
+static void t_a_quiet_second_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "716d96909a007b27"); }
 
-static void t_a_quiet_second_block_and_the_first_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, 1), "2ed5b8bdb8f8708e"); }
+static void t_a_quiet_second_block_and_the_first_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, 1), "5e1973b90e117294"); }
 
-static void t_two_quiet_blocks_and_the_second_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(6, 2), "500faffba2499056"); }
+static void t_two_quiet_blocks_and_the_second_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(6, 2), "f4dbe04cffee3546"); }
 
-static void t_a_quiet_first_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "0694854678a2f9ce"); }
+static void t_a_quiet_first_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "d600a715138f7ddd"); }
 
-static void t_a_quiet_first_block_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, 0), "6182a6d3bc76797a"); }
+static void t_a_quiet_first_block_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, 0), "bf40cf7fbe4334cd"); }
 
 static bool rule_lines(const blockpage_kit *kit, const char *path, size_t wanted) {
     const json_value_t *lines = blockpage_kit_at(kit, path);

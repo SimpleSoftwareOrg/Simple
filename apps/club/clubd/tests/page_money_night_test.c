@@ -414,11 +414,15 @@ static bool costs_enter(void) {
 
 static const char *night_blocks_of(char *kept, size_t capacity, const char *tail) {
     static const char when[] = "As of ";
+    static const char now[] = "\"now\":\"2027-01-01T";
     if (night_get(tail) != 200 || strchr(page_kit_reply, '\n') == NULL) return "no page";
     (void)snprintf(kept, capacity, "%s", strchr(page_kit_reply, '\n'));
     for (char *stamp = strstr(kept, when); stamp != NULL && strlen(stamp) >= sizeof when + 4u; stamp = strstr(stamp + 1, when)) {
         memcpy(stamp + sizeof when - 1u, "xx:xx", 5);
     }
+    char *clock = strstr(kept, "\"now\":\"");
+    if (clock == NULL || strlen(clock) < sizeof now + 4u) return "no page";
+    memcpy(clock + sizeof now - 1u, "xx:xx", 5);
     return kept;
 }
 
