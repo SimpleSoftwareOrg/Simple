@@ -16,7 +16,6 @@ typedef enum posts_kit_which {
 } posts_kit_which;
 
 extern const char *const posts_kit_texts[POSTS_KIT_POSTS];
-extern const char *posts_kit_first_text;
 extern char posts_kit_numbers[POSTS_KIT_POSTS][POSTS_KIT_DIGITS + 1];
 
 __attribute__((warn_unused_result)) bool posts_kit_club(const char *more);

@@ -264,7 +264,7 @@ static const char *never_first_open(void) {
 
 static bool never_first_is(const char *post_id) {
     const char *first = never_first_open();
-    return first != NULL && strncmp(first + 15, post_id, POSTS_KIT_DIGITS) == 0;
+    return first != NULL && strncmp(first + sizeof "\"to_post\":\"/posts/" - 1u, post_id, POSTS_KIT_DIGITS) == 0;
 }
 
 static void never_collect_page_ids(ctest_t *test, uint32_t total, uint8_t *seen, uint32_t *got) {

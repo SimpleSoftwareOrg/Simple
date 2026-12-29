@@ -9,7 +9,7 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64 };
+enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 1024, TEST_SAID_BYTES = 64 };
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",

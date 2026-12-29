@@ -4,14 +4,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { POSTS_HASH_DIGITS = 64, POSTS_ARGUMENTS_BYTES = 12288, POSTS_TARGET_BYTES = 128, POSTS_DAY_S = 86400, POSTS_SOON_S = 120, POSTS_SENT_MS = 720000 };
+enum { POSTS_HASH_DIGITS = 64, POSTS_ARGUMENTS_BYTES = 512, POSTS_TARGET_BYTES = 128, POSTS_DAY_S = 86400, POSTS_SOON_S = 120, POSTS_SENT_MS = 720000 };
 enum { KIT_OPEN_BYTES = 1024 };
 
 static const char posts_wrong[] = "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat -1009998887776 has no such topic\"}";
 const char *const posts_kit_texts[POSTS_KIT_POSTS] = {"Quiz night: bring two friends and one good guess.", "Vinyl evening: the needle drops at nine.",
                                                       "Open stage: ten chairs, one microphone.", "Film night: the curtain opens at ten.",
                                                       "Garden breakfast \xf0\x9f\x8c\xb8 with music."};
-const char *posts_kit_first_text;
 char posts_kit_numbers[POSTS_KIT_POSTS][POSTS_KIT_DIGITS + 1];
 static char posts_arguments[POSTS_ARGUMENTS_BYTES];
 static char posts_target[POSTS_TARGET_BYTES];
@@ -29,10 +28,9 @@ static bool posts_digits(const char *mark, char *into, uint32_t digits) {
 }
 
 static bool posts_compose(uint32_t which) {
-    const char *text = which == POSTS_KIT_WAITING && posts_kit_first_text != NULL ? posts_kit_first_text : posts_kit_texts[which];
     (void)snprintf(posts_arguments, sizeof posts_arguments,
                    "\"action\":\"compose\",\"key\":\"invented-%u\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,\"text\":\"%s\"",
-                   (unsigned)which, posts_wall() + (long long)(which + 3u) * POSTS_DAY_S, text);
+                   (unsigned)which, posts_wall() + (long long)(which + 3u) * POSTS_DAY_S, posts_kit_texts[which]);
     return keys_kit_call("caller01", "posting", posts_arguments) && posts_digits("post: ", posts_kit_numbers[which], POSTS_KIT_DIGITS);
 }
 

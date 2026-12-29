@@ -141,7 +141,7 @@ static bool clock_moves(void) {
 
 static void clock_check_moved(ctest_t *test, const char *new_time) {
     CHECK(test, clock_moves() && clock_page("event was moved from Monday, 18 January 2027 at ") && page_kit_says(new_time));
-    CHECK(test, !page_kit_says("which this page does not show") && !page_kit_says("start_utc"));
+    CHECK(test, !posts_kit_fact("unsaid", "private") && !posts_kit_fact("says_unsaid", "private") && !page_kit_says("start_utc"));
 }
 
 static void t_a_moved_event_names_both_times(ctest_t *test) {

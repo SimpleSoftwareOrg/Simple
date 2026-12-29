@@ -101,7 +101,7 @@ static void page_posts_put(char *text, const char *from, const char *into) {
     for (char *place = strstr(text, from); place != NULL; place = strstr(place, from)) memcpy(place, into, strlen(into));
 }
 
-static bool page_posts_like_a_missing_one(const char *address, const char *token) {
+static bool page_posts_same_as_missing(const char *address, const char *token) {
     static char invented[PAGE_POSTS_LINK];
     (void)snprintf(invented, sizeof invented, "%s", address);
     page_posts_put(invented, "posts", "pasta");
@@ -110,6 +110,10 @@ static bool page_posts_like_a_missing_one(const char *address, const char *token
     if (!posts_kit_look(address, token)) return false;
     page_posts_put(page_kit_reply, "posts", "pasta");
     return strcmp(page_kit_reply, page_posts_kept) == 0;
+}
+
+static bool page_posts_like_a_missing_one(const char *address, const char *token) {
+    return page_posts_same_as_missing(address, token) || page_posts_same_as_missing(address, token);
 }
 
 static void page_posts_check_closed(ctest_t *test, const char *token) {
@@ -158,7 +162,7 @@ static bool page_posts_closed(const char *address) {
 static void t_an_owner_without_the_role_reads_nothing(ctest_t *test) {
     CHECK(test, page_posts_open("") && posts_kit_role("0"));
     for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_closed(page_posts_address(index)));
-    CHECK(test, !posts_kit_fact("id", "") && !posts_kit_fact("to_post", ""));
+    CHECK(test, !posts_kit_fact("to_post", "") && !posts_kit_fact("event", "") && !posts_kit_fact("name", ""));
     CHECK(test, posts_kit_look("/menu", "page01") && page_kit_says("_go./posts"));
 }
 

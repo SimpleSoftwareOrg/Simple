@@ -2,22 +2,32 @@
 
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
 
-enum { WEIGHT_LINES = 100, WEIGHT_LETTERS = 39, WEIGHT_LETTER_BYTES = 2, WEIGHT_TEXT_BYTES = 8192, WEIGHT_ANSWER_BYTES = 65536, WEIGHT_FREE_BYTES = 4096 };
+enum { WEIGHT_LINES = 100, WEIGHT_LETTERS = 39, WEIGHT_LETTER_BYTES = 2, WEIGHT_EDIT_BYTES = 9216, WEIGHT_ANSWER_BYTES = 65536, WEIGHT_FREE_BYTES = 4096 };
 
 static const char weight_letter[] = "\xd1\x89";
-static char weight_text[WEIGHT_TEXT_BYTES];
+static const char weight_channel[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
+                                     "\"text_max_chars\":4096,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\",\"flags\":0";
+static char weight_edit[WEIGHT_EDIT_BYTES];
+
+static bool weight_text(core_buf_t *words) {
+    for (uint32_t line = 0; line < WEIGHT_LINES; line++) {
+        if (line > 0) core_buf_put_str(words, core_str_from_cstr("\\n"));
+        for (uint32_t letter = 0; letter < WEIGHT_LETTERS; letter++) core_buf_put_str(words, core_str_from_cstr(weight_letter));
+    }
+    core_buf_put_str(words, core_str_from_cstr("\""));
+    return !core_buf_overflow(words);
+}
 
 static bool weight_open(void) {
-    size_t used = 0;
-    for (uint32_t line = 0; line < WEIGHT_LINES; line++) {
-        for (uint32_t letter = 0; letter < WEIGHT_LETTERS; letter++, used += WEIGHT_LETTER_BYTES) memcpy(weight_text + used, weight_letter, WEIGHT_LETTER_BYTES);
-        if (line + 1u < WEIGHT_LINES) memcpy(weight_text + used, "\\n", 2u);
-        used += line + 1u < WEIGHT_LINES ? 2u : 0u;
-    }
-    weight_text[used] = '\0';
-    posts_kit_first_text = weight_text;
-    return posts_kit_open(0u);
+    core_buf_t words;
+    memset(weight_edit, 0, sizeof weight_edit);
+    if (!posts_kit_open(0u) || !posts_kit_call(weight_channel) || !core_buf_init(&words, weight_edit, sizeof weight_edit - 1)) return false;
+    core_buf_put_str(&words, core_str_from_cstr("\"action\":\"edit\",\"post_id\":\""));
+    core_buf_put_str(&words, core_str_from_cstr(posts_kit_numbers[POSTS_KIT_WAITING]));
+    core_buf_put_str(&words, core_str_from_cstr("\",\"text\":\""));
+    return weight_text(&words) && posts_kit_call(weight_edit);
 }
 
 static uint32_t weight_letters(void) {
