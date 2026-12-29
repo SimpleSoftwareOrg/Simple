@@ -116,16 +116,14 @@ static bool goods_look(const char *token) {
 
 static void t_all_that_was_sold_has_a_recipe_and_a_price(ctest_t *test) {
     CHECK(test, goods_club(1) && goods_look("page01"));
-    CHECK(test, page_kit_says("Goods used") && page_kit_says("\xE2\x88\x92" "14.70"));
-    CHECK(test, page_kit_says("by recipe, for all 14 products sold\""));
-    CHECK(test, !page_kit_says("it can become more") && !page_kit_says("known so far, it can become less"));
+    CHECK(test, page_kit_says("\"goods_cents\":1470,\"goods_whole\":true,\"sold_count\":14,\"covered_count\":14,"));
+    CHECK(test, page_kit_says("\"known\":true,\"whole\":true,"));
 }
 
 static void t_what_has_no_recipe_is_never_shown_as_the_whole(ctest_t *test) {
     CHECK(test, goods_club(2) && goods_look("page01"));
-    CHECK(test, page_kit_says("\xE2\x88\x92" "14.70"));
-    CHECK(test, page_kit_says("by recipe, for 14 of 17 products sold, 1 product has no recipe, it can become more\""));
-    CHECK(test, page_kit_says("Stays, known so far"));
+    CHECK(test, page_kit_says("\"goods_cents\":1470,\"goods_whole\":false,\"sold_count\":17,\"covered_count\":14,"));
+    CHECK(test, page_kit_says("\"no_recipe_count\":1,") && page_kit_says("\"known\":true,\"whole\":false,"));
 }
 
 static void t_a_night_typed_in_by_hand_is_said_to_be_missing(ctest_t *test) {
@@ -135,16 +133,17 @@ static void t_a_night_typed_in_by_hand_is_said_to_be_missing(ctest_t *test) {
     goods_date(goods_night - 2, date);
     (void)snprintf(arguments, sizeof arguments, "\"action\":\"set_income\",\"date\":\"%s\",\"bar\":500,\"door\":0", date);
     CHECK(test, month_kit_call("money", arguments) && goods_look("page01"));
-    CHECK(test, page_kit_says("by recipe, for 14 products sold, it can become more\"") && page_kit_says("1 night is not counted"));
+    CHECK(test, page_kit_says("\"goods_whole\":false,\"sold_count\":14,\"covered_count\":14,"));
+    CHECK(test, page_kit_says("\"uncounted_count\":1,"));
 }
 
 static bool goods_said(void) {
-    return page_kit_says("Goods used") || page_kit_says("14.70") || page_kit_says("by recipe") || page_kit_says("products sold");
+    return page_kit_says("Goods used") || page_kit_says("1470") || page_kit_says("goods_cents") || page_kit_says("products sold");
 }
 
 static void t_only_an_owner_sees_the_goods(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "page04", "page05", "page06"};
-    CHECK(test, goods_club(1) && goods_look("page01") && page_kit_says("Goods used") && page_kit_says("14.70"));
+    CHECK(test, goods_club(1) && goods_look("page01") && page_kit_says("Goods used") && page_kit_says("\"goods_cents\":1470,"));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         (void)goods_look(others[index]);
         CHECK(test, page_kit_reply[0] != '\0' && !goods_said());
@@ -153,9 +152,9 @@ static void t_only_an_owner_sees_the_goods(ctest_t *test) {
 
 static void goods_check_fullest(ctest_t *test, uint32_t wide) {
     CHECK(test, month_kit_look("2026-12", wide));
-    CHECK(test, page_kit_says("by recipe, for 14 of 17 products sold, 1 product has no recipe, it can become more\""));
-    CHECK(test, page_kit_says("30 nights are not counted"));
-    CHECK(test, page_kit_says("more costs") && page_kit_says("Not in the result") && !page_kit_says("too long") && !page_kit_says("could not be shown"));
+    CHECK(test, page_kit_says("\"goods_whole\":false,\"sold_count\":17,\"covered_count\":14,") && page_kit_says("\"no_recipe_count\":1,"));
+    CHECK(test, page_kit_says("\"uncounted_count\":30,"));
+    CHECK(test, page_kit_says("\"more\":[{") && page_kit_says("\"below\":[{") && !page_kit_says("too long") && !page_kit_says("could not be shown"));
     CHECK(test, month_kit_kept() <= MONTH_KIT_KEPT_MOST);
     (void)fprintf(stderr, "kept %u at %u\n", month_kit_kept(), wide);
 }

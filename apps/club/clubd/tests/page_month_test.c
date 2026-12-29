@@ -25,13 +25,13 @@ static bool month_costs(void) {
 }
 
 static void month_check_sums(ctest_t *test) {
-    CHECK(test, page_kit_says("Came in, 2 nights, without VAT") && page_kit_says("1,500.00"));
-    CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("1,000.00"));
+    CHECK(test, page_kit_says("\"income_nights_count\":2,") && page_kit_says("\"gross_cents\":150000,\"net_cents\":150000,"));
+    CHECK(test, page_kit_says("\"nights_cents\":0,\"month_cents\":50000,") && page_kit_says("\"known\":true,"));
 }
 
 static void month_check_doubt(ctest_t *test) {
-    CHECK(test, page_kit_says("known so far, it can become less") && page_kit_says("What the goods cost is not known yet."));
-    CHECK(test, page_kit_says("Stays, known so far") && page_kit_says("New sound desk") && page_kit_says("200.00"));
+    CHECK(test, page_kit_says("\"whole\":false,\"income_whole\":true,") && page_kit_says("\"goods_cents\":null"));
+    CHECK(test, page_kit_says("{\"name\":\"New sound desk\",\"cents\":20000}"));
 }
 
 static void t_all_amounts_known_add_up_but_the_goods_do_not(ctest_t *test) {
@@ -39,28 +39,28 @@ static void t_all_amounts_known_add_up_but_the_goods_do_not(ctest_t *test) {
     CHECK(test, month_look(412));
     month_check_sums(test);
     month_check_doubt(test);
-    CHECK(test, !page_kit_says("\"about \\u") && !page_kit_says("not known yet\""));
+    CHECK(test, page_kit_says("\"estimated\":false,\"beyond\":false,") && page_kit_says("\"unknown_count\":0,"));
 }
 
 static void t_a_line_without_amount_is_silent_before_its_month(ctest_t *test) {
     CHECK(test, month_two_nights() && month_costs() && month_kit_line("Power and water", "cost", 0));
     CHECK(test, month_look(412));
-    CHECK(test, !page_kit_says("Power and water") && !page_kit_says("1 cost is not known"));
-    CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("1,000.00"));
+    CHECK(test, !page_kit_says("Power and water") && page_kit_says("\"unknown_count\":0,"));
+    CHECK(test, page_kit_says("\"month_cents\":50000,") && page_kit_says("\"net_cents\":150000,"));
 }
 
 static void t_a_line_without_amount_is_said_and_left_out_of_the_sum(ctest_t *test) {
     CHECK(test, month_two_nights() && month_costs() && month_kit_line("Power and water", "cost", 0));
     CHECK(test, month_kit_look("2027-01", 412));
-    CHECK(test, page_kit_says("Power and water") && !page_kit_says("Power and water is not") && page_kit_says("1 cost is not known"));
-    CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("Known so far"));
+    CHECK(test, page_kit_says("{\"name\":\"Power and water\",\"result\":\"cost\",\"estimated\":false,\"why\":") && page_kit_says("\"unknown_count\":1,"));
+    CHECK(test, page_kit_says("\"month_cents\":50000,") && page_kit_says("\"whole\":false,"));
 }
 
 static void t_without_cost_lines_only_what_came_in(ctest_t *test) {
     CHECK(test, month_two_nights());
     CHECK(test, month_look(412));
-    CHECK(test, page_kit_says("Came in, 2 nights, without VAT") && page_kit_says("1,500.00"));
-    CHECK(test, !page_kit_says("Stays") && !page_kit_says("Goods used") && !page_kit_says("the whole month"));
+    CHECK(test, page_kit_says("\"income_nights_count\":2,") && page_kit_says("\"net_cents\":150000,"));
+    CHECK(test, page_kit_says("\"reckoned\":false,\"known\":false,") && page_kit_says("\"nights_cents\":null,\"month_cents\":null,"));
 }
 
 static uint32_t month_cards_away(void) {
@@ -71,9 +71,8 @@ static uint32_t month_cards_away(void) {
 
 static void t_an_empty_month_says_so_and_shows_no_zero(ctest_t *test) {
     CHECK(test, month_start() && month_kit_look("2027-01", 390));
-    CHECK(test, page_kit_says("Nothing is entered for January yet."));
-    CHECK(test, page_kit_says("still to come.") && !page_kit_says("No night yet."));
-    CHECK(test, !page_kit_says("0.00") && !page_kit_says("Came in"));
+    CHECK(test, page_kit_says("\"month_day\":\"2027-01-01\",") && page_kit_says("\"empty\":true,"));
+    CHECK(test, page_kit_says("\"known\":false,") && !page_kit_says("\"to_come_count\":0,"));
     CHECK_EQ_U64(test, month_cards_away(), 3);
 }
 
@@ -90,7 +89,7 @@ static void t_a_coming_night_has_no_way_to_its_money(ctest_t *test) {
     static char target[MONTH_CALL_BYTES] = "/look?at=/money/2027-01&wide=412&line=36";
     CHECK(test, month_start() && month_costs());
     CHECK(test, page_kit_get(target, "page01") == 200);
-    CHECK(test, page_kit_says("to come") && !page_kit_says("money_night:2027-01-16"));
+    CHECK(test, page_kit_says("\"to_come_count\":") && !page_kit_says("\"to_come_count\":0,") && !page_kit_says("money_night:2027-01-16"));
 }
 
 static void month_check_fits(ctest_t *test) {
@@ -101,8 +100,8 @@ static void month_check_fits(ctest_t *test) {
 static void month_check_whole(ctest_t *test, uint32_t wide) {
     CHECK(test, month_look(wide));
     month_check_fits(test);
-    CHECK(test, page_kit_says("earlier nights") && page_kit_says("more costs") && page_kit_says("Not in the result"));
-    CHECK(test, page_kit_says("Came in, 31 nights, without VAT") && page_kit_says("Stays, known so far"));
+    CHECK(test, page_kit_says("\"earlier\":[{") && page_kit_says("\"more\":[{") && page_kit_says("\"below\":[{"));
+    CHECK(test, page_kit_says("\"income_nights_count\":31,") && page_kit_says("\"known\":true,\"whole\":false,"));
     CHECK(test, page_kit_says("много дългите имена"));
 }
 
@@ -152,7 +151,7 @@ static void t_who_may_not_see_money_keeps_my_shifts_in_the_bar(ctest_t *test) {
 }
 
 static bool month_figures(const char *reply) {
-    static const char *const figures[] = {"1,500.00", "1500", "1,000.00", "500.00", "Rent", "Insurance", "sound desk", "Came in", "Stays"};
+    static const char *const figures[] = {"150000", "\"net_cents\"", "\"month_cents\"", "Rent", "Insurance", "sound desk", "Came in", "Stays"};
     for (size_t index = 0; index < sizeof figures / sizeof figures[0]; index++) {
         if (strstr(reply, figures[index]) != NULL) return true;
     }

@@ -83,7 +83,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_costs", .table = &view_costs_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
-    {.name = "money.month", .table = &view_month_sheet_table, .says = "month_words", .arguments = pages_month_asks, .argument_count = 2},
+    {.name = "money.month", .table = &view_month_sheet_table, .says = "month_day", .arguments = pages_month_asks, .argument_count = 2},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
