@@ -5,6 +5,7 @@
 #include "apps/club/face/approval/approval.h"
 #include "apps/club/face/mine/mine.h"
 #include "apps/club/face/month/month.h"
+#include "apps/club/face/presses/club_presses.h"
 #include "apps/club/face/night/night.h"
 #include "apps/club/face/reading/reading.h"
 #include "apps/club/face/waits/waits.h"
@@ -22,15 +23,6 @@
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum { PAGES_READS = 31, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
-
-const club_area club_areas[CLUB_AREAS] = {
-    {.page = "tonight", .icon = "home"},
-    {.page = "nights", .icon = "calendarToday"},
-    {.page = "shifts", .icon = "person"},
-    {.page = "bar", .icon = "localBar"},
-    {.page = "knowhow", .icon = "help"},
-    {.page = "posts", .icon = "send"},
-};
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -98,7 +90,8 @@ static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {
 
 static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site", "store", "key_1", "key_2", "key_3"};
 
-const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .read_count = PAGES_READS,
+const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .presses = club_presses,
+                                        .read_count = PAGES_READS, .press_count = CLUB_PRESSES,
                                         .parameter_count = PAGES_PARAMETERS, .link_count = PAGES_LINKS, .moves = true};
 
 const screenblock_need club_class_needs[SCREENBLOCK_CLASSES] = {

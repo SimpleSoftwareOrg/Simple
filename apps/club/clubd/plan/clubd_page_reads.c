@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_screens.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
@@ -48,6 +49,7 @@ static const reads_home reads_homes[] = {
     {"editorial.posting_view_messages", CLUB_POSTING},
     {"editorial.setup_owners", CLUB_POSTING},
     {"editorial.posting_access", CLUB_POSTING},
+    {"screenbook.book", CLUB_SCREENS},
 };
 
 static const reads_home *reads_home_of(const char *state) {

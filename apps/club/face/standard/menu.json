@@ -1,8 +1,11 @@
 {
   "name": "menu",
-  "title": "More",
+  "title": "All pages",
+  "short_title": "More",
   "family": "screens",
+  "address": "/menu",
   "need": ["basic"],
-  "most": 40,
-  "sheet": ["order links"]
+  "blocks": [
+    {"block": "links"}
+  ]
 }

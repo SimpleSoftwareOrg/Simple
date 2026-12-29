@@ -1,6 +1,7 @@
 #include <string.h>
 
-#include "apps/club/face/reach/face_blocks_at.h"
+#include "apps/club/screens/clubd_screens.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "ctest/ctest.h"
@@ -34,12 +35,16 @@ static bool posts_shown_one(uint8_t role, const char *thing) {
 }
 
 static void t_every_block_of_the_table_binds(ctest_t *test) {
-    for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
-        const screenblock_drawn *drawn = face_block_at(index);
-        CHECK(test, drawn != NULL && face_day_kit_drawn(drawn->name) == drawn);
-        CHECK(test, face_day_kit_bound(face_day_kit_begin(drawn->name)));
+    core_str_t name = {0};
+    core_str_t text = {0};
+    uint32_t count = 0;
+    for (; clubd_screens_standard_at(SCREENBOOK_BLOCK, count, &name, &text); count++) {
+        char block[SCREENFILE_NAME_BYTES + 1] = {0};
+        CHECK(test, name.len <= SCREENFILE_NAME_BYTES);
+        memcpy(block, name.ptr, name.len <= SCREENFILE_NAME_BYTES ? name.len : 0);
+        CHECK(test, face_day_kit_bound(face_day_kit_begin(block)));
     }
-    CHECK(test, face_block_at(FACE_BLOCKS_ALL) == NULL && face_block_at(UINT32_MAX) == NULL);
+    CHECK(test, count >= 31);
 }
 
 static uint32_t posts_say_of(const char *const *words, uint32_t count) {
@@ -143,7 +148,7 @@ static void t_no_words_stand_twice(ctest_t *test) {
                                         "\"path\":\"facts\"", "\"path\":\"places\"", "\"path\":\"notes\"",
                                         "\"path\":\"unread\"", "\"path\":\"about\"", "\"path\":\"hints\"",
                                         "### Text"};
-    const char *doc = face_day_kit_drawn("post")->document;
+    const char *doc = face_day_kit_read("post", SCREENFILE_WIDE)->drawn.document;
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
         CHECK_EQ_U64(test, posts_doc_hits(doc, lists[index]), 1u);
     }
@@ -209,7 +214,7 @@ static void posts_check_width(ctest_t *test, uint32_t wide, const char *body, co
 static void t_the_text_keeps_every_line(ctest_t *test) {
     static char body[4097];
     static char word[301];
-    const char *doc = face_day_kit_drawn("post")->document;
+    const char *doc = face_day_kit_read("post", SCREENFILE_WIDE)->drawn.document;
     posts_make_long_text(body);
     memset(word, 'a', 300u);
     word[300] = '\0';

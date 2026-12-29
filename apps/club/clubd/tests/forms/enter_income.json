@@ -1,0 +1,34 @@
+{
+  "name": "enter_income",
+  "title": "Enter the income",
+  "says": "The owner enters what came in on a night.",
+  "need": ["owner"],
+  "icon": "edit",
+  "card": true,
+  "settings": [],
+  "sources": [],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["form", "save"]},
+    {"id": "form", "component": "Form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "layout": "vertical",
+     "children": ["night", "bar", "door", "guests"]},
+    {"id": "night", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Night", "required": true,
+     "error": {"@path": "/form/faults/date"}, "child": "night_in"},
+    {"id": "night_in", "component": "DateTimeInput", "label": "Night", "enableDate": true, "value": {"@path": "/form/date"}},
+    {"id": "bar", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Bar", "required": true,
+     "error": {"@path": "/form/faults/bar"}, "child": "bar_in"},
+    {"id": "bar_in", "component": "MoneyInput", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "currency": "EUR",
+     "value": {"@path": "/form/bar"}},
+    {"id": "door", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Door", "required": true,
+     "error": {"@path": "/form/faults/door"}, "child": "door_in"},
+    {"id": "door_in", "component": "MoneyInput", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "currency": "EUR",
+     "value": {"@path": "/form/door"}},
+    {"id": "guests", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Visitors",
+     "help": "Leave it empty when nobody counted.", "error": {"@path": "/form/faults/visitors"}, "child": "guests_in"},
+    {"id": "guests_in", "component": "TextField", "label": "Visitors", "variant": "number", "value": {"@path": "/form/visitors"}},
+    {"id": "save", "component": "Button", "variant": "primary", "child": "save_words",
+     "action": {"event": {"name": "money.set_income", "context": {
+       "date": {"@path": "/form/date"}, "bar": {"@path": "/form/bar"}, "door": {"@path": "/form/door"},
+       "visitors": {"@path": "/form/visitors"}}}}},
+    {"id": "save_words", "component": "Text", "text": "Save the income"}
+  ]
+}

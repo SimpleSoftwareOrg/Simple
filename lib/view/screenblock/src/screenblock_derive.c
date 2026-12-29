@@ -67,7 +67,9 @@ static bool derive_arguments(derive_work *work, const face_source *source) {
 static bool derive_columns(derive_work *work) {
     const screenblock_drawn *drawn = work->drawn;
     if (drawn->join != NULL) {
-        for (uint32_t index = 0; index < drawn->source_count; index++) derive_every_column(work, drawn->sources[index].look->thing);
+        for (uint32_t index = 0; index < drawn->source_count; index++) {
+            if (!drawn->sources[index].extra) derive_every_column(work, drawn->sources[index].look->thing);
+        }
         derive_every_column(work, drawn->joined);
         return work->doc->source_count == 1 && derive_reads(&work->doc->sources[0], drawn->joined);
     }
@@ -92,6 +94,7 @@ static screenblock_fault derive_add(derive_work *work, const screenblock_need *n
 
 static screenblock_fault derive_all(derive_work *work, bool either) {
     for (uint32_t index = 0; index < work->drawn->source_count; index++) {
+        if (work->drawn->sources[index].extra) continue;
         screenblock_fault fault = derive_add(work, derive_need_of(work->rights, work->drawn->sources[index].look->read), either);
         if (fault != SCREENBLOCK_SOUND) return fault;
     }

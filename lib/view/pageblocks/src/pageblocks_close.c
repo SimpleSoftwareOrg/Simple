@@ -8,13 +8,16 @@ static core_str_t close_str(const char *words) {
 }
 
 bool pageblocks_page_open(pageblocks *look) {
-    blockpage_page page = look->plan.page;
-    if (page.letters == NULL) page.letters = look->own.asks.rules->letters;
+    blockpage_page *page = &look->plan.page;
+    uint32_t planned = page->note_count;
+    if (page->letters == NULL) page->letters = look->own.asks.rules->letters;
     if (look->signs_lost) {
-        look->notes[page.note_count] = (blockpage_note){.name = close_str("signs"), .words = close_str("Some signs cannot be shown here.")};
-        page.note_count++;
+        look->notes[planned] = (blockpage_note){.name = close_str("signs"), .words = close_str("Some signs cannot be shown here.")};
+        page->note_count++;
     }
-    return blockpage_open(&look->page, &page);
+    bool open = blockpage_open(&look->page, page);
+    page->note_count = planned;
+    return open;
 }
 
 static void close_member(json_writer_t *writer, const char *name, core_str_t value) {

@@ -6,6 +6,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
@@ -74,9 +75,9 @@ static void t_plan_has_references_left(ctest_t *test) {
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 951);
-    CHECK_EQ_U64(test, CLUB_ROUTES, 217);
-    CHECK_EQ_U64(test, CLUB_BINDINGS, 110);
-    CHECK_EQ_U64(test, CLUB_TABLES, 22);
+    CHECK_EQ_U64(test, CLUB_ROUTES, 226);
+    CHECK_EQ_U64(test, CLUB_BINDINGS, 113);
+    CHECK_EQ_U64(test, CLUB_TABLES, 23);
 }
 
 static void t_the_systems_are_venue_money_outside_and_front(ctest_t *test) {
@@ -103,6 +104,9 @@ static void t_the_systems_are_venue_money_outside_and_front(ctest_t *test) {
     CHECK(test, club_application.systems[CLUB_INBOX] == &inbox_system);
     CHECK_EQ_U64(test, INBOX_SYSTEM_NUMBER, CLUB_INBOX + 1u);
     CHECK_EQ_U64(test, INBOX_SYSTEM_NUMBER, 8);
+    CHECK(test, club_application.systems[CLUB_SCREENS] == &screens_system);
+    CHECK_EQ_U64(test, SCREENS_SYSTEM_NUMBER, CLUB_SCREENS + 1u);
+    CHECK_EQ_U64(test, SCREENS_SYSTEM_NUMBER, 9);
 }
 
 static void t_strict_wiring_check_finds_nothing(ctest_t *test) {

@@ -43,7 +43,6 @@ __attribute__((warn_unused_result)) bool clubd_page_is_night(const pageaddress_r
 __attribute__((warn_unused_result)) core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
 __attribute__((warn_unused_result)) bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_page_costs(const root_memory *memory);
-__attribute__((warn_unused_result)) bool clubd_page_closes(const char *name, const pageaddress_row *row);
 void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
 
 #endif

@@ -131,6 +131,65 @@ static const screendoc_setting calendar_entry_settings[] = {
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
 
+static const char *const text_field_variant[] = {"shortText", "longText", "number"};
+static const screendoc_setting text_field_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "value", .kind = SCREENDOC_FIELD, .needed = true},
+    {.name = "placeholder", .kind = SCREENDOC_WORDS},
+    {.name = "variant", .kind = SCREENDOC_CHOICE, .choices = text_field_variant, .choice_count = 3},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const screendoc_setting check_box_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "value", .kind = SCREENDOC_FIELD, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const screendoc_setting date_time_input_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "value", .kind = SCREENDOC_FIELD, .needed = true},
+    {.name = "enableDate", .kind = SCREENDOC_FLAG},
+    {.name = "enableTime", .kind = SCREENDOC_FLAG},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const char *const form_layout[] = {"horizontal", "vertical"};
+static const screendoc_setting form_settings[] = {
+    {.name = "children", .kind = SCREENDOC_CHILDREN, .needed = true},
+    {.name = "layout", .kind = SCREENDOC_CHOICE, .choices = form_layout, .choice_count = 2},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const screendoc_setting form_item_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "required", .kind = SCREENDOC_FLAG},
+    {.name = "help", .kind = SCREENDOC_WORDS},
+    {.name = "error", .kind = SCREENDOC_FAULT, .needed = true},
+    {.name = "child", .kind = SCREENDOC_CHILD, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const char *const money_input_currency[] = {"EUR"};
+static const screendoc_setting money_input_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WORDS},
+    {.name = "value", .kind = SCREENDOC_FIELD, .needed = true},
+    {.name = "currency", .kind = SCREENDOC_CHOICE, .choices = money_input_currency, .choice_count = 1, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const screendoc_setting select_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WORDS},
+    {.name = "value", .kind = SCREENDOC_FIELD, .needed = true},
+    {.name = "children", .kind = SCREENDOC_CHILDREN, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const screendoc_setting select_option_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WRITTEN, .needed = true},
+    {.name = "value", .kind = SCREENDOC_WRITTEN, .needed = true},
+};
+
 const screendoc_kind screendoc_kinds[] = {
     {.name = "Text", .settings = text_settings, .setting_count = 6},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
@@ -144,5 +203,13 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "DescriptionItem", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = description_item_settings, .setting_count = 3},
     {.name = "Calendar", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_settings, .setting_count = 6},
     {.name = "CalendarEntry", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_entry_settings, .setting_count = 7},
+    {.name = "TextField", .settings = text_field_settings, .setting_count = 5},
+    {.name = "CheckBox", .settings = check_box_settings, .setting_count = 3},
+    {.name = "DateTimeInput", .settings = date_time_input_settings, .setting_count = 5},
+    {.name = "Form", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = form_settings, .setting_count = 3},
+    {.name = "FormItem", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = form_item_settings, .setting_count = 6},
+    {.name = "MoneyInput", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = money_input_settings, .setting_count = 4},
+    {.name = "Select", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = select_settings, .setting_count = 4},
+    {.name = "SelectOption", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = select_option_settings, .setting_count = 2},
 };
-const uint32_t screendoc_kind_count = 12;
+const uint32_t screendoc_kind_count = 20;
