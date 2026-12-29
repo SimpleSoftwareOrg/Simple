@@ -19,11 +19,12 @@ Only `lib/drv/https` calls it, at the moment of a request (#2111). A name goes o
 | Answer | Means | Request (`https_outcome`) |
 |---|---|---|
 | `KEYSTORE_OK` | the value is in the caller's buffer; the caller wipes it | goes out |
-| `KEYSTORE_ABSENT` | the store is open and has no such key, or what lies there has not the form of its rule; or the name or its host is not in the table (the store is not asked) | no such key |
+| `KEYSTORE_ABSENT` | the store is open and has no such key; or the name or its host is not in the table (the store is not asked) | no such key |
 | `KEYSTORE_LOCKED` | the store says that it is sealed | locked |
 | `KEYSTORE_REFUSED` | the store refuses our sign-in or our right to this name | away |
 | `KEYSTORE_UNREACHABLE` | no connection, or no whole answer within the limit | away |
 | `KEYSTORE_BAD_ANSWER` | an answer that is cut, too long or not what it should be | away |
+| `KEYSTORE_UNUSABLE` | a value lies there, but not in the form of its rule: it must be entered again | no such key |
 
 `keystore_serves` says whether a name is a key of the store. Such a name comes from the store only: a line of the same name in
 the credentials file is not used while a store is configured.

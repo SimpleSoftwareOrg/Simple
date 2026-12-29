@@ -27,6 +27,7 @@ c_library(
         "//lib/drv/root:root",
         "//lib/drv/rootkeys:rootkeys",
         "//lib/drv/rootpages:rootpages",
+        "//lib/drv/rootstore:rootstore",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evreplay:evreplay",
         "//lib/rt/rawfile:rawfile",

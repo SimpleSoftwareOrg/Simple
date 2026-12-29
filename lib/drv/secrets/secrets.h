@@ -83,6 +83,8 @@ void secrets_forget(secrets *store);
 secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);
 bool secrets_keys_keep(secrets *store);
 void secrets_keys_apart(secrets *store, const keybook_rule *rules, size_t count);
+const keybook_rule *secrets_bot_beside(const secrets *store, core_str_t name, uint16_t position);
+bool secrets_bot_yields(const secrets *store, const secrets_held *key, const secrets_held *beside);
 bool secrets_keys_shut(secrets *store, const keybook_rule *rules, size_t count);
 secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts);
 secrets_key_rc secrets_key_change_if(secrets *store, const secrets_change *change, const secrets_gate *gate, keybook_fact *facts);
