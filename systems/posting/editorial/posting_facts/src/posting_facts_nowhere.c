@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -19,7 +18,7 @@ bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_ent
 
 bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_STALE_STATE || posting_rows_closed(facts, entry, NULL) || posting_rows_too_late(facts, entry)) return false;
-    return strcmp(posting_facts_next(facts, entry).action, "route_ids_set") == 0;
+    return core_str_same(posting_facts_next(facts, entry).action, "route_ids_set");
 }
 
 void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

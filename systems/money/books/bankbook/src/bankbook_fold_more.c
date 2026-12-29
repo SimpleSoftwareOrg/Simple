@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/bankbook/src/bankbook_glue.h"
 
 static const uint8_t bankbook_text_most[BANKBOOK_TEXTS] = {BOOKS_NAME_MAX, BOOKS_REFERENCE_MAX,
@@ -25,10 +26,13 @@ static void bankbook_text_refused(bankbook_book *state) {
 
 static void bankbook_store_text(bankbook_book *state, bankbook_line *record, uint8_t field, ev_bytes tail) {
     uint8_t bit = (1u << (field - 1u)) & UINT8_MAX;
+    if (!core_narrow_u8(tail.len, bankbook_field_length(&record->line, field))) {
+        bankbook_text_refused(state);
+        return;
+    }
     record->text_at[field - 1u] = bankbook_pool_used(state);
     memcpy(state->pool + record->text_at[field - 1u], tail.bytes, tail.len);
     state->pool_used = record->text_at[field - 1u] + tail.len;
-    *bankbook_field_length(&record->line, field) = (uint8_t)tail.len;
     record->line.text_missing = record->line.text_missing & ~bit;
 }
 

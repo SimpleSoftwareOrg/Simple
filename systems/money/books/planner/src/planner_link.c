@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/planner/src/planner_glue.h"
 
 enum { PLANNER_VALID = 0 };
@@ -87,7 +88,7 @@ static void planner_link_invoice(planner_run *run, uint32_t member, uint32_t inv
     if (money->lines == 0u) payment.reference = money->first_cash;
     if (money->lines != 0u) payment.paid_by = INVOICES_PAID_ELSEWHERE;
     if (money->lines != 0u) note = planner_bank_note(run, money);
-    payment.note_len = (uint16_t)note.len;
+    if (!core_narrow_u16(note.len, &payment.note_len)) return;
     problem = planner_link_problem(run, &payment);
     (void)planner_put_set_payment(run->out, &payment, note);
     if (problem != PLANNER_VALID) planner_mark(run, member, PLANNER_NOTE_WARNED, problem);

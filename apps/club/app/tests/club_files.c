@@ -68,7 +68,7 @@ static void give_root(void) {
     config = *club_sim_root(0);
     config.media_page = (mserve_text){.bytes = mediakit_bytes(PAGE), .len = sizeof PAGE - 1u};
     config.media_script = config.media_page;
-    config.media_fate = (mserve_fate){.context = NULL, .look = house_media_fate};
+    config.media_fate = (mserve_fate){.context = &house_system, .look = house_media_fate};
 }
 
 static bool give_world(void) {

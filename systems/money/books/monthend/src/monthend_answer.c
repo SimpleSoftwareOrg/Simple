@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/monthend/src/monthend_glue.h"
 
 static unsigned char *reserve_answer(ev_out *out, const monthend_asked *asked, const books_answered *answered) {
@@ -14,10 +15,10 @@ bool monthend_answer(ev_out *out, const monthend_asked *asked, const books_answe
     unsigned char *tail;
     complete.call = *asked->call;
     complete.month_day = asked->month_day >= 0 && asked->month_day <= BOOKS_DAY_MAX ? asked->month_day : 0;
-    complete.text_bytes = (uint16_t)asked->text.len;
+    if (!core_narrow_u16(asked->text.len, &complete.text_bytes)) return false;
     tail = reserve_answer(out, asked, &complete);
     if (tail == NULL) return false;
-    if (asked->text.len > 0u) memcpy(tail, asked->text.bytes, asked->text.len);
+    if (complete.text_bytes > 0u) memcpy(tail, asked->text.bytes, complete.text_bytes);
     ev_commit(out);
     return true;
 }

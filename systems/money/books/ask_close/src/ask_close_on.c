@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/ask_close/src/ask_close_glue.h"
 
@@ -43,10 +44,10 @@ static unsigned char *ask_close_reserve(ev_out *out, uint16_t tool, const books_
 static void ask_close_closing(const call_request *call, books_answered *answered, core_str_t text, ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
     tail = ask_close_reserve(out, call->ticket.tool, answered);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 

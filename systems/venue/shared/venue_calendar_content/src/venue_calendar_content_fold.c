@@ -8,16 +8,20 @@ void venue_calendar_content_note_unapplied(venue_calendar_content *state) {
 }
 
 uint32_t venue_calendar_content_find(const venue_calendar_content *state, const uint8_t event_id[16]) {
+    uint32_t left;
     if (state == NULL || event_id == NULL) return VENUE_CALENDAR_CONTENT_MISSING;
-    for (uint32_t index = 0; index < VENUE_CALENDAR_CONTENT_CAP; index++) {
+    left = state->n_entries;
+    for (uint32_t index = 0; index < VENUE_CALENDAR_CONTENT_ROWS && left > 0u; index++) {
         const venue_calendar_content_entry *entry = &state->entries[index];
-        if (entry->used != 0u && memcmp(entry->event_id, event_id, VENUE_CALENDAR_CONTENT_ID_BYTES) == 0) return index;
+        if (entry->used == 0u) continue;
+        if (memcmp(entry->event_id, event_id, VENUE_CALENDAR_CONTENT_ID_BYTES) == 0) return index;
+        left--;
     }
     return VENUE_CALENDAR_CONTENT_MISSING;
 }
 
 static venue_calendar_content_entry *claim_slot(venue_calendar_content *state, const uint8_t event_id[16]) {
-    for (uint32_t index = 0; index < VENUE_CALENDAR_CONTENT_CAP; index++) {
+    for (uint32_t index = 0; index < VENUE_CALENDAR_CONTENT_ROWS; index++) {
         venue_calendar_content_entry *entry = &state->entries[index];
         if (entry->used != 0u) continue;
         memset(entry, 0, sizeof *entry);
@@ -32,7 +36,7 @@ static venue_calendar_content_entry *claim_slot(venue_calendar_content *state, c
 venue_calendar_content_entry *venue_calendar_content_slot(venue_calendar_content *state, const uint8_t event_id[16]) {
     uint32_t index = venue_calendar_content_find(state, event_id);
     if (index != VENUE_CALENDAR_CONTENT_MISSING) return &state->entries[index];
-    if (state->n_entries >= VENUE_CALENDAR_CONTENT_CAP) return NULL;
+    if (state->n_entries >= VENUE_CALENDAR_CONTENT_ROWS) return NULL;
     return claim_slot(state, event_id);
 }
 

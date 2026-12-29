@@ -77,8 +77,8 @@ void resv_pool_set_length(resv_book *book, uint32_t offset, uint8_t field, size_
 __attribute__((warn_unused_result)) size_t resv_pool_before(const resv_book *book, uint32_t offset, uint8_t field);
 
 void resv_plan_of(const resv_book *book, const uint8_t *owner, uint8_t kind, resv_plan *plan);
-__attribute__((warn_unused_result)) bool resv_plan_fits(const resv_plan *plan, uint8_t field, uint32_t length);
-void resv_plan_write(resv_plan *plan, uint8_t field, uint32_t length);
+__attribute__((warn_unused_result)) bool resv_plan_fits(const resv_plan *plan, uint8_t field, size_t length);
+void resv_plan_write(resv_plan *plan, uint8_t field, uint16_t length);
 
 void resv_count_up(uint32_t *counter);
 void resv_core_of(const reservations_core *event, resv_core *core);

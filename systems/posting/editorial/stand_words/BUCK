@@ -4,6 +4,7 @@ c_library(
     name = "stand_words",
     srcs = ["src/stand_words.c"],
     headers = ["stand_words.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//systems/posting/editorial/post_step:post_step",
         "//systems/posting/editorial/posting_lines:posting_lines",
