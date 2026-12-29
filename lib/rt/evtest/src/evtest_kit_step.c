@@ -34,7 +34,8 @@ static evstep_rc run(const evtest_kit *kit, const evtest_event *event, evstep_re
     const evtest *bench = &kit->bench;
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench->config.scratch,
                             .scratch_bytes = bench->config.scratch_bytes, .check_states = true,
-                            .blobs = kit->extra.blobs, .blob_context = kit->extra.blob_context};
+                            .blobs = kit->extra.blobs, .blob_context = kit->extra.blob_context,
+                            .pages = bench->config.pages, .page_count = bench->config.page_count};
     evstep_input input = {.system = EVTEST_SYSTEM, .stored = event->stored,
                           .origin = origin.seq == 0 ? NULL : &origin,
                           .head = evtest_head_of(bench, event, bench->next_seq),

@@ -50,7 +50,7 @@ static bool confirmed(const cases_ask_run *run, const cases_erased *event) {
     char room[PHRASE_ROOM];
     core_str_t given = {0};
     core_buf_t phrase;
-    core_buf_init(&phrase, room, sizeof room);
+    CORE_BUF_START(&phrase, room);
     core_buf_put_str(&phrase, core_str_from_cstr(event->target_kind == CASES_TARGET_CASE ? "erase case " : "erase profile "));
     core_buf_put_u64(&phrase, event->target);
     return args_string(run->reader, &confirm_field, &given) == ARGS_GIVEN && core_str_eq(given, core_buf_str(&phrase));

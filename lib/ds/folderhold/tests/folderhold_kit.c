@@ -61,6 +61,26 @@ folderhold_answer folderhold_kit_many(uint64_t owner, folderhold_kind kind, cons
     return folderhold_take(&g_book, &(folderhold_wish){.owner = owner, .paths = g_paths, .count = count, .kind = kind});
 }
 
+static uint32_t held(const folderhold *book, uint64_t owner, uint32_t kinds) {
+    uint32_t count = 0;
+    for (uint32_t place = 0; place < book->count; place++) {
+        if (book->rows[place].owner == owner && (book->rows[place].kinds & kinds) != 0) count++;
+    }
+    return count;
+}
+
+uint32_t folderhold_kit_free(folderhold *book, uint64_t owner) {
+    const uint32_t before = held(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+    folderhold_free(book, owner);
+    return before - held(book, owner, FOLDERHOLD_RESERVED | FOLDERHOLD_EXPECTED);
+}
+
+uint32_t folderhold_kit_free_kind(folderhold *book, uint64_t owner, folderhold_kind kind) {
+    const uint32_t before = held(book, owner, kind);
+    folderhold_free_kind(book, owner, kind);
+    return before - held(book, owner, kind);
+}
+
 uint32_t folderhold_kit_meets(uint64_t owner, const char *path) {
     return folderhold_meets(&g_book, owner, core_str_from_cstr(path));
 }

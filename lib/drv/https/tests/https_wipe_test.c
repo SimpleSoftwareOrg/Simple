@@ -4,7 +4,8 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/drv/https/tests/fixture.h"
+#include "lib/drv/https/src/https_internal.h"
+#include "lib/drv/https/tests/store_kit.h"
 
 enum { PROBE_BYTES = 384, PROBE_DEPTH = 10, SECRET_COUNT = 5 };
 
@@ -15,6 +16,11 @@ static const char FILE_TEXT[] = "ALPHA_TOKEN=alpha-token-0123456789-wxyz\nALPHA_
 
 static const char *const SECRET_VALUES[SECRET_COUNT] = {"alpha-token-0123456789-wxyz", "client-one", "s3cr3t-two-x",
                                                         "captured-token-777777", "Y2xpZW50LW9uZTpzM2NyM3QtdHdvLXg="};
+
+static const char STORE_KEY[] = "made-up-value-one-7391-abcdefgh";
+static const keybook_rule STORE_RULES[] = {
+    {.number = 1, .name = "MADE_ONE", .host_count = 1, .hosts = {"alpha.example"}, .form = KEYBOOK_FORM_LONG_KEY,
+     .service = "One", .title = "Key", .hint = ""}};
 
 static fx_template auth_part;
 static fx_template rules_part;
@@ -145,6 +151,41 @@ static void t_no_secret_byte_outside_the_store_after_a_turn(ctest_t *test) {
     CHECK(test, !fx_logged(https_fx_text("local-only-value-12345")));
 }
 
+static bool store_turn_leaves_nothing(const char *answer, uint8_t outcome) {
+    const fx_script script = fx_ok(200, answer);
+    fx_call call = fx_get("alpha.example", 1);
+    call.auth = fx_secret(&auth_part, "MADE_ONE");
+    scrub();
+    if (!https_fx_serve(&call, &script)) return false;
+    return !stack_holds(STORE_KEY) && fx_answer_is(FIRST, outcome, 1) && https_kit_nothing_held(STORE_KEY);
+}
+
+static bool store_fill_leaves_nothing(const char *second, cred_rc expected) {
+    static fx_template path_part;
+    https_request request;
+    https_filled filled;
+    memset(&request, 0, sizeof request);
+    request.host = https_fx_text("alpha.example");
+    request.path = fx_secret(&path_part, "MADE_ONE");
+    request.auth = fx_secret(&auth_part, second);
+    scrub();
+    if (https_fill(&fx_driver, &request, &filled) != expected || stack_holds(STORE_KEY)) return false;
+    https_wipe(fx_driver.work, sizeof fx_driver.work);
+    https_wipe(&fx_driver.index, sizeof fx_driver.index);
+    return https_kit_nothing_held(STORE_KEY);
+}
+
+static void t_no_key_of_the_store_is_left_on_the_stack(ctest_t *test) {
+    CHECK(test, https_kit_start(STORE_RULES, 1, FILE_TEXT));
+    https_kit_made.entries[0] = (made_entry){.path = "made-one", .value = STORE_KEY, .version = 1, .there = true};
+    CHECK(test, store_turn_leaves_nothing("{}", HTTPS_ANSWERED));
+    CHECK(test, store_fill_leaves_nothing("MADE_ONE", CRED_OK));
+    CHECK(test, store_fill_leaves_nothing("MISSING", CRED_NO_SECRET));
+    CHECK(test, store_turn_leaves_nothing("{\"part\":\"value-one-7391\"}", HTTPS_BAD_ANSWER));
+    https_fx_keystore = NULL;
+}
+
 CTEST_SUITE("https_wipe",
             {"the_probe_finds_bytes_a_function_leaves_behind", t_the_probe_finds_bytes_a_function_leaves_behind},
-            {"no_secret_byte_outside_the_store_after_a_turn", t_no_secret_byte_outside_the_store_after_a_turn})
+            {"no_secret_byte_outside_the_store_after_a_turn", t_no_secret_byte_outside_the_store_after_a_turn},
+            {"no_key_of_the_store_is_left_on_the_stack", t_no_key_of_the_store_is_left_on_the_stack})

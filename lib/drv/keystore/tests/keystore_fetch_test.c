@@ -67,10 +67,10 @@ static void t_what_is_not_there_is_absent(ctest_t *test) {
     CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT_TEST", host_one), KEYSTORE_ABSENT);
 }
 
-static void t_a_value_of_another_form_is_absent(ctest_t *test) {
+static void t_a_value_of_another_form_is_unusable(ctest_t *test) {
     CHECK(test, kit_start());
     kit_made.entries[KIT_KEY_ONE].value = "123456:made-up-value-one-made-up-value-one ";
-    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_ABSENT);
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_UNUSABLE);
     CHECK_EQ_U64(test, kit_fetched().len, 0);
 }
 
@@ -294,7 +294,7 @@ CTEST_SUITE("keystore_fetch",
             {"a_locked_store_says_so_at_once", t_a_locked_store_says_so_at_once},
             {"a_503_of_an_open_store_is_not_locked", t_a_503_of_an_open_store_is_not_locked},
             {"what_is_not_there_is_absent", t_what_is_not_there_is_absent},
-            {"a_value_of_another_form_is_absent", t_a_value_of_another_form_is_absent},
+            {"a_value_of_another_form_is_unusable", t_a_value_of_another_form_is_unusable},
             {"a_name_without_its_host_is_never_asked_for", t_a_name_without_its_host_is_never_asked_for},
             {"a_refused_sign_in_or_name_is_refused", t_a_refused_sign_in_or_name_is_refused},
             {"each_fault_has_its_outcome", t_each_fault_has_its_outcome},

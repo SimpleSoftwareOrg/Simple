@@ -53,7 +53,7 @@ static bool write_file(const char *directory, uint32_t number, const core_buf_t 
     core_buf_t path;
     FILE *stream;
     bool written;
-    core_buf_init(&path, path_room, sizeof path_room);
+    CORE_BUF_START(&path, path_room);
     core_buf_put_str(&path, core_str_from_cstr(directory));
     core_buf_put_char(&path, '/');
     loggen_put_padded(&path, number, 4);
@@ -70,7 +70,7 @@ static loggen_exit run_chain(const char *directory, core_buf_t *report) {
     core_buf_t file;
     loggen_rc result = LOGGEN_OK;
     while (result == LOGGEN_OK) {
-        core_buf_init(&file, file_room, sizeof file_room);
+        CORE_BUF_START(&file, file_room);
         result = loggen_next_file(&generator, &file);
         if (result == LOGGEN_OK && !write_file(directory, loggen_files_made(&generator), &file)) {
             core_buf_put_str(report, core_str_from_cstr("loggen: cannot write a case file\n"));

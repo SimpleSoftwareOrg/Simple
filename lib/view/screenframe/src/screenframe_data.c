@@ -33,7 +33,7 @@ void frame_row(core_buf_t *out, const json_value_t *row, bool pictures) {
         } else if (!pictures && core_str_eq(key, core_str_from_cstr("picture_note"))) {
             frame_put(out, "[{'text':'Its picture is shown when you open it.'}]", key);
         } else {
-            json_write(out, json_at(row, index));
+            frame_put_value(out, json_at(row, index));
         }
     }
     core_buf_put_char(out, '}');

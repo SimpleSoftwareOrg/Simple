@@ -3,6 +3,7 @@
 
 enum { LOOPWORK_LEAVE_SAID = 150, LOOPWORK_LEAVE_BYTES = 256 };
 
+static const char loopwork_merged_words[] = "it was merged while a new run did the same change again";
 static const char loopwork_left_words[] = "A required check is red. The same change is being done again and gets a new pull request, so this one is closed.";
 
 bool loopwork_no_more(loopwork *work, const loopbook_ticket *ticket, core_str_t why) {
@@ -111,10 +112,20 @@ static bool loopwork_close_old(loopwork *work, const loopbook_ticket *ticket) {
 static bool loopwork_end_old(loopwork *work, const loopbook_ticket *ticket) {
     const char *why;
     if (!loopwork_read_pull(work, ticket->leaves)) return false;
-    if (looptext_is(work->pull.state, "MERGED")) return loopwork_end_new(work, ticket, "it was merged while a new run did the same change again");
+    if (looptext_is(work->pull.state, "MERGED")) return loopwork_end_new(work, ticket, loopwork_merged_words);
     if (ticket->leaving && looptext_is(work->pull.state, "CLOSED")) return loopwork_tell_old(work, LOOPEVENT_LEFT, ticket);
     why = loopwork_changed(work, ticket->leaves_head);
     return why == NULL ? loopwork_close_old(work, ticket) : loopwork_end_new(work, ticket, why);
+}
+
+bool loopwork_merged_while_held(loopwork *work, const loopbook_ticket *ticket) {
+    if (ticket->leaves == 0) return true;
+    loopwork_say_old(work, ticket, loopwork_merged_words);
+    looptext_put(&work->asks, "; the loop leaves issue ");
+    loopwork_put_issue(&work->asks, ticket->issue);
+    looptext_put(&work->asks, " as it is and does not stop run ");
+    core_buf_put_u64(&work->asks, (uint64_t)ticket->run);
+    return loopwork_ask(work);
 }
 
 static bool loopwork_leave_open(loopwork *work, const loopbook_ticket *ticket) {

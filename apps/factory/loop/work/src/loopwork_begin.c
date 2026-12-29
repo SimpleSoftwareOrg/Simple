@@ -3,11 +3,6 @@
 
 enum { LOOPWORK_START_SAID = 150, LOOPWORK_REFUSED_SAID = 100, LOOPWORK_REFUSED_PAUSES = 6 };
 
-void loopwork_put_issue(core_buf_t *into, int64_t issue) {
-    core_buf_put_char(into, '#');
-    core_buf_put_u64(into, (uint64_t)issue);
-}
-
 loopwork_wait *loopwork_waiting(loopwork *work, int64_t issue) {
     loopwork_wait *best = &work->wait[0];
     for (size_t index = 0; index < LOOPWORK_LATER; index++) {

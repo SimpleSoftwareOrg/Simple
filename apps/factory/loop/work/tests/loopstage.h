@@ -150,6 +150,8 @@ typedef struct loopstage {
     const char *refused;
     int32_t factory_code;
     ports_kfs_t opened;
+    const char *order_in_round;
+    char said[LOOPSTAGE_TEXT];
     char check_command[LOOPSTAGE_TEXT];
     char base_command[LOOPSTAGE_TEXT];
     char look_command[LOOPSTAGE_TEXT];

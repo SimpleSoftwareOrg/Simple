@@ -12,6 +12,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "lib/base/core/room.h"
+
 /* Treat as opaque; use only through the functions below. Zero-initialisation (`= {0}`) gives an arena
  * with capacity 0 that rejects every allocation. */
 typedef struct core_arena_t {
@@ -28,6 +30,13 @@ typedef struct core_arena_t {
  * Returns true on success. Returns false (and leaves `*a` unchanged) when `a` is NULL, or when
  * `buf` is NULL and `cap > 0`. `buf == NULL` with `cap == 0` is valid (an arena that always fails). */
 bool core_arena_init(core_arena_t *a, void *buf, size_t cap);
+
+/* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
+ * A pointer or an array without a byte does not compile. A NULL `arena`: no effect. */
+#define CORE_ARENA_START(arena, room) (core_arena_start_sized((arena), (room), CORE_ROOM_SIZE(unsigned char, room)))
+
+/* What CORE_ARENA_START calls; not for other use. */
+void core_arena_start_sized(core_arena_t *arena, unsigned char *room, size_t cap);
 
 /* Allocate `size` bytes whose ADDRESS is a multiple of `align`.
  * `align` must be a power of two in [1, CORE_ARENA_MAX_ALIGN]. The block starts at the lowest

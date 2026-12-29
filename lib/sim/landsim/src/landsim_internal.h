@@ -3,6 +3,8 @@
 
 #include "lib/sim/landsim/landsim.h"
 
+void landsim_note(landsim *sim);
+void landsim_note_fact(landsim *sim, const landline_fact *fact);
 bool landsim_put(landsim *sim);
 bool landsim_put_fact(landsim *sim, const landline_fact *fact);
 void landsim_follow_main(landsim *sim);

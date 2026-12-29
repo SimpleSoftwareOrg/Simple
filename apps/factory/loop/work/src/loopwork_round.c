@@ -311,6 +311,25 @@ static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
     return step == NULL || step(work, ticket);
 }
 
+static bool loopwork_visit(loopwork *work, loopbook_ticket *ticket) {
+    bool goes_on;
+    if (loopbook_is_held(&work->book, ticket->issue)) {
+        return ticket->state == LOOPBOOK_ASKED ? loopwork_at_asked(work, ticket) : loopwork_at_held(work, ticket);
+    }
+    goes_on = loopwork_go_on(work, ticket) || work->held;
+    return loopwork_withdraw(work, ticket) && goes_on;
+}
+
+static bool loopwork_hears(loopwork *work, core_buf_t *troubles) {
+    if (loopwork_orders(work)) return true;
+    loopwork_add_clean(work, troubles, "; orders: ");
+    return false;
+}
+
+static bool loopwork_needs_a_visit(const loopwork *work, const loopbook_ticket *ticket) {
+    return loopwork_steps[ticket->state] != NULL || ticket->open_run != 0 || loopbook_is_held(&work->book, ticket->issue);
+}
+
 static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
     const uint32_t count = work->book.tickets;
     work->hangs = 0;
@@ -322,10 +341,10 @@ static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
         work->rested = false;
         work->quiet = false;
         work->box.said[0] = '\0';
-        if (loopwork_steps[ticket->state] == NULL && ticket->open_run == 0) continue;
+        if (!loopwork_needs_a_visit(work, ticket)) continue;
+        if (!loopwork_hears(work, troubles)) return;
         loopwork_say_looks(work, ticket->issue);
-        goes_on = loopwork_go_on(work, ticket) || work->held;
-        goes_on = loopwork_withdraw(work, ticket) && goes_on;
+        goes_on = loopwork_visit(work, ticket);
         if (!goes_on) loopwork_add_trouble(work, troubles, ticket->issue);
         loopwork_watch(work, index, goes_on);
     }
@@ -374,7 +393,7 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     char name[LOOPBOOK_ID_BYTES];
     work->held = false;
     work->unknown_neighbour = 0;
-    if (!loopwork_start(work)) looptext_fit(work->why, sizeof work->why, core_str_from_cstr(work->held ? "on hold" : work->trouble));
+    if (!loopwork_orders(work) || !loopwork_start(work)) looptext_fit(work->why, sizeof work->why, core_str_from_cstr(work->held ? "on hold" : work->trouble));
     (void)core_buf_init(&into, work->patch, sizeof work->patch);
     looptext_put(&into, work->why);
     loopwork_put_unknown(work, &into);

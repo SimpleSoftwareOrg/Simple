@@ -70,7 +70,8 @@ bool exploreplan_test_open(exploreplan_test_run *run) {
     setup_instance(run);
     evtest_config config = {.system_name = "explore", .subsystem = &run->subsystem, .module = "explore.exploreplan",
                             .area = run->area, .area_bytes = sizeof run->area, .scratch = &run->scratch,
-                            .scratch_bytes = sizeof run->scratch, .system_number = 1};
+                            .scratch_bytes = sizeof run->scratch, .system_number = 1,
+                            .pages = run->pages, .page_count = EXPLOREPLAN_TEST_PAGES};
     evtest_kit_config extra = {.journal = run->journal, .journal_bytes = sizeof run->journal,
                                .step_bytes = EXPLOREPLAN_TEST_STEP_BYTES, .inputs = exploreplan_test_inputs,
                                .input_count = sizeof exploreplan_test_inputs / sizeof exploreplan_test_inputs[0],

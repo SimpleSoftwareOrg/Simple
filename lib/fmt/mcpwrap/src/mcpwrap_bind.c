@@ -96,13 +96,17 @@ void mcpwrap_start(mcpwrap_server *server, uint8_t phase, mcpwrap_out *out) {
     out->action = UINT16_MAX;
 }
 
-bool mcpwrap_refuse(mcpwrap_out *out) {
+void mcpwrap_mark_failed(mcpwrap_out *out) {
     if (out == NULL) {
-        return false;
+        return;
     }
     if (out->body != NULL) {
         core_buf_truncate(out->body, 0);
     }
     out->status = (mcp_out_t){MCPWRAP_STATUS_INTERNAL, false};
+}
+
+bool mcpwrap_refuse(mcpwrap_out *out) {
+    mcpwrap_mark_failed(out);
     return false;
 }

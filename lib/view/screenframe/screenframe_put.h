@@ -6,6 +6,7 @@
 void frame_put(core_buf_t *out, const char *pattern, core_str_t name);
 void frame_answers(core_buf_t *out);
 void frame_put_string(core_buf_t *out, core_str_t text);
+void frame_put_value(core_buf_t *out, const json_value_t *value);
 void frame_name(core_buf_t *out, core_str_t name);
 core_str_t frame_key(const json_value_t *part, const char *key);
 bool frame_text_stands(const json_value_t *part);

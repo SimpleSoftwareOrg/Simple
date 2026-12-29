@@ -18,8 +18,7 @@ const json_value_t *screenparts_get(const json_value_t *value, const char *key) 
 
 core_str_t screenparts_text(const json_value_t *value) {
     core_str_t text = {0};
-    json_get_str(value, &text);
-    return text;
+    return json_get_str(value, &text) ? text : (core_str_t){0};
 }
 
 bool screenparts_has(const json_value_t *list, core_str_t text) {
@@ -172,7 +171,7 @@ bool screenparts_icons_known(const screenparts_job *job) {
 }
 
 uint32_t screenparts_least(const screenparts_part *part, const screenparts_setting *setting) {
-    int64_t least = 1;
-    json_get_i64(screenparts_get(setting->schema, "minimum"), &least);
-    return part->schema != NULL && least >= 1 && least <= UINT8_MAX ? (uint32_t)least : 1;
+    int64_t least = 0;
+    const bool given = json_get_i64(screenparts_get(setting->schema, "minimum"), &least);
+    return given && part->schema != NULL && least >= 1 && least <= UINT8_MAX ? (uint32_t)least : 1;
 }

@@ -48,7 +48,7 @@ static void say_build(landsim *sim, const landsim_job *job) {
 static void say_run(landsim *sim, const landsim_job *job) {
     sim->next = (landsim_record){.kind = LANDSIM_RUN_ANSWERED, .run = job->run};
     if (job->answer.end == LANDWORLD_DONE) sim->next.run.said = job->answer.reds > 0 ? LANDBOOK_RED : LANDBOOK_GREEN;
-    landsim_put(sim);
+    landsim_note(sim);
 }
 
 void landsim_take_answers(landsim *sim) {

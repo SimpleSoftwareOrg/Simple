@@ -45,7 +45,7 @@ static void blockpage_rename_enter(blockpage_rename *rename, core_str_t key, con
     } else if (args && json_get_str(value, &text)) {
         blockpage_rename_template(rename, text);
     } else {
-        json_write(rename->out, value);
+        frame_put_value(rename->out, value);
     }
 }
 
