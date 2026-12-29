@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/src/cred_index.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
@@ -60,13 +61,13 @@ static uint64_t order_digits(cred_index *table) {
         memmove(table->windows + CRED_INDEX_WINDOWS - kept, region, kept * sizeof region[0]);
         cred_wipe(region, (table->digits - kept) * sizeof region[0]);
     }
-    table->digits = (uint32_t)kept;
+    table->digits = core_at_most_u32(kept, table->digits);
     return compared;
 }
 
 uint64_t cred_index_order(cred_index *table) {
     uint64_t compared = cred_heap_sort(table->windows, table->mixed);
-    table->mixed = (uint32_t)cred_keys_unique(table->windows, table->mixed, &compared);
+    table->mixed = core_at_most_u32(cred_keys_unique(table->windows, table->mixed, &compared), table->mixed);
     return compared + order_digits(table);
 }
 
