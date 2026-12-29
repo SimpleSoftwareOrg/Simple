@@ -9,7 +9,7 @@ the history. It does not know what a document says; the caller checks the text (
 |---|---|---|
 | `screenbook.tried` | a checked text is stored to be looked at | kind, name, reason, text, `number`, `made_from`, `standard` |
 | `screenbook.kept` | a text stands for everybody from now on | the same, and `seen` and `how` (a try, or an earlier one again) |
-| `screenbook.dropped` | a try is thrown away, a kept text gives way to the one in the program, or an earlier version is forgotten | kind, name, `number`, `what` |
+| `screenbook.dropped` | a try is thrown away, a kept text gives way to the built-in one, or an earlier version is forgotten | kind, name, `number`, `what` |
 
 Why they are so:
 
@@ -56,7 +56,8 @@ Nothing leaves to make room for something else, with one exception:
 What has left the store is still in the log; only the memory forgets it.
 
 An event holds 65,536 bytes. A text goes raw into `tried` and `kept`, so the largest event is 33,048 bytes. The request of the tool holds the document
-as part of its arguments (65,472 bytes): as an object it has the length of its text, escapes included, so the largest always fits. As a text inside a text every
+as part of its arguments (65,472 bytes): as an object it has the length of its text, escapes included, so the largest always fits. (The JSON writer
+puts a line break inside a text as six bytes, so the length that counts is the one after that.) As a text inside a text every
 quote and backslash is doubled; it fits up to two of three bytes being such, which JSON of a page never reaches. The HTTP side takes 61,440 bytes.
 
 ## For readers (`catalog/screenbook_book.h`)

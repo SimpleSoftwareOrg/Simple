@@ -28,6 +28,7 @@ c_test(
         "//lib/mod/screenbook:screenbook",
         "//lib/rt/evwire:evwire",
         "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_ask:example",
         "//systems/screens/book/screens_ask:screens_ask",
         "//systems/screens/book/screens_people:screens_people",
         "//systems/screens/foreign:foreign",
