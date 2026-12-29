@@ -26,6 +26,11 @@ static void t_the_agents_own_end_is_passed_on(ctest_t *test) {
     CHECK_EQ_I64(test, life_part("codes"), SCRIPTBOX_PASSED);
 }
 
+static void t_output_held_after_the_end_is_watched(ctest_t *test) {
+    CHECK_EQ_I64(test, life_part("after"), SCRIPTBOX_PASSED);
+}
+
 CTEST_SUITE("factory_image_life", {"an_agent_that_went_silent_is_ended", t_an_agent_that_went_silent_is_ended},
             {"an_agent_that_works_or_talks_goes_on", t_an_agent_that_works_or_talks_goes_on},
-            {"the_agents_own_end_is_passed_on", t_the_agents_own_end_is_passed_on})
+            {"the_agents_own_end_is_passed_on", t_the_agents_own_end_is_passed_on},
+            {"output_held_after_the_end_is_watched", t_output_held_after_the_end_is_watched})

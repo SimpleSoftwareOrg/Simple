@@ -15,17 +15,21 @@ used() { awk '$1 == "usage_usec" { print $2 }' "$stat"; }
 passed() { awk '$1 == "rchar:" { print $2 }' "/proc/$copier/io"; }
 watch() {
   local quiet=0 cpu bytes cpu_before bytes_before
+  trap 'kill $(jobs -p) 2> /dev/null || true; wait 2> /dev/null || true; exit 143' TERM
   cpu_before="$(used)" bytes_before="$(passed)"
   while [ "$quiet" -lt "$looks" ]; do
-    sleep "$rest"
+    sleep "$rest" &
+    wait "$!"
     cpu="$(used)" bytes="$(passed)"
     quiet=$((quiet + 1))
     [ -n "$cpu" ] && [ "$bytes" = "$bytes_before" ] && [ "$((cpu - cpu_before))" -lt "$((pace * least))" ] || quiet=0
     cpu_before=$cpu bytes_before=$bytes
   done
-  trap '' TERM
-  kill -KILL "$agent"
   exit 77
+}
+stop_watch() {
+  kill "$watcher" 2> /dev/null || true
+  wait "$watcher" 2> /dev/null || true
 }
 exec {told}> >(exec dd bs=64k status=none)
 copier=$!
@@ -34,14 +38,33 @@ agent=$!
 exec {told}>&-
 watch > /dev/null 2>&1 &
 watcher=$!
-code=0 seen=0
-{ wait "$agent" || code=$?; } 2> /dev/null
-kill "$watcher" 2> /dev/null || true
-wait "$watcher" || seen=$?
-if [ "$seen" = 77 ]; then
-  kill "$copier" 2> /dev/null || true
-  exit 77
+code=0 held=0 ended=""
+{ wait -n -p ended "$agent" "$watcher" || code=$?; } 2> /dev/null
+if [ "$ended" = "$watcher" ]; then
+  if [ "$code" = 77 ]; then
+    kill -KILL "$agent" 2> /dev/null || true
+    wait "$agent" 2> /dev/null || true
+    kill "$copier" 2> /dev/null || true
+    wait "$copier" 2> /dev/null || true
+    exit 77
+  fi
+  code=0
+  { wait "$agent" || code=$?; } 2> /dev/null
+  wait "$copier" 2> /dev/null || true
+else
+  { wait -n -p ended "$copier" "$watcher" || held=$?; } 2> /dev/null
+  if [ "$ended" = "$watcher" ]; then
+    if [ "$held" = 77 ]; then
+      kill "$copier" 2> /dev/null || true
+      echo "factory-life: something still held the output after the program ended, so reading it was stopped after $looks looks" >&2
+    fi
+    wait "$copier" 2> /dev/null || true
+  else
+    stop_watch
+  fi
 fi
-wait "$copier" || true
-[ "$code" != 77 ] || code=1
+if [ "$code" = 77 ]; then
+  echo "factory-life: the program ended with 77; that is passed on as 1, because 77 says here that it went silent" >&2
+  code=1
+fi
 exit "$code"
