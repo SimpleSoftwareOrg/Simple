@@ -68,6 +68,7 @@ static void keycard_word(rows *builder, uint8_t key, const char *word) {
 }
 
 static void keycard_put_counts(rows *builder, keycard_count count) {
+    rows_unsigned(builder, KEYCARD_KEY_WANTING, count.wanting);
     rows_unsigned(builder, KEYCARD_KEY_MISSING, count.wanting - count.unusable);
     rows_unsigned(builder, KEYCARD_KEY_UNUSABLE, count.unusable);
     rows_unsigned(builder, KEYCARD_KEY_REFUSED, count.refused);
@@ -87,27 +88,35 @@ static const char *keycard_off(uint8_t first, uint8_t second) {
     return first == KEYCARD_OFF_NONE ? "none" : "some";
 }
 
-static void keycard_put_posts(rows *builder, const keycard_ask *ask) {
-    const bool test = keycard_asked(ask, KEYCARD_TEST) && keycard_wants(ask->held[KEYCARD_TEST]);
-    const bool channel = keycard_asked(ask, KEYCARD_CHANNEL) && keycard_wants(ask->held[KEYCARD_CHANNEL]);
-    keycard_word(builder, KEYCARD_KEY_POSTS_WAIT, keycard_waits(test, channel));
-    if (!test && !channel) return;
-    keycard_word(builder, KEYCARD_KEY_OFF, keycard_off(ask->off[channel ? KEYCARD_CHANNEL : KEYCARD_TEST], ask->off[test ? KEYCARD_TEST : KEYCARD_CHANNEL]));
-}
-
-static void keycard_put_keys(rows *builder, const keycard_ask *ask, keycard_count count) {
-    keycard_put_counts(builder, count);
-    keycard_put_posts(builder, ask);
-    if (count.wanting > 0) keycard_word(builder, KEYCARD_KEY_FIRST, keycard_states[ask->held[count.first] % KEYCARD_HELDS]);
-    for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
-        if (keycard_asked(ask, key)) keycard_word(builder, (KEYCARD_KEY_STATE + key) & UINT8_MAX, keycard_states[ask->held[key] % KEYCARD_HELDS]);
-    }
-}
-
 static void keycard_put_late(rows *builder, uint32_t limit_s) {
     const bool hours = limit_s % KEYCARD_HOUR_S == 0;
     rows_unsigned(builder, KEYCARD_KEY_LATE, limit_s / (hours ? KEYCARD_HOUR_S : KEYCARD_MINUTE_S));
     keycard_word(builder, KEYCARD_KEY_LATE_UNIT, hours ? "hours" : "minutes");
+}
+
+static void keycard_put_waiting(rows *builder, const keycard_ask *ask, bool test, bool channel) {
+    const uint8_t first = ask->off[channel ? KEYCARD_CHANNEL : KEYCARD_TEST];
+    const uint8_t second = ask->off[test ? KEYCARD_TEST : KEYCARD_CHANNEL];
+    keycard_word(builder, KEYCARD_KEY_WAITING, "posts");
+    keycard_word(builder, KEYCARD_KEY_OFF, keycard_off(first, second));
+    if (first != KEYCARD_OFF_ALL || second != KEYCARD_OFF_ALL) keycard_put_late(builder, ask->late_limit_s);
+}
+
+static void keycard_put_posts(rows *builder, const keycard_ask *ask, bool wanting) {
+    const bool test = keycard_asked(ask, KEYCARD_TEST) && keycard_wants(ask->held[KEYCARD_TEST]);
+    const bool channel = keycard_asked(ask, KEYCARD_CHANNEL) && keycard_wants(ask->held[KEYCARD_CHANNEL]);
+    keycard_word(builder, KEYCARD_KEY_POSTS_WAIT, keycard_waits(test, channel));
+    if (test || channel) keycard_put_waiting(builder, ask, test, channel);
+    else keycard_word(builder, KEYCARD_KEY_WAITING, wanting ? "staff" : "any");
+}
+
+static void keycard_put_keys(rows *builder, const keycard_ask *ask, keycard_count count) {
+    keycard_put_counts(builder, count);
+    keycard_put_posts(builder, ask, count.wanting > 0);
+    if (count.wanting > 0) keycard_word(builder, KEYCARD_KEY_FIRST, keycard_states[ask->held[count.first] % KEYCARD_HELDS]);
+    for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
+        if (keycard_asked(ask, key)) keycard_word(builder, (KEYCARD_KEY_STATE + key) & UINT8_MAX, keycard_states[ask->held[key] % KEYCARD_HELDS]);
+    }
 }
 
 void keycard_fill(rows *builder, const keycard_ask *ask) {
@@ -118,6 +127,6 @@ void keycard_fill(rows *builder, const keycard_ask *ask) {
     keycard_word(builder, KEYCARD_KEY_ID, "keys");
     keycard_word(builder, KEYCARD_KEY_STORE, keycard_stores[ask->state]);
     rows_unsigned(builder, KEYCARD_KEY_LINKED, ask->linked ? 1u : 0u);
-    keycard_put_late(builder, ask->late_limit_s);
     if (ask->state == KEYCARD_OPEN) keycard_put_keys(builder, ask, count);
+    else keycard_word(builder, KEYCARD_KEY_WAITING, "any");
 }
