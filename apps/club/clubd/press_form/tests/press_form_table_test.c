@@ -61,7 +61,15 @@ static void t_the_table_of_the_checker_is_what_the_actions_say(ctest_t *test) {
         if (name != NULL) table_check(test, &club_presses[index], name);
     }
     for (uint32_t index = 0; index < FRONT_PRESS_RULES; index++) open += table_open(&front_press_names[index]) ? 1u : 0u;
-    CHECK_EQ_U64(test, open, CLUB_PRESSES);
+    CHECK_EQ_U64(test, open, CLUB_PRESSES + 1u);
+}
+
+static void t_keep_is_the_only_open_one_that_no_document_can_place(ctest_t *test) {
+    const front_press_name *keep = table_name("screens.keep");
+    CHECK(test, keep != NULL && table_open(keep));
+    for (uint32_t index = 0; index < CLUB_PRESSES; index++) CHECK(test, strcmp(club_presses[index].name, "screens.keep") != 0);
+    CHECK(test, strstr(table_told("screens.keep"), "\"asks_first\":true") != NULL);
+    CHECK(test, strstr(table_told("screens.keep"), "seen") == NULL && strstr(table_told("screens.keep"), "confirm") == NULL);
 }
 
 static void t_an_action_tells_what_it_asks_for(ctest_t *test) {
@@ -77,4 +85,5 @@ static void t_an_action_tells_what_it_asks_for(ctest_t *test) {
 
 CTEST_SUITE("press_form_table",
             {"the_table_of_the_checker_is_what_the_actions_say", t_the_table_of_the_checker_is_what_the_actions_say},
+            {"keep_is_the_only_open_one_that_no_document_can_place", t_keep_is_the_only_open_one_that_no_document_can_place},
             {"an_action_tells_what_it_asks_for", t_an_action_tells_what_it_asks_for})
