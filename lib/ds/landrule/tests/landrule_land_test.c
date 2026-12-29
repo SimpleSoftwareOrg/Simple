@@ -34,12 +34,12 @@ static void t_nothing_lands_without_a_build(ctest_t *test) {
     waits(test, LANDRULE_NO_BUILD);
     rulekit_join(&g_line, 1);
     waits(test, LANDRULE_NO_BUILD);
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     waits(test, LANDRULE_NO_BUILD);
 }
 
 static void t_a_running_build_does_not_land(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_start(&g_line, 1, 4, EARLY);
     waits(test, LANDRULE_BUILD_RUNS);
     rulekit_end(&g_line, 1, LANDLINE_DONE, 0);
@@ -47,7 +47,7 @@ static void t_a_running_build_does_not_land(ctest_t *test) {
 }
 
 static void t_a_failed_or_void_build_does_not_land(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_start(&g_line, 1, 4, EARLY);
     rulekit_end(&g_line, 1, LANDLINE_MACHINE_FAILED, 0);
     waits(test, LANDRULE_BUILD_FAILED);
@@ -57,7 +57,7 @@ static void t_a_failed_or_void_build_does_not_land(ctest_t *test) {
 }
 
 static void t_a_stack_lands_only_when_every_red_is_cleared(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_start(&g_line, 1, 4, EARLY);
     rulekit_end(&g_line, 1, LANDLINE_DONE, 2);
     waits(test, LANDRULE_RED_OPEN);
@@ -68,7 +68,7 @@ static void t_a_stack_lands_only_when_every_red_is_cleared(ctest_t *test) {
 }
 
 static void t_more_reds_than_named_ones_do_not_land(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_start(&g_line, 1, 4, EARLY);
     rulekit_end(&g_line, 1, LANDLINE_DONE, MANY_REDS);
     waits(test, LANDRULE_RED_OPEN);
@@ -76,28 +76,28 @@ static void t_more_reds_than_named_ones_do_not_land(ctest_t *test) {
     waits(test, LANDRULE_REDS_UNNAMED);
 }
 
-static void ends_seen(uint32_t required, uint32_t seen) {
-    rulekit_begin(&g_line, STACK);
+static void ends_seen(ctest_t *test, uint32_t required, uint32_t seen) {
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_start(&g_line, 1, 4, EARLY);
     rulekit_end_seen(&g_line, 1, required, seen);
 }
 
 static void t_a_build_that_saw_three_checks_too_few_does_not_land(ctest_t *test) {
-    ends_seen(KIT_REQUIRED, KIT_REQUIRED - 3);
+    ends_seen(test, KIT_REQUIRED, KIT_REQUIRED - 3);
     waits(test, LANDRULE_CHECKS_DIFFER);
-    ends_seen(KIT_REQUIRED, KIT_REQUIRED + 1);
+    ends_seen(test, KIT_REQUIRED, KIT_REQUIRED + 1);
     waits(test, LANDRULE_CHECKS_DIFFER);
-    ends_seen(1, 1);
+    ends_seen(test, 1, 1);
     lands(test, 4);
 }
 
 static void t_no_check_at_all_is_not_green(ctest_t *test) {
-    ends_seen(0, 0);
+    ends_seen(test, 0, 0);
     waits(test, LANDRULE_CHECKS_DIFFER);
 }
 
 static void t_nothing_lands_while_a_landing_is_open(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_green(&g_line, 1, 4, EARLY);
     rulekit_green(&g_line, 2, STACK, EARLY);
     CHECK_EQ_U64(test, rulekit_open(&g_line, 4), LANDLINE_APPLIED);
@@ -105,14 +105,14 @@ static void t_nothing_lands_while_a_landing_is_open(ctest_t *test) {
 }
 
 static void t_a_red_main_lets_only_a_repair_land(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_green(&g_line, 1, 4, EARLY);
     lands(test, 4);
     rulekit_main_red(&g_line, OTHER_CHECK, RED);
     waits(test, LANDRULE_MAIN_RED);
     rulekit_green(&g_line, 2, 4, LATE);
     waits(test, LANDRULE_MAIN_RED);
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_join_repair(&g_line, STACK + 1);
     rulekit_green(&g_line, 1, 1, EARLY);
     lands(test, 1);
@@ -123,7 +123,7 @@ static void t_a_red_main_lets_only_a_repair_land(ctest_t *test) {
 }
 
 static void t_a_repair_that_was_green_before_main_went_red_is_built_again(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_join_repair(&g_line, STACK + 1);
     rulekit_green(&g_line, 1, 1, EARLY);
     rulekit_main_red(&g_line, OTHER_CHECK, RED);
@@ -138,7 +138,7 @@ static void t_a_repair_that_was_green_before_main_went_red_is_built_again(ctest_
 }
 
 static void t_a_main_that_is_green_again_lets_all_land(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_green(&g_line, 1, 4, EARLY);
     rulekit_main_red(&g_line, OTHER_CHECK, RED);
     waits(test, LANDRULE_MAIN_RED);
@@ -147,7 +147,7 @@ static void t_a_main_that_is_green_again_lets_all_land(ctest_t *test) {
 }
 
 static void t_two_faults_two_repairs(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_main_red(&g_line, KIT_CHECK, RED);
     rulekit_main_red(&g_line, KIT_CHECK + 1, RED);
     rulekit_join_repair(&g_line, 7);
@@ -162,7 +162,7 @@ static void t_two_faults_two_repairs(ctest_t *test) {
 }
 
 static void t_a_repair_that_mends_nothing_does_not_block_the_next(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_main_red(&g_line, KIT_CHECK, RED);
     rulekit_join_repair(&g_line, 7);
     starts(test, 1, 1, LATE);
@@ -176,7 +176,7 @@ static void t_a_repair_that_mends_nothing_does_not_block_the_next(ctest_t *test)
 }
 
 static void t_the_deepest_green_stack_lands_in_one_step(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_green(&g_line, 1, 2, EARLY);
     rulekit_green(&g_line, 2, 5, EARLY);
     rulekit_start(&g_line, 3, STACK, EARLY);
@@ -190,14 +190,14 @@ static void t_the_deepest_green_stack_lands_in_one_step(ctest_t *test) {
 }
 
 static void t_a_green_stack_whose_first_change_left_does_not_land(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_green(&g_line, 1, 4, EARLY);
     CHECK_EQ_U64(test, rulekit_leave(&g_line, 1), LANDLINE_APPLIED);
     waits(test, LANDRULE_NO_BUILD);
 }
 
 static void t_the_shortest_stack_gives_the_reason(ctest_t *test) {
-    rulekit_begin(&g_line, STACK);
+    CHECK(test, rulekit_begin(&g_line, STACK));
     rulekit_start(&g_line, 1, 4, EARLY);
     rulekit_end(&g_line, 1, LANDLINE_DONE, 1);
     rulekit_start(&g_line, 2, STACK, EARLY);

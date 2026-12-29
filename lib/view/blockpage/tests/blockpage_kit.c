@@ -101,8 +101,7 @@ static bool kit_named_once(const blockpage_kit *kit, core_str_t name) {
     uint32_t found = 0;
     for (size_t index = 0; index < json_len(kit->parts); index++) {
         core_str_t other = {0};
-        json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &other);
-        if (core_str_eq(other, name)) found++;
+        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &other) && core_str_eq(other, name)) found++;
     }
     return found == 1;
 }
@@ -200,16 +199,14 @@ bool blockpage_kit_finish(blockpage_kit *kit, const char *parts, const char *dat
 const json_value_t *blockpage_kit_part(const blockpage_kit *kit, const char *name) {
     for (size_t index = 0; index < json_len(kit->parts); index++) {
         core_str_t other = {0};
-        json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &other);
-        if (core_str_eq(other, kit_str(name))) return json_at(kit->parts, index);
+        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &other) && core_str_eq(other, kit_str(name))) return json_at(kit->parts, index);
     }
     return NULL;
 }
 
 core_str_t blockpage_kit_setting(const blockpage_kit *kit, const char *name, const char *key) {
     core_str_t text = {0};
-    json_get_str(json_obj_get(blockpage_kit_part(kit, name), kit_str(key)), &text);
-    return text;
+    return json_get_str(json_obj_get(blockpage_kit_part(kit, name), kit_str(key)), &text) ? text : (core_str_t){0};
 }
 
 const json_value_t *blockpage_kit_at(const blockpage_kit *kit, const char *path) {
@@ -237,8 +234,7 @@ static const char *kit_copied(core_str_t text) {
 
 const char *blockpage_kit_words(const blockpage_kit *kit, const char *path) {
     core_str_t text = {0};
-    json_get_str(blockpage_kit_at(kit, path), &text);
-    return kit_copied(text);
+    return kit_copied(json_get_str(blockpage_kit_at(kit, path), &text) ? text : (core_str_t){0});
 }
 
 bool blockpage_kit_shows(const blockpage_kit *kit, const char *text) {
@@ -252,9 +248,8 @@ const char *blockpage_kit_children(const blockpage_kit *kit, const char *name) {
     CORE_BUF_START(&out, line);
     for (size_t index = 0; index < json_len(children); index++) {
         core_str_t child = {0};
-        json_get_str(json_at(children, index), &child);
         if (index > 0) core_buf_put_char(&out, ' ');
-        core_buf_put_str(&out, child);
+        core_buf_put_str(&out, json_get_str(json_at(children, index), &child) ? child : (core_str_t){0});
     }
     return core_buf_cstr(&out);
 }

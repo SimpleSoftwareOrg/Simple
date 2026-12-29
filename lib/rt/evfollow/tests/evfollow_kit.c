@@ -223,7 +223,7 @@ static void store64(unsigned char *where, uint64_t value) {
     for (index = 0; index < 8; index++) where[index] = (value >> (index * 8u)) & 0xFFu;
 }
 
-void evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fields) {
+bool evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fields) {
     memset(where, 0, RAWFILE_COMMIT_BYTES);
     store32(where + 4, RAWFILE_COMMIT_BYTES);
     where[10] = RAWFILE_COMMIT;
@@ -231,7 +231,7 @@ void evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fi
     store32(where + 20, fields->records);
     store64(where + 24, fields->number);
     store64(where + 32, fields->value);
-    rawfile_seal(where, RAWFILE_COMMIT_BYTES);
+    return rawfile_seal(where, RAWFILE_COMMIT_BYTES);
 }
 
 bool evfollow_kit_file_value(uint64_t *value) {

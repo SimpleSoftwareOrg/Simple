@@ -15,21 +15,20 @@ pursebook *pursebook_kit_begin(void) {
 }
 
 pursebook *pursebook_kit_open(pursebook_period period) {
-    pursebook_kit_begin();
-    pursebook_name(&g_book, KIT_KEY, 0);
-    pursebook_kit_say(KIT_KEY, KIT_LIMIT, period, KIT_NOW);
-    return &g_book;
+    pursebook *book = pursebook_kit_begin();
+    bool opened = pursebook_name(book, KIT_KEY, 0) == PURSEBOOK_APPLIED &&
+                  pursebook_kit_say(KIT_KEY, KIT_LIMIT, period, KIT_NOW) == PURSEBOOK_APPLIED;
+    return opened ? book : NULL;
 }
 
 pursebook *pursebook_kit_family(uint64_t above, uint64_t each) {
-    pursebook_kit_begin();
-    pursebook_name(&g_book, KIT_ABOVE, 0);
-    pursebook_name(&g_book, KIT_KEY, KIT_ABOVE);
-    pursebook_name(&g_book, KIT_OTHER, KIT_ABOVE);
-    pursebook_kit_say(KIT_ABOVE, above, PURSEBOOK_MONTH, KIT_NOW);
-    pursebook_kit_say(KIT_KEY, each, PURSEBOOK_MONTH, KIT_NOW);
-    pursebook_kit_say(KIT_OTHER, each, PURSEBOOK_MONTH, KIT_NOW);
-    return &g_book;
+    pursebook *book = pursebook_kit_begin();
+    bool named = pursebook_name(book, KIT_ABOVE, 0) == PURSEBOOK_APPLIED && pursebook_name(book, KIT_KEY, KIT_ABOVE) == PURSEBOOK_APPLIED &&
+                 pursebook_name(book, KIT_OTHER, KIT_ABOVE) == PURSEBOOK_APPLIED;
+    bool said = named && pursebook_kit_say(KIT_ABOVE, above, PURSEBOOK_MONTH, KIT_NOW) == PURSEBOOK_APPLIED &&
+                pursebook_kit_say(KIT_KEY, each, PURSEBOOK_MONTH, KIT_NOW) == PURSEBOOK_APPLIED &&
+                pursebook_kit_say(KIT_OTHER, each, PURSEBOOK_MONTH, KIT_NOW) == PURSEBOOK_APPLIED;
+    return said ? book : NULL;
 }
 
 pursebook_rc pursebook_kit_say(uint64_t purse, uint64_t limit, pursebook_period period, uint64_t time_s) {

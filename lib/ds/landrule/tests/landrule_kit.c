@@ -6,31 +6,31 @@
 
 enum { KIT_CHANGE = 1000 };
 
-void rulekit_begin(landline *line, uint32_t count) {
+bool rulekit_begin(landline *line, uint32_t count) {
     memset(line, 0, sizeof *line);
-    rulekit_main_moved(line, 1);
-    for (uint32_t seat = 1; seat <= count; seat++) rulekit_join(line, seat);
+    bool begun = rulekit_main_moved(line, 1) == LANDLINE_APPLIED;
+    for (uint32_t seat = 1; begun && seat <= count; seat++) begun = rulekit_join(line, seat) == LANDLINE_APPLIED;
+    return begun;
 }
 
-void rulekit_begin_full(landline *line, uint32_t time_s) {
-    rulekit_begin(line, LANDRULE_BATCH + LANDLINE_BUILDS);
-    for (uint32_t build = 1; build <= LANDLINE_BUILDS; build++) {
-        rulekit_start(line, build, LANDRULE_BATCH + build, time_s);
-        rulekit_end(line, build, LANDLINE_MACHINE_FAILED, 0);
+bool rulekit_begin_full(landline *line, uint32_t time_s) {
+    bool begun = rulekit_begin(line, LANDRULE_BATCH + LANDLINE_BUILDS);
+    for (uint32_t build = 1; begun && build <= LANDLINE_BUILDS; build++) {
+        begun = rulekit_start(line, build, LANDRULE_BATCH + build, time_s) == LANDLINE_APPLIED &&
+                rulekit_end(line, build, LANDLINE_MACHINE_FAILED, 0) == LANDLINE_APPLIED;
     }
+    return begun;
 }
 
-void rulekit_begin_repairs(landline *line, uint32_t time_s) {
-    rulekit_begin(line, 1);
-    rulekit_green(line, 1, 1, time_s);
-    rulekit_land(line, 1);
-    rulekit_main_red(line, KIT_CHECK, time_s - 1);
-    for (uint32_t repair = 1; repair < LANDRULE_REPAIRS; repair++) {
-        rulekit_join_repair(line, repair + 1);
-        rulekit_start(line, repair + 1, repair, time_s);
-        rulekit_end(line, repair + 1, LANDLINE_DONE, 1);
+bool rulekit_begin_repairs(landline *line, uint32_t time_s) {
+    bool begun = rulekit_begin(line, 1) && rulekit_green(line, 1, 1, time_s) == LANDLINE_APPLIED &&
+                 rulekit_land(line, 1) == LANDLINE_APPLIED && rulekit_main_red(line, KIT_CHECK, time_s - 1) == LANDLINE_APPLIED;
+    for (uint32_t repair = 1; begun && repair < LANDRULE_REPAIRS; repair++) {
+        begun = rulekit_join_repair(line, repair + 1) == LANDLINE_APPLIED &&
+                rulekit_start(line, repair + 1, repair, time_s) == LANDLINE_APPLIED &&
+                rulekit_end(line, repair + 1, LANDLINE_DONE, 1) == LANDLINE_APPLIED;
     }
-    rulekit_join_repair(line, LANDRULE_REPAIRS + 1);
+    return begun && rulekit_join_repair(line, LANDRULE_REPAIRS + 1) == LANDLINE_APPLIED;
 }
 
 landline_rc rulekit_join(landline *line, uint32_t seat) {

@@ -20,7 +20,7 @@ static void refused(ctest_t *test, landline_rc answer, landline_rc wanted) {
 }
 
 static void begin_with_builds(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     CHECK_EQ_U64(test, kit_start(&g_line, 1, 1), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_start(&g_line, 2, 4), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_depth(&g_line, 1), 1);
@@ -51,7 +51,7 @@ static void t_a_result_for_an_old_digest_is_not_current(ctest_t *test) {
 }
 
 static void t_a_landed_prefix_keeps_the_builds_behind_it(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     for (uint32_t depth = 0; depth <= STACK; depth++) CHECK_EQ_U64(test, kit_start(&g_line, depth + 1, depth), LANDLINE_APPLIED);
     kit_landing(&g_line, landline_digest(&g_line, LANDS));
     CHECK_EQ_U64(test, kit_landed(&g_line, landline_digest(&g_line, LANDS)), LANDLINE_APPLIED);
@@ -62,7 +62,7 @@ static void t_a_landed_prefix_keeps_the_builds_behind_it(ctest_t *test) {
 
 static void t_a_build_keeps_its_start(ctest_t *test) {
     landline_fact start = {.kind = LANDLINE_BUILD_STARTED, .build = 6, .depth = 1, .machine = 7, .time_s = 100};
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     start.digest = landline_digest(&g_line, 1);
     CHECK_EQ_U64(test, landline_apply(&g_line, &start), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, g_line.builds[0].number, 6);
@@ -107,7 +107,7 @@ static void pushes_out(ctest_t *test, uint32_t build, uint32_t depth, uint32_t o
 }
 
 static void t_an_eighteenth_digest_pushes_out_the_oldest_that_is_not_current(ctest_t *test) {
-    kit_begin(&g_line, WIDE);
+    CHECK(test, kit_begin(&g_line, WIDE));
     for (uint32_t build = 1; build <= LANDLINE_BUILDS; build++) CHECK_EQ_U64(test, kit_start(&g_line, build, build), LANDLINE_APPLIED);
     remember();
     refused(test, kit_start(&g_line, LANDLINE_BUILDS + 1, LANDLINE_BUILDS + 1), LANDLINE_BUILDS_FULL);
@@ -193,7 +193,7 @@ static void t_builds_go_on_during_a_landing(ctest_t *test) {
 }
 
 static void t_the_second_arrival_of_a_new_fact_changes_nothing(ctest_t *test) {
-    kit_begin(&g_line, STACK);
+    CHECK(test, kit_begin(&g_line, STACK));
     CHECK_EQ_U64(test, kit_start(&g_line, 1, 2), LANDLINE_APPLIED);
     remember();
     refused(test, kit_start(&g_line, 1, 2), LANDLINE_BUILD_KNOWN);

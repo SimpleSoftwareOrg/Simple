@@ -8,9 +8,9 @@
 
 enum { KIT_CHECK = 500, KIT_REQUIRED = 40 };
 
-void rulekit_begin(landline *line, uint32_t count);
-void rulekit_begin_full(landline *line, uint32_t time_s);
-void rulekit_begin_repairs(landline *line, uint32_t time_s);
+bool rulekit_begin(landline *line, uint32_t count);
+bool rulekit_begin_full(landline *line, uint32_t time_s);
+bool rulekit_begin_repairs(landline *line, uint32_t time_s);
 landline_rc rulekit_join(landline *line, uint32_t seat);
 landline_rc rulekit_join_repair(landline *line, uint32_t seat);
 landline_rc rulekit_join_as(landline *line, uint32_t seat, uint16_t repair, bool alone);

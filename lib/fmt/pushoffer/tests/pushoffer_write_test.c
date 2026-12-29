@@ -13,14 +13,14 @@ static void t_the_greeting_repeats_only_what_was_offered(ctest_t *test) {
     static const char *const names[] = {"refs/for/latest/pr-7"};
     core_str_t with_opt = pushoffer_kit_good(&stream);
     pushoffer_start(&reader);
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, !pushoffer_greet(&reader, &out.buf));
     CHECK_EQ_U64(test, core_buf_len(&out.buf), 0);
     CHECK_EQ_I64(test, pushoffer_feed(&reader, with_opt), PUSHOFFER_WHOLE);
     CHECK(test, pushoffer_greet(&reader, &out.buf));
     CHECK_EQ_MEM(test, core_buf_str(&out.buf).ptr, core_buf_len(&out.buf), "001aversion=1\0push-options0000", 30);
     pushoffer_kit_read(&reader, pushoffer_kit_push(&stream, (pushoffer_kit_list){names, 1}, (pushoffer_kit_list){NULL, 0}));
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, pushoffer_greet(&reader, &out.buf));
     CHECK_EQ_MEM(test, core_buf_str(&out.buf).ptr, core_buf_len(&out.buf), "000dversion=10000", 17);
 }
@@ -33,7 +33,7 @@ static void t_an_offer_is_taken_under_another_name(ctest_t *test) {
         "0000";
     pushoffer_place place = {core_str_from_cstr("refs/change/57/2"), {pushoffer_kit_aaa_id, PUSHOFFER_ID_BYTES}};
     pushoffer_kit_read(&reader, pushoffer_kit_good(&stream));
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, pushoffer_take(&reader, &place, &out.buf));
     CHECK_EQ_U64(test, core_buf_len(&out.buf), 129);
     CHECK_EQ_MEM(test, core_buf_str(&out.buf).ptr, core_buf_len(&out.buf), want, 129);
@@ -43,7 +43,7 @@ static void t_a_refusal_names_each_pushed_name(ctest_t *test) {
     static const char *const names[] = {"refs/for/latest/a", "refs/for/latest/b"};
     static const char want[] = "001bng refs/for/latest/a no001bng refs/for/latest/b no0000";
     pushoffer_kit_read(&reader, pushoffer_kit_push(&stream, (pushoffer_kit_list){names, 2}, (pushoffer_kit_list){NULL, 0}));
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, pushoffer_refuse(&reader, core_str_from_cstr("no"), &out.buf));
     CHECK_EQ_MEM(test, core_buf_str(&out.buf).ptr, core_buf_len(&out.buf), want, sizeof want - 1);
 }
@@ -53,13 +53,13 @@ static void t_a_refused_push_is_never_taken(ctest_t *test) {
     static const char *const one_name[] = {"refs/for/latest/item-1"};
     static const char *const bad_opt[] = {"agree=yes"};
     pushoffer_place place = {core_str_from_cstr("refs/change/57/2"), {pushoffer_kit_aaa_id, PUSHOFFER_ID_BYTES}};
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     core_buf_put(&out.buf, "keep", 4);
     pushoffer_kit_read(&reader, pushoffer_kit_push(&stream, (pushoffer_kit_list){two_names, 2}, (pushoffer_kit_list){NULL, 0}));
     CHECK(test, !pushoffer_take(&reader, &place, &out.buf));
     pushoffer_kit_read(&reader, pushoffer_kit_push(&stream, (pushoffer_kit_list){one_name, 1}, (pushoffer_kit_list){bad_opt, 1}));
     CHECK(test, !pushoffer_take(&reader, &place, &out.buf));
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_flush(&stream);
     pushoffer_kit_command(&stream, pushoffer_kit_aaa_id, pushoffer_kit_zero_id, core_str_from_cstr(one_name[0]));
@@ -72,7 +72,7 @@ static void t_a_refused_push_is_never_taken(ctest_t *test) {
 static void t_each_wrong_answer_is_refused(ctest_t *test) {
     pushoffer_place place = {core_str_from_cstr("latest"), {pushoffer_kit_aaa_id, PUSHOFFER_ID_BYTES}};
     pushoffer_kit_read(&reader, pushoffer_kit_good(&stream));
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, !pushoffer_take(&reader, &place, &out.buf));
     place.name = core_str_from_cstr("refs/a b");
     CHECK(test, !pushoffer_take(&reader, &place, &out.buf));
@@ -101,10 +101,10 @@ static void t_the_largest_answer_fits(ctest_t *test) {
         names[index] = long_name;
     }
     pushoffer_kit_read(&reader, pushoffer_kit_push(&stream, (pushoffer_kit_list){names, PUSHOFFER_COMMANDS}, (pushoffer_kit_list){NULL, 0}));
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, pushoffer_refuse(&reader, (core_str_t){long_reason, PUSHOFFER_REASON_BYTES}, &out.buf));
     CHECK_EQ_U64(test, core_buf_len(&out.buf), PUSHOFFER_ANSWER_BYTES - 1);
-    pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES - 1);
+    CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES - 1));
     CHECK(test, !pushoffer_refuse(&reader, (core_str_t){long_reason, PUSHOFFER_REASON_BYTES}, &out.buf));
     CHECK_EQ_U64(test, core_buf_len(&out.buf), 0);
 }

@@ -97,7 +97,8 @@ static const json_value_t *kit_read(core_str_t lines, const char *message, const
     for (size_t place = 0; place < lines.len; place++) {
         const json_value_t *line = NULL;
         if (lines.ptr[place] != '\n') continue;
-        json_parse(&kit_read_arena, (core_str_t){.ptr = lines.ptr + from, .len = place - from}, NULL, &line, NULL);
+        core_str_t one = {.ptr = lines.ptr + from, .len = place - from};
+        if (json_parse(&kit_read_arena, one, NULL, &line, NULL) != JSON_OK) return NULL;
         const json_value_t *found = json_obj_get(line, kit_str(message));
         if (found != NULL) return json_obj_get(found, kit_str(field));
         from = place + 1;
@@ -109,8 +110,7 @@ static uint32_t kit_named(const page_kit *kit, core_str_t name) {
     uint32_t found = 0;
     for (size_t index = 0; index < json_len(kit->parts); index++) {
         core_str_t name_of = {0};
-        json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &name_of);
-        if (core_str_eq(name_of, name)) found++;
+        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &name_of) && core_str_eq(name_of, name)) found++;
     }
     return found;
 }
@@ -172,17 +172,16 @@ const char *page_kit_word(const page_kit *kit, const char *name) {
     static char word[KIT_WORD];
     core_str_t text = {0};
     core_buf_t out;
-    json_get_str(json_obj_get(json_obj_get(kit->data, kit_str("_")), kit_str(name)), &text);
+    bool found = json_get_str(json_obj_get(json_obj_get(kit->data, kit_str("_")), kit_str(name)), &text);
     CORE_BUF_START(&out, word);
-    core_buf_put_str(&out, text);
+    core_buf_put_str(&out, found ? text : (core_str_t){0});
     return core_buf_cstr(&out);
 }
 
 const json_value_t *page_kit_part(const page_kit *kit, const char *name) {
     for (size_t index = 0; index < json_len(kit->parts); index++) {
         core_str_t name_of = {0};
-        json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &name_of);
-        if (core_str_eq(name_of, kit_str(name))) return json_at(kit->parts, index);
+        if (json_get_str(json_obj_get(json_at(kit->parts, index), kit_str("id")), &name_of) && core_str_eq(name_of, kit_str(name))) return json_at(kit->parts, index);
     }
     return NULL;
 }
@@ -197,6 +196,5 @@ size_t page_kit_shown(const page_kit *kit, const char *source) {
 
 core_str_t page_kit_id(const page_kit *kit, const char *source, size_t row) {
     core_str_t name_of = {0};
-    json_get_str(json_obj_get(json_at(kit_shown(kit, source), row), kit_str("id")), &name_of);
-    return name_of;
+    return json_get_str(json_obj_get(json_at(kit_shown(kit, source), row), kit_str("id")), &name_of) ? name_of : (core_str_t){0};
 }

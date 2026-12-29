@@ -48,7 +48,8 @@ static void clerk_on_ask(const ev_view *view, const ev_head *head, const unsigne
     memcpy(&ask, payload, sizeof ask);
     (void)head;
     if (ask.mode == ASK_REFUSE) {
-        ev_reserve(out, DESK_ASK, sizeof ask);
+        unsigned char *left_open = ev_reserve(out, DESK_ASK, sizeof ask);
+        if (left_open != NULL) *left_open = 0;
         return;
     }
     if (ask.mode == ASK_BLOB) {
@@ -196,7 +197,8 @@ static void counter_on_add(const ev_view *view, const ev_head *head, const unsig
     memcpy(&add, payload, sizeof add);
     (void)head;
     if (add.mode == ASK_REFUSE_THERE) {
-        ev_reserve(out, COUNT_ADD, sizeof add);
+        unsigned char *left_open = ev_reserve(out, COUNT_ADD, sizeof add);
+        if (left_open != NULL) *left_open = 0;
         return;
     }
     added.key = add.key;

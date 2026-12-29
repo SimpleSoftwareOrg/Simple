@@ -100,6 +100,6 @@ const need_state *need_state_of(const evtest_kit *kit) {
     return bytes == sizeof *state ? state : NULL;
 }
 
-void need_preset(evtest_kit *kit, const need_state *state) {
-    evtest_kit_preset(kit, "need.state", state, sizeof *state);
+evtest_rc need_preset(evtest_kit *kit, const need_state *state) {
+    return evtest_kit_preset(kit, "need.state", state, sizeof *state);
 }

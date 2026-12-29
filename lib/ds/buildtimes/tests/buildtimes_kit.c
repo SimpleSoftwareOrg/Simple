@@ -16,11 +16,12 @@ buildtimes_line buildtimes_kit_line(uint64_t at_ms, uint32_t ended_ms) {
     return (buildtimes_line){.at_ms = at_ms, .project = 1, .kind = BUILDTIMES_FOLDER, .targets = 1, .ended_ms = ended_ms};
 }
 
-void buildtimes_kit_feed(buildtimes_series *series, uint32_t count, uint32_t ended_ms) {
+bool buildtimes_kit_feed(buildtimes_series *series, uint32_t count, uint32_t ended_ms) {
     for (uint32_t index = 0; index < count; index++) {
         buildtimes_line line = buildtimes_kit_line(series->count + UINT64_C(1), ended_ms);
-        buildtimes_add(series, 1, &line);
+        if (buildtimes_add(series, 1, &line) != 1u) return false;
     }
+    return true;
 }
 
 void buildtimes_plain_begin(buildtimes_plain *plain, const buildtimes_goal *goal) {

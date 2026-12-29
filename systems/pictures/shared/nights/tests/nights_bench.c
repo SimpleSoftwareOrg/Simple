@@ -1,5 +1,6 @@
 #include "systems/pictures/shared/nights/tests/nights_bench.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 enum { BENCH_SECOND_US = 1000000, BENCH_FILL = 0x3c, BENCH_PERSON = 7, BENCH_ROOM = 16384 };
@@ -43,11 +44,15 @@ bool nights_bench_fold(uint16_t kind, const void *payload, uint32_t length) {
     return false;
 }
 
+static void fold_or_stop(uint16_t kind, const void *payload, uint32_t length) {
+    if (!nights_bench_fold(kind, payload, length)) abort();
+}
+
 void nights_bench_tick(int64_t day) {
     clock_tick tick = {.at_s = 0};
     int64_t kept = bench_time_us;
     nights_bench_day(day);
-    nights_bench_fold(SETS_CLOCK_TICK, &tick, sizeof tick);
+    fold_or_stop(SETS_CLOCK_TICK, &tick, sizeof tick);
     bench_time_us = kept;
 }
 
@@ -65,7 +70,7 @@ const nights_night *nights_bench_night(uint32_t night) {
 void nights_bench_set(uint32_t night, int64_t start_s, int64_t end_s) {
     calendar_event_set event = {.start_utc = start_s, .end_utc = end_s, .brand = 1, .extra_brands = 2, .status = 3};
     nights_bench_id(night, event.event_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
 }
 
 void nights_bench_event(uint32_t night, int64_t end_day) {
@@ -76,7 +81,7 @@ void nights_bench_event(uint32_t night, int64_t end_day) {
 static void bench_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, ev_bytes tail) {
     memcpy(bench_payload, fixed, fixed_bytes);
     if (tail.len > 0) memcpy(bench_payload + fixed_bytes, tail.bytes, tail.len);
-    nights_bench_fold(kind, bench_payload, fixed_bytes + tail.len);
+    fold_or_stop(kind, bench_payload, fixed_bytes + tail.len);
 }
 
 void nights_bench_name_bytes(uint32_t night, const char *text, uint32_t length) {
@@ -100,7 +105,7 @@ void nights_bench_series(uint32_t night, uint32_t series) {
     calendar_put_event_series event = {{0}, {0}};
     nights_bench_id(night, event.event_id);
     nights_bench_id(series, event.series_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SERIES_SET, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_CALENDAR_EVENT_SERIES_SET, &event, sizeof event);
 }
 
 void nights_bench_images(uint32_t night, const char *const *variants, const char *url, uint8_t count) {
@@ -121,7 +126,7 @@ void nights_bench_images(uint32_t night, const char *const *variants, const char
 void nights_bench_remove(uint32_t night) {
     calendar_drop_event event = {{0}};
     nights_bench_id(night, event.event_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_REMOVED, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_CALENDAR_EVENT_REMOVED, &event, sizeof event);
 }
 
 bool nights_bench_hash(uint32_t night, uint8_t *facts) {

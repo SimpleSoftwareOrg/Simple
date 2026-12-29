@@ -19,7 +19,7 @@ extern const char pushoffer_kit_zero_id[PUSHOFFER_ID_BYTES + 1];
 extern const char pushoffer_kit_aaa_id[PUSHOFFER_ID_BYTES + 1];
 extern const char pushoffer_kit_bbb_id[PUSHOFFER_ID_BYTES + 1];
 
-void pushoffer_kit_init(pushoffer_kit_buf *kit, size_t cap);
+bool pushoffer_kit_init(pushoffer_kit_buf *kit, size_t cap);
 void pushoffer_kit_packet(pushoffer_kit_buf *kit, core_str_t body);
 void pushoffer_kit_flush(pushoffer_kit_buf *kit);
 void pushoffer_kit_command(pushoffer_kit_buf *kit, const char *old_id, const char *new_id, core_str_t name);

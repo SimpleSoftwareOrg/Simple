@@ -37,15 +37,19 @@ scorebook_rc scorebook_kit_tell(scorebook_happened what, uint32_t model, uint64_
     return scorebook_kit_note(&fact);
 }
 
-void scorebook_kit_tell_all(scorebook_happened what, uint32_t model, uint64_t last, int64_t day) {
-    for (uint64_t item = 1; item <= last; item++) scorebook_kit_tell(what, model, item, day);
+bool scorebook_kit_tell_all(scorebook_happened what, uint32_t model, uint64_t last, int64_t day) {
+    for (uint64_t item = 1; item <= last; item++) {
+        if (scorebook_kit_tell(what, model, item, day) != SCOREBOOK_NOTED) return false;
+    }
+    return true;
 }
 
-void scorebook_kit_fill(uint32_t model, uint64_t count, uint64_t hits) {
+bool scorebook_kit_fill(uint32_t model, uint64_t count, uint64_t hits) {
     for (uint64_t item = 1; item <= count; item++) {
-        scorebook_kit_tell(SCOREBOOK_TRIED, model, item, 0);
-        scorebook_kit_tell(item <= hits ? SCOREBOOK_CHECK_GREEN : SCOREBOOK_CHECK_RED, model, item, 0);
+        if (scorebook_kit_tell(SCOREBOOK_TRIED, model, item, 0) != SCOREBOOK_NOTED) return false;
+        if (scorebook_kit_tell(item <= hits ? SCOREBOOK_CHECK_GREEN : SCOREBOOK_CHECK_RED, model, item, 0) != SCOREBOOK_NOTED) return false;
     }
+    return true;
 }
 
 const scorebook_cell *scorebook_kit_cell(uint32_t model) {

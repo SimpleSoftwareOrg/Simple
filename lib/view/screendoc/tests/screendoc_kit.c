@@ -158,7 +158,7 @@ static screendoc kit_doc;
 static core_buf_t screendoc_kit_text(void) {
     core_buf_t text = {0};
     kit_turn = (kit_turn + 1) % KIT_TEXTS;
-    core_buf_init(&text, kit_texts[kit_turn], KIT_TEXT_BYTES);
+    CORE_BUF_START(&text, kit_texts[kit_turn]);
     return text;
 }
 

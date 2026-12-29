@@ -58,7 +58,7 @@ static const char *sort_word(pagediff_sort sort) {
 
 core_str_t pagediff_kit_page(uint32_t place, const char *parts, const char *data) {
     core_buf_t out;
-    core_buf_init(&out, kit_pages[place], PAGE_ROOM);
+    CORE_BUF_START(&out, kit_pages[place]);
     core_buf_put_str(&out, core_str_from_cstr("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"cart\",\"catalogId\":\"c\"}}\n"));
     core_buf_put_str(&out, core_str_from_cstr("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"cart\",\"components\":["));
     core_buf_put_str(&out, core_str_from_cstr(parts));
@@ -122,8 +122,9 @@ const char *pagediff_kit_said(core_str_t agreed, core_str_t finished) {
         .weights = kit_weights,
     };
     core_buf_t out;
-    core_buf_init(&out, kit_said_bytes, SAID_ROOM);
-    pagediff_compare(&ask, &kit_room, &kit_answer);
+    CORE_BUF_START(&out, kit_said_bytes);
+    bool compared = pagediff_compare(&ask, &kit_room, &kit_answer);
+    if (!compared && kit_answer.agreed == PAGEDIFF_READ && kit_answer.finished == PAGEDIFF_READ) return "kit: not compared";
     return kit_format(&out);
 }
 
@@ -137,7 +138,7 @@ const char *pagediff_kit_changed(const char *old, const char *with) {
     if (place == CORE_NPOS) return "kit: not once";
     tail = (core_str_t){base.ptr + place + needle.len, base.len - place - needle.len};
     if (core_str_find(tail, needle) != CORE_NPOS) return "kit: not once";
-    core_buf_init(&out, kit_swap, PAGE_ROOM);
+    CORE_BUF_START(&out, kit_swap);
     core_buf_put(&out, base.ptr, place);
     core_buf_put_str(&out, core_str_from_cstr(with));
     core_buf_put_str(&out, tail);

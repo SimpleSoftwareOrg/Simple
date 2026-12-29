@@ -38,12 +38,12 @@ bool sessioncast_kit_add(sessioncast_who who, sessioncast_figures used, bool sto
     return sessioncast_add(g_rows + 1, g_capacity, &end);
 }
 
-void sessioncast_kit_run(uint32_t lines, uint32_t value) {
-    sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), false);
+bool sessioncast_kit_run(uint32_t lines, uint32_t value) {
+    return sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), false);
 }
 
-void sessioncast_kit_stop(uint32_t lines, uint32_t value) {
-    sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), true);
+bool sessioncast_kit_stop(uint32_t lines, uint32_t value) {
+    return sessioncast_kit_add(sessioncast_kit_who(lines), sessioncast_kit_all(value), true);
 }
 
 sessioncast_answer sessioncast_kit_ask(sessioncast_who who, sessioncast_figures first) {

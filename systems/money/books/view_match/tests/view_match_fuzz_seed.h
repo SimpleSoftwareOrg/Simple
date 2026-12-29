@@ -18,6 +18,6 @@ uint8_t match_fuzz_byte(fuzz_cursor *source);
 uint32_t match_fuzz_pick(fuzz_cursor *source, size_t count);
 uint32_t match_fuzz_word(fuzz_cursor *source);
 int64_t fuzz_wide(fuzz_cursor *source);
-void match_fuzz_seed_world(fuzz_cursor *source);
+bool match_fuzz_seed_world(fuzz_cursor *source);
 
 #endif

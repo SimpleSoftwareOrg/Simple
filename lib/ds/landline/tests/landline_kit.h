@@ -7,7 +7,7 @@
 
 enum { KIT_CHANGE = 1000, KIT_CHECK = 500, KIT_NOT_CURRENT = 9999 };
 
-void kit_begin(landline *line, uint32_t count);
+bool kit_begin(landline *line, uint32_t count);
 landline_rc kit_join(landline *line, uint32_t seat);
 landline_rc kit_join_version(landline *line, uint32_t seat, uint32_t change);
 landline_rc kit_join_repair(landline *line, uint32_t seat);
