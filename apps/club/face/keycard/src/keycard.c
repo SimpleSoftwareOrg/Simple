@@ -69,7 +69,10 @@ static void keycard_key(rows *builder, const keycard_ask *ask, uint32_t key) {
 
 static void keycard_button(rows *builder, const keycard_ask *ask, keycard_count count) {
     if (!ask->linked) return;
-    if (ask->state == KEYCARD_LOCKED) keycard_row(builder, KEYCARD_SHAPE_UNLOCK, "unlock");
+    if (ask->state == KEYCARD_LOCKED) {
+        keycard_row(builder, KEYCARD_SHAPE_UNLOCK, "unlock");
+        rows_text_data(builder, KEYCARD_KEY_LABEL, core_str_from_cstr("Unlock"));
+    }
     if (count.wanting != 1) return;
     keycard_row(builder, KEYCARD_SHAPE_ADD + count.first, keycard_ids[count.first]);
     rows_text_data(builder, KEYCARD_KEY_LABEL, core_str_from_cstr(count.unusable == 0 ? "Add the key" : "Enter the key again"));

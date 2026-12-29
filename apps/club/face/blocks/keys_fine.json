@@ -21,7 +21,8 @@
       "read": "posting.key_store",
       "arguments": {
         "show": 1
-      }
+      },
+      "rows": 1
     }
   ],
   "weight": [

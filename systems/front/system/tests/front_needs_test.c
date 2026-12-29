@@ -189,8 +189,8 @@ static bool argument_open(const may_person *person, const char *action, const ch
     return may_argument(&front_needs, &asking, core_str_from_cstr(action), core_str_from_cstr(argument));
 }
 
-static void t_seventeen_arguments_need_no_more_than_their_action(ctest_t *test) {
-    static const char *const pinned[17][2] = {
+static void t_eighteen_arguments_need_no_more_than_their_action(ctest_t *test) {
+    static const char *const pinned[18][2] = {
         {"calendar.upcoming", "limit"},   {"calendar.upcoming", "later"},    {"calendar.upcoming", "past"},
         {"calendar.night", "night"},      {"shifts.mine", "night"},            {"shifts.mine", "days"},
         {"pos.list_categories", "group"}, {"pos.list_products", "category"}, {"pos.product", "product"},  {"recipes.get", "product"},
@@ -200,7 +200,7 @@ static void t_seventeen_arguments_need_no_more_than_their_action(ctest_t *test) 
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
     static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
     static const may_person nobody = {.person = 1};
-    for (size_t index = 0; index < 17; index++) {
+    for (size_t index = 0; index < 18; index++) {
         const may_argument_row *row = &front_needs.arguments[7 + index];
         CHECK_EQ_STR(test, row->action, pinned[index][0]);
         CHECK_EQ_STR(test, row->argument, pinned[index][1]);
@@ -300,7 +300,7 @@ CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reaso
             {"the_reads_of_a_page_alone_need_what_their_family_needs", t_the_reads_of_a_page_alone_need_what_their_family_needs},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
-            {"seventeen_arguments_need_no_more_than_their_action", t_seventeen_arguments_need_no_more_than_their_action},
+            {"eighteen_arguments_need_no_more_than_their_action", t_eighteen_arguments_need_no_more_than_their_action},
             {"an_argument_without_a_row_stays_refused", t_an_argument_without_a_row_stays_refused},
             {"a_read_of_pages_only_has_a_need_and_is_no_action", t_a_read_of_pages_only_has_a_need_and_is_no_action},
             {"a_missing_or_double_need_breaks_the_rules", t_a_missing_or_double_need_breaks_the_rules},

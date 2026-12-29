@@ -9,6 +9,8 @@ static const rows_field keycard_columns[] = {
      .label = "What it means", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "id", .shape = KEYCARD_SHAPE_UNLOCK, .key = KEYCARD_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
      .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "label", .shape = KEYCARD_SHAPE_UNLOCK, .key = KEYCARD_KEY_LABEL, .kind = ROWS_COLUMN_WORDS,
+     .label = "Unlock", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "id", .shape = KEYCARD_SHAPE_ADD + 0, .key = KEYCARD_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
      .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "label", .shape = KEYCARD_SHAPE_ADD + 0, .key = KEYCARD_KEY_LABEL, .kind = ROWS_COLUMN_WORDS,

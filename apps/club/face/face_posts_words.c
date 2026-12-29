@@ -12,6 +12,9 @@ typedef struct posts_words_row {
 
 static const char posts_words_role[] = "You may not read the posts yet. To read them, tell Claude: \"Give me the role of a reader in posting.\"";
 
+static const pageblocks_words posts_words_keys[1] = {
+    {.name = "The card about the keys for posting", .area = "the posts", .calm = "Nothing about the keys now."}};
+
 static const posts_words_row posts_words_rows[POSTS_WORDS_BLOCKS] = {
     {.block = "posts_waiting",
      .reads = {{.name = "The waiting posts", .area = "the posts", .calm = "No post waits.", .one = "post", .many = "posts"}},
@@ -32,5 +35,5 @@ const pageblocks_words *face_posts_words_of(const char *block, bool reads_posts)
         const posts_words_row *row = &posts_words_rows[index];
         if (strcmp(row->block, block) == 0) return reads_posts ? row->reads : row->closed;
     }
-    return NULL;
+    return strncmp(block, "keys_", strlen("keys_")) == 0 ? posts_words_keys : NULL;
 }
