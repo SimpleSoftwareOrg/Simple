@@ -13,6 +13,8 @@
 #include "lib/io/posix_dl/tests/part.h"
 #include "lib/io/posix_dl/times_file_bytes.h"
 
+enum { LINE_CAP = 512 };
+
 dl_kit_part dl_kit_add(void) { return (dl_kit_part){add_file_bytes, add_file_bytes_len}; }
 
 dl_kit_part dl_kit_times(void) { return (dl_kit_part){times_file_bytes, times_file_bytes_len}; }
@@ -32,9 +34,21 @@ bool dl_kit_flip(int32_t file, size_t place) {
 
 bool dl_kit_shown_to_all(const char *name) { return dlsym(RTLD_DEFAULT, name) != NULL; }
 
-void *dl_kit_program(void) { return dlopen(NULL, RTLD_NOW); }
+bool dl_kit_know(dl_kit_known *known) {
+    known->libc = dlopen("libc.so.6", RTLD_NOW | RTLD_NOLOAD);
+    known->program = dlopen(NULL, RTLD_NOW);
+    if (known->libc == NULL || known->program == NULL) return false;
+    known->table = dlsym(known->libc, "program_invocation_name");
+    known->function = dlsym(known->libc, "getpid");
+    return known->table != NULL && known->function != NULL;
+}
 
-void *dl_kit_libc(void) { return dlopen("libc.so.6", RTLD_NOW | RTLD_NOLOAD); }
+bool dl_kit_forget(const dl_kit_known *known) { return dlclose(known->libc) == 0 && dlclose(known->program) == 0; }
+
+int32_t dl_kit_open_copy(dl_kit_part part) {
+    int copy = memfd_create("part", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    return copy >= 0 && dl_kit_rewrite(copy, part) ? copy : -1;
+}
 
 int32_t dl_kit_file(dl_kit_part part) {
     int file = memfd_create("source", MFD_CLOEXEC);
@@ -57,13 +71,14 @@ void dl_kit_ask(dl_kit_order *asked, int32_t source, dl_kit_part part) {
                                .numbers = asked->numbers, .number_count = PART_NUMBERS};
 }
 
-uint32_t dl_kit_mappings(void) {
-    uint32_t lines = 0;
+uint32_t dl_kit_copies_mapped(void) {
+    char line[LINE_CAP];
+    uint32_t found = 0;
     FILE *maps = fopen("/proc/self/maps", "re");
-    if (maps == NULL) return 0;
-    for (int letter = fgetc(maps); letter != EOF; letter = fgetc(maps)) lines += letter == '\n' ? 1u : 0u;
+    if (maps == NULL) return UINT32_MAX;
+    while (fgets(line, sizeof line, maps) != NULL) found += strstr(line, "/memfd:part") != NULL ? 1u : 0u;
     (void)fclose(maps);
-    return lines;
+    return found;
 }
 
 uint32_t dl_kit_descriptors(void) {

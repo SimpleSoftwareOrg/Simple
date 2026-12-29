@@ -1,6 +1,8 @@
+#include <elf.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/posix_dl/posix_dl.h"
@@ -8,15 +10,14 @@
 #include "lib/io/posix_dl/tests/dl_kit.h"
 #include "lib/io/posix_dl/tests/part.h"
 
-enum { FIXED_NUMBER = 200, NO_FILE_BYTES = 4096 };
+enum { FIXED_NUMBER = 200, NO_FILE_BYTES = 4096, CHANGED_CAP = 65536 };
 
 static _Alignas(16) unsigned char never_opened[NO_FILE_BYTES];
 
 static pdl_result copied(pdl_file *file, dl_kit_order *asked, dl_kit_part part) {
     *file = (pdl_file){.copy = -1};
     dl_kit_ask(asked, dl_kit_file(part), part);
-    pdl_result result = pdl_step_copy(file, &asked->order);
-    return result == PDL_OK ? pdl_step_check(file, &asked->order) : result;
+    return pdl_step_copy(file, &asked->order);
 }
 
 static int32_t joined(const pdl_file *file) {
@@ -24,7 +25,7 @@ static int32_t joined(const pdl_file *file) {
     return table == NULL ? -1 : table->join(4, 5);
 }
 
-static void t_a_file_exchanged_after_the_check_is_not_opened(ctest_t *test) {
+static void t_a_file_exchanged_after_the_copy_is_not_opened(ctest_t *test) {
     pdl_file file;
     dl_kit_order asked;
     CHECK_EQ_U64(test, copied(&file, &asked, dl_kit_add()), PDL_OK);
@@ -35,7 +36,7 @@ static void t_a_file_exchanged_after_the_check_is_not_opened(ctest_t *test) {
     dl_kit_shut(asked.order.source);
 }
 
-static void t_a_file_shortened_after_the_check_is_opened_whole(ctest_t *test) {
+static void t_a_file_shortened_after_the_copy_is_opened_whole(ctest_t *test) {
     pdl_file file;
     dl_kit_order asked;
     CHECK_EQ_U64(test, copied(&file, &asked, dl_kit_add()), PDL_OK);
@@ -62,8 +63,44 @@ static void t_a_copy_that_cannot_be_read_is_refused(ctest_t *test) {
     dl_kit_order asked;
     CHECK_EQ_U64(test, copied(&file, &asked, dl_kit_add()), PDL_OK);
     dl_kit_shut(file.copy);
-    CHECK_EQ_U64(test, pdl_step_check(&file, &asked.order), PDL_COPY);
+    CHECK_EQ_U64(test, pdl_step_load(&file, &asked.order), PDL_COPY);
+    CHECK(test, file.handle == NULL);
     dl_kit_shut(asked.order.source);
+}
+
+static void t_the_step_that_loads_compares_the_digest_itself(ctest_t *test) {
+    pdl_file file;
+    dl_kit_order asked;
+    dl_kit_order other;
+    CHECK_EQ_U64(test, copied(&file, &asked, dl_kit_times()), PDL_OK);
+    dl_kit_ask(&other, asked.order.source, dl_kit_add());
+    CHECK_EQ_U64(test, pdl_step_load(&file, &other.order), PDL_DIGEST);
+    CHECK(test, file.handle == NULL && file.exported == NULL);
+    CHECK_EQ_U64(test, dl_kit_copies_mapped(), 0);
+    CHECK_EQ_U64(test, pdl_step_end(&file, PDL_DIGEST), PDL_DIGEST);
+    dl_kit_shut(asked.order.source);
+}
+
+static void t_a_copy_that_could_still_change_is_not_loaded(ctest_t *test) {
+    dl_kit_order asked;
+    dl_kit_ask(&asked, 0, dl_kit_add());
+    pdl_file file = {.copy = dl_kit_open_copy(dl_kit_add()), .size = dl_kit_add().size};
+    CHECK_EQ_U64(test, pdl_step_load(&file, &asked.order), PDL_COPY);
+    CHECK(test, file.handle == NULL);
+    CHECK_EQ_U64(test, pdl_step_end(&file, PDL_COPY), PDL_COPY);
+}
+
+static void t_a_copy_longer_than_what_is_checked_is_not_loaded(ctest_t *test) {
+    pdl_file file;
+    dl_kit_order asked;
+    CHECK_EQ_U64(test, copied(&file, &asked, dl_kit_add()), PDL_OK);
+    dl_kit_part front = {dl_kit_add().bytes, dl_kit_add().size - 1};
+    dl_kit_shut(asked.order.source);
+    dl_kit_ask(&asked, 0, front);
+    file.size = front.size;
+    CHECK_EQ_U64(test, pdl_step_load(&file, &asked.order), PDL_COPY);
+    CHECK(test, file.handle == NULL);
+    CHECK_EQ_U64(test, pdl_step_end(&file, PDL_COPY), PDL_COPY);
 }
 
 static pdl_result loaded_as(pdl_file *file, dl_kit_part part, int32_t number) {
@@ -90,11 +127,15 @@ static void t_a_name_that_the_loader_still_knows_is_refused(ctest_t *test) {
 }
 
 static void t_what_the_loader_does_not_take_leaves_nothing_open(ctest_t *test) {
-    dl_kit_part text = {(const unsigned char *)"no program at all", 17};
+    static unsigned char changed[CHANGED_CAP];
+    dl_kit_part strange = {changed, dl_kit_add().size};
+    CHECK(test, strange.size <= sizeof changed);
+    memcpy(changed, dl_kit_add().bytes, strange.size);
+    changed[offsetof(Elf64_Ehdr, e_machine)] ^= 1u;
     uint32_t before = dl_kit_descriptors();
     dl_kit_order asked;
     pdl_file file;
-    CHECK_EQ_U64(test, copied(&file, &asked, text), PDL_SHAPE);
+    CHECK_EQ_U64(test, copied(&file, &asked, strange), PDL_OK);
     CHECK_EQ_U64(test, pdl_step_load(&file, &asked.order), PDL_LOAD);
     CHECK(test, file.reason[0] != '\0');
     CHECK_EQ_U64(test, pdl_step_end(&file, PDL_LOAD), PDL_LOAD);
@@ -142,8 +183,11 @@ static void t_wrong_arguments_are_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("steps",
-            {"a_file_exchanged_after_the_check_is_not_opened", t_a_file_exchanged_after_the_check_is_not_opened},
-            {"a_file_shortened_after_the_check_is_opened_whole", t_a_file_shortened_after_the_check_is_opened_whole},
+            {"a_file_exchanged_after_the_copy_is_not_opened", t_a_file_exchanged_after_the_copy_is_not_opened},
+            {"a_file_shortened_after_the_copy_is_opened_whole", t_a_file_shortened_after_the_copy_is_opened_whole},
+            {"the_step_that_loads_compares_the_digest_itself", t_the_step_that_loads_compares_the_digest_itself},
+            {"a_copy_that_could_still_change_is_not_loaded", t_a_copy_that_could_still_change_is_not_loaded},
+            {"a_copy_longer_than_what_is_checked_is_not_loaded", t_a_copy_longer_than_what_is_checked_is_not_loaded},
             {"the_copy_that_is_opened_cannot_be_written", t_the_copy_that_is_opened_cannot_be_written},
             {"a_copy_that_cannot_be_read_is_refused", t_a_copy_that_cannot_be_read_is_refused},
             {"a_name_that_the_loader_still_knows_is_refused", t_a_name_that_the_loader_still_knows_is_refused},

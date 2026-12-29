@@ -110,17 +110,13 @@ static void t_a_table_that_is_too_small_is_not_read(ctest_t *test) {
 }
 
 static void t_only_a_table_of_the_opened_file_itself_is_taken(ctest_t *test) {
-    static const char table[] = "program_invocation_name";
-    void *libc = dl_kit_libc();
-    void *program = dl_kit_program();
-    CHECK(test, libc != NULL);
-    CHECK(test, program != NULL);
-    CHECK(test, pdl_sys_symbol(libc, table, sizeof(char *)) != NULL);
-    CHECK(test, pdl_sys_symbol(libc, table, sizeof(char *) + 1) == NULL);
-    CHECK(test, pdl_sys_symbol(libc, "getpid", 1) == NULL);
-    CHECK(test, pdl_sys_symbol(program, table, 1) == NULL);
-    CHECK(test, pdl_sys_unload(libc));
-    CHECK(test, pdl_sys_unload(program));
+    dl_kit_known known;
+    CHECK(test, dl_kit_know(&known));
+    CHECK(test, pdl_sys_is_table(known.libc, known.table, sizeof(char *)));
+    CHECK(test, !pdl_sys_is_table(known.libc, known.table, sizeof(char *) + 1));
+    CHECK(test, !pdl_sys_is_table(known.libc, known.function, 1));
+    CHECK(test, !pdl_sys_is_table(known.program, known.table, 1));
+    CHECK(test, dl_kit_forget(&known));
 }
 
 static void t_a_file_that_is_no_program_is_refused(ctest_t *test) {
@@ -142,12 +138,15 @@ static uint32_t opened_and_closed(pdl_file *file, uint32_t times) {
 static void t_a_thousand_times_leave_nothing_behind(ctest_t *test) {
     pdl_file file;
     CHECK_EQ_U64(test, opened_and_closed(&file, WARM_TIMES), WARM_TIMES);
-    CHECK(test, dl_kit_mappings() > 0 && dl_kit_descriptors() > 0);
-    uint32_t mappings = dl_kit_mappings();
     uint32_t descriptors = dl_kit_descriptors();
+    CHECK(test, descriptors > 0);
     CHECK_EQ_U64(test, opened_and_closed(&file, MANY_TIMES), MANY_TIMES);
-    CHECK(test, dl_kit_mappings() <= mappings + 2);
     CHECK_EQ_U64(test, dl_kit_descriptors(), descriptors);
+    CHECK_EQ_U64(test, dl_kit_copies_mapped(), 0);
+    CHECK_EQ_U64(test, opened(&file, dl_kit_add(), dl_kit_add()), PDL_OK);
+    CHECK(test, dl_kit_copies_mapped() > 0);
+    CHECK_EQ_U64(test, pdl_close(&file), PDL_OK);
+    CHECK_EQ_U64(test, dl_kit_copies_mapped(), 0);
 }
 
 CTEST_SUITE("open", {"the_ordered_file_is_opened_and_called", t_the_ordered_file_is_opened_and_called},

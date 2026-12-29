@@ -278,8 +278,12 @@ last column names the issue.
   for it as for any older build. A file that a start file still names is kept (not built).
 - **The form from the start.** Every new system keeps its states in a file apart from its tables
   (`systems/demo_tally/system` is the pattern), so that it can be shipped alone later without a rewrite.
-- **The one exception for loading.** Only the package that opens such files, `lib/io/posix_dl`, may call `dlopen`; the gate reads
-  every program and test and refuses one in which any other part asks for it (`.buckconfig`, `dl_packages`). A program that is
+- **The one exception for loading.** Only the package that opens such files, `lib/io/posix_dl`, may ask for `dlopen` or another function
+  of the C library that opens a library (`.buckconfig`, `dl_packages`). The gate reads the tests, fuzz runs, models, cost runs and
+  simulations, and each program whose `<name>_needed` is built, and refuses one in which another part asks for it. Inside the package one
+  function opens files, and it compares the digest itself, on a copy that can no longer change. The digest is the one that its caller
+  gives: this keeps a wrong file out, not wrong code of our own program. `getaddrinfo` is allowed everywhere (`lib/io/posix_net` needs it);
+  it opens the machine's libraries that `/etc/nsswitch.conf` names (`gate/docs/toolchain.md`, "What may open a library"). A program that is
   linked without the dynamic loader (a static libc) cannot; it runs with the systems that are linked in. "Static link"
   in the table above is about our own modules.
 

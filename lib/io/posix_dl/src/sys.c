@@ -3,7 +3,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <link.h>
-#include <stdio.h>
 #include <sys/auxv.h>
 #include <sys/mman.h>
 #include <sys/sendfile.h>
@@ -12,7 +11,7 @@
 
 #include "lib/io/posix_dl/src/sys.h"
 
-enum { PATH_CAP = 32, ALL_SEALS = F_SEAL_SEAL | F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE };
+enum { ALL_SEALS = F_SEAL_SEAL | F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE };
 
 bool pdl_sys_has_loader(void) {
     return getauxval(AT_BASE) != 0;
@@ -40,6 +39,13 @@ int32_t pdl_sys_sealed_copy(int32_t source, size_t most, size_t *size) {
     return -1;
 }
 
+bool pdl_sys_is_sealed(int32_t copy, size_t size) {
+    struct stat state;
+    int seals = fcntl(copy, F_GET_SEALS);
+    if (seals < 0 || (seals & ALL_SEALS) != ALL_SEALS) return false;
+    return fstat(copy, &state) == 0 && state.st_size > 0 && (size_t)state.st_size == size;
+}
+
 void *pdl_sys_map(int32_t copy, size_t size) {
     errno = 0;
     void *bytes = mmap(NULL, size, PROT_READ, MAP_PRIVATE, copy, 0);
@@ -50,19 +56,7 @@ void pdl_sys_unmap(void *bytes, size_t size) {
     (void)munmap(bytes, size);
 }
 
-void *pdl_sys_load(int32_t copy) {
-    char path[PATH_CAP];
-    int length = snprintf(path, sizeof path, "/proc/self/fd/%d", copy);
-    if (length <= 0 || (size_t)length >= sizeof path) return NULL;
-    void *known = dlopen(path, RTLD_NOW | RTLD_NOLOAD);
-    if (known != NULL) {
-        (void)dlclose(known);
-        return NULL;
-    }
-    return dlopen(path, RTLD_NOW | RTLD_LOCAL);
-}
-
-static bool is_table_of(void *handle, const void *address, size_t least) {
+bool pdl_sys_is_table(void *handle, const void *address, size_t least) {
     struct link_map *own = NULL;
     void *owner = NULL;
     void *entry = NULL;
@@ -74,20 +68,6 @@ static bool is_table_of(void *handle, const void *address, size_t least) {
     return found.dli_saddr == address && ELF64_ST_TYPE(symbol->st_info) == STT_OBJECT && symbol->st_size >= least;
 }
 
-const void *pdl_sys_symbol(void *handle, const char *name, size_t least) {
-    const void *address = dlsym(handle, name);
-    return address != NULL && is_table_of(handle, address, least) ? address : NULL;
-}
-
-bool pdl_sys_unload(void *handle) {
-    return dlclose(handle) == 0;
-}
-
 void pdl_sys_drop(int32_t copy) {
     (void)close(copy);
-}
-
-const char *pdl_sys_reason(void) {
-    const char *told = dlerror();
-    return told != NULL ? told : "the loader still knows a file of this name";
 }
