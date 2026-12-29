@@ -15,7 +15,7 @@ static void not_known(costs_night_row *row, uint8_t why) {
 }
 
 static bool fed_by_shifts(const row_taking *taking, const costs_source *source) {
-    if (!taking->scratch->over || taking->row.how == MONEY_COSTS_SHARE_OF_DOOR) return false;
+    if (taking->scratch == NULL || !taking->scratch->over || taking->row.how == MONEY_COSTS_SHARE_OF_DOOR) return false;
     return source->from != COSTS_FROM_BILL && source->from != COSTS_FROM_ENTRY;
 }
 
@@ -84,4 +84,17 @@ void costs_night_take_rows(const costs_night_input *input, costs_night_scratch *
         out->n_rows++;
         count_row(out, &taking.row);
     }
+}
+
+bool costs_night_month_row(const costs_night_input *input, uint32_t line, costs_night_row *row) {
+    row_taking taking = {.row = {.line = line, .known = true}};
+    costs_night_walk walk = {.input = input, .line = line, .visit = take_place, .context = &taking};
+    if (line == 0 || line > input->book->n_lines || line > COSTS_LINES_CAP) return false;
+    if (input->book->line[line - 1].how != MONEY_COSTS_PER_MONTH) return false;
+    taking.row.how = MONEY_COSTS_PER_MONTH;
+    taking.row.below = costs_below_result(&input->book->line[line - 1]);
+    costs_night_walk_month(&walk);
+    if (taking.row.places == 0) return false;
+    *row = taking.row;
+    return true;
 }

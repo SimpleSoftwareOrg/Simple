@@ -1,11 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
-#include "lib/view/argpick/argpick.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
@@ -120,21 +120,15 @@ static args_rc invoices_ask_day(args_reader *reader, const args_field *field, bo
 static args_rc invoices_ask_amount(args_reader *reader, const args_field *field, int32_t *cents) {
     int64_t amount = 0;
     args_rc given = argnum_amount_12(reader, field, &amount);
-    if (given == ARGS_GIVEN) *cents = (int32_t)amount;
-    return given;
+    if (given != ARGS_GIVEN || core_narrow_i32(amount, cents)) return given;
+    args_fail(reader, field->wrong);
+    return ARGS_FAILED;
 }
 
 static args_rc invoices_ask_currency(args_reader *reader, const args_field *field, uint16_t *currency) {
     core_str_t code = {NULL, 0};
     args_rc given = argcode_currency(reader, field, &code);
     if (given == ARGS_GIVEN) *currency = invoices_ask_currency_of(code);
-    return given;
-}
-
-static args_rc invoices_ask_pick(args_reader *reader, const args_field *field, const args_keys *words, uint8_t *value) {
-    argpick_choice choice = {.words = words};
-    args_rc given = argpick_exact_word(reader, field, &choice);
-    if (given == ARGS_GIVEN) *value = (uint8_t)(choice.choice + 1u);
     return given;
 }
 
@@ -178,6 +172,6 @@ void invoices_ask_values_read(const invoices_ask_run *run, bool read_outcome, in
             args_fail_named(run->reader, name, invoices_ask_only_read);
             return;
         }
-        if (invoices_ask_parse(run->reader, values, field) == ARGS_GIVEN) values->given |= (uint16_t)(1u << (field - 1u));
+        if (invoices_ask_parse(run->reader, values, field) == ARGS_GIVEN) values->given |= 1u << (field - 1u);
     }
 }
