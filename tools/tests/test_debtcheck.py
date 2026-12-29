@@ -365,6 +365,8 @@ BY_POINTER = CYCLE % (18, "", "pointer")
 KEPT = ('kept-stack-address\t//lib/scratch:scratch\tlib/scratch/scratch.c:%d\tscratch_total\t{"callee":"keep","into":"static storage",'
         '"parameter":1,"path":["scratch_total","%s"]}')
 ONE_CYCLE = count("indirect-cycle-possible", 1)
+SOURCE_BESIDE = '#include <stdint.h>\n\nuint32_t beside_one(void);\n\nuint32_t beside_one(void)\n{\n    return 1u;\n}\n'
+BUCK_BESIDE = BUCK.replace("scratch", "beside").replace('["beside.h"]', "[]")
 ENGINE_BUCK = BUCK.replace("scratch", "engine")
 ENGINE_HEADER = ("#ifndef LIB_ENGINE_ENGINE_H\n#define LIB_ENGINE_ENGINE_H\n\n#include <stdint.h>\n\nstruct engine_plan {\n"
                  "    void (*step)(uint32_t left);\n    uint32_t left;\n};\n\nvoid engine_run(const struct engine_plan *plan);\n\n#endif\n")
@@ -486,6 +488,69 @@ class CyclesOfTheGate(unittest.TestCase):
     def test_a_real_cycle_beside_the_one_of_the_narrow_view_fails(self):
         code, credited, output = self.verdict(CALLER_SOURCE, self.REAL)
         self.assertEqual((code, credited), (1, True), output)
+
+
+INLINE_HEADER = ("#ifndef LIB_SCRATCH_STEPS_H\n#define LIB_SCRATCH_STEPS_H\n\n#include <stdint.h>\n\n#include \"lib/walk/walk.h\"\n\n"
+                 "static void step_end(uint32_t left)\n{\n    (void)left;\n}\n\n"
+                 "static inline void start_steps(uint32_t left)\n{\n    %s;\n}\n\n#endif\n")
+QUIET_STEPS = INLINE_HEADER % "step_end(left)"
+WALKING_STEPS = INLINE_HEADER % "walk_each(step_end, left)"
+STEPS_SOURCE = (CALLER_SOURCE.replace('#include "lib/walk/walk.h"', '#include "steps.h"')
+                .replace("    walk_each(step_end, left);\n", "    start_steps(left);\n")
+                .replace("static void step_end(uint32_t left)\n{\n    (void)left;\n}\n\n", ""))
+
+
+@unittest.skipUnless(HAVE_TOOLCHAIN, "the gate's debt tool and its toolchain are not here")
+class SameReading(unittest.TestCase):
+    """At the base every touched package is judged; a source that reads the same in both trees is not scanned again, any other is."""
+
+    CALLER = {"lib/scratch/BUCK": CALLER_BUCK, "lib/scratch/scratch.h": CALLER_HEADER, "lib/scratch/scratch.c": CALLER_SOURCE}
+    WALK = {"lib/walk/BUCK": WALK_BUCK, "lib/walk/walk.h": WALK_HEADER, "lib/walk/walk.c": WALK_SOURCE}
+    BESIDE = {"lib/beside/BUCK": BUCK_BESIDE, "lib/beside/beside.c": SOURCE_BESIDE}
+
+    def verdict(self, before, after):
+        repository = Repository(before)
+        self.addCleanup(repository.close)
+        write(repository.scratch, "baseline.tsv", "")
+        for relative, text in after.items():
+            write(repository.root, relative, text)
+        code, output = run_debtcheck(repository.root, "base", environment={"DEBTCHECK_BASELINE": os.path.join(repository.scratch, "baseline.tsv")})
+        scans = re.search(r"of (\d+) source\(s\) at base, (\d+) read the same", output)
+        self.assertIsNotNone(scans, output)
+        return code, (int(scans.group(1)), int(scans.group(2))), output
+
+    def test_only_the_source_that_differs_is_scanned_again(self):
+        code, scans, output = self.verdict({**self.CALLER, **self.WALK, **self.BESIDE},
+                                           {"lib/beside/beside.c": SOURCE_BESIDE + "\n", "lib/scratch/BUCK": CALLER_BUCK + "\n"})
+        self.assertEqual((code, scans), (0, (2, 1)), output)
+        self.assertIn("\ncredited\tindirect-cycle-possible", output)
+
+    def test_every_source_is_scanned_again_when_all_read_a_changed_header(self):
+        said = CALLER_HEADER.replace("#endif\n", "#endif /* the preprocessor drops this */\n")
+        code, scans, output = self.verdict({**self.CALLER, **self.WALK}, {"lib/scratch/scratch.h": said})
+        self.assertEqual((code, scans), (0, (1, 0)), output)
+
+    def test_a_new_cycle_beside_sources_that_read_the_same_fails(self):
+        keeps_nothing = CALLER_SOURCE.replace("    kept = scratch_again;\n", "    kept = 0;\n")
+        code, scans, output = self.verdict({**self.CALLER, **self.WALK, "lib/scratch/scratch.c": keeps_nothing, **self.BESIDE},
+                                           {"lib/scratch/scratch.c": CALLER_SOURCE, "lib/beside/BUCK": BUCK_BESIDE + "\n"})
+        self.assertEqual((code, scans), (1, (2, 1)), output)
+
+    def test_a_new_cycle_that_comes_through_a_header_of_an_unchanged_source_fails(self):
+        before = {**self.CALLER, "lib/scratch/scratch.c": STEPS_SOURCE, "lib/scratch/steps.h": QUIET_STEPS, "lib/walk/walk.h": WALK_HEADER}
+        code, scans, output = self.verdict(before, {"lib/scratch/steps.h": WALKING_STEPS})
+        self.assertEqual((code, scans), (1, (1, 0)), output)
+
+    def test_a_new_cycle_through_a_header_that_now_stands_before_another_fails(self):
+        before = {**self.CALLER, "lib/scratch/scratch.c": STEPS_SOURCE, "steps.h": QUIET_STEPS, "lib/walk/walk.h": WALK_HEADER}
+        code, scans, output = self.verdict(before, {"lib/scratch/steps.h": WALKING_STEPS})
+        self.assertEqual((code, scans), (1, (1, 0)), output)
+
+    def test_a_receiver_that_the_base_judged_and_this_change_took_out_of_the_view_fails(self):
+        after = {"lib/scratch/BUCK": CALLER_BUCK + "\n", "tools/walk/walk.c": WALK_SOURCE,
+                 "lib/walk/BUCK": BUCK_BESIDE.replace("beside", "walk"), "lib/walk/walk.c": SOURCE_BESIDE}
+        code, scans, output = self.verdict({**self.CALLER, **self.WALK}, after)
+        self.assertEqual((code, scans), (1, (2, 1)), output)
 
 
 TWIN_PACKAGE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "twin",\n    srcs = ["twin.c"],\n' \

@@ -33,6 +33,11 @@
 # only through the targets of its judge run, so it too comes and goes with the packages of the view: it is credited in the same way when the
 # base has it as well, as often, with the same path. Neither is credited when its line left the lists in this change. What remains is
 # printed as `remaining<TAB>FINDING`.
+# The view at the base is always whole. A judge run of only the packages that such a finding names would credit too much: the receiver of a
+# callback, a shorter path or a conversion of the pointer's type can be in any other touched package of the base, and no finding says so.
+# What costs is the scan, and most sources read the same in both trees: the facts of such a source are taken from the run before. A source
+# reads the same when it and every file it includes hold the same bytes and the preprocessor makes the same text of it from the same
+# files, found in the same places. Whatever cannot be compared is scanned. The targets are combined and judged again, all of them.
 set -uo pipefail
 export LC_ALL=C
 
@@ -304,11 +309,13 @@ awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 }
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
-judge() { # judge NAME PACKAGE...: judges the packages below the current directory; sets status and report
+programs="${RIGOR_PROGRAMS:-$gate/out/release}"
+judge() { # judge NAME PACKAGE...: judges the packages below the current directory with $programs; sets status and report
     local why name="$1"
     shift
     report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-        bash "$gate/tools/debt.sh" --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "$@")"
+        RIGOR_PROGRAMS="$programs" bash "$gate/tools/debt.sh" \
+        --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "$@")"
     status=$?
     [ "$status" -le 1 ] || { print_report; stop "the tool ended with $status: there is no result"; }
     if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
@@ -334,15 +341,71 @@ of_the_view() { # the findings of a report that depend on the packages judged wi
     awk -F'\t' '$1 == "indirect-cycle-possible" || $1 == "kept-stack-address" { sub(/:[0-9]*$/, "", $3); print $1 FS $2 FS $3 FS $4 FS $5 }'
 }
 
+reads() { # reads TREE SOURCE TEXT COMPILER...: what the preprocessor makes of SOURCE in TREE, into TEXT
+    local tree="$1" source="$2" text="$3"
+    shift 3
+    (cd "$tree" && "$@" -E -o "$text" "$source") 2>/dev/null
+}
+
+contents() { # contents TREE LIST TEXT: the files of LIST, each below its name, into TEXT
+    local files
+    mapfile -t files < "$2" && (cd "$1" && tail -v -n +1 -- "${files[@]}") > "$3" 2>/dev/null
+}
+
+same_reading() { # same_reading SOURCE SCRATCH COMPILER...: SOURCE reads the same in the tree of the first run and in that of the base
+    local source="$1" scratch="$2" now="$DEBTCHECK_SCANS.now" base="$DEBTCHECK_SCANS.base"
+    shift 2
+    cmp -s -- "$now/tree/$source" "$base/tree/$source" || return 1
+    reads "$base/tree" "$source" "$scratch.base" "$@" && reads "$now/tree" "$source" "$scratch.now" "${@//"$base"/"$now"}" || return 1
+    sed "s|$now/|$base/|g" "$scratch.now" | cmp -s - "$scratch.base" || return 1
+    sed -n 's/^# [0-9][0-9]* "\([^"<][^"]*\)".*/\1/p' "$scratch.base" | sort -u > "$scratch.files" && [ -s "$scratch.files" ] || return 1
+    contents "$base/tree" "$scratch.files" "$scratch.base" || return 1
+    sed "s|^$base/|$now/|" "$scratch.files" > "$scratch.there" && contents "$now/tree" "$scratch.there" "$scratch.now" || return 1
+    sed "s|^==> $now/|==> $base/|" "$scratch.now" | cmp -s - "$scratch.base"
+}
+
+scan_or_take() { # scan_or_take ARGUMENT...: the gate's rigor-scan at the base; the facts of a source that reads the same are taken
+    local at=1 source="" result="" facts now="$DEBTCHECK_SCANS.now" base="$DEBTCHECK_SCANS.base" same=1
+    while [ "$at" -lt "$#" ] && [ "${!at}" != "--" ]; do
+        case "${!at}" in
+            --src) at=$((at + 1)); source="${!at}" ;;
+            --out) at=$((at + 1)); result="${!at}" ;;
+        esac
+        at=$((at + 1))
+    done
+    facts="$now/tree/$result"
+    if [ "$1 ${2:-}" = "structure_scan unit" ] && [ -n "$source" ] && [ "$(cat -- "$facts.rc" 2>/dev/null)" = 0 ]; then
+        same_reading "$source" "$PWD/$result.read" "${@:at+1}" && sed "s|$now/|$base/|g" "$facts" > "$result"
+        same=$?
+        rm -f -- "$result.read".*
+        [ "$same" -ne 0 ] || { echo "$source" > "$result.taken"; return 0; }
+    fi
+    "$DEBTCHECK_PROGRAMS/rigor-scan" "$@"
+}
+
+programs_of_the_base() { # the gate's programs, with scan_or_take in the place of rigor-scan
+    local program
+    mkdir "$work/programs" || return 1
+    for program in rigor bin2c; do ln -s "$(realpath -m -- "$programs/$program")" "$work/programs/$program" || return 1; done
+    printf '#!/usr/bin/env bash\nset -uo pipefail\nscan_or_take "$@"\n' > "$work/programs/rigor-scan" && chmod +x "$work/programs/rigor-scan" || return 1
+    DEBTCHECK_PROGRAMS="$(realpath -- "$programs")" && DEBTCHECK_SCANS="$(realpath -- "$work")/scans" || return 1
+    export DEBTCHECK_PROGRAMS DEBTCHECK_SCANS
+    export -f scan_or_take same_reading reads contents
+    programs="$work/programs"
+}
+
 judge_the_base() { # fills $work/at_base with such findings that the same packages have at the base
     local package here=()
-    rm -rf -- "$work/scans.now"
+    rm -rf -- "$work/scans.now/runs" "$work/scans.now/tree/buck-out/v2/gen/${DEBTCHECK_CELL:-simple}/modules"
     mkdir "$work/base" && git -C "$root" archive "$base" | tar -x -C "$work/base" || stop "the files of $base cannot be laid out"
     for package in "${packages[@]}"; do [ ! -f "$work/base/$package/BUCK" ] || here+=("$package"); done
     [ "${#here[@]}" -gt 0 ] || return 0
     echo "debtcheck: a finding that depends on the packages judged: the same packages are judged as they are at $base"
+    programs_of_the_base || stop "the programs for $base cannot be laid out"
     cd "$work/base" || stop "cannot enter the files of $base"
     judge base "${here[@]}"
+    echo "debtcheck: of $(find "$work/scans.base/tree/" -name '*.json.rc' 2>/dev/null | wc -l) source(s) at $base," \
+        "$(find "$work/scans.base/tree/" -name '*.json.taken' 2>/dev/null | wc -l) read the same now and were not scanned again"
     cd "$root" || stop "cannot enter $root"
     printf '%s\n' "$report" | of_the_view > "$work/at_base" || stop "the findings of $base cannot be written"
 }
