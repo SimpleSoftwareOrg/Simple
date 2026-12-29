@@ -5,6 +5,8 @@
 
 enum {
     KEYS_KIT_TEXT_BYTES = 4096,
+    KIT_YES_BYTES = 256,
+    KIT_CODE_CHARS = 16,
     KEYS_KIT_BLOBS = 201326592,
     KEYS_KIT_BLOB_ROOM = 16777216,
     KEYS_KIT_CHUNK_BYTES = 65536,
@@ -44,6 +46,7 @@ static const char kit_channel_words[] =
     "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"";
 
 static char kit_text[KEYS_KIT_TEXT_BYTES];
+static char kit_yes[KIT_YES_BYTES];
 static uint32_t kit_text_len;
 static char kit_rows[KEYS_KIT_TEXT_BYTES];
 static char kit_chunk[KEYS_KIT_CHUNK_BYTES];
@@ -227,7 +230,7 @@ static bool kit_reply_keep(uint32_t client) {
     return len > 0;
 }
 
-bool keys_kit_call(const char *token_name, const char *tool, const char *arguments) {
+bool keys_kit_call_once(const char *token_name, const char *tool, const char *arguments) {
     hostsim_request request = {.token = hostsim_token(token_name)};
     uint32_t client;
     int written = snprintf(kit_text, sizeof kit_text,
@@ -238,6 +241,22 @@ bool keys_kit_call(const char *token_name, const char *tool, const char *argumen
     client = hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
     if (client == 0 || !clubd_kit_quiet() || !kit_reply_keep(client)) return false;
     return strstr(keys_kit_reply, "\"isError\":true") == NULL && strstr(keys_kit_reply, "\"error\"") == NULL;
+}
+
+static bool kit_was_shown_a_list(const char *arguments) {
+    static const char hex[] = "0123456789abcdef";
+    const char *code = strstr(keys_kit_reply, "leaves=");
+    int written;
+    if (strstr(arguments, "\"switch_set\"") == NULL || code == NULL) return false;
+    code += strcspn(code, "\"") + 1u;
+    if (strspn(code, hex) != KIT_CODE_CHARS) return false;
+    written = snprintf(kit_yes, sizeof kit_yes, "%s,\"leaves\":\"%.*s\"", arguments, KIT_CODE_CHARS, code);
+    return written > 0 && (size_t)written < sizeof kit_yes;
+}
+
+bool keys_kit_call(const char *token_name, const char *tool, const char *arguments) {
+    if (keys_kit_call_once(token_name, tool, arguments)) return true;
+    return kit_was_shown_a_list(arguments) && keys_kit_call_once(token_name, tool, kit_yes);
 }
 
 static bool kit_request(const keys_kit_ask *ask) {

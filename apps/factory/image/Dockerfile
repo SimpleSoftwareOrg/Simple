@@ -1,7 +1,7 @@
 ARG BASE=factory-agent:3
 FROM $BASE
 USER root
-COPY --chmod=755 factory-agent factory-downloads factory-harvest factory-log /usr/local/bin/
+COPY --chmod=755 factory-agent factory-downloads factory-harvest factory-life factory-log /usr/local/bin/
 COPY --chmod=644 opencode.json agy.json claude.json /etc/factory/
 COPY --chmod=755 factory-chrome /opt/google/chrome/factory-chrome
 ENV CHROME=/opt/google/chrome/factory-chrome

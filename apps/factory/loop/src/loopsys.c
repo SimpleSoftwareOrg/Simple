@@ -68,6 +68,7 @@ static const loopworld_ops loopsys_ops = {
     .real = loopsys_real,
     .look = loopsys_look,
     .clear = loopsys_clear,
+    .leave = loopsys_leave,
     .say = loopsys_say,
     .rest = loopsys_rest,
 };
@@ -85,6 +86,8 @@ void loopsys_init(loopsys *system, char *const *environment) {
     system->environment = environment;
     system->folder_open = false;
     system->here = -1;
+    system->beside = (loopsys_beside){0};
+    system->own = "/proc/self/exe";
     system->world = (loopworld){.ops = &loopsys_ops, .context = system, .process = getpid()};
     system->world.search_path = loopsys_search_path(environment);
 }
@@ -102,6 +105,7 @@ bool loopsys_open(loopsys *system, const char *home) {
 }
 
 void loopsys_close(loopsys *system) {
+    loopsys_leave(system);
     if (system->folder_open) posix_fs_close(&system->folder);
     system->folder_open = false;
     posix_fs_close(&system->home);

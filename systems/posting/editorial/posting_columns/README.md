@@ -6,7 +6,7 @@ on `posting_facts`; callers pass plain structures (`posting_columns_item`, `post
 `posting_columns_show`, `posting_columns_picture`, `posting_columns_place`).
 
 Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `POSTING_COLUMNS_SHAPE_PICTURE` (4),
-`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..18 are shared by `WAITING` and `SHOW`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"` (via `posting_columns_state_waiting`).
+`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..18 are shared by `WAITING` and `SHOW`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Needs a yes"` (via `posting_columns_state_waiting`).
 
 ## States (`posting_columns_states`)
 
@@ -16,7 +16,7 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 
 | No. | Group(s) / Name | Word of the cell | Short | Long | Tone |
 |---:|---|---|---|---|---|
-| 1 | 1, 2 | `needs_a_yes` | Needs a yes | Waits for a yes | needed (2) |
+| 1 | 1, 2 | `needs_a_yes` | Needs a yes | Needs a yes | needed (2) |
 | 2 | 3 | `text_is_old` | Text is old | The event has changed, the text is old | needed (2) |
 | 3 | 4 | `waits_for_the_others` | Waits for the others | Approved, waits for the others of the week | needed (2) |
 | 4 | PLANNED | `planned` | Planned | Planned | normal (1) |
@@ -34,7 +34,7 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 16 | 13 | `has_begun` | Has begun | The event has begun | normal (1) |
 | 17 | 14 | `out_of_date` | Out of date | Posted, but no longer wanted as it is | needed (2) |
 | 18 | NO_TEXT | `no_text` | No text | No text could be made | broken (3) |
-| 19 | 17 | `waits` | Waits | Waits until the older message is settled | needed (2) |
+| 19 | 17 | `waits` | Waits | Is held back | needed (2) |
 | 20 | 18 | `switched_off` | Switched off | The channel is switched off | needed (2) |
 | 21 | 19 | `quiet_day` | Quiet day | Its day is a quiet day now | needed (2) |
 | 22 | GONE | `gone` | Gone | The message is no longer on the channel | broken (3) |

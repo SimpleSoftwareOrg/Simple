@@ -2,11 +2,14 @@
 # .github/ci/select.sh BASE OUT: what a pull request has to build and test, from the build graph: the packages of every target whose hash
 # differs between BASE and HEAD, or that BASE does not have. Buck2 hashes a target with its attributes, its source files' contents and all
 # it depends on (`targets --show-target-hash`), per platform (release, san, fuzz), so a changed header selects all its dependents.
-# Writes OUT/scope: `some`, `none` (only documentation changed: no leg runs) or `all`; with `some` also OUT/release and OUT/san (packages,
+# Writes OUT/scope: `some`, `none` (nothing that a target reads: no leg runs) or `all`; with `some` also OUT/release and OUT/san (packages,
 # as plan.sh names them) and OUT/fuzz (fuzz_run targets). Says on stdout what it chose and why. `all` is the answer to every doubt: a change of
-# the gate pin, the root configuration, a macro or a CI file, a changed file that no changed target owns (documentation and the files of checks-only.txt aside), a graph
-# Buck2 cannot read. Only pull requests use this: the merge queue and main run everything. Run from Simple's root after setup.sh, with
-# BASE's commit fetched. Leaves BASE's tree in OUT/base and the Buck2 daemons running (a throwaway runner). Tested by select-test.sh.
+# the gate pin, the root configuration, a macro or a CI file, a changed file that no changed target owns, a graph Buck2 cannot read. Two kinds
+# of files are no doubt: documentation, and the files of checks-only.txt as long as no BUCK or source file names them (checks-only-named.sh).
+# Of the CI files these select nothing: those of checks-only.txt, which only `checks` runs, and the two tables of measured seconds, which divide
+# the work over the jobs and cannot drop a target (fuzz-test.sh, timings-test.sh). Only pull requests use this: the merge queue and main run
+# everything. Run from Simple's root after setup.sh, with BASE's commit fetched. Leaves BASE's tree in OUT/base and the Buck2 daemons running
+# (a throwaway runner). Tested by select-test.sh.
 set -uo pipefail
 export LC_ALL=C
 base="$1" out="$2"
@@ -30,7 +33,14 @@ owners() { # owners LIST: "FILE<TAB>TARGET" for every target that owns a file of
 }
 git diff --ignore-submodules=none --no-renames --name-only "$base" HEAD > "$work/files" || finish all "no diff against $base"
 [ -s "$work/files" ] || finish all "no changed file"
-shared="$(grep -m 1 -E '^(gate|\.gitmodules|\.buck.*|\.github/.*)$|\.bzl$|(^|/)PACKAGE$' "$work/files")"
+tables='^\.github/ci/(fuzz-seconds|timings)\.tsv$'
+mapfile -t listed < <(sed -E '/^(#|$)/d; s/^/:(glob)/' .github/ci/checks-only.txt)
+[ "${#listed[@]}" -gt 0 ] || finish all "checks-only.txt names no file"
+git diff --ignore-submodules=none --no-renames --name-only "$base" HEAD -- "${listed[@]}" > "$work/checks" || finish all "no diff of the files of checks-only.txt"
+named="$(.github/ci/checks-only-named.sh < "$work/checks")" || finish all "cannot look for the names of the files of checks-only.txt"
+[ -z "$named" ] || finish all "a file of checks-only.txt is named elsewhere: $(head -n 1 <<< "$named" | cut -c 1-300)"
+grep -E "$tables" "$work/files" >> "$work/checks"
+shared="$(grep -vxFf <(grep '^\.github/ci/' "$work/checks") "$work/files" | grep -m 1 -E '^(gate|\.gitmodules|\.buck.*|\.github/.*)$|\.bzl$|(^|/)PACKAGE$')"
 [ -z "$shared" ] || finish all "$shared changed (gate pin, root configuration, macro or CI file)"
 tree="$out/base"
 if [ -d "$tree" ]; then git -C "$tree" checkout -q --detach --force "$base"; else git worktree add -q --detach "$tree" "$base"; fi || finish all "no tree of $base"
@@ -44,7 +54,6 @@ for mode in release san fuzz; do
 done
 cat "$work"/changed.* "$work"/old.* | sort -u > "$work/changed"
 { owners "$work/files" && (cd "$tree" && owners "$work/files"); } > "$work/owners" || finish all "Buck2 cannot name the owners of the changed files"
-grep -vE '^(#|$)' .github/ci/checks-only.txt > "$work/checks"
 lost="$(awk -F'\t' 'FILENAME == ARGV[1] { changed[$1] = 1; next } FILENAME == ARGV[2] { if ($2 in changed) placed[$1] = 1; else if (!($1 in placed)) owned[$1] = 1; next }
   FILENAME == ARGV[3] { checks[$0] = 1; next }
   ($0 in placed) || /(^|\/)BUCK$/ { next }

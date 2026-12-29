@@ -1,21 +1,22 @@
 # apps/factory/out
 
-The one way out for an agent that runs on a login of its own: agy (`FACTORY_ENGINE=agy`, #302) and Claude Code (#1112). Its container has no network. `factory-out` runs
+The one way out for an agent: agy (`FACTORY_ENGINE=agy`, #302), OpenCode (`FACTORY_ENGINE=opencode`) and Claude Code (#1112). Its container has no network. `factory-out` runs
 HAProxy on the host and opens a Unix socket in a folder; the container gets that folder read-only, with a second HAProxy that carries port 443 of
 its loopback address to the socket. `hosts` in the same folder sends the listed names there.
 
 ```sh
-apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--login FILE]   # stays in the foreground
+apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude|opencode] [--requests PER_HOUR] [--login FILE]   # stays in the foreground
 apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
 ```
 
-`FACTORY_AGY_OUT_DIR` is the folder above up to four such folders: `FACTORY_AGY_OUT_DIR/1` to `FACTORY_AGY_OUT_DIR/4` are each the `DIR` of one `factory-out`, and a run sees only the `box` of its place. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
+`FACTORY_AGY_OUT_DIR` is the folder above up to four such folders: `FACTORY_AGY_OUT_DIR/1` to `FACTORY_AGY_OUT_DIR/4` are each the `DIR` of one `factory-out`, and a run sees only the `box` of its place. `FACTORY_OPENCODE_OUT_DIR` is such a folder for OpenCode. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
 3.2.25) with `usr/sbin/haproxy`, the libraries it needs and its loader in `lib`.
 
 ## What passes
 
 `allowed.txt` is the whole list: program, method, name, path. One `factory-out` opens the lines of one program, agy's when `--program` is not said.
-Claude Code has one line, the request to the model: its reports, files, sessions, batches and the question for its limits stay closed. The first name
+Claude Code has one line, the request to the model: its reports, files, sessions, batches and the question for its limits stay closed. OpenCode has one
+line too, the chat of the OpenCode Go plan: the models of the other form (`responses`), the plan's list of models, the account and shared sessions stay closed. The first name
 of a program is also the one that answers our own question. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
 method and path are on the list. It then goes to that name, with that `Host`, over a connection whose certificate must be for that name.
 That connection speaks HTTP/1.1. Over HTTP/2 the real servers ended every request from HAProxy, and the client got 502 (measured on all three names; the
@@ -45,7 +46,7 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **The real server is away, or shows another name's certificate:** 503. **`factory-out` is not running:** the connection closes at once.
 
 `refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
-agy, and after an agy that failed, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check`, for Claude Code `GET https://api.anthropic.com/own-check`, and goes nowhere. It answers 403, or 429 when this hour's requests
+agy, and after an agy that failed, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check`, for Claude Code `GET https://api.anthropic.com/own-check`, for OpenCode `GET https://opencode.ai/own-check`, and goes nowhere. It answers 403, or 429 when this hour's requests
 are used up; it is not counted itself, and 200 of them an hour are logged. More of them than starts are not ours: an
 agent can ask it too.
 
@@ -86,7 +87,8 @@ be read, with the sum of its greeting (`-`: none) and the reason; `no-valid-requ
 
 ## The login stays outside: --login FILE
 
-For Claude Code only. FILE holds the one line of `claude setup-token` and can be read by its owner alone; otherwise there is no start. `box/claude-token`
+For Claude Code and OpenCode; `--program opencode` does not start without it. FILE holds the one line of `claude setup-token`, or the model key, bare or as
+`OPENCODE_API_KEY=KEY`, and can be read by its owner alone; otherwise there is no start. For OpenCode `box/model.key` holds the stand-in. For Claude Code `box/claude-token`
 then holds a stand-in of the same form, the same text in every box, to be mounted at `/run/factory/claude-token`. HAProxy takes every `Authorization` and `x-api-key` header
 off a listed request and puts the real login in. So neither the agent nor a program that it builds can read the login; what they can still do is ask the
 listed path, as far as the hour's count goes. The login is in the environment of the HAProxy process, never in its arguments, its configuration, the log or a

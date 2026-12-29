@@ -19,16 +19,10 @@ enum { LOOPTREE_TEST_PATH = 4096, LOOPTREE_TEST_RUN = 20, LOOPTREE_TEST_BYTES = 
        LOOPTREE_TEST_PAUSE = 10 };
 
 static looptree looptree_test_tree;
-static uint32_t looptree_test_beats;
 static char looptree_test_top[LOOPTREE_TEST_PATH];
 static char looptree_test_name[LOOPTREE_TEST_PATH];
 static char looptree_test_other[LOOPTREE_TEST_PATH];
 static char looptree_test_bytes[LOOPTREE_TEST_BYTES];
-
-static void looptree_test_beat(void *context) {
-    uint32_t *beats = context;
-    ++*beats;
-}
 
 static const char *looptree_test_path(const char *name) {
     (void)snprintf(looptree_test_name, sizeof looptree_test_name, "%.1000s/%.2000s", looptree_test_top, name);
@@ -63,7 +57,7 @@ static bool looptree_test_open(void) {
 }
 
 static loopworld_output looptree_test_output(void) {
-    return (loopworld_output){core_str_from_cstr(looptree_test_top), LOOPTREE_TEST_RUN, looptree_test_beat, &looptree_test_beats};
+    return (loopworld_output){core_str_from_cstr(looptree_test_top), LOOPTREE_TEST_RUN};
 }
 
 static loopworld_tree looptree_test_look(void) {
@@ -91,7 +85,6 @@ static void a_build_output_goes_and_all_beside_it_stays(ctest_t *test) {
     CHECK_EQ_I64(test, looptree_test_look(), LOOPWORLD_PLAIN);
     CHECK_EQ_I64(test, looptree_test_clear(&bytes), LOOPWORLD_TAKEN);
     CHECK(test, bytes >= LOOPTREE_TEST_BYTES);
-    CHECK(test, looptree_test_beats > 0);
     CHECK(test, !looptree_test_there("20/buck-out"));
     CHECK(test, looptree_test_there("20/.git"));
     CHECK(test, looptree_test_there("away/kept"));

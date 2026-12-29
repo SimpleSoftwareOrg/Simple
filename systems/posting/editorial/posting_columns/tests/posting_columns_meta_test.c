@@ -101,13 +101,13 @@ static const char *const posting_columns_meta_shorts[POSTING_COLUMNS_STATE_COUNT
 };
 
 static const char *const posting_columns_meta_longs[POSTING_COLUMNS_STATE_COUNT] = {
-    "Waits for a yes", "The event has changed, the text is old",
+    "Needs a yes", "The event has changed, the text is old",
     "Approved, waits for the others of the week", "Planned", "Is being sent", "Posted",
     "Not known whether it is online. Look at the channel first.", "Was not sent", "The channel is stopped", "Missed its time",
     "Taken back", "To be posted by hand", "Nobody has said where it goes",
     "Its approval no longer counts", "Approved, no time yet", "The event has begun",
     "Posted, but no longer wanted as it is", "No text could be made",
-    "Waits until the older message is settled", "The channel is switched off",
+    "Is held back", "The channel is switched off",
     "Its day is a quiet day now", "The message is no longer on the channel",
     "The sending stopped and waits for help",
     "Taken back, but still online. Somebody has to delete it on the channel.",

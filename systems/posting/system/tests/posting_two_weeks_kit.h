@@ -159,6 +159,8 @@ void two_weeks_open_sunday(ctest_t *test, bool with_notices);
 void two_weeks_set_key(ctest_t *test, uint8_t key_num, uint8_t action);
 bool two_weeks_call(ctest_t *test, uint16_t slot, uint16_t tool, const char *args);
 bool two_weeks_call_as(ctest_t *test, uint32_t person, uint16_t tool, const char *args);
+void two_weeks_make_the_approver_an_owner(ctest_t *test);
+bool two_weeks_switch_as(ctest_t *test, uint32_t person, const char *args);
 bool two_weeks_compose(ctest_t *test, const two_weeks_draft_spec *spec);
 bool two_weeks_show(ctest_t *test, const char *post_hex);
 bool two_weeks_approve(ctest_t *test, const char *post_hex, const char *chat, const char *key_name);

@@ -53,6 +53,8 @@ typedef struct loopstage_counts {
     uint32_t marks;
     uint32_t closes;
     uint32_t clears;
+    uint32_t left;
+    uint32_t clashes;
     uint32_t discards;
     uint32_t looks;
     uint32_t checks;
@@ -126,6 +128,10 @@ typedef struct loopstage {
     bool list_refused;
     bool tree_is_shut;
     bool tree_stays;
+    int64_t clearing;
+    uint32_t clears_for;
+    uint32_t clear_until;
+    int64_t cannot_clear;
     uint32_t lists;
     char did[LOOPSTAGE_TEXT];
     int32_t look_code;

@@ -112,7 +112,7 @@ static bool exam_is_kept(const marks_exam_parsed *parsed, uint64_t made) {
 }
 
 static bool op_exam_row(const uint8_t *code) {
-    unsigned char row[sizeof exam_row];
+    static unsigned char row[sizeof exam_row];
     marks_exam_parsed parsed;
     marks_exam_err err;
     uint64_t made = 0;

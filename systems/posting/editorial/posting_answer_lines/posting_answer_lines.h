@@ -123,8 +123,8 @@ extern const posting_group_wait posting_answer_lines_stops[POSTING_ANSWER_LINES_
 
 void posting_answer_lines_scan_stops(const posting_alerts_state *alerts, uint8_t kind, posting_group *group);
 int64_t posting_answer_lines_where_rank(const posts_entry *entry);
-bool posting_answer_lines_next_of_event(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                                        const posting_order_key *cursor, posting_order_key *best);
+void posting_answer_lines_offer_of_event(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                         posting_order_page *page);
 void posting_answer_lines_where_head(posting_view_buf *buf, const posts_entry *entry);
 void posting_answer_lines_where_stop(posting_view_buf *buf, uint8_t reason, uint16_t site_id);
 void posting_answer_lines_where_gone(posting_view_buf *buf, bool is_typed, int64_t gone_utc);

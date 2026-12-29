@@ -62,23 +62,18 @@ static const char *side_step(channel_side_stay stay) {
     return side_text;
 }
 
-static const char *side_ahead(bool has_place, bool is_off) {
+static const char *side_ahead(bool has_place) {
     posting_view_buf buf = {.data = side_text, .cap = sizeof side_text - 1u};
     memset(side_text, 0, sizeof side_text);
-    channel_side_put_ahead(&buf, has_place, is_off);
+    channel_side_put_ahead(&buf, has_place);
     return side_text;
 }
 
 static void t_channel_side_every_heading_asks_for_a_post_made_by_hand(ctest_t *test) {
-    CHECK_EQ_STR(test, side_ahead(true, false),
-                 "These posts go out by themselves again; if a person already posted one of them there, stop it, or it is online twice:\n");
-    CHECK_EQ_STR(test, side_ahead(true, true),
+    CHECK_EQ_STR(test, side_ahead(true),
                  "These posts go out by themselves once the channel is switched on; if a person already posted one of them there,"
                  " stop it, or it is online twice:\n");
-    CHECK_EQ_STR(test, side_ahead(false, false),
-                 "These posts have no destination and go out by themselves once one is set (alerts names the call); if a person already"
-                 " posted one of them there, stop it, or it is online twice:\n");
-    CHECK_EQ_STR(test, side_ahead(false, true),
+    CHECK_EQ_STR(test, side_ahead(false),
                  "These posts have no destination and go out by themselves once one is set (alerts names the call) and the channel is"
                  " switched on; if a person already posted one of them there, stop it, or it is online twice:\n");
 }

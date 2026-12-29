@@ -166,6 +166,11 @@ static bool loopcli_pause(const loopcli *cli) {
     return goes;
 }
 
+static void loopcli_end_clearing(const loopcli *cli) {
+    bool goes = true;
+    while (goes && cli->work->clean.clearing != 0) goes = cli->world->ops->rest(cli->world->context, LOOPCLI_SECOND) && loopwork_clean(cli->work);
+}
+
 static loopcli_end loopcli_work(const loopcli *cli, const char *what, const loopcli_words *more) {
     const bool once = strcmp(what, "once") == 0;
     (void)more;
@@ -175,6 +180,7 @@ static loopcli_end loopcli_work(const loopcli *cli, const char *what, const loop
     }
     if (!loopcli_load(cli, true)) return LOOPCLI_WRONG;
     loopwork_round(cli->work);
+    if (once) loopcli_end_clearing(cli);
     while (!once && loopcli_pause(cli)) {
         if (!loopwork_read_settings(cli->work)) return loopcli_trouble(cli, cli->work->trouble);
         loopwork_round(cli->work);

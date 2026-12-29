@@ -14,8 +14,9 @@ keep [--haproxy TREE] LAUNCH-WORDS...     (with --dir DIR and --settings FILE am
   with 0, so the starter rests too and goes back to no other version. Who writes the file is not decided here (#1109).
 - **Docker.** It waits up to 300 s for it, as after a start of the machine. The ways out may take 60 s more. Give the starter a `--ready-ms` above
   both.
-- **Ways out.** With `--haproxy` and `FACTORY_ENGINE=agy` it starts `out/factory-out` of its own version for place 1 (and for 2, 3 and 4 up to
-  `FACTORY_RUNS_AT_ONCE`) in `FACTORY_AGY_OUT_DIR`, before the factory. Each must write its own configuration and answer with a refusal first:
+- **Ways out.** With `--haproxy` it starts `out/factory-out` of its own version for place 1 (and for 2, 3 and 4 up to
+  `FACTORY_RUNS_AT_ONCE`), before the factory: for `FACTORY_ENGINE=agy` in `FACTORY_AGY_OUT_DIR`, for `opencode` in `FACTORY_OPENCODE_OUT_DIR`
+  with `--program opencode --login FACTORY_MODEL_KEY_FILE`. Each must write its own configuration and answer with a refusal first:
   another one in the same place ends the start. One that ends later is started again, with a pause that grows to 60 s.
 - **The end.** `TERM` goes on to `launch`, and its code is the code of `keep`; then the ways out are ended (`TERM` to the whole group, as the
   starter sends it, ends them at once). `launch` takes up to 40 s for its own end, so give the starter an `--end-ms` above that. When `launch` ends

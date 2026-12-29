@@ -362,6 +362,30 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                " number the look before gave.\"}},\"required\":[\"person\",\"from\",\"monthly\"],\"additionalPro"
                "perties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_cost",
+     .title = "Enter what a cost line cost",
+     .description = "Enters or corrects what a cost line cost on a night (a month for a line per month): amount, or num"
+                    "ber of people or hours at that day's rate. 0.00 means it cost nothing. vat is always asked. take_b"
+                    "ack true takes an entry away. Two steps: without confirm it changes nothing, shows what stands and"
+                    " what will, and names seen and amount; then call with confirm true and both. reason stays for ever"
+                    ", also when refused: no names of people, nothing about health.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"The cost line, by "
+               "its name.\"},\"date\":{\"type\":\"string\",\"description\":\"The night, YYYY-MM-DD.\"},\"month\":{\"typ"
+               "e\":\"string\",\"description\":\"Line per month: YYYY-MM.\"},\"event\":{\"type\":\"string\",\"descripti"
+               "on\":\"Line per person and event, night with several: its name or the 8 digits.\"},\"amount\":{\"type\""
+               ":\"number\",\"description\":\"Euro, VAT included; below 0 is a credit.\"},\"number\":{\"type\":\"number"
+               "\",\"minimum\":0,\"description\":\"People or hours; without amount, times the rate.\"},\"vat\":{\"type"
+               "\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"},\"paid\":{"
+               "\"type\":\"string\",\"enum\":[\"cash\",\"bank\"],\"description\":\"How it was paid; leave out if not kn"
+               "own.\"},\"estimated\":{\"type\":\"boolean\",\"description\":\"True: the figure is an estimate.\"},\"par"
+               "t\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255,\"description\":\"0 the line; 1, 2: another pay"
+               "ee or credit.\"},\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},\"moved_from"
+               "\":{\"type\":\"string\",\"description\":\"The night or month it was entered for by mistake.\"},\"take_b"
+               "ack\":{\"type\":\"boolean\",\"description\":\"True: take the entry there away.\"},\"confirm\":{\"type\""
+               ":\"boolean\",\"description\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integ"
+               "er\",\"description\":\"The number the look before gave.\"}},\"required\":[\"line\"],\"additionalPropert"
+               "ies\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {

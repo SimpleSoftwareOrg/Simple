@@ -52,6 +52,7 @@ bool keys_kit_start_with(const root_config *root, const char *lines);
 bool keys_kit_restart(void);
 bool keys_kit_start_after_a_stop(void);
 bool keys_kit_call(const char *token_name, const char *tool, const char *arguments);
+bool keys_kit_call_once(const char *token_name, const char *tool, const char *arguments);
 uint16_t keys_kit_ask_page(const keys_kit_ask *ask);
 uint16_t keys_kit_change_typed(const char *method, const char *tail, const char *type, const char *body);
 uint16_t keys_kit_change(const char *method, const char *tail, const char *body);

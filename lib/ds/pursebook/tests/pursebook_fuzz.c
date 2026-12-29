@@ -380,7 +380,7 @@ static void check_again(void) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    call now;
+    static call now;
     start();
     for (size_t at = 0; at + RECORD <= size && g_applied < STEPS; at += RECORD) {
         now = read_call(data + at);

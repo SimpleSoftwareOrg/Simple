@@ -13,4 +13,8 @@ Handles the kind `notices` of `posting_rule_set`, for active owners only. It has
 - `enabled` true needs a chat, a time zone and an approver. Simple cannot see who is in the chat; the answer says so.
   Switching on, and every other chat, first sends one message without any content (`notices`).
 - Every other argument is refused.
+- `channels.switch_asked`: `switch_look` says what would go out by itself on that channel. Nothing, or the code of the list fits: one
+  `editorial.switch_agreed`. Otherwise one `call.reply` with the list and its code. When the states or the time cannot be read, the
+  call is refused and nothing agrees. This handler stands here because `editorial` has no place for another module (20) and this one
+  reads the same states.
 - Each call of an owner or a refused person writes one `editorial.setup_audited` (setting kind 18) and one `call.reply`.

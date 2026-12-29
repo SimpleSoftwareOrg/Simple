@@ -22,6 +22,7 @@ typedef struct factory_agent_settings {
     core_str_t engine;
     core_str_t login;
     core_str_t out;
+    core_str_t opencode_out;
     core_str_t model;
 } factory_agent_settings;
 
@@ -37,8 +38,10 @@ typedef struct factory_agent {
     char login[CLONE_ROWS_PATH_MAX + 1];
     char out[CLONE_ROWS_PATH_MAX + 1];
     char hosts[CLONE_ROWS_PATH_MAX + 1];
+    char stand_in[CLONE_ROWS_PATH_MAX + 1];
     char beside_out[CONTAINER_BESIDE][CLONE_ROWS_PATH_MAX + 1];
     char beside_hosts[CONTAINER_BESIDE][CLONE_ROWS_PATH_MAX + 1];
+    char beside_stand_in[CONTAINER_BESIDE][CLONE_ROWS_PATH_MAX + 1];
     char toolchains[CONTAINER_PATH_MAX + 1];
     char scan[CLONE_ROWS_PATH_MAX + 1];
     char said[CLONE_ROWS_PATH_MAX + 1];
@@ -67,6 +70,7 @@ extern const char factory_agent_scan_setting[];
 extern const char factory_agent_engine_setting[];
 extern const char factory_agent_login_setting[];
 extern const char factory_agent_out_setting[];
+extern const char factory_agent_opencode_out_setting[];
 extern const char factory_agent_model_setting[];
 
 const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
