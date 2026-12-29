@@ -244,14 +244,14 @@ static bool count_setup_must_read(void) {
     return keys_kit_call("caller02", "knowhow", count_args);
 }
 
-static const char COUNT_ONE_TO_READ[] = "\"headline\":\"1 to read\"";
+static const char COUNT_ONE_TO_READ[] = "\"to_read_count\":1";
 
 static void t_two_people_keep_no_count_from_the_first(ctest_t *test) {
     CHECK(test, count_setup_must_read());
     CHECK(test, posts_kit_look("/knowhow", "page01"));
     CHECK(test, page_kit_says(COUNT_ONE_TO_READ));
     CHECK(test, posts_kit_look("/knowhow", "page02"));
-    CHECK(test, !page_kit_says(" to read\""));
+    CHECK(test, !page_kit_says("to_read_count\":"));
     CHECK(test, posts_kit_look("/knowhow", "page01"));
     CHECK(test, page_kit_says(COUNT_ONE_TO_READ));
 }

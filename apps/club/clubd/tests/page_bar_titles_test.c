@@ -50,9 +50,9 @@ static void t_a_drink_carries_its_name_as_title_once(ctest_t *test) {
     CHECK(test, bar_titles_get("/bar/101", "page02"));
     CHECK(test, page_kit_says("\"title\":\"Paper Moon\"") && page_kit_says("\"# Paper Moon\""));
     CHECK_EQ_U64(test, bar_titles_count("Paper Moon"), 2);
-    CHECK(test, page_kit_says("\"_back./bar\"") && page_kit_says("6.50\xC2\xA0\xE2\x82\xAC"));
+    CHECK(test, page_kit_says("\"_back./bar\"") && page_kit_says("\"price_cents\":650"));
     CHECK(test, page_kit_says("\"juiSize\":\"title\"") && page_kit_says("\"### Recipe\""));
-    CHECK(test, page_kit_says("\"${name}, ${amount}\""));
+    CHECK(test, page_kit_says("\"label\":{\"@call\":\"formatString\""));
 }
 
 static void t_an_unknown_thing_keeps_the_plain_title(ctest_t *test) {
