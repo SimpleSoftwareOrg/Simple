@@ -366,28 +366,39 @@ static mix_sales_book *a_door_night_of(uint32_t *seed, int64_t *bar_cents) {
     return book;
 }
 
+static void the_ticket_is_told(ctest_t *test, const char *facts, const char *text, const char *name) {
+    char wanted[96];
+    (void)snprintf(wanted, sizeof wanted, "{\"name\":\"%s\",\"unit_cents\":", name);
+    const char *row = strstr(facts, wanted);
+    CHECK_EQ_U64(test, row == NULL, strstr(text, name) == NULL);
+    if (row == NULL) return;
+    const int64_t unit = fact(row, "\"unit_cents\":");
+    (void)snprintf(wanted, sizeof wanted, "%s at %lld.%02lld EUR", name, (long long)(unit / 100), (long long)(unit % 100));
+    CHECK(test, tells_sold(text, wanted, fact(row, "\"sold_milli\":"), fact(row, "\"cents\":")));
+}
+
+static bool tells_visitors(const char *text, const char *facts) {
+    char wanted[96];
+    (void)snprintf(wanted, sizeof wanted, "2026-01-09: %lld visitors (", (long long)(fact(facts, "\"visitors_milli\":") / 1000));
+    return strstr(text, wanted) != NULL;
+}
+
+static const char *attendance_of(const mix_sales_book *book) {
+    if (!attend_reset(book)) return "";
+    return attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text;
+}
+
 static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
-    static const char *const names[] = {"Entry early", "Entry late"};
     uint32_t seed = 29;
     for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
         int64_t bar_cents = 0;
-        char wanted[96];
         const mix_sales_book *book = a_door_night_of(&seed, &bar_cents);
         const char *facts = door(book, 0);
-        CHECK(test, attend_reset(book));
-        const char *text = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text;
-        (void)snprintf(wanted, sizeof wanted, "2026-01-09: %lld visitors (", (long long)(fact(facts, "\"visitors_milli\":") / 1000));
-        CHECK(test, strstr(text, wanted) != NULL);
+        const char *text = attendance_of(book);
+        CHECK(test, tells_visitors(text, facts));
         CHECK(test, tells(text, "Sales: income ", fact(facts, "\"receipts_cents\":") + bar_cents, " EUR, bar "));
-        for (size_t index = 0; index < 2; index++) {
-            (void)snprintf(wanted, sizeof wanted, "{\"name\":\"%s\",\"unit_cents\":", names[index]);
-            const char *row = strstr(facts, wanted);
-            CHECK_EQ_U64(test, row == NULL, strstr(text, names[index]) == NULL);
-            if (row == NULL) continue;
-            const int64_t unit = fact(row, "\"unit_cents\":");
-            (void)snprintf(wanted, sizeof wanted, "%s at %lld.%02lld EUR", names[index], (long long)(unit / 100), (long long)(unit % 100));
-            CHECK(test, tells_sold(text, wanted, fact(row, "\"sold_milli\":"), fact(row, "\"cents\":")));
-        }
+        the_ticket_is_told(test, facts, text, "Entry early");
+        the_ticket_is_told(test, facts, text, "Entry late");
     }
 }
 
