@@ -810,7 +810,8 @@ c_test(name = "page_keys_course_test", srcs = ["tests/page_keys_course_test.c"],
 c_test(
     name = "page_kept_test",
     srcs = ["tests/page_kept_test.c"],
-    deps = [":page", "//apps/club/face:looks", "//lib/fmt/eutime:eutime", "//systems/money/money/view_month:view_month"],
+    deps = [":page", "//apps/club/face:collect_day", "//apps/club/face:looks", "//lib/fmt/eutime:eutime",
+            "//lib/view/pageblocks:pageblocks", "//systems/money/money/view_month:view_month"],
 )
 
 c_test(

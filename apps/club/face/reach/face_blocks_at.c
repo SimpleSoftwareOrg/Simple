@@ -5,11 +5,24 @@
 
 #include "systems/front/system/front_needs.h"
 
+typedef struct blocks_file {
+    const screenblock_drawn *drawn;
+    uint32_t count;
+} blocks_file;
+
+static const blocks_file blocks_files[] = {
+    {face_blocks_1, FACE_BLOCKS_1}, {face_blocks_2, FACE_BLOCKS_2}, {face_blocks_3, FACE_BLOCKS_3},
+    {face_blocks_4, FACE_BLOCKS_4}, {face_blocks_5, FACE_BLOCKS_5}, {face_blocks_6, FACE_BLOCKS_6},
+    {face_blocks_7, FACE_BLOCKS_7}, {face_blocks_8, FACE_BLOCKS_8}, {face_blocks_9, FACE_BLOCKS_9},
+};
+
 const screenblock_drawn *face_block_at(uint32_t index) {
-    if (index < FACE_BLOCKS_1) return &face_blocks_1[index];
-    if (index < FACE_BLOCKS_1 + FACE_BLOCKS_2) return &face_blocks_2[index - FACE_BLOCKS_1];
-    if (index < FACE_BLOCKS_1 + FACE_BLOCKS_2 + FACE_BLOCKS_3) return &face_blocks_3[index - FACE_BLOCKS_1 - FACE_BLOCKS_2];
-    return index < FACE_BLOCKS_ALL ? &face_blocks_4[index - FACE_BLOCKS_1 - FACE_BLOCKS_2 - FACE_BLOCKS_3] : NULL;
+    uint32_t left = index;
+    for (size_t file = 0; file < sizeof blocks_files / sizeof *blocks_files; file++) {
+        if (left < blocks_files[file].count) return &blocks_files[file].drawn[left];
+        left -= blocks_files[file].count;
+    }
+    return NULL;
 }
 
 static bool viewer_reads(const face_look *look) {
