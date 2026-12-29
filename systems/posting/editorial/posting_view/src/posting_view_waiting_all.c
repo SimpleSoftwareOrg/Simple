@@ -1,19 +1,12 @@
 #include <string.h>
 
-#include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 
-enum { WAITING_ALL_GROUP_BYTES = 256, WAITING_ALL_REST_BYTES = 4096 };
-
-static const char WAITING_ALL_CUT[] = "(cut here: more waits than this answer holds; ask for waiting and alerts)\n";
-
-_Static_assert((POSTING_VIEW_GROUPS - 1u + POSTING_ANSWER_LINES_STOPS) * WAITING_ALL_GROUP_BYTES + POSTING_VIEW_INLINE_MAX * POSTING_ALERT_NEED_BYTES +
-                       WAITING_ALL_REST_BYTES <= POSTING_VIEW_SHOW_MAX,
-               "every group, every need that is shown and the other lines fit the room of the answer");
+_Static_assert(POSTING_ANSWER_LINES_WAITING_BYTES <= POSTING_VIEW_SHOW_MAX, "every line of the list fits the room of the answer");
 
 static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_group *group) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
@@ -109,9 +102,8 @@ static void name_drafts_step(const posting_view_facts *facts, posting_group *gro
 
 static void name_missing(const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
     const posts_entry *held = group->count == 0 ? NULL : posts_find(facts->posts, group->subject);
-    posting_facts_missing missing;
     if (held == NULL) return;
-    missing = posting_facts_missing_beside(facts, held);
+    const posting_facts_missing missing = posting_facts_missing_beside(facts, held);
     line->action = missing.step.action;
     memcpy(group->subject, missing.post_id, EDITORIAL_ID_BYTES);
 }
@@ -190,8 +182,8 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     missing |= put_seen_not_found_row(&reply, ctx);
     answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
-    posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_VIEW_INLINE_MAX);
+    posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_ANSWER_LINES_NEEDS);
     posting_view_append_rights(ctx, &reply, missing);
-    posting_view_buf_end_cut(&reply, (core_str_t){WAITING_ALL_CUT, sizeof WAITING_ALL_CUT - 1u});
+    posting_answer_lines_end_waiting(&reply);
     posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

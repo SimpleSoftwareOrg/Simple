@@ -130,7 +130,7 @@ static void view_msg_seed_stops(uint32_t count) {
 
 static uint32_t view_msg_count(const char *words) {
     uint32_t found = 0u;
-    for (const char *at = strstr(view_msg_bench.rendered, words); at != NULL; at = strstr(at + 1, words)) found += 1u;
+    for (const char *place = strstr(view_msg_bench.rendered, words); place != NULL; place = strstr(place + 1, words)) found += 1u;
     return found;
 }
 

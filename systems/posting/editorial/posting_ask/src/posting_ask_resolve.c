@@ -35,7 +35,7 @@ void posting_ask_answer_settled(const posting_ask_run *run, const posting_ask_un
     posting_ask_answer_spec spec = {.post_id = item->record->post_id, .revision = item->record->revision,
                                     .count = item->record->channel, .outcome = POSTING_OUTCOME_OK,
                                     .audit_outcome = POSTING_AUDIT_ALLOWED};
-    posting_ask_take_words(&spec, &item->buf);
+    answer_fact_take_words(&spec, &item->buf);
     posting_ask_emit_reply(run, &spec);
 }
 

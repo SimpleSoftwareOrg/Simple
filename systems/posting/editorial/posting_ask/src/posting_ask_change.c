@@ -8,7 +8,7 @@ static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editoria
     posting_ask_answer_spec spec = {.post_id = event->post_id, .revision = event->revision,
                                     .count = event->reason, .outcome = POSTING_OUTCOME_OK,
                                     .audit_outcome = POSTING_AUDIT_ALLOWED};
-    posting_ask_take_words(&spec, words);
+    answer_fact_take_words(&spec, words);
     posting_ask_emit_reply(run, &spec);
 }
 

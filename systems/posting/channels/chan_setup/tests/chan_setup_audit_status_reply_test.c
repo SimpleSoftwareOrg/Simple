@@ -135,7 +135,7 @@ static void t_chan_setup_audit_status_of_16_channels_that_lost_the_key_store_is_
     chan_setup_audit_status_fill_all();
     chan_setup_audit_status_stop_all(POSTING_HALT_NO_RIGHT_TO_KEY);
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{}"), EVTEST_OK);
-    for (const char *at = strstr(chan_setup_audit_status_bench.reply_text, stopped); at != NULL; at = strstr(at + 1, stopped)) found += 1u;
+    for (const char *place = strstr(chan_setup_audit_status_bench.reply_text, stopped); place != NULL; place = strstr(place + 1, stopped)) found += 1u;
     CHECK_EQ_U64(test, found, 16u);
 }
 

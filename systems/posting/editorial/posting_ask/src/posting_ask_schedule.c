@@ -13,7 +13,7 @@ static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entr
     posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_from_utc = due_utc, .revision = entry->revision, .count = entry->channel,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     memcpy(wanted.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    posting_ask_take_words(&spec, words);
+    answer_fact_take_words(&spec, words);
     if (!posting_ask_emit_schedule_wanted(run->out, &wanted)) return;
     posting_ask_emit_reply(run, &spec);
 }
