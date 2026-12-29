@@ -160,6 +160,10 @@ static void t_keycard_locked_leads_to_unlock_and_knows_no_key(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "\"missing_count\":null,") && keycard_test_says(&ask, "\"there_count\":null,"));
     CHECK(test, keycard_test_says(&ask, "\"waiting\":\"any\",") && keycard_test_says(&ask, "\"wanting_count\":null,"));
     CHECK(test, keycard_test_says(&ask, "\"posts_wait\":null,") && keycard_test_says(&ask, "\"channel_state\":null"));
+}
+
+static void t_keycard_locked_without_an_address_or_a_key_in_use(ctest_t *test) {
+    keycard_ask ask = keycard_test_ask(KEYCARD_LOCKED, KEYCARD_HELD_NOT_KNOWN);
     ask.linked = false;
     CHECK(test, keycard_test_says(&ask, "\"linked\":false,") && keycard_go(&ask) == KEYCARD_GO_NOWHERE);
     ask.show = KEYCARD_SHOW_NOW;
@@ -200,6 +204,7 @@ CTEST_SUITE("keycard",
             {"all_missing_are_counted", t_keycard_all_missing_are_counted},
             {"unusable_is_apart_from_missing", t_keycard_unusable_is_apart_from_missing},
             {"locked_leads_to_unlock", t_keycard_locked_leads_to_unlock_and_knows_no_key},
+            {"locked_without_an_address", t_keycard_locked_without_an_address_or_a_key_in_use},
             {"away_and_unclear_lead_nowhere", t_keycard_away_and_unclear_lead_nowhere},
             {"without_an_address", t_keycard_without_an_address_nothing_is_added},
             {"a_refused_name_is_counted_apart", t_keycard_a_refused_name_is_counted_apart})
