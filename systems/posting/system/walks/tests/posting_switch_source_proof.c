@@ -285,12 +285,7 @@ static bool switch_proof_row_called(const switch_list_item *item, uint32_t switc
     return false;
 }
 
-static bool switch_proof_row_has_no_plan(const switch_list_item *item) {
-    return item->kind == SWITCH_LIST_NEW_POST && item->is_under_way == 0u && item->due_utc == 0;
-}
-
 static bool switch_proof_row_due(const switch_list_item *item) {
-    if (switch_proof_row_has_no_plan(item)) return false;
     return item->waits == SWITCH_LIST_WAITS_NOTHING && item->due_utc <= switch_proof_final_now;
 }
 
@@ -335,7 +330,7 @@ static bool switch_proof_post_withdrawn(const uint8_t *post_id) {
 }
 
 static bool switch_proof_may_be_deleted(const uint8_t *post_id) {
-    if (walk_now()->is_withdrawn != 0u || walk_now()->status == WALK_CANCELLED) return true;
+    if (strchr(switch_proof_story, 'w') != NULL || walk_now()->status == WALK_CANCELLED) return true;
     return switch_proof_post_withdrawn(post_id);
 }
 
@@ -362,7 +357,7 @@ static void switch_proof_check_after(ctest_t *test) {
             CHECK(test, false);
             continue;
         }
-        if (row->waits != SWITCH_LIST_WAITS_NOTHING) {
+        if (row->waits != SWITCH_LIST_WAITS_NOTHING && row->waits != SWITCH_LIST_WAITS_TIME) {
             switch_proof_print_row(row);
             switch_proof_counts.wrong++;
             CHECK(test, false);

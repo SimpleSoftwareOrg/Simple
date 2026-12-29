@@ -76,7 +76,7 @@ case listed
  \\u000a- set_income_vat (set_income_vat): VAT inside income. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
  \\u000a- list_costs (list_costs): Lines, rates, crews, VAT. Arguments: line, skip_rows.
  \\u000a- set_salaried_person (set_salaried_person): Monthly pay, who (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
- \\u000a- set_cost (set_cost): What a cost was, by night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, take_back, confirm, seen.
+ \\u000a- set_cost (set_cost): What a cost was, by night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost"],"description":"What to do: one of the actions in the tool description."},
  "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost: The night, YYYY-MM-DD."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
@@ -120,11 +120,12 @@ case listed
  "monthly":{"type":"boolean","description":"set_salaried_person: True: a monthly pay covers the shifts, they cost nothing beside the shift list. False: they count again."},
  "replaces":{"type":"integer","description":"set_salaried_person: The number of an earlier change of this person to take back for all days."},
  "month":{"type":"string","description":"set_cost: Line per month: YYYY-MM."},
- "event":{"type":"string","description":"set_cost: Line per person and event, night with several: its name or the 8 digits."},
+ "event":{"type":"string","description":"set_cost: Line per person and event, night with several: its name or the 8 digits; with confirm the digits."},
  "number":{"type":"number","minimum":0,"description":"set_cost: People or hours; without amount, times the rate."},
  "estimated":{"type":"boolean","description":"set_cost: True: the figure is an estimate."},
  "part":{"type":"integer","minimum":0,"maximum":255,"description":"set_cost: 0 the line; 1, 2: another payee or credit."},
- "moved_from":{"type":"string","description":"set_cost: The night or month it was entered for by mistake."}},
+ "moved_from":{"type":"string","description":"set_cost: The night or month it was entered for by mistake."},
+ "moved_event":{"type":"string","description":"set_cost: Line per person and event: the event there, like event."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"pos","title":"Point of sale","description":"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the POS accepts them.

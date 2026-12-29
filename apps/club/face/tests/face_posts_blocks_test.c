@@ -106,7 +106,7 @@ static void t_empty_lists_say_so(ctest_t *test) {
 
 static void t_one_post_and_an_unknown_one(ctest_t *test) {
     CHECK(test, posts_shown_one(POSTING_ROLE_READER, NULL));
-    CHECK(test, face_day_kit_says("Post body") && face_day_kit_says("This page only shows.") && !face_day_kit_says("This post is not here."));
+    CHECK(test, face_day_kit_says("Post body") && !face_day_kit_says("This page only shows.") && !face_day_kit_says("This post is not here."));
     CHECK(test, posts_shown_one(POSTING_ROLE_READER, "ffffffffffffffffffffffffffffffff") && face_day_kit_says("This post is not here."));
     CHECK(test, posts_shown_one(POSTING_ROLE_READER, "no") && face_day_kit_says("This post is not here."));
 }
@@ -142,7 +142,7 @@ static void t_no_words_stand_twice(ctest_t *test) {
                                         "\"path\":\"times\"", "\"path\":\"warnings\"", "\"path\":\"pictures\"",
                                         "\"path\":\"facts\"", "\"path\":\"places\"", "\"path\":\"notes\"",
                                         "\"path\":\"unread\"", "\"path\":\"about\"", "\"path\":\"hints\"",
-                                        "### Text", "This page only shows."};
+                                        "### Text"};
     const char *doc = face_day_kit_drawn("post")->document;
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
         CHECK_EQ_U64(test, posts_doc_hits(doc, lists[index]), 1u);

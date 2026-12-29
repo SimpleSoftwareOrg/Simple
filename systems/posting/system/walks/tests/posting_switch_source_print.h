@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-enum { SWITCH_PROOF_WAITS = 8, SWITCH_PROOF_LETTERS = 256 };
+enum { SWITCH_PROOF_WAITS = 9, SWITCH_PROOF_LETTERS = 256 };
 
 typedef struct switch_proof_tally {
     uint32_t stories;

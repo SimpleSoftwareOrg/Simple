@@ -58,7 +58,7 @@ static bool gone_on(const costs_enter_call *call) {
     }
     if (night->n_live != 0) return false;
     if (night->n_events != 0) return true;
-    sales = money_sales_shared_night_of(call->work.input->sales, call->said.day);
+    sales = money_sales_shared_night_of(call->work.input->sales, call->night);
     return sales == NULL || sales->source == MONEY_SOURCE_NONE;
 }
 
@@ -72,6 +72,10 @@ static const char *from_words(uint8_t from) {
     static const char *const words[] = {"", " from a bill", " entered by an owner", " from the shift list",
                                         " from the usual crew", " from the rate"};
     return words[from <= COSTS_FROM_RATE ? from : 0];
+}
+
+static void put_not_counted(core_buf_t *text, const costs_source *source) {
+    if (!source->counted) costs_words_text(text, ", not counted on a night that does not take place");
 }
 
 static void put_source(core_buf_t *text, const costs_source *source) {
@@ -92,7 +96,7 @@ static void put_source(core_buf_t *text, const costs_source *source) {
         costs_enter_entry_name(text, source->fact);
         costs_words_text(text, ")");
     }
-    if (!source->counted) costs_words_text(text, ", not counted on a night that does not take place");
+    put_not_counted(text, source);
 }
 
 static int64_t counted_cents(const costs_source *source) {
@@ -163,7 +167,7 @@ static void put_head(costs_enter_call *call) {
     costs_words_text(text, "\"");
     core_buf_put_str(text, costs_words_name(call->work.input->book, call->line));
     costs_words_text(text, "\", ");
-    put_night(text, call, call->said.day);
+    put_night(text, call, call->night);
     put_event(text, call);
     if (call->said.part != 0) {
         costs_words_text(text, ", part ");
@@ -172,7 +176,7 @@ static void put_head(costs_enter_call *call) {
     costs_words_text(text, ".");
 }
 
-static void put_new(costs_enter_call *call) {
+static void put_new(costs_enter_call *call, const costs_source *after) {
     core_buf_t *text = call->work.text;
     costs_words_text(text, "\nWith this: ");
     if (call->said.state == MONEY_COSTS_ENTRY_ESTIMATED) costs_words_text(text, "about ");
@@ -185,6 +189,7 @@ static void put_new(costs_enter_call *call) {
     costs_words_text(text, ", VAT inside ");
     costs_words_percent(text, call->said.vat);
     costs_words_paid(text, call->said.paid);
+    put_not_counted(text, after);
     if (call->said.amount_cents == 0) costs_words_text(text, ". 0.00 means it cost nothing");
     costs_words_text(text, ".");
 }
@@ -210,7 +215,7 @@ static bool computed(const costs_source *source) {
 static void put_part_note(costs_enter_call *call) {
     costs_source first;
     if (call->work.back || call->said.part == 0) return;
-    first = source_at(call, call->said.day, 0, 0);
+    first = source_at(call, call->night, 0, 0);
     if (!computed(&first)) return;
     costs_words_text(call->work.text, "\nPart 0 of this line is then not known ");
     costs_words_text(call->work.text, call->how == MONEY_COSTS_PER_MONTH ? "for this month" : "on this night");
@@ -220,7 +225,7 @@ static void put_part_note(costs_enter_call *call) {
 static void put_quiet_night(costs_enter_call *call) {
     const money_sales_shared_night *sales;
     if (call->how == MONEY_COSTS_PER_MONTH || call->work.back) return;
-    sales = money_sales_shared_night_of(call->work.input->sales, call->said.day);
+    sales = money_sales_shared_night_of(call->work.input->sales, call->night);
     if (call->room->night.n_events != 0 || (sales != NULL && sales->source != MONEY_SOURCE_NONE)) return;
     costs_words_text(call->work.text, "\nThat night has neither an event nor sales; it is entered all the same.");
 }
@@ -234,13 +239,13 @@ static void put_stands(core_buf_t *text, const char *label, const costs_source *
 static costs_source put_after(costs_enter_call *call) {
     costs_source after;
     if (call->work.back) {
-        after = source_at(call, call->said.day, call->said.part, call->old->said.fact);
+        after = source_at(call, call->night, call->said.part, call->old->said.fact);
         put_stands(call->work.text, "\nThen: ", &after);
         return after;
     }
     after = costs_entry_source(&call->said);
     after.counted = call->said.state == MONEY_COSTS_ENTRY_REAL || !gone_on(call);
-    put_new(call);
+    put_new(call, &after);
     return after;
 }
 
@@ -250,7 +255,7 @@ void costs_enter_describe(costs_enter_call *call) {
     costs_source after;
     core_buf_truncate(text, 0);
     put_head(call);
-    before = source_at(call, call->said.day, call->said.part, 0);
+    before = source_at(call, call->night, call->said.part, 0);
     put_stands(text, "\nNow: ", &before);
     after = put_after(call);
     put_difference(call, &before, &after);

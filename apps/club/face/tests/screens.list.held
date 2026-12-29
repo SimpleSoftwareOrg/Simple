@@ -70,3 +70,5 @@ block day 9 next_shift
 block day 10 waits
 source day 4 calendar.line_up_due
 source day 5 posting.waiting_count
+block posting 85 post_approval
+source posting 85 posting.one_yes
