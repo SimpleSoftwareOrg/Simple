@@ -3029,75 +3029,37 @@
 1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_request:fuzzkit	systems/outside/viva/viva_request/tests/viva_request_fuzz_input.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/outside/viva/viva_request:viva_request	systems/outside/viva/viva_request/src/viva_request_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 6	0	unchecked-narrowing-cast	//systems/outside/viva/viva_request:viva_request	systems/outside/viva/viva_request/src/viva_request_wire.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/calendar/cal:cal	systems/venue/calendar/cal/src/cal_brand.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/calendar/cal:cal	systems/venue/calendar/cal/src/cal_series.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/calendar/cal:cal	systems/venue/calendar/cal/src/cal_text.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:calendar_ask	systems/venue/calendar/calendar_ask/src/calendar_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:calendar_ask	systems/venue/calendar/calendar_ask/src/calendar_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_view:calendar_view	systems/venue/calendar/calendar_view/src/calendar_view_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_reads.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_reads.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_shared.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_status.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_status.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_texts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-5	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_ask:feedback_ask	systems/venue/feedback/feedback_ask/src/feedback_ask_texts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:bench	systems/venue/feedback/feedback_view/tests/feedback_view_bench.c		{"cast":"narrowing","source":"unsigned int","target":"char"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:feedback_view	systems/venue/feedback/feedback_view/src/feedback_view_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_basic.c		{"cast":"narrowing","source":"long","target":"char"}
 1	0	unchecked-narrowing-cast	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/venue/feedback/requests:requests	systems/venue/feedback/requests/src/requests_body.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 2	0	unchecked-narrowing-cast	//systems/venue/feedback/requests:requests	systems/venue/feedback/requests/src/requests_body.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/feedback/requests:requests	systems/venue/feedback/requests/src/requests_fold_more.c		{"cast":"narrowing","source":"unsigned short","target":"unsigned char"}
-3	0	unchecked-narrowing-cast	//systems/venue/people/people:people	systems/venue/people/people/src/people_answer.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-3	0	unchecked-narrowing-cast	//systems/venue/people/people:people	systems/venue/people/people/src/people_answer.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/people/people:people	systems/venue/people/people/src/people_caller.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/people/people:people	systems/venue/people/people/src/people_caller.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/venue/people/people:people	systems/venue/people/people/src/people_update.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/people/people:people	systems/venue/people/people/src/people_update.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-4	0	unchecked-narrowing-cast	//systems/venue/people/people_ask:people_ask	systems/venue/people/people_ask/src/people_ask_tools.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_book.c		{"cast":"narrowing","source":"long","target":"unsigned char"}
-4	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_book.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_changes.c		{"cast":"narrowing","source":"long","target":"unsigned char"}
-2	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_changes.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:reservations_ask	systems/venue/reservations/reservations_ask/src/reservations_ask_reads.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_view:reservations_view	systems/venue/reservations/reservations_view/src/reservations_view_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:fuzz_records	systems/venue/reservations/resv/tests/resv_fuzz_records.c		{"cast":"narrowing","source":"int","target":"char"}
-2	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_on_put.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_on_put_emit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_on_put_emit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_plan.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-5	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_pool.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_pool_take.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_pool.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_pool_take.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/reservations/resv_change:model	systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c		{"cast":"narrowing","source":"int","target":"char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_approve.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_approve.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_args.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_contract.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_contract.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_labour:bench	systems/venue/staff/ask_labour/tests/ask_labour_seed.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"long","target":"short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_shift.c		{"cast":"narrowing","source":"long","target":"short"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_shift.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c		{"cast":"narrowing","source":"long","target":"short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_shift.c		{"cast":"narrowing","source":"long","target":"short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/assign:assign	systems/venue/staff/assign/src/assign_add.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/assign:assign	systems/venue/staff/assign/src/assign_note.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/assign:assign	systems/venue/staff/assign/src/assign_note.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:bench	systems/venue/staff/contracts/tests/contracts_bench_make.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_approve.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_approve.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -3106,8 +3068,6 @@
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_model.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/labourwatch:labourwatch	systems/venue/staff/labourwatch/src/labourwatch_raise.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-3	0	unchecked-narrowing-cast	//systems/venue/staff/labourwatch:labourwatch	systems/venue/staff/labourwatch/src/labourwatch_raise.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/labourwatch:model	systems/venue/staff/labourwatch/tests/labourwatch_fuzz_input.c		{"cast":"to-enum","source":"unsigned int","target":"model_record"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_defaults.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_find.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}

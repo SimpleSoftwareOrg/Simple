@@ -31,10 +31,6 @@ void feedback_ask_put_texts(unsigned char *tail, const feedback_ask_texts *texts
     if (texts->second.len > 0u) memcpy(tail + texts->first.len, texts->second.ptr, texts->second.len);
 }
 
-uint32_t feedback_ask_texts_bytes(const feedback_ask_texts *texts) {
-    return (uint32_t)(texts->first.len + texts->second.len);
-}
-
 static void feedback_ask_unknown(args_reader *reader, const char *name, uint32_t request) {
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
