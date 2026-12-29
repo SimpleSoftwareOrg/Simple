@@ -10,6 +10,7 @@ typedef struct https_lookup {
     core_str_t host;
     https_filled *filled;
     https *driver;
+    bool captures;
 } https_lookup;
 
 static const uint32_t REGION_START[HTTPS_FILL_OUTPUTS] = {
@@ -23,24 +24,46 @@ static const uint32_t REGION_BYTES[HTTPS_FILL_OUTPUTS] = {
     HTTPS_HEADER_REGION, HTTPS_HEADER_REGION, HTTPS_HEADER_REGION, HTTPS_HEADER_REGION};
 static const uint32_t OUTPUT_MOST[HTTPS_OUTPUTS] = {CRED_PATH_MAX, CRED_AUTHORIZATION_MAX, CRED_BODY_MAX};
 
-static core_str_t lookup_held(const void *context, core_str_t name, bool taken) {
-    const https_lookup *lookup = context;
-    https_filled *filled = lookup->filled;
+void https_name_asked(https_filled *filled, core_str_t name) {
     size_t kept = name.len < SECRETS_NAME_MAX ? name.len : SECRETS_NAME_MAX;
     if (name.ptr != NULL) memcpy(filled->name, name.ptr, kept);
     filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
+}
+
+static core_str_t lookup_held(const void *context, core_str_t name, bool taken) {
+    const https_lookup *lookup = context;
+    https_filled *filled = lookup->filled;
+    https_name_asked(filled, name);
     if (taken) return secrets_taken_for_host(lookup->store, name, lookup->host);
-    if (https_store_serves(lookup->driver, name)) {
-        const keystore_ask ask = {.name = name, .host = lookup->host};
-        return https_store_value(lookup->driver, &ask, &filled->store_rc);
-    }
     return secrets_for_host(lookup->store, name, lookup->host);
+}
+
+static core_str_t checked_value(const https_lookup *lookup, core_str_t name) {
+    https *driver = lookup->driver;
+    secrets_held key = {.name = name};
+    if (https_store_serves(driver, name)) {
+        const keystore_ask ask = {.name = name, .host = lookup->host};
+        https_name_asked(lookup->filled, name);
+        return https_store_value(driver, &ask, lookup->filled);
+    }
+    key.value = lookup_held(lookup, name, false);
+    if (key.value.ptr == NULL || driver->config.keystore == NULL) return key.value;
+    return https_store_apart(driver, &key, lookup->filled) ? key.value : (core_str_t){NULL, 0};
+}
+
+static core_str_t lookup_checked(const void *context, core_str_t name, bool taken) {
+    const https_lookup *lookup = context;
+    core_str_t value = taken ? lookup_held(context, name, true) : checked_value(lookup, name);
+    if (!taken && lookup->captures && value.ptr != NULL && !https_store_serves(lookup->driver, name)) {
+        https_used_add(lookup->driver, value);
+    }
+    return value;
 }
 
 static core_str_t lookup_identity(const void *context, core_str_t name) {
     const https_lookup *lookup = context;
     https *driver = lookup->driver;
-    core_str_t value = lookup_held(context, name, false);
+    core_str_t value = checked_value(lookup, name);
     if (value.ptr != NULL && driver->identity_count < HTTPS_IDENTITIES) {
         driver->identities[driver->identity_count] = value;
         driver->identity_count++;
@@ -102,15 +125,16 @@ static bool is_identifier(const https_config *config, const secrets_held *held) 
     return false;
 }
 
-static void add_one(https *driver, const secrets_held *held) {
-    if (is_identity(driver, held->value) || is_identifier(&driver->config, held)) return;
+static bool add_one(https *driver, const secrets_held *held) {
+    if (is_identity(driver, held->value) || is_identifier(&driver->config, held)) return false;
     cred_index_add(&driver->index, held->value);
+    return true;
 }
 
-static void add_fetched(https *driver) {
+static void add_fetched(https *driver, bool captures) {
     for (uint8_t position = 0; position < driver->fetched_count; position++) {
         const secrets_held held = https_store_held_at(driver, position);
-        add_one(driver, &held);
+        if (add_one(driver, &held) && captures) https_used_add(driver, held.value);
     }
 }
 
@@ -118,7 +142,7 @@ static void add_held(https *driver, core_str_t host) {
     for (uint16_t position = 0; position < UINT16_MAX; position++) {
         secrets_held held = secrets_held_at(driver->config.secrets, host, position);
         if (held.value.ptr == NULL || held.value.len == 0) return;
-        add_one(driver, &held);
+        (void)add_one(driver, &held);
     }
 }
 
@@ -143,8 +167,10 @@ static cred_rc fill_output(https_fill_job *job, const https_request *request) {
 }
 
 static cred_rc fill_all(https *driver, const https_request *request, https_filled *filled) {
-    https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled, .driver = driver};
-    cred_source source = {.lookup = lookup_held, .context = &lookup, .identity = lookup_identity};
+    https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled, .driver = driver,
+                           .captures = request->capture.len > 0};
+    const bool checks = lookup.captures || driver->config.keystore != NULL;
+    cred_source source = {.lookup = checks ? lookup_checked : lookup_held, .context = &lookup, .identity = lookup_identity};
     https_fill_job job = {.driver = driver, .source = &source, .filled = filled};
     memset(filled, 0, sizeof *filled);
     forget_identities(driver);
@@ -157,7 +183,7 @@ static cred_rc fill_all(https *driver, const https_request *request, https_fille
         if (header_rc != CRED_OK || filled->header_rc != HTTPS_HEADER_OK) return header_rc;
     }
     add_held(driver, request->host);
-    add_fetched(driver);
+    if (driver->fetched_count > 0) add_fetched(driver, lookup.captures);
     forget_identities(driver);
     cred_index_seal(&driver->index);
     return CRED_OK;
@@ -165,7 +191,7 @@ static cred_rc fill_all(https *driver, const https_request *request, https_fille
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
     cred_rc filled_rc = fill_all(driver, request, filled);
-    https_store_wipe(driver);
+    if (driver->config.keystore != NULL) https_store_wipe(driver);
     return filled_rc;
 }
 

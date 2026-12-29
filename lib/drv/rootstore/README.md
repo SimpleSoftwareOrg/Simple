@@ -4,7 +4,7 @@ The root of a program (`lib/drv/root`) calls this package to use `lib/drv/keysto
 
 | Call | When | What it does |
 |---|---|---|
-| `root_store_take` | after the credentials file is read | without any of the lines `KEYSTORE_SOCKET`, `KEYSTORE_ROLE` and `KEYSTORE_SECRET` nothing at all. With one of them the store has to begin, or the program refuses to start with one line, which names the lines and never a value |
+| `root_store_take` | after the credentials file is read | without any of the lines `KEYSTORE_SOCKET`, `KEYSTORE_ROLE` and `KEYSTORE_SECRET` nothing at all. With one of them the store has to begin, or the program refuses to start with one line, which names the lines and never a value. Any other name that begins with `KEYSTORE_` stops the start too, with one line that names it. The rule table goes to `secrets_keys_apart`, so that the bots are compared also in a program without a key page |
 | `root_store_seat` | with the other drivers | gives the store the place before the socket driver, which stays last |
 | `root_store_of` | when the HTTPS driver starts | the store, or `NULL` |
 | `root_store_end` | on every way out | closes the connection and wipes the whole driver |

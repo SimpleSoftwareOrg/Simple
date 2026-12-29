@@ -162,7 +162,11 @@ void https_refuse(https_call *call, size_t body_len);
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled);
 bool https_store_serves(const https *driver, core_str_t name);
-core_str_t https_store_value(https *driver, const keystore_ask *ask, keystore_rc *store_rc);
+core_str_t https_store_value(https *driver, const keystore_ask *ask, https_filled *filled);
+bool https_store_apart(https *driver, const secrets_held *key, https_filled *filled);
+void https_name_asked(https_filled *filled, core_str_t name);
+void https_used_add(https *driver, core_str_t value);
+void https_used_wipe(https *driver);
 secrets_held https_store_held_at(const https *driver, uint8_t position);
 void https_store_wipe(https *driver);
 uint8_t https_store_outcome(keystore_rc store_rc);
@@ -186,6 +190,7 @@ void https_line_blob(const https *driver, core_str_t host, https_blob_rc code);
 void https_line_headers(const https *driver, core_str_t host, https_header_rc code);
 void https_line_capture(const https *driver, core_str_t host, cred_rc code);
 void https_line_take(const https *driver, core_str_t host, secrets_rc code);
+void https_line_own_key(const https *driver, core_str_t host);
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why);
 void https_line_malformed(const https *driver, uint16_t system);
 
