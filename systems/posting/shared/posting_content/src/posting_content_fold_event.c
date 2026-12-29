@@ -16,7 +16,7 @@ enum {
 };
 
 static post_week_change pc_week_change(posting_content_state *state, uint32_t slot) {
-    return (post_week_change){.posts = state->posts, .before = post_week_look(&state->events[slot]),
+    return (post_week_change){.posts = state->posts, .names = &state->names, .before = post_week_look(&state->events[slot]),
                               .now_utc = posting_event_times_now(&state->times), .slot = slot};
 }
 
@@ -64,6 +64,7 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc,
                                                                   .kind = POSTING_EVENT_CORE});
+    post_week_woken(state->posts, &state->names, &state->times, event->event_id);
     post_nights_note_end(&state->names, &state->times, event->event_id);
     if (dest == NULL) return;
     change = pc_week_before(state, dest);
@@ -173,6 +174,7 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
     post_week_change change;
     if (!posting_event_times_take(&state->times, &fact) || slot == PC_NO_SLOT) return;
     change = pc_week_change(state, slot);
+    change.event_id = event->event_id;
     posting_event_book_forget(&state->events[slot], &state->times);
     if (state->events[slot].has_core == 0) post_week_gone(&change);
     else post_week_changed(&change, &state->events[slot]);

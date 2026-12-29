@@ -121,11 +121,16 @@ static bool post_week_same(const post_week_seen *before, const post_week_seen *a
     return before->name_len == after->name_len && memcmp(before->name, after->name, before->name_len) == 0;
 }
 
+static bool post_week_is_named(const post_week_change *change, const posting_book_post *post) {
+    if (change->names == NULL || change->event_id == NULL) return false;
+    return post_nights_place(post_nights_find(change->names, post->post_id), change->event_id) < POST_NIGHTS_NONE;
+}
+
 static void post_week_hold(const post_week_change *change, bool is_held, bool is_gone) {
     for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
         posting_book_post *post = &change->posts[index];
         if ((post->week_events & post_week_bit(change->slot)) == 0) continue;
-        if (is_held) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
+        if (is_held || (is_gone && post_week_is_named(change, post))) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
         if (is_gone) post->week_events ^= post_week_bit(change->slot);
     }
 }
@@ -139,4 +144,25 @@ void post_week_changed(const post_week_change *change, const posting_event_book_
 
 void post_week_gone(const post_week_change *change) {
     post_week_hold(change, !post_week_is_over(&change->before, change->now_utc), true);
+}
+
+static void post_week_hold_post(posting_book_post *posts, const uint8_t post_id[POST_NIGHTS_ID_BYTES]) {
+    for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
+        posting_book_post *post = &posts[index];
+        if (post->used == 0 || post->has_approval == 0 || memcmp(post->post_id, post_id, POST_NIGHTS_ID_BYTES) != 0) continue;
+        post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
+    }
+}
+
+void post_week_woken(posting_book_post *posts, const post_nights_book *names, const posting_event_times *times,
+                     const uint8_t event_id[POST_NIGHTS_ID_BYTES]) {
+    const int64_t now_utc = posting_event_times_now(times);
+    int64_t end_utc = 0;
+    if (!posting_event_times_end(times, event_id, &end_utc) || end_utc < now_utc) return;
+    for (uint32_t index = 0; index < POST_NIGHTS_ROWS; index++) {
+        const post_nights_row *row = &names->rows[index];
+        const uint32_t place = post_nights_place(row, event_id);
+        if (place >= POST_NIGHTS_NONE || row->end_utc[place] == POST_NIGHTS_END_UNKNOWN) continue;
+        if (row->end_utc[place] < now_utc) post_week_hold_post(posts, row->post_id);
+    }
 }

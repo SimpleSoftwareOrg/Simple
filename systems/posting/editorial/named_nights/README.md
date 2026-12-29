@@ -3,6 +3,8 @@
 Reads and judges the list of up to 8 calendar nights (`events`) a hand-written post names, and refuses a list whose
 first off night is removed, over, unknown, without a seat in the posting event book, or hidden. A post about one event
 of its own takes no list, a text blob carries no list, and a full book refuses only when at least one night is named.
+When the post lost its list because another one needed the room (`names_lost`), an edit without `events` is refused until a new list
+or an empty one is given. A night without a seat is called one that has no room here, not one that is gone.
 `named_nights_refused` also marks whether the list differs from both the content and week watch books.
 
 ## Bounds

@@ -430,8 +430,13 @@ nor in the list is not followed: `compose`, `edit` and `show` ask for it when th
 days and say so when the text has more dates.
 `edit` with `events` replaces the whole list, `[]` empties it, without `events` it stays. Only a public event that is not over can be
 named, and only for a post without an event of its own. While a named event is hidden or was removed, the post cannot be approved: publish
-the event, or call `edit` with a list without it. A named event that is over does nothing any more. When 32 hand-written posts are watched
-already, a list for another one is refused, because `alerts` could not tell its changes.
+the event, or call `edit` with a list without it. A named event that is over does not stop the approval; when it is moved out of the past or
+removed after the approval, the post is held. A cancelled event can be named: check that the text says so. When 32 hand-written posts are watched
+already, a list for another one is refused, because `alerts` could not tell its changes. The place of a withdrawn post is given to another
+one when it is needed; then `edit` of the withdrawn post asks for `events` again (a new list, or `[]`).
+Dates that are read: `31.12`, `31/12`, `31 December`, `December 31`, `31 декември`, `31. Dezember`, two joined ones (`28.12-31.12`, `28.12/31.12`)
+and days before or after one month (`30-31.12`, `30./31.12.`, `30 and 31 December`, `January 9 and 10`). Not read: `2030-12-31`, days without
+a month, week days, and `30 and 31.12` (only the 31st).
 
 To get a draft text for a weekly round-up from the calendar without storing, planning or sending anything, call
 `compose` with `week` (`YYYY-MM-DD`, the first of seven nights), `channel`, `lang` (`en` or `bg`), and optional

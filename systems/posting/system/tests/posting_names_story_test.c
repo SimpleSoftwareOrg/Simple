@@ -311,6 +311,31 @@ static void posting_names_story_a_cancelled_night_is_called_cancelled(ctest_t *t
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
 }
 
+static void posting_names_story_over_at_the_yes_and_then_removed_holds(ctest_t *test) {
+    posting_names_story_start_named(test);
+    approval_kit_event(test, APPROVAL_KIT_START - 40 * POSTING_NAMES_DAY, POSTING_NAMES_PUBLISHED);
+    posting_names_kit_plan(test);
+    approval_kit_remove_event(test);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    CHECK(test, posting_names_kit_alerts_say(test, "alert kind=approval_lost"));
+    posting_names_kit_send(test);
+}
+
+static void posting_names_story_over_and_without_a_seat_at_the_yes_holds_when_corrected(ctest_t *test) {
+    posting_names_story_start_named(test);
+    approval_kit_event(test, APPROVAL_KIT_START - 40 * POSTING_NAMES_DAY, POSTING_NAMES_PUBLISHED);
+    for (uint32_t index = 0; index < 64u; index++) {
+        approval_kit_event_until_of(test, 200u + index, APPROVAL_KIT_START + 20 * POSTING_NAMES_DAY + (int64_t)index * 60, POSTING_NAMES_PUBLISHED);
+    }
+    posting_names_kit_plan(test);
+    approval_kit_event(test, APPROVAL_KIT_START + 12 * POSTING_NAMES_DAY, POSTING_NAMES_PUBLISHED);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    CHECK(test, posting_names_kit_alerts_say(test, "alert kind=approval_lost"));
+    posting_names_kit_send(test);
+}
+
 static void posting_names_story_outside_the_64_nearest_is_not_called_gone(ctest_t *test) {
     posting_names_story_start_named(test);
     for (uint32_t index = 0; index < 70u; index++) {
@@ -326,6 +351,9 @@ CTEST_SUITE("posting_names_story",
             {"a_withdrawn_post_gives_its_place_and_asks_for_its_list_again",
              posting_names_story_a_withdrawn_post_gives_its_place_and_asks_for_its_list_again},
             {"typed_into_the_past_and_corrected_holds", posting_names_story_typed_into_the_past_and_corrected_holds},
+            {"over_at_the_yes_and_then_removed_holds", posting_names_story_over_at_the_yes_and_then_removed_holds},
+            {"over_and_without_a_seat_at_the_yes_holds_when_corrected",
+             posting_names_story_over_and_without_a_seat_at_the_yes_holds_when_corrected},
             {"moved_later_and_hidden_after_its_old_end_is_refused",
              posting_names_story_moved_later_and_hidden_after_its_old_end_is_refused},
             {"the_new_day_of_a_hidden_night_is_never_told", posting_names_story_the_new_day_of_a_hidden_night_is_never_told},

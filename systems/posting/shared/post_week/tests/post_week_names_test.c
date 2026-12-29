@@ -293,6 +293,45 @@ static void post_week_names_a_post_of_an_event_agrees_to_nothing_here(ctest_t *t
     CHECK_EQ_U64(test, post_week_agreed(&source, &post_week_names_posts[0]), 0);
 }
 
+static void post_week_names_a_removed_night_holds_even_when_it_was_over(ctest_t *test) {
+    const post_week_source source = post_week_names_source();
+    for (uint32_t named = 0; named < 2u; named++) {
+        post_week_change change;
+        post_week_names_open();
+        (void)post_week_names_put(7, POST_WEEK_NAMES_MONDAY - 14 * POST_WEEK_NAMES_DAY);
+        post_week_names_remember_slots(7, 0, 1);
+        post_week_names_agree(&source);
+        CHECK_EQ_U64(test, post_week_names_posts[0].week_events, UINT64_C(1) << 7);
+        change = post_week_names_before(7);
+        change.names = named != 0 ? &post_week_names_book : NULL;
+        change.event_id = post_week_names_events[7].event_id;
+        post_week_gone(&change);
+        CHECK_EQ_U64(test, (post_week_names_posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED) != 0, named);
+        CHECK_EQ_U64(test, post_week_names_posts[0].week_events, 0);
+    }
+}
+
+static bool post_week_names_wakes(int64_t old_end_utc, int64_t new_end_utc, uint32_t number, bool approved) {
+    uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES];
+    post_week_names_open();
+    post_week_names_posts[0].has_approval = approved ? 1u : 0u;
+    post_week_names_remember_number(9u, old_end_utc);
+    post_week_names_know(number, 5u, new_end_utc);
+    post_week_names_make_event_id(event_id, number);
+    post_week_woken(post_week_names_posts, &post_week_names_book, &post_week_names_times, event_id);
+    return (post_week_names_posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED) != 0;
+}
+
+static void post_week_names_a_night_out_of_the_past_holds_without_a_seat(ctest_t *test) {
+    const int64_t past = POST_WEEK_NAMES_MONDAY - POST_WEEK_NAMES_DAY;
+    const int64_t later = POST_WEEK_NAMES_MONDAY + 20 * POST_WEEK_NAMES_DAY;
+    CHECK(test, post_week_names_wakes(past, later, 9u, true));
+    CHECK(test, !post_week_names_wakes(0, later, 9u, true));
+    CHECK(test, !post_week_names_wakes(past, later, 9u, false));
+    CHECK(test, !post_week_names_wakes(past, later, 8u, true));
+    CHECK(test, !post_week_names_wakes(past, past + POST_WEEK_NAMES_HOUR, 9u, true));
+}
+
 CTEST_SUITE("post_week_names",
             {"a_named_night_outside_the_week_is_agreed", post_week_names_a_named_night_outside_the_week_is_agreed},
             {"a_named_night_inside_the_week_counts_once", post_week_names_a_named_night_inside_the_week_counts_once},
@@ -302,4 +341,6 @@ CTEST_SUITE("post_week_names",
             {"a_named_night_without_a_seat_is_not_followed", post_week_names_a_named_night_without_a_seat_is_not_followed},
             {"why_names_the_first_night_that_is_off", post_week_names_why_names_the_first_night_that_is_off},
             {"without_a_book_nothing_is_named", post_week_names_without_a_book_nothing_is_named},
-            {"a_post_of_an_event_agrees_to_nothing_here", post_week_names_a_post_of_an_event_agrees_to_nothing_here})
+            {"a_post_of_an_event_agrees_to_nothing_here", post_week_names_a_post_of_an_event_agrees_to_nothing_here},
+            {"a_removed_night_holds_even_when_it_was_over", post_week_names_a_removed_night_holds_even_when_it_was_over},
+            {"a_night_out_of_the_past_holds_without_a_seat", post_week_names_a_night_out_of_the_past_holds_without_a_seat})

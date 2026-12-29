@@ -37,6 +37,8 @@ typedef struct post_week_seen {
 
 typedef struct post_week_change {
     posting_book_post *posts;
+    const post_nights_book *names;
+    const uint8_t *event_id;
     post_week_seen before;
     int64_t now_utc;
     uint32_t slot;
@@ -50,5 +52,7 @@ post_week_named post_week_named_why(const post_week_source *source, const uint8_
 post_week_seen post_week_look(const posting_event_book_event *event);
 void post_week_changed(const post_week_change *change, const posting_event_book_event *event);
 void post_week_gone(const post_week_change *change);
+void post_week_woken(posting_book_post *posts, const post_nights_book *names, const posting_event_times *times,
+                     const uint8_t event_id[POST_NIGHTS_ID_BYTES]);
 
 #endif

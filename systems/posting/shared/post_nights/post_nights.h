@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { POST_NIGHTS_ID_BYTES = 16, POST_NIGHTS_MOST = 8, POST_NIGHTS_ROWS = 32, POST_NIGHTS_NONE = 8 };
+enum { POST_NIGHTS_ID_BYTES = 16, POST_NIGHTS_MOST = 8, POST_NIGHTS_ROWS = 32, POST_NIGHTS_NONE = 8, POST_NIGHTS_END_UNKNOWN = 0 };
 
 typedef struct post_nights_row {
     int64_t end_utc[POST_NIGHTS_MOST];

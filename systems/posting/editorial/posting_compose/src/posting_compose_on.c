@@ -268,7 +268,7 @@ static void compose_new(const posting_compose_run *run, const posting_compose_in
     store_draft(run, input);
 }
 
-static void compose_post(const posting_compose_run *run, core_str_t tail) {
+__attribute__((noinline)) static void compose_post(const posting_compose_run *run, core_str_t tail) {
     posting_compose_input input;
     memset(&input, 0, sizeof input);
     memset(&run->scratch->names, 0, sizeof run->scratch->names);
