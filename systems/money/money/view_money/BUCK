@@ -8,7 +8,6 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
-        "//lib/view/face:face",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
