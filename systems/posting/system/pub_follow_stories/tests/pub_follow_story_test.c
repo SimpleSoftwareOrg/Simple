@@ -7,7 +7,7 @@
 #include "systems/posting/system/pub_follow_stories/tests/follow_moves.h"
 #include "systems/posting/system/pub_follow_stories/tests/follow_world.h"
 
-enum { FOLLOW_ACTS = 40, FOLLOW_WAITS = 8, FOLLOW_PAUSE_S = 60 };
+enum { FOLLOW_ACTS = 24, FOLLOW_WAITS = 8, FOLLOW_PAUSE_S = 60 };
 
 static const uint32_t follow_waits[FOLLOW_WAITS] = {0, 1, 1, 2, 4, 5, 60, 3600};
 

@@ -40,7 +40,7 @@ refuses, loses or delays each send, edit and deletion, and loses a message by it
 What these two find is counted apart from the first count, because they were written with the repairs in view.
 
 The first twelve rules changed in three points since. `online_twice` counts every message that is online, also one that was wished gone.
-A story is judged at every pause of a minute, not only at its end. Every second story starts with a post that is online.
+A story is judged at every pause of a minute, not only at its end. Every story of the test starts with a post that is online.
 
 ## Faults of today that these stories show
 
