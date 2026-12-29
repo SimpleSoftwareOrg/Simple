@@ -96,7 +96,7 @@ void outside_on_outside_seen(const ev_view *view, const ev_head *head, const res
     outside_book_on_outside_seen(&scratch->after, head, event);
     row = outside_find_mut(&scratch->after, event->set);
     if (row != NULL && ev_time_known(head)) outside_sync_row(&ctx, row);
-    (void)clockwake_after_step(out, RESILIENCE_WATCH_CLOCK_WAKE, outside_need(&scratch->after, head->time_us), book->wake_s);
+    clockwake_after_step(out, RESILIENCE_WATCH_CLOCK_WAKE, outside_need(&scratch->after, head->time_us), book->wake_s);
 }
 
 void outside_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -108,7 +108,7 @@ void outside_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     ctx = (outside_emit_ctx){.book = &scratch->after, .head = head, .out = out, .budget = &budget};
     outside_book_on_clock_tick(&scratch->after, head, event);
     if (ev_time_known(head)) outside_sync_all(&ctx);
-    (void)clockwake_after_tick(out, RESILIENCE_WATCH_CLOCK_WAKE, outside_need(&scratch->after, head->time_us), event);
+    clockwake_after_tick(out, RESILIENCE_WATCH_CLOCK_WAKE, outside_need(&scratch->after, head->time_us), event);
 }
 
 void outside_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -116,7 +116,7 @@ void outside_on_started(const ev_view *view, const ev_head *head, const ev_start
     outside_scratch *scratch = scratch_of(out, book);
     if (scratch == NULL) return;
     outside_book_on_started(&scratch->after, head, event);
-    (void)clockwake_after_start(out, RESILIENCE_WATCH_CLOCK_WAKE, outside_need(&scratch->after, head->time_us));
+    clockwake_after_start(out, RESILIENCE_WATCH_CLOCK_WAKE, outside_need(&scratch->after, head->time_us));
 }
 
 static clockwake_need outside_need_view(const ev_view *view, int64_t time_us) {

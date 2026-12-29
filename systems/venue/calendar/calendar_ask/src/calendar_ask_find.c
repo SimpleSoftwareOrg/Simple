@@ -97,7 +97,7 @@ static void calendar_ask_series_of(const calendar_ask_run *run, calendar_answere
 
 void calendar_ask_find(const calendar_ask_run *run) {
     calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND};
-    (void)args_known(run->reader, &calendar_ask_find_keys);
+    args_known(run->reader, &calendar_ask_find_keys);
     calendar_ask_nights(run->reader, &answered);
     calendar_ask_brand(run, &answered.brand);
     calendar_ask_series_of(run, &answered);

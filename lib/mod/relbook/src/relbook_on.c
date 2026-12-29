@@ -118,7 +118,7 @@ static void settle_and_wake(relbook_work *work, const ev_view *view) {
     const relbook_clock *clock = relbook_read_clock(view);
     settle(work);
     if (clock == NULL) return;
-    (void)clockwake_after_step(work->out, RELBOOK_SLOT_WAKE, relbook_need(&work->desk->after, work->head->time_us), clock->wake_s);
+    clockwake_after_step(work->out, RELBOOK_SLOT_WAKE, relbook_need(&work->desk->after, work->head->time_us), clock->wake_s);
 }
 
 void relbook_on_ordered(const ev_view *view, const ev_head *head, const release_ordered *event, ev_out *out) {
@@ -223,7 +223,7 @@ void relbook_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     if (!open_work(&work, view, head, out)) return;
     relbook_book_on_tick(&work.desk->after, head, event);
     settle(&work);
-    (void)clockwake_after_tick(out, RELBOOK_SLOT_WAKE, relbook_need(&work.desk->after, head->time_us), event);
+    clockwake_after_tick(out, RELBOOK_SLOT_WAKE, relbook_need(&work.desk->after, head->time_us), event);
 }
 
 void relbook_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -231,5 +231,5 @@ void relbook_on_started(const ev_view *view, const ev_head *head, const ev_start
     if (!open_work(&work, view, head, out)) return;
     relbook_book_on_started(&work.desk->after, head, event);
     settle(&work);
-    (void)clockwake_after_start(out, RELBOOK_SLOT_WAKE, relbook_need(&work.desk->after, head->time_us));
+    clockwake_after_start(out, RELBOOK_SLOT_WAKE, relbook_need(&work.desk->after, head->time_us));
 }

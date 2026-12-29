@@ -26,7 +26,7 @@ static const args_keys pos_ask_category_keys = {.names = pos_ask_category_names,
 
 void pos_ask_list_categories(const pos_ask_run *run) {
     pos_answered_categories answered = {.outcome = POS_OUTCOME_READ};
-    (void)args_known(run->reader, &pos_ask_none_keys);
+    args_known(run->reader, &pos_ask_none_keys);
     if (args_failing(run->reader)) {
         pos_ask_refuse(run);
         return;
@@ -38,7 +38,7 @@ void pos_ask_add_category(const pos_ask_run *run) {
     pos_request_category_add request = {.call = *run->call, .mask = POS_CATEGORY_FIELD_NAME};
     core_str_t name = {NULL, 0};
     uint64_t order = 0;
-    (void)args_known(run->reader, &pos_ask_add_category_keys);
+    args_known(run->reader, &pos_ask_add_category_keys);
     (void)pos_ask_name(run, &pos_ask_name_required, &name);
     args_rc ordered = args_u64(run->reader, &pos_ask_order_field, &order);
     if (args_failing(run->reader)) {
@@ -60,7 +60,7 @@ typedef struct pos_ask_category_fields {
 } pos_ask_category_fields;
 
 static void pos_ask_category_args(const pos_ask_run *run, pos_ask_category_fields *fields) {
-    (void)args_known(run->reader, &pos_ask_update_category_keys);
+    args_known(run->reader, &pos_ask_update_category_keys);
     (void)argpick_category(run->reader, &pos_ask_category_required, &fields->category);
     fields->named = pos_ask_name(run, &pos_ask_name_optional, &fields->name);
     fields->ordered = args_u64(run->reader, &pos_ask_order_field, &fields->order);
@@ -117,7 +117,7 @@ void pos_ask_remove_category(const pos_ask_run *run) {
     items_category_info info;
     args_ref category = {.number = 0};
     uint32_t group = 0;
-    (void)args_known(run->reader, &pos_ask_category_keys);
+    args_known(run->reader, &pos_ask_category_keys);
     (void)argpick_category(run->reader, &pos_ask_category_required, &category);
     if (!args_failing(run->reader)) group = pos_ask_find_category(run, &category);
     if (!args_failing(run->reader) && !items_category_describe(run->menu, group, &info)) {

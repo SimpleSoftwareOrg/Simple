@@ -21,7 +21,7 @@ static void reject(ev_out *out, const money_sales_receipt *receipt, uint8_t reas
     rejected.night = receipt->night;
     rejected.command = MONEY_SALES_COMMAND_RECEIPT;
     rejected.reason = reason;
-    (void)sales_emit_rejected(out, &rejected);
+    if (sales_emit_rejected(out, &rejected, 0) != NULL) ev_commit(out);
 }
 
 static bool drop_totals_of(const money_sales_shared_sales *part, int32_t night, ev_out *out) {

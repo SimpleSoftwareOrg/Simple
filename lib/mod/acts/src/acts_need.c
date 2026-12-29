@@ -33,7 +33,7 @@ clockwake_need acts_need_view(const ev_view *view, int64_t time_us) {
 
 void acts_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)event;
-    (void)clockwake_after_start(out, ACTS_SLOT_WAKE, acts_need_view(view, head->time_us));
+    clockwake_after_start(out, ACTS_SLOT_WAKE, acts_need_view(view, head->time_us));
 }
 
 void acts_clock_on_tick(acts_clock *state, const ev_head *head, const clock_tick *event) {

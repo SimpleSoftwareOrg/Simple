@@ -60,7 +60,7 @@ bool run_tools_read_start(args_reader *reader, const project_book *projects, run
     uint64_t issue = 0;
     uint64_t minutes = 0;
     uint64_t steps = 0;
-    (void)args_known(reader, &start_keys);
+    args_known(reader, &start_keys);
     (void)args_u64(reader, &issue_field, &issue);
     (void)projectarg_read(reader, projects, &start->project);
     (void)args_u64(reader, &minutes_field, &minutes);
@@ -76,14 +76,14 @@ bool run_tools_read_start(args_reader *reader, const project_book *projects, run
 }
 
 bool run_tools_read_listed(args_reader *reader, const project_book *projects, uint32_t *project) {
-    (void)args_known(reader, &listed_keys);
+    args_known(reader, &listed_keys);
     (void)projectarg_read(reader, projects, project);
     return !args_failing(reader);
 }
 
 bool run_tools_read_part(args_reader *reader, run_show_read *asked) {
     uint64_t part = 1;
-    (void)args_known(reader, &part_keys);
+    args_known(reader, &part_keys);
     (void)args_u64(reader, &named_field, &asked->run_id);
     (void)args_u64(reader, &part_field, &part);
     asked->part = (part - 1u) & UINT32_MAX;
@@ -102,7 +102,7 @@ static void check_note(args_reader *reader, core_str_t note) {
 }
 
 bool run_tools_read_again(args_reader *reader, run_again_asked *asked, core_str_t *note) {
-    (void)args_known(reader, &again_keys);
+    args_known(reader, &again_keys);
     (void)args_u64(reader, &named_field, &asked->run_id);
     (void)args_string(reader, &note_field, note);
     check_note(reader, *note);
@@ -115,10 +115,10 @@ bool run_tools_read_order(args_reader *reader, uint16_t tool, run_asked *order) 
     order->source = RUN_SOURCE_TOOL;
     order->verb = tool_verbs[tool];
     if (run_tools_is_order(tool) || tool == RUN_TOOLS_RUN || tool == RUN_TOOLS_LOG) {
-        (void)args_known(reader, &run_keys);
+        args_known(reader, &run_keys);
         (void)args_u64(reader, tool == RUN_TOOLS_PUBLISH ? &named_field : &run_field, &order->run_id);
     } else {
-        (void)args_known(reader, &no_keys);
+        args_known(reader, &no_keys);
     }
     return !args_failing(reader);
 }

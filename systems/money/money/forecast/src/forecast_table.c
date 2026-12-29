@@ -4,6 +4,8 @@
 
 #include "systems/money/money/forecast/src/forecast_glue.h"
 
+enum { HALVES = 2 };
+
 uint32_t forecast_stored(const forecast_nights *nights) {
     return nights->n_nights < FORECAST_CAP ? nights->n_nights : FORECAST_CAP;
 }
@@ -12,7 +14,7 @@ uint32_t forecast_lower_bound(const forecast_nights *nights, int32_t night) {
     uint32_t low = 0;
     uint32_t high = forecast_stored(nights);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / HALVES;
         if (nights->record[middle].night < night) {
             low = middle + 1u;
         } else {

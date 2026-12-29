@@ -108,6 +108,6 @@ void hands_say_said(const hands_step *step, const landing_said *event) {
 }
 
 void hands_wake_later(const hands_step *step) {
-    (void)clockwake_after_step(step->out, ev_view_kind(step->view, HANDS_BIND_CLOCK_WAKE), hands_need(step->after, step->head->time_us),
+    clockwake_after_step(step->out, ev_view_kind(step->view, HANDS_BIND_CLOCK_WAKE), hands_need(step->after, step->head->time_us),
                                step->book->desk.wake_s);
 }

@@ -70,14 +70,14 @@ const money_ledger_shared_ledger *ledger_read_ledger(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(money_ledger_shared_ledger));
 }
 
-unsigned char *ledger_emit_money_ledger_entry_added(ev_out *out, const money_ledger_entry_added *event, uint32_t tail_bytes) {
+unsigned char *ledger_emit_entry_added(ev_out *out, const money_ledger_entry_added *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_LEDGER_ENTRY_ADDED, MONEY_ENTRY_ADDED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ledger_emit_money_ledger_entry_voided(ev_out *out, const money_ledger_entry_voided *event, uint32_t tail_bytes) {
+unsigned char *ledger_emit_entry_voided(ev_out *out, const money_ledger_entry_voided *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_LEDGER_ENTRY_VOIDED, MONEY_ENTRY_VOIDED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
@@ -100,10 +100,9 @@ bool ledger_emit_money_ledger_rejected(ev_out *out, const money_ledger_rejected 
     return true;
 }
 
-bool ledger_emit_money_answered_cash_write(ev_out *out, const money_answered_cash_write *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_CASH_WRITE, sizeof *event);
-    if (payload == NULL) return false;
+unsigned char *ledger_emit_money_answered_cash_write(ev_out *out, const money_answered_cash_write *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_CASH_WRITE, MONEY_ANSWERED_WRITE_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }

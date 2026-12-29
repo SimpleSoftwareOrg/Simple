@@ -51,7 +51,7 @@ static void feedback_ask_send_open(const feedback_ask_run *run, uint8_t kind, co
 
 static void feedback_ask_create(const feedback_ask_run *run, uint8_t kind) {
     feedback_ask_texts texts = {.first = {NULL, 0}, .second = {NULL, 0}};
-    (void)args_known(run->reader, &feedback_ask_create_keys);
+    args_known(run->reader, &feedback_ask_create_keys);
     (void)argtext_feedback_line(run->reader, &feedback_ask_title_required, &texts.first);
     (void)argtext_feedback_lines(run->reader, &feedback_ask_body_field, &texts.second);
     if (feedback_ask_settled(run, 0u, 0u)) return;
@@ -70,7 +70,7 @@ void feedback_ask_comment(const feedback_ask_run *run) {
     feedback_comment request = {.call = *run->call};
     core_str_t said = {NULL, 0};
     unsigned char *tail = NULL;
-    (void)args_known(run->reader, &feedback_ask_comment_keys);
+    args_known(run->reader, &feedback_ask_comment_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     (void)argtext_feedback_lines(run->reader, &feedback_ask_text_field, &said);
     if (feedback_ask_settled(run, request.request, 0u)) return;
@@ -97,7 +97,7 @@ void feedback_ask_edit(const feedback_ask_run *run) {
     feedback_ask_texts texts = {.first = {NULL, 0}, .second = {NULL, 0}};
     args_rc titled = ARGS_FAILED;
     args_rc bodied = ARGS_FAILED;
-    (void)args_known(run->reader, &feedback_ask_edit_keys);
+    args_known(run->reader, &feedback_ask_edit_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     titled = argtext_feedback_line(run->reader, &feedback_ask_title_optional, &texts.first);
     bodied = argtext_feedback_lines(run->reader, &feedback_ask_body_field, &texts.second);

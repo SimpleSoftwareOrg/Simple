@@ -48,7 +48,7 @@ void evidence_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     if (state == NULL) return;
     (void)evidence_sweep(state, head->time_us, out);
     if (evidence_has_unremoved_frame(state)) {
-        (void)clockwake_after_tick(out, EVIDENCE_SLOT_CLOCK_WAKE, need, event);
+        clockwake_after_tick(out, EVIDENCE_SLOT_CLOCK_WAKE, need, event);
     }
 }
 

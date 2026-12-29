@@ -12,7 +12,7 @@ void lampwatch_on_turned(const ev_view *view, const ev_head *head, const lamp_tu
     const lampwatch_wait *wait = lampwatch_read_wait(view);
     (void)event;
     if (wait == NULL) return;
-    (void)clockwake_after_step(out, LAMP_CLOCK_WAKE, need_of(clockwake_end(head->time_us, LAMPWATCH_AFTER_S), head), wait->wake_s);
+    clockwake_after_step(out, LAMP_CLOCK_WAKE, need_of(clockwake_end(head->time_us, LAMPWATCH_AFTER_S), head), wait->wake_s);
 }
 
 void lampwatch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -23,12 +23,12 @@ void lampwatch_on_tick(const ev_view *view, const ev_head *head, const clock_tic
         (void)lampwatch_emit_quiet(out, &quiet);
         return;
     }
-    (void)clockwake_after_tick(out, LAMP_CLOCK_WAKE, need_of(wait->end_s, head), event);
+    clockwake_after_tick(out, LAMP_CLOCK_WAKE, need_of(wait->end_s, head), event);
 }
 
 void lampwatch_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const lampwatch_wait *wait = lampwatch_read_wait(view);
     (void)event;
     if (wait == NULL) return;
-    (void)clockwake_after_start(out, LAMP_CLOCK_WAKE, need_of(wait->end_s, head));
+    clockwake_after_start(out, LAMP_CLOCK_WAKE, need_of(wait->end_s, head));
 }
