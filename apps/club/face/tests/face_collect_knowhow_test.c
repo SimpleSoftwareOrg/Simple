@@ -200,26 +200,34 @@ static bool know_hide_an_article(void) {
            face_know_stage_only_owners(KNOW_HIDDEN, INVENTED_ART_BARREL) && face_know_stage_only_owners(KNOW_HIDDEN, INVENTED_ART_CLOSING);
 }
 
+static bool know_begin_and_keep(uint32_t person) {
+    return know_begin(INVENTED_SHORT) && know_keep_all(&know_first, person);
+}
+
+static bool know_still_same(uint32_t person) {
+    return know_keep_all(&know_second, person) && know_same();
+}
+
 static void t_a_colleague_cannot_tell_that_an_article_is_for_owners_only(ctest_t *test) {
-    CHECK(test, know_begin(INVENTED_SHORT) && know_keep_all(&know_first, KNOW_STAGE_STAFF));
-    CHECK(test, know_hide_an_article());
-    CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
-    CHECK(test, know_begin(INVENTED_SHORT) && know_keep_all(&know_first, KNOW_STAGE_OWNER));
-    CHECK(test, know_hide_an_article());
+    CHECK(test, know_begin_and_keep(KNOW_STAGE_STAFF) && know_hide_an_article());
+    CHECK(test, know_still_same(KNOW_STAGE_STAFF));
+    CHECK(test, know_begin_and_keep(KNOW_STAGE_OWNER) && know_hide_an_article());
     CHECK(test, know_keep_all(&know_second, KNOW_STAGE_OWNER) && !know_same());
 }
 
+static void know_check_others_leave_no_trace(ctest_t *test, uint32_t article) {
+    CHECK(test, face_know_stage_read(article, KNOW_STAGE_OWNER));
+    CHECK(test, know_still_same(KNOW_STAGE_STAFF));
+    CHECK(test, face_know_stage_name_reader(article, KNOW_STAGE_READ));
+    CHECK(test, know_still_same(KNOW_STAGE_STAFF));
+    CHECK(test, face_know_stage_checked(article, KNOW_STAGE_READ));
+    CHECK(test, know_still_same(KNOW_STAGE_STAFF));
+}
+
 static void t_a_colleague_cannot_tell_who_else_must_read_has_read_or_checked(ctest_t *test) {
-    static const uint32_t articles[] = {INVENTED_ART_BARREL, INVENTED_ART_CLOSING};
-    CHECK(test, know_begin(INVENTED_SHORT) && know_keep_all(&know_first, KNOW_STAGE_STAFF));
-    for (size_t index = 0; index < sizeof articles / sizeof articles[0]; index++) {
-        CHECK(test, face_know_stage_read(articles[index], KNOW_STAGE_OWNER));
-        CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
-        CHECK(test, face_know_stage_name_reader(articles[index], KNOW_STAGE_READ));
-        CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
-        CHECK(test, face_know_stage_checked(articles[index], KNOW_STAGE_READ));
-        CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
-    }
+    CHECK(test, know_begin_and_keep(KNOW_STAGE_STAFF));
+    know_check_others_leave_no_trace(test, INVENTED_ART_BARREL);
+    know_check_others_leave_no_trace(test, INVENTED_ART_CLOSING);
 }
 
 CTEST_SUITE("face_collect_knowhow", {"both_looks_are_sound_and_quiet", t_both_looks_are_sound_and_quiet},
