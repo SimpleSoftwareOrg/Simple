@@ -142,7 +142,7 @@ c_library(
 c_test(
     name = "front_table_golden_test",
     srcs = ["tests/front_table_golden_test.c"],
-    deps = [":golden", ":table"],
+    deps = [":golden", ":table", "//tools/e2e/golden:schema"],
 )
 
 c_test(

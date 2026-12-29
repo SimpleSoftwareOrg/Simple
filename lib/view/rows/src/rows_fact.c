@@ -51,29 +51,54 @@ static bool rows_fact_said(const char *fact) {
 }
 
 bool rows_fact_sound(const rows_field *column) {
-    if (column->fact == NULL) return column->states == NULL;
+    if (column->fact == NULL) return column->states == NULL && column->with == NULL;
     if (column->label == NULL || column->words_of != 0 || !rows_fact_said(column->fact)) return false;
     if (column->kind != ROWS_COLUMN_STATE) return column->states == NULL;
     return column->states != NULL && rows_states_sound(column->states);
 }
 
-static bool rows_fact_timed(uint8_t kind) {
-    return kind == ROWS_COLUMN_DAY || kind == ROWS_COLUMN_MOMENT || kind == ROWS_COLUMN_CLOCK;
+static const rows_list *rows_fact_list(const rows_table *table, uint32_t shape) {
+    uint32_t index = 0;
+    while (index < table->list_count && table->lists[index].shape != shape) index++;
+    return index < table->list_count ? &table->lists[index] : NULL;
+}
+
+const rows_field *rows_fact_beside(const rows_table *table, const rows_field *column, core_str_t name) {
+    const rows_field *found = rows_table_column(table, column->shape, name);
+    const rows_list *list = rows_fact_list(table, column->shape);
+    for (uint32_t level = 0; found == NULL && list != NULL && level < ROWS_LEVELS_MAX; level++) {
+        found = rows_table_column(table, list->parent, name);
+        list = rows_fact_list(table, list->parent);
+    }
+    return found;
+}
+
+bool rows_with_sound(const rows_table *table, const rows_field *column) {
+    if (column->with == NULL) return true;
+    if (!rows_states_sound(column->with)) return false;
+    core_str_t left = core_str_from_cstr(column->with);
+    core_str_t name = {0};
+    while (rows_state_next(&left, &name)) {
+        const rows_field *beside = rows_fact_beside(table, column, name);
+        if (beside == NULL || beside == column || beside->fact == NULL) return false;
+    }
+    return true;
+}
+
+static uint8_t rows_fact_plain(uint8_t kind) {
+    if (kind == ROWS_COLUMN_DAY) return ROWS_PLAIN_DAY;
+    if (kind == ROWS_COLUMN_MOMENT) return ROWS_PLAIN_MOMENT;
+    return kind == ROWS_COLUMN_CLOCK ? ROWS_PLAIN_CLOCK : 0;
 }
 
 static bool rows_fact_number(const rows_words *words, uint8_t kind, const rows_item *item, json_writer_t *writer) {
     char digits[ROWS_NUMBER_TEXT_BYTES];
-    int64_t value = 0;
+    uint8_t plain = rows_fact_plain(kind);
     if (!rows_item_exact(item)) return false;
-    memcpy(&value, &item->value, sizeof value);
-    if (!rows_fact_timed(kind) || words->plain == NULL) {
-        uint8_t tag = value < 0 && rows_item_number_tag(item) != ROWS_TAG_UNSIGNED ? ROWS_TAG_SIGNED : ROWS_TAG_UNSIGNED;
-        json_w_number_text(writer, (core_str_t){digits, rows_number_text(tag, item->value, digits)});
-        return true;
-    }
-    core_str_t written = words->plain(words->context, kind, value);
-    if (written.len > 0) json_w_string(writer, written);
-    return written.len > 0;
+    if (plain != 0 && words->told != NULL) return rows_write_told(words, plain, item, writer);
+    uint8_t tag = rows_item_negative(item) ? ROWS_TAG_SIGNED : ROWS_TAG_UNSIGNED;
+    json_w_number_text(writer, (core_str_t){digits, rows_number_text(tag, item->value, digits)});
+    return true;
 }
 
 bool rows_fact_write(const rows_words *words, const rows_field *column, const rows_item *item, json_writer_t *writer) {

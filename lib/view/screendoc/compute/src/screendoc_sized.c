@@ -80,7 +80,7 @@ static screendoc_bound sized_joined(const screendoc_compute *work, uint32_t call
 
 static size_t sized_decimals(const compute_job *job, uint32_t call, size_t otherwise) {
     const compute_node *given = compute_child(job, call, "decimals");
-    return given == NULL || given->text.len != 1 ? otherwise : (size_t)(given->text.ptr[0] - '0');
+    return given == NULL || given->text.len != 1 ? otherwise : compute_digit(given->text.ptr[0]);
 }
 
 static size_t sized_number(const compute_job *job, uint32_t call) {
@@ -88,12 +88,8 @@ static size_t sized_number(const compute_job *job, uint32_t call) {
     return digits == 0 ? 0 : digits + digits / SIZED_GROUP + SIZED_AROUND + sized_decimals(job, call, SIZED_DECIMALS);
 }
 
-static bool sized_letter(char letter) {
-    return (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z');
-}
-
 static size_t sized_run(char letter, size_t run) {
-    if (!sized_letter(letter)) return run;
+    if (!compute_letter(letter)) return run;
     if (run >= SIZED_SHORT) return run > SIZED_NAME ? run : SIZED_NAME;
     return SIZED_SHORT;
 }

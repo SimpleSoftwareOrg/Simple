@@ -4,11 +4,6 @@
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 #include "lib/view/screendoc/screendoc.h"
 
-extern const screendoc_press screendoc_moves[];
-extern const uint32_t screendoc_move_count;
-
-__attribute__((warn_unused_result)) screendoc_names screendoc_names_presses(const screendoc_rules *rules);
-
 void screendoc_about(screendoc_judge *judge, const json_value_t *root);
 void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source);
 void screendoc_argument_judge(screendoc_judge *judge, screendoc_where where, const screendoc_argument *argument, const json_value_t *given);
@@ -16,7 +11,7 @@ void screendoc_argument_judge(screendoc_judge *judge, screendoc_where where, con
 __attribute__((warn_unused_result)) const screendoc_kind *screendoc_kind_of(const json_value_t *part);
 void screendoc_buttons(screendoc_judge *judge);
 __attribute__((warn_unused_result)) const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name);
-__attribute__((warn_unused_result)) const screendoc_press *screendoc_move_named(core_str_t name);
+void screendoc_with(screendoc_judge *judge);
 void screendoc_parts(screendoc_judge *judge, const json_value_t *list);
 __attribute__((warn_unused_result)) bool screendoc_forms(screendoc *doc, core_arena_t *arena);
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under);

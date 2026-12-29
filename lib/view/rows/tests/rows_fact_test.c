@@ -35,14 +35,8 @@ static core_str_t fact_shown(void *context, uint8_t kind, core_str_t text) {
 
 static core_str_t fact_told(void *context, uint8_t kind, int64_t value) {
     (void)context;
-    (void)kind;
-    (void)value;
-    return core_str_from_cstr("told");
-}
-
-static core_str_t fact_plain(void *context, uint8_t kind, int64_t value) {
-    (void)context;
-    if (kind != ROWS_COLUMN_DAY || value != 5) return (core_str_t){NULL, 0};
+    if (kind < ROWS_PLAIN_DAY) return core_str_from_cstr("told");
+    if (kind != ROWS_PLAIN_DAY || value != 5) return (core_str_t){NULL, 0};
     return core_str_from_cstr("1970-01-06");
 }
 
@@ -59,7 +53,7 @@ static rows fact_begin(void) {
 
 static const char *fact_json_left_out(const rows *builder, uint32_t classes_left_out) {
     rows_words words = {.place = fact_masked, .capacity = sizeof fact_masked, .shown = fact_shown, .broken = core_str_from_cstr("(broken)"),
-                        .told = fact_told, .plain = fact_plain, .led = fact_led};
+                        .told = fact_told, .led = fact_led};
     rows_bound bound = {.columns = {FACT_ALL}, .rows = 1, .classes_left_out = classes_left_out};
     json_writer_t writer;
     rows_data data;
@@ -121,6 +115,27 @@ static bool fact_sound(rows_field column) {
     return rows_table_sound(&table);
 }
 
+static bool fact_goes_with(uint32_t place, const char *with) {
+    static rows_field columns[FACT_COLUMNS];
+    rows_table table = fact_table;
+    memcpy(columns, fact_columns, sizeof columns);
+    columns[place].with = with;
+    table.columns = columns;
+    return rows_table_sound(&table);
+}
+
+static void t_a_fact_names_facts_that_go_with_it(ctest_t *test) {
+    enum { OLD = 5, INNER = 6 };
+    static const char *const wrong[] = {"", "bar_cents", "old", "nothing", "source source", "source  night_day", "open_count", "Source"};
+    CHECK(test, fact_goes_with(0, "source"));
+    CHECK(test, fact_goes_with(0, "source night_day"));
+    CHECK(test, fact_goes_with(INNER, "source"));
+    CHECK(test, !fact_goes_with(OLD, "source"));
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !fact_goes_with(0, wrong[index]));
+    CHECK(test, rows_fact_beside(&fact_table, &fact_columns[INNER], core_str_from_cstr("source")) == &fact_columns[2]);
+    CHECK(test, rows_fact_beside(&fact_table, &fact_columns[0], core_str_from_cstr("open_count")) == NULL);
+}
+
 static void t_a_fact_says_what_it_is(ctest_t *test) {
     static const struct {
         uint32_t column;
@@ -171,5 +186,6 @@ CTEST_SUITE("rows_fact", {"a_fact_is_its_plain_value_and_an_old_column_its_words
            {"a_word_outside_the_list_or_a_day_that_is_none_is_refused",
             t_a_word_outside_the_list_or_a_day_that_is_none_is_refused},
            {"a_fact_says_what_it_is", t_a_fact_says_what_it_is},
+            {"a_fact_names_facts_that_go_with_it", t_a_fact_names_facts_that_go_with_it},
            {"a_table_of_facts_has_no_other_column", t_a_table_of_facts_has_no_other_column},
            {"a_state_is_one_word_of_its_list", t_a_state_is_one_word_of_its_list})

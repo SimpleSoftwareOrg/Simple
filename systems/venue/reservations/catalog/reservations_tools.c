@@ -16,7 +16,7 @@ const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
                     " night starts.\"},\"include_cancelled\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Also"
                     " list cancelled reservations.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"How"
                     " many reservations to skip, in the order shown; the last line of a result says which offset shows the"
-                    " next ones.\"}},\"additionalProperties\":false}",
+                    " next ones.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_reservation",
      .title = "Show a table reservation",
@@ -26,7 +26,7 @@ const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
                     " of changes requested here with who asked, when, and the outcome (the newest 32). Read-only. Holds the"
                     " guest's personal data: show it only to staff who need it.",
      .schema = "{\"type\":\"object\",\"properties\":{\"reservation_id\":{\"type\":\"string\",\"description\":\"The reservation"
-                    ", as a UUID.\"}},\"required\":[\"reservation_id\"],\"additionalProperties\":false}",
+                    ", as a UUID.\"}},\"required\":[\"reservation_id\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "update_reservation",
      .title = "Change a table reservation",
@@ -42,7 +42,7 @@ const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
                     " example booth-1.\"},\"party_size\":{\"type\":\"integer\",\"minimum\":2,\"maximum\":6,\"description\":\"The"
                     " new number of guests.\"},\"arrival\":{\"type\":\"string\",\"description\":\"The new arrival time, local"
                     ", HH:MM.\"},\"notes\":{\"type\":\"string\",\"description\":\"New staff notes, at most 1024 bytes; an"
-                    " empty string removes them.\"}},\"required\":[\"reservation_id\"],\"additionalProperties\":false}",
+                    " empty string removes them.\"}},\"required\":[\"reservation_id\"]}",
      .annotations = 0},
     {.name = "cancel_reservation",
      .title = "Cancel a table reservation",
@@ -52,7 +52,7 @@ const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
                     " with reinstate_reservation.",
      .schema = "{\"type\":\"object\",\"properties\":{\"reservation_id\":{\"type\":\"string\",\"description\":\"The reservation"
                     ", as a UUID.\"},\"reason\":{\"type\":\"string\",\"description\":\"Why it is cancelled, 1 to 128 bytes.\"}}"
-                    ",\"required\":[\"reservation_id\",\"reason\"],\"additionalProperties\":false}",
+                    ",\"required\":[\"reservation_id\",\"reason\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "reinstate_reservation",
      .title = "Reinstate a table reservation",
@@ -60,7 +60,7 @@ const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
                     " and arrival. Refused when that table is now taken by another active reservation of the event; a refusal"
                     " starts with \"Refused:\". The change waits until it is written to the website's reservation system.",
      .schema = "{\"type\":\"object\",\"properties\":{\"reservation_id\":{\"type\":\"string\",\"description\":\"The reservation"
-                    ", as a UUID.\"}},\"required\":[\"reservation_id\"],\"additionalProperties\":false}",
+                    ", as a UUID.\"}},\"required\":[\"reservation_id\"]}",
      .annotations = 0},
     {.name = "book_reservation",
      .title = "Book a table",
@@ -80,7 +80,7 @@ const declare_tool reservations_tool_rows[RESERVATIONS_TOOLS] = {
                     " 128 bytes.\"},\"phone\":{\"type\":\"string\",\"description\":\"At most 32 bytes.\"},\"email\":{\"type\":\"string\""
                     ",\"description\":\"At most 128 bytes.\"},\"notes\":{\"type\":\"string\",\"description\":\"Staff notes"
                     ", at most 1024 bytes.\"},\"language\":{\"type\":\"string\",\"default\":\"en\",\"description\":\"Two lowercase"
-                    " letters.\"}},\"required\":[\"table\",\"party_size\",\"arrival\",\"guest_name\"],\"additionalProperties\":false}",
+                    " letters.\"}},\"required\":[\"table\",\"party_size\",\"arrival\",\"guest_name\"]}",
      .annotations = 0},
 };
 

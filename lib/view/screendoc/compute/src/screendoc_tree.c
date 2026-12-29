@@ -27,6 +27,7 @@ compute_node *compute_add(const compute_job *job, compute_node node) {
     }
     compute_node *place = &work->nodes[work->count];
     *place = node;
+    place->place = work->count;
     work->count++;
     return place;
 }
@@ -77,9 +78,9 @@ static const compute_function *tree_function(const compute_job *job, const json_
     static const char *const keys[] = {"@call", "args", "catalogId"};
     core_str_t name = screendoc_text(screendoc_get(given, "@call"));
     const compute_function *function = compute_function_named(name);
-    if (!compute_only(job, given, screendoc_names_text(keys, 3))) return NULL;
+    if (!compute_only(job, given, screendoc_names_text(keys, sizeof keys / sizeof *keys))) return NULL;
     if (function == NULL) {
-        screendoc_reason reason = {.before = "there is no function ", .given = name, .after = ". Possible: ", .names = compute_names_functions()};
+        screendoc_reason reason = {.before = "there is no function ", .given = name, .after = ". Possible: ", .names = compute_names_functions(job)};
         compute_tell_named(job, reason);
         return NULL;
     }
@@ -89,7 +90,7 @@ static const compute_function *tree_function(const compute_job *job, const json_
 static bool tree_call(const compute_job *job, uint32_t place, const json_value_t *given) {
     const compute_function *function = tree_function(job, given);
     const json_value_t *args = screendoc_get(given, "args");
-    if (function == NULL || !compute_only(job, args, compute_names_takes(function))) return false;
+    if (function == NULL || !compute_only(job, args, compute_names_takes(job, function))) return false;
     job->work->nodes[place].kind = COMPUTE_NODE_CALL;
     job->work->nodes[place].function = function;
     if (function != compute_functions) return tree_members(job, place, args);

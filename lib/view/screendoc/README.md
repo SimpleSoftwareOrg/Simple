@@ -35,6 +35,9 @@ text of `formatString`. `compute/src/screendoc_functions.c` is the table: what e
 - **Lists.** `juiSum`, `juiCount`, `juiSmallest` and `juiLargest` take a list of the row or, from anywhere, of a source: `/costs/rows`. Between `${` and `}` a path from the
   top stands alone; a function over one is written as JSON, because the page renames such paths.
 - `/page/today` (a day) and `/page/now` (a day with a time) are there everywhere, also in rows.
+- **A sum with its state.** A fact may name others that go with it (`rows_field.with`). A screen that uses the fact, also inside a sum over a list, and not
+  those of the same source is refused: `uses "bar_cents" but not the fact that says whether it is whole`. So no screen can show a sum that is not complete
+  without having the fact that says so at hand; what it writes about it, the checker does not judge.
 - `juiShown` of a Column takes a yes or no. A setting that wants a day (the catalogue of JUI says "ISO 8601") takes a day of the data as it is.
 - One setting holds at most 128 values, paths and functions.
 
@@ -196,6 +199,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_address_test` | each kind of argument, values of the address, the five moves, unsound rows |
 | `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
 | `screendoc_compute_test` | functions, what does not belong together, calculations with an end |
+| `screendoc_with_test` | a fact without the facts that go with it, also through a sum and through another source |
 | `screendoc_sized_test` | the counted length of a function against the words the renderer draws; parts that are not shown |
 | `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |
 | `screendoc_address_fuzz` | raw bytes as arguments of a read and as the action of a button |

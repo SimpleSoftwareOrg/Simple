@@ -12,12 +12,22 @@ typedef struct expression_work {
     uint8_t reserved[4];
 } expression_work;
 
+bool compute_letter(char letter) {
+    uint32_t byte = (unsigned char)letter;
+    return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
+}
+
+uint32_t compute_digit(char letter) {
+    uint32_t byte = (unsigned char)letter;
+    return byte >= '0' && byte <= '9' ? byte - '0' : (uint32_t)COMPUTE_NO_DIGIT;
+}
+
 static bool expression_letter(char letter) {
-    return (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') || letter == '_';
+    return compute_letter(letter) || letter == '_';
 }
 
 static bool expression_digit(char letter) {
-    return letter >= '0' && letter <= '9';
+    return compute_digit(letter) != COMPUTE_NO_DIGIT;
 }
 
 static char expression_next(const expression_work *work) {
@@ -85,7 +95,7 @@ static bool expression_call(expression_work *work, core_str_t word) {
     const compute_function *function = compute_function_named(word);
     if (function == NULL || function == compute_functions) {
         compute_tell_named(work->job, (screendoc_reason){.before = "between ${ and } there is no function ", .given = word, .after = ". Possible: ",
-                                                         .names = compute_names_functions()});
+                                                         .names = compute_names_functions(work->job)});
         return false;
     }
     uint32_t place = work->job->work->count;
