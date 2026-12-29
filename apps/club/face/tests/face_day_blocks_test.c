@@ -368,7 +368,7 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
             CHECK_EQ_I64(test, asked->most, taken->kind == FACE_ARGUMENT_PICK ? taken->byte_limit : taken->most);
         }
     }
-    CHECK_EQ_U64(test, compared, 18);
+    CHECK_EQ_U64(test, compared, 19);
 }
 
 typedef struct fday_row_ids {
