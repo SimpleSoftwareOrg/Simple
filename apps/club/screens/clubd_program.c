@@ -37,7 +37,6 @@ static const screenfile_join program_joins[] = {
     {.read = "club.month", .table = &month_table, .fill = face_join_month},
     {.read = "club.shifts", .table = &mine_table, .fill = face_join_my_shifts},
     {.read = "club.next_shift", .table = &mine_next_table, .fill = face_join_next_shift},
-    {.read = "club.reading", .table = &reading_table, .fill = face_join_reading},
     {.read = "club.waits", .table = &waits_table, .fill = face_join_waits},
     {.read = "club.approval", .table = &face_approval_table, .fill = face_approval_fill},
 };

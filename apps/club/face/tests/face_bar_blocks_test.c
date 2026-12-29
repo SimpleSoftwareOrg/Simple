@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/face/face_collect_bar.h"
