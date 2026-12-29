@@ -135,6 +135,7 @@ static const say_function say_functions[] = {
     {.name = "formatDate", .takes = {"value", "format"}, .rule = say_day},
     {.name = "formatNumber", .takes = {"value"}, .rule = say_number},
     {.name = "formatMinorUnits", .takes = {"value"}, .rule = say_amount},
+    {.name = "juiMoney", .takes = {"value"}, .rule = say_amount},
     {.name = "juiKnown", .takes = {"value"}, .rule = say_known},
     {.name = "required", .takes = {"value"}, .rule = say_required},
     {.name = "not", .takes = {"value"}, .rule = say_not},

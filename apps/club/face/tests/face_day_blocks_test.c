@@ -268,7 +268,7 @@ static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *t
     CHECK_EQ_STR(test, test_shown("post", 0),
                  "event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at what service service_in_name "
                  "says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day call_channel starts_at "
-                 "starts_other_year ends_at ends_other_year event_at button text name price_cents for_two name channel state since_at "
+                 "starts_other_year ends_at ends_other_year event_at button text name place_number price_cents for_two name channel state since_at "
                  "other_year says unsaid what text unsaid text more_count what ");
     CHECK_EQ_STR(test, test_shown("post_approval", 0),
                  "yes person person_gone yes_at other_year why ");
