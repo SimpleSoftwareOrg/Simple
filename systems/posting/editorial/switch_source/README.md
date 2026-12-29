@@ -14,6 +14,7 @@ or a lost answer stands in the list whatever the judge says.
 - `SWITCH_LIST_WAITS_NOTHING`, `_ENABLED`, `_PLACE`, `_QUIET_DAY`, `_TOO_LONG`, `_WORD`, `_KEY`, `_TIME`.
 - `_TIME`: an approved post that nobody planned yet. It has nothing else to wait for and goes out when
   its week or a person gives it one.
+- `has_no_time` stands beside every other wait of such a post, and `switch_list` says both.
 - A thing waits for its turn; `place_sum` hashes the far-side place (new post or text now, deletion as sent), 0 when none.
 
 Bounds of each search: a read touches at most one post slot or one publication slot directly; a post row scans at

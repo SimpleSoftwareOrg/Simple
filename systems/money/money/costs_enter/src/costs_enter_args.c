@@ -46,6 +46,7 @@ static bool read_when(costs_enter_call *call) {
     if (!read_night(call, monthly ? "month" : "date", &call->night)) return false;
     call->said.day = call->night;
     call->moved = given(call, "moved_from");
+    if (!call->moved && given(call, "moved_event")) return fail(call, "moved_event: only with moved_from.");
     return !call->moved || read_night(call, "moved_from", &call->moved_from);
 }
 
@@ -59,6 +60,7 @@ static bool read_part(costs_enter_call *call) {
 
 static bool read_texts(costs_enter_call *call) {
     if (given(call, "event")) (void)costs_ask_string(&call->work, "event", &call->event_given, NULL);
+    if (given(call, "moved_event")) (void)costs_ask_string(&call->work, "moved_event", &call->moved_event, NULL);
     if (given(call, "reason")) (void)costs_ask_words(&call->work, "reason", MONEY_COSTS_REASON_MAX, &call->reason);
     return !failing(call);
 }
