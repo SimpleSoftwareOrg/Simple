@@ -86,7 +86,9 @@ const pageaddress_row *clubd_plan_row(const char *page) {
 void clubd_plan_off_set(uint64_t off_bits) {
     uint32_t count = 0;
     for (uint32_t index = 0; index < PLAN_OFF_PAGES; index++) {
-        if ((off_bits >> plan_off_pages[index].bit & 1) != 0) plan_closed[count++] = plan_off_pages[index].page;
+        if ((off_bits >> plan_off_pages[index].bit & 1) == 0) continue;
+        plan_closed[count] = plan_off_pages[index].page;
+        count++;
     }
     clubd_pages_live_close(plan_closed, count);
     plan_off_costs = (off_bits >> (CLUBD_PLAN_OFF_NAMES - 1) & 1) != 0;
@@ -233,15 +235,21 @@ static core_str_t plan_owners(const clubd_plan_facts *facts) {
     return core_buf_overflow(&names) ? (core_str_t){0} : core_buf_str(&names);
 }
 
-static uint32_t plan_menu_rank(const clubd_pages *pages, uint32_t index) {
-    return pages->about[index].menu_place * (uint32_t)PAGEADDRESS_ROWS_MAX + index;
+static uint32_t plan_menu_place(const may_asking *asking, const clubd_pages *pages, uint32_t index) {
+    const clubd_page_about *about = &pages->about[index];
+    const pageaddress_row *with = about->menu_with_place == 0 ? NULL : clubd_pages_row(pages, about->menu_with);
+    return with != NULL && clubd_plan_leads(asking, with) ? about->menu_with_place : about->menu_place;
 }
 
-static uint32_t plan_menu_next(const clubd_pages *pages, uint32_t after) {
+static uint32_t plan_menu_rank(const may_asking *asking, const clubd_pages *pages, uint32_t index) {
+    return plan_menu_place(asking, pages, index) * (uint32_t)PAGEADDRESS_ROWS_MAX + index;
+}
+
+static uint32_t plan_menu_next(const may_asking *asking, const clubd_pages *pages, uint32_t after) {
     uint32_t best = pages->count;
     for (uint32_t index = 0; index < pages->count; index++) {
-        if (pages->about[index].menu_place == 0 || plan_menu_rank(pages, index) <= after) continue;
-        if (best == pages->count || plan_menu_rank(pages, index) < plan_menu_rank(pages, best)) best = index;
+        if (pages->about[index].menu_place == 0 || plan_menu_rank(asking, pages, index) <= after) continue;
+        if (best == pages->count || plan_menu_rank(asking, pages, index) < plan_menu_rank(asking, pages, best)) best = index;
     }
     return best;
 }
@@ -249,7 +257,7 @@ static uint32_t plan_menu_next(const clubd_pages *pages, uint32_t after) {
 static void plan_menu(const may_asking *asking, blockpage_page *page) {
     const clubd_pages *pages = plan_table();
     page->entries = plan_now.entries;
-    uint32_t index = plan_menu_next(pages, 0);
+    uint32_t index = plan_menu_next(asking, pages, 0);
     while (index < pages->count && page->entry_count < BLOCKPAGE_ENTRIES) {
         const pageaddress_row *row = &pages->rows[index];
         const clubd_page_about *about = &pages->about[index];
@@ -260,7 +268,7 @@ static void plan_menu(const may_asking *asking, blockpage_page *page) {
                                                                     .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says)};
             page->entry_count++;
         }
-        index = plan_menu_next(pages, plan_menu_rank(pages, index));
+        index = plan_menu_next(asking, pages, plan_menu_rank(asking, pages, index));
     }
 }
 
@@ -348,6 +356,10 @@ static bool plan_blocks(const clubd_plan_facts *facts, const screenfile_page *pa
     return true;
 }
 
+static bool plan_day(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {
+    return plan_night(address, ask, day) && clubd_page_month(address, *day, plan_now.month);
+}
+
 pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const may_person *person = clubd_plan_asker(ask->asking);
     const screenfile_desk desk = {.program = clubd_program(), .room = plan->room, .scratch = plan->scratch};
@@ -357,8 +369,7 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     if (address == NULL || clubd_plan_page_off(address->row->name) || !plan_opens(ask->asking, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     const clubd_choice choice = plan_choice_of(address->row->name, &facts->tried);
     const screenfile_page *page = clubd_plan_document(&desk, &choice, core_str_from_cstr(address->row->name));
-    if (page == NULL || !clubd_plan_sees(ask->asking, &page->need) || !plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
-    if (!clubd_page_month(address, day, plan_now.month)) return PAGEBLOCKS_NO_PAGE;
+    if (page == NULL || !clubd_plan_sees(ask->asking, &page->need) || !plan_day(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(page, ask, day);
     plan->page.small_title = address->row->parent == NULL && !clubd_page_is_month(address->row);
