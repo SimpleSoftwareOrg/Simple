@@ -193,7 +193,7 @@ static void t_the_page_is_smaller_than_before(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
     now_bytes = strlen(page_kit_reply);
-    CHECK_EQ_U64(test, now_bytes < before_bytes ? 0 : now_bytes, 0);
+    CHECK(test, now_bytes > 0u && now_bytes < before_bytes);
 }
 
 static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {
