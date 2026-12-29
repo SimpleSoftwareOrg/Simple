@@ -1,8 +1,14 @@
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/money/money/view_money/tests/view_money_bench.h"
 #include "systems/money/money/view_money/tests/view_money_sheet_kit.h"
+
+enum { SAME_NIGHTS = 60, EURO_BYTES = 32 };
 
 static const sheet_kit_money evening = {.bar = 290500, .door = 140550, .cash = 142250, .card = 310000, .tip = 21200};
 
@@ -186,7 +192,74 @@ static void t_the_receipts_taken_up_to_the_noon_make_a_night_final(ctest_t *test
     CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"final\":true,"));
 }
 
-CTEST_SUITE("view_money_sheet",
+static int64_t fact(const char *json, const char *name) {
+    const char *found = strstr(json, name);
+    return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
+}
+
+static uint32_t drawn(uint32_t *seed, uint32_t most) {
+    *seed = *seed * 1664525U + 1013904223U;
+    return (*seed >> 8) % (most + 1U);
+}
+
+static vmb_figures a_night_of(uint32_t *seed) {
+    const uint32_t most = drawn(seed, 3) == 0 ? 90 : 900000;
+    return (vmb_figures){.bar = drawn(seed, most), .door = drawn(seed, most), .other_register = drawn(seed, 1) * drawn(seed, most),
+                         .cash = drawn(seed, most), .card = drawn(seed, most), .other_payment = drawn(seed, 1) * drawn(seed, most),
+                         .tips = drawn(seed, most), .receipts = 1 + drawn(seed, 90), .open = drawn(seed, 2), .refused = drawn(seed, 2),
+                         .open_cents = drawn(seed, most)};
+}
+
+static void put_euros(char place[EURO_BYTES], int64_t cents) {
+    (void)snprintf(place, EURO_BYTES, "%lld.%02lld", (long long)(cents / 100), (long long)(cents % 100));
+}
+
+static void the_text_tells(ctest_t *test, const char *before, int64_t cents, const char *after) {
+    char euros[EURO_BYTES];
+    char wanted[160];
+    put_euros(euros, cents);
+    (void)snprintf(wanted, sizeof wanted, "%s%s%s", before, euros, after);
+    CHECK_EQ_STR(test, vmb_has(wanted) ? "" : wanted, "");
+}
+
+static void the_text_tells_the_facts(ctest_t *test, const char *json, bool final) {
+    const int64_t bar = fact(json, "\"bar_cents\":");
+    const int64_t door = fact(json, "\"door_cents\":");
+    const int64_t other = fact(json, "\"other_cents\":");
+    const int64_t cash = fact(json, "\"cash_cents\":");
+    const int64_t card = fact(json, "\"card_cents\":");
+    const int64_t otherwise = fact(json, "\"other_paid_cents\":");
+    CHECK(test, sheet_kit_says(json, final ? "\"final\":true" : "\"final\":false"));
+    the_text_tells(test, final ? "Income " : "Income so far ", bar + door + other, " EUR (gross, VAT included; tips not included): bar ");
+    the_text_tells(test, "tips not included): bar ", bar, ", door ");
+    the_text_tells(test, ", door ", door, ", other ");
+    the_text_tells(test, ", other ", other, ".\n");
+    the_text_tells(test, "Paid ", cash + card + otherwise, " EUR: cash ");
+    the_text_tells(test, "EUR: cash ", cash, ", card ");
+    the_text_tells(test, ", card ", card, ", other ");
+    the_text_tells(test, ", other ", otherwise, "; this includes tips ");
+    the_text_tells(test, "\nTips ", fact(json, "\"till_tip_cents\":"), " EUR: tips recorded at the bar's POS");
+    if (fact(json, "\"open_count\":") > 0) the_text_tells(test, ", paid ", fact(json, "\"open_paid_cents\":"), " EUR.\n");
+}
+
+static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
+    uint32_t seed = 29;
+    const money_answered_money asked = vmb_get_night("2027-01-16");
+    for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
+        const vmb_figures figures = a_night_of(&seed);
+        const bool final = night % 2 == 0;
+        bool is_error = true;
+        CHECK(test, vmb_reset() && vmb_receipts(SHEET_KIT_NIGHT, &figures));
+        vmb_set_now(vmb_night_end("2027-01-16") + VMB_HOUR_S);
+        vmb_taken(final ? vmb_night_end("2027-01-16") : vmb_night_start("2027-01-16") + VMB_HOUR_S);
+        CHECK(test, vmb_run(&asked, &is_error)[0] != '\0' && !is_error);
+        view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
+        read.sales = vmb_sales();
+        the_text_tells_the_facts(test, sheet_kit_written(&read), final);
+    }
+}
+
+CTEST_SUITE("view_money_sheet", {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
             {"a_final_night_gives_what_came_in_and_how_it_was_paid", t_a_final_night_gives_what_came_in_and_how_it_was_paid},
             {"the_ways_stand_only_when_asked_for", t_the_ways_stand_only_when_asked_for},
             {"the_way_to_what_was_sold_needs_receipts", t_the_way_to_what_was_sold_needs_receipts},

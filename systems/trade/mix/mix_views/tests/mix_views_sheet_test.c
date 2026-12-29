@@ -1,3 +1,5 @@
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -5,7 +7,7 @@
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
 #include "systems/trade/mix/mix_views/tests/mix_views_fixture.h"
 
-enum { PLACE_BYTES = ROWS_TAIL_MAX, JSON_BYTES = 32768, WORD_BYTES = 256, MANY = 41, FIRST_GROUP = 100, FIRST_POS = 900 };
+enum { PLACE_BYTES = ROWS_TAIL_MAX, JSON_BYTES = 32768, WORD_BYTES = 256, MANY = 41, FIRST_GROUP = 100, FIRST_POS = 900, SAME_NIGHTS = 40, SAME_RECEIPTS = 6 };
 
 static unsigned char place[PLACE_BYTES];
 static char json[JSON_BYTES];
@@ -205,7 +207,70 @@ static void t_a_figure_past_what_a_screen_reckons_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, bar(stock_night(), INT64_MAX, 40), "not written");
 }
 
-CTEST_SUITE("mix_views_sheet",
+static int64_t fact(const char *json, const char *name) {
+    const char *found = strstr(json, name);
+    return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
+}
+
+static uint32_t drawn(uint32_t *seed, uint32_t most) {
+    *seed = *seed * 1664525U + 1013904223U;
+    return (*seed >> 8) % (most + 1U);
+}
+
+static bool tells(const char *text, const char *before, int64_t cents, const char *after) {
+    char wanted[160];
+    (void)snprintf(wanted, sizeof wanted, "%s%lld.%02lld%s", before, (long long)(cents / 100), (long long)(cents % 100), after);
+    return strstr(text, wanted) != NULL;
+}
+
+static bool tells_sold(const char *text, const char *name, int64_t sold_milli, int64_t cents) {
+    char before[96];
+    (void)snprintf(before, sizeof before, "%s %lld for ", name, (long long)(sold_milli / 1000));
+    return sold_milli % 1000 == 0 && tells(text, before, cents, " EUR");
+}
+
+static mix_sales_book *a_bar_night_of(uint32_t *seed) {
+    mix_sales_book *book = stock_menu();
+    for (uint32_t receipt = 0; receipt < SAME_RECEIPTS; receipt++) {
+        const int32_t lagers = 1 + (int32_t)drawn(seed, 4);
+        const int32_t rums = 1 + (int32_t)drawn(seed, 3);
+        const mix_kit_line lines[] = {{"1001", lagers * 1000, lagers * (int32_t)(400 + drawn(seed, 99)), 0},
+                                      {"1002", rums * 1000, rums * (int32_t)(700 + drawn(seed, 99)), 0}};
+        views_sell(&(views_receipt){.receipt = 200 + receipt, .night = NIGHT, .minutes_after_noon = 600, .reg = MIX_REG_BAR,
+                                    .status = MIX_STATUS_NORMAL, .count = 1 + (uint8_t)drawn(seed, 1), .lines = lines});
+        if (drawn(seed, 2) == 0) row_of(book, 200 + receipt)->total_cents -= 150;
+    }
+    return book;
+}
+
+static void t_the_facts_and_the_tools_tell_the_same_amounts(ctest_t *test) {
+    static const char *const names[] = {"Lager", "Rum"};
+    static const char *const groups[] = {"Beer", "Spirits"};
+    uint32_t seed = 29;
+    for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
+        static char products[JSON_BYTES];
+        mix_sales_book *book = a_bar_night_of(&seed);
+        const char *facts = bar(book, 0, 40);
+        (void)snprintf(products, sizeof products, "%s", views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}").text);
+        const char *categories = views_ask(book, MIX_TOOL_CATEGORIES, "{\"date\":\"2026-01-09\"}").text;
+        const int64_t discount = fact(facts, "\"discount_cents\":");
+        CHECK(test, tells(products, ", bar income ", fact(facts, "\"receipts_cents\":"), " EUR\n"));
+        CHECK(test, discount == 0 ? strstr(products, "Discounts") == NULL : tells(products, "Discounts: ", discount, " EUR on "));
+        for (size_t index = 0; index < 2; index++) {
+            char wanted[64];
+            (void)snprintf(wanted, sizeof wanted, "{\"name\":\"%s\",\"sold_milli\":", names[index]);
+            const char *row = strstr(facts, wanted);
+            CHECK_EQ_U64(test, row == NULL, strstr(products, names[index]) == NULL);
+            if (row == NULL) continue;
+            (void)snprintf(wanted, sizeof wanted, "%s:", names[index]);
+            CHECK(test, tells_sold(products, wanted, fact(row, "\"sold_milli\":"), fact(row, "\"cents\":")));
+            (void)snprintf(wanted, sizeof wanted, "{\"name\":\"%s\",\"cents\":", groups[index]);
+            CHECK(test, tells_sold(categories, groups[index], fact(row, "\"sold_milli\":"), fact(facts, wanted)));
+        }
+    }
+}
+
+CTEST_SUITE("mix_views_sheet", {"the_facts_and_the_tools_tell_the_same_amounts", t_the_facts_and_the_tools_tell_the_same_amounts},
             {"the_table_holds_facts_and_all_but_the_night_is_money", t_the_table_holds_facts_and_all_but_the_night_is_money},
             {"the_bar_of_a_night_counts_only_normal_bar_receipts", t_the_bar_of_a_night_counts_only_normal_bar_receipts},
             {"what_money_has_and_what_the_receipts_have_stand_apart", t_what_money_has_and_what_the_receipts_have_stand_apart},

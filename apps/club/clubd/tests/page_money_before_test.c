@@ -55,32 +55,32 @@ static bool night_stage(const char *off) {
     return page_kit_club();
 }
 
-static bool money_card(const char *seen) {
-    return page_kit_says(seen) && !page_kit_says("The night has not begun.") && !page_kit_says("Nothing now");
+static bool money_card(const char *seen, bool there) {
+    return page_kit_says(seen) && page_kit_says("\"begun\":") == there && !page_kit_says("Nothing now");
 }
 
 static void t_a_night_not_begun_has_no_money_card_and_its_money_page_says_so(ctest_t *test) {
     char money[NIGHT_PATH_BYTES + 8];
     CHECK(test, night_stage(""));
     CHECK_EQ_U64(test, night_ask(night_page_address(night_today + 27), "page01"), 200);
-    CHECK(test, money_card("\"_seen\":[]"));
+    CHECK(test, money_card("\"_seen\":[]", false));
     (void)snprintf(money, sizeof money, "%s/money", night_page_address(night_today + 27));
     CHECK_EQ_U64(test, night_ask(money, "page01"), 200);
-    CHECK(test, page_kit_says("The night has not begun."));
+    CHECK(test, page_kit_says("\"source\":null,\"final\":false,\"begun\":false,\"over\":false,"));
 }
 
 static bool costs_so_far(int32_t day, const char *token) {
-    return night_ask(night_page_address(day), token) == 200 && page_kit_says("Costs so far");
+    return night_ask(night_page_address(day), token) == 200 && page_kit_says("\"to_costs\":\"/night/");
 }
 
 static void t_known_costs_of_a_coming_night_are_one_row(ctest_t *test) {
     CHECK(test, night_stage("") && !costs_so_far(night_today + 1, "page01"));
     CHECK(test, costs_enter());
     CHECK(test, costs_so_far(night_today + 1, "page01"));
-    CHECK(test, money_card("\"_seen\":[{}]"));
-    CHECK(test, !page_kit_says("\"amount\":\"") && !page_kit_says("Cloakroom"));
+    CHECK(test, money_card("\"_seen\":[{}]", true));
+    CHECK(test, page_kit_says("\"bar_cents\":null") && !page_kit_says("Cloakroom"));
     CHECK(test, !costs_so_far(night_today + 27, "page01"));
-    CHECK(test, money_card("\"_seen\":[]"));
+    CHECK(test, money_card("\"_seen\":[]", false));
 }
 
 static void t_known_costs_of_a_coming_night_are_for_owners(ctest_t *test) {

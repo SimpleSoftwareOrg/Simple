@@ -175,7 +175,7 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 
 static const all_page all_earned = {"/night/2027-01-13",
      "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
-     "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
+     "b41.money.rows.source b41.money.rows.final"};
 
 static bool all_says_no_pay(void) {
     static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
@@ -202,7 +202,7 @@ static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *
     all_earn(test);
     all_admit();
     all_see(test, &all_earned);
-    CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
+    CHECK(test, page_kit_says("\"bar_cents\":70000,\"door_cents\":28000,\"other_cents\":0,\"cash_cents\":null"));
     all_look_for_pay(test, all_earned.address);
     all_look_for_pay(test, "/night/2027-01-15");
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_look_for_pay(test, all_day[index].address);
@@ -289,8 +289,9 @@ static const char *all_columns_of(const rows_table *table) {
 
 static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
     CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
-                 "id:money day_words:money amount:money text:money name:money amount:money text:money "
-                 "name:money amount:money text:money id:money open:money words:money");
+                 "id:money night_day:money source:money final:money begun:money over:money end_day:money bar_cents:money door_cents:money "
+                 "other_cents:money cash_cents:money card_cents:money other_paid_cents:money till_tip_cents:money terminal_tip_cents:money "
+                 "terminal_final:money open_count:money open_paid_cents:money refused_count:money costs_here:money to_costs:money to_sold:money");
 }
 
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
@@ -323,7 +324,8 @@ static const all_page all_drawn[] = {
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id time_words title time_words text "
      "heading text heading text heading name price_words text id; "
-     "night_money: amount text name amount text name amount text open words; "},
+     "night_money: source final begun over end_day bar_cents door_cents other_cents cash_cents card_cents other_paid_cents "
+     "till_tip_cents terminal_tip_cents terminal_final open_count open_paid_cents refused_count costs_here to_costs to_sold; "},
     {"/shifts",
      "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
      "overlap_start_at overlap_end_at leads to_night; "},

@@ -1,3 +1,5 @@
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -5,7 +7,7 @@
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_attend/tests/mix_attend_bench.h"
 
-enum { PLACE_BYTES = ROWS_TAIL_MAX, JSON_BYTES = 32768, WORD_BYTES = 256, PRICES = 41, MANY_PRICES = 300 };
+enum { PLACE_BYTES = ROWS_TAIL_MAX, JSON_BYTES = 32768, WORD_BYTES = 256, PRICES = 41, MANY_PRICES = 300, SAME_NIGHTS = 40, SAME_RECEIPTS = 5 };
 
 static const char entry_word[] = "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4";
 static unsigned char place[PLACE_BYTES];
@@ -324,7 +326,72 @@ static void t_bad_asks_are_refused(ctest_t *test) {
     CHECK_EQ_STR(test, door(book, INT64_MIN), "not written");
 }
 
-CTEST_SUITE("mix_attend_door",
+static int64_t fact(const char *json, const char *name) {
+    const char *found = strstr(json, name);
+    return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
+}
+
+static uint32_t drawn(uint32_t *seed, uint32_t most) {
+    *seed = *seed * 1664525U + 1013904223U;
+    return (*seed >> 8) % (most + 1U);
+}
+
+static bool tells(const char *text, const char *before, int64_t cents, const char *after) {
+    char wanted[160];
+    (void)snprintf(wanted, sizeof wanted, "%s%lld.%02lld%s", before, (long long)(cents / 100), (long long)(cents % 100), after);
+    return strstr(text, wanted) != NULL;
+}
+
+static bool tells_sold(const char *text, const char *name, int64_t sold_milli, int64_t cents) {
+    char before[96];
+    (void)snprintf(before, sizeof before, "%s: %lld for ", name, (long long)(sold_milli / 1000));
+    return sold_milli % 1000 == 0 && tells(text, before, cents, " EUR");
+}
+
+static mix_sales_book *a_door_night_of(uint32_t *seed, int64_t *bar_cents) {
+    mix_sales_book *book = attend_menu(entry_word);
+    memset(&entries, 0, sizeof entries);
+    memset(&schemes, 0, sizeof schemes);
+    *bar_cents = 0;
+    for (uint32_t receipt = 0; receipt < SAME_RECEIPTS; receipt++) {
+        const int32_t early = 1 + (int32_t)drawn(seed, 4);
+        const int32_t late = (int32_t)drawn(seed, 3);
+        const mix_kit_line lines[] = {{"2001", early * 1000, early * 800, 0}, {"2002", late * 1000, late * 1250, 0},
+                                      {"2003", 1000, 0, 0}};
+        const mix_kit_line drink = {"1001", 1000, (int32_t)(300 + drawn(seed, 200)), 0};
+        sell((attend_receipt){.receipt = 1 + receipt, .lines = lines, .count = late > 0 ? 2 + (uint8_t)drawn(seed, 1) : 1});
+        sell((attend_receipt){.receipt = 101 + receipt, .reg = MIX_REG_BAR, .lines = &drink, .count = 1});
+        *bar_cents += drink.line_cents;
+    }
+    return book;
+}
+
+static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
+    static const char *const names[] = {"Entry early", "Entry late"};
+    uint32_t seed = 29;
+    for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
+        int64_t bar_cents = 0;
+        char wanted[96];
+        const mix_sales_book *book = a_door_night_of(&seed, &bar_cents);
+        const char *facts = door(book, 0);
+        CHECK(test, attend_reset(book));
+        const char *text = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text;
+        (void)snprintf(wanted, sizeof wanted, "2026-01-09: %lld visitors (", (long long)(fact(facts, "\"visitors_milli\":") / 1000));
+        CHECK(test, strstr(text, wanted) != NULL);
+        CHECK(test, tells(text, "Sales: income ", fact(facts, "\"receipts_cents\":") + bar_cents, " EUR, bar "));
+        for (size_t index = 0; index < 2; index++) {
+            (void)snprintf(wanted, sizeof wanted, "{\"name\":\"%s\",\"unit_cents\":", names[index]);
+            const char *row = strstr(facts, wanted);
+            CHECK_EQ_U64(test, row == NULL, strstr(text, names[index]) == NULL);
+            if (row == NULL) continue;
+            const int64_t unit = fact(row, "\"unit_cents\":");
+            (void)snprintf(wanted, sizeof wanted, "%s at %lld.%02lld EUR", names[index], (long long)(unit / 100), (long long)(unit % 100));
+            CHECK(test, tells_sold(text, wanted, fact(row, "\"sold_milli\":"), fact(row, "\"cents\":")));
+        }
+    }
+}
+
+CTEST_SUITE("mix_attend_door", {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
             {"the_table_holds_facts_and_all_but_the_night_is_money", t_the_table_holds_facts_and_all_but_the_night_is_money},
             {"the_door_of_a_night", t_the_door_of_a_night},
             {"an_open_scheme_gives_a_range_and_no_note", t_an_open_scheme_gives_a_range_and_no_note},
