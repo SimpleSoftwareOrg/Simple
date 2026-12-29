@@ -195,7 +195,8 @@ static void t_a_line_up_not_known_has_no_card_and_no_word(ctest_t *test) {
     CHECK(test, past_clear_night("2027-01-16"));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "No Line Up", 9, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"line_up\":null,\"line_up_more_count\":null,\"about\":null") && !page_kit_says("Line-up missing") && !page_kit_says("Not in the calendar yet"));
+    CHECK(test, page_kit_says("\"line_up\":null,\"line_up_more_count\":null,\"about\":null"));
+    CHECK(test, !page_kit_says("Line-up missing") && !page_kit_says("Not in the calendar yet"));
 }
 
 static void t_an_event_with_nothing_but_times_has_no_card(ctest_t *test) {
