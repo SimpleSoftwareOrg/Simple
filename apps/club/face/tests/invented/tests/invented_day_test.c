@@ -85,26 +85,22 @@ static const char INVENTED_DAY_GOLDEN_NIGHT_LATER[] =
     "\"to\":\"event:e1000000-0000-0000-0000-000000000005\",\"tickets\":[],\"notes\":[]}]}]";
 
 static const char INVENTED_DAY_GOLDEN_UPCOMING[] =
-    "[{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\","
-    "\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\",\"end_words\":\"22:00\",\"day_short\":\"Tonight\",\"title_short\":\"Tonight Example\","
-    "\"id\":\"e1000000-0000-0000-0000-000000000002\","
-    "\"night\":20833,\"end\":240,\"kind\":\"Party\",\"series\":\"Series Example\",\"state\":\"open\","
-    "\"state_words\":\"\",\"to\":\"night:2027-01-15\",\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]},"
-    "{\"event\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\","
-    "\"day_words\":\"Tomorrow, 20:00\",\"start\":\"20:00\",\"end_words\":\"Sold out\",\"day_short\":\"Sat 16\",\"title_short\":\"Next Sold Out Example\","
-    "\"id\":\"e1000000-0000-0000-0000-000000000003\","
-    "\"night\":20834,\"end\":1410,\"kind\":\"Social\",\"series\":\"\",\"state\":\"sold_out\","
-    "\"state_words\":\"Sold out\",\"to\":\"night:2027-01-16\",\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]},"
-    "{\"event\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\","
-    "\"day_words\":\"Tomorrow, 23:00\",\"start\":\"23:00\",\"end_words\":\"23:00\",\"day_short\":\"Sat 16\",\"title_short\":\"Next Plain Example\","
-    "\"id\":\"e1000000-0000-0000-0000-000000000004\","
-    "\"night\":20834,\"end\":300,\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\","
-    "\"state_words\":\"\",\"to\":\"night:2027-01-16\",\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]},"
-    "{\"event\":\"e1000000-0000-0000-0000-000000000005\",\"title\":\"Later Example\","
-    "\"day_words\":\"Wed 20 Jan, 01:00\",\"start\":\"01:00\",\"end_words\":\"01:00\",\"day_short\":\"Wed 20\",\"title_short\":\"Later Example\","
-    "\"id\":\"e1000000-0000-0000-0000-000000000005\","
-    "\"night\":20838,\"end\":360,\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\","
-    "\"state_words\":\"\",\"to\":\"night:2027-01-20\",\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]}]";
+    "[{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\",\"title_short\":\"Tonight Example\","
+    "\"night_day\":20833,\"other_year\":false,\"start_at\":1800043200,\"end_at\":1800064800,\"near\":\"tonight\",\"running\":false,\"from_before\":false,"
+    "\"week\":\"this\",\"week_first\":true,\"kind\":\"party\",\"series\":\"Series Example\",\"state\":\"open\",\"to_night\":\"night:2027-01-15\","
+    "\"event\":\"e1000000-0000-0000-0000-000000000002\",\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\",\"night\":20833,\"end\":240},"
+    "{\"id\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\",\"title_short\":\"Next Sold Out Example\","
+    "\"night_day\":20834,\"other_year\":false,\"start_at\":1800122400,\"end_at\":1800135000,\"near\":\"tomorrow\",\"running\":false,\"from_before\":false,"
+    "\"week\":\"this\",\"week_first\":false,\"kind\":\"social\",\"state\":\"sold_out\",\"to_night\":\"night:2027-01-16\","
+    "\"event\":\"e1000000-0000-0000-0000-000000000003\",\"day_words\":\"Tomorrow, 20:00\",\"start\":\"20:00\",\"night\":20834,\"end\":1410,\"series\":null},"
+    "{\"id\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\",\"title_short\":\"Next Plain Example\","
+    "\"night_day\":20834,\"other_year\":false,\"start_at\":1800133200,\"end_at\":1800154800,\"near\":\"tomorrow\",\"running\":false,\"from_before\":false,"
+    "\"week\":\"this\",\"week_first\":false,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2027-01-16\","
+    "\"event\":\"e1000000-0000-0000-0000-000000000004\",\"day_words\":\"Tomorrow, 23:00\",\"start\":\"23:00\",\"night\":20834,\"end\":300,\"series\":null},"
+    "{\"id\":\"e1000000-0000-0000-0000-000000000005\",\"title\":\"Later Example\",\"title_short\":\"Later Example\","
+    "\"night_day\":20838,\"other_year\":false,\"start_at\":1800486000,\"end_at\":1800504000,\"near\":\"other\",\"running\":false,\"from_before\":false,"
+    "\"week\":\"next\",\"week_first\":true,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2027-01-20\","
+    "\"event\":\"e1000000-0000-0000-0000-000000000005\",\"day_words\":\"Wed 20 Jan, 01:00\",\"start\":\"01:00\",\"night\":20838,\"end\":360,\"series\":null}]";
 
 static const char INVENTED_DAY_GOLDEN_MINE_TWO_BASE[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\","
