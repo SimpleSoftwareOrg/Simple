@@ -1,7 +1,7 @@
 load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
-    name = "screens_ask",
+    name = "book.ask",
     srcs = glob(["src/*.c"]),
     headers = ["screens_ask.h"] + glob(["src/*.h"]),
     deps = [

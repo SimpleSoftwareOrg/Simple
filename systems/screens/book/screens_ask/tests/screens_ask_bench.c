@@ -36,7 +36,7 @@ static const ev_kind_ref inputs[] = {{SCREENS_CALL_ASKED, &call_asked_entry}};
 
 static bool bench_open(void) {
     evtest_config config = {.system_name = "screens", .subsystem = &subsystem, .foreign = &screens_foreign, .shared = shared,
-                            .shared_count = 1, .module = "screens.ask", .area = area, .area_bytes = sizeof area, .scratch = &scratch,
+                            .shared_count = 1, .module = "book.ask", .area = area, .area_bytes = sizeof area, .scratch = &scratch,
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs, .input_count = 1};
     static evwire_report report;
