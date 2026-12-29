@@ -66,12 +66,15 @@ static void t_a_stop_with_a_full_queue_writes_all_of_it(ctest_t *test) {
 }
 
 static void t_a_stop_between_two_turns_is_written_by_the_next_turn(ctest_t *test) {
+    uint64_t size;
     CHECK(test, open_waiting(true));
     CHECK_EQ_I64(test, fx_push(CALM, ACT_QUIET, WAITED), EVHOST_OK);
     CHECK_EQ_I64(test, fx_push(TOCK, ACT_QUIET, SENT), EVHOST_OK);
     CHECK_EQ_I64(test, push_bad(0), DRV_STOPPED);
     CHECK(test, !evhost_is_open(&loop_fx_host));
+    size = fx_file_size();
     expect_stopped(test);
+    CHECK(test, fx_file_size() > size);
     CHECK_EQ_U64(test, fake_drivers[0].turn_count, 0);
     expect_after_restart(test, WAITED, SENT);
 }

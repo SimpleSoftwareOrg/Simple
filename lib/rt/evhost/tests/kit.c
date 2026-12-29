@@ -40,6 +40,7 @@ simclock_t kit_clock;
 rawfile_guard kit_guard;
 kit_record kit_records[KIT_RECORDS];
 ev_version kit_told[KIT_RECORDS];
+uint32_t kit_lock_releases;
 
 static _Alignas(16) unsigned char fs_storage[KIT_STORAGE_BYTES];
 static kit_room first_room;
@@ -84,6 +85,7 @@ static ports_lock_err_t lock_acquire(void *context, core_str_t key, uint64_t dea
 
 static ports_lock_err_t lock_release(void *context) {
     kit_lock_object *object = context;
+    kit_lock_releases++;
     if (!object->held) return PORTS_LOCK_E_NOT_HELD;
     object->held = false;
     lock_owner = NULL;
@@ -180,6 +182,7 @@ void kit_reset(void) {
     first_lock.held = false;
     second_lock.held = false;
     lock_owner = NULL;
+    kit_lock_releases = 0;
     memset(&kit_tearing, 0, sizeof kit_tearing);
     tear_port_init();
     memset(&kit_host, 0, sizeof kit_host);

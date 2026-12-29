@@ -90,6 +90,7 @@ extern simclock_t kit_clock;
 extern rawfile_guard kit_guard;
 extern kit_record kit_records[KIT_RECORDS];
 extern ev_version kit_told[KIT_RECORDS];
+extern uint32_t kit_lock_releases;
 
 void kit_reset(void);
 evhost_config kit_config(const ev_application *application);

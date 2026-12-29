@@ -92,7 +92,21 @@ static void t_a_stop_of_a_closed_host_does_nothing(ctest_t *test) {
     CHECK(test, !kit_lock_held());
 }
 
+static void t_a_second_close_after_a_stop_does_nothing(ctest_t *test) {
+    uint64_t size;
+    open_with_queue(test);
+    evhost_stop(&kit_host);
+    evhost_close(&kit_host);
+    CHECK_EQ_U64(test, kit_lock_releases, 1);
+    size = kit_file_size();
+    evhost_close(&kit_host);
+    CHECK_EQ_U64(test, kit_lock_releases, 1);
+    CHECK_EQ_U64(test, kit_file_size(), size);
+    CHECK(test, !evhost_is_open(&kit_host));
+}
+
 CTEST_SUITE("evhost_stop", {"a_stopped_host_takes_and_runs_nothing_more", t_a_stopped_host_takes_and_runs_nothing_more},
             {"a_stop_and_a_close_write_the_same_file_as_a_close", t_a_stop_and_a_close_write_the_same_file_as_a_close},
             {"an_open_ends_a_stop_first", t_an_open_ends_a_stop_first},
-            {"a_stop_of_a_closed_host_does_nothing", t_a_stop_of_a_closed_host_does_nothing})
+            {"a_stop_of_a_closed_host_does_nothing", t_a_stop_of_a_closed_host_does_nothing},
+            {"a_second_close_after_a_stop_does_nothing", t_a_second_close_after_a_stop_does_nothing})
