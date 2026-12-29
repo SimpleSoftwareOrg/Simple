@@ -350,7 +350,8 @@ WALK_SOURCE = '#include "lib/walk/walk.h"\n\nvoid walk_each(walk_step_fn step, u
 CALLER_BUCK = BUCK.replace("deps = []", 'deps = ["//lib/walk:walk"]')
 CALLER_HEADER = ("#ifndef LIB_SCRATCH_SCRATCH_H\n#define LIB_SCRATCH_SCRATCH_H\n\n#include <stdint.h>\n\nvoid scratch_start(uint32_t left);\n"
                  "uint32_t scratch_again(void) __attribute__((warn_unused_result));\nvoid scratch_keep(void);\n\n#endif\n")
-CALLER_SOURCE = ('#include "lib/scratch/scratch.h"\n\n#include "lib/walk/walk.h"\n\ntypedef uint32_t (*scratch_count_fn)(void);\n\nstatic scratch_count_fn kept;\n\n'
+CALLER_SOURCE = ('#include "lib/scratch/scratch.h"\n\n#include "lib/walk/walk.h"\n\ntypedef uint32_t (*scratch_count_fn)(void);\n\n'
+                 'static scratch_count_fn kept;\n\n'
                  "static void step_end(uint32_t left)\n{\n    (void)left;\n}\n\n"
                  "void scratch_start(uint32_t left)\n{\n    walk_each(step_end, left);\n}\n\n"
                  "uint32_t scratch_again(void)\n{\n    scratch_start(0u);\n    return 0u;\n}\n\n"
@@ -374,7 +375,10 @@ HANDS_ON_SOURCE = ('#include "lib/walk/walk.h"\n\n#include "lib/engine/engine.h"
 class SecondLook(StandIn):
     """A possible cycle: the check judges the same packages at the base, and only what the base has as well is credited."""
 
-    def twice(self, now, base_code, *at_base, before=""):
+    def twice(self, now, base_code, *at_base, before="", committed=False):
+        if committed:
+            git(self.repository.root, "checkout", "-q", "-b", "change")
+            git(self.repository.root, "commit", "-q", "-am", "change")
         write(self.scratch, "at_base", "".join(line + "\n" for line in at_base))
         second = f'case "$PWD" in */base) {before or ":"}; cat "{self.scratch}/at_base"; exit {base_code} ;; esac'
         return self.check(1, *now, before=second)
@@ -388,8 +392,25 @@ class SecondLook(StandIn):
         self.assertEqual(self.twice([SEEN, ONE_CYCLE], 0)[0], 1)
         self.assertEqual(self.twice([SEEN, ONE_CYCLE], 1, OTHER_PATH, ONE_CYCLE)[0], 1)
 
-    def test_a_cycle_through_a_pointer_fails_even_when_the_base_has_it(self):
-        self.assertEqual(self.twice([BY_POINTER, ONE_CYCLE], 1, BY_POINTER, ONE_CYCLE)[0], 1)
+    def test_a_cycle_not_only_through_unseen_callbacks_fails_even_when_the_base_has_it(self):
+        both = SEEN.replace('"]}', '","lib/scratch/scratch.c pointer"]}')
+        pointer_first = SEEN.replace('"sites":["', '"sites":["lib/scratch/scratch.c pointer","')
+        library = CYCLE % (18, "", "(library lib/other) callback:walk_each")
+        for line in (BY_POINTER, both, pointer_first, library):
+            with self.subTest(line):
+                self.assertEqual(self.twice([line, ONE_CYCLE], 1, line, ONE_CYCLE)[0], 1)
+
+    def test_the_second_look_is_at_the_base_and_not_at_the_last_commit(self):
+        look = f'cmp -s lib/scratch/scratch.c "{self.scratch}/old.c" || echo "not the base" >> "{self.scratch}/wrong"'
+        write(self.scratch, "old.c", SOURCE)
+        code, output = self.twice([SEEN, ONE_CYCLE], 1, SEEN, ONE_CYCLE, before=look, committed=True)
+        self.assertEqual(code, 0, output)
+        self.assertFalse(os.path.exists(os.path.join(self.scratch, "wrong")))
+
+    def test_a_base_that_cannot_be_laid_out_is_no_result(self):
+        blocked = 'while [ "$1" != --work ]; do shift; done; mkdir -p "${2%/*}/base"'
+        write(self.scratch, "at_base", "")
+        self.assert_invalid(self.check(1, SEEN, ONE_CYCLE, before=blocked), "cannot be laid out")
 
     def test_more_of_the_same_than_at_the_base_fails(self):
         code, output = self.twice([SEEN, SEEN_ELSEWHERE, count("indirect-cycle-possible", 2)], 1, SEEN, ONE_CYCLE)

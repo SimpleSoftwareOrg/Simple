@@ -319,6 +319,7 @@ cycles_beyond() { # the possible cycles of a report, without their lines
 
 judge_the_base() { # fills $work/cycles with the possible cycles that the same packages have at the base
     local package here=()
+    rm -rf -- "$work/scans.now"
     mkdir "$work/base" && git -C "$root" archive "$base" | tar -x -C "$work/base" || stop "the files of $base cannot be laid out"
     for package in "${packages[@]}"; do [ ! -f "$work/base/$package/BUCK" ] || here+=("$package"); done
     [ "${#here[@]}" -gt 0 ] || return 0

@@ -38,7 +38,8 @@ reason to stop the merge.
 The other way round, a cycle can be seen that is not there: a callback goes to a function whose body is in a package outside the run, and the
 gate takes every function whose address is taken for a possible one, of whatever type. `debtcheck.sh` then judges the same packages as they are
 at the base, and a cycle that is there too, with the same path and only such callbacks in it, is not of the change. What it cannot tell is a
-change that makes exactly this path real, by what it hands to the callback elsewhere: that is for the full run. It goes when the gate asks for the type of
+change that makes exactly this path real, by what is handed to the callback, here or elsewhere, or by what the code behind it does with it:
+that is for the full run. It goes when the gate asks for the type of
 a callback.
 
 ## Environment of the check
