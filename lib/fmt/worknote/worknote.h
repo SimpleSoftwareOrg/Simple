@@ -96,10 +96,10 @@ typedef struct worknote_found {
     size_t place;
 } worknote_found;
 
-worknote_refusal worknote_read(worknote_reader *reader, core_str_t file, worknote *note);
-const char *worknote_field_name(worknote_field field);
-worknote_found worknote_quote_at(core_str_t source, core_str_t quote, size_t place);
-const char *worknote_ask(void);
-bool worknote_write(const worknote *note, core_buf_t *into);
+__attribute__((warn_unused_result)) worknote_refusal worknote_read(worknote_reader *reader, core_str_t file, worknote *note);
+__attribute__((warn_unused_result)) const char *worknote_field_name(worknote_field field);
+__attribute__((warn_unused_result)) worknote_found worknote_quote_at(core_str_t source, core_str_t quote, size_t place);
+__attribute__((warn_unused_result)) const char *worknote_ask(void);
+__attribute__((warn_unused_result)) bool worknote_write(const worknote *note, core_buf_t *into);
 
 #endif

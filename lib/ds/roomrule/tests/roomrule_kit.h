@@ -11,11 +11,11 @@ typedef struct roomrule_sample {
     uint32_t disk_wait_milli;
 } roomrule_sample;
 
-demand_claim roomrule_same_claim(uint32_t figure);
-roomrule_machine roomrule_plain_machine(void);
-bool roomrule_plain_closed(const roomrule_sample *samples, uint32_t count);
-bool roomrule_plain_agrees(const roomrule_machine *machine, bool closed, const roomrule_answer *answer);
-roomrule_reason roomrule_plain_lets(const roomrule_machine *machine, bool closed, const roomrule_start *start);
-bool roomrule_plain_limits_hold(const roomrule_machine *machine);
+__attribute__((warn_unused_result)) demand_claim roomrule_same_claim(uint32_t figure);
+__attribute__((warn_unused_result)) roomrule_machine roomrule_plain_machine(void);
+__attribute__((warn_unused_result)) bool roomrule_plain_closed(const roomrule_sample *samples, uint32_t count);
+__attribute__((warn_unused_result)) bool roomrule_plain_agrees(const roomrule_machine *machine, bool closed, const roomrule_answer *answer);
+__attribute__((warn_unused_result)) roomrule_reason roomrule_plain_lets(const roomrule_machine *machine, bool closed, const roomrule_start *start);
+__attribute__((warn_unused_result)) bool roomrule_plain_limits_hold(const roomrule_machine *machine);
 
 #endif

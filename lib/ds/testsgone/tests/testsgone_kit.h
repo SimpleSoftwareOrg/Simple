@@ -22,10 +22,10 @@ typedef struct testsgone_kit {
     testsgone_change change;
 } testsgone_kit;
 
-testsgone_test testsgone_kit_test(const char *text);
-uint32_t testsgone_kit_fill(testsgone_test *into, const char *texts);
+__attribute__((warn_unused_result)) testsgone_test testsgone_kit_test(const char *text);
+__attribute__((warn_unused_result)) uint32_t testsgone_kit_fill(testsgone_test *into, const char *texts);
 void testsgone_kit_begin(testsgone_kit *kit, const char *before, const char *after);
-testsgone_word *testsgone_kit_say(testsgone_kit *kit, const char *test, testsgone_kind kind);
-testsgone_report testsgone_kit_look(testsgone_kit *kit);
+__attribute__((warn_unused_result)) testsgone_word *testsgone_kit_say(testsgone_kit *kit, const char *test, testsgone_kind kind);
+__attribute__((warn_unused_result)) testsgone_report testsgone_kit_look(testsgone_kit *kit);
 
 #endif

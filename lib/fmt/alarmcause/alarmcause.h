@@ -45,13 +45,13 @@ typedef struct alarmcause_report {
     core_str_t note;
 } alarmcause_report;
 
-bool alarmcause_key(core_str_t kind, core_str_t subject, uint64_t *key);
-alarmcause_action alarmcause_action_of(core_str_t kind);
-bool alarmcause_read(core_str_t line, alarmcause_report *report, alarmcause_reason *reason);
-bool alarmcause_from_alarm(const alarmline *alarm, alarmcause_report *report, alarmcause_reason *reason);
-bool alarmcause_is_call_like(core_str_t text);
-bool alarmcause_quote_text(core_str_t text, core_buf_t *into);
-bool alarmcause_write_proof(const alarmcause_report *report, core_buf_t *into, alarmcause_reason *reason);
-core_str_t alarmcause_reason_text(alarmcause_reason reason);
+__attribute__((warn_unused_result)) bool alarmcause_key(core_str_t kind, core_str_t subject, uint64_t *key);
+__attribute__((warn_unused_result)) alarmcause_action alarmcause_action_of(core_str_t kind);
+__attribute__((warn_unused_result)) bool alarmcause_read(core_str_t line, alarmcause_report *report, alarmcause_reason *reason);
+__attribute__((warn_unused_result)) bool alarmcause_from_alarm(const alarmline *alarm, alarmcause_report *report, alarmcause_reason *reason);
+__attribute__((warn_unused_result)) bool alarmcause_is_call_like(core_str_t text);
+__attribute__((warn_unused_result)) bool alarmcause_quote_text(core_str_t text, core_buf_t *into);
+__attribute__((warn_unused_result)) bool alarmcause_write_proof(const alarmcause_report *report, core_buf_t *into, alarmcause_reason *reason);
+__attribute__((warn_unused_result)) core_str_t alarmcause_reason_text(alarmcause_reason reason);
 
 #endif

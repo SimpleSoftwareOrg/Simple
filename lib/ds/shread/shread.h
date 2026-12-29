@@ -133,8 +133,8 @@ typedef struct shread_run {
     shread_find find;
 } shread_run;
 
-bool shread_knows(core_str_t word);
+__attribute__((warn_unused_result)) bool shread_knows(core_str_t word);
 void shread_begin(shread_run *run, const shread_call *call);
-shread_answer shread_turn(shread_run *run, size_t budget, shread_text *output, shread_text *errors);
+__attribute__((warn_unused_result)) shread_answer shread_turn(shread_run *run, size_t budget, shread_text *output, shread_text *errors);
 
 #endif

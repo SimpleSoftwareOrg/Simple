@@ -129,10 +129,10 @@ typedef struct goodline_view {
     bool only_repairs;
 } goodline_view;
 
-goodline_rc goodline_apply(goodline *line, const goodline_fact *fact);
-const goodline_landing *goodline_find(const goodline *line, uint32_t landing);
-uint32_t goodline_next_build(const goodline *line);
-goodline_span goodline_span_of(const goodline *line, uint32_t check);
-goodline_view goodline_look(const goodline *line, const goodline_limits *limits, uint32_t now_s);
+__attribute__((warn_unused_result)) goodline_rc goodline_apply(goodline *line, const goodline_fact *fact);
+__attribute__((warn_unused_result)) const goodline_landing *goodline_find(const goodline *line, uint32_t landing);
+__attribute__((warn_unused_result)) uint32_t goodline_next_build(const goodline *line);
+__attribute__((warn_unused_result)) goodline_span goodline_span_of(const goodline *line, uint32_t check);
+__attribute__((warn_unused_result)) goodline_view goodline_look(const goodline *line, const goodline_limits *limits, uint32_t now_s);
 
 #endif

@@ -78,10 +78,10 @@ typedef struct landproof_view {
     landquestion_digest dropped_question;
 } landproof_view;
 
-bool landproof_order(core_buf_t *into, buildask_order *order, const landquestion *question);
-bool landproof_same(const buildask_order *order, const landquestion *question);
+__attribute__((warn_unused_result)) bool landproof_order(core_buf_t *into, buildask_order *order, const landquestion *question);
+__attribute__((warn_unused_result)) bool landproof_same(const buildask_order *order, const landquestion *question);
 void landproof_judge(landproof *proof, const landproof_ask *ask, buildask_answer *room, landproof_view *view);
-bool landproof_may_land(const landquestion *question, const landproof_view *view);
-bool landproof_build_it(landproof_result result);
+__attribute__((warn_unused_result)) bool landproof_may_land(const landquestion *question, const landproof_view *view);
+__attribute__((warn_unused_result)) bool landproof_build_it(landproof_result result);
 
 #endif

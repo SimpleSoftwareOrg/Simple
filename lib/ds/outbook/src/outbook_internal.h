@@ -8,14 +8,14 @@
 
 enum { OUTBOOK_OWNED = 2 };
 
-outbook_row *outbook_row_at(const outbook *book, uint32_t link);
-uint32_t outbook_link_of(const outbook *book, const outbook_digest *digest);
+__attribute__((warn_unused_result)) outbook_row *outbook_row_at(const outbook *book, uint32_t link);
+__attribute__((warn_unused_result)) uint32_t outbook_link_of(const outbook *book, const outbook_digest *digest);
 void outbook_enter_bucket(outbook *book, uint32_t link);
 void outbook_leave_bucket(outbook *book, uint32_t link);
-bool outbook_is_older(const outbook_row *left, const outbook_row *right);
+__attribute__((warn_unused_result)) bool outbook_is_older(const outbook_row *left, const outbook_row *right);
 void outbook_enter(outbook *book, uint32_t link);
 void outbook_leave(outbook *book, uint32_t link);
-const outbook_row *outbook_head(const outbook *book, uint32_t queue);
+__attribute__((warn_unused_result)) const outbook_row *outbook_head(const outbook *book, uint32_t queue);
 void outbook_remove(outbook *book, uint32_t link);
 
 #endif

@@ -113,8 +113,8 @@ typedef struct verwire_taken {
     uint32_t bytes;
 } verwire_taken;
 
-uint32_t verwire_bytes(verwire_type type, uint32_t tail_bytes);
-uint32_t verwire_write(const verwire_message *message, uint8_t *into, uint32_t room);
-verwire_taken verwire_read(const uint8_t *bytes, size_t length, bool closed, verwire_message *message);
+__attribute__((warn_unused_result)) uint32_t verwire_bytes(verwire_type type, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) uint32_t verwire_write(const verwire_message *message, uint8_t *into, uint32_t room);
+__attribute__((warn_unused_result)) verwire_taken verwire_read(const uint8_t *bytes, size_t length, bool closed, verwire_message *message);
 
 #endif

@@ -135,7 +135,9 @@ typedef struct designpath_room {
     bool full;
 } designpath_room;
 
-bool designpath_follow(const designpath_design *design, const designpath_example *example, designpath_room *room, designpath_answer *answer);
-bool designpath_find_gaps(const designpath_design *design, const designpath_set *set, designpath_room *room, designpath_gaps *gaps);
+__attribute__((warn_unused_result)) bool designpath_follow(const designpath_design *design, const designpath_example *example, designpath_room *room,
+                                                           designpath_answer *answer);
+__attribute__((warn_unused_result)) bool designpath_find_gaps(const designpath_design *design, const designpath_set *set, designpath_room *room,
+                                                              designpath_gaps *gaps);
 
 #endif

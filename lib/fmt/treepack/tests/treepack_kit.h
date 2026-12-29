@@ -28,15 +28,15 @@ typedef struct treepack_kit_room {
 
 void treepack_kit_begin(treepack_kit_tree *tree);
 void treepack_kit_room_begin(treepack_kit_room *holder);
-bool treepack_kit_put(treepack_kit_tree *tree, const char *path, const treerows_row *spec);
+__attribute__((warn_unused_result)) bool treepack_kit_put(treepack_kit_tree *tree, const char *path, const treerows_row *spec);
 void treepack_kit_old(treepack_kit_tree *tree);
 void treepack_kit_new(treepack_kit_tree *tree);
-treerows_view treepack_kit_view(const treepack_kit_tree *tree);
-bool treepack_kit_same(const treerows_base *left, const treerows_base *right);
-bool treepack_kit_zero_base(const treerows_base *base);
+__attribute__((warn_unused_result)) treerows_view treepack_kit_view(const treepack_kit_tree *tree);
+__attribute__((warn_unused_result)) bool treepack_kit_same(const treerows_base *left, const treerows_base *right);
+__attribute__((warn_unused_result)) bool treepack_kit_zero_base(const treerows_base *base);
 void treepack_kit_random(simrng_t *random, treepack_kit_tree *tree);
 void treepack_kit_fill_whole(uint8_t out[TREEPACK_KIT_WHOLE_BYTES]);
 void treepack_kit_fill_step(uint8_t out[TREEPACK_KIT_STEP_BYTES]);
-treerows_row treepack_kit_row(treerows_mode mode, uint64_t size, uint8_t text);
+__attribute__((warn_unused_result)) treerows_row treepack_kit_row(treerows_mode mode, uint64_t size, uint8_t text);
 
 #endif

@@ -62,7 +62,7 @@ typedef struct fmtissue {
 
 _Static_assert(sizeof(fmtissue) == 5176, "the parts are 5,176 bytes without a gap");
 
-bool fmtissue_read(core_str_t text, fmtissue *parts);
-const fmtissue_piece *fmtissue_piece_of(const fmtissue *parts, fmtissue_section section);
+__attribute__((warn_unused_result)) bool fmtissue_read(core_str_t text, fmtissue *parts);
+__attribute__((warn_unused_result)) const fmtissue_piece *fmtissue_piece_of(const fmtissue *parts, fmtissue_section section);
 
 #endif

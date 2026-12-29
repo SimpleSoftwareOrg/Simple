@@ -48,9 +48,9 @@ extern swap_box swap_boxes[SWAP_BOXES];
 void swap_kit_make(uint32_t number);
 void swap_kit_turn_state(uint32_t number);
 void swap_kit_break(uint32_t number);
-evhost_config swap_kit_config(uint32_t number);
-uint64_t swap_kit_reserve(const ev_application *application);
-evhost_swap_args swap_kit_args(uint32_t number);
-evhost_rc swap_kit_to(uint32_t number);
+__attribute__((warn_unused_result)) evhost_config swap_kit_config(uint32_t number);
+__attribute__((warn_unused_result)) uint64_t swap_kit_reserve(const ev_application *application);
+__attribute__((warn_unused_result)) evhost_swap_args swap_kit_args(uint32_t number);
+__attribute__((warn_unused_result)) evhost_rc swap_kit_to(uint32_t number);
 
 #endif

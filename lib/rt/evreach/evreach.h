@@ -3,6 +3,6 @@
 
 #include "lib/rt/evwire/evwire.h"
 
-evwire_finding evreach_check(const evwire_args *args, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding evreach_check(const evwire_args *args, evwire_report *report);
 
 #endif

@@ -24,9 +24,9 @@ typedef struct pickrule_candidate {
     pickrule_right right;
 } pickrule_candidate;
 
-pickrule_candidate pickrule_named(const pickrule_case *asked, uint32_t vendor, uint64_t number);
-pickrule_candidate pickrule_next(const pickrule_case *asked, uint32_t vendor, pickrule_candidate after);
-pickrule_reason pickrule_verdict(const pickrule_case *asked, const pickrule_rung *rung, pickrule_candidate candidate);
-pickrule_vendor pickrule_vendor_of(const pickrule_rows *rows, uint32_t vendor);
+__attribute__((warn_unused_result)) pickrule_candidate pickrule_named(const pickrule_case *asked, uint32_t vendor, uint64_t number);
+__attribute__((warn_unused_result)) pickrule_candidate pickrule_next(const pickrule_case *asked, uint32_t vendor, pickrule_candidate after);
+__attribute__((warn_unused_result)) pickrule_reason pickrule_verdict(const pickrule_case *asked, const pickrule_rung *rung, pickrule_candidate candidate);
+__attribute__((warn_unused_result)) pickrule_vendor pickrule_vendor_of(const pickrule_rows *rows, uint32_t vendor);
 
 #endif

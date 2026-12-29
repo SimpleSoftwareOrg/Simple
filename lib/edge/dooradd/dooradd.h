@@ -132,8 +132,8 @@ typedef struct dooradd_wish {
     int64_t now_us;
 } dooradd_wish;
 
-dooradd_code_answer dooradd_code_make(const dooradd_setup *setup, const dooradd_wish *wish, dooradd_memory *memory,
-                                      char signs[DOORADD_CODE_SIGNS + 1]);
+__attribute__((warn_unused_result)) dooradd_code_answer dooradd_code_make(const dooradd_setup *setup, const dooradd_wish *wish, dooradd_memory *memory,
+                                                                          char signs[DOORADD_CODE_SIGNS + 1]);
 
 void dooradd_invite(const dooradd_setup *setup, const doortalk_request *request, dooradd_memory *memory);
 void dooradd_begin(const dooradd_setup *setup, const doortalk_request *request, dooradd_memory *memory);

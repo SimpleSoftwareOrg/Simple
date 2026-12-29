@@ -14,11 +14,11 @@ typedef struct rowedit_plan {
     core_str_t piece[ROWEDIT_PIECES];
 } rowedit_plan;
 
-core_str_t rowedit_part(core_str_t text, size_t from, size_t to);
-bool rowedit_stands_at(core_str_t text, size_t place, core_str_t wanted);
-size_t rowedit_back(core_str_t text, size_t from, size_t to);
-size_t rowedit_forward(core_str_t text, size_t from);
-bool rowedit_element_valid(core_str_t element);
-rowedit_answer rowedit_plan_list(core_str_t text, const rowedit_row *row, rowedit_plan *plan);
+__attribute__((warn_unused_result)) core_str_t rowedit_part(core_str_t text, size_t from, size_t to);
+__attribute__((warn_unused_result)) bool rowedit_stands_at(core_str_t text, size_t place, core_str_t wanted);
+__attribute__((warn_unused_result)) size_t rowedit_back(core_str_t text, size_t from, size_t to);
+__attribute__((warn_unused_result)) size_t rowedit_forward(core_str_t text, size_t from);
+__attribute__((warn_unused_result)) bool rowedit_element_valid(core_str_t element);
+__attribute__((warn_unused_result)) rowedit_answer rowedit_plan_list(core_str_t text, const rowedit_row *row, rowedit_plan *plan);
 
 #endif

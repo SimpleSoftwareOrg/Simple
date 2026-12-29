@@ -29,15 +29,15 @@ typedef struct textparts_state_t {
 
 typedef enum { TEXTPARTS_MORE = 0, TEXTPARTS_COMPLETE, TEXTPARTS_REFUSED } textparts_rc_t;
 
-size_t textparts_count(core_str_t text);
+__attribute__((warn_unused_result)) size_t textparts_count(core_str_t text);
 
-bool textparts_make(core_str_t text, size_t part, textparts_part_t *out);
+__attribute__((warn_unused_result)) bool textparts_make(core_str_t text, size_t part, textparts_part_t *out);
 
-bool textparts_part_ok(const textparts_part_t *part);
+__attribute__((warn_unused_result)) bool textparts_part_ok(const textparts_part_t *part);
 
-textparts_rc_t textparts_apply(textparts_state_t *state, char *dst, size_t cap, const textparts_part_t *part);
+__attribute__((warn_unused_result)) textparts_rc_t textparts_apply(textparts_state_t *state, char *dst, size_t cap, const textparts_part_t *part);
 
-bool textparts_complete(const textparts_state_t *state);
+__attribute__((warn_unused_result)) bool textparts_complete(const textparts_state_t *state);
 
-core_str_t textparts_text(const textparts_state_t *state, const char *dst);
+__attribute__((warn_unused_result)) core_str_t textparts_text(const textparts_state_t *state, const char *dst);
 #endif

@@ -60,12 +60,12 @@ typedef enum {
     CHECKFIGURES_OLD_SERIES
 } checkfigures_rc;
 
-checkfigures_rc checkfigures_put(checkfigures_row *rows, uint32_t capacity, const checkfigures_totals *totals);
-checkfigures_rc checkfigures_miss(checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
-checkfigures_rc checkfigures_back(checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
-checkfigures_rc checkfigures_leave(checkfigures_row *rows, uint32_t capacity, uint64_t check);
-const checkfigures_row *checkfigures_find(const checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
-uint32_t checkfigures_count(const checkfigures_row *rows, uint32_t capacity);
-uint32_t checkfigures_most(const checkfigures_row *row);
+__attribute__((warn_unused_result)) checkfigures_rc checkfigures_put(checkfigures_row *rows, uint32_t capacity, const checkfigures_totals *totals);
+__attribute__((warn_unused_result)) checkfigures_rc checkfigures_miss(checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
+__attribute__((warn_unused_result)) checkfigures_rc checkfigures_back(checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
+__attribute__((warn_unused_result)) checkfigures_rc checkfigures_leave(checkfigures_row *rows, uint32_t capacity, uint64_t check);
+__attribute__((warn_unused_result)) const checkfigures_row *checkfigures_find(const checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
+__attribute__((warn_unused_result)) uint32_t checkfigures_count(const checkfigures_row *rows, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t checkfigures_most(const checkfigures_row *row);
 
 #endif

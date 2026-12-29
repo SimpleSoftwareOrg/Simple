@@ -118,18 +118,18 @@ typedef struct evdry {
     bool spoiled;
 } evdry;
 
-evdry_rc evdry_need(const evdry_need_args *args, evdry_need_bytes *need, evdry_report *report);
-evdry_rc evdry_open(evdry *dry, const evdry_config *config, evdry_report *report);
-evdry_rc evdry_take(evdry *dry, const rawfile_record *record);
-evdry_rc evdry_skip(evdry *dry, const rawfile_record *record);
-evdry_rc evdry_add(evdry *dry, const rawfile_record *record);
-evdry_rc evdry_try(evdry *dry, const evstep_input *input, evstep_area *area, evstep_result *result);
-evdry_rc evdry_clear(evdry *dry);
+__attribute__((warn_unused_result)) evdry_rc evdry_need(const evdry_need_args *args, evdry_need_bytes *need, evdry_report *report);
+__attribute__((warn_unused_result)) evdry_rc evdry_open(evdry *dry, const evdry_config *config, evdry_report *report);
+__attribute__((warn_unused_result)) evdry_rc evdry_take(evdry *dry, const rawfile_record *record);
+__attribute__((warn_unused_result)) evdry_rc evdry_skip(evdry *dry, const rawfile_record *record);
+__attribute__((warn_unused_result)) evdry_rc evdry_add(evdry *dry, const rawfile_record *record);
+__attribute__((warn_unused_result)) evdry_rc evdry_try(evdry *dry, const evstep_input *input, evstep_area *area, evstep_result *result);
+__attribute__((warn_unused_result)) evdry_rc evdry_clear(evdry *dry);
 void evdry_close(evdry *dry);
-uint64_t evdry_next_seq(const evdry *dry);
-uint16_t evdry_system(const evdry *dry);
-const evplan *evdry_plan(const evdry *dry);
-const void *evdry_state(const evdry *dry, uint16_t selector, uint32_t *bytes);
-const char *evdry_result_name(evdry_rc result);
+__attribute__((warn_unused_result)) uint64_t evdry_next_seq(const evdry *dry);
+__attribute__((warn_unused_result)) uint16_t evdry_system(const evdry *dry);
+__attribute__((warn_unused_result)) const evplan *evdry_plan(const evdry *dry);
+__attribute__((warn_unused_result)) const void *evdry_state(const evdry *dry, uint16_t selector, uint32_t *bytes);
+__attribute__((warn_unused_result)) const char *evdry_result_name(evdry_rc result);
 
 #endif

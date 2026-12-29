@@ -112,21 +112,21 @@ typedef struct relguard {
     bool refused;
 } relguard;
 
-relguard_rule relguard_usual(void);
+__attribute__((warn_unused_result)) relguard_rule relguard_usual(void);
 void relguard_begin(relguard *guard, const relguard_rule *rule, uint64_t now_ns);
-bool relguard_step(relguard *guard, const relguard_limit *limits, uint32_t count);
+__attribute__((warn_unused_result)) bool relguard_step(relguard *guard, const relguard_limit *limits, uint32_t count);
 
-relguard_answer relguard_look(relguard *guard, uint64_t now_ns);
-relguard_answer relguard_alive(relguard *guard, uint64_t now_ns);
-relguard_answer relguard_compared(relguard *guard, relguard_verdict verdict, uint64_t now_ns);
-relguard_answer relguard_waited(relguard *guard, relguard_side side, uint64_t wait_ns, uint64_t now_ns);
-relguard_answer relguard_took(relguard *guard, relguard_side side, uint64_t step_ns, uint64_t now_ns);
-relguard_answer relguard_count(relguard *guard, const relguard_row *row, uint64_t now_ns);
-relguard_answer relguard_died(relguard *guard);
-relguard_answer relguard_asked(relguard *guard);
+__attribute__((warn_unused_result)) relguard_answer relguard_look(relguard *guard, uint64_t now_ns);
+__attribute__((warn_unused_result)) relguard_answer relguard_alive(relguard *guard, uint64_t now_ns);
+__attribute__((warn_unused_result)) relguard_answer relguard_compared(relguard *guard, relguard_verdict verdict, uint64_t now_ns);
+__attribute__((warn_unused_result)) relguard_answer relguard_waited(relguard *guard, relguard_side side, uint64_t wait_ns, uint64_t now_ns);
+__attribute__((warn_unused_result)) relguard_answer relguard_took(relguard *guard, relguard_side side, uint64_t step_ns, uint64_t now_ns);
+__attribute__((warn_unused_result)) relguard_answer relguard_count(relguard *guard, const relguard_row *row, uint64_t now_ns);
+__attribute__((warn_unused_result)) relguard_answer relguard_died(relguard *guard);
+__attribute__((warn_unused_result)) relguard_answer relguard_asked(relguard *guard);
 
-uint64_t relguard_patience_ns(const relguard *guard);
-bool relguard_counted(const relguard *guard, const char *name);
-relguard_judgement relguard_judged(const relguard *guard);
+__attribute__((warn_unused_result)) uint64_t relguard_patience_ns(const relguard *guard);
+__attribute__((warn_unused_result)) bool relguard_counted(const relguard *guard, const char *name);
+__attribute__((warn_unused_result)) relguard_judgement relguard_judged(const relguard *guard);
 
 #endif

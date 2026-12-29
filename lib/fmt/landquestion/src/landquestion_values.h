@@ -18,8 +18,8 @@ typedef struct landquestion_part {
     size_t offset;
 } landquestion_part;
 
-landquestion_refusal landquestion_values_check(const landquestion *question);
+__attribute__((warn_unused_result)) landquestion_refusal landquestion_values_check(const landquestion *question);
 void landquestion_value_put(core_buf_t *into, const landquestion *question, landquestion_part part);
-landquestion_refusal landquestion_value_take(core_str_t value, landquestion *question, landquestion_part part);
+__attribute__((warn_unused_result)) landquestion_refusal landquestion_value_take(core_str_t value, landquestion *question, landquestion_part part);
 
 #endif

@@ -5,7 +5,7 @@
 
 #include "lib/fmt/madefiles/madefiles.h"
 
-bool madefiles_is_folder(core_str_t path);
-bool madefiles_path_ok(core_str_t path);
+__attribute__((warn_unused_result)) bool madefiles_is_folder(core_str_t path);
+__attribute__((warn_unused_result)) bool madefiles_path_ok(core_str_t path);
 
 #endif

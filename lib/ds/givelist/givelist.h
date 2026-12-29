@@ -51,7 +51,7 @@ typedef struct givelist_answer {
     givelist_group group;
 } givelist_answer;
 
-givelist_group givelist_group_of(uint64_t run, uint64_t seed);
-givelist_answer givelist_choose(const givelist_book *book, const givelist_moment *moment);
+__attribute__((warn_unused_result)) givelist_group givelist_group_of(uint64_t run, uint64_t seed);
+__attribute__((warn_unused_result)) givelist_answer givelist_choose(const givelist_book *book, const givelist_moment *moment);
 
 #endif

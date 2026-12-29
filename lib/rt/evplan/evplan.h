@@ -105,23 +105,23 @@ typedef struct evplan_misfit {
     uint16_t selector;
 } evplan_misfit;
 
-bool evplan_need(const ev_application *application, evplan_counts *counts);
-evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report);
-evplan_rc evplan_build_beside(evplan *plan, const evplan_args *args, evwire_report *report);
-bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right);
-bool evplan_can_carry(const evplan *from, const evplan *into, uint16_t system, evplan_misfit *misfit);
+__attribute__((warn_unused_result)) bool evplan_need(const ev_application *application, evplan_counts *counts);
+__attribute__((warn_unused_result)) evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc evplan_build_beside(evplan *plan, const evplan_args *args, evwire_report *report);
+__attribute__((warn_unused_result)) bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right);
+__attribute__((warn_unused_result)) bool evplan_can_carry(const evplan *from, const evplan *into, uint16_t system, evplan_misfit *misfit);
 void evplan_carry(const evplan *from, const evplan *into, uint16_t system);
-const char *evplan_result_name(evplan_rc result);
-uint16_t evplan_system_count(const evplan *plan);
-const evplan_kind *evplan_kind_of(const evplan *plan, uint16_t system, uint16_t kind);
-const evplan_ref *evplan_ref_at(const evplan *plan, uint32_t index);
-uint16_t evplan_instance_count(const evplan *plan, uint16_t system);
-evplan_instance *evplan_instance_at(const evplan *plan, uint16_t system, uint16_t number);
-uint16_t evplan_selector_named(const evplan *plan, uint16_t system, const char *name);
-const void *evplan_state(const evplan *plan, uint16_t system, uint16_t selector, uint32_t *bytes);
+__attribute__((warn_unused_result)) const char *evplan_result_name(evplan_rc result);
+__attribute__((warn_unused_result)) uint16_t evplan_system_count(const evplan *plan);
+__attribute__((warn_unused_result)) const evplan_kind *evplan_kind_of(const evplan *plan, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) const evplan_ref *evplan_ref_at(const evplan *plan, uint32_t index);
+__attribute__((warn_unused_result)) uint16_t evplan_instance_count(const evplan *plan, uint16_t system);
+__attribute__((warn_unused_result)) evplan_instance *evplan_instance_at(const evplan *plan, uint16_t system, uint16_t number);
+__attribute__((warn_unused_result)) uint16_t evplan_selector_named(const evplan *plan, uint16_t system, const char *name);
+__attribute__((warn_unused_result)) const void *evplan_state(const evplan *plan, uint16_t system, uint16_t selector, uint32_t *bytes);
 void evplan_clear_states(const evplan *plan, uint16_t system);
-uint32_t evplan_step_bytes(const evplan *plan, uint16_t system);
-uint32_t evplan_largest_input(const evplan *plan, uint16_t system);
-uint64_t evplan_step_bound(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
+__attribute__((warn_unused_result)) uint32_t evplan_step_bytes(const evplan *plan, uint16_t system);
+__attribute__((warn_unused_result)) uint32_t evplan_largest_input(const evplan *plan, uint16_t system);
+__attribute__((warn_unused_result)) uint64_t evplan_step_bound(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif

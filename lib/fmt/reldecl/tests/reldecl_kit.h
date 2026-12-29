@@ -21,8 +21,8 @@ void reldecl_kit_start(reldecl_kit_text *into);
 void reldecl_kit_put(reldecl_kit_text *into, const char *text);
 void reldecl_kit_repeat(reldecl_kit_text *into, char sign, uint32_t count);
 void reldecl_kit_numbered(reldecl_kit_text *into, const char *before, const char *behind, uint32_t count);
-core_str_t reldecl_kit_rows(reldecl_kit_text *into, const char *rows);
-core_str_t reldecl_kit_swapped(reldecl_kit_text *into, const char *text, const char *old, const char *new);
-bool reldecl_kit_is(const reldecl_refusal *why, reldecl_reason reason, uint32_t line, const char *word);
+__attribute__((warn_unused_result)) core_str_t reldecl_kit_rows(reldecl_kit_text *into, const char *rows);
+__attribute__((warn_unused_result)) core_str_t reldecl_kit_swapped(reldecl_kit_text *into, const char *text, const char *old, const char *new);
+__attribute__((warn_unused_result)) bool reldecl_kit_is(const reldecl_refusal *why, reldecl_reason reason, uint32_t line, const char *word);
 
 #endif

@@ -17,10 +17,11 @@ typedef struct steporder_plain {
     uint32_t count;
 } steporder_plain;
 
-steporder_begun steporder_plain_begin(steporder_plain *plain, const steporder_kit_row *rows, uint32_t count, const steporder_rule *rule);
-steporder_word steporder_plain_next(steporder_plain *plain, uint32_t *step);
+__attribute__((warn_unused_result)) steporder_begun steporder_plain_begin(steporder_plain *plain, const steporder_kit_row *rows, uint32_t count,
+                                                                          const steporder_rule *rule);
+__attribute__((warn_unused_result)) steporder_word steporder_plain_next(steporder_plain *plain, uint32_t *step);
 void steporder_plain_end(steporder_plain *plain, uint32_t step, steporder_state state, uint8_t digest);
 void steporder_plain_stop(steporder_plain *plain);
-bool steporder_plain_agrees(const steporder_plain *plain, const steporder *order);
+__attribute__((warn_unused_result)) bool steporder_plain_agrees(const steporder_plain *plain, const steporder *order);
 
 #endif

@@ -80,7 +80,7 @@ typedef struct landdoor_view {
     landdoor_held held[LANDDOOR_ROWS];
 } landdoor_view;
 
-landdoor_rc landdoor_apply(landdoor *door, const landdoor_fact *fact);
+__attribute__((warn_unused_result)) landdoor_rc landdoor_apply(landdoor *door, const landdoor_fact *fact);
 void landdoor_look(const landdoor *door, landdoor_view *view);
 
 #endif

@@ -52,12 +52,12 @@ typedef struct evdry_kit_event {
     const void *payload;
 } evdry_kit_event;
 
-void *evdry_kit_begin(void *context);
-bool evdry_kit_forget(void *context);
-unsigned char *evdry_kit_true(evdry_kit_room *room);
-evdry_rc evdry_kit_open_copy(evdry_kit_room *room, const evdry_kit_opts *opts, evdry_report *report);
-uint32_t evdry_kit_seal_event(unsigned char *out, uint32_t cap, const evdry_kit_event *spec);
-bool evdry_kit_parse(const unsigned char *bytes, uint32_t len, rawfile_record *record);
+__attribute__((warn_unused_result)) void *evdry_kit_begin(void *context);
+__attribute__((warn_unused_result)) bool evdry_kit_forget(void *context);
+__attribute__((warn_unused_result)) unsigned char *evdry_kit_true(evdry_kit_room *room);
+__attribute__((warn_unused_result)) evdry_rc evdry_kit_open_copy(evdry_kit_room *room, const evdry_kit_opts *opts, evdry_report *report);
+__attribute__((warn_unused_result)) uint32_t evdry_kit_seal_event(unsigned char *out, uint32_t cap, const evdry_kit_event *spec);
+__attribute__((warn_unused_result)) bool evdry_kit_parse(const unsigned char *bytes, uint32_t len, rawfile_record *record);
 void evdry_kit_close(evdry_kit_room *room);
 
 #endif

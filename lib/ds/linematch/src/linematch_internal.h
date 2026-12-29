@@ -57,23 +57,23 @@ typedef struct linematch_reader {
     linematch_rc refused;
 } linematch_reader;
 
-uint32_t linematch_byte(core_str_t text, size_t place);
-uint32_t linematch_look(const linematch_reader *reader, size_t ahead);
-bool linematch_one_of(uint32_t sign, const char *signs);
-bool linematch_is_rest(uint32_t sign);
-bool linematch_is_letter(uint32_t sign);
+__attribute__((warn_unused_result)) uint32_t linematch_byte(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) uint32_t linematch_look(const linematch_reader *reader, size_t ahead);
+__attribute__((warn_unused_result)) bool linematch_one_of(uint32_t sign, const char *signs);
+__attribute__((warn_unused_result)) bool linematch_is_rest(uint32_t sign);
+__attribute__((warn_unused_result)) bool linematch_is_letter(uint32_t sign);
 
-bool linematch_refuse(linematch_reader *reader, linematch_rc reason);
-bool linematch_add(linematch_reader *reader, linematch_step step);
+__attribute__((warn_unused_result)) bool linematch_refuse(linematch_reader *reader, linematch_rc reason);
+__attribute__((warn_unused_result)) bool linematch_add(linematch_reader *reader, linematch_step step);
 void linematch_begin_atom(linematch_reader *reader);
-bool linematch_repeat(linematch_reader *reader, linematch_count count);
-bool linematch_bar(linematch_reader *reader);
-bool linematch_open(linematch_reader *reader);
-bool linematch_close(linematch_reader *reader);
+__attribute__((warn_unused_result)) bool linematch_repeat(linematch_reader *reader, linematch_count count);
+__attribute__((warn_unused_result)) bool linematch_bar(linematch_reader *reader);
+__attribute__((warn_unused_result)) bool linematch_open(linematch_reader *reader);
+__attribute__((warn_unused_result)) bool linematch_close(linematch_reader *reader);
 void linematch_settle(linematch_reader *reader);
 
-bool linematch_named_set(linematch_reader *reader, uint32_t sign);
-bool linematch_bracket(linematch_reader *reader);
-bool linematch_read_sign(linematch_reader *reader, uint32_t sign);
+__attribute__((warn_unused_result)) bool linematch_named_set(linematch_reader *reader, uint32_t sign);
+__attribute__((warn_unused_result)) bool linematch_bracket(linematch_reader *reader);
+__attribute__((warn_unused_result)) bool linematch_read_sign(linematch_reader *reader, uint32_t sign);
 
 #endif

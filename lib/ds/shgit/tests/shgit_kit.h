@@ -27,17 +27,17 @@ typedef struct shgit_kit_said {
     char errors[SHGIT_KIT_ROOM];
 } shgit_kit_said;
 
-bool shgit_kit_open(void);
-bool shgit_kit_clear(void);
-bool shgit_kit_set(size_t side, const char *path, treerows_mode mode, core_str_t text);
-bool shgit_kit_set_base(size_t side, const treerows_base *base, core_str_t text);
+__attribute__((warn_unused_result)) bool shgit_kit_open(void);
+__attribute__((warn_unused_result)) bool shgit_kit_clear(void);
+__attribute__((warn_unused_result)) bool shgit_kit_set(size_t side, const char *path, treerows_mode mode, core_str_t text);
+__attribute__((warn_unused_result)) bool shgit_kit_set_base(size_t side, const treerows_base *base, core_str_t text);
 void shgit_kit_hide_latest(bool hide);
 void shgit_kit_hide_bytes(size_t side, bool hide);
-const treerows_port *shgit_kit_port(size_t side);
-shgit_memory *shgit_kit_memory(void);
+__attribute__((warn_unused_result)) const treerows_port *shgit_kit_port(size_t side);
+__attribute__((warn_unused_result)) shgit_memory *shgit_kit_memory(void);
 void shgit_kit_call(const shgit_call *call, size_t budget, size_t room, shgit_kit_said *said);
 void shgit_kit_run(const char *words, size_t budget, size_t room, shgit_kit_said *said);
-bool shgit_kit_change(size_t index, shgit_change *change);
-bool shgit_kit_apply(core_str_t patch);
+__attribute__((warn_unused_result)) bool shgit_kit_change(size_t index, shgit_change *change);
+__attribute__((warn_unused_result)) bool shgit_kit_apply(core_str_t patch);
 
 #endif

@@ -11,6 +11,6 @@ typedef struct fillrule_pace {
     bool known;
 } fillrule_pace;
 
-fillrule_pace fillrule_pace_of(const fillrule *disk, uint64_t window_s);
+__attribute__((warn_unused_result)) fillrule_pace fillrule_pace_of(const fillrule *disk, uint64_t window_s);
 
 #endif

@@ -49,7 +49,7 @@ typedef struct evtake_report {
     uint16_t reserved;
 } evtake_report;
 
-evtake_rc evtake_take(const evtake_args *args, evtake_report *report);
-const char *evtake_result_name(evtake_rc result);
+__attribute__((warn_unused_result)) evtake_rc evtake_take(const evtake_args *args, evtake_report *report);
+__attribute__((warn_unused_result)) const char *evtake_result_name(evtake_rc result);
 
 #endif

@@ -24,9 +24,9 @@ typedef struct itemup_plain {
     uint32_t ups;
 } itemup_plain;
 
-bool itemup_plain_in(const itemup_plain *plain, uint32_t seq, uint32_t branch);
-bool itemup_plain_left(const itemup_plain *plain, uint32_t seq);
-bool itemup_plain_touched(const itemup_plain *plain, uint32_t seq);
-const char *itemup_plain_compare(const itemup_plain *plain, const itemup_answer *answer);
+__attribute__((warn_unused_result)) bool itemup_plain_in(const itemup_plain *plain, uint32_t seq, uint32_t branch);
+__attribute__((warn_unused_result)) bool itemup_plain_left(const itemup_plain *plain, uint32_t seq);
+__attribute__((warn_unused_result)) bool itemup_plain_touched(const itemup_plain *plain, uint32_t seq);
+__attribute__((warn_unused_result)) const char *itemup_plain_compare(const itemup_plain *plain, const itemup_answer *answer);
 
 #endif

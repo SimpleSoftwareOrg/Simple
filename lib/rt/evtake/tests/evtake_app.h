@@ -111,7 +111,7 @@ extern const ev_module evtake_count_counter_module;
 
 extern const ev_application evtake_app;
 
-evtake_desk_book *evtake_book_state(void);
-evtake_count_totals *evtake_totals_state(void);
+__attribute__((warn_unused_result)) evtake_desk_book *evtake_book_state(void);
+__attribute__((warn_unused_result)) evtake_count_totals *evtake_totals_state(void);
 
 #endif

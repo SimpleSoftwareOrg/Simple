@@ -40,9 +40,9 @@ typedef struct walk_kit_groups {
 } walk_kit_groups;
 
 void walk_kit_clear(walk_kit_file *file);
-bool walk_kit_keep(void *context, const rawfile_record *record);
+__attribute__((warn_unused_result)) bool walk_kit_keep(void *context, const rawfile_record *record);
 void walk_kit_group_steps(const walk_kit_file *file, const walk_kit_rule *rule, walk_kit_groups *groups);
-bool walk_kit_prefix(const walk_kit_file *clean, const walk_kit_file *crashed);
-uint32_t walk_kit_kinds(const walk_kit_file *file, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool walk_kit_prefix(const walk_kit_file *clean, const walk_kit_file *crashed);
+__attribute__((warn_unused_result)) uint32_t walk_kit_kinds(const walk_kit_file *file, uint16_t system, uint16_t kind);
 
 #endif

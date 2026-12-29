@@ -67,9 +67,9 @@ typedef struct pngrows_work_t {
     uint8_t row_b[PNGROWS_ROW_MAX];
 } pngrows_work_t;
 
-pngrows_rc_t pngrows_info(const uint8_t *bytes, size_t length, pngrows_info_t *info);
+__attribute__((warn_unused_result)) pngrows_rc_t pngrows_info(const uint8_t *bytes, size_t length, pngrows_info_t *info);
 
-pngrows_rc_t pngrows_read(const uint8_t *bytes, size_t length, pngrows_work_t *work,
-                          const pngrows_request_t *request);
+__attribute__((warn_unused_result)) pngrows_rc_t pngrows_read(const uint8_t *bytes, size_t length, pngrows_work_t *work,
+                                                              const pngrows_request_t *request);
 
 #endif

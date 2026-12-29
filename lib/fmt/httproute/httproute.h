@@ -35,10 +35,10 @@ typedef struct httproute_table {
     uint8_t reserved[6];
 } httproute_table;
 
-uint8_t httproute_verb_of(core_str_t method);
-bool httproute_origin(const core_str_t *origins, uint8_t count, core_str_t origin);
-httproute_rc httproute_match(const httproute_table *table, core_str_t path, uint8_t verb, uint16_t *row);
-bool httproute_write_bare(uint16_t status, uint8_t allow_verbs, core_buf_t *answer);
-bool httproute_write_json(uint16_t status, core_str_t body, core_buf_t *answer);
+__attribute__((warn_unused_result)) uint8_t httproute_verb_of(core_str_t method);
+__attribute__((warn_unused_result)) bool httproute_origin(const core_str_t *origins, uint8_t count, core_str_t origin);
+__attribute__((warn_unused_result)) httproute_rc httproute_match(const httproute_table *table, core_str_t path, uint8_t verb, uint16_t *row);
+__attribute__((warn_unused_result)) bool httproute_write_bare(uint16_t status, uint8_t allow_verbs, core_buf_t *answer);
+__attribute__((warn_unused_result)) bool httproute_write_json(uint16_t status, core_str_t body, core_buf_t *answer);
 
 #endif
