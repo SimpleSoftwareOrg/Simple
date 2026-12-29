@@ -158,44 +158,26 @@ static bool act_say(const char *rest) {
     return true;
 }
 
-static bool says_one_of(const char *name, const char *const *words, size_t count) {
-    for (size_t index = 0; index < count; index++) {
-        char word[TRUTH_ID];
-        (void)snprintf(word, sizeof word, "%s\"", words[index]);
-        if (posts_kit_fact(name, word)) return true;
-    }
-    return false;
-}
-
-static bool says_a_way(const char *const *ways, size_t count) {
-    static const char *const silent[] = {"not_sure", "being_sent"};
-    static const char *const holds[] = {"waits_for_the_others", "planned", "too_long"};
-    const bool is_shown = seen.is_planned_row ? !says_one_of("state", silent, 2u) : says_one_of("state", holds, 3u);
-    return is_shown && says_one_of("way_out", ways, count);
+static bool says_a_way(const char *ways) {
+    const bool is_shown = seen.is_planned_row ? !posts_kit_fact_in("state", "not_sure being_sent")
+                                              : posts_kit_fact_in("state", "waits_for_the_others planned too_long");
+    return is_shown && posts_kit_fact_in("way_out", ways);
 }
 
 static bool says_doubt(void) {
-    static const char *const states[] = {"not_sure", "being_sent"};
-    static const char *const looks[] = {"post", "change", "deletion", "older", "lost", "settle"};
-    static const char *const ways[] = {"old_online"};
-    return says_one_of("state", states, 2u) || says_one_of("what", looks, 6u) || says_a_way(ways, 1u);
+    return posts_kit_fact_in("state", "not_sure being_sent") || posts_kit_fact_in("what", "post change deletion older lost settle") ||
+           says_a_way("old_online");
 }
 
 static bool says_online(void) {
-    static const char *const looks[] = {"old_text", "left"};
-    static const char *const states[] = {"still_online"};
-    return says_one_of("what", looks, 2u) || says_one_of("state", states, 1u) || posts_kit_fact("left_there", "");
+    return posts_kit_fact_in("what", "old_text left") || posts_kit_fact_in("state", "still_online") || posts_kit_fact("left_there", "");
 }
 
 static void see_either(void) {
-    static const char *const denies[] = {"disabled", "off", "stopped", "no_place", "old_online", "quiet_day", "paused", "no_yes", "too_long", "no_key", "not_allowed", "handed_over"};
-    static const char *const unchecked[] = {"unchecked"};
-    static const char *const later[] = {"later"};
-    static const char *const by_hand[] = {"by_hand", "desk"};
-    seen.denies = seen.denies || says_a_way(denies, sizeof denies / sizeof denies[0]);
-    seen.doubts_key = seen.doubts_key || says_a_way(unchecked, 1u);
-    seen.is_later = seen.is_later || says_a_way(later, 1u);
-    seen.by_hand = seen.by_hand || says_one_of("state", by_hand, 1u) || says_a_way(by_hand, 2u);
+    seen.denies = seen.denies || says_a_way("disabled off stopped no_place old_online quiet_day paused no_yes too_long no_key not_allowed handed_over");
+    seen.doubts_key = seen.doubts_key || says_a_way("unchecked");
+    seen.is_later = seen.is_later || says_a_way("later");
+    seen.by_hand = seen.by_hand || posts_kit_fact_in("state", "by_hand") || says_a_way("by_hand desk");
     seen.says_posted = seen.says_posted || posts_kit_fact("state", "posted");
 }
 

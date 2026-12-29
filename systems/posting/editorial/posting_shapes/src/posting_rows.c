@@ -38,7 +38,8 @@ static const rows_field posting_row_fields[] = {
      .class = ROWS_CLASS_OPEN, .label = "Why not said",
      .fact = "Why said has no words: the state says it all, the channel refused it, not to be shown, or nobody knows", .states = "usual refused private ask"},
     {.name = "way_out", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_WAY_OUT, .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_ALWAYS,
-     .class = ROWS_CLASS_OPEN, .label = "How it goes out", .fact = "What stands in its way as things are, itself for nothing, unchecked when its key is not known here",
+     .class = ROWS_CLASS_OPEN, .label = "How it goes out",
+     .fact = "What stands in its way as things are, itself for nothing, unchecked when its key is not known here",
      .states = "itself change unchecked disabled off stopped no_place old_online quiet_day paused no_yes too_long no_key by_hand desk "
                "later not_allowed handed_over"},
     {.name = "pause_ends_at", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_ROW_KEY_PAUSE_ENDS_AT, .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS,

@@ -58,7 +58,7 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"month\":{\"rows\":[{\"need\":[{}],\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}",
     "{\"waits\":{\"none\":[],\"rows\":[{\"posts\":[{}],\"rows\":[{}]}]}}",
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
-    "{\"approval\":{\"none\":[],\"rows\":[{\"who\":[{},{},{}],\"why\":[{},{},{}]}]}}",
+    "{\"yes\":{\"none\":[],\"rows\":[{}]}}",
     "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}"
 };
 
@@ -255,12 +255,20 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night title_short text text text text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open night leaves title_short text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night title_short text text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_waiting", 0),
+                 "to_post name_short event night_day other_year channel many_channels state said unsaid way_out pause_ends_at what ");
+    CHECK_EQ_STR(test, test_shown("posts_planned", 0),
+                 "to_post name_short event night_day other_year channel many_channels state leaves_at leaves_other_year way_out "
+                 "pause_ends_at what ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0),
+                 "to_post name_short event night_day other_year channel many_channels said unsaid what ");
     CHECK_EQ_STR(test, test_shown("post", 0),
-                 "text name channel state_words since text text label words label at where text text text text text text ");
-    CHECK_EQ_STR(test, test_shown("post_approval", 0), "yes_words text text ");
+                 "event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at what service service_in_name "
+                 "says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day call_channel starts_at "
+                 "starts_other_year ends_at ends_other_year event_at button text name price_cents for_two name channel state since_at "
+                 "other_year says unsaid what text unsaid text more_count what ");
+    CHECK_EQ_STR(test, test_shown("post_approval", 0),
+                 "yes person person_gone yes_at other_year why ");
 }
 
 static uint64_t test_kept_of(const char *block) {
@@ -277,16 +285,16 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
     static const char *const lists[3] = {"posts_not_sent", "posts_waiting", "posts_planned"};
     static const char ten[] =
         "{\"posts\":{\"none\":[],\"rows\":["
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]}]}}";
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]},"
+        "{\"looks\":[{}]}]}}";
     uint64_t total_kept = 0;
     for (uint32_t index = 0; index < 3; index++) {
         const json_value_t *data = NULL;

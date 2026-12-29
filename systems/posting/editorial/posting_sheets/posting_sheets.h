@@ -21,7 +21,6 @@ typedef struct posting_sheets_viewer {
     const posting_ask_access *access;
     const void *context;
     const drafting_state *names;
-    const posts_state *posts;
     posting_sheets_refused_fn is_refused;
     goes_out_facts goes;
     uint32_t person;

@@ -152,7 +152,8 @@ static void t_lists_a_person_says_it_is_not_online(ctest_t *test) {
     lists_check_cell(test, "said", "A person reported that it was not posted");
     lists_check_step(test, &facts, "send_again");
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 1\n"));
-    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("ithdraw it, call edit, approve it and schedule it again; or only withdraw it"));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") &&
+                    approval_kit_says("ithdraw it, call edit, approve it and schedule it again; or only withdraw it"));
 }
 
 static void t_lists_a_planned_correction_is_refused(ctest_t *test) {

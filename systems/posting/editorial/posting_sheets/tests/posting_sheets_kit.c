@@ -33,7 +33,6 @@ static char kit_digits[ROWS_DIGITS_BYTES];
 static rows_fill_fn kit_post_filled;
 
 static posting_view_facts kit_facts(void) {
-    posting_sheets_kit_viewer.posts = posting_view_bench_posts();
     posting_sheets_kit_viewer.goes.content = posting_view_bench_content();
     return (posting_view_facts){.posts = posting_view_bench_posts(), .pubs = posting_view_bench_pubs(),
                                 .drafting = posting_view_bench_drafting(), .alerts = posting_view_bench_alerts(),

@@ -113,7 +113,7 @@ bool face_posts_refused(const posting_view_facts *facts, const uint8_t post_id[E
 }
 
 static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const posting_ask_access *access, uint32_t person) {
-    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .posts = facts->posts,
+    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting,
                                    .is_refused = posts_is_refused, .person = person, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
                                    .goes = {.content = facts->content,
                                             .keys_gone = goes_out_keys_gone(facts->alerts),

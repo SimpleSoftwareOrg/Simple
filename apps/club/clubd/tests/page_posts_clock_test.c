@@ -56,7 +56,8 @@ static bool clock_page(const char *words) {
 }
 
 static bool clock_called(const char *night, const char *date) {
-    return clock_page("\"call_name\":\"Late set for all\"") && posts_kit_fact("call_channel", "Tg main") && posts_kit_fact("call_day", night) && page_kit_says(date);
+    return clock_page("\"call_name\":\"Late set for all\"") && posts_kit_fact("call_channel", "Tg main") && posts_kit_fact("call_day", night) &&
+           page_kit_says(date);
 }
 
 static bool clock_listed(const char *night) {

@@ -10,7 +10,6 @@ c_library(
         "//apps/club/face:looks",
         "//apps/club/face:pages",
         "//apps/club/face:screens_texts",
-        "//apps/club/face/approval:approval",
         "//apps/club/face/joins:joins",
         "//systems/front/system:needs",
     ],

@@ -68,7 +68,7 @@ static posting_sheets_viewer yes_sys_viewer(const posting_view_facts *facts) {
     const change_held_facts held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels,
                                     .now_utc = facts->now_utc};
     return (posting_sheets_viewer){.access = yes_sys_state("editorial.posting_access"), .person = APPROVAL_KIT_PERSON,
-                                   .names = facts->drafting, .posts = facts->posts,
+                                   .names = facts->drafting,
                                    .goes = {.content = facts->content, .keys_gone = goes_out_keys_gone(facts->alerts),
                                             .held = held, .rules = facts->rules, .refuses = rules_refuse_text}};
 }
@@ -105,7 +105,8 @@ static void yes_sys_read_state(ctest_t *test, const posting_view_facts *facts, y
 static void yes_sys_read_page(ctest_t *test, yes_sys_page *page) {
     static posting_view_facts facts;
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
-    const yes_rows_ask ask = {.posts = posting_bench_posts(approval_kit_bench()), .content = posting_bench_content(approval_kit_bench()), .post_id = post_id, .name_of = yes_sys_name, .now_utc = POSTING_BENCH_START_UTC};
+    const yes_rows_ask ask = {.posts = posting_bench_posts(approval_kit_bench()), .content = posting_bench_content(approval_kit_bench()),
+                              .post_id = post_id, .name_of = yes_sys_name, .now_utc = POSTING_BENCH_START_UTC};
     char digits[ROWS_DIGITS_BYTES];
     uint32_t bytes = 0u;
     rows_data data;
