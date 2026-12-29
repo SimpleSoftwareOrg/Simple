@@ -91,14 +91,22 @@ static const char INVENTED_DAY_GOLDEN_MINE_TWO_BASE[] =
     "\"day_words\":\"Tonight, Fri 15 Jan\",\"time_words\":\"21:00 to 05:00\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000002.1.2\",\"night\":20833,\"start\":1260,\"end\":300,"
     "\"state\":\"planned\",\"overlap\":false,\"to\":\"night:2027-01-15\","
-    "\"work_words\":\"You work: Bar, 21:00 to 05:00\",\"notes\":[]}]";
+    "\"work_words\":\"You work: Bar, 21:00 to 05:00\","
+    "\"event_title\":\"Tonight Example\",\"position_name\":\"Bar\",\"position_number\":1,\"near\":\"tonight\",\"from_before\":false,"
+    "\"night_day\":20833,\"start_at\":1800039600,\"end_at\":1800068400,\"to_night\":\"night:2027-01-15\","
+    "\"leads\":true,\"overlap_title\":null,\"overlap_start_at\":null,\"overlap_end_at\":null,"
+    "\"notes\":[]}]";
 
 static const char INVENTED_DAY_GOLDEN_MINE_FOUR_BASE[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\","
     "\"day_words\":\"Tonight, Fri 15 Jan\",\"time_words\":\"22:00 to 04:00\",\"position\":\"Door\","
     "\"id\":\"e1000000-0000-0000-0000-000000000002.2.1\",\"night\":20833,\"start\":1320,\"end\":240,"
     "\"state\":\"planned\",\"overlap\":false,\"to\":\"night:2027-01-15\","
-    "\"work_words\":\"You work: Door, 22:00 to 04:00\",\"notes\":[]}]";
+    "\"work_words\":\"You work: Door, 22:00 to 04:00\","
+    "\"event_title\":\"Tonight Example\",\"position_name\":\"Door\",\"position_number\":2,\"near\":\"tonight\",\"from_before\":false,"
+    "\"night_day\":20833,\"start_at\":1800043200,\"end_at\":1800064800,\"to_night\":\"night:2027-01-15\","
+    "\"leads\":true,\"overlap_title\":null,\"overlap_start_at\":null,\"overlap_end_at\":null,"
+    "\"notes\":[]}]";
 
 static const char INVENTED_DAY_GOLDEN_MINE_TWO_OVERLAP[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\","
@@ -106,12 +114,18 @@ static const char INVENTED_DAY_GOLDEN_MINE_TWO_OVERLAP[] =
     "\"id\":\"e1000000-0000-0000-0000-000000000003.1.1\",\"night\":20834,\"start\":1140,\"end\":1439,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 19:00 to 23:59\","
+    "\"event_title\":\"Next Sold Out Example\",\"position_name\":\"Bar\",\"position_number\":1,\"near\":\"tomorrow\",\"from_before\":false,"
+    "\"night_day\":20834,\"start_at\":1800118800,\"end_at\":1800136740,\"to_night\":\"night:2027-01-16\","
+    "\"overlap_title\":\"Next Plain Example\",\"overlap_start_at\":1800131400,\"overlap_end_at\":1800154800,\"leads\":true,"
     "\"notes\":[{\"text\":\"Overlaps Next Plain Example, from 22:30.\"}]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\","
     "\"day_words\":\"Tomorrow, Sat 16 Jan\",\"time_words\":\"22:30 to 05:00\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000004.1.2\",\"night\":20834,\"start\":1350,\"end\":300,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 22:30 to 05:00\","
+    "\"event_title\":\"Next Plain Example\",\"position_name\":\"Bar\",\"position_number\":1,\"near\":\"tomorrow\",\"from_before\":false,"
+    "\"night_day\":20834,\"start_at\":1800131400,\"end_at\":1800154800,\"to_night\":\"night:2027-01-16\","
+    "\"overlap_title\":\"Next Sold Out Example\",\"overlap_start_at\":1800118800,\"overlap_end_at\":1800136740,\"leads\":false,"
     "\"notes\":[{\"text\":\"Overlaps Next Sold Out Example, until 23:59.\"}]}]";
 
 static const char INVENTED_DAY_GOLDEN_MINE_TWO_ALL[] =
@@ -119,18 +133,28 @@ static const char INVENTED_DAY_GOLDEN_MINE_TWO_ALL[] =
     "\"day_words\":\"Tonight, Fri 15 Jan\",\"time_words\":\"21:00 to 05:00\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000002.1.2\",\"night\":20833,\"start\":1260,\"end\":300,"
     "\"state\":\"planned\",\"overlap\":false,\"to\":\"night:2027-01-15\","
-    "\"work_words\":\"You work: Bar, 21:00 to 05:00\",\"notes\":[]},"
+    "\"work_words\":\"You work: Bar, 21:00 to 05:00\","
+    "\"event_title\":\"Tonight Example\",\"position_name\":\"Bar\",\"position_number\":1,\"near\":\"tonight\",\"from_before\":false,"
+    "\"night_day\":20833,\"start_at\":1800039600,\"end_at\":1800068400,\"to_night\":\"night:2027-01-15\","
+    "\"leads\":true,\"overlap_title\":null,\"overlap_start_at\":null,\"overlap_end_at\":null,"
+    "\"notes\":[]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\","
     "\"day_words\":\"Tomorrow, Sat 16 Jan\",\"time_words\":\"19:00 to 23:59\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000003.1.1\",\"night\":20834,\"start\":1140,\"end\":1439,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 19:00 to 23:59\","
+    "\"event_title\":\"Next Sold Out Example\",\"position_name\":\"Bar\",\"position_number\":1,\"near\":\"tomorrow\",\"from_before\":false,"
+    "\"night_day\":20834,\"start_at\":1800118800,\"end_at\":1800136740,\"to_night\":\"night:2027-01-16\","
+    "\"overlap_title\":\"Next Plain Example\",\"overlap_start_at\":1800131400,\"overlap_end_at\":1800154800,\"leads\":false,"
     "\"notes\":[{\"text\":\"Overlaps Next Plain Example, from 22:30.\"}]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\","
     "\"day_words\":\"Tomorrow, Sat 16 Jan\",\"time_words\":\"22:30 to 05:00\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000004.1.2\",\"night\":20834,\"start\":1350,\"end\":300,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 22:30 to 05:00\","
+    "\"event_title\":\"Next Plain Example\",\"position_name\":\"Bar\",\"position_number\":1,\"near\":\"tomorrow\",\"from_before\":false,"
+    "\"night_day\":20834,\"start_at\":1800131400,\"end_at\":1800154800,\"to_night\":\"night:2027-01-16\","
+    "\"overlap_title\":\"Next Sold Out Example\",\"overlap_start_at\":1800118800,\"overlap_end_at\":1800136740,\"leads\":false,"
     "\"notes\":[{\"text\":\"Overlaps Next Sold Out Example, until 23:59.\"}]}]";
 
 static void invented_day_golden_nights(ctest_t *test) {
