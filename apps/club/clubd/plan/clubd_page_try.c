@@ -8,12 +8,9 @@ static bool try_number(core_str_t address, uint32_t *number) {
     core_str_t one = {0};
     core_str_t word = {0};
     uint64_t read = 0;
-    if (!core_str_split_once(address, core_str_from_cstr("?"), &path, &rest)) return false;
-    while (rest.len > 0) {
-        if (!core_str_split_once(rest, core_str_from_cstr(","), &one, &rest)) {
-            one = rest;
-            rest = (core_str_t){0};
-        }
+    bool more = core_str_split_once(address, core_str_from_cstr("?"), &path, &rest);
+    while (more) {
+        more = core_str_split_once(rest, core_str_from_cstr(","), &one, &rest);
         if (!core_str_starts_with(one, core_str_from_cstr("try=")) || !core_str_split_once(one, core_str_from_cstr("="), &path, &word)) continue;
         if (!core_parse_u64(word, &read) || read == 0 || read > UINT32_MAX) return false;
         *number = read & UINT32_MAX;

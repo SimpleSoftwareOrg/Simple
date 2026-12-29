@@ -26,7 +26,8 @@ typedef struct clubd_blocks_ask {
     const screenfile_page *page;
     clubd_choice choice;
     bool outside;
-    uint8_t reserved[7];
+    bool page_replaced;
+    uint8_t reserved[6];
 } clubd_blocks_ask;
 
 typedef struct clubd_blocks_room {
@@ -40,7 +41,8 @@ typedef struct clubd_blocks_room {
 } clubd_blocks_room;
 
 __attribute__((warn_unused_result)) bool clubd_plan_sees(const may_asking *asking, const screenblock_need *need);
-__attribute__((warn_unused_result)) const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const clubd_choice *choice, core_str_t page);
+__attribute__((warn_unused_result)) const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const clubd_choice *choice, core_str_t page,
+                                                                                 bool *replaced);
 __attribute__((warn_unused_result)) bool clubd_plan_blocks(const clubd_blocks_ask *asked, pageblocks_plan *plan, clubd_blocks_room *room);
 
 #endif

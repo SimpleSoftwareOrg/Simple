@@ -283,6 +283,12 @@ static void t_what_a_page_may_not_say(ctest_t *test) {
         {"\"block\":\"days\"", "\"block\":\"\"", "blocks[1].block: is needed here as text."},
         {"\"need\":[\"basic\"]", "\"need\":[\"all\"]", "need: is"},
         {"\"blocks\":[", "\"blocks\":7,\"more\":[", "blocks: is a list"},
+        {"{\"block\":\"days\"",
+         "{\"block\":\"loans\"},{\"block\":\"loans\"},{\"block\":\"loans\"},"
+         "{\"block\":\"loans\"},{\"block\":\"loans\"},{\"block\":\"loans\"},"
+         "{\"block\":\"loans\"},{\"block\":\"loans\"},{\"block\":\"loans\"},"
+         "{\"block\":\"loans\"},{\"block\":\"loans\"},{\"block\":\"days\"",
+         "blocks: is a list of at most 12 blocks."},
     };
     file_all(test, true, cases, sizeof cases / sizeof cases[0]);
 }
