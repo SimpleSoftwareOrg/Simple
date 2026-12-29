@@ -2,7 +2,8 @@
 # .github/ci/width-test.sh [ROUNDS]: a selection cut by time (plan.sh with SECONDS/MOST, fuzz-cut.sh and fuzz-seeds.sh the same way): every target of
 # every selected package is in exactly one job of each mode and every fuzz smoke in exactly one job, for random selections (ROUNDS of them,
 # 12), the whole tree, a table of times that is missing, broken or foreign, one giant package, and the smallest number of jobs; no run has more
-# jobs than MOST. And how timings.sh and timings-join.sh count a package that was cut. The packages are those of the repository; the
+# jobs than MOST. How timings.sh and timings-join.sh count a package that was cut. And that test.sh, with a stand-in Buck2, builds everything but
+# the test runs first, and says so when it cannot. The packages are those of the repository; the
 # names of their targets are made from the names in their BUCK files. Run by the `checks` job from Simple's root.
 set -euo pipefail
 export LC_ALL=C
@@ -135,5 +136,26 @@ is "a slow smoke is alone, the others end no later than it" "slow|a b c d" "$(aw
 printf 'a\nb\nc\nd\n' > "$work/a"
 smokes "smokes that fit" "$work/a" 240/9 "$work/table"
 is "smokes of 80 s have fewer seeds, those of 10 s all five" "a3 b3 c3 d5" "$(tr -d '\t' < "$work/seeds" | paste -sd ' ')"
+
+# test.sh with a stand-in Buck2 that writes its calls down. QUERY=broken: the query fails; BUILD=broken: the first build does.
+mkdir -p "$work/tree/gate/tools" && cat > "$work/tree/gate/tools/buck2" <<'STUB'
+#!/usr/bin/env bash
+case "$1" in
+  cquery) [ "$QUERY" != broken ] || { echo "::error::no such target" >&2; exit 3; }
+    printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test a_test_results kit ;;
+  build) echo "$*" | sed -E 's/--config-file [^ ]* |--target-platforms [^ ]* |--console [^ ]* //g' >> calls
+    case "$BUILD $*" in broken*-j*) exit 0 ;; broken*) exit 5 ;; esac ;;
+esac
+STUB
+chmod 755 "$work/tree/gate/tools/buck2"
+tested() { # tested QUERY BUILD: what test.sh says on stdout, its exit status and the builds it called
+  (cd "$work/tree" && rm -f calls && QUERY="$1" BUILD="$2" TEST_JOBS=2 "$here/test.sh" san "$work/ran" simple//p:a_test simple//p:a_test_results simple//p:kit 2> /dev/null; echo "exit $?"; cat calls)
+}
+first="build --skip-incompatible-targets simple//p:a_test simple//p:kit"
+second="build -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit"
+is "everything but the test runs is built first" "$(printf 'exit 0\n%s\n%s' "$first" "$second")" "$(tested good good | grep -v '^phases:')"
+is "a first build that fails stays red" "exit 5" "$(tested good broken | grep '^exit')"
+is "a list that fails is a warning with Buck2's words, no command of theirs, and all is built and tested" \
+  "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" "$(tested broken good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
 [ "$bad" = 0 ] || exit 1
 echo "width-test: $n of $n cases ok"
