@@ -23,7 +23,7 @@ void blockpage_next(core_buf_t *out) {
     if (written.len > 0 && written.ptr[written.len - 1] != '[') core_buf_put_char(out, ',');
 }
 
-void blockpage_put_around(core_buf_t *out, const blockpage_put_list *list, bool head) {
+static void put_around(core_buf_t *out, const blockpage_put_list *list, bool head) {
     core_str_t end = core_str_from_cstr(head ? "head" : "more");
     frame_put(out, ",{'id':'~__", list->key);
     core_buf_put_str(out, list->part);
@@ -32,6 +32,26 @@ void blockpage_put_around(core_buf_t *out, const blockpage_put_list *list, bool 
     frame_put(out, "/~/", list->source);
     core_buf_put_str(out, end);
     frame_put(out, head ? "','componentId':'_place'}}" : "','componentId':'_more'}}", end);
+}
+
+static void put_around_id(core_buf_t *out, const blockpage_put_list *list, const char *end) {
+    frame_put(out, "'~__", list->key);
+    core_buf_put_str(out, list->part);
+    frame_put(out, "__~'", core_str_from_cstr(end));
+}
+
+void blockpage_put_wrap(core_buf_t *out, const blockpage_put_list *list) {
+    frame_put(out, ",'children':[", list->key);
+    if (list->head) put_around_id(out, list, "head");
+    blockpage_next(out);
+    put_around_id(out, list, "rows");
+    if (list->more) blockpage_next(out);
+    if (list->more) put_around_id(out, list, "more");
+    frame_put(out, "]}", list->key);
+    if (list->head) put_around(out, list, true);
+    if (list->more) put_around(out, list, false);
+    frame_put(out, ",{'id':", list->key);
+    put_around_id(out, list, "rows");
 }
 
 void blockpage_put_weight(core_buf_t *out, const json_value_t *part) {

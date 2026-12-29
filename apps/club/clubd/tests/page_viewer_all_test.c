@@ -411,7 +411,7 @@ static const all_page all_drawn[] = {
     {"/posts/10000000000000000000000000000001",
      "post: id event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at id what service "
      "service_in_name says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day "
-     "call_channel starts_at starts_other_year ends_at ends_other_year event_at button text id name price_cents for_two id "
+     "call_channel starts_at starts_other_year ends_at ends_other_year event_at button text id name place_number price_cents for_two id "
      "name id channel state since_at other_year says unsaid id what id text unsaid id text more_count id what; "
      "post_approval: id yes person person_gone yes_at other_year why; "},
     {"/menu",

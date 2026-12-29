@@ -24,7 +24,7 @@
     {"id": "post_night", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiChoose(if: other_year, then: formatDate(value: night_day, format: 'E d MMM yyyy'), else: formatDate(value: night_day, format: 'E d MMM'))}"}}},
     {"id": "post_channels", "component": "Column", "juiShown": {"@call": "and", "args": {"values": [{"@path": "many_channels"}, {"@call": "required", "args": {"value": {"@path": "channel"}}}]}}, "children": ["row_channel"]},
     {"id": "row_channel", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "channel"}},
-    {"id": "post_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name_short"}, "otherwise": {"@call": "juiPick", "args": {"value": {"@path": "event"}, "from": {"none": "Post without an event", "gone": "(event removed)", "nameless": "(no name)"}, "otherwise": "(no name)"}}}}},
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name_short"}, "otherwise": {"@call": "juiKnown", "args": {"value": {"@call": "juiPick", "args": {"value": {"@path": "event"}, "from": {"none": "Post without an event", "gone": "(event removed)"}, "otherwise": ""}}, "otherwise": "(no name)"}}}}},
     {"id": "post_state", "component": "Text", "juiTone": "error", "text": "Not sent"},
     {"id": "post_reasons", "component": "Column", "children": ["post_why"]},
     {"id": "post_why", "component": "Column", "juiShown": {"@call": "or", "args": {"values": [{"@call": "required", "args": {"value": {"@path": "said"}}}, {"@call": "juiPick", "args": {"value": {"@path": "unsaid"}, "from": {"usual": false, "refused": true, "private": true, "ask": false}}}]}}, "children": ["reason"]},
@@ -38,6 +38,6 @@
     {"id": "post_line", "component": "Column", "children": ["post_title", "post_under", "post_channels"]},
     {"id": "post_under", "component": "Row", "children": ["post_night", "post_dot", "post_state"]},
     {"id": "post_dot", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
-    {"id": "post_title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name_short"}, "otherwise": {"@call": "juiPick", "args": {"value": {"@path": "event"}, "from": {"none": "Post without an event", "gone": "(event removed)", "nameless": "(no name)"}, "otherwise": "(no name)"}}}}}
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name_short"}, "otherwise": {"@call": "juiKnown", "args": {"value": {"@call": "juiPick", "args": {"value": {"@path": "event"}, "from": {"none": "Post without an event", "gone": "(event removed)"}, "otherwise": ""}}, "otherwise": "(no name)"}}}}}
   ]
 }

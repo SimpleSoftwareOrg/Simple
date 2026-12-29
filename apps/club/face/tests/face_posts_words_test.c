@@ -2,10 +2,11 @@
 #include <string.h>
 
 #include "apps/club/face/tests/face_day_kit.h"
+#include "apps/club/face/tests/say_kit.h"
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_columns/posting_columns.h"
 
-enum { WORDS_BYTES = 256, WORDS_BLOCKS = 5, WORDS_DOCUMENT_BYTES = 32768 };
+enum { WORDS_BYTES = 256, WORDS_BLOCKS = 5, WORDS_DOCUMENT_BYTES = 32768, WORDS_DATA_BYTES = 4096 };
 
 static const char words_waiting[] = "posts_waiting";
 static const char words_planned[] = "posts_planned";
@@ -227,7 +228,7 @@ static void t_an_approval_says_whether_it_counts_and_why_not(ctest_t *test) {
 }
 
 static void t_a_post_without_an_event_and_its_channel_are_named(ctest_t *test) {
-    static const char title[] = "{\"none\":\"Post without an event\",\"gone\":\"(event removed)\",\"nameless\":\"(no name)\"}";
+    static const char title[] = "{\"none\":\"Post without an event\",\"gone\":\"(event removed)\"},\"otherwise\":\"\"}},\"otherwise\":\"(no name)\"";
     static const words_line lines[] = {
         {words_waiting, "post_title", title}, {words_planned, "post_title", title}, {words_not_sent, "post_title", title},
         {words_post, "dw", "{\"none\":\"Without an event\",\"gone\":\"(event removed)\",\"nameless\":\"(no name)\"}"},
@@ -251,6 +252,114 @@ static void t_the_only_press_opens_a_post(ctest_t *test) {
     }
 }
 
+static const char words_list_row[] =
+    "{'posts':{'none':[],'rows':[{'name_short':'Quiz night','event':'named','channel':'Tg main','many_channels':false,'night_day':null,"
+    "'other_year':null,'state':%s,'way_out':%s,'said':%s,'unsaid':%s,'leaves_at':'2027-01-17T10:29','leaves_other_year':false,"
+    "'pause_ends_at':'2027-01-18T09:00','looks':[]}]}}";
+
+static const char words_post_row[] =
+    "{'post':{'none':[],'rows':[{'name':'Quiz night','name_short':'Quiz night','event':'named','channel':'Tg main','state':%s,'way_out':%s,"
+    "'said':%s,'unsaid':%s,'leaves':null,'leaves_said':null,'leaves_at':null,'leaves_other_year':null,'pause_ends_at':null,'service':null,"
+    "'service_in_name':null,'says':null,'says_unsaid':null,'left_there':null,'starts_at':null,'starts_other_year':null,'ends_at':null,"
+    "'ends_other_year':null,'event_at':null,'button':null,'test':false,'step':null,'step_said':null,'lacks':null,'call_by':null,'call_name':null,"
+    "'call_day':null,'call_channel':null,'text':null,'looks':[],'pictures':[],'places':[],'firsts':[],'notes':[],'finds':[],'unread':[],"
+    "'prices':[{'name':'Early','place_number':1,'price_cents':1500,'for_two':false},{'name':'Couple','place_number':2,'price_cents':0,'for_two':true},"
+    "{'name':null,'place_number':3,'price_cents':2505,'for_two':false}]}]}}";
+
+typedef struct words_row {
+    const char *state;
+    const char *way_out;
+    const char *said;
+    const char *unsaid;
+} words_row;
+
+typedef struct words_way {
+    words_row row;
+    const char *wanted;
+} words_way;
+
+static const char *words_drawn(const char *block, words_row row) {
+    static char data[WORDS_DATA_BYTES];
+    const char *pattern = block == words_post ? words_post_row : words_list_row;
+    int bytes = snprintf(data, sizeof data, pattern, row.state, row.way_out, row.said, row.unsaid);
+    if (bytes < 0 || (size_t)bytes >= sizeof data) return "no room";
+    for (char *sign = strchr(data, '\''); sign != NULL; sign = strchr(sign, '\'')) *sign = '"';
+    return say_kit_said(words_document(block), data);
+}
+
+static void t_the_prices_have_the_letters_they_always_had(ctest_t *test) {
+    static const char wanted[] = "Prices|Early 15.00\xC2\xA0\xE2\x82\xAC|Couple 0.00\xC2\xA0\xE2\x82\xAC for two|Ticket 3 25.05\xC2\xA0\xE2\x82\xAC";
+    const char *said = words_drawn(words_post, (words_row){"'posted'", "null", "null", "null"});
+    CHECK_EQ_STR(test, strstr(said, wanted) == NULL ? said : wanted, wanted);
+    CHECK_EQ_U64(test, words_count(words_post, "formatMinorUnits"), 0);
+    CHECK_EQ_U64(test, words_count(words_post, "${juiMoney(value: price_cents, currency: 'EUR')}"), 1);
+}
+
+static void words_planned_as(ctest_t *test, const char *lead, const words_way *ways, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        char wanted[WORDS_BYTES];
+        (void)snprintf(wanted, sizeof wanted, "%s%s%s", lead, ways[index].wanted[0] == '\0' ? "" : "|", ways[index].wanted);
+        CHECK_EQ_STR(test, words_drawn(words_planned, ways[index].row), wanted);
+    }
+}
+
+static void t_a_planned_post_without_a_state_says_what_holds_it(ctest_t *test) {
+    static const words_way ways[] = {
+        {{"null", "'off'", "null", "null"}, "Does not go out: Tg main is switched off."},
+        {{"null", "'disabled'", "null", "null"}, "Does not go out: Tg main is disabled."},
+        {{"null", "'stopped'", "null", "null"}, "Does not go out: Tg main is stopped."},
+        {{"null", "'no_place'", "null", "null"}, "Does not go out: Tg main has no address to post to."},
+        {{"null", "'paused'", "null", "null"}, "Does not go out: Tg main asked for a pause that ends too late for it."},
+        {{"null", "'handed_over'", "null", "null"}, "Does not go out: Tg main was set to be worked by hand before it left."},
+        {{"null", "'no_key'", "null", "null"}, "Does not go out: the key of Tg main's bot is missing."},
+        {{"null", "'later'", "null", "null"}, "Goes out later than planned: Tg main asked for a pause until Mon 18 Jan, 09:00."},
+        {{"null", "'by_hand'", "null", "null"}, "Goes out by hand: somebody has to post it."},
+        {{"null", "'desk'", "null", "null"}, "Goes out at the desk: somebody has to post it."},
+        {{"null", "'quiet_day'", "null", "null"}, "Does not go out: its day was made a quiet day."},
+        {{"null", "'no_yes'", "null", "null"}, "Does not go out: it needs a new yes."},
+        {{"null", "'too_long'", "null", "null"}, "Does not go out: its text is longer than Tg main takes."},
+        {{"null", "'old_online'", "null", "null"}, "Does not go out: an older message of this post may still be online."},
+        {{"null", "'not_allowed'", "null", "null"}, "Does not go out: the club's rules do not allow its text now."},
+        {{"null", "'unchecked'", "null", "null"}, "It is not known here whether the key for Tg main is there."},
+        {{"null", "'change'", "null", "null"}, "Goes out by itself: it changes the message that is online."}};
+    words_planned_as(test, "Quiz night|Sun 17 Jan, 10:29", ways, sizeof ways / sizeof ways[0]);
+}
+
+static void t_a_planned_post_that_nothing_holds_says_no_more(ctest_t *test) {
+    static const words_way ways[] = {
+        {{"null", "'itself'", "null", "null"}, ""},          {{"null", "null", "null", "null"}, ""},
+        {{"'planned'", "'itself'", "null", "null"}, ""},     {{"'not_sure'", "'off'", "null", "null"}, ""},
+        {{"'planned'", "'off'", "null", "null"}, "Does not go out: Tg main is switched off."},
+        {{"'being_sent'", "'itself'", "null", "null"}, "It is being sent now. The channel has not answered yet, so it is not known whether it is online."},
+        {{"'being_sent'", "null", "null", "null"}, "It is being sent now. The channel has not answered yet, so it is not known whether it is online."}};
+    words_planned_as(test, "Quiz night|Sun 17 Jan, 10:29", ways, sizeof ways / sizeof ways[0]);
+}
+
+static void t_a_reason_is_said_without_a_state_too(ctest_t *test) {
+    static const words_way ways[] = {
+        {{"null", "'off'", "'It has no picture.'", "null"}, "Quiz night|It has no picture."},
+        {{"null", "null", "null", "'private'"},
+         "Quiz night|A long number, a key or an address stands here, which this page does not show. Ask Claude for these words."},
+        {{"null", "null", "null", "null"}, "Quiz night"},
+        {{"'not_sure'", "'off'", "'It has no picture.'", "null"}, "Quiz night|Not sure"},
+        {{"'stopped'", "null", "null", "null"}, "Quiz night|Stopped"},
+        {{"'stopped'", "null", "null", "'usual'"}, "Quiz night|Stopped|The channel is stopped"},
+        {{"'planned'", "'off'", "null", "'usual'"}, "Quiz night|Planned|Does not go out: Tg main is switched off."}};
+    for (size_t index = 0; index < sizeof ways / sizeof ways[0]; index++) {
+        CHECK_EQ_STR(test, words_drawn(words_waiting, ways[index].row), ways[index].wanted);
+    }
+    CHECK_EQ_STR(test, words_drawn(words_not_sent, (words_row){"null", "null", "'It has no picture.'", "null"}), "Quiz night|Not sent|It has no picture.");
+}
+
+static void t_one_post_without_a_state_names_what_is_missing(ctest_t *test) {
+    static const char missing[] = "Tg main|What is missing|It has no picture.|Prices|";
+    static const char held[] = "Planned|Tg main|What holds it|Does not go out: Tg main is switched off.|Prices|";
+    const char *said = words_drawn(words_post, (words_row){"null", "'off'", "'It has no picture.'", "null"});
+    CHECK_EQ_STR(test, strncmp(said, missing, sizeof missing - 1u) == 0 ? missing : said, missing);
+    said = words_drawn(words_post, (words_row){"'planned'", "'off'", "null", "null"});
+    CHECK_EQ_STR(test, strncmp(said, held, sizeof held - 1u) == 0 ? held : said, held);
+}
+
 CTEST_SUITE("face_posts_words", {"every_state_has_its_words_and_one_tone", t_every_state_has_its_words_and_one_tone},
             {"a_doubt_has_the_same_words_on_the_lists_and_on_the_post", t_a_doubt_has_the_same_words_on_the_lists_and_on_the_post},
             {"what_holds_a_post_is_said_and_never_that_it_goes", t_what_holds_a_post_is_said_and_never_that_it_goes},
@@ -259,4 +368,9 @@ CTEST_SUITE("face_posts_words", {"every_state_has_its_words_and_one_tone", t_eve
             {"words_that_were_taken_away_are_named", t_words_that_were_taken_away_are_named},
             {"an_approval_says_whether_it_counts_and_why_not", t_an_approval_says_whether_it_counts_and_why_not},
             {"a_post_without_an_event_and_its_channel_are_named", t_a_post_without_an_event_and_its_channel_are_named},
-            {"the_only_press_opens_a_post", t_the_only_press_opens_a_post})
+            {"the_only_press_opens_a_post", t_the_only_press_opens_a_post},
+            {"the_prices_have_the_letters_they_always_had", t_the_prices_have_the_letters_they_always_had},
+            {"a_planned_post_without_a_state_says_what_holds_it", t_a_planned_post_without_a_state_says_what_holds_it},
+            {"a_planned_post_that_nothing_holds_says_no_more", t_a_planned_post_that_nothing_holds_says_no_more},
+            {"a_reason_is_said_without_a_state_too", t_a_reason_is_said_without_a_state_too},
+            {"one_post_without_a_state_names_what_is_missing", t_one_post_without_a_state_names_what_is_missing})

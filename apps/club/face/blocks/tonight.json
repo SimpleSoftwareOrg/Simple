@@ -75,7 +75,7 @@
     {"id": "ticket", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "price_cents"}}}, "children": ["ticket_row"]},
     {"id": "ticket_row", "component": "Row", "align": "start", "children": ["ticket_label", "ticket_text"]},
     {"id": "ticket_label", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 1, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name"}, "otherwise": {"@call": "formatString", "args": {"value": "Ticket ${formatNumber(value: number_count)}"}}}}},
-    {"id": "ticket_text", "component": "Text", "juiVerbatim": true, "weight": 2, "text": {"@call": "juiChoose", "args": {"if": {"@path": "for_two"}, "then": {"@call": "formatString", "args": {"value": "${formatMinorUnits(value: price_cents, currency: 'EUR')} for two"}}, "else": {"@call": "formatMinorUnits", "catalogId": "io.github.simplesoftwareorg.jui.table.v1", "args": {"currency": "EUR", "value": {"@path": "price_cents"}}}}}},
+    {"id": "ticket_text", "component": "Text", "juiVerbatim": true, "weight": 2, "text": {"@call": "juiChoose", "args": {"if": {"@path": "for_two"}, "then": {"@call": "formatString", "args": {"value": "${juiMoney(value: price_cents, currency: 'EUR')} for two"}}, "else": {"@call": "juiMoney", "args": {"currency": "EUR", "value": {"@path": "price_cents"}}}}}},
     {"id": "dress", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "dress"}}}, "children": ["dress_row"]},
     {"id": "dress_row", "component": "Row", "align": "start", "children": ["dress_label", "dress_text"]},
     {"id": "dress_label", "component": "Text", "juiTone": "quiet", "weight": 1, "text": "Dress"},

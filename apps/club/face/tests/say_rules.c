@@ -2,7 +2,7 @@
 
 #include "apps/club/face/tests/say_kit_internal.h"
 
-enum { SAY_CENTS = 100, SAY_TENS = 10, SAY_GROUPED = 100000 };
+enum { SAY_CENTS = 100, SAY_TENS = 10, SAY_THOUSAND = 1000 };
 
 say_value say_text(core_str_t text) {
     return (say_value){.sort = SAY_TEXT, .text = text};
@@ -74,6 +74,48 @@ static say_value say_greater(const say_call *call) {
     return say_both(call) ? say_switch(say_order(call->got[0], call->got[1]) > 0) : (say_value){0};
 }
 
+static say_value say_less(const say_call *call) {
+    return say_both(call) ? say_switch(say_order(call->got[0], call->got[1]) < 0) : (say_value){0};
+}
+
+static say_value say_reckoned(const say_call *call, bool times) {
+    say_value out = {.sort = SAY_NUMBER};
+    if (!say_both(call)) return (say_value){0};
+    if (call->got[0].sort != SAY_NUMBER || call->got[1].sort != SAY_NUMBER) return say_broken("a sum of something that is no number");
+    bool over = times ? __builtin_mul_overflow(call->got[0].number, call->got[1].number, &out.number)
+                      : __builtin_sub_overflow(call->got[0].number, call->got[1].number, &out.number);
+    return over ? say_broken("a sum that does not fit") : out;
+}
+
+static say_value say_subtract(const say_call *call) {
+    return say_reckoned(call, false);
+}
+
+static say_value say_multiply(const say_call *call) {
+    return say_reckoned(call, true);
+}
+
+static say_value say_divide(const say_call *call) {
+    say_value whole = call->got[0];
+    say_value by = call->got[1];
+    if (!say_both(call)) return (say_value){0};
+    if (whole.sort != SAY_NUMBER || by.sort != SAY_NUMBER || by.number <= 0) return say_broken("a division of something that is no number");
+    if (whole.number % by.number != 0) return say_broken("a division with a rest");
+    return (say_value){.sort = SAY_NUMBER, .number = whole.number / by.number};
+}
+
+static say_value say_largest(const say_call *call) {
+    const json_value_t *rows = call->got[0].list;
+    say_value largest = {0};
+    for (size_t index = 0; index < json_len(rows); index++) {
+        const say_row row = {.root = call->scene->root, .row = json_at(rows, index)};
+        say_value value = say_look(&row, call->got[1].text);
+        if (value.sort == SAY_NONE) return value;
+        if (index == 0 || say_order(value, largest) > 0) largest = value;
+    }
+    return largest;
+}
+
 static say_value say_at_most(const say_call *call) {
     return say_both(call) ? say_switch(say_order(call->got[0], call->got[1]) <= 0) : (say_value){0};
 }
@@ -99,56 +141,33 @@ static say_value say_number(const say_call *call) {
     return say_text(core_buf_str(&out));
 }
 
-static say_value say_amount(const say_call *call) {
+static void say_put_grouped(core_buf_t *out, uint64_t number) {
+    uint64_t unit = 1;
+    while (number / unit >= SAY_THOUSAND) unit *= SAY_THOUSAND;
+    core_buf_put_u64(out, number / unit);
+    while (unit > 1u) {
+        unit /= SAY_THOUSAND;
+        uint64_t group = number / unit % SAY_THOUSAND;
+        core_buf_put_char(out, ',');
+        core_buf_put_u64(out, group / SAY_CENTS);
+        core_buf_put_u64(out, group / SAY_TENS % SAY_TENS);
+        core_buf_put_u64(out, group % SAY_TENS);
+    }
+}
+
+static say_value say_money(const say_call *call) {
     say_value value = call->got[0];
     core_buf_t out = say_place();
     if (value.sort == SAY_NONE) return value;
-    if (value.sort != SAY_NUMBER || value.number < 0) return say_broken("an amount that is none");
-    uint64_t cents = (uint64_t)value.number;
-    core_buf_put_u64(&out, cents / SAY_CENTS);
+    if (value.sort != SAY_NUMBER || value.number == INT64_MIN) return say_broken("an amount that is none");
+    uint64_t cents = (uint64_t)(value.number < 0 ? -value.number : value.number);
+    if (value.number < 0) core_buf_put_str(&out, core_str_from_cstr("\xE2\x88\x92"));
+    say_put_grouped(&out, cents / SAY_CENTS);
     core_buf_put_char(&out, '.');
     core_buf_put_u64(&out, cents / SAY_TENS % SAY_TENS);
     core_buf_put_u64(&out, cents % SAY_TENS);
     core_buf_put_str(&out, core_str_from_cstr("\xC2\xA0\xE2\x82\xAC"));
     return say_text(core_buf_str(&out));
-}
-
-static say_value say_money(const say_call *call) {
-    say_value value = call->got[0];
-    if (value.sort == SAY_NUMBER && value.number >= SAY_GROUPED) return say_broken("an amount with thousands");
-    return say_amount(call);
-}
-
-static say_value say_whole_number(int64_t number) {
-    return (say_value){.sort = SAY_NUMBER, .number = number};
-}
-
-static bool say_numbers(const say_call *call) {
-    return call->got[0].sort == SAY_NUMBER && call->got[1].sort == SAY_NUMBER;
-}
-
-static say_value say_divide(const say_call *call) {
-    if (!say_both(call)) return (say_value){0};
-    if (!say_numbers(call) || call->got[1].number == 0) return say_broken("a division of something that is no number");
-    if (call->got[0].number % call->got[1].number != 0) return say_broken("a division with a rest");
-    return say_whole_number(call->got[0].number / call->got[1].number);
-}
-
-static say_value say_subtract(const say_call *call) {
-    if (!say_both(call)) return (say_value){0};
-    return say_numbers(call) ? say_whole_number(call->got[0].number - call->got[1].number) : say_broken("a difference of something that is no number");
-}
-
-static say_value say_largest(const say_call *call) {
-    const json_value_t *rows = call->got[0].list;
-    say_value largest = {0};
-    for (size_t index = 0; index < json_len(rows); index++) {
-        const say_row row = {.root = call->scene->root, .row = json_at(rows, index)};
-        say_value value = say_look(&row, call->got[1].text);
-        if (value.sort == SAY_NONE) return value;
-        if (index == 0 || say_order(value, largest) > 0) largest = value;
-    }
-    return largest;
 }
 
 static say_value say_day(const say_call *call) {
@@ -172,11 +191,7 @@ static const say_function say_functions[] = {
     {.name = "formatString", .rule = say_string, .gathers = SAY_GATHERS_TEXTS},
     {.name = "formatDate", .takes = {"value", "format"}, .rule = say_day},
     {.name = "formatNumber", .takes = {"value"}, .rule = say_number},
-    {.name = "formatMinorUnits", .takes = {"value"}, .rule = say_amount},
     {.name = "juiMoney", .takes = {"value"}, .rule = say_money},
-    {.name = "juiDivide", .takes = {"a", "b"}, .rule = say_divide},
-    {.name = "juiSubtract", .takes = {"a", "b"}, .rule = say_subtract},
-    {.name = "juiLargest", .takes = {"values", "field"}, .rule = say_largest},
     {.name = "juiKnown", .takes = {"value"}, .rule = say_known},
     {.name = "required", .takes = {"value"}, .rule = say_required},
     {.name = "not", .takes = {"value"}, .rule = say_not},
@@ -186,6 +201,11 @@ static const say_function say_functions[] = {
     {.name = "juiPick", .takes = {"value"}, .rule = say_pick},
     {.name = "juiEqual", .takes = {"a", "b"}, .rule = say_equal},
     {.name = "juiGreater", .takes = {"a", "b"}, .rule = say_greater},
+    {.name = "juiLess", .takes = {"a", "b"}, .rule = say_less},
+    {.name = "juiSubtract", .takes = {"a", "b"}, .rule = say_subtract},
+    {.name = "juiMultiply", .takes = {"a", "b"}, .rule = say_multiply},
+    {.name = "juiDivide", .takes = {"a", "b"}, .rule = say_divide},
+    {.name = "juiLargest", .takes = {"values", "field"}, .rule = say_largest},
     {.name = "juiAtMost", .takes = {"a", "b"}, .rule = say_at_most},
     {.name = "juiCount", .takes = {"values", "where", "is"}, .rule = say_count},
     {.name = "pluralize", .takes = {"value"}, .rule = say_plural},

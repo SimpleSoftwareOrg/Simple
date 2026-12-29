@@ -63,7 +63,7 @@
     {"id": "tickets", "component": "Column", "children": {"path": "tickets", "componentId": "ticket"}},
     {"id": "ticket", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["ticket_name", "ticket_price"]},
     {"id": "ticket_name", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name"}, "otherwise": {"@call": "formatString", "args": {"value": "Ticket ${formatNumber(value: number_count)}"}}}}},
-    {"id": "ticket_price", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@path": "for_two"}, "then": {"@call": "formatString", "args": {"value": "${formatMinorUnits(value: price_cents, currency: 'EUR')} for two"}}, "else": {"@call": "formatMinorUnits", "catalogId": "io.github.simplesoftwareorg.jui.table.v1", "args": {"currency": "EUR", "value": {"@path": "price_cents"}}}}}},
+    {"id": "ticket_price", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@path": "for_two"}, "then": {"@call": "formatString", "args": {"value": "${juiMoney(value: price_cents, currency: 'EUR')} for two"}}, "else": {"@call": "juiMoney", "args": {"currency": "EUR", "value": {"@path": "price_cents"}}}}}},
     {"id": "dress", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "dress"}}}, "children": ["dress_says"]},
     {"id": "dress_says", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "Dress: ${dress}"}}}
   ]
