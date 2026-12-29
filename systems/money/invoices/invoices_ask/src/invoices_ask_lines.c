@@ -4,9 +4,9 @@
 
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
-enum { LINE_BYTES = sizeof(invoices_line) };
+enum { LINE_BYTES = sizeof(invoices_line), SUBMIT_KEYS = 2 };
 
-static const char *const submit_names[2] = {"invoice_id", "lines"};
+static const char *const submit_names[SUBMIT_KEYS] = {"invoice_id", "lines"};
 static const char *const get_names[1] = {"invoice_id"};
 static const char invoice_required[] = "invoice_id: required.";
 
@@ -45,8 +45,8 @@ void invoices_ask_submit_lines(const invoices_ask_run *run) {
     uint32_t invoice = 0;
     uint16_t count = 0;
     const invoices_line *lines = NULL;
-    if (invoices_ask_keys(run, submit_names, 2)) {
-        (void)invoices_ask_invoice(run, invoice_required, &invoice);
+    if (invoices_ask_keys(run, submit_names, SUBMIT_KEYS)) {
+        invoices_ask_invoice(run, invoice_required, &invoice);
         lines = read_lines(run, &count);
         if (lines == NULL && !args_failing(run->reader)) args_fail(run->reader, "");
     }
@@ -57,7 +57,7 @@ void invoices_ask_submit_lines(const invoices_ask_run *run) {
 void invoices_ask_get_lines(const invoices_ask_run *run) {
     invoices_answered_lines answered;
     uint32_t invoice = 0;
-    if (invoices_ask_keys(run, get_names, 1)) (void)invoices_ask_invoice(run, invoice_required, &invoice);
+    if (invoices_ask_keys(run, get_names, 1)) invoices_ask_invoice(run, invoice_required, &invoice);
     if (invoices_ask_settled(run)) return;
     memset(&answered, 0, sizeof answered);
     answered.call = *run->call;
