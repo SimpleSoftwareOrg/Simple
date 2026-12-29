@@ -121,7 +121,7 @@ void limits_on_asked(const ev_view *view, const ev_head *head, const crew_asked 
         account = limits_find(turn.after, event->about);
         answered.result = held_refusal(account, event, head);
         if (answered.result == CREW_DONE) note_held(&turn, account, event);
-        (void)limits_emit_answered(out, &answered);
+        limits_emit_answered(out, &answered);
     }
     end_step(&turn);
 }

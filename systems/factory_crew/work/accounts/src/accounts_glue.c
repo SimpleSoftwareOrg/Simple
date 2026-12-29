@@ -205,10 +205,9 @@ bool accounts_emit_ruled(ev_out *out, const crew_vendor_rule *event) {
     return true;
 }
 
-bool accounts_emit_answered(ev_out *out, const crew_answered *event) {
+void accounts_emit_answered(ev_out *out, const crew_answered *event) {
     unsigned char *payload = ev_reserve(out, CREW_KIND_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

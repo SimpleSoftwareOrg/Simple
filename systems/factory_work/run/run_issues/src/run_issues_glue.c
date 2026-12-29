@@ -327,26 +327,23 @@ unsigned char *run_issues_emit_listed(ev_out *out, const run_issues_listed *even
     return payload + sizeof *event;
 }
 
-bool run_issues_emit_check(ev_out *out, const run_list_check *event) {
+void run_issues_emit_check(ev_out *out, const run_list_check *event) {
     unsigned char *payload = ev_reserve(out, RUN_LIST_CHECK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_issues_emit_failed(ev_out *out, const run_issues_failed *event) {
+void run_issues_emit_failed(ev_out *out, const run_issues_failed *event) {
     unsigned char *payload = ev_reserve(out, RUN_ISSUES_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_issues_emit_ask(ev_out *out, const run_issues_wanted *event) {
+void run_issues_emit_ask(ev_out *out, const run_issues_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_ISSUES_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

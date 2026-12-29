@@ -18,10 +18,10 @@ typedef struct run_agent_pass {
 } run_agent_pass;
 
 __attribute__((warn_unused_result)) const run_agent_table *run_agent_read_table(const ev_view *view);
-__attribute__((warn_unused_result)) bool run_agent_emit_step(ev_out *out, const run_agent_step *event);
-__attribute__((warn_unused_result)) bool run_agent_emit_tool(ev_out *out, const run_agent_tool *event);
-__attribute__((warn_unused_result)) bool run_agent_emit_usage(ev_out *out, const run_agent_usage *event);
-__attribute__((warn_unused_result)) bool run_agent_emit_ended(ev_out *out, const run_agent_ended *event);
+void run_agent_emit_step(ev_out *out, const run_agent_step *event);
+void run_agent_emit_tool(ev_out *out, const run_agent_tool *event);
+void run_agent_emit_usage(ev_out *out, const run_agent_usage *event);
+void run_agent_emit_ended(ev_out *out, const run_agent_ended *event);
 __attribute__((warn_unused_result)) unsigned char *run_agent_emit_read(ev_out *out, const run_agent_read *event, uint32_t tail_bytes);
 
 void run_agent_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out);

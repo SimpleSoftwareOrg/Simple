@@ -115,12 +115,11 @@ unsigned char *run_guard_emit_wanted(ev_out *out, const run_wanted *event, uint3
     return payload + sizeof *event;
 }
 
-bool run_guard_emit_check(ev_out *out, const run_guard_check *event) {
+void run_guard_emit_check(ev_out *out, const run_guard_check *event) {
     unsigned char *payload = ev_reserve(out, RUN_GUARD_CHECK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_guard_emit_guarded(ev_out *out, const run_patch_guarded *event, uint32_t tail_bytes) {

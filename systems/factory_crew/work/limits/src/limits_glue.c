@@ -216,12 +216,11 @@ bool limits_emit_held(ev_out *out, const crew_reset_held *event) {
     return true;
 }
 
-bool limits_emit_answered(ev_out *out, const crew_answered *event) {
+void limits_emit_answered(ev_out *out, const crew_answered *event) {
     unsigned char *payload = ev_reserve(out, CREW_KIND_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool limits_emit_kill(ev_out *out, const proc_kill_wanted *event) {

@@ -13,7 +13,7 @@ _Static_assert(RUN_SHOW_LINES_MAX == PAGE_ROWS_LINES_MAX, "the event names as ma
 static void ask_patch(const run_ledger_row *row, uint32_t part, ev_out *out) {
     run_show_read read = {.run_id = row->run_id, .part = part, .bytes = row->patch_bytes, .source = RUN_SOURCE_SCREEN, .what = RUN_SHOW_PATCH};
     memcpy(read.hash, row->patch, sizeof read.hash);
-    (void)run_screen_emit_read(out, &read);
+    run_screen_emit_read(out, &read);
 }
 
 static void ask_said(const run_ledger_row *row, uint32_t part, ev_out *out) {
@@ -21,7 +21,7 @@ static void ask_said(const run_ledger_row *row, uint32_t part, ev_out *out) {
                           .status = row->said.status, .claims = run_ledger_claims(row)};
     memcpy(read.hash, row->said.hash, sizeof read.hash);
     memcpy(read.report, row->report, sizeof read.report);
-    (void)run_screen_emit_said(out, &read);
+    run_screen_emit_said(out, &read);
 }
 
 static uint64_t followed_next(const run_view *screen, const run_show_asked *event) {

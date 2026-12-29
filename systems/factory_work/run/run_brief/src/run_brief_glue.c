@@ -266,28 +266,25 @@ unsigned char *run_brief_emit_wanted(ev_out *out, const run_wanted *event, uint3
     return payload + sizeof *event;
 }
 
-bool run_brief_emit_failed(ev_out *out, const run_brief_failed *event) {
+void run_brief_emit_failed(ev_out *out, const run_brief_failed *event) {
     unsigned char *payload = ev_reserve(out, RUN_BRIEF_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_brief_emit_based(ev_out *out, const run_brief_based *event) {
+void run_brief_emit_based(ev_out *out, const run_brief_based *event) {
     unsigned char *payload = ev_reserve(out, RUN_BRIEF_BASED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_brief_emit_compose(ev_out *out, const run_brief_compose *event) {
+void run_brief_emit_compose(ev_out *out, const run_brief_compose *event) {
     unsigned char *payload = ev_reserve(out, RUN_BRIEF_COMPOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_brief_emit_titled(ev_out *out, const run_brief_titled *event, uint32_t tail_bytes) {
@@ -305,12 +302,11 @@ bool run_brief_emit_ready(ev_out *out, const run_brief_ready *event) {
     return true;
 }
 
-bool run_brief_emit_clone(ev_out *out, const run_clone_wanted *event) {
+void run_brief_emit_clone(ev_out *out, const run_clone_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_CLONE_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_brief_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes) {
@@ -320,18 +316,16 @@ unsigned char *run_brief_emit_part(ev_out *out, const io_blob_part *event, uint3
     return payload + sizeof *event;
 }
 
-bool run_brief_emit_close(ev_out *out, const io_blob_close *event) {
+void run_brief_emit_close(ev_out *out, const io_blob_close *event) {
     unsigned char *payload = ev_reserve(out, RUN_IO_BLOB_CLOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_brief_emit_kill(ev_out *out, const proc_kill_wanted *event) {
+void run_brief_emit_kill(ev_out *out, const proc_kill_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_PROC_KILL_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -58,7 +58,7 @@ void costs_on_asked(const ev_view *view, const ev_head *head, const crew_asked *
             maybe_emit_goal_over(&turn, event->about, &over_emitted);
         }
     }
-    (void)costs_emit_answered(out, &answered);
+    costs_emit_answered(out, &answered);
 }
 
 void costs_on_seat_ended(const ev_view *view, const ev_head *head, const crew_seat_ended *event, ev_out *out) {

@@ -57,7 +57,7 @@ __attribute__((warn_unused_result)) unsigned char *limits_emit_wanted(ev_out *ou
 __attribute__((warn_unused_result)) bool limits_emit_seen(ev_out *out, const crew_limit_seen *event);
 __attribute__((warn_unused_result)) bool limits_emit_pace(ev_out *out, const crew_pace_changed *event);
 __attribute__((warn_unused_result)) bool limits_emit_held(ev_out *out, const crew_reset_held *event);
-__attribute__((warn_unused_result)) bool limits_emit_answered(ev_out *out, const crew_answered *event);
+void limits_emit_answered(ev_out *out, const crew_answered *event);
 __attribute__((warn_unused_result)) bool limits_emit_kill(ev_out *out, const proc_kill_wanted *event);
 
 void limits_on_asked(const ev_view *view, const ev_head *head, const crew_asked *event, ev_out *out);

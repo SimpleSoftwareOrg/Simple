@@ -44,7 +44,7 @@ static void run_screen_ask_once(ev_out *out, uint64_t run_id, uint64_t first, ui
     run_output_wanted ask = {.run_id = run_id, .first = first, .count = RUN_OUTPUT_LINES_MAX,
                              .stream = RUN_SCREEN_STREAM};
     if (left < RUN_OUTPUT_LINES_MAX) ask.count = left & UINT32_MAX;
-    (void)run_screen_emit_ask(out, &ask);
+    run_screen_emit_ask(out, &ask);
 }
 
 static bool run_screen_ask(const ev_view *view, uint64_t run_id, uint64_t first, ev_out *out) {

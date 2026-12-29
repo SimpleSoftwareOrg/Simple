@@ -82,7 +82,7 @@ static void send_store(ev_out *out, const run_brief_store *store, uint64_t start
     if (rest == NULL) return;
     memcpy(rest, store->text, store->len);
     ev_commit(out);
-    (void)run_brief_emit_close(out, &ending);
+    run_brief_emit_close(out, &ending);
 }
 
 static bool note_lost(const run_brief_slot *slot, const run_brief_note *note) {

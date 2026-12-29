@@ -93,7 +93,7 @@ void run_brief_send_blob(ev_out *out, const run_brief_slot *slot, uint8_t step, 
 
 void run_brief_send_failed(ev_out *out, const run_brief_slot *slot, uint8_t step, uint8_t why) {
     run_brief_failed failed = {.run_id = slot->run_id, .task_id = slot->task_id, .step = step, .reason = why};
-    (void)run_brief_emit_failed(out, &failed);
+    run_brief_emit_failed(out, &failed);
 }
 
 void run_brief_send_ready(ev_out *out, const run_brief_slot *slot) {
@@ -104,5 +104,5 @@ void run_brief_send_ready(ev_out *out, const run_brief_slot *slot) {
     memcpy(ready.base, slot->base, RUN_BRIEF_HEX);
     memcpy(asked.base, slot->base, RUN_CLONE_HEX);
     if (!run_brief_emit_ready(out, &ready)) return;
-    (void)run_brief_emit_clone(out, &asked);
+    run_brief_emit_clone(out, &asked);
 }
