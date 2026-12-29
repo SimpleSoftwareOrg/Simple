@@ -1,27 +1,26 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
-enum { STEP_BYTES = 8, HALF_STEP_BYTES = 4, BYTE_BITS = 8, BYTE_MASK = 0xFF };
+enum { STEP_BYTES = 8, BYTE_BITS = 8, BYTE_MASK = 0xFF };
+
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the first byte of a step is the lowest of its word");
 
 static const uint32_t CRC_START = 0xFFFFFFFFu;
 static const uint32_t CRC_FINISH = 0xFFFFFFFFu;
 
-static uint32_t fold_lanes(uint32_t word, unsigned top_slice) {
+static uint32_t step_whole(uint32_t crc, const unsigned char *data) {
+    uint64_t word;
     uint32_t folded = 0;
-    unsigned lane;
-    for (lane = 0; lane < HALF_STEP_BYTES; lane++) {
-        unsigned slice = top_slice - lane;
-        folded ^= rawfile_crc_tables[slice][(word >> (BYTE_BITS * lane)) & BYTE_MASK];
+    memcpy(&word, data, sizeof word);
+    word ^= crc;
+    for (unsigned slice = STEP_BYTES; slice > 0; slice--) {
+        folded ^= rawfile_crc_tables[slice - 1u][word & BYTE_MASK];
+        word >>= BYTE_BITS;
     }
     return folded;
-}
-
-static uint32_t step_whole(uint32_t crc, const unsigned char *data) {
-    uint32_t low = rawfile_load32(data) ^ crc;
-    uint32_t high = rawfile_load32(data + HALF_STEP_BYTES);
-    return fold_lanes(low, STEP_BYTES - 1) ^ fold_lanes(high, HALF_STEP_BYTES - 1);
 }
 
 static uint32_t step_bytes(uint32_t crc, const unsigned char *data, size_t count) {
