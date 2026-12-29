@@ -37,7 +37,6 @@ typedef struct evtest_config {
     void *scratch;
     uint32_t scratch_bytes;
     uint16_t system_number;
-    /* Room for the state check of each step to keep page sums (evstep_engine.pages). With none every step sums every state anew. */
     evstep_page *pages;
     uint32_t page_count;
 } evtest_config;

@@ -19,7 +19,6 @@ static folderhold_answer check_shape(const folderhold_wish *wish) {
     return (folderhold_answer){.rc = FOLDERHOLD_TAKEN};
 }
 
-/* Two paths can only meet when the last byte of the shorter one stands in both; this turns most rows away for a few instructions each. */
 static bool may_meet(const folderhold_row *row, core_str_t path) {
     size_t shorter = row->length < path.len ? row->length : path.len;
     return shorter == 0 || row->path[shorter - 1] == path.ptr[shorter - 1];
