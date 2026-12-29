@@ -41,21 +41,26 @@ static int64_t modest(fuzz_cursor *source) {
     return match_fuzz_byte(source) % 8u == 0 ? fuzz_wide(source) : (int64_t)(match_fuzz_word(source) % 200001u) - 100000;
 }
 
-static void seed_book(fuzz_cursor *source) {
+static bool seed_accounts(fuzz_cursor *source, uint32_t total) {
     vm_account_seed account = {.label = "main", .kind = BOOKS_ACCOUNT_BANK, .currency = VM_EUR, .opened = "2026-01-01"};
-    uint32_t total = match_fuzz_pick(source, 12) == 0u ? FUZZ_FLOOD : FUZZ_LINES;
     vm_statement_seed statement = {.account = 1, .from = "2026-11-01", .until = "2026-11-30", .n_lines = total};
-    vm_account(&account);
+    bool seeded = vm_account(&account) != 0u;
     account.label = "leva;two";
     account.currency = currencies[match_fuzz_pick(source, 4)];
-    vm_account(&account);
-    vm_statement(&statement);
+    seeded &= vm_account(&account) != 0u;
+    seeded &= vm_statement(&statement) != 0u;
+    return seeded;
+}
+
+static bool seed_book(fuzz_cursor *source) {
+    uint32_t total = match_fuzz_pick(source, 12) == 0u ? FUZZ_FLOOD : FUZZ_LINES;
+    bool seeded = seed_accounts(source, total);
     for (uint32_t place = 0; place < total; place++) {
         vm_line_seed line = {.statement = 1, .booked = days[match_fuzz_pick(source, 6)], .seq = (uint16_t)(place + 1u),
                              .kind = (uint8_t)(1u + match_fuzz_pick(source, 5)), .amount_cents = modest(source),
                              .name = names[match_fuzz_pick(source, 4)], .reference = names[match_fuzz_pick(source, 4)],
                              .party_account = match_fuzz_pick(source, 3) == 0u ? "BG95EXMP12341012345678" : NULL};
-        vm_line(&line);
+        seeded &= vm_line(&line) != 0u;
     }
     for (uint32_t place = 0; place < total; place++) {
         books_bankbook_line_set *held = &vm_book()->lines[place].line;
@@ -64,16 +69,18 @@ static void seed_book(fuzz_cursor *source) {
         if ((held->flags & BOOKS_LINE_AGGREGATE) != 0u) held->rows = (uint16_t)match_fuzz_pick(source, 40);
         if ((held->flags & BOOKS_LINE_AGGREGATE) != 0u && match_fuzz_pick(source, 2) == 0u) held->value_day = vm_day(days[match_fuzz_pick(source, 6)]);
     }
+    return seeded;
 }
 
-static void seed_cash(fuzz_cursor *source) {
+static bool seed_cash(fuzz_cursor *source) {
     for (uint32_t place = 0; place < FUZZ_ENTRIES; place++) {
         vm_entry_seed entry = {.night = days[match_fuzz_pick(source, 6)], .direction = (uint8_t)(1u + match_fuzz_pick(source, 2)),
                                .amount_cents = (int32_t)(match_fuzz_word(source) % 100000u), .category = (uint8_t)match_fuzz_pick(source, 8),
                                .flags = match_fuzz_pick(source, 6) == 0u ? LEDGER_SHARED_FLAG_VOIDED : 0u,
                                .counterparty = names[match_fuzz_pick(source, 4)]};
-        vm_entry(&entry);
+        if (vm_entry(&entry) == 0u) return false;
     }
+    return true;
 }
 
 static void seed_documents(fuzz_cursor *source) {
@@ -124,9 +131,10 @@ static void seed_matches(fuzz_cursor *source) {
     }
 }
 
-void match_fuzz_seed_world(fuzz_cursor *source) {
-    seed_book(source);
-    seed_cash(source);
+bool match_fuzz_seed_world(fuzz_cursor *source) {
+    bool seeded = seed_book(source);
+    seeded = seed_cash(source) && seeded;
     seed_documents(source);
     seed_matches(source);
+    return seeded;
 }

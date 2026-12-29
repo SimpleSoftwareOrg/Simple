@@ -81,7 +81,7 @@ static void t_an_older_time_counts_in_the_month_that_runs(ctest_t *test) {
 }
 
 static void t_a_reservation_alone_begins_the_new_month(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     pursebook_kit_use(KIT_RUN, 1, 600);
     CHECK_EQ_U64(test, pursebook_kit_reserve_at(KIT_RUN + 1, KIT_KEY, KIT_LIMIT, midnight(KIT_NEW_YEAR)), PURSEBOOK_APPLIED);
@@ -117,7 +117,7 @@ static void t_a_word_counts_from_the_month_it_was_said_in(ctest_t *test) {
     pursebook_kit_use(KIT_RUN, 1, 600);
     pursebook_kit_say(KIT_KEY, KIT_LIMIT, PURSEBOOK_ONCE, midnight(KIT_NEW_YEAR));
     CHECK_EQ_U64(test, pursebook_look(book, KIT_KEY, midnight(KIT_NEW_YEAR)).used, 0);
-    pursebook_kit_open(PURSEBOOK_ONCE);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_ONCE) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     pursebook_kit_use(KIT_RUN, 1, 600);
     pursebook_kit_say(KIT_KEY, KIT_LIMIT, PURSEBOOK_MONTH, midnight(KIT_NEW_YEAR));

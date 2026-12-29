@@ -54,14 +54,15 @@ int main(void) {
     char byte = 0;
     bool greeted = false;
     pushoffer_start(&hook_reader);
-    while (hook_reader.state != PUSHOFFER_WHOLE && hook_reader.state != PUSHOFFER_BROKEN) {
+    pushoffer_state state = hook_reader.state;
+    while (state != PUSHOFFER_WHOLE && state != PUSHOFFER_BROKEN) {
         if (fread(&byte, 1, 1, stdin) != 1) {
             return 1;
         }
-        pushoffer_feed(&hook_reader, (core_str_t){&byte, 1});
+        state = pushoffer_feed(&hook_reader, (core_str_t){&byte, 1});
         if (!maybe_greet(&greeted)) {
             return 1;
         }
     }
-    return hook_reader.state == PUSHOFFER_WHOLE && send_result() ? 0 : 1;
+    return state == PUSHOFFER_WHOLE && send_result() ? 0 : 1;
 }

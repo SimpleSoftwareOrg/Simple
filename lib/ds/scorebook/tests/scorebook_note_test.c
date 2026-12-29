@@ -15,7 +15,7 @@ static scorebook_rc try_one(uint64_t item, uint64_t price, uint32_t share_ppm) {
 
 static void t_the_65th_piece_pushes_the_oldest_out(ctest_t *test) {
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, SCOREBOOK_PIECES + 1, 0);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, SCOREBOOK_PIECES + 1, 0));
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 1), SCOREBOOK_NO_SUCH_PIECE);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 2, 1), SCOREBOOK_NOTED);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TRIED, MODEL, SCOREBOOK_PIECES + 2, 0), SCOREBOOK_NOTED);
@@ -56,7 +56,7 @@ static void t_tries_add_up(ctest_t *test) {
 static void t_only_the_first_check_counts(ctest_t *test) {
     scorebook_share share;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 3, 0);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 3, 0));
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_CHECK_RED, MODEL, 1, 1), SCOREBOOK_NOTED);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_CHECK_GREEN, MODEL, 1, 1), SCOREBOOK_NOTHING_NEW);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_CHECK_GREEN, MODEL, 2, 1), SCOREBOOK_NOTED);
@@ -72,8 +72,8 @@ static scorebook_end end_on(uint32_t slot, int64_t day) {
 
 static void t_a_second_word_changes_no_time(ctest_t *test) {
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 2, 0);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 2, 1);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 2, 0));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 2, 1));
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 9), SCOREBOOK_NOTHING_NEW);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TAKEN_BACK, MODEL, 2, 16), SCOREBOOK_NOTED);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TAKEN_BACK, MODEL, 2, 3), SCOREBOOK_NOTHING_NEW);
@@ -84,7 +84,7 @@ static void t_a_second_word_changes_no_time(ctest_t *test) {
 static void t_a_piece_ends_once(ctest_t *test) {
     scorebook_share share;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 2, 0);
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TRIED, MODEL, 2, 0));
     scorebook_kit_tell(SCOREBOOK_LANDED, MODEL, 1, 1);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_GIVEN_UP, MODEL, 1, 5), SCOREBOOK_NOTHING_NEW);
     scorebook_kit_tell(SCOREBOOK_GIVEN_UP, MODEL, 2, 1);

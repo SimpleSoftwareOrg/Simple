@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/ds/shrun/tests/shrun_golden.h"
@@ -173,11 +174,11 @@ static bool shrun_kit_store_result(shrun_kit_said *said) {
     return !over;
 }
 
-static void shrun_kit_finish(shrun_kit_said *said, const uint8_t before[TREEROWS_DIGEST_BYTES]) {
+static void shrun_kit_finish(shrun_kit_said *said, const uint8_t before[TREEROWS_DIGEST_BYTES], bool digested) {
     uint8_t after[TREEROWS_DIGEST_BYTES];
     shrun_change dummy = {0};
-    treerows_digest(&g_tree.view, after);
-    said->tree_same = memcmp(before, after, TREEROWS_DIGEST_BYTES) == 0;
+    bool digested_after = treerows_digest(&g_tree.view, after);
+    said->tree_same = digested && digested_after && memcmp(before, after, TREEROWS_DIGEST_BYTES) == 0;
     said->clean = shrun_kit_store_result(said) && shrun_kit_is_clean();
     if (said->answer == SHRUN_DONE) {
         said->zero_changes = true;
@@ -192,13 +193,13 @@ static void shrun_kit_run_call(const shrun_call *call, size_t budget, shrun_kit_
     uint8_t before[TREEROWS_DIGEST_BYTES];
     memset(said, 0, sizeof *said);
     said->answer = SHRUN_MORE;
-    treerows_digest(&g_tree.view, before);
+    bool digested = treerows_digest(&g_tree.view, before);
     shrun_begin(&g_run, call);
     while (said->answer == SHRUN_MORE && said->turns < SHRUN_KIT_TURNS) {
         said->answer = shrun_turn(&g_run, budget);
         said->turns++;
     }
-    shrun_kit_finish(said, before);
+    shrun_kit_finish(said, before, digested);
 }
 
 void shrun_kit_run_line(const shline *line, const core_str_t *input, size_t budget, shrun_kit_said *said) {
@@ -216,19 +217,23 @@ void shrun_kit_run_line(const shline *line, const core_str_t *input, size_t budg
     shrun_kit_run_call(&call, budget, said);
 }
 
+static void shrun_kit_read(const char *line) {
+    if (shline_read(&g_line, core_str_from_cstr(line)) != g_line.answer) abort();
+}
+
 void shrun_kit_run_with(const char *line, core_str_t input, size_t budget, shrun_kit_said *said) {
-    shline_read(&g_line, core_str_from_cstr(line));
+    shrun_kit_read(line);
     shrun_kit_run_line(&g_line, &input, budget, said);
 }
 
 void shrun_kit_run(const char *line, size_t budget, shrun_kit_said *said) {
-    shline_read(&g_line, core_str_from_cstr(line));
+    shrun_kit_read(line);
     shrun_kit_run_line(&g_line, NULL, budget, said);
 }
 
 void shrun_kit_run_custom(const char *line, const shrun_call *spec, size_t budget, shrun_kit_said *said) {
     shrun_call call = *spec;
-    shline_read(&g_line, core_str_from_cstr(line));
+    shrun_kit_read(line);
     call.line = &g_line;
     shrun_kit_run_call(&call, budget, said);
 }

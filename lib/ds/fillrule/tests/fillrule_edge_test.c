@@ -38,7 +38,7 @@ static void t_a_warning_does_not_flicker(ctest_t *test) {
         {4919, FLOOR + 43200, 0, 98119, FILLRULE_FINE},
         {4920, FLOOR + 43200, 0, 98120, FILLRULE_FILLS},
     };
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
 }
 
@@ -48,7 +48,7 @@ static void t_one_good_look_begins_the_ten_minutes_anew(ctest_t *test) {
         {4620, FLOOR + 43201, 0, 97821, FILLRULE_FINE},  {4621, FLOOR + 43200, 0, 97821, FILLRULE_FINE},
         {5220, FLOOR + 43200, 0, 98420, FILLRULE_FINE},  {5221, FLOOR + 43200, 0, 98421, FILLRULE_FILLS},
     };
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
 }
 
@@ -70,7 +70,7 @@ static void t_low_turns_into_fills_while_the_disk_still_fills(ctest_t *test) {
         {4320, FLOOR + 4999, 0, 59319, FILLRULE_LOW},
         {4320, FLOOR + 5000, 0, 59320, FILLRULE_FILLS},
     };
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
 }
 
@@ -80,7 +80,7 @@ static void t_a_disk_just_above_the_floor_stays_reported(ctest_t *test) {
         {47700, FLOOR + 5000, 1, 0, FILLRULE_FILLS},
         {47700, FLOOR + 5000, 0, 0, FILLRULE_FINE},
     };
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     check_verdicts(test, &calm, FILLRULE_FILLS);
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
 }
@@ -91,7 +91,7 @@ static void t_the_short_look_ends_at_six_hours(ctest_t *test) {
         {1800, 108005, 1, 23400, FILLRULE_FILLS},
         {1800, 391000, 0, 80000, FILLRULE_FILLS},
     };
-    fillrule_kit_fast(&g_disk);
+    CHECK(test, fillrule_kit_fast(&g_disk));
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
 }
 
@@ -103,7 +103,7 @@ static void t_thirty_quiet_minutes_end_the_word(ctest_t *test) {
         {3599, 391000, 0, 81799, FILLRULE_FILLS},
         {3600, 391000, 0, 0, FILLRULE_FINE},
     };
-    fillrule_kit_fast(&g_disk);
+    CHECK(test, fillrule_kit_fast(&g_disk));
     check_steps(test, &near, 1);
     check_verdicts(test, &quiet, FILLRULE_FILLS);
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
@@ -120,7 +120,7 @@ static void t_the_last_near_look_counts(ctest_t *test) {
         {3659, 391000, 0, 0, FILLRULE_FILLS},
         {3660, 391000, 0, 0, FILLRULE_FINE},
     };
-    fillrule_kit_fast(&g_disk);
+    CHECK(test, fillrule_kit_fast(&g_disk));
     check_steps(test, near, sizeof near / sizeof near[0]);
     check_verdicts(test, &quiet, FILLRULE_FILLS);
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
@@ -132,7 +132,7 @@ static void t_low_comes_before_the_short_look(ctest_t *test) {
         {1800, FLOOR + 4999, 0, 12799, FILLRULE_LOW},
         {1800, FLOOR + 5000, 0, 12800, FILLRULE_FILLS},
     };
-    fillrule_kit_fast(&g_disk);
+    CHECK(test, fillrule_kit_fast(&g_disk));
     check_steps(test, steps, sizeof steps / sizeof steps[0]);
 }
 
@@ -157,7 +157,7 @@ static void t_a_full_disk_is_low_at_any_floor(ctest_t *test) {
 }
 
 static void t_a_clock_set_back_begins_anew(ctest_t *test) {
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     check_answer(test, fillrule_kit_look(&g_disk, 4319, 92480 * FILLRULE_KIT_MB), FILLRULE_FINE, 0);
     CHECK_EQ_U64(test, g_disk.entered, 1);
 }
@@ -167,7 +167,7 @@ static void t_a_clock_set_back_forgets_the_short_look(ctest_t *test) {
     static const fillrule_kit_step low = {0, FLOOR, 1, 0, FILLRULE_LOW};
     static const fillrule_kit_line still_low = {180, 1620, 180, 60000, 0};
     static const fillrule_kit_step fine = {1800, 60000, 0, 0, FILLRULE_FINE};
-    fillrule_kit_fast(&g_disk);
+    CHECK(test, fillrule_kit_fast(&g_disk));
     check_steps(test, &rush, 1);
     check_steps(test, &low, 1);
     check_verdicts(test, &still_low, FILLRULE_LOW);
@@ -181,13 +181,13 @@ static void t_another_size_begins_anew(ctest_t *test) {
         .size = FILLRULE_KIT_SIZE + 1,
         .floor = FLOOR * FILLRULE_KIT_MB,
     };
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     check_answer(test, fillrule_look(&g_disk, &reading), FILLRULE_FINE, 0);
     CHECK_EQ_U64(test, g_disk.entered, 1);
 }
 
 static void t_the_same_second_changes_nothing(ctest_t *test) {
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     memcpy(&g_before, &g_disk, sizeof g_disk);
     check_answer(test, fillrule_kit_look(&g_disk, 4320, 92480 * FILLRULE_KIT_MB), FILLRULE_FILLS, FILLRULE_KIT_START_S + 96800);
     CHECK_EQ_MEM(test, &g_disk, sizeof g_disk, &g_before, sizeof g_before);
@@ -209,7 +209,7 @@ static void t_samples_are_three_minutes_apart(ctest_t *test) {
 static void t_a_wrong_reading_is_not_known(ctest_t *test) {
     fillrule_reading nothing = {.at_s = FILLRULE_KIT_START_S + 4500, .free = 0, .size = 0, .floor = 0};
     fillrule_reading more = {.at_s = FILLRULE_KIT_START_S + 4500, .free = FILLRULE_KIT_SIZE + 1, .size = FILLRULE_KIT_SIZE, .floor = 0};
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     memcpy(&g_before, &g_disk, sizeof g_disk);
     check_answer(test, fillrule_look(&g_disk, &nothing), FILLRULE_UNKNOWN, 0);
     check_answer(test, fillrule_look(&g_disk, &more), FILLRULE_UNKNOWN, 0);

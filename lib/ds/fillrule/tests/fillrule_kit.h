@@ -1,6 +1,7 @@
 #ifndef LIB_DS_FILLRULE_TESTS_FILLRULE_KIT_H
 #define LIB_DS_FILLRULE_TESTS_FILLRULE_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/fillrule/fillrule.h"
@@ -34,7 +35,7 @@ typedef struct fillrule_kit_misses {
 fillrule_answer fillrule_kit_look(fillrule *disk, uint64_t second, uint64_t free);
 uint32_t fillrule_kit_walk(fillrule *disk, const fillrule_kit_step *steps, uint32_t count);
 fillrule_kit_misses fillrule_kit_follow(fillrule *disk, const fillrule_kit_line *line, fillrule_verdict verdict, uint64_t full_after_s);
-void fillrule_kit_warned(fillrule *disk);
-void fillrule_kit_fast(fillrule *disk);
+bool fillrule_kit_warned(fillrule *disk);
+bool fillrule_kit_fast(fillrule *disk);
 
 #endif

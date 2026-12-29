@@ -78,7 +78,7 @@ bool evfollow_kit_truncate(uint64_t size);
 uint64_t evfollow_kit_size(void);
 bool evfollow_kit_read_raw(uint64_t offset, unsigned char *into, uint32_t count);
 bool evfollow_kit_replace_raw(const unsigned char *bytes, uint32_t count);
-void evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fields);
+bool evfollow_kit_put_commit(unsigned char *where, const evfollow_kit_commit *fields);
 bool evfollow_kit_file_value(uint64_t *value);
 uint32_t evfollow_kit_group_crc(const unsigned char *group, uint32_t bytes);
 

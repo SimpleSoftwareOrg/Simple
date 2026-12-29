@@ -106,7 +106,7 @@ static void setup_reply(notice_setup_bench *bench, const ev_head *head, const un
     bench->is_error = reply.is_error;
     bench->replies += 1u;
     memset(bench->reply, 0, sizeof bench->reply);
-    core_buf_init(&text, bench->reply, sizeof bench->reply - 1u);
+    CORE_BUF_START(&text, bench->reply);
     (void)rows_render(payload + CALL_REPLY_BYTES, head->len - CALL_REPLY_BYTES, &text);
 }
 

@@ -142,7 +142,7 @@ static void t_a_disk_that_grows_is_fine(ctest_t *test) {
 static void t_a_calm_disk_becomes_fine_again(ctest_t *test) {
     static const fillrule_kit_line calm = {4500, 8460, 180, 92480, 0};
     static const fillrule_kit_line fine = {8640, 8640, 180, 92480, 0};
-    fillrule_kit_warned(&g_disk);
+    CHECK(test, fillrule_kit_warned(&g_disk));
     CHECK_EQ_U64(test, fillrule_kit_follow(&g_disk, &calm, FILLRULE_FILLS, 0).verdicts, 0);
     check_line(test, &fine, FILLRULE_FINE, 0);
 }
