@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # .github/ci/debt-tools.sh: what tools/debtcheck.sh needs on a GitHub-hosted runner, under $RUNNER_TEMP/debt, named in $GITHUB_ENV:
-#   RIGOR_GATE_DIR  the gate at $DEBT_GATE (the version tools/debt/baseline.tsv was written with), its programs built with cc;
+#   RIGOR_GATE_DIR  the gate at the commit that the submodule gate/ pins, its programs built with cc: the judge of old findings is the gate that
+#                   builds. DEBT_GATE names the commit only where there is no git (the worker image, apps/factory/image/simple);
 #   RIGOR_CLANG     clang 19.1.7 from the LLVM release the gate pins (gate/toolchains/BUCK, target llvm), sha256-checked;
 #   RIGOR_SYSROOT   the sysroot the gate pins (target sysroot), sha256-checked;
 #   RIGOR_MBEDTLS   the mbedTLS sources the gate pins (gate/third_party/mbedtls/BUCK), sha256-checked.
 # The gate is built and the three archives are fetched side by side, and xz unpacks with all processors, as in in-image.sh.
 # Run from the root of Simple after setup.sh (gate/ checked out).
 set -euo pipefail
-DEBT_GATE=6fd600f7826e68ef1f94cfc68f7b70c3ddb548c7
+DEBT_GATE="${DEBT_GATE:-$(git ls-tree HEAD gate | awk '{ print $3 }')}"
+[[ "$DEBT_GATE" =~ ^[0-9a-f]{40}$ ]] || { echo "debt-tools: no commit of the gate: '$DEBT_GATE'" >&2; exit 1; }
 dir="$RUNNER_TEMP/debt"
 export XZ_DEFAULTS=-T0
 

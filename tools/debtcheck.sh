@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # The gate-debt ratchet of plan/wave5/gate-debt.md: the packages of lib/, apps/ and systems/ that hold a file changed between
 # <base-rev> and the work tree (committed and uncommitted, untracked files too) are judged by the gate's tools/debt.sh against
-# tools/debt/baseline.tsv. Exit 0: no finding beyond the baseline (or no package touched); 1: findings beyond it, printed;
+# the lists of old findings, every tools/debt/*.tsv together (tools/debt/README.md). The lists only shrink: a line more, a higher count
+# or a higher value than at <base-rev> is exit 1, and the packages of a line that went or fell are judged as if they were touched. A new
+# list is born only together with a new pin of the gate, and each finding in it that an old list held with less is printed. Exit 0: no finding beyond the
+# baseline (or no package touched); 1: findings beyond it, printed;
 # 2: usage error, or no valid result: the tool cannot run or was stopped, a source did not scan, the temporary directory is full, or
 # the report is not whole: the tool ended with 1 and reported no finding, or with 0 and reported one, or the findings of a rule are
 # not as many as its line `count` says (these lines come last, so a report that was cut off misses them). The report is kept in memory
 # and not in a file; the scans stay in a directory of our own until the end, so a disk that they filled is still full when we look.
-# Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), DEBTCHECK_BASELINE (default
-# tools/debt/baseline.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken
+# Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), DEBTCHECK_BASELINE (one list in the
+# place of tools/debt/*.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken
 # against, default <base-rev>).
 # A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
 # target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
@@ -18,7 +21,8 @@
 # files and none of the BUCK files of their packages changed against the base: the duplicate was there, whole, at the base,
 # and the full baseline run missed it because its judge batches did not put those targets together. indirect-cycle-possible
 # is never credited.
-# Credited findings are printed with the baseline target or locations that cover them; the exit is 1 only when a finding remains
+# Credited findings are printed with the baseline target or locations that cover them, those of a list other than baseline.tsv only
+# counted: such a list holds a finding of a header once, and every target that includes the header has it again. The exit is 1 only when a finding remains
 # beyond the baseline.
 set -uo pipefail
 export LC_ALL=C
@@ -73,7 +77,7 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" '
+    awk -F'\t' -v alone="${DEBTCHECK_BASELINE:+1}" -v baseline="$1" -v changed_list="$2" -v base="$3" '
         BEGIN {
             OFS = "\t"
             while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
@@ -83,7 +87,9 @@ credit() {
                 if (part[3] == "duplicate-definition") { places[part[6]] = places[part[6]] SUBSEP part[7]; continue }
                 whole = part[3] OFS part[5] OFS part[6] OFS part[7]
                 held[whole OFS part[4]] = part[1]
-                if (!(whole in most_count) || part[1] + 0 > most_count[whole]) { most_count[whole] = part[1] + 0; owner[whole] = part[4] }
+                if (!(whole in most_count) || part[1] + 0 > most_count[whole]) {
+                    most_count[whole] = part[1] + 0; owner[whole] = part[4]; from[whole] = part[8]
+                }
                 if (!(whole in most_value) || part[2] + 0 > most_value[whole]) most_value[whole] = part[2] + 0
             }
         }
@@ -143,7 +149,7 @@ credit() {
                 fixed = rule[at] == "indirect-cycle-possible"
                 count = held[known OFS target[at]] + printed[known OFS target[at]]
                 old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
-                if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
+                if (old) { credited++; if (from[known] == "baseline.tsv" || alone) print "credited", line[at], "old debt of " owner[known]; }
                 else remaining++
             }
             printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
@@ -166,8 +172,71 @@ whole() { # whole STATUS < REPORT: says why the report does not fit to the exit 
         }'
 }
 
+list_names() { # the lists of old findings, those of the base and those of the work tree
+    git -C "$root" ls-tree --name-only "$base" -- tools/debt/ || return 1
+    (cd "$root" && find tools/debt -maxdepth 1 -type f 2>/dev/null)
+    return 0
+}
+
+pin() { git -C "$root" ls-tree "$1" gate | awk '{ print $3 }'; }
+
+compare_lists() { # compare_lists OLD NOW: `grown<TAB>LINE` for what NOW has beyond OLD, `less<TAB>FILE` for a file of what it has no more
+    awk -F'\t' '
+        FNR == 1 { side++ }
+        NF < 7 { next }
+        { key = $3 FS $4 FS $5 FS $6 FS $7; kept[side, key] = 1 }
+        side == 1 { if ($1 + 0 > count[key]) count[key] = $1 + 0; if ($2 + 0 > value[key]) value[key] = $2 + 0; old[key] = 1; next }
+        { if ($1 + 0 > count_now[key]) count_now[key] = $1 + 0; if ($2 + 0 > value_now[key]) value_now[key] = $2 + 0 }
+        !(key in old) || $1 + 0 > count[key] || $2 + 0 > value[key] { print "grown\t" $0 }
+        END {
+            for (key in old) {
+                if (count_now[key] == count[key] && value_now[key] == value[key]) continue
+                split(key, part, FS)
+                if (part[2] != "") { sub(/^\/\//, "", part[2]); sub(/:.*/, "", part[2]); print "less\t" part[2] "/BUCK"; continue }
+                gsub(/^\{"locations":\["|"\]\}$/, "", part[5])
+                gsub(/","/, "\nless\t", part[5])
+                print "less\t" part[5]
+            }
+        }' <(echo; cat "$1") <(echo; cat "$2")
+}
+
+look_at_lists() { # fills $work/less with the files whose findings left the lists; 1: a list grew
+    local names name born=0 grown
+    names="$(list_names)" || stop "the lists of $base cannot be read"
+    : > "$work/old"; : > "$work/now"; : > "$work/born"
+    while IFS= read -r name; do
+        [[ "$name" =~ ^tools/debt/[^/]+\.tsv$ ]] || continue
+        if git -C "$root" cat-file -e "$base:$name" 2>/dev/null; then
+            git -C "$root" show "$base:$name" >> "$work/old" || stop "$name of $base cannot be read"
+            [ ! -f "$root/$name" ] || cat "$root/$name" >> "$work/now" || stop "$name cannot be read"
+        elif [ "$(pin "$base")" = "$(pin HEAD)" ]; then
+            echo "debtcheck: $name: a new list of old findings comes only with a new pin of the gate" >&2
+            return 1
+        else
+            cat "$root/$name" >> "$work/born" || stop "$name cannot be read"
+            born=1
+        fi
+    done < <(sort -u <<< "$names")
+    compare_lists "$work/old" "$work/now" > "$work/compared" || stop "the lists cannot be compared"
+    grown="$(sed -n 's/^grown\t//p' "$work/compared")"
+    if [ -n "$grown" ]; then
+        printf '%s\n' "$grown"
+        echo "debtcheck: these lines are more than the lists of $base hold: the lists only shrink" >&2
+        return 1
+    fi
+    if [ "$born" = 1 ]; then
+        echo "debtcheck: a new gate and a new list with it, $(wc -l < "$work/born") line(s). Of them the old lists held with less:"
+        awk -F'\t' 'FNR == NR { old[$3 FS $4 FS $5 FS $6 FS $7] = $1 " " $2; next }
+            ($3 FS $4 FS $5 FS $6 FS $7) in old { print "raised\t" $0 "\twas " old[$3 FS $4 FS $5 FS $6 FS $7] }' "$work/old" "$work/born"
+    fi
+    sed -n 's/^less\t//p' "$work/compared" | sort -u > "$work/less"
+}
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/debtcheck.XXXXXX")" || stop "cannot make a temporary directory"
+trap 'rm -rf -- "$work"' EXIT
+look_at_lists || exit 1
 list="$(changed_files)" || stop "git diff against $base failed"
-touched="$(printf '%s\n' "$list" | touched_packages | outermost)" || stop "the touched packages cannot be listed"
+touched="$(printf '%s\n' "$list" | cat - "$work/less" | touched_packages | outermost)" || stop "the touched packages cannot be listed"
 mapfile -t packages < <(printf '%s' "$touched")
 if [ "${#packages[@]}" -eq 0 ]; then
     echo "debtcheck: no package touched against $base, nothing to judge"
@@ -180,16 +249,20 @@ gate="${RIGOR_GATE_DIR:-/data/simple-cache/gate-debt}"
 clang="${RIGOR_CLANG:-/data/simple-cache/gate-tc/llvm/bin/clang-19}"
 sysroot="${RIGOR_SYSROOT:-/data/simple-cache/gate-tc/sysroot}"
 mbedtls="${RIGOR_MBEDTLS:-/data/simple-cache/gate-tc/mbedtls}"
-baseline="${DEBTCHECK_BASELINE:-$root/tools/debt/baseline.tsv}"
 [ -f "$gate/tools/debt.sh" ] || stop "no gate directory with tools/debt.sh at $gate (RIGOR_GATE_DIR)"
 [ -x "$gate/out/release/rigor" ] || stop "the gate at $gate has no built programs in out/release"
 [ -x "$clang" ] || stop "no clang at $clang (RIGOR_CLANG)"
 [ -d "$sysroot" ] || stop "no sysroot at $sysroot (RIGOR_SYSROOT)"
-[ -f "$baseline" ] || stop "no baseline at $baseline"
+lists=("$root"/tools/debt/*.tsv)
+[ -z "${DEBTCHECK_BASELINE:-}" ] || lists=("$DEBTCHECK_BASELINE")
+[ -f "${lists[0]}" ] || stop "no baseline at ${lists[0]}"
+baseline="$work/baseline.tsv"
+# One list for the tool, which wants a key once: the higher numbers count. The eighth column is the name of the list, only credit reads it.
+awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 } !(key in count) { from[key] = FILENAME; sub(/.*\//, "", from[key]) }
+    { if ($1 + 0 > count[key] + 0) count[key] = $1; if ($2 + 0 > value[key] + 0) value[key] = $2 }
+    END { for (key in count) print count[key] FS value[key] + 0 FS key FS from[key] }' "${lists[@]}" > "$baseline" || stop "the lists cannot be read"
 
 cd "$root" || stop "cannot enter $root"
-work="$(mktemp -d "${TMPDIR:-/tmp}/debtcheck.XXXXXX")" || stop "cannot make a temporary directory"
-trap 'rm -rf -- "$work"' EXIT
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
 report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
     bash "$gate/tools/debt.sh" --work "$work/scans" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}")"
@@ -212,6 +285,6 @@ fi
 if [ "$status" -eq 0 ]; then
     echo "debtcheck: no finding beyond the baseline" || stop "cannot print the result"
 else
-    echo "debtcheck: findings beyond tools/debt/baseline.tsv: fix them; the baseline only shrinks" >&2
+    echo "debtcheck: findings beyond the lists of tools/debt: fix them; the lists only shrink" >&2
 fi
 exit "$status"
