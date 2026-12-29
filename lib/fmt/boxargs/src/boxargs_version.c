@@ -19,7 +19,7 @@ static bool boxargs_take_version(core_str_t text, uint64_t *parts) {
     core_str_t name;
     core_str_t number;
     core_str_t rest;
-    (void)core_str_split_once(text, core_str_from_cstr("\n"), &text, &rest);
+    core_str_halve(text, core_str_from_cstr("\n"), &text, &rest);
     return rest.len == 0u && core_str_split_once(text, core_str_from_cstr(" "), &name, &number)
         && core_str_eq(name, core_str_from_cstr("bubblewrap")) && boxargs_take_parts(number, parts);
 }

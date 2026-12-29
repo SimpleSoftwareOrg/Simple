@@ -41,7 +41,7 @@ bool boxuse_read(boxuse *use, const char *file, core_str_t *text) {
     if (use->config.folder.len == 0) {
         return false;
     }
-    (void)core_buf_init(&path, use->path, sizeof use->path);
+    CORE_BUF_START(&path, use->path);
     core_buf_put_str(&path, use->config.folder);
     core_buf_put_char(&path, '/');
     core_buf_put_str(&path, core_str_from_cstr(file));
@@ -65,7 +65,7 @@ static boxuse_amount boxuse_peak(boxuse *use) {
 static int64_t boxuse_ask_disk(boxuse *use, kerndevice device, const char *file) {
     char byte;
     core_buf_t path;
-    (void)core_buf_init(&path, use->path, sizeof use->path);
+    CORE_BUF_START(&path, use->path);
     core_buf_put_str(&path, core_str_from_cstr("/sys/dev/block/"));
     core_buf_put_u64(&path, device.major);
     core_buf_put_char(&path, ':');
@@ -108,7 +108,7 @@ static bool boxuse_read_network(boxuse *use, core_str_t *text) {
     if (use->config.network.len == 0) {
         return false;
     }
-    (void)core_buf_init(&path, use->path, sizeof use->path);
+    CORE_BUF_START(&path, use->path);
     core_buf_put_str(&path, use->config.network);
     return boxuse_read_path(use, text);
 }

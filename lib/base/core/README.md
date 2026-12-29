@@ -10,6 +10,6 @@ Look here before you write a string helper of your own; most packages use it. No
 | `parse.h` | an unsigned decimal number, one hex digit, small letters of ASCII | a number stands in text |
 | `arena.h` | `core_arena_t`, which hands out pieces of one block, all given back together | several parts whose sizes are known only at run time share one block |
 
-For memory that is an array you name, start with `CORE_BUF_START(&buf, array)` or `CORE_ARENA_START(&arena, array)`: that cannot fail and gives nothing back. `core_buf_init` and `core_arena_init` are for memory that comes in as a pointer; look at their result.
+For memory that is an array you name, start with `CORE_BUF_START(&buf, array)` or `CORE_ARENA_START(&arena, array)`: that cannot fail and gives nothing back. For memory that comes in as a pointer, `core_buf_start` gives nothing back either: without storage the buffer starts overflowed, and the look at `core_buf_overflow` finds it. `core_buf_init` and `core_arena_init` say it at once; look at their result.
 
 Not here: text with a form of its own, such as JSON or an address (`lib/fmt`), and tables, queues and rules (`lib/ds`).

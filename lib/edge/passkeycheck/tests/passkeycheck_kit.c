@@ -96,7 +96,7 @@ static void put(core_buf_t *into, const char *text) {
 static bool write_client(const passkeycheck_wish *wish) {
     passkeycheck_kit *kit = &passkeycheck_kit_now;
     core_buf_t into;
-    (void)core_buf_init(&into, kit->client, sizeof kit->client);
+    CORE_BUF_START(&into, kit->client);
     put(&into, "{\"type\":\"");
     put(&into, wish->type);
     put(&into, "\",\"challenge\":\"");
@@ -143,7 +143,7 @@ static bool write_device(const passkeycheck_wish *wish) {
     static char room[PASSKEYCHECK_KIT_DEVICE + 1];
     passkeycheck_kit *kit = &passkeycheck_kit_now;
     core_buf_t into;
-    (void)core_buf_init(&into, room, sizeof room);
+    CORE_BUF_START(&into, room);
     write_head(&into, wish);
     if ((wish->flags & PASSKEYDATA_NEW_KEY) != 0) {
         write_new_key(&into, wish->id_size);

@@ -11,7 +11,7 @@ static bool boxrun_read_key(attemptfile_key *key, const char *word) {
     char name[ATTEMPTFILE_NAME_BYTES];
     attemptfile_kind kind = ATTEMPTFILE_NONE;
     core_buf_t text;
-    (void)core_buf_init(&text, name, sizeof name);
+    CORE_BUF_START(&text, name);
     core_buf_put_str(&text, core_str_from_cstr(word));
     core_buf_put_str(&text, core_str_from_cstr(".spec"));
     return !core_buf_overflow(&text) && attemptfile_name_read(core_buf_str(&text), key, &kind);

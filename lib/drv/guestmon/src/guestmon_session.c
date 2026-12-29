@@ -71,7 +71,7 @@ static void guestmon_flush_tx(guestmon *driver, uint64_t now_ms) {
 static void guestmon_begin_caps(guestmon *driver, uint64_t now_ms) {
     uint64_t cmd_id = guestmon_next_id(driver);
     core_buf_t out;
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (qmp_cmd_capabilities(&out, cmd_id) != QMP_CODEC_OK) {
         guestmon_go_down(driver, GUESTMON_DOWN_NET, GUESTMON_FAIL_NET, now_ms);
         return;

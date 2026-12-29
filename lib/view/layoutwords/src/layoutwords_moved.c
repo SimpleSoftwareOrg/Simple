@@ -39,8 +39,8 @@ static bool is_subject(core_str_t line, const char *name) {
     core_str_t verb;
     core_str_t panel;
     core_str_t rest;
-    (void)core_str_split_once(line, core_str_from_cstr(" "), &verb, &rest);
-    (void)core_str_split_once(rest, core_str_from_cstr(" "), &panel, &rest);
+    core_str_halve(line, core_str_from_cstr(" "), &verb, &rest);
+    core_str_halve(rest, core_str_from_cstr(" "), &panel, &rest);
     return names_a_panel(verb) && core_str_eq(panel, core_str_from_cstr(name));
 }
 

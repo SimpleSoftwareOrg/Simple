@@ -125,7 +125,7 @@ bool mockup_put_template(mockup_work *work, const json_value_t *value) {
     template_text here = {.work = work, .words = &work->room->words};
     bool good = true;
     if (!json_get_str(value, &here.text)) return mockup_refuse(work, mockup_str("formatString"), "needs its value written out as one text");
-    (void)core_buf_init(here.words, work->room->words_bytes, sizeof work->room->words_bytes);
+    CORE_BUF_START(here.words, work->room->words_bytes);
     while (good && here.next < here.text.len) good = here.open == 0 ? template_plain(&here) : template_inside(&here);
     if (!good || here.open != 0 || core_buf_overflow(here.words)) {
         return mockup_refuse(work, mockup_str("formatString"), "has a ${ that is not closed, or holds what a mockup cannot have");

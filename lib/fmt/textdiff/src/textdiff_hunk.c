@@ -97,7 +97,7 @@ static void put_range(core_buf_t *head, uint32_t first, uint32_t end) {
 static void put_head(textdiff *diff) {
     const textdiff_print *print = &diff->print;
     core_buf_t head;
-    (void)core_buf_init(&head, diff->head, sizeof diff->head);
+    CORE_BUF_START(&head, diff->head);
     core_buf_put_str(&head, core_str_from_cstr("@@ -"));
     put_range(&head, print->here.old_line, print->end.old_line);
     core_buf_put_str(&head, core_str_from_cstr(" +"));

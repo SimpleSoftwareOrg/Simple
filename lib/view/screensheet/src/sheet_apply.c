@@ -133,7 +133,7 @@ uint16_t screensheet_run(screensheet_work *work, core_buf_t *text) {
 static core_str_t screensheet_first_word(core_str_t instruction) {
     core_str_t word = instruction;
     core_str_t rest = {NULL, 0};
-    (void)core_str_split_once(instruction, core_str_from_cstr(" "), &word, &rest);
+    core_str_halve(instruction, core_str_from_cstr(" "), &word, &rest);
     return word;
 }
 

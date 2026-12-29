@@ -37,7 +37,7 @@ static void read_key(testrows_scan *scan, core_str_t key) {
 
 static core_str_t error_owner(const testrows_scan *scan) {
     core_str_t owner = testrows_kept(scan, TESTROWS_WORD_OWNER);
-    (void)core_str_split_once(owner, core_str_from_cstr(" ("), &owner, NULL);
+    core_str_halve(owner, core_str_from_cstr(" ("), &owner, NULL);
     return owner.len > 0u ? owner : (core_str_t){scan->present, scan->present_length};
 }
 
@@ -134,7 +134,7 @@ static core_str_t first_line(core_str_t text) {
     core_str_t line = {NULL, 0};
     while (text.len > 0u && core_str_trim(line).len == 0u) {
         core_str_t rest = text;
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &text);
+        core_str_halve(rest, core_str_from_cstr("\n"), &line, &text);
     }
     return line;
 }
@@ -153,7 +153,7 @@ static void take_details(const testrows_scan *scan, testrows_held *held, core_st
     while (rest.len > 0u && held->rank < RANK_SENTENCE) {
         core_str_t line;
         core_str_t whole = rest;
-        (void)core_str_split_once(whole, core_str_from_cstr("\n"), &line, &rest);
+        core_str_halve(whole, core_str_from_cstr("\n"), &line, &rest);
         if (testrows_sentence(scan, line, &held->told)) {
             held->rank = RANK_SENTENCE;
         }

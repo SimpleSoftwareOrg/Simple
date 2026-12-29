@@ -44,7 +44,7 @@ static void write_line(usekey *key, uint32_t place) {
     static const char signs[] = "0123456789abcdef";
     const usekey_slot *slot = &key->slots[place];
     core_buf_t line;
-    (void)core_buf_init(&line, key->text, sizeof key->text);
+    CORE_BUF_START(&line, key->text);
     core_buf_put_str(&line, core_str_from_cstr("key 1 "));
     put_numbers(&line, key, slot);
     core_buf_put_char(&line, ' ');

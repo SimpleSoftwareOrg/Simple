@@ -195,7 +195,7 @@ core_str_t kit_fetched(void) { return core_buf_str(&fetched); }
 
 void kit_forget_fetched(void) {
     memset(fetched_bytes, 0, sizeof fetched_bytes);
-    (void)core_buf_init(&fetched, fetched_bytes, sizeof fetched_bytes);
+    CORE_BUF_START(&fetched, fetched_bytes);
 }
 
 void kit_turn(void) {

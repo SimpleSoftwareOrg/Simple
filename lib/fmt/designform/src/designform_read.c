@@ -22,7 +22,7 @@ static bool read_token(designform_cursor *cursor, core_str_t *token) {
     core_str_t after;
     size_t start = cursor->at;
     if (start == cursor->line.len) return designform_refuse(cursor, DESIGNFORM_BAD_SHAPE, start);
-    (void)core_str_split_once(rest_of(cursor), core_str_from_cstr(" "), token, &after);
+    core_str_halve(rest_of(cursor), core_str_from_cstr(" "), token, &after);
     pass_by(cursor, token->len);
     return token->len > 0 || designform_refuse(cursor, DESIGNFORM_BAD_SPACE, start);
 }

@@ -224,7 +224,7 @@ bool shfind_glob_match_path(core_str_t glob, core_str_t path) {
     core_str_t tail = {0};
     bool more = true;
     if (!core_str_split_once(glob, core_str_from_cstr("{"), &head, &ways)) return match_path(glob, path);
-    (void)core_str_split_once(ways, core_str_from_cstr("}"), &ways, &tail);
+    core_str_halve(ways, core_str_from_cstr("}"), &ways, &tail);
     size_t begin = append(text, 0, head);
     while (more) {
         core_str_t way = {0};

@@ -91,7 +91,7 @@ static void show_target(core_buf_t *into, const buckread_target *target) {
 
 static const char *show_answer(void) {
     core_buf_t into;
-    (void)core_buf_init(&into, kit_shown, sizeof kit_shown);
+    CORE_BUF_START(&into, kit_shown);
     if (kit_answer.code != BUCKREAD_READ) {
         put(&into, kit_codes[kit_answer.code]);
         put(&into, " ");
@@ -121,7 +121,7 @@ const char *buckread_kit_whole(const char *text, const char *package) {
 
 const char *buckread_kit_show(const char *text) {
     core_buf_t into;
-    (void)core_buf_init(&into, kit_text, sizeof kit_text);
+    CORE_BUF_START(&into, kit_text);
     put(&into, "load(\"@gate//rules:c.bzl\", \"c_library\", \"c_test\")\n");
     put(&into, text);
     return core_buf_overflow(&into) ? "no room" : buckread_kit_whole(core_buf_cstr(&into), "lib/a");
@@ -177,7 +177,7 @@ static void write_argument(core_buf_t *into, const buckread_argument *argument) 
 
 bool buckread_kit_write(char *text, size_t room) {
     core_buf_t into;
-    (void)core_buf_init(&into, text, room);
+    core_buf_start(&into, text, room);
     put(&into, "load(\"@gate//rules:c.bzl\", \"c_binary\", \"c_embed\", \"c_fuzz\", \"c_library\", \"c_test\")\n");
     for (uint32_t index = 0; index < kit_answer.targets && !core_buf_overflow(&into); index++) {
         put(&into, kit_kinds[kit_targets[index].kind]);

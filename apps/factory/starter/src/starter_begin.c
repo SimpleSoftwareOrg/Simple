@@ -34,7 +34,7 @@ static uint32_t put_systems(starter *self, uint32_t used) {
         verbook_digest digest = {0};
         core_buf_t into;
         if (!may_attach(self, index, &digest)) continue;
-        (void)core_buf_init(&into, self->system_words[index], STARTER_PATH);
+        core_buf_start(&into, self->system_words[index], STARTER_PATH);
         core_buf_put_str(&into, core_str_from_cstr("STARTER_SYSTEM_"));
         core_buf_put_str(&into, core_str_from_cstr(name));
         core_buf_put_char(&into, '=');
@@ -48,7 +48,7 @@ static uint32_t put_systems(starter *self, uint32_t used) {
 
 static void put_run(starter *self) {
     core_buf_t into;
-    (void)core_buf_init(&into, self->run_word, sizeof self->run_word);
+    CORE_BUF_START(&into, self->run_word);
     core_buf_put_str(&into, core_str_from_cstr("STARTER_RUN="));
     core_buf_put_u64(&into, self->note.key);
     core_buf_put_char(&into, '.');
@@ -126,7 +126,7 @@ static void launch(starter *self) {
 static verstore_state look_at(starter *self, const verbook_digest *digest) {
     starter_shelf *app = &self->shelves[0];
     core_buf_t path;
-    (void)core_buf_init(&path, self->program_path, sizeof self->program_path);
+    CORE_BUF_START(&path, self->program_path);
     put_path(self, &path, NULL, digest);
     return app->whole ? verstore_look(&app->store, digest->bytes) : VERSTORE_WHOLE;
 }

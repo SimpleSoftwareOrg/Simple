@@ -32,7 +32,7 @@ bool boxask_line_is(core_str_t *rest, const char *line) {
 }
 
 void boxask_halves(core_str_t value, core_str_t *first, core_str_t *second) {
-    (void)core_str_split_once(value, core_str_from_cstr(line_space), first, second);
+    core_str_halve(value, core_str_from_cstr(line_space), first, second);
 }
 
 bool boxask_number_read(core_str_t text, uint64_t *number) {

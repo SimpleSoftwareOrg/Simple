@@ -55,8 +55,8 @@ static bool desk_setup_open_reader(desk_setup_work *work, const ev_view *view, d
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&work->text, run->scratch->text, sizeof run->scratch->text - 1u);
+    CORE_ARENA_START(&work->arena, run->scratch->arena);
+    core_buf_start(&work->text, run->scratch->text, sizeof run->scratch->text - 1u);
     run->reader = &work->reader;
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);

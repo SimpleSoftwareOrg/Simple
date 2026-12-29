@@ -209,7 +209,7 @@ http_status_t http_url_split(core_str_t url, http_url_t *out) {
     if (!scheme_https(url)) {
         return HTTP_E_SCHEME;
     }
-    (void)core_str_split_once(url, LIT("://"), NULL, &rest); /* scheme_https found "://" at index 5 */
+    core_str_halve(url, LIT("://"), NULL, &rest); /* scheme_https found "://" at index 5 */
     /* The authority ends at the first '/'. A '?' or '#' before it is not valid in a host or port, and no '/' at
      * all is HTTP_E_URL too, so every case other than a valid authority and a '/' is the one error. */
     slash = memchr(rest.ptr, '/', rest.len);

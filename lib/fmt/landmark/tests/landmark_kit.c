@@ -54,7 +54,7 @@ bool landmark_kit_marks_equal(const landmark_mark *left, const landmark_mark *ri
 }
 
 core_str_t landmark_kit_write(landmark_kit_output *output, core_str_t message, const landmark_mark *mark) {
-    (void)core_buf_init(&output->buf, output->room, sizeof output->room);
+    CORE_BUF_START(&output->buf, output->room);
     output->refusal = landmark_write(message, mark, &output->buf);
     return core_buf_str(&output->buf);
 }

@@ -50,7 +50,7 @@ static uint8_t say_part(const tools_part *asked, core_str_t patch) {
     const patch_page_ask ask = {.part = event->part, .width = RUN_TOOLS_PART_WIDTH, .bytes = RUN_TOOLS_PART_BYTES, .rows = RUN_TOOLS_PART_ROWS};
     core_buf_t rows;
     patch_page page;
-    (void)core_buf_init(&rows, asked->room, RUN_TOOLS_PART_BYTES + 1u);
+    core_buf_start(&rows, asked->room, RUN_TOOLS_PART_BYTES + 1u);
     page = patch_page_write(&rows, patch, &ask);
     if (event->part >= page.parts) return say_beyond(text, event->run_id, ": the patch has ", page.parts);
     say_head(text, event, &page);
@@ -77,7 +77,7 @@ void run_tools_on_show_read(const ev_view *view, const ev_head *head, const run_
     uint8_t is_error;
     (void)head;
     if (event->source != RUN_SOURCE_TOOL || event->what != RUN_SHOW_PATCH || scratch == NULL || scratch_bytes < sizeof *scratch) return;
-    (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
+    CORE_BUF_START(&text, scratch->text);
     bytes = ev_view_blob(view, event->hash, &len);
     asked = (tools_part){.view = view, .event = event, .text = &text, .room = (char *)scratch->arena};
     if (bytes == NULL || len != event->bytes) is_error = say_lost(&text, event);
@@ -98,7 +98,7 @@ static uint8_t say_words(core_buf_t *text, const run_said_read *event, const sai
     const page_ask ask = {.part = event->part, .width = RUN_TOOLS_PART_WIDTH, .bytes = RUN_TOOLS_PART_BYTES, .rows = RUN_TOOLS_PART_ROWS};
     core_buf_t rows;
     page_got page;
-    (void)core_buf_init(&rows, room, RUN_TOOLS_PART_BYTES + 1u);
+    core_buf_start(&rows, room, RUN_TOOLS_PART_BYTES + 1u);
     page = said_page_write(&rows, from, &ask);
     if (event->part >= page.parts) return say_beyond(text, event->run_id, ": what the agent says has ", page.parts);
     run_tools_put_number(text, "run ", event->run_id, ": what the agent says, part ");
@@ -117,7 +117,7 @@ void run_tools_on_said_read(const ev_view *view, const ev_head *head, const run_
     uint8_t is_error;
     (void)head;
     if (event->source != RUN_SOURCE_TOOL || scratch == NULL || scratch_bytes < sizeof *scratch) return;
-    (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
+    CORE_BUF_START(&text, scratch->text);
     from = (said_page_from){.said = stored_of(view, event->hash), .report = stored_of(view, event->report), .room = &scratch->words,
                             .status = event->status, .claims = event->claims};
     is_error = say_words(&text, event, &from, (char *)scratch->arena);

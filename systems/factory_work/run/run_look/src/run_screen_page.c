@@ -42,7 +42,7 @@ static bool is_said(core_buf_t *words) {
 static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_sight *sight) {
     run_screen_spoken spoken;
     core_buf_t words;
-    (void)core_buf_init(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
+    core_buf_start(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
     run_screen_say_result(&words, sight);
     spoken.result = is_said(&words);
     run_screen_say_pull(&words, sight);
@@ -157,7 +157,7 @@ static void disk_children(run_screen_children *list, const run_screen_sight *sig
 
 static uint8_t tone_of_free(const uiscreens_draw *draw, const run_screen_sight *sight) {
     core_buf_t words;
-    (void)core_buf_init(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
+    core_buf_start(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
     return run_screen_say_free(&words, sight);
 }
 

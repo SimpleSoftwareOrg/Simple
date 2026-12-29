@@ -76,7 +76,7 @@ static uint32_t put_template(core_buf_t *text, core_str_t literal) {
     char bytes[TOY_PART_BYTES];
     core_buf_t made;
     cred_writer writer = {.out = &made};
-    (void)core_buf_init(&made, bytes, sizeof bytes);
+    CORE_BUF_START(&made, bytes);
     cred_put_literal(&writer, literal);
     core_buf_put_str(text, core_buf_str(&made));
     return core_buf_len(&made) & UINT32_MAX;
@@ -84,7 +84,7 @@ static uint32_t put_template(core_buf_t *text, core_str_t literal) {
 
 static core_str_t order_text(char *place, uint64_t number) {
     core_buf_t text;
-    (void)core_buf_init(&text, place, TOY_ORDER_BYTES);
+    core_buf_start(&text, place, TOY_ORDER_BYTES);
     core_buf_put_str(&text, core_str_from_cstr("{\"number\":"));
     core_buf_put_u64(&text, number);
     core_buf_put_char(&text, '}');
@@ -97,7 +97,7 @@ static void put_request(ev_out *out, int64_t time_us, uint64_t number) {
     char order[TOY_ORDER_BYTES];
     char tail[sizeof fixed + TOY_TAIL_BYTES];
     core_buf_t text;
-    (void)core_buf_init(&text, tail + sizeof fixed, sizeof tail - sizeof fixed);
+    core_buf_start(&text, tail + sizeof fixed, sizeof tail - sizeof fixed);
     core_buf_put_str(&text, core_str_from_cstr(METHOD));
     core_buf_put_str(&text, core_str_from_cstr(nastytoy_given.host));
     fixed.host_bytes = (core_buf_len(&text) - fixed.method_bytes) & UINT16_MAX;

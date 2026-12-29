@@ -94,7 +94,7 @@ bool loopsys_open_folder(void *context, core_str_t path, ports_kfs_t *files) {
 
 static bool loopsys_in_home(const loopsys *system, char *into, const char *name) {
     core_buf_t path;
-    (void)core_buf_init(&path, into, LOOPSYS_PATH_BYTES);
+    core_buf_start(&path, into, LOOPSYS_PATH_BYTES);
     looptext_put(&path, system->home_path);
     core_buf_put_char(&path, '/');
     looptext_put(&path, name);
@@ -115,7 +115,7 @@ bool loopsys_say(void *context, core_str_t text) {
 static bool loopsys_memory(loopsys *system, int64_t *memory_gb) {
     core_buf_t into;
     uint64_t kilobytes = 0;
-    (void)core_buf_init(&into, system->err_text, LOOPSYS_MEMORY_BYTES);
+    core_buf_start(&into, system->err_text, LOOPSYS_MEMORY_BYTES);
     if (!loopsys_read(system, core_str_from_cstr("/proc/meminfo"), &into)) return false;
     if (!kernkeys_find(core_buf_str(&into), core_str_from_cstr("MemAvailable"), &kilobytes)) return false;
     *memory_gb = (int64_t)(kilobytes / LOOPSYS_KILO_GIGA);

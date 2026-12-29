@@ -44,7 +44,7 @@ core_str_t findingformkit_with(findingformkit_text *text, core_str_t written, co
     core_str_t head;
     core_str_t tail;
     if (!core_str_split_once(written, core_str_from_cstr(old), &head, &tail)) return (core_str_t){NULL, 0};
-    (void)core_buf_init(&text->into, text->bytes, sizeof text->bytes);
+    CORE_BUF_START(&text->into, text->bytes);
     core_buf_put_str(&text->into, head);
     core_buf_put_str(&text->into, core_str_from_cstr(fresh));
     core_buf_put_str(&text->into, tail);

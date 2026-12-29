@@ -189,7 +189,7 @@ void pageblocks_after_plan(pageblocks *look) {
     core_str_t row = {0};
     for (uint32_t index = 0; index < look->address.named_count; index++) {
         const pageaddress_named *named = &look->address.named[index];
-        if (named->name == PAGEADDRESS_AFTER) (void)core_str_split_once(named->value, core_str_from_cstr("."), &name, &row);
+        if (named->name == PAGEADDRESS_AFTER) core_str_halve(named->value, core_str_from_cstr("."), &name, &row);
     }
     for (uint32_t index = 0; name.len > 0 && index < look->plan.block_count * SCREENBLOCK_SOURCES; index++) {
         if (list_named(look, index, name)) look->slots[index].after = row;
