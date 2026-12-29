@@ -66,8 +66,8 @@ typedef struct blocks_desk {
 } blocks_desk;
 
 static const char BLOCKS_AREA[] = "/?area=";
-static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money"};
-static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL};
+static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money", "screens"};
+static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL, NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
 static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on, .is_marked_for = press_ends_marked};

@@ -13,6 +13,7 @@ typedef enum clubd_press_family {
     CLUBD_PRESS_POSTING,
     CLUBD_PRESS_NOTIFICATIONS,
     CLUBD_PRESS_MONEY,
+    CLUBD_PRESS_SCREENS,
     CLUBD_PRESS_COUNT
 } clubd_press_family;
 

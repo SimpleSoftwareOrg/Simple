@@ -557,6 +557,17 @@ c_test(
 c_embed(name = "enter_income_form", src = "tests/forms/enter_income.json", symbol = "enter_income_form", nul = True)
 
 c_test(
+    name = "page_press_keep_test",
+    srcs = ["tests/page_press_keep_test.c"],
+    deps = [
+        ":page_press_ask_kit",
+        "//apps/club/app:app",
+        "//lib/mod/screenbook/catalog:book",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+)
+
+c_test(
     name = "page_press_form_test",
     srcs = ["tests/page_press_form_test.c"],
     deps = [

@@ -54,8 +54,8 @@ text of `formatString`. `src/screendoc_functions.c` is the table: what each func
   server writes it. The author's own words can stand beside it.
 - **A button in rows** needs rows that keep their press: they, and every row around them, have a column `id` (`rows_table_ids`). The lists `none` and
   `may` need none: `none` has only the column `text` and `may` has no columns, so a button there can take nothing from a row. It can only open a
-  screen by its written name, which is the same for every row. A `TextField` or a `DataGrid` is not in the table of parts; whoever adds one extends `screendoc_buttons`
-  first: a field needs the same `id`, a grid a `rowKey` bound to it.
+  screen by its written name, which is the same for every row. An input stands outside every list (see the forms below). A `DataGrid` is not in the table
+  of parts; whoever adds one extends `screendoc_buttons` first: it needs a `rowKey` bound to the `id`.
 - **What a press sends** is identities and switches of its own row, never the number of a row. An action with a `word` changes something for good, so
   `screendoc_press.shown` names the taken column with the state, such as a hash of the content, and the server refuses when the thing has another
   state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
@@ -112,6 +112,18 @@ a path, a `${...}`, a picture, a label for readers, a value of a press, a list i
 
 Two sources of one read are marked apart; `screendoc_part.source` says to which source a part in rows belongs. A table has at most 256 columns and 64 lists; `screendoc_rules_sound` is false above that, and past
 the last mark nothing counts as shown.
+
+## Forms a person fills
+
+An action with `screendoc_press.fields` takes named fields. Its button sends an event with the name of the action, and the context gives its fields: each a value
+written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of an input of the same screen.
+
+- All of the first `take_count` fields must be there, of the others any; a name the action does not have is refused, and so is an unknown action.
+- `/form/<name>` needs an input that fills it. Inputs are `TextField`, `MoneyInput`, `Select`, `CheckBox` and `DateTimeInput`; they stand outside lists. A field of
+  money (`screendoc_press.money`) is filled only by a `MoneyInput`, which gives whole cents.
+- Every input stands in a `FormItem` with a label, whose `error` is the text at `/form/faults/<name>` of the same field: there the server's words appear.
+- The button says exactly the word of the action.
+- `form` is therefore no name of a source.
 
 ## Forms that are the same
 

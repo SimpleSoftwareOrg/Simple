@@ -39,6 +39,7 @@ _Static_assert((int)CLUBD_PRESS_KNOWHOW + 1 == (int)FRONT_PRESS_KNOWHOW, "the sw
 _Static_assert((int)CLUBD_PRESS_POSTING + 1 == (int)FRONT_PRESS_POSTING, "the switch and the table name the same families");
 _Static_assert((int)CLUBD_PRESS_NOTIFICATIONS + 1 == (int)FRONT_PRESS_NOTIFICATIONS, "the switch and the table name the same families");
 _Static_assert((int)CLUBD_PRESS_MONEY + 1 == (int)FRONT_PRESS_MONEY, "the switch and the table name the same families");
+_Static_assert((int)CLUBD_PRESS_SCREENS + 1 == (int)FRONT_PRESS_SCREENS, "the switch and the table name the same families");
 _Static_assert(SEAT_ARGS_BYTES >= PRESS_ASK_ARGS_MAX, "a seat has room for the arguments of a post");
 _Static_assert(offsetof(press_seat, args) >= sizeof(press_asked), "a seat keeps the event and its arguments");
 

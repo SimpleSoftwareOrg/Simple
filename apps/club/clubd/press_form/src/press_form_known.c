@@ -77,6 +77,7 @@ const char *press_form_right(const press_form_looking *looking, const front_pres
 }
 
 press_form_look press_form_look_of(const front_press_name *name) {
+    if (name->family == FRONT_PRESS_SCREENS) return press_form_keep_look;
     if (name->family != FRONT_PRESS_MONEY) return NULL;
     return name->action == FRONT_PRESS_MONEY_SET_COST ? press_form_cost_look : press_form_income_look;
 }
