@@ -121,16 +121,29 @@ static void all_see(ctest_t *test, const all_page *page) {
 }
 
 static const all_page all_day[] = {{"/",
-     "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
-     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
-     "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
-     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
+     "_.title _.as_of _.again page.today page.now nav.route b1.night.rows.id b1.night.rows.night_day b1.night.rows.events_count "
+     "b1.night.rows.next_title b1.night.rows.next_day b1.night.rows.next_in_days_count b1.night.rows.next_other_year "
+     "b1.night.rows.left_out_count b1.night.rows.lead.id b1.night.rows.lead.what b1.night.rows.lead.title "
+     "b1.night.rows.lead.start_at b1.night.rows.lead.end_at b1.night.rows.lead.night_day b1.night.rows.lead.other_year "
+     "b1.night.rows.lead.to_night b1.night.rows.lead.from_before b1.night.rows.lead.begun b1.night.rows.lead.wait_hours_count "
+     "b1.night.rows.lead.wait_minutes_count b1.night.rows.lead.my_state b1.night.rows.lead.more_count "
+     "b1.night.rows.lead.over_count b1.night.rows.lead.wait_days_count b1.night.rows.lead.cancelled_title "
+     "b1.night.rows.lead.my_position b1.night.rows.lead.my_position_number b1.night.rows.lead.my_start_at "
+     "b1.night.rows.lead.my_end_at b1.night.rows.lead.my_event_title b1.night.rows.events.id b1.night.rows.events.title "
+     "b1.night.rows.events.start_at b1.night.rows.events.end_at b1.night.rows.events.state b1.night.rows.events.what "
+     "b1.night.rows.events.leads b1.night.rows.events.line_up b1.night.rows.events.line_up_more_count b1.night.rows.events.about "
+     "b1.night.rows.events.dress b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
      "_.title _.as_of _.again page.today page.now nav.route b8.month.rows.id b8.month.rows.coming b8.month.rows.coming_cut "
      "b8.month.rows.today_day b8.month.rows.chosen_day b8.month.rows.past b8.month.rows.due b8.month.rows.entries.id "
      "b8.month.rows.entries.title b8.month.rows.entries.day b8.month.rows.entries.at b8.month.rows.entries.state "
      "b8.month.rows.entries.due b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.events.id "
-     "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title b41.money.none.text"}, {"/shifts",
+     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id "
+     "b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.next_title b2.night.rows.next_day "
+     "b2.night.rows.next_in_days_count b2.night.rows.next_other_year b2.night.rows.left_out_count b2.night.rows.events.id "
+     "b2.night.rows.events.title b2.night.rows.events.start_at b2.night.rows.events.end_at b2.night.rows.events.state "
+     "b2.night.rows.events.what b2.night.rows.events.first b2.night.rows.events.night_day b2.night.rows.events.other_year "
+     "b2.night.rows.events.line_up b2.night.rows.events.line_up_more_count b2.night.rows.events.about b2.night.rows.events.dress "
+     "b41._title b41.money.none.text"}, {"/shifts",
      "_.title _.as_of _.again page.today page.now nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again page.today page.now nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
@@ -175,7 +188,9 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route "
+     "b2.night.rows.id b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.next_title "
+     "b2.night.rows.next_day b2.night.rows.next_in_days_count b2.night.rows.next_other_year b2.night.rows.left_out_count b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -314,16 +329,22 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
-     "next_shift: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
-     "overlap_start_at overlap_end_at to_night; "},
+     "tonight: id night_day events_count left_out_count next_title next_day next_other_year next_in_days_count id why title id "
+     "what title night_day other_year start_at end_at to_night from_before begun wait_hours_count wait_minutes_count "
+     "wait_days_count more_count over_count cancelled_title my_state my_position my_position_number my_start_at my_end_at "
+     "my_event_title id title id title what start_at end_at state leads line_up line_up_more_count about dress id name "
+     "number_count price_cents for_two id position_name position_number start_at end_at state leads overlap overlap_title "
+     "overlap_start_at overlap_end_at; waits: id posts_count articles_count articles_more to_posts to_articles; next_shift: state "
+     "overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title overlap_start_at "
+     "overlap_end_at to_night; "},
     {"/nights",
      "month: id coming coming_cut due today_day chosen_day past id title day at state due to "
      "id title day at state due to; earlier_nights: id title_short night_day other_year start_at to_night; "},
     {"/night/2027-01-16",
-     "night_plan: id text id text id title time_words text id text id time_words title time_words text "
-     "heading text heading text heading name price_words text id; "
+     "night_plan: id night_day events_count left_out_count next_title next_day next_other_year next_in_days_count id why title id "
+     "title what night_day other_year start_at end_at state first line_up line_up_more_count about dress id name number_count "
+     "price_cents for_two id position_name position_number start_at end_at state overlap overlap_title overlap_start_at "
+     "overlap_end_at; "
      "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
