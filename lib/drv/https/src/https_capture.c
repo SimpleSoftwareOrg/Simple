@@ -4,6 +4,9 @@
 #include <string.h>
 
 #include "lib/drv/https/src/https_internal.h"
+#include "lib/fmt/sha256/sha256.h"
+
+_Static_assert(HTTPS_DIGEST_BYTES == SHA256_BYTES, "a used key is remembered by its digest");
 
 void https_used_wipe(https *driver) {
     https_wipe(driver->used, sizeof driver->used);

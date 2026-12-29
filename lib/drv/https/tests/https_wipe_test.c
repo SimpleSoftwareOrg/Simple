@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/https/src/https_internal.h"
 #include "lib/drv/https/tests/store_kit.h"
 
 enum { PROBE_BYTES = 384, PROBE_DEPTH = 10, SECRET_COUNT = 5 };
@@ -159,10 +160,27 @@ static bool store_turn_leaves_nothing(const char *answer, uint8_t outcome) {
     return !stack_holds(STORE_KEY) && fx_answer_is(FIRST, outcome, 1) && https_kit_nothing_held(STORE_KEY);
 }
 
+static bool store_fill_leaves_nothing(const char *second, cred_rc expected) {
+    static fx_template path_part;
+    https_request request;
+    https_filled filled;
+    memset(&request, 0, sizeof request);
+    request.host = https_fx_text("alpha.example");
+    request.path = fx_secret(&path_part, "MADE_ONE");
+    request.auth = fx_secret(&auth_part, second);
+    scrub();
+    if (https_fill(&fx_driver, &request, &filled) != expected || stack_holds(STORE_KEY)) return false;
+    https_wipe(fx_driver.work, sizeof fx_driver.work);
+    https_wipe(&fx_driver.index, sizeof fx_driver.index);
+    return https_kit_nothing_held(STORE_KEY);
+}
+
 static void t_no_key_of_the_store_is_left_on_the_stack(ctest_t *test) {
     CHECK(test, https_kit_start(STORE_RULES, 1, FILE_TEXT));
     https_kit_made.entries[0] = (made_entry){.path = "made-one", .value = STORE_KEY, .version = 1, .there = true};
     CHECK(test, store_turn_leaves_nothing("{}", HTTPS_ANSWERED));
+    CHECK(test, store_fill_leaves_nothing("MADE_ONE", CRED_OK));
+    CHECK(test, store_fill_leaves_nothing("MISSING", CRED_NO_SECRET));
     CHECK(test, store_turn_leaves_nothing("{\"part\":\"value-one-7391\"}", HTTPS_BAD_ANSWER));
     https_fx_keystore = NULL;
 }

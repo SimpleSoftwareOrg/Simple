@@ -8,7 +8,6 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/drv/https/https.h"
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
 enum {
@@ -52,8 +51,6 @@ _Static_assert(HTTPS_AGAIN == OUTCALL_DRIVER_OUTCOME_MAX, "the driver's outcomes
 _Static_assert(HTTPS_BAD_BLOB == OUTCALL_BLOBS_OUTCOME_MAX, "blob refusal outcome matches the catalog");
 _Static_assert(HTTPS_BAD_HEADER == OUTCALL_HEADERS_OUTCOME_MAX, "header refusal outcome matches the catalog");
 _Static_assert(HTTPS_SYSTEMS < HTTPS_NO_ROW, "a row index fits a byte");
-
-_Static_assert(HTTPS_DIGEST_BYTES == SHA256_BYTES, "a used key is remembered by its digest");
 
 typedef enum { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
 typedef enum { HTTPS_REQUEST_PLAIN = 0, HTTPS_REQUEST_BLOBS, HTTPS_REQUEST_HEADERS } https_request_mode;
