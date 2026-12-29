@@ -53,6 +53,8 @@ typedef enum {
     ROWS_COLUMN_LINK = 11
 } rows_column_kind;
 
+typedef enum { ROWS_PLAIN_DAY = 17, ROWS_PLAIN_MOMENT = 18, ROWS_PLAIN_CLOCK = 19 } rows_plain_kind;
+
 typedef enum {
     ROWS_RANK_ALWAYS = 1,
     ROWS_RANK_WIDE = 2,
@@ -179,7 +181,6 @@ typedef struct rows_words {
     rows_told_fn told;
     rows_led_fn led;
     rows_words_fn shown_whole;
-    rows_told_fn plain;
 } rows_words;
 
 typedef struct rows_bound {

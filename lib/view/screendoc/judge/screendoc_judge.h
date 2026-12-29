@@ -213,13 +213,23 @@ typedef struct screendoc_where {
     core_str_t setting;
 } screendoc_where;
 
-typedef core_str_t (*screendoc_name_at)(const void *list, uint32_t index);
+typedef enum {
+    SCREENDOC_NAMES_TEXT = 1,
+    SCREENDOC_NAMES_READS = 2,
+    SCREENDOC_NAMES_PARAMETERS = 3,
+    SCREENDOC_NAMES_ARGUMENTS = 4,
+    SCREENDOC_NAMES_KINDS = 5,
+    SCREENDOC_NAMES_SETTINGS = 6,
+    SCREENDOC_NAMES_SOURCES = 7,
+    SCREENDOC_NAMES_ROW = 8,
+    SCREENDOC_NAMES_STATES = 9,
+    SCREENDOC_NAMES_PRESSES = 10
+} screendoc_names_kind;
 
 typedef struct screendoc_names {
-    screendoc_name_at named;
     const void *list;
     uint32_t count;
-    uint8_t reserved[4];
+    uint32_t kind;
 } screendoc_names;
 
 typedef struct screendoc_reason {
@@ -258,6 +268,11 @@ typedef struct screendoc_piece {
     uint8_t reserved[6];
 } screendoc_piece;
 
+extern const screendoc_press screendoc_moves[];
+extern const uint32_t screendoc_move_count;
+
+__attribute__((warn_unused_result)) const screendoc_press *screendoc_move_named(core_str_t name);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_presses(const screendoc_rules *rules);
 __attribute__((warn_unused_result)) uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
 __attribute__((warn_unused_result)) bool screendoc_name_sound(core_str_t name, size_t most);
 __attribute__((warn_unused_result)) bool screendoc_shows_column(const screendoc_source *source, uint32_t column);
@@ -267,6 +282,8 @@ void screendoc_refuse(screendoc_judge *judge, screendoc_where where, const scree
 void screendoc_refuse_byte(screendoc_judge *judge, screendoc_where where, size_t byte);
 void screendoc_refuse_range(screendoc_judge *judge, screendoc_where where, uint32_t least, uint32_t most);
 __attribute__((warn_unused_result)) screendoc_where screendoc_at(const char *what);
+__attribute__((warn_unused_result)) core_str_t screendoc_names_at(const screendoc_names *names, uint32_t index);
+__attribute__((warn_unused_result)) screendoc_names screendoc_names_states(const rows_field *field);
 __attribute__((warn_unused_result)) screendoc_names screendoc_names_text(const char *const *list, uint32_t count);
 __attribute__((warn_unused_result)) screendoc_names screendoc_names_reads(const screendoc_rules *rules);
 __attribute__((warn_unused_result)) screendoc_names screendoc_names_arguments(const screendoc_read *read);
