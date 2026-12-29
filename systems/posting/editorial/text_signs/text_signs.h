@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
-enum { TEXT_SIGNS_QUOTED = 24 };
+enum { TEXT_SIGNS_QUOTED = 24, TEXT_SIGNS_CHANGED_BYTES = 96 };
 
 typedef struct text_signs_found {
     size_t first_at;

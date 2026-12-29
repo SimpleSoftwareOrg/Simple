@@ -7,6 +7,7 @@ void expect_mode(ctest_t *test, const ev_application *application, evwire_mode m
     evwire_report report;
     CHECK_EQ_I64(test, evwire_check(&args, &report), expect->finding);
     CHECK_EQ_I64(test, report.finding, expect->finding);
+    CHECK_EQ_I64(test, evwire_declared(&args), expect->finding != EVWIRE_ARG);
     CHECK_EQ_U64(test, report.system, expect->system);
     CHECK_EQ_U64(test, report.subsystem, expect->subsystem);
     CHECK_EQ_U64(test, report.instance, expect->instance);

@@ -23,8 +23,8 @@ void evreach_walk_start(evreach_walk *walk, const ev_application *application) {
     walk->instance_decl = NULL;
     walk->module = NULL;
     walk->place = (evwire_place){EVWIRE_NONE, EVWIRE_NONE, EVWIRE_NONE};
+    walk->entry = NULL;
     walk->sought = EV_NO_KIND;
-    walk->found = false;
     evreach_report_clear(&walk->report);
 }
 

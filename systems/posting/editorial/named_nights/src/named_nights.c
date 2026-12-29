@@ -19,6 +19,10 @@ static const char NAMED_LOST[] = "Refused: this post named nights, and their lis
 
 static const char NAMED_NO_ROOM[] = "has no room in posting now (it holds the 64 nearest). Leave it out of `events`.";
 
+_Static_assert(sizeof NAMED_FULL <= NAMED_NIGHTS_WORDS_BYTES && sizeof NAMED_LOST <= NAMED_NIGHTS_WORDS_BYTES &&
+                   sizeof NAMED_FORM <= NAMED_NIGHTS_WORDS_BYTES && sizeof NAMED_OWN <= NAMED_NIGHTS_WORDS_BYTES,
+               "every refusal fits the room that the header promises");
+
 static const uint8_t *named_id(const named_nights *given, uint32_t index) {
     return given->fact.event_ids + (size_t)index * EDITORIAL_ID_BYTES;
 }
