@@ -65,22 +65,24 @@ static void names_rest(blockpage_work *work, const json_value_t *part, const cha
     core_buf_put_char(&work->parts, '}');
 }
 
-static void names_wrapped(blockpage_work *work, const screendoc_part *part, uint32_t source) {
-    core_buf_t *out = &work->parts;
-    frame_put(out, ",'component':'Column'", work->key);
-    blockpage_put_weight(&work->parts, part->value);
-    frame_put(out, ",'children':['~__", work->key);
-    frame_put(out, "~__head','", part->name);
-    frame_put(out, "~__", work->key);
-    frame_put(out, "~__rows','", part->name);
-    frame_put(out, "~__", work->key);
-    frame_put(out, "~__more']}", part->name);
-    const blockpage_put_list list = {.key = work->key, .part = part->name, .source = work->block->doc->sources[source].name};
-    blockpage_put_around(out, &list, true);
-    blockpage_put_around(out, &list, false);
-    frame_put(out, ",{'id':'~__", work->key);
-    frame_put(out, "~__rows'", part->name);
-    names_rest(work, part->value, "weight");
+static bool names_lists(const blockpage_work *work, uint32_t source, uint32_t first, uint32_t end) {
+    const screendoc *doc = work->block->doc;
+    for (uint32_t index = first; index < end; index++) {
+        const screendoc_part *part = &doc->parts[index];
+        if (!part->spare && frame_list_of(doc, part->value) == source && !blockpage_link_gone(work, part)) return true;
+    }
+    return false;
+}
+
+static void names_wrapped(blockpage_work *work, uint32_t index, uint32_t source) {
+    const screendoc *doc = work->block->doc;
+    const json_value_t *part = doc->parts[index].value;
+    const blockpage_put_list list = {.key = work->key, .part = doc->parts[index].name, .source = doc->sources[source].name,
+                                     .head = !names_lists(work, source, 0, index), .more = !names_lists(work, source, index + 1, doc->part_count)};
+    frame_put(&work->parts, ",'component':'Column'", work->key);
+    blockpage_put_weight(&work->parts, part);
+    blockpage_put_wrap(&work->parts, &list);
+    names_rest(work, part, "weight");
 }
 
 static bool names_plain(blockpage_work *work, const screendoc_part *part, uint32_t index) {
@@ -108,7 +110,7 @@ static void names_part(blockpage_work *work, const screendoc_part *part, uint32_
     frame_put(&work->parts, ",{'id':", (core_str_t){0});
     names_id(work, part->name);
     if (names_plain(work, part, index)) return;
-    if (source < doc->source_count) names_wrapped(work, part, source);
+    if (source < doc->source_count) names_wrapped(work, index, source);
     else names_rest(work, part->value, "id");
 }
 
