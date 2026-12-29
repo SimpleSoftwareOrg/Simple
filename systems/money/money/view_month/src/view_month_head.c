@@ -140,7 +140,6 @@ static void view_month_put_side(rows *builder, int32_t day, const char *side) {
     char month[WORDS_MONTH_BYTES];
     size_t length = words_month_text(day, month, sizeof month);
     rows_begin(builder, VIEW_MONTH_SHAPE_SIDE);
-    view_month_put_words(builder, VIEW_MONTH_KEY_ID, side);
     view_month_put_words(builder, VIEW_MONTH_KEY_SIDE, side);
     rows_signed(builder, VIEW_MONTH_KEY_MONTH_DAY, day);
     view_month_put_link(builder, "money_month:", month, length);

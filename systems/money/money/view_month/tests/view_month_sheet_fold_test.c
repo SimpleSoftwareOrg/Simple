@@ -42,7 +42,7 @@ static const char *fold_test_worst(void) {
 
 static void t_the_earlier_nights_stand_in_one_row_that_adds_up(ctest_t *test) {
     const char *json = fold_test_worst();
-    CHECK(test, view_month_test_says(json, "\"earlier\":[{\"id\":\"earlier\",\"to_nights\":\"page_nights:all\",\"nights_count\":20,\"income_cents\":2000000,"
+    CHECK(test, view_month_test_says(json, "\"earlier\":[{\"to_nights\":\"page_nights:all\",\"nights_count\":20,\"income_cents\":2000000,"
                                            "\"cost_cents\":800000,\"with_vat\":false,\"estimated\":false,\"incomplete_count\":2,\"open_count\":0}]"));
 }
 
@@ -65,7 +65,7 @@ static void t_twelve_nights_stand_alone(ctest_t *test) {
 static void t_the_largest_costs_stay_and_the_rest_adds_up(ctest_t *test) {
     const char *json = fold_test_worst();
     CHECK(test, view_month_test_says(json, "\"lines\":[{\"name\":\"A cost with a name of the full length here ok\",\"result\":\"cost\","
-                                           "\"estimated\":false,\"why\":\"entry\",\"cents\":null,\"source\":null}"));
+                                           "\"estimated\":false,\"source\":\"no_entry\",\"cents\":null}"));
     CHECK(test, view_month_test_says(json, "\"cents\":141000,") && !view_month_test_says(json, "\"cents\":131000,"));
     CHECK(test, view_month_test_says(json, "\"more\":[{\"lines_count\":31,\"unknown_count\":0,\"cents\":3596000}]"));
     CHECK(test, view_month_test_says(json, "\"more_below\":[{\"lines_count\":3,\"unknown_count\":0,\"cents\":"));

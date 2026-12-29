@@ -52,7 +52,7 @@ static void t_a_line_without_amount_is_silent_before_its_month(ctest_t *test) {
 static void t_a_line_without_amount_is_said_and_left_out_of_the_sum(ctest_t *test) {
     CHECK(test, month_two_nights() && month_costs() && month_kit_line("Power and water", "cost", 0));
     CHECK(test, month_kit_look("2027-01", 412));
-    CHECK(test, page_kit_says("{\"name\":\"Power and water\",\"result\":\"cost\",\"estimated\":false,\"why\":") && page_kit_says("\"unknown_count\":1,"));
+    CHECK(test, page_kit_says("{\"name\":\"Power and water\",\"result\":\"cost\",\"estimated\":false,\"source\":\"no_") && page_kit_says("\"unknown_count\":1,"));
     CHECK(test, page_kit_says("\"month_cents\":50000,") && page_kit_says("\"whole\":false,"));
 }
 

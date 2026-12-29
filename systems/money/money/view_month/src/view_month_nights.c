@@ -83,7 +83,8 @@ static void view_month_put_event_name(rows *builder, uint8_t key, const money_ve
 static void view_month_put_events(rows *builder, const view_month_sheet_read *read, const costs_month_night *night) {
     const money_venue_event *first = NULL;
     const money_venue_event *second = NULL;
-    uint32_t count = night->took_place ? view_month_day_events(read, night->day, &first, &second) : 0;
+    if (!night->took_place) return;
+    uint32_t count = view_month_day_events(read, night->day, &first, &second);
     rows_unsigned(builder, VIEW_MONTH_KEY_EVENTS, count);
     view_month_put_event_name(builder, VIEW_MONTH_KEY_EVENT, first);
     view_month_put_event_name(builder, VIEW_MONTH_KEY_SECOND_EVENT, second);
@@ -100,10 +101,8 @@ static void view_month_put_night(rows *builder, const view_month_sheet_read *rea
     char date[WORDS_DATE_BYTES];
     size_t length = words_date_text(night->day, date, sizeof date);
     rows_begin(builder, VIEW_MONTH_SHAPE_NIGHT);
-    rows_text(builder, VIEW_MONTH_KEY_ID, (core_str_t){date, length});
     view_month_put_link(builder, "money_night:", date, length);
     rows_signed(builder, VIEW_MONTH_KEY_NIGHT_DAY, night->day);
-    view_month_put_switch(builder, VIEW_MONTH_KEY_TOOK_PLACE, night->took_place);
     view_month_put_events(builder, read, night);
     view_month_put_known(builder, VIEW_MONTH_KEY_GROSS, night->income_state != COSTS_NIGHT_SALES_ABSENT, night->gross_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_NET, night->income_state == COSTS_NIGHT_SALES_KNOWN, night->net_cents);
@@ -133,7 +132,6 @@ static void view_month_put_earlier(rows *builder, const costs_month *month, uint
     bool costs = month->has_lines;
     for (uint32_t index = from; index < count; index++) view_month_add_night(&earlier, &month->night[index], costs);
     rows_begin(builder, VIEW_MONTH_SHAPE_EARLIER);
-    view_month_put_words(builder, VIEW_MONTH_KEY_ID, "earlier");
     view_month_put_link(builder, "page_nights:", all, sizeof all - 1);
     rows_unsigned(builder, VIEW_MONTH_KEY_NIGHTS, earlier.count);
     view_month_put_known(builder, VIEW_MONTH_KEY_INCOME, !earlier.overflow, earlier.income);
