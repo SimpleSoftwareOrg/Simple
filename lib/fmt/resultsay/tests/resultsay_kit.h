@@ -11,14 +11,14 @@ enum {
 
 extern const resultsay_result resultsay_kit_results[RESULTSAY_KIT_CASES];
 
-core_str_t resultsay_kit_text(uint32_t number);
+__attribute__((warn_unused_result)) core_str_t resultsay_kit_text(uint32_t number);
 
-core_str_t resultsay_kit_say(const resultsay_result *result);
+__attribute__((warn_unused_result)) core_str_t resultsay_kit_say(const resultsay_result *result);
 
-resultsay_result resultsay_kit_base(void);
+__attribute__((warn_unused_result)) resultsay_result resultsay_kit_base(void);
 
-testrows_row resultsay_kit_error(const char *file, uint32_t line, uint32_t column, const char *text);
+__attribute__((warn_unused_result)) testrows_row resultsay_kit_error(const char *file, uint32_t line, uint32_t column, const char *text);
 
-testrows_row resultsay_kit_test(const char *target, const char *name, const char *text);
+__attribute__((warn_unused_result)) testrows_row resultsay_kit_test(const char *target, const char *name, const char *text);
 
 #endif

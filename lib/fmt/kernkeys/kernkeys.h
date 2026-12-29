@@ -20,10 +20,10 @@ typedef struct kerncpus {
     uint32_t count;
 } kerncpus;
 
-bool kernkeys_find(core_str_t text, core_str_t key, uint64_t *value);
-bool kernkeys_pressure(core_str_t text, core_str_t kind, uint64_t *total_us);
-bool kernkeys_limit(core_str_t text, kernlimit *limit);
-bool kernkeys_cpus(core_str_t text, kerncpus *set);
-bool kernkeys_own_group(core_str_t text, core_str_t *path);
+__attribute__((warn_unused_result)) bool kernkeys_find(core_str_t text, core_str_t key, uint64_t *value);
+__attribute__((warn_unused_result)) bool kernkeys_pressure(core_str_t text, core_str_t kind, uint64_t *total_us);
+__attribute__((warn_unused_result)) bool kernkeys_limit(core_str_t text, kernlimit *limit);
+__attribute__((warn_unused_result)) bool kernkeys_cpus(core_str_t text, kerncpus *set);
+__attribute__((warn_unused_result)) bool kernkeys_own_group(core_str_t text, core_str_t *path);
 
 #endif

@@ -41,7 +41,7 @@ typedef struct madefiles_answer {
     uint32_t count;
 } madefiles_answer;
 
-madefiles_refusal madefiles_read(core_str_t text, madefiles_table *table);
+__attribute__((warn_unused_result)) madefiles_refusal madefiles_read(core_str_t text, madefiles_table *table);
 void madefiles_sort(const madefiles_table *table, const core_str_t *paths, uint32_t count, madefiles_answer *answer);
 
 #endif

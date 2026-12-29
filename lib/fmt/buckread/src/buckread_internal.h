@@ -21,25 +21,25 @@ typedef struct buckread_reader {
     buckread_answer answer;
 } buckread_reader;
 
-bool buckread_is_digit(char byte);
-bool buckread_in_word(char byte);
-bool buckread_is(core_str_t text, const char *word);
-bool buckread_refuse(buckread_reader *reader, buckread_code code, core_str_t word, uint32_t line);
-bool buckread_refuse_here(buckread_reader *reader);
-bool buckread_refuse_full(buckread_reader *reader);
-core_str_t buckread_here(const buckread_reader *reader);
+__attribute__((warn_unused_result)) bool buckread_is_digit(char byte);
+__attribute__((warn_unused_result)) bool buckread_in_word(char byte);
+__attribute__((warn_unused_result)) bool buckread_is(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool buckread_refuse(buckread_reader *reader, buckread_code code, core_str_t word, uint32_t line);
+__attribute__((warn_unused_result)) bool buckread_refuse_here(buckread_reader *reader);
+__attribute__((warn_unused_result)) bool buckread_refuse_full(buckread_reader *reader);
+__attribute__((warn_unused_result)) core_str_t buckread_here(const buckread_reader *reader);
 void buckread_take(buckread_reader *reader);
-char buckread_sign(buckread_reader *reader);
-uint32_t buckread_line(buckread_reader *reader);
-bool buckread_expect(buckread_reader *reader, char sign);
-bool buckread_open(buckread_reader *reader, char sign);
-bool buckread_goes_on(buckread_reader *reader, char close, uint32_t index);
-bool buckread_word(buckread_reader *reader, core_str_t *word);
-bool buckread_string(buckread_reader *reader, core_str_t *text);
+__attribute__((warn_unused_result)) char buckread_sign(buckread_reader *reader);
+__attribute__((warn_unused_result)) uint32_t buckread_line(buckread_reader *reader);
+__attribute__((warn_unused_result)) bool buckread_expect(buckread_reader *reader, char sign);
+__attribute__((warn_unused_result)) bool buckread_open(buckread_reader *reader, char sign);
+__attribute__((warn_unused_result)) bool buckread_goes_on(buckread_reader *reader, char close, uint32_t index);
+__attribute__((warn_unused_result)) bool buckread_word(buckread_reader *reader, core_str_t *word);
+__attribute__((warn_unused_result)) bool buckread_string(buckread_reader *reader, core_str_t *text);
 
-const buckread_named *buckread_named_list(const buckread_reader *reader, core_str_t name);
-bool buckread_list(buckread_reader *reader);
-bool buckread_value(buckread_reader *reader, bool *list);
-bool buckread_target_row(buckread_reader *reader, buckread_kind kind, core_str_t word, uint32_t line);
+__attribute__((warn_unused_result)) const buckread_named *buckread_named_list(const buckread_reader *reader, core_str_t name);
+__attribute__((warn_unused_result)) bool buckread_list(buckread_reader *reader);
+__attribute__((warn_unused_result)) bool buckread_value(buckread_reader *reader, bool *list);
+__attribute__((warn_unused_result)) bool buckread_target_row(buckread_reader *reader, buckread_kind kind, core_str_t word, uint32_t line);
 
 #endif

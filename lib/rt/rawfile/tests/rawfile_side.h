@@ -26,13 +26,13 @@ typedef struct side_walk {
     bool present;
 } side_walk;
 
-uint32_t side_crc32c(const unsigned char *bytes, uint64_t count);
-bool side_snapshot(ports_kfs_t port, core_str_t name);
-uint64_t side_snapshot_size(void);
-const unsigned char *side_snapshot_bytes(void);
-bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk);
-const unsigned char *side_file_bytes(void);
-uint32_t side_copies(const side_walk *walk, uint64_t offset, uint64_t length);
-bool side_keeps_every_byte(ports_kfs_t port, core_str_t name, core_str_t side_name);
+__attribute__((warn_unused_result)) uint32_t side_crc32c(const unsigned char *bytes, uint64_t count);
+__attribute__((warn_unused_result)) bool side_snapshot(ports_kfs_t port, core_str_t name);
+__attribute__((warn_unused_result)) uint64_t side_snapshot_size(void);
+__attribute__((warn_unused_result)) const unsigned char *side_snapshot_bytes(void);
+__attribute__((warn_unused_result)) bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk);
+__attribute__((warn_unused_result)) const unsigned char *side_file_bytes(void);
+__attribute__((warn_unused_result)) uint32_t side_copies(const side_walk *walk, uint64_t offset, uint64_t length);
+__attribute__((warn_unused_result)) bool side_keeps_every_byte(ports_kfs_t port, core_str_t name, core_str_t side_name);
 
 #endif

@@ -11,7 +11,7 @@ enum {
     EURO_BGN_RATE_SCALE = 100000
 };
 
-bool euro_from_cents(int64_t cents, uint16_t currency, int64_t *euro_cents);
+__attribute__((warn_unused_result)) bool euro_from_cents(int64_t cents, uint16_t currency, int64_t *euro_cents);
 
-int64_t euro_input_max(void);
+__attribute__((warn_unused_result)) int64_t euro_input_max(void);
 #endif

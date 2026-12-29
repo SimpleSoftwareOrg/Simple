@@ -48,7 +48,7 @@ typedef struct landslow_answer {
 } landslow_answer;
 
 void landslow_add(landslow_times *times, uint32_t took_s);
-uint32_t landslow_limit(const landslow_times *times);
-landslow_answer landslow_next(const landslow_question *question);
+__attribute__((warn_unused_result)) uint32_t landslow_limit(const landslow_times *times);
+__attribute__((warn_unused_result)) landslow_answer landslow_next(const landslow_question *question);
 
 #endif

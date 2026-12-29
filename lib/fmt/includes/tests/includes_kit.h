@@ -10,8 +10,8 @@ typedef struct includes_kit_file {
     const char *text;
 } includes_kit_file;
 
-const char *includes_kit_show(core_str_t text, uint32_t room);
-includes_port includes_kit_port(const includes_kit_file *files);
-const char *includes_kit_closure(const includes_port *port, const char *start);
+__attribute__((warn_unused_result)) const char *includes_kit_show(core_str_t text, uint32_t room);
+__attribute__((warn_unused_result)) includes_port includes_kit_port(const includes_kit_file *files);
+__attribute__((warn_unused_result)) const char *includes_kit_closure(const includes_port *port, const char *start);
 
 #endif

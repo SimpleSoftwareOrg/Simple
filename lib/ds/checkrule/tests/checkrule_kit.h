@@ -14,10 +14,10 @@ typedef struct checkrule_kit_case {
     checkrule_limits limits;
 } checkrule_kit_case;
 
-checkrule_kit_case checkrule_kit_good(void);
+__attribute__((warn_unused_result)) checkrule_kit_case checkrule_kit_good(void);
 void checkrule_kit_runs(checkrule_kit_case *given, uint32_t asked, uint32_t runs);
-checkrule_answer checkrule_kit_ask(const checkrule_kit_case *given);
-bool checkrule_kit_moves(const checkrule_kit_case *given, checkrule_state state, checkrule_reason reason);
-bool checkrule_kit_stays(const checkrule_kit_case *given, checkrule_reason reason);
+__attribute__((warn_unused_result)) checkrule_answer checkrule_kit_ask(const checkrule_kit_case *given);
+__attribute__((warn_unused_result)) bool checkrule_kit_moves(const checkrule_kit_case *given, checkrule_state state, checkrule_reason reason);
+__attribute__((warn_unused_result)) bool checkrule_kit_stays(const checkrule_kit_case *given, checkrule_reason reason);
 
 #endif

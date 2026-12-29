@@ -25,17 +25,17 @@ extern const char *const checkreport_words[CHECKREPORT_WORDS];
 extern const char *const checkreport_results[CHECKREPORT_EXAMPLE_NOT_RUN + 1];
 extern const char *const checkreport_guards[CHECKREPORT_PROTECTED_JUDGE + 1];
 
-bool checkreport_is(core_str_t text, const char *wanted);
-bool checkreport_is_word(core_str_t text);
-bool checkreport_is_text(core_str_t text);
-bool checkreport_is_path(core_str_t text);
-bool checkreport_is_input(const uint8_t input[CHECKREPORT_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool checkreport_is(core_str_t text, const char *wanted);
+__attribute__((warn_unused_result)) bool checkreport_is_word(core_str_t text);
+__attribute__((warn_unused_result)) bool checkreport_is_text(core_str_t text);
+__attribute__((warn_unused_result)) bool checkreport_is_path(core_str_t text);
+__attribute__((warn_unused_result)) bool checkreport_is_input(const uint8_t input[CHECKREPORT_HASH_BYTES]);
 
-checkreport_reason checkreport_find_fits(const checkreport *report, uint32_t place);
-checkreport_reason checkreport_example_fits(const checkreport *report, uint32_t place);
-checkreport_reason checkreport_rule_fits(const checkreport *report, uint32_t place);
-checkreport_reason checkreport_file_fits(const checkreport *report, uint32_t place);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_find_fits(const checkreport *report, uint32_t place);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_example_fits(const checkreport *report, uint32_t place);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_rule_fits(const checkreport *report, uint32_t place);
+__attribute__((warn_unused_result)) checkreport_reason checkreport_file_fits(const checkreport *report, uint32_t place);
 
-checkreport_word checkreport_contradiction(const checkreport *report);
+__attribute__((warn_unused_result)) checkreport_word checkreport_contradiction(const checkreport *report);
 
 #endif

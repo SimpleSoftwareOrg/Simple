@@ -22,7 +22,7 @@ typedef struct checkfigures_model_sums {
 extern checkfigures_model_sums checkfigures_model_total;
 
 void checkfigures_model_begin(uint32_t capacity);
-bool checkfigures_model_step(const uint8_t *record);
-bool checkfigures_model_same(void);
+__attribute__((warn_unused_result)) bool checkfigures_model_step(const uint8_t *record);
+__attribute__((warn_unused_result)) bool checkfigures_model_same(void);
 
 #endif

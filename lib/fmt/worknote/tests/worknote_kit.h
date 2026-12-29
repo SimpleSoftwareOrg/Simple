@@ -16,9 +16,9 @@ typedef struct kit_frame {
     const char *tail;
 } kit_frame;
 
-core_str_t worknote_kit_note(void);
-core_str_t worknote_kit_changed(kit_text *into, const char *old, const char *put);
-core_str_t worknote_kit_framed(kit_text *into, const kit_frame *frame, uint32_t times);
-bool worknote_kit_parse(core_str_t written, worknote *note);
+__attribute__((warn_unused_result)) core_str_t worknote_kit_note(void);
+__attribute__((warn_unused_result)) core_str_t worknote_kit_changed(kit_text *into, const char *old, const char *put);
+__attribute__((warn_unused_result)) core_str_t worknote_kit_framed(kit_text *into, const kit_frame *frame, uint32_t times);
+__attribute__((warn_unused_result)) bool worknote_kit_parse(core_str_t written, worknote *note);
 
 #endif

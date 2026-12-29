@@ -91,10 +91,10 @@ typedef struct boxask_policy {
     uint32_t start_count;
 } boxask_policy;
 
-boxask_refusal boxask_read(boxask *ask, core_str_t text);
-size_t boxask_write(char text[BOXASK_TEXT + 1], const boxask *ask);
-boxask_refusal boxask_policy_read(boxask_policy *policy, core_str_t text);
-boxask_refusal boxask_judge(const boxask *ask, const boxask_policy *policy);
-boxask_refusal boxask_list(char list[BOXASK_LIST], size_t *used, const boxask *ask, const boxask_policy *policy);
+__attribute__((warn_unused_result)) boxask_refusal boxask_read(boxask *ask, core_str_t text);
+__attribute__((warn_unused_result)) size_t boxask_write(char text[BOXASK_TEXT + 1], const boxask *ask);
+__attribute__((warn_unused_result)) boxask_refusal boxask_policy_read(boxask_policy *policy, core_str_t text);
+__attribute__((warn_unused_result)) boxask_refusal boxask_judge(const boxask *ask, const boxask_policy *policy);
+__attribute__((warn_unused_result)) boxask_refusal boxask_list(char list[BOXASK_LIST], size_t *used, const boxask *ask, const boxask_policy *policy);
 
 #endif

@@ -16,9 +16,9 @@ typedef struct costbook_figures {
     uint32_t of[COSTBOOK_ANSWERS];
 } costbook_figures;
 
-costbook_figures costbook_figures_of(const demand *job);
-uint32_t costbook_slots(uint32_t capacity);
-uint32_t costbook_slot(costbook_key key, uint32_t step, uint32_t capacity);
-const costbook_row *costbook_find(const costbook_row *rows, uint32_t capacity, costbook_key key);
+__attribute__((warn_unused_result)) costbook_figures costbook_figures_of(const demand *job);
+__attribute__((warn_unused_result)) uint32_t costbook_slots(uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t costbook_slot(costbook_key key, uint32_t step, uint32_t capacity);
+__attribute__((warn_unused_result)) const costbook_row *costbook_find(const costbook_row *rows, uint32_t capacity, costbook_key key);
 
 #endif

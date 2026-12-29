@@ -20,8 +20,8 @@ typedef struct factname_values {
 
 extern const factname_row factname_rows[FACTNAME_PARTS];
 
-bool factname_sound(const factname_values *values, factname_part last);
-factname_values factname_event_values(const factname_event *event);
-factname_values factname_run_values(const factname_run *run);
+__attribute__((warn_unused_result)) bool factname_sound(const factname_values *values, factname_part last);
+__attribute__((warn_unused_result)) factname_values factname_event_values(const factname_event *event);
+__attribute__((warn_unused_result)) factname_values factname_run_values(const factname_run *run);
 
 #endif

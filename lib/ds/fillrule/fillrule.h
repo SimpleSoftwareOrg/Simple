@@ -55,7 +55,7 @@ typedef struct fillrule_answer {
     fillrule_verdict verdict;
 } fillrule_answer;
 
-uint64_t fillrule_usual_floor(uint64_t size);
-fillrule_answer fillrule_look(fillrule *disk, const fillrule_reading *reading);
+__attribute__((warn_unused_result)) uint64_t fillrule_usual_floor(uint64_t size);
+__attribute__((warn_unused_result)) fillrule_answer fillrule_look(fillrule *disk, const fillrule_reading *reading);
 
 #endif

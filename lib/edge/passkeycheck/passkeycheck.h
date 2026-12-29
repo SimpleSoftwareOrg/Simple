@@ -70,10 +70,10 @@ typedef struct passkeycheck_work {
     char scratch[PASSKEYDATA_SCRATCH_BYTES];
 } passkeycheck_work;
 
-passkeycheck_code passkeycheck_touch(const passkeycheck_question *question, const passkeycheck_answer *answer,
-                                     passkeycheck_work *work, passkeycheck_used *used);
+__attribute__((warn_unused_result)) passkeycheck_code passkeycheck_touch(const passkeycheck_question *question, const passkeycheck_answer *answer,
+                                                                         passkeycheck_work *work, passkeycheck_used *used);
 
-passkeycheck_code passkeycheck_new(const passkeycheck_question *question, const passkeycheck_answer *answer,
-                                   passkeycheck_work *work, passkeycheck_passkey *made);
+__attribute__((warn_unused_result)) passkeycheck_code passkeycheck_new(const passkeycheck_question *question, const passkeycheck_answer *answer,
+                                                                       passkeycheck_work *work, passkeycheck_passkey *made);
 
 #endif

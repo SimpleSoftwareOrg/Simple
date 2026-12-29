@@ -20,7 +20,7 @@ typedef struct appwire_kit_example {
 
 extern const appwire_kit_example appwire_kit_examples[APPWIRE_KIT_EXAMPLES];
 
-appwire_line appwire_kit_record(const appwire_kit_example *example);
-bool appwire_kit_same(const appwire_line *left, const appwire_line *right);
+__attribute__((warn_unused_result)) appwire_line appwire_kit_record(const appwire_kit_example *example);
+__attribute__((warn_unused_result)) bool appwire_kit_same(const appwire_line *left, const appwire_line *right);
 
 #endif

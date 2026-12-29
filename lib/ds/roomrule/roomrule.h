@@ -76,8 +76,8 @@ typedef struct roomrule_start {
     uint32_t written_kib;
 } roomrule_start;
 
-roomrule_brake roomrule_brake_next(roomrule_brake brake, uint32_t disk_wait_milli, uint64_t now_ms);
-roomrule_answer roomrule_room(const roomrule_machine *machine);
-roomrule_reason roomrule_lets(const roomrule_answer *answer, const roomrule_start *start);
+__attribute__((warn_unused_result)) roomrule_brake roomrule_brake_next(roomrule_brake brake, uint32_t disk_wait_milli, uint64_t now_ms);
+__attribute__((warn_unused_result)) roomrule_answer roomrule_room(const roomrule_machine *machine);
+__attribute__((warn_unused_result)) roomrule_reason roomrule_lets(const roomrule_answer *answer, const roomrule_start *start);
 
 #endif

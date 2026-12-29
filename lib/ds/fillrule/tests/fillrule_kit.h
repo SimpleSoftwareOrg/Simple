@@ -32,10 +32,11 @@ typedef struct fillrule_kit_misses {
     uint32_t times;
 } fillrule_kit_misses;
 
-fillrule_answer fillrule_kit_look(fillrule *disk, uint64_t second, uint64_t free);
-uint32_t fillrule_kit_walk(fillrule *disk, const fillrule_kit_step *steps, uint32_t count);
-fillrule_kit_misses fillrule_kit_follow(fillrule *disk, const fillrule_kit_line *line, fillrule_verdict verdict, uint64_t full_after_s);
-bool fillrule_kit_warned(fillrule *disk);
-bool fillrule_kit_fast(fillrule *disk);
+__attribute__((warn_unused_result)) fillrule_answer fillrule_kit_look(fillrule *disk, uint64_t second, uint64_t free);
+__attribute__((warn_unused_result)) uint32_t fillrule_kit_walk(fillrule *disk, const fillrule_kit_step *steps, uint32_t count);
+__attribute__((warn_unused_result)) fillrule_kit_misses fillrule_kit_follow(fillrule *disk, const fillrule_kit_line *line, fillrule_verdict verdict,
+                                                                            uint64_t full_after_s);
+__attribute__((warn_unused_result)) bool fillrule_kit_warned(fillrule *disk);
+__attribute__((warn_unused_result)) bool fillrule_kit_fast(fillrule *disk);
 
 #endif

@@ -90,9 +90,9 @@ typedef struct buckread_answer {
     buckread_code code;
 } buckread_answer;
 
-buckread_answer buckread_read(core_str_t text, core_str_t package, const buckread_memory *memory);
-const buckread_argument *buckread_find(const buckread_memory *memory, const buckread_target *target, buckread_field field);
-bool buckread_label(core_str_t text, core_str_t package, buckread_item *label);
-bool buckread_same(const buckread_item *left, const buckread_item *right);
+__attribute__((warn_unused_result)) buckread_answer buckread_read(core_str_t text, core_str_t package, const buckread_memory *memory);
+__attribute__((warn_unused_result)) const buckread_argument *buckread_find(const buckread_memory *memory, const buckread_target *target, buckread_field field);
+__attribute__((warn_unused_result)) bool buckread_label(core_str_t text, core_str_t package, buckread_item *label);
+__attribute__((warn_unused_result)) bool buckread_same(const buckread_item *left, const buckread_item *right);
 
 #endif

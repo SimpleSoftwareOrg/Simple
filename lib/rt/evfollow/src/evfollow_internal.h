@@ -50,15 +50,15 @@ typedef struct evfollow_closed {
     uint32_t crc;
 } evfollow_closed;
 
-uint32_t evfollow_load32(const unsigned char *bytes);
-uint64_t evfollow_load64(const unsigned char *bytes);
-bool evfollow_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until);
-bool evfollow_same_place(const evfollow_place *first, const evfollow_place *second);
-evfollow_commit_fields evfollow_commit_of(const rawfile_record *record);
-evfollow_rc evfollow_probe_size(ports_kfs_t files, core_str_t name, uint64_t *size);
-evfollow_rc evfollow_read_some(ports_kfs_t files, core_str_t name, const evfollow_read_ask *ask);
-bool evfollow_scan_group(const evfollow *follower, const evfollow_span *span, evfollow_closed *closed);
-evfollow_rc evfollow_check_place(evfollow *follower, const evfollow_place *place, uint64_t file_size,
-                                 evfollow_rc mismatch);
+__attribute__((warn_unused_result)) uint32_t evfollow_load32(const unsigned char *bytes);
+__attribute__((warn_unused_result)) uint64_t evfollow_load64(const unsigned char *bytes);
+__attribute__((warn_unused_result)) bool evfollow_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until);
+__attribute__((warn_unused_result)) bool evfollow_same_place(const evfollow_place *first, const evfollow_place *second);
+__attribute__((warn_unused_result)) evfollow_commit_fields evfollow_commit_of(const rawfile_record *record);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_probe_size(ports_kfs_t files, core_str_t name, uint64_t *size);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_read_some(ports_kfs_t files, core_str_t name, const evfollow_read_ask *ask);
+__attribute__((warn_unused_result)) bool evfollow_scan_group(const evfollow *follower, const evfollow_span *span, evfollow_closed *closed);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_check_place(evfollow *follower, const evfollow_place *place, uint64_t file_size,
+                                                                     evfollow_rc mismatch);
 
 #endif

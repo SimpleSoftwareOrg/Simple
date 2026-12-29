@@ -41,9 +41,9 @@ typedef struct itemorder_row {
 
 _Static_assert(sizeof(itemorder_row) == 64, "a row is 64 bytes");
 
-itemorder_reason itemorder_ready(const itemorder_row *row);
-bool itemorder_before(const itemorder_row *left, const itemorder_row *right);
-const itemorder_row *itemorder_early(const itemorder_row *rows, uint32_t count, uint64_t tree);
-const itemorder_row *itemorder_next(const itemorder_row *rows, uint32_t count, const bool *taken);
+__attribute__((warn_unused_result)) itemorder_reason itemorder_ready(const itemorder_row *row);
+__attribute__((warn_unused_result)) bool itemorder_before(const itemorder_row *left, const itemorder_row *right);
+__attribute__((warn_unused_result)) const itemorder_row *itemorder_early(const itemorder_row *rows, uint32_t count, uint64_t tree);
+__attribute__((warn_unused_result)) const itemorder_row *itemorder_next(const itemorder_row *rows, uint32_t count, const bool *taken);
 
 #endif

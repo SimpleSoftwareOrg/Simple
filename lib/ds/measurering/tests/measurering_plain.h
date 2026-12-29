@@ -31,9 +31,9 @@ typedef struct measurering_plain {
     uint8_t bytes[MEASURERING_RECORD_MOST];
 } measurering_plain;
 
-bool measurering_plain_begin(measurering_plain *plain, uint32_t size);
-bool measurering_plain_add(measurering_plain *plain, const measurering_plain_row *row);
-bool measurering_plain_read(measurering_plain *plain);
-bool measurering_plain_same(measurering_plain *plain, uint64_t number, int64_t time_ms);
+__attribute__((warn_unused_result)) bool measurering_plain_begin(measurering_plain *plain, uint32_t size);
+__attribute__((warn_unused_result)) bool measurering_plain_add(measurering_plain *plain, const measurering_plain_row *row);
+__attribute__((warn_unused_result)) bool measurering_plain_read(measurering_plain *plain);
+__attribute__((warn_unused_result)) bool measurering_plain_same(measurering_plain *plain, uint64_t number, int64_t time_ms);
 
 #endif

@@ -48,13 +48,13 @@ typedef struct http_event_t {
 } http_event_t;
 
 /* True iff every byte of s[0..n) is HTAB, SP, 0x21..0x7E or >= 0x80 (the header value and reason alphabet). */
-bool http_text_ok(const unsigned char *s, size_t n);
+__attribute__((warn_unused_result)) bool http_text_ok(const unsigned char *s, size_t n);
 
 /* Handles one completed head/trailer line of `n` bytes in p->line (n > 0). Fills *ev for the line's event and
  * does the framing bookkeeping. `trailer` selects trailer rules. */
-http_status_t http_header_line(http_parser_t *p, size_t n, bool trailer, http_event_t *ev);
+__attribute__((warn_unused_result)) http_status_t http_header_line(http_parser_t *p, size_t n, bool trailer, http_event_t *ev);
 
 /* Handles the blank line ending the head: fills *ev (HEADERS_END) and picks the next state. */
-http_status_t http_headers_end(http_parser_t *p, http_event_t *ev);
+__attribute__((warn_unused_result)) http_status_t http_headers_end(http_parser_t *p, http_event_t *ev);
 
 #endif

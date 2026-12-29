@@ -8,12 +8,12 @@
 
 enum { SPLICE_KIT_ROOM = 16384 };
 
-core_str_t splice_kit_text(const char *text);
-core_str_t splice_kit_part(core_str_t text, size_t from, size_t end);
-bool splice_kit_readable(core_str_t text);
-bool splice_kit_inside(core_str_t text, size_t place);
-splice_kind splice_kit_kind(core_str_t before, core_str_t after);
-splice_answer splice_kit_apply(core_str_t before, const splice_change *change, core_str_t *after);
-bool splice_kit_is_smallest(core_str_t before, core_str_t after, const splice_change *change);
+__attribute__((warn_unused_result)) core_str_t splice_kit_text(const char *text);
+__attribute__((warn_unused_result)) core_str_t splice_kit_part(core_str_t text, size_t from, size_t end);
+__attribute__((warn_unused_result)) bool splice_kit_readable(core_str_t text);
+__attribute__((warn_unused_result)) bool splice_kit_inside(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) splice_kind splice_kit_kind(core_str_t before, core_str_t after);
+__attribute__((warn_unused_result)) splice_answer splice_kit_apply(core_str_t before, const splice_change *change, core_str_t *after);
+__attribute__((warn_unused_result)) bool splice_kit_is_smallest(core_str_t before, core_str_t after, const splice_change *change);
 
 #endif

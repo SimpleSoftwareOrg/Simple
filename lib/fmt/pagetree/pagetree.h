@@ -243,28 +243,28 @@ typedef struct pagetree_reader {
     unsigned char scratch[PAGETREE_LINE_MAX];
 } pagetree_reader;
 
-pagetree_code pagetree_begin(pagetree_reader *reader, pagetree_doc *doc);
-pagetree_code pagetree_feed_line(pagetree_reader *reader, pagetree_doc *doc, core_str_t line);
-pagetree_code pagetree_finish(pagetree_reader *reader, pagetree_doc *doc);
-pagetree_code pagetree_parse(pagetree_reader *reader, pagetree_doc *doc, core_str_t input);
+__attribute__((warn_unused_result)) pagetree_code pagetree_begin(pagetree_reader *reader, pagetree_doc *doc);
+__attribute__((warn_unused_result)) pagetree_code pagetree_feed_line(pagetree_reader *reader, pagetree_doc *doc, core_str_t line);
+__attribute__((warn_unused_result)) pagetree_code pagetree_finish(pagetree_reader *reader, pagetree_doc *doc);
+__attribute__((warn_unused_result)) pagetree_code pagetree_parse(pagetree_reader *reader, pagetree_doc *doc, core_str_t input);
 
-bool pagetree_ask(const pagetree_doc *doc, uint32_t *ask_out);
-bool pagetree_item_count(const pagetree_doc *doc, uint32_t *count_out);
-bool pagetree_item_info_get(const pagetree_doc *doc, uint32_t index, pagetree_item_info *info_out);
+__attribute__((warn_unused_result)) bool pagetree_ask(const pagetree_doc *doc, uint32_t *ask_out);
+__attribute__((warn_unused_result)) bool pagetree_item_count(const pagetree_doc *doc, uint32_t *count_out);
+__attribute__((warn_unused_result)) bool pagetree_item_info_get(const pagetree_doc *doc, uint32_t index, pagetree_item_info *info_out);
 
-pagetree_find_result pagetree_find(const pagetree_doc *doc, pagetree_role role, core_str_t name);
-pagetree_blocker_result pagetree_blocker(const pagetree_doc *doc, const pagetree_host_list *allowed_hosts,
-                                         const pagetree_box *target);
-pagetree_text_result pagetree_text_equal(const pagetree_doc *doc, uint32_t index, core_str_t approved);
+__attribute__((warn_unused_result)) pagetree_find_result pagetree_find(const pagetree_doc *doc, pagetree_role role, core_str_t name);
+__attribute__((warn_unused_result)) pagetree_blocker_result pagetree_blocker(const pagetree_doc *doc, const pagetree_host_list *allowed_hosts,
+                                                                             const pagetree_box *target);
+__attribute__((warn_unused_result)) pagetree_text_result pagetree_text_equal(const pagetree_doc *doc, uint32_t index, core_str_t approved);
 
-bool pagetree_is_start_page(const pagetree_doc *doc);
-bool pagetree_host_is(const pagetree_doc *doc, core_str_t host);
-bool pagetree_path_starts(const pagetree_doc *doc, core_str_t prefix);
-pagetree_link_status pagetree_link_leads(const pagetree_doc *doc, uint32_t index, const pagetree_host_list *hosts,
-                                         core_str_t path);
-bool pagetree_link_is(const pagetree_doc *doc, uint32_t index, core_str_t host, core_str_t path);
-pagetree_reach_status pagetree_reaches(const pagetree_doc *doc, uint32_t index, uint32_t point_x, uint32_t point_y);
-bool pagetree_url_host_is(core_str_t url, core_str_t host);
-bool pagetree_url_path_starts(core_str_t url, core_str_t prefix);
+__attribute__((warn_unused_result)) bool pagetree_is_start_page(const pagetree_doc *doc);
+__attribute__((warn_unused_result)) bool pagetree_host_is(const pagetree_doc *doc, core_str_t host);
+__attribute__((warn_unused_result)) bool pagetree_path_starts(const pagetree_doc *doc, core_str_t prefix);
+__attribute__((warn_unused_result)) pagetree_link_status pagetree_link_leads(const pagetree_doc *doc, uint32_t index, const pagetree_host_list *hosts,
+                                                                             core_str_t path);
+__attribute__((warn_unused_result)) bool pagetree_link_is(const pagetree_doc *doc, uint32_t index, core_str_t host, core_str_t path);
+__attribute__((warn_unused_result)) pagetree_reach_status pagetree_reaches(const pagetree_doc *doc, uint32_t index, uint32_t point_x, uint32_t point_y);
+__attribute__((warn_unused_result)) bool pagetree_url_host_is(core_str_t url, core_str_t host);
+__attribute__((warn_unused_result)) bool pagetree_url_path_starts(core_str_t url, core_str_t prefix);
 
 #endif

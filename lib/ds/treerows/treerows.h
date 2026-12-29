@@ -73,14 +73,14 @@ typedef struct treerows_port {
     bool (*bytes)(void *context, const treerows_row *row, core_str_t *bytes);
 } treerows_port;
 
-bool treerows_path_ok(core_str_t path);
-bool treerows_base_sound(const treerows_base *base);
-bool treerows_view_sound(const treerows_view *view);
-treerows_answer treerows_set(treerows_overlay *overlay, core_str_t path, const treerows_row *row);
+__attribute__((warn_unused_result)) bool treerows_path_ok(core_str_t path);
+__attribute__((warn_unused_result)) bool treerows_base_sound(const treerows_base *base);
+__attribute__((warn_unused_result)) bool treerows_view_sound(const treerows_view *view);
+__attribute__((warn_unused_result)) treerows_answer treerows_set(treerows_overlay *overlay, core_str_t path, const treerows_row *row);
 
-bool treerows_find(const treerows_view *view, core_str_t path, treerows_entry *entry);
-bool treerows_list(const treerows_view *view, core_str_t folder, treerows_cursor *cursor, treerows_entry *entry);
-bool treerows_next(const treerows_view *view, treerows_cursor *cursor, treerows_entry *entry);
-bool treerows_digest(const treerows_view *view, uint8_t digest[TREEROWS_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) bool treerows_find(const treerows_view *view, core_str_t path, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool treerows_list(const treerows_view *view, core_str_t folder, treerows_cursor *cursor, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool treerows_next(const treerows_view *view, treerows_cursor *cursor, treerows_entry *entry);
+__attribute__((warn_unused_result)) bool treerows_digest(const treerows_view *view, uint8_t digest[TREEROWS_DIGEST_BYTES]);
 
 #endif

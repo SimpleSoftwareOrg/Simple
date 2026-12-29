@@ -57,11 +57,11 @@ typedef struct cardform_scan {
 extern const cardform_row cardform_rows[CARDFORM_FIELDS];
 extern const cardform_shape cardform_shapes[CARDFORM_KINDS];
 
-const cardform_need *cardform_need_of(cardform_kind kind, cardform_field field);
-bool cardform_same(core_str_t text, const char *word);
-bool cardform_claims_quote(core_str_t text);
-bool cardform_refuse(const cardform_scan *scan, cardform_reason reason, size_t place, const char *expected);
-bool cardform_read_value(cardform_scan *scan, cardform_line *line);
-bool cardform_scan_text(core_str_t text, cardform_scan *scan);
+__attribute__((warn_unused_result)) const cardform_need *cardform_need_of(cardform_kind kind, cardform_field field);
+__attribute__((warn_unused_result)) bool cardform_same(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool cardform_claims_quote(core_str_t text);
+__attribute__((warn_unused_result)) bool cardform_refuse(const cardform_scan *scan, cardform_reason reason, size_t place, const char *expected);
+__attribute__((warn_unused_result)) bool cardform_read_value(cardform_scan *scan, cardform_line *line);
+__attribute__((warn_unused_result)) bool cardform_scan_text(core_str_t text, cardform_scan *scan);
 
 #endif

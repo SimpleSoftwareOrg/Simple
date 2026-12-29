@@ -19,7 +19,7 @@ typedef struct talkform_kit_change {
 
 extern const char *const talkform_kit_examples[TALKFORM_KINDS];
 
-core_str_t talkform_kit_changed(talkform_kit_text *into, talkform_kit_change change);
-bool talkform_kit_is_empty(const talkform *form);
+__attribute__((warn_unused_result)) core_str_t talkform_kit_changed(talkform_kit_text *into, talkform_kit_change change);
+__attribute__((warn_unused_result)) bool talkform_kit_is_empty(const talkform *form);
 
 #endif

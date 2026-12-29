@@ -46,6 +46,6 @@ typedef struct landrevert_answer {
     uint32_t reasons;
 } landrevert_answer;
 
-landrevert_answer landrevert_may(const landrevert_facts *facts);
+__attribute__((warn_unused_result)) landrevert_answer landrevert_may(const landrevert_facts *facts);
 
 #endif

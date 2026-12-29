@@ -50,7 +50,7 @@ typedef struct emptyrule_state {
     emptyrule_verdict before;
 } emptyrule_state;
 
-emptyrule_answer emptyrule_judge(const emptyrule_question *question);
-emptyrule_answer emptyrule_look(emptyrule_state *state, const emptyrule_question *question);
+__attribute__((warn_unused_result)) emptyrule_answer emptyrule_judge(const emptyrule_question *question);
+__attribute__((warn_unused_result)) emptyrule_answer emptyrule_look(emptyrule_state *state, const emptyrule_question *question);
 
 #endif

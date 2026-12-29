@@ -25,10 +25,10 @@ typedef struct useline_shape {
     const useline_field *fields;
 } useline_shape;
 
-const useline_shape *useline_shape_of(useline_kind kind);
-const char *useline_word(useline_look_of look, int64_t place);
-bool useline_value_ok(const useline_field *field, int64_t value);
-bool useline_hex_read(core_str_t text, size_t signs, uint64_t *value);
+__attribute__((warn_unused_result)) const useline_shape *useline_shape_of(useline_kind kind);
+__attribute__((warn_unused_result)) const char *useline_word(useline_look_of look, int64_t place);
+__attribute__((warn_unused_result)) bool useline_value_ok(const useline_field *field, int64_t value);
+__attribute__((warn_unused_result)) bool useline_hex_read(core_str_t text, size_t signs, uint64_t *value);
 void useline_hex_write(core_buf_t *into, size_t signs, uint64_t value);
 
 #endif

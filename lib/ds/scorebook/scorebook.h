@@ -136,13 +136,14 @@ typedef struct scorebook_price {
     scorebook_from from;
 } scorebook_price;
 
-scorebook_rc scorebook_note(scorebook_cell *cells, uint32_t capacity, const scorebook_fact *fact);
-const scorebook_cell *scorebook_find(const scorebook_cell *cells, uint32_t capacity, const scorebook_key *key);
-scorebook_end scorebook_end_of(const scorebook_piece *piece, int64_t now_us);
-scorebook_range scorebook_range_of(uint32_t hits, uint32_t of);
-scorebook_share scorebook_look(const scorebook_cell *cell, scorebook_measure measure, int64_t now_us);
-scorebook_sums scorebook_sum(const scorebook_cell *cell, int64_t now_us);
-scorebook_difference scorebook_compare(const scorebook_cell *left, const scorebook_cell *right, scorebook_measure measure, int64_t now_us);
-scorebook_price scorebook_expect(const scorebook_cell *cells, uint32_t capacity, const scorebook_key *key);
+__attribute__((warn_unused_result)) scorebook_rc scorebook_note(scorebook_cell *cells, uint32_t capacity, const scorebook_fact *fact);
+__attribute__((warn_unused_result)) const scorebook_cell *scorebook_find(const scorebook_cell *cells, uint32_t capacity, const scorebook_key *key);
+__attribute__((warn_unused_result)) scorebook_end scorebook_end_of(const scorebook_piece *piece, int64_t now_us);
+__attribute__((warn_unused_result)) scorebook_range scorebook_range_of(uint32_t hits, uint32_t of);
+__attribute__((warn_unused_result)) scorebook_share scorebook_look(const scorebook_cell *cell, scorebook_measure measure, int64_t now_us);
+__attribute__((warn_unused_result)) scorebook_sums scorebook_sum(const scorebook_cell *cell, int64_t now_us);
+__attribute__((warn_unused_result)) scorebook_difference scorebook_compare(const scorebook_cell *left, const scorebook_cell *right, scorebook_measure measure,
+                                                                           int64_t now_us);
+__attribute__((warn_unused_result)) scorebook_price scorebook_expect(const scorebook_cell *cells, uint32_t capacity, const scorebook_key *key);
 
 #endif
