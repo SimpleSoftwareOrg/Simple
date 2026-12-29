@@ -106,6 +106,8 @@ void chan_sync_wake_after_start(ev_out *out);
 
 void chan_sync_classify_done(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
                              chan_sync_parsed_done *out);
+__attribute__((warn_unused_result)) bool chan_sync_answer_is_of_before(const chan_sync_channel *chan, const chan_sync_item *item,
+                                                                      const outcall_done *event, const chan_sync_parsed_done *parsed);
 void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out);
 __attribute__((warn_unused_result)) bool chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out);
 

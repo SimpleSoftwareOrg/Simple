@@ -324,6 +324,10 @@ static bool token_gone(const chan_sync_done_ctx *ctx, const chan_sync_channel *c
     return chan->refresh_used == 0 || chan->token_use_s == 0 || chan_sync_refresh_floor_ok(chan, now_utc);
 }
 
+static bool goes_again(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    return token_gone(ctx, chan) || chan_sync_answer_is_of_before(chan, &ctx->item, ctx->event, &ctx->parsed);
+}
+
 static void ask_token_again(chan_sync_done_ctx *ctx) {
     ctx->parsed.result = CHANNELS_RESULT_QUEUE_BUSY;
     ctx->parsed.wait_s = CHAN_SYNC_TOKEN_AGAIN_S;
@@ -352,7 +356,7 @@ static void handle_check_refused(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_check_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    if (token_gone(ctx, chan)) {
+    if (goes_again(ctx, chan)) {
         ask_token_again(ctx);
         return;
     }
@@ -408,7 +412,7 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    if (token_gone(ctx, chan) || held_before_it_left(ctx)) {
+    if (goes_again(ctx, chan) || held_before_it_left(ctx)) {
         ask_token_again(ctx);
         return;
     }
