@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/keystore/tests/made_store.h"
 
-enum { TEXT_BYTES = 1024, LOOKS_MS = 60000, BAD_SETS = 7, SETTLED_MS = 12000 };
+enum { TEXT_BYTES = 1024, LOOKS_MS = 60000, BAD_SETS = 7, STRAY_SETS = 4, SETTLED_MS = 12000 };
 
 static const char SOCKET[] = "KEYSTORE_SOCKET=/made/up/store.sock\n";
 static const char ROLE[] = "KEYSTORE_ROLE=";
@@ -25,6 +25,14 @@ static const char *const BAD_LINES[BAD_SETS] = {
     "KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake zzfake\nKEYSTORE_SECRET=zzfake\n",
     "KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake\nKEYSTORE_SECRET=zzfake_zzfake\n",
     ALL_WITH_HOSTS};
+
+static const char *const STRAY_LINES[STRAY_SETS][2] = {
+    {"KEYSTORE_ADDRESS=/zzfake/store.sock\n", "that begins like those of the key store and is none of them: KEYSTORE_ADDRESS"},
+    {"KEYSTORE_ROLE_ID=zzfake\n", "that begins like those of the key store and is none of them: KEYSTORE_ROLE_ID"},
+    {"KEYSTORE_SECRET_ID=zzfake\nKEYSTORE_SECRET_ID_HOSTS=zzfake.example\n",
+     "that begins like those of the key store and is none of them: KEYSTORE_SECRET_ID"},
+    {"KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake\nKEYSTORE_SECRET=zzfake\nKEYSTORE_=zzfake\n",
+     "that begins like those of the key store and is none of them: KEYSTORE_"}};
 
 static made_store made;
 static char text_bytes[TEXT_BYTES];
@@ -111,6 +119,16 @@ static void t_lines_that_do_not_fit_stop_the_start(ctest_t *test) {
     }
 }
 
+static void t_a_line_that_only_looks_like_one_stops_the_start(ctest_t *test) {
+    for (uint32_t row = 0; row < STRAY_SETS; row++) {
+        CHECK(test, prepared(STRAY_LINES[row][0]));
+        CHECK_EQ_I64(test, hostsim_start(&clubd_kit_sim), ROOT_EXIT_FAILED);
+        CHECK_EQ_U64(test, kit_said(STRAY_LINES[row][1]), 1);
+        CHECK_EQ_U64(test, kit_said("zzfake"), 0);
+        CHECK(test, !kit_data_has("events.raw"));
+    }
+}
+
 static bool wiped(void) {
     return !memory_holds(made_role) && !memory_holds(made_secret) && !memory_holds(made_token) && made.open == 0;
 }
@@ -137,4 +155,5 @@ CTEST_SUITE("clubd_key_store",
             {"the_store_is_a_driver_that_pushes_nothing_yet", t_the_store_is_a_driver_that_pushes_nothing_yet},
             {"without_the_lines_there_is_no_store", t_without_the_lines_there_is_no_store},
             {"lines_that_do_not_fit_stop_the_start", t_lines_that_do_not_fit_stop_the_start},
+            {"a_line_that_only_looks_like_one_stops_the_start", t_a_line_that_only_looks_like_one_stops_the_start},
             {"every_way_out_wipes_the_store", t_every_way_out_wipes_the_store})

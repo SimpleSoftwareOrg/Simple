@@ -16,6 +16,7 @@ static const keybook_rule RULES[] = {
 
 static made_store made;
 static bool planted;
+static const keybook_rule *secrets_seen;
 
 static const keybook_rule *rules(size_t *count) {
     *count = sizeof RULES / sizeof RULES[0];
@@ -41,6 +42,7 @@ static bool plant_early(void *context, char *problem, uint32_t capacity) {
     (void)context;
     (void)capacity;
     plant(0);
+    secrets_seen = fx_memory.store.apart;
     problem[0] = '\0';
     return false;
 }
@@ -92,7 +94,16 @@ static void t_a_program_that_knows_no_store_refuses_the_lines(ctest_t *test) {
     CHECK_EQ_U64(test, fx_said_count(made_role) + fx_said_count(made_secret), 0);
 }
 
+static void t_the_rules_of_the_store_reach_the_secrets(ctest_t *test) {
+    CHECK(test, prepared(&PLAN));
+    fx_config.check = plant_early;
+    CHECK(test, fx_config.key_page == NULL);
+    CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_FAILED);
+    CHECK(test, secrets_seen == RULES);
+}
+
 CTEST_SUITE("root_key_store",
             {"a_stopped_program_has_wiped_the_store", t_a_stopped_program_has_wiped_the_store},
             {"a_start_that_fails_has_wiped_the_store", t_a_start_that_fails_has_wiped_the_store},
-            {"a_program_that_knows_no_store_refuses_the_lines", t_a_program_that_knows_no_store_refuses_the_lines})
+            {"a_program_that_knows_no_store_refuses_the_lines", t_a_program_that_knows_no_store_refuses_the_lines},
+            {"the_rules_of_the_store_reach_the_secrets", t_the_rules_of_the_store_reach_the_secrets})
