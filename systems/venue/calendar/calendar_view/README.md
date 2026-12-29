@@ -144,9 +144,6 @@ reads stand in the document of the block (`apps/club/face/blocks`). Written by `
 
 `near`, `week`, `running` and `from_before` are here because they depend on the clock and on the 07:00 rule. A day or moment outside the calendar is left out.
 
-Five old columns stay until their last reader has gone: `event`, `start`, `night`, `end` (the block of tonight), `day_words` ("Tonight, 22:00") and `start`
-("22:00", or "since 22:00" for a night from before; both also the first page `apps/club/clubd/page/first.json`).
-
 `calendar.line_up_due` (`calendar_view_line_up_due_table`) has the facts `id` and `night_day` of the nights within 7 days that have no line-up.
 
 `calendar_view_name` returns a display title of at most 59 bytes (`calendar_view_title`), used by `calendar.upcoming` (only when there is a name) and `calendar.night`:
