@@ -29,6 +29,12 @@ static bool keycard_shown(const keycard_ask *ask, keycard_count count) {
     return ask->state == KEYCARD_OPEN ? keycard_used_wanting(ask) : keycard_any_used(ask);
 }
 
+bool keycard_shows(const keycard_ask *ask, keycard_show show) {
+    keycard_ask asked = *ask;
+    asked.show = show;
+    return keycard_shown(&asked, keycard_count_of(&asked));
+}
+
 static void keycard_head(rows *builder, const keycard_ask *ask, keycard_count count) {
     char room[KEYCARD_TEXT_BYTES];
     core_buf_t words;

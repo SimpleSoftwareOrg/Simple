@@ -33,7 +33,9 @@ static void t_all_there_is_calm_below_the_posts_and_not_on_tonight(ctest_t *test
     CHECK(test, page_kit_says("https://store.example.org/ui/vault/secrets/posting/edit/telegram-staff-bot-token"));
     CHECK(test, !page_kit_says("Unlock") && !page_kit_says("Add the key"));
     CHECK(test, keys_place("All keys are there.") > keys_place("Paper Lanterns"));
+    CHECK(test, !page_kit_says("too long for this page"));
     CHECK(test, posts_kit_look("/", "page01") && !page_kit_says("Keys for posting"));
+    CHECK(test, !page_kit_says("too long for this page"));
 }
 
 static void t_locked_is_above_the_posts_and_on_tonight_until_it_is_open(ctest_t *test) {
@@ -41,6 +43,7 @@ static void t_locked_is_above_the_posts_and_on_tonight_until_it_is_open(ctest_t 
     store_kit_made.sealed = true;
     CHECK(test, store_kit_settle());
     CHECK(test, keys_say("/posts", "The keys are locked"));
+    CHECK(test, !page_kit_says("too long for this page"));
     CHECK(test, page_kit_says("https://store.example.org/ui/vault/unseal") && !page_kit_says("/secrets/posting/"));
     CHECK(test, keys_place("The keys are locked") < keys_place("Paper Lanterns"));
     CHECK(test, keys_say("/", "The keys are locked"));

@@ -175,11 +175,14 @@ static core_str_t blocks_thing_title(blocks_desk *desk, const pageaddress *addre
     return (core_str_t){0};
 }
 
-static bool blocks_shows_keys(const blocks_desk *desk, const pageblocks_ask *ask) {
+static void blocks_plan_keys(const blocks_desk *desk, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const keycard_ask keys = clubd_page_keys_of(desk->facts.links, desk->facts.link_count);
     face_day_ask asker = blocks_asker(desk, ask);
     asker.keys = &keys;
-    return face_shows_keys(&asker);
+    const bool shown = face_shows_keys(&asker);
+    const bool says[KEYCARD_SHOWS] = {shown && keycard_shows(&keys, KEYCARD_SHOW_WRONG), shown && keycard_shows(&keys, KEYCARD_SHOW_FINE),
+                                      shown && keycard_shows(&keys, KEYCARD_SHOW_NOW)};
+    clubd_plan_keys(plan, says);
 }
 
 static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
@@ -203,7 +206,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
     if (found != PAGEBLOCKS_PAGE) return found;
-    if (!blocks_shows_keys(desk, ask)) clubd_plan_without_keys(plan);
+    blocks_plan_keys(desk, ask, plan);
     if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);

@@ -35,7 +35,8 @@ enum {
 typedef enum keycard_show {
     KEYCARD_SHOW_WRONG = 0,
     KEYCARD_SHOW_FINE = 1,
-    KEYCARD_SHOW_NOW = 2
+    KEYCARD_SHOW_NOW = 2,
+    KEYCARD_SHOWS = 3
 } keycard_show;
 
 typedef struct keycard_ask {
@@ -49,6 +50,7 @@ typedef struct keycard_ask {
 
 extern const rows_table keycard_table;
 
+bool keycard_shows(const keycard_ask *ask, keycard_show show);
 void keycard_fill(rows *builder, const keycard_ask *ask);
 
 #endif
