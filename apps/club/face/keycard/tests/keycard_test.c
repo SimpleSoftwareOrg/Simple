@@ -70,8 +70,8 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.show = KEYCARD_SHOW_FINE;
     CHECK_EQ_STR(test, keycard_test_run(&ask),
-                 "[{\"id\":\"keys\",\"store\":\"open\",\"linked\":true,\"late_minutes_count\":0,\"missing_count\":0,\"unusable_count\":0,\"refused_count\":0,"
-                 "\"there_count\":3,\"unseen_count\":0,\"posts_wait\":\"none\",\"test_state\":\"there\",\"channel_state\":\"there\",\"staff_state\":\"there\","
+                 "[{\"id\":\"keys\",\"store\":\"open\",\"linked\":true,\"late_count\":0,\"late_unit\":\"hours\",\"missing_count\":0,\"unusable_count\":0,"
+                 "\"refused_count\":0,\"there_count\":3,\"unseen_count\":0,\"posts_wait\":\"none\",\"test_state\":\"there\",\"channel_state\":\"there\",\"staff_state\":\"there\","
                  "\"first_state\":null,\"off\":null}]");
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEYS);
     ask.held[0] = KEYCARD_HELD_NOT_KNOWN;
@@ -112,9 +112,9 @@ static void t_keycard_the_evening_knows_only_keys_in_use(ctest_t *test) {
 static void t_keycard_says_how_late_a_post_still_goes(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     ask.late_limit_s = 21600u;
-    CHECK(test, keycard_test_says(&ask, "\"late_minutes_count\":360,"));
+    CHECK(test, keycard_test_says(&ask, "\"late_count\":6,\"late_unit\":\"hours\","));
     ask.late_limit_s = 5400u;
-    CHECK(test, keycard_test_says(&ask, "\"late_minutes_count\":90,"));
+    CHECK(test, keycard_test_says(&ask, "\"late_count\":90,\"late_unit\":\"minutes\","));
 }
 
 static void t_keycard_knows_which_posts_wait_and_what_is_off(ctest_t *test) {

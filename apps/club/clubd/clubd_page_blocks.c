@@ -213,7 +213,6 @@ static void blocks_night_page(blocks_desk *desk, const pageaddress *address, con
 
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     blocks_desk *desk = context;
-    clubd_page_kept_drop(&desk->kept);
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
@@ -266,7 +265,9 @@ static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask
     uint64_t since = blocks_clock(desk);
     const keycard_ask keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
     day.keys = &keys;
-    bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &from, &day, &read);
+    const uint32_t homes = blocks_seat_of(desk)->homes;
+    const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.memory, homes)};
+    bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;
     answer->before = read.before;

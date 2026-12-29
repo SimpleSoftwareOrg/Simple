@@ -80,7 +80,8 @@ static bool held_whole(const supply_goods_total *total, int32_t place) {
 static bool sales_not_named(const face_goods_states *states, int32_t night) {
     const recipes_sold_night *sold = recipes_sold_night_of(states->sold, night);
     const mix_sales_night *till = states->menu == NULL ? NULL : mix_sales_night_of(states->menu, night);
-    return (till != NULL && till->unknown_lines != 0u) || (sold != NULL && sold->count >= RECIPES_SOLD_PRODUCTS);
+    if (states->menu == NULL || sold == NULL) return true;
+    return (till != NULL && till->unknown_lines != 0u) || sold->count >= RECIPES_SOLD_PRODUCTS;
 }
 
 __attribute__((noinline)) static bool without_goods(const face_goods_states *states, const face_goods_scratch *scratch, int32_t night, int32_t place) {

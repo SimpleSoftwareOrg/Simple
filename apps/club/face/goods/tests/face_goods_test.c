@@ -234,6 +234,19 @@ static void t_a_held_night_with_a_sale_the_till_could_not_name_is_not_whole(ctes
     CHECK(test, month_at(first + 9).nights_without == 1u);
 }
 
+static void t_a_held_night_without_the_menu_or_its_sales_is_not_whole(ctest_t *test) {
+    face_goods_states read;
+    reset();
+    sale(first, MONEY_SOURCE_RECEIPTS);
+    (void)drained(first);
+    CHECK(test, month_at(first + 9).nights_without == 1u);
+    sell(first, DRINK);
+    CHECK(test, month_at(first + 9).nights_without == 0u);
+    read = states();
+    read.menu = NULL;
+    CHECK(test, face_goods_month(&read, first, first + 9, &scratch).nights_without == 1u);
+}
+
 static void t_tickets_on_a_night_entered_by_hand_stay_without(ctest_t *test) {
     CHECK(test, unheld_without(TICKET, 0) == 0u);
     sales.nights[0].source = MONEY_SOURCE_TOTALS;
@@ -357,6 +370,7 @@ static void t_the_last_night_belongs_to_its_month_after_midnight(ctest_t *test) 
 CTEST_SUITE("face_goods",
             {"a_held_night_with_a_sale_the_till_could_not_name_is_not_whole",
              t_a_held_night_with_a_sale_the_till_could_not_name_is_not_whole},
+            {"a_held_night_without_the_menu_or_its_sales_is_not_whole", t_a_held_night_without_the_menu_or_its_sales_is_not_whole},
             {"every_unit_covered_is_the_whole_month", t_every_unit_covered_is_the_whole_month},
             {"a_product_without_a_recipe_is_sold_and_not_covered", t_a_product_without_a_recipe_is_sold_and_not_covered},
             {"a_part_without_a_price_or_a_line_leaves_the_product_out", t_a_part_without_a_price_or_a_line_leaves_the_product_out},

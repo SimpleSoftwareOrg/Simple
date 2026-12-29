@@ -1,6 +1,6 @@
 #include "apps/club/face/keycard/src/keycard_internal.h"
 
-enum { KEYCARD_TEST = 0, KEYCARD_CHANNEL = 1, KEYCARD_MINUTE_S = 60, KEYCARD_STORES = 5, KEYCARD_HELDS = 5 };
+enum { KEYCARD_TEST = 0, KEYCARD_CHANNEL = 1, KEYCARD_MINUTE_S = 60, KEYCARD_HOUR_S = 3600, KEYCARD_STORES = 5, KEYCARD_HELDS = 5 };
 
 static const uint32_t keycard_order[KEYCARD_KEYS] = {1, 2, 0};
 static const char *const keycard_stores[KEYCARD_STORES] = {"", "open", "locked", "away", "unclear"};
@@ -96,6 +96,12 @@ static void keycard_put_keys(rows *builder, const keycard_ask *ask, keycard_coun
     }
 }
 
+static void keycard_put_late(rows *builder, uint32_t limit_s) {
+    const bool hours = limit_s % KEYCARD_HOUR_S == 0;
+    rows_unsigned(builder, KEYCARD_KEY_LATE, limit_s / (hours ? KEYCARD_HOUR_S : KEYCARD_MINUTE_S));
+    keycard_word(builder, KEYCARD_KEY_LATE_UNIT, hours ? "hours" : "minutes");
+}
+
 void keycard_fill(rows *builder, const keycard_ask *ask) {
     if (builder == NULL || ask == NULL) return;
     keycard_count count = keycard_count_of(ask);
@@ -104,6 +110,6 @@ void keycard_fill(rows *builder, const keycard_ask *ask) {
     keycard_word(builder, KEYCARD_KEY_ID, "keys");
     keycard_word(builder, KEYCARD_KEY_STORE, keycard_stores[ask->state]);
     rows_unsigned(builder, KEYCARD_KEY_LINKED, ask->linked ? 1u : 0u);
-    rows_unsigned(builder, KEYCARD_KEY_LATE, ask->late_limit_s / KEYCARD_MINUTE_S);
+    keycard_put_late(builder, ask->late_limit_s);
     if (ask->state == KEYCARD_OPEN) keycard_put_keys(builder, ask, count);
 }

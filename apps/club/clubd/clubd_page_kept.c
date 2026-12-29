@@ -38,23 +38,32 @@ static void kept_answer(const clubd_page_kept *kept, uint32_t card, face_day_ans
     memcpy(answer->place, kept->place, answer->bytes);
 }
 
-bool clubd_page_kept_collect(clubd_page_kept *kept, const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
-    char word[CLUBD_PAGE_KEPT_WORD];
-    if (!kept_word(ask, word)) return face_collect_day(from, ask, answer);
-    if (kept->look == ask->look && memcmp(kept->word, word, sizeof word) == 0 && kept->bytes <= answer->capacity) {
-        kept_answer(kept, face_month_card(ask), answer);
-        return true;
-    }
-    if (!face_collect_day(from, ask, answer) || answer->bytes > sizeof kept->place) return false;
-    if (answer->bytes == 0) return true;
-    memcpy(kept->place, answer->place, answer->bytes);
-    memcpy(kept->word, word, sizeof word);
-    kept->bytes = answer->bytes;
-    kept->look = ask->look;
-    kept->absent = kept_absent(from, ask->look);
-    return true;
+static bool kept_same(const clubd_page_kept *kept, const clubd_page_kept_read *read, const char *word) {
+    if (kept->look != read->ask->look || memcmp(kept->word, word, sizeof kept->word) != 0) return false;
+    if (kept->events != read->events || kept->homes != read->homes) return false;
+    return kept->now_utc == read->ask->now_utc && kept->costs == read->ask->costs;
 }
 
-void clubd_page_kept_drop(clubd_page_kept *kept) {
-    kept->look = NULL;
+static void kept_take(clubd_page_kept *kept, const clubd_page_kept_read *read, const char *word, const face_day_answer *answer) {
+    memcpy(kept->place, answer->place, answer->bytes);
+    memcpy(kept->word, word, sizeof kept->word);
+    kept->bytes = answer->bytes;
+    kept->look = read->ask->look;
+    kept->events = read->events;
+    kept->homes = read->homes;
+    kept->now_utc = read->ask->now_utc;
+    kept->costs = read->ask->costs;
+    kept->absent = kept_absent(read->from, read->ask->look);
+}
+
+bool clubd_page_kept_collect(clubd_page_kept *kept, const clubd_page_kept_read *read, face_day_answer *answer) {
+    char word[CLUBD_PAGE_KEPT_WORD];
+    if (!kept_word(read->ask, word)) return face_collect_day(read->from, read->ask, answer);
+    if (kept_same(kept, read, word) && kept->bytes <= answer->capacity) {
+        kept_answer(kept, face_month_card(read->ask), answer);
+        return true;
+    }
+    if (!face_collect_day(read->from, read->ask, answer) || answer->bytes > sizeof kept->place) return false;
+    if (answer->bytes > 0) kept_take(kept, read, word, answer);
+    return true;
 }

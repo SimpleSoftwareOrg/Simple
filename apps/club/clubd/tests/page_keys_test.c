@@ -80,7 +80,7 @@ static void t_a_key_that_no_channel_uses_is_missing_on_posts_only(ctest_t *test)
 static void t_tonight_asks_only_for_the_key_in_use(ctest_t *test) {
     static const char *const posts[] = {"\"missing_count\":2,\"unusable_count\":0,\"refused_count\":0,\"there_count\":1,", "\"posts_wait\":\"channel\",",
                                         "posting/edit/telegram-bot-token", "posting/edit/telegram-staff-bot-token"};
-    static const char *const tonight[] = {"\"late_minutes_count\":360,", "\"missing_count\":1,",
+    static const char *const tonight[] = {"\"late_count\":6,\"late_unit\":\"hours\",", "\"missing_count\":1,",
                                           "\"posts_wait\":\"channel\",\"off\":\"none\",", "\"staff_state\":null",
                                           "posting/edit/telegram-bot-token\"", "!staff-bot-token"};
     if (!keys_club(test, KEYS_LINES)) return;

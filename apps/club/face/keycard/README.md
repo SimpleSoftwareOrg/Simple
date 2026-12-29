@@ -17,7 +17,7 @@ fine, `KEYCARD_SHOW_NOW` (the page of the evening) only when a key in use is wan
 counts and names only keys in use and has one button and no rows. `keycard_go` and `keycard_adds` say where the buttons lead.
 Without an address (`linked` false) there are no buttons. No value of a key, and no part of one, ever comes here.
 The table holds facts: the state of the store and of each key, how many keys are missing, unusable, refused, there or not looked at yet, which posts wait
-(`posts_wait`), how much of what they go to is switched off (`off`), and how late a post may be and still go out (`late_minutes_count`, from the setting).
+(`posts_wait`), how much of what they go to is switched off (`off`), and how late a post may be and still go out (`late_count` in `late_unit`, from the setting).
 All words stand in the documents `blocks/keys_wrong.json`, `keys_now.json` and `keys_fine.json`; the promise that a late post still goes out is theirs
 to make, and only while `off` is not `all`.
 
