@@ -314,8 +314,9 @@ static bool all_open(const char *name) {
 static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id id text to id text to; "
-     "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
+     "id text id text text id id id when title opens to text; waits: id posts_count articles_count articles_more to_posts to_articles; "
+     "next_shift: id state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at to_night; "},
     {"/nights",
      "month: id coming_count coming_cut due_count today_day chosen_day past id title day start state due to "
      "id title_short day start state due to; earlier_nights: id title_short night_day other_year start_at to_night; "},
@@ -324,8 +325,8 @@ static const all_page all_drawn[] = {
      "heading text heading text heading name price_words text id; "
      "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id id title day_words time_words position to text id id id title day_words "
-     "time_words position to id day_words time_words position text text; "},
+     "my_shifts: id state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+     "overlap_start_at overlap_end_at leads to_night text; "},
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",

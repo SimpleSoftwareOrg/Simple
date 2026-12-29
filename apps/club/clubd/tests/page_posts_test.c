@@ -357,14 +357,14 @@ static void t_the_press_stays_where_it_is(ctest_t *test) {
 
 static bool page_posts_tonight_silent(const char *token) {
     if (!posts_kit_look("/", token)) return false;
-    return !page_kit_says("posts are waiting") && !page_kit_says("post is waiting") && !page_kit_says("could not be read");
+    return !page_kit_says("\"posts_count\":") && !page_kit_says("\"to_posts\":") && !page_kit_says("could not be read");
 }
 
 static void t_tonight_respects_posts_switch_and_viewer(ctest_t *test) {
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look("/", "page01"));
-    CHECK(test, page_kit_says("posts are waiting") || page_kit_says("post is waiting"));
-    CHECK(test, page_kit_says("\"to\":\"/posts\""));
+    CHECK(test, page_kit_says("\"posts_count\":") && !page_kit_says("\"posts_count\":0") && !page_kit_says("\"posts_count\":null"));
+    CHECK(test, page_kit_says("\"to_posts\":\"/posts\""));
     CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");

@@ -1,5 +1,5 @@
 #include "apps/club/face/night/src/night_internal.h"
-#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { LEAD_HOUR_SECONDS = 3600, LEAD_MINUTE_SECONDS = 60, LEAD_HOUR_MINUTES = 60 };
@@ -48,7 +48,7 @@ static void lead_put_event(rows *builder, const night_ctx *ctx, const night_lead
 
 static void lead_put_next(rows *builder, const night_ctx *ctx) {
     night_slot slot = {&ctx->root_data, ctx->root};
-    int64_t today = eutime_local_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t today = words_shown_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t night = 0;
     night_put_cells(builder, ctx, slot, lead_next_cells, sizeof lead_next_cells / sizeof *lead_next_cells);
     night_put_switch(builder, NIGHT_KEY_FROM_BEFORE, false);

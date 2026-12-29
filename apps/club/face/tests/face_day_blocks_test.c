@@ -214,7 +214,8 @@ static void t_a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud(ctest
 
 static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("my_shifts", 0),
-                 "?my_shifts ");
+                 "state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+                 "overlap_start_at overlap_end_at leads to_night text ");
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
@@ -226,8 +227,10 @@ static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("waits", 0), "?waits ");
-    CHECK_EQ_STR(test, test_shown("next_shift", 0), "?next_shift ");
+    CHECK_EQ_STR(test, test_shown("waits", 0), "posts_count articles_count articles_more to_posts to_articles ");
+    CHECK_EQ_STR(test, test_shown("next_shift", 0),
+                 "state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
+                 "overlap_start_at overlap_end_at to_night ");
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {

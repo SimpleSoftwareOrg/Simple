@@ -16,7 +16,7 @@
     {"name": "posts", "read": "posting.waiting_count", "extra": true}
   ],
   "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_waits", "table": "waits_table", "name": "waits", "read": "club.waits", "rows": 1},
-  "weight": [15, 2112, 15],
+  "weight": [15, 3840, 15],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/waits/rows", "componentId": "card"}},
     {"id": "card", "component": "Card", "juiTone": "warning", "child": "list"},

@@ -2,307 +2,242 @@
 
 #include <stddef.h>
 
-#include "apps/club/face/approval/approval.h"
+#include "apps/club/face/joins/face_joins.h"
 #include "apps/club/face/looks.h"
 
-static const char face_block_posts_waiting_document[] =
-    "{\"surfaceId\":\"posts_waiting\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
-    "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Waiting\",\"icon\":\"info\",\"sources\":{\"posts\":{\"read\":\"p"
-    "osting.waiting_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"C"
-    "olumn\",\"children\":[\"calm\",\"posts\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/posts/non"
-    "e\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@pat"
-    "h\":\"text\"}},{\"id\":\"posts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/posts/rows\",\"comp"
-    "onentId\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"post_all\",\"actio"
-    "n\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_all\",\"component\":\"Colum"
-    "n\",\"children\":[\"post_line\",\"post_reasons\",\"post_warnings\"]},{\"id\":\"post_line\",\"component\":\"Row\",\"align"
-    "\":\"center\",\"children\":[\"post_left\",\"post_what\"]},{\"id\":\"post_what\",\"component\":\"Row\",\"align\":\"center"
-    "\",\"weight\":5,\"children\":[\"post_title\",\"post_state\"]},{\"id\":\"post_left\",\"component\":\"Column\",\"weight\":"
-    "2,\"children\":[\"post_night\",\"post_channels\"]},{\"id\":\"post_night\",\"component\":\"Text\",\"juiVerbatim\":true,\""
-    "juiTone\":\"quiet\",\"text\":{\"@path\":\"night\"}},{\"id\":\"post_channels\",\"component\":\"Column\",\"children\":{\"p"
-    "ath\":\"channels\",\"componentId\":\"row_channel\"}},{\"id\":\"row_channel\",\"component\":\"Text\",\"juiVerbatim\":true"
-    ",\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerbatim\":true"
-    ",\"weight\":1,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"post_state\",\"component\":\"Column\",\"children\":[\"post"
-    "_state_bad\",\"post_state_asks\",\"post_state_calm\"]},{\"id\":\"post_state_bad\",\"component\":\"Column\",\"children\":"
-    "{\"path\":\"state_bad\",\"componentId\":\"state_bad\"}},{\"id\":\"state_bad\",\"component\":\"Text\",\"juiVerbatim\":tru"
-    "e,\"juiTone\":\"error\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_state_asks\",\"component\":\"Column\",\"children\""
-    ":{\"path\":\"state_asks\",\"componentId\":\"state_asks\"}},{\"id\":\"state_asks\",\"component\":\"Text\",\"juiVerbatim\""
-    ":true,\"juiTone\":\"warning\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_state_calm\",\"component\":\"Column\",\"chil"
-    "dren\":{\"path\":\"state_calm\",\"componentId\":\"state_calm\"}},{\"id\":\"state_calm\",\"component\":\"Text\",\"juiVerb"
-    "atim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_reasons\",\"component\":\"Column\",\"chi"
-    "ldren\":{\"path\":\"reasons\",\"componentId\":\"reason\"}},{\"id\":\"reason\",\"component\":\"Text\",\"juiVerbatim\":tru"
-    "e,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_warnings\",\"component\":\"Column\",\"children\":{"
-    "\"path\":\"warnings\",\"componentId\":\"warning\"}},{\"id\":\"warning\",\"component\":\"Row\",\"align\":\"center\",\"chi"
-    "ldren\":[\"warning_sign\",\"warning_words\"]},{\"id\":\"warning_sign\",\"component\":\"Icon\",\"name\":\"warning\",\"jui"
-    "Tone\":\"error\"},{\"id\":\"warning_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\""
-    ":1,\"text\":{\"@path\":\"text\"}}]}";
-static const char face_block_posts_waiting_narrow[] =
-    "{\"surfaceId\":\"posts_waiting\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
-    "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Waiting\",\"icon\":\"info\",\"sources\":{\"posts\":{\"read\":\"p"
-    "osting.waiting_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"C"
-    "olumn\",\"children\":[\"calm\",\"posts\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/posts/non"
-    "e\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@pat"
-    "h\":\"text\"}},{\"id\":\"posts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/posts/rows\",\"comp"
-    "onentId\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"post_all\",\"actio"
-    "n\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_all\",\"component\":\"Colum"
-    "n\",\"children\":[\"post_line\",\"post_reasons\",\"post_warnings\"]},{\"id\":\"post_line\",\"component\":\"Column\",\"ch"
-    "ildren\":[\"post_title\",\"post_under\",\"post_channels\"]},{\"id\":\"post_night\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"night\"}},{\"id\":\"post_channels\",\"component\":\"Column\",\"child"
-    "ren\":{\"path\":\"channels\",\"componentId\":\"row_channel\"}},{\"id\":\"row_channel\",\"component\":\"Text\",\"juiVerba"
-    "tim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerba"
-    "tim\":true,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"post_state\",\"component\":\"Column\",\"children\":[\"post_st"
-    "ate_bad\",\"post_state_asks\",\"post_state_calm\"]},{\"id\":\"post_state_bad\",\"component\":\"Column\",\"children\":{\""
-    "path\":\"state_bad\",\"componentId\":\"state_bad\"}},{\"id\":\"state_bad\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"juiTone\":\"error\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_state_asks\",\"component\":\"Column\",\"children\":{"
-    "\"path\":\"state_asks\",\"componentId\":\"state_asks\"}},{\"id\":\"state_asks\",\"component\":\"Text\",\"juiVerbatim\":t"
-    "rue,\"juiTone\":\"warning\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_state_calm\",\"component\":\"Column\",\"childr"
-    "en\":{\"path\":\"state_calm\",\"componentId\":\"state_calm\"}},{\"id\":\"state_calm\",\"component\":\"Text\",\"juiVerbat"
-    "im\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_reasons\",\"component\":\"Column\",\"child"
-    "ren\":{\"path\":\"reasons\",\"componentId\":\"reason\"}},{\"id\":\"reason\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_warnings\",\"component\":\"Column\",\"children\":{\""
-    "path\":\"warnings\",\"componentId\":\"warning\"}},{\"id\":\"warning\",\"component\":\"Row\",\"align\":\"center\",\"child"
-    "ren\":[\"warning_sign\",\"warning_words\"]},{\"id\":\"warning_sign\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTo"
-    "ne\":\"error\"},{\"id\":\"warning_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1"
-    ",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_under\",\"component\":\"Row\",\"children\":[\"post_night\",\"post_dot\","
-    "\"post_state\"]},{\"id\":\"post_dot\",\"component\":\"Text\",\"juiTone\":\"quiet\",\"@accessibility\":{\"hidden\":true},"
-    "\"text\":\"\302\267\"}]}";
-static const char *const face_block_posts_waiting_posts_also[] = {
-    "id", "warnings/id", "reasons/id", "state_bad/id", "state_asks/id", "state_calm/id", "channels/id",
-};
-static const face_source face_block_posts_waiting_sources[] = {
-    {.name = "posts", .look = &club_look_posting_waiting_posts, .also = face_block_posts_waiting_posts_also, .also_count = 7},
+static const char face_block_next_nights_document[] =
+    "{\"surfaceId\":\"next_nights\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metad"
+    "ata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Coming nights\",\"icon\":\"calendarToday\",\"sources\":{\"nights\""
+    ":{\"read\":\"calendar.upcoming\",\"args\":{\"limit\":3,\"later\":1}}}}}},\"components\":[{\"id\":\"root\",\"component\":"
+    "\"Column\",\"children\":[\"calm\",\"nights\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/night"
+    "s/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{"
+    "\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/nights/rows"
+    "\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"night_r"
+    "ow\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_night\"}}}}},{\"id\":\"night_row\",\"co"
+    "mponent\":\"Row\",\"align\":\"center\",\"children\":[\"night_line\",\"night_go\"]},{\"id\":\"night_line\",\"component\":"
+    "\"Column\",\"weight\":1,\"children\":[\"night_title\",\"night_under\"]},{\"id\":\"night_title\",\"component\":\"Text\","
+    "\"juiVerbatim\":true,\"text\":{\"@call\":\"juiKnown\",\"args\":{\"value\":{\"@path\":\"title_short\"},\"otherwise\":\"(n"
+    "o name)\"}}},{\"id\":\"night_under\",\"component\":\"Row\",\"children\":[\"night_day\",\"night_dot\",\"night_end\"]},{\""
+    "id\":\"night_day\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@call\":\"juiPick\",\"a"
+    "rgs\":{\"value\":{\"@path\":\"near\"},\"from\":{\"tonight\":\"Tonight\",\"today\":\"Today\"},\"otherwise\":{\"@call\":\""
+    "juiChoose\",\"args\":{\"if\":{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"week\"},\"b\":\"later\"}},\"then\":{\""
+    "@call\":\"formatDate\",\"args\":{\"value\":{\"@path\":\"night_day\"},\"format\":\"E d MMM\"}},\"else\":{\"@call\":\"form"
+    "atDate\",\"args\":{\"value\":{\"@path\":\"night_day\"},\"format\":\"E d\"}}}}}}},{\"id\":\"night_dot\",\"component\":\"T"
+    "ext\",\"juiTone\":\"quiet\",\"@accessibility\":{\"hidden\":true},\"text\":\"\302\267\"},{\"id\":\"night_end\",\"componen"
+    "t\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":"
+    "\"state\"},\"from\":{\"draft\":\"Draft, not public\",\"completed\":\"Over\",\"cancelled\":\"Cancelled\",\"hidden\":\"Not"
+    " public\",\"sold_out\":\"Sold out\"},\"otherwise\":{\"@call\":\"juiChoose\",\"args\":{\"if\":{\"@path\":\"from_before\"}"
+    ",\"then\":{\"@call\":\"formatString\",\"args\":{\"value\":\"since ${formatDate(value: start_at, format: 'HH:mm')}\"}},\""
+    "else\":{\"@call\":\"formatDate\",\"args\":{\"value\":{\"@path\":\"start_at\"},\"format\":\"HH:mm\"}}}}}}},{\"id\":\"nigh"
+    "t_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
+static const char *const face_block_next_nights_nights_also[] = {"id"};
+static const face_source face_block_next_nights_sources[] = {
+    {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_next_nights_nights_also, .also_count = 1},
 };
 
-static const char face_block_posts_planned_document[] =
-    "{\"surfaceId\":\"posts_planned\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
-    "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Planned\",\"icon\":\"calendarToday\",\"sources\":{\"posts\":{\"r"
-    "ead\":\"posting.planned_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"compon"
-    "ent\":\"Column\",\"children\":[\"calm\",\"posts\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/"
-    "posts/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
-    "\":{\"@path\":\"text\"}},{\"id\":\"posts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/posts/row"
-    "s\",\"componentId\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"post_all"
-    "\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_all\",\"component"
-    "\":\"Column\",\"children\":[\"post_line\",\"post_warnings\",\"post_holds\"]},{\"id\":\"post_line\",\"component\":\"Row\""
-    ",\"align\":\"center\",\"children\":[\"post_left\",\"post_what\"]},{\"id\":\"post_what\",\"component\":\"Row\",\"align\":"
-    "\"center\",\"weight\":5,\"children\":[\"post_title\",\"post_leaves\"]},{\"id\":\"post_left\",\"component\":\"Column\",\""
-    "weight\":2,\"children\":[\"post_night\",\"post_channels\"]},{\"id\":\"post_night\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"night\"}},{\"id\":\"post_channels\",\"component\":\"Column\",\"child"
-    "ren\":{\"path\":\"channels\",\"componentId\":\"row_channel\"}},{\"id\":\"row_channel\",\"component\":\"Text\",\"juiVerba"
-    "tim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerba"
-    "tim\":true,\"weight\":1,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"post_leaves\",\"component\":\"Text\",\"juiVerbat"
-    "im\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"leaves\"}},{\"id\":\"post_warnings\",\"component\":\"Column\",\"ch"
-    "ildren\":{\"path\":\"warnings\",\"componentId\":\"warning\"}},{\"id\":\"warning\",\"component\":\"Row\",\"align\":\"cent"
-    "er\",\"children\":[\"warning_sign\",\"warning_words\"]},{\"id\":\"warning_sign\",\"component\":\"Icon\",\"name\":\"warni"
-    "ng\",\"juiTone\":\"error\"},{\"id\":\"warning_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\","
-    "\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"post_holds\",\"component\":\"Column\",\"children\":{\"path\":\"hol"
-    "ds\",\"componentId\":\"hold\"}},{\"id\":\"hold\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"tex"
-    "t\":{\"@path\":\"text\"}}]}";
-static const char face_block_posts_planned_narrow[] =
-    "{\"surfaceId\":\"posts_planned\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
-    "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Planned\",\"icon\":\"calendarToday\",\"sources\":{\"posts\":{\"r"
-    "ead\":\"posting.planned_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"compon"
-    "ent\":\"Column\",\"children\":[\"calm\",\"posts\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/"
-    "posts/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
-    "\":{\"@path\":\"text\"}},{\"id\":\"posts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/posts/row"
-    "s\",\"componentId\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"post_all"
-    "\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_all\",\"component"
-    "\":\"Column\",\"children\":[\"post_line\",\"post_warnings\",\"post_holds\"]},{\"id\":\"post_line\",\"component\":\"Colum"
-    "n\",\"children\":[\"post_title\",\"post_under\",\"post_channels\"]},{\"id\":\"post_night\",\"component\":\"Text\",\"juiV"
-    "erbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"night\"}},{\"id\":\"post_channels\",\"component\":\"Column\","
-    "\"children\":{\"path\":\"channels\",\"componentId\":\"row_channel\"}},{\"id\":\"row_channel\",\"component\":\"Text\",\"j"
-    "uiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_title\",\"component\":\"Text\",\"j"
-    "uiVerbatim\":true,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"post_leaves\",\"component\":\"Text\",\"juiVerbatim\":t"
-    "rue,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"leaves\"}},{\"id\":\"post_warnings\",\"component\":\"Column\",\"children"
-    "\":{\"path\":\"warnings\",\"componentId\":\"warning\"}},{\"id\":\"warning\",\"component\":\"Row\",\"align\":\"center\","
-    "\"children\":[\"warning_sign\",\"warning_words\"]},{\"id\":\"warning_sign\",\"component\":\"Icon\",\"name\":\"warning\","
-    "\"juiTone\":\"error\"},{\"id\":\"warning_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"wei"
-    "ght\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"post_holds\",\"component\":\"Column\",\"children\":{\"path\":\"holds\","
-    "\"componentId\":\"hold\"}},{\"id\":\"hold\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{"
-    "\"@path\":\"text\"}},{\"id\":\"post_under\",\"component\":\"Row\",\"children\":[\"post_night\",\"post_dot\",\"post_leave"
-    "s\"]},{\"id\":\"post_dot\",\"component\":\"Text\",\"juiTone\":\"quiet\",\"@accessibility\":{\"hidden\":true},\"text\":\""
-    "\302\267\"}]}";
-static const char *const face_block_posts_planned_posts_also[] = {"id", "warnings/id", "holds/id", "channels/id"};
-static const face_source face_block_posts_planned_sources[] = {
-    {.name = "posts", .look = &club_look_posting_planned_posts, .also = face_block_posts_planned_posts_also, .also_count = 4},
+static const char face_block_earlier_nights_document[] =
+    "{\"surfaceId\":\"earlier_nights\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"me"
+    "tadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Earlier nights\",\"icon\":\"calendarToday\",\"sources\":{\"nigh"
+    "ts\":{\"read\":\"calendar.upcoming\",\"args\":{\"limit\":3,\"past\":1}}}}}},\"components\":[{\"id\":\"root\",\"component"
+    "\":\"Column\",\"children\":[\"calm\",\"nights\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/ni"
+    "ghts/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\""
+    ":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/nights/row"
+    "s\",\"componentId\":\"past\"}},{\"id\":\"past\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"past_row"
+    "\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_night\"}}}}},{\"id\":\"past_row\",\"compo"
+    "nent\":\"Row\",\"align\":\"center\",\"children\":[\"past_line\",\"past_go\"]},{\"id\":\"past_line\",\"component\":\"Row"
+    "\",\"align\":\"center\",\"weight\":1,\"children\":[\"past_day\",\"past_title\",\"past_start\"]},{\"id\":\"past_day\",\"c"
+    "omponent\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":2,\"text\":{\"@call\":\"juiChoose\",\"args\":{"
+    "\"if\":{\"@path\":\"other_year\"},\"then\":{\"@call\":\"formatDate\",\"args\":{\"value\":{\"@path\":\"night_day\"},\"for"
+    "mat\":\"E d MMM yyyy\"}},\"else\":{\"@call\":\"formatDate\",\"args\":{\"value\":{\"@path\":\"night_day\"},\"format\":\"E"
+    " d MMM\"}}}}},{\"id\":\"past_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":7,\"text\":{\"@call\":\"juiK"
+    "nown\",\"args\":{\"value\":{\"@path\":\"title_short\"},\"otherwise\":\"(no name)\"}}},{\"id\":\"past_start\",\"component"
+    "\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@call\":\"formatDate\",\"args\":{\"value\":{\"@path\""
+    ":\"start_at\"},\"format\":\"HH:mm\"}}},{\"id\":\"past_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":"
+    "\"quiet\"}]}";
+static const char face_block_earlier_nights_narrow[] =
+    "{\"surfaceId\":\"earlier_nights\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"me"
+    "tadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Earlier nights\",\"icon\":\"calendarToday\",\"sources\":{\"nigh"
+    "ts\":{\"read\":\"calendar.upcoming\",\"args\":{\"limit\":3,\"past\":1}}}}}},\"components\":[{\"id\":\"root\",\"component"
+    "\":\"Column\",\"children\":[\"calm\",\"nights\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/ni"
+    "ghts/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\""
+    ":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/nights/row"
+    "s\",\"componentId\":\"past\"}},{\"id\":\"past\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"past_row"
+    "\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_night\"}}}}},{\"id\":\"past_row\",\"compo"
+    "nent\":\"Row\",\"align\":\"center\",\"children\":[\"past_line\",\"past_go\"]},{\"id\":\"past_line\",\"component\":\"Colu"
+    "mn\",\"weight\":1,\"children\":[\"past_title\",\"past_under\"]},{\"id\":\"past_day\",\"component\":\"Text\",\"juiVerbati"
+    "m\":true,\"juiTone\":\"quiet\",\"text\":{\"@call\":\"juiChoose\",\"args\":{\"if\":{\"@path\":\"other_year\"},\"then\":{"
+    "\"@call\":\"formatDate\",\"args\":{\"value\":{\"@path\":\"night_day\"},\"format\":\"E d MMM yyyy\"}},\"else\":{\"@call\""
+    ":\"formatDate\",\"args\":{\"value\":{\"@path\":\"night_day\"},\"format\":\"E d MMM\"}}}}},{\"id\":\"past_title\",\"compo"
+    "nent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiKnown\",\"args\":{\"value\":{\"@path\":\"title_short\"},\""
+    "otherwise\":\"(no name)\"}}},{\"id\":\"past_start\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\""
+    "text\":{\"@call\":\"formatDate\",\"args\":{\"value\":{\"@path\":\"start_at\"},\"format\":\"HH:mm\"}}},{\"id\":\"past_go"
+    "\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"past_under\",\"component\":\"Row\","
+    "\"children\":[\"past_day\",\"past_dot\",\"past_start\"]},{\"id\":\"past_dot\",\"component\":\"Text\",\"juiTone\":\"quiet"
+    "\",\"@accessibility\":{\"hidden\":true},\"text\":\"\302\267\"}]}";
+static const char *const face_block_earlier_nights_nights_also[] = {"id"};
+static const face_source face_block_earlier_nights_sources[] = {
+    {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_earlier_nights_nights_also, .also_count = 1},
 };
 
-static const char face_block_post_document[] =
-    "{\"surfaceId\":\"post\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{"
-    "\"extensions\":{\"simple_screen\":{\"title\":\"Post\",\"icon\":\"info\",\"sources\":{\"post\":{\"read\":\"posting.one_po"
-    "st\",\"args\":{\"post\":{\"param\":\"thing\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\""
-    ",\"children\":[\"l\",\"p\"]},{\"id\":\"l\",\"component\":\"Column\",\"children\":{\"path\":\"/post/none\",\"componentId"
-    "\":\"m\"}},{\"id\":\"m\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"p\",\"comp"
-    "onent\":\"Column\",\"children\":{\"path\":\"/post/rows\",\"componentId\":\"q\"}},{\"id\":\"q\",\"component\":\"Column\","
-    "\"children\":[\"a\",\"b\",\"aw\"]},{\"id\":\"a\",\"component\":\"Card\",\"child\":\"c\"},{\"id\":\"c\",\"component\":\"C"
-    "olumn\",\"children\":[\"e\",\"g\",\"i\",\"s\",\"x\",\"w\",\"u\",\"f\"]},{\"id\":\"e\",\"component\":\"Column\",\"childre"
-    "n\":{\"path\":\"state_bad\",\"componentId\":\"aa\"}},{\"id\":\"aa\",\"component\":\"Row\",\"children\":[\"ab\",\"ac\"]},"
-    "{\"id\":\"ab\",\"component\":\"Icon\",\"name\":\"error\",\"juiTone\":\"error\"},{\"id\":\"ac\",\"component\":\"Text\",\""
-    "juiVerbatim\":true,\"juiTone\":\"error\",\"text\":{\"@path\":\"text\"}},{\"id\":\"g\",\"component\":\"Column\",\"childre"
-    "n\":{\"path\":\"state_asks\",\"componentId\":\"ad\"}},{\"id\":\"ad\",\"component\":\"Row\",\"children\":[\"ae\",\"af\"]}"
-    ",{\"id\":\"ae\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"warning\"},{\"id\":\"af\",\"component\":\"Text"
-    "\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"text\":{\"@path\":\"text\"}},{\"id\":\"i\",\"component\":\"Column\",\""
-    "children\":{\"path\":\"state_calm\",\"componentId\":\"ag\"}},{\"id\":\"ag\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"s\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone"
-    "\":\"quiet\",\"text\":{\"@path\":\"where\"}},{\"id\":\"x\",\"component\":\"Column\",\"children\":{\"path\":\"times\",\"c"
-    "omponentId\":\"y\"}},{\"id\":\"y\",\"component\":\"Row\",\"children\":[\"ah\",\"ai\"]},{\"id\":\"ah\",\"component\":\"Te"
-    "xt\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"label\"}},{\"id\":\"ai\",\"component\":\"Text\",\""
-    "juiVerbatim\":true,\"text\":{\"@path\":\"at\"}},{\"id\":\"w\",\"component\":\"Column\",\"children\":{\"path\":\"warnings"
-    "\",\"componentId\":\"t\"}},{\"id\":\"t\",\"component\":\"Row\",\"children\":[\"aj\",\"ak\"]},{\"id\":\"aj\",\"component"
-    "\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"error\"},{\"id\":\"ak\",\"component\":\"Text\",\"juiVerbatim\":true,\"jui"
-    "Tone\":\"error\",\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"b\",\"component\":\"Card\",\"child\":\"z\"},{\"id"
-    "\":\"z\",\"component\":\"Column\",\"children\":[\"j\",\"k\"]},{\"id\":\"j\",\"component\":\"Text\",\"text\":\"### Text\""
-    "},{\"id\":\"k\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"v\",\"component\":"
-    "\"Column\",\"children\":{\"path\":\"pictures\",\"componentId\":\"o\"}},{\"id\":\"o\",\"component\":\"Text\",\"juiVerbati"
-    "m\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"f\",\"component\":\"Column\",\"children\":{\"path\":\"facts\",\"compon"
-    "entId\":\"am\"}},{\"id\":\"am\",\"component\":\"Column\",\"children\":[\"an\",\"ao\"]},{\"id\":\"an\",\"component\":\"Te"
-    "xt\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"label\"}},{\"id\":\"ao\",\"component\":\"Text\",\""
-    "juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"r\",\"component\":\"Column\",\"children\":{\"path\":\"place"
-    "s\",\"componentId\":\"ap\"}},{\"id\":\"ap\",\"component\":\"Row\",\"children\":[\"aq\",\"ar\"]},{\"id\":\"aq\",\"compone"
-    "nt\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${channel} ${state_words}"
-    "\"}}},{\"id\":\"ar\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"since\"}},{"
-    "\"id\":\"n\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"as\"}},{\"id\":\"as\",\"compone"
-    "nt\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"u\",\"component\":\"Column\",\"children\":{"
-    "\"path\":\"unread\",\"componentId\":\"at\"}},{\"id\":\"at\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"qu"
-    "iet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"au\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\""
-    "text\":{\"@path\":\"text\"}},{\"id\":\"d\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId\":\"a"
-    "v\"}},{\"id\":\"av\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"text\"}},{\"id"
-    "\":\"aw\",\"component\":\"Card\",\"child\":\"ax\"},{\"id\":\"ax\",\"component\":\"Column\",\"children\":[\"d\",\"v\",\"r"
-    "\",\"n\",\"h\"]},{\"id\":\"h\",\"component\":\"Column\",\"children\":{\"path\":\"hints\",\"componentId\":\"au\"}}]}";
-static const char *const face_block_post_post_also[] = {
-    "id", "about/id", "warnings/id", "hints/id", "facts/id", "times/id", "pictures/id", "places/id", "notes/id", "unread/id", "state_bad/id", "state_asks/id",
-    "state_calm/id",
+static const char face_block_month_document[] = {
+    123,34,115,117,114,102,97,99,101,73,100,34,58,34,109,111,110,116,104,34,44,34,99,97,116,97,108,111,103,73,100,34,58,34,
+    104,116,116,112,115,58,47,47,97,50,117,105,46,111,114,103,47,115,112,101,99,105,102,105,99,97,116,105,111,110,47,118,49,
+    95,48,47,99,97,116,97,108,111,103,115,47,98,97,115,105,99,47,99,97,116,97,108,111,103,46,106,115,111,110,34,44,34,109,
+    101,116,97,100,97,116,97,34,58,123,34,101,120,116,101,110,115,105,111,110,115,34,58,123,34,115,105,109,112,108,101,95,
+    115,99,114,101,101,110,34,58,123,34,116,105,116,108,101,34,58,34,84,104,101,32,109,111,110,116,104,34,44,34,105,99,111,
+    110,34,58,34,99,97,108,101,110,100,97,114,84,111,100,97,121,34,44,34,115,111,117,114,99,101,115,34,58,123,34,109,111,
+    110,116,104,34,58,123,34,114,101,97,100,34,58,34,99,108,117,98,46,109,111,110,116,104,34,44,34,114,111,119,115,34,58,49,
+    125,125,125,125,125,44,34,99,111,109,112,111,110,101,110,116,115,34,58,91,123,34,105,100,34,58,34,114,111,111,116,34,44,
+    34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,123,
+    34,112,97,116,104,34,58,34,47,109,111,110,116,104,47,114,111,119,115,34,44,34,99,111,109,112,111,110,101,110,116,73,100,
+    34,58,34,109,34,125,125,44,123,34,105,100,34,58,34,109,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,
+    117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,104,34,44,34,100,34,44,34,116,34,44,34,99,34,44,34,97,
+    34,93,125,44,123,34,105,100,34,58,34,104,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,
+    106,117,105,83,105,122,101,34,58,34,116,105,116,108,101,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,
+    117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,67,104,111,111,115,101,34,44,34,97,114,
+    103,115,34,58,123,34,105,102,34,58,123,34,64,112,97,116,104,34,58,34,99,111,109,105,110,103,95,99,117,116,34,125,44,34,
+    116,104,101,110,34,58,123,34,64,99,97,108,108,34,58,34,112,108,117,114,97,108,105,122,101,34,44,34,97,114,103,115,34,58,
+    123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,99,111,109,105,110,103,95,99,111,117,110,116,34,125,
+    44,34,111,110,101,34,58,34,77,111,114,101,32,116,104,97,110,32,49,32,110,105,103,104,116,32,116,111,32,99,111,109,101,
+    34,44,34,111,116,104,101,114,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,44,
+    34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,77,111,114,101,32,116,104,97,110,32,36,123,102,111,114,109,
+    97,116,78,117,109,98,101,114,40,118,97,108,117,101,58,32,99,111,109,105,110,103,95,99,111,117,110,116,41,125,32,110,105,
+    103,104,116,115,32,116,111,32,99,111,109,101,34,125,125,125,125,44,34,101,108,115,101,34,58,123,34,64,99,97,108,108,34,
+    58,34,106,117,105,67,104,111,111,115,101,34,44,34,97,114,103,115,34,58,123,34,105,102,34,58,123,34,64,99,97,108,108,34,
+    58,34,106,117,105,69,113,117,97,108,34,44,34,97,114,103,115,34,58,123,34,97,34,58,123,34,64,112,97,116,104,34,58,34,99,
+    111,109,105,110,103,95,99,111,117,110,116,34,125,44,34,98,34,58,48,125,125,44,34,116,104,101,110,34,58,34,78,111,32,110,
+    105,103,104,116,115,32,116,111,32,99,111,109,101,34,44,34,101,108,115,101,34,58,123,34,64,99,97,108,108,34,58,34,112,
+    108,117,114,97,108,105,122,101,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,
+    34,58,34,99,111,109,105,110,103,95,99,111,117,110,116,34,125,44,34,111,110,101,34,58,34,49,32,110,105,103,104,116,32,
+    116,111,32,99,111,109,101,34,44,34,111,116,104,101,114,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,
+    116,114,105,110,103,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,36,123,102,111,114,109,97,116,78,
+    117,109,98,101,114,40,118,97,108,117,101,58,32,99,111,109,105,110,103,95,99,111,117,110,116,41,125,32,110,105,103,104,
+    116,115,32,116,111,32,99,111,109,101,34,125,125,125,125,125,125,44,34,117,110,107,110,111,119,110,34,58,34,84,104,101,
+    32,99,111,109,105,110,103,32,110,105,103,104,116,115,32,99,111,117,108,100,32,110,111,116,32,98,101,32,114,101,97,100,
+    32,106,117,115,116,32,110,111,119,46,34,125,125,125,44,123,34,105,100,34,58,34,100,34,44,34,99,111,109,112,111,110,101,
+    110,116,34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,83,104,111,119,110,34,58,123,34,64,99,97,108,108,34,58,34,
+    106,117,105,71,114,101,97,116,101,114,34,44,34,97,114,103,115,34,58,123,34,97,34,58,123,34,64,112,97,116,104,34,58,34,
+    100,117,101,95,99,111,117,110,116,34,125,44,34,98,34,58,48,125,125,44,34,99,104,105,108,100,114,101,110,34,58,91,34,100,
+    105,34,93,125,44,123,34,105,100,34,58,34,100,105,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,
+    44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,106,117,105,84,111,110,101,34,58,34,119,97,
+    114,110,105,110,103,34,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,112,108,117,114,97,108,105,122,101,
+    34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,100,117,101,95,99,111,
+    117,110,116,34,125,44,34,111,110,101,34,58,34,49,32,110,101,101,100,115,32,121,111,117,34,44,34,111,116,104,101,114,34,
+    58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,116,114,105,110,103,34,44,34,97,114,103,115,34,58,123,34,
+    118,97,108,117,101,34,58,34,36,123,102,111,114,109,97,116,78,117,109,98,101,114,40,118,97,108,117,101,58,32,100,117,101,
+    95,99,111,117,110,116,41,125,32,110,101,101,100,32,121,111,117,34,125,125,125,125,125,44,123,34,105,100,34,58,34,116,34,
+    44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,83,104,111,119,110,34,58,
+    123,34,64,99,97,108,108,34,58,34,106,117,105,69,113,117,97,108,34,44,34,97,114,103,115,34,58,123,34,97,34,58,123,34,64,
+    112,97,116,104,34,58,34,112,97,115,116,34,125,44,34,98,34,58,34,117,110,114,101,97,100,34,125,125,44,34,99,104,105,108,
+    100,114,101,110,34,58,91,34,114,34,93,125,44,123,34,105,100,34,58,34,114,34,44,34,99,111,109,112,111,110,101,110,116,34,
+    58,34,82,111,119,34,44,34,97,108,105,103,110,34,58,34,115,116,97,114,116,34,44,34,99,104,105,108,100,114,101,110,34,58,
+    91,34,119,34,44,34,120,34,93,125,44,123,34,105,100,34,58,34,119,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,73,
+    99,111,110,34,44,34,110,97,109,101,34,58,34,119,97,114,110,105,110,103,34,44,34,106,117,105,84,111,110,101,34,58,34,119,
+    97,114,110,105,110,103,34,125,44,123,34,105,100,34,58,34,120,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,
+    101,120,116,34,44,34,116,101,120,116,34,58,34,84,104,101,32,101,97,114,108,105,101,114,32,110,105,103,104,116,115,32,99,
+    111,117,108,100,32,110,111,116,32,98,101,32,114,101,97,100,32,106,117,115,116,32,110,111,119,46,34,44,34,119,101,105,
+    103,104,116,34,58,49,125,44,123,34,105,100,34,58,34,99,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,97,108,
+    101,110,100,97,114,34,44,34,64,99,97,116,97,108,111,103,73,100,34,58,34,105,111,46,103,105,116,104,117,98,46,115,105,
+    109,112,108,101,115,111,102,116,119,97,114,101,111,114,103,46,106,117,105,46,102,111,114,109,46,118,49,34,44,34,118,97,
+    108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,99,104,111,115,101,110,95,100,97,121,34,125,44,34,116,111,100,97,
+    121,34,58,123,34,64,112,97,116,104,34,58,34,116,111,100,97,121,95,100,97,121,34,125,44,34,101,109,112,116,121,84,101,
+    120,116,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,80,105,99,107,34,44,34,97,114,103,115,34,58,123,34,118,97,
+    108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,112,97,115,116,34,125,44,34,102,114,111,109,34,58,123,34,119,104,
+    111,108,101,34,58,34,78,111,32,101,118,101,110,116,32,111,110,32,116,104,105,115,32,100,97,121,46,34,125,44,34,111,116,
+    104,101,114,119,105,115,101,34,58,34,78,111,32,101,118,101,110,116,32,115,104,111,119,110,32,102,111,114,32,116,104,105,
+    115,32,100,97,121,46,32,79,108,100,101,114,32,110,105,103,104,116,115,32,109,97,121,32,98,101,32,109,105,115,115,105,
+    110,103,46,34,125,125,44,34,100,97,121,115,34,58,34,98,111,120,101,115,34,44,34,99,104,105,108,100,114,101,110,34,58,
+    123,34,112,97,116,104,34,58,34,101,110,116,114,105,101,115,34,44,34,99,111,109,112,111,110,101,110,116,73,100,34,58,34,
+    101,34,125,125,44,123,34,105,100,34,58,34,101,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,67,97,108,101,110,
+    100,97,114,69,110,116,114,121,34,44,34,64,99,97,116,97,108,111,103,73,100,34,58,34,105,111,46,103,105,116,104,117,98,46,
+    115,105,109,112,108,101,115,111,102,116,119,97,114,101,111,114,103,46,106,117,105,46,102,111,114,109,46,118,49,34,44,34,
+    100,97,121,34,58,123,34,64,112,97,116,104,34,58,34,100,97,121,34,125,44,34,116,101,120,116,34,58,123,34,64,99,97,108,
+    108,34,58,34,106,117,105,75,110,111,119,110,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,
+    97,116,104,34,58,34,116,105,116,108,101,34,125,44,34,111,116,104,101,114,119,105,115,101,34,58,34,40,110,111,32,110,97,
+    109,101,41,34,125,125,44,34,116,105,109,101,34,58,123,34,64,112,97,116,104,34,58,34,115,116,97,114,116,34,125,44,34,115,
+    116,97,116,101,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,67,104,111,111,115,101,34,44,34,97,114,103,115,34,58,
+    123,34,105,102,34,58,123,34,64,112,97,116,104,34,58,34,100,117,101,34,125,44,34,116,104,101,110,34,58,123,34,64,99,97,
+    108,108,34,58,34,106,117,105,80,105,99,107,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,
+    97,116,104,34,58,34,115,116,97,116,101,34,125,44,34,102,114,111,109,34,58,123,34,115,111,108,100,95,111,117,116,34,58,
+    34,83,111,108,100,32,111,117,116,44,32,108,105,110,101,45,117,112,32,109,105,115,115,105,110,103,34,125,44,34,111,116,
+    104,101,114,119,105,115,101,34,58,34,76,105,110,101,45,117,112,32,109,105,115,115,105,110,103,34,125,125,44,34,101,108,
+    115,101,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,80,105,99,107,34,44,34,97,114,103,115,34,58,123,34,118,97,
+    108,117,101,34,58,123,34,64,112,97,116,104,34,58,34,115,116,97,116,101,34,125,44,34,102,114,111,109,34,58,123,34,100,
+    114,97,102,116,34,58,34,68,114,97,102,116,44,32,110,111,116,32,112,117,98,108,105,99,34,44,34,99,111,109,112,108,101,
+    116,101,100,34,58,34,79,118,101,114,34,44,34,99,97,110,99,101,108,108,101,100,34,58,34,67,97,110,99,101,108,108,101,100,
+    34,44,34,104,105,100,100,101,110,34,58,34,78,111,116,32,112,117,98,108,105,99,34,44,34,115,111,108,100,95,111,117,116,
+    34,58,34,83,111,108,100,32,111,117,116,34,125,44,34,111,116,104,101,114,119,105,115,101,34,58,34,34,125,125,125,125,44,
+    34,106,117,105,84,111,110,101,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,67,104,111,111,115,101,34,44,34,97,114,
+    103,115,34,58,123,34,105,102,34,58,123,34,64,112,97,116,104,34,58,34,100,117,101,34,125,44,34,116,104,101,110,34,58,34,
+    119,97,114,110,105,110,103,34,44,34,101,108,115,101,34,58,34,34,125,125,44,34,97,99,116,105,111,110,34,58,123,34,101,
+    118,101,110,116,34,58,123,34,110,97,109,101,34,58,34,95,103,111,34,44,34,99,111,110,116,101,120,116,34,58,123,34,116,
+    111,34,58,123,34,64,112,97,116,104,34,58,34,116,111,34,125,125,125,125,125,44,123,34,105,100,34,58,34,97,34,44,34,99,
+    111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,83,104,111,119,110,34,58,123,34,64,
+    99,97,108,108,34,58,34,106,117,105,71,114,101,97,116,101,114,34,44,34,97,114,103,115,34,58,123,34,97,34,58,123,34,64,99,
+    97,108,108,34,58,34,106,117,105,67,111,117,110,116,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,115,34,58,
+    123,34,64,112,97,116,104,34,58,34,108,97,116,101,114,34,125,125,125,44,34,98,34,58,48,125,125,44,34,99,104,105,108,100,
+    114,101,110,34,58,91,34,97,99,34,93,125,44,123,34,105,100,34,58,34,97,99,34,44,34,99,111,109,112,111,110,101,110,116,34,
+    58,34,67,97,114,100,34,44,34,99,104,105,108,100,34,58,34,97,105,34,125,44,123,34,105,100,34,58,34,97,105,34,44,34,99,
+    111,109,112,111,110,101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,97,
+    119,34,44,34,97,110,34,93,125,44,123,34,105,100,34,58,34,97,119,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,
+    101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,106,117,105,83,116,114,111,
+    110,103,34,58,116,114,117,101,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,102,111,114,109,97,116,83,
+    116,114,105,110,103,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,34,65,102,116,101,114,32,36,123,102,
+    111,114,109,97,116,68,97,116,101,40,118,97,108,117,101,58,32,99,104,111,115,101,110,95,100,97,121,44,32,102,111,114,109,
+    97,116,58,32,39,77,77,77,77,39,41,125,34,125,125,125,44,123,34,105,100,34,58,34,97,110,34,44,34,99,111,109,112,111,110,
+    101,110,116,34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,82,111,119,115,34,58,116,114,117,101,44,34,99,104,105,
+    108,100,114,101,110,34,58,123,34,112,97,116,104,34,58,34,108,97,116,101,114,34,44,34,99,111,109,112,111,110,101,110,116,
+    73,100,34,58,34,110,34,125,125,44,123,34,105,100,34,58,34,110,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,66,
+    117,116,116,111,110,34,44,34,118,97,114,105,97,110,116,34,58,34,98,111,114,100,101,114,108,101,115,115,34,44,34,99,104,
+    105,108,100,34,58,34,110,108,34,44,34,97,99,116,105,111,110,34,58,123,34,101,118,101,110,116,34,58,123,34,110,97,109,
+    101,34,58,34,95,103,111,34,44,34,99,111,110,116,101,120,116,34,58,123,34,116,111,34,58,123,34,64,112,97,116,104,34,58,
+    34,116,111,34,125,125,125,125,125,44,123,34,105,100,34,58,34,110,108,34,44,34,99,111,109,112,111,110,101,110,116,34,58,
+    34,82,111,119,34,44,34,97,108,105,103,110,34,58,34,99,101,110,116,101,114,34,44,34,99,104,105,108,100,114,101,110,34,58,
+    91,34,110,119,34,44,34,110,103,34,93,125,44,123,34,105,100,34,58,34,110,119,34,44,34,99,111,109,112,111,110,101,110,116,
+    34,58,34,67,111,108,117,109,110,34,44,34,119,101,105,103,104,116,34,58,49,44,34,99,104,105,108,100,114,101,110,34,58,91,
+    34,110,116,34,44,34,110,117,34,93,125,44,123,34,105,100,34,58,34,110,116,34,44,34,99,111,109,112,111,110,101,110,116,34,
+    58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,116,101,120,116,34,
+    58,123,34,64,99,97,108,108,34,58,34,106,117,105,75,110,111,119,110,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,
+    101,34,58,123,34,64,112,97,116,104,34,58,34,116,105,116,108,101,95,115,104,111,114,116,34,125,44,34,111,116,104,101,114,
+    119,105,115,101,34,58,34,40,110,111,32,110,97,109,101,41,34,125,125,125,44,123,34,105,100,34,58,34,110,117,34,44,34,99,
+    111,109,112,111,110,101,110,116,34,58,34,82,111,119,34,44,34,99,104,105,108,100,114,101,110,34,58,91,34,110,100,34,44,
+    34,110,111,34,44,34,110,115,34,44,34,110,109,34,93,125,44,123,34,105,100,34,58,34,110,100,34,44,34,99,111,109,112,111,
+    110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,116,105,109,34,58,116,114,117,101,44,34,
+    106,117,105,84,111,110,101,34,58,34,113,117,105,101,116,34,44,34,116,101,120,116,34,58,123,34,64,99,97,108,108,34,58,34,
+    102,111,114,109,97,116,68,97,116,101,34,44,34,97,114,103,115,34,58,123,34,118,97,108,117,101,34,58,123,34,64,112,97,116,
+    104,34,58,34,100,97,121,34,125,44,34,102,111,114,109,97,116,34,58,34,69,32,100,32,77,77,77,34,125,125,125,44,123,34,105,
+    100,34,58,34,110,111,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,84,111,
+    110,101,34,58,34,113,117,105,101,116,34,44,34,64,97,99,99,101,115,115,105,98,105,108,105,116,121,34,58,123,34,104,105,
+    100,100,101,110,34,58,116,114,117,101,125,44,34,116,101,120,116,34,58,34,'\302','\267',34,125,44,123,34,105,100,34,58,
+    34,110,115,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,86,101,114,98,97,
+    116,105,109,34,58,116,114,117,101,44,34,106,117,105,84,111,110,101,34,58,34,113,117,105,101,116,34,44,34,116,101,120,
+    116,34,58,123,34,64,99,97,108,108,34,58,34,106,117,105,80,105,99,107,34,44,34,97,114,103,115,34,58,123,34,118,97,108,
+    117,101,34,58,123,34,64,112,97,116,104,34,58,34,115,116,97,116,101,34,125,44,34,102,114,111,109,34,58,123,34,100,114,97,
+    102,116,34,58,34,68,114,97,102,116,44,32,110,111,116,32,112,117,98,108,105,99,34,44,34,99,111,109,112,108,101,116,101,
+    100,34,58,34,79,118,101,114,34,44,34,99,97,110,99,101,108,108,101,100,34,58,34,67,97,110,99,101,108,108,101,100,34,44,
+    34,104,105,100,100,101,110,34,58,34,78,111,116,32,112,117,98,108,105,99,34,44,34,115,111,108,100,95,111,117,116,34,58,
+    34,83,111,108,100,32,111,117,116,34,125,44,34,111,116,104,101,114,119,105,115,101,34,58,123,34,64,112,97,116,104,34,58,
+    34,115,116,97,114,116,34,125,125,125,125,44,123,34,105,100,34,58,34,110,109,34,44,34,99,111,109,112,111,110,101,110,116,
+    34,58,34,67,111,108,117,109,110,34,44,34,106,117,105,83,104,111,119,110,34,58,123,34,64,112,97,116,104,34,58,34,100,117,
+    101,34,125,44,34,99,104,105,108,100,114,101,110,34,58,91,34,110,120,34,93,125,44,123,34,105,100,34,58,34,110,120,34,44,
+    34,99,111,109,112,111,110,101,110,116,34,58,34,84,101,120,116,34,44,34,106,117,105,84,111,110,101,34,58,34,119,97,114,
+    110,105,110,103,34,44,34,116,101,120,116,34,58,34,'\302','\267',32,76,105,110,101,45,117,112,32,109,105,115,115,105,110,
+    103,34,125,44,123,34,105,100,34,58,34,110,103,34,44,34,99,111,109,112,111,110,101,110,116,34,58,34,73,99,111,110,34,44,
+    34,110,97,109,101,34,58,34,97,114,114,111,119,70,111,114,119,97,114,100,34,44,34,106,117,105,84,111,110,101,34,58,34,
+    113,117,105,101,116,34,125,93,125,0,
 };
-static const face_source face_block_post_sources[] = {
-    {.name = "post", .look = &club_look_posting_one_post, .also = face_block_post_post_also, .also_count = 13},
-};
-
-static const char face_block_posts_not_sent_document[] =
-    "{\"surfaceId\":\"posts_not_sent\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"me"
-    "tadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Not sent\",\"icon\":\"warning\",\"sources\":{\"posts\":{\"read"
-    "\":\"posting.not_sent_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"componen"
-    "t\":\"Column\",\"children\":[\"posts\"]},{\"id\":\"posts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"pat"
-    "h\":\"/posts/rows\",\"componentId\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"variant\":\"borderless\",\"ch"
-    "ild\":\"post_all\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_a"
-    "ll\",\"component\":\"Column\",\"children\":[\"post_line\",\"post_reasons\",\"post_warnings\"]},{\"id\":\"post_line\",\"c"
-    "omponent\":\"Row\",\"align\":\"center\",\"children\":[\"post_left\",\"post_what\"]},{\"id\":\"post_what\",\"component\":"
-    "\"Row\",\"align\":\"center\",\"weight\":5,\"children\":[\"post_title\",\"post_state\"]},{\"id\":\"post_left\",\"componen"
-    "t\":\"Column\",\"weight\":2,\"children\":[\"post_night\",\"post_channels\"]},{\"id\":\"post_night\",\"component\":\"Text"
-    "\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"night\"}},{\"id\":\"post_channels\",\"component\":\""
-    "Column\",\"children\":{\"path\":\"channels\",\"componentId\":\"row_channel\"}},{\"id\":\"row_channel\",\"component\":\"T"
-    "ext\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_title\",\"component\":\"T"
-    "ext\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"post_state\",\"component\":\"Col"
-    "umn\",\"children\":{\"path\":\"state_bad\",\"componentId\":\"state_bad\"}},{\"id\":\"state_bad\",\"component\":\"Text\","
-    "\"juiVerbatim\":true,\"juiTone\":\"error\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_reasons\",\"component\":\"Colum"
-    "n\",\"children\":{\"path\":\"reasons\",\"componentId\":\"reason\"}},{\"id\":\"reason\",\"component\":\"Text\",\"juiVerba"
-    "tim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_warnings\",\"component\":\"Column\",\"chi"
-    "ldren\":{\"path\":\"warnings\",\"componentId\":\"warning\"}},{\"id\":\"warning\",\"component\":\"Row\",\"align\":\"cente"
-    "r\",\"children\":[\"warning_sign\",\"warning_words\"]},{\"id\":\"warning_sign\",\"component\":\"Icon\",\"name\":\"warnin"
-    "g\",\"juiTone\":\"error\"},{\"id\":\"warning_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\","
-    "\"weight\":1,\"text\":{\"@path\":\"text\"}}]}";
-static const char face_block_posts_not_sent_narrow[] =
-    "{\"surfaceId\":\"posts_not_sent\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"me"
-    "tadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Not sent\",\"icon\":\"warning\",\"sources\":{\"posts\":{\"read"
-    "\":\"posting.not_sent_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"componen"
-    "t\":\"Column\",\"children\":[\"posts\"]},{\"id\":\"posts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"pat"
-    "h\":\"/posts/rows\",\"componentId\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"variant\":\"borderless\",\"ch"
-    "ild\":\"post_all\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_a"
-    "ll\",\"component\":\"Column\",\"children\":[\"post_line\",\"post_reasons\",\"post_warnings\"]},{\"id\":\"post_line\",\"c"
-    "omponent\":\"Column\",\"children\":[\"post_title\",\"post_under\",\"post_channels\"]},{\"id\":\"post_night\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"night\"}},{\"id\":\"post_channels\",\"compo"
-    "nent\":\"Column\",\"children\":{\"path\":\"channels\",\"componentId\":\"row_channel\"}},{\"id\":\"row_channel\",\"compon"
-    "ent\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_title\",\"compon"
-    "ent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"post_state\",\"component\":\"Column"
-    "\",\"children\":{\"path\":\"state_bad\",\"componentId\":\"state_bad\"}},{\"id\":\"state_bad\",\"component\":\"Text\",\"j"
-    "uiVerbatim\":true,\"juiTone\":\"error\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_reasons\",\"component\":\"Column\""
-    ",\"children\":{\"path\":\"reasons\",\"componentId\":\"reason\"}},{\"id\":\"reason\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"post_warnings\",\"component\":\"Column\",\"childr"
-    "en\":{\"path\":\"warnings\",\"componentId\":\"warning\"}},{\"id\":\"warning\",\"component\":\"Row\",\"align\":\"center\""
-    ",\"children\":[\"warning_sign\",\"warning_words\"]},{\"id\":\"warning_sign\",\"component\":\"Icon\",\"name\":\"warning\""
-    ",\"juiTone\":\"error\"},{\"id\":\"warning_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"we"
-    "ight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"post_under\",\"component\":\"Row\",\"children\":[\"post_night\",\"post"
-    "_dot\",\"post_state\"]},{\"id\":\"post_dot\",\"component\":\"Text\",\"juiTone\":\"quiet\",\"@accessibility\":{\"hidden\""
-    ":true},\"text\":\"\302\267\"}]}";
-static const char *const face_block_posts_not_sent_posts_also[] = {"id", "warnings/id", "state_bad/id", "channels/id", "reasons/id"};
-static const face_source face_block_posts_not_sent_sources[] = {
-    {.name = "posts", .look = &club_look_posting_not_sent_posts, .also = face_block_posts_not_sent_posts_also, .also_count = 5},
-};
-
-static const char face_block_post_approval_document[] =
-    "{\"surfaceId\":\"post_approval\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
-    "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Approval\",\"icon\":\"info\",\"sources\":{\"approval\":{\"read\""
-    ":\"club.approval\",\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"calm\",\"ro"
-    "ws\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/approval/none\",\"componentId\":\"calm_text\""
-    "}},{\"id\":\"calm_text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}"
-    "},{\"id\":\"rows\",\"component\":\"Column\",\"children\":{\"path\":\"/approval/rows\",\"componentId\":\"inner\"}},{\"id"
-    "\":\"inner\",\"component\":\"Column\",\"children\":[\"words\",\"who\",\"why\"]},{\"id\":\"words\",\"component\":\"Text\""
-    ",\"juiVerbatim\":true,\"text\":{\"@path\":\"yes_words\"},\"juiStrong\":true},{\"id\":\"who\",\"component\":\"Column\",\""
-    "children\":{\"path\":\"who\",\"componentId\":\"who_text\"}},{\"id\":\"who_text\",\"component\":\"Text\",\"juiVerbatim\":"
-    "true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"why\",\"component\":\"Column\",\"children\":{\"path"
-    "\":\"why\",\"componentId\":\"why_text\"}},{\"id\":\"why_text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":"
-    "\"quiet\",\"text\":{\"@path\":\"text\"}}]}";
-static const face_given face_block_post_approval_yes_given[] = {{.argument = "post", .parameter = "thing"}};
-static const face_source face_block_post_approval_sources[] = {
-    {.name = "yes", .look = &club_look_posting_one_yes, .given = face_block_post_approval_yes_given, .given_count = 1},
-};
-
-static const char face_block_keys_fine_document[] =
-    "{\"surfaceId\":\"keys_fine\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
-    "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\""
-    ":\"posting.key_store\",\"args\":{\"show\":1},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\","
-    "\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"child\":\"all"
-    "\"},{\"id\":\"all\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"text\",\"go\"]},{\"id\":\"text\",\"compon"
-    "ent\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"go\",\"component\":\"Button\","
-    "\"variant\":\"borderless\",\"child\":\"go_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\""
-    "}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"go\"}}]}";
-static const face_source face_block_keys_fine_sources[] = {
-    {.name = "keys", .look = &club_look_posting_key_store},
-};
-
-static const char face_block_keys_now_document[] =
-    "{\"surfaceId\":\"keys_now\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
-    "\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\":"
-    "\"posting.key_store\",\"args\":{\"show\":2},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\""
-    "children\":{\"path\":\"/keys/rows\",\"componentId\":\"c\"}},{\"id\":\"c\",\"component\":\"Card\",\"juiTone\":\"warning\""
-    ",\"child\":\"d\"},{\"id\":\"d\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"e\"]},{\"id\":\"a\",\"component\":"
-    "\"Text\",\"juiVerbatim\":true,\"juiSize\":\"title\",\"text\":{\"@path\":\"title\"}},{\"id\":\"b\",\"component\":\"Text\""
-    ",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"e\",\"component\":\"Button\",\"child\":\"f\",\"action\":{"
-    "\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"f\",\"component\":\"Text\",\"juiVerbatim\":"
-    "true,\"text\":{\"@path\":\"go\"}}]}";
-static const face_source face_block_keys_now_sources[] = {
-    {.name = "keys", .look = &club_look_posting_key_store},
-};
-
-static const char face_block_keys_wrong_document[] =
-    "{\"surfaceId\":\"keys_wrong\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
-    "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read"
-    "\":\"posting.key_store\",\"args\":{\"show\":0},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\""
-    ",\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\""
-    "warning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"go\",\"k2\",\"k"
-    "3\",\"k1\",\"there\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\":\"ti"
-    "tle\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
-    "\"text\"}},{\"id\":\"go\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"go_t\",\"action\":{\"event\":{\"n"
-    "ame\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
-    "\":{\"@path\":\"go\"}},{\"id\":\"k2\",\"component\":\"Button\",\"child\":\"k2_t\",\"action\":{\"event\":{\"name\":\"_go"
-    "\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"k2_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
-    "\":\"key_2\"}},{\"id\":\"k3\",\"component\":\"Button\",\"child\":\"k3_t\",\"action\":{\"event\":{\"name\":\"_go\",\"cont"
-    "ext\":{\"to\":\"link:key_3\"}}}},{\"id\":\"k3_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"key_"
-    "3\"}},{\"id\":\"k1\",\"component\":\"Button\",\"child\":\"k1_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\""
-    "to\":\"link:key_1\"}}}},{\"id\":\"k1_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"key_1\"}},{\""
-    "id\":\"there\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"there\"}}]}";
-static const face_source face_block_keys_wrong_sources[] = {
-    {.name = "keys", .look = &club_look_posting_key_store},
+static const face_given face_block_month_coming_given[] = {{.argument = "limit", .fixed = "40"}, {.argument = "later", .fixed = "0"}};
+static const face_given face_block_month_past_given[] = {{.argument = "limit", .fixed = "20"}, {.argument = "past", .fixed = "1"}};
+static const face_source face_block_month_sources[] = {
+    {.name = "coming", .look = &club_look_calendar_upcoming, .given = face_block_month_coming_given, .given_count = 2},
+    {.name = "past", .look = &club_look_calendar_upcoming, .given = face_block_month_past_given, .given_count = 2},
+    {.name = "due", .look = &club_look_calendar_line_up_due, .extra = true},
 };
 
 const screenblock_drawn face_blocks_4[FACE_BLOCKS_4] = {
-    {.name = "posts_waiting", .document = face_block_posts_waiting_document, .narrow = face_block_posts_waiting_narrow,
-     .sources = face_block_posts_waiting_sources, .number = 81, .source_count = 1},
-    {.name = "posts_planned", .document = face_block_posts_planned_document, .narrow = face_block_posts_planned_narrow,
-     .sources = face_block_posts_planned_sources, .number = 82, .source_count = 1},
-    {.name = "post", .document = face_block_post_document, .sources = face_block_post_sources, .number = 83, .source_count = 1},
-    {.name = "posts_not_sent", .document = face_block_posts_not_sent_document, .narrow = face_block_posts_not_sent_narrow,
-     .sources = face_block_posts_not_sent_sources, .number = 84, .source_count = 1},
-    {.name = "post_approval", .document = face_block_post_approval_document, .sources = face_block_post_approval_sources, .join = face_approval_fill,
-     .joined = &face_approval_table, .number = 85, .source_count = 1},
-    {.name = "keys_fine", .document = face_block_keys_fine_document, .sources = face_block_keys_fine_sources, .number = 86, .source_count = 1},
-    {.name = "keys_now", .document = face_block_keys_now_document, .sources = face_block_keys_now_sources, .number = 87, .source_count = 1},
-    {.name = "keys_wrong", .document = face_block_keys_wrong_document, .sources = face_block_keys_wrong_sources, .number = 88, .source_count = 1},
+    {.name = "next_nights", .document = face_block_next_nights_document, .sources = face_block_next_nights_sources, .number = 6, .source_count = 1},
+    {.name = "earlier_nights", .document = face_block_earlier_nights_document, .narrow = face_block_earlier_nights_narrow,
+     .sources = face_block_earlier_nights_sources, .number = 7, .source_count = 1},
+    {.name = "month", .document = face_block_month_document, .sources = face_block_month_sources, .join = face_join_month, .joined = &month_table,
+     .number = 8, .source_count = 3},
 };

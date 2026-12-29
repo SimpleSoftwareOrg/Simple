@@ -132,7 +132,7 @@ static void t_what_the_block_does_not_show_is_not_sent(ctest_t *test) {
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, !face_day_kit_says("90125"));
     CHECK(test, !face_day_kit_says("You work:"));
-    CHECK(test, !face_day_kit_says("\"work_words\"") && !face_day_kit_says("\"notes\""));
+    CHECK(test, !face_day_kit_says("\"work_words\"") && !face_day_kit_says("\"notes\":\""));
     CHECK(test, !face_day_kit_says("\"day_words\"") && !face_day_kit_says("\"position\":"));
     CHECK(test, !face_day_kit_says("\"event\":\"0"));
     CHECK(test, !face_day_kit_says("Boris"));

@@ -1,6 +1,5 @@
 #include "apps/club/face/night/src/night_internal.h"
 #include "lib/base/core/buf.h"
-#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
@@ -29,7 +28,7 @@ void night_put_night_link(rows *builder, uint8_t key, int64_t night) {
 
 bool night_other_year(const night_ctx *ctx, int64_t day) {
     char year[WORDS_YEAR_BYTES];
-    return words_other_year(day, eutime_local_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S), year, sizeof year) > 0;
+    return words_other_year(day, words_shown_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S), year, sizeof year) > 0;
 }
 
 void night_put_day(rows *builder, const night_ctx *ctx, int64_t night) {
