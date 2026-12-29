@@ -130,7 +130,7 @@ static void t_nobody_else_reads_a_post(ctest_t *test) {
     }
 }
 
-static bool posts_told(const char *block, uint8_t flags, bool has_posts, char *told, size_t bytes) {
+static bool posts_told(const char *block, uint8_t flags, bool has_posts, char told[PAGEBLOCKS_LINES_BYTES]) {
     face_day_kit *kit = posts_kit(block, POSTING_ROLE_NONE);
     if (kit == NULL) return false;
     kit->person.flags = flags;
@@ -141,7 +141,7 @@ static bool posts_told(const char *block, uint8_t flags, bool has_posts, char *t
         memset(posting_view_bench_content(), 0, sizeof(posting_content_state));
     }
     if (!face_day_kit_run(kit)) return false;
-    return (size_t)snprintf(told, bytes, "%s", face_day_kit_lines()) < bytes;
+    return (size_t)snprintf(told, PAGEBLOCKS_LINES_BYTES, "%s", face_day_kit_lines()) < PAGEBLOCKS_LINES_BYTES;
 }
 
 static void t_who_has_no_role_cannot_tell_that_posts_are_there(ctest_t *test) {
@@ -151,8 +151,8 @@ static void t_who_has_no_role_cannot_tell_that_posts_are_there(ctest_t *test) {
     static char without[PAGEBLOCKS_LINES_BYTES];
     for (size_t index = 0; index < 2 * sizeof blocks / sizeof blocks[0]; index++) {
         const char *block = blocks[index / 2];
-        CHECK(test, posts_told(block, people[index % 2], true, with, sizeof with));
-        CHECK(test, posts_told(block, people[index % 2], false, without, sizeof without));
+        CHECK(test, posts_told(block, people[index % 2], true, with));
+        CHECK(test, posts_told(block, people[index % 2], false, without));
         CHECK(test, with[0] != '\0' && strcmp(with, without) == 0);
     }
 }
