@@ -143,6 +143,7 @@ typedef struct evhost_report {
     uint16_t system;
     bool saved;
     bool more_skipped_kinds;
+    bool resumed;
     uint64_t seq;
     uint64_t offset;
     uint64_t records;
@@ -155,7 +156,6 @@ typedef struct evhost_report {
     uint16_t ahead_catalogs;
     uint16_t skipped_kind_count;
     const evhost_skipped *skipped_kinds;
-    uint64_t resumed_at;
 } evhost_report;
 
 typedef struct evhost_input {

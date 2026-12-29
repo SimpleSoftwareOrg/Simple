@@ -102,9 +102,9 @@ static void t_an_end_cut_at_any_byte_is_not_read(ctest_t *test) {
     CHECK(test, beside_switch_is_a_start());
 }
 
-static bool closed_by_a_changed_byte(uint64_t at, uint64_t size) {
+static bool closed_by_a_changed_byte(uint64_t place, uint64_t size) {
     memcpy(changed, whole, size);
-    changed[at] ^= 1u;
+    changed[place] ^= 1u;
     if (!kit_write_file(whole, size) || beside_begin() != EVHOST_OK || !kit_write_file(changed, size)) return false;
     return evhost_beside_turn(&beside_fold, UINT64_MAX, NULL) == EVHOST_CORRUPT && !beside_fold.open;
 }
@@ -113,7 +113,7 @@ static void t_a_changed_byte_ends_the_fold(ctest_t *test) {
     uint64_t size = 0;
     uint32_t wrong = 0;
     CHECK(test, beside_start(BESIDE_SAME) && kit_read_file(whole, sizeof whole, &size));
-    for (uint64_t at = RAWFILE_HEADER_BYTES; at < size; at++) wrong += !closed_by_a_changed_byte(at, size);
+    for (uint64_t place = RAWFILE_HEADER_BYTES; place < size; place++) wrong += !closed_by_a_changed_byte(place, size);
     CHECK_EQ_U64(test, wrong, 0);
     CHECK_EQ_I64(test, evhost_beside_turn(&beside_fold, UINT64_MAX, NULL), EVHOST_NOT_OPEN);
 }
@@ -133,7 +133,7 @@ static void t_what_the_host_has_not_synced_is_not_read(ctest_t *test) {
 }
 
 static void t_a_fold_is_only_opened_beside_an_open_host(ctest_t *test) {
-    evhost_config config;
+    static evhost_config config;
     CHECK(test, beside_start(BESIDE_SAME));
     config = beside_config(BESIDE_NEW);
     CHECK_EQ_I64(test, evhost_beside_open(NULL, &kit_host, &config), EVHOST_ARG);
@@ -155,8 +155,8 @@ static bool refused(const evhost_config *config, evhost_rc wanted) {
 }
 
 static void t_memory_or_a_file_of_the_host_is_refused(ctest_t *test) {
-    evhost_config old;
-    evhost_config config;
+    static evhost_config old;
+    static evhost_config config;
     uint32_t wrong = 0;
     CHECK(test, beside_start(BESIDE_SAME) && beside_traffic(0, ROUNDS));
     old = beside_config(BESIDE_OLD);
@@ -183,7 +183,7 @@ static void t_memory_or_a_file_of_the_host_is_refused(ctest_t *test) {
 }
 
 static void t_another_file_under_the_same_name_is_refused(ctest_t *test) {
-    evhost_config config;
+    static evhost_config config;
     uint64_t size = 0;
     CHECK(test, beside_start(BESIDE_SAME) && kit_read_file(whole, sizeof whole, &size));
     CHECK(test, kit_write_file(whole, 0));

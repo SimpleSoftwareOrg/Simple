@@ -50,6 +50,6 @@ evhost_rc evhost_resume_take(evhost *host, evhost_report *report) {
     host->more_skipped_kinds = folding->more_skipped_kinds;
     report->records = beside->report.records;
     report->skipped = beside->report.skipped;
-    report->resumed_at = beside->reader.start;
+    report->resumed = true;
     return take_links(host, report, &folding->links);
 }

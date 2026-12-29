@@ -5,53 +5,12 @@
 
 #include "lib/rt/evhost/src/evhost_internal.h"
 
-typedef struct place_span {
-    const void *start;
-    uint64_t bytes;
-} place_span;
-
-static bool spans_meet(place_span left, place_span right) {
-    uintptr_t first = (uintptr_t)left.start;
-    uintptr_t second = (uintptr_t)right.start;
-    if (left.start == NULL || right.start == NULL) return false;
-    return first < second + right.bytes && second < first + left.bytes;
-}
-
-static place_span heads_of(const evhost_config *config) {
-    return (place_span){config->head_rows, (uint64_t)config->head_cap * sizeof *config->head_rows};
-}
-
-static place_span memory_of(const evhost_config *config) {
-    return (place_span){config->memory.bytes, config->memory.size};
-}
-
-static place_span state_of(const evplan_instance *instance) {
-    return (place_span){instance->state, instance->module->state_bytes};
-}
-
 static bool memory_apart(const evhost_config *left, const evhost_config *right) {
-    if (spans_meet(memory_of(left), memory_of(right)) || spans_meet(heads_of(left), heads_of(right))) return false;
+    size_t left_heads = left->head_cap * sizeof *left->head_rows;
+    size_t right_heads = right->head_cap * sizeof *right->head_rows;
+    if (evplan_memory_meets(left->memory.bytes, left->memory.size, right->memory.bytes, right->memory.size)) return false;
+    if (evplan_memory_meets(left->head_rows, left_heads, right->head_rows, right_heads)) return false;
     return !evplan_tables_meet(&left->tables, &right->tables);
-}
-
-static bool meets_a_state(const evplan *plan, place_span wanted) {
-    for (uint16_t system = 0; system < evplan_system_count(plan); system++) {
-        uint16_t count = evplan_instance_count(plan, system);
-        for (uint16_t number = 0; number < count; number++) {
-            if (spans_meet(state_of(evplan_instance_at(plan, system, number)), wanted)) return true;
-        }
-    }
-    return false;
-}
-
-static bool states_apart(const evplan *serving, const evplan *fresh) {
-    for (uint16_t system = 0; system < evplan_system_count(fresh); system++) {
-        uint16_t count = evplan_instance_count(fresh, system);
-        for (uint16_t number = 0; number < count; number++) {
-            if (meets_a_state(serving, state_of(evplan_instance_at(fresh, system, number)))) return false;
-        }
-    }
-    return true;
 }
 
 static evhost_rc open_checks(const evhost *serving, const evhost_config *config) {
@@ -69,7 +28,7 @@ static evhost_rc open_plan(evhost_beside *beside) {
     evplan_rc built = evplan_build_beside(&folding->plan, &args, &beside->report.wiring);
     if (built != EVPLAN_OK) return built == EVPLAN_MEMORY ? EVHOST_MEMORY : EVHOST_WIRING;
     if (!evhost_waits_hold(folding)) return EVHOST_ARG;
-    if (!states_apart(&beside->serving->plan, &folding->plan)) return EVHOST_STATES;
+    if (!evplan_stands_apart(&beside->serving->plan, &folding->plan)) return EVHOST_STATES;
     for (uint16_t system = 0; system < evplan_system_count(&folding->plan); system++) evplan_clear_states(&folding->plan, system);
     return evhost_layout(folding) ? EVHOST_OK : EVHOST_MEMORY;
 }

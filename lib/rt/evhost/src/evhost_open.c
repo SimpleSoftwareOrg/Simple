@@ -6,13 +6,12 @@
 #include "lib/rt/evhost/src/evhost_internal.h"
 
 static evhost_rc open_checks(const evhost *host, const evhost_config *config) {
+    evhost_rc result;
     if (host == NULL || config == NULL) return EVHOST_ARG;
     if (host->open || host->starting || host->delivering) return EVHOST_ARG;
-    return evhost_config_check(config);
-}
-
-static evhost_rc open_resume(const evhost_config *config) {
-    return config->resume == NULL || evhost_resume_fits(config) ? EVHOST_OK : EVHOST_PLACE;
+    result = evhost_config_check(config);
+    if (result != EVHOST_OK || config->resume == NULL) return result;
+    return evhost_resume_fits(config) ? EVHOST_OK : EVHOST_PLACE;
 }
 
 static void open_reset(evhost *host, const evhost_config *config) {
@@ -80,12 +79,16 @@ static evhost_rc open_sequence(evhost *host, evhost_report *report) {
     return EVHOST_OK;
 }
 
+static void end_resume(evhost *host, const evhost_config *config) {
+    if (config != NULL && config->resume != NULL) evhost_beside_close(config->resume);
+    if (host != NULL) host->config.resume = NULL;
+}
+
 evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report) {
     evhost_report local;
     evhost_rc result;
     if (host != NULL && host->stopping) evhost_close(host);
     result = open_checks(host, config);
-    if (result == EVHOST_OK) result = open_resume(config);
     memset(&local, 0, sizeof local);
     local.system = EVHOST_NONE;
     if (result == EVHOST_OK) {
@@ -93,8 +96,7 @@ evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *
         result = open_lock(host);
     }
     if (result == EVHOST_OK) result = open_sequence(host, &local);
-    if (config != NULL && config->resume != NULL) evhost_beside_close(config->resume);
-    if (host != NULL) host->config.resume = NULL;
+    end_resume(host, config);
     local.result = result;
     if (report != NULL) *report = local;
     return result;

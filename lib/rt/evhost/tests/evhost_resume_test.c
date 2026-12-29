@@ -61,17 +61,20 @@ static bool ready(void) {
 }
 
 static bool opens_in_full(const evhost_config *config) {
-    evhost_config full = *config;
-    evhost_report report;
+    static evhost_config full;
+    static evhost_report report;
+    full = *config;
     full.resume = NULL;
-    if (kit_open(&full, &report) != EVHOST_OK || report.resumed_at != 0) return false;
+    if (kit_open(&full, &report) != EVHOST_OK || report.resumed) return false;
     evhost_close(&kit_host);
     return true;
 }
 
-static bool refused(evhost_config config) {
+static bool refused(const evhost_config *wanted) {
+    static evhost_config config;
     uint64_t size = 0;
     uint64_t left = 0;
+    config = *wanted;
     config.resume = &beside_fold;
     if (!kit_read_file(before, sizeof before, &size) || kit_open(&config, NULL) != EVHOST_PLACE) return false;
     if (kit_lock_held() || beside_fold.open || !kit_read_file(after, sizeof after, &left)) return false;
@@ -80,20 +83,23 @@ static bool refused(evhost_config config) {
 }
 
 static void t_another_wiring_or_rule_is_refused(ctest_t *test) {
-    evhost_config config;
-    CHECK(test, ready() && refused(beside_config(BESIDE_OLD)));
+    static evhost_config config;
+    CHECK(test, ready());
+    config = beside_config(BESIDE_OLD);
+    CHECK(test, refused(&config));
     CHECK(test, ready());
     config = beside_config(BESIDE_NEW);
     config.skip_rule = EVHOST_SKIP_NONE;
-    CHECK(test, refused(config));
+    CHECK(test, refused(&config));
     CHECK(test, ready());
     config.skip_rule = EVHOST_SKIP_LISTED;
     config.skip_kinds = ONE_KIND;
     config.skip_kind_count = 1;
-    CHECK(test, refused(config));
+    CHECK(test, refused(&config));
 }
 
 static bool refused_after_a_cut(uint32_t groups) {
+    static evhost_config config;
     uint64_t cut = 0;
     uint64_t size = 0;
     uint32_t count;
@@ -105,7 +111,8 @@ static bool refused_after_a_cut(uint32_t groups) {
         groups--;
     }
     if (!kit_read_file(before, sizeof before, &size) || !kit_write_file(before, cut)) return false;
-    return refused(beside_config(BESIDE_NEW));
+    config = beside_config(BESIDE_NEW);
+    return refused(&config);
 }
 
 static void t_a_file_that_lost_its_last_groups_is_refused(ctest_t *test) {
@@ -115,7 +122,7 @@ static void t_a_file_that_lost_its_last_groups_is_refused(ctest_t *test) {
 }
 
 static void t_another_file_is_refused(ctest_t *test) {
-    evhost_config config;
+    static evhost_config config;
     CHECK(test, ready());
     CHECK(test, kit_write_file(before, 0));
     config = beside_config(BESIDE_NEW);
@@ -126,16 +133,14 @@ static void t_another_file_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
 }
 
-static void t_a_fold_is_used_once_and_the_report_says_from_where(ctest_t *test) {
-    evhost_config config;
+static void t_a_fold_is_used_once_and_the_report_says_so(ctest_t *test) {
+    static evhost_config config;
     evhost_report report;
-    uint64_t start;
     CHECK(test, ready());
-    start = beside_fold.reader.start;
     config = beside_config(BESIDE_NEW);
     config.resume = &beside_fold;
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
-    CHECK_EQ_U64(test, report.resumed_at, start);
+    CHECK(test, report.resumed && report.records == beside_fold.report.records);
     CHECK(test, kit_host.config.resume == NULL && !beside_fold.open);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
@@ -143,7 +148,7 @@ static void t_a_fold_is_used_once_and_the_report_says_from_where(ctest_t *test) 
 }
 
 static void t_unread_records_are_judged_as_in_a_start(ctest_t *test) {
-    evhost_config config;
+    static evhost_config config;
     CHECK(test, beside_start(BESIDE_FEWER_KINDS) && beside_traffic(0, ROUNDS));
     config = beside_config(BESIDE_NEW);
     config.skip_rule = EVHOST_SKIP_NONE;
@@ -155,7 +160,7 @@ static void t_unread_records_are_judged_as_in_a_start(ctest_t *test) {
 }
 
 static void t_a_catalog_of_another_history_ends_the_fold(ctest_t *test) {
-    evhost_config config;
+    static evhost_config config;
     CHECK(test, beside_start(BESIDE_SAME) && beside_traffic(0, ROUNDS));
     config = kit_second_config(&pair_forked_application);
     CHECK_EQ_I64(test, evhost_beside_open(&beside_fold, &kit_host, &config), EVHOST_OK);
@@ -172,6 +177,6 @@ CTEST_SUITE("evhost_resume",
             {"another_wiring_or_rule_is_refused", t_another_wiring_or_rule_is_refused},
             {"a_file_that_lost_its_last_groups_is_refused", t_a_file_that_lost_its_last_groups_is_refused},
             {"another_file_is_refused", t_another_file_is_refused},
-            {"a_fold_is_used_once_and_the_report_says_from_where", t_a_fold_is_used_once_and_the_report_says_from_where},
+            {"a_fold_is_used_once_and_the_report_says_so", t_a_fold_is_used_once_and_the_report_says_so},
             {"unread_records_are_judged_as_in_a_start", t_unread_records_are_judged_as_in_a_start},
             {"a_catalog_of_another_history_ends_the_fold", t_a_catalog_of_another_history_ends_the_fold})

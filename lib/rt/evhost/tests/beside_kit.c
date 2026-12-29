@@ -107,7 +107,7 @@ const beside_states *beside_states_of(beside_box box) {
 }
 
 bool beside_start(beside_change change) {
-    evhost_config config;
+    static evhost_config config;
     kit_reset();
     memset(&beside_fold, 0, sizeof beside_fold);
     memset(evhost_unread_wanted, 0, sizeof evhost_unread_wanted);
@@ -174,7 +174,7 @@ static bool ended(beside_ending *end, evhost_beside *resume) {
     end->result = kit_open(&config, &end->report);
     memcpy(end->skipped, kit_host.skipped_kinds, sizeof end->skipped);
     end->report.skipped_kinds = NULL;
-    end->report.resumed_at = 0;
+    end->report.resumed = false;
     if (end->result == EVHOST_OK && !(drained() && beside_traffic(0, AFTER) && drained())) return false;
     keep_ending(end);
     evhost_close(&kit_host);
@@ -226,9 +226,12 @@ static bool play_step(uint8_t byte, uint64_t value) {
     return again_from_the_start(choice);
 }
 
+static const beside_change CHANGES[BESIDE_CHANGES] = {BESIDE_SAME,     BESIDE_LOUD_FOLD, BESIDE_NEW_KINDS, BESIDE_NEW_SYSTEMS,
+                                                      BESIDE_NEW_LINK, BESIDE_LATE_LINK, BESIDE_OLD_LINK,  BESIDE_FEWER_KINDS};
+
 bool beside_play(const uint8_t *bytes, size_t count) {
     if (count == 0) return true;
-    if (!beside_start((beside_change)(bytes[0] % BESIDE_CHANGES)) || beside_begin() != EVHOST_OK) return false;
+    if (!beside_start(CHANGES[bytes[0] % BESIDE_CHANGES]) || beside_begin() != EVHOST_OK) return false;
     for (size_t index = 1; index < count; index++) {
         if (!play_step(bytes[index], index)) return false;
     }

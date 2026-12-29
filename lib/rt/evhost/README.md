@@ -299,7 +299,7 @@ first `evhost_run` that looks at this target reads the file up to the next recor
 **What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);
 memory, tables, `head_rows` (`EVHOST_ARG`) and the states of every instance (`EVHOST_STATES`) do not meet those of the serving host.
 For the open: the fold did not end and was not used; the same application object, files, name and skip rule; the COMMIT at the place has
-the same number, CRC and file value (`EVHOST_PLACE`). `report.resumed_at` says from where the open folded, 0 after a full fold.
+the same number, CRC and file value (`EVHOST_PLACE`). `report.resumed` says whether the open went this way.
 An open with `resume` ends the fold whatever its result is: a second try needs a full fold.
 
 Not seen: a file whose older groups were changed by hand with the last COMMIT left as it was (`lib/rt/rawfile/README.md`, "Beginning in

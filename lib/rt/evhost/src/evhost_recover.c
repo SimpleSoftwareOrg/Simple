@@ -119,7 +119,7 @@ static rawfile_rc count_unread(evhost_walk *walk, rawfile_open_args *args, rawfi
     evhost_skip_forget(walk->host);
     report->records = 0;
     report->skipped = 0;
-    report->resumed_at = 0;
+    report->resumed = false;
     walk->result = EVHOST_OK;
     walk->counting = true;
     args->read_only = true;
