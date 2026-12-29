@@ -69,10 +69,14 @@ static void t_a_refused_push_is_never_taken(ctest_t *test) {
     CHECK_EQ_MEM(test, core_buf_str(&out.buf).ptr, core_buf_len(&out.buf), "keep", 4);
 }
 
-static void t_each_wrong_answer_is_refused(ctest_t *test) {
-    pushoffer_place place = {core_str_from_cstr("latest"), {pushoffer_kit_aaa_id, PUSHOFFER_ID_BYTES}};
+static void read_good_and_open(ctest_t *test) {
     pushoffer_kit_read(&reader, pushoffer_kit_good(&stream));
     CHECK(test, pushoffer_kit_init(&out, PUSHOFFER_ANSWER_BYTES));
+}
+
+static void t_each_wrong_answer_is_refused(ctest_t *test) {
+    pushoffer_place place = {core_str_from_cstr("latest"), {pushoffer_kit_aaa_id, PUSHOFFER_ID_BYTES}};
+    read_good_and_open(test);
     CHECK(test, !pushoffer_take(&reader, &place, &out.buf));
     place.name = core_str_from_cstr("refs/a b");
     CHECK(test, !pushoffer_take(&reader, &place, &out.buf));

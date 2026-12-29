@@ -48,13 +48,14 @@ static bool seed_book(fuzz_cursor *source) {
     bool seeded = vm_account(&account) != 0u;
     account.label = "leva;two";
     account.currency = currencies[match_fuzz_pick(source, 4)];
-    seeded = seeded && vm_account(&account) != 0u && vm_statement(&statement) != 0u;
+    seeded &= vm_account(&account) != 0u;
+    seeded &= vm_statement(&statement) != 0u;
     for (uint32_t place = 0; place < total; place++) {
         vm_line_seed line = {.statement = 1, .booked = days[match_fuzz_pick(source, 6)], .seq = (uint16_t)(place + 1u),
                              .kind = (uint8_t)(1u + match_fuzz_pick(source, 5)), .amount_cents = modest(source),
                              .name = names[match_fuzz_pick(source, 4)], .reference = names[match_fuzz_pick(source, 4)],
                              .party_account = match_fuzz_pick(source, 3) == 0u ? "BG95EXMP12341012345678" : NULL};
-        seeded = vm_line(&line) != 0u && seeded;
+        seeded &= vm_line(&line) != 0u;
     }
     for (uint32_t place = 0; place < total; place++) {
         books_bankbook_line_set *held = &vm_book()->lines[place].line;
