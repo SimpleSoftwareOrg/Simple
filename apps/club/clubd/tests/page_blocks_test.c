@@ -40,7 +40,8 @@ static const blocks_case BLOCKS_CASES[] = {
      {"\"title\":\"Tonight\"", "\"title\":\"Masks and Mirrors\"", "Slow Music and Long Letters", BLOCKS_AT_BAR, "Practice run"},
      {"www.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar", "Velvet Saturday"}},
     {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", BLOCKS_AT_DOOR}},
-    {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
+    {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"\"night_day\":\"2027-01-16\"", "Velvet Saturday"},
+     {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page02", {"My shifts", BLOCKS_AT_BAR, "https://sheet.example.org"}, {BLOCKS_AT_DOOR, "keys.example.org"}},
     {"/look?at=/menu&wide=412&line=38", "page02", {"https://staff.example.org", "https://www.example.org"}, {"keys.example.org", "Masks and Mirrors"}},
     {"/look?at=/&wide=412&line=38", "page03", {"Masks and Mirrors", BLOCKS_AT_DOOR}, {BLOCKS_AT_BAR, "Bar Example", "keys.example.org"}},
@@ -177,7 +178,8 @@ static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
-    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "\"first\":true,\"leads\":true"), 1);
+    uint32_t leading = blocks_count_text(page_kit_reply, "\"what\":\"coming\",\"leads\":true");
+    CHECK_EQ_U64(test, leading + blocks_count_text(page_kit_reply, "\"what\":\"running\",\"leads\":true"), 1);
 }
 
 static void t_no_page_has_empty_text(ctest_t *test) {
