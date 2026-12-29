@@ -7,7 +7,7 @@
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
-enum { BENCH_STUBS = 9, BENCH_SLOTS = 6, BENCH_PAYLOAD = 1024 };
+enum { BENCH_STUBS = 9, BENCH_SLOTS = 7, BENCH_PAYLOAD = 1024 };
 
 static notices_state bench_state;
 static posting_ask_access bench_access;
@@ -21,7 +21,7 @@ static ev_instance bench_shared[1];
 
 static const ev_entry *const bench_foreign_entries[BENCH_SLOTS] = {
     &channels_alert_entry, &channels_ended_entry, &channels_story_refused_entry, &assist_manual_alerted_entry,
-    &assist_job_reported_entry, &channels_notice_ended_entry,
+    &assist_job_reported_entry, &channels_notice_ended_entry, &channels_store_seen_entry,
 };
 
 static const ev_catalog bench_foreign = {.name = "posting.foreign", .scope = EV_SCOPE_FOREIGN,
