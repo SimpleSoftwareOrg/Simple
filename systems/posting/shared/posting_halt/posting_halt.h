@@ -13,7 +13,7 @@ enum {
     POSTING_HALT_NOT_IN_STORE = 10
 };
 
-bool posting_halt_ends_by_itself(uint8_t reason);
+__attribute__((warn_unused_result)) bool posting_halt_ends_by_itself(uint8_t reason);
 const char *posting_halt_word(uint8_t reason, uint16_t http_status);
 const char *posting_halt_step(uint8_t reason, uint16_t http_status);
 const char *posting_halt_bot(uint8_t reason, bool is_test);

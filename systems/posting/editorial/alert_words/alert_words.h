@@ -124,7 +124,7 @@ const char *posting_alerts_seen_not_found_words(void);
 const char *posting_alerts_step_name(posting_alert_step step);
 posting_alert_tool posting_alerts_step_tool(posting_alert_step step);
 posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post);
-bool posting_alerts_goes_on_alone(uint8_t kind, uint8_t reason);
+__attribute__((warn_unused_result)) bool posting_alerts_goes_on_alone(uint8_t kind, uint8_t reason);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
 
 #endif

@@ -48,9 +48,9 @@ typedef struct keycard_ask {
 
 extern const rows_table keycard_table;
 
-bool keycard_shows(const keycard_ask *ask, keycard_show show);
-uint32_t keycard_go(const keycard_ask *ask);
-bool keycard_adds(const keycard_ask *ask, uint32_t key);
+__attribute__((warn_unused_result)) bool keycard_shows(const keycard_ask *ask, keycard_show show);
+__attribute__((warn_unused_result)) uint32_t keycard_go(const keycard_ask *ask);
+__attribute__((warn_unused_result)) bool keycard_adds(const keycard_ask *ask, uint32_t key);
 void keycard_fill(rows *builder, const keycard_ask *ask);
 
 #endif

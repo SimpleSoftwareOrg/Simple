@@ -9,7 +9,7 @@ enum { STORE_KIT_TEST = 0, STORE_KIT_LIVE = 1, STORE_KIT_STAFF = 2 };
 
 extern made_store store_kit_made;
 
-bool store_kit_club(const char *more);
-bool store_kit_settle(void);
+__attribute__((warn_unused_result)) bool store_kit_club(const char *more);
+__attribute__((warn_unused_result)) bool store_kit_settle(void);
 
 #endif

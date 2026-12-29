@@ -30,10 +30,10 @@ typedef struct keycard_count {
 extern const keycard_name keycard_names[KEYCARD_KEYS];
 extern const uint32_t keycard_order[KEYCARD_KEYS];
 
-bool keycard_wants(keycard_held held);
-keycard_count keycard_count_of(const keycard_ask *ask);
+__attribute__((warn_unused_result)) bool keycard_wants(keycard_held held);
+__attribute__((warn_unused_result)) keycard_count keycard_count_of(const keycard_ask *ask);
 void keycard_title(const keycard_ask *ask, keycard_count count, core_buf_t *out);
-const char *keycard_shut_words(const keycard_ask *ask);
+__attribute__((warn_unused_result)) const char *keycard_shut_words(const keycard_ask *ask);
 void keycard_sentence(const keycard_ask *ask, keycard_count count, core_buf_t *out);
 
 #endif

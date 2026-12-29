@@ -51,8 +51,8 @@ void notices_on_story_refused(const ev_view *view, const ev_head *head, const ch
 void notices_on_manual_alerted(const ev_view *view, const ev_head *head, const assist_manual_alerted *event, ev_out *out);
 void notices_on_job_reported(const ev_view *view, const ev_head *head, const assist_job_reported *event, ev_out *out);
 void notices_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out);
-bool notices_key_comes(const notices_state *state, const channels_store_seen *event);
-bool notices_emit_notices_set(ev_out *out, const editorial_notices_set *event);
+__attribute__((warn_unused_result)) bool notices_key_comes(const notices_state *state, const channels_store_seen *event);
+__attribute__((warn_unused_result)) bool notices_emit_notices_set(ev_out *out, const editorial_notices_set *event);
 void notices_on_notice_ended(const ev_view *view, const ev_head *head, const channels_notice_ended *event, ev_out *out);
 
 #endif

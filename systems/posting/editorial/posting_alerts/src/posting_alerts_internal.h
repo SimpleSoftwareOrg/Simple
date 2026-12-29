@@ -86,7 +86,7 @@ void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_
                                           const channels_story_refused *event);
 void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event);
-uint8_t posting_alerts_missing_key(const posting_alerts_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t posting_alerts_missing_key(const posting_alerts_state *state, uint8_t channel);
 void posting_alerts_name_stops(posting_alerts_state *state);
 void posting_alerts_list_on_desc(posting_alerts_state *state, const ev_head *head, const editorial_channel_desc *event);
 void posting_alerts_list_on_account(posting_alerts_state *state, const ev_head *head, const editorial_channel_account *event);

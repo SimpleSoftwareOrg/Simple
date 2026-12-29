@@ -113,8 +113,8 @@ void notices_state_on_notices_told(notices_state *state, const ev_head *head, co
 void notices_state_on_notice_ended(notices_state *state, const ev_head *head, const channels_notice_ended *event);
 void notices_state_on_started(notices_state *state, const ev_head *head, const ev_started *event);
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event);
-bool notices_goes_on_alone(const notices_state *state);
-bool notices_uses_its_key(const notices_state *state);
+__attribute__((warn_unused_result)) bool notices_goes_on_alone(const notices_state *state);
+__attribute__((warn_unused_result)) bool notices_uses_its_key(const notices_state *state);
 bool notices_in_flight(const notices_state *state, int64_t now_us);
 uint32_t notices_unsure(const notices_state *state, int64_t now_us);
 editorial_notices_set notices_settings(const notices_state *state);
