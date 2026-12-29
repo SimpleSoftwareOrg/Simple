@@ -20,7 +20,7 @@ static void known(const supply_report_run *run, bool dated) {
     static const char *const supplier_keys[] = {"supplier", "from_date", "to_date", "from", "to"};
     args_keys keys = {.names = dated ? dated_keys : supplier_keys, .count = 5, .echo = ARGS_ECHO_MARK_CUT,
                       .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static void read_range(const supply_report_run *run, supply_report_span *span) {

@@ -64,14 +64,14 @@ static clockwake_need need_after(const ev_view *view, const ev_head *head, ev_ou
 void viva_sync_post_step(const ev_view *view, const ev_head *head, ev_out *out) {
     const viva_sync_sync *before = viva_sync_read_sync(view);
     if (before == NULL || viva_sync_after_of(out) == NULL) return;
-    (void)clockwake_after_step(out, VIVA_CLOCK_WAKE, need_after(view, head, out), before->wake_s);
+    clockwake_after_step(out, VIVA_CLOCK_WAKE, need_after(view, head, out), before->wake_s);
 }
 
 void viva_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     viva_sync_after *after = viva_sync_begin(view, head, out);
     if (after != NULL) viva_sync_sync_on_clock_tick(&after->sync, head, event);
     viva_sync_tick_decide(view, head, event, out);
-    if (after != NULL) (void)clockwake_after_tick(out, VIVA_CLOCK_WAKE, need_after(view, head, out), event);
+    if (after != NULL) clockwake_after_tick(out, VIVA_CLOCK_WAKE, need_after(view, head, out), event);
 }
 
 void viva_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
@@ -91,7 +91,7 @@ void viva_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_
     viva_sync_after *after = viva_sync_begin(view, head, out);
     if (after == NULL) return;
     viva_sync_sync_on_rt_started(&after->sync, head, event);
-    (void)clockwake_after_start(out, VIVA_CLOCK_WAKE, need_after(view, head, out));
+    clockwake_after_start(out, VIVA_CLOCK_WAKE, need_after(view, head, out));
 }
 
 void viva_sync_on_pull_again(const ev_view *view, const ev_head *head, const viva_pull_again *event, ev_out *out) {
@@ -104,7 +104,7 @@ void viva_sync_on_pull_again(const ev_view *view, const ev_head *head, const viv
 static void post_lifted(const ev_view *view, ev_out *out) {
     const viva_sync_sync *sync = viva_sync_read_sync(view);
     clockwake_need one = {.seconds = 1, .data_time = false};
-    if (sync != NULL) (void)clockwake_after_step(out, VIVA_CLOCK_WAKE, one, sync->wake_s);
+    if (sync != NULL) clockwake_after_step(out, VIVA_CLOCK_WAKE, one, sync->wake_s);
 }
 
 void viva_sync_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out) {

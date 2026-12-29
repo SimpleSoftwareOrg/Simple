@@ -140,7 +140,7 @@ static void read_post_id(args_reader *reader, posting_compose_input *input) {
 
 static void read_replacement(args_reader *reader, posting_compose_input *input) {
     input->replacing = true;
-    (void)args_known(reader, &COMPOSE_REPLACE_KEYS);
+    args_known(reader, &COMPOSE_REPLACE_KEYS);
     read_post_id(reader, input);
     input->pictured = args_string(reader, &NEW_IMAGE_FIELD, &input->image) == ARGS_GIVEN;
 }
@@ -168,7 +168,7 @@ static void read_week(args_reader *reader, posting_compose_input *input) {
     input->proposing = true;
     input->links = true;
     input->with_picture = false;
-    (void)args_known(reader, &COMPOSE_WEEK_KEYS);
+    args_known(reader, &COMPOSE_WEEK_KEYS);
     read_week_day(reader, input);
     read_small(reader, &CHANNEL_FIELD, &input->channel);
     read_lang(reader, input);
@@ -183,7 +183,7 @@ static void read_events(args_reader *reader, posting_compose_input *input) {
 }
 
 static void read_new_post(args_reader *reader, posting_compose_input *input) {
-    (void)args_known(reader, &COMPOSE_KEYS);
+    args_known(reader, &COMPOSE_KEYS);
     read_key(reader, input);
     read_small(reader, &CHANNEL_FIELD, &input->channel);
     read_lang(reader, input);

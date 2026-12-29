@@ -57,14 +57,14 @@ void labourwatch_post_step(const ev_view *view, const ev_head *head, const labou
     if (world.raises == NULL) return;
     wake_s = world.raises->wake_s;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_step(out, STAFF_CLOCK_WAKE, labourwatch_need(&world, head->time_us), wake_s);
+    clockwake_after_step(out, STAFF_CLOCK_WAKE, labourwatch_need(&world, head->time_us), wake_s);
 }
 
 void labourwatch_post_lifted(const ev_view *view, ev_out *out) {
     const labourwatch_raises *raises = labourwatch_read_raises(view);
     clockwake_need lifted = {.seconds = 1, .data_time = false};
     if (raises == NULL) return;
-    (void)clockwake_after_step(out, STAFF_CLOCK_WAKE, lifted, raises->wake_s);
+    clockwake_after_step(out, STAFF_CLOCK_WAKE, lifted, raises->wake_s);
 }
 
 void labourwatch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -80,14 +80,14 @@ void labourwatch_on_tick(const ev_view *view, const ev_head *head, const clock_t
     }
     if (world.raises == NULL) return;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_tick(out, STAFF_CLOCK_WAKE, labourwatch_need(&world, head->time_us), event);
+    clockwake_after_tick(out, STAFF_CLOCK_WAKE, labourwatch_need(&world, head->time_us), event);
 }
 
 void labourwatch_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     labourwatch_world world = labourwatch_world_of(view);
     (void)event;
     if (world.raises == NULL) return;
-    (void)clockwake_after_start(out, STAFF_CLOCK_WAKE, labourwatch_need(&world, head->time_us));
+    clockwake_after_start(out, STAFF_CLOCK_WAKE, labourwatch_need(&world, head->time_us));
 }
 
 void labourwatch_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out) {

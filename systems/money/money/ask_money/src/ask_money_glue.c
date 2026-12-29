@@ -53,20 +53,18 @@ unsigned char *ask_money_emit_money_answered_money(ev_out *out, const money_answ
     return payload + sizeof *event;
 }
 
-bool ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_FORECAST_PUT, sizeof *event);
-    if (payload == NULL) return false;
+unsigned char *ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_FORECAST_PUT, MONEY_FORECAST_PUT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }
 
-bool ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_SALES_PUT_NIGHT_INCOME, sizeof *event);
-    if (payload == NULL) return false;
+unsigned char *ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_SALES_PUT_NIGHT_INCOME, MONEY_NIGHT_INCOME_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }
 
 unsigned char *ask_money_emit_costs_line_added(ev_out *out, const money_costs_line_added *event, uint32_t tail_bytes) {

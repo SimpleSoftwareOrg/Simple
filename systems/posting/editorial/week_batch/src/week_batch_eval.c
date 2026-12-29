@@ -64,9 +64,9 @@ void week_batch_emit_wake(ev_out *out, const clock_tick *tick, const week_batch_
         clock_need.seconds = longest_s;
     }
     if (tick != NULL) {
-        (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clock_need, tick);
+        clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clock_need, tick);
     } else {
-        (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, clock_need, state != NULL ? state->wake_s : 0u);
+        clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, clock_need, state != NULL ? state->wake_s : 0u);
     }
 }
 

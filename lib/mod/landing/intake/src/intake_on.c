@@ -169,12 +169,12 @@ void intake_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     step.held = INTAKE_STEP_FEW;
     intake_settle_all(&step, 0);
     intake_want_trials(&step);
-    (void)clockwake_after_tick(out, ev_view_kind(view, INTAKE_BIND_CLOCK_WAKE), intake_need(step.after, head->time_us), event);
+    clockwake_after_tick(out, ev_view_kind(view, INTAKE_BIND_CLOCK_WAKE), intake_need(step.after, head->time_us), event);
 }
 
 void intake_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     intake_step step;
     if (!intake_begin(&step, view, head, out)) return;
     intake_book_on_started(step.after, head, event);
-    (void)clockwake_after_start(out, ev_view_kind(view, INTAKE_BIND_CLOCK_WAKE), intake_need(step.after, head->time_us));
+    clockwake_after_start(out, ev_view_kind(view, INTAKE_BIND_CLOCK_WAKE), intake_need(step.after, head->time_us));
 }

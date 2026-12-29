@@ -27,8 +27,8 @@ __attribute__((warn_unused_result)) uint32_t clockwake_end(int64_t time_us, uint
 __attribute__((warn_unused_result)) uint32_t clockwake_left(uint32_t end_s, uint32_t wait_s, int64_t time_us);
 __attribute__((warn_unused_result)) clockwake_need clockwake_data(int64_t until_s, bool time_known);
 __attribute__((warn_unused_result)) clockwake_need clockwake_least(clockwake_need first, clockwake_need second);
-__attribute__((warn_unused_result)) bool clockwake_after_tick(ev_out *out, uint16_t kind, clockwake_need need, const clock_tick *tick);
-__attribute__((warn_unused_result)) bool clockwake_after_step(ev_out *out, uint16_t kind, clockwake_need need, uint32_t wake_s);
-__attribute__((warn_unused_result)) bool clockwake_after_start(ev_out *out, uint16_t kind, clockwake_need need);
+void clockwake_after_tick(ev_out *out, uint16_t kind, clockwake_need need, const clock_tick *tick);
+void clockwake_after_step(ev_out *out, uint16_t kind, clockwake_need need, uint32_t wake_s);
+void clockwake_after_start(ev_out *out, uint16_t kind, clockwake_need need);
 
 #endif

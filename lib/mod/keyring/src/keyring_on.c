@@ -32,7 +32,7 @@ void keyring_on_act_accepted(const ev_view *view, const ev_head *head, const act
     uint32_t waits = 0;
     if (!read_lists(view, &lists) || !keyring_agreed_takes(lists.agreed, event)) return;
     waits = keyring_agreed_held(lists.agreed) + 1u;
-    (void)clockwake_after_step(out, KEYRING_SLOT_WAKE, keyring_need_of(waits, head->time_us), lists.run->wake_s);
+    clockwake_after_step(out, KEYRING_SLOT_WAKE, keyring_need_of(waits, head->time_us), lists.run->wake_s);
 }
 
 void keyring_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -42,7 +42,7 @@ void keyring_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     room->agreed = *lists.agreed;
     keyring_agreed_on_tick(&room->agreed, head, event);
     (void)keyring_do_one(&lists, room, head, out);
-    (void)clockwake_after_tick(out, KEYRING_SLOT_WAKE, keyring_need(&room->agreed, head->time_us), event);
+    clockwake_after_tick(out, KEYRING_SLOT_WAKE, keyring_need(&room->agreed, head->time_us), event);
 }
 
 static bool still_the_same(const keyring_lists *lists, uint32_t opener, uint64_t number) {
@@ -106,5 +106,5 @@ void keyring_on_started(const ev_view *view, const ev_head *head, const ev_start
     if (keyring_lock_of(lists.openers, lists.book, lists.run) == KEYRING_LOCK_WAITS) {
         (void)keyring_want_lock(&lists, &present, lists.run->wanted_why, out);
     }
-    (void)clockwake_after_start(out, KEYRING_SLOT_WAKE, keyring_need(lists.agreed, head->time_us));
+    clockwake_after_start(out, KEYRING_SLOT_WAKE, keyring_need(lists.agreed, head->time_us));
 }

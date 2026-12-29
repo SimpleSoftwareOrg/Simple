@@ -18,7 +18,8 @@ static const args_field invoices_ask_offset_field = {.name = "offset",
 bool invoices_ask_keys(const invoices_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 void invoices_ask_fail_number(const invoices_ask_run *run, const char *before, uint64_t number, const char *after) {

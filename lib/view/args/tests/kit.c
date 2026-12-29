@@ -34,8 +34,8 @@ const char *args_kit_text(void) {
 const char *kit_unknown(const char *json, const args_keys *keys) {
     args_reader *reader = args_kit_open(json);
     if (reader == NULL) return "kit: the arguments did not open";
-    if (args_known(reader, keys)) return "kit: every key was known";
-    if (!args_failing(reader)) return "kit: the reader is not failing";
+    args_known(reader, keys);
+    if (!args_failing(reader)) return "kit: every key was known";
     return args_kit_text();
 }
 

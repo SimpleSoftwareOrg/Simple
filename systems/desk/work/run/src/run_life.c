@@ -21,7 +21,7 @@ bool run_input_is_done(const run_state *state) {
 
 void run_wake_after_step(const run_state *state, ev_out *out) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    (void)clockwake_after_step(out, RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
 }
 
 void run_stop_monitor_down_start(const work_run_started *started, ev_out *out) {
@@ -98,7 +98,7 @@ void run_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tic
     verify_delta = run_clock_delta(state->verify_wait_fresh, event->missed);
     action = run_plan_clock_tick_action(state, step_delta, verify_delta, &stop);
     if (action == RUN_PLAN_TICK_STOP) run_emit_stop(state, out, state->step_index, stop);
-    if (action == RUN_PLAN_TICK_NONE) (void)clockwake_after_tick(out, RUN_SLOT_CLOCK_WAKE, need, event);
+    if (action == RUN_PLAN_TICK_NONE) clockwake_after_tick(out, RUN_SLOT_CLOCK_WAKE, need, event);
 }
 
 void run_state_on_input_done(run_state *state, const ev_head *head, const work_guest_input_done *event) {

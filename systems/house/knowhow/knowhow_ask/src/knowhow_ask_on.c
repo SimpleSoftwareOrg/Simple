@@ -114,7 +114,7 @@ bool knowhow_ask_refused(const knowhow_ask_run *run) {
 
 void knowhow_ask_known(const knowhow_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static void fill_note(rows *builder, const void *subject) {

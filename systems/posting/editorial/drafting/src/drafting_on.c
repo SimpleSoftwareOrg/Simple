@@ -49,7 +49,7 @@ static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event
 }
 static void emit_wake_step(const drafting_emit_ctx *ctx) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    if (ctx->need_wake) (void)clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
+    if (ctx->need_wake) clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
 }
 static void emit_check_step(drafting_emit_ctx *ctx, const uint8_t *event_id) {
     if (approval_watch_has_approved(ctx->content, event_id)) ctx->need_wake = true;
@@ -482,5 +482,5 @@ void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
                          : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
     if (need.seconds == 0 && drafting_any_route_on(ctx.state)) need.seconds = CLOCKWAKE_DATA_MAX_S;
-    if (need.seconds > 0) (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+    if (need.seconds > 0) clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }
