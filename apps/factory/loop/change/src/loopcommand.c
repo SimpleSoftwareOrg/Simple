@@ -46,7 +46,7 @@ void loopcommand_add_words(loopcommand *command, const char *words) {
     core_str_t rest = core_str_from_cstr(words);
     core_str_t word;
     while (rest.len > 0) {
-        (void)core_str_split_once(rest, core_str_from_cstr(" "), &word, &rest);
+        core_str_halve(rest, core_str_from_cstr(" "), &word, &rest);
         loopcommand_add(command, word);
     }
 }
@@ -54,7 +54,7 @@ void loopcommand_add_words(loopcommand *command, const char *words) {
 void loopcommand_add_number(loopcommand *command, const char *head, int64_t number) {
     char text[LOOPCOMMAND_NUMBER_BYTES];
     core_buf_t into;
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     looptext_put(&into, head);
     core_buf_put_u64(&into, number > 0 ? (uint64_t)number : 0u);
     if (core_buf_overflow(&into)) command->fits = false;

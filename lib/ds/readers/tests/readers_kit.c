@@ -40,7 +40,7 @@ readers_word *readers_kit_word(readers_change *facts, uint32_t which) {
 
 const char *readers_kit_told(const readers_answer *answer) {
     core_buf_t into;
-    (void)core_buf_init(&into, g_text, sizeof g_text);
+    CORE_BUF_START(&into, g_text);
     for (uint32_t index = 0; index < answer->count; index++) {
         const readers_task *task = &answer->tasks[index];
         if (index > 0) core_buf_put_str(&into, core_str_from_cstr(", "));

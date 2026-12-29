@@ -69,7 +69,7 @@ static const char *kit_with_newlines(const char *text, size_t slot) {
 static const screensheet *kit_read_sheet(screensheet *sheet, const char *text, size_t slot) {
     const char *lines = kit_with_newlines(text, slot);
     if (lines == NULL) return NULL;
-    (void)core_buf_init(&sheet->kept, g_kit_kept[slot], SHEET_KIT_TEXT);
+    core_buf_start(&sheet->kept, g_kit_kept[slot], SHEET_KIT_TEXT);
     return screensheet_read(sheet, core_str_from_cstr(lines), SHEET_KIT_TEXT) ? sheet : NULL;
 }
 
@@ -77,7 +77,7 @@ static const char *kit_compiled(const char *names) {
     static char sheet[SHEET_KIT_TEXT];
     core_buf_t text;
     if (names == NULL) return NULL;
-    (void)core_buf_init(&text, sheet, sizeof sheet);
+    CORE_BUF_START(&text, sheet);
     core_buf_put_str(&text, core_str_from_cstr("order "));
     core_buf_put_str(&text, core_str_from_cstr(names));
     return core_buf_cstr(&text);
@@ -85,7 +85,7 @@ static const char *kit_compiled(const char *names) {
 
 static const char *kit_put_shown(const screensheet_shown *shown) {
     core_buf_t text;
-    (void)core_buf_init(&text, g_kit_out, sizeof g_kit_out);
+    CORE_BUF_START(&text, g_kit_out);
     for (uint8_t index = 0; index < shown->count; index++) {
         if (index > 0) core_buf_put_char(&text, ' ');
         core_buf_put_str(&text, screensheet_name_text(&shown->names[index]));
@@ -119,9 +119,9 @@ uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     asked.club = how->is_own_page ? NULL : kit_read_sheet(&g_kit_club, how->club == NULL ? "" : how->club, 0);
     asked.present = core_str_from_cstr(kit_with_newlines(how->present, 1));
     asked.sheet_max = kit_or_usual(how->sheet_max, 1024);
-    (void)core_buf_init(&g_kit_room.sheet.kept, g_kit_kept[2], kit_or_usual(how->kept_room, SHEET_KIT_TEXT));
-    (void)core_buf_init(&text, g_kit_out, asked.sheet_max + 2 < sizeof g_kit_out ? asked.sheet_max + 2 : sizeof g_kit_out);
-    (void)core_buf_init(&said, g_kit_said, sizeof g_kit_said);
+    core_buf_start(&g_kit_room.sheet.kept, g_kit_kept[2], kit_or_usual(how->kept_room, SHEET_KIT_TEXT));
+    core_buf_start(&text, g_kit_out, asked.sheet_max + 2 < sizeof g_kit_out ? asked.sheet_max + 2 : sizeof g_kit_out);
+    CORE_BUF_START(&said, g_kit_said);
     core_buf_put_char(&text, '>');
     bool done = screensheet_apply(&asked, core_str_from_cstr(how->instruction), &g_kit_room, &text);
     if (!done && !screensheet_says(&g_kit_room.fault, &said)) return UINT16_MAX;

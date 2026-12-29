@@ -66,7 +66,7 @@ static run_screen_scratch *room_of(ev_out *out, core_buf_t *text) {
     uint32_t scratch_bytes = 0;
     run_screen_scratch *room = ev_scratch(out, &scratch_bytes);
     if (room == NULL || scratch_bytes < sizeof *room) return NULL;
-    (void)core_buf_init(text, room->text, sizeof room->text);
+    CORE_BUF_START(text, room->text);
     return room;
 }
 

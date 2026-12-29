@@ -79,8 +79,8 @@ core_str_t briefform_kit_kept(crewrole_job job) {
     core_str_t text = {NULL, 0};
     core_str_t name = {NULL, 0};
     while (core_str_split_once(rest, core_str_from_cstr("=== "), NULL, &rest)) {
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &name, &rest);
-        (void)core_str_split_once(rest, core_str_from_cstr("=== "), &text, NULL);
+        core_str_halve(rest, core_str_from_cstr("\n"), &name, &rest);
+        core_str_halve(rest, core_str_from_cstr("=== "), &text, NULL);
         if (core_str_eq(name, core_str_from_cstr(g_names[job]))) return text;
     }
     return (core_str_t){NULL, 0};

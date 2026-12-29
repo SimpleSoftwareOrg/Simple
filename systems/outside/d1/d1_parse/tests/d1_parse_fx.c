@@ -43,7 +43,7 @@ void fx_id(const char *uuid, uint8_t ident[16]) {
 core_str_t fx_text(const char *text) { return core_str_from_cstr(text); }
 
 void fx_doc_start(void) {
-    (void)core_buf_init(&doc, doc_room, sizeof doc_room);
+    CORE_BUF_START(&doc, doc_room);
     rows_written = 0;
 }
 

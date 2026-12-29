@@ -6,7 +6,7 @@
 enum { COSTS_QUARTERS_IN_ONE = 4 };
 
 void view_costs_open(view_costs_line *line) {
-    (void)core_buf_init(&line->out, line->place, sizeof line->place);
+    CORE_BUF_START(&line->out, line->place);
 }
 
 void view_costs_say(view_costs_line *line, const char *words) {

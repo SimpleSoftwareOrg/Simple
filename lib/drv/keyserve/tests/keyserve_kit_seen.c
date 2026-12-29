@@ -13,7 +13,7 @@ static core_buf_t lines;
 
 void keyserve_kit_lines_reset(void) {
     memset(said, 0, sizeof said);
-    (void)core_buf_init(&lines, said, sizeof said);
+    CORE_BUF_START(&lines, said);
 }
 
 bool keyserve_kit_host_stops;

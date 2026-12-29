@@ -22,7 +22,7 @@ void nastyserve_work_name(nastyserve_work *work, const https_wire *wire) {
         (void)sha256_of(parts[part].ptr, parts[part].len, digests + (size_t)part * SHA256_BYTES);
     }
     (void)sha256_of(digests, sizeof digests, work->digest);
-    (void)core_buf_init(&name, work->name, sizeof work->name);
+    CORE_BUF_START(&name, work->name);
     put_clipped(&name, wire->method);
     put_clipped(&name, core_str_from_cstr(" "));
     put_clipped(&name, wire->host);

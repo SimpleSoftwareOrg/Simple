@@ -63,7 +63,7 @@ static core_str_t close_text(checkreportkit_text *text) {
 }
 
 core_str_t checkreportkit_seal(checkreportkit_text *text, core_str_t body) {
-    (void)core_buf_init(&text->into, text->bytes, sizeof text->bytes);
+    CORE_BUF_START(&text->into, text->bytes);
     core_buf_put_str(&text->into, body);
     return close_text(text);
 }
@@ -76,7 +76,7 @@ core_str_t checkreportkit_with(checkreportkit_text *text, core_str_t written, co
     core_str_t head;
     core_str_t tail;
     if (!core_str_split_once(checkreportkit_body(written), text_of(old), &head, &tail)) return (core_str_t){NULL, 0};
-    (void)core_buf_init(&text->into, text->bytes, sizeof text->bytes);
+    CORE_BUF_START(&text->into, text->bytes);
     core_buf_put_str(&text->into, head);
     core_buf_put_str(&text->into, text_of(fresh));
     core_buf_put_str(&text->into, tail);

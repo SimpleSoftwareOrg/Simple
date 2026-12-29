@@ -202,7 +202,7 @@ static size_t words_of_data(void) {
 static void fill_issues(void) {
     static char list[RUN_ISSUES_TEXT_MAX + 1];
     core_buf_t rows;
-    (void)core_buf_init(&rows, list, sizeof list);
+    CORE_BUF_START(&rows, list);
     for (uint32_t index = 0; index < LISTING_ROWS_MAX; index++) {
         core_buf_put_u64(&rows, FIRST_ISSUE + index);
         core_buf_put_char(&rows, '\t');
@@ -215,7 +215,7 @@ static void fill_issues(void) {
 static void fill_files(void) {
     static char list[RUN_PATCH_ROWS_MAX];
     core_buf_t rows;
-    (void)core_buf_init(&rows, list, sizeof list);
+    CORE_BUF_START(&rows, list);
     for (uint32_t index = 0; index < ROWS_FULL; index++) {
         core_buf_put_str(&rows, core_str_from_cstr("M+x 4000000000 4000000000 "));
         for (uint32_t place = 0; place < PATH_FILL; place++) core_buf_put_char(&rows, 'p');

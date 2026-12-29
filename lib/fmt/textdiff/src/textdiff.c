@@ -28,7 +28,7 @@ static bool is_good_name(core_str_t name) {
 
 static textdiff_answer say_binary(textdiff *diff, const textdiff_ask *ask) {
     core_buf_t head;
-    (void)core_buf_init(&head, diff->head, sizeof diff->head);
+    CORE_BUF_START(&head, diff->head);
     core_buf_put_str(&head, core_str_from_cstr("binary, "));
     core_buf_put_u64(&head, ask->old_text.len);
     core_buf_put_str(&head, core_str_from_cstr(" bytes to "));

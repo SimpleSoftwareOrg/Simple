@@ -14,7 +14,7 @@ typedef a2ui_view_rc_t (*run_screen_part)(const uiscreens_draw *draw, const run_
 
 static json_writer_t *json_open(const uiscreens_draw *draw, core_buf_t *json) {
     json_writer_t *writer = &draw->scratch->wire.writer;
-    (void)core_buf_init(json, (char *)draw->scratch->wire.room, RUN_SCREEN_JSON_MAX);
+    core_buf_start(json, (char *)draw->scratch->wire.room, RUN_SCREEN_JSON_MAX);
     (void)json_w_init(writer, json);
     return writer;
 }
@@ -138,7 +138,7 @@ void run_screen_put_last(json_writer_t *writer, core_buf_t *words) {
 static void put_issue(json_writer_t *writer, const listing_row *row, core_buf_t *words) {
     char digits[RUN_SCREEN_DIGITS];
     core_buf_t number;
-    (void)core_buf_init(&number, digits, sizeof digits);
+    CORE_BUF_START(&number, digits);
     core_buf_put_u64(&number, row->number);
     json_w_begin_object(writer);
     run_screen_put_member(writer, "id", core_buf_str(&number));
@@ -200,7 +200,7 @@ static a2ui_view_rc_t data_files(const uiscreens_draw *draw, const run_screen_si
     json_w_begin_array(writer);
     while (shown < RUN_SCREEN_FILES_MAX && rest.len > 0u) {
         core_str_t line;
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        core_str_halve(rest, core_str_from_cstr("\n"), &line, &rest);
         shown++;
         put_file(writer, shown, line, words);
     }
@@ -273,7 +273,7 @@ a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sigh
                                             data_earlier, data_other, data_card, data_patch, data_disk};
     core_buf_t words;
     a2ui_view_rc_t step_rc = data_form(draw);
-    (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
+    core_buf_start(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_flags(draw, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_can(draw, sight);
     for (size_t index = 0; step_rc == A2UI_VIEW_OK && index < sizeof parts / sizeof parts[0]; index++) step_rc = parts[index](draw, sight, &words);

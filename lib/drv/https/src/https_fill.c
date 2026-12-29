@@ -206,7 +206,7 @@ static bool number_finds(const https *driver, uint64_t number) {
     char storage[HTTPS_DECIMAL_BYTES];
     core_buf_t decimal;
     bool found;
-    (void)core_buf_init(&decimal, storage, sizeof storage);
+    CORE_BUF_START(&decimal, storage);
     core_buf_put_u64(&decimal, number);
     found = https_index_finds(driver, core_buf_str(&decimal));
     https_wipe(storage, sizeof storage);

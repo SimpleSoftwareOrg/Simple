@@ -42,7 +42,7 @@ static checkreport_reason take_line(checkreport_cursor *cursor, checkreport *rep
     core_str_t name;
     core_str_t rest;
     if (cursor->number == 1) return checkreport_is(cursor->line, "report 1") ? CHECKREPORT_FINE : CHECKREPORT_BAD_VERSION;
-    (void)core_str_split_once(cursor->line, core_str_from_cstr(" "), &name, &rest);
+    core_str_halve(cursor->line, core_str_from_cstr(" "), &name, &rest);
     checkreport_word word = word_of(name);
     if (word == CHECKREPORT_WORDS) return CHECKREPORT_UNKNOWN_WORD;
     if (word == CHECKREPORT_WORD_END) return take_end(cursor, rest, report);

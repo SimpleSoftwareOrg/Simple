@@ -51,7 +51,7 @@ core_str_t landquestionkit_write(landquestionkit_text *text, landquestion *quest
 core_str_t landquestionkit_line(core_str_t written, size_t wanted) {
     core_str_t line = {NULL, 0};
     for (size_t place = 0; place <= wanted; place++) {
-        (void)core_str_split_once(written, core_str_from_cstr("\n"), &line, &written);
+        core_str_halve(written, core_str_from_cstr("\n"), &line, &written);
     }
     return line;
 }

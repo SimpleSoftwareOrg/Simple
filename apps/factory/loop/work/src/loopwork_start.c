@@ -141,9 +141,9 @@ static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {
 bool loopwork_start(loopwork *work) {
     loopwork_waits waits = {.count = 0, .failures = 0};
     core_buf_t why;
-    (void)core_buf_init(&why, work->why, sizeof work->why);
+    CORE_BUF_START(&why, work->why);
     if (!looppick_may_start(&work->state, &work->book, &why)) return true;
-    (void)core_buf_init(&waits.text, work->patch, sizeof work->patch);
+    CORE_BUF_START(&waits.text, work->patch);
     work->pulls_known = false;
     work->neighbours_known = false;
     looppick_next(&work->state, &work->book, &work->next);

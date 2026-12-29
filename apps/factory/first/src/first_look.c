@@ -62,7 +62,7 @@ static a2ui_view_rc_t look_put_title(const uiscreens_draw *draw, const look_pane
     core_buf_t line;
     a2ui_view_rc_t step_rc = a2ui_view_begin_component(draw->out, core_str_from_cstr(panel->title), core_str_from_cstr("Text"));
     if (step_rc != A2UI_VIEW_OK) return step_rc;
-    (void)core_buf_init(&line, bytes, sizeof bytes);
+    CORE_BUF_START(&line, bytes);
     core_buf_put_str(&line, core_str_from_cstr("## "));
     core_buf_put_str(&line, core_str_from_cstr(panel->words));
     if (panel->head->heard_s != 0 && panel->head->total != 0) {

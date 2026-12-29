@@ -41,7 +41,7 @@ mockuppage_kit *mockuppage_kit_new(void) {
         a2ui_view_mem_t memory = {kit_storages[index].comps, kit_storages[index].props, kit_storages[index].data, kit_storages[index].text};
         (void)a2ui_view_init(&kit_surfaces[index], &caps, &memory);
     }
-    (void)core_buf_init(&kit_text, kit_texts, sizeof kit_texts);
+    CORE_BUF_START(&kit_text, kit_texts);
     kit.files.rows = kit.rows;
     kit.eyes = (mockuppage_eyes){.set = &kit.set, .room = &kit_room, .found = &kit_found};
     kit.opening = (mockuppage_opening){.set = &kit.set, .files = &kit.files, .window = MOCKUPPAGE_KIT_WINDOW};

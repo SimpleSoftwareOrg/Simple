@@ -21,7 +21,7 @@ briefform_brief briefform_write(const briefform_parts *parts, char room[BRIEFFOR
     brief.remarks_given = parts->remark_count;
     do {
         core_buf_t into;
-        (void)core_buf_init(&into, room, BRIEFFORM_ROOM);
+        core_buf_start(&into, room, BRIEFFORM_ROOM);
         size_t same_bytes = briefform_render(&into, parts, &brief);
         if (core_buf_overflow(&into)) continue;
         brief.text = core_buf_str(&into);

@@ -72,7 +72,7 @@ void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audi
 static rules_state *posting_setup_next_rules(posting_setup_run *run) {
     core_arena_t arena;
     rules_state *next;
-    (void)core_arena_init(&arena, run->scratch->arena, sizeof run->scratch->arena);
+    CORE_ARENA_START(&arena, run->scratch->arena);
     next = core_arena_alloc(&arena, sizeof *next, _Alignof(rules_state));
     if (next == NULL || run->facts.rules == NULL) return NULL;
     memcpy(next, run->facts.rules, sizeof *next);

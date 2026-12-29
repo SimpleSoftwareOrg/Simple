@@ -69,7 +69,7 @@ const char *factory_projects_refusal(factory_projects *projects, ports_kfs_t dat
     }
     if (said == PORTS_KFS_E_TOO_BIG) return projects_long;
     if (said != PORTS_KFS_OK) return projects_unread;
-    (void)core_buf_init(&why, projects->why, sizeof projects->why);
+    CORE_BUF_START(&why, projects->why);
     if (!projects_read((core_str_t){projects->text, got}, &projects->list, &why)) return core_buf_cstr(&why);
     projects_boxed(&projects->list, given->image);
     return projects_against(projects, given);

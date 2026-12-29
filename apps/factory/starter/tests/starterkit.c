@@ -100,7 +100,7 @@ bool starterkit_put(const starterkit *kit, const char *shelf, const char *script
     core_buf_t into;
     ports_kfs_t port;
     bool good;
-    (void)core_buf_init(&into, name, sizeof name);
+    CORE_BUF_START(&into, name);
     if (!sha256_of(script, strlen(script), digest->bytes)) return false;
     starter_hex_put(&into, digest);
     (void)snprintf(path, sizeof path, "%s/%s", kit->folder, shelf);
@@ -113,7 +113,7 @@ bool starterkit_put(const starterkit *kit, const char *shelf, const char *script
 
 bool starterkit_order(starterkit *kit, const char *order) {
     core_buf_t answer;
-    (void)core_buf_init(&answer, kit->text, sizeof kit->text);
+    CORE_BUF_START(&answer, kit->text);
     return starter_ask(&kit->other, kit->folder, core_str_from_cstr(order), &answer) &&
            !core_str_starts_with(core_buf_str(&answer), core_str_from_cstr("refused"));
 }
@@ -123,7 +123,7 @@ bool starterkit_take(starterkit *kit, const char *script) {
     verbook_digest digest;
     core_buf_t into;
     if (!starterkit_put(kit, "app", script, &digest)) return false;
-    (void)core_buf_init(&into, order, sizeof order);
+    CORE_BUF_START(&into, order);
     core_buf_put_str(&into, core_str_from_cstr("take "));
     starter_hex_put(&into, &digest);
     return starterkit_order(kit, order);
@@ -233,7 +233,7 @@ bool starterkit_noted(starterkit *kit) {
 bool starterkit_note_write(const starterkit *kit) {
     static char text[STARTERKIT_TEXT / 8];
     core_buf_t into;
-    (void)core_buf_init(&into, text, sizeof text);
+    CORE_BUF_START(&into, text);
     return starter_note_write(&kit->noted, &into) && starterkit_write(kit, "run", text);
 }
 

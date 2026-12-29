@@ -36,7 +36,7 @@ bool passkeysim_client_write(const passkeysim_call *call) {
     bool old = request->fault == PASSKEYSIM_OLD_CHALLENGE;
     passkeysim_answer *answer = call->answer;
     core_buf_t into;
-    (void)core_buf_init(&into, answer->client, sizeof answer->client);
+    CORE_BUF_START(&into, answer->client);
     put(&into, call->new_key ? "{\"type\":\"webauthn.create\"" : "{\"type\":\"webauthn.get\"");
     put(&into, ",\"challenge\":\"");
     put_base64url(&into, old ? call->device->challenge : request->challenge,
@@ -96,7 +96,7 @@ static void put_new_key(core_buf_t *into, const passkeysim_call *call) {
 bool passkeysim_device_write(const passkeysim_call *call) {
     char room[PASSKEYSIM_DEVICE_DATA_MAX + 1];
     core_buf_t into;
-    (void)core_buf_init(&into, room, sizeof room);
+    CORE_BUF_START(&into, room);
     put_address_hash(&into, call);
     put_flags_and_counter(&into, call);
     if (call->new_key) {

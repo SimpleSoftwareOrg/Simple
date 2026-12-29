@@ -16,12 +16,12 @@ static bool loopsys_opened(loopsys *system, const loopworld_output *output) {
     char text[LOOPSYS_NAME_BYTES];
     core_buf_t name;
     core_buf_t path;
-    (void)core_buf_init(&name, text, sizeof text);
+    CORE_BUF_START(&name, text);
     core_buf_put_char(&name, '/');
     core_buf_put_u64(&name, (uint64_t)output->run);
     looptext_put(&name, "/buck-out");
     if (!looptext_copy(system->path, sizeof system->path, output->runs) || realpath(system->path, system->other) == NULL) return true;
-    (void)core_buf_init(&path, system->path, sizeof system->path);
+    CORE_BUF_START(&path, system->path);
     looptext_put(&path, system->other);
     core_buf_put_str(&path, core_buf_str(&name));
     return core_buf_overflow(&path) || looptree_opened(core_buf_str(&path));

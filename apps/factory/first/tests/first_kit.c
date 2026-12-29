@@ -80,7 +80,7 @@ void first_kit_says(run_ledger_row *row, const char *message) {
     said_facts facts = {.mark = said_facts_mark, .message_bytes = strlen(message) & UINT32_MAX, .message = SAID_MESSAGE, .whole = 1};
     core_buf_t stored;
     facts.message_shown = facts.message_bytes;
-    (void)core_buf_init(&stored, stores[store_count], sizeof stores[0]);
+    core_buf_start(&stored, stores[store_count], sizeof stores[0]);
     said_put_facts(&stored, &facts, message);
     store_bytes[store_count] = core_buf_len(&stored);
     store_count++;
@@ -104,7 +104,7 @@ static void kit_clear(uint32_t page) {
     const a2ui_view_caps_t caps = {first_kit_comps, FIRST_PROPS, FIRST_DATA, FIRST_TEXT};
     const a2ui_view_mem_t mem = {rooms[page].comps, rooms[page].props, rooms[page].data, rooms[page].words};
     (void)a2ui_view_init(&pages[page], &caps, &mem);
-    (void)core_buf_init(&out, out_room, sizeof out_room);
+    CORE_BUF_START(&out, out_room);
 }
 
 static bool kit_renders(uint32_t page) {

@@ -92,7 +92,7 @@ static uint64_t desk_kit_parse_cmd_id(const char *cmd, size_t len) {
 
 static void desk_kit_format_ok_reply(desk_root_kit *kit, uint64_t cmd_id) {
     core_buf_t out;
-    (void)core_buf_init(&out, kit->qmp_line_buf, sizeof kit->qmp_line_buf);
+    CORE_BUF_START(&out, kit->qmp_line_buf);
     core_buf_put_str(&out, core_str_from_cstr("{\"return\":{},\"id\":"));
     core_buf_put_u64(&out, cmd_id);
     core_buf_put_char(&out, '}');
@@ -104,7 +104,7 @@ static void desk_kit_format_ok_reply(desk_root_kit *kit, uint64_t cmd_id) {
 
 static void desk_kit_format_error_reply(desk_root_kit *kit, uint64_t cmd_id) {
     core_buf_t out;
-    (void)core_buf_init(&out, kit->qmp_line_buf, sizeof kit->qmp_line_buf);
+    CORE_BUF_START(&out, kit->qmp_line_buf);
     core_buf_put_str(&out, core_str_from_cstr("{\"error\":{\"class\":\"GenericError\",\"desc\":\"refused\"},\"id\":"));
     core_buf_put_u64(&out, cmd_id);
     core_buf_put_char(&out, '}');

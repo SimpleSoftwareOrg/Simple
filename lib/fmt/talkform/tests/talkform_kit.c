@@ -16,7 +16,7 @@ core_str_t talkform_kit_changed(talkform_kit_text *into, talkform_kit_change cha
     core_str_t old = core_str_from_cstr(change.old);
     core_str_t head;
     core_str_t rest;
-    (void)core_buf_init(&into->buf, into->room, sizeof into->room);
+    CORE_BUF_START(&into->buf, into->room);
     bool found = core_str_split_once(core_str_from_cstr(talkform_kit_examples[change.kind]), old, &head, &rest);
     if (!found && old.len > 0) return (core_str_t){0};
     core_buf_put_str(&into->buf, head);

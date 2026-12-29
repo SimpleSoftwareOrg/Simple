@@ -446,7 +446,7 @@ static int32_t desk_root_serve_main(desk_root_prod *prod) {
 
 int32_t desk_root_main(int32_t count, char **words) {
     core_buf_t why;
-    (void)core_buf_init(&why, desk_prod.why_buf, sizeof desk_prod.why_buf);
+    CORE_BUF_START(&why, desk_prod.why_buf);
     if (!desk_root_parse_args(count, words, &desk_prod.settings, &why)) {
         desk_root_say(NULL, true, core_buf_str(&why)); return DESK_ROOT_EXIT_USAGE;
     }

@@ -249,7 +249,7 @@ static const char *factory_procs_hub_config(void) {
 static bool factory_procs_login(const root_crew *crew) {
     core_buf_t said;
     if (!root_path_with(factory_procs.login, factory_procs_hub_config(), FACTORY_GH_LOGIN)) return false;
-    (void)core_buf_init(&said, factory_procs.login_said, sizeof factory_procs.login_said);
+    CORE_BUF_START(&said, factory_procs.login_said);
     if (!factory_login_refused(&factory_procs.dirs.model, factory_procs.login, &said)) return true;
     return factory_procs_refuse(crew, core_buf_cstr(&said));
 }

@@ -61,7 +61,7 @@ bool boxrun_halted(const boxrun *run) {
     if (run->word == BOXRUN_SETTLE) {
         return false;
     }
-    (void)core_buf_init(&path, name, sizeof name - 1u);
+    core_buf_start(&path, name, sizeof name - 1u);
     core_buf_put_str(&path, core_str_from_cstr(run->folder));
     core_buf_put_str(&path, core_str_from_cstr(boxrun_halt_name));
     if (core_buf_overflow(&path)) {

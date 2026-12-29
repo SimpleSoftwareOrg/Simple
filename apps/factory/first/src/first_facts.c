@@ -101,7 +101,7 @@ static void facts_title(panel_words *title, const first_from *from, const run_le
         panel_words_set(title, known);
         return;
     }
-    (void)core_buf_init(&name, room, sizeof room);
+    CORE_BUF_START(&name, room);
     core_buf_put_str(&name, core_str_from_cstr("Issue "));
     core_buf_put_u64(&name, row->issue);
     panel_words_set(title, core_buf_str(&name));
@@ -113,7 +113,7 @@ static void facts_project(panel_project *project, const first_from *from, const 
     char room[FACTS_NAME_ROOM];
     core_buf_t name;
     if (known != NULL && panel_project_set(project, number, project_texts_of(known).name)) return;
-    (void)core_buf_init(&name, room, sizeof room);
+    CORE_BUF_START(&name, room);
     core_buf_put_str(&name, core_str_from_cstr("project "));
     core_buf_put_u64(&name, number);
     (void)panel_project_set(project, number, core_buf_str(&name));
@@ -146,7 +146,7 @@ static bool facts_read(panel_says *says, const first_from *from, const run_ledge
     if (facts_recall(says, from->memory, row->said.hash)) return true;
     stored = from->stored(from->context, row->said.hash);
     if (stored.ptr == NULL) return false;
-    (void)core_buf_init(&line, room, sizeof room);
+    CORE_BUF_START(&line, room);
     run_screen_say_first(&line, stored);
     if (core_buf_len(&line) == 0) core_buf_put_str(&line, core_str_from_cstr(facts_no_report));
     panel_says_set(says, core_buf_str(&line));
@@ -192,7 +192,7 @@ static const char *facts_doing(const run_ledger_row *row) {
 __attribute__((noinline)) static void facts_does(panel_words *doing, const run_ledger_row *row) {
     char room[PANEL_WORDS_MOST];
     core_buf_t line;
-    (void)core_buf_init(&line, room, sizeof room);
+    CORE_BUF_START(&line, room);
     core_buf_put_str(&line, core_str_from_cstr(run_ledger_held(row) ? "nothing is collected, " : facts_doing(row)));
     if (run_ledger_held(row)) run_words_reason(&line, row->stage, row->reason);
     panel_words_set(doing, core_buf_str(&line));
@@ -225,7 +225,7 @@ static void facts_checks(panel_words *note, const run_ledger_row *row) {
     char room[FACTS_NAME_ROOM];
     core_buf_t line;
     if (row->pull_state == RUN_PULL_MERGED) return;
-    (void)core_buf_init(&line, room, sizeof room);
+    CORE_BUF_START(&line, room);
     if (run_ledger_conflicts(row)) core_buf_put_str(&line, core_str_from_cstr("does not fit on main any more"));
     else if (row->failed > 0) facts_put_checks(&line, row->failed, row->total, " checks failed");
     else if (row->total > 0) facts_put_checks(&line, row->passed, row->total, " checks passed");

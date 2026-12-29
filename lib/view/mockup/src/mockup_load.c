@@ -163,7 +163,7 @@ bool mockup_load(mockup_work *work, core_str_t text) {
     if (!core_arena_init(&work->room->arena, work->room->bytes, sizeof work->room->bytes)) return false;
     while (rest.len > 0) {
         core_str_t line;
-        (void)core_str_split_once(rest, mockup_str("\n"), &line, &rest);
+        core_str_halve(rest, mockup_str("\n"), &line, &rest);
         if (!load_line(work, line)) return false;
     }
     return page->begun || mockup_refuse(work, load_none, "has no createSurface");

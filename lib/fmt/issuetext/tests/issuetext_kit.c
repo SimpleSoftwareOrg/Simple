@@ -46,7 +46,7 @@ static void put_number(const fmtissue_number *number) {
 }
 
 static const char *tell(bool pieces) {
-    (void)core_buf_init(&told, told_room, sizeof told_room);
+    CORE_BUF_START(&told, told_room);
     for (uint32_t at = 0; pieces && at < kit_parts.piece_count; at++) put_part(sections[kit_parts.pieces[at].section], kit_parts.pieces[at].place);
     for (uint32_t at = 0; at < kit_parts.box_count; at++) put_part(kit_parts.boxes[at].ticked ? "+" : "-", kit_parts.boxes[at].place);
     for (uint32_t at = 0; at < kit_parts.number_count; at++) put_number(&kit_parts.numbers[at]);
@@ -63,7 +63,7 @@ const char *fmtissue_kit_found(const char *text) {
 }
 
 const char *fmtissue_kit_at(fmtissue_place place) {
-    (void)core_buf_init(&told, told_room, sizeof told_room);
+    CORE_BUF_START(&told, told_room);
     put_place(place);
     return core_buf_cstr(&told);
 }

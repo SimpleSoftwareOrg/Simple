@@ -23,7 +23,7 @@ static void draw(const uistream_ask *ask) {
     core_buf_t text;
     if (ask->state == NULL || ask->bytes != sizeof view) return;
     memcpy(&view, ask->state, sizeof view);
-    (void)core_buf_init(&text, screen, sizeof screen);
+    CORE_BUF_START(&text, screen);
     core_buf_put_u64(&text, view.count);
     for (uint32_t index = 0; index < screen_pad; index++) core_buf_put_char(&text, 'x');
     core_buf_put_char(&text, '\n');

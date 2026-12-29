@@ -82,7 +82,7 @@ static alarmcause_reason parse_version_and_question(core_str_t *rest, alarmcause
     if (!parse_version(version_text, &report->version)) return ALARMCAUSE_BAD_VERSION;
     if (!has_sep) return ALARMCAUSE_NO_QUESTION;
     if (!consume_key(rest, core_str_from_cstr("question="), ALARMCAUSE_NO_QUESTION, &fault)) return fault;
-    (void)core_str_split_once(*rest, sep, &report->question, &report->note);
+    core_str_halve(*rest, sep, &report->question, &report->note);
     if (is_blank(report->question)) return ALARMCAUSE_NO_QUESTION;
     return ALARMCAUSE_OK;
 }

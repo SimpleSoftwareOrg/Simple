@@ -41,8 +41,8 @@ void mockup_kit_begin(void) {
         a2ui_view_mem_t memory = {kit_storages[index].comps, kit_storages[index].props, kit_storages[index].data, kit_storages[index].text};
         (void)a2ui_view_init(&kit_surfaces[index], &caps, &memory);
     }
-    (void)core_buf_init(&kit_text, kit_texts, sizeof kit_texts);
-    (void)core_buf_init(&kit_fault, kit_fault_bytes, sizeof kit_fault_bytes);
+    CORE_BUF_START(&kit_text, kit_texts);
+    CORE_BUF_START(&kit_fault, kit_fault_bytes);
     kit_file_count = 0;
     kit_shown = false;
 }

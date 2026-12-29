@@ -180,7 +180,7 @@ static void paper_settings(core_buf_t *text, const sheet_model_sheet *sheet) {
 
 void sheet_model_write(const sheet_model_sheet *sheet, char *into) {
     core_buf_t text;
-    (void)core_buf_init(&text, into, SHEET_MODEL_TEXT);
+    core_buf_start(&text, into, SHEET_MODEL_TEXT);
     if (sheet->title > 0) {
         paper_head(&text, "title");
         paper_word(&text, sheet_model_title(sheet->title));

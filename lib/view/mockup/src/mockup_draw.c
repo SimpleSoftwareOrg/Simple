@@ -9,7 +9,7 @@ static bool draw_open(const mockup_look *look, mockup_work *work) {
 
 static core_str_t draw_name(mockup_work *work, const char *start, const char *end) {
     core_buf_t *words = &work->room->words;
-    (void)core_buf_init(words, work->room->words_bytes, sizeof work->room->words_bytes);
+    CORE_BUF_START(words, work->room->words_bytes);
     core_buf_put_str(words, mockup_str(start));
     core_buf_put_u64(words, work->variant);
     core_buf_put_str(words, mockup_str(end));
@@ -20,7 +20,7 @@ static a2ui_view_rc_t draw_page_part(mockup_work *work) {
     a2ui_view_surface_t *surface = work->surface;
     a2ui_view_rc_t told = a2ui_view_begin_component(surface, draw_name(work, "m", "Page"), mockup_str("Column"));
     core_buf_t *json = &work->room->json;
-    (void)core_buf_init(json, work->room->json_bytes, sizeof work->room->json_bytes);
+    CORE_BUF_START(json, work->room->json_bytes);
     core_buf_put_str(json, mockup_str("[\"m"));
     core_buf_put_u64(json, work->variant);
     core_buf_put_str(json, mockup_str("Line\",\"m"));
@@ -45,7 +45,7 @@ static a2ui_view_rc_t draw_datum(mockup_work *work, const mockup_datum *datum) {
     (void)draw_name(work, "/m", "/");
     core_buf_put_str(&room->words, datum->name);
     path = core_buf_str(&room->words);
-    (void)core_buf_init(&room->json, room->json_bytes, sizeof room->json_bytes);
+    CORE_BUF_START(&room->json, room->json_bytes);
     if (!json_write(&room->json, datum->json)) return A2UI_VIEW_OVERFLOW;
     return a2ui_view_set_data_json(work->surface, work->scratch, path, core_buf_str(&room->json));
 }

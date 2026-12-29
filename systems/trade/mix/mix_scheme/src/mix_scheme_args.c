@@ -37,7 +37,7 @@ static bool row_shape(const mix_scheme_run *run, const json_value_t *item, uint3
                       .after = "."};
     char room[PREFIX_BYTES];
     core_buf_t prefix;
-    (void)core_buf_init(&prefix, room, sizeof room);
+    CORE_BUF_START(&prefix, room);
     put_place(&prefix, index);
     if (json_type(item) != JSON_OBJECT) {
         args_fail(run->reader, "");

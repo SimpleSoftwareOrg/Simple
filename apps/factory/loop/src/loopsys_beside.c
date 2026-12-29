@@ -42,7 +42,7 @@ int32_t loopsys_clear_here(loopsys *system, char *const *words) {
     loopsys_go_last();
     tree = loopsys_look(system, &output);
     if (tree == LOOPWORLD_PLAIN) tree = looptree_clear(&system->tree, &output, &bytes);
-    (void)core_buf_init(&said, system->other, sizeof system->other);
+    CORE_BUF_START(&said, system->other);
     core_buf_put_u64(&said, bytes);
     if (!loopsys_say(system, core_buf_str(&said))) return LOOPSYS_ENDED_WITH + LOOPWORLD_BROKEN;
     return LOOPSYS_ENDED_WITH + (int32_t)tree;

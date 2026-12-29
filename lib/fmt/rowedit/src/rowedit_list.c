@@ -103,7 +103,7 @@ static size_t rowedit_find_lists(core_str_t text, core_str_t key, size_t *open) 
     core_str_t line;
     size_t count = 0;
     while (rest.len > 0u) {
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        core_str_halve(rest, core_str_from_cstr("\n"), &line, &rest);
         line = rowedit_behind_word(rowedit_behind_word(line, key), core_str_from_cstr("="));
         if (core_str_starts_with(line, core_str_from_cstr("["))) {
             *open = (size_t)(line.ptr - text.ptr) + 1u;

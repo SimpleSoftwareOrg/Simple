@@ -18,7 +18,7 @@ bool starter_listen(starter *self) {
 static void answer_caller(starter *self, uint32_t slot, core_str_t order) {
     core_buf_t answer;
     size_t sent = 0;
-    (void)core_buf_init(&answer, self->answer, sizeof self->answer);
+    CORE_BUF_START(&answer, self->answer);
     starter_order_do(self, order, &answer);
     (void)punix_send(&self->listener, slot, (punix_cbuf_t){self->answer, core_buf_len(&answer)}, &sent);
     (void)punix_close_conn(&self->listener, slot);

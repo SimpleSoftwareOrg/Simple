@@ -72,11 +72,11 @@ static bool loopwork_lay_reading(loopwork *work, const loopbook_ticket *ticket, 
     core_buf_t into;
     if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_read_issue(work, ticket->issue)) return false;
     if (!loopwork_put_file(work, &files, "patch", (core_str_t){work->patch, work->patch_bytes})) return false;
-    (void)core_buf_init(&into, work->line, sizeof work->line);
+    CORE_BUF_START(&into, work->line);
     loopissue_put_text(&work->issue, &work->conf, &into);
     if (core_buf_overflow(&into)) return loopwork_fail(work, "the issue is too long", (core_str_t){NULL, 0});
     if (!loopwork_put_file(work, &files, "issue.md", core_buf_str(&into))) return false;
-    (void)core_buf_init(&into, work->line, sizeof work->line);
+    CORE_BUF_START(&into, work->line);
     if (!loopwork_write_request(work, ticket, check, &into)) return loopwork_fail(work, "the request cannot be written", (core_str_t){NULL, 0});
     return loopwork_put_file(work, &files, "request.json", core_buf_str(&into));
 }
@@ -197,7 +197,7 @@ static void loopwork_put_checks(const loopwork *work, core_buf_t *into) {
 
 static bool loopwork_say_no(loopwork *work, const loopbook_ticket *ticket) {
     core_buf_t into;
-    (void)core_buf_init(&into, work->patch, sizeof work->patch);
+    CORE_BUF_START(&into, work->patch);
     for (uint32_t index = 0; index < work->verdicts.count; index++) {
         const core_str_t note = work->verdicts.verdict[index].note;
         if (note.len == 0) continue;

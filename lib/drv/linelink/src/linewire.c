@@ -80,7 +80,7 @@ linewire_rc linewire_read(const unsigned char *bytes, uint32_t len, linewire_mes
 static uint32_t write_head(char line[LINEWIRE_HEAD_MOST], const linewire_message *message) {
     static const char *const verbs[] = {[LINEWIRE_GREETING] = "line 1 ", [LINEWIRE_SAY] = "say ", [LINEWIRE_TAKEN] = "taken "};
     core_buf_t head;
-    (void)core_buf_init(&head, line, LINEWIRE_HEAD_MOST);
+    core_buf_start(&head, line, LINEWIRE_HEAD_MOST);
     core_buf_put_str(&head, core_str_from_cstr(verbs[message->verb]));
     if (message->verb == LINEWIRE_GREETING) {
         core_buf_put_u64(&head, message->connection);

@@ -194,7 +194,7 @@ bool starter_note_read(core_str_t text, starter_note *note, char again[STARTER_N
     starter_reader from = {text, true};
     memset(note, 0, sizeof *note);
     read_all(&from, note);
-    (void)core_buf_init(&into, again, STARTER_NOTE_BYTES);
+    core_buf_start(&into, again, STARTER_NOTE_BYTES);
     if (from.good && starter_note_write(note, &into) && core_str_eq(core_buf_str(&into), text)) return true;
     memset(note, 0, sizeof *note);
     return false;

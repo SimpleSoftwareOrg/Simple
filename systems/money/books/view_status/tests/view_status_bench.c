@@ -481,7 +481,7 @@ static void status_inject_fill(rows_fill_fn fill, const view_status_subject *sub
     memset(injected, 0, sizeof injected);
     if (bytes > sizeof injected) return;
     rows_fill(&reply, injected, bytes);
-    (void)core_buf_init(&buffer, rendered, ROWS_TEXT_MAX);
+    core_buf_start(&buffer, rendered, ROWS_TEXT_MAX);
     (void)rows_render(injected, bytes, &buffer);
     rendered[core_buf_len(&buffer)] = 0;
 }

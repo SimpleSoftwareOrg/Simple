@@ -55,9 +55,9 @@ static core_str_t loopcli_stop_text(const loopcli *cli, const loopcli_words *mor
     core_buf_t into;
     core_str_t words;
     if (loopcli_says(more, "--runs")) return core_str_from_cstr(looprules_ends_runs);
-    (void)core_buf_init(&into, cli->work->why, sizeof cli->work->why);
+    CORE_BUF_START(&into, cli->work->why);
     words = loopcli_join(more, starts ? 1 : 0, &into);
-    (void)core_buf_init(&into, cli->work->hold, sizeof cli->work->hold);
+    CORE_BUF_START(&into, cli->work->hold);
     if (starts) {
         looptext_put(&into, looprules_only_starts);
     } else if (words.len == 0 || looptext_begins(words, looprules_only_starts) || looptext_is(words, looprules_ends_runs)) {
@@ -80,7 +80,7 @@ static loopcli_end loopcli_order(const loopcli *cli, const char *before, const c
     const ports_kfs_t *home = &cli->world->home;
     core_buf_t into;
     core_str_t line;
-    (void)core_buf_init(&into, cli->work->why, sizeof cli->work->why);
+    CORE_BUF_START(&into, cli->work->why);
     looptext_put(&into, before);
     looptext_put(&into, number);
     looptext_put(&into, after);
