@@ -1,5 +1,35 @@
 #include "apps/club/face/keycard/src/keycard_internal.h"
 
+enum { KEYCARD_TEST = 0, KEYCARD_CHANNEL = 1, KEYCARD_MINUTE_S = 60, KEYCARD_STORES = 5, KEYCARD_HELDS = 5 };
+
+static const uint32_t keycard_order[KEYCARD_KEYS] = {1, 2, 0};
+static const char *const keycard_stores[KEYCARD_STORES] = {"", "open", "locked", "away", "unclear"};
+static const char *const keycard_states[KEYCARD_HELDS] = {"unseen", "there", "missing", "unusable", "refused"};
+
+bool keycard_wants(keycard_held held) {
+    return held == KEYCARD_HELD_MISSING || held == KEYCARD_HELD_UNUSABLE;
+}
+
+static bool keycard_asked(const keycard_ask *ask, uint32_t key) {
+    return ask->state == KEYCARD_OPEN && (ask->show != KEYCARD_SHOW_NOW || ask->used[key]);
+}
+
+keycard_count keycard_count_of(const keycard_ask *ask) {
+    keycard_count count = {0};
+    for (uint32_t place = 0; place < KEYCARD_KEYS; place++) {
+        uint32_t key = keycard_order[place];
+        if (!keycard_asked(ask, key)) continue;
+        count.there += ask->held[key] == KEYCARD_HELD_THERE ? 1u : 0u;
+        count.refused += ask->held[key] == KEYCARD_HELD_REFUSED ? 1u : 0u;
+        count.unseen += ask->held[key] == KEYCARD_HELD_NOT_KNOWN ? 1u : 0u;
+        if (!keycard_wants(ask->held[key])) continue;
+        if (count.wanting == 0) count.first = key;
+        count.wanting++;
+        count.unusable += ask->held[key] == KEYCARD_HELD_UNUSABLE ? 1u : 0u;
+    }
+    return count;
+}
+
 static bool keycard_any_used(const keycard_ask *ask) {
     for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
         if (ask->used[key]) return true;
@@ -33,63 +63,37 @@ uint32_t keycard_go(const keycard_ask *ask) {
     return ask->show == KEYCARD_SHOW_NOW && count.wanting > 0 ? KEYCARD_GO_KEY + count.first : KEYCARD_GO_NOWHERE;
 }
 
-static const char *keycard_go_words(const keycard_ask *ask, keycard_count count, uint32_t way) {
-    if (way == KEYCARD_GO_UNLOCK) return "Unlock";
-    if (way == KEYCARD_GO_KEYS) return "Open the key store";
-    if (ask->held[count.first] == KEYCARD_HELD_UNUSABLE) return "Enter the key again";
-    return count.wanting == 1 ? "Add the key" : "Add the first key";
+static void keycard_word(rows *builder, uint8_t key, const char *word) {
+    rows_text_data(builder, key, core_str_from_cstr(word));
 }
 
-static void keycard_head(rows *builder, const keycard_ask *ask, keycard_count count) {
-    char room[KEYCARD_TEXT_BYTES];
-    core_buf_t words;
-    if (!core_buf_init(&words, room, sizeof room)) return;
-    keycard_title(ask, count, &words);
-    rows_text_data(builder, KEYCARD_KEY_TITLE, core_buf_str(&words));
-    core_buf_truncate(&words, 0);
-    keycard_sentence(ask, count, &words);
-    rows_text_data(builder, KEYCARD_KEY_TEXT, core_buf_str(&words));
-    uint32_t way = keycard_go(ask);
-    if (way != KEYCARD_GO_NOWHERE) rows_text_data(builder, KEYCARD_KEY_GO, core_str_from_cstr(keycard_go_words(ask, count, way)));
+static void keycard_put_counts(rows *builder, keycard_count count) {
+    rows_unsigned(builder, KEYCARD_KEY_MISSING, count.wanting - count.unusable);
+    rows_unsigned(builder, KEYCARD_KEY_UNUSABLE, count.unusable);
+    rows_unsigned(builder, KEYCARD_KEY_REFUSED, count.refused);
+    rows_unsigned(builder, KEYCARD_KEY_THERE, count.there);
+    rows_unsigned(builder, KEYCARD_KEY_UNSEEN, count.unseen);
 }
 
-static void keycard_named(core_buf_t *line, uint32_t key, const char *word) {
-    core_buf_put_str(line, core_str_from_cstr(keycard_names[key].row));
-    core_buf_put_str(line, core_str_from_cstr(word));
+static void keycard_put_posts(rows *builder, const keycard_ask *ask) {
+    static const char *const waits[4] = {"none", "test", "channel", "both"};
+    const bool test = keycard_asked(ask, KEYCARD_TEST) && keycard_wants(ask->held[KEYCARD_TEST]);
+    const bool channel = keycard_asked(ask, KEYCARD_CHANNEL) && keycard_wants(ask->held[KEYCARD_CHANNEL]);
+    keycard_word(builder, KEYCARD_KEY_POSTS_WAIT, waits[(test ? 1u : 0u) + (channel ? 2u : 0u)]);
+    if (!test && !channel) return;
+    const uint8_t first = ask->off[channel ? KEYCARD_CHANNEL : KEYCARD_TEST];
+    const uint8_t second = ask->off[test ? KEYCARD_TEST : KEYCARD_CHANNEL];
+    const char *word = first == KEYCARD_OFF_ALL && second == KEYCARD_OFF_ALL ? "all" : "some";
+    keycard_word(builder, KEYCARD_KEY_OFF, first == KEYCARD_OFF_NONE && second == KEYCARD_OFF_NONE ? "none" : word);
 }
 
-static void keycard_buttons(rows *builder, const keycard_ask *ask) {
-    char room[KEYCARD_TEXT_BYTES];
-    core_buf_t line;
-    if (!core_buf_init(&line, room, sizeof room)) return;
+static void keycard_put_keys(rows *builder, const keycard_ask *ask, keycard_count count) {
+    keycard_put_counts(builder, count);
+    keycard_put_posts(builder, ask);
+    if (count.wanting > 0) keycard_word(builder, KEYCARD_KEY_FIRST, keycard_states[ask->held[count.first] % KEYCARD_HELDS]);
     for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
-        if (!keycard_adds(ask, key)) continue;
-        const char *word = ask->held[key] == KEYCARD_HELD_MISSING ? ": add the key" : ": enter the key again";
-        core_buf_truncate(&line, 0);
-        keycard_named(&line, key, word);
-        rows_text_data(builder, (KEYCARD_KEY_ADD + key) & UINT8_MAX, core_buf_str(&line));
+        if (keycard_asked(ask, key)) keycard_word(builder, (KEYCARD_KEY_STATE + key) & UINT8_MAX, keycard_states[ask->held[key] % KEYCARD_HELDS]);
     }
-}
-
-static const char *keycard_line_word(const keycard_ask *ask, uint32_t key) {
-    if (ask->held[key] == KEYCARD_HELD_REFUSED) return ": the set-up needs a look. ";
-    if (ask->linked) return NULL;
-    if (ask->held[key] == KEYCARD_HELD_MISSING) return ": key missing. ";
-    return ask->held[key] == KEYCARD_HELD_UNUSABLE ? ": key not usable. " : NULL;
-}
-
-static void keycard_line(rows *builder, const keycard_ask *ask, keycard_count count) {
-    char room[KEYCARD_TEXT_BYTES];
-    core_buf_t line;
-    if (!core_buf_init(&line, room, sizeof room)) return;
-    for (uint32_t place = 0; place < KEYCARD_KEYS; place++) {
-        const char *word = keycard_line_word(ask, keycard_order[place]);
-        if (word != NULL) keycard_named(&line, keycard_order[place], word);
-    }
-    if (count.there > 0) core_buf_put_u64(&line, count.there);
-    if (count.there > 0) core_buf_put_str(&line, core_str_from_cstr(count.there == 1 ? " key there." : " keys there."));
-    if (core_buf_len(&line) == 0) core_buf_put_str(&line, core_str_from_cstr(ask->state == KEYCARD_OPEN ? "No key is there yet." : keycard_shut_words(ask)));
-    rows_text_data(builder, KEYCARD_KEY_LINE, core_buf_str(&line));
 }
 
 void keycard_fill(rows *builder, const keycard_ask *ask) {
@@ -97,9 +101,9 @@ void keycard_fill(rows *builder, const keycard_ask *ask) {
     keycard_count count = keycard_count_of(ask);
     if (!keycard_shown(ask, count)) return;
     rows_begin(builder, KEYCARD_SHAPE_CARD);
-    rows_text_data(builder, KEYCARD_KEY_ID, core_str_from_cstr("keys"));
-    keycard_head(builder, ask, count);
-    if (ask->show != KEYCARD_SHOW_WRONG) return;
-    keycard_buttons(builder, ask);
-    keycard_line(builder, ask, count);
+    keycard_word(builder, KEYCARD_KEY_ID, "keys");
+    keycard_word(builder, KEYCARD_KEY_STORE, keycard_stores[ask->state]);
+    rows_unsigned(builder, KEYCARD_KEY_LINKED, ask->linked ? 1u : 0u);
+    rows_unsigned(builder, KEYCARD_KEY_LATE, ask->late_limit_s / KEYCARD_MINUTE_S);
+    if (ask->state == KEYCARD_OPEN) keycard_put_keys(builder, ask, count);
 }

@@ -55,6 +55,9 @@ static void t_a_month_not_begun_has_no_income(ctest_t *test) {
     off_test_said(test, "\"begun\":false,\"so_far\":false,\"empty\":false,");
     off_test_said(test, "\"gross_cents\":null,\"net_cents\":null,");
     CHECK(test, !view_month_test_says(view_month_test_written(OFF_FIRST), "\"side\":\"after\""));
+    month->has_lines = true;
+    off_test_said(test, "\"month_cents\":777700,");
+    off_test_said(test, "\"nights_cents\":null");
 }
 
 static void t_sums_beyond_counting_are_not_known(ctest_t *test) {
