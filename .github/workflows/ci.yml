@@ -694,14 +694,24 @@ jobs:
           merge-multiple: true
       - name: Every required job succeeded; quarantined tests only reported
         env:
-          NEEDS: ${{ toJSON(needs) }}
+          # Only the results: with the jobs' outputs (toJSON of needs), the lists of all packages passed the 128 KB one variable may have.
+          RESULTS: |-
+            plan=${{ needs.plan.result }}
+            test=${{ needs.test.result }}
+            checks=${{ needs.checks.result }}
+            fuzz-plan=${{ needs.fuzz-plan.result }}
+            fuzz=${{ needs.fuzz.result }}
+            release=${{ needs.release.result }}
+            release-twin=${{ needs.release-twin.result }}
+            reproducible=${{ needs.reproducible.result }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
           UNREACHED: ${{ needs.plan.outputs.test == 'false' && 'test ' || '' }}${{ needs.plan.outputs.fuzz == 'none' && 'fuzz' || '' }}
         run: |
           # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, or on a pull request
           # whose changes reach none of them (needs.sh).
-          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$NEEDS" "$UNREACHED")"
+          needs="$(jq -R -n -c '[inputs | split("=") | {(.[0]): {result: .[1]}}] | add' <<< "$RESULTS")"
+          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$needs" "$UNREACHED")"
       # The verdict is given. A green merge group's times then become those the shards are cut by; neither step can fail the job.
       - name: After a green merge group, join its times with the last ones (.github/ci/timings-join.sh)
         id: join
