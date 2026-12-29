@@ -40,7 +40,7 @@ static void t_cyrillic_v1_byte_limit_is_8192_bytes(ctest_t *test) {
 static void t_cyrillic_feed_body_limit_is_16384_bytes(ctest_t *test) {
     facebook_request_input input = send_input();
     editorial_channel_desc desc = bench_facebook_desc();
-    facebook_request_result built;
+    static facebook_request_result built;
     bench_fill_cyrillic(cyrillic_buf, 2730);
     input.message = (core_str_t){cyrillic_buf, 2729 * 2};
     CHECK(test, facebook_request_build(&input, &desc, &req_work, &built));
@@ -54,7 +54,7 @@ static void t_cyrillic_feed_body_limit_is_16384_bytes(ctest_t *test) {
 static void t_cyrillic_photo_body_limit_accounts_for_url_field(ctest_t *test) {
     facebook_request_input input = send_input();
     editorial_channel_desc desc = bench_facebook_desc();
-    facebook_request_result built;
+    static facebook_request_result built;
     bench_fill_cyrillic(cyrillic_buf, 2725);
     input.is_photo = true;
     input.image_url = core_str_from_cstr(FX_IMAGE_URL);

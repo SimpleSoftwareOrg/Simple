@@ -106,7 +106,7 @@ uint8_t approval_words_sheet_why(const approval_words_post *post, const posting_
     return approval_words_sheet_moved(post, found, asked).shown.kind != 0 ? POSTING_REASON_PLACE_CHANGED : POSTING_REASON_STALE_HASH;
 }
 
-static bool sheet_was_for(const approval_words_post *post, const sheet_place_then *then, const uint8_t asked[EDITORIAL_HASH_BYTES]) {
+__attribute__((noinline)) static bool sheet_was_for(const approval_words_post *post, const sheet_place_then *then, const uint8_t asked[EDITORIAL_HASH_BYTES]) {
     posting_content_approval found = *then->found;
     uint8_t half[APPROVAL_SHEET_SUM];
     found.route.is_test = then->is_test;

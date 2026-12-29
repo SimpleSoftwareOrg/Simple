@@ -200,7 +200,7 @@ static void t_a_channel_worked_by_hand_still_waits_for_the_answer(ctest_t *test)
 
 static void t_an_approval_already_asked_for_is_refused(ctest_t *test) {
     editorial_approve_wanted wanted = {.person = APPROVAL_KIT_PERSON, .actor = POSTS_ACTOR_PERSON};
-    posting_content_approval found;
+    static posting_content_approval found;
     uint32_t approved = 0;
     sent_open(test, &SENT_CASES[0]);
     CHECK(test, walk_act(test, 'e'));
