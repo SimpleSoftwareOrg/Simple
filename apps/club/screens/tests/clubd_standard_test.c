@@ -30,6 +30,10 @@ static const char *const standard_blocks[] = {
     "night_costs 44 owner card beside",
     "night_left 45 owner self_titled",
     "night_tips 46 owner card beside",
+    "month_below 47 owner self_titled quiet beside",
+    "month_left 48 owner self_titled",
+    "month_lines 49 owner self_titled quiet",
+    "month_nights 50 owner self_titled quiet beside",
     "posts_waiting 81 owner card",
     "posts_planned 82 owner quiet card",
     "post 83 owner self_titled",
@@ -53,7 +57,9 @@ static const char *const standard_pages[] = {
     "knowhow own: must_read articles",
     "article own: article",
     "posts owner: keys_wrong posts_waiting posts_not_sent posts_planned keys_fine",
-    "post owner: post post_approval"};
+    "post owner: post post_approval",
+    "money owner: month_left month_nights month_lines month_below",
+    "money_month owner: month_left month_nights month_lines month_below"};
 
 static char standard_line[STANDARD_LINE];
 static core_buf_t standard_out;
