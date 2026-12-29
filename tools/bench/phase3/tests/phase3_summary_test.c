@@ -10,7 +10,7 @@
 #include "tools/bench/phase3/small_prev_raw.h"
 #include "tools/bench/phase3/small_summary.h"
 
-enum { LINE_BYTES = 256, EVENT_PAYLOAD_AT = 48, KINDS_LACKING_MOST = 7, COPY_BYTES = PHASE3_RECORD_BYTES };
+enum { LINE_BYTES = 256, EVENT_PAYLOAD_AT = 48, KINDS_LACKING_MOST = 7, COPY_BYTES = 2 * PHASE3_RECORD_BYTES };
 
 typedef struct changed {
     uint32_t count;

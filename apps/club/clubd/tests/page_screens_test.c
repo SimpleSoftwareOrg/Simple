@@ -88,11 +88,11 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
 
 static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *test) {
     static const screens_look_case looks[] = {
-        {"/nights%3Ftry%3D1", "page01", "Three nights as a list", "This try is not here"},
-        {"/nights%3Ftry%3D1", "page01", "not kept. Only you and the owners see it here.", "This try is not here"},
-        {"/nights%3Ftry%3D1", "page01", "screens.keep.1", "This try is not here"},
-        {"/nights%3Ftry%3D1", "page02", "This try is not here, or it is not yours.", "Three nights"},
-        {"/nights%3Ftry%3D1", "page02", "Earlier nights", "screens.keep"},
+        {"/nights?try=1", "page01", "Three nights as a list", "This try is not here"},
+        {"/nights?try=1", "page01", "not kept. Only you and the owners see it here.", "This try is not here"},
+        {"/nights?try=1", "page01", "screens.keep.1", "This try is not here"},
+        {"/nights?try=1", "page02", "This try is not here, or it is not yours.", "Three nights"},
+        {"/nights?try=1", "page02", "Earlier nights", "screens.keep"},
         {"/nights", "page01", "Earlier nights", "Three nights"},
     };
     CHECK(test, screens_start());
@@ -102,11 +102,11 @@ static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *t
 
 static void t_a_new_page_with_a_new_block_opens_at_its_address(ctest_t *test) {
     static const screens_look_case looks[] = {
-        {"/own/overview%3Ftry%3D2", "page01", "Short nights as a list", "There is no such page"},
-        {"/own/overview%3Ftry%3D2", "page01", "This is a try of the page", "There is no such page"},
-        {"/own/overview%3Ftry%3D2", "page01", "screens.keep.2", "There is no such page"},
-        {"/own/overview%3Ftry%3D2", "page01", "Overview", "There is no such page"},
-        {"/own/overview%3Ftry%3D2", "page02", "There is no such page for you.", "Short nights"},
+        {"/own/overview?try=2", "page01", "Short nights as a list", "There is no such page"},
+        {"/own/overview?try=2", "page01", "This is a try of the page", "There is no such page"},
+        {"/own/overview?try=2", "page01", "screens.keep.2", "There is no such page"},
+        {"/own/overview?try=2", "page01", "Overview", "There is no such page"},
+        {"/own/overview?try=2", "page02", "There is no such page for you.", "Short nights"},
         {"/own/overview", "page01", "There is no such page for you.", "Short nights"},
     };
     CHECK(test, screens_start());
