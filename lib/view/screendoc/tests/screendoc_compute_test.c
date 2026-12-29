@@ -37,6 +37,14 @@ static void t_functions_stand_inside_a_text(ctest_t *test) {
          "'a } b')} %",
          ""},
         {"${formatDate(value: /page/now, format: 'HH:mm')}", ""},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
+        compute_same(test, screendoc_kit_compute_inline(cases[index].given), cases[index].said);
+    }
+}
+
+static void t_a_wrong_function_inside_a_text_is_told(ctest_t *test) {
+    static const compute_case cases[] = {
         {"${guest_count}", "shows a bare number"},
         {"${formatNumber(value: juiCount(values: /bill/rows))}", "\"/bill/rows\" starts at the top. In a function between ${ and } it is not found"},
         {"${formatNumber(value: guest_count}", "the writing breaks off before"},
@@ -44,6 +52,7 @@ static void t_functions_stand_inside_a_text(ctest_t *test) {
         {"${formatNumber(value: guest_count) x}", "the writing breaks off before"},
         {"${formatNumber(value: guest_count, value: guest_count)}", "\"formatNumber.value\" is there twice."},
         {"${juiKnown(value: title, otherwise: 'open)}", "between ${ and } stands a path or a function"},
+        {"${juiChoose(if: or(values: [late, late]), then: 'Late', else: 'In time')}", "the writing breaks off before"},
         {"${now()}", "there is no function \"now\""},
         {"${formatNumber()}", "the function \"formatNumber\" needs value"},
         {"${formatNumber(count: 1)}", "\"formatNumber.count\" is not known. Possible: value, decimals, grouping."},
@@ -163,6 +172,7 @@ static void t_a_calculation_has_an_end(ctest_t *test) {
 
 CTEST_SUITE("screendoc_compute", {"facts_are_calculated_and_written_with_functions", t_facts_are_calculated_and_written_with_functions},
             {"functions_stand_inside_a_text", t_functions_stand_inside_a_text},
+            {"a_wrong_function_inside_a_text_is_told", t_a_wrong_function_inside_a_text_is_told},
             {"what_does_not_belong_together_is_refused", t_what_does_not_belong_together_is_refused},
             {"a_bare_fact_is_never_shown", t_a_bare_fact_is_never_shown},
             {"a_column_stands_there_by_a_yes_or_no", t_a_column_stands_there_by_a_yes_or_no},

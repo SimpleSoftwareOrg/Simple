@@ -44,9 +44,11 @@ enum {
     BLOCKPAGE_SCRATCH_BYTES = 1048576,
     BLOCKPAGE_BODY_MEMBERS = 8,
     BLOCKPAGE_STAMP = 16,
-    BLOCKPAGE_COSTS = 9,
+    BLOCKPAGE_COSTS = 10,
     BLOCKPAGE_LIST_BYTES = 24,
-    BLOCKPAGE_SOURCE_BYTES = 15
+    BLOCKPAGE_SOURCE_BYTES = 15,
+    BLOCKPAGE_PLAIN_BITS = 64,
+    BLOCKPAGE_PLAIN_WORDS = (SCREENDOC_PARTS_MAX + BLOCKPAGE_PLAIN_BITS - 1) / BLOCKPAGE_PLAIN_BITS
 };
 
 enum { BLOCKPAGE_QUIET_NAMED = 1, BLOCKPAGE_QUIET_UNNAMED = 2 };
@@ -61,7 +63,7 @@ typedef struct blockpage_block {
     core_str_t open;
     core_str_t missing;
     core_str_t leads[2];
-    uint64_t plain;
+    uint64_t plain[BLOCKPAGE_PLAIN_WORDS];
     uint32_t source_count;
     uint32_t ends_here;
     bool folded;
@@ -115,6 +117,8 @@ typedef struct blockpage_page {
     const screenframe_letters *letters;
     core_str_t title;
     core_str_t as_of;
+    core_str_t today;
+    core_str_t now;
     core_str_t route;
     core_str_t person;
     core_str_t owners;

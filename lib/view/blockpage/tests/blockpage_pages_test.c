@@ -82,13 +82,13 @@ static const char *pages_not_asked(uint32_t kind, uint32_t wide) {
     return pages_sum(kit);
 }
 
-static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 390), "197e1215004cac03"); }
+static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 390), "e5223e868fb6fa84"); }
 
-static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "96906f607153470a"); }
+static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "4aaf72099d724dc2"); }
 
-static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "c9dd00a228180d60"); }
+static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "1d3900c99ac6dfa5"); }
 
-static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "251f293cdc10acc8"); }
+static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "ff4daab10115945d"); }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
     blockpage_kit *kit = pages_kit(0, 390);
@@ -174,7 +174,7 @@ static uint32_t pages_list_cards(const blockpage_kit *kit) {
         const json_value_t *part = json_at(kit->parts, index);
         core_str_t name = pages_key_str(part, "id");
         if (!core_str_eq(pages_key_str(part, "component"), pages_str("Card"))) continue;
-        if (core_str_eq(name, pages_str("_note")) || core_str_eq(name, pages_str("_answer"))) continue;
+        if (core_str_eq(name, pages_str("note.press")) || core_str_eq(name, pages_str("_answer"))) continue;
         cards++;
     }
     return cards;
@@ -261,7 +261,7 @@ static void pages_forty_check_dropped(ctest_t *test, size_t says_len) {
     CHECK(test, blockpage_kit_build()->pages_plain);
     CHECK(test, blockpage_kit_part(kit, "_page__0__s") == NULL);
     CHECK(test, blockpage_kit_part(kit, "_page__11__s") == NULL);
-    CHECK(test, blockpage_kit_build()->room.kept <= 24576);
+    CHECK(test, blockpage_kit_build()->room.kept <= SCREENFRAME_ROOM_KEPT);
 }
 
 static void pages_forty_check_edge(ctest_t *test) {

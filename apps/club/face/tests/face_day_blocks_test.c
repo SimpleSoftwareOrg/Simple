@@ -5,9 +5,11 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/invented/invented.h"
 #include "ctest/ctest.h"
+#include "apps/club/screens/clubd_screens.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 1024, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
+enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 1024, TEST_SAID_BYTES = 64 };
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",
@@ -59,17 +61,13 @@ static char test_words[TEST_WORDS_BYTES];
 static char test_columns[TEST_COLUMN_BYTES];
 static bool test_narrow;
 
-static const char *test_text_of(const screenblock_drawn *drawn) {
-    return test_narrow && drawn->narrow != NULL ? drawn->narrow : drawn->document;
-}
-
 static const screendoc *test_checked(const char *block) {
-    const screenblock_drawn *drawn = face_day_kit_drawn(block);
+    const screenfile_block *found = face_day_kit_read(block, test_narrow ? SCREENFILE_NARROW : SCREENFILE_WIDE);
     core_buf_t reasons;
-    if (drawn == NULL || !core_arena_init(&test_arena, test_bytes, sizeof test_bytes)) return NULL;
+    if (found == NULL || !core_arena_init(&test_arena, test_bytes, sizeof test_bytes)) return NULL;
     memset(test_reasons, 0, sizeof test_reasons);
     if (!core_buf_init(&reasons, test_reasons, sizeof test_reasons - 1)) return NULL;
-    screendoc_input input = {.text = core_str_from_cstr(test_text_of(drawn)), .screen = core_str_from_cstr(drawn->name),
+    screendoc_input input = {.text = core_str_from_cstr(found->drawn.document), .screen = core_str_from_cstr(block),
                              .rules = &club_documents, .arena = &test_arena};
     return screendoc_check(&test_doc, &input, &reasons) ? &test_doc : NULL;
 }
@@ -87,18 +85,11 @@ static const char *test_shown(const char *block, uint32_t place) {
     return test_columns;
 }
 
-static uint32_t test_rounded(size_t count, uint32_t step) {
-    return (uint32_t)((count + step - 1) / step * step & UINT16_MAX);
-}
-
 static void test_every_document(ctest_t *test) {
     for (uint32_t index = 0; index < TEST_BLOCKS; index++) {
-        const screenblock_drawn *drawn = face_day_kit_drawn(test_blocks[index]);
         const screendoc *doc = test_checked(test_blocks[index]);
         CHECK_EQ_STR(test, test_reasons, "");
         CHECK(test, doc != NULL && doc->part_count <= PAGEBLOCKS_DOCUMENT_PARTS);
-        CHECK(test, strlen(test_text_of(drawn)) <= PAGEBLOCKS_DOCUMENT_BYTES);
-        CHECK_EQ_U64(test, screenblock_halves_check(face_day_kit_row(test_blocks[index]), drawn), SCREENBLOCK_SOUND);
     }
 }
 
@@ -111,36 +102,49 @@ static void t_every_document_is_accepted_and_small(ctest_t *test) {
     test_narrow = false;
 }
 
-static void test_heavier(uint16_t *most, uint32_t found) {
-    if (found > *most) *most = (uint16_t)(found & UINT16_MAX);
-}
+typedef struct test_weight {
+    uint64_t parts;
+    uint64_t kept;
+    uint64_t drawn;
+} test_weight;
 
-static void test_weigh(ctest_t *test, uint32_t block, screenblock_weight *most) {
+static void test_weigh(ctest_t *test, uint32_t block, test_weight *page) {
     screenweight weight = {0};
     const json_value_t *data = NULL;
     const screendoc *doc = test_checked(test_blocks[block]);
     CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(test_three[block]), NULL, &data, NULL) == JSON_OK);
     const screendoc_feed feed = {.data = data, .rows = {3, 3, 3}};
     for (uint32_t part = 0; doc != NULL && part < doc->part_count; part++) CHECK(test, screenweight_add(&weight, doc->parts[part].value));
-    test_heavier(&most->parts, test_rounded(test_doc.part_count, TEST_STEP));
-    test_heavier(&most->kept, test_rounded(weight.kept, TEST_KEPT_STEP));
-    test_heavier(&most->drawn, test_rounded(screendoc_drawn(&test_doc, &feed), TEST_STEP));
+    page->parts += test_doc.part_count;
+    page->kept += weight.kept;
+    page->drawn += screendoc_drawn(&test_doc, &feed);
 }
 
-static void t_the_weight_of_every_block_is_that_of_its_heavier_document(ctest_t *test) {
+static uint32_t test_weigh_page(ctest_t *test, core_str_t text) {
+    test_weight page = {.parts = 20, .kept = 6000, .drawn = 30};
+    char wanted[TEST_SAID_BYTES];
+    uint32_t found = 0;
     for (uint32_t index = 0; index < TEST_BLOCKS; index++) {
-        char said[TEST_SAID_BYTES];
-        char wanted[TEST_SAID_BYTES];
-        screenblock_weight most = {0};
-        const screenblock_weight *own = &face_day_kit_row(test_blocks[index])->weight;
-        test_weigh(test, index, &most);
-        test_narrow = true;
-        test_weigh(test, index, &most);
-        test_narrow = false;
-        (void)snprintf(wanted, sizeof wanted, "%s %u %u %u", test_blocks[index], most.parts, most.kept, most.drawn);
-        (void)snprintf(said, sizeof said, "%s %u %u %u", test_blocks[index], own->parts, own->kept, own->drawn);
-        CHECK_EQ_STR(test, said, wanted);
+        (void)snprintf(wanted, sizeof wanted, "\"block\":\"%s\"", test_blocks[index]);
+        if (core_str_find(text, core_str_from_cstr(wanted)) == CORE_NPOS) continue;
+        test_weigh(test, index, &page);
+        found++;
     }
+    CHECK(test, page.parts <= 480 && page.kept <= SCREENFRAME_ROOM_KEPT && page.drawn <= 380);
+    return found;
+}
+
+static void t_the_blocks_of_every_page_fit_it_together(ctest_t *test) {
+    core_str_t name = {0};
+    core_str_t text = {0};
+    uint32_t found = 0;
+    for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
+        found += test_weigh_page(test, text);
+        test_narrow = true;
+        (void)test_weigh_page(test, text);
+        test_narrow = false;
+    }
+    CHECK(test, found >= 20);
 }
 
 static const char *const test_quiet[] = {"tonight", "night_plan", "my_shifts", "coming", "links", "categories",
@@ -283,7 +287,7 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
         CHECK(test, screendoc_drawn(&test_doc, &feed) <= SCREENDOC_DRAWN_MAX);
         total_kept += test_kept_of(lists[index]);
     }
-    CHECK(test, total_kept <= 24576u);
+    CHECK(test, total_kept <= SCREENFRAME_ROOM_KEPT);
 }
 
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
@@ -473,7 +477,7 @@ CTEST_SUITE("face_day_blocks",
             {"a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud", t_a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud},
             {"the_name_of_a_row_is_as_before", t_the_name_of_a_row_is_as_before},
             {"a_long_name_does_not_push_the_arrow_away", t_a_long_name_does_not_push_the_arrow_away},
-            {"the_weight_of_every_block_is_that_of_its_heavier_document", t_the_weight_of_every_block_is_that_of_its_heavier_document},
+            {"the_blocks_of_every_page_fit_it_together", t_the_blocks_of_every_page_fit_it_together},
             {"my_shifts_shows_these_columns_and_no_other", t_my_shifts_shows_these_columns_and_no_other},
             {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
             {"waits_and_next_shift_show_these_columns_and_no_other", t_waits_and_next_shift_show_these_columns_and_no_other},

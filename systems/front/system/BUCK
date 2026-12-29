@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "system",
     srcs = ["front_press.c", "front_system.c"],
-    headers = ["front_binds_house.h", "front_binds_inbox.h", "front_binds_trade.h", "front_press.h", "front_system.h"],
+    headers = ["front_binds_house.h", "front_binds_inbox.h", "front_binds_screens.h", "front_binds_trade.h", "front_press.h", "front_system.h"],
     deps = [
         ":table",
         "//lib/mod/caller:caller",
@@ -25,7 +25,7 @@ c_library(
         "//systems/front/notify/notify_view:notify_view",
         "//systems/front/shared/front_people:front_people",
     ],
-    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl"],
+    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl", "//lib/view/pressfields:pressfields"],
     visibility = ["PUBLIC"],
 )
 
@@ -46,12 +46,14 @@ c_library(
         "front_actions_inbox.h",
         "front_actions_restock.h",
         "front_actions_scheme.h",
+        "front_actions_screens.h",
         "front_actions_stock.h",
         "front_actions_supply.h",
         "front_actions_trade.h",
         "front_families_f536.h",
         "front_families_house.h",
         "front_families_inbox.h",
+        "front_families_screens.h",
         "front_families_stock.h",
         "front_families_supply.h",
         "front_families_trade.h",
@@ -86,6 +88,7 @@ c_library(
         "front_needs_recipes.h",
         "front_needs_reservations.h",
         "front_needs_sales.h",
+        "front_needs_screens.h",
         "front_needs_shifts.h",
         "front_needs_supply.h",
         "front_needs_sync.h",
@@ -231,6 +234,8 @@ c_test(name = "front_f538_rows_test", srcs = ["tests/front_f538_rows_test.c"], d
 c_test(name = "front_content_rows_test", srcs = ["tests/front_content_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_posting_rows_test", srcs = ["tests/front_posting_rows_test.c"], deps = _DEPS)
+
+c_test(name = "front_screens_rows_test", srcs = ["tests/front_screens_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_inbox_rows_test", srcs = ["tests/front_inbox_rows_test.c"], deps = _DEPS)
 

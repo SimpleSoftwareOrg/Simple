@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screenbook",
+    srcs = ["src/screenbook_glue.c"],
+    headers = ["screenbook.h", "src/screenbook_glue.h"],
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/screenbook/catalog:book",
+        "//lib/mod/screenbook/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shelf",
+    srcs = ["tests/screenbook_shelf.c"],
+    headers = ["tests/screenbook_shelf.h"],
+    exported_deps = [":screenbook", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "screenbook_story_test", srcs = ["tests/screenbook_story_test.c"], deps = [":shelf"])
+
+c_test(name = "screenbook_refusal_test", srcs = ["tests/screenbook_refusal_test.c"], deps = [":shelf"])
+
+c_test(name = "screenbook_room_test", srcs = ["tests/screenbook_room_test.c"], deps = [":shelf"])
+
+c_test(name = "screenbook_replay_test", srcs = ["tests/screenbook_replay_test.c"], deps = [":shelf"])
+
+c_fuzz(name = "screenbook_fuzz", srcs = ["tests/screenbook_fuzz.c"], deps = [":screenbook"])

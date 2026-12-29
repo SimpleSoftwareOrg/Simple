@@ -85,10 +85,3 @@ void screendoc_about(screendoc_judge *judge, const json_value_t *root) {
     about_icon(judge, screendoc_get(value, "icon"));
     about_sources(judge, screendoc_get(value, "sources"));
 }
-
-const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name) {
-    for (uint32_t index = 0; index < doc->source_count; index++) {
-        if (core_str_eq(doc->sources[index].name, name)) return &doc->sources[index];
-    }
-    return NULL;
-}

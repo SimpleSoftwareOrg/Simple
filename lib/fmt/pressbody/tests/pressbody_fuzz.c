@@ -9,7 +9,7 @@
 
 static pressbody first;
 static pressbody second;
-static char written[384];
+static char written[1280];
 
 static void pressbody_fuzz_hex(const uint8_t *bytes, size_t len, char *hex) {
     static const char digits[] = "0123456789abcdef";
@@ -32,6 +32,9 @@ static size_t pressbody_fuzz_write(const pressbody *body, char *out, size_t cap)
     if (body->form == PRESSBODY_TAP) {
         count = snprintf(out, cap, "{\"tap\":\"%.*s\",\"thing\":\"%.*s\",\"seen\":\"%.*s\",\"number\":\"%s\"%s",
                          body->tap_len, body->tap, body->thing_len, body->thing, body->seen_len, body->seen, hex, tail);
+    } else if (body->form == PRESSBODY_FILLED) {
+        count = snprintf(out, cap, "{\"tap\":\"%.*s\",\"fields\":%.*s,\"number\":\"%s\"%s", body->tap_len, body->tap, body->fields_len,
+                         body->fields, hex, tail);
     } else {
         count = snprintf(out, cap, "{\"%s\":\"%s\"%s", keys[body->form - PRESSBODY_YES], hex, tail);
     }
@@ -46,7 +49,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t len;
     if (!pressbody_parse(data, size, &first)) return 0;
     len = pressbody_fuzz_write(&first, written, sizeof written);
-    if (len == 0) abort();
+    if (len == 0) {
+        if (memchr(first.fields, 0, first.fields_len) != NULL) return 0;
+        abort();
+    }
     memcpy(&written_bytes, &text, sizeof written_bytes);
     if (!pressbody_parse(written_bytes, len, &second)) abort();
     if (memcmp(&first, &second, sizeof first) != 0) abort();

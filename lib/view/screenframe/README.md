@@ -64,7 +64,7 @@ old page stays. The caller has done the reads and knows the person; the document
 - One sentence of the frame has at most 4,095 bytes, else the page is false.
 - **When not even one row of each list fits, nothing is written and the answer is false.** The person keeps the page they have, or sees the caller's own
   words when there is none. So the caller must have such words ready.
-- At most 380 components are drawn after the lists are filled and 5,600 bytes of words computed by the renderer; pictures cost 1 or 2 of 12.
+- At most 380 components are drawn after the lists are filled and 24,576 bytes of words the renderer writes itself and 5,600 of descriptions; pictures cost 1 or 2 of 12.
   Then the room below is checked.
 
 ## What the name of the bundle covers
@@ -82,9 +82,9 @@ The renderer takes at most 512 components, 2,047 values and 32,768 bytes and dra
 first: at most 480 components, 1,000 values and 24,576 bytes. Each value counts one, objects and lists too. Each key and text counts 8 bytes
 and its length, rounded up to 4. One text has at most 8,192 bytes and one key 255, as in the renderer.
 
-The components have a weight of their own (`lib/view/screenweight`): the renderer keeps 32,768 bytes of their settings and takes 114,688 bytes in one
-message. We take 24,576 and 86,016. This limit comes long before 480 components: a page of our real kinds breaks at about 245. Our count is never
-below the renderer's. Measured with JUI 43def93c1, the first page of each kind that was not shown whole:
+The components have a weight of their own (`lib/view/screenweight`): the renderer takes 114,688 bytes in one
+message, of which we take 86,016. For the settings we take 46,080 bytes; this number is provisional and waits for the JUI that takes it. The JUI we
+measured kept 32,768. Our count is never below the renderer's. Measured with JUI 43def93c1, the first page of each kind that was not shown whole:
 
 | Kind of component | Components | We count |
 |---|---|---|
@@ -124,7 +124,7 @@ One exception: a part of the frame whose name begins with `_` and ends with `_ti
   the lowest that it does not hold. A held name that is not ours is refused.
 - `screenframe_room_refresh(room, lines, arena)` counts a refresh. Values and bytes are those of the whole page.
 - `screenframe_room_beside(room, held)` says whether the page fits **beside** what the browser still holds: 512 components, 2,047 values, 32,768 bytes of
-  data and as many of settings for all surfaces together. If not, the old one goes first.
+  data and 46,080 of settings for all surfaces together. If not, the old one goes first.
 
 ## Each sign, the first answer counts
 

@@ -131,6 +131,9 @@ static void (*const setting_judges[])(const screendoc_spot *, const json_value_t
     [SCREENDOC_FLAG] = setting_flag,
     [SCREENDOC_DAY] = screendoc_day,
     [SCREENDOC_SHOWN] = screendoc_shown_when,
+    [SCREENDOC_FIELD] = screendoc_field_judge,
+    [SCREENDOC_FAULT] = screendoc_fault_judge,
+    [SCREENDOC_WRITTEN] = screendoc_written_judge,
 };
 
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {

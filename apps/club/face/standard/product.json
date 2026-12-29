@@ -2,7 +2,11 @@
   "name": "product",
   "title": "Menu and prices",
   "family": "bar",
+  "address": "/bar/{till}",
+  "parent": "bar",
+  "thing": "product",
   "need": ["basic"],
-  "most": 12,
-  "sheet": ["order product"]
+  "blocks": [
+    {"block": "product"}
+  ]
 }

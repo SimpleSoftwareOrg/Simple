@@ -4,7 +4,7 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_know_stage.h"
 #include "apps/club/face/tests/face_posts_stage.h"
-#include "apps/club/face/reach/face_blocks_at.h"
+#include "apps/club/face/reach/face_viewer.h"
 #include "ctest/ctest.h"
 #include "systems/front/system/front_needs.h"
 
@@ -289,7 +289,8 @@ static void t_the_look_only_login(ctest_t *test) {
         if (strcmp(front_needs.viewer[index], "posting.waiting_count") == 0) listed = true;
     }
     CHECK(test, !listed);
-    CHECK(test, face_viewer_gets("waits"));
+    const screenfile_block *waits = face_day_kit_read("waits", SCREENFILE_WIDE);
+    CHECK(test, waits != NULL && face_viewer_gets_drawn(&waits->drawn));
 }
 
 static void t_a_missing_book_is_said_without_a_number(ctest_t *test) {

@@ -14,7 +14,8 @@ typedef enum {
     BLOCKPAGE_MESSAGE,
     BLOCKPAGE_TEXT,
     BLOCKPAGE_DRAWN,
-    BLOCKPAGE_COMPUTED
+    BLOCKPAGE_COMPUTED,
+    BLOCKPAGE_SPOKEN
 } blockpage_measure;
 
 typedef struct blockpage_work {
@@ -37,6 +38,7 @@ typedef struct blockpage_work {
     screenframe_member members[SCREENFRAME_MEMBERS_MAX];
     core_str_t top;
     core_str_t route;
+    core_str_t facts;
     uint64_t extra;
     uint32_t index;
     uint32_t pictures;

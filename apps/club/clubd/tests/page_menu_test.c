@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/tests/page_kit.h"
-#include "apps/club/face/addresses.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -168,10 +168,8 @@ static void t_nights_opens_the_month_at_the_first_coming_night(ctest_t *test) {
 }
 
 static const char *menu_says_of(const char *name) {
-    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        if (strcmp(club_addresses[index].name, name) == 0) return club_addresses[index].says;
-    }
-    return "missing";
+    const pageaddress_row *row = clubd_plan_row(name);
+    return row == NULL ? "missing" : row->says;
 }
 
 static void menu_check_says(ctest_t *test, const char *const *words, size_t count) {

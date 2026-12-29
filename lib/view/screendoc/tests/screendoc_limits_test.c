@@ -81,7 +81,7 @@ static void t_a_document_of_sixteen_thousand_bytes_is_the_longest(ctest_t *test)
     CHECK_EQ_STR(test, screendoc_kit_reasons(room, "today"), "");
     room[SCREENDOC_BYTES_MAX] = ' ';
     room[SCREENDOC_BYTES_MAX + 1] = '\0';
-    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 16384 bytes."));
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 32768 bytes."));
 }
 
 static void t_the_arena_holds_every_document_within_the_limits(ctest_t *test) {
@@ -203,7 +203,7 @@ static const char *limits_heavy_document(uint32_t groups) {
     for (uint32_t group = 0; group < groups; group++) {
         const char letter[2] = {(char)('h' + group), '\0'};
         const char *ids = screendoc_kit_repeated(screendoc_kit_joined(",\"", letter, "#\""), 24);
-        const char *part = "#\",\"component\":\"Text\",\"text\":\"x\",\"variant\":\"caption\",\"weight\":1}";
+        const char *part = "#\",\"component\":\"Text\",\"text\":\"x\",\"variant\":\"caption\",\"weight\":1,\"juiTone\":\"quiet\"}";
         const char *texts = screendoc_kit_repeated(screendoc_kit_joined(",{\"id\":\"", letter, part), 24);
         core_buf_put_str(&text, core_str_from_cstr(",{\"id\":\"g"));
         core_buf_put_u64(&text, group);

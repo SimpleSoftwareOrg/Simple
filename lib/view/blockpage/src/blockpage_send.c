@@ -77,6 +77,7 @@ static void send_member(blockpage_work *work, core_str_t name, core_str_t value)
 static void send_members(blockpage_work *work) {
     const blockpage *build = work->build;
     send_member(work, send_text("_"), work->top);
+    send_member(work, send_text("page"), work->facts);
     if (build->how != SCREENFRAME_STAY) {
         send_member(work, send_text("nav"), work->route);
         send_member(work, send_text(screendoc_answers), send_text("[]"));

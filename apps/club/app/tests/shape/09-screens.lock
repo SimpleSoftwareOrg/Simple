@@ -1,0 +1,14 @@
+system 9 screens
+catalog screens 0 rt 3
+catalog screens 1 screens.book 8
+catalog screens 15 screens.foreign 7
+route screens screens.book 6 call.reply front front.mcp 26 call.reply
+route screens screens.book 7 declare.row front front.mcp 27 declare.row
+declare screens 9 1 tool 0 list_screens
+declare screens 9 1 tool 1 show_screen
+declare screens 9 1 tool 2 get_screens_guide
+declare screens 9 1 tool 3 try_screen
+declare screens 9 1 tool 4 keep_screen
+declare screens 9 1 tool 5 undo_screen
+declare screens 9 1 tool 6 get_screen_history
+declare screens 9 1 tool 7 drop_screen_try

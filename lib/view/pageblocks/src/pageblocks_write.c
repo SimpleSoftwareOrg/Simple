@@ -110,7 +110,7 @@ static bool write_whole(write_work *work, blockpage_block *shown) {
         if (work->look->slots[work->first + place].ends) shown->ends_here |= UINT32_C(1) << place;
     }
     shown->doc = work->doc;
-    shown->plain = pageblocks_link_plain(work->look, work->bound, work->doc);
+    pageblocks_link_plain(work->look, work->bound, work->doc, shown->plain);
     shown->sources = work->shown;
     shown->source_count = work->count;
     shown->missing = write_missing(work);

@@ -5,7 +5,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { CARD_DOCUMENT_BYTES = 8192, CARD_FILLERS = 10, CARD_MORE_MOST = 24, CARD_PART_BYTES = 80 };
+enum { CARD_DOCUMENT_BYTES = 8192, CARD_FILLERS = 8, CARD_MORE_MOST = 24, CARD_PART_BYTES = 120 };
 
 static char card_document[CARD_DOCUMENT_BYTES];
 static char card_longer[CARD_DOCUMENT_BYTES];
@@ -109,7 +109,8 @@ static void card_filled(char *into, uint32_t fillers) {
                              "]},{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
                              "{\"id\":\"night\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}");
     for (uint32_t index = 0; index < fillers; index++) {
-        used += (size_t)snprintf(parts + used, CARD_PART_BYTES, ",{\"id\":\"t%u\",\"component\":\"Text\",\"text\":\"x\"}", index);
+        used += (size_t)snprintf(parts + used, CARD_PART_BYTES,
+                                 ",{\"id\":\"t%u\",\"component\":\"Text\",\"variant\":\"caption\",\"weight\":1,\"text\":\"x\"}", index);
     }
     const char *made = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts);
     memcpy(into, made, strlen(made) + 1);
