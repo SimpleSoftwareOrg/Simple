@@ -4,7 +4,7 @@ bool mcpi_tool_named(const mcp_server_t *srv, core_str_t name, mcpi_found_t *fou
     for (size_t s = 0; s < srv->n_toolsets; s++) {
         const mcp_toolset_t *set = &srv->toolsets[s];
         for (size_t k = 0; k < set->n_tools; k++) {
-            if (core_str_eq(set->tools[k].name, name)) {
+            if (set->tools[k].name.len == name.len && core_str_eq(set->tools[k].name, name)) {
                 *found = (mcpi_found_t){s, k, &set->tools[k], set->ctx};
                 return true;
             }
