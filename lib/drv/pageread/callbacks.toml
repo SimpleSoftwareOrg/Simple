@@ -1,0 +1,4 @@
+[module."//lib/drv/pageread:pageread"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]

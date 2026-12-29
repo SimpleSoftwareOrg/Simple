@@ -1,0 +1,6 @@
+[module."//lib/drv/mediaserve:mediaserve"]
+callbacks = [
+    "mserve_fate.look",
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+]
