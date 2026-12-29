@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_sync/tests/viva_sync_fuzz.h"
 #include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
@@ -94,7 +95,7 @@ static uint32_t doubled(uint32_t base, uint8_t streak) {
 }
 
 static uint8_t streak_up(uint8_t streak) {
-    return streak < STREAK_TOP ? (uint8_t)(streak + 1u) : STREAK_TOP;
+    return streak < STREAK_TOP ? testfit_u8(streak + 1u) : STREAK_TOP;
 }
 
 static bool night_holds(const viva_sync_sync *before, const viva_sync_sync *after, int64_t time_us) {

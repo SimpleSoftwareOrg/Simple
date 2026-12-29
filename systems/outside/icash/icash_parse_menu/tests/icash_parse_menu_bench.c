@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.h"
 
 enum {
@@ -262,7 +263,7 @@ outcall_answered menu_bench_answered(uint64_t go_seq) {
 }
 
 static uint32_t json_into(unsigned char *target, uint32_t room, const char *json) {
-    uint32_t length = (uint32_t)strlen(json);
+    uint32_t length = testfit_u32(strlen(json));
     if (length > room) length = room;
     for (uint32_t index = 0; index < length; index++) target[index] = json[index] == '\'' ? '"' : (unsigned char)json[index];
     return length;
@@ -291,12 +292,12 @@ evtest_rc bench_answer_inline(const outcall_answered *answered, const char *json
 
 evtest_rc bench_answer_plain(const outcall_answered *answered, const char *status, const char *message) {
     outcall_answered fixed = *answered;
-    uint32_t status_bytes = (uint32_t)strlen(status), message_bytes = message == NULL ? 0 : (uint32_t)strlen(message);
+    uint32_t status_bytes = testfit_u32(strlen(status)), message_bytes = message == NULL ? 0 : testfit_u32(strlen(message));
     fixed.plain_count = 2;
     fixed.plain_state[0] = 1;
     fixed.plain_state[1] = message == NULL ? 0 : 1;
-    fixed.plain_bytes_1 = (uint16_t)status_bytes;
-    fixed.plain_bytes_2 = (uint16_t)message_bytes;
+    fixed.plain_bytes_1 = testfit_u16(status_bytes);
+    fixed.plain_bytes_2 = testfit_u16(message_bytes);
     memcpy(bench_answer, &fixed, sizeof fixed);
     memcpy(bench_answer + sizeof fixed, status, status_bytes);
     if (message_bytes > 0) memcpy(bench_answer + sizeof fixed + status_bytes, message, message_bytes);

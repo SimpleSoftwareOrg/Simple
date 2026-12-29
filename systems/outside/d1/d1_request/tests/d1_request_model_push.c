@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/hmac/hmac.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_model.h"
 
 enum {
@@ -43,7 +44,7 @@ static void param_number(model_request *out, uint64_t value) {
 static bool param_clock(model_request *out, uint16_t minutes) {
     char clock[6] = {0};
     if (minutes > CLOCK_MOST) return false;
-    clock[0] = (char)('0' + minutes / 60 / DECIMAL);
+    clock[0] = testfit_ascii('0' + minutes / 60 / DECIMAL);
     clock[1] = '0' + minutes / 60 % DECIMAL;
     clock[2] = ':';
     clock[3] = '0' + minutes % 60 / DECIMAL;

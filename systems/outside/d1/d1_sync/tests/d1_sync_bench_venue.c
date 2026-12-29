@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_bench.h"
 
 enum { FACT_BYTES = 2048 };
@@ -55,10 +56,10 @@ bool bench_request_party(uint8_t tag, uint32_t change, uint8_t party) {
 
 bool bench_request_notes(uint8_t tag, uint32_t change, const char *notes) {
     reservations_requested request = request_of(tag, change);
-    uint32_t length = (uint32_t)strlen(notes);
+    uint32_t length = testfit_u32(strlen(notes));
     request.fields = RESERVATIONS_CHANGE_NOTES;
     request.texts = RESERVATIONS_TEXT_BIT_NOTES;
-    request.notes_bytes = (uint16_t)length;
+    request.notes_bytes = testfit_u16(length);
     memcpy(fact_payload, &request, sizeof request);
     memcpy(fact_payload + sizeof request, notes, length);
     return folded(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, fact_payload, (uint32_t)sizeof request + length);

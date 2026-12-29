@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_direct.h"
 
 static outside_venue_state venue_state;
@@ -112,7 +113,7 @@ bool direct_request(reservations_requested *fixed, const core_str_t texts[BENCH_
     uint32_t length = sizeof *fixed;
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) {
         size_t len = texts == NULL || texts[field].len > UINT16_MAX ? 0 : texts[field].len;
-        *lengths[field] = (uint16_t)len;
+        *lengths[field] = testfit_u16(len);
         if (len > 0) memcpy(room + length, texts[field].ptr, len);
         if (len > 0) fixed->texts |= (uint8_t)(1u << field);
         length += (uint32_t)len;

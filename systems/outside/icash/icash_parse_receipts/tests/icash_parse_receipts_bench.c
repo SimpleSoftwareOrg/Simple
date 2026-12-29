@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.h"
 
 enum {
@@ -263,7 +264,7 @@ outcall_answered receipts_bench_answered(uint64_t go_seq) {
 }
 
 static uint32_t json_into(unsigned char *target, uint32_t room, const char *json) {
-    uint32_t length = (uint32_t)strlen(json);
+    uint32_t length = testfit_u32(strlen(json));
     if (length > room) length = room;
     for (uint32_t index = 0; index < length; index++) target[index] = json[index] == '\'' ? '"' : (unsigned char)json[index];
     return length;

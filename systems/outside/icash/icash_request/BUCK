@@ -112,6 +112,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/hmac:hmac",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":bench"],
 )
