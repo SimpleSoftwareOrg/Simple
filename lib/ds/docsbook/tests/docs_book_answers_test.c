@@ -17,7 +17,7 @@ static uint64_t wait_for_room(const docs_paper_agreed *paper) {
 }
 
 static void open_full_book(ctest_t *test) {
-    docsbook_open(1);
+    (void)docsbook_open(1);
     CHECK_EQ_U64(test, docsbook_write(DOCS_PLAN, DOCS_BY_USER, "Plan"), 1);
 }
 
@@ -231,7 +231,7 @@ static uint32_t agree_many(uint64_t from, uint64_t last) {
 static void t_a_repeated_hand_over_is_the_newest_one(ctest_t *test) {
     docs_paper_agreed owner = docsbook_answer(1, LATE, DOCS_HOW_PERSON, DOCS_BY_OWNER);
     docs_paper_agreed user = docsbook_answer(1, LATEST, DOCS_HOW_PERSON, DOCS_BY_USER);
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, agree_many(1, DOCS_BOOK_HANDED), 0);
     CHECK_EQ_I64(test, agree_item(1, LATE), DOCS_ALLOWED);
     CHECK_EQ_I64(test, docsbook_hand_over(&owner, "Mails"), DOCS_ALLOWED);
@@ -243,7 +243,7 @@ static void t_a_repeated_hand_over_is_the_newest_one(ctest_t *test) {
 }
 
 static void t_the_newest_hand_over_counts(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_I64(test, agree_item(1, EARLY), DOCS_ALLOWED);
     CHECK_EQ_I64(test, agree_ask(1, EARLY), DOCS_ALLOWED);
     CHECK_EQ_I64(test, agree_item(1, LATE), DOCS_ALLOWED);
@@ -253,7 +253,7 @@ static void t_the_newest_hand_over_counts(ctest_t *test) {
 }
 
 static void t_what_was_handed_over_first_is_forgotten_first(ctest_t *test) {
-    docsbook_open(0);
+    (void)docsbook_open(0);
     CHECK_EQ_U64(test, agree_many(1, DOCS_BOOK_HANDED), 0);
     CHECK_EQ_I64(test, agree_item(2, LATE), DOCS_ALLOWED);
     CHECK_EQ_I64(test, agree_ask(2, LATE), DOCS_ALLOWED);

@@ -35,7 +35,7 @@ static uint32_t take(fuzz_bytes *bytes, uint32_t limit) {
 static core_str_t path_of(fuzz_bytes *bytes, char *room) {
     core_buf_t path;
     uint32_t parts = 1 + take(bytes, PARTS);
-    core_buf_init(&path, room, PATH_ROOM);
+    (void)core_buf_init(&path, room, PATH_ROOM);
     for (uint32_t index = 0; index < parts; index++) {
         if (index != 0) core_buf_put_char(&path, '/');
         core_buf_put_str(&path, core_str_from_cstr(words[take(bytes, sizeof words / sizeof words[0])]));
@@ -70,7 +70,7 @@ static bool real(core_str_t path) {
     char room[PATH_ROOM + 2];
     core_buf_t framed;
     core_str_t text;
-    core_buf_init(&framed, room, sizeof room);
+    (void)core_buf_init(&framed, room, sizeof room);
     core_buf_put_char(&framed, '/');
     core_buf_put_str(&framed, path);
     core_buf_put_char(&framed, '/');

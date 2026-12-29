@@ -320,7 +320,7 @@ static void edge_seed_heavy_event(uint32_t number) {
     (void)snprintf(start, sizeof start, "2026-12-04 %02u:00:00", 12u + number);
     (void)snprintf(end, sizeof end, "2026-12-04 %02u:30:00", 12u + number);
     night_kit_event_spec spec = {number, start, end, "LongEventName012345678901234567890123456789", 1, 0, {0}};
-    night_kit_add_event(&spec);
+    (void)night_kit_add_event(&spec);
     content = night_kit_add_content(number);
     memset(edge_djs, 'D', 240);
     edge_djs[240] = 0;

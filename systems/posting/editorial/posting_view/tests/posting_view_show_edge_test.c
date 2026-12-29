@@ -341,7 +341,7 @@ static const json_value_t *show_edge_dom(ctest_t *test, const rows_data *data, r
     (void)core_buf_init(&out, show_edge_json, sizeof show_edge_json);
     CHECK(test, json_w_init(&show_edge_writer, &out));
     CHECK(test, rows_data_write(data, place, &words, &show_edge_writer));
-    core_arena_init(arena, show_edge_dom_mem, sizeof show_edge_dom_mem);
+    (void)core_arena_init(arena, show_edge_dom_mem, sizeof show_edge_dom_mem);
     CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, &root, &err_off), JSON_OK);
     return root;
 }

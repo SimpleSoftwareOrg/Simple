@@ -180,7 +180,7 @@ static void t_when_one_row_of_each_list_is_too_much_nothing_is_written(ctest_t *
 static bool page_context_sound(const json_value_t *value) {
     core_str_t path = {0};
     if (json_type(value) == JSON_STRING) return true;
-    json_get_str(json_obj_get(value, core_str_from_cstr("@path")), &path);
+    (void)json_get_str(json_obj_get(value, core_str_from_cstr("@path")), &path);
     static const char *const fixed[] = {"post", "content_hash", "step", "/_/after__waiting"};
     for (size_t index = 0; index < sizeof fixed / sizeof *fixed; index++) {
         if (core_str_eq(path, core_str_from_cstr(fixed[index]))) return true;
@@ -207,7 +207,7 @@ static bool page_own(const json_value_t *part) {
     core_str_t name = {0};
     core_str_t before = {0};
     core_str_t after = {0};
-    json_get_str(json_obj_get(part, core_str_from_cstr("id")), &name);
+    (void)json_get_str(json_obj_get(part, core_str_from_cstr("id")), &name);
     bool joined = core_str_split_once(name, core_str_from_cstr("__"), &before, &after);
     if (core_str_eq(name, core_str_from_cstr("_page")) || (joined && core_str_eq(after, core_str_from_cstr("rows")))) return false;
     return joined || core_str_starts_with(name, core_str_from_cstr("_"));
@@ -234,9 +234,9 @@ static void t_the_frame_uses_nothing_that_is_weighed_too_light(ctest_t *test) {
         const json_value_t *part = json_at(kit->parts, index);
         if (!page_own(part)) continue;
         own++;
-        core_buf_init(&out, text, sizeof text);
-        json_write(&out, part);
-        json_get_str(json_obj_get(part, core_str_from_cstr("component")), &kind);
+        (void)core_buf_init(&out, text, sizeof text);
+        (void)json_write(&out, part);
+        (void)json_get_str(json_obj_get(part, core_str_from_cstr("component")), &kind);
         for (size_t name = 0; name < sizeof known / sizeof *known; name++) listed = listed || core_str_eq(kind, core_str_from_cstr(known[name]));
         CHECK(test, listed && strstr(core_buf_cstr(&out), "@call") == NULL);
     }

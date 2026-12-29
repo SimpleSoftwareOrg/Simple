@@ -39,7 +39,7 @@ static void one_run(tally *result) {
     sessioncast_who who = {.role = draw(ROLES), .model = draw(MODELS), .lines = draw(LARGEST_MODULE)};
     sessioncast_answer answer = sessioncast_kit_ask(who, sessioncast_kit_all(DEMAND_UNKNOWN));
     sessioncast_figures truth = invented(&who);
-    sessioncast_kit_add(who, truth, false);
+    (void)sessioncast_kit_add(who, truth, false);
     if (answer.of[SESSIONCAST_TIME_MS].from == SESSIONCAST_FROM_NOTHING) return;
     result->asked++;
     for (uint32_t figure = 0; figure < SESSIONCAST_FIGURES; figure++) {

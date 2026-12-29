@@ -39,7 +39,7 @@ static void t_an_agent_cannot_settle_it(ctest_t *test) {
 static void t_an_agent_without_a_decision_paper_may_not_settle(ctest_t *test) {
     askbook_fact fact = kit_decision(FIRST, DECIDED_CHOICE);
     begin();
-    kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
+    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
     fact.paper.length = 0;
     refused(test, &fact, ASKBOOK_NO_DECISION_PAPER);
     fact.paper = (askbook_paper){.length = 1};
@@ -52,12 +52,12 @@ static void t_an_agent_decides_about_what_is_asked_now(ctest_t *test) {
     askbook_fact fact = kit_decision(FIRST, KIT_CHOICES + 1);
     begin();
     refused(test, &fact, ASKBOOK_NO_SUCH_ASK);
-    kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
+    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
     refused(test, &fact, ASKBOOK_NO_SUCH_CHOICE);
     fact.choice = DECIDED_CHOICE;
-    kit_newer(&g_book, FIRST, KIT_NEWER);
+    (void)kit_newer(&g_book, FIRST, KIT_NEWER);
     refused(test, &fact, ASKBOOK_OTHER_PAPER);
-    kit_newer(&g_book, FIRST, KIT_PAPER);
+    (void)kit_newer(&g_book, FIRST, KIT_PAPER);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_APPLIED);
     refused(test, &fact, ASKBOOK_ALREADY_SETTLED);
 }
@@ -66,8 +66,8 @@ static void decide(void) {
     askbook_fact fact = kit_decision(FIRST, DECIDED_CHOICE);
     fact.person = KIT_PERSON;
     begin();
-    kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
-    askbook_apply(&g_book, &fact);
+    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
+    (void)askbook_apply(&g_book, &fact);
 }
 
 static void t_the_paper_is_still_named_after_a_restart(ctest_t *test) {
@@ -88,7 +88,7 @@ static void ask_five(void) {
     begin();
     for (uint64_t seq = FIRST; seq < SIXTH; seq++) {
         askbook_question question = kit_choice(seq, KIT_PERSON);
-        kit_ask(&g_book, &question);
+        (void)kit_ask(&g_book, &question);
     }
 }
 
@@ -158,7 +158,7 @@ static void t_a_person_overrules_what_the_limit_settled(ctest_t *test) {
     askbook_fact fact = kit_word(SIXTH, ASKBOOK_CHOICE);
     g_question = kit_choice(SIXTH, KIT_PERSON);
     ask_five();
-    kit_ask(&g_book, &g_question);
+    (void)kit_ask(&g_book, &g_question);
     fact.kind = ASKBOOK_OVERRULED;
     fact.choice = KIT_CHOICES;
     CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_APPLIED);

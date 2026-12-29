@@ -111,7 +111,7 @@ static void check_pair(core_str_t left, core_str_t right) {
 
 static core_str_t build_lines(char *storage, const uint8_t *data, size_t count) {
     core_buf_t out;
-    core_buf_init(&out, storage, FUZZ_BUF);
+    (void)core_buf_init(&out, storage, FUZZ_BUF);
     for (size_t index = 0; index < count; index++) {
         core_buf_put_str(&out, core_str_from_cstr(fuzz_lines[data[index] % FUZZ_LINE_COUNT]));
     }

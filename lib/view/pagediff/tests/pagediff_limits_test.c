@@ -12,7 +12,7 @@ static char limit_pad[PAD_BUF];
 
 static void build_text_parts(char *storage, size_t cap, uint32_t count, const char *words) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":["));
     for (uint32_t index = 0; index < count; index++) {
         if (index > 0) core_buf_put_char(&out, ',');
@@ -32,7 +32,7 @@ static void build_text_parts(char *storage, size_t cap, uint32_t count, const ch
 
 static void build_nested_lists(char *storage, size_t cap, uint32_t depth) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"l0\"]}"));
     for (uint32_t index = 0; index < depth; index++) {
         core_buf_put_str(&out, core_str_from_cstr(",{\"id\":\"l"));
@@ -51,7 +51,7 @@ static void build_nested_lists(char *storage, size_t cap, uint32_t depth) {
 
 static void build_number_list(char *storage, size_t cap, uint32_t count, const char *item) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_str(&out, core_str_from_cstr("{\"list\":["));
     for (uint32_t index = 0; index < count; index++) {
         if (index > 0) core_buf_put_char(&out, ',');
@@ -75,7 +75,7 @@ static void t_sixty_four_are_named_and_all_are_counted(ctest_t *test) {
     pagediff_kit_weights(PAGEDIFF_PROMISE | PAGEDIFF_DETAIL);
     build_text_parts(limit_parts, sizeof limit_parts, 70, "\"x\"");
     build_text_parts(limit_other, sizeof limit_other, 70, "\"y\"");
-    pagediff_kit_said(pagediff_kit_page(0, limit_parts, "{}"), pagediff_kit_page(1, limit_other, "{}"));
+    (void)pagediff_kit_said(pagediff_kit_page(0, limit_parts, "{}"), pagediff_kit_page(1, limit_other, "{}"));
     CHECK_EQ_U64(test, pagediff_kit_answer()->named, PAGEDIFF_NAMED_MOST);
     CHECK_EQ_U64(test, pagediff_kit_answer()->counted, 70);
     CHECK_EQ_U64(test, pagediff_kit_answer()->counts[PAGEDIFF_WORDS], 70);
@@ -96,7 +96,7 @@ static void t_a_page_as_long_as_allowed(ctest_t *test) {
 
 static void build_members(char *storage, size_t cap, uint32_t count) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_char(&out, '{');
     for (uint32_t index = 0; index < count; index++) {
         if (index > 0) core_buf_put_char(&out, ',');
@@ -109,7 +109,7 @@ static void build_members(char *storage, size_t cap, uint32_t count) {
 
 static void build_depth(char *storage, size_t cap, uint32_t depth) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     for (uint32_t index = 0; index < depth; index++) core_buf_put_char(&out, '[');
     for (uint32_t index = 0; index < depth; index++) core_buf_put_char(&out, ']');
 }
@@ -145,7 +145,7 @@ static void t_five_lists_in_each_other_are_too_many(ctest_t *test) {
 
 static void build_big_data(char *storage, size_t cap) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_str(&out, core_str_from_cstr("{\"r\":["));
     for (uint32_t index = 0; index < 200; index++) {
         if (index > 0) core_buf_put_char(&out, ',');
@@ -173,7 +173,7 @@ static void t_too_much_work_ends(ctest_t *test) {
     build_number_list(limit_data, sizeof limit_data, 200, "1");
     core_str_t data_two = {limit_data + 8, strlen(limit_data + 8)};
     core_buf_t wrap;
-    core_buf_init(&wrap, limit_other, sizeof limit_other);
+    (void)core_buf_init(&wrap, limit_other, sizeof limit_other);
     core_buf_put_str(&wrap, core_str_from_cstr("{\"r\":"));
     core_buf_put_str(&wrap, data_two);
     CHECK_EQ_STR(test, pagediff_kit_said(pagediff_kit_page(0, limit_parts, core_buf_cstr(&wrap)),
@@ -187,7 +187,7 @@ static void build_tabs_pair(char *storage, size_t cap, bool wrapped) {
     core_buf_t out;
     const char *open = wrapped ? "{\"@call\":\"formatString\",\"args\":{\"value\":\"" : "\"";
     const char *close = wrapped ? "\"}}" : "\"";
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"tabs\"]},"));
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"tabs\",\"component\":\"Tabs\",\"tabs\":[{\"title\":"));
     core_buf_put_str(&out, core_str_from_cstr(open));
@@ -214,7 +214,7 @@ static void t_two_forty_k_format_strings_fit(ctest_t *test) {
 
 static void build_long_path_page(char *storage, size_t cap, const char *tail) {
     core_buf_t out;
-    core_buf_init(&out, storage, cap);
+    (void)core_buf_init(&out, storage, cap);
     core_buf_put_str(&out, core_str_from_cstr("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"cart\",\"catalogId\":\"c\"}}\n"));
     core_buf_put_str(&out, core_str_from_cstr("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"cart\",\"components\":["));
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Divider\"}]}}\n"));

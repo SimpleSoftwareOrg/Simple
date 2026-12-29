@@ -38,7 +38,7 @@ static void feed_in_pieces(pushoffer_reader *reader, core_str_t bytes, size_t st
     pushoffer_start(reader);
     for (size_t offset = 0; offset < bytes.len; offset += step) {
         size_t take = bytes.len - offset < step ? bytes.len - offset : step;
-        pushoffer_feed(reader, (core_str_t){bytes.ptr + offset, take});
+        (void)pushoffer_feed(reader, (core_str_t){bytes.ptr + offset, take});
     }
 }
 
@@ -76,8 +76,8 @@ static void t_the_same_bytes_in_pieces_of_one(ctest_t *test) {
     }
     for (size_t cut = 1; cut < good.len; cut++) {
         pushoffer_start(&other_reader);
-        pushoffer_feed(&other_reader, (core_str_t){good.ptr, cut});
-        pushoffer_feed(&other_reader, (core_str_t){good.ptr + cut, good.len - cut});
+        (void)pushoffer_feed(&other_reader, (core_str_t){good.ptr, cut});
+        (void)pushoffer_feed(&other_reader, (core_str_t){good.ptr + cut, good.len - cut});
         check_same_reader(test, &first_reader, &other_reader);
     }
 }

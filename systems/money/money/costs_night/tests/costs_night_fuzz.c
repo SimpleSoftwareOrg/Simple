@@ -46,11 +46,11 @@ typedef struct drawn {
 static void one_setting(feed *from, const drawn *chosen, uint8_t which) {
     if (which == 0 && kit_book.n_lines < FUZZ_LINES) {
         uint8_t how = take(from) % 6 + 1;
-        kit_line(how, take(from) % 4 + 1);
+        (void)kit_line(how, take(from) % 4 + 1);
     } else if (which == 1 && kit_book.n_rates < 24) {
         int64_t cents = take(from) * 100;
-        kit_rate(chosen->line, cents, (take(from) * 40) & UINT16_MAX);
-    } else if (which == 2 && kit_book.n_positions < 8) kit_position(chosen->line, chosen->position);
+        (void)kit_rate(chosen->line, cents, (take(from) * 40) & UINT16_MAX);
+    } else if (which == 2 && kit_book.n_positions < 8) (void)kit_position(chosen->line, chosen->position);
 }
 
 static void one_said(feed *from, const drawn *chosen, uint8_t which) {
@@ -59,17 +59,17 @@ static void one_said(feed *from, const drawn *chosen, uint8_t which) {
     if (which == 3 && kit_book.n_entries < 24) {
         given.state = take(from) % 3 + 1;
         given.cents = take(from) * 7;
-        kit_entry(given);
+        (void)kit_entry(given);
     } else if (which == 4 && kit_book.n_bills < 12) {
         given.cents = take_wild(from);
-        kit_bill(given);
+        (void)kit_bill(given);
     }
 }
 
 static void one_vat(feed *from) {
     uint16_t bar = (take(from) * 40) & UINT16_MAX;
     uint16_t door = (take(from) * 40) & UINT16_MAX;
-    if (kit_book.n_income < 8) kit_vat(bar, door, take(from) % 8);
+    if (kit_book.n_income < 8) (void)kit_vat(bar, door, take(from) % 8);
 }
 
 static void one_change(feed *from, const drawn *chosen, uint8_t which) {

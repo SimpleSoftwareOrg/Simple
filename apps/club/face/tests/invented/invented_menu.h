@@ -48,6 +48,6 @@ enum {
 
 extern const invented_family invented_family_menu;
 
-bool invented_menu_fill(invented_words words, items_menu *menu);
+__attribute__((warn_unused_result)) bool invented_menu_fill(invented_words words, items_menu *menu);
 
 #endif

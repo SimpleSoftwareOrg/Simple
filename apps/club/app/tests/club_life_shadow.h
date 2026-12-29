@@ -8,10 +8,10 @@
 
 enum { CLUB_LIFE_SHADOW_NOON_S = 7200, CLUB_LIFE_SHADOW_DAYS = 14 };
 
-bool club_life_shadow_first_day(void);
-bool club_life_shadow_two_weeks(void);
-bool club_life_shadow_past_noon(uint32_t day);
-bool club_life_shadow_start_with_keys(void);
-bool club_life_shadow_switch_on(void);
+__attribute__((warn_unused_result)) bool club_life_shadow_first_day(void);
+__attribute__((warn_unused_result)) bool club_life_shadow_two_weeks(void);
+__attribute__((warn_unused_result)) bool club_life_shadow_past_noon(uint32_t day);
+__attribute__((warn_unused_result)) bool club_life_shadow_start_with_keys(void);
+__attribute__((warn_unused_result)) bool club_life_shadow_switch_on(void);
 
 #endif

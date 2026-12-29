@@ -90,7 +90,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(&g_fuzz_input, 0, sizeof g_fuzz_input);
     memset(g_meta, 0, sizeof g_meta);
     if (size != 0) memcpy(&g_fuzz_input, data, size < sizeof g_fuzz_input ? size : sizeof g_fuzz_input);
-    placesim_kit_begin();
+    (void)placesim_kit_begin();
     placesim_kit_machine(4000, 1000)->size.memory_kib = 4500;
     setup_accounts();
     setup_jobs();

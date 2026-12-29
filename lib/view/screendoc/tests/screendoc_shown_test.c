@@ -18,7 +18,7 @@ static const char *shown_of(uint32_t place, uint32_t which) {
     const screendoc_source *source = &screendoc_kit_read()->sources[place];
     const rows_table *table = source->read->table;
     core_buf_t text;
-    core_buf_init(&text, shown_said, sizeof shown_said);
+    (void)core_buf_init(&text, shown_said, sizeof shown_said);
     for (uint32_t index = 0; index < table->column_count; index++) {
         if (which == SHOWN_COLUMNS && screendoc_shows_column(source, index)) shown_put(&text, table->columns[index].name);
     }
@@ -78,7 +78,7 @@ static bool shown_table_sound(uint16_t columns, uint16_t lists) {
 static void shown_fill(void) {
     core_buf_t name;
     for (uint32_t index = 0; index < SHOWN_WIDE; index++) {
-        core_buf_init(&name, shown_names[index], SHOWN_NAME_BYTES);
+        (void)core_buf_init(&name, shown_names[index], SHOWN_NAME_BYTES);
         core_buf_put_char(&name, 'c');
         core_buf_put_u64(&name, index);
         shown_fields[index] = (rows_field){.name = shown_names[index], .shape = (index / SHOWN_KEYS + 1) & UINT16_MAX,

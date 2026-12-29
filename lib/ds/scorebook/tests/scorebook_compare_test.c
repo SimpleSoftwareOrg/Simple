@@ -58,8 +58,8 @@ static void t_the_same_work_only_younger_is_not_worse(ctest_t *test) {
 
 static void invent(simrng_t *random, uint32_t model) {
     for (uint64_t item = 1; item <= SCOREBOOK_PIECES; item++) {
-        scorebook_kit_tell(SCOREBOOK_TRIED, model, item, 0);
-        scorebook_kit_tell(simrng_below(random, 10) < IN_TEN ? SCOREBOOK_CHECK_GREEN : SCOREBOOK_CHECK_RED, model, item, 0);
+        (void)scorebook_kit_tell(SCOREBOOK_TRIED, model, item, 0);
+        (void)scorebook_kit_tell(simrng_below(random, 10) < IN_TEN ? SCOREBOOK_CHECK_GREEN : SCOREBOOK_CHECK_RED, model, item, 0);
     }
 }
 

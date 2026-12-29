@@ -173,9 +173,9 @@ static void t_bad_rights_facts_change_nothing_but_the_count(ctest_t *test) {
     picture_people_bench_editor(1, 3);
     picture_people_bench_approver(1, 2);
     editorial_posting_approver_set approver = {.person = 1, .enabled = 1, .reserved = {0, 1, 0}};
-    picture_people_bench_fold(PICTURES_FOREIGN_EDITORIAL_POSTING_APPROVER_SET, &approver, sizeof approver);
+    (void)picture_people_bench_fold(PICTURES_FOREIGN_EDITORIAL_POSTING_APPROVER_SET, &approver, sizeof approver);
     editorial_posting_editor_set editor = {.person = 1, .role = 2, .reserved = {1}};
-    picture_people_bench_fold(PICTURES_FOREIGN_EDITORIAL_POSTING_EDITOR_SET, &editor, sizeof editor);
+    (void)picture_people_bench_fold(PICTURES_FOREIGN_EDITORIAL_POSTING_EDITOR_SET, &editor, sizeof editor);
     CHECK_EQ_U64(test, right_of("ada@x.test"), 0);
     CHECK_EQ_U64(test, picture_people_bench_book()->unapplied, 4);
 }

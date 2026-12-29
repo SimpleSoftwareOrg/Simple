@@ -66,7 +66,7 @@ static const json_value_t *note_test_render(ctest_t *test, const note_test_case 
     CHECK(test, core_buf_init(&out, note_test_json, sizeof note_test_json));
     CHECK(test, json_w_init(&note_test_writer, &out));
     CHECK(test, rows_data_write(&data, place, &words, &note_test_writer));
-    core_arena_init(arena, note_test_arena_mem, sizeof note_test_arena_mem);
+    (void)core_arena_init(arena, note_test_arena_mem, sizeof note_test_arena_mem);
     CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
     return root;
 }

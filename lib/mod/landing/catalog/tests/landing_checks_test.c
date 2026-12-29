@@ -23,7 +23,7 @@ static core_str_t word(const char *letters) {
 static void put_changed(core_str_t base, core_str_t changes) {
     core_str_t fields;
     core_str_t rows;
-    core_str_split_once(base, word(" |"), &fields, &rows);
+    (void)core_str_split_once(base, word(" |"), &fields, &rows);
     core_buf_put_str(&text, fields);
     core_buf_put_str(&text, changes);
     if (rows.len == 0) return;

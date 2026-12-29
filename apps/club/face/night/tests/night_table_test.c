@@ -201,7 +201,7 @@ static void t_tonight_keeps_every_byte(ctest_t *test) {
     rows_data cal_data;
     rows_data shift_data;
     night_kit_reset();
-    night_kit_add_event(&event);
+    (void)night_kit_add_event(&event);
     night_kit_add_shift(&shift);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &table_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &table_shifts));

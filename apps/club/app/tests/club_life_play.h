@@ -44,6 +44,6 @@ typedef struct club_life_row {
     club_life_step steps[CLUB_LIFE_STEPS];
 } club_life_row;
 
-const char *club_life_play(const club_life_row *row);
+__attribute__((warn_unused_result)) const char *club_life_play(const club_life_row *row);
 
 #endif

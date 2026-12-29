@@ -3,6 +3,6 @@
 
 #include "lib/base/core/str.h"
 
-core_str_t club_shape_lock(void);
+__attribute__((warn_unused_result)) core_str_t club_shape_lock(void);
 
 #endif

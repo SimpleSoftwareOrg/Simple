@@ -38,8 +38,8 @@ static void t_a_full_table_drops_the_longest_unused_rows(ctest_t *test) {
 static void t_a_new_row_keeps_nothing_of_the_old_one(ctest_t *test) {
     sessioncast_kit_begin(ROWS_OF_ONE);
     add_three(1, 10);
-    sessioncast_kit_add(who_of(1), sessioncast_kit_all(900), true);
-    sessioncast_kit_add(who_of(2), sessioncast_kit_all(20), false);
+    (void)sessioncast_kit_add(who_of(1), sessioncast_kit_all(900), true);
+    (void)sessioncast_kit_add(who_of(2), sessioncast_kit_all(20), false);
     CHECK_EQ_U64(test, time_of(2).careful, DEMAND_UNKNOWN);
     add_three(2, 20);
     CHECK_EQ_U64(test, time_of(2).careful, 20);

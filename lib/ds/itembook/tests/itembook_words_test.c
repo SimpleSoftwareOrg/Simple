@@ -16,18 +16,18 @@ static void refused(ctest_t *test, itembook_rc answer, itembook_rc wanted) {
 }
 
 static void open_family(char behind_the_title) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
-    itembook_kit_open(3, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
+    (void)itembook_kit_open(3, 0);
     g_item = itembook_kit_item(2, 1);
     g_item.number = NUMBER;
     g_item.cause = CAUSE;
     g_item.title_length = SHORT;
     memset(g_item.title, behind_the_title, sizeof g_item.title);
     memset(g_item.title, 'a', SHORT);
-    itembook_kit_enter(&g_item);
-    itembook_kit_begin_stage(2, 0);
-    itembook_kit_wait(2, 3);
+    (void)itembook_kit_enter(&g_item);
+    (void)itembook_kit_begin_stage(2, 0);
+    (void)itembook_kit_wait(2, 3);
 }
 
 static void want_words(uint64_t length, char letter) {
@@ -71,7 +71,7 @@ static void t_new_words_without_a_title_keep_the_old_one(ctest_t *test) {
 
 static void t_a_closed_item_keeps_its_words(ctest_t *test) {
     open_family(0);
-    itembook_kit_close(2);
+    (void)itembook_kit_close(2);
     itembook_kit_remember();
     refused(test, itembook_kit_name(2, 'b', 1), ITEMBOOK_ITEM_CLOSED);
     refused(test, itembook_kit_name(2, 'b', 0), ITEMBOOK_ITEM_CLOSED);
@@ -87,17 +87,17 @@ static void t_a_long_title_or_an_unknown_item_changes_nothing(ctest_t *test) {
 static void tell_the_story(const itembook *book) {
     g_item.key.seq = 6;
     g_item.cause = 0;
-    itembook_kit_enter(&g_item);
-    itembook_kit_move(2, 1);
-    itembook_kit_end_stage(2, KIT_STAGE);
-    itembook_kit_name(2, 'b', SHORT);
-    itembook_kit_wait_why(2, 3, 1);
-    itembook_kit_open(4, 0);
-    itembook_kit_double(3, 4);
-    itembook_kit_free_why(2, 4, ITEMBOOK_WHY_DOUBLE);
-    itembook_closed(book, &(itembook_close){.item = {.seq = 2}, .time_ms = KIT_TIME, .version = {.number = 1, .kind = 1}, .how = ITEMBOOK_DONE});
-    itembook_kit_open(5, 1);
-    itembook_kit_wait(5, 4);
+    (void)itembook_kit_enter(&g_item);
+    (void)itembook_kit_move(2, 1);
+    (void)itembook_kit_end_stage(2, KIT_STAGE);
+    (void)itembook_kit_name(2, 'b', SHORT);
+    (void)itembook_kit_wait_why(2, 3, 1);
+    (void)itembook_kit_open(4, 0);
+    (void)itembook_kit_double(3, 4);
+    (void)itembook_kit_free_why(2, 4, ITEMBOOK_WHY_DOUBLE);
+    (void)itembook_closed(book, &(itembook_close){.item = {.seq = 2}, .time_ms = KIT_TIME, .version = {.number = 1, .kind = 1}, .how = ITEMBOOK_DONE});
+    (void)itembook_kit_open(5, 1);
+    (void)itembook_kit_wait(5, 4);
 }
 
 static void t_the_same_facts_twice_make_the_same_book(ctest_t *test) {

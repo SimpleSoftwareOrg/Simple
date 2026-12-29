@@ -47,7 +47,7 @@ static void t_unknown_system_and_unbuilt_plan_are_refused(ctest_t *test) {
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_ARG);
     CHECK(test, nothing_written(kit, 0));
     kit = evstep_kit_open(&tight_application, EVWIRE_STRICT);
-    kit_act(kit, GO_DECLARED, 0);
+    (void)kit_act(kit, GO_DECLARED, 0);
     CHECK_EQ_I64(test, kit->built, EVPLAN_WIRING);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_ARG);
     CHECK(test, kit_zero_from(kit, 0));

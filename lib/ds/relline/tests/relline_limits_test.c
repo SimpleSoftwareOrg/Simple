@@ -46,11 +46,11 @@ static void t_the_513th_change_is_refused(ctest_t *test) {
     for (uint32_t index = 0; index < MANY; index++) {
         g_rows[index] = (relline_landed){.change = {.approval = 1, .number = index + 1, .version = 1}, .apps = 1};
     }
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, cut(RELLINE_CHANGES, order).rc, RELLINE_DONE);
     CHECK_EQ_U64(test, relline_find(&g_line, 1)->change_count, RELLINE_CHANGES);
     CHECK_EQ_U64(test, relline_find(&g_line, 1)->changes[RELLINE_CHANGES - 1].number, RELLINE_CHANGES);
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     refused(test, MANY, order, RELLINE_CHANGES_FULL);
     g_rows[RELLINE_CHANGES].apps = 2;
     CHECK_EQ_U64(test, cut(MANY, order).rc, RELLINE_DONE);
@@ -63,7 +63,7 @@ static bool is_kept(uint32_t number) {
 }
 
 static void t_the_65th_release_is_refused(ctest_t *test) {
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     for (uint32_t from = 0; from < RELLINE_RELEASES; from++) {
         CHECK_EQ_U64(test, cut(0, relline_kit_order(NULL, from, 1, 0)).number, from + 1);
     }
@@ -77,7 +77,7 @@ static void t_the_65th_release_is_refused(ctest_t *test) {
 }
 
 static void t_the_numbers_do_not_begin_again(ctest_t *test) {
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     g_line.newest = UINT32_MAX - 1;
     g_line.kept = 1;
     g_line.releases[g_line.newest % RELLINE_RELEASES].version = 1;
@@ -86,7 +86,7 @@ static void t_the_numbers_do_not_begin_again(ctest_t *test) {
 }
 
 static void t_the_last_release_is_never_forgotten(ctest_t *test) {
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, relline_forget(&g_line), RELLINE_LAST_ONE);
     CHECK_EQ_U64(test, cut(0, relline_kit_order(NULL, 0, 1, 0)).rc, RELLINE_DONE);
     CHECK_EQ_U64(test, relline_forget(&g_line), RELLINE_LAST_ONE);
@@ -97,7 +97,7 @@ static void begin_repairs(ctest_t *test) {
     for (uint32_t index = 0; index < REPAIRS; index++) {
         g_rows[index] = (relline_landed){.change = {.approval = 1, .number = 201 + index, .version = 21 + index}, .apps = 1};
     }
-    relline_begin(&g_line, 0);
+    (void)relline_begin(&g_line, 0);
     CHECK_EQ_U64(test, cut(REPAIRS, relline_kit_order(NULL, 0, 1, 0)).rc, RELLINE_DONE);
     for (uint32_t from = 1; from <= RELLINE_REPAIRS; from++) {
         CHECK_EQ_U64(test, cut(REPAIRS, relline_kit_order(NULL, from, 0, 200 + from)).rc, RELLINE_DONE);

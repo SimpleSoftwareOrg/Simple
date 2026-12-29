@@ -119,7 +119,7 @@ static bool check_flipped_byte(uint32_t len, uint32_t byte_index, uint32_t owner
     evtake_rc result;
     memcpy(kit.incoming, sample, len);
     kit.incoming[byte_index] ^= 0x55;
-    if (reseal) rawfile_seal(kit.incoming + owner_offset, len - owner_offset);
+    if (reseal) (void)rawfile_seal(kit.incoming + owner_offset, len - owner_offset);
     evtake_kit_restore(&kit, &before);
     result = evtake_kit_take(&kit, kit.incoming, len, &kit.report);
     if (result != EVTAKE_OK) return evtake_kit_same(&kit, &before) && evtake_kit_guards_hold(&kit);

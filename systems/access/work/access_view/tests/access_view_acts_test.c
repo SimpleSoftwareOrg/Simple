@@ -56,7 +56,7 @@ static void t_an_agent_as_asker_is_named(ctest_t *test) {
 
 static bool one_act_is(const char *kind, const char *asker) {
     core_buf_t buffer;
-    core_buf_init(&buffer, g_expected, sizeof g_expected);
+    (void)core_buf_init(&buffer, g_expected, sizeof g_expected);
     core_buf_put_str(&buffer, core_str_from_cstr("1 act waiting.\nAct 500 ("));
     core_buf_put_str(&buffer, core_str_from_cstr(kind));
     core_buf_put_str(&buffer, core_str_from_cstr("), asked by "));
@@ -140,7 +140,7 @@ static void t_the_whole_text_of_an_act_and_the_budget(ctest_t *test) {
     for (uint32_t page = 0; page < 6u; page++) {
         core_buf_t buffer;
         access_view_bench_ask_list(ACCESS_TOOL_ACTS_LIST, 1, CALL_CALLER_PERSON, page == 0u ? 0u : act - 1u);
-        core_buf_init(&buffer, g_expected, sizeof g_expected);
+        (void)core_buf_init(&buffer, g_expected, sizeof g_expected);
         core_buf_put_str(&buffer, core_str_from_cstr("64 acts waiting.\n"));
         for (; act <= last_acts[page]; act++) CHECK_EQ_U64(test, put_long_act(&buffer, act), 2139u);
         core_buf_put_str(&buffer, core_str_from_cstr(more[page]));

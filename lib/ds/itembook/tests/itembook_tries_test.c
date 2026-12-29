@@ -30,10 +30,10 @@ static void fail_outside(ctest_t *test, uint64_t item, uint64_t first, uint64_t 
 }
 
 static void open_three(void) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
-    itembook_kit_open(2, 0);
-    itembook_kit_open(3, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
+    (void)itembook_kit_open(2, 0);
+    (void)itembook_kit_open(3, 0);
 }
 
 static void check_work_item(ctest_t *test) {
@@ -111,8 +111,8 @@ static void t_the_same_end_twice_is_counted_once(ctest_t *test) {
     const itembook *book = itembook_kit_begin(KIT_FEW);
     itembook_end fact = {.item = {.seq = 1}, .step = {.seq = STEP}, .tokens = 500, .money = 9, .seconds = 60, .costs = ITEMBOOK_FAULT_OF_THE_WORK};
     const itembook_row *row;
-    itembook_kit_open(1, 0);
-    itembook_kit_open(2, 0);
+    (void)itembook_kit_open(1, 0);
+    (void)itembook_kit_open(2, 0);
     CHECK_EQ_U64(test, itembook_kit_start(1, STEP), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_start(1, STEP + 2), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_step_ended(book, &fact), ITEMBOOK_APPLIED);
@@ -157,7 +157,7 @@ static void t_a_step_that_began_before_the_limit_still_counts(ctest_t *test) {
 
 static void t_a_step_begins_once_and_has_an_item(ctest_t *test) {
     open_three();
-    itembook_kit_close(3);
+    (void)itembook_kit_close(3);
     CHECK_EQ_U64(test, itembook_kit_start(1, STEP), ITEMBOOK_APPLIED);
     itembook_kit_remember();
     refused(test, itembook_kit_start(1, STEP), ITEMBOOK_STEP_KNOWN);

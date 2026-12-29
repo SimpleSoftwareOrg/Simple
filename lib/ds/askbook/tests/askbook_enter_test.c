@@ -183,7 +183,7 @@ static void fill(ctest_t *test, uint64_t end) {
 static void t_a_known_ask_is_not_asked_again(ctest_t *test) {
     fill(test, FIRST);
     CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_START_THIS), ASKBOOK_ASK_KNOWN);
-    kit_say(&g_book, FIRST, ASKBOOK_YES);
+    (void)kit_say(&g_book, FIRST, ASKBOOK_YES);
     CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_START_THIS), ASKBOOK_ASK_KNOWN);
 }
 
@@ -200,8 +200,8 @@ static void t_five_hundred_and_twelve_asks_are_open_and_no_more(ctest_t *test) {
 static void t_a_full_book_takes_nothing_back(ctest_t *test) {
     askbook_fact back = kit_take_back(FIRST, KIT_PERSON);
     fill(test, ASKBOOK_OPEN_MOST);
-    kit_say(&g_book, FIRST, ASKBOOK_YES);
-    kit_ask_kind(&g_book, NEXT, ASKBOOK_MONEY);
+    (void)kit_say(&g_book, FIRST, ASKBOOK_YES);
+    (void)kit_ask_kind(&g_book, NEXT, ASKBOOK_MONEY);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &back), ASKBOOK_FULL);
     CHECK_EQ_U64(test, kit_say(&g_book, NEXT, ASKBOOK_YES), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &back), ASKBOOK_APPLIED);
@@ -228,10 +228,10 @@ static bool known(uint64_t seq) {
 static void t_the_ask_that_was_settled_first_makes_room(ctest_t *test) {
     begin();
     for (uint64_t seq = FIRST; seq <= ASKBOOK_ROWS; seq++) {
-        kit_ask_kind(&g_book, seq, ASKBOOK_START_THIS);
-        if (seq > 2) kit_say(&g_book, seq, ASKBOOK_YES);
+        (void)kit_ask_kind(&g_book, seq, ASKBOOK_START_THIS);
+        if (seq > 2) (void)kit_say(&g_book, seq, ASKBOOK_YES);
     }
-    kit_say(&g_book, 2, ASKBOOK_YES);
+    (void)kit_say(&g_book, 2, ASKBOOK_YES);
     CHECK_EQ_U64(test, g_book.count, ASKBOOK_ROWS);
     CHECK_EQ_U64(test, kit_ask_kind(&g_book, NEXT, ASKBOOK_MONEY), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, kit_ask_kind(&g_book, NEXT + 1, ASKBOOK_MONEY), ASKBOOK_APPLIED);

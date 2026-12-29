@@ -15,8 +15,8 @@ static uint32_t g_queues_before[OUTBOOK_QUEUES][ROWS];
 
 static void begin(void) {
     outbook_kit_begin(&g_book, ROWS, 150, 1000);
-    outbook_kit_put(&g_book, outbook_kit_output(1, OUTBOOK_MEMORY, 0, 1));
-    outbook_kit_put(&g_book, outbook_kit_output(2, OUTBOOK_MEMORY, 0, 2));
+    (void)outbook_kit_put(&g_book, outbook_kit_output(1, OUTBOOK_MEMORY, 0, 1));
+    (void)outbook_kit_put(&g_book, outbook_kit_output(2, OUTBOOK_MEMORY, 0, 2));
 }
 
 static void remember(void) {
@@ -60,7 +60,7 @@ static void t_an_order_counts_once(ctest_t *test) {
     outbook_order order;
     outbook_order unknown = {.kind = OUTBOOK_DROP, .from = OUTBOOK_MEMORY, .digest = outbook_kit_digest(9)};
     begin();
-    outbook_next(&g_book, 5, &order);
+    (void)outbook_next(&g_book, 5, &order);
     CHECK(test, outbook_carried(&g_book, &order));
     expect_held(test, 100, 100);
     CHECK(test, !outbook_carried(&g_book, &order));
@@ -72,7 +72,7 @@ static void t_an_order_that_nobody_gave_changes_nothing(ctest_t *test) {
     outbook_order nothing = {.kind = OUTBOOK_NOTHING, .from = OUTBOOK_MEMORY, .digest = outbook_kit_digest(1)};
     outbook_order from_disk = {.kind = OUTBOOK_MOVE, .from = OUTBOOK_DISK, .digest = outbook_kit_digest(3)};
     begin();
-    outbook_kit_put(&g_book, outbook_kit_output(3, OUTBOOK_DISK, 0, 3));
+    (void)outbook_kit_put(&g_book, outbook_kit_output(3, OUTBOOK_DISK, 0, 3));
     remember();
     CHECK(test, !outbook_carried(&g_book, &nothing));
     CHECK(test, !outbook_carried(&g_book, &from_disk));
@@ -83,7 +83,7 @@ static void t_a_pin_after_the_order_holds(ctest_t *test) {
     outbook_digest digest = outbook_kit_digest(1);
     outbook_order order = {.kind = OUTBOOK_DROP, .from = OUTBOOK_DISK, .digest = digest, .size = 100};
     begin();
-    outbook_kit_settle(&g_book, 5);
+    (void)outbook_kit_settle(&g_book, 5);
     CHECK(test, outbook_pin(&g_book, &digest));
     CHECK(test, !outbook_carried(&g_book, &order));
     expect_held(test, 100, 100);
@@ -106,7 +106,7 @@ static void t_another_size_is_refused(ctest_t *test) {
     outbook_output larger = outbook_kit_output(1, OUTBOOK_DISK, 8, 9);
     larger.size = 101;
     outbook_kit_begin(&g_book, ROWS, 150, 1000);
-    outbook_kit_put(&g_book, outbook_kit_output(1, OUTBOOK_MEMORY, 7, 1));
+    (void)outbook_kit_put(&g_book, outbook_kit_output(1, OUTBOOK_MEMORY, 7, 1));
     CHECK_EQ_U64(test, outbook_put(&g_book, &larger), OUTBOOK_OTHER_SIZE);
     CHECK_EQ_U64(test, outbook_find(&g_book, &digest)->workspace, 7);
     CHECK_EQ_U64(test, outbook_find(&g_book, &digest)->used_s, 1);

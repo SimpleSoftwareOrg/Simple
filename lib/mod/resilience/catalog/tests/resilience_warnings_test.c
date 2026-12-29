@@ -91,7 +91,7 @@ static uint32_t count_events(core_str_t events) {
 
 static bool is_time(core_str_t event) {
     core_str_t field = event;
-    resilience_kit_next(&field, ".");
+    (void)resilience_kit_next(&field, ".");
     return field.len == 0 || (field.len > 3 && memcmp(field.ptr + field.len - 3, "_us", 3) == 0);
 }
 

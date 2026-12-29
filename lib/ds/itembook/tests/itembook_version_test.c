@@ -19,12 +19,12 @@ static void enter(uint64_t seq) {
     item.cause_kind = cause.kind;
     item.version = VERSION;
     item.version_kind = LINE;
-    itembook_kit_enter(&item);
+    (void)itembook_kit_enter(&item);
 }
 
 static void close_with(uint64_t seq, uint64_t time_ms, itembook_version version) {
     itembook_close fact = {.item = {.seq = seq}, .version = version, .time_ms = time_ms, .how = ITEMBOOK_DROPPED};
-    itembook_closed(g_book, &fact);
+    (void)itembook_closed(g_book, &fact);
 }
 
 static bool closed_for(uint64_t number, uint8_t kind, uint64_t now_ms) {

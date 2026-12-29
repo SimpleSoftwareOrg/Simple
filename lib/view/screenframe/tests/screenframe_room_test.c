@@ -23,7 +23,7 @@ static void room_put(core_buf_t *lines, const char *words) {
 
 static core_str_t room_with(const char *value) {
     core_buf_t lines;
-    core_buf_init(&lines, room_bytes, sizeof room_bytes);
+    (void)core_buf_init(&lines, room_bytes, sizeof room_bytes);
     room_put(&lines, room_page);
     room_put(&lines, "{\"updateDataModel\":{\"surfaceId\":\"page\",\"value\":");
     room_put(&lines, value);
@@ -35,7 +35,7 @@ static core_str_t room_with(const char *value) {
 static core_str_t room_posts(uint32_t posts) {
     static char value[ROOM_LINES_BYTES];
     core_buf_t made;
-    core_buf_init(&made, value, sizeof value);
+    (void)core_buf_init(&made, value, sizeof value);
     room_put(&made, "{\"rows\":[");
     for (uint32_t post = 0; post < posts; post++) {
         room_put(&made, post == 0 ? "{\"text\":\"" : ",{\"text\":\"");
@@ -98,7 +98,7 @@ static void t_each_limit_holds_to_the_last_one(ctest_t *test) {
 
 static bool room_page_with(const char *part) {
     core_buf_t lines;
-    core_buf_init(&lines, room_bytes, sizeof room_bytes);
+    (void)core_buf_init(&lines, room_bytes, sizeof room_bytes);
     room_put(&lines, "{\"updateDataModel\":{\"value\":{\"text\":\"# Garden\"}}}\n{\"updateComponents\":{\"components\":[");
     room_put(&lines, part);
     room_put(&lines, "]}}\n");
@@ -162,7 +162,7 @@ static void t_nothing_goes_past_the_count_in_another_message(ctest_t *test) {
 static core_str_t room_letters(size_t count, bool key) {
     static char value[ROOM_LINES_BYTES];
     core_buf_t made;
-    core_buf_init(&made, value, sizeof value);
+    (void)core_buf_init(&made, value, sizeof value);
     room_put(&made, key ? "{\"" : "[\"");
     for (size_t letter = 0; letter < count; letter++) core_buf_put_char(&made, 'a');
     room_put(&made, key ? "\":1}" : "\"]");
@@ -184,7 +184,7 @@ typedef struct room_shape {
 
 static core_str_t room_shaped(const room_shape *shape, uint32_t count) {
     core_buf_t lines;
-    core_buf_init(&lines, room_bytes, sizeof room_bytes);
+    (void)core_buf_init(&lines, room_bytes, sizeof room_bytes);
     room_put(&lines, "{\"updateDataModel\":{\"value\":1}}\n{\"updateComponents\":{\"components\":[{\"id\":\"root\"}");
     for (uint32_t index = 0; index < count; index++) {
         core_buf_put_char(&lines, ',');
@@ -247,7 +247,7 @@ static void t_deep_and_long_pages_are_refused(ctest_t *test) {
 
 static core_str_t room_of_lines(size_t least) {
     core_buf_t lines;
-    core_buf_init(&lines, room_bytes, sizeof room_bytes);
+    (void)core_buf_init(&lines, room_bytes, sizeof room_bytes);
     room_put(&lines, "{\"updateDataModel\":{\"value\":1}}\n");
     room_put(&lines, room_part);
     while (core_buf_len(&lines) < least) room_put(&lines, room_page);
@@ -307,7 +307,7 @@ static void t_a_surface_that_brings_its_page_is_counted(ctest_t *test) {
 static bool room_text_stands(const char *part) {
     static char line[512];
     core_buf_t out;
-    core_buf_init(&out, line, sizeof line);
+    (void)core_buf_init(&out, line, sizeof line);
     core_buf_put_str(&out, core_str_from_cstr("{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":["));
     core_buf_put_str(&out, core_str_from_cstr(part));
     core_buf_put_str(&out, core_str_from_cstr("],\"dataModel\":{}}}\n"));

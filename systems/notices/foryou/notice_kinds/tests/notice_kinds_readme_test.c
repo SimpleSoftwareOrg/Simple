@@ -166,7 +166,7 @@ static void t_readme_table_matches_all_rows(ctest_t *test) {
 
 static void t_readme_has_no_extra_or_missing_rows(ctest_t *test) {
     size_t count = 0;
-    notice_kinds_all(&count);
+    (void)notice_kinds_all(&count);
     core_str_t rest = table_body(test);
     size_t seen = 0;
     while (rest.len > 0) {

@@ -442,7 +442,7 @@ static bool dc_json_names_match(const rows_data *data, const char *first_name, c
     }
     json_w_end_array(&writer);
     if (!json_w_done(&writer)) return false;
-    core_arena_init(&arena, dc_arena_buf, sizeof dc_arena_buf);
+    (void)core_arena_init(&arena, dc_arena_buf, sizeof dc_arena_buf);
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &root, NULL) != JSON_OK || json_len(root) != 2u) return false;
     return dc_json_name_eq(root, 0, first_name) && dc_json_name_eq(root, 1, second_name);
 }

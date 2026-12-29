@@ -107,7 +107,7 @@ static uint32_t seen_of(const rawfile_record *record) {
 
 static lab_kit *run_fan(void) {
     lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
-    kit_act(kit, GO_FAN, 3);
+    (void)kit_act(kit, GO_FAN, 3);
     return kit;
 }
 

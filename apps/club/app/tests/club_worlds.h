@@ -13,8 +13,8 @@ typedef enum club_world {
     CLUB_WORLDS = 5
 } club_world;
 
-const char *club_worlds_name(club_world world);
-bool club_worlds_replay(club_world world);
-const void *club_worlds_state(const char *selector, uint32_t bytes);
+__attribute__((warn_unused_result)) const char *club_worlds_name(club_world world);
+__attribute__((warn_unused_result)) bool club_worlds_replay(club_world world);
+__attribute__((warn_unused_result)) const void *club_worlds_state(const char *selector, uint32_t bytes);
 
 #endif

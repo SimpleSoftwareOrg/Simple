@@ -38,16 +38,16 @@ typedef struct face_day_kit {
 
 extern const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS];
 
-face_day_kit *face_day_kit_begin(const char *block);
+__attribute__((warn_unused_result)) face_day_kit *face_day_kit_begin(const char *block);
 void face_day_kit_block(face_day_kit *kit, const char *block);
-bool face_day_kit_bound(const face_day_kit *kit);
+__attribute__((warn_unused_result)) bool face_day_kit_bound(const face_day_kit *kit);
 void face_day_kit_all_links(face_day_kit *kit);
-bool face_day_kit_run(face_day_kit *kit);
-const char *face_day_kit_lines(void);
-bool face_day_kit_sound(const face_day_kit *kit);
-bool face_day_kit_says(const char *words);
-uint32_t face_day_kit_count(const char *words);
-const screenblock_drawn *face_day_kit_drawn(const char *block);
-const screenblock_row *face_day_kit_row(const char *block);
+__attribute__((warn_unused_result)) bool face_day_kit_run(face_day_kit *kit);
+__attribute__((warn_unused_result)) const char *face_day_kit_lines(void);
+__attribute__((warn_unused_result)) bool face_day_kit_sound(const face_day_kit *kit);
+__attribute__((warn_unused_result)) bool face_day_kit_says(const char *words);
+__attribute__((warn_unused_result)) uint32_t face_day_kit_count(const char *words);
+__attribute__((warn_unused_result)) const screenblock_drawn *face_day_kit_drawn(const char *block);
+__attribute__((warn_unused_result)) const screenblock_row *face_day_kit_row(const char *block);
 
 #endif

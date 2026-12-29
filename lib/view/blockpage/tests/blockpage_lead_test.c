@@ -58,12 +58,12 @@ static bool lead_two_sources(uint32_t first_count, screenframe_state first_state
     lead_block = (blockpage_block){.doc = screendoc_kit_read(), .sources = lead_sources, .source_count = 2, .key = lead_str("b24"),
                                    .title = lead_str("Waiting for the till"), .card = true, .counts = true,
                                    .leads = {lead_str("change not in the till yet"), lead_str("changes not in the till yet")}};
-    core_arena_init(&scratch, lead_scratch_bytes, sizeof lead_scratch_bytes);
-    core_buf_init(&lines, lead_lines, sizeof lead_lines);
+    (void)core_arena_init(&scratch, lead_scratch_bytes, sizeof lead_scratch_bytes);
+    (void)core_buf_init(&lines, lead_lines, sizeof lead_lines);
     if (!blockpage_open(&lead_build, &lead_page) || !blockpage_put(&lead_build, 0, &lead_block, &scratch)) return false;
     blockpage_end end = blockpage_close(&lead_build, &lines, &scratch);
     screenframe_room room;
-    core_arena_init(&read_arena, lead_read_bytes, sizeof lead_read_bytes);
+    (void)core_arena_init(&read_arena, lead_read_bytes, sizeof lead_read_bytes);
     return end.verdict == BLOCKPAGE_FITS && screenframe_room_of(&room, core_buf_str(&lines), &read_arena) &&
            screenframe_room_enough(&room) && screenframe_room_at_once(&room);
 }

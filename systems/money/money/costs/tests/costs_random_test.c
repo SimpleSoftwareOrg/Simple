@@ -33,7 +33,7 @@ static void random_rate(uint32_t line) {
     if (kind == 1 || kind == 2) said = (kit_rate){.line = line, .since = said.since,
                                                   .series = draw(3) == 0 ? said.series : 0,
                                                   .state = MONEY_COSTS_RATE_IS_ENDED};
-    kit_rate_said(&book, said);
+    (void)kit_rate_said(&book, said);
 }
 
 static void random_bill(uint32_t line) {
@@ -43,11 +43,11 @@ static void random_bill(uint32_t line) {
     for (uint16_t index = 0; index < count; index++) {
         rows[index] = kit_book_row(day + index, (uint8_t)draw(3), (uint8_t)(draw(4) == 0), 100 + draw(900));
     }
-    kit_book_bill(&book, line, rows, count);
+    (void)kit_book_bill(&book, line, rows, count);
 }
 
 static void random_entry(uint32_t line) {
-    kit_entry_said(&book, (kit_entry){.line = line, .day = FIRST_DAY + (int32_t)draw(DAYS), .event = (uint8_t)draw(3),
+    (void)kit_entry_said(&book, (kit_entry){.line = line, .day = FIRST_DAY + (int32_t)draw(DAYS), .event = (uint8_t)draw(3),
                                       .part = (uint8_t)(draw(5) == 0), .state = (uint8_t)(1 + draw(3)),
                                       .cents = draw(900), .replaces = drawn_earlier(2)});
 }
@@ -55,7 +55,7 @@ static void random_entry(uint32_t line) {
 static void random_crew(uint32_t line) {
     uint8_t series = drawn_series();
     uint8_t weekdays = (uint8_t)(1 + draw(127));
-    kit_usual_on(&book, line, &(kit_crew){series, weekdays, draw(4)});
+    (void)kit_usual_on(&book, line, &(kit_crew){series, weekdays, draw(4)});
 }
 
 static void random_fact(void) {
@@ -65,7 +65,7 @@ static void random_fact(void) {
     case 1: random_rate(line); break;
     case 2: random_bill(line); break;
     case 3: if (book.last_fact > 0) kit_withdraw(&book, line, 1 + draw(book.last_fact)); break;
-    case 4: kit_book_position(&book, line, FIRST_DAY + (int32_t)draw(DAYS), (uint8_t)(1 + draw(2))); break;
+    case 4: (void)kit_book_position(&book, line, FIRST_DAY + (int32_t)draw(DAYS), (uint8_t)(1 + draw(2))); break;
     case 5: random_crew(line); break;
     default: random_entry(line);
     }
@@ -192,7 +192,7 @@ static uint32_t day_faults(int32_t day) {
 static uint32_t round_faults(uint32_t round) {
     seed = round * UINT64_C(7919) + 11;
     kit_fresh(&book);
-    for (uint32_t line = 0; line < LINES; line++) kit_book_line(&book, (uint8_t)(1 + (line + round) % 6));
+    for (uint32_t line = 0; line < LINES; line++) (void)kit_book_line(&book, (uint8_t)(1 + (line + round) % 6));
     for (uint32_t fact = 0; fact < FACTS_PER_ROUND; fact++) random_fact();
     int32_t first = FIRST_DAY + (int32_t)draw(DAYS - PICKED_DAYS);
     costs_pick(&book, first, first + PICKED_DAYS - 1, &picked);
