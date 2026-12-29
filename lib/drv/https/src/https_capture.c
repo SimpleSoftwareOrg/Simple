@@ -13,29 +13,29 @@ void https_used_wipe(https *driver) {
     driver->used_count = 0;
 }
 
-static bool is_used(const https *driver, const uint8_t *digest) {
+static bool is_used(const https *driver, const https_digest *digest) {
     for (uint8_t index = 0; index < driver->used_count && index < HTTPS_USED_KEYS; index++) {
-        if (memcmp(driver->used[index], digest, HTTPS_DIGEST_BYTES) == 0) return true;
+        if (memcmp(driver->used[index].bytes, digest->bytes, HTTPS_DIGEST_BYTES) == 0) return true;
     }
     return driver->used_count > HTTPS_USED_KEYS;
 }
 
 void https_used_add(https *driver, core_str_t value) {
-    uint8_t digest[HTTPS_DIGEST_BYTES];
-    if (!sha256_of(value.ptr, value.len, digest)) {
+    https_digest digest;
+    if (!sha256_of(value.ptr, value.len, digest.bytes)) {
         driver->used_count = HTTPS_USED_KEYS + 1u;
         return;
     }
-    if (is_used(driver, digest)) return;
-    if (driver->used_count < HTTPS_USED_KEYS) memcpy(driver->used[driver->used_count], digest, sizeof digest);
+    if (is_used(driver, &digest)) return;
+    if (driver->used_count < HTTPS_USED_KEYS) driver->used[driver->used_count] = digest;
     driver->used_count++;
 }
 
 static bool holds_used(const https *driver, const cred_captured *captured) {
     for (uint8_t index = 0; index < captured->count && index < CRED_RULES; index++) {
-        uint8_t digest[HTTPS_DIGEST_BYTES];
-        if (!sha256_of(captured->values[index].ptr, captured->values[index].len, digest)) return true;
-        if (is_used(driver, digest)) return true;
+        https_digest digest;
+        if (!sha256_of(captured->values[index].ptr, captured->values[index].len, digest.bytes)) return true;
+        if (is_used(driver, &digest)) return true;
     }
     return false;
 }
