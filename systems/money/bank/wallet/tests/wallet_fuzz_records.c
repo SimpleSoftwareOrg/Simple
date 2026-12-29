@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/wallet/tests/wallet_fuzz.h"
 
 enum { ACCOUNTS = 10, AMOUNTS = 12, TIMES = 8, CURRENCIES = 7, FLAGS = 7, LENGTHS = 6, IBANS = 12, NAMES = 8 };
@@ -73,7 +74,7 @@ static void put_text(char *field, size_t cap, const char *text) {
 static uint8_t text_length(const char *text, size_t cap) {
     size_t length = 0;
     while (length < cap && text[length] != '\0') length++;
-    return (uint8_t)length;
+    return testfit_u8(length);
 }
 
 static uint32_t build_balance(const uint8_t *seed, stream *source) {
@@ -97,7 +98,7 @@ static uint32_t build_beneficiary(const uint8_t *seed, stream *source) {
     account_of(beneficiary.account, seed[2]);
     account_of(beneficiary.prev_account, seed[3]);
     put_text(beneficiary.iban, BANK_IBAN_MAX, iban);
-    beneficiary.iban_len = (uint8_t)strlen(iban);
+    beneficiary.iban_len = testfit_u8(strlen(iban));
     if (next(source) % 6u == 0) beneficiary.iban_len = lengths[next(source) % LENGTHS];
     beneficiary.flags = flag_values[next(source) % FLAGS];
     beneficiary.currency = currencies[next(source) % CURRENCIES];
@@ -114,7 +115,7 @@ static uint32_t build_name(const uint8_t *seed, stream *source) {
     name.field = next(source) % 4u;
     name.flags = next(source) % 3u;
     put_text(name.text, BANK_NAME_MAX, text);
-    name.len = (uint8_t)strlen(text);
+    name.len = testfit_u8(strlen(text));
     if (name.len > BANK_NAME_MAX) name.len = BANK_NAME_MAX;
     if (next(source) % 6u == 0) name.len = lengths[next(source) % LENGTHS];
     if (seed[3] % 8u == 0) name.text[BANK_NAME_MAX - 1u] = 'Q';
@@ -131,8 +132,8 @@ static uint32_t build_txn(const uint8_t *seed, stream *source) {
     txn.amount_cents = amounts[next(source) % AMOUNTS];
     txn.balance_after_cents = amounts[next(source) % AMOUNTS];
     txn.wallet = seed[3];
-    txn.subtype = (uint16_t)next(source);
-    txn.type = (uint8_t)next(source);
+    txn.subtype = next(source) & UINT16_MAX;
+    txn.type = next(source) & UINT8_MAX;
     put_text(txn.text, BANK_TXN_TEXT_MAX, names[next(source) % NAMES]);
     txn.text_len = text_length(txn.text, BANK_TXN_TEXT_MAX);
     if (next(source) % 6u == 0) txn.text_len = lengths[next(source) % LENGTHS];

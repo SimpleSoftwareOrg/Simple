@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_model.h"
 
 enum { LONG_BYTES = 1024, TOOL_KEYS = 10 };
@@ -273,5 +274,5 @@ uint32_t ask_cash_model_json(const model_call *call, char *json, size_t capacity
     }
     if (call->unknown && !call->unknown_first) member(&writer, "x", "1");
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

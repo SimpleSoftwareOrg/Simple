@@ -28,7 +28,7 @@ c_library(
         "tests/bankbook_put.c",
     ],
     headers = ["tests/bankbook_bench.h", "tests/bankbook_direct.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":bankbook",
         "//lib/rt/evtest:evtest",
@@ -123,7 +123,7 @@ c_library(
         "tests/bankbook_model_lines.c",
     ],
     headers = ["tests/bankbook_fuzz.h", "tests/bankbook_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench"],
 )
 

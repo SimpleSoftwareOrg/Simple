@@ -4,6 +4,7 @@
 
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_invoices/tests/money_invoices_model.h"
 
 enum {
@@ -54,7 +55,7 @@ static uint32_t free_bytes(void) {
 static uint16_t refuse_text(money_invoices_text *ref, uint32_t slot) {
     ref->length = 0;
     if (image.n_refused != UINT32_MAX) image.n_refused += 1;
-    return (uint16_t)(1u << slot);
+    return testfit_u16(1u << slot);
 }
 
 static bool room_in_place(const money_invoices_text *ref, uint32_t length) {
@@ -72,11 +73,11 @@ static uint16_t store_text(money_invoices_record *record, uint32_t slot, const u
     if (!room_in_place(ref, length)) {
         if (free_bytes() < length) return refuse_text(ref, slot);
         ref->offset = image.text_used;
-        ref->capacity = (uint16_t)length;
+        ref->capacity = testfit_u16(length);
         image.text_used += length;
     }
     memcpy(image.pool + ref->offset, bytes, length);
-    ref->length = (uint16_t)length;
+    ref->length = testfit_u16(length);
     return 0;
 }
 
@@ -133,11 +134,11 @@ static bool put_iban(money_invoices_record *record, const char *text, uint32_t l
         if (image.n_ibans >= IBANS) return false;
         memset(&image.ibans[image.n_ibans], 0, sizeof image.ibans[0]);
         memcpy(image.ibans[image.n_ibans].iban, text, length);
-        image.ibans[image.n_ibans].length = (uint8_t)length;
+        image.ibans[image.n_ibans].length = testfit_u8(length);
         image.n_ibans += 1;
         entry = image.n_ibans;
     }
-    record->iban = (uint16_t)entry;
+    record->iban = testfit_u16(entry);
     return true;
 }
 
@@ -352,7 +353,7 @@ static void text_set(const model_fact *fact) {
         reject();
         return;
     }
-    replace_bits(record, (uint16_t)(1u << slot), store_text(record, slot, fact->bytes + sizeof event, event.text_bytes));
+    replace_bits(record, testfit_u16(1u << slot), store_text(record, slot, fact->bytes + sizeof event, event.text_bytes));
 }
 
 static void marked(const model_fact *fact) {

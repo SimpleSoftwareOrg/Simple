@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
 enum { POS_BASE = 10 };
@@ -12,7 +13,7 @@ uint8_t world_account(const char *opened, const char *closed) {
     books_bankbook_account_set account;
     const bankbook_book *bank = &world_now()->bankbook.book;
     memset(&account, 0, sizeof account);
-    account.account = (uint8_t)(bank->n_accounts + 1u);
+    account.account = testfit_u8(bank->n_accounts + 1u);
     account.kind = BOOKS_ACCOUNT_BANK;
     account.currency = WORLD_EUR;
     account.opened_day = world_day(opened);
@@ -25,7 +26,7 @@ uint16_t world_statement(const world_statement_spec *spec) {
     books_bankbook_statement_set statement;
     const bankbook_book *bank = &world_now()->bankbook.book;
     memset(&statement, 0, sizeof statement);
-    statement.statement = (uint16_t)(bank->n_statements + 1u);
+    statement.statement = testfit_u16(bank->n_statements + 1u);
     statement.account = spec->account;
     statement.from_day = world_day(spec->from);
     statement.to_day = world_day(spec->until);
@@ -85,7 +86,7 @@ static void put_text(char *field, size_t capacity, uint8_t *length, const char *
     size_t size = strlen(text) < capacity ? strlen(text) : capacity;
     memset(field, 0, capacity);
     memcpy(field, text, size);
-    *length = (uint8_t)size;
+    *length = testfit_u8(size);
 }
 
 uint8_t world_device(uint8_t register_kind, uint8_t mirror, const char *from) {
@@ -94,9 +95,9 @@ uint8_t world_device(uint8_t register_kind, uint8_t mirror, const char *from) {
     char serial[] = "DT000770";
     char label[] = "till0";
     memset(&device, 0, sizeof device);
-    device.device = (uint8_t)(book->n_devices + 1u);
-    serial[sizeof serial - 2u] = (char)('0' + device.device);
-    label[sizeof label - 2u] = (char)('0' + device.device);
+    device.device = testfit_u8(book->n_devices + 1u);
+    serial[sizeof serial - 2u] = testfit_ascii('0' + device.device);
+    label[sizeof label - 2u] = testfit_ascii('0' + device.device);
     device.register_kind = register_kind;
     device.mirror = mirror;
     device.pos_register = mirror == BOOKS_MIRROR_POS ? (device.device + POS_BASE) : 0;

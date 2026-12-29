@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_model_check.h"
 
 #include <string.h>
@@ -58,7 +59,7 @@ static bool rows_match(const model *held, const money_ledger_shared_ledger *stat
 static bool order_matches(const model *held, const money_ledger_shared_ledger *state) {
     for (uint32_t slot = 0; slot < held->n_lines; slot++) {
         uint16_t line = held->order[slot];
-        uint16_t wanted = (line & MODEL_COUNT_LINE) != 0 ? (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + (line & ~MODEL_COUNT_LINE)) : line;
+        uint16_t wanted = (line & MODEL_COUNT_LINE) != 0 ? testfit_signed_u16(LEDGER_SHARED_ORDER_COUNT_BASE + (line & ~MODEL_COUNT_LINE)) : line;
         if (state->order[slot] != wanted) return false;
     }
     return true;

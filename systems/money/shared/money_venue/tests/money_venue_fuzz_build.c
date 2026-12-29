@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/shared/money_venue/tests/money_venue_fuzz.h"
 
@@ -25,7 +26,7 @@ static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct
                                .extra_brands = record[5], .status = record[6], .kind = record[7]};
     calendar_put_name head = {.text_bytes = record[2] % 60u};
     calendar_put_event_series link;
-    uint32_t present = amount(record, (uint8_t)head.text_bytes, 100, direct);
+    uint32_t present = amount(record, testfit_u8(head.text_bytes), 100, direct);
     event_identity(core.event_id, record[1]);
     memcpy(head.event_id, core.event_id, 16);
     memcpy(link.event_id, core.event_id, 16);

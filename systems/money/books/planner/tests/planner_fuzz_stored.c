@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/planner/tests/planner_fuzz.h"
 
 enum { STORED_TEXT = 255, STORED_KINDS = 7, WILD_MEMBERS = 34, WILD_SMALL = 8 };
@@ -31,7 +32,7 @@ static void stored_member(fuzz_cursor *cursor) {
     member.person = planner_fuzz_byte(cursor) % 3u;
     member.night = fuzz_extreme_day(cursor);
     member.amount_cents = fuzz_cents(cursor);
-    member.note_len = (uint8_t)stored_text(cursor, sizeof member);
+    member.note_len = testfit_u8(stored_text(cursor, sizeof member));
     memcpy(stored_bytes, &member, sizeof member);
     (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, (uint32_t)sizeof member + member.note_len);
 }
@@ -41,7 +42,7 @@ static void stored_dissolved(fuzz_cursor *cursor) {
     memset(&dissolved, 0, sizeof dissolved);
     dissolved.match = stored_ref(cursor);
     dissolved.person = fuzz_word(cursor);
-    dissolved.reason_len = (uint8_t)stored_text(cursor, sizeof dissolved);
+    dissolved.reason_len = testfit_u8(stored_text(cursor, sizeof dissolved));
     memcpy(stored_bytes, &dissolved, sizeof dissolved);
     (void)planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, (uint32_t)sizeof dissolved + dissolved.reason_len);
 }
@@ -146,7 +147,7 @@ static void wild_match(fuzz_cursor *cursor) {
         books_match_member held = wild_member(cursor);
         memcpy(wild_bytes + sizeof event + member * sizeof held, &held, sizeof held);
     }
-    wild_deliver(BOOKS_MATCH, (uint32_t)(sizeof event + event.member_count * sizeof(books_match_member)));
+    wild_deliver(BOOKS_MATCH, testfit_u32(sizeof event + event.member_count * sizeof(books_match_member)));
 }
 
 static void wild_other(fuzz_cursor *cursor, uint8_t pick) {

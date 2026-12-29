@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_venue/tests/money_venue_fuzz.h"
 
 enum { LIST_CAP = 8 };
@@ -59,7 +60,7 @@ static void check_between(const uint8_t *bytes) {
 
 static void check_positions(const money_venue_venue *model) {
     for (unsigned number = 0; number <= MONEY_VENUE_POSITIONS_CAP + 1u; number++) {
-        const money_venue_position *held = money_venue_position_of(money_venue_bench_state(), (uint8_t)number);
+        const money_venue_position *held = money_venue_position_of(money_venue_bench_state(), testfit_u8(number));
         bool present = number >= 1 && number <= MONEY_VENUE_POSITIONS_CAP && model->roster.position[number - 1u].number == number;
         money_venue_fuzz_require((held != NULL) == present);
     }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices/tests/invoices_bench.h"
 
 static const char bench_path[] = "Invoices/inbox/scan-0042.pdf";
@@ -12,7 +13,7 @@ call_request invoices_bench_call(uint32_t person) {
 }
 
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0u : (uint32_t)strlen(text);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 void invoices_bench_pack(const bench_parts *parts, bench_record *record) {
@@ -44,8 +45,8 @@ bench_file bench_file_of(uint32_t number) {
     file.file.size = 1000u + number;
     file.file.mime = INVOICES_MIME_PDF;
     file.file.checksum[0] = 0xC5;
-    file.file.checksum[1] = (uint8_t)(number >> 8);
-    file.file.checksum[2] = (uint8_t)number;
+    file.file.checksum[1] = (number >> 8) & UINT8_MAX;
+    file.file.checksum[2] = number & UINT8_MAX;
     file.path = bench_path;
     file.drive_id = bench_drive_id;
     return file;
@@ -121,8 +122,8 @@ evtest_rc bench_send_file(const bench_file *file) {
     invoices_submit_file fixed = file->file;
     bench_parts parts = {.kind = INVOICES_SUBMIT_FILE, .fixed = &fixed, .fixed_bytes = sizeof fixed,
                          .texts = {file->path, file->drive_id}};
-    fixed.path_len = (uint16_t)text_length(file->path);
-    fixed.drive_id_len = (uint16_t)text_length(file->drive_id);
+    fixed.path_len = testfit_u16(text_length(file->path));
+    fixed.drive_id_len = testfit_u16(text_length(file->drive_id));
     return bench_send_parts(&parts);
 }
 
@@ -130,10 +131,10 @@ evtest_rc bench_send_reading(const bench_reading *reading) {
     invoices_submit_reading fixed = reading->reading;
     bench_parts parts = {.kind = INVOICES_SUBMIT_READING, .fixed = &fixed, .fixed_bytes = sizeof fixed,
                          .texts = {reading->supplier, reading->number, reading->vat_no, reading->note}};
-    fixed.supplier_len = (uint16_t)text_length(reading->supplier);
-    fixed.number_len = (uint16_t)text_length(reading->number);
-    fixed.vat_no_len = (uint16_t)text_length(reading->vat_no);
-    fixed.note_len = (uint16_t)text_length(reading->note);
+    fixed.supplier_len = testfit_u16(text_length(reading->supplier));
+    fixed.number_len = testfit_u16(text_length(reading->number));
+    fixed.vat_no_len = testfit_u16(text_length(reading->vat_no));
+    fixed.note_len = testfit_u16(text_length(reading->note));
     return bench_send_parts(&parts);
 }
 
@@ -141,9 +142,9 @@ evtest_rc bench_send_correction(const bench_correction *correction) {
     invoices_correct fixed = correction->correct;
     bench_parts parts = {.kind = INVOICES_CORRECT, .fixed = &fixed, .fixed_bytes = sizeof fixed,
                          .texts = {correction->supplier, correction->number, correction->vat_no}};
-    fixed.supplier_len = (uint16_t)text_length(correction->supplier);
-    fixed.number_len = (uint16_t)text_length(correction->number);
-    fixed.vat_no_len = (uint16_t)text_length(correction->vat_no);
+    fixed.supplier_len = testfit_u16(text_length(correction->supplier));
+    fixed.number_len = testfit_u16(text_length(correction->number));
+    fixed.vat_no_len = testfit_u16(text_length(correction->vat_no));
     return bench_send_parts(&parts);
 }
 
@@ -160,7 +161,7 @@ evtest_rc bench_send_unlink(uint32_t invoice) {
 
 evtest_rc bench_send_mark(uint32_t invoice, const char *note) {
     invoices_mark_not_invoice mark = {.call = invoices_bench_call(BENCH_PERSON), .invoice = invoice,
-                                      .note_len = (uint16_t)text_length(note)};
+                                      .note_len = testfit_u16(text_length(note))};
     bench_parts parts = {.kind = INVOICES_MARK_NOT_INVOICE, .fixed = &mark, .fixed_bytes = sizeof mark, .texts = {note}};
     return bench_send_parts(&parts);
 }

@@ -5,6 +5,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/watch/tests/watch_fuzz.h"
 
 enum {
@@ -97,7 +98,7 @@ static uint32_t number_of(const model_world *world, uint32_t invoice, const char
 static uint32_t built_title(const model_world *world, uint32_t invoice, char built[BUILT_MAX]) {
     const char *number = NULL;
     uint32_t length = number_of(world, invoice, &number);
-    uint32_t used = (uint32_t)strlen(lead);
+    uint32_t used = testfit_u32(strlen(lead));
     memcpy(built, lead, used);
     if (length == 0) return used + (uint32_t)snprintf(built + used, BUILT_MAX - used, "#%u", invoice);
     length = length < BUILT_MAX - used ? length : BUILT_MAX - used;
@@ -108,7 +109,7 @@ static uint32_t built_title(const model_world *world, uint32_t invoice, char bui
 static uint32_t cut_of(const char *built, uint32_t length) {
     uint32_t taken = 0;
     while (taken < length) {
-        uint32_t step = (uint32_t)json_utf8_seq_len((const unsigned char *)built + taken, length - taken);
+        uint32_t step = testfit_u32(json_utf8_seq_len((const unsigned char *)built + taken, length - taken));
         step = step == 0 ? 1u : step;
         if (taken + step > MODEL_TITLE_MAX) break;
         taken += step;
@@ -121,7 +122,7 @@ static bool title_good(const char *title, uint32_t length) {
     uint32_t place = 0;
     if (length == 0) return false;
     while (place < length) {
-        uint32_t step = (uint32_t)json_utf8_seq_len(bytes + place, length - place);
+        uint32_t step = testfit_u32(json_utf8_seq_len(bytes + place, length - place));
         if (bytes[place] <= TITLE_LAST_CONTROL || bytes[place] == TITLE_DELETE || step == 0) return false;
         place += step;
     }
@@ -133,7 +134,7 @@ static model_raise raise_of(const model_world *world, uint32_t invoice) {
     char built[BUILT_MAX];
     uint32_t cut = cut_of(built, built_title(world, invoice, built));
     const char *zero = memchr(built, 0, cut);
-    uint32_t kept = zero == NULL ? cut : (uint32_t)(zero - built);
+    uint32_t kept = zero == NULL ? cut : testfit_signed_u32(zero - built);
     memset(&raise, 0, sizeof raise);
     for (uint32_t place = kept; place < cut; place++) {
         if (built[place] != 0) return raise;

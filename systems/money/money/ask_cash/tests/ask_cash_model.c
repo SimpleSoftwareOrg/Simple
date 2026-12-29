@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_model.h"
 
 enum { FIRST_DAY = 0, LAST_DAY = 84005, DAY_SECONDS = 86400, UTC_OFFSET = 7200, RANGE_MOST = 366 };
@@ -72,8 +73,8 @@ void model_put_local_time(model_line *line, int64_t utc) {
     int64_t clamped = utc < 0 ? 0 : (utc > last ? last : utc);
     int64_t local = clamped + eutime_offset_s(clamped, UTC_OFFSET);
     int64_t second = local % DAY_SECONDS;
-    char clock[6] = {(char)('0' + second / 36000), '0' + second / 3600 % 10, ':',
-                     (char)('0' + second % 3600 / 600), (char)('0' + second % 600 / 60), '\0'};
+    char clock[6] = {testfit_ascii('0' + second / 36000), '0' + second / 3600 % 10, ':',
+                     testfit_ascii('0' + second % 3600 / 600), testfit_ascii('0' + second % 600 / 60), '\0'};
     ask_cash_model_put_date(line, local / DAY_SECONDS);
     ask_cash_model_put(line, " ");
     ask_cash_model_put(line, clock);
@@ -97,7 +98,7 @@ void model_fail_line(model_run *run, const model_line *line) {
 void model_emit(model_run *run, uint16_t kind, const void *fixed, size_t fixed_bytes) {
     run->want->kind = kind;
     memcpy(run->want->payload, fixed, fixed_bytes);
-    run->want->bytes = (uint32_t)fixed_bytes;
+    run->want->bytes = testfit_u32(fixed_bytes);
 }
 
 void model_emit_tail(model_run *run, const char *bytes, size_t length) {
@@ -107,9 +108,9 @@ void model_emit_tail(model_run *run, const char *bytes, size_t length) {
 }
 
 void ask_cash_model_refuse(model_run *run) {
-    money_answered_cash_books books = {.call = *run->prefix, .text_bytes = (uint16_t)run->failure.used,
+    money_answered_cash_books books = {.call = *run->prefix, .text_bytes = testfit_u16(run->failure.used),
                                        .outcome = MONEY_BOOKS_BAD_ARGUMENTS};
-    money_answered_cash_write write = {.call = *run->prefix, .text_bytes = (uint16_t)run->failure.used,
+    money_answered_cash_write write = {.call = *run->prefix, .text_bytes = testfit_u16(run->failure.used),
                                        .outcome = MONEY_WRITE_BAD_ARGUMENTS};
     if (run->call->tool >= MONEY_TOOL_ADD_CASH_ENTRY) model_emit(run, MONEY_ANSWERED_CASH_WRITE, &write, sizeof write);
     else model_emit(run, MONEY_ANSWERED_CASH_BOOKS, &books, sizeof books);
@@ -178,7 +179,7 @@ const char *model_kind_name(uint8_t kind) {
 static void listing_night(model_run *run, uint8_t key, const char *missing, int32_t *night) {
     const model_pick *pick = model_value(run, key);
     static model_line line;
-    if (pick->shape == MODEL_GOOD) *night = (int32_t)pick->number;
+    if (pick->shape == MODEL_GOOD) *night = testfit_signed_i32(pick->number);
     if (pick->shape == MODEL_ABSENT && missing != NULL) ask_cash_model_fail(run, missing);
     if (pick->shape != MODEL_WRONG) return;
     model_start(&line);
@@ -220,7 +221,7 @@ static void offset(model_run *run, int64_t most, money_answered_cash_books *answ
     static model_line line;
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_GOOD && pick->number >= 0 && pick->number <= most) {
-        answered->offset = (uint32_t)pick->number;
+        answered->offset = testfit_signed_u32(pick->number);
         return;
     }
     model_start(&line);

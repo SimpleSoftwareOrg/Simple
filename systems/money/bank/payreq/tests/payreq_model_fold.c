@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/payreq/tests/payreq_model.h"
 
 enum { WORD = 64, NUMBER_BYTES = 4, NO_SLOT = PAYREQ_PENDING_CAP };
@@ -110,6 +111,6 @@ void model_fold_reason(payreq_reasons *reasons, const bank_payreq_reason_set *re
         return;
     }
     memcpy(reasons->pool + reasons->used, text, tail_bytes);
-    *slot = (payreq_reason_slot){.offset = reasons->used, .len = (uint16_t)tail_bytes, .held = PAYREQ_REASON_HELD};
+    *slot = (payreq_reason_slot){.offset = reasons->used, .len = testfit_u16(tail_bytes), .held = PAYREQ_REASON_HELD};
     reasons->used += tail_bytes;
 }

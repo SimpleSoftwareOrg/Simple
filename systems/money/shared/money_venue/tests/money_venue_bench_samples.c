@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_venue/tests/money_venue_bench.h"
 
 static void pack(money_venue_bench_sample *sample, uint16_t kind, const void *fixed, uint32_t length) {
@@ -24,7 +25,7 @@ static void event_sample(money_venue_bench_sample *sample, unsigned number) {
 }
 
 static void text_sample(money_venue_bench_sample *sample, uint16_t kind, const char *text) {
-    calendar_put_name head = {.text_bytes = (uint16_t)strlen(text)};
+    calendar_put_name head = {.text_bytes = testfit_u16(strlen(text))};
     money_venue_bench_id(head.event_id, 1);
     pack(sample, kind, &head, sizeof head);
     tail(sample, text);
