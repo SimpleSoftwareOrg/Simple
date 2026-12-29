@@ -123,7 +123,7 @@ static const char *generated_long(uint8_t flag, uint8_t slot, uint32_t bytes, co
 static void generated_rows(const uint8_t *bytes) {
     generated_tool = (declare_tool){rows_names[bytes[3] % 8], rows_names[bytes[4] % 8],
                                     generated_long(bytes[6] & 32u, 5, 4000, "x"), generated_long(bytes[5] & 1u, 4, 3000, "{}"),
-                                    rows_annotations[bytes[7] % 5], {0}};
+                                    rows_annotations[bytes[7] % 5], {0}, NULL};
     generated_family = (declare_family){rows_names[bytes[3] % 8], rows_names[bytes[4] % 8], "summary", bytes[7], {0}};
     generated_action = (declare_action){rows_names[bytes[4] % 8], rows_names[bytes[3] % 8], "do", rows_tools[bytes[5] % 8]};
     generated_server = (declare_server){rows_names[bytes[3] % 8], "1.0", "ask", "a@example.org", "Reader",
