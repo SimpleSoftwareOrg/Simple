@@ -1011,6 +1011,127 @@ jobs:
           retention-days: 90
           if-no-files-found: ignore
 
+  # A red job ends its merge group at once: each job that ci green needs has a stop job beside it, which cancels this run when that job failed
+  # (docs/ci.md, "A failed merge group ends at once"). ci green runs all the same and gives its verdict. A job of its own, because the failed job has then ended:
+  # its log and reports are there, it reads `failure` and not `cancelled`, and no job that runs the code under test holds a token that may cancel.
+  # They share the place of ci green: all are seconds long. needs-check.sh holds each of them to this form.
+  stop-plan:
+    needs: plan
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.plan.result == 'failure' || needs.plan.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: &stop-place
+      group: rb-prod-ci-green
+      queue: max
+    timeout-minutes: 5
+    permissions: &stop-may
+      contents: read
+      actions: write
+    steps: &stop-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Cancel the other jobs of this merge group, which can only be red
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "a job that ci green needs is red (this is $GITHUB_JOB): the rest of run $GITHUB_RUN_ID stops"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" > /dev/null || echo "::warning::could not cancel it: its jobs run to their end"
+
+  stop-test:
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.test.result == 'failure' || needs.test.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks:
+    needs: checks
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks.result == 'failure' || needs.checks.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks-debt:
+    needs: checks-debt
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks-debt.result == 'failure' || needs.checks-debt.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks-git:
+    needs: checks-git
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks-git.result == 'failure' || needs.checks-git.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-checks-tools:
+    needs: checks-tools
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.checks-tools.result == 'failure' || needs.checks-tools.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-fuzz-plan:
+    needs: fuzz-plan
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.fuzz-plan.result == 'failure' || needs.fuzz-plan.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-fuzz:
+    needs: fuzz
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.fuzz.result == 'failure' || needs.fuzz.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-release:
+    needs: release
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.release.result == 'failure' || needs.release.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-release-twin:
+    needs: release-twin
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.release-twin.result == 'failure' || needs.release-twin.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-reproducible:
+    needs: reproducible
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.reproducible.result == 'failure' || needs.reproducible.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
   # After a full run: red opens or updates the issue main:red, green closes it. Not after a run that somebody cancelled. The one job that may write
   # issues beside the deploy jobs; it checks out the commit of the run, which is main's, or that of the branch somebody with the right to push started it on.
   main-red:
