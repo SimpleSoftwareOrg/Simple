@@ -13,7 +13,9 @@ enum {
     GBP_KEY_BUF_BYTES = 32,
     GBP_TIME_BUF_BYTES = 64,
     GBP_TITLE_BUF_BYTES = 256,
-    GBP_STATUS_BUF_BYTES = 40
+    GBP_STATUS_BUF_BYTES = 40,
+    GBP_JSON_DEPTH_MAX = 16,
+    GBP_U32_DIGITS_MAX = 10
 };
 
 typedef struct gbp_post_start {

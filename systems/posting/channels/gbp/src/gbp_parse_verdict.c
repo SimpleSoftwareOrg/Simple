@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/channels/gbp/src/gbp_parse_part.h"
 
 static uint32_t clamp_retry(uint32_t retry_after_s) { return retry_after_s <= OUTCALL_RETRY_AFTER_MAX ? retry_after_s : OUTCALL_RETRY_AFTER_MAX; }
@@ -15,7 +16,7 @@ bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done) {
 void gbp_verdict_init_result(const gbp_parse_input *input, uint8_t outcome, uint8_t exchanged, gbp_parsed *parsed) {
     channels_done_arg done; memset(parsed, 0, sizeof *parsed);
     memset(&done, 0, sizeof done); done.flags = exchanged != 0 ? CHANNELS_DONE_FLAG_EXCHANGED : CHANNELS_DONE_FLAG_NOT_SENT;
-    if (outcome == OUTCALL_OUTCOME_UNAUTHORIZED && input->answered.status == 401 &&
+    if (outcome == OUTCALL_OUTCOME_UNAUTHORIZED && input->answered.status == HTTP_STATUS_UNAUTHORIZED &&
         input->operation != CHANNELS_OP_TOKEN_REFRESH) done.flags |= CHANNELS_DONE_FLAG_REFRESH;
     parsed->result.go_seq = input->answered.go_seq; parsed->result.retry_after_s = clamp_retry(input->answered.retry_after_s);
     parsed->result.http_status = clamp_status(input->answered.status); parsed->result.outcome = outcome;
@@ -62,14 +63,14 @@ static void refresh_ok(const gbp_parse_input *input, gbp_parsed *parsed) {
 
 void gbp_verdict_refresh(const gbp_parse_input *input, gbp_parsed *parsed) {
     uint16_t status = input->answered.status;
-    if (status == 200 && valid_refresh_expiry(&input->answered)) {
+    if (status == HTTP_STATUS_OK && valid_refresh_expiry(&input->answered)) {
         refresh_ok(input, parsed); return;
     }
-    if (status == 400 || status == 401 || status == 403) {
-        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed); parsed->refresh_then_retry = status == 401 ? 1u : 0u;
-    } else if (status == 429) {
+    if (status == HTTP_STATUS_BAD_REQUEST || status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_FORBIDDEN) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed); parsed->refresh_then_retry = status == HTTP_STATUS_UNAUTHORIZED ? 1u : 0u;
+    } else if (status == HTTP_STATUS_TOO_MANY_REQUESTS) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_LIMITED, 1, parsed);
-    } else if (status >= 500 && status <= 599) {
+    } else if (status >= HTTP_STATUS_SERVER_ERROR_FIRST && status <= HTTP_STATUS_LAST) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNKNOWN, 1, parsed);
     } else {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
@@ -87,8 +88,8 @@ static uint8_t classify_error_text(core_str_t status_text) {
 
 static uint8_t classify_error_status(uint16_t http_status, core_str_t status_text) {
     uint8_t by_text = classify_error_text(status_text); if (by_text != GBP_ERR_OTHER) return by_text;
-    if (http_status == 401) return GBP_ERR_UNAUTHENTICATED; if (http_status == 403) return GBP_ERR_PERMISSION_DENIED;
-    if (http_status == 404) return GBP_ERR_NOT_FOUND; if (http_status == 429) return GBP_ERR_RESOURCE_EXHAUSTED;
+    if (http_status == HTTP_STATUS_UNAUTHORIZED) return GBP_ERR_UNAUTHENTICATED; if (http_status == HTTP_STATUS_FORBIDDEN) return GBP_ERR_PERMISSION_DENIED;
+    if (http_status == HTTP_STATUS_NOT_FOUND) return GBP_ERR_NOT_FOUND; if (http_status == HTTP_STATUS_TOO_MANY_REQUESTS) return GBP_ERR_RESOURCE_EXHAUSTED;
     return GBP_ERR_OTHER;
 }
 
@@ -135,21 +136,21 @@ static void handle_400(const gbp_parse_input *input, bool parsed_err, uint8_t er
 
 static void handle_key_or_right(const gbp_parse_input *input, gbp_parsed *parsed) {
     uint16_t status = input->answered.status;
-    bool only_this_post = status == 403 && changes_a_post(input->operation);
+    bool only_this_post = status == HTTP_STATUS_FORBIDDEN && changes_a_post(input->operation);
     gbp_verdict_init_result(input, only_this_post ? OUTCALL_OUTCOME_REFUSED : OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed);
-    parsed->error_kind = status == 401 ? GBP_ERR_UNAUTHENTICATED : GBP_ERR_PERMISSION_DENIED;
-    parsed->refresh_then_retry = status == 401 ? 1u : 0u;
+    parsed->error_kind = status == HTTP_STATUS_UNAUTHORIZED ? GBP_ERR_UNAUTHENTICATED : GBP_ERR_PERMISSION_DENIED;
+    parsed->refresh_then_retry = status == HTTP_STATUS_UNAUTHORIZED ? 1u : 0u;
 }
 
 static void classify_4xx_body(const gbp_parse_input *input, bool parsed_err, uint8_t err_kind, gbp_parsed *parsed) {
     uint16_t status = input->answered.status;
-    if (status == 429) {
+    if (status == HTTP_STATUS_TOO_MANY_REQUESTS) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_LIMITED, 1, parsed); parsed->error_kind = GBP_ERR_RESOURCE_EXHAUSTED;
-    } else if (status == 401 || status == 403) {
+    } else if (status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_FORBIDDEN) {
         handle_key_or_right(input, parsed);
-    } else if (status == 404) {
+    } else if (status == HTTP_STATUS_NOT_FOUND) {
         handle_404(input, parsed);
-    } else if (status == 400) {
+    } else if (status == HTTP_STATUS_BAD_REQUEST) {
         handle_400(input, parsed_err, err_kind, parsed);
     } else {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
@@ -243,7 +244,8 @@ static void handle_named_ok(gbp_parse_work *work, const gbp_parse_input *input, 
 }
 
 static bool is_handled_4xx(uint16_t status) {
-    return status == 400 || status == 401 || status == 403 || status == 404 || status == 429;
+    return status == HTTP_STATUS_BAD_REQUEST || status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_FORBIDDEN ||
+           status == HTTP_STATUS_NOT_FOUND || status == HTTP_STATUS_TOO_MANY_REQUESTS;
 }
 
 static void handle_delete_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
@@ -252,16 +254,17 @@ static void handle_delete_ok(gbp_parse_work *work, const gbp_parse_input *input,
 }
 
 static bool is_post_success(uint16_t operation, uint16_t status) {
-    if (operation == CHANNELS_OP_SEND) return status == 200 || status == 201; return operation == CHANNELS_OP_EDIT && status == 200;
+    if (operation == CHANNELS_OP_SEND) return status == HTTP_STATUS_OK || status == HTTP_STATUS_CREATED;
+    return operation == CHANNELS_OP_EDIT && status == HTTP_STATUS_OK;
 }
 
 static void handle_2xx(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
     uint16_t status = input->answered.status;
     if (is_post_success(input->operation, status)) {
         handle_post_ok(work, input, parsed);
-    } else if (input->operation == CHANNELS_OP_DELETE && status == 200) {
+    } else if (input->operation == CHANNELS_OP_DELETE && status == HTTP_STATUS_OK) {
         handle_delete_ok(work, input, parsed);
-    } else if (input->operation == CHANNELS_OP_CHECK && status == 200) {
+    } else if (input->operation == CHANNELS_OP_CHECK && status == HTTP_STATUS_OK) {
         if (input->by_name != 0) handle_named_ok(work, input, parsed);
         else handle_check_ok(work, input, parsed);
     } else {
@@ -271,7 +274,7 @@ static void handle_2xx(gbp_parse_work *work, const gbp_parse_input *input, gbp_p
 
 void gbp_verdict_http(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
     uint16_t status = input->answered.status;
-    if (status >= 500 && status <= 599) {
+    if (status >= HTTP_STATUS_SERVER_ERROR_FIRST && status <= HTTP_STATUS_LAST) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNKNOWN, 1, parsed); parsed->error_kind = GBP_ERR_SERVER_ERROR;
     } else if (is_handled_4xx(status)) {
         handle_4xx(work, input, parsed);

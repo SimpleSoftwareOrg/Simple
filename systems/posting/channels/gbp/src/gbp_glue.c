@@ -80,10 +80,12 @@ static const ev_selector gbp_selectors[] = {
      .fold_count = 4},
 };
 
+enum { GBP_READ_CONTENT, GBP_READ_CALLS, GBP_READ_SENDS };
+
 static const ev_read gbp_reads[] = {
-    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
-    {.selector = "channels.gbp_calls", .bytes = sizeof(gbp_parse_state)},
-    {.selector = "channels.sends", .bytes = sizeof(chan_sends_state)},
+    [GBP_READ_CONTENT] = {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    [GBP_READ_CALLS] = {.selector = "channels.gbp_calls", .bytes = sizeof(gbp_parse_state)},
+    [GBP_READ_SENDS] = {.selector = "channels.sends", .bytes = sizeof(chan_sends_state)},
 };
 
 const ev_module gbp_module = {
@@ -99,15 +101,15 @@ const ev_module gbp_module = {
 };
 
 const posting_content_state *gbp_read_content(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(posting_content_state));
+    return ev_view_state(view, GBP_READ_CONTENT, sizeof(posting_content_state));
 }
 
 const gbp_parse_state *gbp_read_calls(const ev_view *view) {
-    return ev_view_state(view, 1, sizeof(gbp_parse_state));
+    return ev_view_state(view, GBP_READ_CALLS, sizeof(gbp_parse_state));
 }
 
 const chan_sends_state *gbp_read_sends(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(chan_sends_state));
+    return ev_view_state(view, GBP_READ_SENDS, sizeof(chan_sends_state));
 }
 
 unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {

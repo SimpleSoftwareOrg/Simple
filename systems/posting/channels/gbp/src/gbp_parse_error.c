@@ -1,14 +1,15 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/jlex/jlex.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/gbp/src/gbp_parse_part.h"
 
 bool gbp_json_u32(core_str_t text, uint32_t *out) {
-    uint64_t value = 0; if (text.len == 0 || text.len > 10) return false;
+    uint64_t value = 0; if (text.len == 0 || text.len > GBP_U32_DIGITS_MAX) return false;
     for (size_t idx = 0; idx < text.len; idx++) {
         unsigned char ch_val = (unsigned char)text.ptr[idx]; if (ch_val < '0' || ch_val > '9') return false;
-        value = value * 10u + (uint64_t)(ch_val - '0');
+        value = value * CORE_DECIMAL_BASE + (uint64_t)(ch_val - '0');
     }
     if (value > UINT32_MAX) return false; memcpy(out, &value, sizeof *out);
     return true;

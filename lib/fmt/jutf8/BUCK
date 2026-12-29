@@ -13,4 +13,6 @@ c_test(name = "jutf8_emoji_test", srcs = ["tests/jutf8_emoji_test.c"], deps = ["
 
 c_test(name = "jutf8_blank_test", srcs = ["tests/jutf8_blank_test.c"], deps = [":jutf8"])
 
+c_test(name = "jutf8_character_test", srcs = ["tests/jutf8_character_test.c"], deps = [":jutf8"])
+
 c_fuzz(name = "jutf8_fuzz", srcs = ["tests/jutf8_fuzz.c"], deps = [":jutf8"])

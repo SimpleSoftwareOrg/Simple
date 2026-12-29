@@ -13,8 +13,10 @@ bool gbp_utf8_count(core_str_t text, size_t *out_count) {
     return true;
 }
 
+enum { GBP_SPACE = 0x20, GBP_DELETE = 0x7F };
+
 static bool valid_url_char(unsigned char ch_val) {
-    return ch_val > 0x20 && ch_val < 0x7f;
+    return ch_val > GBP_SPACE && ch_val < GBP_DELETE;
 }
 
 bool gbp_valid_https_url(core_str_t url) {

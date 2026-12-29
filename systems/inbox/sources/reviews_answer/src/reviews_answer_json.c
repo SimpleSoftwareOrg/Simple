@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/reviews_answer/reviews_answer.h"
 
 bool reviews_answer_reader_open(reviews_answer_reader *reader, core_str_t body) {
@@ -48,8 +49,8 @@ static bool reviews_answer_parse_unsigned_digits(core_str_t text, uint64_t most,
         unsigned char byte = (unsigned char)text.ptr[index];
         if (byte < '0' || byte > '9') return false;
         uint64_t digit = (uint64_t)(byte - '0');
-        if (acc > (most - digit) / 10U) return false;
-        acc = acc * 10U + digit;
+        if (acc > (most - digit) / CORE_DECIMAL_BASE) return false;
+        acc = acc * CORE_DECIMAL_BASE + digit;
     }
     *out_value = acc;
     return true;
@@ -71,9 +72,9 @@ bool reviews_answer_key_is(const jpull_tok_t *tok, const char *name) {
     return !tok->overlong && core_str_eq(tok->text, core_str_from_cstr(name));
 }
 
-bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[32], jpull_tok_t *out_key) {
+bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[REVIEWS_ANSWER_KEY_ROOM], jpull_tok_t *out_key) {
     *out_key = reader->tok;
-    if (reader->tok.overlong || reader->tok.text.len >= 32 ||
+    if (reader->tok.overlong || reader->tok.text.len >= REVIEWS_ANSWER_KEY_ROOM ||
         (reader->tok.text.len > 0 && reader->tok.text.ptr == NULL)) {
         out_key->overlong = true;
         out_key->text = (core_str_t){NULL, 0};

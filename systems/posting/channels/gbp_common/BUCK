@@ -8,6 +8,7 @@ c_library(
     ],
     headers = ["gbp_common.h"],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [
