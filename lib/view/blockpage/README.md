@@ -104,9 +104,10 @@ one away: the page below stays when it fits beside the new one. `build->below` s
 | the text of a page | `BLOCKPAGE_TEXT_BYTES`: 64,512 |
 | rows of one list | 40; 3 at least before a block folds |
 | one text | 8,192 bytes, as in the renderer |
-| words computed by the renderer | 5,600 bytes |
+| drawn words the renderer writes itself (numbers, days, money, templates) | 24,576 bytes |
+| descriptions and labels for a reader | 5,600 bytes |
 | values | 1,000 |
-| settings of all parts, as the renderer keeps them | 24,576 bytes |
+| settings of all parts, as the renderer keeps them | 46,080 bytes (provisional: it waits for the JUI that takes it) |
 | everything else the renderer counts | `screenframe_room_enough`, `screenframe_room_at_once` |
 | drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
 

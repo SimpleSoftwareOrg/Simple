@@ -58,7 +58,8 @@ What has left the store is still in the log; only the memory forgets it.
 An event holds 65,536 bytes. A text goes raw into `tried` and `kept`, so the largest event is 33,048 bytes. The request of the tool holds the document
 as part of its arguments (65,472 bytes): as an object it has the length of its text, escapes included, so the largest always fits. (The JSON writer
 puts a line break inside a text as six bytes, so the length that counts is the one after that.) As a text inside a text every
-quote and backslash is doubled; it fits up to two of three bytes being such, which JSON of a page never reaches. The HTTP side takes 61,440 bytes.
+quote and backslash is doubled. The HTTP side takes 61,440 bytes, so the largest text then fits with up to about 28,000 of them; with more the
+request is refused and nothing is stored.
 
 ## For readers (`catalog/screenbook_book.h`)
 
