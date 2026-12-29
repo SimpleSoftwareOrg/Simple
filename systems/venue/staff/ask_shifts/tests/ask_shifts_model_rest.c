@@ -23,7 +23,8 @@ static void series_of_event(model_run *run, model_selection *selection) {
     static const uint8_t zero[STAFF_ID_BYTES] = {0};
     shifts_event event;
     memset(&event, 0, sizeof event);
-    if (!model_event(run, &event)) return;
+    model_event(run, &event);
+    if (run->failed) return;
     if (memcmp(event.series, zero, sizeof zero) == 0) model_fail(run, "the event has no series");
     memcpy(selection->series, event.series, STAFF_ID_BYTES);
     memcpy(selection->event, event.identity, STAFF_ID_BYTES);

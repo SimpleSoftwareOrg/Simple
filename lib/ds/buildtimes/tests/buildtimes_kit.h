@@ -19,7 +19,7 @@ typedef struct buildtimes_plain {
 
 buildtimes_goal buildtimes_kit_goal(void);
 buildtimes_line buildtimes_kit_line(uint64_t at_ms, uint32_t ended_ms);
-void buildtimes_kit_feed(buildtimes_series *series, uint32_t count, uint32_t ended_ms);
+bool buildtimes_kit_feed(buildtimes_series *series, uint32_t count, uint32_t ended_ms);
 
 void buildtimes_plain_begin(buildtimes_plain *plain, const buildtimes_goal *goal);
 bool buildtimes_plain_add(buildtimes_plain *plain, const buildtimes_line *line);

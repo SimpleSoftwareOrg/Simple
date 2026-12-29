@@ -56,7 +56,7 @@ static bool read_line(core_str_t line, uint32_t *entries) {
     uint32_t place = 0;
     core_str_t rest = line;
     if (core_str_starts_with(line, word("field "))) {
-        resilience_kit_next(&rest, " ");
+        core_str_halve(rest, word(" "), NULL, &rest);
         return *entries > 0 && read_field(rest, *entries - 1);
     }
     if (!next_small(&rest, &place) || place != *entries || place >= RESILIENCE_KIT_ENTRIES) return false;

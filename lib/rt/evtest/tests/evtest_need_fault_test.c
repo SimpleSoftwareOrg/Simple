@@ -161,7 +161,7 @@ static void t_a_pending_wake_that_the_fold_dropped_fails(ctest_t *test) {
 static void t_a_pending_wake_later_than_the_need_fails(ctest_t *test) {
     need_state preset = {.due_s = 5, .wake_s = 5};
     CHECK(test, need_open(&kit));
-    need_preset(&kit, &preset);
+    CHECK(test, need_preset(&kit, &preset) == EVTEST_OK);
     need_mode = NEED_MODE_FOLD_MAX;
     expect_fault(test, need_step_due(&kit, 1, 0), EVTEST_NEED_WAKE_TOO_LATE);
 }

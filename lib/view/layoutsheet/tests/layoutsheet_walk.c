@@ -121,8 +121,8 @@ static void count_line(uint32_t line, layoutsheet_walked *walked) {
 }
 
 static walk_state look_before(uint32_t line) {
-    layoutsheet_read(&g_sheet, &layoutsheet_kit_rules, text_of(&g_now));
-    return (walk_state){.others = g_sheet.others, .settings = g_sheet.setting_count, .there = sheet_has(lines[line])};
+    bool read = layoutsheet_read(&g_sheet, &layoutsheet_kit_rules, text_of(&g_now)).reason == LAYOUTSHEET_OK;
+    return (walk_state){.others = g_sheet.others, .settings = g_sheet.setting_count, .there = read && sheet_has(lines[line])};
 }
 
 static bool is_right_after(uint32_t line, const walk_state *before) {

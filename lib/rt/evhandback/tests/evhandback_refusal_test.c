@@ -13,7 +13,7 @@ static evhandback_config g_config;
 static const uint16_t QUESTIONS[] = {HB_KIT_Q_LAST};
 
 static void setup_case(ctest_t *test, uint16_t old_max_reason) {
-    evhandback_kit_reset();
+    CHECK(test, evhandback_kit_reset());
     evhandback_kit_new.application = evhandback_app_old();
     evhandback_kit_old.application = evhandback_app_old();
     CHECK(test, evhandback_kit_seed_source(2));

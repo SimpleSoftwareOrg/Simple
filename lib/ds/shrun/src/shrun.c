@@ -84,7 +84,7 @@ void shrun_begin(shrun *run, const shrun_call *call) {
     reset_tables(run);
     shrun_tree_init(run);
     if (call->line == NULL || call->line->answer != SHLINE_READ || call->line->count == 0 || call->tree == NULL) {
-        shrun_other(run);
+        run->answer = SHRUN_NOT_OURS;
         return;
     }
     run->captures[0] = (shrun_capture){0};
@@ -104,7 +104,7 @@ shrun_answer shrun_turn(shrun *run, size_t budget) {
             break;
         }
         shrun_spend(run, SHRUN_STEP);
-        shrun_step(run);
+        if (!shrun_step(run)) break;
     }
     if (run->answer == SHRUN_MORE && run->depth == 0) run->answer = SHRUN_DONE;
     return run->answer;

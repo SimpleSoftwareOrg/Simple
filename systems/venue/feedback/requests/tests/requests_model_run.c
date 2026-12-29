@@ -42,12 +42,16 @@ bool requests_model_text_ok(const unsigned char *bytes, uint32_t count, bool bre
     return true;
 }
 
-model_record *model_begin(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+void model_add(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     model_record *record = &output->record[output->count++];
     record->kind = kind;
     record->length = fixed_bytes;
     memcpy(record->bytes, fixed, fixed_bytes);
-    return record;
+}
+
+model_record *model_begin(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+    model_add(output, kind, fixed, fixed_bytes);
+    return &output->record[output->count - 1u];
 }
 
 void requests_model_append(model_record *record, const void *bytes, uint32_t count) {
@@ -58,7 +62,7 @@ void requests_model_append(model_record *record, const void *bytes, uint32_t cou
 void model_emit_answer(model_output *output, const model_ask *ask, uint32_t request) {
     feedback_answered answered = {.call = *ask->call, .request = request, .outcome = FEEDBACK_OUTCOME_CHANGED,
                                   .duplicate_of = ask->duplicate_of};
-    model_begin(output, FEEDBACK_ANSWERED, &answered, sizeof answered);
+    model_add(output, FEEDBACK_ANSWERED, &answered, sizeof answered);
 }
 
 void model_emit_refusal(model_output *output, const model_ask *ask, uint32_t subject, const model_problem *problem) {
@@ -66,8 +70,8 @@ void model_emit_refusal(model_output *output, const model_ask *ask, uint32_t sub
                                   .field = problem->field};
     feedback_answered answered = {.call = *ask->call, .request = subject, .outcome = FEEDBACK_OUTCOME_REFUSED,
                                   .reason = problem->reason, .duplicate_of = ask->duplicate_of};
-    model_begin(output, FEEDBACK_REJECTED, &rejected, sizeof rejected);
-    model_begin(output, FEEDBACK_ANSWERED, &answered, sizeof answered);
+    model_add(output, FEEDBACK_REJECTED, &rejected, sizeof rejected);
+    model_add(output, FEEDBACK_ANSWERED, &answered, sizeof answered);
 }
 
 static bool call_holds(const call_request *call) {

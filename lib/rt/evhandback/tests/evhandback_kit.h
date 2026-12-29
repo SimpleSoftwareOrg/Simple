@@ -71,7 +71,7 @@ extern unsigned char evhandback_kit_buffer[EVHANDBACK_MIN_BUFFER_BYTES];
 
 core_str_t evhandback_kit_source_name(void);
 core_str_t evhandback_kit_work_name(void);
-void evhandback_kit_reset(void);
+bool evhandback_kit_reset(void);
 evhandback_program evhandback_kit_program(evhandback_kit_peer *peer, uint16_t max_reason);
 evhandback_config evhandback_kit_config(const evhandback_program *new_prog, const evhandback_program *old_prog,
                                         const evhost_input *inputs, uint32_t input_count);

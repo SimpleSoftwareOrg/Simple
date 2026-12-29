@@ -12,7 +12,7 @@ static void refused(ctest_t *test, pursebook_rc answer, pursebook_rc wanted) {
 }
 
 static void t_two_runs_cannot_reserve_the_same_money(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     CHECK_EQ_U64(test, pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600), PURSEBOOK_APPLIED);
     pursebook_kit_remember();
     refused(test, pursebook_kit_reserve(KIT_RUN + 1, KIT_KEY, 401), PURSEBOOK_NO_ROOM);
@@ -24,7 +24,7 @@ static void t_two_runs_cannot_reserve_the_same_money(ctest_t *test) {
 }
 
 static void t_used_money_is_not_reserved_again(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     CHECK_EQ_U64(test, pursebook_kit_use(KIT_RUN, 1, 250), PURSEBOOK_APPLIED);
     CHECK_EQ_U64(test, pursebook_kit_look(KIT_KEY).used, 250);
@@ -36,7 +36,7 @@ static void t_used_money_is_not_reserved_again(ctest_t *test) {
 }
 
 static void t_a_run_reserves_and_ends_once(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_reserve(KIT_RUN, KIT_KEY, 600);
     pursebook_kit_remember();
     refused(test, pursebook_kit_reserve(KIT_RUN, KIT_KEY, 1), PURSEBOOK_RUN_KNOWN);
@@ -47,7 +47,7 @@ static void t_a_run_reserves_and_ends_once(ctest_t *test) {
 }
 
 static void t_what_is_missing_or_unknown_is_refused(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     pursebook_kit_remember();
     refused(test, pursebook_kit_reserve(0, KIT_KEY, 1), PURSEBOOK_INCOMPLETE);
     refused(test, pursebook_kit_reserve(KIT_RUN, KIT_KEY, 0), PURSEBOOK_INCOMPLETE);
@@ -60,7 +60,7 @@ static void t_what_is_missing_or_unknown_is_refused(ctest_t *test) {
 }
 
 static void t_64_runs_are_live_and_the_first_ended_goes(ctest_t *test) {
-    pursebook_kit_open(PURSEBOOK_MONTH);
+    CHECK(test, pursebook_kit_open(PURSEBOOK_MONTH) != NULL);
     for (uint64_t run = 1; run <= PURSEBOOK_RUN_ROWS; run++) {
         CHECK_EQ_U64(test, pursebook_kit_reserve(run, KIT_KEY, 1), PURSEBOOK_APPLIED);
         if (run % PURSEBOOK_LIVE_MOST != 0) continue;

@@ -76,7 +76,7 @@ bool shrun_tree_open_busy(shrun *run, core_str_t path);
 bool shrun_tree_folder_has(const shrun *run, core_str_t path);
 bool shrun_tree_add_folder(shrun *run, core_str_t path);
 bool shrun_tree_path(shrun *run, core_str_t word, char out[TREEROWS_PATH_ROOM], size_t *length);
-bool shrun_tree_compare(core_str_t left, core_str_t right, int *order);
+int32_t shrun_tree_order(core_str_t left, core_str_t right);
 bool shrun_tree_is_link(const treerows_row *row);
 bool shrun_tree_caller_file(const shrun *run, core_str_t path);
 bool shrun_tree_caller_step(const shrun *run, core_str_t folder, size_t skip_len, treerows_entry *entry);

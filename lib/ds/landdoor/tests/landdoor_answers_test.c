@@ -10,7 +10,7 @@ enum { ONE = 1, TWO = 2, THREE = 3, FIRST = 200, SECOND = 300, THIRD = 400 };
 static landdoor g_door;
 
 static void t_a_fresh_green_answer_opens(ctest_t *test) {
-    landdoor_kit_open(&g_door);
+    CHECK(test, landdoor_kit_open(&g_door));
     CHECK_EQ_U64(test, landdoor_kit_withdraw(&g_door, ONE, FIRST), LANDDOOR_APPLIED);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_SHUT);
     CHECK_EQ_U64(test, landdoor_kit_rebuilt(&g_door, ONE, true, true), LANDDOOR_APPLIED);
@@ -18,7 +18,7 @@ static void t_a_fresh_green_answer_opens(ctest_t *test) {
 }
 
 static void t_an_old_or_red_answer_does_not_open(ctest_t *test) {
-    landdoor_kit_open(&g_door);
+    CHECK(test, landdoor_kit_open(&g_door));
     landdoor_kit_withdraw(&g_door, ONE, FIRST);
     CHECK_EQ_U64(test, landdoor_kit_rebuilt(&g_door, ONE, false, true), LANDDOOR_NOT_FRESH);
     CHECK_EQ_U64(test, landdoor_kit_rebuilt(&g_door, ONE, true, false), LANDDOOR_NOT_GREEN);
@@ -26,14 +26,14 @@ static void t_an_old_or_red_answer_does_not_open(ctest_t *test) {
 }
 
 static void t_the_answer_to_another_question_does_not_open(ctest_t *test) {
-    landdoor_kit_open(&g_door);
+    CHECK(test, landdoor_kit_open(&g_door));
     landdoor_kit_withdraw(&g_door, ONE, FIRST);
     CHECK_EQ_U64(test, landdoor_kit_rebuilt(&g_door, TWO, true, true), LANDDOOR_NO_SUCH_ANSWER);
     CHECK_EQ_U64(test, landdoor_kit_way(&g_door), LANDDOOR_SHUT);
 }
 
 static void t_every_withdrawn_answer_is_built_again(ctest_t *test) {
-    landdoor_kit_open(&g_door);
+    CHECK(test, landdoor_kit_open(&g_door));
     landdoor_kit_withdraw(&g_door, ONE, FIRST);
     landdoor_kit_withdraw(&g_door, TWO, SECOND);
     landdoor_kit_withdraw(&g_door, THREE, THIRD);
@@ -49,7 +49,7 @@ static void t_every_withdrawn_answer_is_built_again(ctest_t *test) {
 }
 
 static void t_a_person_opens_all_withdrawn_answers(ctest_t *test) {
-    landdoor_kit_open(&g_door);
+    CHECK(test, landdoor_kit_open(&g_door));
     landdoor_kit_withdraw(&g_door, ONE, FIRST);
     landdoor_kit_withdraw(&g_door, TWO, SECOND);
     CHECK_EQ_U64(test, landdoor_kit_person(&g_door, LANDDOOR_ANSWER_WITHDRAWN), LANDDOOR_APPLIED);
@@ -61,7 +61,7 @@ static void t_a_person_opens_all_withdrawn_answers(ctest_t *test) {
 }
 
 static void fill(ctest_t *test) {
-    landdoor_kit_open(&g_door);
+    CHECK(test, landdoor_kit_open(&g_door));
     for (uint32_t number = 0; number < LANDDOOR_ANSWERS; number++) {
         CHECK_EQ_U64(test, landdoor_kit_withdraw(&g_door, number, FIRST), LANDDOOR_APPLIED);
     }

@@ -7,11 +7,11 @@ static landdoor_rc tell(landdoor *door, landdoor_kind kind, landdoor_reason reas
     return landdoor_apply(door, &(landdoor_fact){.kind = kind, .reason = reason, .time_s = time_s});
 }
 
-void landdoor_kit_open(landdoor *door) {
+bool landdoor_kit_open(landdoor *door) {
     memset(door, 0, sizeof *door);
-    landdoor_kit_start(door, LANDDOOR_KIT_START);
-    landdoor_kit_gone(door, LANDDOOR_OTHER_WRITER);
-    landdoor_kit_gone(door, LANDDOOR_ONE_COPY);
+    return landdoor_kit_start(door, LANDDOOR_KIT_START) == LANDDOOR_APPLIED &&
+           landdoor_kit_gone(door, LANDDOOR_OTHER_WRITER) == LANDDOOR_APPLIED &&
+           landdoor_kit_gone(door, LANDDOOR_ONE_COPY) == LANDDOOR_APPLIED;
 }
 
 landdoor_rc landdoor_kit_start(landdoor *door, uint32_t time_s) {

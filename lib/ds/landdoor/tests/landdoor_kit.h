@@ -8,7 +8,7 @@
 
 enum { LANDDOOR_KIT_START = 100 };
 
-void landdoor_kit_open(landdoor *door);
+bool landdoor_kit_open(landdoor *door);
 landdoor_rc landdoor_kit_start(landdoor *door, uint32_t time_s);
 landdoor_rc landdoor_kit_begin(landdoor *door, landdoor_reason reason, uint32_t time_s);
 landdoor_rc landdoor_kit_gone(landdoor *door, landdoor_reason reason);

@@ -26,8 +26,8 @@ static void check_same_reader(ctest_t *test, const pushoffer_reader *left, const
 static void check_same_answers(ctest_t *test, const pushoffer_reader *left, const pushoffer_reader *right) {
     pushoffer_place place = {core_str_from_cstr("refs/change/57/2"), {pushoffer_kit_aaa_id, PUSHOFFER_ID_BYTES}};
     core_str_t reason = core_str_from_cstr("no");
-    pushoffer_kit_init(&answer_one, PUSHOFFER_ANSWER_BYTES);
-    pushoffer_kit_init(&answer_two, PUSHOFFER_ANSWER_BYTES);
+    CHECK(test, pushoffer_kit_init(&answer_one, PUSHOFFER_ANSWER_BYTES));
+    CHECK(test, pushoffer_kit_init(&answer_two, PUSHOFFER_ANSWER_BYTES));
     CHECK(test, pushoffer_greet(left, &answer_one.buf) == pushoffer_greet(right, &answer_two.buf));
     CHECK(test, pushoffer_take(left, &place, &answer_one.buf) == pushoffer_take(right, &place, &answer_two.buf));
     CHECK(test, pushoffer_refuse(left, reason, &answer_one.buf) == pushoffer_refuse(right, reason, &answer_two.buf));
@@ -98,7 +98,7 @@ static void t_each_bad_length_breaks(ctest_t *test) {
 }
 
 static void check_bad_version(ctest_t *test, core_str_t packet) {
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, packet);
     pushoffer_kit_flush(&stream);
     CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, core_buf_str(&stream.buf)), PUSHOFFER_BROKEN);
@@ -111,7 +111,7 @@ static void t_each_bad_version_breaks(ctest_t *test) {
     check_bad_version(test, core_str_from_cstr("version=1 "));
     CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, core_str_from_cstr("0000")), PUSHOFFER_BROKEN);
     CHECK_EQ_I64(test, first_reader.fault, PUSHOFFER_BAD_VERSION);
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, core_buf_str(&stream.buf)), PUSHOFFER_BROKEN);
@@ -122,12 +122,12 @@ static void t_each_bad_version_breaks(ctest_t *test) {
 }
 
 static void t_unknown_abilities_are_passed_over(ctest_t *test) {
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, (core_str_t){"version=1\0atomic new-one push-options\n", 38});
     pushoffer_kit_flush(&stream);
     CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, core_buf_str(&stream.buf)), PUSHOFFER_READS_COMMANDS);
     CHECK(test, first_reader.push_options && first_reader.atomic);
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, (core_str_t){"version=1\0my-push-options", 25});
     pushoffer_kit_flush(&stream);
     CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, core_buf_str(&stream.buf)), PUSHOFFER_READS_COMMANDS);
@@ -135,7 +135,7 @@ static void t_unknown_abilities_are_passed_over(ctest_t *test) {
 }
 
 static void check_bad_command(ctest_t *test, core_str_t body) {
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_flush(&stream);
     pushoffer_kit_packet(&stream, body);
@@ -164,7 +164,7 @@ static void t_each_bad_command_breaks(ctest_t *test) {
     check_bad_command(test, (core_str_t){long_text, 88});
     long_text[86] = 0x7F;
     check_bad_command(test, (core_str_t){long_text, 88});
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_flush(&stream);
     pushoffer_kit_flush(&stream);
@@ -174,7 +174,7 @@ static void t_each_bad_command_breaks(ctest_t *test) {
 
 static core_str_t make_name_command(size_t name_len, bool with_lf, bool extra_after_lf) {
     size_t body_len = name_len;
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CORE_BUF_START(&stream.buf, stream.bytes);
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_flush(&stream);
     fill_letters(long_text, name_len);
@@ -198,7 +198,7 @@ static void t_a_name_of_255_bytes_is_read(ctest_t *test) {
     CHECK_EQ_U64(test, first_reader.commands[0].name_length, 255);
     CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(255, true, true)), PUSHOFFER_BROKEN);
     CHECK_EQ_I64(test, first_reader.fault, PUSHOFFER_NAME_TOO_LONG);
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_flush(&stream);
     fill_letters(long_text, 60000);
