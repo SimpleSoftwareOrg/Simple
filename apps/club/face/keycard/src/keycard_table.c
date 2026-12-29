@@ -36,7 +36,7 @@ static const rows_field keycard_columns[] = {
      .fact = "How much of what those posts go to is switched off; not known when no post waits"},
     {.name = "late_count", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_LATE, .kind = ROWS_COLUMN_NUMBER,
      .label = "Late", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "How late a waiting post may be and still go out, in late_unit; 0: it never may; not known: none waits for an open channel"},
+     .fact = "How late a waiting post may be and still go out, in late_unit; 0: never; not known: none waits for an open channel"},
     {.name = "late_unit", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_LATE_UNIT, .kind = ROWS_COLUMN_STATE,
      .label = "Late in", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "hours minutes", .fact = "The unit of late_count"},
     {.name = "test_state", .shape = KEYCARD_SHAPE_CARD, .key = KEYCARD_KEY_STATE, .kind = ROWS_COLUMN_STATE,
