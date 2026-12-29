@@ -315,15 +315,19 @@ uint32_t e2e_count_token_calls(const posting_bench *bench) {
     return found;
 }
 
-uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind) {
+uint32_t e2e_area_count_either(const posting_bench *bench, uint16_t kind, uint16_t other) {
     uint32_t offset = 0;
     uint32_t found = 0;
     rawfile_record rec;
     while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
-        if (rec.head.kind == kind) found += 1u;
+        if (rec.head.kind == kind || rec.head.kind == other) found += 1u;
         offset += rec.size;
     }
     return found;
+}
+
+uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind) {
+    return e2e_area_count_either(bench, kind, kind);
 }
 
 static bool bytes_contain(const unsigned char *hay, uint32_t hay_len, const char *needle) {
