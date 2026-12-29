@@ -1,7 +1,7 @@
-#ifndef LIB_VIEW_SCREENDOC_SRC_SCREENDOC_COMPUTE_H
-#define LIB_VIEW_SCREENDOC_SRC_SCREENDOC_COMPUTE_H
+#ifndef LIB_VIEW_SCREENDOC_COMPUTE_SRC_SCREENDOC_COMPUTE_INTERNAL_H
+#define LIB_VIEW_SCREENDOC_COMPUTE_SRC_SCREENDOC_COMPUTE_INTERNAL_H
 
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/compute/screendoc_compute.h"
 
 enum { SCREENDOC_NODES_MAX = 128, SCREENDOC_TAKES_MAX = 7, SCREENDOC_LABEL_BYTES = 96 };
 
@@ -32,6 +32,18 @@ enum {
     COMPUTE_SINGLE = COMPUTE_TEXT | COMPUTE_AMOUNT | COMPUTE_TIMED | COMPUTE_STATE | COMPUTE_EITHER
 };
 
+enum {
+    COMPUTE_SIZE_ANSWER = 0,
+    COMPUTE_SIZE_JOINED = 1,
+    COMPUTE_SIZE_LONGEST = 2,
+    COMPUTE_SIZE_NUMBER = 3,
+    COMPUTE_SIZE_DATE = 4,
+    COMPUTE_SIZE_SUM = 5,
+    COMPUTE_SIZE_TIMES = 6,
+    COMPUTE_SIZE_PART = 7,
+    COMPUTE_SIZE_TOTAL = 8
+};
+
 enum { COMPUTE_MAY = 0, COMPUTE_NEEDED = 1, COMPUTE_WRITTEN = 2 };
 
 typedef enum {
@@ -59,13 +71,15 @@ typedef struct compute_node {
     const compute_function *function;
     const rows_field *field;
     const rows_table *table;
+    screendoc_bound bound;
     uint32_t shape;
     uint32_t source;
     uint32_t parent;
     uint32_t type;
     uint32_t kind;
+    uint32_t stands;
     bool leaf;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } compute_node;
 
 struct screendoc_compute {
@@ -89,7 +103,7 @@ struct compute_function {
     compute_rule rule;
     compute_take takes[SCREENDOC_TAKES_MAX];
     uint32_t gives;
-    uint8_t reserved[4];
+    uint32_t size;
 };
 
 extern const compute_function compute_functions[];
@@ -101,6 +115,7 @@ __attribute__((warn_unused_result)) screendoc_names compute_names_takes(const co
 __attribute__((warn_unused_result)) const compute_take *compute_take_named(const compute_function *function, core_str_t name);
 
 void compute_tell(const compute_job *job, const char *words);
+__attribute__((warn_unused_result)) bool compute_only(const compute_job *job, const json_value_t *given, screendoc_names names);
 void compute_tell_named(const compute_job *job, screendoc_reason reason);
 void compute_bare(const compute_job *job, const compute_node *node);
 __attribute__((warn_unused_result)) uint32_t compute_wrong(const compute_job *job, uint32_t node, const char *why);

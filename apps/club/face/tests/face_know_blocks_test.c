@@ -386,7 +386,7 @@ static void t_the_article_block_fits_a_page(ctest_t *test) {
     CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, &data, NULL) == JSON_OK);
     for (uint32_t part = 0; part < doc.part_count; part++) CHECK(test, screenweight_add(&weight, doc.parts[part].value));
     const screendoc_feed feed = {.data = data, .rows = {1}};
-    CHECK(test, doc.part_count <= 480 && weight.kept <= 24576);
+    CHECK(test, doc.part_count <= 480 && weight.kept <= SCREENFRAME_ROOM_KEPT);
     CHECK(test, screendoc_drawn(&doc, &feed) <= 380);
 }
 

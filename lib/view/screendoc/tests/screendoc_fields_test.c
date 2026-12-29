@@ -6,17 +6,18 @@ static const screendoc_press fields_presses[] = {
     {.name = "till.count", .takes = fields_takes, .word = "Save the count", .take_count = 2, .may_count = 2, .money = 2, .fields = true},
 };
 
-#define FIELDS_FORM "\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\""
-
 static const char fields_parts[] =
     "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"form\",\"save\"]},"
-    "{\"id\":\"form\",\"component\":\"Form\"," FIELDS_FORM ",\"children\":[\"day\",\"bar\",\"note\"]},"
-    "{\"id\":\"day\",\"component\":\"FormItem\"," FIELDS_FORM ",\"label\":\"Night\",\"required\":true,"
+    "{\"id\":\"form\",\"component\":\"Form\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"children\":[\"day\",\"bar\",\"note\"]},"
+    "{\"id\":\"day\",\"component\":\"FormItem\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"label\":\"Night\",\"required\":true,"
     "\"error\":{\"@path\":\"/form/faults/date\"},\"child\":\"day_in\"},"
     "{\"id\":\"day_in\",\"component\":\"DateTimeInput\",\"label\":\"Night\",\"enableDate\":true,\"value\":{\"@path\":\"/form/date\"}},"
-    "{\"id\":\"bar\",\"component\":\"FormItem\"," FIELDS_FORM ",\"label\":\"Bar\",\"error\":{\"@path\":\"/form/faults/bar\"},\"child\":\"bar_in\"},"
-    "{\"id\":\"bar_in\",\"component\":\"MoneyInput\"," FIELDS_FORM ",\"currency\":\"EUR\",\"value\":{\"@path\":\"/form/bar\"}},"
-    "{\"id\":\"note\",\"component\":\"FormItem\"," FIELDS_FORM ",\"label\":\"Note\",\"error\":{\"@path\":\"/form/faults/note\"},\"child\":\"note_in\"},"
+    "{\"id\":\"bar\",\"component\":\"FormItem\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\","
+    "\"label\":\"Bar\",\"error\":{\"@path\":\"/form/faults/bar\"},\"child\":\"bar_in\"},"
+    "{\"id\":\"bar_in\",\"component\":\"MoneyInput\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\","
+    "\"currency\":\"EUR\",\"value\":{\"@path\":\"/form/bar\"}},"
+    "{\"id\":\"note\",\"component\":\"FormItem\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\","
+    "\"label\":\"Note\",\"error\":{\"@path\":\"/form/faults/note\"},\"child\":\"note_in\"},"
     "{\"id\":\"note_in\",\"component\":\"TextField\",\"label\":\"Note\",\"variant\":\"longText\",\"value\":{\"@path\":\"/form/note\"}},"
     "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"till.count\",\"context\":{"
     "\"date\":{\"@path\":\"/form/date\"},\"bar\":{\"@path\":\"/form/bar\"},\"note\":{\"@path\":\"/form/note\"}}}}},"

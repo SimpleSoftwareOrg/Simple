@@ -1,10 +1,27 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
 
 static const char *const column_binding[] = {"@path"};
 static const rows_field column_page[] = {
     {.name = "/page/today", .kind = ROWS_COLUMN_DAY, .label = "today", .fact = "today in the club's own time"},
     {.name = "/page/now", .kind = ROWS_COLUMN_MOMENT, .label = "now", .fact = "the time of this answer in the club's own time"},
 };
+
+bool screendoc_page_fact(core_str_t path) {
+    return core_str_starts_with(path, core_str_from_cstr("/page/"));
+}
+
+uint32_t screendoc_part_named(const screendoc *doc, core_str_t name) {
+    uint32_t index = 0;
+    while (index < doc->part_count && !core_str_eq(doc->parts[index].name, name)) index++;
+    return index;
+}
+
+const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name) {
+    for (uint32_t index = 0; index < doc->source_count; index++) {
+        if (core_str_eq(doc->sources[index].name, name)) return &doc->sources[index];
+    }
+    return NULL;
+}
 
 static screendoc_column column_refused(const screendoc_spot *spot, const screendoc_reason *reason) {
     screendoc_refuse(spot->judge, spot->where, reason);
