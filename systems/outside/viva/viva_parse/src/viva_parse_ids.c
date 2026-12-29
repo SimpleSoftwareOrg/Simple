@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_part.h"
 
@@ -13,9 +14,8 @@ bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *len
         if (kept == BANK_IBAN_MAX) return false;
         clean[kept++] = byte >= 'a' && byte <= 'z' ? byte & ~('a' - 'A') : byte;
     }
-    if (!argcode_iban_valid((core_str_t){clean, kept})) return false;
+    if (!argcode_iban_valid((core_str_t){clean, kept}) || !core_narrow_u8(kept, length)) return false;
     memset(out, 0, BANK_IBAN_MAX);
     memcpy(out, clean, kept);
-    *length = (uint8_t)kept;
     return true;
 }

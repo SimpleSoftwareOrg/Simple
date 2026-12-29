@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_glue.h"
 
 enum { PAYEE_ACCOUNT, PAYEE_IBAN, PAYEE_NAME, PAYEE_FRIENDLY, PAYEE_CURRENCY, PAYEE_ARCHIVED, PAYEE_KEYS };
@@ -22,7 +23,7 @@ static bool take_name(const viva_parse_reader *reader, jpull_kind_t kind, viva_p
     uint8_t length;
     if (kind == JP_NULL) return true;
     if (!viva_parse_value_string(reader, kind, &text)) return false;
-    length = (uint8_t)viva_text_clean_copy(text, friendly ? payee->friendly : payee->name, BANK_NAME_MAX, &cut);
+    length = core_at_most_u8(viva_text_clean_copy(text, friendly ? payee->friendly : payee->name, BANK_NAME_MAX, &cut), BANK_NAME_MAX);
     if (friendly) {
         payee->friendly_len = length;
         payee->friendly_flags = cut ? BANK_NAME_CUT : 0;
