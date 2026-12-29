@@ -602,6 +602,10 @@ finds equal to a constant zero page, a 32-byte block whose words OR to zero, and
 two terms (`f(w + k_i)` and `f(k_i)`) where it cost one. `evstep_zero` (the entry check, the window, the scratch and
 the step-end pass) compares with the same zero page by `memcmp`, 4,096 bytes at a time: the same answer, faster.
 
+Sixteen pages (`EVSTEP_ZERO_RUN`) are taken in two calls (`evstep_zero_ahead`): the first page equals the zero page, and
+every later byte equals the byte one page before it, so all of them are zero. When either call differs, the pages of the
+run are looked at one by one. Every byte is read as before, with fewer calls; under the sanitizers each call is costly.
+
 **Why every outcome is the same, for any memory.** For a run of words at positions `P`, the lifted sum is the old sum
 less `Z(P)`, the old sum of zeros at those positions (`tests/evstep_lift_test.c` checks this identity for six
 patterns, eight alignments, thirteen lengths around the block and page sizes and five first positions, and the
