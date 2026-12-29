@@ -44,6 +44,9 @@ category named exactly "Вход". When the drain cannot be computed (more than 
 bounds) the night is sent with `count` 0 and `flags` 1 (`RECIPES_DRAINED_PARTIAL`), and the report says its stock lines
 are incomplete.
 
+The probe that the tests ask for the next wake stands in `src/recipes_drained_probe.c`, apart from the module, because it has a room of its
+own (`static`). A program that does not ask it does not link that file, so the module has no writable data beside its states.
+
 | File | Pins |
 |---|---|
 | `tests/recipes_drained_test.c` | the module by value; a sold night sent with its stock, gross and entries, and not again unchanged; new sales sent again; a recipe edit and a size edit send again the nights they affect after the quiet time; at most 4 a wake and settling on the last; a night past the window stays as sent; more than 64 changes send every night; older and malformed events not taken; a product its own article restocks sent in pieces, a recipe winning over it, a new article sending its nights again |
