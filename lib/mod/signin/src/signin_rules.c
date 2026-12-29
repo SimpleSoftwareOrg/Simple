@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/signin/src/signin_rules.h"
 
 bool signin_logged(const caller_check *check) {
@@ -39,7 +40,7 @@ void signin_limiter_count(signin_limiter *limiter, uint32_t missed) {
         limiter->window_left_s = left;
         return;
     }
-    limiter->window_left_s = passed >= left ? 0u : (uint32_t)(left - passed);
+    limiter->window_left_s = core_left_u32(left, passed);
 }
 
 core_str_t signin_part(const unsigned char *tail, uint32_t tail_bytes, uint32_t offset, uint32_t bytes) {
@@ -80,7 +81,7 @@ static uint64_t first_count(const signin_store *keys, const ev_head *head, uint6
 
 uint32_t signin_age_next(const signin_store *keys, const ev_head *head, uint32_t missed) {
     uint64_t aged = (uint64_t)keys->age_s + first_count(keys, head, (uint64_t)missed + 1u);
-    return aged >= UINT32_MAX ? UINT32_MAX : (uint32_t)aged;
+    return core_at_most_u32(aged, UINT32_MAX);
 }
 
 int64_t signin_whole_seconds(int64_t time_us) {

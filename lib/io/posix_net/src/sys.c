@@ -11,6 +11,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/posix_net_pair.h"
 
@@ -141,7 +142,7 @@ static int64_t s_poll(void *ctx, int fd, uint32_t events, int64_t timeout_ms) {
     pfd.fd = fd;
     pfd.events = events == PNET_POLL_OUT ? POLLOUT : POLLIN;
     pfd.revents = 0;
-    int rc = poll(&pfd, 1, (int)timeout_ms);
+    int rc = poll(&pfd, 1, core_clamp_i32(timeout_ms));
     return rc < 0 ? neg_errno() : (int64_t)rc;
 }
 

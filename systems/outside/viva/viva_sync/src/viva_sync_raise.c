@@ -7,7 +7,7 @@ enum { BYTE_BITS = 8, WORD_BYTES = 4 };
 static const char failing_title[] = "Viva sync failing";
 
 static void put_word(uint8_t *place, uint32_t value) {
-    for (uint32_t index = 0; index < WORD_BYTES; index++) place[index] = (uint8_t)(value >> (BYTE_BITS * index));
+    for (uint32_t index = 0; index < WORD_BYTES; index++) place[index] = (value >> (BYTE_BITS * index)) & UINT8_MAX;
 }
 
 static uint32_t get_word(const uint8_t *place) {

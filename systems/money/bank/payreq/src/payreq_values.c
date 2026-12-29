@@ -48,7 +48,7 @@ int32_t payreq_echo_day(int32_t day) {
 void payreq_subject_put(uint8_t subject[BANK_SUBJECT_BYTES], uint32_t number) {
     memset(subject, 0, BANK_SUBJECT_BYTES);
     for (uint32_t index = 0; index < PAYREQ_NUMBER_BYTES; index++) {
-        subject[index] = (uint8_t)(number >> (PAYREQ_BYTE_BITS * index));
+        subject[index] = (number >> (PAYREQ_BYTE_BITS * index)) & UINT8_MAX;
     }
 }
 
