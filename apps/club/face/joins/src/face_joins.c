@@ -55,7 +55,7 @@ void face_join_waits(rows *builder, const void *subject) {
     const screenblock_joining *joining = subject;
     waits_ask ask = {.articles = &joining->sources[0], .posts = &joining->sources[1],
                      .articles_read = joining->read[0], .articles_cut = joining->cut[0],
-                     .posts_read = joining->read[1], .posts_cut = joining->cut[1]};
+                     .posts_read = joining->read[1]};
     waits_fill(builder, &ask);
 }
 
