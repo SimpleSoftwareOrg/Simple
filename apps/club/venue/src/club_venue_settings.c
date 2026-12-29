@@ -31,49 +31,63 @@ static uint8_t refused(root_setting_job *job, club_venue_refusal refusal) {
     return ROOT_SETTING_REFUSED;
 }
 
-static uint8_t posted(root_setting_job *job, const void *payload, uint32_t length, bool same) {
-    if (length > job->capacity || job->payload == NULL) return ROOT_SETTING_REFUSED;
-    memcpy(job->payload, payload, length);
+static uint8_t told(root_setting_job *job, uint32_t length, bool same) {
     job->length = length;
     if (job->state == NULL) return ROOT_SETTING_POST;
     return same ? ROOT_SETTING_SAME : ROOT_SETTING_POST;
 }
 
+static uint8_t posted(root_setting_job *job, const void *payload, uint32_t length, bool same) {
+    if (length > job->capacity || job->payload == NULL) return ROOT_SETTING_REFUSED;
+    memcpy(job->payload, payload, length);
+    return told(job, length, same);
+}
+
+__attribute__((noinline)) static bool holds_tills(const root_setting_job *job, const icash_tills_set *tills) {
+    icash_parse_receipts_tills mapped;
+    if (job->state == NULL) return false;
+    icash_parse_receipts_tills_from(tills, &mapped);
+    return memcmp(&mapped, job->state, sizeof mapped) == 0;
+}
+
 static uint8_t make_tills(root_setting_job *job) {
-    static icash_tills_set tills;
-    static icash_parse_receipts_tills mapped;
+    icash_tills_set tills;
     core_str_t values[CLUB_VENUE_ICASH_KEYS];
     club_venue_refusal refusal;
     for (uint32_t key = 0; key < CLUB_VENUE_ICASH_KEYS; key++) values[key] = value_of(job, VENUE_KEY_DOOR + key);
     refusal = club_venue_tills(values, &tills);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
-    icash_parse_receipts_tills_from(&tills, &mapped);
-    return posted(job, &tills, sizeof tills, job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
+    return posted(job, &tills, sizeof tills, holds_tills(job, &tills));
 }
 
 static uint8_t make_config(root_setting_job *job) {
-    static viva_config_set config;
-    static viva_parse_config mapped;
+    viva_config_set config;
+    viva_parse_config mapped;
     club_venue_refusal refusal = club_venue_viva(value_of(job, VENUE_KEY_TERMINALS), value_of(job, VENUE_KEY_SALES_FROM), &config);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
     viva_parse_config_from(&config, &mapped);
     return posted(job, &config, sizeof config, job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
 }
 
+_Static_assert(_Alignof(club_venue_brands) == 1 && sizeof(club_venue_brands) <= ROOT_SETTING_BYTES, "the brands are written where the event goes");
+_Static_assert(sizeof(((club_venue_brands *)0)->rows) == sizeof(((d1_parse_brands *)0)->brand), "the state holds the rows as the event has them");
+
+static bool holds_brands(const root_setting_job *job, const club_venue_brands *brands) {
+    const d1_parse_brands *held = job->state;
+    return held != NULL && held->count == brands->fixed.count && memcmp(held->brand, brands->rows, sizeof held->brand) == 0;
+}
+
 static uint8_t make_brands(root_setting_job *job) {
-    static club_venue_brands brands;
-    static d1_parse_brands mapped;
+    void *room = job->payload;
+    club_venue_brands *brands = room;
     core_str_t values[CLUB_VENUE_BRAND_KEYS];
     club_venue_refusal refusal;
     uint32_t row_bytes = D1_BRAND_ROW_BYTES;
-    uint32_t rows_bytes;
+    if (brands == NULL || job->capacity < sizeof *brands) return ROOT_SETTING_REFUSED;
     for (uint32_t slot = 0; slot < CLUB_VENUE_BRAND_KEYS; slot++) values[slot] = value_of(job, VENUE_KEY_BRAND_FIRST + slot);
-    refusal = club_venue_brands_parse(values, &brands);
+    refusal = club_venue_brands_parse(values, brands);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
-    rows_bytes = brands.fixed.count * row_bytes;
-    d1_parse_brands_from(&brands.fixed, (ev_bytes){.bytes = (const unsigned char *)brands.rows, .len = rows_bytes}, &mapped);
-    return posted(job, &brands, D1_BRANDS_SET_BYTES + rows_bytes,
-                  job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
+    return told(job, D1_BRANDS_SET_BYTES + brands->fixed.count * row_bytes, holds_brands(job, brands));
 }
 
 static uint8_t make_hold(root_setting_job *job) {
@@ -110,13 +124,16 @@ static uint32_t owners_event(const people_owners *owners, unsigned char *event) 
     return used;
 }
 
+__attribute__((noinline)) static uint8_t posted_owners(root_setting_job *job, const people_owners *owners) {
+    unsigned char event[PEOPLE_OWNERS_SEEDED_BYTES + PEOPLE_OWNERS_TAIL_MAX];
+    return posted(job, event, owners_event(owners, event), job->state != NULL && memcmp(owners, job->state, sizeof *owners) == 0);
+}
+
 static uint8_t make_owners(root_setting_job *job) {
-    static people_owners owners;
-    static unsigned char event[PEOPLE_OWNERS_SEEDED_BYTES + PEOPLE_OWNERS_TAIL_MAX];
+    people_owners owners;
     club_venue_refusal refusal = club_venue_owners(value_of(job, VENUE_KEY_OWNERS), &owners);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
-    return posted(job, event, owners_event(&owners, event),
-                  job->state != NULL && memcmp(&owners, job->state, sizeof owners) == 0);
+    return posted_owners(job, &owners);
 }
 
 _Static_assert(MONEY_OWNERS_MAX == PEOPLE_OWNERS_MAX && MONEY_OWNER_EMAIL_MAX == PEOPLE_EMAIL_MAX &&
@@ -142,22 +159,30 @@ static bool money_holds(const money_venue_venue *venue, const people_owners *own
            memcmp(held->email, owners->email, sizeof held->email) == 0;
 }
 
+__attribute__((noinline)) static uint8_t posted_money_owners(root_setting_job *job, const people_owners *owners) {
+    unsigned char event[MONEY_OWNERS_SET_BYTES + MONEY_OWNERS_TAIL_MAX];
+    return posted(job, event, money_owners_event(owners, event), job->state != NULL && money_holds(job->state, owners));
+}
+
 static uint8_t make_money_owners(root_setting_job *job) {
-    static people_owners owners;
-    static unsigned char event[MONEY_OWNERS_SET_BYTES + MONEY_OWNERS_TAIL_MAX];
+    people_owners owners;
     club_venue_refusal refusal = club_venue_owners(value_of(job, VENUE_KEY_OWNERS), &owners);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
-    return posted(job, event, money_owners_event(&owners, event), job->state != NULL && money_holds(job->state, &owners));
+    return posted_money_owners(job, &owners);
+}
+
+__attribute__((noinline)) static bool holds_image_base(const root_setting_job *job, const club_venue_image *image) {
+    d1_content_base mapped;
+    if (job->state == NULL) return false;
+    d1_parse_image_base_from(&image->fixed, (ev_bytes){.bytes = (const unsigned char *)image->url, .len = image->fixed.url_len}, &mapped);
+    return memcmp(&mapped, job->state, sizeof mapped) == 0;
 }
 
 static uint8_t make_image_base(root_setting_job *job) {
-    static club_venue_image image;
-    static d1_content_base mapped;
+    club_venue_image image;
     club_venue_refusal refusal = club_venue_image_base(value_of(job, VENUE_KEY_IMAGE_BASE), &image);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
-    d1_parse_image_base_from(&image.fixed, (ev_bytes){.bytes = (const unsigned char *)image.url, .len = image.fixed.url_len}, &mapped);
-    return posted(job, &image, (uint32_t)D1_IMAGE_BASE_SET_BYTES + image.fixed.url_len,
-                  job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
+    return posted(job, &image, (uint32_t)D1_IMAGE_BASE_SET_BYTES + image.fixed.url_len, holds_image_base(job, &image));
 }
 
 const root_setting club_settings[CLUB_SETTINGS] = {
