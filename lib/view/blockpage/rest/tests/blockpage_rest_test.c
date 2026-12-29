@@ -88,7 +88,7 @@ static void t_write_handles_empty_shown_none_left_and_sentence(ctest_t *test) {
     ask.next_answered = false;
     core_buf_truncate(&data, 0);
     CHECK_EQ_U64(test, blockpage_rest_write(&ask, &out), 5);
-    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"34 more nights. Ask Claude for the whole list.\"}],\"next\":[]") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"34 more nights. Ask an owner of the club.\"}],\"next\":[]") != NULL);
 }
 
 static void t_write_handles_unknown_rest_and_numeric_row_id(ctest_t *test) {
@@ -108,7 +108,7 @@ static void t_write_handles_unknown_rest_and_numeric_row_id(ctest_t *test) {
     ask.next_answered = false;
     core_buf_truncate(&data, 0);
     CHECK_EQ_U64(test, blockpage_rest_write(&ask, &out), 5);
-    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"There are more nights. Ask Claude for the whole list.\"}],\"next\":[]") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"There are more nights. Ask an owner of the club.\"}],\"next\":[]") != NULL);
 }
 
 static void t_rows_without_a_name_get_no_sentence(ctest_t *test) {

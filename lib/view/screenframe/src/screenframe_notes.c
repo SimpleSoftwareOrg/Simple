@@ -129,9 +129,13 @@ static void notes_closed(core_buf_t *words, const screenframe_page *page, core_s
     bool person = page->closed.len == 0;
     core_buf_put_str(words, person ? core_str_from_cstr("You do not have access to ") : page->closed);
     frame_name(words, area);
-    if (person) core_buf_put_str(words, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
-    if (person) frame_name(words, page->owners);
-    core_buf_put_char(words, '.');
+    if (person && page->owners.len > 0) {
+        core_buf_put_str(words, core_str_from_cstr(". "));
+        frame_name(words, page->owners);
+        core_buf_put_str(words, core_str_from_cstr(" can give it to you."));
+        return;
+    }
+    core_buf_put_str(words, core_str_from_cstr(person ? ". Ask an owner of the club." : "."));
 }
 
 bool frame_source_words(core_buf_t *words, const screenframe_page *page, uint32_t index) {

@@ -174,7 +174,7 @@ static void check_answered(const call_request *call, const delivered *seen) {
 }
 
 static bool writes(uint16_t tool) {
-    return tool == MONEY_TOOL_SET_NIGHT_FORECAST || (tool >= MONEY_TOOL_SET_NIGHT_INCOME && tool <= MONEY_TOOL_SET_SALARIED_PERSON);
+    return tool == MONEY_TOOL_SET_NIGHT_FORECAST || (tool >= MONEY_TOOL_SET_NIGHT_INCOME && tool < MONEY_TOOLS);
 }
 
 static bool turned_away(const call_request *call) {

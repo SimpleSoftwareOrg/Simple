@@ -23,7 +23,8 @@ static uint8_t bar_rows(const face_day_ask *ask) {
 }
 
 static bool bar_categories(const bar_work *work) {
-    view_categories_read read = {.menu = work->menu, .scratch = &work->from->scratch->categories, .rows = bar_rows(work->ask)};
+    view_categories_read read = {.menu = work->menu, .scratch = &work->from->scratch->categories, .rows = bar_rows(work->ask),
+                                 .sold_only = !work->ask->owner && !work->ask->viewer};
     face_day_answer *answer = work->answer;
     core_str_t text = {0};
     bar_given given = bar_thing(work->ask, "group", &text);
@@ -100,4 +101,26 @@ bool face_collect_bar(const face_day_from *from, const face_day_ask *ask, face_d
         return work.menu != NULL && reads[index].collect(&work);
     }
     return false;
+}
+
+static core_str_t bar_group_title(const items_menu *menu, core_str_t text) {
+    uint32_t group = 0;
+    items_category_info info;
+    if (!view_products_group_from_text(text, &group)) return (core_str_t){0};
+    if (!items_category_describe(menu, group, &info) || (info.flags & POS_CATEGORY_FLAG_GONE) != 0u) return (core_str_t){0};
+    return info.name;
+}
+
+static core_str_t bar_product_title(const items_menu *menu, core_str_t text) {
+    uint32_t key = 0;
+    items_view shown = {0};
+    if (!view_products_product_from_text(menu, text, &key) || !items_item_view(menu, key, &shown)) return (core_str_t){0};
+    return shown.name;
+}
+
+core_str_t face_bar_title(const face_day_from *from, const face_day_ask *ask, bool is_group) {
+    if (from == NULL || from->state == NULL || ask == NULL) return (core_str_t){0};
+    const items_menu *menu = from->state(from->context, "pos.menu", sizeof(items_menu));
+    if (menu == NULL) return (core_str_t){0};
+    return is_group ? bar_group_title(menu, ask->after) : bar_product_title(menu, ask->after);
 }
