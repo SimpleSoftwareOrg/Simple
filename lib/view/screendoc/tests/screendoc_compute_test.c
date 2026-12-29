@@ -62,6 +62,12 @@ static void t_a_wrong_function_inside_a_text_is_told(ctest_t *test) {
     }
 }
 
+static void compute_all(ctest_t *test, const compute_case *cases, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        compute_same(test, screendoc_kit_compute_inline(screendoc_kit_joined("${", cases[index].given, "}")), cases[index].said);
+    }
+}
+
 static void t_what_does_not_belong_together_is_refused(ctest_t *test) {
     static const compute_case cases[] = {
         {"juiAdd(a: till_cents, b: guest_count)", "\"juiAdd\" takes money with money, or a number with a number."},
@@ -79,6 +85,12 @@ static void t_what_does_not_belong_together_is_refused(ctest_t *test) {
         {"juiEqual(a: state, b: 'gone')", "\"gone\" is no state of this column. It has: open, paid."},
         {"juiEqual(a: night_day, b: '26.12.')", "\"26.12.\" is compared with a value written like 0000-00-00"},
         {"juiLess(a: state, b: 'open')", "\"juiLess\" needs values with an order."},
+    };
+    compute_all(test, cases, sizeof cases / sizeof *cases);
+}
+
+static void t_what_a_list_a_choice_and_the_page_do_not_take_is_refused(ctest_t *test) {
+    static const compute_case cases[] = {
         {"juiSum(values: lines, field: 'name')", "\"juiSum\" takes money or numbers of the data"},
         {"juiSum(values: lines, field: 'price')", "the rows of this list have no \"price\". They have: name, cents, state, known."},
         {"juiSum(values: lines)", "\"juiSum\" needs \"field\""},
@@ -94,9 +106,7 @@ static void t_what_does_not_belong_together_is_refused(ctest_t *test) {
         {"juiAdd(a: till_cents, b: /page/host)", "the page has no \"/page/host\"."},
         {"title", ""},
     };
-    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
-        compute_same(test, screendoc_kit_compute_inline(screendoc_kit_joined("${", cases[index].given, "}")), cases[index].said);
-    }
+    compute_all(test, cases, sizeof cases / sizeof *cases);
 }
 
 static void t_a_bare_fact_is_never_shown(ctest_t *test) {
@@ -174,6 +184,7 @@ CTEST_SUITE("screendoc_compute", {"facts_are_calculated_and_written_with_functio
             {"functions_stand_inside_a_text", t_functions_stand_inside_a_text},
             {"a_wrong_function_inside_a_text_is_told", t_a_wrong_function_inside_a_text_is_told},
             {"what_does_not_belong_together_is_refused", t_what_does_not_belong_together_is_refused},
+            {"what_a_list_a_choice_and_the_page_do_not_take_is_refused", t_what_a_list_a_choice_and_the_page_do_not_take_is_refused},
             {"a_bare_fact_is_never_shown", t_a_bare_fact_is_never_shown},
             {"a_column_stands_there_by_a_yes_or_no", t_a_column_stands_there_by_a_yes_or_no},
             {"a_tone_is_chosen_among_written_tones", t_a_tone_is_chosen_among_written_tones},

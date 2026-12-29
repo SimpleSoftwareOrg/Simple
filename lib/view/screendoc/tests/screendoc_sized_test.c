@@ -68,47 +68,43 @@ typedef struct sized_shown {
     uint8_t reserved[4];
 } sized_shown;
 
+static const char *sized_quoted(const char *words) {
+    return screendoc_kit_shaped(&(const screendoc_kit_shape){.pattern = words}, 1);
+}
+
 static size_t sized_drawn(ctest_t *test, const sized_shown *shown) {
-    static char data[SIZED_DATA];
-    const char *part = screendoc_kit_joined("\"Column\",\"children\":[\"word\"],\"juiShown\":", shown->when, "},");
-    const char *parts = screendoc_kit_joined(part, "{\"id\":\"word\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":", "");
+    const char *part = screendoc_kit_joined("'Column','children':['word'],'juiShown':", shown->when, "},");
+    const char *parts = sized_quoted(screendoc_kit_joined(part, "{'id':'word','component':'Text','juiVerbatim':true,'text':", ""));
     CHECK_EQ_STR(test, screendoc_kit_compute_part(parts, "{\"@call\":\"formatString\",\"args\":{\"value\":\"<${title}>\"}}", ""), "");
-    int length = snprintf(data, sizeof data, "{\"bill\":{\"rows\":[{\"title\":\"Lantern\"%s}],\"none\":[],\"may\":[]}}", shown->row);
-    CHECK(test, length > 0 && (size_t)length < sizeof data);
-    screendoc_feed feed = screendoc_kit_feed(data);
+    const char *row = screendoc_kit_joined("{'bill':{'rows':[{'title':'Lantern'", shown->row, "}],'none':[],'may':[]}}");
+    screendoc_feed feed = screendoc_kit_feed(sized_quoted(row));
     size_t drawn = screendoc_drawn(screendoc_kit_read(), &feed);
     CHECK_EQ_U64(test, screendoc_computed(screendoc_kit_read(), &feed), drawn == 3 ? strlen("<Lantern>") : 0);
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), drawn == 3 ? 2 * strlen("<Lantern>") : 0);
     return drawn;
 }
 
-#define SIZED_CALL(name, args) "{\"@call\":\"" name "\",\"args\":{" args "}}"
-#define SIZED_PATH(name) "{\"@path\":\"" name "\"}"
-#define SIZED_SAME(name, value) SIZED_CALL("juiEqual", "\"a\":" SIZED_PATH(name) ",\"b\":" value)
-#define SIZED_GROUP(name, one, other) SIZED_CALL(name, "\"values\":[" one "," other "]")
-#define SIZED_THERE(name) SIZED_CALL("required", "\"value\":" SIZED_PATH(name))
-
 static void t_a_part_that_is_not_shown_counts_itself_and_nothing_below(ctest_t *test) {
     static const sized_shown cases[] = {
-        {SIZED_PATH("late"), ",\"late\":true", 3, {0}},
-        {SIZED_PATH("late"), ",\"late\":false", 2, {0}},
-        {SIZED_PATH("late"), "", 2, {0}},
-        {SIZED_PATH("late"), ",\"late\":null", 2, {0}},
-        {SIZED_SAME("state", "\"paid\""), ",\"state\":\"paid\"", 3, {0}},
-        {SIZED_SAME("state", "\"paid\""), ",\"state\":\"open\"", 2, {0}},
-        {SIZED_SAME("state", "\"paid\""), "", 2, {0}},
-        {SIZED_SAME("guest_count", "12"), ",\"guest_count\":12", 3, {0}},
-        {SIZED_SAME("guest_count", "12"), ",\"guest_count\":13", 2, {0}},
-        {SIZED_SAME("guest_count", "12.0"), ",\"guest_count\":13", 3, {0}},
-        {SIZED_SAME("late", "false"), ",\"late\":false", 3, {0}},
-        {SIZED_THERE("title"), "", 3, {0}},
-        {SIZED_THERE("guest_count"), "", 2, {0}},
-        {SIZED_CALL("not", "\"value\":" SIZED_THERE("guest_count")), "", 3, {0}},
-        {SIZED_CALL("not", "\"value\":" SIZED_THERE("title")), "", 2, {0}},
-        {SIZED_GROUP("and", SIZED_PATH("late"), SIZED_THERE("title")), "", 2, {0}},
-        {SIZED_GROUP("or", SIZED_PATH("late"), SIZED_THERE("title")), "", 3, {0}},
-        {SIZED_GROUP("or", SIZED_PATH("late"), SIZED_THERE("guest_count")), "", 2, {0}},
-        {SIZED_CALL("juiGreater", "\"a\":" SIZED_PATH("guest_count") ",\"b\":5"), ",\"guest_count\":1", 3, {0}},
+        {"{'@path':'late'}", ",'late':true", 3, {0}},
+        {"{'@path':'late'}", ",'late':false", 2, {0}},
+        {"{'@path':'late'}", "", 2, {0}},
+        {"{'@path':'late'}", ",'late':null", 2, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'state'},'b':'paid'}}", ",'state':'paid'", 3, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'state'},'b':'paid'}}", ",'state':'open'", 2, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'state'},'b':'paid'}}", "", 2, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'guest_count'},'b':12}}", ",'guest_count':12", 3, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'guest_count'},'b':12}}", ",'guest_count':13", 2, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'guest_count'},'b':12.0}}", ",'guest_count':13", 3, {0}},
+        {"{'@call':'juiEqual','args':{'a':{'@path':'late'},'b':false}}", ",'late':false", 3, {0}},
+        {"{'@call':'required','args':{'value':{'@path':'title'}}}", "", 3, {0}},
+        {"{'@call':'required','args':{'value':{'@path':'guest_count'}}}", "", 2, {0}},
+        {"{'@call':'not','args':{'value':{'@call':'required','args':{'value':{'@path':'guest_count'}}}}}", "", 3, {0}},
+        {"{'@call':'not','args':{'value':{'@call':'required','args':{'value':{'@path':'title'}}}}}", "", 2, {0}},
+        {"{'@call':'and','args':{'values':[{'@path':'late'},{'@call':'required','args':{'value':{'@path':'title'}}}]}}", "", 2, {0}},
+        {"{'@call':'or','args':{'values':[{'@path':'late'},{'@call':'required','args':{'value':{'@path':'title'}}}]}}", "", 3, {0}},
+        {"{'@call':'or','args':{'values':[{'@path':'late'},{'@call':'required','args':{'value':{'@path':'guest_count'}}}]}}", "", 2, {0}},
+        {"{'@call':'juiGreater','args':{'a':{'@path':'guest_count'},'b':5}}", ",'guest_count':1", 3, {0}},
     };
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_U64(test, sized_drawn(test, &cases[index]), cases[index].drawn);
 }

@@ -6,7 +6,7 @@ changed page is an event, not a deploy.
 - `book` (slot 1): `screenbook.book` (state, `lib/mod/screenbook`), `book.ask` (the tools), `declare.rows`, `call.unwrap_9`.
 - shared: `screens.people` (who is an owner), folded from five facts of Venue.
 - `foreign`: `call.request_9`, `endpoints.verdict` and the facts of Venue.
-- Budgets: `step_bytes` 1,048,576, `inbox_bytes` 131,072, `inbox_inputs` 4. `clock.tick` and `clock.wake` are only there for `declare.rows`.
+- Budgets: `step_bytes` 524,288 (the largest step needs 263,168), `inbox_bytes` 131,072, `inbox_inputs` 4. `clock.tick` and `clock.wake` are only there for `declare.rows`.
 
 ## The tools (`book/catalog/screens_table.c`, family `screens` in Front)
 

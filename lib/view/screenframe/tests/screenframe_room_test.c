@@ -332,9 +332,9 @@ static void t_only_a_title_of_the_frame_is_a_heading_from_the_data(ctest_t *test
 
 static void t_one_message_has_its_limit(ctest_t *test) {
     CHECK(test, room_read(room_with("1")));
-    room_got.message = 98304;
+    room_got.message = 126976;
     CHECK(test, screenframe_room_enough(&room_got) && screenframe_room_at_once(&room_got));
-    room_got.message = 98305;
+    room_got.message = 126977;
     CHECK(test, screenframe_room_enough(&room_got) && !screenframe_room_at_once(&room_got));
 }
 
