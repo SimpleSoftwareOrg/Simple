@@ -93,6 +93,8 @@ static void t_the_day_has_its_month_and_an_old_one_its_year(ctest_t *test) {
     CHECK_EQ_STR(test, past_column(0, "night_day"), "20806");
     CHECK_EQ_STR(test, past_column(1, "night_day"), "20449");
     CHECK_EQ_STR(test, past_column(1, "week"), "before");
+    CHECK_EQ_STR(test, past_column(0, "other_year"), "0");
+    CHECK_EQ_STR(test, past_column(1, "other_year"), "1");
 }
 
 typedef struct past_night {

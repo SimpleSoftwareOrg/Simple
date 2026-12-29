@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 20, UPCOMING_LINK_BYTES = 24 };
+enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 21, UPCOMING_LINK_BYTES = 24 };
 enum { UPCOMING_DAY_SECONDS = 86400, UPCOMING_MINUTE_SECONDS = 60 };
 enum { UPCOMING_DRAFT = 0, UPCOMING_PUBLISHED = 1, UPCOMING_COMPLETED = 2, UPCOMING_CANCELLED = 3, UPCOMING_HIDDEN = 4 };
 enum { UPCOMING_YEAR_BYTES = 4 };
@@ -39,6 +39,9 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
     {.name = "night_day", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "The day of its start; a day lasts from 07:00 to 07:00"},
+    {.name = "other_year", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .label = "Other year", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "night_day is in another year than today"},
     {.name = "start_at", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_START_AT, .kind = ROWS_COLUMN_MOMENT,
      .label = "Begins", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN,
      .fact = "When it begins"},

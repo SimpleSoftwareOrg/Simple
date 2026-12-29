@@ -133,6 +133,7 @@ reads stand in the document of the block (`apps/club/face/blocks`). Written by `
 | `id` | the event |
 | `title`, `title_short` | the name; the same cut after a word at 40 letters with "…" (no function of a document can cut a text). Both not known when nobody entered a name |
 | `night_day` | the day of its start, a day lasting from 07:00 to 07:00 |
+| `other_year` | that day is in another year than today, so its year has to be written |
 | `start_at`, `end_at` | the two moments |
 | `near` | `tonight`, `today` (it begins before 18:00), `tomorrow`, `other`; while it runs it is of today |
 | `running`, `from_before` | it has begun and is not over; and it began on an earlier day |

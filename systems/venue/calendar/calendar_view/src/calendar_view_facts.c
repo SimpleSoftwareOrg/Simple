@@ -1,10 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { FACTS_DAY_SECONDS = 86400, FACTS_DAYS_IN_WEEK = 7, FACTS_THURSDAY_OFFSET = 3 };
+enum { FACTS_DAY_SECONDS = 86400, FACTS_DAYS_IN_WEEK = 7, FACTS_THURSDAY_OFFSET = 3, FACTS_YEAR_BYTES = 4 };
 
 void calendar_view_fact_day(rows *builder, uint8_t key, int64_t day) {
     if (day >= WORDS_FIRST_DAY && day <= WORDS_LAST_DAY) rows_unsigned_data(builder, key, (uint64_t)day);
@@ -49,11 +50,19 @@ static uint8_t facts_put_week(rows *builder, int32_t day, int32_t shown, uint8_t
     return week;
 }
 
+static bool facts_other_year(int32_t night, int32_t shown) {
+    char one[WORDS_DATE_BYTES];
+    char other[WORDS_DATE_BYTES];
+    bool written = words_date_text(night, one, sizeof one) == WORDS_DATE_BYTES && words_date_text(shown, other, sizeof other) == WORDS_DATE_BYTES;
+    return written && memcmp(one, other, FACTS_YEAR_BYTES) != 0;
+}
+
 static void facts_put_times(rows *builder, words_span span, int64_t now_utc) {
     int32_t shown = words_shown_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int32_t night = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int32_t day = words_span_day(span, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, night);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OTHER_YEAR, facts_other_year(night, shown));
     calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_START_AT, span.start_utc);
     calendar_view_fact_moment(builder, CALENDAR_VIEW_KEY_END_AT, span.end_utc);
     rows_text_data(builder, CALENDAR_VIEW_KEY_NEAR, core_str_from_cstr(facts_near(span.start_utc, day, shown)));
