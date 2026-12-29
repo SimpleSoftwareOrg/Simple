@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 static bool fits(const hostsim_rule *rule, const https_wire *wire) {
@@ -30,11 +31,21 @@ static bool late(hostsim *sim, const hostsim_answer *answer, const root_asked *a
     return answer->delay_ms > room;
 }
 
+static https_outcome failure_of(uint8_t outcome) {
+    switch (outcome) {
+    case HTTPS_UNREACHABLE: return HTTPS_UNREACHABLE;
+    case HTTPS_TLS: return HTTPS_TLS;
+    case HTTPS_TIMEOUT: return HTTPS_TIMEOUT;
+    case HTTPS_TOO_LARGE: return HTTPS_TOO_LARGE;
+    default: return HTTPS_BAD_ANSWER;
+    }
+}
+
 static https_outcome answer_with(const hostsim_answer *answer, const https_exchange *call, https_reply *reply) {
     reply->exchanged = answer->exchanged;
     reply->status = answer->status;
     reply->retry_after_s = answer->retry_after_s;
-    if (answer->outcome != HTTPS_ANSWERED) return (https_outcome)answer->outcome;
+    if (answer->outcome != HTTPS_ANSWERED) return failure_of(answer->outcome);
     if (answer->body.len > call->capacity) {
         reply->exchanged = 1;
         return HTTPS_TOO_LARGE;
@@ -45,7 +56,7 @@ static https_outcome answer_with(const hostsim_answer *answer, const https_excha
 }
 
 static void log_exchange(hostsim *sim, const hostsim_rule *rule) {
-    uint32_t number = rule == NULL ? 0 : (uint32_t)(rule - sim->rules) + 1u;
+    uint32_t number = rule == NULL ? 0 : core_at_most_u32((uint64_t)(rule - sim->rules) + 1u, HOSTSIM_RULES);
     if (sim->exchanges < HOSTSIM_EXCHANGE_LOG) {
         sim->exchange_log[sim->exchanges] = (hostsim_exchange){.at_ms = hostsim_now_of(sim), .rule = number};
     }

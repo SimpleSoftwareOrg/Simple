@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
 
 typedef struct https_lookup {
@@ -25,9 +26,8 @@ static const uint32_t REGION_BYTES[HTTPS_FILL_OUTPUTS] = {
 static const uint32_t OUTPUT_MOST[HTTPS_OUTPUTS] = {CRED_PATH_MAX, CRED_AUTHORIZATION_MAX, CRED_BODY_MAX};
 
 void https_name_asked(https_filled *filled, core_str_t name) {
-    size_t kept = name.len < SECRETS_NAME_MAX ? name.len : SECRETS_NAME_MAX;
-    if (name.ptr != NULL) memcpy(filled->name, name.ptr, kept);
-    filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
+    filled->name_len = name.ptr != NULL ? core_at_most_u8(name.len, SECRETS_NAME_MAX) : 0u;
+    if (name.ptr != NULL) memcpy(filled->name, name.ptr, filled->name_len);
 }
 
 static core_str_t lookup_held(const void *context, core_str_t name, bool taken) {

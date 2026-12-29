@@ -2,10 +2,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/front/notify/alerts/src/alerts_glue.h"
 
 static bool alerts_say_opened(ev_out *out, const notify_opened *opened, core_str_t title) {
-    unsigned char *tail = alerts_emit_notify_opened(out, opened, (uint32_t)title.len);
+    uint32_t title_bytes = 0;
+    unsigned char *tail = NULL;
+    if (!core_narrow_u32(title.len, &title_bytes)) return false;
+    tail = alerts_emit_notify_opened(out, opened, title_bytes);
     if (tail == NULL) return false;
     memcpy(tail, title.ptr, title.len);
     ev_commit(out);
@@ -38,9 +42,10 @@ bool alerts_reject(ev_out *out, const notify_raise *raise, uint8_t reason) {
 }
 
 bool alerts_say_done(ev_out *out, const alerts_mark *mark) {
-    notify_done done = {.notification = mark->event->notification, .person = mark->event->call.ticket.person,
-                        .note_bytes = (uint16_t)mark->note.len};
-    unsigned char *tail = alerts_emit_notify_done(out, &done, (uint32_t)mark->note.len);
+    notify_done done = {.notification = mark->event->notification, .person = mark->event->call.ticket.person};
+    unsigned char *tail = NULL;
+    if (!core_narrow_u16(mark->note.len, &done.note_bytes)) return false;
+    tail = alerts_emit_notify_done(out, &done, done.note_bytes);
     if (tail == NULL) return false;
     if (mark->note.len > 0u) memcpy(tail, mark->note.ptr, mark->note.len);
     ev_commit(out);

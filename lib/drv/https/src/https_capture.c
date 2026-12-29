@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -75,9 +76,9 @@ static uint32_t put_plain(https_kept *kept, const cred_captured *captured, unsig
         kept->plain_state[index] = captured->plain_state[index];
         kept->plain_number[index] = captured->plain_number[index];
         if (text.ptr == NULL || text.len == 0 || text.len > OUTCALL_PLAIN_TEXT_MAX) continue;
-        kept->plain_bytes[index] = (uint16_t)text.len;
-        memcpy(tail + used, text.ptr, text.len);
-        used += (uint32_t)text.len;
+        kept->plain_bytes[index] = core_at_most_u16(text.len, OUTCALL_PLAIN_TEXT_MAX);
+        memcpy(tail + used, text.ptr, kept->plain_bytes[index]);
+        used += kept->plain_bytes[index];
     }
     return used;
 }

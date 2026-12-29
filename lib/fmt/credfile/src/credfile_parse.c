@@ -84,7 +84,7 @@ static bool keep_line(const credfile_scan *scan, credfile_kind kind) {
         !core_narrow_u8(line_key(scan).len, &entry->key_len)) {
         return refuse_line(scan, CREDFILE_WHY_TOO_LONG);
     }
-    entry->kind = core_at_most_u8(kind, CREDFILE_PASSAGE);
+    entry->kind = core_at_most_u8(kind, UINT8_MAX);
     scan->file->count++;
     return true;
 }

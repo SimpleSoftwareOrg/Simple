@@ -39,7 +39,7 @@ _Static_assert(_Alignof(lx_t) <= _Alignof(jlex_t), "jlex_t alignment");
 static bool in_range(uint32_t v, uint32_t lo, uint32_t hi) { return v >= lo && v <= hi; }
 
 static jlex_res_t fail(lx_t *s, jlex_err_t e, uint64_t off) {
-    s->err = core_at_most_u8(e, JLEX_E_NUMBER);
+    s->err = core_at_most_u8(e, UINT8_MAX);
     s->tok_off = off;
     return JLEX_ERR;
 }

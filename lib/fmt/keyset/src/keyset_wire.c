@@ -86,7 +86,7 @@ static keyset_outcome_t store_replaced(keyset_session_t *session, const keyset_a
     }
     result = keyset_parse_doc(answer->body, (keyset_scratch_t){scratch, KEYSET_SCRATCH_BYTES}, fresh, &stats);
     if (result != KEYSET_OK) {
-        done->doc_rc = core_at_most_u8(result, KEYSET_E_NO_KEYS);
+        done->doc_rc = core_at_most_u8(result, UINT8_MAX);
         return KEYSET_NET_BAD_ANSWER;
     }
     fresh->fetched_utc = started_utc_of(answer->wanted);

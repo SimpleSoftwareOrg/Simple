@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/socket/src/socket_internal.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 
@@ -40,14 +41,24 @@ static void free_slot(sock_connection *slot) {
 static void notify(sock *driver, uint32_t index, sock_closed_reason reason) {
     sock_connection *slot = &driver->connections[index];
     if (push_closed(driver, slot->conn, slot->sent, reason) == SOCK_BUSY) {
-        slot->phase = (uint8_t)(SOCK_PHASE_NOTICE + reason - SOCK_CLOSED_SENT);
+        slot->phase = core_at_most_u8(SOCK_PHASE_NOTICE + reason - SOCK_CLOSED_SENT, SOCK_STATE_BITS);
         return;
     }
     free_slot(slot);
 }
 
+static sock_closed_reason noticed_reason(uint8_t state) {
+    switch (state - SOCK_PHASE_NOTICE + SOCK_CLOSED_SENT) {
+    case SOCK_CLOSED_SENT: return SOCK_CLOSED_SENT;
+    case SOCK_CLOSED_PEER_GONE: return SOCK_CLOSED_PEER_GONE;
+    case SOCK_CLOSED_TIMEOUT: return SOCK_CLOSED_TIMEOUT;
+    case SOCK_CLOSED_SEND_FAILED: return SOCK_CLOSED_SEND_FAILED;
+    default: return SOCK_CLOSED_UNKNOWN;
+    }
+}
+
 static bool flush_notice(sock *driver, sock_connection *slot) {
-    sock_closed_reason reason = (sock_closed_reason)(sock_state(slot) - SOCK_PHASE_NOTICE + SOCK_CLOSED_SENT);
+    sock_closed_reason reason = noticed_reason(sock_state(slot));
     sock_push pushed = push_closed(driver, slot->conn, slot->sent, reason);
     if (pushed == SOCK_BUSY) return false;
     free_slot(slot);
