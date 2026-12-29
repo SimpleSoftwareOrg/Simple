@@ -140,17 +140,22 @@ static uint8_t tell_kind(core_str_t word) {
     return SCREENBLOCK_AREA;
 }
 
-void screenfile_need(screenfile_work *work, const json_value_t *object, screenblock_need *need) {
-    const json_value_t *terms = screenfile_get(object, "need");
+static bool tell_areas(const screenfile_work *work, const json_value_t *terms, screenblock_need *need) {
     size_t count = json_len(terms);
-    *need = (screenblock_need){.kind = tell_kind(screenfile_text(json_at(terms, 0))), .rule = SCREENBLOCK_ALL};
-    if (json_type(terms) == JSON_ARRAY && count == 1 && need->kind != SCREENBLOCK_AREA) return;
     need->kind = SCREENBLOCK_AREA;
-    if (screenfile_flag(work, object, "any")) need->rule = SCREENBLOCK_ANY;
     for (size_t index = 0; index < count && index < SCREENBLOCK_TERMS; index++) {
         if (tell_term(work->desk->program->areas, screenfile_text(json_at(terms, index)), &need->terms[index])) need->term_count++;
     }
-    if (json_type(terms) == JSON_ARRAY && need->term_count == count && screenblock_need_sound(need)) return;
+    return need->term_count == count && screenblock_need_sound(need);
+}
+
+void screenfile_need(screenfile_work *work, const json_value_t *object, screenblock_need *need) {
+    const json_value_t *terms = screenfile_get(object, "need");
+    const bool listed = json_type(terms) == JSON_ARRAY;
+    *need = (screenblock_need){.kind = tell_kind(screenfile_text(json_at(terms, 0))), .rule = SCREENBLOCK_ALL};
+    if (listed && json_len(terms) == 1 && need->kind != SCREENBLOCK_AREA) return;
+    if (screenfile_flag(work, object, "any")) need->rule = SCREENBLOCK_ANY;
+    if (tell_areas(work, terms, need) && listed) return;
     screenfile_say(work, "need", "is [\"basic\"], [\"own\"], [\"owner\"], or one to three areas with a level, such as [\"stock 1\"].");
 }
 

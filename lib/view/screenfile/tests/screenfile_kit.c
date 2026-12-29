@@ -39,7 +39,8 @@ static const screenfile_program *kit_program(void) {
     static screenblock_rights rights = {.reads = needs, .classes = classes, .read_count = KIT_READS, .class_count = SCREENBLOCK_CLASSES};
     static screenfile_program program = {.looks = looks, .areas = &areas, .documents = &blocks_kit_documents, .rights = &rights, .look_count = KIT_READS};
     const screenblock_need basic = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL};
-    const screenblock_need money = {.kind = SCREENBLOCK_AREA, .rule = SCREENBLOCK_ALL, .term_count = 1, .terms = {{.area = FILE_KIT_AREA, .level = SCREENBLOCK_SEE}}};
+    const screenblock_need money = {.kind = SCREENBLOCK_AREA, .rule = SCREENBLOCK_ALL, .term_count = 1,
+                                    .terms = {{.area = FILE_KIT_AREA, .level = SCREENBLOCK_SEE}}};
     looks[0] = blocks_kit_part(PART_LOANS)->drawn->sources[0].look;
     looks[1] = blocks_kit_part(PART_BOTH)->drawn->sources[1].look;
     looks[2] = blocks_kit_part(PART_CASE)->drawn->sources[0].look;

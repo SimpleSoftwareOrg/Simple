@@ -69,6 +69,9 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
     CHECK(test, clubd_blocks_page.asks.places == PAGESERVE_CONNECTIONS && clubd_blocks_page.viewers);
     CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page);
     CHECK_EQ_U64(test, clubd_blocks_page.shell.len, clubd_club_page_len);
+}
+
+static void t_the_new_pages_bring_the_files_of_the_shell_and_the_form(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_blocks_page.file_count, 4);
     CHECK(test, strcmp(clubd_blocks_page.files[3].name, "form.js") == 0 && clubd_blocks_page.files[3].len == clubd_club_form_len);
     CHECK(test, page_test_has_emoji(&clubd_blocks_page));
@@ -351,6 +354,7 @@ CTEST_SUITE("clubd_page",
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
             {"the_club_page_is_served_whole", t_the_club_page_is_served_whole},
             {"the_new_pages_are_served_whole_with_the_same_shell", t_the_new_pages_are_served_whole_with_the_same_shell},
+            {"the_new_pages_bring_the_files_of_the_shell_and_the_form", t_the_new_pages_bring_the_files_of_the_shell_and_the_form},
             {"the_wide_frame_differs_only_in_its_width_and_the_room_above", t_the_wide_frame_differs_only_in_its_width_and_the_room_above},
             {"the_keys_page_is_served_whole", t_the_keys_page_is_served_whole},
             {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},

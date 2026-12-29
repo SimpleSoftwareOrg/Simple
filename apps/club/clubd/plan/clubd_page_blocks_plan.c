@@ -28,17 +28,21 @@ static bool blocks_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;
 }
 
+static bool blocks_holds_areas(const may_asking *asking, const screenblock_need *need) {
+    uint32_t held = 0;
+    if (need->kind != SCREENBLOCK_AREA || need->term_count == 0) return false;
+    for (uint32_t index = 0; index < need->term_count && index < SCREENBLOCK_TERMS; index++) {
+        if (may_holds(front_needs.areas, asking, need->terms[index].area, need->terms[index].level)) held++;
+    }
+    return need->rule == SCREENBLOCK_ANY ? held > 0 : held == need->term_count;
+}
+
 bool clubd_plan_sees(const may_asking *asking, const screenblock_need *need) {
     const may_person *person = clubd_plan_asker(asking);
     if (person == NULL || (person->flags & MAY_IS_ACTIVE) == 0) return false;
     if (need->kind == SCREENBLOCK_BASIC || need->kind == SCREENBLOCK_OWN) return true;
     if (need->kind == SCREENBLOCK_OWNER) return (person->flags & MAY_IS_OWNER) != 0;
-    if (need->kind != SCREENBLOCK_AREA || need->term_count == 0) return false;
-    uint32_t held = 0;
-    for (uint32_t index = 0; index < need->term_count && index < SCREENBLOCK_TERMS; index++) {
-        if (may_holds(front_needs.areas, asking, need->terms[index].area, need->terms[index].level)) held++;
-    }
-    return need->rule == SCREENBLOCK_ANY ? held > 0 : held == need->term_count;
+    return blocks_holds_areas(asking, need);
 }
 
 static uint32_t blocks_texts(const clubd_choice *choice, uint8_t kind, core_str_t name, core_str_t texts[BLOCKS_TEXTS]) {
@@ -70,7 +74,8 @@ static void blocks_note(blocks_work *work, core_str_t block, bool replaced) {
     core_buf_t name;
     core_buf_t words;
     if (place == CLUBD_BLOCKS_NOTES) return;
-    if (!core_buf_init(&name, room->note_names[place], CLUBD_BLOCKS_KEY_BYTES) || !core_buf_init(&words, room->note_words[place], CLUBD_BLOCKS_NOTE_BYTES)) return;
+    if (!core_buf_init(&name, room->note_names[place], CLUBD_BLOCKS_KEY_BYTES)) return;
+    if (!core_buf_init(&words, room->note_words[place], CLUBD_BLOCKS_NOTE_BYTES)) return;
     core_buf_put_str(&name, core_str_from_cstr("misfit"));
     core_buf_put_u64(&name, place + 1);
     core_buf_put_str(&words, core_str_from_cstr("The stored block \""));
@@ -132,28 +137,38 @@ static bool blocks_stands(const blocks_work *work, const screenfile_entry *entry
     return clubd_plan_sees(work->asked->asking, &glance->need) && face_costs_keeps(work->asked->page->address.name, entry->block, facts->costs);
 }
 
+static bool blocks_row(blocks_work *work, const screenfile_entry *entry, screenblock_row *row) {
+    screenfile_glance glance;
+    if (!blocks_glance(work, entry, &glance)) {
+        blocks_note(work, core_str_from_cstr(entry->block), false);
+        return false;
+    }
+    *row = (screenblock_row){.beside = glance.beside, .aside = glance.aside, .broad = glance.broad};
+    blocks_width(entry->width, row);
+    return blocks_stands(work, entry, &glance);
+}
+
+static void blocks_counted(const screenblock_row *row, blocks_counts *counts) {
+    counts->kept++;
+    counts->side += row->beside || row->aside ? 1 : 0;
+    counts->beside += row->beside ? 1 : 0;
+}
+
 static void blocks_columns(blocks_work *work) {
     clubd_blocks_room *room = work->room;
+    blockpage_page *page = &work->plan->page;
     blocks_counts counts = {0};
     for (uint32_t index = 0; index < room->entry_count; index++) {
-        const screenfile_entry *entry = &room->entries[index];
-        screenfile_glance glance;
-        if (!blocks_glance(work, entry, &glance)) {
-            blocks_note(work, core_str_from_cstr(entry->block), false);
-            continue;
-        }
-        if (!blocks_stands(work, entry, &glance)) continue;
-        screenblock_row row = {.beside = glance.beside, .aside = glance.aside, .broad = glance.broad};
-        blocks_width(entry->width, &row);
-        if (counts.kept != index) room->entries[counts.kept] = *entry;
-        counts.kept++;
-        if (row.beside || row.aside) counts.side++;
-        if (row.beside) counts.beside++;
-        work->plan->page.broad = work->plan->page.broad || row.broad;
+        const screenfile_entry entry = room->entries[index];
+        screenblock_row row;
+        if (!blocks_row(work, &entry, &row)) continue;
+        room->entries[counts.kept] = entry;
+        blocks_counted(&row, &counts);
+        page->broad = page->broad || row.broad;
     }
     room->entry_count = counts.kept;
-    work->plan->page.pair = work->plan->page.wide >= BLOCKPAGE_PAIR_FROM && counts.side > 0 && counts.side < counts.kept;
-    work->plan->page.thirds = work->plan->page.pair && counts.beside == 0;
+    page->pair = page->wide >= BLOCKPAGE_PAIR_FROM && counts.side > 0 && counts.side < counts.kept;
+    page->thirds = page->pair && counts.beside == 0;
 }
 
 static bool blocks_side(const blocks_work *work, const screenfile_entry *entry) {

@@ -56,11 +56,13 @@ c_library(
         "clubd_page.c",
         "clubd_page_blocks.c",
         "clubd_page_keys.c",
+        "clubd_page_switches.c",
     ],
     headers = [
         "clubd_page.h",
         "clubd_page_blocks.h",
         "clubd_page_keys.h",
+        "clubd_page_switches.h",
     ],
     deps = [
         "//apps/club/face/keycard:keycard",
