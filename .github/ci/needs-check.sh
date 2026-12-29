@@ -81,6 +81,11 @@ for name in ("test", "fuzz-plan"):
     needs = [needs] if isinstance(needs, str) else needs
     if "plan" not in needs or cond not in str(job.get("if", "")):
         bad.append(f"{name} must need plan and run only if {cond}")
+build = [step for step in jobs["test"]["steps"] if "in-image.sh .github/ci/test.sh" in step.get("run", "")]
+if [step["env"].get("TEST_REPORTS") for step in build] != [
+        "${{ needs.plan.outputs.switch == 'on' && (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'off' || '' }}"] \
+        or '-e TEST_REPORTS="${TEST_REPORTS:-}"' not in open(sys.argv[1].replace("workflows/ci.yml", "ci/in-image.sh")).read():
+    bad.append("test jobs leave the gate's reports out only while full runs of main build them: switch on, a merge group or a pull request")
 if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["fuzz"].get("if", "")):
     bad.append("fuzz must need fuzz-plan and must not run always()")
 for name in ("test", "fuzz"):
