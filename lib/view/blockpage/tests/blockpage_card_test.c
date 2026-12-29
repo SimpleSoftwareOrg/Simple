@@ -5,7 +5,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { CARD_DOCUMENT_BYTES = 8192, CARD_FILLERS = 10, CARD_MORE_MOST = 24, CARD_PART_BYTES = 80 };
+enum { CARD_DOCUMENT_BYTES = 8192, CARD_FILLERS = 10, CARD_MORE_MOST = 40, CARD_PART_BYTES = 80 };
 
 static char card_document[CARD_DOCUMENT_BYTES];
 static char card_longer[CARD_DOCUMENT_BYTES];

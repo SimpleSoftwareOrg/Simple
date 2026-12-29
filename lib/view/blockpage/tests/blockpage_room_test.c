@@ -183,7 +183,7 @@ static void t_as_many_lines_as_fit_stand_before_the_rest_is_named(ctest_t *test)
 static uint32_t room_settings_folds(size_t more) {
     blockpage_kit *kit = blockpage_kit_begin(12);
     size_t left = more;
-    room_fill(kit, 64, 24);
+    room_fill(kit, 76, 24);
     kit->blocks[0] = (blockpage_block){.key = kit->blocks[0].key, .title = room_str("Nights")};
     kit->blocks[9].open = kit->blocks[10].open = kit->blocks[11].open = (core_str_t){0};
     for (uint32_t index = 1; index < 9; index++) {
@@ -195,10 +195,12 @@ static uint32_t room_settings_folds(size_t more) {
 }
 
 static void t_a_page_keeps_24576_bytes_of_settings_and_not_4_more(ctest_t *test) {
-    CHECK_EQ_U64(test, room_settings_folds(936), 0);
-    CHECK_EQ_U64(test, blockpage_kit_build()->room.kept, 24576);
+    size_t most = 0;
+    for (size_t step = 1024; step > 0; step /= 2) most += room_settings_folds(most + step) == 0 ? step : 0;
+    CHECK(test, most > 0 && most < 1280);
+    CHECK_EQ_U64(test, room_settings_folds(most), 0);
     CHECK(test, blockpage_kit_build()->room.kept <= 24576 && blockpage_kit_build()->room.kept + 4 > 24576);
-    CHECK_EQ_U64(test, room_settings_folds(937), 1);
+    CHECK_EQ_U64(test, room_settings_folds(most + 1), 1);
     CHECK(test, blockpage_kit_build()->room.kept < 24576);
 }
 

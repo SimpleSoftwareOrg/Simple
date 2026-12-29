@@ -4,8 +4,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/club_screens.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 
 enum { SCREENS_ARGUMENT_BYTES = 3072 };
 
@@ -44,11 +46,7 @@ static bool screens_keep(uint32_t number) {
 }
 
 static bool screens_start(void) {
-    bool good = page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club();
-    for (uint32_t index = 0; !good && index < hostsim_line_count(&clubd_kit_sim); index++) {
-        (void)fprintf(stderr, "LINE %s\n", hostsim_line_at(&clubd_kit_sim, index)->text);
-    }
-    return good;
+    return page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club();
 }
 
 static bool screens_shows(const char *address, const char *token, const char *words) {
@@ -116,9 +114,33 @@ static void t_a_block_that_is_gone_leaves_the_page_standing(ctest_t *test) {
     CHECK(test, screens_shows("/nights", "page02", "Earlier nights") && !page_kit_says("Short nights as a list"));
 }
 
+static bool screens_spoil(uint8_t kind, const char *name, const char *word) {
+    uint32_t bytes = 0;
+    const screenbook_book *book = hostsim_state(&clubd_kit_sim, CLUB_SCREENS, screenbook_state_name, &bytes);
+    const screenbook_name asked = {.kind = kind, .name = core_str_from_cstr(name), .whose = SCREENBOOK_THE_CLUB};
+    screenbook_found found;
+    if (book == NULL || bytes != sizeof *book || !screenbook_now(book, &asked, &found)) return false;
+    size_t place = core_str_find(found.text, core_str_from_cstr(word));
+    if (place == CORE_NPOS) return false;
+    unsigned char *area = clubd_kit_sim.memory.host.area;
+    area[(const unsigned char *)found.text.ptr - area + (ptrdiff_t)place] = 'x';
+    return true;
+}
+
+static void t_a_kept_text_that_fits_no_more_falls_back(ctest_t *test) {
+    CHECK(test, screens_start());
+    CHECK(test, screens_try("block", "earlier_nights", screens_changed) && screens_keep(1));
+    CHECK(test, screens_shows("/nights", "page02", "Three nights as a list"));
+    CHECK(test, screens_spoil(SCREENBOOK_BLOCK, "earlier_nights", "calendar.upcoming"));
+    CHECK(test, screens_shows("/nights", "page02", "Earlier nights") && !page_kit_says("Three nights"));
+    CHECK(test, !page_kit_says("does not fit this program"));
+    CHECK(test, screens_shows("/nights", "page01", "Earlier nights") && page_kit_says("does not fit this program any more"));
+}
+
 CTEST_SUITE("page_screens",
             {"a_kept_block_takes_the_place_of_the_built_in_one", t_a_kept_block_takes_the_place_of_the_built_in_one},
             {"a_try_is_shown_to_owners_with_a_line_and_to_nobody_else", t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else},
             {"a_new_page_with_a_new_block_opens_at_its_address", t_a_new_page_with_a_new_block_opens_at_its_address},
             {"a_block_of_owners_never_reaches_a_colleague", t_a_block_of_owners_never_reaches_a_colleague},
+            {"a_kept_text_that_fits_no_more_falls_back", t_a_kept_text_that_fits_no_more_falls_back},
             {"a_block_that_is_gone_leaves_the_page_standing", t_a_block_that_is_gone_leaves_the_page_standing}, )
