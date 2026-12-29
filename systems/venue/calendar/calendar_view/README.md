@@ -124,27 +124,38 @@ when the end is above the start.
 
 ## Named columns for a screen
 
-`calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"); the
-columns are `calendar_view_upcoming_table`: `event`, `id`, `title`, `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00"),
-`start`, the hour alone ("22:00") for a list whose heading already says the day; a night that still runs and began on an earlier day than the one
-shown has "since 22:00" there, so that it is told from the one of the coming evening; `day_short` ("Today"/"Tonight" on the shown day,
-"Sat 16" in this and the next calendar week, "Fri 5 Feb" later, never "Tomorrow"); `title_short`, the title cut after a word at 40
-letters at most with "…" behind it, so that a list on a phone needs two lines for it; `end_words` (the state in words when there is one,
-else `start`); and the child lists `begins_this`, `begins_next` and `begins_later` (`text`: "This week", "Next week", "Later"), of which the first
-row of each group on a page has one; three lists, because a heading on a page is written in the page and never comes from the data. Both
-clocks are venue time. `id` is the event's id as text once more, under the name that the frame of a page looks for. It writes at most
-`rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts the rest.
+`calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"): at most `rows` (1 to 50) of
+them, in the order of `list_upcoming_events`, and counts the rest. The columns are `calendar_view_upcoming_table`. They are facts; the words a person
+reads stand in the document of the block (`apps/club/face/blocks`). Written by `src/calendar_view_facts.c`:
 
-`calendar_view_name` returns a display title of at most 59 bytes (`calendar_view_title`), used by `calendar.upcoming` rows and `calendar.night`:
+| Fact | What it is |
+|---|---|
+| `id` | the event |
+| `title`, `title_short` | the name; the same cut after a word at 40 letters with "…" (no function of a document can cut a text). Both not known when nobody entered a name |
+| `night_day` | the day of its start, a day lasting from 07:00 to 07:00 |
+| `start_at`, `end_at` | the two moments |
+| `near` | `tonight`, `today` (it begins before 18:00), `tomorrow`, `other`; while it runs it is of today |
+| `running`, `from_before` | it has begun and is not over; and it began on an earlier day |
+| `week`, `week_first` | `this`, `next`, `later`, `before`, seen from today; whether it is the first of its week in this answer, so that a page in the middle names its week again |
+| `kind`, `series` | `party`, `social`, `class`; the name of the series. Not known when there is none |
+| `state` | `draft`, `open`, `completed`, `cancelled`, `hidden`, `sold_out` |
+| `to_night` | the link `night:<day>` |
+
+`near`, `week`, `running` and `from_before` are here because they depend on the clock and on the 07:00 rule. A day or moment outside the calendar is left out.
+
+Five old columns stay until their last reader has gone: `event`, `start`, `night`, `end` (the block of tonight), `day_words` ("Tonight, 22:00") and `start`
+("22:00", or "since 22:00" for a night from before; both also the first page `apps/club/clubd/page/first.json`).
+
+`calendar.line_up_due` (`calendar_view_line_up_due_table`) has the facts `id` and `night_day` of the nights within 7 days that have no line-up.
+
+`calendar_view_name` returns a display title of at most 59 bytes (`calendar_view_title`), used by `calendar.upcoming` (only when there is a name) and `calendar.night`:
 empty names become `(no name)`, invalid UTF-8 becomes `(cannot be shown)`, and a name filling all `VENUE_CALENDAR_TEXT` (56) bytes is cut back
 to the last blank (trimming trailing blanks, commas, and any split trailing UTF-8 sequence) with `…` (U+2026) appended, or `…` alone when there
 is no blank. A name of exactly 56 bytes that happens to end there also gets `…`, because it cannot be told apart from a cut name. Each loop
 scanning the name advances strictly toward an end bounded by `VENUE_CALENDAR_TEXT` (56). The JSON tool outputs (`calendar_view_json.c`,
 `calendar_view_find.c`) are unchanged.
 
-Beside these a row has `night` (the number of the day of its start, by the same 07:00 rule), `end` (minutes after local midnight),
-`kind` ("Party", "Social", "Class" or empty), `series` (its name or empty), `state` (`open` or `sold_out`), `state_words` ("Sold out" or
-empty) and `to` (the link `night:<day>`). Only published events are coming ones. Every column is of the open class.
+Only published events are coming ones. Every column is of the open class.
 
 `before` leaves out so many rows from the start, for a list that goes on. `calendar_view_upcoming_before` finds that number for the id of the row
 that was shown last, among the same days and at the same time. It says false, and 0, when that row is no longer among them or nothing stands

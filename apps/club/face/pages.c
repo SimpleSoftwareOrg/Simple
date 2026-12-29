@@ -82,7 +82,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
     {.name = "club.next_shift", .table = &mine_next_table, .says = "position"},
-    {.name = "club.month", .table = &month_table, .says = "headline"},
+    {.name = "club.month", .table = &month_table, .says = "chosen_day"},
     {.name = "club.reading", .table = &reading_table, .says = "headline"},
     {.name = "club.waits", .table = &waits_table, .says = "title"},
     {.name = "club.approval", .table = &face_approval_table, .says = "yes_words"},
