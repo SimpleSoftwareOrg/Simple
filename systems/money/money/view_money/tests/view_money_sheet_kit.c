@@ -67,13 +67,19 @@ static const char *written(const rows_table *table, uint32_t bytes) {
     json_writer_t writer;
     static face_words told = {.base_offset_s = MONEY_SALES_SHARED_UTC_OFFSET_S};
     const rows_words words = {.place = place, .capacity = sizeof place, .shown = shown_as_is, .context = &told,
-                              .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
+                              .told = face_words_told, .plain = face_words_plain, .broken = core_str_from_cstr("BROKEN")};
     if (!rows_data_open(&data, reply_bytes, bytes, table) || rows_data_unnamed(&data, &loose)) return "unnamed";
     if (rows_data_idless(&data, &loose) || !rows_data_next(&data, &row)) return "no row";
     if (!core_buf_init(&out, json_text, sizeof json_text - 1) || !json_w_init(&writer, &out)) return "no room";
     if (!rows_data_write(&data, row, &words, &writer) || !json_w_done(&writer)) return "not written";
     json_text[core_buf_str(&out).len] = '\0';
     return rows_data_next(&data, &row) ? "two rows" : json_text;
+}
+
+const char *sheet_kit_tips(const view_money_sheet_read *read) {
+    uint32_t bytes = 0;
+    if (!view_money_sheet_tips_collect(read, reply_bytes, sizeof reply_bytes, &bytes)) return "refused";
+    return written(&view_money_sheet_tips_table, bytes);
 }
 
 const char *sheet_kit_written(const view_money_sheet_read *read) {
