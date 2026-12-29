@@ -71,9 +71,13 @@ static void judge_answer(const chan_watch_item *item, chan_watch_parsed_done *pa
     else judge_first_answer(parsed);
 }
 
+static bool lacked_its_key(const outcall_done *event) {
+    return event->outcome == OUTCALL_OUTCOME_KEY_LOCKED || event->outcome == OUTCALL_OUTCOME_KEY_AWAY;
+}
+
 static void classify_sight(const outcall_done *event, chan_watch_parsed_done *parsed) {
     if (event->outcome == OUTCALL_OUTCOME_OK) parsed->answered = 1;
-    else if (event->outcome != OUTCALL_OUTCOME_LIMITED) parsed->blind = 1;
+    else if (event->outcome != OUTCALL_OUTCOME_LIMITED && !lacked_its_key(event)) parsed->blind = 1;
 }
 
 static void classify_look(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
@@ -83,7 +87,10 @@ static void classify_look(const chan_watch_policy *policy, const chan_watch_item
     memcpy(&arg, event->done_arg, sizeof arg);
     classify_sight(event, parsed);
     parsed->http_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
-    if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->attempts == 0) {
+    if (lacked_its_key(event)) {
+        parsed->action = CHAN_WATCH_ACT_QUEUE_BUSY;
+        parsed->wait_s = CHAN_WATCH_KEY_WAIT_S;
+    } else if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->attempts == 0) {
         parsed->action = CHAN_WATCH_ACT_QUEUE_BUSY;
         parsed->wait_s = CHAN_WATCH_BUSY_WAIT_S;
     } else if (event->outcome == OUTCALL_OUTCOME_LIMITED) {
