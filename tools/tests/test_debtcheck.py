@@ -112,6 +112,12 @@ class Finder(unittest.TestCase):
         code, output = run_debtcheck(self.root, "HEAD", environment=NO_TOOLCHAIN)
         self.assertEqual((code, touched(output)), (0, []), output)
 
+    def test_a_name_with_letters_beyond_ascii_touches_its_package(self):
+        write(self.root, "lib/beta/stra\u00dfe.c", "int added;\n")
+        self.assertEqual(self.packages()[1], ["lib/beta"])
+        git(self.root, "add", "-A")
+        self.assertEqual(self.packages()[1], ["lib/beta"])
+
     def test_a_rename_touches_both_packages(self):
         git(self.root, "mv", "lib/beta/beta.c", "apps/gamma/beta.c")
         self.assertEqual(self.packages()[1], ["apps/gamma", "lib/beta"])
