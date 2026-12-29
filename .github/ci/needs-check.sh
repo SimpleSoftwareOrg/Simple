@@ -193,4 +193,29 @@ if not bad:
     print("needs-check: the queue has 18 places for itself, no run has more jobs than its event has places, and a run's jobs take one place each: ok")
 sys.exit(1 if bad else 0)
 PY
+python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
+import os, re, subprocess, sys, tempfile, yaml
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[1]))))
+green = yaml.safe_load(open(sys.argv[1]))["jobs"]["ci-green"]
+step = [step for step in green["steps"] if ".github/ci/green.sh" in step.get("run", "")][0]
+bad = [f"the variable {name} of ci green holds the outputs of whole jobs: too long for one variable when a change reaches most packages"
+       for name, value in step["env"].items() if re.search(r"toJSON|needs\.\*|outputs\.(matrix|include)", str(value), re.I)]
+def verdict(results): # what the step itself says in a merge group, when GitHub gives these results; a job it asks for and does not need has none
+    given = re.sub(r"\$\{\{ needs\.([a-z-]+)\.result \}\}", lambda job: results.get(job[1], ""), step["env"].get("RESULTS", ""))
+    with tempfile.TemporaryDirectory() as work:
+        env = dict(os.environ, RUNNER_TEMP=work, EVENT="merge_group", TESTED="", UNREACHED="", RESULTS=given)
+        return subprocess.run(["bash", "-euo", "pipefail", "-c", step["run"]], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+fine = {job: "success" for job in green["needs"]}
+if not verdict(fine):
+    bad.append("the verdict step is red although every job succeeded")
+for job in green["needs"]:
+    for result in ("failure", "cancelled", "skipped"):
+        if verdict(dict(fine, **{job: result})):
+            bad.append(f"the verdict step is green although {job} ended with {result}")
+for line in bad:
+    print(f"needs-check: {line}")
+if not bad:
+    print("needs-check: the verdict step sees the result of every job it needs, and nothing long: ok")
+sys.exit(1 if bad else 0)
+PY
 exit "$fail"
