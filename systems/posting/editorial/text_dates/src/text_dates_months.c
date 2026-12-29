@@ -84,10 +84,9 @@ static bool text_dates_month_row_at(text_dates_ctx *ctx, size_t pos, const text_
 }
 
 bool text_dates_month_at(text_dates_ctx *ctx, size_t pos, text_dates_month *found) {
-    if (pos >= ctx->text.len) return false;
     uint32_t first_point = 0u;
     size_t first_width = 0u;
-    if (!text_dates_decode(ctx, pos, &first_point, &first_width)) return false;
+    if (pos >= ctx->text.len || !text_dates_decode(ctx, pos, &first_point, &first_width)) return false;
     uint32_t folded = text_dates_fold_point(first_point);
     size_t count = sizeof TEXT_DATES_MONTH_TABLE / sizeof TEXT_DATES_MONTH_TABLE[0];
     for (size_t idx = 0u; idx < count; idx++) {

@@ -112,14 +112,18 @@ static bool post_nights_fold_take_as(uint8_t post, int64_t now_utc) {
         .post_id = post_nights_fold_post, .event_ids = post_nights_fold_events[0], .now_utc = now_utc, .count = 1});
 }
 
-static void post_nights_fold_a_full_book_takes_the_row_of_a_withdrawn_post(ctest_t *test) {
-    uint8_t sought[POST_NIGHTS_ID_BYTES];
-    uint8_t given_up[POST_NIGHTS_ID_BYTES] = {0};
+static void post_nights_fold_fill(ctest_t *test) {
     post_nights_fold_open();
     post_nights_fold_know(1, 1, 1100);
     post_nights_fold_choose(0, 1);
     for (uint8_t post = 100; post < 100 + POST_NIGHTS_ROWS; post++) CHECK(test, post_nights_fold_take_as(post, 500));
     CHECK(test, !post_nights_fold_take_as(200u, 500));
+}
+
+static void post_nights_fold_a_full_book_takes_the_row_of_a_withdrawn_post(ctest_t *test) {
+    uint8_t sought[POST_NIGHTS_ID_BYTES];
+    uint8_t given_up[POST_NIGHTS_ID_BYTES] = {0};
+    post_nights_fold_fill(test);
     post_nights_fold_make_id(sought, 107u);
     post_nights_withdraw(&post_nights_fold_book, sought, true);
     post_nights_withdraw(&post_nights_fold_book, sought, false);

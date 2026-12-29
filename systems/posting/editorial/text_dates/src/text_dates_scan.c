@@ -8,9 +8,7 @@ void text_dates_emit(text_dates_ctx *ctx, int32_t local_day, size_t start, size_
     if (local_day < 0) return;
     text_dates_out *out = ctx->out;
     for (uint32_t idx = 0u; idx < out->count; idx++) {
-        if (out->finds[idx].local_day == local_day) {
-            return;
-        }
+        if (out->finds[idx].local_day == local_day) return;
     }
     if (out->count >= (uint32_t)TEXT_DATES_MOST) {
         out->is_cut = 1u;

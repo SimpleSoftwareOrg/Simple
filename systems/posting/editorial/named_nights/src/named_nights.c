@@ -93,6 +93,13 @@ static bool named_is_new(const named_nights_ask *ask, const named_nights *given)
     return !post_nights_same(&ask->content->names, &list) || !post_nights_same(&ask->week->names, &list);
 }
 
+static bool named_one_refused(posting_view_buf *words, const named_nights_ask *ask, const named_nights *given) {
+    for (uint32_t index = 0; given->is_given != 0 && index < given->fact.count; index++) {
+        if (named_night_refused(words, named_id(given, index), named_why(ask, named_id(given, index)))) return true;
+    }
+    return false;
+}
+
 bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, named_nights *given) {
     if (given->is_given != 0 && !posting_approval_has_no_event(ask->event_id)) {
         posting_view_buf_cstr(words, NAMED_OWN);
@@ -102,9 +109,7 @@ bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, 
         posting_view_buf_cstr(words, NAMED_LOST);
         return true;
     }
-    for (uint32_t index = 0; given->is_given != 0 && index < given->fact.count; index++) {
-        if (named_night_refused(words, named_id(given, index), named_why(ask, named_id(given, index)))) return true;
-    }
+    if (named_one_refused(words, ask, given)) return true;
     if (named_any(ask, given) && named_books_full(ask)) {
         posting_view_buf_cstr(words, NAMED_FULL);
         return true;

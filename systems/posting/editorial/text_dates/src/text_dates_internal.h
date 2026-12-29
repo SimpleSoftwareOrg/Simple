@@ -62,6 +62,15 @@ typedef struct text_dates_token {
     uint8_t reserved[4];
 } text_dates_token;
 
+typedef struct text_dates_pair {
+    text_dates_token first;
+    size_t second;
+    size_t end;
+    text_dates_piece piece;
+    uint8_t has_dot;
+    uint8_t reserved[7];
+} text_dates_pair;
+
 typedef struct text_dates_year_pick {
     size_t end;
     uint32_t year;

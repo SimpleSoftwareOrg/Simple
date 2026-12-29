@@ -44,9 +44,7 @@ static bool text_dates_numeric_core(text_dates_ctx *ctx, size_t pos, text_dates_
     text_dates_scan day = text_dates_read_digits(ctx, pos, 2u);
     if (!text_dates_num_ok(ctx, &day, 1u, TEXT_DATES_DAY_MAX)) return false;
     uint8_t sep = text_dates_byte(ctx, day.end);
-    if (sep != '.' && sep != '/') {
-        return false;
-    }
+    if (sep != '.' && sep != '/') return false;
     text_dates_scan month = text_dates_read_digits(ctx, day.end + 1u, 2u);
     if (!text_dates_num_ok(ctx, &month, 1u, TEXT_DATES_MONTH_MAX)) {
         return false;
@@ -79,36 +77,32 @@ bool text_dates_numeric_follows(text_dates_ctx *ctx, size_t pos) {
     return text_dates_numeric_core(ctx, pos, &piece, &end) && !text_dates_numeric_refused(ctx, &piece, end);
 }
 
-static bool text_dates_pair_second(text_dates_ctx *ctx, size_t pos, bool has_dot, text_dates_piece *piece, size_t *end) {
-    if (!text_dates_numeric_core(ctx, pos, piece, end)) return false;
-    if (!has_dot && piece->has_year == 0u && piece->is_short_month != 0u) return false;
-    return text_dates_numeric_right_ok(ctx, piece, *end);
+static bool text_dates_pair_second(text_dates_ctx *ctx, text_dates_pair *pair) {
+    if (!text_dates_numeric_core(ctx, pair->second, &pair->piece, &pair->end)) return false;
+    if (pair->has_dot == 0u && pair->piece.has_year == 0u && pair->piece.is_short_month != 0u) return false;
+    return text_dates_numeric_right_ok(ctx, &pair->piece, pair->end);
 }
 
-static size_t text_dates_pair_finish(text_dates_ctx *ctx, const text_dates_token *first, size_t second,
-                                     const text_dates_piece *piece, size_t end) {
-    if (text_dates_numeric_refused(ctx, piece, end)) return end;
-    if (first->day < piece->day) {
-        text_dates_piece earlier = *piece;
-        earlier.day = first->day;
-        text_dates_emit(ctx, text_dates_piece_day(ctx, &earlier), first->start, first->end);
+static void text_dates_pair_emit(text_dates_ctx *ctx, const text_dates_pair *pair) {
+    if (text_dates_numeric_refused(ctx, &pair->piece, pair->end)) return;
+    if (pair->first.day < pair->piece.day) {
+        text_dates_piece earlier = pair->piece;
+        earlier.day = pair->first.day;
+        text_dates_emit(ctx, text_dates_piece_day(ctx, &earlier), pair->first.start, pair->first.end);
     }
-    text_dates_emit(ctx, text_dates_piece_day(ctx, piece), second, end);
-    return end;
+    text_dates_emit(ctx, text_dates_piece_day(ctx, &pair->piece), pair->second, pair->end);
 }
 
 size_t text_dates_try_pair(text_dates_ctx *ctx, size_t pos) {
     if (!text_dates_left_ok(ctx, pos)) return 0u;
-    text_dates_token first = {.start = pos};
-    first.end = text_dates_parse_day_token(ctx, pos, &first.day);
-    if (first.end == 0u) return 0u;
-    const bool has_dot = text_dates_byte(ctx, first.end) == '.';
-    const size_t second = text_dates_joint(ctx, has_dot ? first.end + 1u : first.end);
-    if (second == 0u) return 0u;
-    text_dates_piece piece = {0};
-    size_t end = 0u;
-    if (!text_dates_pair_second(ctx, second, has_dot, &piece, &end)) return 0u;
-    return text_dates_pair_finish(ctx, &first, second, &piece, end);
+    text_dates_pair pair = {.first = {.start = pos}};
+    pair.first.end = text_dates_parse_day_token(ctx, pos, &pair.first.day);
+    if (pair.first.end == 0u) return 0u;
+    pair.has_dot = text_dates_byte(ctx, pair.first.end) == '.' ? 1u : 0u;
+    pair.second = text_dates_joint(ctx, pair.first.end + pair.has_dot);
+    if (pair.second == 0u || !text_dates_pair_second(ctx, &pair)) return 0u;
+    text_dates_pair_emit(ctx, &pair);
+    return pair.end;
 }
 
 static bool text_dates_slash_is_days(text_dates_ctx *ctx, const text_dates_piece *piece, size_t end) {

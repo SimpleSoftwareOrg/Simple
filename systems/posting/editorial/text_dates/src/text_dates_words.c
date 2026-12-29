@@ -131,17 +131,20 @@ size_t text_dates_word_row(text_dates_ctx *ctx, size_t pos) {
     return text_dates_row_overflow(ctx, &row, cursor);
 }
 
+static bool text_dates_later_is_day(text_dates_ctx *ctx, size_t end) {
+    const uint8_t mark = text_dates_byte(ctx, end);
+    if ((mark == '.' || mark == ':') && text_dates_is_digit(text_dates_byte(ctx, end + 1u))) return false;
+    if (!text_dates_right_ok(ctx, end) || text_dates_word_follows(ctx, end)) return false;
+    return !text_dates_refused_after(ctx, end) && !text_dates_clock_half_after(ctx, end);
+}
+
 static size_t text_dates_later_day(text_dates_ctx *ctx, const text_dates_row *row, size_t cursor, text_dates_token *later) {
     const size_t sep_end = text_dates_between_days(ctx, text_dates_skip_space(ctx, cursor));
     if (sep_end == 0u) return 0u;
     later->start = text_dates_skip_space(ctx, sep_end);
     later->end = text_dates_parse_day_token(ctx, later->start, &later->day);
     if (later->end == 0u || later->day <= row->days[row->count - 1u]) return 0u;
-    const uint8_t mark = text_dates_byte(ctx, later->end);
-    if ((mark == '.' || mark == ':') && text_dates_is_digit(text_dates_byte(ctx, later->end + 1u))) return 0u;
-    if (!text_dates_right_ok(ctx, later->end) || text_dates_word_follows(ctx, later->end)) return 0u;
-    if (text_dates_refused_after(ctx, later->end) || text_dates_clock_half_after(ctx, later->end)) return 0u;
-    return later->end;
+    return text_dates_later_is_day(ctx, later->end) ? later->end : 0u;
 }
 
 static void text_dates_later_days(text_dates_ctx *ctx, text_dates_row *row, text_dates_year_pick *pick) {
@@ -158,16 +161,21 @@ static void text_dates_later_days(text_dates_ctx *ctx, text_dates_row *row, text
     }
 }
 
+static bool text_dates_month_and_day(text_dates_ctx *ctx, size_t pos, text_dates_month *month, text_dates_row *row) {
+    if (!text_dates_left_ok(ctx, pos) || !text_dates_month_at(ctx, pos, month)) return false;
+    const size_t day_start = text_dates_skip_space(ctx, month->end);
+    if (day_start == month->end) return false;
+    row->count = 1u;
+    row->start[0] = pos;
+    row->token_end[0] = text_dates_parse_day_token(ctx, day_start, &row->days[0]);
+    return row->token_end[0] != 0u;
+}
+
 size_t text_dates_month_first(text_dates_ctx *ctx, size_t pos) {
-    if (!text_dates_left_ok(ctx, pos)) return 0u;
     text_dates_month month;
-    if (!text_dates_month_at(ctx, pos, &month)) return 0u;
-    text_dates_row row = {.count = 1u, .start = {pos}};
-    const size_t day_start = text_dates_skip_space(ctx, month.end);
-    if (day_start == month.end) return 0u;
-    row.token_end[0] = text_dates_parse_day_token(ctx, day_start, &row.days[0]);
-    if (row.token_end[0] == 0u) return 0u;
+    text_dates_row row = {0};
     text_dates_year_pick pick;
+    if (!text_dates_month_and_day(ctx, pos, &month, &row)) return 0u;
     if (!text_dates_month_year(ctx, row.token_end[0], &pick)) return 0u;
     const text_dates_piece piece = text_dates_make_piece(row.days[0], month.month, &pick);
     if (text_dates_piece_day(ctx, &piece) < 0 || !text_dates_pick_right_ok(ctx, &pick)) return 0u;
