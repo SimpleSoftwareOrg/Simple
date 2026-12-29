@@ -1,0 +1,15 @@
+[module."//lib/drv/treeput:treeput"]
+callbacks = [
+    "treeput_source.bytes",
+    "treeput_source.repository",
+    "treeput_sys.allow",
+    "treeput_sys.close",
+    "treeput_sys.link",
+    "treeput_sys.list",
+    "treeput_sys.make",
+    "treeput_sys.move",
+    "treeput_sys.open",
+    "treeput_sys.read",
+    "treeput_sys.remove",
+    "treeput_sys.write",
+]

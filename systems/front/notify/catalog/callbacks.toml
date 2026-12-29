@@ -1,0 +1,12 @@
+[module."//systems/front/notify/catalog:full_list_kit"]
+callbacks = [
+    "full_list_raiser.book",
+    "full_list_raiser.from_s",
+    "full_list_raiser.kit",
+    "full_list_raiser.open",
+    "full_list_raiser.raised",
+    "full_list_raiser.start",
+    "full_list_raiser.step",
+    "full_list_raiser.until_s",
+    "full_list_raiser.wake_s",
+]
