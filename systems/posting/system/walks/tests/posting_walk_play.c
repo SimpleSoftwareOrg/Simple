@@ -52,7 +52,8 @@ static bool walk_is_played_again(const char *story) {
 bool walk_play_until(ctest_t *test, const char *story, char *refused) {
     const play_start start = walk_start_of(story);
     size_t played = start.length;
-    *refused = start.length == 0u ? '\0' : story[start.length - 1u];
+    *refused = '\0';
+    if (start.length != 0u) *refused = story[start.length - 1u];
     if (!walk_is_a_start(&start)) return false;
     if (walk_kept_back(story, start.length, &played)) {
         walk_now()->test = test;

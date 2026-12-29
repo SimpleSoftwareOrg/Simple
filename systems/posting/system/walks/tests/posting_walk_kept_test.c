@@ -5,7 +5,6 @@
 #include "systems/posting/system/walks/tests/posting_walk_kept.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
-/* A story that goes on from kept memory ends with the same memory, byte for byte, as the same story played from an empty system. */
 static void kept_same_end(ctest_t *test, const char *story, const char *beside) {
     const size_t start = walk_start_length(story);
     size_t played = 0;
