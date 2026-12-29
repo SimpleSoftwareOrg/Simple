@@ -167,6 +167,11 @@ the 258 smokes of over 8 seconds with 4000 tries), `fuzz.sh` runs the smoke agai
 | `timings` | an untested push to `main`, the nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load; or a manual run with `nightly`): joins this run's action time per package with the last ones (`.github/ci/timings-join.sh`: half old, half new, since hosted runners differ up to twofold in speed), artifact `timings`, and the same for the run of each test, by which a heavy package is cut. A green merge group does the same in `ci green`, after its verdict, in steps that cannot fail the job, so the shards follow the tree without the nightly. A job counts only the packages it was asked to test, so a selection leaves the times of all others as they were. `.github/ci/timings-test.sh` in `checks` holds what stands in for a missing or broken table. A full run does the same, and joins the seconds of the fuzz targets too. The nightly otherwise runs what a manual run does, the whole tree and clubd's two builds |
 | `main red` | after the nightly and a full run, not part of `ci green`: the issue `main:red`, "When main is red" below. The only job beside the deploy jobs with `issues: write`. `.github/ci/main-red-test.sh` in `checks-debt` holds it, and when a full run starts |
 
+The record of a run: `.github/ci/gate-record` keeps, after each `test` and `fuzz` leg, which actions ran and how each ended, the failed tests
+with their reasons, and the lines around each place that a message names, in the folder `gate-spool` of the artifact `report-<leg>` (of a failed
+fuzz leg `fuzz-failed-<n>`). It judges and prints nothing, cannot change the outcome of a step and stops after two minutes. Of the nightly fuzz, whose reports are hidden,
+it keeps the exit alone. The repository variable `GATE_RECORD=0` switches it off.
+
 Every job of the CI starts with `.github/ci/guard.sh`, after the checkout: it fails unless the runner is a standard GitHub-hosted one
 (environment `github-hosted`, name `GitHub Actions <n>`, 4 processors) and the repository is public, so a billed runner stops at once.
 
