@@ -171,6 +171,32 @@ bool posts_kit_fact_in(const char *name, const char *values) {
     return false;
 }
 
+static const char *posts_part_of(const char *place) {
+    static const char mark[] = "\"id\":\"";
+    const char *part = page_kit_reply;
+    for (const char *next = strstr(part, mark); next != NULL && next < place; next = strstr(next + 1, mark)) part = next;
+    return part;
+}
+
+bool posts_kit_asks_openly(const char *words) {
+    static const char pick[] = "\"text\":{\"@call\":\"juiPick\",\"args\":{\"value\":{\"@path\":\"lacks\"},"
+                               "\"from\":{\"look_only\":\"This login only looks.\"},\"otherwise\":";
+    for (const char *place = strstr(page_kit_reply, words); place != NULL; place = strstr(place + 1, words)) {
+        const char *found = strstr(posts_part_of(place), pick);
+        if (found == NULL || found > place) return true;
+    }
+    return false;
+}
+
+bool posts_kit_only_looks(void) {
+    static const char key[] = "\"lacks\":";
+    for (const char *place = strstr(page_kit_reply, key); place != NULL; place = strstr(place + 1, key)) {
+        const char *value = place + strlen(key);
+        if (strncmp(value, "null", 4) != 0 && strncmp(value, "\"look_only\"", 11) != 0) return false;
+    }
+    return true;
+}
+
 void posts_kit_only_row(posts_kit_which which) {
     static const char mark[] = "\"to_post\":\"/posts/";
     char words[POSTS_TARGET_BYTES];
