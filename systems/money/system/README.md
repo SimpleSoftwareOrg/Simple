@@ -144,3 +144,12 @@ since F513.
 T650c adds the 71 routes (as `club_routes`), deletes `club_money_placeholder` and its two stub instances (BN1), pins the marks of 4.8
 with Money's `step_bytes` 4,194,304, regenerates every raw file (BF2) and tests the real Venue, Outside and Front instead of the
 stand-ins.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `money_rows.h` holds the tables, `money_states.h` and `money_states.c` the states: one struct,
+`money_memory`, the only writable data of the package. `money_system.c` is the form that is linked into a program; `money_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `money_rows.h` and a member
+in `money_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/money_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.
