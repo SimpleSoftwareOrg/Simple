@@ -196,10 +196,7 @@ static bool header_line(const patch_line *line, patch_file *file, patch_verdict 
     if (mode_header_line(line, file, verdict)) {
         return true;
     }
-    if (parse_index_line(line, file, verdict)) {
-        return true;
-    }
-    return false;
+    return parse_index_line(line, file, verdict);
 }
 
 static bool marker_path_matches(const patch_line *marker, const patch_file *file, const char *side) {

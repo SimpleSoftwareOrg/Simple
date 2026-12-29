@@ -19,6 +19,10 @@ static bool refused(int32_t year, int32_t month, int32_t day) {
     return !eutime_day_of_date((eutime_date){year, month, day}, &found) && found == untouched;
 }
 
+static bool at(const eutime_stamp *stamp, int32_t hour, int32_t minute, int32_t second) {
+    return stamp->hour == hour && stamp->minute == minute && stamp->second == second;
+}
+
 static bool reads(const char *text, eutime_stamp *stamp) {
     return eutime_stamp_read(core_str_from_cstr(text), stamp);
 }
@@ -57,20 +61,23 @@ static void t_every_day_goes_to_its_date_and_back(ctest_t *t) {
 static void t_what_is_no_date_is_refused(ctest_t *t) {
     CHECK(t, refused(0, 12, 31) && refused(10000, 1, 1) && refused(-1, 1, 1));
     CHECK(t, refused(2026, 0, 1) && refused(2026, 13, 1) && refused(2026, 1, 0) && refused(2026, 1, 32));
+    CHECK(t, !eutime_day_of_date((eutime_date){2026, 1, 1}, NULL));
+}
+
+static void t_a_short_month_ends_early(ctest_t *t) {
     CHECK(t, refused(2026, 2, 29) && refused(1900, 2, 29) && refused(2026, 4, 31));
     CHECK_EQ_I64(t, day_of(2000, 2, 29), 11016);
     CHECK_EQ_I64(t, day_of(2200, 1, 1), 84006);
-    CHECK(t, !eutime_day_of_date((eutime_date){2026, 1, 1}, NULL));
 }
 
 static void t_a_stamp_gives_its_numbers(ctest_t *t) {
     eutime_stamp stamp = {0};
     CHECK(t, reads("2026-12-30T22:14:05", &stamp));
     CHECK(t, is(stamp.date, 2026, 12, 30));
-    CHECK(t, stamp.hour == 22 && stamp.minute == 14 && stamp.second == 5);
+    CHECK(t, at(&stamp, 22, 14, 5));
     CHECK(t, reads("0000-99-00 99:98:97.5+02:00", &stamp));
     CHECK(t, is(stamp.date, 0, 99, 0));
-    CHECK(t, stamp.hour == 99 && stamp.minute == 98 && stamp.second == 97);
+    CHECK(t, at(&stamp, 99, 98, 97));
 }
 
 static void t_a_text_of_another_shape_is_no_stamp(ctest_t *t) {
@@ -90,5 +97,6 @@ CTEST_SUITE("eutime_date",
     {"days_beyond_the_years_give_the_nearest_date", t_days_beyond_the_years_give_the_nearest_date},
     {"every_day_goes_to_its_date_and_back", t_every_day_goes_to_its_date_and_back},
     {"what_is_no_date_is_refused", t_what_is_no_date_is_refused},
+    {"a_short_month_ends_early", t_a_short_month_ends_early},
     {"a_stamp_gives_its_numbers", t_a_stamp_gives_its_numbers},
     {"a_text_of_another_shape_is_no_stamp", t_a_text_of_another_shape_is_no_stamp})
