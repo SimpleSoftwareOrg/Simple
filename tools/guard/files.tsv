@@ -50,6 +50,7 @@ tools/guard/src	sealed
 .github/ci/deploy.sh	sealed
 .github/ci/deploy-test.sh	sealed
 .github/ci/fuzz-cut.sh	sealed
+.github/ci/fuzz-seccomp.json	sealed
 .github/ci/fuzz-seeds.sh	sealed
 .github/ci/fuzz.sh	sealed
 .github/ci/fuzz-test.sh	sealed

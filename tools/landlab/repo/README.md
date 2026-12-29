@@ -5,10 +5,10 @@ Makes a small real repository with planted faults, so that the landing order can
     python3 -I -B tools/landlab/repo/makelab.py FOLDER NUMBER
 
 `FOLDER` is empty or not there yet. Afterwards it holds `lab.git`, a repository without working files, and `expected.tsv`. `NUMBER` is 0 to
-4,294,967,295 and gives the figures in the code. The same number and the same checkout of Simple give the same commit ids: people and times
-are fixed and figures come from the number, nothing from the clock or from chance. The rules of the gate, its toolchain, its test program and the
-three small files of the CI that a build needs are copied from this checkout. So a new pin of the gate gives new ids. Exit 0: made. Exit 2:
-nothing useful was made, with the usage or one line why.
+4,294,967,295 and gives the figures in the code. The same number and the same checkout of Simple give the same commit ids: people and times are
+fixed and figures come from the number, nothing from the clock or from chance. The rules of the gate, its toolchain, its test program and the
+three small files of the CI that a build needs are copied from this checkout; the recorded cases that only test the gate itself stay out. So a new
+pin of the gate gives new ids. Exit 0: made. Exit 2: nothing useful was made, with the usage or one line why.
 
 ## The project
 
@@ -43,5 +43,6 @@ has a line for each: name, end, what must be named, with tabs between. The ends 
 - **Memory:** `memory` is red only where a build gets less than 3 GiB, by a container or `RLIMIT_AS`. Do not run it without such a limit.
 - **The key** opens nothing. Its first letters are cut in our source, so that a scan of Simple finds nothing.
 
-This tool runs no order and starts no container. `tests/test_makelab.py` compiles nothing: it reads the C and the `BUCK` files and works
-out which tests are red, and that each target finds its files, headers and deps. Not yet done: a build of `latest` with Buck2. So the time of a whole build is not known.
+This tool runs no order and starts no container. `tests/test_makelab.py` compiles nothing: it reads the C and the `BUCK` files and works out which
+tests are red, and that each target finds its files, headers and deps. A build of `latest` with Buck2 is tried by hand after a new pin of the
+gate: all of `//lib/...` in release, 28 tests.

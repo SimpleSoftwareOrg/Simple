@@ -85,10 +85,10 @@ def name(gate):
 
 
 def whole(gate, tree):
-    script, manifest = gate / "toolchains" / "verify_tree.py", gate / "toolchains" / f"{COMPILER}.manifest"
+    script, manifest = gate / "toolchains" / "tree_manifest.sh", gate / "toolchains" / f"{COMPILER}.manifest"
     if tree.is_symlink() or not tree.is_dir():
         return False
-    words = [sys.executable, "-I", str(script), "verify", str(tree), str(manifest), os.devnull]
+    words = ["bash", str(script), str(tree), str(manifest)]
     return subprocess.run(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=False).returncode == 0
 
 
