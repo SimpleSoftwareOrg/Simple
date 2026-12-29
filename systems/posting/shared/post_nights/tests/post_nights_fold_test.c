@@ -136,7 +136,7 @@ static void post_nights_fold_a_full_book_takes_the_row_of_a_finished_post(ctest_
     CHECK(test, post_nights_find(&post_nights_fold_book, sought) == NULL && !post_nights_fold_take_as(201u, 500));
 }
 
-static void post_nights_fold_use(uint8_t post, post_nights_use use) {
+static void post_nights_fold_use(uint8_t post, uint8_t use) {
     uint8_t post_id[POST_NIGHTS_ID_BYTES];
     post_nights_fold_make_id(post_id, post);
     post_nights_note_use(&post_nights_fold_book, post_id, use);

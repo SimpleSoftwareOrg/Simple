@@ -29,7 +29,7 @@ static bool post_week_holds(const post_week_source *source, int64_t first_day, i
     return day >= first_day && day < first_day + POST_WEEK_DAYS;
 }
 
-post_nights_use post_week_use_of(const posting_book_post *post) {
+uint8_t post_week_use_of(const posting_book_post *post) {
     if (post->state == POSTING_BOOK_POST_WITHDRAWN || post->state == POSTING_BOOK_POST_REJECTED || post->is_live != 0) return POST_NIGHTS_FINISHED;
     return post->state == POSTING_BOOK_POST_DRAFT ? POST_NIGHTS_DRAFT : POST_NIGHTS_WAITS;
 }

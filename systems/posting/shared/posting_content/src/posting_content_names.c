@@ -9,9 +9,9 @@ void pc_note_use(posting_content_state *state, const uint8_t post_id[EDITORIAL_I
     if (slot != PC_NO_SLOT) post_nights_note_use(&state->names, post_id, post_week_use_of(&state->posts[slot]));
 }
 
-static void pc_note_names(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], posting_book_names names) {
+static void pc_note_names(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t names) {
     const uint32_t slot = pc_find_post(state, post_id);
-    if (slot != PC_NO_SLOT) state->posts[slot].names_lost = (uint8_t)names;
+    if (slot != PC_NO_SLOT) state->posts[slot].names_lost = names;
 }
 
 void posting_content_book_on_names(void *raw, const ev_head *head, const editorial_post_names_set *event) {
@@ -26,9 +26,9 @@ void posting_content_book_on_names(void *raw, const ev_head *head, const editori
     if (is_taken) pc_note_names(state, given_up, is_over ? POSTING_BOOK_NAMES_OVER : POSTING_BOOK_NAMES_UNKNOWN);
 }
 
-posting_book_names posting_content_names_lost(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+uint8_t posting_content_names_lost(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const uint32_t slot = post_id == NULL ? PC_NO_SLOT : pc_find_post(state, post_id);
-    return slot == PC_NO_SLOT ? POSTING_BOOK_NAMES_KEPT : (posting_book_names)state->posts[slot].names_lost;
+    return slot == PC_NO_SLOT ? POSTING_BOOK_NAMES_KEPT : state->posts[slot].names_lost;
 }
 
 post_week_named posting_content_named_why(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

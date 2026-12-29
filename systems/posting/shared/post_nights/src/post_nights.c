@@ -142,11 +142,11 @@ const post_nights_row *post_nights_gives_way(const post_nights_book *book, const
     return place < POST_NIGHTS_ROWS && book->rows[place].count != 0 ? &book->rows[place] : NULL;
 }
 
-void post_nights_note_use(post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], post_nights_use use) {
+void post_nights_note_use(post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], uint8_t use) {
     uint32_t place;
     if (book == NULL || post_id == NULL) return;
     place = post_nights_row_place(book, post_id);
-    if (place < POST_NIGHTS_ROWS) book->rows[place].use = (uint8_t)use;
+    if (place < POST_NIGHTS_ROWS) book->rows[place].use = use;
 }
 
 static bool post_nights_row_same_ids(const post_nights_row *row, const post_nights_list *list) {

@@ -412,9 +412,9 @@ static void posting_content_names_ninety_in_order_third(ctest_t *test) {
     posting_content_names_run_ninety(test, 10, 301, false);
 }
 
-static post_nights_use posting_content_names_use(void) {
+static uint8_t posting_content_names_use(void) {
     const post_nights_row *row = post_nights_find(&posting_content_names_state.names, POSTING_CONTENT_NAMES_POST_ID);
-    return row == NULL ? POST_NIGHTS_DRAFT : (post_nights_use)row->use;
+    return row == NULL ? POST_NIGHTS_DRAFT : row->use;
 }
 
 __attribute__((noinline)) static void posting_content_names_open_named(ctest_t *test) {

@@ -212,9 +212,9 @@ static void post_nights_fuzz_model_event_end(post_nights_fuzz_book *book, const 
     }
 }
 
-static void post_nights_fuzz_model_note_use(post_nights_fuzz_book *book, const uint8_t *post_id, post_nights_use use) {
+static void post_nights_fuzz_model_note_use(post_nights_fuzz_book *book, const uint8_t *post_id, uint8_t use) {
     const uint32_t place = post_nights_fuzz_model_row_place(book, post_id);
-    if (place < POST_NIGHTS_ROWS) book->rows[place].use = (uint8_t)use;
+    if (place < POST_NIGHTS_ROWS) book->rows[place].use = use;
 }
 
 static const uint8_t *post_nights_fuzz_model_gives_way(const post_nights_fuzz_book *book, const uint8_t *post_id, int64_t now_utc) {
@@ -306,8 +306,8 @@ static void post_nights_fuzz_fill(post_nights_book *book, post_nights_fuzz_book 
 }
 
 static void post_nights_fuzz_note_use(post_nights_book *book, post_nights_fuzz_book *model, const uint8_t *step) {
-    static const post_nights_use uses[] = {POST_NIGHTS_DRAFT, POST_NIGHTS_WAITS, POST_NIGHTS_FINISHED};
-    const post_nights_use use = uses[step[3] % 3u];
+    static const uint8_t uses[] = {POST_NIGHTS_DRAFT, POST_NIGHTS_WAITS, POST_NIGHTS_FINISHED};
+    const uint8_t use = uses[step[3] % 3u];
     uint8_t post_id[POST_NIGHTS_ID_BYTES];
     post_nights_fuzz_earlier_id(post_id, step[2]);
     if (step[1] % 2u == 0u) memcpy(post_id, post_nights_fuzz_posts[step[2] % POST_NIGHTS_FUZZ_IDS], sizeof post_id);

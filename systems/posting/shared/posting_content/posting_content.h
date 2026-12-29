@@ -208,7 +208,7 @@ __attribute__((warn_unused_result)) posting_pictures_why posting_content_picture
                                                                                         const editorial_post_images_set *event, ev_bytes tail);
 __attribute__((warn_unused_result)) bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
                                                                      posting_route_address *dest);
-__attribute__((warn_unused_result)) posting_book_names posting_content_names_lost(const posting_content_state *state,
+__attribute__((warn_unused_result)) uint8_t posting_content_names_lost(const posting_content_state *state,
                                                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
 __attribute__((warn_unused_result)) post_week_named posting_content_named_why(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 __attribute__((warn_unused_result)) uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);

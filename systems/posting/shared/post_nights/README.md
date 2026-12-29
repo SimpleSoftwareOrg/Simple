@@ -18,7 +18,7 @@ It has no events, no clock of its own, no allocation and no writable static data
   answer and changes nothing.
 - `post_nights_gives_way` is the row that a new post would take from another one, NULL when
   the post has a row, a free one is left or the book is full. The caller tells the other post
-  that its list is gone (`posting_book_names` in `posting_book`).
+  that its list is gone (`POSTING_BOOK_NAMES_KEPT` and the two others in `posting_book`).
 - `post_nights_note_use` writes the `use` of a row and does nothing for a post without one. The list of a finished post stays readable until
   another post needs the room.
 - `post_nights_same` compares the kept ids of a post in order, ignoring `end_utc`; a post
