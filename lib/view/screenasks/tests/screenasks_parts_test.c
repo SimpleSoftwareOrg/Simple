@@ -46,7 +46,7 @@ static void t_yes_before_the_last_part_ends_the_question(ctest_t *test) {
 }
 
 static void t_the_number_before_dies_with_next(ctest_t *test) {
-    screenasks_question held;
+    static screenasks_question held;
     parts_open(test, 1, 2);
     CHECK_EQ_U64(test, parts_next(1, 2, 2000, &held), SCREENASKS_DONE);
     CHECK_EQ_U64(test, parts_next(1, 3, 2000, &held), SCREENASKS_GONE);

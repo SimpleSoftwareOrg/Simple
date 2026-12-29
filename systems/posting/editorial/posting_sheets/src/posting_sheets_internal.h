@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_SHEETS_SRC_POSTING_SHEETS_INTERNAL_H
 
 #include "systems/posting/editorial/posting_sheets/posting_sheets.h"
+#include "systems/posting/editorial/shown_state/shown_state.h"
 
 enum { POSTING_SHEETS_HELD_BYTES = 160 };
 
@@ -15,7 +16,7 @@ typedef struct posting_sheets_source {
     uint8_t post_state;
     uint8_t channel;
     uint8_t dropped_warnings;
-    uint8_t reserved;
+    uint8_t is_reason_added;
 } posting_sheets_source;
 
 core_str_t posting_sheets_told(core_str_t text, uint8_t state);
@@ -44,28 +45,15 @@ uint8_t posting_sheets_lacks_for_step(const posting_sheets_viewer *viewer, core_
 core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *viewer, core_str_t text);
 void posting_sheets_put_lacking(posting_view_buf *buf, const char *why, uint8_t lacks);
 void posting_sheets_put_no_yes(posting_view_buf *buf);
-bool posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source);
 uint16_t posting_sheets_state_shape(uint8_t state);
 void posting_sheets_put_state_row(rows *builder, uint8_t state);
 void posting_sheets_put_channel_line(rows *builder, core_str_t channel, bool show);
-void posting_sheets_note_place(posting_columns_place *place, const posting_content_state *content);
-uint8_t posting_sheets_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
-uint8_t posting_sheets_state_message(const posting_book_answer *found, const posting_content_state *content, const posting_sheets_viewer *viewer);
-bool posting_sheets_unwanted_online(const posting_columns_item *item, const posting_sheets_source *source);
-typedef enum posting_sheets_doubt {
-    POSTING_SHEETS_DOUBT_POST = 0,
-    POSTING_SHEETS_DOUBT_CHANGE = 1,
-    POSTING_SHEETS_DOUBT_DELETION = 2,
-    POSTING_SHEETS_DOUBT_OLDER = 3
-} posting_sheets_doubt;
 
+shown_state_facts posting_sheets_facts_of(const posting_sheets_source *source);
+bool posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source);
 const char *posting_sheets_says_left(const posting_columns_item *item, const posting_sheets_source *source);
-posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, const posting_sheets_source *source);
-bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content);
 void posting_sheets_gather_left(const posting_page_wait_source *source, uint32_t slot, posting_sheets_source *said, posting_columns_waiting *row);
-bool posting_sheets_is_change(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source);
-goes_out_why posting_sheets_way_out(const posting_columns_item *item, const posting_sheets_source *source);
 core_str_t posting_sheets_held_words(const posting_columns_item *item, const posting_sheets_source *source, char room[POSTING_SHEETS_HELD_BYTES]);
 const char *posting_sheets_held_label(const posting_columns_item *item, const posting_sheets_source *source);
 void posting_sheets_put_place_fact(rows *builder, const posting_columns_place *place, core_str_t said_above, uint32_t index);
@@ -75,5 +63,7 @@ void posting_sheets_put_post(rows *builder, const posting_columns_show *post);
 bool posting_sheets_comes_first(const posting_columns_note *note);
 void posting_sheets_put_first(rows *builder, const posting_columns_note *note);
 void posting_sheets_put_unread(rows *builder, uint32_t unread);
+void posting_sheets_put_look(rows *builder, const posting_columns_show *post, const posting_content_state *content,
+                             text_look_out *look_room);
 
 #endif

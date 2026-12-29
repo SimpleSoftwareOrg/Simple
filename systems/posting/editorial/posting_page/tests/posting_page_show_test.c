@@ -405,7 +405,7 @@ static void show_page_price_at_len(ctest_t *test, size_t name_len, size_t want_l
 }
 
 static void t_show_page_price_limits_255_256_257(ctest_t *test) {
-    posting_page_show_input input;
+    static posting_page_show_input input;
     show_page_price_at_len(test, 128u, 139u, 0u);
     show_page_reset();
     show_page_base_input(&input);

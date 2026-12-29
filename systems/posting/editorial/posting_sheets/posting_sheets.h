@@ -11,6 +11,7 @@
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/posting/editorial/posting_shapes/posting_shapes.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
+#include "systems/posting/editorial/text_look/text_look.h"
 
 enum { POSTING_SHEETS_TITLE_BYTES = 90 };
 
@@ -31,6 +32,7 @@ typedef struct posting_sheets_viewer {
 
 typedef struct posting_sheets_page {
     const posting_sheets_viewer *viewer;
+    text_look_out *look_room;
     unsigned char *place;
     uint32_t capacity;
     uint32_t bytes;
@@ -48,7 +50,8 @@ typedef struct posting_sheets_books {
 void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
 void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
 void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
-void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer);
+void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer,
+                              text_look_out *look_room);
 core_str_t posting_sheets_title_of(const posting_sheets_books *books, core_str_t number, char room[POSTING_SHEETS_TITLE_BYTES]);
 void posting_sheets_begin_page(posting_sheets_page *page);
 void posting_sheets_collect_waiting(const posting_page_wait_source *source, const void *user);

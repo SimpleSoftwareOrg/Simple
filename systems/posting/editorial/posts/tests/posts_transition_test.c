@@ -1,9 +1,9 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posts/tests/posts_helpers.h"
 
-static bool check_draft_move(uint8_t state, uint8_t actor, bool expected) {
+__attribute__((noinline)) static bool check_draft_move(uint8_t state, uint8_t actor, bool expected) {
     posts_draft_req req = test_draft_req(1, 2, actor, "Edited text");
-    editorial_post_drafted fact;
+    static editorial_post_drafted fact;
     editorial_rejected rej;
     test_reset();
     if (!test_seed_state(1, state, 1000, 1)) return false;

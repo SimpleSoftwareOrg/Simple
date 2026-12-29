@@ -17,7 +17,11 @@ enum {
     LOOPWORK_BOX_NAMED = 5,
     LOOPWORK_BOX_WIDE = 380,
     LOOPWORK_BOX_DETAILS = 24,
-    LOOPWORK_BOX_LEFT = 12
+    LOOPWORK_BOX_LEFT = 12,
+    LOOPWORK_BOX_STARTS = 3,
+    LOOPWORK_BOX_START_SECONDS = 300,
+    LOOPWORK_BOX_LESS_SECONDS = 210,
+    LOOPWORK_BOX_LEAST_SECONDS = 60
 };
 
 static const char loopwork_box_settings[] = "\"check_image\":\"box@sha256:1\",\"check_tools\":\"/tools/one\",\"gate_mirror\":\"/gates\",\"check_minutes\":7";
@@ -360,6 +364,94 @@ static void a_run_in_its_check_waits_for_its_reading(ctest_t *test) {
     CHECK_EQ_U64(test, loopwork_box_stage.counts.starts, 1);
 }
 
+static bool loopwork_box_begin_created(uint32_t starts) {
+    if (!loopwork_box_begin()) return false;
+    loopwork_box_stage.stays_created = starts;
+    loopwork_box_rounds(2);
+    return loopwork_box_stage.counts.checks == 1;
+}
+
+static void a_box_that_was_only_created_is_started_again(ctest_t *test) {
+    CHECK(test, loopwork_box_begin_created(2));
+    CHECK_EQ_U64(test, loopwork_box_stage.start_seconds, LOOPWORK_BOX_START_SECONDS);
+    CHECK(test, looptext_has(core_str_from_cstr(loopwork_box_stage.check_command), "\n--label=start=1\n"));
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.checks, LOOPWORK_BOX_STARTS);
+    CHECK(test, looptext_has(core_str_from_cstr(loopwork_box_stage.check_command), "\n--label=start=3\n"));
+    CHECK_EQ_I64(test, loopwork_box_state(), LOOPBOOK_WORKS);
+    CHECK(test, !loopwork_box_has(&loopwork_box_stage.home, "asks.log", "PERSON"));
+    CHECK_EQ_I64(test, loopwork_box_ends("exited:Exited (0) 2 seconds ago", "CHECKS GREEN: 1\n"), LOOPBOOK_READING);
+}
+
+static void a_start_after_a_slow_step_has_less_time(ctest_t *test) {
+    CHECK(test, loopwork_box_begin());
+    loopwork_box_stage.docker_ms = LOOPWORK_BOX_MINUTE_MS;
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.start_seconds, LOOPWORK_BOX_LESS_SECONDS);
+    CHECK(test, loopwork_box_begin());
+    loopwork_box_stage.docker_ms = 2 * LOOPWORK_BOX_MINUTE_MS;
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.start_seconds, LOOPWORK_BOX_LEAST_SECONDS);
+}
+
+static void a_box_that_starts_late_goes_on(ctest_t *test) {
+    CHECK(test, loopwork_box_begin_created(1));
+    loopwork_box_stage.check_box = "running:Up 1 second";
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.checks, 1);
+    CHECK_EQ_I64(test, loopwork_box_state(), LOOPBOOK_WORKS);
+    CHECK_EQ_I64(test, loopwork_box_ends("exited:Exited (0) 2 seconds ago", "CHECKS GREEN: 1\n"), LOOPBOOK_READING);
+}
+
+static void a_created_box_waits_for_room_too(ctest_t *test) {
+    CHECK(test, loopwork_box_begin_created(1));
+    loopwork_box_stage.strange_box = "running 20\n";
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    loopwork_box_stage.strange_box = NULL;
+    loopwork_box_stage.memory_is_short = true;
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.checks, 1);
+    CHECK_EQ_I64(test, loopwork_box_state(), LOOPBOOK_WORKS);
+    loopwork_box_stage.memory_is_short = false;
+    loopwork_box_rounds(1);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.checks, 2);
+}
+
+static void loopwork_box_never_began(ctest_t *test) {
+    CHECK_EQ_I64(test, loopwork_box_state(), LOOPBOOK_ASIDE);
+    CHECK(test, loopwork_box_has(&loopwork_box_stage.home, "asks.log", "the box of the checks was made three times and never started; see whether"));
+    CHECK(test, loopwork_box_has(&loopwork_box_stage.home, "asks.log", "then `retry 7`"));
+    CHECK(test, !loopwork_box_has(&loopwork_box_stage.home, "asks.log", "READ"));
+}
+
+static void a_box_that_never_starts_goes_to_a_person(ctest_t *test) {
+    CHECK(test, loopwork_box_begin_created(LOOPWORK_BOX_ROUNDS));
+    CHECK(test, loopwork_box_open());
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.checks, LOOPWORK_BOX_STARTS);
+    loopwork_box_never_began(test);
+}
+
+static void loopwork_box_begin_base(ctest_t *test, uint32_t starts) {
+    CHECK(test, loopwork_box_begin());
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    loopwork_box_stage.stays_created = starts;
+    CHECK_EQ_I64(test, loopwork_box_ends("exited:Exited (1) 2 seconds ago", "CHECKS RED: size\n"), LOOPBOOK_WORKS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.bases, 1);
+}
+
+static void a_base_that_was_only_created_is_started_again(ctest_t *test) {
+    loopwork_box_begin_base(test, 1);
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.bases, 2);
+    CHECK_EQ_I64(test, loopwork_box_state(), LOOPBOOK_WORKS);
+    CHECK_EQ_I64(test, loopwork_box_red("CHECKS RED: size\n"), LOOPBOOK_NO);
+    loopwork_box_begin_base(test, LOOPWORK_BOX_ROUNDS);
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_box_stage.counts.bases, LOOPWORK_BOX_STARTS);
+    loopwork_box_never_began(test);
+}
+
 CTEST_SUITE("loopwork_box", {"the_end_and_the_names_of_the_red_checks_are_kept", the_end_and_the_names_of_the_red_checks_are_kept},
             {"a_zero_byte_hides_nothing", a_zero_byte_hides_nothing},
             {"the_last_line_has_its_room", the_last_line_has_its_room},
@@ -378,4 +470,10 @@ CTEST_SUITE("loopwork_box", {"the_end_and_the_names_of_the_red_checks_are_kept",
             {"the_base_waits_too_and_its_time_counts", the_base_waits_too_and_its_time_counts},
             {"no_check_begins_on_a_full_disk_or_after_a_halt", no_check_begins_on_a_full_disk_or_after_a_halt},
             {"words_of_one_ticket_do_not_get_into_the_request_of_the_next", words_of_one_ticket_do_not_get_into_the_request_of_the_next},
-            {"a_run_in_its_check_waits_for_its_reading", a_run_in_its_check_waits_for_its_reading})
+            {"a_run_in_its_check_waits_for_its_reading", a_run_in_its_check_waits_for_its_reading},
+            {"a_box_that_was_only_created_is_started_again", a_box_that_was_only_created_is_started_again},
+            {"a_start_after_a_slow_step_has_less_time", a_start_after_a_slow_step_has_less_time},
+            {"a_box_that_starts_late_goes_on", a_box_that_starts_late_goes_on},
+            {"a_created_box_waits_for_room_too", a_created_box_waits_for_room_too},
+            {"a_box_that_never_starts_goes_to_a_person", a_box_that_never_starts_goes_to_a_person},
+            {"a_base_that_was_only_created_is_started_again", a_base_that_was_only_created_is_started_again})

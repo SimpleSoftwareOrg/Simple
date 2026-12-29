@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_YES_ROWS_YES_ROWS_H
 #define SYSTEMS_POSTING_EDITORIAL_YES_ROWS_YES_ROWS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/view/rows/rows.h"
@@ -31,8 +32,15 @@ typedef struct yes_rows_decision {
     uint8_t reserved[7];
 } yes_rows_decision;
 
+typedef struct yes_rows_ask {
+    const posts_state *posts;
+    const posting_content_state *content;
+    const uint8_t *post_id;
+    bool hides_person;
+    uint8_t reserved[7];
+} yes_rows_ask;
+
 yes_rows_decision yes_rows_decide(const yes_rows_facts *facts);
-void yes_rows_put(rows *builder, const posts_state *posts, const posting_content_state *content,
-                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void yes_rows_put(rows *builder, const yes_rows_ask *ask);
 
 #endif

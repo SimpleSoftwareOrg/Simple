@@ -159,12 +159,16 @@ bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule) {
     return true;
 }
 
+__attribute__((noinline)) static void say_earlier_why(posting_view_buf *buf, const posting_content_state *content,
+                                                      const posting_content_approval *found) {
+    approval_words_case item = {.content = content, .found = found, .why = found->earlier_why};
+    approval_words_put_why(buf, &item);
+}
+
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan) {
     posting_content_approval found;
-    approval_words_case item = {.content = plan->content, .found = &found};
     if (words_known(plan, &found)) {
-        item.why = found.earlier_why;
-        approval_words_put_why(buf, &item);
+        say_earlier_why(buf, plan->content, &found);
         return;
     }
     posting_view_buf_cstr(buf, STALE_WORDS[plan->stale_reason <= EDITORIAL_STALE_PERSON_EDITS ? plan->stale_reason : 0]);

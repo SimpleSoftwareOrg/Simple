@@ -11,6 +11,7 @@
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
+#include "systems/posting/editorial/text_look/text_look.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/publications/publications.h"
 
@@ -49,6 +50,7 @@ typedef struct posting_view_scratch {
     rules_state plan_room;
     posting_ask_scratch judge_room;
     draft_form_room fresh;
+    text_look_out look_room;
 } posting_view_scratch;
 
 _Static_assert(POSTING_VIEW_LIST_CAP == 65480, "list blob fits one io.blob_part event");

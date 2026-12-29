@@ -35,10 +35,10 @@ static const said_way SAID_WAY[SAID_WAYS] = {
     [SAID_WAY_GONE] = {"Open the channel. If the post is still there, delete it. Then tell Claude: \"The post", " is gone.\"", ""},
     [SAID_WAY_NEW] = {"Open the channel and look. Then tell Claude: \"The new text of the post", " is online.\" Or: \"It is not online.\"", ""}};
 
-static const char *const SAID_DOUBT[] = {[POSTING_SHEETS_DOUBT_POST] = "Not known whether it is online. Look at the channel first.",
-                                         [POSTING_SHEETS_DOUBT_CHANGE] = "Not known whether the new text is online. Look at the channel first.",
-                                         [POSTING_SHEETS_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first.",
-                                         [POSTING_SHEETS_DOUBT_OLDER] = "The old text was to be deleted, but it is not known whether it is gone. Look first."};
+static const char *const SAID_DOUBT[] = {[SHOWN_STATE_DOUBT_POST] = "Not known whether it is online. Look at the channel first.",
+                                         [SHOWN_STATE_DOUBT_CHANGE] = "Not known whether the new text is online. Look at the channel first.",
+                                         [SHOWN_STATE_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first.",
+                                         [SHOWN_STATE_DOUBT_OLDER] = "The old text was to be deleted, but it is not known whether it is gone. Look first."};
 
 static int32_t clock_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
     return viewer == NULL ? row->base_offset_s : viewer->base_offset_s;
@@ -161,11 +161,12 @@ static bool waits_for_a_look(const posting_columns_item *item) {
 }
 
 static size_t way_to_look(const posting_columns_item *item, const posting_sheets_source *source) {
-    static const uint8_t ways[] = {[POSTING_SHEETS_DOUBT_POST] = SAID_WAY_LOOK,
-                                   [POSTING_SHEETS_DOUBT_CHANGE] = SAID_WAY_NEW,
-                                   [POSTING_SHEETS_DOUBT_DELETION] = SAID_WAY_GONE,
-                                   [POSTING_SHEETS_DOUBT_OLDER] = SAID_WAY_GONE};
-    return ways[posting_sheets_doubt_of(item, source)];
+    static const uint8_t ways[] = {[SHOWN_STATE_DOUBT_POST] = SAID_WAY_LOOK,
+                                   [SHOWN_STATE_DOUBT_CHANGE] = SAID_WAY_NEW,
+                                   [SHOWN_STATE_DOUBT_DELETION] = SAID_WAY_GONE,
+                                   [SHOWN_STATE_DOUBT_OLDER] = SAID_WAY_GONE};
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    return ways[shown_state_doubt_of(item, &facts)];
 }
 
 static size_t way_of(const posting_columns_item *item, const posting_sheets_source *source) {
@@ -257,11 +258,12 @@ static void put_reason(rows *builder, const posting_columns_item *item) {
 }
 
 static void put_dropped_warning(rows *builder, const posting_columns_item *item, const posting_sheets_source *source, bool has_look) {
+    const shown_state_facts facts = posting_sheets_facts_of(source);
     const bool needs_doubt = item->state != POSTING_COLUMNS_STATE_NOT_SURE && (source->dropped_warnings & POSTING_PAGE_DROPPED_DOUBT) != 0u;
-    const bool needs_online = item->state != POSTING_COLUMNS_STATE_STILL_ONLINE && !posting_sheets_old_is_online(item, source->content) &&
-                              !posting_sheets_unwanted_online(item, source) && (source->dropped_warnings & POSTING_PAGE_DROPPED_ONLINE) != 0u;
+    const bool needs_online = item->state != POSTING_COLUMNS_STATE_STILL_ONLINE && !shown_state_old_is_online(item, source->content) &&
+                              !shown_state_unwanted_online(item, &facts) && (source->dropped_warnings & POSTING_PAGE_DROPPED_ONLINE) != 0u;
     if (needs_doubt) {
-        put_line(builder, POSTING_SHEETS_SHAPE_WARNING, has_look ? "doubt" : "look", core_str_from_cstr(SAID_DOUBT[POSTING_SHEETS_DOUBT_POST]));
+        put_line(builder, POSTING_SHEETS_SHAPE_WARNING, has_look ? "doubt" : "look", core_str_from_cstr(SAID_DOUBT[SHOWN_STATE_DOUBT_POST]));
         has_look = true;
     }
     if (needs_online) {
@@ -272,9 +274,10 @@ static void put_dropped_warning(rows *builder, const posting_columns_item *item,
 static void put_warning(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     const char *words = posting_columns_state_long(item->state);
     bool has_look = false;
-    if (posting_sheets_old_is_online(item, source->content)) words = "The old text is still online.";
-    else if (item->state == POSTING_COLUMNS_STATE_NOT_SURE) words = SAID_DOUBT[posting_sheets_doubt_of(item, source)];
-    else if (posting_sheets_unwanted_online(item, source)) words = posting_columns_state_long(POSTING_COLUMNS_STATE_STILL_ONLINE);
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    if (shown_state_old_is_online(item, source->content)) words = "The old text is still online.";
+    else if (item->state == POSTING_COLUMNS_STATE_NOT_SURE) words = SAID_DOUBT[shown_state_doubt_of(item, &facts)];
+    else if (shown_state_unwanted_online(item, &facts)) words = posting_columns_state_long(POSTING_COLUMNS_STATE_STILL_ONLINE);
     else if (item->state != POSTING_COLUMNS_STATE_STILL_ONLINE) words = NULL;
     if (words != NULL) {
         put_line(builder, POSTING_SHEETS_SHAPE_WARNING, "look", core_str_from_cstr(words));
@@ -297,8 +300,9 @@ void posting_sheets_put_channel_line(rows *builder, core_str_t channel, bool sho
 static bool has_a_step(const posting_columns_item *item, const posting_sheets_source *source);
 
 static void posting_sheets_say_details(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source) {
+    const shown_state_facts facts = posting_sheets_facts_of(source);
     const bool wants_warning = shape != POSTING_SHEETS_SHAPE_PLANNED || row->item.state == POSTING_COLUMNS_STATE_NOT_SURE ||
-                               posting_sheets_unwanted_online(&row->item, source);
+                               shown_state_unwanted_online(&row->item, &facts);
     put_line(builder, POSTING_SHEETS_SHAPE_ABOUT, "about", about_of(source, row));
     if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) {
         put_hint(builder, &row->item, source);
