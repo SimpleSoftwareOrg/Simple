@@ -90,7 +90,7 @@ program starts: the plan gives `part` instead of `bound`, and `document(context,
 - It is asked **once for each such block in a look**, in the first step, after the classes are decided and before the rights of its reads. The answer is
   copied into the look and bound there, so one look never mixes two forms. When the page begins anew it is asked again.
 - `form` has the part, the key of the block, `classes_left_out` and `room`: the width of the column the block stands in, rounded down to 40, at
-  least 200 (`blockpage_room_column`). One column has at most 720 (`blockpage_room`); halves give each column half of at most 1,040 (520); thirds
+  least 200 (`blockpage_room_column`). One column has at most 720 from 1,200 on and 840 below (`blockpage_room`); halves give each column half of at most 1,040 (520); thirds
   give the left two thirds of at most 920 (600) and the right, narrow column one third (280). A block in a column below 600 is told that width and
   chooses its narrow, phone form; the columns are decided before the forms are asked, so each block knows its column. The forms of a block file
   (`narrow`) are chosen from the same column width. So a window a little wider does not change the page.

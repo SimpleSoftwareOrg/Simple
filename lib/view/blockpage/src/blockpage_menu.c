@@ -47,7 +47,7 @@ static uint32_t menu_room_step(uint32_t room) {
 }
 
 uint32_t blockpage_room_one(const blockpage_page *page) {
-    return page->broad ? BLOCKPAGE_ROOM_BROAD : BLOCKPAGE_ROOM_MOST;
+    return page->wide < BLOCKPAGE_PAIR_FROM || page->broad ? BLOCKPAGE_ROOM_BROAD : BLOCKPAGE_ROOM_MOST;
 }
 
 uint32_t blockpage_room(const blockpage_page *page) {

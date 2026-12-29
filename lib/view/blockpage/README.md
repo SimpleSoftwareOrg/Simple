@@ -133,7 +133,7 @@ is what a screen reader hears, `says` when it is empty.
 | 360 to 599 | a bar with 4 entries and *More* |
 | from 600 | all entries at the side and *All pages* |
 
-The blocks stand in one column of at most 720 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
+The blocks stand in one column right beside the menu, of at most 840 below 1,200 (`BLOCKPAGE_PAIR_FROM`) and 720 from there on; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
 **On a phone the list `_scroll` stands directly in `root`,** with nothing between them: whenever the menu is not at the side and no width is left free.
@@ -151,7 +151,7 @@ right block is an `aside`, as opposed to `beside`. With `pair` set and one colum
 page. At 200 % text a window of 1,200 is 600 wide and stands in one column, with
 the right blocks below the left ones. The two lists are written by `lib/view/blockpage/columns/`.
 
-`blockpage_room` says what a block in one column has beside the menu: 256 less with the menu at the side, at most 720 (`BLOCKPAGE_ROOM_MOST`), or 840 (`BLOCKPAGE_ROOM_BROAD`) with `page.broad`,
+`blockpage_room` says what a block in one column has beside the menu: 256 less with the menu at the side, from 1,200 on at most 720 (`BLOCKPAGE_ROOM_MOST`); below that, and with `page.broad`, at most 840 (`BLOCKPAGE_ROOM_BROAD`),
 rounded down to 40, at least 200. In two columns `blockpage_room_column` tells a block how wide its own column is: in halves each column has half of
 at most 1,040 (520); in thirds the left column has two thirds of at most 920 (600) and the right, narrow column one third (280), each rounded down
 to 40. A block whose column is below `BLOCKPAGE_NARROW_BELOW` (600) is told that width, below 600, and chooses its narrow form.

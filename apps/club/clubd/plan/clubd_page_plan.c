@@ -449,7 +449,8 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
         if (!clubd_plan_kept(facts, plan_now.page, outside, laid)) continue;
         bool side = laid->row->beside || laid->row->aside;
-        plan_put_block(plan, laid, facts, blockpage_room_column(&plan->page, side) < BLOCKPAGE_NARROW_BELOW);
+        bool narrow = plan->page.pair ? blockpage_room_column(&plan->page, side) < BLOCKPAGE_NARROW_BELOW : plan_now.narrow;
+        plan_put_block(plan, laid, facts, narrow);
     }
 }
 
