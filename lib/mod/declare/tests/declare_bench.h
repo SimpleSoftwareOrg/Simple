@@ -57,6 +57,7 @@ bool bench_row_is(uint32_t nth, uint8_t row_kind, uint16_t row);
 uint32_t declare_bench_outputs(void);
 bool bench_same_progress(const declare_progress *before);
 uint32_t bench_waiting(void);
+uint32_t bench_written(void);
 
 bench_set bench_current(void);
 bool bench_begin(bench_set set);

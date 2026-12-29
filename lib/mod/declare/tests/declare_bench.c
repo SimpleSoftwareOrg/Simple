@@ -304,3 +304,9 @@ bool bench_row_matches(uint32_t nth, uint8_t row_kind, uint16_t row) {
 bench_set bench_current(void) {
     return current_set;
 }
+
+uint32_t bench_written(void) {
+    uint32_t written = 0;
+    for (uint32_t place = 0; place < sizeof scratch; place++) written += scratch[place] != 0u ? 1u : 0u;
+    return written;
+}

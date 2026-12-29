@@ -85,6 +85,8 @@ static const declare_table small_table = {.tools = small_tools, .tool_count = 3}
 
 static char many_names[BENCH_MANY_TOOLS][BENCH_NAME_BYTES];
 static declare_tool many_tools[BENCH_MANY_TOOLS];
+static unsigned char many_digests[BENCH_MANY_TOOLS][DECLARE_HASH_BYTES];
+static unsigned char many_wire[DECLARE_WIRE_MAX];
 static declare_table many_table = {.tools = many_tools, .tool_count = BENCH_MANY_TOOLS};
 
 static const declare_tool front_tools[] = {
@@ -117,11 +119,19 @@ static const declare_table front_table = {.tools = front_tools, .families = fron
 static declare_table wide_table = {.tools = many_tools, .server = &front_server, .endpoints = front_endpoints,
                                    .tool_count = BENCH_MANY_TOOLS, .endpoint_count = 1};
 
+static void give_digest(uint16_t row) {
+    const declare_ref ref = {.row_kind = DECLARE_TOOL, .reserved = 0, .row = row};
+    const uint32_t bytes = declare_wire_write(&many_table, ref, many_wire, sizeof many_wire);
+    declare_wire_hash(many_wire, bytes, many_digests[row]);
+    many_tools[row].digest = (const char *)many_digests[row];
+}
+
 static void fill_many(void) {
     for (uint32_t index = 0; index < BENCH_MANY_TOOLS; index++) {
         (void)snprintf(many_names[index], BENCH_NAME_BYTES, "tool_%02u", (unsigned)index);
         many_tools[index] = (declare_tool){.name = many_names[index], .title = "Many", .description = "One of many.",
                                            .schema = list_schema, .annotations = 0};
+        give_digest((uint16_t)index);
     }
 }
 
