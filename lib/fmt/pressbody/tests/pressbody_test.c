@@ -233,7 +233,7 @@ static void pressbody_keeps_fields_to_their_limit(ctest_t *test) {
 static bool pressbody_takes_beside(unsigned char code, bool escaped) {
     char text[128] = "{\"tap\":\"a.b\",\"fields\":{\"a\":\"x??\" ?},\"number\":\"00112233445566778899aabbccddeeff\"}";
     unsigned char bytes[sizeof text];
-    pressbody body;
+    static pressbody body;
     char *place = strstr(text, "??");
     size_t len = strlen(text);
     if (place == NULL) return false;
