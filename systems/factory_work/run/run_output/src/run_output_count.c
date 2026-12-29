@@ -59,6 +59,6 @@ void run_output_on_stored(const ev_view *view, const ev_head *head, const proc_o
     indexed = indexed_of(view, event);
     log = run_output_find(outputs, event->run_id);
     drop = log == NULL ? drop_run(outputs, &dropped) : drop_chunk(log, event->stream, &dropped);
-    if (drop) (void)run_output_emit_dropped(out, &dropped);
-    (void)run_output_emit_indexed(out, &indexed);
+    if (drop) run_output_emit_dropped(out, &dropped);
+    run_output_emit_indexed(out, &indexed);
 }

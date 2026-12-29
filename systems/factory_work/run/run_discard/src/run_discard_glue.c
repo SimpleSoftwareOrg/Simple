@@ -230,10 +230,9 @@ unsigned char *run_discard_emit_run(ev_out *out, const run_wanted *event, uint32
     return payload + sizeof *event;
 }
 
-bool run_discard_emit_done(ev_out *out, const run_discarded *event) {
+void run_discard_emit_done(ev_out *out, const run_discarded *event) {
     unsigned char *payload = ev_reserve(out, RUN_DISCARDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

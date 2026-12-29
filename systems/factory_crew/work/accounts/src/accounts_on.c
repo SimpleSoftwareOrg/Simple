@@ -59,7 +59,7 @@ void accounts_on_asked(const ev_view *view, const ev_head *head, const crew_aske
     if (event->what <= CREW_ASK_VENDOR_RULE) {
         answered.result = result_of(&turn, &request);
         if (event->what == CREW_ASK_ACCOUNT && answered.result == CREW_DONE) answered.made = head->seq;
-        (void)accounts_emit_answered(out, &answered);
+        accounts_emit_answered(out, &answered);
     }
     end_step(&turn);
 }

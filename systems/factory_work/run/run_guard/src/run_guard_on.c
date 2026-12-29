@@ -86,7 +86,7 @@ void run_guard_on_exited(const ev_view *view, const ev_head *head, const proc_ex
     if (slot->list_bytes == 0u || slot->list_bytes > RUN_GUARD_LIST_MAX) return;
     check = (run_guard_check){.run_id = slot->run_id, .length = slot->list_bytes};
     memcpy(check.hash, slot->list, sizeof check.hash);
-    (void)run_guard_emit_check(out, &check);
+    run_guard_emit_check(out, &check);
 }
 
 static void send_guarded(ev_out *out, const run_guard_slot *slot, const patch_guard_ask *ask, patch_guard_room *room) {

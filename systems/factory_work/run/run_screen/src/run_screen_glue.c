@@ -267,28 +267,25 @@ const run_issues_book *run_screen_read_issues(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(run_issues_book));
 }
 
-bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {
+void run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_OUTPUT_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_screen_emit_read(ev_out *out, const run_show_read *event) {
+void run_screen_emit_read(ev_out *out, const run_show_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_SHOW_READ, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_screen_emit_said(ev_out *out, const run_said_read *event) {
+void run_screen_emit_said(ev_out *out, const run_said_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_SAID_READ, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_screen_emit_part(ev_out *out, const run_show_part *event, uint32_t tail_bytes) {

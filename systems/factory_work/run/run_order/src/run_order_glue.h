@@ -19,11 +19,11 @@ __attribute__((warn_unused_result)) bool run_order_emit_limits(ev_out *out, cons
 __attribute__((warn_unused_result)) bool run_order_emit_place(ev_out *out, const run_place_set *event);
 __attribute__((warn_unused_result)) bool run_order_emit_project(ev_out *out, const run_project_set *event);
 __attribute__((warn_unused_result)) bool run_order_emit_reached(ev_out *out, const run_limits_reached *event);
-__attribute__((warn_unused_result)) bool run_order_emit_brief(ev_out *out, const run_brief_wanted *event);
-__attribute__((warn_unused_result)) bool run_order_emit_stop(ev_out *out, const run_container_stop *event);
+void run_order_emit_brief(ev_out *out, const run_brief_wanted *event);
+void run_order_emit_stop(ev_out *out, const run_container_stop *event);
 __attribute__((warn_unused_result)) unsigned char *run_order_emit_publish(ev_out *out, const run_publish_wanted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool run_order_emit_discard(ev_out *out, const run_discard_wanted *event);
-__attribute__((warn_unused_result)) bool run_order_emit_issues(ev_out *out, const run_issues_wanted *event);
+void run_order_emit_discard(ev_out *out, const run_discard_wanted *event);
+void run_order_emit_issues(ev_out *out, const run_issues_wanted *event);
 
 void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out);
 void run_order_on_start_asked(const ev_view *view, const ev_head *head, const run_start_asked *event, ev_out *out);

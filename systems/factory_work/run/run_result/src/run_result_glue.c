@@ -351,26 +351,23 @@ unsigned char *run_result_emit_ready(ev_out *out, const run_patch_ready *event, 
     return payload + sizeof *event;
 }
 
-bool run_result_emit_failed(ev_out *out, const run_patch_failed *event) {
+void run_result_emit_failed(ev_out *out, const run_patch_failed *event) {
     unsigned char *payload = ev_reserve(out, RUN_PATCH_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_result_emit_check(ev_out *out, const run_patch_check *event) {
+void run_result_emit_check(ev_out *out, const run_patch_check *event) {
     unsigned char *payload = ev_reserve(out, RUN_PATCH_CHECK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_result_emit_read(ev_out *out, const run_report_read *event) {
+void run_result_emit_read(ev_out *out, const run_report_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_REPORT_READ, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

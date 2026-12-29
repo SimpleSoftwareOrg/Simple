@@ -22,7 +22,7 @@ static void send_kill(ev_out *out, const run_table *runs, uint64_t step_id) {
     proc_kill_wanted kill = {.run_id = step_id, .grace_ms = RUN_BRIEF_GRACE_MS, .reason = PROC_KILL_CANCEL};
     if (!killable(run_keep_find(runs, step_id))) return;
     kill.starts = runs->starts;
-    (void)run_brief_emit_kill(out, &kill);
+    run_brief_emit_kill(out, &kill);
 }
 
 static void send_compose(ev_out *out, const run_brief_slot *slot) {
@@ -30,7 +30,7 @@ static void send_compose(ev_out *out, const run_brief_slot *slot) {
     memcpy(compose.card, slot->card, RUN_BRIEF_HASH_BYTES);
     memcpy(compose.rules, slot->rules, RUN_BRIEF_HASH_BYTES);
     memcpy(compose.base, slot->base, RUN_BRIEF_HEX);
-    (void)run_brief_emit_compose(out, &compose);
+    run_brief_emit_compose(out, &compose);
 }
 
 static void send_next(ev_out *out, const run_brief_slot *slot) {
@@ -63,7 +63,7 @@ static void send_based(ev_out *out, uint64_t run_id, const unsigned char *bytes,
     if (len != RUN_BRIEF_HEX + 1u || bytes[RUN_BRIEF_HEX] != '\n') return;
     if (!clone_hex_ok((const char *)bytes, RUN_BRIEF_HEX)) return;
     memcpy(based.base, bytes, RUN_BRIEF_HEX);
-    (void)run_brief_emit_based(out, &based);
+    run_brief_emit_based(out, &based);
 }
 
 void run_brief_on_wanted(const ev_view *view, const ev_head *head, const run_brief_wanted *event, ev_out *out) {

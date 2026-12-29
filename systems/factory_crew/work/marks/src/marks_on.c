@@ -11,10 +11,10 @@ void marks_on_asked(const ev_view *view, const ev_head *head, const crew_asked *
     request.text.bytes = ev_view_tail(view, &request.text.len);
     if (event->what == CREW_ASK_ROLE) {
         answered.result = marks_ask_role(&turn, &request, &answered.made);
-        (void)marks_emit_answered(out, &answered);
+        marks_emit_answered(out, &answered);
     } else if (event->what == CREW_ASK_EXAM) {
         answered.result = marks_ask_exam(&turn, &request, &answered.made);
-        (void)marks_emit_answered(out, &answered);
+        marks_emit_answered(out, &answered);
     }
 }
 
