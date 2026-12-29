@@ -46,7 +46,7 @@ static bool shifts_keep_text(void) {
     return true;
 }
 
-static const char *shifts_row_text(const char *text, const char *title, char row[SHIFTS_ROW_BYTES]) {
+static const char *shifts_row_named(const char *text, const char *title, char row[SHIFTS_ROW_BYTES]) {
     const char *start = strstr(text, title);
     const char *end = start == NULL ? NULL : strchr(start, '}');
     row[0] = 0;
@@ -61,8 +61,8 @@ static const char *shifts_row_text(const char *text, const char *title, char row
 static void shifts_check_row(ctest_t *test, const char *title) {
     static char before[SHIFTS_ROW_BYTES];
     static char now[SHIFTS_ROW_BYTES];
-    CHECK(test, shifts_row_text(shifts_kept, title, before)[0] == '{');
-    CHECK_EQ_STR(test, shifts_row_text(face_day_kit_lines(), title, now), before);
+    CHECK(test, shifts_row_named(shifts_kept, title, before)[0] == '{');
+    CHECK_EQ_STR(test, shifts_row_named(face_day_kit_lines(), title, now), before);
 }
 
 static bool shifts_lead_is(const char *title) {

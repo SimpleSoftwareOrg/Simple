@@ -71,7 +71,7 @@ static void t_a_day_without_a_night(ctest_t *test) {
     month->night[0].income_state = COSTS_NIGHT_SALES_ABSENT;
     month->night[0].left_known = false;
     CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST),
-                                     "\"took_place\":false,\"events_count\":0,\"final\":true,\"cost_cents\":0,\"costs\":\"open\","));
+                                     "\"night_day\":\"2027-01-01\",\"final\":true,\"cost_cents\":0,\"costs\":\"open\","));
     CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "\"gross_cents\":null,\"net_cents\":null}"));
 }
 
@@ -107,7 +107,7 @@ static void t_a_line_outside_the_book_has_no_name(ctest_t *test) {
     month->below[0] = (costs_month_below){.line = 10, .cents = 200, .known = true};
     month->n_below = 1;
     const char *json = view_month_test_written(BRANCH_FIRST);
-    CHECK(test, view_month_test_says(json, "{\"result\":\"cost\",\"estimated\":false,\"source\":\"entry\",\"cents\":100,\"name\":null,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"result\":\"cost\",\"estimated\":false,\"source\":\"entry\",\"cents\":100,\"name\":null}"));
     CHECK(test, view_month_test_says(json, "\"below\":[{\"cents\":200,\"name\":null}]"));
 }
 

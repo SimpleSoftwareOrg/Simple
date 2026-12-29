@@ -71,7 +71,9 @@ bool clubd_screens_standard_at(uint8_t kind, uint32_t index, core_str_t *name, c
     uint32_t count = screens_all(&lines);
     uint32_t passed = 0;
     for (uint32_t place = 0; place < count; place++) {
-        if (lines[place].kind != kind || passed++ != index) continue;
+        if (lines[place].kind != kind) continue;
+        passed++;
+        if (passed <= index) continue;
         *name = lines[place].name;
         *text = lines[place].text;
         return true;

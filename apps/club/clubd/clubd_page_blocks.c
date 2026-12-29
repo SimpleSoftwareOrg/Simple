@@ -125,7 +125,10 @@ static bool blocks_owned(void *context) {
 
 static pageserve_person blocks_person(void *context, core_str_t email) {
     const blocks_desk *desk = context;
-    return clubd_page_person_of(desk->facts.memory, email);
+    const screenbook_book *book = blocks_book(desk);
+    pageserve_person person = clubd_page_person_of(desk->facts.memory, email);
+    person.mark = book == NULL ? 0 : screenbook_changes(book);
+    return person;
 }
 
 static void blocks_turn_to(void *context, uint32_t place) {
@@ -255,6 +258,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_desk *desk = context;
     blocks_plan_facts(desk, ask);
     blocks_seat_of(desk)->plans++;
+    if (address == NULL && clubd_plan_tried(&desk->facts, ask, plan)) address = &plan->address;
     keycard_ask keys;
     desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
@@ -266,17 +270,6 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
     return found;
-}
-
-static bool blocks_tried_page(void *context, const pageblocks_ask *ask, const pageblocks_plan *plan, pageaddress *address) {
-    blocks_desk *desk = context;
-    desk->facts.tried = blocks_tried(desk, ask);
-    return clubd_plan_tried(&desk->facts, ask, plan, address);
-}
-
-static uint64_t blocks_mark(void *context) {
-    const screenbook_book *book = blocks_book(context);
-    return book == NULL ? 0 : screenbook_changes(book);
 }
 
 static bool blocks_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {
@@ -372,7 +365,7 @@ static void blocks_drop(void *context) {
 
 static bool blocks_begin_own(blocks_desk *desk, const pageserve_ask *ask) {
     const pageblocks_asks asks = {.context = desk, .rules = &clubd_plan_rules, .now = blocks_now, .plan = blocks_plan, .read = blocks_read,
-                                  .tried = blocks_tried_page, .leads = blocks_leads};
+                                  .leads = blocks_leads};
     blocks_seat *seat = blocks_seat_of(desk);
     may_person person;
     bool viewer = ask->person.standing == PAGESERVE_VIEWER;
@@ -486,7 +479,7 @@ static const pageserve_file blocks_files[] = {
 const root_club_page clubd_blocks_page = {
     .asks = {.context = &blocks_place, .person = blocks_person, .begin = blocks_begin, .step = blocks_step, .drop = blocks_drop,
              .page_name = blocks_name, .slowest_read = blocks_slowest, .turn_to = blocks_turn_to,
-             .mark = blocks_mark, .places = PAGESERVE_CONNECTIONS},
+             .marks = true, .places = PAGESERVE_CONNECTIONS},
     .told = blocks_told,
     .owned = blocks_owned,
     .need_of = clubd_page_need_of,

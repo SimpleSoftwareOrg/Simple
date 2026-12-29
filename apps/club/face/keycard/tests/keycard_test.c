@@ -70,10 +70,10 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
     CHECK_EQ_STR(test, keycard_test_run(&ask), "[]");
     ask.show = KEYCARD_SHOW_FINE;
     CHECK_EQ_STR(test, keycard_test_run(&ask),
-                 "[{\"id\":\"keys\",\"store\":\"open\",\"linked\":true,\"late_count\":0,\"late_unit\":\"hours\",\"missing_count\":0,\"unusable_count\":0,"
-                 "\"refused_count\":0,\"there_count\":3,\"unseen_count\":0,\"posts_wait\":\"none\","
+                 "[{\"id\":\"keys\",\"store\":\"open\",\"linked\":true,\"wanting_count\":0,\"missing_count\":0,\"unusable_count\":0,"
+                 "\"refused_count\":0,\"there_count\":3,\"unseen_count\":0,\"posts_wait\":\"none\",\"waiting\":\"any\","
                  "\"test_state\":\"there\",\"channel_state\":\"there\",\"staff_state\":\"there\","
-                 "\"first_state\":null,\"off\":null}]");
+                 "\"first_state\":null,\"off\":null,\"late_count\":null,\"late_unit\":null}]");
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEYS);
     ask.held[0] = KEYCARD_HELD_NOT_KNOWN;
     CHECK(test, keycard_test_says(&ask, "\"there_count\":2,\"unseen_count\":1,") && keycard_test_says(&ask, "\"test_state\":\"unseen\""));
@@ -86,7 +86,8 @@ static void t_keycard_one_missing_has_its_button(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_THERE);
     ask.held[2] = KEYCARD_HELD_MISSING;
     CHECK(test, keycard_test_says(&ask, "\"missing_count\":1,\"unusable_count\":0,\"refused_count\":0,\"there_count\":2,"));
-    CHECK(test, keycard_test_says(&ask, "\"posts_wait\":\"none\",\"first_state\":\"missing\",") && keycard_test_says(&ask, "\"staff_state\":\"missing\""));
+    CHECK(test, keycard_test_says(&ask, "\"posts_wait\":\"none\",\"waiting\":\"staff\",\"first_state\":\"missing\","));
+    CHECK(test, keycard_test_says(&ask, "\"staff_state\":\"missing\""));
     CHECK(test, keycard_adds(&ask, 2) && !keycard_adds(&ask, 1));
     CHECK(test, !keycard_adds(&ask, KEYCARD_KEYS));
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_NOWHERE);
@@ -116,12 +117,16 @@ static void t_keycard_says_how_late_a_post_still_goes(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "\"late_count\":6,\"late_unit\":\"hours\","));
     ask.late_limit_s = 5400u;
     CHECK(test, keycard_test_says(&ask, "\"late_count\":90,\"late_unit\":\"minutes\","));
+    ask.off[0] = KEYCARD_OFF_ALL;
+    CHECK(test, keycard_test_says(&ask, "\"late_count\":90,"));
+    ask.off[1] = KEYCARD_OFF_ALL;
+    CHECK(test, keycard_test_says(&ask, "\"late_count\":null,\"late_unit\":null"));
 }
 
 static void t_keycard_knows_which_posts_wait_and_what_is_off(ctest_t *test) {
     static const char *const words[] = {"none", "some", "all"};
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
-    CHECK(test, keycard_test_says(&ask, "\"posts_wait\":\"both\",\"off\":\"none\","));
+    CHECK(test, keycard_test_says(&ask, "\"posts_wait\":\"both\",\"waiting\":\"posts\",\"off\":\"none\","));
     for (uint8_t first = 0; first < 3; first++) {
         for (uint8_t second = 0; second < 3; second++) {
             ask.off[0] = first;
@@ -133,7 +138,7 @@ static void t_keycard_knows_which_posts_wait_and_what_is_off(ctest_t *test) {
     ask.held[1] = KEYCARD_HELD_THERE;
     ask.off[0] = KEYCARD_OFF_ALL;
     ask.off[1] = KEYCARD_OFF_NONE;
-    CHECK(test, keycard_test_says(&ask, "\"posts_wait\":\"test\",\"off\":\"all\","));
+    CHECK(test, keycard_test_says(&ask, "\"posts_wait\":\"test\",\"waiting\":\"posts\",\"off\":\"all\","));
 }
 
 static void t_keycard_all_missing_are_counted(ctest_t *test) {
@@ -153,6 +158,7 @@ static void t_keycard_locked_leads_to_unlock_and_knows_no_key(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_LOCKED, KEYCARD_HELD_NOT_KNOWN);
     CHECK(test, keycard_test_says(&ask, "\"store\":\"locked\",\"linked\":true,") && keycard_go(&ask) == KEYCARD_GO_UNLOCK);
     CHECK(test, keycard_test_says(&ask, "\"missing_count\":null,") && keycard_test_says(&ask, "\"there_count\":null,"));
+    CHECK(test, keycard_test_says(&ask, "\"waiting\":\"any\",") && keycard_test_says(&ask, "\"wanting_count\":null,"));
     CHECK(test, keycard_test_says(&ask, "\"posts_wait\":null,") && keycard_test_says(&ask, "\"channel_state\":null"));
     ask.linked = false;
     CHECK(test, keycard_test_says(&ask, "\"linked\":false,") && keycard_go(&ask) == KEYCARD_GO_NOWHERE);

@@ -40,7 +40,7 @@ static const char PAGESERVE_SHIELD[] =
 static const char PAGESERVE_NOT_KEPT[] = "Cache-Control: no-store\r\n";
 static const char PAGESERVE_KEPT[] = "Cache-Control: private, max-age=31536000, immutable\r\n";
 static const char PAGESERVE_JSON[] = "application/json";
-static const char PAGESERVE_LINES[] = "application/jsonl";
+static const char PAGESERVE_LINES[] = "text/plain; charset=utf-8";
 static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
 static const char PAGESERVE_NOTHING[] = "{}";
 static const char PAGESERVE_UNKNOWN[] = "{\"outcome\":\"unknown\"}";
@@ -173,14 +173,13 @@ void pageserve_answer_lines(pageserve *driver, uint32_t index) {
 
 void pageserve_answer_mark(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
-    const pageserve_asks *asks = &driver->config.asks;
     core_buf_t text;
     if (!core_buf_init(&text, slot->text, sizeof slot->text)) {
         pageserve_refuse(driver, index, PAGESERVE_UNAVAILABLE);
         return;
     }
     pageserve_put(&text, "{\"mark\":");
-    core_buf_put_u64(&text, asks->mark(asks->context));
+    core_buf_put_u64(&text, slot->person.mark);
     pageserve_put(&text, "}");
     pageserve_reply answer = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_JSON, .bytes = slot->text, .len = core_buf_len(&text)};
     pageserve_begin_send(driver, index, &answer);

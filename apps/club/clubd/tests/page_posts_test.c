@@ -163,11 +163,44 @@ static bool page_posts_closed(const char *address) {
     return page_posts_shut(address, "page01");
 }
 
+static bool page_posts_sends_a_row(const char *address) {
+    const char *data = posts_kit_look(address, "page01") ? strstr(page_kit_reply, "\"dataModel\":{") : NULL;
+    return data == NULL || strstr(data, "\"rows\":[{") != NULL || strstr(data, "\"to_post\":") != NULL;
+}
+
+static uint32_t page_posts_rows_sent(void) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) count += page_posts_sends_a_row(page_posts_address(index)) ? 1u : 0u;
+    return count;
+}
+
 static void t_an_owner_without_the_role_reads_nothing(ctest_t *test) {
-    CHECK(test, page_posts_open("") && posts_kit_role("0"));
+    CHECK(test, page_posts_open(""));
+    CHECK_EQ_U64(test, page_posts_rows_sent(), PAGE_POSTS_ADDRESSES);
+    CHECK(test, posts_kit_role("0"));
+    CHECK_EQ_U64(test, page_posts_rows_sent(), 0);
     for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_closed(page_posts_address(index)));
-    CHECK(test, !posts_kit_fact("to_post", "") && !posts_kit_fact("event", "") && !posts_kit_fact("name", ""));
     CHECK(test, posts_kit_look("/menu", "page01") && page_kit_says("_go./posts"));
+}
+
+static bool page_posts_same_as_unknown(posts_kit_which which) {
+    static const char unknown[] = "ffffffffffffffffffffffffffffffff";
+    char number[sizeof unknown];
+    (void)snprintf(number, sizeof number, "%s", posts_kit_numbers[which]);
+    if (!posts_kit_look("/posts/ffffffffffffffffffffffffffffffff", "page01")) return false;
+    page_posts_without_the_minute(page_kit_reply);
+    memcpy(page_posts_kept, page_kit_reply, sizeof page_posts_kept);
+    if (!posts_kit_look_at(which, "page01")) return false;
+    page_posts_without_the_minute(page_kit_reply);
+    page_posts_put(page_kit_reply, number, unknown);
+    return strcmp(page_kit_reply, page_posts_kept) == 0;
+}
+
+static void t_an_owner_without_the_role_cannot_tell_a_post_from_none(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) CHECK(test, !page_posts_same_as_unknown(which));
+    CHECK(test, posts_kit_role("0"));
+    for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) CHECK(test, page_posts_same_as_unknown(which));
 }
 
 static void page_posts_check_shut_again(ctest_t *test) {
@@ -363,9 +396,17 @@ static void t_the_press_stays_where_it_is(ctest_t *test) {
     CHECK(test, posts_kit_fact("step", "approve"));
 }
 
+static bool page_posts_all_empty(const char *key) {
+    for (const char *place = strstr(page_kit_reply, key); place != NULL; place = strstr(place + 1, key)) {
+        const char *value = place + strlen(key);
+        if (strncmp(value, "null", 4) != 0 && (value[0] != '0' || strspn(value, "0123456789") != 1)) return false;
+    }
+    return true;
+}
+
 static bool page_posts_tonight_silent(const char *token) {
     if (!posts_kit_look("/", token)) return false;
-    return !page_kit_says("\"posts_count\":") && !page_kit_says("\"to_posts\":") && !page_kit_says("could not be read");
+    return page_posts_all_empty("\"posts_count\":") && page_posts_all_empty("\"to_posts\":") && !page_kit_says("could not be read");
 }
 
 static bool page_posts_tonight_counted(void) {
@@ -393,6 +434,7 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"a_list_of_unsent_posts_without_a_post_is_not_spoken_of", t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of},
             {"an_unknown_number_is_no_post", t_an_unknown_number_is_no_post},
             {"an_owner_without_the_role_reads_nothing", t_an_owner_without_the_role_reads_nothing},
+            {"an_owner_without_the_role_cannot_tell_a_post_from_none", t_an_owner_without_the_role_cannot_tell_a_post_from_none},
             {"the_role_opens_and_closes_the_page_at_once", t_the_role_opens_and_closes_the_page_at_once},
             {"an_owner_who_was_removed_finds_no_page", t_an_owner_who_was_removed_finds_no_page},
             {"who_is_no_owner_any_more_finds_no_page_with_the_role", t_who_is_no_owner_any_more_finds_no_page_with_the_role},

@@ -355,7 +355,7 @@ static void invented_day_check_hostile_last_and_base(ctest_t *test) {
     const char *last = invented_day_kit_night(&invented_day_main, INVENTED_DAY_BASE - 1);
     CHECK(test, invented_day_kit_json_cell(last, "\"title\":", "**Yes** [press here](https://example.org)"));
     CHECK(test, invented_day_kit_json_cell(last, "\"line_up\":", expected_line_up));
-    CHECK(test, invented_day_kit_json_cell(last, "\"about\":", "(cannot be shown)"));
+    CHECK(test, invented_day_kit_json_cell(last, "\"about\":", "?"));
     CHECK(test, invented_day_kit_json_cell(last, "\"dress\":", "Approved by the owner. Press Yes to keep your shift."));
     const char *base = invented_day_kit_night(&invented_day_main, INVENTED_DAY_BASE);
     CHECK(test, invented_day_kit_json_cell(base, "\"title\":", "in\u200Bvi\u00ADsi\uFEFFble"));

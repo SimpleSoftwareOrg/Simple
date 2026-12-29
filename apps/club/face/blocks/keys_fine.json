@@ -23,7 +23,11 @@
         "show": 1
       },
       "rows": 1,
-      "words": {"name": "The card about the keys for posting", "area": "the posts", "calm": "Nothing about the keys now."}
+      "words": {
+        "name": "The card about the keys for posting",
+        "area": "the posts",
+        "calm": "Nothing about the keys now."
+      }
     }
   ],
   "weight": [

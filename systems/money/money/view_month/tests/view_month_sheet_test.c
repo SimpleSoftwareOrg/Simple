@@ -81,19 +81,19 @@ static void sheet_test_check_month(ctest_t *test, const char *json) {
 }
 
 static void sheet_test_check_lines(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "{\"name\":\"Rent\",\"result\":\"cost\",\"estimated\":false,\"source\":\"rate\",\"cents\":500000,\"why\":null}"));
-    CHECK(test, view_month_test_says(json, "{\"name\":\"Power\",\"result\":\"cost\",\"estimated\":true,\"source\":\"rate\",\"cents\":62000,\"why\":null}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Rent\",\"result\":\"cost\",\"estimated\":false,\"source\":\"rate\",\"cents\":500000}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Power\",\"result\":\"cost\",\"estimated\":true,\"source\":\"rate\",\"cents\":62000}"));
     CHECK(test, view_month_test_says(json, "{\"name\":\"Repairs fund\","
-                                           "\"result\":\"aside\",\"estimated\":false,\"source\":\"rate\",\"cents\":50000,\"why\":null}"));
+                                           "\"result\":\"aside\",\"estimated\":false,\"source\":\"rate\",\"cents\":50000}"));
     CHECK(test, view_month_test_says(json, "{\"name\":\"Ice machine\","
-                                           "\"result\":\"once\",\"estimated\":false,\"source\":\"rate\",\"cents\":24000,\"why\":null}"));
+                                           "\"result\":\"once\",\"estimated\":false,\"source\":\"rate\",\"cents\":24000}"));
     CHECK(test, view_month_test_says(json, "{\"name\":\"Insurance\","
-                                           "\"result\":\"cost\",\"estimated\":false,\"source\":\"bill\",\"cents\":18000,\"why\":null}"));
+                                           "\"result\":\"cost\",\"estimated\":false,\"source\":\"bill\",\"cents\":18000}"));
     CHECK(test, view_month_test_says(json, "\"more\":[],\"below\":[{\"name\":\"Kitchen equipment\",\"cents\":190000}],\"more_below\":[]"));
 }
 
 static void sheet_test_check_nights(ctest_t *test, const char *json) {
-    CHECK(test, view_month_test_says(json, "{\"id\":\"2027-01-14\",\"to_night\":\"money_night:2027-01-14\",\"night_day\":\"2027-01-14\",\"took_place\":true,"
+    CHECK(test, view_month_test_says(json, "{\"id\":\"2027-01-14\",\"to_night\":\"money_night:2027-01-14\",\"night_day\":\"2027-01-14\","
                                            "\"events_count\":1,\"event\":\"Jazz Night\",\"gross_cents\":600000,\"net_cents\":400000,\"final\":true,"
                                            "\"cost_cents\":100000,\"costs\":\"part\",\"second_event\":null}"));
     CHECK(test, view_month_test_says(json, "\"events_count\":0,\"gross_cents\":600000,\"net_cents\":500000,\"final\":true,\"cost_cents\":100000,"

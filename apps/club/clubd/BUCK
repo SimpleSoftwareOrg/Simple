@@ -648,7 +648,7 @@ c_test(
     deps = [":page", ":page_compose", ":page_kit", "//lib/drv/pageserve:pageserve"],
 )
 
-c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit"])
+c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit", "//lib/view/screenframe:screenframe"])
 
 c_test(
     name = "page_plain_test",
@@ -674,10 +674,34 @@ c_test(
     deps = [":page_kit", ":page_press_ask_kit"],
 )
 
+c_library(
+    name = "page_screens_kit",
+    headers = ["tests/page_screens_kit.h"],
+    exported_deps = [":page_kit"],
+)
+
 c_test(
     name = "page_screens_test",
-    srcs = ["tests/page_screens_test.c"],
-    deps = [":page_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    srcs = ["tests/page_screens_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
+    name = "page_screens_same_test",
+    srcs = ["tests/page_screens_same_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
+    name = "page_screens_rights_test",
+    srcs = ["tests/page_screens_rights_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
+    name = "page_screens_place_test",
+    srcs = ["tests/page_screens_place_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
 )
 
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit", "//lib/view/screenframe:screenframe"])
@@ -850,7 +874,7 @@ c_library(
     exported_deps = [":posts_kit", "//lib/drv/keystore:keystore_made"],
 )
 
-c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit"])
+c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "page_keys_course_test", srcs = ["tests/page_keys_course_test.c"], deps = [":store_kit"])
 
@@ -864,7 +888,7 @@ c_test(
 c_test(
     name = "page_month_test",
     srcs = ["tests/page_month_test.c"],
-    deps = [":month_kit", ":page", ":page_kit"],
+    deps = [":month_kit", ":page", ":page_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(

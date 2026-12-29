@@ -3,10 +3,11 @@
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-void night_put_cells(rows *builder, const night_ctx *ctx, night_slot slot, const night_copy *cells) {
+void night_put_cells(rows *builder, const night_ctx *ctx, night_slot slot, const night_cells *all) {
     char digits[ROWS_DIGITS_BYTES];
+    const night_copy *cells = all->cells;
     int64_t number = 0;
-    for (uint32_t index = 0; cells[index].name != NULL; index++) {
+    for (uint32_t index = 0; index < all->count; index++) {
         if (cells[index].number) {
             if (night_read_number(ctx, slot, cells[index].name, &number)) rows_signed_data(builder, cells[index].key, number);
             continue;

@@ -155,6 +155,21 @@ static void t_the_month_is_read_for_an_owner_alone(ctest_t *test) {
     CHECK(test, face_money_stage_asked() > 0);
 }
 
+static void t_the_costs_and_the_tips_are_read_for_an_owner_alone(ctest_t *test) {
+    static const face_look *const looks[] = {&club_look_money_night_costs, &club_look_money_night_tips};
+    face_day_answer answer;
+    for (size_t index = 0; index < sizeof looks / sizeof looks[0]; index++) {
+        face_money_stage_begin();
+        CHECK(test, !collected(looks[index], false, false, &answer));
+        CHECK_EQ_U64(test, answer.bytes, 0);
+        CHECK(test, !collected(looks[index], true, true, &answer));
+        CHECK_EQ_U64(test, answer.bytes, 0);
+        CHECK_EQ_U64(test, face_money_stage_asked(), 0);
+        (void)collected(looks[index], true, false, &answer);
+        CHECK(test, face_money_stage_asked() > 0);
+    }
+}
+
 static void t_what_was_sold_is_read_for_an_owner_alone(ctest_t *test) {
     static const face_look *const looks[] = {&club_look_money_night_bar, &club_look_money_night_door};
     face_day_answer answer;
@@ -238,6 +253,7 @@ CTEST_SUITE("face_money_blocks", {"a_failed_read_has_its_card", t_a_failed_read_
             {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
             {"the_month_is_read_for_an_owner_alone", t_the_month_is_read_for_an_owner_alone},
+            {"the_costs_and_the_tips_are_read_for_an_owner_alone", t_the_costs_and_the_tips_are_read_for_an_owner_alone},
             {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
             {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},
             {"the_block_is_drawn_wide_and_narrow", t_the_block_is_drawn_wide_and_narrow},

@@ -8,7 +8,7 @@
 #include "apps/club/face/pages.h"
 #include "ctest/ctest.h"
 
-enum { BLOCKS_TEXTS = 8 };
+enum { BLOCKS_TEXTS = 8, BLOCKS_PAGE_BYTES = 32500, BLOCKS_FACTS_BYTES = 2048 };
 
 typedef struct blocks_case {
     const char *target;
@@ -177,7 +177,7 @@ static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
-    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "\"leads\":true"), 1);
+    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "\"first\":true,\"leads\":true"), 1);
 }
 
 static void t_no_page_has_empty_text(ctest_t *test) {
@@ -187,13 +187,30 @@ static void t_no_page_has_empty_text(ctest_t *test) {
     for (size_t index = 0; index < sizeof extra / sizeof extra[0]; index++) blocks_check_no_empty(test, extra[index], 0);
 }
 
-static void t_the_page_is_smaller_than_before(ctest_t *test) {
-    static const size_t before_bytes = 16904u;
-    size_t now_bytes = 0u;
+static size_t blocks_bytes_of_facts(void) {
+    size_t bytes = 0u;
+    const char *line = page_kit_reply;
+    while (*line != '\0') {
+        size_t length = strcspn(line, "\n");
+        const char *facts = strstr(line, "\"updateDataModel\":");
+        if (facts != NULL && facts < line + length) bytes += length;
+        line += length + (line[length] == '\n' ? 1u : 0u);
+    }
+    return bytes;
+}
+
+static void t_the_page_carries_its_documents_until_the_browser_keeps_them(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
-    now_bytes = strlen(page_kit_reply);
-    CHECK(test, now_bytes > 0u && now_bytes < before_bytes);
+    size_t bytes = strlen(page_kit_reply);
+    CHECK(test, bytes > 0u && bytes <= BLOCKS_PAGE_BYTES);
+}
+
+static void t_the_facts_of_the_page_stay_small(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
+    size_t bytes = blocks_bytes_of_facts();
+    CHECK(test, bytes > 0u && bytes <= BLOCKS_FACTS_BYTES);
 }
 
 static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {
@@ -215,7 +232,9 @@ static void t_nights_keeps_the_room_for_names_in_the_days(ctest_t *test) {
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
             {"tonight_leads_once", t_tonight_leads_once},
             {"no_page_has_empty_text", t_no_page_has_empty_text},
-            {"the_page_is_smaller_than_before", t_the_page_is_smaller_than_before},
+            {"the_page_carries_its_documents_until_the_browser_keeps_them",
+             t_the_page_carries_its_documents_until_the_browser_keeps_them},
+            {"the_facts_of_the_page_stay_small", t_the_facts_of_the_page_stay_small},
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
             {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},

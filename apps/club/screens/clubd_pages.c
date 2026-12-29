@@ -30,31 +30,39 @@ static const char *pages_text(clubd_pages *pages, const char *text) {
     return place;
 }
 
+static bool pages_put_row(clubd_pages *pages, const pageaddress_row *from, pageaddress_row *row) {
+    *row = *from;
+    row->name = pages_text(pages, from->name);
+    row->pattern = pages_text(pages, from->pattern);
+    row->parent = pages_text(pages, from->parent);
+    row->title = pages_text(pages, from->title);
+    row->thing = pages_text(pages, from->thing);
+    row->says = pages_text(pages, from->says);
+    if (row->name == NULL || row->pattern == NULL || row->title == NULL || row->thing == NULL) return false;
+    return (from->parent == NULL || row->parent != NULL) && (from->says == NULL || row->says != NULL);
+}
+
 static bool pages_put(clubd_pages *pages, uint32_t place, const screenfile_page *page) {
-    const pageaddress_row *from = &page->address;
-    pageaddress_row row = *from;
-    row.name = pages_text(pages, from->name);
-    row.pattern = pages_text(pages, from->pattern);
-    row.parent = pages_text(pages, from->parent);
-    row.title = pages_text(pages, from->title);
-    row.thing = pages_text(pages, from->thing);
-    row.says = pages_text(pages, from->says);
+    clubd_page_about *about = &pages->about[place];
+    pageaddress_row row;
+    if (!pages_put_row(pages, &page->address, &row)) return false;
     const char *icon = pages_text(pages, page->icon);
     const char *menu_with = pages_text(pages, page->menu_with);
-    if (row.name == NULL || row.pattern == NULL || row.title == NULL || row.thing == NULL || icon == NULL || menu_with == NULL) return false;
-    if ((from->parent != NULL && row.parent == NULL) || (from->says != NULL && row.says == NULL)) return false;
+    if (icon == NULL || menu_with == NULL) return false;
     pages->rows[place] = row;
-    pages->about[place].icon = icon;
-    pages->about[place].need = page->need;
-    pages->about[place].menu_place = page->menu_place;
-    pages->about[place].menu_with = menu_with;
-    pages->about[place].menu_with_place = page->menu_with_place;
+    about->icon = icon;
+    about->need = page->need;
+    about->menu_place = page->menu_place;
+    about->menu_with = menu_with;
+    about->menu_with_place = page->menu_with_place;
     return true;
 }
 
 static uint32_t pages_place(const clubd_pages *pages, const char *name) {
     const pageaddress_row *row = clubd_pages_row(pages, name);
-    return row == NULL ? pages->count : (uint32_t)(row - pages->rows);
+    uint32_t place = 0;
+    while (place < pages->count && &pages->rows[place] != row) place++;
+    return place;
 }
 
 static bool pages_moved(const clubd_pages *pages, uint32_t place, const pageaddress_row *given) {
@@ -131,8 +139,12 @@ static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
     core_str_t text = {0};
     uint32_t wanted = 0;
     while (clubd_screens_standard_at(SCREENBOOK_PAGE, wanted, &name, &text)) wanted++;
-    for (uint32_t pass = 0; pass < wanted && pages->count < wanted; pass++) {
-        for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) (void)pages_take(pages, name, text, scratch);
+    for (bool more = true; more && pages->count < wanted;) {
+        uint32_t before = pages->count;
+        more = false;
+        for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
+            if (pages_take(pages, name, text, scratch) && pages->count > before) more = true;
+        }
     }
     for (uint32_t index = 0; index < pages->count; index++) pages->about[index].built_in = true;
     pages->left_out = 0;

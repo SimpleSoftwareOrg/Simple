@@ -446,6 +446,43 @@ static void t_forty_missing_line_ups_fit_the_page(ctest_t *test) {
     CHECK(test, month_blk_says("\"due\":true"));
 }
 
+static void month_blk_line_ups_written(void) {
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_texts(event, &face_day_stage_plain);
+}
+
+static void month_blk_tomorrow_gone(void) {
+    face_day_stage_remove(STAGE_TOMORROW);
+}
+
+static void month_blk_tomorrow_draft(void) {
+    month_blk_one.stage->calendar.events[STAGE_TOMORROW].core.status = 0;
+}
+
+static bool month_blk_after(uint8_t flags, uint8_t caller, void (*change)(void)) {
+    month_blk_begin(390, flags, caller);
+    if (change != NULL) change();
+    return month_blk_add_block(&month_blk_one, "month") && month_blk_run();
+}
+
+static bool month_blk_same(uint8_t flags, uint8_t caller, void (*change)(void), void (*other)(void)) {
+    static char before[sizeof month_blk_lines];
+    if (!month_blk_after(flags, caller, change)) return false;
+    memcpy(before, month_blk_lines, sizeof before);
+    return month_blk_after(flags, caller, other) && strcmp(before, month_blk_lines) == 0;
+}
+
+static void t_only_an_owner_can_tell_that_a_line_up_is_missing(ctest_t *test) {
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE, CALL_CALLER_PERSON, NULL, month_blk_line_ups_written));
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER, NULL, month_blk_line_ups_written));
+    CHECK(test, !month_blk_same(MAY_IS_ACTIVE | MAY_IS_OWNER, CALL_CALLER_PERSON, NULL, month_blk_line_ups_written));
+}
+
+static void t_nobody_can_tell_that_a_draft_waits(ctest_t *test) {
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE, CALL_CALLER_PERSON, month_blk_tomorrow_gone, month_blk_tomorrow_draft));
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER, month_blk_tomorrow_gone, month_blk_tomorrow_draft));
+    CHECK(test, !month_blk_same(MAY_IS_ACTIVE, CALL_CALLER_PERSON, NULL, month_blk_tomorrow_draft));
+}
+
 CTEST_SUITE("face_month_blocks",
             {"nights_shows_one_month", t_nights_shows_one_month},
             {"a_draft_in_the_month_says_so", t_a_draft_in_the_month_says_so},
@@ -457,4 +494,6 @@ CTEST_SUITE("face_month_blocks",
             {"a_login_without_the_right_sees_no_month", t_a_login_without_the_right_sees_no_month},
             {"owner_sees_line_up_missing_staff_and_viewer_do_not", t_owner_sees_line_up_missing_staff_and_viewer_do_not},
             {"failed_due_read_marks_nothing_and_says_some", t_failed_due_read_marks_nothing_and_says_some},
-            {"forty_missing_line_ups_fit_the_page", t_forty_missing_line_ups_fit_the_page})
+            {"forty_missing_line_ups_fit_the_page", t_forty_missing_line_ups_fit_the_page},
+            {"only_an_owner_can_tell_that_a_line_up_is_missing", t_only_an_owner_can_tell_that_a_line_up_is_missing},
+            {"nobody_can_tell_that_a_draft_waits", t_nobody_can_tell_that_a_draft_waits})

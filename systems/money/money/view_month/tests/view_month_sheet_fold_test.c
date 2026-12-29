@@ -65,8 +65,8 @@ static void t_twelve_nights_stand_alone(ctest_t *test) {
 static void t_the_largest_costs_stay_and_the_rest_adds_up(ctest_t *test) {
     const char *json = fold_test_worst();
     CHECK(test, view_month_test_says(json, "\"lines\":[{\"name\":\"A cost with a name of the full length here ok\",\"result\":\"cost\","
-                                           "\"estimated\":false,\"why\":\"entry\",\"cents\":null,\"source\":null}"));
-    CHECK(test, view_month_test_says(json, "\"cents\":141000,") && !view_month_test_says(json, "\"cents\":131000,"));
+                                           "\"estimated\":false,\"source\":\"no_entry\",\"cents\":null}"));
+    CHECK(test, view_month_test_says(json, "\"cents\":141000}") && !view_month_test_says(json, "\"cents\":131000}"));
     CHECK(test, view_month_test_says(json, "\"more\":[{\"lines_count\":31,\"unknown_count\":0,\"cents\":3596000}]"));
     CHECK(test, view_month_test_says(json, "\"more_below\":[{\"lines_count\":3,\"unknown_count\":0,\"cents\":"));
 }

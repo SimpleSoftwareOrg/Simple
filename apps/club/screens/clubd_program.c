@@ -36,7 +36,8 @@ static screenblock_need program_need_of(const char *read) {
     screenblock_need told = {0};
     if (need == NULL) return told;
     told.kind = need->kind;
-    told.rule = need->kind == MAY_AREA ? need->rule : (uint8_t)SCREENBLOCK_ALL;
+    told.rule = SCREENBLOCK_ALL;
+    if (need->kind == MAY_AREA) told.rule = need->rule;
     for (uint32_t index = 0; need->kind == MAY_AREA && index < MAY_TERMS && need->term[index].area != 0; index++) {
         told.terms[index] = (screenblock_term){.area = need->term[index].area, .level = need->term[index].level};
         told.term_count++;
