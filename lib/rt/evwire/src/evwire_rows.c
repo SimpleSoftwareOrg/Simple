@@ -5,6 +5,27 @@
 #include "lib/rt/evwire/src/evwire_internal.h"
 
 typedef void (*row_at)(const ev_module *module, uint16_t group, uint16_t index, evwire_row *row);
+typedef uint16_t (*kind_at)(const ev_module *module, uint16_t group, uint16_t index);
+
+typedef struct row_group {
+    row_at make;
+    kind_at kind;
+    uint16_t group;
+    uint16_t count;
+} row_group;
+
+static uint16_t handler_kind(const ev_module *module, uint16_t group, uint16_t index) {
+    (void)group;
+    return module->handlers[index].kind;
+}
+
+static uint16_t emit_kind(const ev_module *module, uint16_t group, uint16_t index) {
+    return module->handlers[group].emits[index].kind;
+}
+
+static uint16_t fold_kind(const ev_module *module, uint16_t group, uint16_t index) {
+    return module->selectors[group].folds[index].kind;
+}
 
 static void handler_at(const ev_module *module, uint16_t group, uint16_t index, evwire_row *row) {
     (void)group;
@@ -36,15 +57,20 @@ static uint16_t kind_in_both(const evwire_walk *walk, const evwire_row *earlier,
     return EVWIRE_NONE;
 }
 
-static evwire_finding group_twice(evwire_walk *walk, row_at make, uint16_t group, uint16_t count) {
-    for (uint16_t later = 1; later < count; later++) {
+static uint16_t shared_kind(const evwire_walk *walk, const row_group *rows, uint16_t earlier, const evwire_row *later) {
+    const uint16_t kind = rows->kind(walk->module, rows->group, earlier);
+    evwire_row row;
+    if (!evwire_is_slot(kind) && !evwire_is_slot(later->kind)) return kind == later->kind ? kind : EVWIRE_NONE;
+    rows->make(walk->module, rows->group, earlier, &row);
+    return kind_in_both(walk, &row, later);
+}
+
+static evwire_finding group_twice(evwire_walk *walk, const row_group *rows) {
+    for (uint16_t later = 1; later < rows->count; later++) {
         evwire_row late_row;
-        make(walk->module, group, later, &late_row);
+        rows->make(walk->module, rows->group, later, &late_row);
         for (uint16_t earlier = 0; earlier < later; earlier++) {
-            evwire_row early_row;
-            uint16_t kind;
-            make(walk->module, group, earlier, &early_row);
-            kind = kind_in_both(walk, &early_row, &late_row);
+            uint16_t kind = shared_kind(walk, rows, earlier, &late_row);
             if (kind != EVWIRE_NONE) return evwire_fail(walk, EVWIRE_HANDLER_TWICE, kind, late_row.number);
         }
     }
@@ -54,12 +80,15 @@ static evwire_finding group_twice(evwire_walk *walk, row_at make, uint16_t group
 static evwire_finding instance_twice(const evwire_visit *visit) {
     evwire_walk *walk = visit->walk;
     const ev_module *module = walk->module;
-    evwire_finding finding = group_twice(walk, handler_at, 0, module->handler_count);
+    row_group rows = {.make = handler_at, .kind = handler_kind, .group = 0, .count = module->handler_count};
+    evwire_finding finding = group_twice(walk, &rows);
     for (uint16_t handler = 0; finding == EVWIRE_OK && handler < module->handler_count; handler++) {
-        finding = group_twice(walk, emit_at, handler, module->handlers[handler].emit_count);
+        rows = (row_group){emit_at, emit_kind, handler, module->handlers[handler].emit_count};
+        finding = group_twice(walk, &rows);
     }
     for (uint16_t selector = 0; finding == EVWIRE_OK && selector < module->selector_count; selector++) {
-        finding = group_twice(walk, fold_at, selector, module->selectors[selector].fold_count);
+        rows = (row_group){fold_at, fold_kind, selector, module->selectors[selector].fold_count};
+        finding = group_twice(walk, &rows);
     }
     return finding;
 }

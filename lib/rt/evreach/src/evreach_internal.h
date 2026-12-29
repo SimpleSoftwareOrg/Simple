@@ -37,9 +37,15 @@ struct evreach_walk {
     const ev_instance *instance_decl;
     const ev_module *module;
     evwire_place place;
+    const ev_entry *entry;
     uint16_t sought;
-    bool found;
 };
+
+typedef struct evreach_probe {
+    evreach_walk *walk;
+    evreach_row row;
+    bool bound;
+} evreach_probe;
 
 typedef struct evreach_detail {
     uint16_t kind;
