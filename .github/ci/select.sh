@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# .github/ci/select.sh BASE OUT: what a pull request has to build and test, from the build graph: the packages of every target whose hash
+# .github/ci/select.sh BASE OUT: what a pull request or a merge group has to build and test, from the build graph: the packages of every target whose hash
 # differs between BASE and HEAD, or that BASE does not have. Buck2 hashes a target with its attributes, its source files' contents and all
 # it depends on (`targets --show-target-hash`), per platform (release, san, fuzz), so a changed header selects all its dependents.
 # Writes OUT/scope: `some`, `none` (nothing that a target reads: no leg runs) or `all`; with `some` also OUT/release and OUT/san (packages,
@@ -7,8 +7,8 @@
 # the gate pin, the root configuration, a macro or a CI file, a changed file that no changed target owns, a graph Buck2 cannot read. Two kinds
 # of files are no doubt: documentation, and the files of checks-only.txt as long as no BUCK or source file names them (checks-only-named.sh).
 # Of the CI files these select nothing: those of checks-only.txt, which only `checks` runs, and the two tables of measured seconds, which divide
-# the work over the jobs and cannot drop a target (fuzz-test.sh, timings-test.sh). Only pull requests use this: the merge queue and main run
-# everything. Run from Simple's root after setup.sh, with BASE's commit fetched. Leaves BASE's tree in OUT/base and the Buck2 daemons running
+# the work over the jobs and cannot drop a target (fuzz-test.sh, timings-test.sh). Pull requests use this, and merge groups when the queue selects
+# (way.sh); main runs everything. Run from Simple's root after setup.sh, with BASE's commit fetched. Leaves BASE's tree in OUT/base and the Buck2 daemons running
 # (a throwaway runner). Tested by select-test.sh.
 set -uo pipefail
 export LC_ALL=C

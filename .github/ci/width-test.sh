@@ -109,10 +109,22 @@ action() { # action PACKAGE TARGET CATEGORY SECONDS: an action-end event as Buck
 { action simple//p kit c_compile 20; action simple//p a_test c_compile 1; action simple//p a_test_results ctest_results 50; action simple//q lib c_compile 3; action gate//c c c_compile 9; } > "$work/actions"
 "$here/timings.sh" san "$work/actions" > "$work/one"
 is "the run of a test has a line of its own" "$(row san p 71.0; row san p:a_test 50.0; row san q 3.0)" "$(cat "$work/one")"
+"$here/timings.sh" san "$work/actions" "simple//r: simple//p:a_test simple//p:a_test_results" > "$work/asked"
+is "only the packages that the job was to test count, not what it built of others" "$(row san p 71.0; row san p:a_test 50.0)" "$(cat "$work/asked")"
 { row san p 52.0; row san p:b_test 30.0; } > "$work/two"
 { row san p 4.0; row san q 11.0; } > "$work/three"
 joined() { rm -f "$work/new"; "$here/timings-join.sh" "$1" "$work/new" "$work/one" "$work/two" "$work/three" > /dev/null; cat "$work/new"; }
 is "a package that was cut has all its tests" "$(row san p 102.0; row san p:a_test 50.0; row san p:b_test 30.0; row san q 11.0)" "$(joined "$work/none")"
+
+# After a merge group that tested a selection: p was cut into two parts (asked, two), whose building is a part of what p builds (90 s, as the last whole
+# run measured); v was tested whole; w and the smokes of others were not selected.
+{ row release w 8.0; row san p 170.0; row san p:a_test 50.0; row san p:b_test 30.0; row san v 40.0; row san v:x_test 10.0; row san w 300.0; row san w:y_test 200.0; } > "$work/last"
+{ row san v 60.0; row san v:x_test 20.0; } > "$work/three"
+rm -f "$work/one" && cp "$work/asked" "$work/one"
+is "what a selection did not test keeps its times, and a package that was cut keeps all its tests and its whole building" \
+  "$(row release w 8.0; row san p 170.0; row san p:a_test 50.0; row san p:b_test 30.0; row san v 50.0; row san v:x_test 15.0; row san w 300.0; row san w:y_test 200.0)" "$(joined "$work/last")"
+for _ in 1 2 3 4 5 6; do joined "$work/last" > "$work/again" && cp "$work/again" "$work/last"; done
+is "six selections later p still has what it had" "$(row san p 170.0)" "$(grep -P '^san\tp\t' "$work/last")"
 
 smokes() { # smokes NAME SELECTED SECONDS/MOST TABLE: every smoke in one job, with 1 to 5 seeds, in at most MOST jobs
   local have

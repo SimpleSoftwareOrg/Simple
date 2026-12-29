@@ -40,6 +40,7 @@ tools/guard/src	sealed
 .github/ci/addresses.sh	sealed
 .github/ci/approved.sh	sealed
 .github/ci/base.sh	sealed
+.github/ci/chain.sh	sealed
 .github/ci/checks-only-test.sh	sealed
 .github/ci/checks-steps-test.sh	sealed
 .github/ci/checks-steps.tsv	sealed
@@ -82,6 +83,8 @@ tools/guard/src	sealed
 .github/ci/tool-tests.sh	sealed
 .github/ci/tool-tests-test.sh	sealed
 .github/ci/tool-tests-not-run.txt	lines_open
+.github/ci/way.sh	sealed
+.github/ci/way-test.sh	sealed
 .github/ci/when.sh	sealed
 .github/ci/when-test.sh	sealed
 tools/debtcheck.sh	sealed
