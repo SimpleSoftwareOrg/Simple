@@ -38,7 +38,8 @@ size_t walk_start_length(const char *story) {
 static void walk_keep_story(const char *story, size_t length, size_t start) {
     char name[PLAY_NAME];
     if (length >= sizeof name) return;
-    (void)snprintf(name, sizeof name, "%.*s", (int)length, story);
+    memcpy(name, story, length);
+    name[length] = '\0';
     walk_kept_add(name, start);
 }
 

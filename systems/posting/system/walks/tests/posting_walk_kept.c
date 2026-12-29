@@ -17,7 +17,7 @@ typedef struct kept_level {
     char story[KEPT_NAME];
     size_t start;
     uint32_t room_used;
-    uint16_t places[KEPT_PAGES];
+    uint32_t places[KEPT_PAGES];
 } kept_level;
 
 static kept_page kept_pages[KEPT_PAGES];
@@ -68,7 +68,7 @@ void walk_kept_also(void *bytes, size_t size) {
     walk_kept_drop();
 }
 
-static bool kept_is_same(size_t page, uint16_t place) {
+static bool kept_is_same(size_t page, uint32_t place) {
     return memcmp(kept_pages[page].bytes, kept_room[place], kept_pages[page].size) == 0;
 }
 
@@ -77,7 +77,7 @@ static bool kept_take(kept_level *level) {
         if (kept_is_same(page, level->places[page])) continue;
         if (level->room_used + 1u == KEPT_ROOM) return false;
         level->room_used += 1u;
-        level->places[page] = (uint16_t)level->room_used;
+        level->places[page] = level->room_used;
         memcpy(kept_room[level->room_used], kept_pages[page].bytes, kept_pages[page].size);
     }
     return true;
