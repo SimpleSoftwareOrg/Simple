@@ -26,7 +26,7 @@ static evhost_delivery delivery_of(uint16_t system, uint16_t kind, uint64_t seq,
 
 static bool deliver(uint16_t system, uint16_t kind, uint64_t seq, bool again) {
     evhost_delivery delivery = delivery_of(system, kind, seq, again);
-    return drvloop_deliver(&fx_loop, &delivery);
+    return drvloop_take(&fx_loop, &delivery);
 }
 
 static void t_an_outlet_reaches_only_the_driver_bound_to_its_system_and_kind(ctest_t *test) {
@@ -128,7 +128,7 @@ static void t_a_refused_delivery_is_offered_again(ctest_t *test) {
 static void t_a_delivery_of_an_unknown_system_is_refused(ctest_t *test) {
     CHECK(test, open_quiet());
     CHECK(test, !deliver(EV_MAX_SYSTEMS, TOCK_LEFT, 1, false));
-    CHECK(test, !drvloop_deliver(&fx_loop, NULL));
+    CHECK(test, !drvloop_take(&fx_loop, NULL));
     CHECK(test, deliver(EV_MAX_SYSTEMS - 1, TOCK_LEFT, 1, false));
     CHECK_EQ_U64(test, take_log_count, 0);
 }

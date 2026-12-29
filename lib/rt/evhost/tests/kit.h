@@ -53,6 +53,7 @@ typedef struct kit_seen {
     uint16_t selector;
     bool open;
     bool starting;
+    bool delivering;
     bool states_folded;
 } kit_seen;
 
@@ -61,11 +62,9 @@ typedef struct kit_driver {
     uint32_t count;
     uint32_t refuse_at;
     bool push_unknown;
-    bool run_and_close;
     bool check_states;
     bool damage_inbox;
     evhost_rc pushed;
-    evhost_rc ran_inside;
     uint32_t effects;
     uint32_t unknowns;
 } kit_driver;
@@ -91,6 +90,7 @@ extern simclock_t kit_clock;
 extern rawfile_guard kit_guard;
 extern kit_record kit_records[KIT_RECORDS];
 extern ev_version kit_told[KIT_RECORDS];
+extern uint32_t kit_lock_releases;
 
 void kit_reset(void);
 evhost_config kit_config(const ev_application *application);

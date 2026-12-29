@@ -40,6 +40,7 @@ simclock_t kit_clock;
 rawfile_guard kit_guard;
 kit_record kit_records[KIT_RECORDS];
 ev_version kit_told[KIT_RECORDS];
+uint32_t kit_lock_releases;
 
 static _Alignas(16) unsigned char fs_storage[KIT_STORAGE_BYTES];
 static kit_room first_room;
@@ -84,6 +85,7 @@ static ports_lock_err_t lock_acquire(void *context, core_str_t key, uint64_t dea
 
 static ports_lock_err_t lock_release(void *context) {
     kit_lock_object *object = context;
+    kit_lock_releases++;
     if (!object->held) return PORTS_LOCK_E_NOT_HELD;
     object->held = false;
     lock_owner = NULL;
@@ -136,6 +138,7 @@ static void remember_delivery(kit_seen *seen, const evhost_delivery *delivery) {
     seen->selector = evhost_selector(&kit_host, FRONT, "desk.tally");
     seen->open = evhost_is_open(&kit_host);
     seen->starting = kit_host.starting;
+    seen->delivering = kit_host.delivering;
 }
 
 static void damage_then_push(void) {
@@ -146,10 +149,6 @@ static void damage_then_push(void) {
 }
 
 static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
-    if (kit_outlet.run_and_close) {
-        kit_outlet.ran_inside = evhost_run(&kit_host, NULL);
-        evhost_close(&kit_host);
-    }
     if (kit_outlet.check_states) seen->states_folded = kit_states_match();
     if (kit_outlet.damage_inbox) damage_then_push();
     if (delivery->head.kind != DESK_EFFECT || delivery->system != FRONT) return;
@@ -161,9 +160,9 @@ static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
     if (kit_outlet.push_unknown) kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE + delivery->head.seq, ACT_QUIET);
 }
 
-static bool kit_deliver(void *context, const evhost_delivery *delivery) {
+static bool kit_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     kit_seen *seen = &kit_outlet.seen[kit_outlet.count % KIT_SEEN];
-    (void)context;
+    (void)outlet;
     remember_delivery(seen, delivery);
     kit_outlet.count++;
     act_inside(delivery, seen);
@@ -183,6 +182,7 @@ void kit_reset(void) {
     first_lock.held = false;
     second_lock.held = false;
     lock_owner = NULL;
+    kit_lock_releases = 0;
     memset(&kit_tearing, 0, sizeof kit_tearing);
     tear_port_init();
     memset(&kit_host, 0, sizeof kit_host);

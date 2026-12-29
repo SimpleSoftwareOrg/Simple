@@ -81,8 +81,8 @@ static const ports_lock_ops_t FAKE_LOCK_OPS = {
     .acquire = fake_acquire, .release = fake_release, .held = fake_held,
 };
 
-static bool fake_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool fake_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }

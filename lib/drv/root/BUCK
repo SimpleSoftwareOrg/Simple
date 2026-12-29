@@ -20,6 +20,7 @@ c_library(
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
+        "//lib/io/posix_signal:posix_signal",
         "//lib/io/posix_unix:posix_unix",
     ],
     exported_deps = [
@@ -171,6 +172,7 @@ c_test(
     deps = [
         ":root",
         "//lib/io/posix_rand:posix_rand",
+        "//lib/io/posix_signal:posix_signal",
         "//lib/io/posix_unix:posix_unix",
     ],
 )
