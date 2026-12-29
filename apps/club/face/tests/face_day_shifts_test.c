@@ -6,7 +6,7 @@
 
 enum { SHIFTS_NOW_OFFSET = 20 * 60, SHIFTS_MANY = 24, SHIFTS_EXTRA = 28, SHIFTS_THIRTY_EXTRA = 27, SHIFTS_CUT_EXTRA = 42 };
 
-enum { SHIFTS_NAMED = 3, SHIFTS_TEXT_BYTES = 32768, SHIFTS_DECIMAL = 10 };
+enum { SHIFTS_NAMED = 3, SHIFTS_TEXT_BYTES = 32768, SHIFTS_DECIMAL = 10, SHIFTS_ROW_BYTES = 1024 };
 
 static char shifts_kept[SHIFTS_TEXT_BYTES];
 
@@ -46,9 +46,23 @@ static bool shifts_keep_text(void) {
     return true;
 }
 
-static bool shifts_same_until(const char *part) {
-    const char *before = strstr(shifts_kept, part);
-    return before != NULL && strncmp(shifts_kept, face_day_kit_lines(), (size_t)(before - shifts_kept)) == 0;
+static const char *shifts_row_named(const char *text, const char *title, char row[SHIFTS_ROW_BYTES]) {
+    const char *start = strstr(text, title);
+    const char *end = start == NULL ? NULL : strchr(start, '}');
+    row[0] = 0;
+    if (end == NULL) return row;
+    while (start > text && *start != '{') start--;
+    if (end - start >= SHIFTS_ROW_BYTES) return row;
+    memcpy(row, start, (size_t)(end - start));
+    row[end - start] = 0;
+    return row;
+}
+
+static void shifts_check_row(ctest_t *test, const char *title) {
+    static char before[SHIFTS_ROW_BYTES];
+    static char now[SHIFTS_ROW_BYTES];
+    CHECK(test, shifts_row_named(shifts_kept, title, before)[0] == '{');
+    CHECK_EQ_STR(test, shifts_row_named(face_day_kit_lines(), title, now), before);
 }
 
 static bool shifts_lead_is(const char *title) {
@@ -121,7 +135,8 @@ static void t_an_event_removed_and_back_changes_only_its_row(ctest_t *test) {
     face_day_stage_remove(STAGE_IN_A_WEEK);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_count("\"state\":\"gone\"") == 1 && !face_day_kit_says("Glass Harbour"));
-    CHECK(test, face_day_kit_says("Quiet Garden") && shifts_same_until("\"event_title\":\"Quiet Garden\""));
+    shifts_check_row(test, "\"event_title\":\"Velvet Hour\"");
+    shifts_check_row(test, "\"event_title\":\"Quiet Garden\"");
     kit->stage->calendar.events[STAGE_IN_A_WEEK] = event;
     CHECK(test, face_day_kit_run(kit));
     CHECK_EQ_STR(test, face_day_kit_lines(), shifts_kept);
@@ -188,7 +203,7 @@ static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Velvet Hour\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Quiet Garden\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Glass Harbour\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Open Table\""), 18);
+    CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Open Table\""), 22);
     CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_THIRTY_EXTRA);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }

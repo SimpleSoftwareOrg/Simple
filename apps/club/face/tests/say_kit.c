@@ -102,7 +102,8 @@ const char *say_kit_said(const char *document, const char *data) {
     say_places_used = 0;
     if (!core_arena_init(&say_arena, say_bytes, sizeof say_bytes)) return "no arena";
     core_buf_start(&say_out, say_said, sizeof say_said);
-    const json_value_t *parts = say_parsed(core_str_from_cstr(document));
+    const json_value_t *drawn = say_parsed(core_str_from_cstr(document));
+    const json_value_t *parts = say_get(drawn, "components");
     const json_value_t *root = say_parsed(core_str_from_cstr(data));
     const json_value_t *first = say_parsed(core_str_from_cstr("\"root\""));
     const say_row scene = {.root = root, .row = root};

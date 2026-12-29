@@ -5,7 +5,7 @@
 #include "apps/club/face/tests/face_know_stage.h"
 #include "ctest/ctest.h"
 
-enum { KNOW_ANSWER_BYTES = 65488, KNOW_ARENA_BYTES = 65536, KNOW_ROWS = 40, KNOW_STATES = 4 };
+enum { KNOW_ANSWER_BYTES = 65488, KNOW_ARENA_BYTES = 65536, KNOW_ROWS = 40, KNOW_STATES = 4, KNOW_HIDDEN = 900 };
 
 static face_day_stage *know_stage;
 static face_day_scratch know_scratch;
@@ -146,9 +146,87 @@ static void t_a_day_of_another_year_is_told_by_now_utc(ctest_t *test) {
     know_check_next_line(test, &data, &place, (know_line){"bar, cellar", "1"});
 }
 
+typedef struct know_kept {
+    unsigned char bytes[KNOW_ANSWER_BYTES];
+    uint32_t used;
+} know_kept;
+
+typedef struct know_question {
+    const face_look *look;
+    const char *arguments;
+    const char *after;
+    uint32_t rows;
+} know_question;
+
+static know_kept know_first;
+static know_kept know_second;
+
+static const know_question know_questions[] = {
+    {&club_look_knowhow_list, "{}", "", 0},
+    {&club_look_knowhow_list, "{}", "", 1},
+    {&club_look_knowhow_list, "{}", "900", 0},
+    {&club_look_knowhow_list, "{\"to_read\":1}", "", 0},
+    {&club_look_knowhow_list, "{\"to_read\":1}", "", 1},
+    {&club_look_knowhow_list, "{\"to_read\":2}", "", 0},
+    {&club_look_knowhow_get, "{\"article\":\"101\"}", "", 0},
+    {&club_look_knowhow_get, "{\"article\":\"900\"}", "", 0},
+};
+
+static bool know_keep_bytes(know_kept *kept, const void *bytes, uint32_t count) {
+    if (count > sizeof kept->bytes - kept->used) return false;
+    memcpy(kept->bytes + kept->used, bytes, count);
+    kept->used += count;
+    return true;
+}
+
+static bool know_keep_all(know_kept *kept, uint32_t person) {
+    kept->used = 0;
+    for (size_t index = 0; index < sizeof know_questions / sizeof know_questions[0]; index++) {
+        const know_question *question = &know_questions[index];
+        face_day_ask ask = {.look = question->look, .after = core_str_from_cstr(question->after), .rows = question->rows, .person = person};
+        if (!know_collect(ask, question->arguments)) return false;
+        const uint32_t told[] = {know_answer.gone, know_answer.before, know_answer.bytes};
+        if (!know_keep_bytes(kept, told, sizeof told) || !know_keep_bytes(kept, know_place, know_answer.bytes)) return false;
+    }
+    return true;
+}
+
+static bool know_same(void) {
+    return know_first.used == know_second.used && memcmp(know_first.bytes, know_second.bytes, know_first.used) == 0;
+}
+
+static bool know_hide_an_article(void) {
+    return face_know_stage_article(KNOW_HIDDEN, "Safe", "Where the key lies") && face_know_stage_require_all(KNOW_HIDDEN) &&
+           face_know_stage_only_owners(KNOW_HIDDEN, INVENTED_ART_BARREL) && face_know_stage_only_owners(KNOW_HIDDEN, INVENTED_ART_CLOSING);
+}
+
+static void t_a_colleague_cannot_tell_that_an_article_is_for_owners_only(ctest_t *test) {
+    CHECK(test, know_begin(INVENTED_SHORT) && know_keep_all(&know_first, KNOW_STAGE_STAFF));
+    CHECK(test, know_hide_an_article());
+    CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
+    CHECK(test, know_begin(INVENTED_SHORT) && know_keep_all(&know_first, KNOW_STAGE_OWNER));
+    CHECK(test, know_hide_an_article());
+    CHECK(test, know_keep_all(&know_second, KNOW_STAGE_OWNER) && !know_same());
+}
+
+static void t_a_colleague_cannot_tell_who_else_must_read_has_read_or_checked(ctest_t *test) {
+    static const uint32_t articles[] = {INVENTED_ART_BARREL, INVENTED_ART_CLOSING};
+    CHECK(test, know_begin(INVENTED_SHORT) && know_keep_all(&know_first, KNOW_STAGE_STAFF));
+    for (size_t index = 0; index < sizeof articles / sizeof articles[0]; index++) {
+        CHECK(test, face_know_stage_read(articles[index], KNOW_STAGE_OWNER));
+        CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
+        CHECK(test, face_know_stage_name_reader(articles[index], KNOW_STAGE_READ));
+        CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
+        CHECK(test, face_know_stage_checked(articles[index], KNOW_STAGE_READ));
+        CHECK(test, know_keep_all(&know_second, KNOW_STAGE_STAFF) && know_same());
+    }
+}
+
 CTEST_SUITE("face_collect_knowhow", {"both_looks_are_sound_and_quiet", t_both_looks_are_sound_and_quiet},
             {"only_what_is_unread_when_asked", t_only_what_is_unread_when_asked}, {"a_wrong_argument_is_refused", t_a_wrong_argument_is_refused},
             {"an_article_can_be_read_from_a_line_on", t_an_article_can_be_read_from_a_line_on},
             {"a_list_goes_on_after_an_article", t_a_list_goes_on_after_an_article},
+            {"a_colleague_cannot_tell_that_an_article_is_for_owners_only", t_a_colleague_cannot_tell_that_an_article_is_for_owners_only},
+            {"a_colleague_cannot_tell_who_else_must_read_has_read_or_checked", t_a_colleague_cannot_tell_who_else_must_read_has_read_or_checked},
             {"a_day_of_another_year_is_told_by_now_utc", t_a_day_of_another_year_is_told_by_now_utc},
             {"a_missing_or_strange_state_or_too_little_room_is_no_answer", t_a_missing_or_strange_state_or_too_little_room_is_no_answer})

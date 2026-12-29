@@ -100,10 +100,6 @@ static void join_begin(night_ctx *ctx, const night_ask *ask) {
 static const night_copy join_root_cells[] = {
     {.name = "night_day", .key = NIGHT_KEY_NIGHT_DAY, .number = true},
     {.name = "events_count", .key = NIGHT_KEY_EVENTS, .number = true},
-    {.name = "next_title", .key = NIGHT_KEY_NEXT_TITLE},
-    {.name = "next_day", .key = NIGHT_KEY_NEXT_DAY, .number = true},
-    {.name = "next_in_days_count", .key = NIGHT_KEY_NEXT_IN_DAYS, .number = true},
-    {.name = "to_next", .key = NIGHT_KEY_TO_NEXT},
     {.name = "earlier_day", .key = NIGHT_KEY_EARLIER, .number = true},
     {.name = "later_day", .key = NIGHT_KEY_LATER, .number = true},
     {.name = "to_earlier", .key = NIGHT_KEY_TO_EARLIER},
@@ -111,15 +107,28 @@ static const night_copy join_root_cells[] = {
     {.name = NULL},
 };
 
+static const night_copy join_next_cells[] = {
+    {.name = "next_title", .key = NIGHT_KEY_NEXT_TITLE},
+    {.name = "next_day", .key = NIGHT_KEY_NEXT_DAY, .number = true},
+    {.name = "next_in_days_count", .key = NIGHT_KEY_NEXT_IN_DAYS, .number = true},
+    {.name = "to_next", .key = NIGHT_KEY_TO_NEXT},
+    {.name = NULL},
+};
+
+static void join_put_next(rows *builder, const night_ctx *ctx, night_slot root) {
+    int64_t number = 0;
+    if (night_read_number(ctx, root, "events_count", &number) && number > 0) return;
+    night_put_cells(builder, ctx, root, join_next_cells);
+    if (night_read_number(ctx, root, "next_day", &number)) night_put_switch(builder, NIGHT_KEY_NEXT_OTHER_YEAR, night_other_year(ctx, number));
+}
+
 static void join_put_root(rows *builder, const night_ctx *ctx) {
-    int64_t next = 0;
+    night_slot root = {&ctx->root_data, ctx->root};
     rows_begin(builder, NIGHT_SHAPE_NIGHT);
     night_put_word(builder, NIGHT_KEY_ROW, "night");
     if (ctx->calendar_state != NIGHT_READ) return;
-    night_put_cells(builder, ctx, (night_slot){&ctx->root_data, ctx->root}, join_root_cells);
-    if (night_read_number(ctx, (night_slot){&ctx->root_data, ctx->root}, "next_day", &next)) {
-        night_put_switch(builder, NIGHT_KEY_NEXT_OTHER_YEAR, night_other_year(ctx, next));
-    }
+    night_put_cells(builder, ctx, root, join_root_cells);
+    join_put_next(builder, ctx, root);
     rows_unsigned_data(builder, NIGHT_KEY_LEFT_OUT, ctx->rest);
 }
 

@@ -130,7 +130,6 @@ static bool plan_counts(const pageblocks_plan *plan) {
 static bool plan_address(pageblocks *look) {
     const pageblocks_asks *asks = &look->own.asks;
     if (pageaddress_read(asks->rules->addresses, asks->rules->address_count, look->own.ask.address, &look->address)) return true;
-    if (asks->tried != NULL && asks->tried(asks->context, &look->own.ask, &look->plan, &look->address)) return look->address.row != NULL;
     look->address = (pageaddress){0};
     return false;
 }
@@ -146,7 +145,8 @@ bool pageblocks_make_plan(pageblocks *look) {
     if (!plan_room(look)) return false;
     look->found = plan_address(look);
     pageblocks_found found = look->own.asks.plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
-    look->found = look->found && found == PAGEBLOCKS_PAGE;
+    if (!look->found) look->address = plan->address;
+    look->found = look->address.row != NULL && found == PAGEBLOCKS_PAGE;
     if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
     plan_page(look);

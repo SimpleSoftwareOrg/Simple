@@ -17,6 +17,11 @@
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
+_Static_assert((int)PAGESERVE_HOLD_COMPONENTS == (int)SCREENFRAME_ALL_COMPONENTS && (int)PAGESERVE_HOLD_VALUES == (int)SCREENFRAME_ALL_VALUES,
+               "the server takes back every weight a page may have");
+_Static_assert((int)PAGESERVE_HOLD_BYTES == (int)SCREENFRAME_ALL_BYTES && (int)PAGESERVE_HOLD_SETTINGS == (int)SCREENFRAME_ALL_KEPT,
+               "the server takes back every weight a page may have");
+
 enum {
     CLUB_NOTES = 2,
     CLUB_NARROW_BELOW = 360,

@@ -207,8 +207,8 @@ static void t_a_figure_past_what_a_screen_reckons_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, bar(stock_night(), INT64_MAX, 40), "not written");
 }
 
-static int64_t fact(const char *json, const char *name) {
-    const char *found = strstr(json, name);
+static int64_t fact(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
     return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
 }
 
