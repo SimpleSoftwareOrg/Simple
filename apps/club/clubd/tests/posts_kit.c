@@ -162,7 +162,9 @@ bool posts_kit_fact_in(const char *name, const char *values) {
     while (*values != '\0') {
         char word[POSTS_KIT_DIGITS];
         const size_t length = strcspn(values, " ");
-        (void)snprintf(word, sizeof word, "%.*s\"", (int)length, values);
+        if (length + 2 > sizeof word) return false;
+        memcpy(word, values, length);
+        memcpy(word + length, "\"", 2);
         if (posts_kit_fact(name, word)) return true;
         values += length + strspn(values + length, " ");
     }
