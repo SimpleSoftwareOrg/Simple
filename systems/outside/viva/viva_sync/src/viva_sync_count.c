@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
@@ -12,7 +13,7 @@ uint32_t viva_sync_add(uint32_t total, uint32_t more) {
 }
 
 uint8_t viva_sync_up(uint8_t streak) {
-    return streak < VIVA_SYNC_STREAK_MAX ? (uint8_t)(streak + 1u) : VIVA_SYNC_STREAK_MAX;
+    return core_at_most_u8(streak + 1u, VIVA_SYNC_STREAK_MAX);
 }
 
 static uint16_t bit_of(uint32_t count) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 #include "systems/outside/shared/outside_patience/outside_patience.h"
 
@@ -102,7 +103,7 @@ void d1_sync_sync_on_unsure(d1_sync_sync *state, const ev_head *head, const d1_u
     }
     if (found == NULL) return;
     state->push_change = found->change;
-    state->push_rounds = found->rounds < UINT8_MAX ? (uint8_t)(found->rounds + 1u) : found->rounds;
+    state->push_rounds = core_at_most_u8(found->rounds + 1u, UINT8_MAX);
     state->push_phase = D1_SYNC_PHASE_CHECK;
     d1_sync_set_count(state, D1_SYNC_COUNT_PUSH, 0);
 }

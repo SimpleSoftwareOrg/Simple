@@ -9,6 +9,7 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPT = HERE.parent / "lake.sh"
+MERGE = HERE.parent / "merge.py"
 UNKNOWN_TIME = -(2**63)
 DAY_US = 86400000000
 
@@ -286,6 +287,50 @@ class LakeScript(unittest.TestCase):
         known = [row for row in answer["rows"] if row[4] is not None]
         self.assertEqual(known, [[one, 1, 3, 1, FIRST], [two, 1, 3, 1, SECOND], [two, 1, 5, 2, FIRST]])
         self.assertEqual(answer["programs"], [[FIRST, 2, 2], [SECOND, 1, 1], [None, 2, 3]])
+
+    def lake_of_two_batches(self):
+        raw = self.work / "raw" / "events"
+        lake = self.work / "lake"
+        raw.parent.mkdir()
+        generate(raw, 40)
+        run_lake(raw, lake, extra={"LAKE_MEMORY": "500MB"})
+        generate(raw, 80)
+        run_lake(raw, lake)
+        return lake
+
+    def test_merge_keeps_every_row_of_closed_days(self):
+        lake = self.lake_of_two_batches()
+        before = sorted(stored_row(row)[0] for row in read_lake(lake)["rows"])
+        today = "1969-12-31"
+        open_files = sorted(path.relative_to(lake) for path in lake.glob("*/*/%s/*" % today))
+        self.assertEqual(run_merge(lake, today), 0)
+        self.assertEqual(sorted(stored_row(row)[0] for row in read_lake(lake)["rows"]), before)
+        self.assertEqual(sorted(path.relative_to(lake) for path in lake.glob("*/*/%s/*" % today)), open_files)
+        for folder in lake.glob("*/*/*"):
+            if folder.name != today:
+                self.assertEqual(len(list(folder.iterdir())), 1, folder)
+        self.assertFalse((lake / ".merge").exists())
+
+    def test_merge_stopped_between_the_steps_is_finished(self):
+        lake = self.lake_of_two_batches()
+        folder = max(lake.glob("*/*/*"), key=lambda place: len(list(place.iterdir())))
+        parts = sorted(path.name for path in folder.iterdir())
+        self.assertGreater(len(parts), 1)
+        before = sorted(stored_row(row)[0] for row in read_lake(lake)["rows"])
+        plan = {"folder": folder.relative_to(lake).as_posix(), "made": "part-0-0.parquet", "old": parts}
+        (folder / "merging.tmp").write_text("half")
+        (lake / ".merge").write_text(json.dumps(plan))
+        self.assertEqual(run_merge(lake, "unknown-today"), 0)
+        self.assertEqual(sorted(stored_row(row)[0] for row in read_lake(lake)["rows"]), before)
+        shutil.copy(next(folder.iterdir()), folder / "part-0-0.parquet")
+        (lake / ".merge").write_text(json.dumps(dict(plan, old=[path.name for path in folder.iterdir() if path.name != "part-0-0.parquet"])))
+        self.assertEqual(run_merge(lake, "unknown-today"), 0)
+        self.assertEqual(sorted(stored_row(row)[0] for row in read_lake(lake)["rows"]), before)
+
+
+def run_merge(lake, today):
+    command = [tool("LAKE_UV"), "run", "--offline", "--no-project", "--with", "duckdb==2.0.1", "python", "-I", "-B", str(MERGE), str(lake), "--today", today]
+    return subprocess.run(command, env=lake_environment(), timeout=300, check=False).returncode
 
 
 if __name__ == "__main__":

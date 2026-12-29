@@ -383,10 +383,32 @@ static void t_split_respects_slice_length(ctest_t *t) {
     check_bytes(t, h, "ab", 2);
 }
 
+static void t_same(ctest_t *t) {
+    CHECK(t, core_str_same("approve", "approve"));
+    CHECK(t, !core_str_same("approve", "approved"));
+    CHECK(t, !core_str_same("Approve", "approve"));
+    CHECK(t, core_str_same("", ""));
+    CHECK(t, !core_str_same("", "a"));
+    CHECK(t, core_str_same(NULL, ""));
+    CHECK(t, core_str_same("ab\0c", "ab"));
+}
+
+static void t_from_bounded(ctest_t *t) {
+    const char full[3] = {'a', 'b', 'c'};
+    check_bytes(t, core_str_from_bounded("abc", 8), "abc", 3);
+    check_bytes(t, core_str_from_bounded("abc", 2), "ab", 2);
+    check_bytes(t, core_str_from_bounded(full, sizeof full), "abc", 3);
+    check_bytes(t, core_str_from_bounded("", 4), "", 0);
+    check_bytes(t, core_str_from_bounded("abc", 0), "", 0);
+    check_bytes(t, core_str_from_bounded(NULL, 4), "", 0);
+}
+
 CTEST_SUITE("str",
     {"npos_is_size_max", t_npos_is_size_max},
     {"from_cstr", t_from_cstr},
     {"from_cstr_null", t_from_cstr_null},
+    {"same", t_same},
+    {"from_bounded", t_from_bounded},
     {"eq_equal_cases", t_eq_equal_cases},
     {"eq_empty_slices_are_equal", t_eq_empty_slices_are_equal},
     {"eq_unequal_cases", t_eq_unequal_cases},

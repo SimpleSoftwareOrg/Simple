@@ -25,7 +25,7 @@ static bool rest_initial(const d1_seen_rows *seen) {
     for (size_t index = 0; index < offsetof(d1_seen_rows, booking_count); index++) {
         if (bytes[index] != 0) return false;
     }
-    return put_count(seen) == 0;
+    return put_count(seen) == 0 && seen->content_count == 0;
 }
 
 void dump_new_d1_seen(dump_new_writer *writer) {

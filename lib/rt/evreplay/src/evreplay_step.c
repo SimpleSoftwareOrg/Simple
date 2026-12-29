@@ -14,7 +14,7 @@ static evstep_engine engine_of(evreplay *replay) {
 
 static evstep_input input_of(const rawfile_record *record) {
     evstep_input input;
-    input.system = (uint16_t)(record->system - 1u);
+    input.system = ev_system_place(record->system);
     input.stored = true;
     input.origin = record->type == RAWFILE_RECEIVED ? &record->origin : NULL;
     input.head = record->head;
@@ -26,7 +26,7 @@ static evreplay_rc begin_step(evreplay *replay, const rawfile_record *record, ev
                               const evstep_result *result) {
     replay->in_step = true;
     replay->refused = ran == EVSTEP_REFUSED;
-    replay->step_system = (uint16_t)(record->system - 1u);
+    replay->step_system = ev_system_place(record->system);
     replay->compared = result->start;
     replay->produced = result->start + result->bytes;
     replay->report.system = replay->step_system;
@@ -39,7 +39,7 @@ static evreplay_rc not_input(evreplay *replay, const rawfile_record *record) {
     if (record->type != RAWFILE_RECEIVED) return evreplay_fail(replay, EVREPLAY_ORPHAN, record);
     replay->report.steps++;
     replay->unrouted_step = true;
-    replay->step_system = (uint16_t)(record->system - 1u);
+    replay->step_system = ev_system_place(record->system);
     return evreplay_fold_unrouted(replay, record);
 }
 

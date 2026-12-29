@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -114,8 +115,8 @@ void posting_answer_lines_put_waiting_head(posting_view_buf *buf, size_t total) 
 
 posting_part posting_answer_lines_label_part(const char *label) {
     if (label[0] == '\n') label += 1;
-    if (strcmp(label, " reason=") == 0 || strcmp(label, "needs: ") == 0) return POSTING_PART_REASON;
-    if (strcmp(label, " do=") == 0 || strcmp(label, "do: ") == 0) return POSTING_PART_DO;
+    if (core_str_same(label, " reason=") || core_str_same(label, "needs: ")) return POSTING_PART_REASON;
+    if (core_str_same(label, " do=") || core_str_same(label, "do: ")) return POSTING_PART_DO;
     return POSTING_PART_NONE;
 }
 
@@ -254,7 +255,7 @@ bool posting_answer_lines_put_need_or_older(posting_view_buf *buf,
 lost_words_step posting_answer_lines_guard_draft(lost_words_step step, uint8_t state,
                                                  uint8_t verdict, uint8_t older_message) {
     if ((state != EDITORIAL_POST_DRAFT && state != EDITORIAL_POST_STALE_STATE) || verdict == POSTING_ANSWER_LINES_APPROVE_TAKES) return step;
-    if (step.action == NULL || strcmp(step.action, "approve") != 0) return step;
+    if (step.action == NULL || !core_str_same(step.action, "approve")) return step;
     if (verdict == POSTING_ANSWER_LINES_APPROVE_NOT_ASKED) {
         return (lost_words_step){.action = "show", .todo = "look at it with show"};
     }

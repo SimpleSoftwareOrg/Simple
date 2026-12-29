@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
 static const char https_prefix[] = "https://";
@@ -40,13 +41,9 @@ bool signin_pace_may_trigger(const signin_pace *pace, const signin_pace_ages *ag
     return pace->last_call == 0u || ages->start_age_s >= larger(SIGNIN_PACE_TRIGGER_GAP_S, signin_pace_wait_s(pace));
 }
 
-static uint32_t clamped(uint64_t value) {
-    return value >= UINT32_MAX ? UINT32_MAX : (uint32_t)value;
-}
-
 uint32_t signin_pace_second_of(int64_t time_us) {
     if (time_us <= 0) return 0;
-    return clamped((uint64_t)time_us / SIGNIN_PACE_US_PER_S);
+    return core_at_most_u32((uint64_t)time_us / SIGNIN_PACE_US_PER_S, UINT32_MAX);
 }
 
 static uint32_t since(uint32_t from_s, uint32_t lag_s, uint32_t counted, uint32_t now_s) {
@@ -71,11 +68,11 @@ signin_pace_ages signin_pace_ages_at(const signin_pace *pace, int64_t time_us) {
 }
 
 uint32_t signin_pace_age_after(uint32_t age_s, uint32_t missed) {
-    return clamped((uint64_t)age_s + missed + 1u);
+    return core_at_most_u32((uint64_t)age_s + missed + 1u, UINT32_MAX);
 }
 
 static uint32_t marked_after(uint32_t age_s, uint8_t fresh, uint32_t missed) {
-    return fresh != 0u ? clamped((uint64_t)age_s + missed) : signin_pace_age_after(age_s, missed);
+    return fresh != 0u ? core_at_most_u32((uint64_t)age_s + missed, UINT32_MAX) : signin_pace_age_after(age_s, missed);
 }
 
 static uint32_t bounded(uint32_t counted, uint32_t from_s, uint32_t now_s) {

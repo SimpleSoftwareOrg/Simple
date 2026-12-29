@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/src/cred_index.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
@@ -29,7 +30,7 @@ static int nibble_of(unsigned char symbol) {
 }
 
 static uint8_t counted(uint8_t count) {
-    return count < DIGIT_BYTES ? (uint8_t)(count + 1) : count;
+    return core_at_most_u8(count + 1u, DIGIT_BYTES);
 }
 
 static void take_nibble(cred_window *window, int nibble) {
