@@ -21,8 +21,8 @@ typedef struct club_life_change_far {
 
 extern club_life_change_far club_life_change;
 
-club_life_change_answer club_life_change_take(const https_exchange *call);
-https_outcome club_life_change_refuse(const https_exchange *call, https_reply *reply);
-https_outcome club_life_change_lose(https_reply *reply);
+__attribute__((warn_unused_result)) club_life_change_answer club_life_change_take(const https_exchange *call);
+__attribute__((warn_unused_result)) https_outcome club_life_change_refuse(const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) https_outcome club_life_change_lose(https_reply *reply);
 
 #endif

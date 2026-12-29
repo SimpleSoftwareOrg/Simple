@@ -32,7 +32,7 @@ typedef struct invented_knowhow_stores {
 
 extern const invented_family invented_family_knowhow;
 
-bool invented_knowhow_fill(invented_words words, invented_knowhow_stores *stores);
-bool invented_knowhow_put_plain(invented_knowhow_stores *stores, uint32_t article, const char *title, const char *body);
+__attribute__((warn_unused_result)) bool invented_knowhow_fill(invented_words words, invented_knowhow_stores *stores);
+__attribute__((warn_unused_result)) bool invented_knowhow_put_plain(invented_knowhow_stores *stores, uint32_t article, const char *title, const char *body);
 
 #endif

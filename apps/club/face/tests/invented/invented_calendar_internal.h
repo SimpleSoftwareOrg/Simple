@@ -25,12 +25,12 @@ typedef struct invented_calendar_field {
     const char *plain;
 } invented_calendar_field;
 
-bool invented_calendar_words_valid(invented_words words);
+__attribute__((warn_unused_result)) bool invented_calendar_words_valid(invented_words words);
 void invented_calendar_fold_into(const ev_module *module, void *state, const ev_head *head, const void *payload);
 void invented_calendar_write_event_id(uint32_t event, uint8_t identity[16]);
-uint32_t invented_calendar_pick_bytes(char *dest, uint32_t capacity, invented_words words, uint32_t *turn);
-uint16_t invented_calendar_copy_field(char *dest, uint32_t capacity, const char *plain);
-uint16_t invented_calendar_put_field(const invented_calendar_field *field, invented_words words, uint32_t *turn);
+__attribute__((warn_unused_result)) uint32_t invented_calendar_pick_bytes(char *dest, uint32_t capacity, invented_words words, uint32_t *turn);
+__attribute__((warn_unused_result)) uint16_t invented_calendar_copy_field(char *dest, uint32_t capacity, const char *plain);
+__attribute__((warn_unused_result)) uint16_t invented_calendar_put_field(const invented_calendar_field *field, invented_words words, uint32_t *turn);
 void invented_calendar_fill_contents(venue_calendar_content *content, invented_words words, uint32_t *turn);
 
 #endif

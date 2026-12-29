@@ -11,11 +11,11 @@
 
 enum { POSTS_STAGE_OWNER = 7, POSTS_STAGE_STATES = 14, POSTS_STAGE_HEX_BYTES = EDITORIAL_ID_BYTES * 2 + 1 };
 
-bool face_posts_stage_begin(uint8_t role);
+__attribute__((warn_unused_result)) bool face_posts_stage_begin(uint8_t role);
 void face_posts_stage_no_approver(void);
 void face_posts_stage_without(const char *state);
-const void *face_posts_stage_state(void *context, const char *name, size_t bytes);
-const char *face_posts_stage_hex(uint32_t place);
-venue_people_people *face_posts_stage_people(void);
+__attribute__((warn_unused_result)) const void *face_posts_stage_state(void *context, const char *name, size_t bytes);
+__attribute__((warn_unused_result)) const char *face_posts_stage_hex(uint32_t place);
+__attribute__((warn_unused_result)) venue_people_people *face_posts_stage_people(void);
 
 #endif

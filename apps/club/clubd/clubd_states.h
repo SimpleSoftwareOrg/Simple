@@ -10,7 +10,7 @@
 
 extern const char clubd_states_usage[];
 
-int32_t clubd_states_say(const evplan *plan, clubd_status_sink sink);
-int32_t clubd_states_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report);
+__attribute__((warn_unused_result)) int32_t clubd_states_say(const evplan *plan, clubd_status_sink sink);
+__attribute__((warn_unused_result)) int32_t clubd_states_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report);
 
 #endif

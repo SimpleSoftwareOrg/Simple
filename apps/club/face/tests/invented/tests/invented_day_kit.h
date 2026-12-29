@@ -30,10 +30,10 @@ typedef struct invented_day_club {
     char clean[INVENTED_DAY_CLEAN_BYTES];
 } invented_day_club;
 
-bool invented_day_kit_load(invented_day_club *club, invented_words words);
-const char *invented_day_kit_night(invented_day_club *club, int32_t night);
-const char *invented_day_kit_upcoming(invented_day_club *club, uint8_t rows);
-const char *invented_day_kit_mine(invented_day_club *club, uint32_t person, int32_t from_night, int32_t to_night);
+__attribute__((warn_unused_result)) bool invented_day_kit_load(invented_day_club *club, invented_words words);
+__attribute__((warn_unused_result)) const char *invented_day_kit_night(invented_day_club *club, int32_t night);
+__attribute__((warn_unused_result)) const char *invented_day_kit_upcoming(invented_day_club *club, uint8_t rows);
+__attribute__((warn_unused_result)) const char *invented_day_kit_mine(invented_day_club *club, uint32_t person, int32_t from_night, int32_t to_night);
 typedef struct invented_day_counts {
     uint32_t total;
     uint32_t matched;
@@ -41,16 +41,16 @@ typedef struct invented_day_counts {
     uint32_t reserved;
 } invented_day_counts;
 
-bool invented_day_kit_raw_has(const invented_day_club *club, const char *needle);
-bool invented_day_kit_row_counts(const invented_day_club *club, const rows_table *table, uint32_t *shown,
-                                 uint64_t *rest);
-uint32_t invented_day_kit_count_text(const char *haystack, const char *needle);
-bool invented_day_kit_whole_utf8(const char *bytes, size_t length);
+__attribute__((warn_unused_result)) bool invented_day_kit_raw_has(const invented_day_club *club, const char *needle);
+__attribute__((warn_unused_result)) bool invented_day_kit_row_counts(const invented_day_club *club, const rows_table *table, uint32_t *shown,
+                                                                     uint64_t *rest);
+__attribute__((warn_unused_result)) uint32_t invented_day_kit_count_text(const char *haystack, const char *needle);
+__attribute__((warn_unused_result)) bool invented_day_kit_whole_utf8(const char *bytes, size_t length);
 void invented_day_kit_long_counts(const venue_calendar_calendar *calendar, const venue_calendar_content *content,
                                   invented_day_counts *counts);
 void invented_day_kit_hostile_counts(const venue_calendar_calendar *calendar, const venue_calendar_content *content,
                                      invented_day_counts *counts);
-bool invented_day_kit_json_cell(const char *json, const char *key, const char *value);
+__attribute__((warn_unused_result)) bool invented_day_kit_json_cell(const char *json, const char *key, const char *value);
 void invented_day_kit_replay_content(const venue_calendar_content *source, venue_calendar_content *target);
 
 #endif

@@ -37,13 +37,13 @@ typedef struct clubd_page_night_fill {
     char later_spoken[CLUBD_PAGE_WAY_SPOKEN_BYTES];
 } clubd_page_night_fill;
 
-core_str_t clubd_page_money_title(core_str_t day_words, core_str_t plain, core_buf_t *title);
-core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool narrow, core_buf_t *title);
-bool clubd_page_is_night(const pageaddress_row *row);
-core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
-bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
-bool clubd_page_costs(const root_memory *memory);
-bool clubd_page_closes(const char *name, const pageaddress_row *row);
+__attribute__((warn_unused_result)) core_str_t clubd_page_money_title(core_str_t day_words, core_str_t plain, core_buf_t *title);
+__attribute__((warn_unused_result)) core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool narrow, core_buf_t *title);
+__attribute__((warn_unused_result)) bool clubd_page_is_night(const pageaddress_row *row);
+__attribute__((warn_unused_result)) core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
+__attribute__((warn_unused_result)) bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
+__attribute__((warn_unused_result)) bool clubd_page_costs(const root_memory *memory);
+__attribute__((warn_unused_result)) bool clubd_page_closes(const char *name, const pageaddress_row *row);
 void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
 
 #endif
