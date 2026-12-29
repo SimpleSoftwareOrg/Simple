@@ -15,6 +15,8 @@ enum {
     SCREENBOOK_STEPS = 8
 };
 
+enum { SCREENBOOK_TAKEN_OUT = 3 };
+
 #define SCREENBOOK_STATE "screenbook.book"
 
 typedef struct screenbook_version {
@@ -97,10 +99,35 @@ typedef struct screenbook_asker {
     uint8_t reserved[3];
 } screenbook_asker;
 
+typedef enum {
+    SCREENBOOK_TAKEN = 0,
+    SCREENBOOK_NO_NAME,
+    SCREENBOOK_NO_TEXT,
+    SCREENBOOK_NO_NUMBER,
+    SCREENBOOK_NOT_NEWEST,
+    SCREENBOOK_STANDS_ALREADY,
+    SCREENBOOK_OTHER_DOCUMENT,
+    SCREENBOOK_NOT_THERE,
+    SCREENBOOK_FULL
+} screenbook_answer;
+
 __attribute__((warn_unused_result)) bool screenbook_now(const screenbook_book *book, const screenbook_name *name, screenbook_found *found);
 __attribute__((warn_unused_result)) bool screenbook_a_try(const screenbook_book *book, uint32_t number, const screenbook_asker *asker,
                                                          screenbook_found *found);
 __attribute__((warn_unused_result)) uint64_t screenbook_changes(const screenbook_book *book);
 __attribute__((warn_unused_result)) uint32_t screenbook_names(const screenbook_book *book, uint8_t kind, core_str_t *names, uint32_t room);
+
+__attribute__((warn_unused_result)) bool screenbook_a_version(const screenbook_book *book, uint32_t number, screenbook_found *found);
+__attribute__((warn_unused_result)) const screenbook_document *screenbook_document_of(const screenbook_book *book, const screenbook_name *name);
+__attribute__((warn_unused_result)) uint32_t screenbook_steps_held(const screenbook_document *document);
+__attribute__((warn_unused_result)) uint32_t screenbook_next_number(const screenbook_book *book);
+__attribute__((warn_unused_result)) uint32_t screenbook_before(const screenbook_book *book, const screenbook_name *name);
+__attribute__((warn_unused_result)) screenbook_answer screenbook_may_try(const screenbook_book *book, const screenbook_tried *event, ev_bytes tail);
+__attribute__((warn_unused_result)) screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenbook_kept *event, ev_bytes tail);
+__attribute__((warn_unused_result)) screenbook_answer screenbook_may_drop(const screenbook_book *book, const screenbook_dropped *event, ev_bytes tail);
+
+void screenbook_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail);
+void screenbook_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail);
+void screenbook_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail);
 
 #endif
