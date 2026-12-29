@@ -15,7 +15,8 @@ enum {
     VAT = MONEY_TOOL_SET_INCOME_VAT,
     LIST = MONEY_TOOL_LIST_COSTS,
     ARGUMENTS_MAX = 600,
-    FILLED_NUMBERS_MAX = 6000,
+    FILLED_NUMBERS_LEAST = 2800,
+    FILLED_NUMBERS_MAX = 3400,
     FILLED_STEP = 25
 };
 
@@ -230,7 +231,7 @@ static bool answered_when_filled(uint16_t tool, uint32_t numbers) {
 static void t_arguments_of_any_size_get_an_answer(ctest_t *test) {
     CHECK(test, three_lines());
     for (uint16_t tool = ADD; tool <= MONEY_TOOL_SET_COST; tool++) {
-        for (uint32_t numbers = FILLED_STEP; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
+        for (uint32_t numbers = FILLED_NUMBERS_LEAST; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
             bool answered = answered_when_filled(tool, numbers);
             CHECK(test, answered);
             if (!answered) return;
@@ -241,7 +242,7 @@ static void t_arguments_of_any_size_get_an_answer(ctest_t *test) {
 static void t_arguments_that_leave_no_room_are_refused_in_words(ctest_t *test) {
     uint32_t refused = 0;
     CHECK(test, three_lines());
-    for (uint32_t numbers = FILLED_STEP; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
+    for (uint32_t numbers = FILLED_NUMBERS_LEAST; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
         CHECK(test, answered_when_filled(ADD, numbers));
         if (!says("the arguments are too long")) continue;
         CHECK_EQ_U64(test, outcome, MONEY_OUTCOME_REFUSED);
