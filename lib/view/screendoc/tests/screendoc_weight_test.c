@@ -49,13 +49,16 @@ static void weight_groups(uint32_t leaves) {
 }
 
 static void weight_kept(uint32_t letters) {
-    enum { TEXTS = 22, SIGNS = 96 };
+    enum { TEXTS = 24, HALVES = 4 };
+    const char *sum = "juiAdd(a:1,b:2)";
+    for (uint32_t half = 0; half < HALVES; half++) sum = screendoc_kit_joined(screendoc_kit_joined("juiAdd(a:", sum, ",b:"), sum, ")");
     weight_begin();
     weight_groups(TEXTS);
     for (uint32_t leaf = 0; leaf < TEXTS; leaf++) {
         weight_put(",{\"id\":\"x", leaf, "\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"");
-        weight_say("${formatDate(value: /page/today, format: 'd')}");
-        weight_say(screendoc_kit_repeated(":", SIGNS));
+        weight_say("${formatNumber(value:");
+        weight_say(sum);
+        weight_say(")}");
         weight_say(leaf == 0 ? screendoc_kit_repeated("w", letters) : "w");
         weight_say("\"}}}");
     }
@@ -70,6 +73,7 @@ static void weight_sent(uint32_t letters) {
     for (uint32_t column = 0; column < COLUMNS; column++) {
         bool last = column % WEIGHT_CHAIN == WEIGHT_CHAIN - 1;
         weight_put(",{\"id\":\"column_in_chain_", column, "\",\"component\":\"Column\",\"align\":\"end\",\"weight\":1");
+        if (!last) weight_say(",\"justify\":\"end\"");
         weight_put(last ? ",\"children\":[\"d" : ",\"children\":[\"column_in_chain_", last ? column / WEIGHT_CHAIN : column + 1, "\"]}");
     }
     for (uint32_t chain = 0; chain < WEIGHT_CHAINS; chain++) {
@@ -93,34 +97,35 @@ static screenweight weight_counted(ctest_t *test) {
 
 static uint32_t weight_left(ctest_t *test, uint64_t now, uint64_t most) {
     CHECK(test, now < most && most - now < SCREENDOC_STORED_MAX / 2);
-    return now < most ? (uint32_t)(most - now) / 4 * 4 : 0;
+    return now < most ? (uint32_t)(most - now) / 8 * 8 : 0;
 }
 
 static void t_the_settings_of_a_document_weigh_at_most_40960(ctest_t *test) {
     weight_kept(4);
     uint32_t left = weight_left(test, weight_counted(test).kept, 40960);
     weight_kept(4 + left);
-    CHECK(test, weight_counted(test).kept > 40960 - 4);
+    CHECK(test, weight_counted(test).kept > 40960 - 8);
     CHECK_EQ_STR(test, weight_reasons(), "");
-    weight_kept(8 + left);
+    weight_kept(12 + left);
     CHECK_EQ_STR(test, weight_reasons(), weight_says);
 }
 
 static void t_a_part_that_is_too_much_is_named(ctest_t *test) {
     weight_begin();
     weight_say("{\"id\":\"root\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"");
-    weight_say(screendoc_kit_repeated(":", 400));
-    weight_say("${formatDate(value: /page/today, format: 'd')}\"}}}");
-    CHECK(test, screendoc_kit_holds(weight_reasons(), "part root: is too much for one part: one setting has more than 768 steps"));
+    weight_say(screendoc_kit_repeated("${5}", 256));
+    weight_say("w\"}}}");
+    const char *says = "part root: is too much for one part: one setting has more than 768 steps or puts more than 256 values together";
+    CHECK(test, screendoc_kit_holds(weight_reasons(), says));
 }
 
 static void t_the_message_of_a_document_weighs_at_most_57344(ctest_t *test) {
-    weight_sent(4);
+    weight_sent(8);
     uint32_t left = weight_left(test, weight_counted(test).sent, 57344);
-    weight_sent(4 + left);
-    CHECK(test, weight_counted(test).sent > 57344 - 4);
-    CHECK_EQ_STR(test, weight_reasons(), "");
     weight_sent(8 + left);
+    CHECK(test, weight_counted(test).sent > 57344 - 8);
+    CHECK_EQ_STR(test, weight_reasons(), "");
+    weight_sent(16 + left);
     CHECK_EQ_STR(test, weight_reasons(), weight_says);
 }
 

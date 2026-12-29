@@ -257,7 +257,9 @@ to `STATE` with `words_of` 0, the same `label` and `class`, and no second column
   the capacity, or in 65,488 bytes, is refused whole. A read with many rows stops by itself, as for its 24,000-byte budget.
 - **A class left out.** With `classes_left_out` (a bit for each class) and `table` in the reply, `rows_collect` leaves out every cell of these classes, every
   cell the table does not name and every literal, before anything is counted. So a column that somebody may not see takes no room from what they do see,
-  and its length changes nothing. Without a table such a reply is refused. `rows_data_closed` finds a cell of these classes in a reply all the same.
+  and its length changes nothing. A row goes too when neither it nor a list inside it has a column that is left, and so does the number of its missing
+  rows (`rows_rest`): how many such rows there are is a fact of that class. What a read counts, orders or links itself it must not take from a closed
+  class; no function here can see that, so each such read has a test. Without a table such a reply is refused. `rows_data_closed` finds a cell of these classes in a reply all the same.
 - **The table** is sound (`rows_table_sound`) when every name is 1 to 32 small letters, digits and `_`, starts with a letter and stands once
   in its row, every shape has one place, and rows lie at most three deep (`ROWS_LEVELS_MAX`). The view writes an outer row before its inner ones.
 - **`rows_data_open`** checks table and tail once: cut items, unknown tags, an inner row without its outer row. Rows and cells the table does not

@@ -137,6 +137,57 @@ static void t_a_reply_that_holds_a_class_left_out_is_found(ctest_t *test) {
     CHECK(test, !rows_data_closed(&data, 0) && !rows_data_closed(NULL, 1u << ROWS_CLASS_GUEST));
 }
 
+typedef struct collect_secret {
+    const char *pay;
+    uint32_t bills;
+    uint32_t more;
+} collect_secret;
+
+static const rows_field collect_mixed[] = {
+    {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "pay", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_PAY, .label = "Pay"},
+    {.name = "bill", .shape = 2, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_PAY, .label = "Bill"},
+    {.name = "who", .shape = 3, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Who"},
+    {.name = "rate", .shape = 3, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_PAY, .label = "Rate"},
+};
+static const rows_list collect_lists[] = {{.name = "bills", .shape = 2, .parent = 1}, {.name = "team", .shape = 3, .parent = 1}};
+static const rows_table collect_two = {.columns = collect_mixed, .lists = collect_lists, .shape = 1, .column_count = 5, .list_count = 2};
+
+static void collect_fill_secret(rows *builder, const void *subject) {
+    const collect_secret *secret = subject;
+    rows_begin(builder, 1);
+    rows_text_data(builder, 1, core_str_from_cstr("n1"));
+    if (secret->pay != NULL) rows_text(builder, 2, core_str_from_cstr(secret->pay));
+    for (uint32_t index = 0; index < secret->bills; index++) {
+        rows_begin(builder, 2);
+        rows_text(builder, 1, core_str_from_cstr("Ice"));
+    }
+    rows_rest(builder, 2, secret->more);
+    rows_begin(builder, 3);
+    rows_text(builder, 1, core_str_from_cstr("Ash"));
+    if (secret->pay != NULL) rows_text(builder, 2, core_str_from_cstr(secret->pay));
+    rows_rest(builder, 3, 4);
+    rows_begin(builder, 1);
+    rows_text_data(builder, 1, core_str_from_cstr("n2"));
+}
+
+static void t_a_fact_of_a_class_left_out_leaves_no_trace(ctest_t *test) {
+    static const collect_secret secrets[] = {{.pay = NULL}, {.pay = "20"}, {.pay = "a long one"}, {.bills = 1}, {.pay = "", .bills = 40, .more = 7}};
+    static unsigned char first[COLLECT_BYTES];
+    uint32_t length = 0;
+    uint32_t bytes = 0;
+    for (size_t index = 0; index < sizeof secrets / sizeof *secrets; index++) {
+        rows_reply reply = {.fill = collect_fill_secret, .subject = &secrets[index], .table = &collect_two, .classes_left_out = 1u << ROWS_CLASS_PAY};
+        if (index == 0) CHECK(test, rows_collect(&reply, first, sizeof first, &length));
+        CHECK(test, rows_collect(&reply, collect_place, length, &bytes));
+        CHECK_EQ_MEM(test, collect_place, bytes, first, length);
+    }
+    rows_data data = {0};
+    CHECK(test, rows_data_open(&data, first, length, &collect_two));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){.end = data.bytes}, 2), 0);
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){.end = data.bytes}, 3), 4);
+}
+
 static void t_nothing_to_collect_from_is_refused(ctest_t *test) {
     rows_reply empty = {.fill = NULL};
     uint32_t bytes = 5;
@@ -149,7 +200,7 @@ static void t_nothing_to_collect_from_is_refused(ctest_t *test) {
     rows_unsigned_data(NULL, 1, 1);
 }
 
-CTEST_SUITE("rows_collect",
+CTEST_SUITE("rows_collect", {"a_fact_of_a_class_left_out_leaves_no_trace", t_a_fact_of_a_class_left_out_leaves_no_trace},
             {"a_reply_with_data_cells_is_byte_for_byte_the_reply_without_them",
              t_a_reply_with_data_cells_is_byte_for_byte_the_reply_without_them},
             {"collecting_writes_the_data_cells_too", t_collecting_writes_the_data_cells_too},

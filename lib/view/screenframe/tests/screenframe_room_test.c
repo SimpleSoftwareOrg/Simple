@@ -301,7 +301,7 @@ static void t_a_surface_that_brings_its_page_is_counted(ctest_t *test) {
     CHECK_EQ_U64(test, room_got.components, 2);
     CHECK_EQ_U64(test, room_got.values, 2);
     CHECK_EQ_U64(test, room_got.bytes, 12 + 12);
-    CHECK_EQ_U64(test, room_got.message, 512 + 56 + 72 + 2 * 64 + 8);
+    CHECK_EQ_U64(test, room_got.message, 512 + 56 + 72 + 2 * (56 + 8));
     CHECK(test, screenframe_room_enough(&room_got));
     for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !room_read(core_str_from_cstr(wrong[index])));
 }
