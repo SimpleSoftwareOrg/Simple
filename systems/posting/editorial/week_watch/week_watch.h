@@ -135,6 +135,7 @@ bool week_watch_expire(week_watch_state *state, int64_t now_utc, uint8_t post_id
 bool week_watch_full(const week_watch_state *state, int64_t now_utc);
 bool week_watch_is_left_out(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_post_id[WEEK_WATCH_ID_BYTES]);
+void week_watch_withdrawn(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 const week_watch_post *week_watch_find(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);

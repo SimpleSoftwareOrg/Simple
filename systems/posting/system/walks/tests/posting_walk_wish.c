@@ -131,7 +131,7 @@ void walk_judge_words_sent(const walk_call *call, const walk_message *message) {
     if (call->method == WALK_SEND && walk_now()->is_withdrawn != 0) walk_note(WALK_RULE_WITHDRAW, "a withdrawn post is sent", "");
     if (call->text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a text goes out that is not the approved one", "");
     if (walk_now()->agreed_version != walk_now()->week_version) {
-        walk_note(WALK_RULE_SHOWN, "a text goes out although an event of its week changed after the yes", "");
+        walk_note(WALK_RULE_SHOWN, "a text goes out although an event that it follows changed after the yes", "");
     }
     if (call->method != WALK_EDIT || message == NULL || message->is_taken_back == 0) return;
     walk_note(WALK_RULE_WITHDRAW, "a withdrawn post is changed, and no sheet said so", "");

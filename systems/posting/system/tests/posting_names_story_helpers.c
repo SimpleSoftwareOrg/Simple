@@ -98,7 +98,7 @@ void posting_names_story_finish_change(ctest_t *test, uint32_t variant) {
     if (posting_names_story_change_takes_it_out(variant)) {
         posting_kit_true(test, approval_kit_says("action=show post_id="), __LINE__);
         posting_kit_true(test, posting_names_kit_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
-        posting_kit_true(test, approval_kit_says("call edit with `events`, the list without it"), __LINE__);
+        posting_kit_true(test, approval_kit_says("call edit with the whole text in `text` and in `events` the list without it"), __LINE__);
         posting_kit_true(test, !posting_names_kit_approve(test), __LINE__);
         posting_kit_true(test, posting_names_kit_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Tickets are out\",\"events\":[]"), __LINE__);
     } else {

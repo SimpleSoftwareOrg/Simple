@@ -16,6 +16,7 @@ typedef struct post_nights_fact {
 } post_nights_fact;
 
 bool post_nights_take(post_nights_book *book, const posting_event_times *times, const post_nights_fact *fact);
+bool post_nights_takes_from(const post_nights_book *book, const post_nights_fact *fact, uint8_t post_id[POST_NIGHTS_ID_BYTES]);
 void post_nights_note_end(post_nights_book *book, const posting_event_times *times, const uint8_t event_id[POST_NIGHTS_ID_BYTES]);
 
 #endif

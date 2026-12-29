@@ -131,6 +131,7 @@ void week_watch_names(week_watch_state *state, const post_nights_fact *fact) {
 
 void week_watch_text(week_watch_state *state, const week_watch_written *written) {
     week_watch_post *post = week_watch_post_seat(state, written->post_id);
+    post_nights_withdraw(&state->names, written->post_id, false);
     if (post == NULL) {
         week_watch_leave_out(state, written);
         return;
@@ -189,6 +190,11 @@ const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[W
         return post->post_id;
     }
     return NULL;
+}
+
+void week_watch_withdrawn(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+    week_watch_drop(state, post_id);
+    post_nights_withdraw(&state->names, post_id, true);
 }
 
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {

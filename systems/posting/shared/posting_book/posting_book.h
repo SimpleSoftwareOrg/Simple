@@ -143,6 +143,7 @@ typedef struct posting_book_post {
     uint8_t sent_again;
     uint8_t held;
     uint8_t is_kept_back;
+    uint8_t names_lost;
     posting_route_setup setup;
     posting_book_kept_hash kept;
 } posting_book_post;

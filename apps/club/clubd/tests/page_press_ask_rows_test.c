@@ -36,11 +36,11 @@ static const kinds_case kinds_shown[] = {
      "is wrong, call edit, then approve.", NULL,
      "online: this post is live. After the approval the message online changes to the text below; the change goes out by itself at once. If "
      "the text online is right, do not approve this one. The text below is not online. It waits for a new yes."},
-    {"not sent: after this post was approved, an event of its week was changed. To post it after all, approve it again; `schedule` is not "
-     "needed.", NULL, "not sent: after this post was approved, an event of its week was changed."},
-    {"not sent: after this post was approved, an event of its week was changed. To post it after all, approve it again; every day left before "
+    {"not sent: after this post was approved, an event that it follows was changed. To post it after all, approve it again; `schedule` is not "
+     "needed.", NULL, "not sent: after this post was approved, an event that it follows was changed."},
+    {"not sent: after this post was approved, an event that it follows was changed. To post it after all, approve it again; every day left before "
      "the event is a quiet day.", NULL,
-     "not sent: after this post was approved, an event of its week was changed. Every day left before the event is a quiet day."},
+     "not sent: after this post was approved, an event that it follows was changed. Every day left before the event is a quiet day."},
     {"plan lost, it was planned for 2027-01-17 10:30: a rule of the plan changed after the approval.", NULL, NULL},
     {"plan lost, it was planned for 2027-01-17 10:30: a person writes a new text.", NULL, NULL},
     {"hidden: the event is hidden in the calendar, but this post is still online. To take it down, call withdraw.", NULL,
@@ -68,9 +68,9 @@ static const kinds_case kinds_shown[] = {
 };
 
 static const kinds_case kinds_closed[] = {
-    {"online: this post is live and stays online as it is. Changed since then: after this post was approved, an event of its week was changed. "
+    {"online: this post is live and stays online as it is. Changed since then: after this post was approved, an event that it follows was changed. "
      "The text below is not online. To correct it, change it by hand in the channel.", kinds_online, NULL},
-    {"not sent: after this post was approved, an event of its week was changed. Then approve it.", kinds_settle, NULL},
+    {"not sent: after this post was approved, an event that it follows was changed. Then approve it.", kinds_settle, NULL},
     {"online: this post is live and stays online as it is, also after the approval.", kinds_online, NULL},
     {"online: this post was withdrawn and its message is still online.", kinds_online, NULL},
     {"online: this post is live. After the approval the message online changes to the text below; call withdraw. If the text online is right, "
@@ -191,7 +191,7 @@ static void t_a_held_post_can_be_approved_again(ctest_t *test) {
     CHECK(test, kinds_plan(KINDS_DAY_S) && kinds_move("T19:30", "T20:30") && sheet_kit_ask(kinds_post));
     CHECK(test, kinds_is_offered("To post it after all, approve it again, then call schedule."));
     CHECK(test, strstr(sheet_kit_lines, "|In the week: Simple follows the events from Wednesday, 20 January 2027 to ") != NULL);
-    CHECK(test, strstr(sheet_kit_lines, "|Not sent: after this post was approved, an event of its week was changed.|") != NULL);
+    CHECK(test, strstr(sheet_kit_lines, "|Not sent: after this post was approved, an event that it follows was changed.|") != NULL);
 }
 
 static void t_a_held_correction_can_be_approved_again(ctest_t *test) {

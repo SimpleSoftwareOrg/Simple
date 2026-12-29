@@ -103,7 +103,7 @@ static void posting_alerts_week_drafted(posting_alerts_state *state, const ev_he
 }
 
 static void posting_alerts_week_dropped(posting_alerts_state *state, const uint8_t *post_id) {
-    week_watch_drop(&state->week, post_id);
+    week_watch_withdrawn(&state->week, post_id);
     posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post_id);
 }
 

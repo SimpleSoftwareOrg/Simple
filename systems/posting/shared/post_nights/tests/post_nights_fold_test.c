@@ -106,6 +106,32 @@ static void post_nights_fold_a_later_end_is_noted_in_every_row(ctest_t *test) {
     CHECK_EQ_I64(test, post_nights_fold_book.rows[1].end_utc[0], 2200);
 }
 
+static bool post_nights_fold_take_as(uint8_t post, int64_t now_utc) {
+    post_nights_fold_make_id(post_nights_fold_post, post);
+    return post_nights_take(&post_nights_fold_book, &post_nights_fold_times, &(post_nights_fact){
+        .post_id = post_nights_fold_post, .event_ids = post_nights_fold_events[0], .now_utc = now_utc, .count = 1});
+}
+
+static void post_nights_fold_a_full_book_takes_the_row_of_a_withdrawn_post(ctest_t *test) {
+    uint8_t sought[POST_NIGHTS_ID_BYTES];
+    uint8_t given_up[POST_NIGHTS_ID_BYTES] = {0};
+    post_nights_fold_open();
+    post_nights_fold_know(1, 1, 1100);
+    post_nights_fold_choose(0, 1);
+    for (uint8_t post = 100; post < 100 + POST_NIGHTS_ROWS; post++) CHECK(test, post_nights_fold_take_as(post, 500));
+    CHECK(test, !post_nights_fold_take_as(200u, 500));
+    post_nights_fold_make_id(sought, 107u);
+    post_nights_withdraw(&post_nights_fold_book, sought, true);
+    post_nights_withdraw(&post_nights_fold_book, sought, false);
+    CHECK(test, !post_nights_fold_take_as(200u, 500));
+    post_nights_withdraw(&post_nights_fold_book, sought, true);
+    CHECK(test, post_nights_find(&post_nights_fold_book, sought) != NULL && post_nights_has_room(&post_nights_fold_book, post_nights_fold_post, 500));
+    CHECK(test, post_nights_takes_from(&post_nights_fold_book, &(post_nights_fact){.post_id = post_nights_fold_post, .now_utc = 500, .count = 1}, given_up));
+    CHECK_EQ_MEM(test, given_up, sizeof given_up, sought, sizeof sought);
+    CHECK(test, post_nights_fold_take_as(200u, 500));
+    CHECK(test, post_nights_find(&post_nights_fold_book, sought) == NULL && !post_nights_fold_take_as(201u, 500));
+}
+
 static void post_nights_fold_an_unknown_event_notes_nothing(ctest_t *test) {
     uint8_t unknown[POST_NIGHTS_ID_BYTES];
     post_nights_fold_open();
@@ -121,6 +147,7 @@ static void post_nights_fold_an_unknown_event_notes_nothing(ctest_t *test) {
 
 CTEST_SUITE("post_nights_fold",
             {"the_ends_come_from_the_calendar", post_nights_fold_the_ends_come_from_the_calendar},
+            {"a_full_book_takes_the_row_of_a_withdrawn_post", post_nights_fold_a_full_book_takes_the_row_of_a_withdrawn_post},
             {"an_empty_list_frees_the_row", post_nights_fold_an_empty_list_frees_the_row},
             {"more_than_eight_changes_nothing", post_nights_fold_more_than_eight_changes_nothing},
             {"a_later_end_is_noted_in_every_row", post_nights_fold_a_later_end_is_noted_in_every_row},

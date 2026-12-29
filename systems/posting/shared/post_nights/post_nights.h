@@ -11,7 +11,8 @@ typedef struct post_nights_row {
     uint8_t event_ids[POST_NIGHTS_MOST][POST_NIGHTS_ID_BYTES];
     uint8_t post_id[POST_NIGHTS_ID_BYTES];
     uint8_t count;
-    uint8_t reserved[7];
+    uint8_t is_withdrawn;
+    uint8_t reserved[6];
 } post_nights_row;
 
 typedef struct post_nights_book {
@@ -30,6 +31,8 @@ bool post_nights_set(post_nights_book *book, const post_nights_list *list, int64
 const post_nights_row *post_nights_find(const post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES]);
 bool post_nights_has_room(const post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], int64_t now_utc);
 bool post_nights_same(const post_nights_book *book, const post_nights_list *list);
+const post_nights_row *post_nights_gives_way(const post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], int64_t now_utc);
+void post_nights_withdraw(post_nights_book *book, const uint8_t post_id[POST_NIGHTS_ID_BYTES], bool is_withdrawn);
 uint32_t post_nights_place(const post_nights_row *row, const uint8_t event_id[POST_NIGHTS_ID_BYTES]);
 bool post_nights_is_over(const post_nights_row *row, int64_t now_utc);
 int64_t post_nights_last_end(const post_nights_row *row);

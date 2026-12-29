@@ -325,7 +325,7 @@ static void t_a_move_after_the_approval_takes_the_yes(ctest_t *test) {
     CHECK(test, !weekly_give(test, 0u));
     weekly_read(test, 1u);
     CHECK(test, weekly_give(test, 1u));
-    CHECK(test, strstr(weekly_alerts(test), "the channel's setup or an event of its week was changed. planned=") != NULL);
+    CHECK(test, strstr(weekly_alerts(test), "the channel's setup or an event that it follows was changed. planned=") != NULL);
     CHECK(test, approval_kit_says("action=schedule"));
 }
 

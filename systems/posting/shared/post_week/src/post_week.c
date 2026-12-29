@@ -42,8 +42,12 @@ static const post_nights_row *post_week_names(const post_week_source *source, co
     return source->names == NULL ? NULL : post_nights_find(source->names, post_id);
 }
 
+static bool post_week_is_agreed(const post_week_source *source, int64_t first_day, const posting_event_book_event *event, bool is_named) {
+    if (event->end_utc < posting_event_times_now(source->times)) return is_named;
+    return post_week_look(event).is_public != 0 && (is_named || post_week_holds(source, first_day, event->start_utc));
+}
+
 uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post) {
-    const int64_t now_utc = posting_event_times_now(source->times);
     const post_nights_row *names = post_week_names(source, post->post_id);
     uint64_t agreed = 0;
     int64_t first_day;
@@ -51,9 +55,8 @@ uint64_t post_week_agreed(const post_week_source *source, const posting_book_pos
     first_day = post_week_day(source, post->event_start_utc);
     for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
         const posting_event_book_event *event = &source->events[slot];
-        if (event->used == 0 || event->has_core == 0 || event->end_utc < now_utc) continue;
-        if (post_week_look(event).is_public == 0) continue;
-        if (post_week_holds(source, first_day, event->start_utc) || post_nights_place(names, event->event_id) < POST_NIGHTS_NONE) agreed |= post_week_bit(slot);
+        if (event->used == 0 || event->has_core == 0) continue;
+        if (post_week_is_agreed(source, first_day, event, post_nights_place(names, event->event_id) < POST_NIGHTS_NONE)) agreed |= post_week_bit(slot);
     }
     return agreed;
 }

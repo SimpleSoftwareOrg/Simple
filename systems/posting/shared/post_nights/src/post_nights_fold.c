@@ -18,6 +18,13 @@ bool post_nights_take(post_nights_book *book, const posting_event_times *times, 
     return post_nights_set(book, &list, fact->now_utc);
 }
 
+bool post_nights_takes_from(const post_nights_book *book, const post_nights_fact *fact, uint8_t post_id[POST_NIGHTS_ID_BYTES]) {
+    const post_nights_row *row = post_nights_gives_way(book, fact->post_id, fact->now_utc);
+    if (fact->count == 0 || row == NULL) return false;
+    memcpy(post_id, row->post_id, POST_NIGHTS_ID_BYTES);
+    return true;
+}
+
 void post_nights_note_end(post_nights_book *book, const posting_event_times *times, const uint8_t event_id[POST_NIGHTS_ID_BYTES]) {
     int64_t end_utc = 0;
     if (posting_event_times_end(times, event_id, &end_utc)) post_nights_event_end(book, event_id, end_utc);

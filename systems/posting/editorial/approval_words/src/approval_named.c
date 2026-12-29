@@ -17,7 +17,7 @@ typedef struct named_night {
 } named_night;
 
 static bool is_off(uint8_t why) {
-    return why == POSTING_APPROVAL_EVENT_GONE || why == POSTING_APPROVAL_EVENT_NOT_PUBLIC;
+    return why == POSTING_APPROVAL_EVENT_GONE || why == POSTING_APPROVAL_EVENT_NOT_PUBLIC || why == POSTING_APPROVAL_EVENT_UNKNOWN;
 }
 
 bool approval_named_is_off(const approval_words_post *post) {
@@ -26,23 +26,20 @@ bool approval_named_is_off(const approval_words_post *post) {
 
 void approval_named_say(posting_view_buf *buf, const approval_words_case *item) {
     const post_week_named named = posting_content_named_why(item->content, item->post_id);
-    const posting_content_event *event = named.event_id == NULL ? NULL : posting_lines_event(item->content, named.event_id);
     if (!is_off(named.why)) {
         posting_view_buf_cstr(buf, "the post names an event that was not public. It is now: look at the post with show, then approve it.");
         return;
     }
-    if (named.why == POSTING_APPROVAL_EVENT_GONE || event == NULL) {
-        posting_view_buf_cstr(buf, "the post names an event that was removed from the calendar (");
-        posting_view_buf_hex(buf, named.event_id, EDITORIAL_ID_BYTES);
-        posting_view_buf_cstr(buf, "). Take it out of the post: call edit with `events`, the list without it.");
+    if (named.event_id == NULL) {
+        posting_view_buf_cstr(buf, "the post named nights, and their list was given up because 32 others needed the room. Call edit with the whole"
+                                   " text in `text` and in `events` the ids of its nights, or [] for none.");
         return;
     }
-    posting_view_buf_cstr(buf, "the post names the event on ");
-    approval_words_moment(buf, item->content, event->start_utc);
-    posting_view_buf_cstr(buf, " (");
+    posting_view_buf_cstr(buf, "the post names an event that ");
+    posting_view_buf_cstr(buf, named.why == POSTING_APPROVAL_EVENT_GONE ? "was removed from the calendar (" : "is not published in the calendar (");
     posting_view_buf_hex(buf, named.event_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(buf, "), and it is not published in the calendar. Publish it there, or take it out of the post:"
-                               " call edit with `events`, the list without it.");
+    posting_view_buf_cstr(buf, named.why == POSTING_APPROVAL_EVENT_GONE ? "). Take it out of the post:" : "). Publish it there, or take it out of the post:");
+    posting_view_buf_cstr(buf, " call edit with the whole text in `text` and in `events` the list without it.");
 }
 
 static named_night night_of(const posting_content_state *content, const uint8_t event_id[EDITORIAL_ID_BYTES]) {

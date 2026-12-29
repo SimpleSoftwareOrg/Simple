@@ -149,13 +149,29 @@ static void post_week_names_a_named_night_inside_the_week_counts_once(ctest_t *t
     CHECK_EQ_U64(test, with_name, without_name);
 }
 
-static void post_week_names_a_hidden_or_ended_named_night_is_not_agreed(ctest_t *test) {
+static uint64_t post_week_names_over_and_back(uint8_t status) {
+    const post_week_source source = post_week_names_source();
+    post_week_change change;
+    post_week_names_open();
+    post_week_names_put(5, POST_WEEK_NAMES_MONDAY - 10 * POST_WEEK_NAMES_DAY)->status = status == POST_WEEK_NAMES_HIDDEN ? status : 1u;
+    post_week_names_remember_slots(5, 0, 1);
+    post_week_names_agree(&source);
+    change = post_week_names_before(5);
+    (void)post_week_names_put(5, POST_WEEK_NAMES_MONDAY + 14 * POST_WEEK_NAMES_DAY);
+    post_week_changed(&change, &post_week_names_events[5]);
+    return post_week_names_posts[0].setup.marks;
+}
+
+/* A date may be typed wrongly into the past: a named night that is over is agreed too, so that its correction holds the post. */
+static void post_week_names_a_hidden_named_night_is_not_agreed_and_an_ended_one_is(ctest_t *test) {
     const post_week_source source = post_week_names_source();
     post_week_names_open();
     post_week_names_put(4, POST_WEEK_NAMES_MONDAY + 14 * POST_WEEK_NAMES_DAY)->status = POST_WEEK_NAMES_HIDDEN;
     (void)post_week_names_put(5, POST_WEEK_NAMES_MONDAY - 10 * POST_WEEK_NAMES_DAY);
     post_week_names_remember_slots(4, 5, 2);
-    CHECK_EQ_U64(test, post_week_agreed(&source, &post_week_names_posts[0]), 0);
+    CHECK_EQ_U64(test, post_week_agreed(&source, &post_week_names_posts[0]), 32);
+    CHECK_EQ_U64(test, post_week_names_over_and_back(POST_WEEK_NAMES_LATER), POSTING_ROUTE_WEEK_CHANGED);
+    CHECK_EQ_U64(test, post_week_names_over_and_back(POST_WEEK_NAMES_HIDDEN), POSTING_ROUTE_WEEK_CHANGED);
 }
 
 static void post_week_names_a_change_of_a_named_night_marks_the_post(ctest_t *test) {
@@ -280,7 +296,8 @@ static void post_week_names_a_post_of_an_event_agrees_to_nothing_here(ctest_t *t
 CTEST_SUITE("post_week_names",
             {"a_named_night_outside_the_week_is_agreed", post_week_names_a_named_night_outside_the_week_is_agreed},
             {"a_named_night_inside_the_week_counts_once", post_week_names_a_named_night_inside_the_week_counts_once},
-            {"a_hidden_or_ended_named_night_is_not_agreed", post_week_names_a_hidden_or_ended_named_night_is_not_agreed},
+            {"a_hidden_named_night_is_not_agreed_and_an_ended_one_is",
+             post_week_names_a_hidden_named_night_is_not_agreed_and_an_ended_one_is},
             {"a_change_of_a_named_night_marks_the_post", post_week_names_a_change_of_a_named_night_marks_the_post},
             {"a_named_night_without_a_seat_is_not_followed", post_week_names_a_named_night_without_a_seat_is_not_followed},
             {"why_names_the_first_night_that_is_off", post_week_names_why_names_the_first_night_that_is_off},

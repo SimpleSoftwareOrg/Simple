@@ -200,6 +200,7 @@ posting_pictures_why posting_content_pictures_check(const posting_content_state 
                                                     ev_bytes tail);
 bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
                                  posting_route_address *dest);
+bool posting_content_names_lost(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 post_week_named posting_content_named_why(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 

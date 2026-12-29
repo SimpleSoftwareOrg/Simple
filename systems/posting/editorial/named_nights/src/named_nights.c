@@ -12,6 +12,10 @@ static const char NAMED_OWN[] = "Refused: this post is about one event and follo
 static const char NAMED_BLOB[] = "Refused: together with events give the text itself (text), not text_blob.";
 static const char NAMED_FULL[] = "Refused: 32 other hand-written posts are watched already, so nobody could be told when an event that this text names"
                                  " changes. Nothing was stored. Try again when one of those posts is over, or withdraw one.";
+static const char NAMED_LOST[] = "Refused: this post named nights, and their list was given up because 32 others needed the room. Nothing was stored."
+                                 " Call edit again with the whole text in `text` and in `events` the ids of its nights, or [] for none.";
+
+static const char NAMED_NO_ROOM[] = "has no room in posting now (it holds the 64 nearest). Leave it out of `events`.";
 
 static const uint8_t *named_id(const named_nights *given, uint32_t index) {
     return given->fact.event_ids + (size_t)index * EDITORIAL_ID_BYTES;
@@ -52,10 +56,10 @@ bool named_nights_unread(posting_view_buf *words, const json_value_t *events, bo
 static const char *named_why(const named_nights_ask *ask, const uint8_t *event_id) {
     const uint32_t slot = posting_event_book_find(ask->content->events, event_id);
     int64_t end_utc = 0;
-    if (posting_event_times_removed(&ask->content->times, event_id)) return "was removed from the calendar.";
-    if (posting_event_times_phase(&ask->content->times, event_id) == POSTING_EVENT_ENDED) return "is over.";
+    if (posting_event_times_removed(&ask->content->times, event_id)) return "was removed from the calendar. Leave it out of `events`.";
+    if (posting_event_times_phase(&ask->content->times, event_id) == POSTING_EVENT_ENDED) return "is over. Leave it out of `events`.";
     if (!posting_event_times_end(&ask->content->times, event_id, &end_utc)) return "is not in the calendar.";
-    if (slot >= POSTING_EVENT_BOOK_ROWS || ask->content->events[slot].has_core == 0) return "has no room in posting now (it holds 64 events).";
+    if (slot >= POSTING_EVENT_BOOK_ROWS || ask->content->events[slot].has_core == 0) return NAMED_NO_ROOM;
     return post_week_look(&ask->content->events[slot]).is_public != 0 ? NULL : "is not published in the calendar. Publish it there first.";
 }
 
@@ -84,6 +88,7 @@ static bool named_is_new(const named_nights_ask *ask, const named_nights *given)
     const post_nights_list list = {.event_ids = event_ids, .end_utc = NULL, .post_id = ask->post_id, .count = given->fact.count};
     _Static_assert(sizeof event_ids == sizeof given->fact.event_ids, "a call names as many nights as a row holds");
     if (given->is_given == 0) return false;
+    if (posting_content_names_lost(ask->content, ask->post_id)) return true;
     memcpy(event_ids, given->fact.event_ids, sizeof event_ids);
     return !post_nights_same(&ask->content->names, &list) || !post_nights_same(&ask->week->names, &list);
 }
@@ -91,6 +96,10 @@ static bool named_is_new(const named_nights_ask *ask, const named_nights *given)
 bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, named_nights *given) {
     if (given->is_given != 0 && !posting_approval_has_no_event(ask->event_id)) {
         posting_view_buf_cstr(words, NAMED_OWN);
+        return true;
+    }
+    if (given->is_given == 0 && posting_content_names_lost(ask->content, ask->post_id)) {
+        posting_view_buf_cstr(words, NAMED_LOST);
         return true;
     }
     for (uint32_t index = 0; given->is_given != 0 && index < given->fact.count; index++) {

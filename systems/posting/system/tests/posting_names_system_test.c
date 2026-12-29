@@ -29,7 +29,7 @@ static void t_a_night_that_is_not_named_is_not_followed(ctest_t *test) {
 }
 
 static const char NAMES_ASKED[] =
-    "The text speaks of Sunday, 14 February 2027. Name that night with `events`, or nobody is told when it changes.\n";
+    "The text speaks of Sunday, 14 February 2027. If the calendar has an event on that day, name it with `events`, or nobody is told when it changes.\n";
 
 static void t_a_text_that_names_a_night_nobody_follows_is_asked_about(ctest_t *test) {
     char more[160];
@@ -56,8 +56,8 @@ static void t_a_hidden_night_has_to_leave_the_list(ctest_t *test) {
     approval_kit_event(test, POSTING_NAMES_FAR, POSTING_NAMES_HIDDEN);
     CHECK(test, !posting_names_kit_approve(test));
     CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_SHOW, ""));
-    CHECK(test, approval_kit_says("the post names the event on Sunday, 14 February 2027 at 12:00 ("));
-    CHECK(test, approval_kit_says("it is not published in the calendar. Publish it there, or take it out of the post"));
+    CHECK(test, approval_kit_says("the post names an event that is not published in the calendar ("));
+    CHECK(test, approval_kit_says("Publish it there, or take it out of the post"));
     CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Tickets are out\",\"events\":[]"));
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_NAMES_SET), 2);
     posting_names_kit_send(test);
@@ -82,7 +82,7 @@ static void t_a_correction_online_asks_the_same(ctest_t *test) {
     approval_kit_event(test, POSTING_NAMES_FAR, POSTING_NAMES_HIDDEN);
     CHECK(test, !posting_names_kit_approve(test));
     CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_SHOW, ""));
-    CHECK(test, approval_kit_says("the post names the event on "));
+    CHECK(test, approval_kit_says("the post names an event that is not published in the calendar"));
     CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Tickets at the door\",\"events\":[]"));
     CHECK(test, posting_names_kit_approve(test));
 }

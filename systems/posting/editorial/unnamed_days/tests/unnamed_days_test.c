@@ -34,9 +34,11 @@ static const char *unnamed_test_said(const char *text, uint32_t count) {
 static void t_a_day_outside_the_seven_days_is_asked_about(ctest_t *test) {
     memset(&unnamed_test_week, 0, sizeof unnamed_test_week);
     CHECK_EQ_STR(test, unnamed_test_said("New Year on 31.12!", 0u),
-                 "The text speaks of Thursday, 31 December 2026. Name that night with `events`, or nobody is told when it changes.");
+                 "The text speaks of Thursday, 31 December 2026."
+                 " If the calendar has an event on that day, name it with `events`, or nobody is told when it changes.");
     CHECK_EQ_STR(test, unnamed_test_said("Come on 28 December", 0u),
-                 "The text speaks of Monday, 28 December 2026. Name that night with `events`, or nobody is told when it changes.");
+                 "The text speaks of Monday, 28 December 2026."
+                 " If the calendar has an event on that day, name it with `events`, or nobody is told when it changes.");
     CHECK_EQ_STR(test, unnamed_test_said("Come on 21 December, on 27 December or today", 0u), "");
     CHECK_EQ_STR(test, unnamed_test_said("It was fine on 19.12.2026", 0u), "");
     CHECK_EQ_STR(test, unnamed_test_said("No day here, only 22:30", 0u), "");
@@ -49,7 +51,8 @@ static void t_a_named_night_covers_its_days(ctest_t *test) {
     unnamed_test_night(1u, unnamed_test_utc(1, 8, 20), 2);
     CHECK_EQ_STR(test, unnamed_test_said("31.12 until 01.01", 1u), "");
     CHECK_EQ_STR(test, unnamed_test_said("31.12 and 8.1", 1u),
-                 "The text speaks of Friday, 8 January 2027. Name that night with `events`, or nobody is told when it changes.");
+                 "The text speaks of Friday, 8 January 2027."
+                 " If the calendar has an event on that day, name it with `events`, or nobody is told when it changes.");
     CHECK_EQ_STR(test, unnamed_test_said("31.12 and 8.1", 2u), "");
 }
 
@@ -70,19 +73,20 @@ static void t_three_days_are_written_out(ctest_t *test) {
     memset(&unnamed_test_week, 0, sizeof unnamed_test_week);
     CHECK_EQ_STR(test, unnamed_test_said("1.1 and 2.1", 0u),
                  "The text speaks of Friday, 1 January 2027 and of Saturday, 2 January 2027."
-                 " Name those nights with `events`, or nobody is told when they change.");
+                 " If the calendar has events on those days, name them with `events`, or nobody is told when they change.");
     CHECK_EQ_STR(test, unnamed_test_said("1.1, 2.1, 3.1", 0u),
                  "The text speaks of Friday, 1 January 2027, of Saturday, 2 January 2027 and of Sunday, 3 January 2027."
-                 " Name those nights with `events`, or nobody is told when they change.");
+                 " If the calendar has events on those days, name them with `events`, or nobody is told when they change.");
     CHECK_EQ_STR(test, unnamed_test_said("1.1, 2.1, 3.1, 4.1, 5.1", 0u),
                  "The text speaks of Friday, 1 January 2027, of Saturday, 2 January 2027, of Sunday, 3 January 2027 and of more days."
-                 " Name those nights with `events`, or nobody is told when they change.");
+                 " If the calendar has events on those days, name them with `events`, or nobody is told when they change.");
 }
 
 static void t_a_text_with_too_many_days_says_so(ctest_t *test) {
     memset(&unnamed_test_week, 0, sizeof unnamed_test_week);
     CHECK_EQ_STR(test, unnamed_test_said("20.12, 21.12, 22.12, 23.12, 24.12, 25.12, 26.12, 27.12, 31.12", 0u),
-                 "The text speaks of Sunday, 20 December 2026. Name that night with `events`, or nobody is told when it changes."
+                 "The text speaks of Sunday, 20 December 2026."
+                 " If the calendar has an event on that day, name it with `events`, or nobody is told when it changes."
                  " The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.");
     CHECK_EQ_STR(test, unnamed_test_said("19.12.2026, 21.12, 22.12, 23.12, 24.12, 25.12, 26.12, 27.12, 31.12", 0u),
                  "The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.");

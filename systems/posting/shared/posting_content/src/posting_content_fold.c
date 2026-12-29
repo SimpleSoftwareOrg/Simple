@@ -98,6 +98,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     draft.order = pc_take_order(state);
     posting_book_start_post(&state->posts[slot], &draft);
+    post_nights_withdraw(&state->names, event->post_id, false);
     pc_note_set(state, &state->posts[slot], pc_seconds_of(head->time_us));
 }
 
@@ -167,6 +168,7 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
     posting_book_note_withdrawn(state->pubs, &(posting_book_send){.post_id = event->post_id, .revision = event->revision}, event->reason);
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
+    if (slot != PC_NO_SLOT) post_nights_withdraw(&state->names, event->post_id, true);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
     posting_book_end_live(&state->posts[slot], stays_online(state, state->posts[slot].channel));
     posting_book_note_unwanted(state->pubs, event->post_id, !stays_online(state, state->posts[slot].channel));

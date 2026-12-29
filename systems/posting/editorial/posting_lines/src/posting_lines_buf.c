@@ -261,7 +261,7 @@ void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
 static void put_read_words(posting_view_buf *buf) {
     posting_view_buf_cstr(buf, "first read ");
     put_unread_post(buf);
-    posting_view_buf_cstr(buf, " with show: an event of its week changed after the yes; if its text is now wrong, call ");
+    posting_view_buf_cstr(buf, " with show: an event that it follows changed after the yes; if its text is now wrong, call ");
     posting_view_buf_cstr(buf, buf->is_unread_online ? "edit, then approve; then " : "withdraw, then edit, approve and schedule; then ");
 }
 

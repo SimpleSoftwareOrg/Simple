@@ -65,13 +65,13 @@ static bool named_same(void) {
     return named_sum(1u) && memcmp(named_hash[0], named_hash[1], EDITORIAL_HASH_BYTES) == 0;
 }
 
-static void t_a_hidden_night_is_named_by_its_time_and_id(ctest_t *test) {
+static void t_a_hidden_night_is_named_by_its_id_and_never_by_its_day(ctest_t *test) {
     named_open(2u);
     named_night(1u, NAMED_HIDDEN);
-    CHECK_EQ_STR(test, named_says(), "Not approved: the post names the event on Saturday, 16 January 2027 at 10:00 UTC"
-                                     " (22000000000000000000000000000000), and it is not published in the calendar. Publish it there, or take it out"
-                                     " of the post: call edit with `events`, the list without it.");
-    CHECK(test, strstr(named_room, "Jazz") == NULL);
+    CHECK_EQ_STR(test, named_says(), "Not approved: the post names an event that is not published in the calendar"
+                                     " (22000000000000000000000000000000). Publish it there, or take it out of the post:"
+                                     " call edit with the whole text in `text` and in `events` the list without it.");
+    CHECK(test, strstr(named_room, "Jazz") == NULL && strstr(named_room, "January") == NULL);
 }
 
 static void t_a_removed_night_is_named_by_its_id(ctest_t *test) {
@@ -80,7 +80,7 @@ static void t_a_removed_night_is_named_by_its_id(ctest_t *test) {
     named_open(1u);
     CHECK(test, posting_event_times_take(&named_content.times, &fact));
     CHECK_EQ_STR(test, named_says(), "Not approved: the post names an event that was removed from the calendar (21000000000000000000000000000000)."
-                                     " Take it out of the post: call edit with `events`, the list without it.");
+                                     " Take it out of the post: call edit with the whole text in `text` and in `events` the list without it.");
 }
 
 static void t_a_night_that_is_public_again_asks_for_a_look(ctest_t *test) {
@@ -115,7 +115,7 @@ static void t_without_a_list_the_sheet_is_the_one_from_before(ctest_t *test) {
 }
 
 CTEST_SUITE("approval_named",
-            {"a_hidden_night_is_named_by_its_time_and_id", t_a_hidden_night_is_named_by_its_time_and_id},
+            {"a_hidden_night_is_named_by_its_id_and_never_by_its_day", t_a_hidden_night_is_named_by_its_id_and_never_by_its_day},
             {"a_removed_night_is_named_by_its_id", t_a_removed_night_is_named_by_its_id},
             {"a_night_that_is_public_again_asks_for_a_look", t_a_night_that_is_public_again_asks_for_a_look},
             {"the_sheet_covers_each_named_night", t_the_sheet_covers_each_named_night},

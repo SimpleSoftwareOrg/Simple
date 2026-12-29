@@ -10,6 +10,7 @@ c_library(
     deps = [
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/unnamed_days:unnamed_days",
+        "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/shared/post_week:post_week",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],

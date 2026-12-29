@@ -972,7 +972,7 @@ place that the sheet was shown for, too, when it is the current one with the oth
 changes it names only the new place.
 No hash sees a new token behind the same secret name. If you replace a token there, the new bot must be the same account or an
 administrator of the same chats, and every approved post goes out with it: look at `waiting` first.
-For a hand-written post it also covers what the `week:` line says: that an event of its week moved, got another end or name, was
+For a hand-written post it also covers what the `week:` line says: that an event that it follows moved, got another end or name, was
 cancelled, removed, hidden or added since the text was written, or that the week is not watched. So `approve` and `approve_period` with a
 hash from before such a change are refused with `content hash does not match`: call `show` again. Without the line the hash is the same as
 before. An event that begins between `show` and `approve` leaves the line by the clock, so one refusal can come although nobody did
@@ -1381,7 +1381,7 @@ HTTP answer and nothing is stored.
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
 | `Refused: event <id> ...` | `events` names an event that is unknown, removed, hidden, over, or one of more than 64 coming ones | Take it out of the list, or publish it first |
-| `Not approved: the post names ... event ...` | A named event was hidden or removed after the text was written | Publish it, or call `posting_edit` with `events`, the list without it |
+| `Not approved: the post names ... event ...` | A named event was hidden or removed after the text was written | Publish it, or call `posting_edit` with the whole text and `events`, the list without it |
 | `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; on Telegram an emoji counts as 2 | Shorten the text |
 | `Refused: the channel is not set up or is disabled.` | `compose` to a channel without a descriptor, or off | Set it up (section 2) |
 | `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |

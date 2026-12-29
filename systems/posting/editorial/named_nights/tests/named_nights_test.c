@@ -211,13 +211,13 @@ static void named_nights_test_reason_check(ctest_t *test, const char *expected) 
 static void named_nights_test_reason_removed(ctest_t *test) {
     named_nights_test_reason_open();
     named_nights_test_add_removed(1u, 2u);
-    named_nights_test_reason_check(test, "Refused: event 02000000000000000000000000000000 was removed from the calendar.");
+    named_nights_test_reason_check(test, "Refused: event 02000000000000000000000000000000 was removed from the calendar. Leave it out of `events`.");
 }
 
 static void named_nights_test_reason_over(ctest_t *test) {
     named_nights_test_reason_open();
     named_nights_test_add_event(1u, 2u, NAMED_TEST_OLD_END_S, NAMED_TEST_PUBLISHED);
-    named_nights_test_reason_check(test, "Refused: event 02000000000000000000000000000000 is over.");
+    named_nights_test_reason_check(test, "Refused: event 02000000000000000000000000000000 is over. Leave it out of `events`.");
 }
 
 static void named_nights_test_reason_unknown(ctest_t *test) {
@@ -248,7 +248,7 @@ static void named_nights_test_reason_no_seat(ctest_t *test) {
     named_nights_test_open();
     named_nights_test_fill_book();
     named_nights_test_reason_check(test,
-        "Refused: event 02000000000000000000000000000000 has no room in posting now (it holds 64 events).");
+        "Refused: event 02000000000000000000000000000000 has no room in posting now (it holds the 64 nearest). Leave it out of `events`.");
 }
 
 static void named_nights_test_each_reason_has_its_words(ctest_t *test) {

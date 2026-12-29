@@ -11,6 +11,11 @@ enum { UNNAMED_DAYS_SAID = 3 };
 static const char UNNAMED_DAYS_CUT[] =
     "The text has more dates than are checked here: look at the others yourself, and name their nights with `events`.";
 
+static const char UNNAMED_DAY_ASKS[] =
+    ". If the calendar has an event on that day, name it with `events`, or nobody is told when it changes.";
+static const char UNNAMED_DAYS_ASK[] =
+    ". If the calendar has events on those days, name them with `events`, or nobody is told when they change.";
+
 typedef struct unnamed_days_found {
     int32_t days[TEXT_DATES_MOST];
     uint32_t count;
@@ -90,8 +95,7 @@ static void unnamed_put_days(posting_view_buf *words, const unnamed_days_found *
 static void unnamed_put_question(posting_view_buf *words, const unnamed_days_found *found) {
     posting_view_buf_cstr(words, "The text speaks of ");
     unnamed_put_days(words, found);
-    posting_view_buf_cstr(words, found->count == 1u ? ". Name that night with `events`, or nobody is told when it changes."
-                                                    : ". Name those nights with `events`, or nobody is told when they change.");
+    posting_view_buf_cstr(words, found->count == 1u ? UNNAMED_DAY_ASKS : UNNAMED_DAYS_ASK);
 }
 
 bool unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask) {
