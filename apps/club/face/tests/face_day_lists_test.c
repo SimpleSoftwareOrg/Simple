@@ -151,7 +151,7 @@ static void t_many_nights_fit_on_every_width_and_the_rest_is_counted(ctest_t *te
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_count("Open Table") >= 14);
         CHECK_EQ_U64(test, face_day_kit_count(test_sheet), 1);
-        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("Show 11 more"));
+        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("Show 7 more"));
     }
 }
 
