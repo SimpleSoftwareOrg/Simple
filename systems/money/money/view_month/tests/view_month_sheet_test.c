@@ -86,7 +86,8 @@ static void sheet_test_check_picture_rows(ctest_t *test, const char *json) {
     CHECK(test, view_month_test_says(json, "\"warn\":[{\"text\":\"1 night is not complete\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Goods used\","
                                              "\"amount\":\"\xE2\x88\x92" "4,310.00\xC2\xA0\xE2\x82\xAC\","
-                                             "\"about\":[{\"text\":\"by recipe, for 1874 of 1920 products sold, 3 items have no price, it can become more\"}]"));
+                                             "\"about\":[{\"text\":\"by recipe, for 1874 of 1920 products sold, "
+                                             "3 items have no price, it can become more\"}]"));
     CHECK(test, view_month_test_says(json, "\"name\":\"Costs of the month\","
                                              "\"amount\":\"\xE2\x88\x92" "6,540.00\xC2\xA0\xE2\x82\xAC\","
                                              "\"about\":[{\"text\":\"the whole month\"}]"));

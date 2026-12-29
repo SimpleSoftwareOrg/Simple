@@ -79,5 +79,5 @@ bool month_kit_two_events_a_night(void) {
 uint32_t month_kit_kept(void) {
     const char *from = strstr(page_kit_reply, "\"weight\":[");
     for (uint32_t comma = 0; from != NULL && comma < 3; comma++) from = strchr(from + 1, ',');
-    return from == NULL ? UINT32_MAX : (uint32_t)strtoul(from + 1, NULL, 10);
+    return from == NULL ? UINT32_MAX : strtoul(from + 1, NULL, 10) & UINT32_MAX;
 }

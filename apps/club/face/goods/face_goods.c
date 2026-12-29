@@ -6,7 +6,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 
-enum { GOODS_MILLI = 1000 };
+enum { GOODS_MILLI = 1000, GOODS_HALF = 2, GOODS_WORD_BITS = 64 };
 
 static bool states_there(const face_goods_states *states) {
     return states->sales != NULL && states->supply != NULL && states->nights != NULL && states->recipes != NULL && states->sold != NULL;
@@ -16,7 +16,7 @@ static uint32_t place_of(const face_goods_scratch *scratch, uint32_t product) {
     uint32_t low = 0;
     uint32_t high = scratch->product_count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / GOODS_HALF;
         if (scratch->products[middle] < product) low = middle + 1u;
         else high = middle;
     }
@@ -24,7 +24,7 @@ static uint32_t place_of(const face_goods_scratch *scratch, uint32_t product) {
 }
 
 static bool is_ticket(const face_goods_states *states, const face_goods_scratch *scratch, uint32_t product) {
-    if (states->menu == NULL || states->entries == NULL || product == 0u) return false;
+    if (scratch->ticket_count == 0u || product == 0u) return false;
     for (uint32_t item = 1; item <= states->menu->item_count && item <= MIX_SALES_ITEMS; item++) {
         if (scratch->tickets[item] != 0u && states->menu->items[item - 1u].pos_id == product) return true;
     }
@@ -73,7 +73,7 @@ static bool sold_nothing_from_stock(const face_goods_states *states, const face_
 }
 
 static bool held_whole(const supply_goods_total *total, int32_t place) {
-    uint64_t bit = UINT64_C(1) << (place % 64);
+    uint64_t bit = UINT64_C(1) << (place % GOODS_WORD_BITS);
     return (total->held_nights & bit) != 0u && ((total->incomplete_nights | total->older_nights) & bit) == 0u;
 }
 
@@ -114,23 +114,26 @@ static void price_night(const face_goods_states *states, face_goods_scratch *scr
     if (scratch->sum.item_count > 0u) supply_goods_night(&books, night, &scratch->night_sum, &scratch->night_total);
 }
 
+static void take_line(const face_goods_states *states, face_goods_scratch *scratch, const supply_night *kept, const trade_drain_sold *line) {
+    uint8_t kind = scratch->kinds[place_of(scratch, line->product)];
+    if (kind == FACE_GOODS_NO_STOCK || line->quantity_milli <= 0) return;
+    scratch->sold_milli += line->quantity_milli;
+    if (kind == FACE_GOODS_BY_RECIPE && kept != NULL && covered(states, scratch, kept, line->product)) scratch->covered_milli += line->quantity_milli;
+}
+
 __attribute__((noinline)) static void take_cover(const face_goods_states *states, face_goods_scratch *scratch, int32_t night, int32_t place) {
     const recipes_sold_night *sold = recipes_sold_night_of(states->sold, night);
     const supply_night *kept = held_whole(&scratch->total, place) ? supply_nights_find(states->nights, night) : NULL;
     if (sold == NULL) return;
     if (kept != NULL) price_night(states, scratch, night);
     for (uint32_t index = 0; index < sold->count && index < RECIPES_SOLD_PRODUCTS; index++) {
-        const trade_drain_sold *line = &sold->lines[index];
-        uint8_t kind = scratch->kinds[place_of(scratch, line->product)];
-        if (kind == FACE_GOODS_NO_STOCK || line->quantity_milli <= 0) continue;
-        scratch->sold_milli += line->quantity_milli;
-        if (kind == FACE_GOODS_BY_RECIPE && kept != NULL && covered(states, scratch, kept, line->product)) scratch->covered_milli += line->quantity_milli;
+        take_line(states, scratch, kept, &sold->lines[index]);
     }
 }
 
 static uint32_t whole_units(int64_t milli) {
     int64_t units = milli / GOODS_MILLI;
-    return units < UINT32_MAX ? (uint32_t)units : UINT32_MAX;
+    return units < UINT32_MAX ? units & UINT32_MAX : UINT32_MAX;
 }
 
 static void say_cover(const face_goods_scratch *scratch, costs_month_goods *goods) {
@@ -146,20 +149,24 @@ static int32_t last_night(int32_t first, int32_t tonight) {
     return tonight < last ? tonight : last;
 }
 
-costs_month_goods face_goods_month(const face_goods_states *states, int32_t first, int32_t tonight, face_goods_scratch *scratch) {
-    costs_month_goods goods = {0};
+static bool begin(const face_goods_states *states, face_goods_scratch *scratch, supply_goods_nights span) {
     supply_goods_books books = {.supply = states->supply, .nights = states->nights};
-    supply_goods_nights span = {.first = first, .last = last_night(first, tonight)};
     scratch->product_count = 0;
     scratch->without_recipe = 0;
     scratch->sold_milli = 0;
     scratch->covered_milli = 0;
+    scratch->ticket_count = 0;
+    if (!supply_goods_span(&books, span, &scratch->sum, &scratch->total) || scratch->total.known == 0u) return false;
+    if (states->menu == NULL || states->entries == NULL) return true;
     memset(scratch->tickets, 0, sizeof scratch->tickets);
-    if (!states_there(states) || span.last < span.first) return goods;
-    if (!supply_goods_span(&books, span, &scratch->sum, &scratch->total) || scratch->total.known == 0u) return goods;
-    if (states->menu != NULL && states->entries != NULL) {
-        (void)mix_attend_mark_entries(states->menu, states->entries, scratch->tickets);
-    }
+    scratch->ticket_count = mix_attend_mark_entries(states->menu, states->entries, scratch->tickets);
+    return true;
+}
+
+costs_month_goods face_goods_month(const face_goods_states *states, int32_t first, int32_t tonight, face_goods_scratch *scratch) {
+    costs_month_goods goods = {0};
+    supply_goods_nights span = {.first = first, .last = last_night(first, tonight)};
+    if (!states_there(states) || span.last < span.first || !begin(states, scratch, span)) return goods;
     for (int32_t place = 0; place <= span.last - span.first; place++) {
         if (!take_sold(states, scratch, span.first + place)) return (costs_month_goods){0};
         take_cover(states, scratch, span.first + place, place);

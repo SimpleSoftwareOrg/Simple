@@ -35,10 +35,12 @@ typedef struct face_goods_scratch {
     uint32_t products[FACE_GOODS_PRODUCTS];
     uint32_t product_count;
     uint32_t without_recipe;
+    uint32_t ticket_count;
     uint8_t kinds[FACE_GOODS_PRODUCTS];
     uint8_t tickets[MIX_SALES_ITEMS + 1];
 } face_goods_scratch;
 
-costs_month_goods face_goods_month(const face_goods_states *states, int32_t first, int32_t tonight, face_goods_scratch *scratch);
+__attribute__((warn_unused_result)) costs_month_goods face_goods_month(const face_goods_states *states, int32_t first, int32_t tonight,
+                                                                       face_goods_scratch *scratch);
 
 #endif

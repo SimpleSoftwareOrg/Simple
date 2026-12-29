@@ -94,12 +94,10 @@ static void t_a_coming_night_has_no_way_to_its_money(ctest_t *test) {
 }
 
 static void month_check_whole(ctest_t *test, uint32_t wide) {
-    CHECK(test, month_look(wide));
+    CHECK(test, month_look(wide) && !page_kit_says("too long") && !page_kit_says("could not be shown"));
     CHECK(test, page_kit_says("earlier nights") && page_kit_says("more costs") && page_kit_says("Not in the result"));
     CHECK(test, page_kit_says("Came in, 31 nights, without VAT") && page_kit_says("Stays, known so far"));
-    CHECK(test, !page_kit_says("too long") && !page_kit_says("could not be shown"));
-    CHECK(test, page_kit_says("много дългите имена"));
-    CHECK(test, month_kit_kept() <= MONTH_KIT_KEPT_MOST);
+    CHECK(test, page_kit_says("много дългите имена") && month_kit_kept() <= MONTH_KIT_KEPT_MOST);
 }
 
 static void t_the_fullest_month_stands_whole_on_one_page(ctest_t *test) {

@@ -138,13 +138,16 @@ static void t_a_night_typed_in_by_hand_is_said_to_be_missing(ctest_t *test) {
     CHECK(test, page_kit_says("by recipe, for 14 products sold, it can become more\"") && page_kit_says("1 night is not counted"));
 }
 
+static bool goods_said(void) {
+    return page_kit_says("Goods used") || page_kit_says("14.70") || page_kit_says("by recipe") || page_kit_says("products sold");
+}
+
 static void t_only_an_owner_sees_the_goods(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "page04", "page05", "page06"};
     CHECK(test, goods_club(1) && goods_look("page01") && page_kit_says("Goods used") && page_kit_says("14.70"));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         (void)goods_look(others[index]);
-        CHECK(test, page_kit_reply[0] != '\0' && !page_kit_says("Goods used") && !page_kit_says("14.70"));
-        CHECK(test, !page_kit_says("by recipe") && !page_kit_says("products sold"));
+        CHECK(test, page_kit_reply[0] != '\0' && !goods_said());
     }
 }
 
