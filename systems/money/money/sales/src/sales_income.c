@@ -46,7 +46,7 @@ static void answer(ev_out *out, const sales_income_step *step, uint8_t outcome, 
         answered.before_visitors = step->record->visitors;
         answered.before_source = step->record->source;
     }
-    (void)sales_emit_answered_income(out, &answered);
+    if (sales_emit_answered_income(out, &answered, 0) != NULL) ev_commit(out);
 }
 
 static void refuse(ev_out *out, const sales_income_step *step, uint8_t reason) {
@@ -55,7 +55,9 @@ static void refuse(ev_out *out, const sales_income_step *step, uint8_t reason) {
     rejected.night = step->income->night;
     rejected.command = MONEY_SALES_COMMAND_NIGHT_TOTALS;
     rejected.reason = reason;
-    if (sales_emit_rejected(out, &rejected)) answer(out, step, MONEY_OUTCOME_REFUSED, reason);
+    if (sales_emit_rejected(out, &rejected, 0) == NULL) return;
+    ev_commit(out);
+    answer(out, step, MONEY_OUTCOME_REFUSED, reason);
 }
 
 static bool totals_differ(const sales_income_step *step) {

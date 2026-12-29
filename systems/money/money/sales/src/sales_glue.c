@@ -115,20 +115,18 @@ bool sales_emit_night_visitors_set(ev_out *out, const money_sales_night_visitors
     return true;
 }
 
-bool sales_emit_answered_income(ev_out *out, const money_answered_income *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_INCOME, sizeof *event);
-    if (payload == NULL) return false;
+unsigned char *sales_emit_answered_income(ev_out *out, const money_answered_income *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_INCOME, MONEY_ANSWERED_INCOME_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }
 
-bool sales_emit_rejected(ev_out *out, const money_sales_rejected *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_SALES_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+unsigned char *sales_emit_rejected(ev_out *out, const money_sales_rejected *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_SALES_REJECTED, MONEY_SALES_REJECTED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }
 
 unsigned char *sales_emit_night_figures(ev_out *out, const money_sales_night_figures *event, uint32_t tail_bytes) {
