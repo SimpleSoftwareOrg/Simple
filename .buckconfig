@@ -35,7 +35,7 @@
 [rigor]
   glibc_only = true
 # The one package that may load a program file while a program runs, and only the file whose digest was ordered (lib/io/posix_dl).
-# The gate reads every program and refuses one in which another part asks for dlopen or its like.
+# The gate refuses a program in which another part asks for a function that opens a library (gate/docs/toolchain.md, "What may open a library").
   dl_packages = lib/io/posix_dl
 
 # The remote-execution farm is configured per machine in .buckconfig.local
