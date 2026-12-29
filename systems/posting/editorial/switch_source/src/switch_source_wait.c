@@ -65,6 +65,13 @@ static bool switch_source_judge(const switch_source_thing *thing, uint8_t *waits
     return switch_source_verdicts[index].is_listed != 0u;
 }
 
+static uint8_t switch_source_last_wait(const switch_source_thing *thing) {
+    const switch_source_facts *source = thing->source;
+    if (goes_out_key_of(source->goes, source->channel) == GOES_OUT_KEY_MISSING) return SWITCH_LIST_WAITS_KEY;
+    if (thing->kind != SWITCH_LIST_NEW_POST || thing->pub_id != NULL || thing->due_utc != 0) return SWITCH_LIST_WAITS_NOTHING;
+    return SWITCH_LIST_WAITS_TIME;
+}
+
 static void switch_source_fill_item(const switch_source_thing *thing, uint8_t waits, switch_list_item *item) {
     *item = (switch_list_item){0};
     memcpy(item->post_id, thing->post_id, SWITCH_LIST_ID_BYTES);
@@ -89,10 +96,7 @@ bool switch_source_thing_finish(const switch_source_thing *thing, switch_list_it
     if (!is_listed && thing->is_under_way == 0u) return false;
     if (!is_listed) waits = SWITCH_LIST_WAITS_NOTHING;
     if (switch_source_channel_disabled(thing->source)) waits = SWITCH_LIST_WAITS_ENABLED;
-    else if (waits == SWITCH_LIST_WAITS_NOTHING &&
-             goes_out_key_of(thing->source->goes, thing->source->channel) == GOES_OUT_KEY_MISSING) {
-        waits = SWITCH_LIST_WAITS_KEY;
-    }
+    else if (waits == SWITCH_LIST_WAITS_NOTHING) waits = switch_source_last_wait(thing);
     switch_source_fill_item(thing, waits, out);
     return true;
 }
