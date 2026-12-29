@@ -35,7 +35,7 @@ typedef struct landmark_check_scan {
 } landmark_check_scan;
 
 __attribute__((warn_unused_result)) const landmark_check_state *landmark_check_read_state(const ev_view *view);
-__attribute__((warn_unused_result)) bool landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event);
+void landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event);
 __attribute__((warn_unused_result)) bool landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event);
 __attribute__((warn_unused_result)) bool landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event);
 __attribute__((warn_unused_result)) bool landmark_check_request_frame(ev_out *out);

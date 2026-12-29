@@ -91,7 +91,7 @@ void screen_on_wanted(const ev_view *view, const ev_head *head, const guest_scre
         (void)screen_emit_refused(out, problem.reason, problem.detail);
         return;
     }
-    (void)screen_emit_driver_wanted(out, &accepted);
+    screen_emit_driver_wanted(out, &accepted);
 }
 
 void screen_on_captured(const ev_view *view, const ev_head *head, const guest_screen_captured *event, ev_out *out) {
@@ -112,7 +112,7 @@ void screen_on_captured(const ev_view *view, const ev_head *head, const guest_sc
     frame.height = event->height;
     memcpy(frame.hash, event->hash, sizeof frame.hash);
     frame.short_lived = state->pending_short_lived;
-    (void)screen_emit_frame(out, &frame);
+    screen_emit_frame(out, &frame);
 }
 
 void screen_on_failed(const ev_view *view, const ev_head *head, const guest_screen_failed *event, ev_out *out) {

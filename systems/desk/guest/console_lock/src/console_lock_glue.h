@@ -10,10 +10,10 @@
 
 __attribute__((warn_unused_result)) const console_lock_state *console_lock_read_state(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool console_lock_emit_locked(ev_out *out, const guest_console_locked *event);
-__attribute__((warn_unused_result)) bool console_lock_emit_unlocked(ev_out *out, const guest_console_unlocked *event);
-__attribute__((warn_unused_result)) bool console_lock_emit_landmark_wanted(ev_out *out, const guest_console_landmark_wanted *event);
-__attribute__((warn_unused_result)) bool console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requested *event);
+void console_lock_emit_locked(ev_out *out, const guest_console_locked *event);
+void console_lock_emit_unlocked(ev_out *out, const guest_console_unlocked *event);
+void console_lock_emit_landmark_wanted(ev_out *out, const guest_console_landmark_wanted *event);
+void console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requested *event);
 
 __attribute__((warn_unused_result)) uint32_t console_lock_site_count(const console_lock_state *state);
 __attribute__((warn_unused_result)) uint32_t console_lock_probe_limit(const console_lock_state *state);

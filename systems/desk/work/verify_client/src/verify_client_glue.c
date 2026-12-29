@@ -299,20 +299,18 @@ const verify_client_state *verify_client_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(verify_client_state));
 }
 
-bool verify_client_emit_want(ev_out *out, const outcall_want *event) {
+void verify_client_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, WORK_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool verify_client_emit_result(ev_out *out, const outcall_result *event) {
+void verify_client_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, WORK_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *verify_client_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
@@ -324,20 +322,18 @@ unsigned char *verify_client_emit_request_blobs(ev_out *out, const outcall_reque
     return payload + sizeof *event;
 }
 
-bool verify_client_emit_replied(ev_out *out, const work_verify_replied *event) {
+void verify_client_emit_replied(ev_out *out, const work_verify_replied *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_REPLIED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool verify_client_emit_usage(ev_out *out, const work_verify_usage *event) {
+void verify_client_emit_usage(ev_out *out, const work_verify_usage *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_USAGE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event) {

@@ -46,7 +46,7 @@ __attribute__((warn_unused_result)) const mail_link_audit_book *mail_link_read_a
 
 __attribute__((warn_unused_result)) bool mail_link_emit_thread_linked(ev_out *out, const mail_thread_linked *event);
 __attribute__((warn_unused_result)) bool mail_link_emit_thread_unlinked(ev_out *out, const mail_thread_unlinked *event);
-__attribute__((warn_unused_result)) bool mail_link_emit_viewed(ev_out *out, const mail_link_viewed *event);
+void mail_link_emit_viewed(ev_out *out, const mail_link_viewed *event);
 __attribute__((warn_unused_result)) unsigned char *mail_link_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool mail_link_all_zero(const uint8_t *bytes, size_t count);

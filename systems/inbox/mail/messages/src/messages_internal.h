@@ -15,13 +15,13 @@ static const uint32_t MAIL_NO_SLOT = 0xFFFFFFFFU;
 __attribute__((warn_unused_result)) const mail_messages_book *messages_read_book(const ev_view *view);
 
 __attribute__((warn_unused_result)) bool messages_emit_mail_thread_opened(ev_out *out, const mail_thread_opened *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_message_received(ev_out *out, const mail_message_received *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_message_seen(ev_out *out, const mail_state_changed *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_message_answered(ev_out *out, const mail_state_changed *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_message_dropped(ev_out *out, const mail_state_changed *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_retention_set(ev_out *out, const mail_retention_set *event);
-__attribute__((warn_unused_result)) bool messages_emit_mail_rejected(ev_out *out, const mail_rejected *event);
+void messages_emit_mail_message_received(ev_out *out, const mail_message_received *event);
+void messages_emit_mail_message_seen(ev_out *out, const mail_state_changed *event);
+void messages_emit_mail_message_answered(ev_out *out, const mail_state_changed *event);
+void messages_emit_mail_message_dropped(ev_out *out, const mail_state_changed *event);
+void messages_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
+void messages_emit_mail_retention_set(ev_out *out, const mail_retention_set *event);
+void messages_emit_mail_rejected(ev_out *out, const mail_rejected *event);
 
 __attribute__((warn_unused_result)) bool mail_all_zero(const uint8_t *bytes, size_t count);
 __attribute__((warn_unused_result)) bool mail_valid_channel(uint8_t channel);

@@ -69,7 +69,7 @@ static void verify_rb_defer_start(const verify_state *state, ev_out *out) {
     started.try_index += 1u;
     started.max_tries = max_tries;
     started.trigger = WORK_RB_TRIGGER_UNKNOWN;
-    (void)verify_emit_readback_started(out, &started);
+    verify_emit_readback_started(out, &started);
     (void)verify_readback_emit_step(state, 0u, out);
 }
 

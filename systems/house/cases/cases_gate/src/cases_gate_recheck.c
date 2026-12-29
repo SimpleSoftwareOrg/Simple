@@ -7,7 +7,7 @@ static void changed(const ev_view *view, ev_out *out, uint32_t case_id, uint32_t
     const cases_media_desk *desk = cases_gate_read_desk(view);
     cases_rights_changed event = {.case_id = case_id, .person = person};
     if (desk == NULL || !cases_media_permits_held(desk)) return;
-    (void)cases_gate_emit_rights_changed(out, &event);
+    cases_gate_emit_rights_changed(out, &event);
 }
 
 static bool permit_refused(cases_gate_run *run, const cases_media_permit *permit) {
@@ -24,7 +24,7 @@ void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, cons
     desk = run.facts.desk;
     for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) {
         upload_revoked revoked = {.starts = desk->starts, .conn = desk->permits[index].conn};
-        if (permit_refused(&run, &desk->permits[index])) (void)cases_gate_emit_upload_revoked(out, &revoked);
+        if (permit_refused(&run, &desk->permits[index])) cases_gate_emit_upload_revoked(out, &revoked);
     }
 }
 
@@ -43,7 +43,7 @@ void cases_gate_on_erased(const ev_view *view, const ev_head *head, const cases_
     if (event->target_kind != CASES_TARGET_CASE || desk == NULL || book == NULL) return;
     changed(view, out, event->target, 0);
     sweep.starts = desk->starts;
-    if (case_has_files(book, event->target)) (void)cases_gate_emit_upload_sweep(out, &sweep);
+    if (case_has_files(book, event->target)) cases_gate_emit_upload_sweep(out, &sweep);
 }
 
 void cases_gate_on_access_set(const ev_view *view, const ev_head *head, const cases_access_set *event, ev_out *out) {
@@ -58,7 +58,7 @@ void cases_gate_on_email_set(const ev_view *view, const ev_head *head, const peo
     for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) {
         upload_revoked revoked = {.starts = desk->starts, .conn = desk->permits[index].conn};
         if (desk->permits[index].person != event->person || desk->permits[index].cut != 0u) continue;
-        (void)cases_gate_emit_upload_revoked(out, &revoked);
+        cases_gate_emit_upload_revoked(out, &revoked);
     }
 }
 

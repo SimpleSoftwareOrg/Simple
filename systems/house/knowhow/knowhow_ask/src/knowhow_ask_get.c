@@ -50,7 +50,7 @@ static void want_version(const knowhow_ask_run *run, const knowhow_ask_shown *sh
                                      .version = shown->version->number, .offset = shown->offset,
                                      .bytes = knowhow_keep_total(shown->version->sizes)};
     memcpy(wanted.hash, shown->version->hash, sizeof wanted.hash);
-    (void)knowhow_ask_emit_version_wanted(run->out, &wanted);
+    knowhow_ask_emit_version_wanted(run->out, &wanted);
 }
 
 static bool load_text(const knowhow_ask_run *run, knowhow_ask_shown *shown) {

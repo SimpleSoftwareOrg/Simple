@@ -68,8 +68,8 @@ __attribute__((warn_unused_result)) unsigned char *knowhow_ask_emit_call_reply(e
 __attribute__((warn_unused_result)) unsigned char *knowhow_ask_emit_article_set(ev_out *out, const knowhow_article_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *knowhow_ask_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool knowhow_ask_emit_io_blob_close(ev_out *out, const io_blob_close *event);
-__attribute__((warn_unused_result)) bool knowhow_ask_emit_body_stored(ev_out *out, const knowhow_body_stored *event);
-__attribute__((warn_unused_result)) bool knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *event);
+void knowhow_ask_emit_body_stored(ev_out *out, const knowhow_body_stored *event);
+void knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *event);
 __attribute__((warn_unused_result)) bool knowhow_ask_emit_linked(ev_out *out, const knowhow_linked *event);
 __attribute__((warn_unused_result)) bool knowhow_ask_emit_checked(ev_out *out, const knowhow_checked *event);
 __attribute__((warn_unused_result)) bool knowhow_ask_emit_archived(ev_out *out, const knowhow_archived *event);

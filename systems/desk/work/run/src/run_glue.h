@@ -43,13 +43,13 @@ __attribute__((warn_unused_result)) const run_state *run_read_state(const ev_vie
 
 __attribute__((warn_unused_result)) bool run_emit_work_run_started(ev_out *out, const work_run_started *event);
 __attribute__((warn_unused_result)) bool run_emit_work_step_started(ev_out *out, const work_step_started *event);
-__attribute__((warn_unused_result)) bool run_emit_work_step_ended(ev_out *out, const work_step_ended *event);
-__attribute__((warn_unused_result)) bool run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event);
-__attribute__((warn_unused_result)) bool run_emit_work_typed_content(ev_out *out, const work_typed_content *event);
+void run_emit_work_step_ended(ev_out *out, const work_step_ended *event);
+void run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event);
+void run_emit_work_typed_content(ev_out *out, const work_typed_content *event);
 __attribute__((warn_unused_result)) unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event);
-__attribute__((warn_unused_result)) bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
-__attribute__((warn_unused_result)) bool run_emit_work_rejected(ev_out *out, const work_rejected *event);
+void run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event);
+void run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
+void run_emit_work_rejected(ev_out *out, const work_rejected *event);
 __attribute__((warn_unused_result)) bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event);
 __attribute__((warn_unused_result)) bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const work_guest_type_wanted *event,

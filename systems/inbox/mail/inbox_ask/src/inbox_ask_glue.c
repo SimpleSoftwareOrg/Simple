@@ -82,58 +82,51 @@ bool inbox_ask_emit_mark_dropped(ev_out *out, const mail_mark_state *event) {
     return true;
 }
 
-bool inbox_ask_emit_reply_draft(ev_out *out, const mail_reply_draft *event) {
+void inbox_ask_emit_reply_draft(ev_out *out, const mail_reply_draft *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_DRAFT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool inbox_ask_emit_reply_rewrite(ev_out *out, const mail_reply_rewrite *event) {
+void inbox_ask_emit_reply_rewrite(ev_out *out, const mail_reply_rewrite *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_REWRITE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool inbox_ask_emit_reply_approve(ev_out *out, const mail_reply_approve *event) {
+void inbox_ask_emit_reply_approve(ev_out *out, const mail_reply_approve *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_APPROVE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool inbox_ask_emit_reply_withdraw(ev_out *out, const mail_reply_withdraw *event) {
+void inbox_ask_emit_reply_withdraw(ev_out *out, const mail_reply_withdraw *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_WITHDRAW, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool inbox_ask_emit_reply_resolve_unknown(ev_out *out, const mail_reply_resolve_unknown *event) {
+void inbox_ask_emit_reply_resolve_unknown(ev_out *out, const mail_reply_resolve_unknown *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_RESOLVE_UNKNOWN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool inbox_ask_emit_inbox_viewed(ev_out *out, const mail_inbox_viewed *event) {
+void inbox_ask_emit_inbox_viewed(ev_out *out, const mail_inbox_viewed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_INBOX_VIEWED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool inbox_ask_emit_inbox_answered(ev_out *out, const mail_inbox_answered *event) {
+void inbox_ask_emit_inbox_answered(ev_out *out, const mail_inbox_answered *event) {
     unsigned char *payload = ev_reserve(out, MAIL_INBOX_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -124,6 +124,6 @@ void inbox_ask_on_call_asked(const ev_view *view, const ev_head *head,
                           .reader = &work.reader, .answer = &ans, .viewed = &viewed, .out = out,
                           .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs};
     inbox_ask_run_call(&run, &work, view, scratch_bytes < sizeof *scratch ? NULL : scratch);
-    (void)inbox_ask_emit_inbox_viewed(out, &viewed);
-    (void)inbox_ask_emit_inbox_answered(out, &ans);
+    inbox_ask_emit_inbox_viewed(out, &viewed);
+    inbox_ask_emit_inbox_answered(out, &ans);
 }

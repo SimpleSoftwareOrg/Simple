@@ -13,17 +13,17 @@ static const uint32_t MAIL_REPLY_NO_SLOT = 0xFFFFFFFFU;
 
 __attribute__((warn_unused_result)) const mail_replies_book *replies_read_book(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event);
+void replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event);
+void replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event);
+void replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event);
 __attribute__((warn_unused_result)) bool replies_emit_mail_reply_approved(ev_out *out, const mail_reply_approved *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event);
+void replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event);
 __attribute__((warn_unused_result)) bool replies_emit_mail_reply_resolved(ev_out *out, const mail_reply_resolved *event);
 __attribute__((warn_unused_result)) bool replies_emit_mail_reply_withdrawn(ev_out *out, const mail_reply_withdrawn *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event);
-__attribute__((warn_unused_result)) bool replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
+void replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event);
+void replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event);
+void replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event);
+void replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
 
 __attribute__((warn_unused_result)) bool mail_reply_older(const mail_reply_slot *left, const mail_reply_slot *right);
 __attribute__((warn_unused_result)) bool mail_reply_closed_older(const mail_reply_slot *left, const mail_reply_slot *right);

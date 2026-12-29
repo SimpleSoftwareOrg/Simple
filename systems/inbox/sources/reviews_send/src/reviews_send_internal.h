@@ -125,11 +125,11 @@ void reviews_send_book_on_clock_wake(void *state, const ev_head *head, const clo
 __attribute__((warn_unused_result)) const reviews_send_book *reviews_send_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const reviews_in_poll *reviews_send_read_reader(const ev_view *view);
 __attribute__((warn_unused_result)) bool reviews_send_emit_want(ev_out *out, const outcall_want *event);
-__attribute__((warn_unused_result)) bool reviews_send_emit_result(ev_out *out, const outcall_result *event);
+void reviews_send_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *reviews_send_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *reviews_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
                                                 uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool reviews_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
+void reviews_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
 __attribute__((warn_unused_result)) bool reviews_send_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

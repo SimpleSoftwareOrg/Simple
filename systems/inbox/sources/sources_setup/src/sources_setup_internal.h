@@ -81,7 +81,7 @@ __attribute__((warn_unused_result)) const sources_setup_roles_book *sources_setu
 __attribute__((warn_unused_result)) const sources_setup_audit_book *sources_setup_read_audit(const ev_view *view);
 __attribute__((warn_unused_result)) const sources_setup_config_book *sources_setup_read_config(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool sources_setup_emit_enabled_set(ev_out *out, const sources_source_enabled_set *event);
+void sources_setup_emit_enabled_set(ev_out *out, const sources_source_enabled_set *event);
 __attribute__((warn_unused_result)) bool sources_setup_emit_settings_set(ev_out *out, const sources_settings_set *event);
 __attribute__((warn_unused_result)) bool sources_setup_emit_reviews_settings(ev_out *out, const sources_reviews_settings *event);
 __attribute__((warn_unused_result)) bool sources_setup_emit_reviews_target(ev_out *out, const sources_reviews_target *event);
@@ -90,8 +90,8 @@ __attribute__((warn_unused_result)) unsigned char *sources_setup_emit_submit_set
                                                                                       uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool sources_setup_emit_chat_added(ev_out *out, const sources_chat_change *event);
 __attribute__((warn_unused_result)) bool sources_setup_emit_chat_removed(ev_out *out, const sources_chat_change *event);
-__attribute__((warn_unused_result)) bool sources_setup_emit_viewed(ev_out *out, const sources_setup_viewed *event);
-__attribute__((warn_unused_result)) bool sources_setup_emit_wake(ev_out *out, const clock_wake *event);
+void sources_setup_emit_viewed(ev_out *out, const sources_setup_viewed *event);
+void sources_setup_emit_wake(ev_out *out, const clock_wake *event);
 __attribute__((warn_unused_result)) unsigned char *sources_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool sources_setup_all_zero(const uint8_t *bytes, size_t count);

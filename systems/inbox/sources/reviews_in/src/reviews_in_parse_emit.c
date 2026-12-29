@@ -47,7 +47,7 @@ static void emit_result_ext(const reviews_in_parse_work *work, const reviews_in_
                              .http_status = reviews_in_effective_status(work), .outcome = spec->outcome,
                              .exchanged = work->exchanged};
     if (spec->done_arg != NULL) memcpy(result.done_arg, spec->done_arg, sizeof *spec->done_arg);
-    (void)reviews_in_emit_result(out, &result);
+    reviews_in_emit_result(out, &result);
 }
 
 static void emit_result_only(const reviews_in_parse_work *work, uint8_t outcome, uint32_t retry_s, ev_out *out) {
@@ -68,9 +68,9 @@ static void emit_stop_and_end(const reviews_in_poll *poll, const reviews_in_pars
     if (spec->stop_reason != SOURCES_STOP_NONE && !reviews_in_stopped(poll, &already)) {
         sources_reviews_stopped stopped = {.call = work->call, .http_status = status,
                                            .reason = spec->stop_reason, .channel = SOURCES_CHANNEL_REVIEWS};
-        (void)reviews_in_emit_stopped(out, &stopped);
+        reviews_in_emit_stopped(out, &stopped);
     }
-    (void)reviews_in_emit_poll_ended(out, &ended);
+    reviews_in_emit_poll_ended(out, &ended);
     emit_result_ext(work, &res_spec, out);
 }
 
@@ -81,7 +81,7 @@ static void emit_end_no_stop(const reviews_in_poll *poll, const reviews_in_parse
     reviews_in_done_arg done_arg = {.mark_utc = poll->mark_utc, .mark_nanos = poll->mark_nanos};
     reviews_in_result_spec res_spec = {.retry_s = spec->retry_s, .commands = 0U,
                                        .done_arg = &done_arg, .outcome = spec->outcome};
-    (void)reviews_in_emit_poll_ended(out, &ended);
+    reviews_in_emit_poll_ended(out, &ended);
     emit_result_ext(work, &res_spec, out);
 }
 
@@ -141,7 +141,7 @@ static void emit_staged_items(const reviews_in_parse_work *work, ev_out *out) {
                                        .average_milli = work->answer.sum.average_milli,
                                        .has_rating = work->answer.sum.has_rating, .has_total = work->answer.sum.has_total,
                                        .channel = SOURCES_CHANNEL_REVIEWS};
-        (void)reviews_in_emit_summary(out, &sum);
+        reviews_in_emit_summary(out, &sum);
     }
 }
 
@@ -177,7 +177,7 @@ static void emit_completed_mark(const reviews_in_parse_work *work, int64_t mark_
                                 uint32_t mark_nanos, ev_out *out) {
     sources_reviews_mark mark = {.mark_utc = mark_utc, .mark_nanos = mark_nanos,
                                  .call = work->call, .channel = SOURCES_CHANNEL_REVIEWS};
-    (void)reviews_in_emit_mark(out, &mark);
+    reviews_in_emit_mark(out, &mark);
 }
 
 static void finish_complete_poll(const reviews_in_poll *poll, const reviews_in_parse_work *work,
@@ -198,7 +198,7 @@ static void finish_complete_poll(const reviews_in_poll *poll, const reviews_in_p
                                     .reviews = ended.updates, .accepted = ended.accepted,
                                     .dropped = ended.dropped, .no_text = ended.no_text};
     reviews_in_result_spec res_spec = {.commands = 0U, .done_arg = &done_arg, .outcome = OUTCALL_OUTCOME_OK};
-    (void)reviews_in_emit_poll_ended(out, &ended);
+    reviews_in_emit_poll_ended(out, &ended);
     emit_result_ext(work, &res_spec, out);
 }
 
