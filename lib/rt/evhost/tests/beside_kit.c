@@ -182,10 +182,16 @@ static bool same_skipped(const evhost_skipped *left, const evhost_skipped *right
     return memcmp(left->system_name, right->system_name, sizeof left->system_name) == 0;
 }
 
+static uint32_t skipped_apart(const beside_ending *left, const beside_ending *right) {
+    for (uint32_t row = 0; row < EVHOST_MAX_SKIPPED_KINDS; row++) {
+        if (!same_skipped(&left->skipped[row], &right->skipped[row])) return 4u;
+    }
+    return 0;
+}
+
 static uint32_t endings_apart(const beside_ending *left, const beside_ending *right) {
-    uint32_t apart = left->result == right->result ? 0u : 1u;
+    uint32_t apart = skipped_apart(left, right) | (left->result == right->result ? 0u : 1u);
     if (memcmp(left->report, right->report, sizeof left->report) != 0) apart |= 2u;
-    for (uint32_t row = 0; row < EVHOST_MAX_SKIPPED_KINDS; row++) apart |= same_skipped(&left->skipped[row], &right->skipped[row]) ? 0u : 4u;
     if (memcmp(&left->states, &right->states, sizeof left->states) != 0) apart |= 8u;
     if (memcmp(left->next_seq, right->next_seq, sizeof left->next_seq) != 0) apart |= 16u;
     if (left->starts != right->starts || left->delivered != right->delivered) apart |= 32u;
