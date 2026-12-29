@@ -153,7 +153,7 @@ static const deeds_pin deeds_pinned[] = {
     {"posting.resolve", "never"},
     {"screens.try", "never"},
     {"screens.keep", "with care; refused; done"},
-    {"screens.undo", "with care; books twice; done"},
+    {"screens.undo", "with care; books twice; done; numbered"},
     {"screens.drop", "asked; refused; done"},
 };
 

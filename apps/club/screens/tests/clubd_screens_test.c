@@ -10,7 +10,7 @@ enum { SCREENS_TEXT = SCREENFILE_TEXT_BYTES + 1024, SCREENS_WHY = SCREENFILE_WHY
 typedef struct screens_case {
     const char *name;
     const char *from;
-    const char *to;
+    const char *into;
     const char *says;
 } screens_case;
 
@@ -34,7 +34,7 @@ static bool screens_edit(uint8_t kind, const screens_case *edit, core_str_t *tex
     if (!core_buf_init(&out, screens_text, sizeof screens_text) || !clubd_screens_standard(kind, core_str_from_cstr(edit->name), &whole)) return false;
     if (!core_str_split_once(whole, core_str_from_cstr(edit->from), &before, &after)) return false;
     core_buf_put_str(&out, before);
-    core_buf_put_str(&out, core_str_from_cstr(edit->to));
+    core_buf_put_str(&out, core_str_from_cstr(edit->into));
     core_buf_put_str(&out, after);
     *text = core_buf_str(&out);
     return !core_buf_overflow(&out);
@@ -124,7 +124,9 @@ static void t_a_text_that_is_too_long_is_refused(ctest_t *test) {
 
 static void t_a_changed_page_fits_and_keeps_where_it_stands(ctest_t *test) {
     static const screens_case cases[] = {
-        {"nights", "{\"block\":\"month\"},{\"block\":\"earlier_nights\"}", "{\"block\":\"earlier_nights\",\"title\":\"Before\"},{\"block\":\"month\",\"width\":\"half\"}", ""},
+        {"nights", "{\"block\":\"month\"},{\"block\":\"earlier_nights\"}",
+         "{\"block\":\"earlier_nights\",\"title\":\"Before\"},"
+         "{\"block\":\"month\",\"width\":\"half\"}", ""},
         {"nights", "\"title\":\"Nights\"", "\"title\":\"All nights\"", ""},
         {"nights", "\"address\":\"/nights\"", "\"address\":\"/evenings\"", "address"},
         {"night", "\"thing\":\"night\"", "\"thing\":\"evening\"", "address"},
@@ -143,7 +145,8 @@ static const char *screens_page_at(const char *address) {
     if (!core_buf_init(&out, screens_text, sizeof screens_text)) return "no room";
     core_buf_put_str(&out, core_str_from_cstr("{\"name\":\"to_order\",\"title\":\"To order\",\"address\":\""));
     core_buf_put_str(&out, core_str_from_cstr(address));
-    core_buf_put_str(&out, core_str_from_cstr("\",\"need\":[\"basic\"],\"menu\":{\"place\":8,\"icon\":\"localBar\"},\"blocks\":[{\"block\":\"categories\"}]}\n"));
+    core_buf_put_str(&out, core_str_from_cstr("\",\"need\":[\"basic\"],\"menu\":{\"place\":8,\"icon\":\"localBar\"},"
+                                                "\"blocks\":[{\"block\":\"categories\"}]}\n"));
     return screens_said(SCREENBOOK_PAGE, "to_order", core_buf_str(&out));
 }
 
@@ -164,7 +167,8 @@ static const char *screens_tried(uint8_t kind, const char *name, core_str_t text
     core_buf_t out;
     memset(address, 0, sizeof address);
     if (!core_buf_init(&out, address, sizeof address - 1)) return "no room";
-    return clubd_screens_try_address(kind, core_str_from_cstr(name), text, number, &out) ? address : "none";
+    const clubd_screens_try tried = {.name = core_str_from_cstr(name), .text = text, .number = number, .kind = kind};
+    return clubd_screens_try_address(&tried, &out) ? address : "none";
 }
 
 static void t_a_try_has_an_address(ctest_t *test) {

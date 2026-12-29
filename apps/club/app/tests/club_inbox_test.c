@@ -67,8 +67,33 @@ static bool club_inbox_test_keep_rec(void *context, const rawfile_record *rec) {
 static uint16_t club_inbox_test_seven_actions(declare_action *kept) {
     uint16_t count = 0;
     for (uint16_t index = 0; index < FRONT_ACTIONS; index++) {
-        const char *family = front_actions[index].family;
-        if (strcmp(family, "inbox") != 0 && strcmp(family, "screens") != 0) kept[count++] = front_actions[index];
+        if (strcmp(front_actions[index].family, "inbox") != 0) kept[count++] = front_actions[index];
+    }
+    return count;
+}
+
+static uint16_t club_inbox_test_seven_families(declare_family *kept) {
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < FRONT_FAMILIES; index++) {
+        if (strcmp(front_table.families[index].name, "inbox") != 0) kept[count++] = front_table.families[index];
+    }
+    return count;
+}
+
+static uint16_t club_inbox_test_seven_routes(ev_route *kept) {
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < CLUB_ROUTES; index++) {
+        const ev_route *route = &club_application.routes[index];
+        if (route->from != CLUB_INBOX && route->into != CLUB_INBOX) kept[count++] = *route;
+    }
+    return count;
+}
+
+static uint16_t club_inbox_test_seven_bindings(root_binding *kept) {
+    const root_config *full = club_sim_root(0);
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < full->binding_count; index++) {
+        if (full->bindings[index].system != CLUB_INBOX) kept[count++] = full->bindings[index];
     }
     return count;
 }
@@ -78,13 +103,12 @@ static void club_inbox_test_build_seven_front(club_inbox_test_seven *seven) {
     memcpy(seven->parts, front_system.subsystems, sizeof seven->parts);
     memcpy(seven->instances, seven->parts[0].instances, sizeof seven->instances);
     memcpy(seven->binds, seven->instances[1].binds, 7u * sizeof seven->binds[0]);
-    seven->binds[7] = seven->instances[1].binds[9];
-    seven->binds[8] = seven->instances[1].binds[10];
-    seven->binds[9] = seven->instances[1].binds[11];
+    memcpy(&seven->binds[7], &seven->instances[1].binds[8], 4u * sizeof seven->binds[0]);
     seven->instances[1].binds = seven->binds;
-    seven->instances[1].bind_count = 10u;
+    seven->instances[1].bind_count = 11u;
     memcpy(&seven->declared, seven->instances[5].initial, sizeof seven->declared);
-    seven->declared.table.family_count = FRONT_FAMILIES - 2u;
+    seven->declared.table.families = seven->families;
+    seven->declared.table.family_count = club_inbox_test_seven_families(seven->families);
     seven->declared.table.actions = seven->actions;
     seven->declared.table.action_count = club_inbox_test_seven_actions(seven->actions);
     seven->instances[5].initial = &seven->declared;
@@ -121,17 +145,18 @@ static void club_inbox_test_build_seven(void) {
     club_inbox_test_seven *seven = &club_inbox_test_seven_env;
     seven->host = club_host;
     seven->application = club_application;
-    seven->application.system_count = 8u;
-    seven->application.route_count = CLUB_INBOX_TEST_SEVEN_ROUTES;
-    for (uint16_t index = 0; index < 7u; index++) seven->systems[index] = club_application.systems[index];
-    seven->systems[7] = &club_inbox_test_stub_system;
+    seven->application.routes = seven->routes;
+    seven->application.route_count = club_inbox_test_seven_routes(seven->routes);
+    for (uint16_t index = 0; index < CLUB_SYSTEMS; index++) seven->systems[index] = club_application.systems[index];
+    seven->systems[CLUB_INBOX] = &club_inbox_test_stub_system;
     club_inbox_test_build_seven_front(seven);
     if (!club_inbox_test_build_seven_posting(seven)) return;
     seven->application.systems = seven->systems;
     seven->host.application = &seven->application;
     seven->root = *club_sim_root(0);
     seven->root.host = &seven->host;
-    seven->root.binding_count = CLUB_INBOX_TEST_SEVEN_BINDINGS;
+    seven->root.bindings = seven->bindings;
+    seven->root.binding_count = club_inbox_test_seven_bindings(seven->bindings);
     seven->root.check = NULL;
 }
 
@@ -205,6 +230,8 @@ static void club_inbox_test_t_silent_day(ctest_t *test) {
     memset(&club_inbox_test_snap_seven, 0, sizeof club_inbox_test_snap_seven);
     memset(&club_inbox_test_snap_full, 0, sizeof club_inbox_test_snap_full);
     club_inbox_test_build_seven();
+    CHECK_EQ_U64(test, club_inbox_test_seven_env.application.route_count, CLUB_INBOX_TEST_SEVEN_ROUTES);
+    CHECK_EQ_U64(test, club_inbox_test_seven_env.root.binding_count, CLUB_INBOX_TEST_SEVEN_BINDINGS);
     CHECK(test, club_inbox_test_start_with(&club_inbox_test_seven_env.root));
     club_inbox_test_served_day(test);
     CHECK(test, club_sim_stopped());

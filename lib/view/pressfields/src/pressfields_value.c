@@ -115,6 +115,15 @@ static form_rc value_clock(const pressfields_field *field, core_str_t typed, con
     return FORM_READ;
 }
 
+static form_rc value_time(const pressfields_field *field, core_str_t typed, const pressfields_put *put) {
+    switch (field->kind) {
+    case PRESSFIELDS_DAY: return value_day(field, typed, put);
+    case PRESSFIELDS_MONTH: return value_month(field, typed, put);
+    case PRESSFIELDS_CLOCK: return value_clock(field, typed, put);
+    default: return value_fault(put->said, VALUE_CHOOSE);
+    }
+}
+
 form_rc pressfields_value(const pressfields_field *field, core_str_t typed, const pressfields_put *put) {
     switch (field->kind) {
     case PRESSFIELDS_WORDS:
@@ -124,9 +133,6 @@ form_rc pressfields_value(const pressfields_field *field, core_str_t typed, cons
     case PRESSFIELDS_MONEY: return value_amount(field, typed, put);
     case PRESSFIELDS_YES: return value_yes(field, typed, put);
     case PRESSFIELDS_CHOICE: return value_choice(field, typed, put);
-    case PRESSFIELDS_DAY: return value_day(field, typed, put);
-    case PRESSFIELDS_MONTH: return value_month(field, typed, put);
-    case PRESSFIELDS_CLOCK: return value_clock(field, typed, put);
-    default: return value_fault(put->said, VALUE_CHOOSE);
+    default: return value_time(field, typed, put);
     }
 }
