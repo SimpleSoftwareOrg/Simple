@@ -14,7 +14,7 @@ typedef struct part_step {
 } part_step;
 
 static const part_step STEP_ROWS[STEPS] = {
-    {.operation = CHANNELS_OP_CHECK, .ref = "", .answer = "", .parts = 100},
+    {.operation = CHANNELS_OP_CHECK, .ref = "quota", .answer = "", .parts = 100},
     {.operation = CHANNELS_OP_SEND, .ref = "", .answer = "item1", .parts = PARTS},
     {.operation = CHANNELS_OP_SEND, .ref = "1", .answer = "item2", .parts = PARTS},
     {.operation = CHANNELS_OP_SEND, .ref = "carousel", .answer = "whole", .parts = 1},

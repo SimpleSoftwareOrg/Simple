@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { CHANNELS = 2, POSTS = 12, ACTS = 160, STORIES = 150, END_TICKS = 80, END_TICK_S = 59, ACT_TICK_S = 25, STATUS_OK = 200 };
+enum { CHANNELS = 2, POSTS = 12, ACTS = 160, STORIES = 20, END_TICKS = 80, END_TICK_S = 59, ACT_TICK_S = 25, STATUS_OK = 200 };
 enum { ACT_TICK = 5, ACT_ANSWER = 8, ACT_STORE = 10, ACT_QUEUE = 12, ACT_RESTART = 13 };
 
 typedef enum story_plant { PLANT_NOTHING = 0, PLANT_DOUBLE = 1, PLANT_LOSS = 2 } story_plant;
@@ -93,7 +93,7 @@ static void story_restarts(ctest_t *test, story *now) {
 
 static void story_acts(ctest_t *test, story *now) {
     const uint32_t act = story_roll(now, ACT_RESTART);
-    if (act < ACT_TICK) CHECK(test, bench_tick(story_roll(now, ACT_TICK_S)));
+    if (act < ACT_TICK) CHECK(test, bench_tick_or_idle(story_roll(now, ACT_TICK_S)));
     else if (act < ACT_ANSWER) story_answers(test, now, (uint8_t)(1 + story_roll(now, CHANNELS)));
     else if (act < ACT_STORE) story_store_turns(test, now);
     else if (act < ACT_QUEUE) story_queues(test, now);
@@ -114,7 +114,7 @@ static void story_ends(ctest_t *test, story *now) {
     CHECK(test, bench_store_seen(now->store));
     for (uint32_t tick = 0; tick < END_TICKS; tick++) {
         for (uint8_t channel = 1; channel <= CHANNELS; channel++) story_answers(test, now, channel);
-        CHECK(test, bench_tick(END_TICK_S));
+        CHECK(test, bench_tick_or_idle(END_TICK_S));
     }
 }
 

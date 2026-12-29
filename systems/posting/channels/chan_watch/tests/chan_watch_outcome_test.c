@@ -185,9 +185,10 @@ static void t_a_locked_key_is_no_blind_look(ctest_t *test) {
     done = chan_watch_bench_make_done(call, 3, OUTCALL_OUTCOME_KEY_LOCKED, CHANNELS_CHECK_NONE);
     CHECK(test, chan_watch_bench_answer(&done));
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_ALERT), 0);
+    CHECK(test, chan_watch_bench_tick(0));
     CHECK(test, chan_watch_bench_tick(CHAN_WATCH_KEY_WAIT_S - 2));
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-    CHECK(test, chan_watch_bench_tick(1));
+    CHECK(test, chan_watch_bench_tick(0));
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
 }
 

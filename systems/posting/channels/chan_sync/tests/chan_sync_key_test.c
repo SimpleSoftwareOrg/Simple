@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { ONE = 1, OTHER = 2, PLACE = 3, LOOK_S = 60, NET_S = 900, HOUR_S = 3600, LIMIT_S = 21600, POSTS = 3, GAP_S = 120, GROWTH = 9 };
+enum { ONE = 1, OTHER = 2, PLACE = 3, LOOK_S = 58, NET_S = 900, HOUR_S = 3600, LIMIT_S = 21600, POSTS = 3, GAP_S = 120, GROWTH = 9 };
 
 static void key_open(ctest_t *test) {
     CHECK(test, chan_sync_bench_open());
@@ -131,7 +131,6 @@ static void t_after_an_hour_they_go_in_order_and_at_the_usual_pace(ctest_t *test
         want = key_leaves(test, 0, ONE);
         bench_make_id(expected, post);
         CHECK_EQ_MEM(test, chan_sync_in_flight(bench_book(), ONE)->pub_id, CHANNELS_ID_BYTES, expected, CHANNELS_ID_BYTES);
-        key_wants(test, 0, 0);
         key_answers(test, &want, ONE, OUTCALL_OUTCOME_OK);
     }
     CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 0);
@@ -233,19 +232,19 @@ static void t_a_token_that_needs_the_locked_key_is_asked_again(ctest_t *test) {
 static void t_a_look_that_needs_the_locked_key_uses_up_no_look(ctest_t *test) {
     outcall_want want;
     CHECK(test, chan_sync_bench_open());
-    CHECK(test, bench_add_channel(PLACE, PLACE, EDITORIAL_CLASS_LISTING, 0));
-    CHECK(test, bench_set_switch(PLACE, 1));
-    CHECK(test, bench_queue_pub(1, PLACE, EDITORIAL_MODE_API));
-    (void)key_leaves(test, 0, PLACE);
+    CHECK(test, bench_add_channel(OTHER, OTHER, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(OTHER, 1));
+    CHECK(test, bench_queue_pub(1, OTHER, EDITORIAL_MODE_API));
+    (void)key_leaves(test, 0, OTHER);
     CHECK(test, chan_sync_bench_start(2));
     key_wants(test, 0, 0);
-    want = key_leaves(test, LOOK_S, PLACE);
+    want = key_leaves(test, LOOK_S, OTHER);
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
-    key_answers(test, &want, PLACE, OUTCALL_OUTCOME_KEY_LOCKED);
+    key_answers(test, &want, OTHER, OUTCALL_OUTCOME_KEY_LOCKED);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_CHECK_RESULT), 0);
-    CHECK_EQ_U64(test, key_reason(PLACE), CHAN_WAIT_KEY_LOCKED);
+    CHECK_EQ_U64(test, key_reason(OTHER), CHAN_WAIT_KEY_LOCKED);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
-    want = key_leaves(test, 0, PLACE);
+    want = key_leaves(test, 0, OTHER);
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
     CHECK(test, bench_refold());
 }

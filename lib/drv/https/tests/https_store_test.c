@@ -7,7 +7,7 @@
 #include "lib/drv/https/tests/fixture.h"
 #include "lib/drv/keystore/tests/made_store.h"
 
-enum { FAULTS = 7, ENDINGS = 6 };
+enum { FAULTS = 7, ENDINGS = 6, SLOW_MS = 100 };
 
 static const char KEY_ONE[] = "made-up-value-one-7391-abcdefgh";
 static const char KEY_TWO[] = "other-made-up-key-5520-zyxwvuts";
@@ -190,6 +190,22 @@ static void t_a_store_without_a_key_sends_nothing(ctest_t *test) {
     for (uint32_t row = 0; row < FAULTS; row++) CHECK(test, nothing_sent(&FAULT_ROWS[row]));
 }
 
+static void t_a_burst_that_a_slow_store_cannot_serve_waits(ctest_t *test) {
+    const fx_script script = fx_ok(200, "{}");
+    uint32_t served = 0;
+    uint32_t away = 0;
+    CHECK(test, start());
+    made.slow_ms = SLOW_MS;
+    for (uint32_t request = 0; request < HTTPS_QUEUE; request++) {
+        CHECK(test, ask("alpha.example", "MADE_ONE", &script));
+        if (fx_answer_is(FIRST, HTTPS_ANSWERED, 1)) served += 1;
+        if (fx_answer_is(FIRST, HTTPS_KEY_AWAY, 0)) away += 1;
+        CHECK(test, nothing_held(KEY_ONE));
+    }
+    CHECK(test, served > 0 && away > 0);
+    CHECK_EQ_U64(test, served + away, HTTPS_QUEUE);
+}
+
 static void t_every_ending_leaves_no_key(ctest_t *test) {
     for (uint32_t row = 0; row < ENDINGS; row++) {
         fx_script script = fx_ok(200, ENDED[row].body);
@@ -242,6 +258,7 @@ CTEST_SUITE("https_store",
             {"another_host_gets_nothing", t_another_host_gets_nothing},
             {"an_echoed_key_is_dropped", t_an_echoed_key_is_dropped},
             {"a_store_without_a_key_sends_nothing", t_a_store_without_a_key_sends_nothing},
+            {"a_burst_that_a_slow_store_cannot_serve_waits", t_a_burst_that_a_slow_store_cannot_serve_waits},
             {"every_ending_leaves_no_key", t_every_ending_leaves_no_key},
             {"a_second_key_that_fails_leaves_no_first_key", t_a_second_key_that_fails_leaves_no_first_key},
             {"a_request_has_room_for_four_keys", t_a_request_has_room_for_four_keys},

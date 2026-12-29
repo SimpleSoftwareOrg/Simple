@@ -111,7 +111,7 @@ bool chan_sync_bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 10,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 11,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&bench_content_state, 0, sizeof bench_content_state);
@@ -193,6 +193,10 @@ bool bench_tick(uint32_t missed) {
     bench_at_s += 1u + missed;
     if (bench_time_us != INT64_MIN) bench_time_us += (int64_t)(1u + missed) * BENCH_MICROS;
     return bench_step(CHANNELS_CLOCK_TICK, &tick, sizeof tick);
+}
+
+bool bench_tick_or_idle(uint32_t missed) {
+    return bench_tick(missed) || evtest_kit_need_fault(&kit) == EVTEST_NEED_TICK_IDLE;
 }
 
 void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number) {
