@@ -136,6 +136,7 @@ typedef struct pageserve_press {
     core_str_t tap;
     core_str_t thing;
     core_str_t seen;
+    core_str_t fields;
     core_str_t email;
     int64_t now_utc;
     uint64_t starts;
