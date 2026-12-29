@@ -30,6 +30,7 @@ __attribute__((warn_unused_result)) bool shelf_dropped(const screenbook_dropped 
 __attribute__((warn_unused_result)) uint32_t shelf_try(uint8_t kind, const char *name, const char *text);
 __attribute__((warn_unused_result)) bool shelf_keep(uint8_t kind, const char *name, uint32_t number);
 __attribute__((warn_unused_result)) bool shelf_take_out(uint8_t kind, const char *name);
+__attribute__((warn_unused_result)) bool shelf_forget(uint8_t kind, const char *name, uint32_t number);
 __attribute__((warn_unused_result)) uint32_t shelf_number(uint8_t kind, const char *name);
 __attribute__((warn_unused_result)) bool shelf_shows(uint8_t kind, const char *name, const char *text);
 

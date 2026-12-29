@@ -101,7 +101,7 @@ static void t_history_and_drop(ctest_t *test) {
     CHECK(test, bench_refused(SCREENS_TOOL_KEEP, "{\"number\":1}", "is no try that waits"));
     CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
     CHECK(test, bench_press(SCREENS_TOOL_KEEP, "{\"number\":2,\"confirm\":true,\"seen\":0}") != NULL && !bench_failed());
-    CHECK(test, bench_refused(SCREENS_TOOL_DROP, "{\"number\":2}", "was kept already"));
+    CHECK(test, bench_refused(SCREENS_TOOL_DROP, "{\"number\":2}", "stands now. Go back with undo first."));
     CHECK(test, bench_done(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"month\",\"reason\":\"Not yet\"}", ""));
     CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_HISTORY, month_name),
                  "The block month, newest change first: number | day | who | what | what stood before | why\n"

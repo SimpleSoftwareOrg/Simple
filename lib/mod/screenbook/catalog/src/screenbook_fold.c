@@ -18,14 +18,15 @@ static void note_number(screenbook_book *book, uint32_t number) {
 
 static void put_version(screenbook_book *book, uint32_t place, const screenbook_version *version, const screenbook_parts *parts) {
     screenbook_version *held = &book->versions[place];
-    screenbook_clear(book, place);
     *held = *version;
     held->name_bytes = parts->name.len & UINT8_MAX;
     held->reason_bytes = parts->reason.len & UINT8_MAX;
     held->text_bytes = parts->text.len & UINT16_MAX;
     memcpy(held->name, parts->name.ptr, held->name_bytes);
     if (held->reason_bytes != 0) memcpy(held->reason, parts->reason.ptr, held->reason_bytes);
-    memcpy(book->texts[place], parts->text.ptr, held->text_bytes);
+    held->text_at = book->store_used;
+    memcpy(book->store + held->text_at, parts->text.ptr, held->text_bytes);
+    book->store_used += held->text_bytes;
 }
 
 void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail) {
@@ -34,8 +35,9 @@ void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const 
     if (event->kind > SCREENBOOK_KIND_LAST) note_number(book, event->number);
     if (refused(book, screenbook_may_try(book, event, tail)) || !screenbook_split(tail, &sizes, &parts)) return;
     note_number(book, event->number);
-    uint32_t place = screenbook_room_for_try(book);
-    if (place == SCREENBOOK_VERSIONS) return;
+    uint32_t leaving = screenbook_version_place(book, screenbook_try_that_leaves(book));
+    if (leaving != SCREENBOOK_VERSIONS) screenbook_clear(book, leaving);
+    uint32_t place = screenbook_free_place(book);
     screenbook_version version = {.standard = event->standard, .when_us = time_of(head), .number = event->number,
                                   .made_from = event->made_from, .whose = event->whose, .person = event->person,
                                   .kind = event->kind, .doer = event->doer};
@@ -67,10 +69,11 @@ static void keep(screenbook_book *book, const ev_head *head, const screenbook_ke
     screenbook_name name = {.name = parts->name, .whose = event->whose, .kind = event->kind};
     screenbook_document *document = screenbook_open_document(book, &name);
     uint32_t place = screenbook_version_place(book, event->number);
-    if (place == SCREENBOOK_VERSIONS) place = screenbook_room_for_kept(book);
+    if (place == SCREENBOOK_VERSIONS) place = screenbook_free_place(book);
     if (document == NULL || place == SCREENBOOK_VERSIONS) return;
     screenbook_version version = version_kept(&book->versions[place], head, event);
     note_number(book, event->number);
+    if (book->versions[place].number != 0) screenbook_clear(book, place);
     put_version(book, place, &version, parts);
     screenbook_step step = {.when_us = time_of(head), .number = event->number, .person = event->person, .doer = event->doer, .how = event->how};
     put_step(document, &step, parts->reason);

@@ -55,7 +55,7 @@ static const ev_field screenbook_dropped_fields[] = {
     {.name = "doer", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, doer), .count = 1,
      .bounded = true, .low = SCREENBOOK_BY_HAND, .high = SCREENBOOK_BY_AGENT},
     {.name = "what", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, what), .count = 1,
-     .bounded = true, .low = SCREENBOOK_DROPPED_TRY, .high = SCREENBOOK_DROPPED_STORED},
+     .bounded = true, .low = SCREENBOOK_DROPPED_TRY, .high = SCREENBOOK_DROPPED_EARLIER},
     {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(screenbook_dropped, spare_byte), .count = 1,
      .bounded = true, .low = 0, .high = 0},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(screenbook_dropped, name_bytes),

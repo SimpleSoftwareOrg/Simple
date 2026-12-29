@@ -6,7 +6,7 @@
 
 static const char guide_way[] =
     "The screens are configuration. A page is a list of blocks at an address; a block shows what one to three reads give. Both are JSON "
-    "documents of at most 16384 bytes. No build and no deploy is needed to change one.\n"
+    "documents of at most 32768 bytes. No build and no deploy is needed to change one.\n"
     "The way: 1. list names all of them. 2. show gives the document and its number. 3. Change that text and give it to try with made_from "
     "(that number) and a reason. Every fault comes back with its place. 4. Look at the address try gives; only the owners see it. "
     "5. keep shows what would change, and with confirm and seen it stands for everybody at once. 6. undo goes one step back at once.\n"

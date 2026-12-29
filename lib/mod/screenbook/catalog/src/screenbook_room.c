@@ -2,87 +2,78 @@
 
 #include "lib/mod/screenbook/catalog/src/screenbook_inner.h"
 
-static uint32_t free_place(const screenbook_book *book) {
+uint32_t screenbook_free_place(const screenbook_book *book) {
     for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
         if (book->versions[place].number == 0) return place;
     }
     return SCREENBOOK_VERSIONS;
 }
 
-static bool is_older(const screenbook_book *book, uint32_t place, uint32_t number) {
-    return place == SCREENBOOK_VERSIONS || number < book->versions[place].number;
+static bool store_takes(const screenbook_book *book, uint32_t leaving, uint32_t coming) {
+    uint32_t used = book->store_used - leaving;
+    return coming <= SCREENBOOK_STORE_BYTES - used;
 }
 
-static uint32_t oldest_try(const screenbook_book *book, uint32_t *tries) {
-    uint32_t oldest = SCREENBOOK_VERSIONS;
-    *tries = 0;
+uint32_t screenbook_try_that_leaves(const screenbook_book *book) {
+    uint32_t oldest = 0;
+    uint32_t tries = 0;
     for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
         const screenbook_version *version = &book->versions[place];
         if (version->number == 0 || version->kept) continue;
-        (*tries)++;
-        if (is_older(book, oldest, version->number)) oldest = place;
+        tries++;
+        if (oldest == 0 || version->number < oldest) oldest = version->number;
     }
-    return oldest;
+    return tries < SCREENBOOK_TRIES ? 0 : oldest;
 }
 
-static uint32_t owner_when_past(const screenbook_book *book, const screenbook_version *version) {
+bool screenbook_try_has_room(const screenbook_book *book, uint32_t text_bytes) {
+    uint32_t leaving = screenbook_version_place(book, screenbook_try_that_leaves(book));
+    if (leaving != SCREENBOOK_VERSIONS) return store_takes(book, book->versions[leaving].text_bytes, text_bytes);
+    return screenbook_free_place(book) != SCREENBOOK_VERSIONS && store_takes(book, 0, text_bytes);
+}
+
+bool screenbook_kept_has_room(const screenbook_book *book, uint32_t place, uint32_t text_bytes) {
+    if (place != SCREENBOOK_VERSIONS) return store_takes(book, book->versions[place].text_bytes, text_bytes);
+    return screenbook_free_place(book) != SCREENBOOK_VERSIONS && store_takes(book, 0, text_bytes);
+}
+
+static bool stands(const screenbook_book *book, const screenbook_version *version) {
     screenbook_name name = screenbook_name_of_version(version);
-    if (version->number == 0 || !version->kept) return SCREENBOOK_DOCUMENTS;
-    uint32_t place = screenbook_place_of(book, &name);
-    if (place == SCREENBOOK_DOCUMENTS || book->documents[place].current == version->number) return SCREENBOOK_DOCUMENTS;
-    return place;
+    const screenbook_document *document = screenbook_document_of(book, &name);
+    return version->kept && document != NULL && document->current == version->number;
 }
 
-static uint32_t past_of(const uint8_t *owners, uint32_t document) {
-    uint32_t past = 0;
-    for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) past += owners[place] == document ? 1 : 0;
-    return past;
-}
-
-static uint32_t with_most(const uint8_t *owners) {
-    uint32_t most = 0;
-    uint32_t held = past_of(owners, 0);
-    for (uint32_t document = 1; document < SCREENBOOK_DOCUMENTS; document++) {
-        uint32_t past = past_of(owners, document);
-        if (past <= held) continue;
-        held = past;
-        most = document;
-    }
-    return most;
-}
-
-static uint32_t oldest_past(const screenbook_book *book) {
-    uint8_t owners[SCREENBOOK_VERSIONS];
-    uint32_t oldest = SCREENBOOK_VERSIONS;
+uint32_t screenbook_oldest_in_wait(const screenbook_book *book, uint32_t above) {
+    uint32_t oldest = 0;
     for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
-        owners[place] = owner_when_past(book, &book->versions[place]) & UINT8_MAX;
-    }
-    uint32_t most = with_most(owners);
-    for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
-        if (owners[place] == most && is_older(book, oldest, book->versions[place].number)) oldest = place;
+        const screenbook_version *version = &book->versions[place];
+        if (version->number <= above || (oldest != 0 && version->number >= oldest)) continue;
+        if (!stands(book, version)) oldest = version->number;
     }
     return oldest;
 }
 
 void screenbook_clear(screenbook_book *book, uint32_t place) {
+    screenbook_version gone = book->versions[place];
+    char *hole = book->store + gone.text_at;
     book->versions[place] = (screenbook_version){0};
-    memset(book->texts[place], 0, sizeof book->texts[place]);
+    if (gone.text_bytes == 0) return;
+    memmove(hole, hole + gone.text_bytes, book->store_used - gone.text_at - gone.text_bytes);
+    book->store_used -= gone.text_bytes;
+    memset(book->store + book->store_used, 0, gone.text_bytes);
+    for (uint32_t other = 0; other < SCREENBOOK_VERSIONS; other++) {
+        if (book->versions[other].text_at > gone.text_at) book->versions[other].text_at -= gone.text_bytes;
+    }
 }
 
-uint32_t screenbook_room_for_kept(screenbook_book *book) {
-    uint32_t place = free_place(book);
-    if (place != SCREENBOOK_VERSIONS) return place;
-    place = oldest_past(book);
-    if (place != SCREENBOOK_VERSIONS) screenbook_clear(book, place);
-    return place;
-}
-
-uint32_t screenbook_room_for_try(screenbook_book *book) {
-    uint32_t tries;
-    uint32_t oldest = oldest_try(book, &tries);
-    if (tries < SCREENBOOK_TRIES || oldest == SCREENBOOK_VERSIONS) return screenbook_room_for_kept(book);
-    screenbook_clear(book, oldest);
-    return oldest;
+static bool holds_nothing(const screenbook_book *book, const screenbook_document *document) {
+    screenbook_name name = screenbook_name_of(document);
+    if (document->current != 0) return false;
+    for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
+        const screenbook_version *version = &book->versions[place];
+        if (version->number != 0 && version->kept && screenbook_is_of(version, &name)) return false;
+    }
+    return true;
 }
 
 static uint32_t longest_unused(const screenbook_book *book) {
@@ -90,36 +81,21 @@ static uint32_t longest_unused(const screenbook_book *book) {
     uint32_t count = screenbook_documents_in(book);
     for (uint32_t place = 0; place < count; place++) {
         const screenbook_document *document = &book->documents[place];
-        if (document->current != 0) continue;
-        if (longest == SCREENBOOK_DOCUMENTS || document->changed_seq < book->documents[longest].changed_seq) longest = place;
+        if (longest != SCREENBOOK_DOCUMENTS && document->changed_seq >= book->documents[longest].changed_seq) continue;
+        if (holds_nothing(book, document)) longest = place;
     }
     return longest;
 }
 
-bool screenbook_has_document_room(const screenbook_book *book) {
-    return book->document_count < SCREENBOOK_DOCUMENTS || longest_unused(book) != SCREENBOOK_DOCUMENTS;
-}
-
-static void forget_versions(screenbook_book *book, const screenbook_name *name) {
-    for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
-        const screenbook_version *version = &book->versions[place];
-        if (version->number != 0 && version->kept && screenbook_is_of(version, name)) screenbook_clear(book, place);
-    }
-}
-
-static uint32_t new_place(screenbook_book *book) {
-    if (book->document_count < SCREENBOOK_DOCUMENTS) return book->document_count++;
-    uint32_t place = longest_unused(book);
-    if (place == SCREENBOOK_DOCUMENTS) return place;
-    screenbook_name old = screenbook_name_of(&book->documents[place]);
-    forget_versions(book, &old);
-    return place;
+bool screenbook_may_open(const screenbook_book *book, const screenbook_name *name) {
+    if (screenbook_document_of(book, name) != NULL || book->document_count < SCREENBOOK_DOCUMENTS) return true;
+    return longest_unused(book) != SCREENBOOK_DOCUMENTS;
 }
 
 screenbook_document *screenbook_open_document(screenbook_book *book, const screenbook_name *name) {
     uint32_t place = screenbook_place_of(book, name);
     if (place != SCREENBOOK_DOCUMENTS) return &book->documents[place];
-    place = new_place(book);
+    place = book->document_count < SCREENBOOK_DOCUMENTS ? book->document_count++ : longest_unused(book);
     if (place == SCREENBOOK_DOCUMENTS) return NULL;
     screenbook_document *document = &book->documents[place];
     *document = (screenbook_document){.whose = name->whose, .kind = name->kind, .name_bytes = name->name.len & UINT8_MAX};

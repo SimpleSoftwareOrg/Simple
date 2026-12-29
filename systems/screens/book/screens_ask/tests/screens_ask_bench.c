@@ -10,7 +10,7 @@
 #include "systems/screens/book/screens_people/screens_people.h"
 #include "systems/screens/foreign/screens_foreign.h"
 
-enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 8388608, SENT_BYTES = CALL_REQUEST_BYTES + CALL_ARGS_MAX + 16, PEOPLE_ROOM = 256 };
+enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 33554432, SENT_BYTES = CALL_REQUEST_BYTES + CALL_ARGS_MAX + 16, PEOPLE_ROOM = 256 };
 enum { BENCH_SYSTEM = 9, BENCH_SLOT = 1, BENCH_CONN = 77 };
 
 static const int64_t bench_time_us = 1798500000000000;

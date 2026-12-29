@@ -65,4 +65,6 @@ c_test(name = "screens_ask_way_test", srcs = ["tests/screens_ask_way_test.c"], d
 
 c_test(name = "screens_ask_read_test", srcs = ["tests/screens_ask_read_test.c"], deps = [":bench"])
 
+c_test(name = "screens_ask_full_test", srcs = ["tests/screens_ask_full_test.c"], deps = [":bench"])
+
 c_fuzz(name = "screens_ask_fuzz", srcs = ["tests/screens_ask_fuzz.c"], deps = [":bench"])
