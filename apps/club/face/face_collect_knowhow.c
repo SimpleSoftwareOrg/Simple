@@ -8,7 +8,6 @@ static knowhow_keep_read know_read(const face_day_from *from, const face_day_ask
                                .text = from->state(from->context, "knowhow.text", sizeof(knowhow_text)),
                                .receipts = from->state(from->context, "knowhow.receipts", sizeof(knowhow_receipts)),
                                .scratch = &from->scratch->knowhow,
-                               .now_utc = ask->now_utc,
                                .person = ask->person,
                                .looks = ask->viewer,
                                .may_press = ask->may_press && !ask->viewer,

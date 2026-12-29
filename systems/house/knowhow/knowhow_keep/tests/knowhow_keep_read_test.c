@@ -170,7 +170,7 @@ static void knowhow_read_test_no_staff_names_for_owner(ctest_t *test) {
     knowhow_world_add_receipt(&page_world_full, 301, 1, KNOWHOW_WORLD_STAFF);
     read = knowhow_world_read(&page_world_full, KNOWHOW_WORLD_OWNER, 301, 10);
     CHECK(test, knowhow_keep_article_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_article_table, page_buf_one, bytes, &data));
     CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "ZQ-WRITER-OLGA"));
     CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "ZQ-CHECKER-MARK"));
     CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "ZQ-READER-SAM"));
@@ -257,7 +257,7 @@ static void knowhow_read_test_a_look_sees_all(ctest_t *test) {
     CHECK(test, !knowhow_read_test_sees(read, 999));
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
     CHECK(test, knowhow_read_test_page_holds(bytes, "ZQ-SECRET-TWO"));
-    CHECK(test, !knowhow_read_test_page_holds(bytes, "Must read"));
+    CHECK(test, strstr(knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes), "\"to_read\":false,\"to_read_count\":0,") != NULL);
 }
 
 static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
@@ -266,7 +266,8 @@ static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
     knowhow_read_test_seed_mixed(&page_world_full, true);
     read.looks = true;
     CHECK(test, knowhow_keep_article_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes > 0u);
-    CHECK(test, !knowhow_read_test_page_holds(bytes, "I have read"));
+    CHECK(test, strstr(knowhow_world_row(&knowhow_keep_article_table, page_buf_one, bytes), "\"asked\":false,") != NULL);
+    CHECK(test, strstr(knowhow_world_row(&knowhow_keep_article_table, page_buf_one, bytes), "\"confirm\":\"none\"") != NULL);
     read.to_read = KNOWHOW_KEEP_WANT_TO_READ;
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes == 0u);
     read.person = KNOWHOW_WORLD_OWNER;
@@ -274,36 +275,33 @@ static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
     CHECK(test, !knowhow_read_test_sees(read, 101));
 }
 
-static bool knowhow_read_test_end_is(uint32_t person, knowhow_keep_want to_read, const char *want) {
+static const char *knowhow_read_test_row(uint32_t person, knowhow_keep_want to_read) {
     knowhow_keep_read read = knowhow_world_read(&page_world_full, person, 0, 10);
-    rows_data data;
-    rows_place place = {0};
-    char digits[ROWS_DIGITS_BYTES];
     uint32_t bytes = 0;
     read.to_read = to_read;
-    if (!knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes)) return false;
-    if (!knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &data)) return false;
-    if (!rows_data_next(&data, &place)) return false;
-    if (want == NULL) return rows_data_text(&data, place, core_str_from_cstr("end_words"), digits).len == 0u;
-    return knowhow_world_cell_is(&data, place, "end_words", want);
+    if (!knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes)) return "no answer";
+    return knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes);
 }
 
-static void knowhow_read_test_end_words(ctest_t *test) {
-    const rows_field *col = rows_table_column(&knowhow_keep_page_table, KNOWHOW_COLUMNS_SHAPE_PAGE,
-                                              core_str_from_cstr("end_words"));
+static void knowhow_read_test_facts_of_a_row(ctest_t *test) {
     knowhow_world_text_spec spec = {"Barrel", "Body.", "", "bar, evening", 401, 1};
-    CHECK(test, col != NULL && col->class == ROWS_CLASS_OPEN);
     knowhow_world_reset(&page_world_full);
     knowhow_keep_article *article = knowhow_world_add_article(&page_world_full, 401, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL),
+                 "{\"id\":\"401\",\"to_article\":\"article:401\",\"changed_day\":20798,\"version_number\":1,\"owners_only\":false,"
+                 "\"to_read\":false,\"to_read_count\":0,\"title\":null,\"tags\":null}");
     knowhow_world_set_text(&page_world_full, &spec);
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL, NULL));
     article->access = KNOWHOW_ACCESS_OWNERS;
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL, "Owners only"));
     article->marks.everyone = 1;
-    article->marks.roles = KNOWHOW_ROLE_BAR | KNOWHOW_ROLE_DOOR;
-    article->marks.positions = 1;
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL, "Must read, owners only"));
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_TO_READ, "Owners only"));
+    CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL),
+                 "{\"id\":\"401\",\"to_article\":\"article:401\",\"title\":\"Barrel\",\"tags\":\"bar, evening\",\"changed_day\":20798,"
+                 "\"version_number\":1,\"owners_only\":true,\"to_read\":true,\"to_read_count\":1}");
+    CHECK_EQ_STR(test, knowhow_read_test_row(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_REST), "");
+}
+
+static void knowhow_read_test_every_column_is_a_fact(ctest_t *test) {
+    CHECK(test, rows_table_facts(&knowhow_keep_page_table));
+    CHECK(test, rows_table_facts(&knowhow_keep_article_table));
 }
 
 static uint32_t knowhow_read_test_ids(uint32_t person, bool looks, knowhow_keep_want to_read, uint32_t *out) {
@@ -394,13 +392,27 @@ static void t_an_article_moves_from_one_list_to_the_other_after_the_press(ctest_
     CHECK_EQ_U64(test, knowhow_read_test_ids(KNOWHOW_WORLD_STAFF, false, KNOWHOW_KEEP_WANT_REST, ids), 8);
 }
 
+static void t_every_row_tells_how_many_are_to_read(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, KNOWHOW_WORLD_STAFF, 0, 1);
+    static const knowhow_keep_want wants[] = {KNOWHOW_KEEP_WANT_ALL, KNOWHOW_KEEP_WANT_TO_READ, KNOWHOW_KEEP_WANT_REST};
+    knowhow_read_test_seed_twelve();
+    for (uint32_t index = 0; index < 3u; index++) {
+        uint32_t bytes = 0;
+        read.to_read = wants[index];
+        CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
+        CHECK(test, strstr(knowhow_world_row(&knowhow_keep_page_table, page_buf_one, bytes), "\"to_read_count\":3") != NULL);
+    }
+}
+
 CTEST_SUITE("knowhow_keep_read",
             {"waiting_and_the_rest_are_everything_once", t_waiting_and_the_rest_are_everything_once},
             {"an_article_moves_from_one_list_to_the_other_after_the_press",
              t_an_article_moves_from_one_list_to_the_other_after_the_press},
             {"a_look_sees_all", knowhow_read_test_a_look_sees_all},
             {"a_look_is_asked_nothing", knowhow_read_test_a_look_is_asked_nothing},
-            {"end_words", knowhow_read_test_end_words},
+            {"facts_of_a_row", knowhow_read_test_facts_of_a_row},
+            {"every_column_is_a_fact", knowhow_read_test_every_column_is_a_fact},
+            {"every_row_tells_how_many_are_to_read", t_every_row_tells_how_many_are_to_read},
             {"who_sees_what", knowhow_read_test_who_sees_what},
             {"title", knowhow_read_test_title},
             {"staff_blind_to_owners_only", knowhow_read_test_staff_blind_to_owners_only},

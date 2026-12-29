@@ -65,7 +65,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "pos.waiting_groups", .table = &view_categories_waiting_table, .says = "name"},
     {.name = "recipes.get", .table = &recipes_ask_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
     {.name = "knowhow.list", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
-    {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
+    {.name = "knowhow.get", .table = &knowhow_keep_article_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
     {.name = "posting.not_sent_posts", .table = &posting_sheets_not_sent_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_posts", .table = &posting_sheets_waiting_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_count", .table = &posting_waiting_count_table, .says = "text"},
