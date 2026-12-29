@@ -7,7 +7,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 
-enum { FAR_BODY = 256, FAR_DIGITS = 16 };
+enum { FAR_BODY = 256, FAR_DIGITS = 16, FAR_TAKEN = 200, FAR_TOO_MANY = 429, FAR_LOST = 502 };
 
 static const char *find(const char *bytes, uint32_t length, const char *words) {
     const size_t size = strlen(words);
@@ -62,14 +62,6 @@ static void work(follow_call *call) {
     if (call->operation == CHANNELS_OP_EDIT) message->shows = call->carries;
 }
 
-void follow_lose(follow_call *call, bool was_done) {
-    const follow_message *message = follow_message_of(call->number);
-    const bool is_gone = call->operation != CHANNELS_OP_SEND && (message == NULL || message->is_online == 0);
-    call->is_out = 0;
-    call->end = FOLLOW_END_LOST;
-    if (was_done && !is_gone) work(call);
-}
-
 static void say_done(char body[FAR_BODY], const follow_call *call) {
     const char *chat = call->carries.place != 0 ? "-1005556667778" : "-1009998887776";
     if (call->operation == CHANNELS_OP_DELETE) (void)snprintf(body, FAR_BODY, "{\"ok\":true,\"result\":true}");
@@ -97,28 +89,45 @@ static void forgive_delete(const follow_call *call) {
     if (message != NULL) message->last_delete = 0;
 }
 
-void follow_answer(follow_call *call, follow_end end, bool was_done) {
-    static char body[FAR_BODY];
+static bool finds_nothing(const follow_call *call) {
     const follow_message *message = follow_message_of(call->number);
-    const bool is_gone = call->operation != CHANNELS_OP_SEND && (message == NULL || message->is_online == 0);
-    uint16_t status = 200;
+    return call->operation != CHANNELS_OP_SEND && (message == NULL || message->is_online == 0);
+}
+
+static void note_end(follow_call *call, follow_end end, bool was_done, bool is_gone) {
     call->is_out = 0;
     call->end = end;
     if (was_done && !is_gone) work(call);
     if (is_gone && end == FOLLOW_END_DONE && call->operation == CHANNELS_OP_EDIT) call->end = FOLLOW_END_REFUSED;
-    if (end == FOLLOW_END_REFUSED || is_gone) say_refused(body, call, is_gone);
-    else say_done(body, call);
+    if (end == FOLLOW_END_NOT_TAKEN) forgive_delete(call);
+    if (end == FOLLOW_END_DONE && call->operation == CHANNELS_OP_SEND) follow_message_of(call->number)->is_number_known = 1;
+}
+
+static uint16_t say(char body[FAR_BODY], const follow_call *call, follow_end end, bool is_gone) {
     if (end == FOLLOW_END_LOST) {
-        status = 502;
-        (void)snprintf(body, sizeof body, "{\"bad\":true}");
+        (void)snprintf(body, FAR_BODY, "{\"bad\":true}");
+        return FAR_LOST;
     }
     if (end == FOLLOW_END_NOT_TAKEN) {
-        forgive_delete(call);
-        status = 429;
-        (void)snprintf(body, sizeof body, "{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":50}}");
+        (void)snprintf(body, FAR_BODY, "{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":50}}");
+        return FAR_TOO_MANY;
     }
-    if (end == FOLLOW_END_DONE && call->operation == CHANNELS_OP_SEND) follow_message_of(call->number)->is_number_known = 1;
+    if (end == FOLLOW_END_REFUSED || is_gone) say_refused(body, call, is_gone);
+    else say_done(body, call);
+    return FAR_TAKEN;
+}
+
+void follow_answer(follow_call *call, follow_end end, bool was_done) {
+    static char body[FAR_BODY];
+    const bool is_gone = finds_nothing(call);
+    uint16_t status;
+    note_end(call, end, was_done, is_gone);
+    status = say(body, call, end, is_gone);
     follow_tell("answered: operation, end", call->operation, end);
     send_answer(call->go_seq, status, body);
     follow_hear();
+}
+
+void follow_lose(follow_call *call, bool was_done) {
+    note_end(call, FOLLOW_END_LOST, was_done, finds_nothing(call));
 }

@@ -81,27 +81,39 @@ static bool is_there(const follow_call *call, const follow_message *message) {
     return call->operation == CHANNELS_OP_SEND || follow_same_text(&message->shows, &call->carries);
 }
 
-static void answer_for(follow_call *call, const char *row) {
+static void take_away_by_hand(follow_message *message) {
+    if (message == NULL || message->is_online == 0) return;
+    message->is_online = 0;
+    message->has_vanished = 1;
+}
+
+static bool resolve_with(const follow_call *call, bool stands, const char *number) {
     static char args[MOVE_ARGS];
+    const char *outcome = stands ? "online" : "not_online";
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"%s\"%s}", call->pub, outcome, number);
+    if (approval_kit_tool(follow_now()->test, POSTING_TOOL_RESOLVE, args)) return true;
+    follow_tell(approval_kit_reply(), call->number, 0);
+    return false;
+}
+
+static bool is_send_without_answer(const follow_call *call) {
+    return call->operation == CHANNELS_OP_SEND && call->end == FOLLOW_END_LOST;
+}
+
+static void answer_for(follow_call *call, const char *row) {
     follow_message *message = follow_message_of(call->number);
     char number[32] = "";
     bool stands;
-    if (is_to_go(row) && message != NULL && message->is_online != 0) {
-        message->is_online = 0;
-        message->has_vanished = 1;
-    }
+    if (is_to_go(row)) take_away_by_hand(message);
     stands = is_there(call, message);
-    if (stands && call->operation == CHANNELS_OP_SEND && call->end == FOLLOW_END_LOST) {
+    if (stands && is_send_without_answer(call)) {
         (void)snprintf(number, sizeof number, ",\"message\":\"%u\"", message->number);
     }
-    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"%s\"%s}", call->pub, stands ? "online" : "not_online", number);
-    if (approval_kit_tool(follow_now()->test, POSTING_TOOL_RESOLVE, args)) {
+    if (resolve_with(call, stands, number)) {
         follow_tell(stands ? "resolved online" : "resolved not online", call->number, 0);
         if (number[0] != '\0') message->is_number_typed = 1;
         if (!stands && message != NULL && is_to_go(row)) message->has_vanished = 0;
         call->is_settled = 1;
-    } else {
-        follow_tell(approval_kit_reply(), call->number, 0);
     }
     follow_hear();
 }
@@ -235,15 +247,18 @@ static void play_answer(follow_move move) {
 }
 
 static void play_channel(follow_move move) {
-    if (move >= FOLLOW_MOVE_BY_HAND && move != FOLLOW_MOVE_RESTART) follow_let_messages_be();
-    if (move == FOLLOW_MOVE_SWITCH_OFF) set_switch(0);
-    if (move == FOLLOW_MOVE_SWITCH_ON) set_switch(1);
+    follow_let_messages_be();
     if (move == FOLLOW_MOVE_BY_HAND) work_by_hand();
     if (move == FOLLOW_MOVE_BACK_TO_API) back_to_api();
     if (move == FOLLOW_MOVE_CANNOT_DELETE) set_right(false);
     if (move == FOLLOW_MOVE_CAN_DELETE) set_right(true);
     if (move == FOLLOW_MOVE_OTHER_PLACE) set_place(1);
     if (move == FOLLOW_MOVE_USUAL_PLACE) set_place(0);
+}
+
+static void play_program(follow_move move) {
+    if (move == FOLLOW_MOVE_SWITCH_OFF) set_switch(0);
+    if (move == FOLLOW_MOVE_SWITCH_ON) set_switch(1);
     if (move == FOLLOW_MOVE_RESTART) follow_restart();
 }
 
@@ -253,7 +268,8 @@ void follow_play(follow_move move) {
     if (move <= FOLLOW_MOVE_RESOLVE) play_person(move);
     else if (move <= FOLLOW_MOVE_REMOVE) play_event(move);
     else if (move <= FOLLOW_MOVE_MESSAGE_VANISHES) play_answer(move);
-    else play_channel(move);
+    else if (move >= FOLLOW_MOVE_BY_HAND && move != FOLLOW_MOVE_RESTART) play_channel(move);
+    else play_program(move);
     follow_hear();
 }
 

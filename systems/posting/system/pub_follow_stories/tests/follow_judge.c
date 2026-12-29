@@ -125,7 +125,8 @@ static void judge_taken_down(void) {
     for (uint32_t index = 0; index < world->message_count; index++) {
         const follow_message *message = &world->messages[index];
         if (world->is_withdrawn == 0 || message->due_down_since == 0 || message->is_online == 0) continue;
-        if (message->last_delete < message->due_down_since) follow_break(FOLLOW_RULE_NOT_TAKEN_DOWN, "a withdrawn message could be deleted and nobody asked for it");
+        if (message->last_delete >= message->due_down_since) continue;
+        follow_break(FOLLOW_RULE_NOT_TAKEN_DOWN, "a withdrawn message could be deleted and nobody asked for it");
     }
 }
 
