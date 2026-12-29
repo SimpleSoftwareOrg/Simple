@@ -124,8 +124,6 @@ static void t_the_message_of_a_document_weighs_at_most_57344(ctest_t *test) {
     CHECK_EQ_STR(test, weight_reasons(), weight_says);
 }
 
-#define WEIGHT_TEMPLATE(words) "\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"" words "\"}}"
-
 static void weight_drawn(ctest_t *test, const char *settings, uint64_t computed, uint64_t spoken) {
     const char *parts = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"row\"}},"
                                              "{\"id\":\"row\",\"component\":\"Text\",", settings, "}");
@@ -135,14 +133,19 @@ static void weight_drawn(ctest_t *test, const char *settings, uint64_t computed,
     CHECK_EQ_U64(test, screendoc_spoken(screendoc_kit_read(), &feed), spoken);
 }
 
+static void weight_template(ctest_t *test, const char *words, uint64_t computed) {
+    const char *before = "\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
+    weight_drawn(test, screendoc_kit_joined(before, words, "\"}}"), computed, 0);
+}
+
 static void t_only_words_the_renderer_makes_itself_are_computed(ctest_t *test) {
     weight_drawn(test, "\"text\":\"Written\"", 0, 0);
     weight_drawn(test, "\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}", 0, 0);
-    weight_drawn(test, WEIGHT_TEMPLATE("On ${title}"), 14, 0);
-    weight_drawn(test, WEIGHT_TEMPLATE("${title}"), 0, 0);
-    weight_drawn(test, WEIGHT_TEMPLATE("${juiKnown(value: title, otherwise: 'No name')}"), 0, 0);
-    weight_drawn(test, WEIGHT_TEMPLATE("${title}${title}"), 16, 0);
-    weight_drawn(test, WEIGHT_TEMPLATE("${formatDate(value: /page/today, format: 'd MMM')}"), 18, 0);
+    weight_template(test, "On ${title}", 14);
+    weight_template(test, "${title}", 0);
+    weight_template(test, "${juiKnown(value: title, otherwise: 'No name')}", 0);
+    weight_template(test, "${title}${title}", 16);
+    weight_template(test, "${formatDate(value: /page/today, format: 'd MMM')}", 18);
     weight_drawn(test, "\"text\":\"Written\",\"@accessibility\":{\"label\":{\"@path\":\"title\"}}", 0, 8);
     weight_drawn(test, "\"text\":\"Written\",\"@accessibility\":{\"description\":\"Night\"}", 0, 10);
 }

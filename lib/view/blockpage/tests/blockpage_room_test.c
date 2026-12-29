@@ -160,7 +160,7 @@ static void t_the_fullest_frame_of_all_stands_with_twelve_lines(ctest_t *test) {
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_U64(test, blockpage_kit_build()->count, 12);
         CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 0);
-        CHECK(test, blockpage_kit_part(kit, "_b12__open") != NULL);
+        CHECK(test, blockpage_kit_part(kit, folded == 1 ? "_b12__line" : "b12__root") != NULL);
         CHECK(test, blockpage_kit_part(kit, "_go__15") != NULL && blockpage_kit_part(kit, "_later") != NULL);
     }
 }
@@ -180,7 +180,7 @@ static uint32_t room_settings_folds(size_t more) {
     size_t left = more;
     room_fill(kit, 64, 24);
     kit->blocks[0] = (blockpage_block){.key = kit->blocks[0].key, .title = room_str("Nights")};
-    kit->documents[0] = screendoc_kit_heavy(16);
+    kit->documents[0] = screendoc_kit_heavy(17);
     kit->blocks[9].open = kit->blocks[10].open = kit->blocks[11].open = (core_str_t){0};
     for (uint32_t index = 1; index < 9; index++) {
         size_t taken = left < 160 ? left : 160;

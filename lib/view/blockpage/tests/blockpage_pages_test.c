@@ -4,8 +4,9 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/blockpage/tests/blockpage_kit.h"
+#include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200 };
+enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200, PAGES_HEAVY = 15 };
 
 static blockpage_entry pages_forty[PAGES_FORTY];
 static char pages_paths[PAGES_FORTY][PAGES_PATH_BYTES];
@@ -224,7 +225,7 @@ static void pages_forty_notes(blockpage_kit *kit) {
 static blockpage_kit *pages_forty_kit(size_t says_len, bool heavy) {
     static char long_path[BLOCKPAGE_ADDRESS_BYTES + 1];
     static char long_title[BLOCKPAGE_TITLE_BYTES + 1];
-    blockpage_kit *kit = blockpage_kit_begin(0);
+    blockpage_kit *kit = blockpage_kit_begin(heavy ? 1 : 0);
     memset(pages_long_says, 'a', sizeof pages_long_says);
     memset(long_path, 'p', sizeof long_path);
     long_path[0] = '/';
@@ -239,6 +240,7 @@ static blockpage_kit *pages_forty_kit(size_t says_len, bool heavy) {
     kit->page.entry_count = PAGES_FORTY;
     kit->page.wide = 320;
     kit->page.lists_pages = true;
+    kit->documents[0] = screendoc_kit_heavy(PAGES_HEAVY);
     if (heavy) pages_forty_notes(kit);
     return kit;
 }
