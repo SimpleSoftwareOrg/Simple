@@ -37,7 +37,7 @@ io_blob_stored blobs_stored_record(uint64_t stream, uint64_t bytes, uint16_t sys
     memset(&record, 0, sizeof record);
     record.stream = stream;
     record.bytes = bytes;
-    record.system = (uint16_t)(system + 1u);
+    record.system = ev_system_number(system);
     record.source = source;
     return record;
 }

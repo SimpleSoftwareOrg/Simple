@@ -41,7 +41,7 @@ static void text_take(char *text, uint8_t *length, const bank_wallet_name *name)
 
 static void cut_take(wallet_payee *payee, uint8_t cut_flag, const bank_wallet_name *name) {
     if ((name->flags & BANK_NAME_CUT) != 0) payee->flags = payee->flags | cut_flag;
-    else payee->flags = payee->flags & (uint8_t)~cut_flag;
+    else payee->flags = payee->flags & ~cut_flag & UINT8_MAX;
 }
 
 void wallet_book_on_beneficiary_named(wallet_book *book, const ev_head *head, const bank_wallet_name *event) {
