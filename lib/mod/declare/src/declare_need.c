@@ -30,26 +30,29 @@ static uint32_t accepted_need(const declare_need_scan *scan, declare_ref ref, co
     return memcmp(hash, wait->hash, DECLARE_HASH_BYTES) == 0 ? 0u : 1u;
 }
 
-static uint32_t row_need(const declare_need_scan *scan, declare_ref ref) {
+static bool lowers(uint32_t least, uint32_t need) {
+    return need != 0u && (least == 0u || need < least);
+}
+
+static uint32_t row_need(const declare_need_scan *scan, declare_ref ref, uint32_t least) {
     declare_wait wait = folded(scan, &scan->progress->rows[declare_place_of(ref.row_kind, ref.row)]);
     uint32_t need = 0;
     if (wait.fresh != 0u) return 1;
     if (wait.accepted != 0u) return accepted_need(scan, ref, &wait);
     need = declare_wait_need(&wait);
-    if (need == 0u) return 0;
+    if (!lowers(least, need)) return 0;
     return declare_wire_write(scan->table, ref, scan->wire, DECLARE_WIRE_MAX) == 0u ? 0u : need;
 }
 
 static uint32_t least_of(uint32_t least, uint32_t need) {
-    if (need == 0u) return least;
-    return least == 0u || need < least ? need : least;
+    return lowers(least, need) ? need : least;
 }
 
 static uint32_t kind_need(const declare_need_scan *scan, uint8_t row_kind, uint32_t least) {
     uint32_t count = declare_rows_of(scan->table, row_kind);
     uint32_t found = least;
     for (uint16_t row = 0; row < count && found != 1u; row++) {
-        found = least_of(found, row_need(scan, (declare_ref){.row_kind = row_kind, .reserved = 0, .row = row}));
+        found = least_of(found, row_need(scan, (declare_ref){.row_kind = row_kind, .reserved = 0, .row = row}, found));
     }
     return found;
 }

@@ -146,8 +146,8 @@ drv fx_port(void) {
     return blobs_driver(&fx_store);
 }
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     fx_outlets.delivered++;
     fx_outlets.again += delivery->again ? 1u : 0u;
     if (delivery->head.kind != KIND_PART && delivery->head.kind != KIND_CLOSE) return true;

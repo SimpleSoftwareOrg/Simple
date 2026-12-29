@@ -237,6 +237,7 @@ void model_close(fuzz_model *model, bool faulty) {
     uint64_t cap = kit_host.group_limit;
     bool watched = model->open && evhost_is_open(&kit_host);
     bool flushes = watched && model_any_held(model);
+    if (evhost_next_seq(&kit_host, 0) % 2u != 0) evhost_stop(&kit_host);
     evhost_close(&kit_host);
     if (watched) model_observe(model, &close_seen);
     if (watched && close_seen.walked && !flushes) model_require(close_seen.count == 0);

@@ -57,14 +57,16 @@ typedef struct evhost_delivery {
     const unsigned char *payload;
 } evhost_delivery;
 
-typedef bool (*evhost_deliver_fn)(void *context, const evhost_delivery *delivery);
+typedef struct evhost_outlet evhost_outlet;
+
+typedef bool (*evhost_deliver_fn)(const evhost_outlet *outlet, const evhost_delivery *delivery);
 
 typedef const unsigned char *(*evhost_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
 
-typedef struct evhost_outlet {
+struct evhost_outlet {
     void *context;
     evhost_deliver_fn deliver;
-} evhost_outlet;
+};
 
 typedef struct evhost_memory {
     unsigned char *bytes;
@@ -209,6 +211,7 @@ typedef struct evhost {
     bool delivering;
     bool starting;
     bool flushing;
+    bool stopping;
     evhost_waits waits[EV_MAX_SYSTEMS];
     evhost_skipped skipped_kinds[EVHOST_MAX_SKIPPED_KINDS];
     uint16_t skipped_kind_count;
@@ -224,6 +227,7 @@ evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *
 evhost_rc evhost_push(evhost *host, const evhost_input *input);
 evhost_rc evhost_run(evhost *host, evhost_ran *ran);
 evhost_rc evhost_swap(evhost *host, const evhost_swap_args *args, evhost_swapped *report);
+void evhost_stop(evhost *host);
 void evhost_close(evhost *host);
 bool evhost_is_open(const evhost *host);
 bool evhost_has_input(const evhost *host);

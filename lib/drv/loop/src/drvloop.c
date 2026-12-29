@@ -142,8 +142,7 @@ static bool take_bound(const drvloop *loop, const evhost_delivery *delivery) {
     return true;
 }
 
-bool drvloop_deliver(void *context, const evhost_delivery *delivery) {
-    drvloop *loop = context;
+bool drvloop_take(drvloop *loop, const evhost_delivery *delivery) {
     if (loop == NULL || delivery == NULL || loop->config.host == NULL) return false;
     if (delivery->system >= EV_MAX_SYSTEMS) return false;
     if (delivery->head.seq <= loop->last_seq[delivery->system]) return true;
@@ -151,4 +150,8 @@ bool drvloop_deliver(void *context, const evhost_delivery *delivery) {
     if (!take_bound(loop, delivery)) return false;
     loop->last_seq[delivery->system] = delivery->head.seq;
     return true;
+}
+
+bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    return outlet != NULL && drvloop_take(outlet->context, delivery);
 }
