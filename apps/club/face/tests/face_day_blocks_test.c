@@ -429,8 +429,8 @@ static void t_the_name_of_a_row_is_as_before(ctest_t *test) {
     const json_value_t *gone = test_part(shifts, "gone");
     CHECK(test, gone != NULL && test_is(gone, "component", "Column"));
     CHECK(test, fday_child_is(gone, 0, "gone_day") && fday_child_is(gone, 1, "gone_when") && fday_child_is(gone, 2, "gone_note"));
-    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 3);
     CHECK(test, test_is(test_part(shifts, "gone_day"), "component", "Text") && test_is(test_part(shifts, "gone_when"), "component", "Text"));
+    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 3);
 }
 
 static char fday_long_name[200];
@@ -450,8 +450,7 @@ static size_t fday_fill_long_name(char out[200]) {
 
 static void fday_check_long_name(ctest_t *test, const fday_row_ids *ids, bool narrow) {
     const json_value_t *data = NULL;
-    size_t name_len = fday_fill_long_name(fday_long_name);
-    CHECK_EQ_U64(test, name_len, 199);
+    CHECK_EQ_U64(test, fday_fill_long_name(fday_long_name), 199);
     (void)snprintf(fday_long_payload, sizeof fday_long_payload,
                    "{\"nights\":{\"none\":[],\"rows\":[{\"night_day\":\"2027-01-16\",\"title_short\":\"%s\",\"start_at\":\"2027-01-16T22:00\"}]}}",
                    fday_long_name);

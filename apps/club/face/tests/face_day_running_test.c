@@ -36,7 +36,8 @@ static void t_a_shift_that_still_runs_is_the_first_of_my_shifts(ctest_t *test) {
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK_EQ_U64(test, face_day_kit_count(test_still), 1);
         CHECK(test, test_before(test_still, "\"event_title\":\"Lantern Night\""));
-        CHECK(test, face_day_kit_says("\"event_title\":\"Paper Moon\"") && face_day_kit_says("\"start_at\":\"2027-01-14T22:00\",\"end_at\":\"2027-01-15T09:00\""));
+        CHECK(test, face_day_kit_says("\"event_title\":\"Paper Moon\""));
+        CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-14T22:00\",\"end_at\":\"2027-01-15T09:00\""));
         CHECK(test, face_day_kit_says("\"to_night\":\"/night/2027-01-14\""));
     }
 }
