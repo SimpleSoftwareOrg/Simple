@@ -198,6 +198,15 @@ const char *screendoc_kit_repeated(const char *unit, uint32_t count) {
     return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
 }
 
+const char *screendoc_kit_heavy(uint32_t texts) {
+    enum { SIGNS = 96 };
+    const char *part = "{\"@call\":\"formatString\",\"args\":{\"value\":\"${formatDate(value: /page/today, format: 'd')}";
+    const char *head = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":[", screendoc_kit_repeated("\"t#\",", texts), "\"end\"]}");
+    const char *text = screendoc_kit_joined(",{\"id\":\"t#\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":", part, screendoc_kit_repeated(":", SIGNS));
+    const char *each = screendoc_kit_repeated(screendoc_kit_joined(text, "\"}}}", ""), texts);
+    return screendoc_kit_small("", screendoc_kit_joined(head, each, ",{\"id\":\"end\",\"component\":\"Divider\"}"));
+}
+
 static void kit_letter(core_buf_t *text, char letter) {
     if (letter == '\'') core_buf_put_char(text, '"');
     else core_buf_put_char(text, letter);

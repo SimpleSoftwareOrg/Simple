@@ -1,0 +1,7 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "front_screens",
+    headers = ["front_actions_screens.h", "front_binds_screens.h", "front_families_screens.h", "front_needs_screens.h"],
+    visibility = ["PUBLIC"],
+)

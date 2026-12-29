@@ -136,7 +136,7 @@ static uint32_t test_weigh_page(ctest_t *test, core_str_t text) {
         test_weigh(test, index, &page);
         found++;
     }
-    CHECK(test, page.parts <= 480 && page.kept <= 24576 && page.drawn <= 380);
+    CHECK(test, page.parts <= 480 && page.kept <= SCREENFRAME_ROOM_KEPT && page.drawn <= 380);
     return found;
 }
 
@@ -293,7 +293,7 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
         CHECK(test, screendoc_drawn(&test_doc, &feed) <= SCREENDOC_DRAWN_MAX);
         total_kept += test_kept_of(lists[index]);
     }
-    CHECK(test, total_kept <= 24576u);
+    CHECK(test, total_kept <= SCREENFRAME_ROOM_KEPT);
 }
 
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
