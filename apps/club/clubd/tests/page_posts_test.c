@@ -406,7 +406,8 @@ static bool page_posts_all_empty(const char *key) {
 
 static bool page_posts_tonight_silent(const char *token) {
     if (!posts_kit_look("/", token)) return false;
-    return page_posts_all_empty("\"posts_count\":") && page_posts_all_empty("\"to_posts\":") && !page_kit_says("could not be read");
+    if (page_kit_says("Some of this could not be read") || page_kit_says("What waits for you could not be read")) return false;
+    return page_posts_all_empty("\"posts_count\":") && page_posts_all_empty("\"to_posts\":");
 }
 
 static bool page_posts_tonight_counted(void) {

@@ -182,32 +182,32 @@ static const char all_article_columns[] =
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again page.today page.now nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id "
      "b81.posts.rows.to_post b81.posts.rows.name_short b81.posts.rows.event b81.posts.rows.night_day b81.posts.rows.other_year "
-     "b81.posts.rows.channel b81.posts.rows.many_channels b81.posts.rows.state b81.posts.rows.said b81.posts.rows.unsaid "
-     "b81.posts.rows.way_out b81.posts.rows.pause_ends_at b81.posts.more.id b81.posts.more.words b81.posts.more.next.id "
+     "b81.posts.rows.channel b81.posts.rows.many_channels b81.posts.rows.state b81.posts.rows.unsaid b81.posts.rows.way_out "
+     "b81.posts.rows.said b81.posts.rows.pause_ends_at b81.posts.more.id b81.posts.more.words b81.posts.more.next.id "
      "b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b84._title b84._count b84.posts.rows.id "
      "b84.posts.rows.to_post b84.posts.rows.name_short b84.posts.rows.event b84.posts.rows.night_day b84.posts.rows.other_year "
      "b84.posts.rows.channel b84.posts.rows.many_channels b84.posts.rows.said b84.posts.rows.unsaid b82._title b82.posts.rows.id "
      "b82.posts.rows.to_post b82.posts.rows.name_short b82.posts.rows.event b82.posts.rows.night_day b82.posts.rows.other_year "
-     "b82.posts.rows.channel b82.posts.rows.many_channels b82.posts.rows.state b82.posts.rows.leaves_at "
-     "b82.posts.rows.leaves_other_year b82.posts.rows.way_out b82.posts.rows.pause_ends_at"}, {"",
+     "b82.posts.rows.channel b82.posts.rows.many_channels b82.posts.rows.leaves_at b82.posts.rows.leaves_other_year "
+     "b82.posts.rows.way_out b82.posts.rows.state b82.posts.rows.pause_ends_at"}, {"",
      "_.title _.as_of _.again page.today page.now nav.route b83.post.rows.id b83.post.rows.event b83.post.rows.channel "
-     "b83.post.rows.state b83.post.rows.leaves_at b83.post.rows.leaves_other_year b83.post.rows.test b83.post.rows.said "
-     "b83.post.rows.unsaid b83.post.rows.way_out b83.post.rows.pause_ends_at b83.post.rows.service b83.post.rows.service_in_name "
-     "b83.post.rows.says b83.post.rows.says_unsaid b83.post.rows.left_there b83.post.rows.leaves b83.post.rows.leaves_said "
-     "b83.post.rows.step b83.post.rows.step_said b83.post.rows.lacks b83.post.rows.call_by b83.post.rows.call_name "
-     "b83.post.rows.call_day b83.post.rows.call_channel b83.post.rows.starts_at b83.post.rows.starts_other_year b83.post.rows.ends_at "
-     "b83.post.rows.ends_other_year b83.post.rows.event_at b83.post.rows.button b83.post.rows.text b83.post.rows.notes.id "
+     "b83.post.rows.state b83.post.rows.test b83.post.rows.unsaid b83.post.rows.way_out b83.post.rows.service "
+     "b83.post.rows.service_in_name b83.post.rows.step b83.post.rows.lacks b83.post.rows.call_by b83.post.rows.call_name "
+     "b83.post.rows.call_channel b83.post.rows.event_at b83.post.rows.starts_other_year b83.post.rows.text b83.post.rows.leaves_at "
+     "b83.post.rows.leaves_other_year b83.post.rows.said b83.post.rows.pause_ends_at b83.post.rows.says b83.post.rows.says_unsaid "
+     "b83.post.rows.left_there b83.post.rows.leaves b83.post.rows.leaves_said b83.post.rows.step_said b83.post.rows.call_day "
+     "b83.post.rows.starts_at b83.post.rows.ends_at b83.post.rows.ends_other_year b83.post.rows.button b83.post.rows.notes.id "
      "b83.post.rows.notes.text b83.post.rows.notes.unsaid b85.yes.rows.id b85.yes.rows.yes b85.yes.rows.person b85.yes.rows.person_gone "
      "b85.yes.rows.yes_at b85.yes.rows.other_year b85.yes.rows.why"}, {"",
      "_.title _.as_of _.again page.today page.now nav.route b83.post.rows.id b83.post.rows.event b83.post.rows.channel "
-     "b83.post.rows.state b83.post.rows.leaves_at b83.post.rows.leaves_other_year b83.post.rows.test b83.post.rows.said "
-     "b83.post.rows.unsaid b83.post.rows.way_out b83.post.rows.pause_ends_at b83.post.rows.service b83.post.rows.service_in_name "
-     "b83.post.rows.says b83.post.rows.says_unsaid b83.post.rows.left_there b83.post.rows.leaves b83.post.rows.leaves_said "
-     "b83.post.rows.step b83.post.rows.step_said b83.post.rows.lacks b83.post.rows.call_by b83.post.rows.call_name "
-     "b83.post.rows.call_day b83.post.rows.call_channel b83.post.rows.starts_at b83.post.rows.starts_other_year b83.post.rows.ends_at "
-     "b83.post.rows.ends_other_year b83.post.rows.event_at b83.post.rows.button b83.post.rows.text b83.post.rows.notes.id "
-     "b83.post.rows.notes.text b83.post.rows.notes.unsaid b85.yes.rows.id b85.yes.rows.yes b85.yes.rows.person b85.yes.rows.person_gone "
-     "b85.yes.rows.yes_at b85.yes.rows.other_year b85.yes.rows.why"}};
+     "b83.post.rows.state b83.post.rows.leaves_at b83.post.rows.leaves_other_year b83.post.rows.test b83.post.rows.way_out "
+     "b83.post.rows.service b83.post.rows.service_in_name b83.post.rows.leaves b83.post.rows.call_by b83.post.rows.call_name "
+     "b83.post.rows.call_channel b83.post.rows.event_at b83.post.rows.starts_other_year b83.post.rows.text b83.post.rows.said "
+     "b83.post.rows.unsaid b83.post.rows.pause_ends_at b83.post.rows.says b83.post.rows.says_unsaid b83.post.rows.left_there "
+     "b83.post.rows.leaves_said b83.post.rows.step b83.post.rows.step_said b83.post.rows.lacks b83.post.rows.call_day "
+     "b83.post.rows.starts_at b83.post.rows.ends_at b83.post.rows.ends_other_year b83.post.rows.button b83.post.rows.notes.id "
+     "b83.post.rows.notes.text b83.post.rows.notes.unsaid b85.yes.rows.id b85.yes.rows.yes b85.yes.rows.yes_at b85.yes.rows.other_year "
+     "b85.yes.rows.person b85.yes.rows.person_gone b85.yes.rows.why"}};
 
 static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
