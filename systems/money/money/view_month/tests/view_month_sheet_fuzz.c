@@ -198,7 +198,7 @@ static core_str_t view_month_fuzz_shown(void *context, uint8_t kind, core_str_t 
 static void view_month_fuzz_check_json(const view_month_sheet_read *read) {
     const rows_words words = {.place = view_month_fuzz_json, .capacity = sizeof view_month_fuzz_json - 1,
                               .shown = view_month_fuzz_shown, .context = &view_month_fuzz_words,
-                              .told = face_words_told, .plain = face_words_plain, .broken = core_str_from_cstr("BROKEN")};
+                              .told = face_words_told, .told = face_words_plain, .broken = core_str_from_cstr("BROKEN")};
     rows_data data;
     rows_place row = {0};
     rows_place loose = {0};
