@@ -131,11 +131,21 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     start_with_token(after, index, operation, out);
 }
 
+static void tell_late_behind_key(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
+    uint32_t index;
+    if (!chan_sync_chan_usable(chan) || chan->switch_on == 0) return;
+    index = chan_sync_pick_late(&after->book, channel, posting_media_time_utc(after->head.time_us));
+    if (index < CHAN_SYNC_QUEUE_CAP) (void)chan_sync_refuse_unsent(after, index, out);
+}
+
 static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *out) {
     const chan_sync_channel *chan = &after->book.channels[channel - 1];
     if (chan_sync_chan_flying(&after->book, channel)) return;
     if (chan_sync_hand_over(after, channel, out) || chan_sync_is_by_hand(chan)) return;
-    if (chan_sync_key_holds(chan)) return;
+    if (chan_sync_key_holds(chan)) {
+        tell_late_behind_key(after, chan, channel, out);
+        return;
+    }
     if (chan_sync_refresh_due(chan)) {
         start_refresh_item(after, channel, out);
         return;

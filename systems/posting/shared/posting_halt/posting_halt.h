@@ -8,7 +8,8 @@ enum {
     POSTING_HALT_NONE = 0,
     POSTING_HALT_KEY_REFUSED = 1,
     POSTING_HALT_NOT_CONFIGURED = 2,
-    POSTING_HALT_REPEATED_FAILURE = 3
+    POSTING_HALT_REPEATED_FAILURE = 3,
+    POSTING_HALT_NO_RIGHT_TO_KEY = 9
 };
 
 const char *posting_halt_word(uint8_t reason, uint16_t http_status);

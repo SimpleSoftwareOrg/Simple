@@ -180,10 +180,40 @@ static void key_waits(posting_stops *stops, const channels_ended *event) {
     else if (ended_with_its_key(event)) posting_stops_key_came(stops, event->channel);
 }
 
+static bool refuses_a_key(const channels_store_seen *event) {
+    if (event->state == CHANNELS_STORE_REFUSES) return true;
+    for (uint32_t index = 0; index < CHANNELS_KEYS_MAX; index++) {
+        if (event->held[index] == CHANNELS_STORE_KEY_REFUSED) return true;
+    }
+    return false;
+}
+
+static void name_the_refused_right(posting_alerts_state *state) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_CHANNEL_HALTED) continue;
+        if (record->reason == POSTING_HALT_NOT_CONFIGURED) record->reason = POSTING_HALT_NO_RIGHT_TO_KEY;
+    }
+}
+
+static void resume_after_the_right(posting_alerts_state *state, int64_t time_us) {
+    for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
+        const posting_alert_record *stop = posting_alerts_stop_of(state, channel);
+        if (stop == NULL || stop->reason != POSTING_HALT_NO_RIGHT_TO_KEY) continue;
+        posting_alerts_close_channel(state, channel);
+        posting_stops_resume(&state->stops, channel, time_us);
+    }
+}
+
+static void hear_of_the_right(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event) {
+    posting_stops_key_store_open(&state->stops);
+    if (refuses_a_key(event)) name_the_refused_right(state);
+    else resume_after_the_right(state, head->time_us);
+}
+
 void posting_alerts_list_on_store_seen(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event) {
-    (void)head;
     if (!channels_store_seen_valid(event)) return;
-    if (event->state == CHANNELS_STORE_OPEN) posting_stops_key_store_open(&state->stops);
+    if (event->state == CHANNELS_STORE_OPEN || event->state == CHANNELS_STORE_REFUSES) hear_of_the_right(state, head, event);
     else posting_stops_key_all(&state->stops, event->state == CHANNELS_STORE_LOCKED ? POSTING_STOPS_KEY_LOCKED : POSTING_STOPS_KEY_AWAY);
 }
 

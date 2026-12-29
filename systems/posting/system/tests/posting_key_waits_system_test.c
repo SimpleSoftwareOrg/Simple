@@ -4,7 +4,7 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
-enum { WAITS_CHANNEL = 1, WAITS_DUE = POSTING_BENCH_START_UTC + 50, DRIVER_LOCKED = 12, DRIVER_AWAY = 13, DAY_S = 86400 };
+enum { WAITS_CHANNEL = 1, WAITS_DUE = POSTING_BENCH_START_UTC + 50, DRIVER_NO_SECRET = 6, DRIVER_LOCKED = 12, DRIVER_AWAY = 13, DAY_S = 86400 };
 
 static const char ONLINE[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 
@@ -99,7 +99,24 @@ static void t_after_a_day_a_person_is_asked(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=post_missed"));
 }
 
+static void t_a_refused_right_is_told_once_in_its_own_words(ctest_t *test) {
+    channels_store_seen seen = {.at_utc = WAITS_DUE, .state = CHANNELS_STORE_OPEN, .held = {CHANNELS_STORE_KEY_THERE, CHANNELS_STORE_KEY_REFUSED}};
+    waits_due(test);
+    waits_driver(test, DRIVER_NO_SECRET);
+    for (uint32_t look = 0; look < 2u; look++) {
+        CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_STORE_SEEN, &seen, sizeof seen), EVSTEP_DONE);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
+        CHECK(test, approval_kit_says("the key store does not let Simple read a key it needs"));
+        CHECK(test, approval_kit_says("give Simple the right to read its keys in the key store; then the channel goes on by itself"));
+        approval_kit_restart(test);
+    }
+    waits_store_opens(test, 1u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0"));
+    waits_goes_out_once(test, 1u);
+}
+
 CTEST_SUITE("posting_key_waits_system",
+            {"a_refused_right_is_told_once_in_its_own_words", t_a_refused_right_is_told_once_in_its_own_words},
             {"a_locked_store_keeps_the_post_and_the_page_says_why", t_a_locked_store_keeps_the_post_and_the_page_says_why},
             {"a_silent_store_is_named_and_a_new_key_changes_nothing_else", t_a_silent_store_is_named_and_a_new_key_changes_nothing_else},
             {"after_a_day_a_person_is_asked", t_after_a_day_a_person_is_asked})

@@ -120,7 +120,7 @@ static void t_a_bot_the_store_cannot_answer_for_stops_the_request(ctest_t *test)
     CHECK(test, start());
     https_kit_made.entries[LIVE].refused = true;
     fx_lines_begin();
-    CHECK(test, waits("alpha.example", "BOT_TEST"));
+    CHECK(test, not_sent("alpha.example", "BOT_TEST"));
     CHECK(test, strstr(fx_lines_end(), "gave no BOT_LIVE (it refuses us)") != NULL);
     CHECK(test, start());
     https_kit_made.slow_ms = SLOW_MS;
@@ -135,7 +135,7 @@ static void t_the_live_bot_asks_for_no_other(ctest_t *test) {
     https_kit_made.entries[STAFF].refused = true;
     CHECK(test, sent("alpha.example", "BOT_LIVE", BOT_ONE));
     CHECK_EQ_U64(test, https_kit_made.asked[MADE_VALUE], 1);
-    CHECK(test, waits("beta.example", "BOT_STAFF"));
+    CHECK(test, not_sent("beta.example", "BOT_STAFF"));
     CHECK(test, no_bot_held());
 }
 

@@ -77,7 +77,7 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
         info->halted++;
     } else if (chan->switch_on == 0) {
         info->switch_off++;
-    } else if (chan->key_hold != CHAN_KEY_FREE) {
+    } else if (chan_sync_key_waits(chan)) {
         info->key++;
     } else if (flying) {
         info->busy++;
@@ -87,7 +87,7 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
 }
 
 static bool waits_for_the_key(const chan_sync_channel *chan, const chan_sync_waiting_info *info) {
-    return chan->key_hold != CHAN_KEY_FREE && (info->checking > 0 || chan->switch_on != 0);
+    return chan_sync_key_waits(chan) && (info->checking > 0 || chan->switch_on != 0);
 }
 
 static chan_sync_wait_reason key_reason(const chan_sync_channel *chan) {
