@@ -41,15 +41,20 @@ static int64_t modest(fuzz_cursor *source) {
     return match_fuzz_byte(source) % 8u == 0 ? fuzz_wide(source) : (int64_t)(match_fuzz_word(source) % 200001u) - 100000;
 }
 
-static bool seed_book(fuzz_cursor *source) {
+static bool seed_accounts(fuzz_cursor *source, uint32_t total) {
     vm_account_seed account = {.label = "main", .kind = BOOKS_ACCOUNT_BANK, .currency = VM_EUR, .opened = "2026-01-01"};
-    uint32_t total = match_fuzz_pick(source, 12) == 0u ? FUZZ_FLOOD : FUZZ_LINES;
     vm_statement_seed statement = {.account = 1, .from = "2026-11-01", .until = "2026-11-30", .n_lines = total};
     bool seeded = vm_account(&account) != 0u;
     account.label = "leva;two";
     account.currency = currencies[match_fuzz_pick(source, 4)];
     seeded &= vm_account(&account) != 0u;
     seeded &= vm_statement(&statement) != 0u;
+    return seeded;
+}
+
+static bool seed_book(fuzz_cursor *source) {
+    uint32_t total = match_fuzz_pick(source, 12) == 0u ? FUZZ_FLOOD : FUZZ_LINES;
+    bool seeded = seed_accounts(source, total);
     for (uint32_t place = 0; place < total; place++) {
         vm_line_seed line = {.statement = 1, .booked = days[match_fuzz_pick(source, 6)], .seq = (uint16_t)(place + 1u),
                              .kind = (uint8_t)(1u + match_fuzz_pick(source, 5)), .amount_cents = modest(source),
