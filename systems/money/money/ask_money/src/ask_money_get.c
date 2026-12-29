@@ -35,22 +35,25 @@ static void ask_money_event_night(const ask_money_run *run, int32_t *night) {
     *night = found;
 }
 
-static void ask_money_get_night(const ask_money_run *run, int32_t *night) {
+static bool ask_money_get_night(const ask_money_run *run, int32_t *night) {
     bool dated = args_value(run->reader, "date") != NULL;
     bool by_event = args_value(run->reader, "event_id") != NULL;
-    if (args_failing(run->reader)) return;
+    if (args_failing(run->reader)) return false;
     if (dated == by_event) {
         args_fail(run->reader, "give either date or event_id.");
     } else if (by_event) {
         ask_money_event_night(run, night);
     } else {
-        (void)argday_day_2000(run->reader, &ask_money_date_field, night);
+        return argday_day_2000(run->reader, &ask_money_date_field, night) == ARGS_GIVEN;
     }
+    return !args_failing(run->reader);
 }
 
 void ask_money_get(const ask_money_run *run) {
     money_answered_money answered = {.outcome = MONEY_OUTCOME_READ};
-    ask_money_known(run, ask_money_get_names, 2);
-    ask_money_get_night(run, &answered.night);
+    if (!ask_money_known(run, ask_money_get_names, sizeof ask_money_get_names / sizeof ask_money_get_names[0]) || !ask_money_get_night(run, &answered.night)) {
+        ask_money_refuse(run);
+        return;
+    }
     ask_money_close(run, &answered);
 }
