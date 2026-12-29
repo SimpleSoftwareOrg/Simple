@@ -21,8 +21,8 @@ typedef struct posting_view_plan_facts {
     int64_t now_us;
 } posting_view_plan_facts;
 
-posting_when_plan posting_view_plan_of(const rules_state *rules, const week_batch_outlook *outlook);
-int64_t posting_view_latest_for(const posting_view_plan_facts *facts, const posts_entry *entry);
-posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, const posts_entry *entry);
+__attribute__((warn_unused_result)) posting_when_plan posting_view_plan_of(const rules_state *rules, const week_batch_outlook *outlook);
+__attribute__((warn_unused_result)) int64_t posting_view_latest_for(const posting_view_plan_facts *facts, const posts_entry *entry);
+__attribute__((warn_unused_result)) posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, const posts_entry *entry);
 
 #endif

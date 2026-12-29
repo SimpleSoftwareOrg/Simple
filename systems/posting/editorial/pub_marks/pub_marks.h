@@ -49,16 +49,17 @@ _Static_assert(PUB_MARKS_CAP <= UINT16_MAX, "a gone mark slot fits an index entr
 extern const ev_module pub_marks_module;
 
 void pub_marks_init(pub_marks_state *state);
-bool pub_marks_fold(pub_marks_state *state, const ev_head *head, const void *payload);
-uint32_t pub_marks_count(const pub_marks_state *state);
-uint32_t pub_marks_ignored(const pub_marks_state *state);
-const pub_marks_record *pub_marks_at(const pub_marks_state *state, size_t index);
-const pub_marks_record *pub_marks_find(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                       uint8_t channel);
-const pub_marks_record *pub_marks_seen(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_marks_service_has_no(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_marks_gone_utc(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
-                        int64_t *out_utc);
+__attribute__((warn_unused_result)) bool pub_marks_fold(pub_marks_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) uint32_t pub_marks_count(const pub_marks_state *state);
+__attribute__((warn_unused_result)) uint32_t pub_marks_ignored(const pub_marks_state *state);
+__attribute__((warn_unused_result)) const pub_marks_record *pub_marks_at(const pub_marks_state *state, size_t index);
+__attribute__((warn_unused_result)) const pub_marks_record *pub_marks_find(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                           uint8_t channel);
+__attribute__((warn_unused_result)) const pub_marks_record *pub_marks_seen(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                           uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_marks_service_has_no(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_marks_gone_utc(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
+                                                            int64_t *out_utc);
 
 typedef struct pub_marks_books {
     const pub_marks_state *marks;
@@ -66,12 +67,12 @@ typedef struct pub_marks_books {
     const publications_book *pubs;
 } pub_marks_books;
 
-bool pub_marks_is_typed(const pub_marks_books *books, const publications_record *record);
-bool pub_marks_was_not_found(const pub_marks_books *books, const publications_record *record);
-bool pub_marks_pub_service_has_no(const pub_marks_books *books, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                  uint8_t channel);
-bool pub_marks_message_is_there(const pub_marks_books *books, const publications_record *record);
-const char *pub_marks_left_words(const pub_marks_books *books, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_marks_is_typed(const pub_marks_books *books, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_marks_was_not_found(const pub_marks_books *books, const publications_record *record);
+__attribute__((warn_unused_result)) bool pub_marks_pub_service_has_no(const pub_marks_books *books, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                      uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_marks_message_is_there(const pub_marks_books *books, const publications_record *record);
+__attribute__((warn_unused_result)) const char *pub_marks_left_words(const pub_marks_books *books, const publications_record *record);
 typedef enum pub_marks_word_kind {
     PUB_MARKS_WORD_STORED = 0,
     PUB_MARKS_WORD_WITHDRAWN = 1,
@@ -80,14 +81,14 @@ typedef enum pub_marks_word_kind {
     PUB_MARKS_WORD_TYPED_UNSEEN = 4
 } pub_marks_word_kind;
 
-uint8_t pub_marks_pub_word_kind(const pub_marks_books *books, const publications_channel_view *item);
-uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publications_record *record);
-uint8_t pub_marks_missing_kind(const pub_marks_books *books, const publications_record *record);
-const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item);
-bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, const posting_content_state *content,
-                        const publications_record *rec);
-bool pub_marks_put_seen(posting_view_buf *buf, const pub_marks_state *marks, const posting_content_state *content,
-                        const publications_record *rec);
+__attribute__((warn_unused_result)) uint8_t pub_marks_pub_word_kind(const pub_marks_books *books, const publications_channel_view *item);
+__attribute__((warn_unused_result)) uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publications_record *record);
+__attribute__((warn_unused_result)) uint8_t pub_marks_missing_kind(const pub_marks_books *books, const publications_record *record);
+__attribute__((warn_unused_result)) const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item);
+__attribute__((warn_unused_result)) bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, const posting_content_state *content,
+                                                            const publications_record *rec);
+__attribute__((warn_unused_result)) bool pub_marks_put_seen(posting_view_buf *buf, const pub_marks_state *marks, const posting_content_state *content,
+                                                            const publications_record *rec);
 void pub_marks_put_left(posting_view_buf *buf, const pub_marks_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

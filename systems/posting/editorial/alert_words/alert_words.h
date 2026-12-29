@@ -108,23 +108,23 @@ typedef struct posting_alert_action {
     uint8_t reserved[7];
 } posting_alert_action;
 
-const char *posting_alerts_kind_name(uint8_t kind);
-uint8_t posting_alerts_severity(uint8_t kind);
-bool posting_alerts_ends_with_event(uint8_t kind);
-bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
-uint8_t posting_alerts_stop_kind(uint8_t kind);
-const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
-bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason);
-bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason);
-const char *posting_alerts_advice(uint8_t kind);
-uint8_t posting_alerts_advice_sends(uint8_t kind);
-const char *posting_alerts_stop_action_text(uint8_t reason);
-const char *posting_alerts_lost_answer_words(bool is_edit);
-const char *posting_alerts_seen_not_found_words(void);
-const char *posting_alerts_step_name(posting_alert_step step);
-posting_alert_tool posting_alerts_step_tool(posting_alert_step step);
-posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post);
+__attribute__((warn_unused_result)) const char *posting_alerts_kind_name(uint8_t kind);
+__attribute__((warn_unused_result)) uint8_t posting_alerts_severity(uint8_t kind);
+__attribute__((warn_unused_result)) bool posting_alerts_ends_with_event(uint8_t kind);
+__attribute__((warn_unused_result)) bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
+__attribute__((warn_unused_result)) uint8_t posting_alerts_stop_kind(uint8_t kind);
+__attribute__((warn_unused_result)) const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
+__attribute__((warn_unused_result)) bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason);
+__attribute__((warn_unused_result)) bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason);
+__attribute__((warn_unused_result)) const char *posting_alerts_advice(uint8_t kind);
+__attribute__((warn_unused_result)) uint8_t posting_alerts_advice_sends(uint8_t kind);
+__attribute__((warn_unused_result)) const char *posting_alerts_stop_action_text(uint8_t reason);
+__attribute__((warn_unused_result)) const char *posting_alerts_lost_answer_words(bool is_edit);
+__attribute__((warn_unused_result)) const char *posting_alerts_seen_not_found_words(void);
+__attribute__((warn_unused_result)) const char *posting_alerts_step_name(posting_alert_step step);
+__attribute__((warn_unused_result)) posting_alert_tool posting_alerts_step_tool(posting_alert_step step);
+__attribute__((warn_unused_result)) posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post);
 __attribute__((warn_unused_result)) bool posting_alerts_goes_on_alone(uint8_t kind, uint8_t reason);
-posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
+__attribute__((warn_unused_result)) posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
 
 #endif

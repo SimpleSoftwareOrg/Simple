@@ -52,6 +52,6 @@ _Static_assert(sizeof(payments_book) == 12296, "the open payments are 12,296 byt
 extern const ev_module payments_module;
 extern const clockwake_probe payments_clock_probe;
 
-clockwake_need payments_need(const payments_book *book);
+__attribute__((warn_unused_result)) clockwake_need payments_need(const payments_book *book);
 
 #endif

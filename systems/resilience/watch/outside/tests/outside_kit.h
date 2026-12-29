@@ -27,17 +27,17 @@ typedef struct outside_kit_run {
     _Alignas(8) unsigned char journal[OUTSIDE_KIT_JOURNAL_BYTES];
 } outside_kit_run;
 
-outside_rule outside_kit_rule(const char *name, uint32_t copy_s, uint32_t restore_s, uint32_t oldest_s);
-bool outside_kit_open(outside_kit_run *run, const outside_rule *rules, uint32_t count);
-evtest_rc outside_kit_start(outside_kit_run *run, uint64_t starts, int64_t sec);
-evtest_rc outside_kit_tick(outside_kit_run *run, uint32_t sec);
-int64_t outside_kit_tick_when_asked(outside_kit_run *run);
-evtest_rc outside_kit_send(outside_kit_run *run, int64_t sec, const resilience_outside_seen *seen);
-resilience_outside_seen outside_kit_seen(const char *name, uint8_t outcome, int64_t taken_s, uint64_t bytes);
-const outside_book *outside_kit_book(const outside_kit_run *run);
-const outside_row *outside_kit_row(const outside_kit_run *run, const char *name);
-bool outside_kit_has_warn(const outside_kit_run *run, const char *name, uint8_t what, int64_t since_s);
-bool outside_kit_has_over(const outside_kit_run *run, const char *name, uint8_t what, uint8_t how);
-uint32_t outside_kit_count_kind(const outside_kit_run *run, uint16_t kind);
+__attribute__((warn_unused_result)) outside_rule outside_kit_rule(const char *name, uint32_t copy_s, uint32_t restore_s, uint32_t oldest_s);
+__attribute__((warn_unused_result)) bool outside_kit_open(outside_kit_run *run, const outside_rule *rules, uint32_t count);
+__attribute__((warn_unused_result)) evtest_rc outside_kit_start(outside_kit_run *run, uint64_t starts, int64_t sec);
+__attribute__((warn_unused_result)) evtest_rc outside_kit_tick(outside_kit_run *run, uint32_t sec);
+__attribute__((warn_unused_result)) int64_t outside_kit_tick_when_asked(outside_kit_run *run);
+__attribute__((warn_unused_result)) evtest_rc outside_kit_send(outside_kit_run *run, int64_t sec, const resilience_outside_seen *seen);
+__attribute__((warn_unused_result)) resilience_outside_seen outside_kit_seen(const char *name, uint8_t outcome, int64_t taken_s, uint64_t bytes);
+__attribute__((warn_unused_result)) const outside_book *outside_kit_book(const outside_kit_run *run);
+__attribute__((warn_unused_result)) const outside_row *outside_kit_row(const outside_kit_run *run, const char *name);
+__attribute__((warn_unused_result)) bool outside_kit_has_warn(const outside_kit_run *run, const char *name, uint8_t what, int64_t since_s);
+__attribute__((warn_unused_result)) bool outside_kit_has_over(const outside_kit_run *run, const char *name, uint8_t what, uint8_t how);
+__attribute__((warn_unused_result)) uint32_t outside_kit_count_kind(const outside_kit_run *run, uint16_t kind);
 
 #endif

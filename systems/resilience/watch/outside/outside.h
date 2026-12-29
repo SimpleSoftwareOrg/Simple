@@ -84,10 +84,10 @@ typedef struct outside_scratch {
 extern const ev_module outside_module;
 extern const clockwake_probe outside_clock_probe;
 
-bool outside_state_init(outside_state *state, const outside_rule *rules, uint32_t count);
-const outside_row *outside_find(const outside_book *book, const char set[RESILIENCE_SET_BYTES]);
-bool outside_is_open(const outside_row *row);
-bool outside_is_good(const outside_book *book, const outside_row *row, int64_t now_us);
-clockwake_need outside_need(const outside_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) bool outside_state_init(outside_state *state, const outside_rule *rules, uint32_t count);
+__attribute__((warn_unused_result)) const outside_row *outside_find(const outside_book *book, const char set[RESILIENCE_SET_BYTES]);
+__attribute__((warn_unused_result)) bool outside_is_open(const outside_row *row);
+__attribute__((warn_unused_result)) bool outside_is_good(const outside_book *book, const outside_row *row, int64_t now_us);
+__attribute__((warn_unused_result)) clockwake_need outside_need(const outside_book *book, int64_t time_us);
 
 #endif

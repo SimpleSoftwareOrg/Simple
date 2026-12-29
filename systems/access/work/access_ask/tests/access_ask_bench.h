@@ -56,17 +56,17 @@ typedef struct access_ask_scene {
     uint8_t missing;
 } access_ask_scene;
 
-bool access_ask_bench_open(void);
+__attribute__((warn_unused_result)) bool access_ask_bench_open(void);
 void access_ask_bench_reset(void);
-bool access_ask_bench_sync(void);
-access_ask_world *access_ask_bench_world(void);
-evtest *access_ask_bench_get(void);
-call_request access_ask_bench_make(uint32_t person, uint8_t caller, uint16_t tool, uint32_t args_bytes);
-evtest_rc access_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
-evtest_rc access_ask_bench_call(uint32_t person, uint8_t caller, uint16_t tool, const char *json);
-evtest_rc access_ask_bench_call_at(uint32_t person, uint16_t tool, const char *json, int64_t time_us);
-bool access_ask_bench_answer_at(uint32_t index, access_answered *out, const unsigned char **tail);
-bool access_ask_bench_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
-bool access_ask_bench_direct(const access_ask_scene *scene, const call_request *call, access_ask_book *book);
+__attribute__((warn_unused_result)) bool access_ask_bench_sync(void);
+__attribute__((warn_unused_result)) access_ask_world *access_ask_bench_world(void);
+__attribute__((warn_unused_result)) evtest *access_ask_bench_get(void);
+__attribute__((warn_unused_result)) call_request access_ask_bench_make(uint32_t person, uint8_t caller, uint16_t tool, uint32_t args_bytes);
+__attribute__((warn_unused_result)) evtest_rc access_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) evtest_rc access_ask_bench_call(uint32_t person, uint8_t caller, uint16_t tool, const char *json);
+__attribute__((warn_unused_result)) evtest_rc access_ask_bench_call_at(uint32_t person, uint16_t tool, const char *json, int64_t time_us);
+__attribute__((warn_unused_result)) bool access_ask_bench_answer_at(uint32_t index, access_answered *out, const unsigned char **tail);
+__attribute__((warn_unused_result)) bool access_ask_bench_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) bool access_ask_bench_direct(const access_ask_scene *scene, const call_request *call, access_ask_book *book);
 
 #endif

@@ -159,27 +159,28 @@ _Static_assert(offsetof(cases_file_state, actions) % 8 == 0, "cases.actions star
 
 extern const ev_module cases_file_module;
 
-uint32_t cases_file_bounded(uint32_t count, uint32_t most);
-uint32_t cases_file_profile_bytes(const cases_file_profile *row);
-const cases_file_profile *cases_file_profile_of(const cases_people *people, uint32_t profile);
-bool cases_file_person_texts_of(const cases_people *people, const cases_file_profile *found, cases_file_person_texts *texts);
-uint32_t cases_file_people_room(const cases_people *people, uint32_t profile);
-uint32_t cases_file_new_profile(const cases_people *people, uint64_t salt);
-const cases_file_link *cases_file_link_of(const cases_people *people, uint32_t case_id, uint32_t profile);
-uint32_t cases_file_profile_links(const cases_people *people, uint32_t profile);
-bool cases_file_profile_kept(const cases_people *people, uint32_t profile);
-bool cases_file_profile_erased(const cases_people *people, uint32_t profile);
-uint32_t cases_file_erased_links(const cases_people *people, uint32_t case_id);
-bool cases_file_related(const cases_people *people, uint32_t case_id, uint32_t other);
-uint32_t cases_file_entry_count(const cases_entries *entries, uint32_t case_id);
-core_str_t cases_file_entry_text(const cases_entries *entries, const cases_file_entry *entry);
-const cases_file_action *cases_file_action_of(const cases_actions *actions, uint32_t case_id, uint32_t action);
-uint32_t cases_file_next_action(const cases_actions *actions, uint32_t case_id);
-core_str_t cases_file_action_what(const cases_actions *actions, const cases_file_action *found);
-core_str_t cases_file_action_result(const cases_actions *actions, const cases_file_action *found);
-const cases_file_outcome *cases_file_outcome_of(const cases_actions *actions, uint32_t case_id, uint32_t profile);
-core_str_t cases_file_outcome_text(const cases_actions *actions, const cases_file_outcome *found);
-uint32_t cases_file_action_room(const cases_actions *actions, uint32_t start, uint32_t bytes);
-bool cases_file_ban_holds(const cases_file_outcome *found);
+__attribute__((warn_unused_result)) uint32_t cases_file_bounded(uint32_t count, uint32_t most);
+__attribute__((warn_unused_result)) uint32_t cases_file_profile_bytes(const cases_file_profile *row);
+__attribute__((warn_unused_result)) const cases_file_profile *cases_file_profile_of(const cases_people *people, uint32_t profile);
+__attribute__((warn_unused_result)) bool cases_file_person_texts_of(const cases_people *people, const cases_file_profile *found,
+                                                                    cases_file_person_texts *texts);
+__attribute__((warn_unused_result)) uint32_t cases_file_people_room(const cases_people *people, uint32_t profile);
+__attribute__((warn_unused_result)) uint32_t cases_file_new_profile(const cases_people *people, uint64_t salt);
+__attribute__((warn_unused_result)) const cases_file_link *cases_file_link_of(const cases_people *people, uint32_t case_id, uint32_t profile);
+__attribute__((warn_unused_result)) uint32_t cases_file_profile_links(const cases_people *people, uint32_t profile);
+__attribute__((warn_unused_result)) bool cases_file_profile_kept(const cases_people *people, uint32_t profile);
+__attribute__((warn_unused_result)) bool cases_file_profile_erased(const cases_people *people, uint32_t profile);
+__attribute__((warn_unused_result)) uint32_t cases_file_erased_links(const cases_people *people, uint32_t case_id);
+__attribute__((warn_unused_result)) bool cases_file_related(const cases_people *people, uint32_t case_id, uint32_t other);
+__attribute__((warn_unused_result)) uint32_t cases_file_entry_count(const cases_entries *entries, uint32_t case_id);
+__attribute__((warn_unused_result)) core_str_t cases_file_entry_text(const cases_entries *entries, const cases_file_entry *entry);
+__attribute__((warn_unused_result)) const cases_file_action *cases_file_action_of(const cases_actions *actions, uint32_t case_id, uint32_t action);
+__attribute__((warn_unused_result)) uint32_t cases_file_next_action(const cases_actions *actions, uint32_t case_id);
+__attribute__((warn_unused_result)) core_str_t cases_file_action_what(const cases_actions *actions, const cases_file_action *found);
+__attribute__((warn_unused_result)) core_str_t cases_file_action_result(const cases_actions *actions, const cases_file_action *found);
+__attribute__((warn_unused_result)) const cases_file_outcome *cases_file_outcome_of(const cases_actions *actions, uint32_t case_id, uint32_t profile);
+__attribute__((warn_unused_result)) core_str_t cases_file_outcome_text(const cases_actions *actions, const cases_file_outcome *found);
+__attribute__((warn_unused_result)) uint32_t cases_file_action_room(const cases_actions *actions, uint32_t start, uint32_t bytes);
+__attribute__((warn_unused_result)) bool cases_file_ban_holds(const cases_file_outcome *found);
 
 #endif

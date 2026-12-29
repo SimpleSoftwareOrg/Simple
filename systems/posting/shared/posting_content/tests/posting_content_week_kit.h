@@ -89,7 +89,7 @@ typedef struct posting_content_week_model {
     uint32_t remembered_count;
 } posting_content_week_model;
 
-uint32_t posting_content_week_below(uint32_t *random_state, uint32_t bound);
+__attribute__((warn_unused_result)) uint32_t posting_content_week_below(uint32_t *random_state, uint32_t bound);
 void posting_content_week_event_id(uint32_t number, uint8_t out[CALENDAR_ID_BYTES]);
 void posting_content_week_build(posting_content_week_calendar *calendar, uint32_t events, bool late, uint32_t seed);
 void posting_content_week_tick(posting_content_state *state, int64_t time_utc);
@@ -99,12 +99,12 @@ void posting_content_week_model_apply(posting_content_week_model *model, const p
 void posting_content_week_model_remember(posting_content_week_model *model, int64_t post_start_utc);
 void posting_content_week_model_view_at(const posting_content_week_model *model, uint32_t event_number,
                                             posting_content_week_view *out);
-bool posting_content_week_views_same(const posting_content_week_view *left,
+__attribute__((warn_unused_result)) bool posting_content_week_views_same(const posting_content_week_view *left,
                                          const posting_content_week_view *right);
-bool posting_content_week_model_event_needs_hold(const posting_content_week_model *model, uint32_t event_number);
-bool posting_content_week_model_accepts_a_late_removal_of_a_lost_name(const posting_content_week_model *model,
+__attribute__((warn_unused_result)) bool posting_content_week_model_event_needs_hold(const posting_content_week_model *model, uint32_t event_number);
+__attribute__((warn_unused_result)) bool posting_content_week_model_accepts_a_late_removal_of_a_lost_name(const posting_content_week_model *model,
                                                                           const posting_content_week_fact *fact,
                                                                           uint32_t event_number, bool book_lost_name);
-uint64_t posting_content_week_miss_code(uint32_t seed, uint32_t position, uint32_t event_number);
+__attribute__((warn_unused_result)) uint64_t posting_content_week_miss_code(uint32_t seed, uint32_t position, uint32_t event_number);
 
 #endif

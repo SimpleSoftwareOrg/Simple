@@ -11,8 +11,8 @@ typedef struct pub_follow_mark_value {
     uint8_t state;
 } pub_follow_mark_value;
 
-pub_follow_action *pub_follow_alloc_action(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                           uint8_t channel);
+__attribute__((warn_unused_result)) pub_follow_action *pub_follow_alloc_action(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                               uint8_t channel);
 void pub_follow_set_mark(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
                          pub_follow_mark_value value);
 void pub_follow_bump_dropped(pub_follow_state *state);

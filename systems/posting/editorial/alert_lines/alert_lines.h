@@ -6,7 +6,7 @@
 #include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
-bool posting_alerts_has_post(const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool posting_alerts_has_post(const posting_alert_record *record);
 void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record *record);
 void posting_alerts_put_times(posting_view_buf *buf, const posting_alert_record *record);
 void posting_alerts_put_halted_deletion(posting_view_buf *buf, const posting_alert_record *record);

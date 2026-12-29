@@ -47,27 +47,27 @@ void text_rules_answer_refuse(text_rules_answer *answer, uint8_t reason, size_t 
 void text_rules_cursor_init(text_rules_cursor *cursor, text_rules_span text, uint64_t *steps);
 void text_rules_step(text_rules_cursor *cursor);
 
-bool text_rules_sign_at(text_rules_span text, size_t offset, text_rules_sign *out);
-bool text_rules_is_soft_kind(text_rules_sign_kind kind);
-bool text_rules_is_sep_kind(text_rules_sign_kind kind);
-size_t text_rules_skip_soft(text_rules_cursor *cursor, size_t offset);
-size_t text_rules_skip_sep(text_rules_cursor *cursor, size_t offset, bool *valid);
-size_t text_rules_skip_horiz(text_rules_cursor *cursor, size_t offset);
+__attribute__((warn_unused_result)) bool text_rules_sign_at(text_rules_span text, size_t offset, text_rules_sign *out);
+__attribute__((warn_unused_result)) bool text_rules_is_soft_kind(text_rules_sign_kind kind);
+__attribute__((warn_unused_result)) bool text_rules_is_sep_kind(text_rules_sign_kind kind);
+__attribute__((warn_unused_result)) size_t text_rules_skip_soft(text_rules_cursor *cursor, size_t offset);
+__attribute__((warn_unused_result)) size_t text_rules_skip_sep(text_rules_cursor *cursor, size_t offset, bool *valid);
+__attribute__((warn_unused_result)) size_t text_rules_skip_horiz(text_rules_cursor *cursor, size_t offset);
 
-bool text_rules_left_boundary_ok(text_rules_span text, size_t offset);
-bool text_rules_right_boundary_ok(text_rules_span text, size_t offset);
-bool text_rules_prev_is_word(text_rules_span text, size_t offset);
-bool text_rules_match_folded_word(text_rules_cursor *cursor, size_t offset, text_rules_span word, size_t *out_end);
-bool text_rules_is_ascii_digit(uint8_t byte);
+__attribute__((warn_unused_result)) bool text_rules_left_boundary_ok(text_rules_span text, size_t offset);
+__attribute__((warn_unused_result)) bool text_rules_right_boundary_ok(text_rules_span text, size_t offset);
+__attribute__((warn_unused_result)) bool text_rules_prev_is_word(text_rules_span text, size_t offset);
+__attribute__((warn_unused_result)) bool text_rules_match_folded_word(text_rules_cursor *cursor, size_t offset, text_rules_span word, size_t *out_end);
+__attribute__((warn_unused_result)) bool text_rules_is_ascii_digit(uint8_t byte);
 
-size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset, size_t *digits, uint32_t *value);
-size_t text_rules_exempt_day_month(text_rules_cursor *cursor, size_t after_first, size_t first_len,
-                                   uint32_t first_val);
-size_t text_rules_exempt_month_day(text_rules_cursor *cursor, size_t offset);
+__attribute__((warn_unused_result)) size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset, size_t *digits, uint32_t *value);
+__attribute__((warn_unused_result)) size_t text_rules_exempt_day_month(text_rules_cursor *cursor, size_t after_first, size_t first_len,
+                                                                       uint32_t first_val);
+__attribute__((warn_unused_result)) size_t text_rules_exempt_month_day(text_rules_cursor *cursor, size_t offset);
 
-text_rules_num_res text_rules_match_number(text_rules_cursor *cursor, size_t offset);
-size_t text_rules_match_currency_at(text_rules_cursor *cursor, size_t offset, bool *is_symbol);
-bool text_rules_entry_line_at(text_rules_cursor *cursor, size_t offset, text_rules_place *out_place);
-bool text_rules_free_phrase_at(text_rules_cursor *cursor, size_t offset, text_rules_place *out_place);
+__attribute__((warn_unused_result)) text_rules_num_res text_rules_match_number(text_rules_cursor *cursor, size_t offset);
+__attribute__((warn_unused_result)) size_t text_rules_match_currency_at(text_rules_cursor *cursor, size_t offset, bool *is_symbol);
+__attribute__((warn_unused_result)) bool text_rules_entry_line_at(text_rules_cursor *cursor, size_t offset, text_rules_place *out_place);
+__attribute__((warn_unused_result)) bool text_rules_free_phrase_at(text_rules_cursor *cursor, size_t offset, text_rules_place *out_place);
 
 #endif

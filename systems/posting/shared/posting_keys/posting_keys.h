@@ -14,6 +14,6 @@ enum {
 
 extern const keybook_rule posting_keys_rules[POSTING_KEYS_ROWS];
 
-const keybook_rule *posting_keys_rule(uint32_t number);
+__attribute__((warn_unused_result)) const keybook_rule *posting_keys_rule(uint32_t number);
 
 #endif

@@ -26,20 +26,20 @@ typedef struct shop_kit_seen {
 } shop_kit_seen;
 
 void shop_kit_open(void);
-evtest_kit *shop_kit_get(void);
-const shop_kit_seen *shop_kit_look(void);
-uint32_t shop_kit_count(uint16_t kind);
-const orders_book *shop_kit_orders(void);
-const payments_book *shop_kit_payments(void);
-uint16_t shop_kit_state_of(uint32_t order, uint32_t payment);
+__attribute__((warn_unused_result)) evtest_kit *shop_kit_get(void);
+__attribute__((warn_unused_result)) const shop_kit_seen *shop_kit_look(void);
+__attribute__((warn_unused_result)) uint32_t shop_kit_count(uint16_t kind);
+__attribute__((warn_unused_result)) const orders_book *shop_kit_orders(void);
+__attribute__((warn_unused_result)) const payments_book *shop_kit_payments(void);
+__attribute__((warn_unused_result)) uint16_t shop_kit_state_of(uint32_t order, uint32_t payment);
 
-uint16_t shop_kit_ask(const till_ask *ask);
-uint32_t shop_kit_order(void);
-uint16_t shop_kit_add(uint32_t order, uint16_t good);
-uint16_t shop_kit_remove(uint32_t order, uint32_t line);
-uint16_t shop_kit_pay(uint32_t order, uint32_t cents);
-uint16_t shop_kit_back(uint32_t order, uint32_t payment);
-uint16_t shop_kit_close(uint32_t order);
+__attribute__((warn_unused_result)) uint16_t shop_kit_ask(const till_ask *ask);
+__attribute__((warn_unused_result)) uint32_t shop_kit_order(void);
+__attribute__((warn_unused_result)) uint16_t shop_kit_add(uint32_t order, uint16_t good);
+__attribute__((warn_unused_result)) uint16_t shop_kit_remove(uint32_t order, uint32_t line);
+__attribute__((warn_unused_result)) uint16_t shop_kit_pay(uint32_t order, uint32_t cents);
+__attribute__((warn_unused_result)) uint16_t shop_kit_back(uint32_t order, uint32_t payment);
+__attribute__((warn_unused_result)) uint16_t shop_kit_close(uint32_t order);
 
 void shop_kit_tick(uint32_t missed);
 void shop_kit_ticks(uint32_t count);

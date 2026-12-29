@@ -56,12 +56,12 @@ typedef struct manual_ask_bench {
     uint8_t reserved[6];
 } manual_ask_bench;
 
-bool manual_ask_bench_open(manual_ask_bench *bench);
+__attribute__((warn_unused_result)) bool manual_ask_bench_open(manual_ask_bench *bench);
 void manual_ask_bench_reset_facts(manual_ask_bench *bench);
-manual_ask_state *manual_ask_bench_state(void);
-manual_state *manual_ask_bench_manual(void);
-desk_setup_state *manual_ask_bench_owners(void);
-posting_content_state *manual_ask_bench_content(void);
+__attribute__((warn_unused_result)) manual_ask_state *manual_ask_bench_state(void);
+__attribute__((warn_unused_result)) manual_state *manual_ask_bench_manual(void);
+__attribute__((warn_unused_result)) desk_setup_state *manual_ask_bench_owners(void);
+__attribute__((warn_unused_result)) posting_content_state *manual_ask_bench_content(void);
 
 void manual_ask_bench_id(uint8_t out[ASSIST_ID_BYTES], uint8_t tag, uint32_t num);
 void manual_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);
@@ -69,32 +69,32 @@ void manual_ask_bench_seed_owner(uint32_t person, const char *email);
 void manual_ask_bench_seed_editor(uint32_t person, uint8_t role);
 void manual_ask_bench_seed_approver(uint32_t person, uint8_t enabled);
 void manual_ask_bench_seed_site(uint8_t channel, const char *name);
-bool manual_ask_bench_seed_pack(const manual_ask_bench_pack_spec *spec, uint8_t out_pub_id[ASSIST_ID_BYTES],
-                                uint8_t out_post_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) bool manual_ask_bench_seed_pack(const manual_ask_bench_pack_spec *spec, uint8_t out_pub_id[ASSIST_ID_BYTES],
+                                                                    uint8_t out_post_id[ASSIST_ID_BYTES]);
 
-evtest_rc manual_ask_bench_ask(manual_ask_bench *bench, const manual_ask_bench_call *call);
-evtest_rc manual_ask_bench_ask_raw(manual_ask_bench *bench, const call_request *req, core_str_t tail,
-                                   int64_t now_utc);
-evtest_rc manual_ask_audit_ask_stored(manual_ask_bench *bench, const call_request *req,
-                                      const unsigned char *tail, uint32_t tail_len);
-uint32_t manual_ask_bench_count(const manual_ask_bench *bench, uint16_t kind);
-bool manual_ask_bench_audit(const manual_ask_bench *bench, assist_manual_audited *out);
-bool manual_ask_bench_link(const manual_ask_bench *bench, assist_manual_link_recorded *out, char *url_out,
-                           uint32_t *url_len);
-bool manual_ask_bench_closed(const manual_ask_bench *bench, assist_manual_closed *out);
-bool manual_ask_bench_blob_part(const manual_ask_bench *bench, io_blob_part *out, unsigned char *buf,
-                                uint32_t *out_len);
-bool manual_ask_bench_records_valid(const manual_ask_bench *bench);
+__attribute__((warn_unused_result)) evtest_rc manual_ask_bench_ask(manual_ask_bench *bench, const manual_ask_bench_call *call);
+__attribute__((warn_unused_result)) evtest_rc manual_ask_bench_ask_raw(manual_ask_bench *bench, const call_request *req, core_str_t tail,
+                                                                       int64_t now_utc);
+__attribute__((warn_unused_result)) evtest_rc manual_ask_audit_ask_stored(manual_ask_bench *bench, const call_request *req,
+                                                                          const unsigned char *tail, uint32_t tail_len);
+__attribute__((warn_unused_result)) uint32_t manual_ask_bench_count(const manual_ask_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool manual_ask_bench_audit(const manual_ask_bench *bench, assist_manual_audited *out);
+__attribute__((warn_unused_result)) bool manual_ask_bench_link(const manual_ask_bench *bench, assist_manual_link_recorded *out, char *url_out,
+                                                               uint32_t *url_len);
+__attribute__((warn_unused_result)) bool manual_ask_bench_closed(const manual_ask_bench *bench, assist_manual_closed *out);
+__attribute__((warn_unused_result)) bool manual_ask_bench_blob_part(const manual_ask_bench *bench, io_blob_part *out, unsigned char *buf,
+                                                                    uint32_t *out_len);
+__attribute__((warn_unused_result)) bool manual_ask_bench_records_valid(const manual_ask_bench *bench);
 
 void manual_ask_audit_mark_state(void);
-bool manual_ask_audit_state_same(void);
-bool manual_ask_audit_open_owner(manual_ask_bench *bench);
-bool manual_ask_audit_open_editor(manual_ask_bench *bench);
-bool manual_ask_audit_open_reader(manual_ask_bench *bench);
-bool manual_ask_audit_open_approver(manual_ask_bench *bench);
-bool manual_ask_audit_seed_person_only(uint32_t person, const char *email);
-bool manual_ask_audit_seed_link(const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t channel, const char *url);
-bool manual_ask_audit_seed_closed(const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t channel, uint8_t reason);
-uint32_t manual_ask_audit_output_total(const manual_ask_bench *bench);
+__attribute__((warn_unused_result)) bool manual_ask_audit_state_same(void);
+__attribute__((warn_unused_result)) bool manual_ask_audit_open_owner(manual_ask_bench *bench);
+__attribute__((warn_unused_result)) bool manual_ask_audit_open_editor(manual_ask_bench *bench);
+__attribute__((warn_unused_result)) bool manual_ask_audit_open_reader(manual_ask_bench *bench);
+__attribute__((warn_unused_result)) bool manual_ask_audit_open_approver(manual_ask_bench *bench);
+__attribute__((warn_unused_result)) bool manual_ask_audit_seed_person_only(uint32_t person, const char *email);
+__attribute__((warn_unused_result)) bool manual_ask_audit_seed_link(const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t channel, const char *url);
+__attribute__((warn_unused_result)) bool manual_ask_audit_seed_closed(const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t channel, uint8_t reason);
+__attribute__((warn_unused_result)) uint32_t manual_ask_audit_output_total(const manual_ask_bench *bench);
 
 #endif

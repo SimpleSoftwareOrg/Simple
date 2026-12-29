@@ -97,23 +97,24 @@ _Static_assert((PUBLICATIONS_INDEX_SLOTS & (PUBLICATIONS_INDEX_SLOTS - 1)) == 0,
 _Static_assert(PUBLICATIONS_CAP <= UINT16_MAX, "a publication slot fits an index entry");
 _Static_assert(EDITORIAL_ERROR_MAX == EDITORIAL_NOTE_MAX, "error and note share the text buffer cap");
 
-uint32_t publications_safe_count(const publications_book *book);
-bool publications_slot_valid(const publications_book *book, size_t slot);
-uint32_t publications_find_slot(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-uint32_t publications_count(const publications_book *book);
-uint32_t publications_free(const publications_book *book);
-const publications_record *publications_by_id(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-const publications_record *publications_at(const publications_book *book, size_t index);
-uint32_t publications_next_of(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t from);
-core_str_t publications_remote_id(const publications_book *book, const publications_record *record);
-core_str_t publications_url(const publications_book *book, const publications_record *record);
-core_str_t publications_text(const publications_book *book, const publications_record *record);
-size_t publications_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                            publications_channel_view *out, size_t cap);
-bool publications_typed_by(const publications_book *book, const publications_record *record, uint8_t actor, core_str_t number);
-size_t publications_waiting_person(const publications_book *book, const publications_record **out, size_t cap);
-size_t publications_unknown_list(const publications_book *book, publications_unknown_view *out, size_t cap);
-const publications_channel *publications_channel_of(const publications_book *book, uint8_t channel);
-uint8_t publications_outcome_class(const publications_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t publications_safe_count(const publications_book *book);
+__attribute__((warn_unused_result)) bool publications_slot_valid(const publications_book *book, size_t slot);
+__attribute__((warn_unused_result)) uint32_t publications_find_slot(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t publications_count(const publications_book *book);
+__attribute__((warn_unused_result)) uint32_t publications_free(const publications_book *book);
+__attribute__((warn_unused_result)) const publications_record *publications_by_id(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const publications_record *publications_at(const publications_book *book, size_t index);
+__attribute__((warn_unused_result)) uint32_t publications_next_of(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t from);
+__attribute__((warn_unused_result)) core_str_t publications_remote_id(const publications_book *book, const publications_record *record);
+__attribute__((warn_unused_result)) core_str_t publications_url(const publications_book *book, const publications_record *record);
+__attribute__((warn_unused_result)) core_str_t publications_text(const publications_book *book, const publications_record *record);
+__attribute__((warn_unused_result)) size_t publications_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                publications_channel_view *out, size_t cap);
+__attribute__((warn_unused_result)) bool publications_typed_by(const publications_book *book, const publications_record *record, uint8_t actor,
+                                                               core_str_t number);
+__attribute__((warn_unused_result)) size_t publications_waiting_person(const publications_book *book, const publications_record **out, size_t cap);
+__attribute__((warn_unused_result)) size_t publications_unknown_list(const publications_book *book, publications_unknown_view *out, size_t cap);
+__attribute__((warn_unused_result)) const publications_channel *publications_channel_of(const publications_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t publications_outcome_class(const publications_book *book, uint8_t channel);
 
 #endif

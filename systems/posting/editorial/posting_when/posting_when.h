@@ -104,7 +104,7 @@ typedef struct posting_when_place {
     uint8_t reserved[6];
 } posting_when_place;
 
-bool posting_when_read(core_str_t text, posting_when_moment *out);
+__attribute__((warn_unused_result)) bool posting_when_read(core_str_t text, posting_when_moment *out);
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment);
 void posting_when_put_day(posting_view_buf *buf, const posting_when_moment *moment);
 void posting_when_put_held(posting_view_buf *buf, uint32_t approved, uint32_t total);
@@ -113,8 +113,8 @@ void posting_when_put_proposed(posting_view_buf *buf, const posting_when_plan *p
 void posting_when_put_row(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_when_put_channel(posting_view_buf *buf, const posting_when_place *place);
 void posting_when_say(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer);
-bool posting_when_say_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
-bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
+__attribute__((warn_unused_result)) bool posting_when_say_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
+__attribute__((warn_unused_result)) bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
 void posting_when_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason);
 void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_when_moment *due);
 

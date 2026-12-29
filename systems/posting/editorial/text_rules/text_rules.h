@@ -46,14 +46,14 @@ typedef struct text_rules_answer {
     uint8_t reserved[6];
 } text_rules_answer;
 
-size_t text_rules_utf8_next(text_rules_span text, size_t offset, uint32_t *codepoint);
-bool text_rules_utf8_validate(text_rules_span text, size_t *bad_offset);
-uint32_t text_rules_fold_cp(uint32_t codepoint);
-bool text_rules_is_word_cp(uint32_t codepoint);
-bool text_rules_terms_equal(text_rules_span left, text_rules_span right);
+__attribute__((warn_unused_result)) size_t text_rules_utf8_next(text_rules_span text, size_t offset, uint32_t *codepoint);
+__attribute__((warn_unused_result)) bool text_rules_utf8_validate(text_rules_span text, size_t *bad_offset);
+__attribute__((warn_unused_result)) uint32_t text_rules_fold_cp(uint32_t codepoint);
+__attribute__((warn_unused_result)) bool text_rules_is_word_cp(uint32_t codepoint);
+__attribute__((warn_unused_result)) bool text_rules_terms_equal(text_rules_span left, text_rules_span right);
 
 void text_rules_scan_terms(const text_rules_terms *terms, text_rules_span text, text_rules_answer *out);
 void text_rules_scan_prices(text_rules_span text, text_rules_answer *out);
-size_t text_rules_quote(text_rules_span text, text_rules_place place, char *out, size_t out_cap);
+__attribute__((warn_unused_result)) size_t text_rules_quote(text_rules_span text, text_rules_place place, char *out, size_t out_cap);
 
 #endif

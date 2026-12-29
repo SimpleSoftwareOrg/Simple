@@ -115,21 +115,21 @@ void notices_state_on_started(notices_state *state, const ev_head *head, const e
 void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event);
 __attribute__((warn_unused_result)) bool notices_goes_on_alone(const notices_state *state);
 __attribute__((warn_unused_result)) bool notices_uses_its_key(const notices_state *state);
-bool notices_in_flight(const notices_state *state, int64_t now_us);
-uint32_t notices_unsure(const notices_state *state, int64_t now_us);
-editorial_notices_set notices_settings(const notices_state *state);
-const char *notices_first_text(void);
-bool notices_is_quiet(const editorial_notices_set *settings, uint32_t minute);
-bool notices_times_valid(const editorial_notices_set *settings);
+__attribute__((warn_unused_result)) bool notices_in_flight(const notices_state *state, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t notices_unsure(const notices_state *state, int64_t now_us);
+__attribute__((warn_unused_result)) editorial_notices_set notices_settings(const notices_state *state);
+__attribute__((warn_unused_result)) const char *notices_first_text(void);
+__attribute__((warn_unused_result)) bool notices_is_quiet(const editorial_notices_set *settings, uint32_t minute);
+__attribute__((warn_unused_result)) bool notices_times_valid(const editorial_notices_set *settings);
 
-bool notices_ready(const notices_facts *facts);
-notices_moment notices_now(const notices_facts *facts);
-uint32_t notices_until(const notices_moment *now, uint32_t minute);
-notices_class notices_class_of(const notices_facts *facts, const posting_alert_record *record);
-bool notices_is_shown(const notices_facts *facts, const posting_alert_record *record);
-bool notices_is_told(const notices_state *state, const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool notices_ready(const notices_facts *facts);
+__attribute__((warn_unused_result)) notices_moment notices_now(const notices_facts *facts);
+__attribute__((warn_unused_result)) uint32_t notices_until(const notices_moment *now, uint32_t minute);
+__attribute__((warn_unused_result)) notices_class notices_class_of(const notices_facts *facts, const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool notices_is_shown(const notices_facts *facts, const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool notices_is_told(const notices_state *state, const posting_alert_record *record);
 void notices_pick(const notices_facts *facts, notices_class least, notice_words_list *list);
-notices_plan notices_plan_of(const notices_facts *facts);
-uint32_t notices_rows(const notices_facts *facts, const notice_words_list *list, editorial_notices_row *rows);
+__attribute__((warn_unused_result)) notices_plan notices_plan_of(const notices_facts *facts);
+__attribute__((warn_unused_result)) uint32_t notices_rows(const notices_facts *facts, const notice_words_list *list, editorial_notices_row *rows);
 
 #endif

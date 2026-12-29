@@ -33,11 +33,12 @@ typedef struct change_held_change {
     uint8_t operation;
 } change_held_change;
 
-change_held_why change_held_by_channel(const change_held_facts *facts, uint8_t channel);
-change_held_why change_held_of(const change_held_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, uint8_t operation);
-bool change_held_for_a_key(change_held_why why);
-change_held_why change_held_by_key(const change_held_facts *facts, uint8_t channel);
-change_held_why change_held_or_locked(const change_held_facts *facts, const change_held_change *change);
-const char *change_held_words(change_held_why why);
+__attribute__((warn_unused_result)) change_held_why change_held_by_channel(const change_held_facts *facts, uint8_t channel);
+__attribute__((warn_unused_result)) change_held_why change_held_of(const change_held_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
+                                                                   uint8_t operation);
+__attribute__((warn_unused_result)) bool change_held_for_a_key(change_held_why why);
+__attribute__((warn_unused_result)) change_held_why change_held_by_key(const change_held_facts *facts, uint8_t channel);
+__attribute__((warn_unused_result)) change_held_why change_held_or_locked(const change_held_facts *facts, const change_held_change *change);
+__attribute__((warn_unused_result)) const char *change_held_words(change_held_why why);
 
 #endif

@@ -197,9 +197,9 @@ void posting_page_gather_and_build(const posting_page_wait_source *src, uint32_t
                                    posting_view_buf *text_buf, posting_columns_waiting *dest);
 void posting_page_fill_wait(rows *builder, const void *subject);
 
-uint8_t posting_page_state_of_pub(uint8_t pub_state, uint8_t wait_reason);
-uint8_t posting_page_state_of_group(uint8_t group, uint8_t wait_reason);
-uint8_t posting_page_state_of_post(uint8_t post_state, size_t text_len);
+__attribute__((warn_unused_result)) uint8_t posting_page_state_of_pub(uint8_t pub_state, uint8_t wait_reason);
+__attribute__((warn_unused_result)) uint8_t posting_page_state_of_group(uint8_t group, uint8_t wait_reason);
+__attribute__((warn_unused_result)) uint8_t posting_page_state_of_post(uint8_t post_state, size_t text_len);
 void posting_page_build_show(const posting_page_show_input *input, const posting_view_buf *sheet,
                              posting_page_show_room *room, posting_columns_show *dest);
 void posting_page_fill_show(rows *builder, const void *subject);
@@ -225,10 +225,10 @@ void posting_page_plan_show(const posting_page_show_source *src, posting_page_fi
 
 void posting_page_fill_text_line(rows *builder, const void *subject);
 void posting_page_put_held_back(posting_view_buf *buf, const approval_words_post *post);
-bool posting_page_old_post_stays(const approval_words_post *post);
+__attribute__((warn_unused_result)) bool posting_page_old_post_stays(const approval_words_post *post);
 void posting_page_put_taken_down(posting_view_buf *buf, const approval_words_post *post);
-bool posting_page_say_changed_setup(posting_view_buf *buf, const posting_content_state *content,
-                                    const unsigned char *line, size_t len);
+__attribute__((warn_unused_result)) bool posting_page_say_changed_setup(posting_view_buf *buf, const posting_content_state *content,
+                                                                        const unsigned char *line, size_t len);
 void posting_page_put_answer_words(posting_view_buf *buf, ev_bytes tail);
 
 typedef struct posting_page_dedup_row {
@@ -265,6 +265,6 @@ typedef struct posting_page_dedup_table {
 } posting_page_dedup_table;
 
 void posting_page_dedup_list(const posting_page_dedup_table *table, posting_page_dedup_skip_fn skip_post, const void *skip_ctx);
-uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

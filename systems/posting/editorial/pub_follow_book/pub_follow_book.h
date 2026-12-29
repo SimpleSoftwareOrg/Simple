@@ -112,40 +112,43 @@ _Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action 
 _Static_assert(sizeof(pub_follow_mark) == PUB_FOLLOW_MARK_BYTES, "a mark is 32 bytes");
 _Static_assert(sizeof(pub_follow_state) == PUB_FOLLOW_STATE_BYTES, "pub_follow state is 1,015,824 bytes");
 void pub_follow_init(pub_follow_state *state);
-uint32_t pub_follow_count(const pub_follow_state *state);
-uint32_t pub_follow_mark_count(const pub_follow_state *state);
-uint32_t pub_follow_dropped(const pub_follow_state *state);
-const pub_follow_action *pub_follow_action_for(const pub_follow_state *state,
-                                               const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-const pub_follow_action *pub_follow_action_for_old(const pub_follow_state *state,
-                                                   const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
-                                                   uint8_t channel);
-const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
-                                           const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_deletion_lost(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_deletion_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_may_ask_again(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_ends_deletion(uint8_t reason);
-bool pub_follow_deletion_waits(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_waits_to_leave(const pub_follow_action *action);
-bool pub_follow_change_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_waits_for_a_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-uint32_t pub_follow_find_action_key(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                    uint8_t channel);
-uint32_t pub_follow_find_action_old(const pub_follow_state *state, const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
-                                    uint8_t channel);
-bool pub_follow_seen_by_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-uint32_t pub_follow_find_mark(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                              uint8_t channel);
-bool pub_follow_left_to_person(const pub_follow_action *action);
-bool pub_follow_is_withdrawn(const pub_follow_action *action);
-bool pub_follow_withdrawal_stands(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-uint8_t pub_follow_withdrawn_for(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-int64_t pub_follow_wanted_since_us(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-const pub_follow_action *pub_follow_open_deletion(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
-bool pub_follow_is_gone(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
-bool pub_follow_message_is_gone(const pub_follow_state *state, const pub_follow_action *change);
+__attribute__((warn_unused_result)) uint32_t pub_follow_count(const pub_follow_state *state);
+__attribute__((warn_unused_result)) uint32_t pub_follow_mark_count(const pub_follow_state *state);
+__attribute__((warn_unused_result)) uint32_t pub_follow_dropped(const pub_follow_state *state);
+__attribute__((warn_unused_result)) const pub_follow_action *pub_follow_action_for(const pub_follow_state *state,
+                                                                                   const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) const pub_follow_action *pub_follow_action_for_old(const pub_follow_state *state,
+                                                                                       const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
+                                                                                       uint8_t channel);
+__attribute__((warn_unused_result)) const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
+                                                                               const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_deletion_lost(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_deletion_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_may_ask_again(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_ends_deletion(uint8_t reason);
+__attribute__((warn_unused_result)) bool pub_follow_deletion_waits(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_waits_to_leave(const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_change_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_waits_for_a_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                       uint8_t channel);
+__attribute__((warn_unused_result)) const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t pub_follow_find_action_key(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                        uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t pub_follow_find_action_old(const pub_follow_state *state, const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
+                                                                        uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_seen_by_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t pub_follow_find_mark(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                  uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_left_to_person(const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_is_withdrawn(const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_withdrawal_stands(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t pub_follow_withdrawn_for(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) int64_t pub_follow_wanted_since_us(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                       uint8_t channel);
+__attribute__((warn_unused_result)) const pub_follow_action *pub_follow_open_deletion(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                                                      uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
+__attribute__((warn_unused_result)) bool pub_follow_is_gone(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_message_is_gone(const pub_follow_state *state, const pub_follow_action *change);
 
 #endif

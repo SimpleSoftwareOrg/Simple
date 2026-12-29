@@ -18,6 +18,6 @@ enum { SWITCH_SOURCE_PLACES = POSTING_CONTENT_POSTS_CAP + POSTING_CONTENT_PUBS_C
 
 _Static_assert(sizeof(switch_source_facts) == 16, "switch_source_facts is 16 bytes");
 
-bool switch_source_read(const void *facts, uint32_t place, switch_list_item *out);
+__attribute__((warn_unused_result)) bool switch_source_read(const void *facts, uint32_t place, switch_list_item *out);
 
 #endif

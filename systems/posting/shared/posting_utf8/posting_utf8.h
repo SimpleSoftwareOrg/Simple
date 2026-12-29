@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-size_t posting_utf8_prefix(const char *bytes, size_t len, size_t limit);
-bool posting_utf8_says_something(const char *bytes, size_t len);
+__attribute__((warn_unused_result)) size_t posting_utf8_prefix(const char *bytes, size_t len, size_t limit);
+__attribute__((warn_unused_result)) bool posting_utf8_says_something(const char *bytes, size_t len);
 
 #endif

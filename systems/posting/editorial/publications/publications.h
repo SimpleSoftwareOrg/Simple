@@ -56,18 +56,18 @@ _Static_assert(PUBLICATIONS_BOOK_BYTES <= EV_MAX_STATE_BYTES, "the state fits th
 
 extern const ev_module publications_module;
 
-publications_reason publications_apply_due(const publications_book *book, const publications_move *move,
-                                           const editorial_pub_due *event, publications_emitted *out);
-publications_reason publications_apply_in_flight(const publications_book *book, const publications_move *move,
-                                                 const editorial_pub_in_flight *event, publications_emitted *out);
-publications_reason publications_apply_live(const publications_book *book, const publications_move *move,
-                                            const publications_live_input *input, publications_emitted *out);
-publications_reason publications_apply_failed(const publications_book *book, const publications_move *move,
-                                              const publications_failed_input *input, publications_emitted *out);
-publications_reason publications_apply_unknown(const publications_book *book, const publications_move *move,
-                                               const editorial_pub_unknown *event, publications_emitted *out);
-publications_reason publications_apply_waits_person(const publications_book *book, const publications_move *move,
-                                                    const publications_wait_input *input, publications_emitted *out);
+__attribute__((warn_unused_result)) publications_reason publications_apply_due(const publications_book *book, const publications_move *move,
+                                                                               const editorial_pub_due *event, publications_emitted *out);
+__attribute__((warn_unused_result)) publications_reason publications_apply_in_flight(const publications_book *book, const publications_move *move,
+                                                                                     const editorial_pub_in_flight *event, publications_emitted *out);
+__attribute__((warn_unused_result)) publications_reason publications_apply_live(const publications_book *book, const publications_move *move,
+                                                                                const publications_live_input *input, publications_emitted *out);
+__attribute__((warn_unused_result)) publications_reason publications_apply_failed(const publications_book *book, const publications_move *move,
+                                                                                  const publications_failed_input *input, publications_emitted *out);
+__attribute__((warn_unused_result)) publications_reason publications_apply_unknown(const publications_book *book, const publications_move *move,
+                                                                                   const editorial_pub_unknown *event, publications_emitted *out);
+__attribute__((warn_unused_result)) publications_reason publications_apply_waits_person(const publications_book *book, const publications_move *move,
+                                                                                        const publications_wait_input *input, publications_emitted *out);
 
 typedef struct publications_desk_sources {
     const posts_state *posts;
@@ -78,7 +78,7 @@ typedef struct publications_desk_sources {
     posting_desk_json_ticket *tickets;
 } publications_desk_sources;
 
-bool publications_check_desk_post(const publications_desk_sources *sources, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                  posting_desk_json_result *out_result, uint8_t *out_images);
+__attribute__((warn_unused_result)) bool publications_check_desk_post(const publications_desk_sources *sources, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                      posting_desk_json_result *out_result, uint8_t *out_images);
 
 #endif

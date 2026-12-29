@@ -16,10 +16,10 @@ enum {
     DESK_SLOT_COUNTS_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2
 };
 
-const desk_book *desk_read_book(const ev_view *view);
-unsigned char *desk_emit_counts_add(ev_out *out, const counts_add *event, uint32_t tail_bytes);
-bool desk_emit_waiting(ev_out *out, const desk_waiting *event);
-bool desk_emit_answer(ev_out *out, const desk_answer *event);
+__attribute__((warn_unused_result)) const desk_book *desk_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *desk_emit_counts_add(ev_out *out, const counts_add *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool desk_emit_waiting(ev_out *out, const desk_waiting *event);
+__attribute__((warn_unused_result)) bool desk_emit_answer(ev_out *out, const desk_answer *event);
 
 void desk_on_ask(const ev_view *view, const ev_head *head, const desk_ask *event, ev_out *out);
 void desk_on_added(const ev_view *view, const ev_head *head, const counts_added *event, ev_out *out);
