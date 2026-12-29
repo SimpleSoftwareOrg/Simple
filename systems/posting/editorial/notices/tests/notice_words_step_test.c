@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/notices/tests/notice_words_bench.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 enum { STEP_REASONS = POSTING_ALERT_REASON_ATTENTION_MAX, STEP_NAME_MAX = 32, STEP_GATE_PARTS = 8 };
 
@@ -112,13 +113,25 @@ static bool step_only_gained_the_gate(const char *row, const char *open) {
     return strncmp(row, open, before) == 0 && strcmp(gate + strlen(STEP_GATE), open + before) == 0;
 }
 
+static bool step_stays_off(const char *row, const char *open, const char *promise) {
+    const char *words = posting_halt_next_words(POSTING_HALT_NEXT_STAYS_OFF);
+    const size_t before = (size_t)(promise - open);
+    if (strncmp(row, open, before) != 0 || strncmp(row + before, words, strlen(words)) != 0) return false;
+    return strcmp(row + before + strlen(words), promise + strlen(posting_halt_next_words(POSTING_HALT_NEXT_GOES_ON))) == 0;
+}
+
+static bool step_only_the_switch_shows(const char *row, const char *open) {
+    const char *promise = strstr(open, posting_halt_next_words(POSTING_HALT_NEXT_GOES_ON));
+    return promise == NULL ? step_only_gained_the_gate(row, open) : step_stays_off(row, open, promise);
+}
+
 static bool step_gate_check(ctest_t *test, uint8_t kind, uint8_t reason) {
     const uint16_t own = (uint16_t)(1u << (NOTICE_BENCH_CHANNEL - 1u));
     (void)snprintf(step_open_row, sizeof step_open_row, "%s", step_row(kind, reason, UINT16_MAX));
     CHECK(test, strstr(step_open_row, STEP_GATE) == NULL);
     CHECK_EQ_STR(test, step_row(kind, reason, own), step_open_row);
     const char *shut = step_row(kind, reason, (uint16_t)(UINT16_MAX ^ own));
-    CHECK(test, step_only_gained_the_gate(shut, step_open_row));
+    CHECK(test, step_only_the_switch_shows(shut, step_open_row));
     return strstr(shut, STEP_GATE) != NULL;
 }
 

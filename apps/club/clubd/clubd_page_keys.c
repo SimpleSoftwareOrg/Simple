@@ -15,7 +15,7 @@ static bool keys_linked(const root_page_link *links, size_t count) {
     return false;
 }
 
-static keycard_off keys_off_of(const posting_key_look *look) {
+static uint8_t keys_off_of(const posting_key_look *look) {
     if (look->stays_off == 0) return KEYCARD_OFF_NONE;
     return look->channel_on != 0 ? KEYCARD_OFF_SOME : KEYCARD_OFF_ALL;
 }
