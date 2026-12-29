@@ -374,7 +374,7 @@ static const ev_entry *const posting_alerts_slots[] = {
     &assist_manual_opened_entry, &assist_manual_alerted_entry, &assist_manual_link_recorded_entry,
     &assist_manual_closed_entry, &assist_job_opened_entry, &assist_job_reported_entry,
     &assist_lease_expired_entry, &assist_desk_site_set_entry, &channels_story_refused_entry,
-    &channels_notice_ended_entry, &channels_key_changed_entry
+    &channels_notice_ended_entry, &channels_key_changed_entry, &channels_store_seen_entry
 };
 
 static const ev_selector posting_alerts_selectors[] = {
