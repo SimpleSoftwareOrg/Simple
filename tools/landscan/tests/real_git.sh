@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: tools/landscan apps/factory/leaks/leaks.toml
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -z "${LANDSCAN_GITLEAKS:-}" ]; then

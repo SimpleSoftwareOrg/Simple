@@ -11,6 +11,7 @@
 #include "systems/posting/channels/catalog/channels_keys.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
 #include "systems/posting/channels/catalog/channels_picture.h"
+#include "systems/posting/channels/catalog/channels_store.h"
 #include "systems/posting/channels/catalog/channels_switch.h"
 
 enum {

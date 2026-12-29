@@ -66,6 +66,19 @@ static void chan_sync_thunk_picture_said(const ev_view *view, const ev_head *hea
     chan_sync_on_picture_said(view, head, &event, out);
 }
 
+static void chan_sync_thunk_store_seen(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    channels_store_seen event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_on_store_seen(view, head, &event, out);
+}
+
+static void chan_sync_book_thunk_store_seen(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_store_seen event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_book_on_store_seen(state, head, &event);
+}
+
 static void chan_sync_book_thunk_picture_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     channels_picture_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -253,6 +266,8 @@ static const ev_handler chan_sync_handlers[] = {
      .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 7},
     {.kind = CHANNELS_PICTURE_SAID, .least = sizeof(channels_picture_said), .entry = &channels_picture_said_entry,
      .handle = chan_sync_thunk_picture_said, .emits = chan_sync_wake_emits, .emit_count = 1},
+    {.kind = CHANNELS_STORE_SEEN, .least = sizeof(channels_store_seen), .entry = &channels_store_seen_entry,
+     .handle = chan_sync_thunk_store_seen, .emits = chan_sync_wake_emits, .emit_count = 1},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 9},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -277,6 +292,8 @@ static const ev_fold chan_sync_book_folds[] = {
      .entry = &channels_picture_wanted_entry, .fold = chan_sync_book_thunk_picture_wanted},
     {.kind = CHANNELS_PICTURE_SAID, .least = sizeof(channels_picture_said),
      .entry = &channels_picture_said_entry, .fold = chan_sync_book_thunk_picture_said},
+    {.kind = CHANNELS_STORE_SEEN, .least = sizeof(channels_store_seen),
+     .entry = &channels_store_seen_entry, .fold = chan_sync_book_thunk_store_seen},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done),
      .entry = &outcall_done_entry, .fold = chan_sync_book_thunk_outcall_done},
     {.kind = CHANNELS_OUTCALL_GO, .least = sizeof(outcall_go),

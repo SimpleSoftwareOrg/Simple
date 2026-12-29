@@ -29,6 +29,7 @@ const sheet_rows_kind SHEET_ROWS_KINDS[] = {
     {.name = "channels.notice_ended", .why_not = "a message to the staff, not a post"},
     {.name = "channels.refusal_text", .row = "earlier change refused"},
     {.name = "channels.started", .row = "another post online"},
+    {.name = "channels.store_seen", .why_not = "the state of the key store, for every post alike: read by the page of the keys"},
     {.name = "channels.story_refused", .why_not = "an alarm for a story that was sent already"},
     {.name = "channels.switch_set", .row = "publishing switched off"},
     {.name = "clock.tick", .row = "a day later"},

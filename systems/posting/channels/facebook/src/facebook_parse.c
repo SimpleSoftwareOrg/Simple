@@ -33,11 +33,18 @@ static void mark_check_unsure(const facebook_parse_input *input, facebook_parse_
     if (input->operation == CHANNELS_OP_CHECK) reply->done_arg.check_verdict = CHANNELS_CHECK_UNSURE;
 }
 
+static uint8_t map_key_outcome(uint8_t driver_outcome) {
+    if (driver_outcome == FACEBOOK_DRIVER_KEY_LOCKED) return OUTCALL_OUTCOME_KEY_LOCKED;
+    if (driver_outcome == FACEBOOK_DRIVER_KEY_AWAY) return OUTCALL_OUTCOME_KEY_AWAY;
+    return driver_outcome == FACEBOOK_DRIVER_NO_SECRET ? OUTCALL_OUTCOME_NOT_CONFIGURED : OUTCALL_OUTCOME_UNKNOWN;
+}
+
 static uint8_t map_non_sent_driver(uint8_t driver_outcome, uint8_t *flags, uint8_t *exch_out) {
-    if (driver_outcome == FACEBOOK_DRIVER_NO_SECRET) {
+    const uint8_t key_outcome = map_key_outcome(driver_outcome);
+    if (key_outcome != OUTCALL_OUTCOME_UNKNOWN) {
         *flags = CHANNELS_DONE_FLAG_NOT_SENT;
         *exch_out = 0u;
-        return OUTCALL_OUTCOME_NOT_CONFIGURED;
+        return key_outcome;
     }
     if (driver_outcome == FACEBOOK_DRIVER_BUSY) return OUTCALL_OUTCOME_LIMITED;
     *flags = CHANNELS_DONE_FLAG_EXCHANGED;

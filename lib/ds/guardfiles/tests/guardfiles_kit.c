@@ -34,7 +34,7 @@ guardfiles_answer guardfiles_kit_judge(const char *list, const guardfiles_change
 guardfiles_answer guardfiles_kit_one(const char *way, guardfiles_file before, guardfiles_file after) {
     guardfiles_change change = {core_str_from_cstr("a/file"), before, after};
     core_buf_t list;
-    core_buf_init(&list, g_list, sizeof g_list);
+    CORE_BUF_START(&list, g_list);
     core_buf_put_str(&list, core_str_from_cstr("a/file\t"));
     core_buf_put_str(&list, core_str_from_cstr(way));
     core_buf_put_char(&list, '\n');

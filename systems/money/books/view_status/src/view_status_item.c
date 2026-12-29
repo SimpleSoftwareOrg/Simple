@@ -39,7 +39,7 @@ static void view_status_put_waiver(rows *builder, const view_status_subject *sub
                                   .day = eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S),
                                   .of_account = mark->item == BOOKS_ITEM_STATEMENTS, .report = mark->report};
     waiver.note = view_status_note_of(mark->note, sizeof mark->note);
-    if (waiver.of_account) bankbook_account_label(subject->reads.bank, mark->subject, &waiver.subject_label);
+    if (waiver.of_account) waiver.subject_label = bankbook_account_label(subject->reads.bank, mark->subject);
     if (!waiver.of_account) waiver.subject_label = fiscal_device_label(subject->reads.fiscal, mark->subject);
     rows_literal(builder, " Waived");
     books_labels_put_waiver(builder, view_status_label_keys, &waiver);

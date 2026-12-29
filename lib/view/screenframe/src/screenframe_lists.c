@@ -29,7 +29,7 @@ uint32_t frame_list_of(const screendoc *doc, const json_value_t *part) {
     core_str_t name = {0};
     core_str_t list = {0};
     if (path.len == 0 || path.ptr[0] != '/') return doc->source_count;
-    core_str_split_once((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
+    core_str_halve((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
     uint32_t index = core_str_eq(list, core_str_from_cstr("rows")) ? 0 : doc->source_count;
     while (index < doc->source_count && !core_str_eq(doc->sources[index].name, name)) index++;
     return index;

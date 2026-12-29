@@ -84,11 +84,11 @@ static const char *pages_not_asked(uint32_t kind, uint32_t wide) {
 
 static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 390), "23b927abd9eaae4c"); }
 
-static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "24aa68c393459821"); }
+static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "1a350bc10ccf6703"); }
 
 static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "535592a6499c6bf4"); }
 
-static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "4551d5ff83cc8528"); }
+static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "7522ec8aa25f47f1"); }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
     blockpage_kit *kit = pages_kit(0, 390);

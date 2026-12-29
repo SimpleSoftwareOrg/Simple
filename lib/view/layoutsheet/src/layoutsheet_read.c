@@ -51,7 +51,7 @@ static layoutsheet_fault read_layout(const layoutsheet_reader *reader, core_str_
     core_str_t text;
     uint32_t panel;
     if (fault.reason != LAYOUTSHEET_OK) return fault;
-    core_str_split_once(line, core_str_from_cstr(" "), NULL, &text);
+    core_str_halve(line, core_str_from_cstr(" "), NULL, &text);
     fault.layout = layout_read(tree, text);
     if (fault.layout != LAYOUT_OK) fault.reason = LAYOUTSHEET_LAYOUT;
     panel = layoutsheet_first_gone(reader->rules, tree, 0);
@@ -99,8 +99,8 @@ static layoutsheet_reason keep_other(core_str_t *others, core_str_t line) {
 
 static layoutsheet_fault read_lines(layoutsheet_reader *reader, core_str_t text) {
     core_str_t line;
-    layoutsheet_fault fault;
-    layoutsheet_next(&text, &line);
+    layoutsheet_fault fault = {.reason = LAYOUTSHEET_NO_LAYOUT};
+    if (!layoutsheet_next(&text, &line)) return fault;
     fault = read_layout(reader, line);
     while (fault.reason == LAYOUTSHEET_OK && layoutsheet_next(&text, &line)) {
         fault = layoutsheet_within(line.len, reader->rules->line_max, LAYOUTSHEET_LONG_LINE);

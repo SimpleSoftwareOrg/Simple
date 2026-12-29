@@ -139,10 +139,10 @@ static bool load(notice_setup_run *run, const ev_view *view, const ev_head *head
     run->owners = notice_setup_read_owners(view);
     if (run->scratch == NULL || room < sizeof *run->scratch || run->owners == NULL || tail == NULL) return false;
     if (tail_bytes != run->call->args_bytes || !read_facts(run, view, head)) return false;
-    core_arena_init(&run->arena, run->scratch->arena, sizeof run->scratch->arena);
-    core_buf_init(&run->text, run->scratch->text, sizeof run->scratch->text - 1u);
+    CORE_ARENA_START(&run->arena, run->scratch->arena);
     run->reply = (posting_view_buf){.data = run->scratch->reply, .cap = sizeof run->scratch->reply};
-    return args_open(&run->reader, &run->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &run->text);
+    return core_buf_init(&run->text, run->scratch->text, sizeof run->scratch->text - 1u) &&
+           args_open(&run->reader, &run->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &run->text);
 }
 
 static bool is_notices(notice_setup_run *run) {

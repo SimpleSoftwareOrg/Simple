@@ -24,7 +24,9 @@ uint32_t pageblocks_classes_shown(const pageblocks_bound *bound, uint32_t place)
 
 static bool form_ask(pageblocks *look, const pageblocks_block *block, pageblocks_formed *formed) {
     const pageblocks_asks *asks = &look->own.asks;
-    pageblocks_form form = {.part = block->part, .key = block->key, .room = blockpage_room(&look->plan.page), .classes_left_out = look->classes_left_out};
+    bool side = block->beside || block->aside;
+    pageblocks_form form = {.part = block->part, .key = block->key, .room = blockpage_room_column(&look->plan.page, side),
+                            .classes_left_out = look->classes_left_out};
     core_buf_t out;
     if (asks->document == NULL || !core_buf_init(&out, formed->document, sizeof formed->document)) return false;
     if (!asks->document(asks->context, &look->own.ask, &form, &out)) return false;

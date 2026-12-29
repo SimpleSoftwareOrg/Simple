@@ -81,6 +81,15 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertIn(part, said)
         self.assertEqual(self.club.everything(), before)
 
+    def test_aside_and_beside_together_are_refused(self):
+        self.club.block("books", beside=True, aside=True)
+        self.refused("'books'")
+        self.club.block("books", aside=True)
+        self.written()
+        after = self.club.read(screenblocks.WORDS.format(1))
+        self.assertIn(".aside = true,", after)
+        self.assertNotIn(".beside = true,", after)
+
     def test_a_card_beside_the_others_is_written_and_no_other_row_changes(self):
         self.written()
         before = self.club.read(screenblocks.WORDS.format(1))

@@ -14,7 +14,7 @@ bool frame_asks_may(const screendoc *doc, core_str_t source) {
         core_str_t name = {0};
         core_str_t list = {0};
         if (path.len == 0 || path.ptr[0] != '/') continue;
-        core_str_split_once((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
+        core_str_halve((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
         if (core_str_eq(name, source) && core_str_eq(list, core_str_from_cstr("may"))) return true;
     }
     return false;

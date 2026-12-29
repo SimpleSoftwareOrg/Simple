@@ -9,6 +9,7 @@
   "self_titled": false,
   "quiet": false,
   "card": true,
+  "aside": true,
   "icon": "info",
   "settings": [],
   "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"]}],

@@ -9,8 +9,7 @@ const books_labels_keys view_export_label_keys = {.label = VIEW_EXPORT_KEY_LABEL
                                                   .note = VIEW_EXPORT_KEY_NOTE};
 
 void view_export_put_account(rows *builder, const bankbook_book *book, uint32_t account) {
-    core_str_t label;
-    bankbook_account_label(book, account, &label);
+    core_str_t label = bankbook_account_label(book, account);
     books_labels_put_account(builder, view_export_label_keys, label, account);
 }
 

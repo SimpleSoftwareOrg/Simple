@@ -4,7 +4,7 @@
 
 static testsgone_test split(core_str_t text) {
     testsgone_test test;
-    core_str_split_once(text, core_str_from_cstr("#"), &test.target, &test.name);
+    core_str_halve(text, core_str_from_cstr("#"), &test.target, &test.name);
     return test;
 }
 
@@ -17,7 +17,7 @@ uint32_t testsgone_kit_fill(testsgone_test *into, const char *texts) {
     uint32_t count = 0;
     while (rest.len > 0) {
         core_str_t text;
-        core_str_split_once(rest, core_str_from_cstr(" "), &text, &rest);
+        core_str_halve(rest, core_str_from_cstr(" "), &text, &rest);
         into[count] = split(text);
         count++;
     }

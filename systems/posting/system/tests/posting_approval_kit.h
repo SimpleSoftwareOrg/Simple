@@ -15,6 +15,7 @@ extern const char APPROVAL_KIT_BASE[];
 extern const char APPROVAL_KIT_OTHER_BASE[];
 
 posting_bench *approval_kit_bench(void);
+size_t approval_kit_parts(posting_bench_part *parts, size_t cap);
 void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags);
 void approval_kit_mode(ctest_t *test, uint8_t mode);
 void approval_kit_address(ctest_t *test, const char *base);

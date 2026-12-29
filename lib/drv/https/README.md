@@ -20,6 +20,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 | `src/https_blobs.c` | validating blob references, encoding `json_string`, `base64`, and `urlencoded`, splicing body chunks and blobs |
 | `src/https_serve.c` | one request: the start-by, the wall clock, the fills, the index's end |
 | `src/https_fill.c` | the lookup bound to the request's host, the three fills into `work`, the index of held values and forms |
+| `src/https_store.c` | a key of the key store: asked once in a request, kept until the fills end, wiped; what a request answers without it |
 | `src/https_headers.c` | extra header validation and the up to four header fills |
 | `src/https_exchange.c` | the exchange, what its outcome and `exchanged` become, zeroing `work` and `answer` |
 | `src/https_answer.c`, `src/https_capture.c` | the echo check of what would be stored, inline bodies, blobs, capture |
@@ -27,7 +28,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 
 ## Memory
 
-Everything is in the driver's object, which the root declares `static` (`sizeof(https)` = 3,003,472 bytes): `held`
+Everything is in the driver's object, which the root declares `static` (`sizeof(https)` = 3,007,928 bytes): `held`
 (one answer the host refused as full, 65,504), `queue` (8 requests of up to 65,504 bytes), `work` (the fills), `answer`
 (1 MiB) and `index` (`cred_index`, 1,310,736). Nothing is allocated; the stack holds views, never a secret's bytes (a
 decimal literal of a plain number is written on the stack and wiped).
@@ -181,6 +182,43 @@ The driver never builds a header line. It passes each checked pair as a name sli
 itself from the two slices. No name can contain colon, space, CR or LF (token grammar) and no value can contain CR, LF,
 NUL, a control byte or a byte above 0x7E, so no part can end its line or start another header or the body.
 
+## A captured value that is a key of the request
+
+An answer could name a key that the request itself carried as the value to capture, and a `_TAKEN_HOSTS` line would then hand it to another
+host. So a captured value that equals a key of the request, from the store (with the bot tokens compared) or from the credentials file, is
+not kept: nothing of that answer is kept, `captured` is 0, and one line says so. For this a request with capture rules remembers the
+SHA-256 of each key it fills in (`used`, `HTTPS_USED_KEYS`, 12; with more, nothing is kept) until it ends. Not compared: values taken from a
+host before (a host may give the same token again), `IDENTITY` names, a key held but not used, and a key inside a longer or encoded value.
+
+## Keys from the key store
+
+`https_config.keystore` (`NULL`: no store, and nothing here runs) is the driver of `lib/drv/keystore`. A name it serves comes from the store
+only, never from the credentials file, also when the file has a line of that name.
+
+- **When.** The fill that meets the name asks the store, so each request asks anew and a replaced key is in the next one. Two uses in
+  one request ask once. A request has room for `HTTPS_STORE_KEYS` (4) different keys; a fifth is a missing key.
+- **Every account has a bot of its own** (`lib/drv/secrets`), also here. A request that uses a bot token of the table asks the store for the
+  bot tokens of the accounts that come first too (`secrets_bot_beside`; for the live account there is none, so it asks for its own alone),
+  and the token is not used when its bot is one of those (`secrets_bot_yields`), there or in the credentials file: `NO_SECRET`, nothing sent. A token that is not there
+  is no obstacle. If one of them has not the form of a token, or the store cannot answer for it, or there is no room for it, nothing is sent, and the line of the
+  store names that one. They are wiped with the key. So a table with bots of more than four accounts sends none of them.
+- **Where to.** The store's driver gives a name only to a host of its rule and does not ask the store for another one
+  (`keystore_allows`). A token fetched only to compare keeps to its hosts too.
+- **How long.** The value lies in `fetched` while the fills run. `https_fill` wipes it at its only end, before the exchange. During the
+  exchange the key is only in `work`, as part of the request, and its runs are in the index; both are wiped as for any other secret.
+- **Echo.** The value and its filled forms go into the index like a held value, with the same two exceptions (`IDENTITY`, "Identifiers").
+  The bot tokens asked for to compare are in the index too, so an answer with one of them is refused. **Not caught:** any other
+  key of the store that this request does not use. It is not asked for only to search for it: the program does not have it.
+- **Captured values.** A value captured with an earlier key stays held when a person replaces that key in the store, until the
+  credentials file is read again; the store tells this driver nothing about a replacement, and no key of today's table captures anything.
+- **No key.** Nothing is sent and `exchanged` is 0. A key the store does not have or does not let us read answers `NO_SECRET`: a person has to act.
+  A locked store answers `KEY_LOCKED`, and a store that gives no answer, a bad one or has used up its share of the loop's time `KEY_AWAY`: the caller waits and counts
+  no try. The same holds for a key asked for only to compare. One more line says why:
+  `https: <host>: the key store gave no <NAME> (locked)`. The table `OUTCOME_WITHOUT_KEY` in `src/https_store.c` is the one place that
+  says which outcome each answer becomes.
+
+A fetch waits inside `turn`, at most as long as `lib/drv/keystore` promises (2.6 s in any 5 s). The budget of the exchange begins after it.
+
 ## Identifiers
 
 An outside service repeats its account and place numbers in every good answer. When such a number also stands in the credentials
@@ -235,6 +273,9 @@ is the bearer at the host a passage names, at no other host and not the other wa
 searches for it, filled or not), `https_blob_test`,
 `https_init_test`, `https_sink_test` (`the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`),
 `https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its control),
+`https_store_test` (a made-up store: asked for each request, a replaced key, another host, an echoed key, every fault, every ending),
+`https_apart_test` (one bot in two entries, a bot the store cannot answer for, no room, the credentials file, an echoed other bot),
+`https_own_key_test` (a captured key of the request, an identity and a listed number of the store),
 `https_headers_test` (the four extra headers, a secret and literal marker, hostile names and values, denied names in
 mixed case, duplicates, five headers, an expanded control-byte secret with no leak, a missing secret, a header secret
 echoed in an answer and its encoded form, kinds rows, a short request), `https_path_blob_test` (a path segment from

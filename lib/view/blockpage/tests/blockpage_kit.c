@@ -91,7 +91,7 @@ static void kit_block(blockpage_kit *kit, uint32_t index, blockpage_block *block
 bool blockpage_kit_put(blockpage_kit *kit, uint32_t index) {
     core_arena_t scratch;
     blockpage_block block;
-    core_arena_init(&scratch, kit_scratch_bytes, sizeof kit_scratch_bytes);
+    CORE_ARENA_START(&scratch, kit_scratch_bytes);
     kit_block(kit, index < BLOCKPAGE_KIT_BLOCKS ? index : 0, &block);
     kit->puts++;
     return blockpage_put(&kit_built, index, &block, &scratch) && core_arena_used(&scratch) == 0;
@@ -145,7 +145,7 @@ static bool kit_read(blockpage_kit *kit) {
     const json_value_t *line = NULL;
     size_t bytes = strlen(kit_lines);
     const char *first = strstr(kit_lines, "{\"version\":\"1.0\",\"createSurface\"");
-    core_arena_init(&kit_read_arena, kit_read_bytes, sizeof kit_read_bytes);
+    CORE_ARENA_START(&kit_read_arena, kit_read_bytes);
     kit->lines = kit_lines;
     if (first == NULL) return screenframe_room_refresh(&kit->room, kit_str(kit_lines), &kit_read_arena);
     if (!screenframe_room_of(&kit->room, kit_str(kit_lines), &kit_read_arena) || !screenframe_room_enough(&kit->room)) return false;
@@ -162,8 +162,8 @@ static bool kit_read(blockpage_kit *kit) {
 bool blockpage_kit_close(blockpage_kit *kit) {
     core_arena_t scratch;
     core_buf_t lines;
-    core_arena_init(&scratch, kit_scratch_bytes, sizeof kit_scratch_bytes);
-    core_buf_init(&lines, kit_lines, sizeof kit_lines);
+    CORE_ARENA_START(&scratch, kit_scratch_bytes);
+    CORE_BUF_START(&lines, kit_lines);
     kit->data = NULL;
     kit->parts = NULL;
     kit->end = blockpage_close(&kit_built, &lines, &scratch);
@@ -191,7 +191,7 @@ bool blockpage_kit_write(blockpage_kit *kit) {
 bool blockpage_kit_finish(blockpage_kit *kit, const char *parts, const char *data, bool foot) {
     core_arena_t scratch;
     blockpage_body body = {.parts = kit_str(parts), .data = kit_str(data), .foot = foot};
-    core_arena_init(&scratch, kit_scratch_bytes, sizeof kit_scratch_bytes);
+    CORE_ARENA_START(&scratch, kit_scratch_bytes);
     kit->page.block_count = 0;
     if (!blockpage_open(&kit_built, &kit->page) || !blockpage_finished(&kit_built, &body, &scratch)) return false;
     return core_arena_used(&scratch) == 0 && blockpage_kit_close(kit) && kit->end.verdict == BLOCKPAGE_FITS;
@@ -218,7 +218,7 @@ const json_value_t *blockpage_kit_at(const blockpage_kit *kit, const char *path)
     for (uint32_t step = 0; step < KIT_KEYS && rest.len > 0; step++) {
         core_str_t key = rest;
         core_str_t after = {0};
-        core_str_split_once(rest, kit_str("/"), &key, &after);
+        core_str_halve(rest, kit_str("/"), &key, &after);
         found = json_type(found) == JSON_ARRAY ? json_at(found, (size_t)(unsigned char)key.ptr[0] - '0') : json_obj_get(found, key);
         rest = after;
     }
@@ -249,7 +249,7 @@ const char *blockpage_kit_children(const blockpage_kit *kit, const char *name) {
     static char line[KIT_LINE];
     core_buf_t out;
     const json_value_t *children = json_obj_get(blockpage_kit_part(kit, name), kit_str("children"));
-    core_buf_init(&out, line, sizeof line);
+    CORE_BUF_START(&out, line);
     for (size_t index = 0; index < json_len(children); index++) {
         core_str_t child = {0};
         json_get_str(json_at(children, index), &child);

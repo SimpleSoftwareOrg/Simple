@@ -71,7 +71,7 @@ static bool put_fields(buildwork_kit_record *record, core_str_t rest) {
         core_str_t pair;
         core_str_t name;
         core_str_t value;
-        core_str_split_once(rest, word(" "), &pair, &rest);
+        core_str_halve(rest, word(" "), &pair, &rest);
         if (!core_str_split_once(pair, word("="), &name, &value) || !put_field(record, name, value)) return false;
     }
     record->length = buildwork_kit_layouts[record->entry].fixed_bytes + behind_it(record);
@@ -86,7 +86,7 @@ static bool put_row(const buildwork_kit_layout *layout, unsigned char *place, co
     core_str_t rest = core_str_trim(row);
     for (size_t index = 0; index + 1 < layout->row_count && rest.len > 0; index++) {
         core_str_t value;
-        core_str_split_once(rest, word("/"), &value, &rest);
+        core_str_halve(rest, word("/"), &value, &rest);
         if (!put_value(&layout->row[index], place + layout->row[index].offset, value)) return false;
     }
     return rest.len == 0;
@@ -112,7 +112,7 @@ static bool put_rows(buildwork_kit_record *record, core_str_t rest) {
     }
     while (text.len > 0) {
         core_str_t row;
-        core_str_split_once(text, word(","), &row, &text);
+        core_str_halve(text, word(","), &row, &text);
         if (place + layout->row_bytes > record->length || !put_row(layout, record->bytes + place, row)) return false;
         place += layout->row_bytes;
     }
@@ -135,8 +135,8 @@ bool buildwork_kit_read(core_str_t line, buildwork_kit_record *record) {
     core_str_t name;
     bool has_rows = core_str_split_once(line, word(" |"), &fields, &rows);
     memset(record, 0, sizeof *record);
-    core_str_split_once(fields, word(" "), &number, &fields);
-    core_str_split_once(fields, word(" "), &name, &fields);
+    core_str_halve(fields, word(" "), &number, &fields);
+    core_str_halve(fields, word(" "), &name, &fields);
     if (!core_parse_u64(number, &record->number) || !find_entry(name, &record->entry)) return false;
     const buildwork_kit_layout *layout = &buildwork_kit_layouts[record->entry];
     if (layout->tail == EV_TAIL_TEXT) memset(record->bytes + layout->fixed_bytes, 'q', BUILDWORK_QUESTION_MOST);

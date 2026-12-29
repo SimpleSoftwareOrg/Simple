@@ -45,4 +45,7 @@ core_str_t core_str_trim(core_str_t s);
  * `head` and `tail` may each be NULL, in which case that output is skipped. */
 bool core_str_split_once(core_str_t s, core_str_t sep, core_str_t *head, core_str_t *tail);
 
+/* The same split for a caller to whom a missing sep is no failure: all of it is head, the tail is empty. */
+void core_str_halve(core_str_t text, core_str_t sep, core_str_t *head, core_str_t *tail);
+
 #endif
