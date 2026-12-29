@@ -72,19 +72,12 @@ static pnet_rc_t wait_fd(const pnet_t *p, int fd, uint32_t events, uint64_t dead
     }
 }
 
-/* One address: PNET_OK (connected, *fd_out set), PNET_E_NET (failed, fd closed) or PNET_E_TIMEOUT (fd closed). */
-static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, uint64_t deadline_ms, int *fd_out) {
-    int64_t s = p->sys->socket(p->sys_ctx, a->family);
-    if (s < 0) {
-        return PNET_E_NET;
-    }
-    int fd = (int)s;
+/* Connect fd to the address: PNET_OK, PNET_E_NET or PNET_E_TIMEOUT. The caller closes fd. */
+static pnet_rc_t reach_addr(const pnet_t *p, int fd, const pnet_addr_t *a, uint16_t port, uint64_t deadline_ms) {
     say(p, PNET_TRYING, a);
     int64_t c = p->sys->connect(p->sys_ctx, fd, a, port);
-    pnet_rc_t rc = PNET_E_NET;
-    if (c == 0) {
-        rc = PNET_OK;
-    } else if (c == -EINPROGRESS || c == -EINTR) {
+    pnet_rc_t rc = c == 0 ? PNET_OK : PNET_E_NET;
+    if (c == -EINPROGRESS || c == -EINTR) {
         rc = wait_fd(p, fd, PNET_POLL_OUT, deadline_ms);
         if (rc == PNET_OK && p->sys->so_error(p->sys_ctx, fd) != 0) {
             rc = PNET_E_NET;
@@ -92,6 +85,19 @@ static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, 
     }
     if (rc == PNET_OK) {
         say(p, PNET_REACHED, a);
+    }
+    return rc;
+}
+
+/* One address: PNET_OK (connected, *fd_out set), PNET_E_NET (failed, fd closed) or PNET_E_TIMEOUT (fd closed). */
+static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, uint64_t deadline_ms, int *fd_out) {
+    int64_t s = p->sys->socket(p->sys_ctx, a->family);
+    if (s < 0) {
+        return PNET_E_NET;
+    }
+    int fd = (int)s;
+    pnet_rc_t rc = reach_addr(p, fd, a, port, deadline_ms);
+    if (rc == PNET_OK) {
         *fd_out = fd;
     } else {
         (void)p->sys->close(p->sys_ctx, fd);

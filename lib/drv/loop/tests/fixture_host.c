@@ -145,11 +145,13 @@ static evhost_config host_config(void) {
     config.refusal_limit = fx_settings.refusal_limit;
     config.reserve_bytes = drain_bound();
     config.check_states = fx_settings.check_states;
-    if (!fx_settings.calm_waits) return config;
-    config.wait_kinds = calm_waits;
-    config.wait_kind_count = 1;
-    config.reserve_bytes = evhost_drain_bytes(&config);
     return config;
+}
+
+static void let_calm_wait(evhost_config *config) {
+    config->wait_kinds = calm_waits;
+    config->wait_kind_count = 1;
+    config->reserve_bytes = evhost_drain_bytes(config);
 }
 
 drvloop_config fx_loop_config(void) {
@@ -168,6 +170,7 @@ drvloop_config fx_loop_config(void) {
 
 bool fx_reopen(void) {
     evhost_config config = host_config();
+    if (fx_settings.calm_waits) let_calm_wait(&config);
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) fake_drivers[index].inlet.host = &loop_fx_host;
     fx_opened = evhost_open(&loop_fx_host, &config, NULL);
     return fx_opened == EVHOST_OK;

@@ -1,4 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
 #include <signal.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -9,6 +8,7 @@
 #include "lib/io/posix_clock/posix_clock.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_rand/posix_rand.h"
+#include "lib/io/posix_signal/posix_signal.h"
 #include "lib/io/posix_unix/posix_unix.h"
 
 enum { STANDARD_OUT = 1, STANDARD_ERROR = 2, DIRECTORY_MODE = 0700 };
@@ -44,10 +44,8 @@ static void on_signal(int signal_number) {
 }
 
 static void catch_signals(void) {
-    struct sigaction action = {.sa_handler = on_signal};
-    (void)sigemptyset(&action.sa_mask);
-    (void)sigaction(SIGTERM, &action, NULL);
-    (void)sigaction(SIGINT, &action, NULL);
+    (void)posix_signal_catch(SIGTERM, on_signal);
+    (void)posix_signal_catch(SIGINT, on_signal);
 }
 
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
