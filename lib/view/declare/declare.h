@@ -97,7 +97,7 @@ __attribute__((warn_unused_result)) uint32_t declare_wire_bytes(const declare_ta
 __attribute__((warn_unused_result)) uint32_t declare_wire_write(const declare_table *table, declare_ref ref, unsigned char *wire, uint32_t capacity);
 __attribute__((warn_unused_result)) bool declare_wire_read(const unsigned char *wire, uint32_t bytes, uint8_t row_kind, declare_view *view);
 void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char *hash);
-bool declare_digest_is(const declare_table *table, declare_ref ref, const unsigned char *hash);
+__attribute__((warn_unused_result)) bool declare_digest_is(const declare_table *table, declare_ref ref, const unsigned char *hash);
 
 enum { DECLARE_TABLES_MAX = 80, DECLARE_TABLE_TOOLS_MAX = CALL_TOOL_MAX + 1 };
 
