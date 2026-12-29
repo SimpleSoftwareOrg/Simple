@@ -28,7 +28,7 @@ static bool fill_format(pagediff_fill *fill, uint32_t value) {
 static uint32_t fill_bound(pagediff_fill *fill, uint32_t value, uint32_t path) {
     pagediff_side *side = fill->side;
     if (side->values[value].count != 1 || side->values[path].kind != JP_STRING) {
-        pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+        pagediff_mark(side, PAGEDIFF_NOT_A_PAGE);
         return 0;
     }
     return pagediff_find(side, fill->base, side->values[path].text);
@@ -38,7 +38,7 @@ static void fill_open(pagediff_fill *fill, uint32_t value, bool is_data) {
     pagediff_side *side = fill->side;
     jpull_kind_t kind = side->values[value].kind;
     if (fill->depth >= PAGEDIFF_FRAMES_MOST) {
-        pagediff_fail(side, PAGEDIFF_TOO_MANY);
+        pagediff_mark(side, PAGEDIFF_TOO_MANY);
         return;
     }
     fill->frames[fill->depth] = (pagediff_frame){
@@ -116,7 +116,7 @@ static core_str_t fill_parts_count(pagediff_fill *fill, uint32_t value) {
     found = pagediff_find(side, fill->base, side->values[path].text);
     if (found != 0 && fill_is_open(side, found)) count = side->values[found].count;
     json_w_u64(&fill->writer, count);
-    if (!json_w_done(&fill->writer)) pagediff_fail(side, PAGEDIFF_TOO_MANY);
+    if (!json_w_done(&fill->writer)) pagediff_mark(side, PAGEDIFF_TOO_MANY);
     return core_buf_str(&fill->out);
 }
 
@@ -126,9 +126,9 @@ static void fill_reset(pagediff_fill *fill, const pagediff_pair *pair, uint32_t 
     fill->row = fill->side->parts[pair->parts[index]].row;
     fill->key = pair->key;
     fill->depth = 0;
-    core_buf_init(&fill->out, fill->out_bytes, sizeof fill->out_bytes);
-    core_buf_init(&fill->text, fill->text_bytes, sizeof fill->text_bytes);
-    json_w_init(&fill->writer, &fill->out);
+    CORE_BUF_START(&fill->out, fill->out_bytes);
+    CORE_BUF_START(&fill->text, fill->text_bytes);
+    json_w_start(&fill->writer, &fill->out);
 }
 
 core_str_t pagediff_fill_in(const pagediff_pair *pair, uint32_t index, uint32_t base) {
@@ -142,12 +142,12 @@ core_str_t pagediff_fill_in(const pagediff_pair *pair, uint32_t index, uint32_t 
     fill_write(fill, pair->values[index], false);
     while (fill->depth > 0 && side->state == PAGEDIFF_READ) {
         if (side->work > PAGEDIFF_WORK_MOST) {
-            pagediff_fail(side, PAGEDIFF_TOO_MANY);
+            pagediff_mark(side, PAGEDIFF_TOO_MANY);
             break;
         }
         fill_step(fill);
     }
-    if (side->state == PAGEDIFF_READ && !json_w_done(&fill->writer)) pagediff_fail(side, PAGEDIFF_TOO_MANY);
+    if (side->state == PAGEDIFF_READ && !json_w_done(&fill->writer)) pagediff_mark(side, PAGEDIFF_TOO_MANY);
     return core_buf_str(&fill->out);
 }
 

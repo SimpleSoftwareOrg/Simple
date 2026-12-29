@@ -5,6 +5,7 @@
 #include "apps/factory/loop/read/looprules.h"
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/src/loopcli_verdict.h"
+#include "apps/factory/loop/work/status/loopstatus.h"
 
 enum { LOOPCLI_MODE = 0644, LOOPCLI_SECOND = 1000, LOOPCLI_NOTHING = 0, LOOPCLI_STOP_WORDS = 150 };
 
@@ -24,7 +25,8 @@ static const char loopcli_text[] =
     "factory-loop HOME go              takes the stop away, also one the loop gave itself\n"
     "factory-loop HOME verdict RUN DIGEST yes|no --reader|--person NAME [--closes] [NOTEFILE]\n"
     "factory-loop HOME retry ISSUE     a ticket that was set aside is new again\n"
-    "factory-loop HOME first|later|free ISSUE   before all others, not now, or no word any more\n";
+    "factory-loop HOME first|later|free ISSUE   before all others, not now, or no word any more\n"
+    "factory-loop HOME hold ISSUE      nothing is done with this ticket, whatever its state, until `free ISSUE`\n";
 
 bool loopcli_usage(const loopworld *world) {
     return world->ops->say(world->context, core_str_from_cstr(loopcli_text));
@@ -151,6 +153,20 @@ static bool loopcli_load(const loopcli *cli, bool repair) {
     return false;
 }
 
+static loopcli_end loopcli_hold(const loopcli *cli, const char *what, const loopcli_words *more) {
+    core_str_t text;
+    uint64_t issue = 0;
+    bool known = false;
+    (void)what;
+    if (!loopcli_is_number(more)) return LOOPCLI_USAGE;
+    text = core_str_from_cstr(more->word[0]);
+    (void)looptext_take_number(&text, &issue);
+    if (!loopcli_load(cli, false)) return LOOPCLI_WRONG;
+    if (!loopwork_knows(cli->work, (int64_t)issue, &known)) return loopcli_trouble(cli, cli->work->trouble);
+    if (!known) return loopcli_trouble(cli, "no such ticket: it is not on the list and has no line in the journal, so nothing is held");
+    return loopcli_order(cli, "{\"what\":\"word\",\"for\":", more->word[0], ",\"word\":\"hold\"}\n");
+}
+
 static loopcli_end loopcli_status(const loopcli *cli, const char *what, const loopcli_words *more) {
     (void)what;
     (void)more;
@@ -191,6 +207,7 @@ static loopcli_end loopcli_work(const loopcli *cli, const char *what, const loop
 static const loopcli_row loopcli_rows[] = {
     {"run", loopcli_work},   {"once", loopcli_work},   {"status", loopcli_status}, {"stop", loopcli_stop},    {"go", loopcli_go},
     {"retry", loopcli_retry}, {"first", loopcli_word}, {"later", loopcli_word},     {"free", loopcli_word},    {"verdict", loopcli_verdict},
+    {"hold", loopcli_hold},
 };
 
 loopcli_end loopcli_run(const loopcli *cli, const char *what, const loopcli_words *more) {

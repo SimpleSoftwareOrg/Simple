@@ -18,7 +18,6 @@ c_library(
         "src/loopwork_red.c",
         "src/loopwork_round.c",
         "src/loopwork_start.c",
-        "src/loopwork_status.c",
         "src/loopwork_steps.c",
         "src/loopwork_verdict.c",
     ],
@@ -209,5 +208,15 @@ c_test(
     deps = [
         ":loopstage",
         ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_held_test",
+    srcs = ["tests/loopwork_held_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+        "//apps/factory/loop/work/status:status",
     ],
 )

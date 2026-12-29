@@ -133,22 +133,28 @@ is what a screen reader hears, `says` when it is empty.
 | 360 to 599 | a bar with 4 entries and *More* |
 | from 600 | all entries at the side and *All pages* |
 
-The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
+The blocks stand in one column right beside the menu, of at most 840 below 1,200 (`BLOCKPAGE_PAIR_FROM`) and 720 from there on; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
 **On a phone the list `_scroll` stands directly in `root`,** with nothing between them: whenever the menu is not at the side and no width is left free.
 The renderer lets a list reach the edges of the window, with the 16 px inside it, only when nothing but a Column, Tabs or a List stands above it. A finger
 at the very edge then scrolls the page and has the scroll bar. Otherwise `_middle`, a Row, holds the list and the free width `_beside`.
 
-**Two columns** (`beside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block with `beside` and
-one without, the blocks stand in `_pair`, a `Row` of `_pair__main` (those without `beside`) and `_pair__side` (those with it), each in the order of the
-page and each with `weight` 1. A screen reader and Tab go through the whole left column, then the right one. The two take up to `BLOCKPAGE_ROOM_PAIR`
-(1,040) in place of 840. `pair` is set by the caller before the first block, from all blocks of the page, because a block is written before the ones
-behind it are known: then no block has a line. With `pair` set and one column empty, the blocks stand in one column. The two lists are written by
-`lib/view/blockpage/columns/`.
+**Two columns** (`beside`, `aside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block on the
+right and one on the left, the blocks stand in `_pair`, a `Row` of `_pair__main` (the blocks with neither `beside` nor `aside`) and `_pair__side`
+(those with `beside` or `aside`), each in the order of the page. A screen reader and Tab go through the whole left column, then the right one. When
+every block on the right is an `aside`, the page is in thirds: the left column has `weight` 2, the right one 1, and the two take up to
+`BLOCKPAGE_ROOM_THIRDS` (920). With a block that has `beside` among them it is in halves as before: the left and right columns both have `weight` 1,
+`aside` blocks stand in the right column, and the two take up to `BLOCKPAGE_ROOM_PAIR` (1,040). `pair` is set by the caller before the first block,
+from all blocks of the page, because a block is written before the ones behind it are known: then no block has a line. `thirds` says whether every
+right block is an `aside`, as opposed to `beside`. With `pair` set and one column empty (a quiet block that has nothing to show counts as empty at the left, not at the right), the blocks stand in one column, in the order of the
+page. At 200 % text a window of 1,200 is 600 wide and stands in one column, with
+the right blocks below the left ones. The two lists are written by `lib/view/blockpage/columns/`.
 
-`blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 840 (one column),
-rounded down to 40, at least 200.
+`blockpage_room` says what a block in one column has beside the menu: 256 less with the menu at the side, from 1,200 on at most 720 (`BLOCKPAGE_ROOM_MOST`); below that, and with `page.broad`, at most 840 (`BLOCKPAGE_ROOM_BROAD`),
+rounded down to 40, at least 200. In two columns `blockpage_room_column` tells a block how wide its own column is: in halves each column has half of
+at most 1,040 (520); in thirds the left column has two thirds of at most 920 (600) and the right, narrow column one third (280), each rounded down
+to 40. A block whose column is below `BLOCKPAGE_NARROW_BELOW` (600) is told that width, below 600, and chooses its narrow form.
 
 One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
@@ -188,6 +194,6 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
 | `blockpage_card_test` | cards: whole, quiet, a line, denied, no line beside a card, the stamp, a block that folds as a card |
 | `blockpage_lead_test` | leading blocks: two sources, one/many/cut/page two, failed/partial-denied, calm, quiet empty, denied, folded, stamp, two blocks, byte equality without `leads` |
-| `blockpage_pair_test` | two columns at 1,200 and not at 1,199, an empty column, no line in two columns, the stamp |
+| `blockpage_pair_test` | thirds at 1,200 and not at 1,199, halves and mixed halves, an empty column, no line in two columns, 200 % text, a narrow column, the stamp |
 | `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

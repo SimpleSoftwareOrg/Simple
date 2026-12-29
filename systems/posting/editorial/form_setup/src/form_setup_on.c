@@ -94,7 +94,7 @@ static bool form_setup_open_reader(form_setup_run *run, const ev_view *view) {
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    core_arena_init(&run->arena, run->scratch->arena, sizeof run->scratch->arena);
+    CORE_ARENA_START(&run->arena, run->scratch->arena);
     (void)core_buf_init(&run->text, run->scratch->text, sizeof run->scratch->text);
     (void)core_buf_init(&run->sentence, run->scratch->sentence, sizeof run->scratch->sentence);
     return args_open(&run->args, &run->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &run->text);

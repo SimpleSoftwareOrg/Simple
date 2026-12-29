@@ -160,6 +160,7 @@ loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ti
 bool loopwork_tell(loopwork *work);
 bool loopwork_tell_plain(loopwork *work, loopevent_what what, const loopbook_ticket *ticket);
 bool loopwork_aside(loopwork *work, const loopbook_ticket *ticket, core_str_t why, bool bad);
+void loopwork_put_issue(core_buf_t *into, int64_t issue);
 void loopwork_begin_words(loopwork *work, const char *words);
 void loopwork_begin_plain(loopwork *work, const char *word);
 void loopwork_begin_ask(loopwork *work, const char *word, const loopbook_ticket *ticket);

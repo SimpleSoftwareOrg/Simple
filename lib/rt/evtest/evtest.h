@@ -37,6 +37,8 @@ typedef struct evtest_config {
     void *scratch;
     uint32_t scratch_bytes;
     uint16_t system_number;
+    evstep_page *pages;
+    uint32_t page_count;
 } evtest_config;
 
 typedef struct evtest_event {

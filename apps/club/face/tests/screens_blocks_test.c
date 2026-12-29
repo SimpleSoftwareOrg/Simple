@@ -218,10 +218,12 @@ static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
                                           "till_changes", "night_money", "night_door", "night_costs", "night_tips",
                                           "posts_waiting", "posts_planned", "posts_not_sent"};
     static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips"};
+    static const char *const asides[] = {"next_shift", "categories"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK(test, row->card == sbt_among(row->name, cards, sizeof cards / sizeof cards[0]));
         CHECK(test, row->beside == sbt_among(row->name, besides, sizeof besides / sizeof besides[0]));
+        CHECK(test, row->aside == sbt_among(row->name, asides, sizeof asides / sizeof asides[0]));
     }
 }
 

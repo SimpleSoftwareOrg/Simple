@@ -28,8 +28,7 @@ uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account) {
 }
 
 void view_match_put_label(rows *builder, const bankbook_book *book, uint32_t account) {
-    core_str_t label;
-    bankbook_account_label(book, account, &label);
+    core_str_t label = bankbook_account_label(book, account);
     books_labels_put_account_held(builder, view_match_label_keys, label, account);
 }
 

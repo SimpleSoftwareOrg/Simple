@@ -103,6 +103,20 @@ This page is the contract, and `factory-loop` is the program that does it.
   publish, a discard), while open pull requests go on, because their checks and the merge queue are asked of GitHub alone; one that conflicts with main
   is closed, and its new run waits for `go`. Under both, answers of readers are taken. No checks before the reading begin, so a
   finished patch that has some waits for them; one without is laid out for its reader. A program that does not know the second hold takes it for the first.
+- **A ticket on hold stands still in the state it has.** From the next ticket the loop looks at after `hold ISSUE`, also in the middle of a round, it starts,
+  checks, publishes, closes, asks again and queues nothing for this one, and hears no answer of a reader. What is under way ends by itself: a coder at work
+  finishes and its patch is kept, a box of the checks runs to its end, and a pull request in the merge queue stays there. Only `stop --runs` ends its run.
+  - It counts neither among the patches that wait nor among the open pieces, so others get its place. A coder of it that still works counts among the runs
+    at work until it ends, because it needs the machine; and its patch holds back tickets that change the same files.
+    None of its runs is thrown away, however old.
+  - The loop only looks: at a run it had asked for, and at the pull request, also one that a person published or the red one before a new try. When that is
+    merged, the ticket is done and the hold is over. Was it the red one, `HAND` names the issue, which the loop leaves as it is, and the run of the new try,
+    which it does not stop. A closed or changed one is judged when the ticket is free.
+  - `free` lets it go on where it stood, by the rules of that state: what was read is what is published, and when the branch of its pull request changed, the
+    ticket is set aside ("somebody changed the branch"). `free` is the one word for no word, so it changes nothing for a ticket that is set aside.
+  - Only `free` ends a hold: `first`, `later`, `go` and `retry` leave it, and `status` lists it with its state.
+  - The journal keeps it as `word` with `hold`. A program from before it reads that line as `later`: a ticket that waits for a start stays back, but one
+    that has begun goes on there. So say `stop` before the way back while a ticket is held.
 - **Nothing repeats without an end.** Whatever its runs end with, the model's limit not counted, a ticket is set aside when an eleventh would follow; only
   `retry` begins the count again, and a conflict with main counts too. What GitHub refuses, the issue, the checks of the base, the log of a job, the
   start of failed jobs or the close of a pull request, is asked at least five times and for 15 minutes; when GitHub answers other questions meanwhile
@@ -147,7 +161,7 @@ patch, branch and pull request stay, and the run can still be tried again. It as
 
 - The loop started the run itself, and the run ended `old_run_hours` ago (3 by itself). With less than `old_run_disk_gb` free (75 by itself) the hours do
   not count, and the oldest goes first.
-- The ticket has a later run, or it is done. The last run of a ticket that was set aside stays until its issue is closed.
+- The ticket has a later run, or it is done. The last run of a ticket that was set aside stays until its issue is closed, and no run of a held ticket goes.
 - The factory says that the run is not at work, has no open pull request and may be discarded. A run that waits for its reading or for its landing stays.
 
 ## The command
@@ -164,7 +178,8 @@ One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock
 | `factory-loop HOME go` | takes the stop away, also one the loop gave itself |
 | `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes |
 | `factory-loop HOME retry ISSUE` | a ticket that was set aside is new again |
-| `factory-loop HOME first\|later\|free ISSUE` | before all others, also when it is not on the list; not now; or no word any more |
+| `factory-loop HOME first\|later\|free ISSUE` | before all others, also when it is not on the list; not now, for a ticket that has not begun; or no word any more, which also ends a hold |
+| `factory-loop HOME hold ISSUE` | nothing is done with this ticket, whatever its state, until `free ISSUE`; a ticket that is not on the list and has no line in the journal is refused |
 
 It ends with 0 when all went well, 1 when something was refused or cannot be read, 2 for a command it does not know, 3 when another one holds the lock,
 4 for a no that comes too late: publishing has begun, or the run does not wait for an answer any more.
@@ -209,6 +224,7 @@ other line that cannot be read ends the program before it does anything.
 | `clean` | whether build output may go (`loopclean`), and its removal by folder descriptors (`looptree`) |
 | `work` | one round, step by step (`loopwork`) |
 | `work/desk` | what the steps share: the questions to the factory and to GitHub, the lines of the journal, and what a wait rests on (`loopdesk`) |
+| `work/status` | what `status` prints, and whether a ticket is known (`loopstatus`) |
 | here | the command line (`loopcli`), and files, clock, programs of the machine and the clearing beside the rounds behind `loopworld` (`loopsys`) |
 
 `read`, `issue` and `book` only compute. `work`, `change` and `loopclean` reach the outside through `loopworld` alone, so their tests run in a made-up

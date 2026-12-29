@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/ds/folderhold/folderhold.h"
@@ -18,10 +19,15 @@ static folderhold_answer check_shape(const folderhold_wish *wish) {
     return (folderhold_answer){.rc = FOLDERHOLD_TAKEN};
 }
 
+static bool may_meet(const folderhold_row *row, core_str_t path) {
+    size_t shorter = row->length < path.len ? row->length : path.len;
+    return shorter == 0 || row->path[shorter - 1] == path.ptr[shorter - 1];
+}
+
 static const folderhold_row *holder_of(const folderhold *book, uint64_t owner, core_str_t path) {
     for (uint32_t index = 0; index < book->count; index++) {
         const folderhold_row *row = &book->rows[index];
-        if (row->owner == owner || (row->kinds & FOLDERHOLD_RESERVED) == 0) continue;
+        if (row->owner == owner || (row->kinds & FOLDERHOLD_RESERVED) == 0 || !may_meet(row, path)) continue;
         if (folderhold_meet(folderhold_path_of(row), path)) return row;
     }
     return NULL;
@@ -57,6 +63,7 @@ folderhold_answer folderhold_ask(const folderhold *book, const folderhold_wish *
     if (answer.rc != FOLDERHOLD_TAKEN) return answer;
     if (wish->kind == FOLDERHOLD_RESERVED) answer = first_held(book, wish);
     if (answer.rc != FOLDERHOLD_TAKEN) return answer;
-    if (new_rows(book, wish) > FOLDERHOLD_ROWS - book->count) answer.rc = FOLDERHOLD_FULL;
+    uint32_t room = FOLDERHOLD_ROWS - book->count;
+    if (wish->count > room && new_rows(book, wish) > room) answer.rc = FOLDERHOLD_FULL;
     return answer;
 }

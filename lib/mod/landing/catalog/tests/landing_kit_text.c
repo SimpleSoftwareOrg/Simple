@@ -53,7 +53,7 @@ bool landing_kit_id(core_str_t name, uint8_t digest[LANDING_DIGEST_BYTES]) {
 static core_str_t value_of(core_str_t line, const char *field) {
     core_str_t value;
     if (!core_str_split_once(line, word(field), NULL, &value)) return (core_str_t){NULL, 0};
-    core_str_split_once(value, word(" "), &value, NULL);
+    core_str_halve(value, word(" "), &value, NULL);
     return value;
 }
 

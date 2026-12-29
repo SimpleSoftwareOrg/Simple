@@ -32,7 +32,7 @@ void explorebook_on_judged(const ev_view *view, const ev_head *head, const explo
     if (!begin_step(&ctx, view, head, out)) return;
     ctx.what = EXPLOREBOOK_REFUSED_WHAT_JUDGED;
     uint32_t wake_s = ctx.scratch->after.wake_s;
-    uint8_t reason = explorebook_book_on_judged(&ctx.scratch->after, head, event, explorebook_view_tail(view));
+    uint8_t reason = explorebook_take_judged(&ctx.scratch->after, head, event, explorebook_view_tail(view));
     if (reason != 0) explorebook_refuse(&ctx, reason, &who);
     sync_rules_and_wake(&ctx, wake_s);
 }
@@ -60,7 +60,7 @@ void explorebook_on_found(const ev_view *view, const ev_head *head, const explor
     find_answer answer = {.version = event->version, .who = {.cause = event->cause, .target = event->target}};
     if (!begin_step(&ctx, view, head, out)) return;
     ctx.what = EXPLOREBOOK_REFUSED_WHAT_FOUND;
-    answer.reason = explorebook_book_on_found(&ctx.scratch->after, head, event, explorebook_view_tail(view));
+    answer.reason = explorebook_take_found(&ctx.scratch->after, head, event, explorebook_view_tail(view));
     answer.rule_idx = explorebook_rule_index(&ctx.scratch->after, &ref);
     answer_find(&ctx, &answer);
 }
@@ -70,7 +70,7 @@ void explorebook_on_found_again(const ev_view *view, const ev_head *head, const 
     find_answer answer = {.version = event->version, .who = {.cause = event->cause, .target = event->target}};
     if (!begin_step(&ctx, view, head, out)) return;
     ctx.what = EXPLOREBOOK_REFUSED_WHAT_FOUND_AGAIN;
-    answer.reason = explorebook_book_on_found_again(&ctx.scratch->after, head, event);
+    answer.reason = explorebook_take_found_again(&ctx.scratch->after, head, event);
     const explorebook_cause_row *cause = explorebook_find_cause(&ctx.scratch->after, event->cause);
     answer.rule_idx = cause != NULL ? cause->rule_index : EXPLOREBOOK_NO_INDEX;
     answer_find(&ctx, &answer);
@@ -82,7 +82,7 @@ void explorebook_on_checked(const ev_view *view, const ev_head *head, const expl
     if (!begin_step(&ctx, view, head, out)) return;
     ctx.what = EXPLOREBOOK_REFUSED_WHAT_CHECKED;
     const explorebook_book *after = &ctx.scratch->after;
-    uint8_t reason = explorebook_book_on_checked(&ctx.scratch->after, head, event);
+    uint8_t reason = explorebook_take_checked(&ctx.scratch->after, head, event);
     if (reason != 0) explorebook_refuse(&ctx, reason, &who);
     uint32_t cause_idx = explorebook_cause_index(after, event->cause);
     if (cause_idx == EXPLOREBOOK_NO_INDEX || after->causes[cause_idx].checked_seq != head->seq) return;
@@ -103,7 +103,7 @@ void explorebook_on_case_closed(const ev_view *view, const ev_head *head, const 
     explorebook_refusal_args who = {.cause = 0};
     if (!begin_step(&ctx, view, head, out)) return;
     ctx.what = EXPLOREBOOK_REFUSED_WHAT_CASE_CLOSED;
-    uint8_t reason = explorebook_book_on_case_closed(&ctx.scratch->after, head, event);
+    uint8_t reason = explorebook_take_case_closed(&ctx.scratch->after, head, event);
     if (reason != 0) explorebook_refuse(&ctx, reason, &who);
     else unpause_sim_on_close(explorebook_read_book(view), event, out);
 }
@@ -124,7 +124,7 @@ void explorebook_on_rule_named(const ev_view *view, const ev_head *head, const e
     explorebook_refusal_args who = {.target = event->target};
     if (!begin_step(&ctx, view, head, out)) return;
     ctx.what = EXPLOREBOOK_REFUSED_WHAT_RULE_NAMED;
-    uint8_t reason = explorebook_book_on_rule_named(&ctx.scratch->after, head, event);
+    uint8_t reason = explorebook_take_rule_named(&ctx.scratch->after, head, event);
     if (reason != 0) explorebook_refuse(&ctx, reason, &who);
 }
 

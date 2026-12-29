@@ -89,8 +89,11 @@ program starts: the plan gives `part` instead of `bound`, and `document(context,
 
 - It is asked **once for each such block in a look**, in the first step, after the classes are decided and before the rights of its reads. The answer is
   copied into the look and bound there, so one look never mixes two forms. When the page begins anew it is asked again.
-- `form` has the part, the key of the block, `classes_left_out` and `room`: what is left of the window beside the menu, at most the 840 of one column,
-  rounded down to 40, at least 200 (`blockpage_room`). So a window a little wider does not change the page.
+- `form` has the part, the key of the block, `classes_left_out` and `room`: the width of the column the block stands in, rounded down to 40, at
+  least 200 (`blockpage_room_column`). One column has at most 720 from 1,200 on and 840 below (`blockpage_room`); halves give each column half of at most 1,040 (520); thirds
+  give the left two thirds of at most 920 (600) and the right, narrow column one third (280). A block in a column below 600 is told that width and
+  chooses its narrow, phone form; the columns are decided before the forms are asked, so each block knows its column. The forms of a block file
+  (`narrow`) are chosen from the same column width. So a window a little wider does not change the page.
 - No answer, more than 4,096 bytes, a zero byte, a document that does not bind, or one that shows a column of a closed class: could not be read, and
   nothing is asked. The document of `part` is not looked at; everything else in it is a table of the program and stays where it is.
 
@@ -177,7 +180,7 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
-| `pageblocks_form_test` | documents asked for by the look, with the general list of `lib/view/facelist` |
+| `pageblocks_form_test` | documents asked for by the look, with the general list of `lib/view/facelist`, its room in one column or a narrow column |
 | `pageblocks_late_test` | a store that never rests, what the look writes itself, late answers filed by question and rights |
 | `pageblocks_link_test` | links to open and closed pages, cells that lead nowhere, the way to the first page |
 | `pageblocks_list_test` | the next rows of a first, a second and a joined list |

@@ -4,9 +4,13 @@
 # or when a target, a source file or a script of another CI job reads one; it asks this of every file under a pattern on every run.
 
 # Read by `checks`: its own tools with their tests and tables, and the tools whose tests tool-tests.sh runs.
+.github/ci/checks-steps-test.sh
+.github/ci/checks-steps.tsv
 .github/ci/tool-tests-not-run.txt
 .github/ci/tool-tests-test.sh
 .github/ci/tool-tests.sh
+.github/ci/when-test.sh
+.github/ci/when.sh
 tools/buildhand/**
 tools/checks/corners.tsv
 tools/checks/known.tsv

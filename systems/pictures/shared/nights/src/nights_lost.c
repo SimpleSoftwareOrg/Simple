@@ -48,6 +48,11 @@ void nights_lost_remember(nights_book *book, const uint8_t *event_id, uint8_t pa
     lost->parts |= parts;
 }
 
+void nights_lost_forget(nights_book *book, const uint8_t *event_id) {
+    nights_lost *lost = lost_of(book, event_id);
+    if (lost != NULL) memset(lost, 0, sizeof *lost);
+}
+
 uint8_t nights_lost_take(nights_book *book, const uint8_t *event_id) {
     nights_lost *lost = lost_of(book, event_id);
     if (lost == NULL) return 0;

@@ -9,6 +9,7 @@
   "self_titled": false,
   "quiet": true,
   "card": true,
+  "aside": true,
   "icon": "event",
   "settings": [],
   "sources": [{"name": "shifts", "read": "shifts.mine", "arguments": {"days": 31}}],

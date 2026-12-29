@@ -64,15 +64,15 @@ static uint32_t menu_weight(const blockpage_kit *kit, const char *name) {
     return (uint32_t)(weight & UINT16_MAX);
 }
 
-static void t_a_wide_page_is_one_column_of_840_beside_the_menu(ctest_t *test) {
+static void t_a_wide_page_is_one_column_beside_the_menu(ctest_t *test) {
     static const struct {
         uint32_t entries;
         uint32_t wide;
         uint32_t column;
         uint32_t free;
         uint32_t edges;
-    } pages[] = {{4, 390, 1, 0, 1},   {4, 768, 1, 0, 0}, {4, 1135, 1, 0, 0},  {4, 1136, 21, 1, 0},
-                 {4, 1440, 21, 8, 0}, {1, 879, 1, 0, 1}, {1, 880, 21, 1, 0}, {1, 1280, 21, 11, 0}};
+    } pages[] = {{4, 390, 1, 0, 1},    {4, 768, 1, 0, 0},  {4, 1135, 1, 0, 0},  {4, 1136, 21, 1, 0},
+                 {4, 1440, 18, 11, 0}, {1, 879, 1, 0, 1},  {1, 880, 21, 1, 0},  {1, 1280, 18, 14, 0}};
     for (size_t index = 0; index < sizeof pages / sizeof *pages; index++) {
         blockpage_kit *kit = menu_page(pages[index].entries, pages[index].wide);
         CHECK(test, blockpage_kit_write(kit));
@@ -373,13 +373,38 @@ static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, "arrowForward"));
 }
 
+static void t_one_column_is_at_most_720_from_1200(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 1280);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), 18);
+    CHECK_EQ_U64(test, blockpage_room(&kit->page), 720);
+    kit = menu_page(1, 9999);
+    CHECK_EQ_U64(test, blockpage_room(&kit->page), 720);
+    kit = menu_page(4, 720);
+    CHECK_EQ_U64(test, blockpage_room(&kit->page), 440);
+}
+
+static void t_each_column_is_told_its_room(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 1200);
+    kit->page.pair = true;
+    kit->page.thirds = true;
+    CHECK_EQ_U64(test, blockpage_room(&kit->page), 720);
+    CHECK_EQ_U64(test, blockpage_room_column(&kit->page, false), 600);
+    CHECK_EQ_U64(test, blockpage_room_column(&kit->page, true), 280);
+    kit = menu_page(4, 1600);
+    kit->page.pair = true;
+    CHECK_EQ_U64(test, blockpage_room_column(&kit->page, false), 520);
+    CHECK_EQ_U64(test, blockpage_room_column(&kit->page, true), 520);
+}
+
 static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
     static const struct {
         uint32_t entries;
         uint32_t wide;
         uint32_t room;
     } rooms[] = {{4, 390, 360}, {4, 599, 560}, {4, 600, 320}, {4, 856, 600}, {4, 855, 560},
-                 {4, 975, 680}, {4, 976, 720}, {4, 1096, 840}, {4, 9999, 840}, {1, 600, 600}, {1, 841, 840}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
+                 {4, 975, 680}, {4, 976, 720}, {4, 1096, 840}, {4, 1199, 840}, {4, 1200, 720},
+                 {4, 9999, 720}, {1, 600, 600}, {1, 841, 840}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
     for (uint32_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
         const blockpage_kit *kit = menu_page(rooms[index].entries, rooms[index].wide);
         CHECK_EQ_U64(test, blockpage_room(&kit->page), rooms[index].room);
@@ -388,7 +413,8 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
 
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
-            {"a_wide_page_is_one_column_of_840_beside_the_menu", t_a_wide_page_is_one_column_of_840_beside_the_menu},
+            {"a_wide_page_is_one_column_beside_the_menu", t_a_wide_page_is_one_column_beside_the_menu},
+            {"one_column_is_at_most_720_from_1200", t_one_column_is_at_most_720_from_1200},
             {"the_list_of_a_phone_stands_alone_in_the_page", t_the_list_of_a_phone_stands_alone_in_the_page},
             {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
             {"a_page_outside_the_menu_lights_where_it_belongs", t_a_page_outside_the_menu_lights_where_it_belongs},
@@ -400,6 +426,7 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"a_page_below_leads_back_and_from_day_to_day", t_a_page_below_leads_back_and_from_day_to_day},
             {"a_way_needs_an_address_and_a_word", t_a_way_needs_an_address_and_a_word},
             {"only_the_first_filled_button_stays_filled", t_only_the_first_filled_button_stays_filled},
+            {"each_column_is_told_its_room", t_each_column_is_told_its_room},
             {"a_block_has_the_room_beside_the_menu", t_a_block_has_the_room_beside_the_menu},
             {"a_button_that_is_only_words_has_no_arrow", t_a_button_that_is_only_words_has_no_arrow},
             {"a_button_can_be_only_its_words", t_a_button_can_be_only_its_words},

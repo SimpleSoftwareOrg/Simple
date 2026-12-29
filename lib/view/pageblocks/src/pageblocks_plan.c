@@ -96,6 +96,21 @@ static void plan_page(pageblocks *look) {
     pageblocks_place(look, &plan->page);
 }
 
+static void pageblocks_plan_columns(pageblocks_plan *plan) {
+    uint32_t side_count = 0;
+    uint32_t beside_count = 0;
+    for (uint32_t index = 0; index < plan->block_count; index++) {
+        const pageblocks_block *block = &plan->blocks[index];
+        plan->page.broad = plan->page.broad || block->broad;
+        if (!block->beside && !block->aside) continue;
+        side_count++;
+        if (block->beside) beside_count++;
+    }
+    bool pair = plan->page.wide >= BLOCKPAGE_PAIR_FROM && side_count > 0 && side_count < plan->block_count;
+    plan->page.pair = pair;
+    plan->page.thirds = pair && beside_count == 0;
+}
+
 static bool plan_counts(const pageblocks_plan *plan) {
     if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
     for (uint32_t index = 0; index < plan->block_count; index++) {
@@ -113,9 +128,7 @@ bool pageblocks_make_plan(pageblocks *look) {
     if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
     plan_page(look);
-    uint32_t beside = 0;
-    for (uint32_t index = 0; index < plan->block_count; index++) beside += plan->blocks[index].beside ? 1 : 0;
-    plan->page.pair = plan->page.wide >= BLOCKPAGE_PAIR_FROM && beside > 0 && beside < plan->block_count;
+    pageblocks_plan_columns(plan);
     plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);
     plan_slots(look);
