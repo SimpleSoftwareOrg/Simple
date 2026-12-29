@@ -162,7 +162,6 @@ static uint64_t post_week_names_over_and_back(uint8_t status) {
     return post_week_names_posts[0].setup.marks;
 }
 
-/* A date may be typed wrongly into the past: a named night that is over is agreed too, so that its correction holds the post. */
 static void post_week_names_a_hidden_named_night_is_not_agreed_and_an_ended_one_is(ctest_t *test) {
     const post_week_source source = post_week_names_source();
     post_week_names_open();
