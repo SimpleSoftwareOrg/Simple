@@ -175,6 +175,12 @@ c_library(
 
 c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":hostsim", ":hostsim_j1_kit"])
 
+c_test(
+    name = "hostsim_times_test",
+    srcs = ["tests/hostsim_times_test.c"],
+    deps = [":hostsim", ":hostsim_j1_kit", "//lib/drv/reqtime/row:row"],
+)
+
 c_library(
     name = "hostsim_wake_kit",
     srcs = ["tests/asked.c", "tests/asked_steps.c", "tests/wake.c"],

@@ -147,12 +147,16 @@ static bool production_listeners(root_production *self) {
            plis_init_real(&self->pages_listener);
 }
 
-static bool production_init(root_production *self) {
-    root_world *world = &self->world;
-    if (!posix_clock_init_real(&self->clock) || !production_listeners(self)) return false;
+static void production_files(root_production *self) {
     self->timed_sys = posix_fs_sys_libc;
     self->timed_sys.fsync = fsync_timed;
     self->timed_sys.write = write_counted;
+}
+
+static bool production_init(root_production *self) {
+    root_world *world = &self->world;
+    if (!posix_clock_init_real(&self->clock) || !production_listeners(self)) return false;
+    production_files(self);
     world->context = self;
     world->open = open_place;
     world->close = close_place;

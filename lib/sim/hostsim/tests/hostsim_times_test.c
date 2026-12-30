@@ -172,7 +172,7 @@ static void t_one_line_of_the_settings_switches_them_off(ctest_t *test) {
     CHECK_EQ_U64(test, rows_read(), 0);
 }
 
-CTEST_SUITE("roottimes_run",
+CTEST_SUITE("hostsim_times",
             {"the_event_file_is_the_same_with_and_without_times", t_the_event_file_is_the_same_with_and_without_times},
             {"every_call_leaves_one_row_with_its_name", t_every_call_leaves_one_row_with_its_name},
             {"a_slow_program_tells_its_long_turns", t_a_slow_program_tells_its_long_turns},

@@ -12,31 +12,34 @@ static uint64_t parts_of(const timerow *row) {
     return (uint64_t)row->wait_us + row->own_us + row->sync_us + row->outside_us + row->still_us + row->send_us;
 }
 
-static void t_every_microsecond_of_a_call_is_in_one_part(ctest_t *test) {
-    reqtime_book *book = &reqtime_kit_times.book;
-    const timerow *row;
+static void spend(reqtime_class spent_in, uint64_t micros) {
+    reqtime_class was = reqtime_enter(&reqtime_kit_times.book, spent_in);
+    reqtime_kit_pass(micros);
+    reqtime_leave(&reqtime_kit_times.book, was);
+}
+
+static const timerow *a_call_with_every_part(ctest_t *test) {
+    uint32_t conn = reqtime_kit_connect();
     reqtime_mark begun;
-    reqtime_class was;
-    uint32_t conn;
-    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
-    conn = reqtime_kit_connect();
     CHECK(test, reqtime_kit_take(conn, ASKED));
     reqtime_kit_pass(30);
-    begun = reqtime_look(book);
+    begun = reqtime_look(&reqtime_kit_times.book);
     reqtime_kit_pass(400);
-    was = reqtime_enter(book, REQTIME_SYNC);
-    reqtime_kit_pass(5000);
-    reqtime_leave(book, was);
-    was = reqtime_enter(book, REQTIME_OUTSIDE);
-    reqtime_kit_pass(60000);
-    reqtime_leave(book, was);
+    spend(REQTIME_SYNC, 5000);
+    spend(REQTIME_OUTSIDE, 60000);
     reqtime_begun(reqtime_kit_line(), conn, &begun);
     reqtime_named(reqtime_kit_line(), conn, core_str_from_cstr("calendar.upcoming"));
     CHECK_EQ_I64(test, plis_wait(&reqtime_kit_listener, 7), PLIS_AGAIN);
     reqtime_kit_wire.send_us = 11;
     CHECK(test, reqtime_kit_send(conn, ANSWER));
     reqtime_kit_pass(900);
-    row = reqtime_kit_close(conn);
+    return reqtime_kit_close(conn);
+}
+
+static void t_every_microsecond_of_a_call_is_in_one_part(ctest_t *test) {
+    const timerow *row;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    row = a_call_with_every_part(test);
     CHECK(test, row != NULL);
     if (row == NULL) return;
     CHECK_EQ_U64(test, row->wait_us, 30);
@@ -86,26 +89,32 @@ static void t_a_failed_tool_is_told_and_only_for_calls(ctest_t *test) {
     }
 }
 
-static void t_an_answer_cut_short_or_never_begun_is_told(ctest_t *test) {
+static timerow row_after(ctest_t *test, const char *answer) {
+    static const timerow NONE;
     const timerow *row;
-    uint32_t conn;
-    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
-    conn = reqtime_kit_connect();
-    CHECK(test, reqtime_kit_take(conn, ASKED));
-    CHECK(test, reqtime_kit_send(conn, ANSWER_HEAD));
-    row = reqtime_kit_close(conn);
-    CHECK(test, row != NULL && row->ended == TIMEROW_CUT && row->status == 200);
-    conn = reqtime_kit_connect();
+    uint32_t conn = reqtime_kit_connect();
     CHECK(test, reqtime_kit_take(conn, ASKED));
     reqtime_kit_pass(70);
+    if (answer != NULL) CHECK(test, reqtime_kit_send(conn, answer) == (reqtime_kit_wire.takes >= 0));
     row = reqtime_kit_close(conn);
-    CHECK(test, row != NULL && row->ended == TIMEROW_UNANSWERED && row->status == 0 && row->whole_us == 70);
-    conn = reqtime_kit_connect();
-    CHECK(test, reqtime_kit_take(conn, ASKED));
+    CHECK(test, row != NULL);
+    return row == NULL ? NONE : *row;
+}
+
+static void t_an_answer_cut_short_or_never_begun_is_told(ctest_t *test) {
+    timerow row;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    row = row_after(test, ANSWER_HEAD);
+    CHECK_EQ_U64(test, row.ended, TIMEROW_CUT);
+    CHECK_EQ_U64(test, row.status, 200);
+    row = row_after(test, NULL);
+    CHECK_EQ_U64(test, row.ended, TIMEROW_UNANSWERED);
+    CHECK_EQ_U64(test, row.status, 0);
+    CHECK_EQ_U64(test, row.whole_us, 70);
     reqtime_kit_wire.takes = -EPIPE;
-    CHECK(test, !reqtime_kit_send(conn, ANSWER));
-    row = reqtime_kit_close(conn);
-    CHECK(test, row != NULL && row->ended == TIMEROW_UNANSWERED && row->bytes_out == 0);
+    row = row_after(test, ANSWER);
+    CHECK_EQ_U64(test, row.ended, TIMEROW_UNANSWERED);
+    CHECK_EQ_U64(test, row.bytes_out, 0);
 }
 
 static void t_a_connection_that_asks_nothing_leaves_no_row(ctest_t *test) {
@@ -150,8 +159,17 @@ static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
     }
 }
 
-static void t_two_connections_at_once_keep_their_own_times(ctest_t *test) {
+static void closed_with(ctest_t *test, uint32_t conn, uint32_t whole_us, uint8_t name_bytes) {
     const timerow *row;
+    CHECK(test, reqtime_kit_send(conn, ANSWER));
+    row = reqtime_kit_close(conn);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
+    CHECK_EQ_U64(test, row->whole_us, whole_us);
+    CHECK_EQ_U64(test, row->name_bytes, name_bytes);
+}
+
+static void t_two_connections_at_once_keep_their_own_times(ctest_t *test) {
     uint32_t first;
     uint32_t second;
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
@@ -163,12 +181,8 @@ static void t_two_connections_at_once_keep_their_own_times(ctest_t *test) {
     CHECK(test, reqtime_kit_take(second, ASKED));
     reqtime_named(reqtime_kit_line(), second, core_str_from_cstr("second"));
     reqtime_kit_pass(10);
-    CHECK(test, reqtime_kit_send(second, ANSWER));
-    row = reqtime_kit_close(second);
-    CHECK(test, row != NULL && row->whole_us == 10 && row->name_bytes == 6);
-    CHECK(test, reqtime_kit_send(first, ANSWER));
-    row = reqtime_kit_close(first);
-    CHECK(test, row != NULL && row->whole_us == 110 && row->name_bytes == 0);
+    closed_with(test, second, 10, 6);
+    closed_with(test, first, 110, 0);
 }
 
 static void t_the_listener_gets_its_own_seam_back(ctest_t *test) {
