@@ -67,6 +67,7 @@ bool mserve_owed_due(const mserve *driver, uint64_t now) {
 
 static bool reap_due(const mserve *driver, uint64_t now) {
     uint64_t span = driver->reap_soon ? MSERVE_AGAIN_MS : SWEEP_AGAIN_MS;
+    if (!driver->config.media->ready) return false;
     return driver->reap_retry && !driver->reap.running && elapsed(now, driver->reap_at_ms, span);
 }
 

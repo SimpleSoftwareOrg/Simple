@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
+#include "lib/drv/mediaserve/src/mserve_internal.h"
 #include "lib/drv/mediaserve/tests/porter.h"
 
 enum { SMALL = 3000, TURNS = 12, MINUTE_MS = 60000, HOUR_MS = 3600000, BAD_FATE = 3, OTHER_UPLOAD = 900 };
@@ -216,10 +217,28 @@ static void t_a_clock_set_back_restarts_reap_and_upload_timers(ctest_t *test) {
     CHECK_EQ_U64(test, porter_driver.uploads.rows[0].stage, MBOOK_STAGE_FREE);
 }
 
+static void t_a_store_that_is_not_ready_puts_the_sweep_off_without_turning_at_once(ctest_t *test) {
+    media_store *store;
+    CHECK(test, porter_start());
+    CHECK(test, porter_settle(TURNS));
+    store = porter_driver.config.media;
+    fake_now_ms = 2 * HOUR_MS;
+    porter_driver.config.mono = (ports_clock_t){.ops = &fake_clock_ops};
+    porter_driver.reap_retry = true;
+    porter_driver.reap_at_ms = fake_now_ms;
+    store->ready = false;
+    fake_now_ms += HOUR_MS;
+    CHECK(test, !mserve_storing(&porter_driver));
+    store->ready = true;
+    CHECK(test, mserve_storing(&porter_driver));
+}
+
 CTEST_SUITE("mserve_retry",
             {"an_unknown_fate_value_keeps_the_file_owed", t_an_unknown_fate_value_keeps_the_file_owed},
             {"part_writes_in_one_turn_list_at_most_once_on_failure", t_part_writes_in_one_turn_list_at_most_once_on_failure},
             {"a_sweep_put_off_by_a_failed_list_retries_after_a_minute", t_a_sweep_put_off_by_a_failed_list_retries_after_a_minute},
             {"a_failed_list_in_end_stale_does_not_end_a_storing_upload", t_a_failed_list_in_end_stale_does_not_end_a_storing_upload},
             {"a_clock_set_back_restarts_owed_and_sweep_timers", t_a_clock_set_back_restarts_owed_and_sweep_timers},
-            {"a_clock_set_back_restarts_reap_and_upload_timers", t_a_clock_set_back_restarts_reap_and_upload_timers})
+            {"a_clock_set_back_restarts_reap_and_upload_timers", t_a_clock_set_back_restarts_reap_and_upload_timers},
+            {"a_store_that_is_not_ready_puts_the_sweep_off_without_turning_at_once",
+             t_a_store_that_is_not_ready_puts_the_sweep_off_without_turning_at_once})

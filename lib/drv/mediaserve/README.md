@@ -56,7 +56,9 @@ program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 6. An upload not finished an hour after its opening, or whose client left before the number came, ends as `CUT`. A restart
    drops every open upload with its parts; House ends them on its side too. An in-process restart moves `STORING`, `TELLING`
    and `WAITING` rows to `CLEARING` so fate decides at once: `USED` stays, `ERASED` goes, and `UNKNOWN` goes only if that
-   row added it and no other active row holds it; an unexpected fate keeps the file owed.
+   row added it and no other active row holds it; an unexpected fate keeps the file owed. Without a restart, a finished
+   upload that House has not answered for an hour gives its place back and leaves its files: nothing proves that the record will
+   not come. The root counts them at the next start.
 
 ## Erased files
 
