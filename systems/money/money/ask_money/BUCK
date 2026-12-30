@@ -110,6 +110,12 @@ c_test(
 )
 
 c_test(
+    name = "ask_money_crowded_test",
+    srcs = ["tests/ask_money_crowded_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "ask_money_salaried_test",
     srcs = ["tests/ask_money_salaried_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

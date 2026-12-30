@@ -39,13 +39,20 @@ static void put_state(vm_result *result, const vm_input *input, const vm_night *
     vm_put_time(result, view->end_utc);
 }
 
+static void put_rest(vm_result *result, const vm_night *view) {
+    if (view->event_count <= VM_EVENTS) return;
+    view_money_vm_put(result, " and ");
+    vm_put_u64(result, view->event_count - VM_EVENTS);
+    view_money_vm_put(result, " more");
+}
+
 static void put_events(vm_result *result, const vm_night *view) {
     if (view->event_count == 0) {
         view_money_vm_put(result, "Events: none in the calendar.\n");
         return;
     }
     view_money_vm_put(result, "Events: ");
-    for (size_t index = 0; index < view->event_count; index++) {
+    for (size_t index = 0; index < view->event_count && index < VM_EVENTS; index++) {
         const money_venue_event *event = view->events[index];
         if (index > 0) view_money_vm_put(result, ", ");
         vm_put_event_name(result, event);
@@ -54,6 +61,7 @@ static void put_events(vm_result *result, const vm_night *view) {
         if (event->core.status == 3) view_money_vm_put(result, ", cancelled");
         view_money_vm_put(result, ")");
     }
+    put_rest(result, view);
     view_money_vm_put(result, ".\n");
 }
 

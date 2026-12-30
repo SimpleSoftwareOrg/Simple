@@ -129,7 +129,8 @@ a NULL output gives nothing. Lists keep the first `cap` entries in order and ret
 | `shifts_position_of`, `shifts_position_by_name` | `shifts_position`, `shifts_position_by_name` | a position by number, or the number of the first one with a name (ASCII case ignored) |
 | `shifts_defaults_of`, `shifts_default_series` | `shifts_defaults`, `shifts_default_series` | the set of a series; the sets by `since_utc` then series id |
 | `shifts_event_of` | `shifts_event` | planned, started or orphan, with times and the calendar entry |
-| `shifts_events_between` | `shifts_events_between` | events by start then id; at most 64 calendar events considered, in windows of 48 |
+| `shifts_events_between` | `shifts_events_between` | how many events start in the span, and the first `cap` of them by start then id |
+| `shifts_events_after` | | the same behind the event `after`, for the next page |
 | `shifts_orphans`, `shifts_of_person` | `shifts_orphans`, `shifts_of_person` | orphans; the shifts of a person that overlap a span, of all events or only of those that begin in a second span (`event_from_utc`, `event_to_utc`; both 0: all) |
 | `shifts_last_times` | (new) | the last known start and end of an event, also of one that was removed: `SHIFTS_NIGHT_KNOWN`; `SHIFTS_NIGHT_OVER` without times when it gave its place away after its end; else `SHIFTS_NIGHT_UNKNOWN` |
 | `shifts_view` | `shifts_view` | the shifts of an event by position then slot, rows first, at most 16 |

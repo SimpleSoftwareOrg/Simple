@@ -161,9 +161,9 @@ static void t_end_minus_one_on_a_stored_end_at_int64_min_is_not_taken(ctest_t *t
 static void t_night_plus_one_on_a_stored_night_at_int32_max_is_not_taken(ctest_t *test) {
     CHECK(test, calendar_bench_open());
     CHECK(test, calendar_bench_add_event(1, 1796414400, 1796443200));
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), INT32_MAX, listed, 4), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), INT32_MAX - 1, listed, 4), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), INT32_MIN, listed, 4), 0);
+    CHECK(test, venue_calendar_night_next(calendar_bench_calendar(), INT32_MAX, NULL) == NULL);
+    CHECK(test, venue_calendar_night_next(calendar_bench_calendar(), INT32_MAX - 1, NULL) == NULL);
+    CHECK(test, venue_calendar_night_next(calendar_bench_calendar(), INT32_MIN, NULL) == NULL);
 }
 
 CTEST_SUITE("venue_calendar_range",

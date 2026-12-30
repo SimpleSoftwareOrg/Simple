@@ -14,22 +14,30 @@ static void not_known(costs_night_row *row, uint8_t why) {
     row->known = false;
 }
 
+static bool entered(const costs_source *source) {
+    return source->from == COSTS_FROM_BILL || source->from == COSTS_FROM_ENTRY;
+}
+
 static bool fed_by_shifts(const row_taking *taking, const costs_source *source) {
     if (taking->scratch == NULL || !taking->scratch->over || taking->row.how == MONEY_COSTS_SHARE_OF_DOOR) return false;
-    return source->from != COSTS_FROM_BILL && source->from != COSTS_FROM_ENTRY;
+    if (taking->row.how == MONEY_COSTS_PER_PERSON_EVENT) return false;
+    return !entered(source);
 }
 
 static void add_counted(costs_night_row *row, const costs_source *source) {
     int64_t cents = 0;
+    int64_t told = 0;
     int64_t vat = 0;
     uint64_t number = 0;
     if (__builtin_add_overflow(row->cents, source->cents, &cents) ||
+        __builtin_add_overflow(row->entered_cents, entered(source) ? source->cents : 0, &told) ||
         __builtin_add_overflow(row->vat_cents, source->vat_cents, &vat) ||
         __builtin_add_overflow(row->number, source->number, &number)) {
         not_known(row, COSTS_NIGHT_WHY_OVERFLOW);
         return;
     }
     row->cents = cents;
+    row->entered_cents = told;
     row->vat_cents = vat;
     row->number = number;
     if (source->estimated) row->estimated = true;
