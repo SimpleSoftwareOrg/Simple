@@ -1,6 +1,20 @@
 #include "lib/base/core/narrow.h"
 #include "lib/io/reqtime/src/reqtime_internal.h"
 
+static bool line_free(const reqtime_line *line) {
+    for (uint32_t place = 0; place < REQTIME_CONNS; place++) {
+        if (line->conns[place].used) return false;
+    }
+    return true;
+}
+
+bool reqtime_nobody_waits(const reqtime *times) {
+    for (uint32_t index = 0; index < times->line_count; index++) {
+        if (!line_free(&times->lines[index])) return false;
+    }
+    return true;
+}
+
 static reqtime_conn *conn_of(reqtime_line *line, uint32_t place) {
     return line != NULL && place < REQTIME_CONNS && line->conns[place].used ? &line->conns[place] : NULL;
 }
