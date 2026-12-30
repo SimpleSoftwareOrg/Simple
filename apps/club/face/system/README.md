@@ -13,6 +13,7 @@ Six tables of facts and the functions that write them, for the page "System" of 
 
 - **Today is not a day in `days`.** It is not over, so it stands in the row itself, with the state `running`. A day that is not whole says so and has no figures.
 - **Not known is never 0.** The cell is missing, so the page gets `null`.
+- **A day whose file cannot be read** is named by `system.now` (`unread_day`, `unread_count`) and has no figures; the other days keep theirs. Is it today, the state is `unread`.
 - A day goes from 00:00 to 24:00 UTC, as the sums of `lib/io/reqtime` do.
 - Words that people read stand in the documents. A table has a state for what it holds (`system_card_thing`); what is not in the list is `other` with its internal name.
 - Who may read them is decided in `systems/front/shared/front_watch` (owners, not the login that only looks) and once more in `face_collect_system`.

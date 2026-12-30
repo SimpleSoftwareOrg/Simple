@@ -48,7 +48,7 @@ static void t_nothing_is_known_before_the_sums_are_read(ctest_t *test) {
     ask.outside = NULL;
     ask.rooms = NULL;
     clubd_figures_take(&held, &ask);
-    CHECK(test, !held.facts.sums_known);
+    CHECK(test, !held.facts.sums_known && held.facts.unread_day == SYSTEM_CARD_NOT_KNOWN && held.facts.unread_count == 0);
     CHECK_EQ_I64(test, held.facts.day_began_utc, TODAY * INT64_C(86400));
     CHECK_EQ_I64(test, held.facts.typical_us, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.file_bytes, SYSTEM_CARD_NOT_KNOWN);
@@ -125,6 +125,41 @@ static void t_the_day_the_recording_began_is_not_whole(ctest_t *test) {
     add(NOW - 7 * DAY_S, TIMEROW_CALL, "money.get", 1000);
     clubd_figures_take(&held, &ask);
     CHECK(test, held.facts.days[0].count == 1 && held.facts.days[0].whole);
+}
+
+static void take_with_unread(int64_t day) {
+    clubd_figures_ask ask = ask_now();
+    ask.sums_known = false;
+    ask.days_unread = timesums_day_bit(day);
+    clubd_figures_take(&held, &ask);
+}
+
+static void fill_three_days(void) {
+    clear();
+    for (int64_t back = 0; back < 3; back++) {
+        add(NOW - back * DAY_S, TIMEROW_CALL, "money.get", 1000);
+        grow(TODAY - back, 5000 - (uint64_t)back * 1000);
+    }
+}
+
+static void t_a_day_that_cannot_be_read_takes_only_its_own_figures_away(ctest_t *test) {
+    fill_three_days();
+    take_with_unread(TODAY - 2);
+    CHECK(test, held.facts.unread_day == TODAY - 2 && held.facts.unread_count == 1);
+    CHECK(test, held.facts.sums_known && held.facts.count == 1);
+    CHECK_EQ_I64(test, held.facts.days[5].count, SYSTEM_CARD_NOT_KNOWN);
+    CHECK(test, held.facts.days[6].count == 1 && held.facts.days[6].whole);
+    CHECK(test, held.facts.days[6].grown_bytes == SYSTEM_CARD_NOT_KNOWN && held.facts.grown_bytes == 1000);
+}
+
+static void t_a_present_day_that_cannot_be_read_leaves_the_days_before_it(ctest_t *test) {
+    fill_three_days();
+    take_with_unread(TODAY);
+    CHECK(test, held.facts.unread_day == TODAY && !held.facts.sums_known);
+    CHECK(test, held.facts.count == 0 && held.facts.slowest_count == 0 && held.facts.typical_us == SYSTEM_CARD_NOT_KNOWN);
+    CHECK_EQ_I64(test, held.facts.file_bytes, SYSTEM_CARD_NOT_KNOWN);
+    CHECK_EQ_I64(test, held.facts.days[6].count, 1);
+    CHECK_EQ_I64(test, held.facts.days[6].grown_bytes, 1000);
 }
 
 static void t_the_shares_are_a_hundred_together(ctest_t *test) {
@@ -233,6 +268,8 @@ CTEST_SUITE("clubd_figures",
             {"what_open_pages_ask_by_themselves_stands_apart", t_what_open_pages_ask_by_themselves_stands_apart},
             {"the_ten_slowest_stand_in_order", t_the_ten_slowest_stand_in_order},
             {"the_day_the_recording_began_is_not_whole", t_the_day_the_recording_began_is_not_whole},
+            {"a_day_that_cannot_be_read_takes_only_its_own_figures_away", t_a_day_that_cannot_be_read_takes_only_its_own_figures_away},
+            {"a_present_day_that_cannot_be_read_leaves_the_days_before_it", t_a_present_day_that_cannot_be_read_leaves_the_days_before_it},
             {"the_shares_are_a_hundred_together", t_the_shares_are_a_hundred_together},
             {"the_file_grows_by_days", t_the_file_grows_by_days},
             {"only_the_hours_of_today_are_waits_of_today", t_only_the_hours_of_today_are_waits_of_today},

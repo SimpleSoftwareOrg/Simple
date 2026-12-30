@@ -116,6 +116,29 @@ static bool readable_again(void) {
     return posix_fs_ops.remove(&reqtime_kit_folder, core_str_from_cstr(FILE_YESTERDAY)) == PORTS_KFS_OK;
 }
 
+static bool names(const char *file) {
+    char room[PORTS_KFS_NAME_MAX];
+    core_buf_t name;
+    CORE_BUF_START(&name, room);
+    return reqtime_unread_name(&reqtime_kit_times, &name) && core_str_eq(core_buf_str(&name), core_str_from_cstr(file));
+}
+
+static void t_the_day_that_cannot_be_read_is_told(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && written(1));
+    catch_up();
+    CHECK(test, reqtime_days_unread(&reqtime_kit_times) == 0 && !names(FILE_YESTERDAY));
+    CHECK(test, reqtime_kit_unreadable(FILE_YESTERDAY) && written(1));
+    catch_up();
+    CHECK_EQ_U64(test, reqtime_days_unread(&reqtime_kit_times), timesums_day_bit(TODAY - 1));
+    CHECK(test, names(FILE_YESTERDAY));
+    reqtime_catch_up(&reqtime_kit_times);
+    CHECK_EQ_U64(test, reqtime_days_unread(&reqtime_kit_times), timesums_day_bit(TODAY - 1));
+    CHECK(test, readable_again());
+    catch_up();
+    CHECK_EQ_U64(test, reqtime_days_unread(&reqtime_kit_times), 0);
+    reqtime_kit_end();
+}
+
 static void t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known(ctest_t *test) {
     CHECK(test, reqtime_kit_start(TIMEROW_CALL) && written(2));
     CHECK(test, reqtime_kit_unreadable(FILE_YESTERDAY) && again());
@@ -295,6 +318,7 @@ CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
             {"the_sums_are_known_once_every_day_was_read", t_the_sums_are_known_once_every_day_was_read},
             {"a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known", t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known},
+            {"the_day_that_cannot_be_read_is_told", t_the_day_that_cannot_be_read_is_told},
             {"sums_that_were_known_are_not_while_a_day_cannot_be_read", t_sums_that_were_known_are_not_while_a_day_cannot_be_read},
             {"a_tap_is_counted_as_a_tap_and_as_no_request", t_a_tap_is_counted_as_a_tap_and_as_no_request},
             {"the_next_program_has_the_same_taps", t_the_next_program_has_the_same_taps},

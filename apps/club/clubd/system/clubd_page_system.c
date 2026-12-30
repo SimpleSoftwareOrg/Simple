@@ -50,7 +50,8 @@ static clubd_figures_ask system_ask(const root_page_ports *ports, const root_pag
                                .title = system_title,
                                .own_page = core_str_from_cstr(SYSTEM_PAGE),
                                .now_utc = now_utc,
-                               .sums_known = times->known};
+                               .sums_known = times->known,
+                               .days_unread = times->days_unread};
 }
 
 void clubd_page_system_told(clubd_page_system *held, const root_page_ports *ports, face_day_ask *ask) {

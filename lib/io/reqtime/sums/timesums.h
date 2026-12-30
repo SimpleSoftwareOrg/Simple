@@ -116,6 +116,7 @@ void timesums_tap(timesums *sums, const timetap *tap);
 
 __attribute__((warn_unused_result)) uint32_t timesums_class(uint32_t length_us);
 __attribute__((warn_unused_result)) uint32_t timesums_border(uint32_t length_class);
+__attribute__((warn_unused_result)) uint8_t timesums_day_bit(int64_t day);
 __attribute__((warn_unused_result)) const timesums_day *timesums_day_of(const timesums *sums, int64_t day);
 __attribute__((warn_unused_result)) const timesums_hour *timesums_hour_of(const timesums *sums, int64_t hour);
 __attribute__((warn_unused_result)) uint32_t timesums_most(const timesums_day *day, uint32_t name, uint32_t of_hundred);
