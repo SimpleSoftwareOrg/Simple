@@ -357,7 +357,7 @@ async function probeEmoji() {
     const { probe, roll } = await import("./emoji.js");
     roll(byId);
     const told = await probe(request, uiBase());
-    emoji ??= told;
+    if (emoji === null) emoji = told;
   } catch {
     emojiLost++;
   }
@@ -481,7 +481,7 @@ function later(wait) {
 }
 
 function away(words) {
-  say("away", words, "Try now", look);
+  say("away", words + seen(), "Try now", look);
   if (tries < TRIES_MS.length) later(TRIES_MS[tries++] + Math.random() * CHANCE_MS);
 }
 
@@ -494,8 +494,8 @@ function refused(status) {
     say("away", MANY, "Try now", look);
     return tries++ || later(MANY_MS);
   }
-  if (status === 0 && !navigator.onLine) return away(`${OFFLINE}${seen()}`);
-  if (status === 0 || status >= 500) return away(`${AWAY}${seen()}`);
+  if (!status && !navigator.onLine) return away(OFFLINE);
+  if (!status || status >= 500) return away(AWAY);
   goal = { at: top()?.at ?? goal.at };
   return fail("refused", REFUSED);
 }
@@ -692,14 +692,14 @@ async function press(sent, tag, { named, kind }) {
   if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
   else if ([401, 429].includes(status)) refused(status);
   else if (!end && words) noted("refused", words);
-  let told = false;
+  let told;
   if (end === "done") {
     for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
-    told = await look(goal, top()?.at === here.at && tag);
+    told = await look(goal, top()?.at === here.at ? tag : null);
   }
   tell();
   plan();
-  return release(here, !told && tag, end === "done");
+  return release(here, told ? null : tag, end === "done");
 }
 
 async function filled(action) {

@@ -16,7 +16,13 @@ static const char chart_before[] =
     "\"sources\":[{\"name\":\"bar\",\"read\":\"money.night_bar\",\"arguments\":{\"night\":\"2027-01-16\"},\"rows\":1,"
     "\"words\":{\"name\":\"What was sold\",\"area\":\"the money\",\"calm\":\"Nothing is known.\"}}],"
     "\"document\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/bar/rows\",\"componentId\":\"night\"}},"
-    "{\"id\":\"night\",\"component\":\"Column\",\"children\":[\"share\",\"pie\"]},"
+    "{\"id\":\"night\",\"component\":\"Column\",\"children\":[\"so_far\",\"sold\",\"share\",\"pie\"]},"
+    "{\"id\":\"so_far\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"final\"},\"b\":false}},"
+    "\"children\":[\"so_far_t\"]},"
+    "{\"id\":\"so_far_t\",\"component\":\"Text\",\"text\":\"So far\"},"
+    "{\"id\":\"sold\",\"component\":\"Column\",\"children\":[\"sold_t\"],"
+    "\"juiShown\":{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"sold\"},\"b\":\"known\"}}},"
+    "{\"id\":\"sold_t\",\"component\":\"Text\",\"text\":\"What is sold\"},"
     "{\"id\":\"share\",\"component\":\"BarChart\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\","
     "\"@accessibility\":{\"label\":\"Groups\"},\"rows\":{\"path\":\"groups\"},\"label\":{\"@path\":\"name\"},\"unknown\":\"not known\","
     "\"children\":[\"came\"]},"
@@ -69,11 +75,13 @@ static void t_no_change_of_a_chart_is_silent(ctest_t *test) {
          "\n- The way it is drawn changed: 1 part is changed."},
         {"\"label\":\"Amount\"", "\"color\":\"blue\",\"label\":\"Amount\"",
          "\n- The way it is drawn changed: 1 part is changed."},
-        {"[\"share\",\"pie\"]", "[\"pie\",\"share\"]",
+        {"\"share\",\"pie\"]", "\"pie\",\"share\"]",
          "\n- The way it is drawn changed: 1 part is changed."},
-        {"\"id\":\"share\"",
-         "\"id\":\"share\",\"juiShown\":{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"other_groups_cents\"},\"b\":0}}",
-         "\n- \"Groups\" is shown only when \"other groups cents\" is more than 0 now."},
+        {"\"share\",\"pie\"]},",
+         "\"only\",\"pie\"]},{\"id\":\"only\",\"component\":\"Column\",\"children\":[\"share\"],\"juiShown\":{\"@call\":\"juiGreater\","
+         "\"args\":{\"a\":{\"@path\":\"other_groups_cents\"},\"b\":0}}},",
+         "\n- A part in \"Groups of the bar\" is shown only when \"other groups cents\" is more than 0 now. (only)"
+         "\n- The way it is drawn changed: 1 part is new, 1 part is changed."},
         {"\"unit\":\"pcs\"", "\"unit\":\"units\"",
          "\n- The way it is drawn changed: 1 part is changed."},
         {"\"children\":[\"came\"]},",
