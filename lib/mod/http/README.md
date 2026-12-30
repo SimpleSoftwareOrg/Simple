@@ -151,11 +151,10 @@ Today's server (`serve.c`, `access.c`, `route.c`) is the specification for the b
   - A frame `status` the writer refuses: the bare 500, as today's `write_reply` falls back.
   - A table it cannot route: 404, as above.
   - The declaring 503 (BN2): today's server builds its table before it listens, so it has no such window. Here it
-    lasts from a start until Front's last row is accepted: about 6 s on a new log today (51 rows of Front's own
-    table at 8 a step, one step a tick, measured by a `hostsim` run of the club application), about 14 s once Money's
-    and Outside's families are in Front's table (118 rows, 15 steps, counted from `tools/e2e/golden/rows/`).
-    A restart on a full log is complete at once (the menu is folded back from the log); an upgrade that changes a row
-    of Front's table is 503 again until that row is accepted.
+    lasts from a start until Front's last row is accepted. Front sends its rows and accepts them in the step of
+    `rt.started` (up to 512 rows and 229,376 bytes, `lib/mod/declare/README.md`), before the first request is read, so
+    neither a new log nor an upgrade that changes rows of Front's table shows a 503. It stays for a row that is refused
+    and for a table that does not fit one step.
 
 ## Tests
 

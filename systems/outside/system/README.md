@@ -70,10 +70,10 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 | `clock.tick` of `icash` | 478,632 |
 | `clock.tick` of `d1` | 617,376 (the largest) |
 | `clock.tick` of `viva` | 375,176 |
-| `clock.tick` of `sync` | 263,032 |
+| `clock.tick` of `sync` | 257,656 |
 | `outcall.answered` of `icash`, `d1`, `viva` | 131,520, 341,216, 101,832 |
 | `io.blob_stored` (each) | 104 |
-| `rt.started` | 290,112 |
+| `rt.started` | 284,736 |
 | routed `call.request_3` | 197,744 |
 | routed `reservations.set`, `reservations.requested` | 1,648, 1,640 |
 | routed `notify.opened`, `notify.rejected` | 184, 144 |

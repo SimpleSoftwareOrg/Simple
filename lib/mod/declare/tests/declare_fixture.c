@@ -40,6 +40,12 @@ void fixture_answer(uint8_t mode) {
     answering = mode;
 }
 
+static uint8_t verdict_for(const declare_row *row) {
+    if (answering == FIXTURE_TOOLS_ONLY && row->row_kind != DECLARE_TOOL) return ENDPOINTS_NOT_FRONT;
+    if (answering == FIXTURE_ONE_REFUSED && row->row_kind == DECLARE_ACTION && row->row == FIXTURE_REFUSED_ROW) return ENDPOINTS_NAME_TAKEN;
+    return ENDPOINTS_ACCEPTED;
+}
+
 static void table_row(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     declare_row row;
     endpoints_verdict verdict;
@@ -51,7 +57,7 @@ static void table_row(const ev_view *view, const ev_head *head, const unsigned c
     verdict.address = row.address;
     verdict.row_kind = row.row_kind;
     verdict.row = row.row;
-    verdict.verdict = answering == FIXTURE_TOOLS_ONLY && row.row_kind != DECLARE_TOOL ? ENDPOINTS_NOT_FRONT : ENDPOINTS_ACCEPTED;
+    verdict.verdict = verdict_for(&row);
     memcpy(verdict.hash, row.hash, DECLARE_HASH_BYTES);
     if (answering == FIXTURE_SILENT) return;
     place = ev_reserve(out, KIND_BASE + 1, sizeof verdict);
@@ -175,16 +181,56 @@ static void fill_huge(void) {
     }
 }
 
+static declare_family crowd_families[BENCH_CROWD_FAMILIES];
+static declare_action crowd_actions[BENCH_CROWD_ACTIONS];
+static const declare_table crowd_table = {.tools = front_tools, .families = crowd_families, .actions = crowd_actions,
+                                          .server = &front_server, .endpoints = front_endpoints, .tool_count = 2,
+                                          .family_count = BENCH_CROWD_FAMILIES, .action_count = BENCH_CROWD_ACTIONS,
+                                          .endpoint_count = 1};
+
+static void fill_crowd(void) {
+    memcpy(crowd_families, huge_families, sizeof crowd_families);
+    memcpy(crowd_actions, huge_actions, sizeof crowd_actions);
+}
+
+void declare_bench_reword(uint32_t actions) {
+    for (uint32_t index = 0; index < BENCH_CROWD_ACTIONS; index++) {
+        crowd_actions[index].summary = index < actions ? "An action in other words." : "An action.";
+    }
+}
+
+static char fat_text[BENCH_FAT_DESCRIPTION + 1];
+static char fat_schema[BENCH_FAT_SCHEMA + 1];
+static declare_tool fat_tools[BENCH_FAT_TOOLS];
+static const declare_table fat_table = {.tools = fat_tools, .tool_count = BENCH_FAT_TOOLS};
+
+static void fill_fat(void) {
+    static const char head[] = "{\"type\":\"object\",\"description\":\"";
+    memset(fat_text, 'f', BENCH_FAT_DESCRIPTION);
+    memset(fat_schema, 'f', BENCH_FAT_SCHEMA);
+    memcpy(fat_schema, head, sizeof head - 1u);
+    memcpy(fat_schema + BENCH_FAT_SCHEMA - 2, "\"}", 2);
+    memcpy(fat_tools, huge_tools, sizeof fat_tools);
+    for (uint32_t index = 0; index < BENCH_FAT_TOOLS; index++) {
+        fat_tools[index].description = fat_text;
+        fat_tools[index].schema = fat_schema;
+    }
+}
+
 const declare_table *declare_bench_table(bench_set set) {
     static bool filled;
     if (!filled) {
         fill_many();
         fill_huge();
+        fill_crowd();
+        fill_fat();
         filled = true;
     }
     if (set == BENCH_BAD) return &bad_table;
     if (set == BENCH_HUGE) return &huge_table;
     if (set == BENCH_WIDE) return &wide_table;
+    if (set == BENCH_CROWD) return &crowd_table;
+    if (set == BENCH_FAT) return &fat_table;
     if (set == BENCH_MANY) return &many_table;
     return set == BENCH_FRONT ? &front_table : &small_table;
 }
