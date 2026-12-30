@@ -43,9 +43,9 @@ static const char *const standard_blocks[] = {
     "keys_now 87 owner self_titled quiet",
     "keys_wrong 88 owner self_titled quiet",
     "system_now 121 owner self_titled",
-    "system_outside 122 owner self_titled beside",
+    "system_outside 122 owner self_titled",
     "system_requests 123 owner self_titled",
-    "system_room 124 owner self_titled beside",
+    "system_room 124 owner self_titled",
     "system_slowest 125 owner self_titled"};
 
 static const char *const standard_pages[] = {

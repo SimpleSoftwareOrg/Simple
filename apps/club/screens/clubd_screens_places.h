@@ -50,7 +50,7 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "keys_fine", .line_bytes = 1291, .text_bytes = 1271, .number = 86, .kind = SCREENBOOK_BLOCK},
     {.name = "keys_now", .line_bytes = 5179, .text_bytes = 5160, .number = 87, .kind = SCREENBOOK_BLOCK},
     {.name = "keys_wrong", .line_bytes = 9244, .text_bytes = 9223, .number = 88, .kind = SCREENBOOK_BLOCK},
-    {.name = "system_now", .line_bytes = 7819, .text_bytes = 7797, .number = 121, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_now", .line_bytes = 7818, .text_bytes = 7796, .number = 121, .kind = SCREENBOOK_BLOCK},
     {.name = "system_outside", .line_bytes = 5349, .text_bytes = 5323, .number = 122, .kind = SCREENBOOK_BLOCK},
     {.name = "system_requests", .line_bytes = 5517, .text_bytes = 5490, .number = 123, .kind = SCREENBOOK_BLOCK},
     {.name = "system_room", .line_bytes = 3623, .text_bytes = 3600, .number = 124, .kind = SCREENBOOK_BLOCK},
