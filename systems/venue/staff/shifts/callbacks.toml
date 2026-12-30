@@ -6,5 +6,4 @@ callbacks = [
 [module."//systems/venue/staff/shifts:shifts"]
 callbacks = [
     "line_problem:bad",
-    "visit_window:visit",
 ]
