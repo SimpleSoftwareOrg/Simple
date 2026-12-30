@@ -73,7 +73,7 @@ static bool people_write_articles(void) {
         "\"action\":\"create\",\"title\":\"Changing a barrel\",\"body\":\"Turn the tap.\""};
     for (uint32_t index = 0; index < PEOPLE_ARTICLES; index++) {
         if (!keys_kit_call("caller01", "knowhow", written[index])) return false;
-        const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+        const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
         if (book == NULL || book->count != index + 1) return false;
         people_articles[index] = book->articles[index].article;
     }

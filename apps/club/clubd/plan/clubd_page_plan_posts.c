@@ -30,8 +30,10 @@ static bool plan_keys_silent(const pageblocks_block *block, const bool *says) {
     return false;
 }
 
-void clubd_plan_keys(pageblocks_plan *plan, const bool *says) {
+void clubd_plan_keys(pageblocks_plan *plan, const keycard_ask *shown) {
+    bool says[KEYCARD_SHOWS] = {false};
     uint32_t kept = 0;
+    if (shown != NULL) says[shown->show] = true;
     for (uint32_t index = 0; index < plan->block_count; index++) {
         if (plan_keys_silent(&plan->blocks[index], says)) continue;
         if (kept != index) plan->blocks[kept] = plan->blocks[index];

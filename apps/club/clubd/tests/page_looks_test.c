@@ -117,13 +117,13 @@ static void t_looks_step_by_step_keep_their_own_plan(ctest_t *test) {
 }
 
 static void t_a_state_of_a_system_that_is_not_counted_is_refused(ctest_t *test) {
-    const root_memory *memory = &clubd_kit_sim.memory;
+    const root_page_ports *ports = &clubd_kit_sim.memory.pages.ports;
     CHECK(test, looks_club());
-    CHECK(test, clubd_page_counted(memory, clubd_plan_homes("bar"), "pos.menu", sizeof(items_menu)) != NULL);
-    CHECK(test, clubd_page_counted(memory, clubd_plan_homes("tonight"), "pos.menu", sizeof(items_menu)) == NULL);
-    CHECK(test, clubd_page_counted(memory, clubd_plan_homes("product"), "recipes.book", sizeof(recipes_book)) != NULL);
-    CHECK(test, clubd_page_counted(memory, clubd_plan_homes("bar"), "recipes.book", sizeof(recipes_book)) == NULL);
-    CHECK(test, clubd_page_counted(memory, UINT32_MAX, "venue.nothing", 8) == NULL);
+    CHECK(test, clubd_page_counted(ports, clubd_plan_homes("bar"), "pos.menu", sizeof(items_menu)) != NULL);
+    CHECK(test, clubd_page_counted(ports, clubd_plan_homes("tonight"), "pos.menu", sizeof(items_menu)) == NULL);
+    CHECK(test, clubd_page_counted(ports, clubd_plan_homes("product"), "recipes.book", sizeof(recipes_book)) != NULL);
+    CHECK(test, clubd_page_counted(ports, clubd_plan_homes("bar"), "recipes.book", sizeof(recipes_book)) == NULL);
+    CHECK(test, clubd_page_counted(ports, UINT32_MAX, "venue.nothing", 8) == NULL);
 }
 
 CTEST_SUITE("clubd_page_looks", {"a_change_begins_the_page_that_reads_it_anew", t_a_change_begins_the_page_that_reads_it_anew},
