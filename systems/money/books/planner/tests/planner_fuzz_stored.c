@@ -75,13 +75,13 @@ static void stored_link(fuzz_cursor *cursor) {
     uint32_t invoice = stored_ref(cursor);
     uint8_t paid_by = planner_fuzz_byte(cursor) % 5u;
     uint32_t reference = stored_ref(cursor);
-    rigor_require(scene_link(invoice, paid_by, reference) == (invoice <= scene_invoices()->n_records));
+    rigor_require(scene_link(invoice, paid_by, reference) == (invoice != 0u && invoice <= scene_invoices()->n_records));
 }
 
 static void stored_status(fuzz_cursor *cursor) {
     uint32_t request = stored_ref(cursor);
     uint8_t status = planner_fuzz_byte(cursor) % 5u;
-    rigor_require(scene_request_status(request, status) == (request <= scene_bank()->n_requests));
+    rigor_require(scene_request_status(request, status) == (request != 0u && request <= scene_bank()->n_requests));
 }
 
 static void stored_paper(fuzz_cursor *cursor) {
