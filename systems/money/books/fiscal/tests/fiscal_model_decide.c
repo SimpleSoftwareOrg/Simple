@@ -124,11 +124,29 @@ static uint8_t device_reason(const fiscal_book *book, const books_monthend_set_d
     return MODEL_FINE;
 }
 
+typedef struct device_change {
+    const books_fiscal_device_set *held;
+    books_fiscal_device_set *device;
+    model_asked *asked;
+} device_change;
+
+static void emit_device_change(const fiscal_book *book, device_change *change, model_result *result) {
+    if (change->held != NULL && memcmp(change->held, change->device, sizeof *change->device) == 0) {
+        answer(result, change->asked, BOOKS_OUTCOME_UNCHANGED, 0);
+        return;
+    }
+    change->device->device = change->held == NULL ? testfit_u8(model_devices_used(book) + 1u) : change->device->device;
+    change->asked->device = change->device->device;
+    put(result, BOOKS_FISCAL_DEVICE_SET, change->device, sizeof *change->device);
+    answer(result, change->asked, BOOKS_OUTCOME_DONE, 0);
+}
+
 static void decide_device(const fiscal_book *book, const books_monthend_set_device *request, model_result *result) {
     model_asked asked = {.call = request->call, .device = request->device, .added = request->device == 0,
                          .request = BOOKS_REQUEST_MONTHEND_SET_DEVICE};
     const books_fiscal_device_set *held = request->device == 0 ? NULL : fiscal_model_device(book, request->device);
     books_fiscal_device_set device = held == NULL ? device_sent(request) : *held;
+    device_change change = {.held = held, .device = &device, .asked = &asked};
     uint8_t reason;
     if (held != NULL) {
         merge_fixed(&device, request);
@@ -137,14 +155,9 @@ static void decide_device(const fiscal_book *book, const books_monthend_set_devi
     reason = device_reason(book, request, held, &device);
     if (reason != MODEL_FINE) {
         refuse(result, &asked, reason);
-    } else if (held != NULL && memcmp(held, &device, sizeof device) == 0) {
-        answer(result, &asked, BOOKS_OUTCOME_UNCHANGED, 0);
-    } else {
-        device.device = held == NULL ? testfit_u8(model_devices_used(book) + 1u) : device.device;
-        asked.device = device.device;
-        put(result, BOOKS_FISCAL_DEVICE_SET, &device, sizeof device);
-        answer(result, &asked, BOOKS_OUTCOME_DONE, 0);
+        return;
     }
+    emit_device_change(book, &change, result);
 }
 
 static books_fiscal_report_set report_sent(const books_monthend_submit_fiscal_report *request) {

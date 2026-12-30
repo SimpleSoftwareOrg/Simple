@@ -23,7 +23,7 @@ static const uint8_t adapters_by_bit[SYSTEM_BITS] = {SYNC_ADAPTER_ICASH, 0, SYNC
 
 const char ask_bench_internal_failure[] = "Failed: the sync status is not available.";
 
-bool ask_bench_open(void) {
+bool sync_ask_bench_open(void) {
     evtest_config config = {.system_name = "outside", .subsystem = &subsystem, .module = "sync.ask",
                             .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = OUTSIDE_NUMBER};
@@ -42,7 +42,7 @@ call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     return call;
 }
 
-evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
+evtest_rc sync_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
     evtest_event event = {.kind = SYNC_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = 1000, .stored = stored};
     if (tail_bytes > ASK_BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -55,7 +55,7 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
 evtest_rc sync_ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_bench_call(tool, length);
-    return ask_bench_send(&call, arguments, length, false);
+    return sync_ask_bench_send(&call, arguments, length, false);
 }
 
 bool sync_ask_bench_answered_is(uint32_t index, const sync_answered *answered, const char *text) {

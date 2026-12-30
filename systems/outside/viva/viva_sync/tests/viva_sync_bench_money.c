@@ -20,7 +20,7 @@ static void put_number(uint8_t *identity, uint8_t mark, uint32_t number) {
     identity[ID_LAST] = number & UINT8_MAX;
 }
 
-int32_t bench_night(int64_t utc) {
+int32_t viva_sync_bench_night(int64_t utc) {
     return eutime_night(utc, VIVA_SYNC_UTC_OFFSET_S);
 }
 
@@ -34,7 +34,7 @@ bool viva_sync_bench_sale(uint32_t number, int64_t ins_utc) {
     memset(&sale, 0, sizeof sale);
     put_number(sale.sale_id, SALE_MARK, number);
     sale.ins_utc = ins_utc;
-    sale.night = bench_night(ins_utc);
+    sale.night = viva_sync_bench_night(ins_utc);
     sale.amount_cents = SALE_CENTS;
     sale.status = BANK_SALE_FINISHED;
     return folded(OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET, &sale, sizeof sale);

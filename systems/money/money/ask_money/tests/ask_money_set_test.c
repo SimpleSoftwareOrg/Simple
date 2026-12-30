@@ -122,7 +122,7 @@ static void t_a_set_sends_one_forecast_put_with_the_call(ctest_t *test) {
     CHECK_EQ_I64(test, ask_money_bench_ask(SET, "{\"date\":\"2026-12-12\",\"expected\":1}"), EVTEST_OK);
     CHECK_EQ_U64(test, ask_money_bench_outputs(), 1);
     CHECK_EQ_U64(test, ask_money_bench_output_kind(0), MONEY_FORECAST_PUT);
-    CHECK(test, bench_output_payload(0, &payload, &bytes));
+    CHECK(test, ask_money_bench_output_payload(0, &payload, &bytes));
     CHECK_EQ_U64(test, bytes, sizeof put);
     memcpy(&put, payload, sizeof put);
     CHECK_EQ_U64(test, put.call.ticket.tool, SET);

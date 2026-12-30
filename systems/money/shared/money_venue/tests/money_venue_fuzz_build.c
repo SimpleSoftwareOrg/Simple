@@ -21,6 +21,11 @@ static uint32_t amount(const uint8_t *record, uint8_t declared, uint32_t cap, bo
     return direct ? record[5] % (cap + 1u) : declared;
 }
 
+static uint32_t copy_payload(unsigned char *payload, const void *value, uint32_t bytes) {
+    memcpy(payload, value, bytes);
+    return bytes;
+}
+
 static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {
     calendar_event_set core = {.start_utc = money_venue_fuzz_extreme(record[2]), .end_utc = money_venue_fuzz_extreme(record[3]), .brand = record[4],
                                .extra_brands = record[5], .status = record[6], .kind = record[7]};
@@ -31,12 +36,9 @@ static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct
     memcpy(head.event_id, core.event_id, 16);
     memcpy(link.event_id, core.event_id, 16);
     money_venue_bench_series_id(link.series_id, record[2] % 5u);
-    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SET) memcpy(payload, &core, sizeof core);
-    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET) memcpy(payload, &link, sizeof link);
-    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) memcpy(payload, core.event_id, 16);
-    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SET) return sizeof core;
-    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET) return sizeof link;
-    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) return 16;
+    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SET) return copy_payload(payload, &core, sizeof core);
+    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET) return copy_payload(payload, &link, sizeof link);
+    if (kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) return copy_payload(payload, core.event_id, 16);
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, record[3], present);
     return testfit_u32(sizeof head) + present;
@@ -104,13 +106,10 @@ static uint32_t build_roster(uint16_t kind, const uint8_t *record, bool direct, 
     memcpy(frozen.event, row.event, 16);
     money_venue_bench_series_id(frozen.series, record[2] % 5u);
     if (kind == MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET) return build_defaults(record, direct, payload);
-    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET) memcpy(payload, &position, sizeof position);
-    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET) memcpy(payload, &row, sizeof row);
-    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED) memcpy(payload, &drop, sizeof drop);
-    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN) memcpy(payload, &frozen, sizeof frozen);
-    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET) return sizeof position;
-    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET) return sizeof row;
-    return kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED ? sizeof drop : sizeof frozen;
+    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET) return copy_payload(payload, &position, sizeof position);
+    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET) return copy_payload(payload, &row, sizeof row);
+    if (kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED) return copy_payload(payload, &drop, sizeof drop);
+    return copy_payload(payload, &frozen, sizeof frozen);
 }
 
 static const uint16_t fuzz_kinds[BENCH_FACT_COUNT] = {

@@ -19,7 +19,7 @@ static bool walk_open(void) {
     if (go_seq == 0 || receipts_bench_answer_blob(&answered, bench_open_page(FIRST_ID, LONG_PAGE, "200")) != EVTEST_OK) {
         return false;
     }
-    image = *bench_receipts();
+    image = *icash_parse_receipts_bench_receipts();
     return true;
 }
 
@@ -55,11 +55,11 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     CHECK(test, save());
     expected = image;
     CHECK(test, receipts_bench_go(ICASH_OP_DELETED, &arg) != 0);
-    CHECK_EQ_U64(test, bench_receipts()->go_next, 0);
-    CHECK_EQ_U64(test, bench_receipts()->gos[3].operation, ICASH_OP_DELETED);
-    expected.gos[3] = bench_receipts()->gos[3];
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->go_next, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->gos[3].operation, ICASH_OP_DELETED);
+    expected.gos[3] = icash_parse_receipts_bench_receipts()->gos[3];
     expected.go_next = 0;
-    CHECK(test, memcmp(bench_receipts(), &expected, sizeof expected) == 0);
+    CHECK(test, memcmp(icash_parse_receipts_bench_receipts(), &expected, sizeof expected) == 0);
 }
 
 static void t_slices_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) {
@@ -75,7 +75,7 @@ static void t_slices_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) 
     next.go_seq = image.walk.go_seq;
     next.operation = ICASH_OP_OPEN;
     CHECK_EQ_U64(test, evtest_kit_fold(receipts_bench_kit(), &event), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_receipts()->walk.slices, UINT32_MAX);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.slices, UINT32_MAX);
 }
 
 static void t_rows_on_a_stored_walk_past_its_offset_is_refused(ctest_t *test) {
@@ -155,10 +155,10 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK(test, walk_open());
     CHECK_EQ_U64(test, receipts_bench_tick(), EVTEST_OK);
     CHECK(test, receipts_bench_go(ICASH_OP_RECEIPT, &arg) != 0);
-    CHECK_EQ_U64(test, receipts_bench_refused(bench_receipts()->current.low_seq, BENCH_SYSTEM), EVTEST_OK);
-    before = *bench_receipts();
+    CHECK_EQ_U64(test, receipts_bench_refused(icash_parse_receipts_bench_receipts()->current.low_seq, BENCH_SYSTEM), EVTEST_OK);
+    before = *icash_parse_receipts_bench_receipts();
     CHECK_EQ_U64(test, evtest_kit_refold(receipts_bench_kit()), EVTEST_OK);
-    CHECK(test, memcmp(bench_receipts(), &before, sizeof before) == 0);
+    CHECK(test, memcmp(icash_parse_receipts_bench_receipts(), &before, sizeof before) == 0);
 }
 
 CTEST_SUITE("icash_parse_receipts_stored",

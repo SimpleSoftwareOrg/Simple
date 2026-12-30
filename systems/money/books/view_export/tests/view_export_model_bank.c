@@ -38,17 +38,21 @@ static void put_matches(model_csv *csv, uint32_t line_id) {
     }
 }
 
-static void put_line(model_csv *csv, uint32_t line_id, const books_bankbook_line_set *line) {
+static void put_line_texts(model_csv *csv, uint32_t line_id) {
     const bankbook_book *book = csv->state->book;
-    char ref[BANKBOOK_REF_TEXT_MAX + 1];
-    size_t written = bankbook_ref_to_text(line->bank_ref, ref, sizeof ref);
-    put_head(csv, line);
     model_csv_quoted(csv, bankbook_text(book, line_id, BOOKS_TEXT_NAME));
     model_csv_next(csv);
     model_csv_quoted(csv, bankbook_text(book, line_id, BOOKS_TEXT_PARTY_ACCOUNT));
     model_csv_next(csv);
     model_csv_quoted(csv, bankbook_text(book, line_id, BOOKS_TEXT_REFERENCE));
     model_csv_next(csv);
+}
+
+static void put_line(model_csv *csv, uint32_t line_id, const books_bankbook_line_set *line) {
+    char ref[BANKBOOK_REF_TEXT_MAX + 1];
+    size_t written = bankbook_ref_to_text(line->bank_ref, ref, sizeof ref);
+    put_head(csv, line);
+    put_line_texts(csv, line_id);
     model_put_str(csv->out, (core_str_t){ref, written < sizeof ref ? written : 0u});
     model_csv_next(csv);
     model_csv_quoted(csv, bankbook_kind_name(line->kind));

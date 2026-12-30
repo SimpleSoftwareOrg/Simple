@@ -138,21 +138,7 @@ static void terms(rm_buf *buf, const staff_contract *contract) {
     rm_month(buf, contract->period_start_day);
 }
 
-void rm_contract_line(rm_buf *buf, const staff_contract *contract) {
-    rm_text(buf, "Contract ");
-    rm_number(buf, contract->contract);
-    rm_text(buf, " | ");
-    rm_person(buf, contract->person);
-    rm_text(buf, " | ");
-    terms(buf, contract);
-    rm_text(buf, " | ");
-    rm_day(buf, contract->start_day);
-    rm_text(buf, " to ");
-    put_day_or(buf, contract->end_day, "open");
-    rm_text(buf, " | register ");
-    put_day_or(buf, contract->register_day, "not yet");
-    rm_text(buf, " | medical ");
-    put_day_or(buf, contract->medical_day, "none");
+static void contract_extras(rm_buf *buf, const staff_contract *contract) {
     if ((contract->flags & 1u) != 0u) rm_text(buf, " | night worker");
     if (contract->position != 0) {
         rm_text(buf, " | position ");
@@ -164,6 +150,28 @@ void rm_contract_line(rm_buf *buf, const staff_contract *contract) {
         rm_text(buf, " min");
     }
     rm_text(buf, "\n");
+}
+
+static void contract_dates(rm_buf *buf, const staff_contract *contract) {
+    rm_day(buf, contract->start_day);
+    rm_text(buf, " to ");
+    put_day_or(buf, contract->end_day, "open");
+    rm_text(buf, " | register ");
+    put_day_or(buf, contract->register_day, "not yet");
+    rm_text(buf, " | medical ");
+    put_day_or(buf, contract->medical_day, "none");
+}
+
+void rm_contract_line(rm_buf *buf, const staff_contract *contract) {
+    rm_text(buf, "Contract ");
+    rm_number(buf, contract->contract);
+    rm_text(buf, " | ");
+    rm_person(buf, contract->person);
+    rm_text(buf, " | ");
+    terms(buf, contract);
+    rm_text(buf, " | ");
+    contract_dates(buf, contract);
+    contract_extras(buf, contract);
 }
 
 static void role_names(rm_buf *buf, uint8_t role) {
@@ -212,25 +220,32 @@ static void set_contract(rm_buf *buf) {
     rm_contract_line(buf, held);
 }
 
-static void set_role(rm_buf *buf) {
-    static const char *const words[3] = {"none", "bar", "door"};
+static void role_unchanged(rm_buf *buf, const staff_answered_records *answered) {
     static const char *const counted[3] = {"neither", "bar staff", "door staff"};
-    const staff_answered_records *answered = current->answered;
     uint8_t held = current->book->role[answered->position - 1u].role;
+    rm_text(buf, "Unchanged: ");
+    rm_position(buf, answered->position);
+    rm_text(buf, " already counts as ");
+    rm_text(buf, counted[held <= 2u ? held : 0u]);
+    rm_text(buf, ".\n");
+}
+
+static void role_changed(rm_buf *buf, const staff_answered_records *answered) {
+    static const char *const words[3] = {"none", "bar", "door"};
+    rm_text(buf, "Shifts of ");
+    rm_position(buf, answered->position);
+    rm_text(buf, answered->role == 0 ? " no longer count as staff.\n" : " now count as ");
+    if (answered->role == 0) return;
+    rm_text(buf, words[answered->role]);
+    rm_text(buf, " staff.\n");
+}
+
+static void set_role(rm_buf *buf) {
+    const staff_answered_records *answered = current->answered;
     if (answered->outcome == STAFF_OUTCOME_UNCHANGED) {
-        rm_text(buf, "Unchanged: ");
-        rm_position(buf, answered->position);
-        rm_text(buf, " already counts as ");
-        rm_text(buf, counted[held <= 2u ? held : 0u]);
-        rm_text(buf, ".\n");
+        role_unchanged(buf, answered);
     } else {
-        rm_text(buf, "Shifts of ");
-        rm_position(buf, answered->position);
-        rm_text(buf, answered->role == 0 ? " no longer count as staff.\n" : " now count as ");
-        if (answered->role != 0) {
-            rm_text(buf, words[answered->role]);
-            rm_text(buf, " staff.\n");
-        }
+        role_changed(buf, answered);
     }
     rm_positions_line(buf);
 }
@@ -250,17 +265,38 @@ static const char *object_of(uint16_t tool) {
     return tool == STAFF_TOOL_SET_ROLE ? "role" : (tool == STAFF_TOOL_APPROVE_SCHEDULE ? "schedule" : "contract");
 }
 
-static void refusal_words(rm_buf *buf, const char *object, uint8_t reason, bool schedule) {
-    char other[64];
-    switch (reason) {
-        case 1: snprintf(other, sizeof other, "the %s is not valid (a field outside its limits)", object); rm_text(buf, other); break;
-        case 2: rm_text(buf, "the dates are not valid (end_date before start_date, or a day outside its range)"); break;
-        case 3: rm_text(buf, "the person, contract or position is not known"); break;
-        case 5: rm_text(buf, "the person of a contract cannot change; add a new contract"); break;
-        case 6: rm_text(buf, schedule ? "the schedule store is full (240 approvals, 8192 rows)" : "the list of contracts is full (64)"); break;
-        case 7: rm_text(buf, "the shifts changed while approving"); break;
-        default: snprintf(other, sizeof other, "the change is not valid (reason %u)", (unsigned)reason); rm_text(buf, other); break;
+static const char *fixed_refusal(uint8_t reason, bool schedule) {
+    static const struct {
+        uint8_t reason;
+        const char *text;
+    } rows[] = {
+        {2, "the dates are not valid (end_date before start_date, or a day outside its range)"},
+        {3, "the person, contract or position is not known"},
+        {5, "the person of a contract cannot change; add a new contract"},
+        {7, "the shifts changed while approving"},
+    };
+    if (reason == 6) {
+        return schedule ? "the schedule store is full (240 approvals, 8192 rows)" : "the list of contracts is full (64)";
     }
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        if (rows[index].reason == reason) return rows[index].text;
+    }
+    return NULL;
+}
+
+static void refusal_words(rm_buf *buf, const char *object, uint8_t reason, bool schedule) {
+    const char *fixed = fixed_refusal(reason, schedule);
+    char other[64];
+    if (fixed != NULL) {
+        rm_text(buf, fixed);
+        return;
+    }
+    if (reason == 1) {
+        snprintf(other, sizeof other, "the %s is not valid (a field outside its limits)", object);
+    } else {
+        snprintf(other, sizeof other, "the change is not valid (reason %u)", (unsigned)reason);
+    }
+    rm_text(buf, other);
 }
 
 static void refusal(rm_buf *buf, const char *done) {
@@ -343,14 +379,29 @@ static bool fields_hold(void) {
     }
 }
 
+static void change_body(rm_buf *buf, uint16_t tool, uint8_t outcome) {
+    if (outcome == STAFF_OUTCOME_REFUSED) {
+        refused(buf);
+        return;
+    }
+    if (tool == STAFF_TOOL_SET_CONTRACT) {
+        set_contract(buf);
+    } else if (tool == STAFF_TOOL_SET_ROLE) {
+        set_role(buf);
+    } else {
+        approved(buf);
+    }
+}
+
 static void body(rm_buf *buf) {
     const staff_answered_records *answered = current->answered;
-    switch (answered->call.ticket.tool) {
-        case STAFF_TOOL_LIST_CONTRACTS: list_contracts(buf); break;
-        case STAFF_TOOL_SET_CONTRACT: if (answered->outcome == STAFF_OUTCOME_REFUSED) refused(buf); else set_contract(buf); break;
-        case STAFF_TOOL_SET_ROLE: if (answered->outcome == STAFF_OUTCOME_REFUSED) refused(buf); else set_role(buf); break;
-        case STAFF_TOOL_APPROVE_SCHEDULE: if (answered->outcome == STAFF_OUTCOME_REFUSED) refused(buf); else approved(buf); break;
-        default: rm_export(buf); break;
+    uint16_t tool = answered->call.ticket.tool;
+    if (tool == STAFF_TOOL_LIST_CONTRACTS) {
+        list_contracts(buf);
+    } else if (tool == STAFF_TOOL_EXPORT_SCHEDULE) {
+        rm_export(buf);
+    } else {
+        change_body(buf, tool, answered->outcome);
     }
 }
 

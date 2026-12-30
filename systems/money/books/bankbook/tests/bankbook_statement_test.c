@@ -36,15 +36,15 @@ static void t_a_new_statement_gets_the_next_id_and_a_retry_makes_nothing(ctest_t
     books_submit_statement statement = november();
     CHECK(test, october());
     CHECK_EQ_U64(test, put(&statement), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_statements, 2);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->statement, 2);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->closing_cents, 130000);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_statements, 2);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->statement, 2);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->closing_cents, 130000);
     check_answered(test, 2, 1);
     statement.source = BOOKS_STATEMENT_TYPED;
     statement.file = 12;
     CHECK_EQ_U64(test, put(&statement), BENCH_NOTHING);
     CHECK_EQ_U64(test, answered_subject(), 2);
-    CHECK_EQ_U64(test, bench_book()->n_statements, 2);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_statements, 2);
 }
 
 static void t_a_file_is_attached_also_in_a_closed_month(ctest_t *test) {
@@ -55,11 +55,11 @@ static void t_a_file_is_attached_also_in_a_closed_month(ctest_t *test) {
     statement.statement = 2;
     statement.file = 31;
     CHECK_EQ_U64(test, put(&statement), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->file, 31);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->file, 31);
     CHECK_EQ_U64(test, put(&statement), BENCH_NOTHING);
     statement.file = 32;
     CHECK_EQ_U64(test, put(&statement), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->file, 32);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->file, 32);
     CHECK_EQ_U64(test, bankbook_bench_answered().added, 0);
 }
 
@@ -75,10 +75,10 @@ static void t_an_attach_keeps_every_held_field_but_the_file(ctest_t *test) {
     attach.file = 40;
     attach.closing_cents = 1;
     CHECK_EQ_U64(test, put(&attach), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->file, 40);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->closing_cents, 130000);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->account, 1);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->checksum[15], 0xCD);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->file, 40);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->closing_cents, 130000);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->account, 1);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->checksum[15], 0xCD);
 }
 
 static void t_overlapping_statements_are_both_held(ctest_t *test) {
@@ -88,7 +88,7 @@ static void t_overlapping_statements_are_both_held(ctest_t *test) {
     CHECK(test, october());
     CHECK_EQ_U64(test, put(&monthly), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, put(&weekly), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_statements, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_statements, 3);
 }
 
 static void t_bad_fields_and_unknown_ids_are_refused(ctest_t *test) {
@@ -108,8 +108,8 @@ static void t_bad_fields_and_unknown_ids_are_refused(ctest_t *test) {
     statement.statement = 5;
     CHECK_EQ_U64(test, put(&statement), BOOKS_BANKBOOK_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, bankbook_bench_rejected().subject, 5);
-    CHECK_EQ_U64(test, bench_book()->n_statements, 1);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 5);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_statements, 1);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_rejected, 5);
 }
 
 static void t_bad_days_inactive_days_and_bad_balances_are_refused(ctest_t *test) {
@@ -190,7 +190,7 @@ static void t_a_request_of_a_bad_call_or_id_is_dropped(ctest_t *test) {
     bench_statement_record(&statement, &record);
     CHECK_EQ_U64(test, bankbook_bench_send(&record), EVTEST_OK);
     CHECK_EQ_U64(test, bankbook_bench_outputs(), 0);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 0);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_rejected, 0);
 }
 
 CTEST_SUITE("bankbook_statement",

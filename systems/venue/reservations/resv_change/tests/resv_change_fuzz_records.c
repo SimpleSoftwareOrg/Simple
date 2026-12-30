@@ -134,14 +134,11 @@ fuzz_record resv_change_fuzz_fold_record(const uint8_t *seed) {
 static call_request call_of(const uint8_t *seed, uint16_t tool, bool *holds) {
     call_request call = resv_change_bench_call(tool);
     uint8_t flaw = seed[9] % 32u;
-    switch (flaw) {
-    case 1: call.ticket.tool = CALL_TOOL_MAX + 1; break;
-    case 2: call.ticket.caller = 0; break;
-    case 3: call.address.system = CALL_SYSTEM_MAX + 1; break;
-    case 4: call.address.slot = 0; break;
-    case 5: call.args_bytes = CALL_ARGS_MAX + 1u; break;
-    default: break;
-    }
+    if (flaw == 1) call.ticket.tool = CALL_TOOL_MAX + 1;
+    else if (flaw == 2) call.ticket.caller = 0;
+    else if (flaw == 3) call.address.system = CALL_SYSTEM_MAX + 1;
+    else if (flaw == 4) call.address.slot = 0;
+    else if (flaw == 5) call.args_bytes = CALL_ARGS_MAX + 1u;
     *holds = flaw == 0 || flaw > 5;
     return call;
 }
@@ -159,26 +156,32 @@ static void ask_common(fuzz_ask *ask, const uint8_t *seed) {
     ask->tail = resv_change_fuzz_payload;
 }
 
+static uint32_t set_book_lengths(reservations_book *book, fuzz_ask *ask, const uint8_t *seed) {
+    book->name_bytes = seed[12] % 3u;
+    book->phone_bytes = seed[13] % 3u * 11u;
+    book->email_bytes = seed[14] % 3u * 7u;
+    book->notes_bytes = seed[15] % 5u == 0u ? RESERVATIONS_NOTES_MAX : (seed[15] % 4u);
+    ask->lengths[NAME_AT] = book->name_bytes;
+    ask->lengths[PHONE_AT] = book->phone_bytes;
+    ask->lengths[EMAIL_AT] = book->email_bytes;
+    ask->lengths[NOTES_AT] = book->notes_bytes;
+    return (uint32_t)book->name_bytes + book->phone_bytes + book->email_bytes + book->notes_bytes;
+}
+
 static uint32_t book_record(const uint8_t *seed, fuzz_ask *ask) {
     reservations_book book = {.party = ask->party, .arrival_min = ask->arrival};
+    uint32_t tail_bytes;
     book.call = call_of(seed, RESERVATIONS_TOOL_BOOK, &ask->call_holds);
     memset(ask->resv, 0, 16);
     memcpy(book.event, ask->event, 16);
     memcpy(book.table, ask->table, 16);
     memcpy(book.lang, seed[3] % 4u == 0u ? "E\xFF" : "en", 2);
     memcpy(ask->lang, book.lang, 2);
-    book.name_bytes = seed[12] % 3u;
-    book.phone_bytes = seed[13] % 3u * 11u;
-    book.email_bytes = seed[14] % 3u * 7u;
-    book.notes_bytes = seed[15] % 5u == 0u ? RESERVATIONS_NOTES_MAX : (seed[15] % 4u);
-    ask->lengths[NAME_AT] = book.name_bytes;
-    ask->lengths[PHONE_AT] = book.phone_bytes;
-    ask->lengths[EMAIL_AT] = book.email_bytes;
-    ask->lengths[NOTES_AT] = book.notes_bytes;
+    tail_bytes = set_book_lengths(&book, ask, seed);
     ask->fields = RESERVATIONS_CHANGE_FIELDS_ALL;
     memcpy(resv_change_fuzz_payload, &book, sizeof book);
     ask->tail = resv_change_fuzz_payload + sizeof book;
-    return fill_tail(sizeof book, (uint32_t)book.name_bytes + book.phone_bytes + book.email_bytes + book.notes_bytes, seed[11]);
+    return fill_tail(sizeof book, tail_bytes, seed[11]);
 }
 
 static void clear_unused(reservations_update *update) {

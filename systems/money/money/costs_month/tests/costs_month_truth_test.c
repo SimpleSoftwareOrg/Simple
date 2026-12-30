@@ -219,8 +219,8 @@ static bool one_story(uint32_t story) {
     const costs_month *month;
     kit_month_reset();
     seed = 0x9E3779B97F4A7C15u * (story + 1);
-    (void)kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
-    (void)kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    (void)costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    (void)costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
     (void)kit_rate(1, draw_cents(), 0);
     (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
     story_nights();

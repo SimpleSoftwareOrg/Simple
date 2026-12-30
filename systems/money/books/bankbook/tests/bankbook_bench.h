@@ -46,7 +46,7 @@ __attribute__((warn_unused_result)) bool bankbook_bench_open(void);
 __attribute__((warn_unused_result)) bool bankbook_bench_open_direct(void);
 __attribute__((warn_unused_result)) bool bankbook_bench_direct(void);
 __attribute__((warn_unused_result)) evtest_kit *bankbook_bench_kit(void);
-__attribute__((warn_unused_result)) const bankbook_book *bench_book(void);
+__attribute__((warn_unused_result)) const bankbook_book *bankbook_bench_book(void);
 __attribute__((warn_unused_result)) bankbook_book *bankbook_bench_image(void);
 __attribute__((warn_unused_result)) bool bankbook_bench_preset_image(void);
 void bankbook_bench_at(int64_t time_us);

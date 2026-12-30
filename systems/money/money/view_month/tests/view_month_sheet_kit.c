@@ -17,7 +17,7 @@ static char view_month_test_json[VIEW_MONTH_TEST_JSON_BYTES];
 
 void view_month_test_reset(int32_t first) {
     (void)first;
-    kit_reset();
+    costs_night_kit_reset();
     memset(&view_month_test_stored_month, 0, sizeof view_month_test_stored_month);
     view_month_test_stored_month.begun = true;
     view_month_test_stored_month.has_lines = true;
@@ -53,7 +53,7 @@ void view_month_test_line_name(uint32_t line, const char *name, size_t length) {
 }
 
 uint32_t view_month_test_line(const char *name, uint8_t how, uint8_t result) {
-    uint32_t line = kit_line(how, result);
+    uint32_t line = costs_night_kit_line(how, result);
     view_month_test_line_name(line, name, strlen(name));
     return line;
 }

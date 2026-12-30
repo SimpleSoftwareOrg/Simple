@@ -122,7 +122,7 @@ bool bench_store_at(const forecast_record *record, int64_t time_us) {
     return fold(MONEY_FORECAST_SET, &set, sizeof set, time_us);
 }
 
-bool bench_store(const forecast_record *record) {
+bool forecast_bench_store(const forecast_record *record) {
     return bench_store_at(record, record->made_utc * MICROS);
 }
 

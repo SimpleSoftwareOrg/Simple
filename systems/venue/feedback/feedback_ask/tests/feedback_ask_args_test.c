@@ -38,13 +38,13 @@ static void t_an_unknown_argument_is_named_with_the_known_ones(ctest_t *test) {
 }
 
 static void t_an_unknown_argument_is_shown_on_one_line_and_cut(ctest_t *test) {
-    const char *key = ask_bench_join(ask_bench_repeat("k", 63), "жж");
-    const char *arguments = ask_bench_join(ask_bench_join("{", ask_bench_quoted(key)), ":1}");
-    const char *shown = ask_bench_join(ask_bench_join("unknown argument ", ask_bench_repeat("k", 63)), "...");
+    const char *key = feedback_ask_bench_join(ask_bench_repeat("k", 63), "жж");
+    const char *arguments = feedback_ask_bench_join(feedback_ask_bench_join("{", ask_bench_quoted(key)), ":1}");
+    const char *shown = feedback_ask_bench_join(feedback_ask_bench_join("unknown argument ", ask_bench_repeat("k", 63)), "...");
     CHECK(test, ask_bench_one_request());
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_LIST_REQUESTS, "{\"a\\nb\\u0000c\\u007f\":1}",
-                                  ask_bench_join("unknown argument a?b?c?", list_keys_text)));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_LIST_REQUESTS, arguments, ask_bench_join(shown, list_keys_text)));
+                                  feedback_ask_bench_join("unknown argument a?b?c?", list_keys_text)));
+    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_LIST_REQUESTS, arguments, feedback_ask_bench_join(shown, list_keys_text)));
 }
 
 typedef struct refusal_case {
@@ -181,11 +181,11 @@ static void t_duplicate_of_is_checked_against_the_status_and_the_id(ctest_t *tes
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS,
                                   "{\"id\":\"R-1\",\"status\":\"planned\",\"duplicate_of\":1}",
                                   "duplicate_of is allowed only with status duplicate\n"));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, ask_bench_join(head, "\"first\"}"),
+    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, feedback_ask_bench_join(head, "\"first\"}"),
                                   "duplicate_of must be a request id such as R-12\n"));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, ask_bench_join(head, "9}"),
+    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, feedback_ask_bench_join(head, "9}"),
                                   "duplicate_of: there is no request R-9\n"));
-    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, ask_bench_join(head, "\"R-1\"}"),
+    CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS, feedback_ask_bench_join(head, "\"R-1\"}"),
                                   "duplicate_of must name another request, not R-1 itself\n"));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS,
                                   "{\"id\":\"R-1\",\"status\":\"planned\",\"note\":\"a\\tb\"}",

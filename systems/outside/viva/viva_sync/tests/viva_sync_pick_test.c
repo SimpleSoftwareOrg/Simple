@@ -38,7 +38,7 @@ static bool open_at(int64_t now) {
 
 static bool tick_started(viva_started *started) {
     viva_sync_bench_at(bench_now() + 1);
-    if (!bench_tick(0)) return false;
+    if (!viva_sync_bench_tick(0)) return false;
     *started = bench_chosen();
     return started->operation != VIVA_OP_NONE;
 }
@@ -46,11 +46,11 @@ static bool tick_started(viva_started *started) {
 static bool next_ok(viva_started *started) {
     viva_done done = viva_sync_bench_done(VIVA_ANSWER_DATA, VIVA_DONE_LIST_COMPLETE, 0);
     viva_done_token token = bench_token(BENCH_LIFE_S);
-    if (bench_answer(OUTCALL_OUTCOME_OK, viva_sync_bench_sync()->operation == VIVA_OP_TOKEN ? (const void *)&token
+    if (viva_sync_bench_answer(OUTCALL_OUTCOME_OK, viva_sync_bench_sync()->operation == VIVA_OP_TOKEN ? (const void *)&token
                                                                                   : (const void *)&done) != EVTEST_OK) {
         return false;
     }
-    return bench_tick(0) && bench_chosen().operation == VIVA_OP_NONE && tick_started(started);
+    return viva_sync_bench_tick(0) && bench_chosen().operation == VIVA_OP_NONE && tick_started(started);
 }
 
 static bool start_only(const viva_arg *arg) {
@@ -274,7 +274,7 @@ static void t_account_off_waits_six_hours(ctest_t *test) {
     take();
     all_quiet();
     image.left_s[VIVA_SYNC_COUNT_ACCOUNT] = 0;
-    CHECK(test, put() && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, put() && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     ended = bench_ending(VIVA_NOTE_ACCOUNT_OFF, OUTCALL_OUTCOME_REFUSED, NULL);
     CHECK(test, bench_ended(&ended));
     CHECK_EQ_U64(test, bench_picked_in(VIVA_SYNC_ACCOUNT_OFF_S), VIVA_OP_NONE);
@@ -319,7 +319,7 @@ static void t_account_keys_turned_off_end_an_open_account_pull(ctest_t *test) {
 
 static void t_calls_are_spaced_two_seconds(ctest_t *test) {
     viva_started started;
-    CHECK(test, open_at(NOON) && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, open_at(NOON) && viva_sync_bench_call(VIVA_OP_WALLETS));
     CHECK(test, !bench_pick_in(5, &started));
     CHECK(test, bench_finish_rows(0));
     CHECK(test, !bench_pick_in(VIVA_SYNC_SPACING_S - 1, &started));
@@ -330,7 +330,7 @@ static void t_calls_are_spaced_two_seconds(ctest_t *test) {
 static void t_not_configured_waits_fifteen_minutes_or_a_request(ctest_t *test) {
     viva_started started;
     viva_ended ended;
-    CHECK(test, open_at(NOON) && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, open_at(NOON) && viva_sync_bench_call(VIVA_OP_WALLETS));
     ended = bench_ending(VIVA_NOTE_NOT_CONFIGURED, OUTCALL_OUTCOME_REFUSED, NULL);
     CHECK(test, bench_ended(&ended));
     CHECK(test, !bench_pick_in(VIVA_SYNC_CONFIG_RETRY_S, &started));
@@ -369,7 +369,7 @@ static void t_bad_arguments_pick_nothing(ctest_t *test) {
     CHECK(test, !viva_sync_pick(viva_sync_bench_sync(), &world, &clock, &started));
     clock.now_utc = -NOON;
     CHECK(test, !viva_sync_pick(viva_sync_bench_sync(), &world, &clock, &started));
-    CHECK(test, bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_WALLETS));
     CHECK(test, !bench_pick_in(100, &started));
 }
 

@@ -43,6 +43,16 @@ static void put_count(model_csv *csv, uint32_t count_id, const money_ledger_shar
     model_csv_end(csv);
 }
 
+static void put_cash_counts(model_csv *csv, const money_ledger_shared_ledger *ledger) {
+    model_csv_begin(csv);
+    view_export_model_put(csv->out, "night;count;counted;book;difference");
+    model_csv_end(csv);
+    for (uint32_t count_id = 1; count_id <= ledger->n_counts; count_id++) {
+        const money_ledger_shared_count *count = &ledger->counts[count_id - 1u];
+        if (eutime_month_first(count->night) == csv->month) put_count(csv, count_id, count);
+    }
+}
+
 void model_cash(model_csv *csv) {
     const money_ledger_shared_ledger *ledger = csv->state->ledger;
     model_csv_head(csv, "night;direction;amount;kind;category;counterparty;document");
@@ -53,13 +63,7 @@ void model_cash(model_csv *csv) {
         csv->entries++;
         put_entry(csv, entry, record);
     }
-    model_csv_begin(csv);
-    view_export_model_put(csv->out, "night;count;counted;book;difference");
-    model_csv_end(csv);
-    for (uint32_t count_id = 1; count_id <= ledger->n_counts; count_id++) {
-        const money_ledger_shared_count *count = &ledger->counts[count_id - 1u];
-        if (eutime_month_first(count->night) == csv->month) put_count(csv, count_id, count);
-    }
+    put_cash_counts(csv, ledger);
     model_csv_begin(csv);
     view_export_model_put(csv->out, ";;");
     model_csv_cents(csv, model_cash_without_documents(csv->state, csv->month));

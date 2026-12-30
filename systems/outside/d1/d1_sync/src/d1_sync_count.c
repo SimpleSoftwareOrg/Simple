@@ -80,9 +80,11 @@ uint32_t d1_sync_period_s(uint8_t stream) {
     return stream < D1_SYNC_STREAMS ? stream_periods[stream] : (uint32_t)D1_SYNC_RECONCILE_PERIOD_S;
 }
 
+static const uint32_t d1_sync_backoff_factor = 2;
+
 uint32_t d1_sync_retry_s(uint8_t rounds) {
     uint32_t wait = D1_SYNC_RETRY_FIRST_S;
-    for (uint8_t round = 1; round < rounds && wait < D1_SYNC_RETRY_MAX_S; round++) wait *= 2;
+    for (uint8_t round = 1; round < rounds && wait < D1_SYNC_RETRY_MAX_S; round++) wait *= d1_sync_backoff_factor;
     return wait < D1_SYNC_RETRY_MAX_S ? wait : D1_SYNC_RETRY_MAX_S;
 }
 

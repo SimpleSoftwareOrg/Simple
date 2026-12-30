@@ -192,7 +192,7 @@ bool fuzz_backfill_due(const icash_sync_sync *sync, uint32_t step_s, int64_t now
     if (backfill->pace_fresh != 0) left = backfill->pace_s;
     if (live_open(sync) || (backfill->queue_len == 0 && !room)) return false;
     if (left != 0 || icash_sync_fuzz_left_after(sync, ICASH_SYNC_COUNT_PAUSE, step_s) != 0) return false;
-    return !icash_sync_running(sync, fuzz_host_venue(), now_utc);
+    return !icash_sync_running(sync, icash_sync_fuzz_host_venue(), now_utc);
 }
 
 bool fuzz_backfill_picked(const icash_sync_sync *sync, const icash_started *started) {

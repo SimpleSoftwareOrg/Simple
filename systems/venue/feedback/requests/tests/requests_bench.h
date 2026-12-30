@@ -60,7 +60,7 @@ __attribute__((warn_unused_result)) evtest_kit *requests_bench_kit(void);
 __attribute__((warn_unused_result)) const requests_book *requests_bench_book(void);
 __attribute__((warn_unused_result)) requests_book *bench_image(void);
 __attribute__((warn_unused_result)) bool bench_preset_image(void);
-void bench_set_time(int64_t time_us);
+void requests_bench_set_time(int64_t time_us);
 __attribute__((warn_unused_result)) int64_t bench_step_time(void);
 __attribute__((warn_unused_result)) int64_t bench_seconds(int64_t seconds);
 
@@ -83,7 +83,7 @@ __attribute__((warn_unused_result)) uint32_t requests_bench_outputs(void);
 __attribute__((warn_unused_result)) uint16_t requests_bench_kind(uint32_t index);
 __attribute__((warn_unused_result)) int64_t requests_bench_time(uint32_t index);
 __attribute__((warn_unused_result)) const unsigned char *bench_payload(uint32_t index);
-__attribute__((warn_unused_result)) uint32_t bench_length(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t requests_bench_length(uint32_t index);
 __attribute__((warn_unused_result)) bool bench_only_kind(uint16_t kind);
 __attribute__((warn_unused_result)) bool bench_refused_as(const bench_refusal *refusal);
 __attribute__((warn_unused_result)) bool bench_changed_as(uint16_t tool, uint32_t request);

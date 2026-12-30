@@ -4,11 +4,13 @@ static uint32_t nights_used(const venue_money_money *state) {
     return state->n_nights < VENUE_MONEY_NIGHTS_CAP ? state->n_nights : VENUE_MONEY_NIGHTS_CAP;
 }
 
+static const uint32_t venue_money_midpoint_divisor = 2u;
+
 uint32_t venue_money_night_lower(const venue_money_money *state, int32_t night) {
     uint32_t low = 0;
     uint32_t high = nights_used(state);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / venue_money_midpoint_divisor;
         if (state->night[middle].night < night) low = middle + 1u;
         else high = middle;
     }

@@ -82,8 +82,10 @@ int64_t viva_sync_plus(int64_t time_utc, int64_t seconds) {
     return time_utc + seconds;
 }
 
+static const uint32_t viva_sync_backoff_factor = 2u;
+
 uint32_t viva_sync_doubling(uint32_t base_s, uint8_t streak) {
     uint32_t delay = base_s;
-    for (uint8_t step = 1; step < streak && delay < VIVA_SYNC_RETRY_CAP_S; step++) delay *= 2u;
+    for (uint8_t step = 1; step < streak && delay < VIVA_SYNC_RETRY_CAP_S; step++) delay *= viva_sync_backoff_factor;
     return delay < VIVA_SYNC_RETRY_CAP_S ? delay : (uint32_t)VIVA_SYNC_RETRY_CAP_S;
 }

@@ -45,7 +45,7 @@ static int32_t take_day(feed *from) {
 
 static void one_line(feed *from) {
     uint8_t how = take(from) % 6 + 1;
-    if (kit_book.n_lines < FUZZ_LINES) (void)kit_line(how, take(from) % 4 + 1);
+    if (kit_book.n_lines < FUZZ_LINES) (void)costs_night_kit_line(how, take(from) % 4 + 1);
 }
 
 static void one_said(feed *from, const drawn *chosen, uint8_t which) {

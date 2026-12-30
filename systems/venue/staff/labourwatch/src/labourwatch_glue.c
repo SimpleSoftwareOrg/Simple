@@ -316,15 +316,18 @@ const contracts_book *labourwatch_read_contracts(const ev_view *view) {
 }
 
 const shifts_roster *labourwatch_read_roster(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(shifts_roster));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(shifts_roster));
 }
 
 const venue_calendar_calendar *labourwatch_read_calendar(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(venue_calendar_calendar));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(venue_calendar_calendar));
 }
 
 const venue_money_money *labourwatch_read_money(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(venue_money_money));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(venue_money_money));
 }
 
 unsigned char *labourwatch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes) {

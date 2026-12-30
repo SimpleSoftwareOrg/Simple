@@ -36,7 +36,7 @@ __attribute__((warn_unused_result)) bool bench_open_listed(void);
 __attribute__((warn_unused_result)) bool bench_list_menu(void);
 __attribute__((warn_unused_result)) uint32_t bench_list_count(void);
 __attribute__((warn_unused_result)) evtest_kit *changes_bench_kit(void);
-__attribute__((warn_unused_result)) const items_menu *bench_menu(void);
+__attribute__((warn_unused_result)) const items_menu *changes_bench_menu(void);
 __attribute__((warn_unused_result)) items_menu *changes_bench_image(void);
 __attribute__((warn_unused_result)) bool changes_bench_preset_image(void);
 void bench_image_clear(void);
@@ -47,7 +47,7 @@ void bench_image_category_gone(uint32_t group);
 void bench_image_fill_groups(uint32_t count, uint32_t unreferenced_a, uint32_t unreferenced_b);
 void changes_bench_refusing(uint16_t kind);
 __attribute__((warn_unused_result)) bool changes_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
-__attribute__((warn_unused_result)) evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) evtest_rc changes_bench_step(uint16_t kind, const void *payload, uint32_t bytes);
 void changes_bench_copy(char *field, size_t bytes, const char *text);
 __attribute__((warn_unused_result)) bool changes_bench_is(core_str_t text, const char *expected);
 
@@ -110,8 +110,8 @@ __attribute__((warn_unused_result)) uint32_t bench_category_done(uint32_t change
 __attribute__((warn_unused_result)) uint32_t bench_category_refused(uint32_t change, uint32_t rev, const char *reason);
 
 __attribute__((warn_unused_result)) const items_view *bench_view(uint32_t key);
-__attribute__((warn_unused_result)) const items_change_info *bench_change(uint32_t key);
-__attribute__((warn_unused_result)) const items_category_info *bench_category(uint32_t group);
+__attribute__((warn_unused_result)) const items_change_info *changes_bench_change(uint32_t key);
+__attribute__((warn_unused_result)) const items_category_info *changes_bench_category(uint32_t group);
 __attribute__((warn_unused_result)) uint32_t changes_bench_key(uint32_t pos_id);
 __attribute__((warn_unused_result)) uint32_t bench_raw(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) pos_rejected bench_raw_rejected(uint32_t index);

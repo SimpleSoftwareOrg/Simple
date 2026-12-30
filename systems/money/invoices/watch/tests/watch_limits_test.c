@@ -8,7 +8,7 @@
 enum { ODD_STATUS = 9 };
 
 static uint32_t outputs(void) {
-    return evtest_output_count(&bench_kit()->bench);
+    return evtest_output_count(&watch_bench_kit()->bench);
 }
 
 static money_invoices_record *overdue_at(money_invoices_slice *slice, uint32_t invoice) {

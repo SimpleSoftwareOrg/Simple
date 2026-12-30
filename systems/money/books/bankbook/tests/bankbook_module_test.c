@@ -40,9 +40,9 @@ static void t_the_book_and_the_reports_are_pinned(ctest_t *test) {
 static void t_the_module_opens_in_the_bench_with_its_book(ctest_t *test) {
     uint32_t bytes = 0;
     CHECK(test, bankbook_bench_open());
-    CHECK(test, evtest_state(&bankbook_bench_kit()->bench, "books.book", &bytes) == bench_book());
+    CHECK(test, evtest_state(&bankbook_bench_kit()->bench, "books.book", &bytes) == bankbook_bench_book());
     CHECK_EQ_U64(test, bytes, sizeof(bankbook_book));
-    CHECK_EQ_U64(test, bench_book()->n_accounts, 0);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_accounts, 0);
 }
 
 static void t_a_request_without_its_book_answers_broken(ctest_t *test) {
@@ -88,10 +88,10 @@ static void t_kit_and_direct_runs_give_the_same_book(ctest_t *test) {
     static bankbook_book kit_book;
     CHECK(test, bankbook_bench_open());
     CHECK(test, bench_october());
-    memcpy(&kit_book, bench_book(), sizeof kit_book);
+    memcpy(&kit_book, bankbook_bench_book(), sizeof kit_book);
     CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
-    CHECK(test, memcmp(&kit_book, bench_book(), sizeof kit_book) == 0);
+    CHECK(test, memcmp(&kit_book, bankbook_bench_book(), sizeof kit_book) == 0);
 }
 
 CTEST_SUITE("bankbook_module",

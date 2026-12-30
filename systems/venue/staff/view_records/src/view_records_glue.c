@@ -53,9 +53,11 @@ const shifts_roster *view_records_read_roster(const ev_view *view) {
 }
 
 const venue_calendar_calendar *view_records_read_calendar(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(venue_calendar_calendar));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(venue_calendar_calendar));
 }
 
 const venue_people_people *view_records_read_people(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(venue_people_people));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(venue_people_people));
 }

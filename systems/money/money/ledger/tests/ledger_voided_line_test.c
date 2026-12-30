@@ -16,7 +16,7 @@ static int64_t difference_of(uint32_t count) {
 }
 
 static bool open_with_voided_later_entry(void) {
-    if (!bench_open()) return false;
+    if (!cash_ledger_bench_open()) return false;
     if (bench_add_cash(LEDGER_SHARED_IN, 52193, NIGHT) != 1) return false;
     if (bench_add_cash(LEDGER_SHARED_IN, 1, NIGHT + 7) != 2) return false;
     return bench_void_entry(2, 0) == 1;
@@ -51,7 +51,7 @@ static void t_a_count_never_skips_an_earlier_count(ctest_t *test) {
 }
 
 static void t_only_voided_entries_block_nothing(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 300, NIGHT + 5), 1);
     CHECK_EQ_U64(test, bench_void_entry(1, 0), 1);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, true), 1);

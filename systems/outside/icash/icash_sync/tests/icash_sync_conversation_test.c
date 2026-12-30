@@ -26,7 +26,7 @@ static evtest_rc answer(uint8_t outcome, uint8_t answer_code) {
 }
 
 static uint32_t react_done(const outcall_done *done, bool stored) {
-    if (bench_deliver(ICASH_OUTCALL_DONE, done, sizeof *done, stored) != EVTEST_OK) return UINT32_MAX;
+    if (icash_sync_bench_deliver(ICASH_OUTCALL_DONE, done, sizeof *done, stored) != EVTEST_OK) return UINT32_MAX;
     return icash_sync_bench_outputs();
 }
 
@@ -34,7 +34,7 @@ static void t_starts_empty(ctest_t *test) {
     static const icash_sync_sync empty;
     static icash_sync_sync woken;
     woken.wake_s = 1;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
     CHECK_EQ_I64(test, icash_sync_bench_start(), EVTEST_OK);
     CHECK_EQ_MEM(test, state(), sizeof woken, &woken, sizeof woken);
@@ -44,7 +44,7 @@ static void t_starts_empty(ctest_t *test) {
 }
 
 static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_ADD));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ADD));
     before = *state();
     CHECK_EQ_I64(test, icash_sync_bench_start(), EVTEST_OK);
     CHECK_EQ_U64(test, state()->operation, ICASH_OP_ADD);
@@ -58,7 +58,7 @@ static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {
 }
 
 static void t_a_wait_with_no_answer_ends_at_its_deadline(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS));
     CHECK_EQ_I64(test, answer(OUTCALL_OUTCOME_LOST, ICASH_ANSWER_NONE), EVTEST_OK);
     CHECK_EQ_U64(test, state()->operation, ICASH_SYNC_OPERATION_NONE);
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_LOST);
@@ -72,7 +72,7 @@ static void t_a_wait_with_no_answer_ends_at_its_deadline(ctest_t *test) {
 
 static void t_an_answer_after_the_wait_ended_changes_nothing(ctest_t *test) {
     outcall_done late;
-    CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_COMPLETED));
     late = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     CHECK_EQ_I64(test, answer(OUTCALL_OUTCOME_LOST, ICASH_ANSWER_NONE), EVTEST_OK);
     before = *state();
@@ -83,7 +83,7 @@ static void t_an_answer_after_the_wait_ended_changes_nothing(ctest_t *test) {
 
 static void t_a_want_queued_at_a_restart_is_matched_to_its_done(ctest_t *test) {
     icash_started started;
-    CHECK(test, bench_reset() && bench_quiet() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, icash_sync_bench_reset() && bench_quiet() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK(test, icash_sync_bench_tick(0));
     started = icash_sync_bench_chosen();
     CHECK_EQ_U64(test, started.operation, ICASH_OP_GROUPS);
@@ -97,7 +97,7 @@ static void t_a_want_queued_at_a_restart_is_matched_to_its_done(ctest_t *test) {
 }
 
 static void t_an_unknown_effect_is_never_repeated_on_its_own(ctest_t *test) {
-    CHECK(test, bench_reset() && bench_quiet() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
+    CHECK(test, icash_sync_bench_reset() && bench_quiet() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     CHECK(test, start(ICASH_OP_ADD));
     CHECK_EQ_I64(test, answer(OUTCALL_OUTCOME_UNKNOWN, ICASH_ANSWER_NONE), EVTEST_OK);
     CHECK(test, icash_sync_bench_tick(0));
@@ -107,7 +107,7 @@ static void t_an_unknown_effect_is_never_repeated_on_its_own(ctest_t *test) {
 }
 
 static void t_a_request_delivered_again_is_handled_as_unknown(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_UPDATE));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_UPDATE));
     CHECK_EQ_I64(test, answer(OUTCALL_OUTCOME_UNKNOWN, ICASH_ANSWER_NONE), EVTEST_OK);
     CHECK_EQ_U64(test, state()->pull_before_push, 0);
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], ICASH_SYNC_RETRY_BASE_S);
@@ -125,10 +125,10 @@ static void t_a_request_delivered_again_is_handled_as_unknown(ctest_t *test) {
 static void t_an_outcome_this_module_does_not_know_is_handled_as_unknown(ctest_t *test) {
     outcall_done done;
     icash_ended ended;
-    CHECK(test, bench_reset() && start(ICASH_OP_ADD));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ADD));
     done = icash_sync_bench_outcall_done(UNKNOWN_OUTCOME, NULL);
     CHECK_EQ_U64(test, react_done(&done, true), 1);
-    CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
+    CHECK(test, icash_sync_bench_output(ICASH_ENDED, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.outcome, OUTCALL_OUTCOME_UNKNOWN);
     CHECK_EQ_I64(test, icash_sync_bench_step(ICASH_OUTCALL_DONE, &done, sizeof done, true), EVTEST_OK);
     CHECK_EQ_U64(test, state()->pull_before_push, 1);
@@ -136,7 +136,7 @@ static void t_an_outcome_this_module_does_not_know_is_handled_as_unknown(ctest_t
 }
 
 static void t_a_reply_this_module_does_not_know_still_ends_the_call(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_DELETED));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_DELETED));
     CHECK_EQ_I64(test, answer(OUTCALL_OUTCOME_OK, UNKNOWN_ANSWER), EVTEST_OK);
     CHECK_EQ_U64(test, icash_sync_bench_outputs(), 1);
     CHECK_EQ_U64(test, state()->operation, ICASH_SYNC_OPERATION_NONE);
@@ -144,7 +144,7 @@ static void t_a_reply_this_module_does_not_know_still_ends_the_call(ctest_t *tes
 
 static void t_a_repeated_reply_is_not_answered_again(ctest_t *test) {
     outcall_done done;
-    CHECK(test, bench_reset() && start(ICASH_OP_OPEN));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_OPEN));
     done = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     CHECK_EQ_I64(test, icash_sync_bench_step(ICASH_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
     CHECK_EQ_U64(test, icash_sync_bench_outputs(), 1);
@@ -153,7 +153,7 @@ static void t_a_repeated_reply_is_not_answered_again(ctest_t *test) {
 
 static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
     outcall_done done;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     done = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     done.call = 5;
     done.operation = ICASH_OP_ITEMS;
@@ -166,20 +166,20 @@ static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
 static void t_a_reply_after_a_stored_answer_is_not_answered(ctest_t *test) {
     outcall_done done;
     icash_ended ended;
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS));
     done = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, NULL);
-    CHECK_EQ_I64(test, bench_fold(ICASH_ENDED, &ended, sizeof ended, true), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(ICASH_ENDED, &ended, sizeof ended, true), EVTEST_OK);
     CHECK_EQ_U64(test, react_done(&done, false), 0);
 }
 
 static void t_a_first_reply_for_an_open_request_is_answered(ctest_t *test) {
     outcall_done done;
     icash_ended ended;
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS));
     done = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     CHECK_EQ_U64(test, react_done(&done, false), 1);
-    CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
+    CHECK(test, icash_sync_bench_output(ICASH_ENDED, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.call, state()->call);
     CHECK_EQ_U64(test, ended.operation, ICASH_OP_ITEMS);
 }
@@ -187,7 +187,7 @@ static void t_a_first_reply_for_an_open_request_is_answered(ctest_t *test) {
 static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     clock_tick tick = {.missed = 0};
     outcall_done done;
-    CHECK(test, bench_reset() && bench_quiet() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, icash_sync_bench_reset() && bench_quiet() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     before = *state();
     icash_sync_bench_refusing(true);
     CHECK_EQ_I64(test, icash_sync_bench_kit_step(ICASH_CLOCK_TICK, &tick, sizeof tick), EVTEST_REFUSED);

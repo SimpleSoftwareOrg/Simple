@@ -277,18 +277,16 @@ static void read_input_member(const uint8_t *seed, uint32_t used, fuzz_input *re
 
 static void read_input_dissolve(const uint8_t *seed, uint32_t used, fuzz_input *record) {
     books_recon_dissolved *dissolved = &record->dissolved;
+    uint8_t variant = seed[14] % 6u;
     record->dissolve = true;
     dissolved->match = input_match(seed[1], used);
     dissolved->person = FUZZ_PERSON;
     record->text_length = fill_text(record->text, seed[12] | 2u, seed[13]);
     dissolved->reason_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
-    switch (seed[14] % 6u) {
-    case 1: dissolved->person = 0; break;
-    case 2: record->seconds = -1; break;
-    case 3: dissolved->reserved[0] = 1; break;
-    case 4: dissolved->text_missing = 1; break;
-    default: break;
-    }
+    if (variant == 1u) dissolved->person = 0;
+    else if (variant == 2u) record->seconds = -1;
+    else if (variant == 3u) dissolved->reserved[0] = 1;
+    else if (variant == 4u) dissolved->text_missing = 1;
 }
 
 void fuzz_read_input(const uint8_t *seed, uint32_t matches_used, fuzz_input *record) {

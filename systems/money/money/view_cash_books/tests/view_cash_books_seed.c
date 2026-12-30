@@ -116,6 +116,18 @@ static void correct(const books_count *given, int64_t difference, uint32_t perso
     rigor_require(books_add(&correction) != 0u);
 }
 
+static money_ledger_count_recorded build_count_fixed(const money_ledger_shared_ledger *ledger, const books_count *given,
+                                                     int64_t book, bool settles) {
+    uint32_t person = given->person != 0 ? given->person : BOOKS_BORIS;
+    money_ledger_count_recorded fixed = {
+        .count = ledger->n_counts + 1u, .night = count_night(given), .counted_cents = given->counted_cents, .recorded_by = person,
+        .book_cents = book, .import_key = given->import_key, .correction_entry = settles ? ledger->n_entries + 1u : 0u,
+        .coins_cents = given->coins_cents, .note_bytes = testfit_u16(text_length(given->note)), .flags = given->flags,
+        .text_missing = given->text_missing};
+    memcpy(fixed.pieces, given->pieces, sizeof fixed.pieces);
+    return fixed;
+}
+
 uint32_t books_record(const books_count *given) {
     money_ledger_shared_ledger *ledger = books_ledger();
     uint32_t before = ledger->n_counts;
@@ -123,12 +135,7 @@ uint32_t books_record(const books_count *given) {
     int64_t difference = (int64_t)given->counted_cents - book;
     bool settles = (given->flags & LEDGER_SHARED_COUNT_SETTLE) != 0 && difference != 0;
     uint32_t person = given->person != 0 ? given->person : BOOKS_BORIS;
-    money_ledger_count_recorded fixed = {
-        .count = before + 1u, .night = count_night(given), .counted_cents = given->counted_cents, .recorded_by = person,
-        .book_cents = book, .import_key = given->import_key, .correction_entry = settles ? ledger->n_entries + 1u : 0u,
-        .coins_cents = given->coins_cents, .note_bytes = testfit_u16(text_length(given->note)), .flags = given->flags,
-        .text_missing = given->text_missing};
-    memcpy(fixed.pieces, given->pieces, sizeof fixed.pieces);
+    money_ledger_count_recorded fixed = build_count_fixed(ledger, given, book, settles);
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
     fact_utc = count_utc(given);

@@ -31,7 +31,7 @@ static bool evenings(unsigned first_event, const char *first_night, int count, u
     int index;
     bool all = true;
     for (index = 0; index < count; index++) {
-        int64_t start = bench_at(first_night, 18, 0) + (int64_t)index * BENCH_DAY;
+        int64_t start = contracts_bench_at(first_night, 18, 0) + (int64_t)index * BENCH_DAY;
         bench_shift_spec who = {.position = BENCH_BAR, .person = person, .fixed = true};
         all = all && bench_shift_at(first_event + (unsigned)index, start, start + EVENING_MINUTES * 60, &who);
     }
@@ -116,8 +116,8 @@ static void t_a_full_time_night_on_the_autumn_change_is_too_long_by_an_hour(ctes
     staff_contract contract = bench_contract(BENCH_DIA, STAFF_KIND_FULL_TIME, "2026-09-01", 480);
     size_t count;
     CHECK(test, bench_scene() && contracts_bench_put(&contract));
-    CHECK(test, shift_between(1, bench_at("2026-10-17", 22, 0), bench_at("2026-10-18", 6, 0)));
-    CHECK(test, shift_between(2, bench_at("2026-10-24", 22, 0), bench_at("2026-10-25", 6, 0)));
+    CHECK(test, shift_between(1, contracts_bench_at("2026-10-17", 22, 0), contracts_bench_at("2026-10-18", 6, 0)));
+    CHECK(test, shift_between(2, contracts_bench_at("2026-10-24", 22, 0), contracts_bench_at("2026-10-25", 6, 0)));
     count = bench_findings("2026-10-12", "2026-10-25", g_found);
     CHECK_EQ_U64(test, bench_count_rule(g_found, count, CONTRACTS_RULE_SHIFT_TOO_LONG), 1);
     CHECK_EQ_I64(test, of_person(count, CONTRACTS_RULE_SHIFT_TOO_LONG, BENCH_DIA)->night, contracts_bench_day("2026-10-24"));

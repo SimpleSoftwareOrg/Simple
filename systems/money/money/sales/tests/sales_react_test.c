@@ -82,9 +82,9 @@ static void t_bad_night_refuses_ranges_and_completion_times(ctest_t *test) {
     CHECK(test, refused(&open, SALES_REJECT_BAD_NIGHT));
     sale.complete_utc = 0;
     CHECK(test, refused(&sale, SALES_REJECT_BAD_NIGHT));
-    sale.complete_utc = bench_start(BENCH_NIGHT) - 1;
+    sale.complete_utc = sales_bench_start(BENCH_NIGHT) - 1;
     CHECK(test, refused(&sale, SALES_REJECT_BAD_NIGHT));
-    sale.complete_utc = bench_start(BENCH_NIGHT + 1);
+    sale.complete_utc = sales_bench_start(BENCH_NIGHT + 1);
     CHECK(test, refused(&sale, SALES_REJECT_BAD_NIGHT));
 }
 
@@ -97,9 +97,9 @@ static void t_night_bounds_and_open_without_time_are_accepted(ctest_t *test) {
     CHECK(test, sales_bench_open());
     CHECK(test, accepted(&open));
     CHECK(test, accepted(&last));
-    edges.complete_utc = bench_start(BENCH_NIGHT);
+    edges.complete_utc = sales_bench_start(BENCH_NIGHT);
     CHECK(test, accepted(&edges));
-    edges.complete_utc = bench_start(BENCH_NIGHT + 1) - 1;
+    edges.complete_utc = sales_bench_start(BENCH_NIGHT + 1) - 1;
     CHECK_EQ_I64(test, sales_bench_put(&edges), EVTEST_OK);
     CHECK_EQ_U64(test, sales_bench_count(), 0);
 }

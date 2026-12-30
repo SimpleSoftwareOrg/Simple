@@ -124,6 +124,12 @@ static void fold_device(fiscal_book *book, const books_fiscal_device_set *device
     if (device->device > used) book->n_devices = device->device;
 }
 
+static void insert_report(fiscal_book *book, uint32_t position, uint32_t used, const books_fiscal_report_set *report) {
+    for (uint32_t row = used; row > position; row--) book->reports[row] = book->reports[row - 1];
+    book->reports[position] = *report;
+    book->n_reports = used + 1u;
+}
+
 static void fold_report(fiscal_book *book, const books_fiscal_report_set *report) {
     uint32_t used = model_reports_used(book);
     uint32_t position;
@@ -141,9 +147,7 @@ static void fold_report(fiscal_book *book, const books_fiscal_report_set *report
         fiscal_model_count(book);
         return;
     }
-    for (uint32_t row = used; row > position; row--) book->reports[row] = book->reports[row - 1];
-    book->reports[position] = *report;
-    book->n_reports = used + 1u;
+    insert_report(book, position, used, report);
 }
 
 void fiscal_model_fold(fiscal_book *book, uint16_t kind, const unsigned char *bytes) {

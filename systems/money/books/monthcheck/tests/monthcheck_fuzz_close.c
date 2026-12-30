@@ -94,6 +94,20 @@ static void check_refused(const books_monthend_close *request, model_close rule)
     monthcheck_fuzz_require(world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_REJECTED, &rejected, sizeof rejected));
 }
 
+static void check_close_outcome(const books_monthend_close *request, model_close rule, uint32_t count) {
+    if (count == 1u) {
+        monthcheck_fuzz_require(rule.first == 0u);
+        check_answer(request, 0, BOOKS_OUTCOME_BROKEN);
+        return;
+    }
+    monthcheck_fuzz_require(count == 2u);
+    if (world_output_at(0)->kind == BOOKS_MONTHEND_CLOSED) {
+        check_done(request, rule);
+        return;
+    }
+    check_refused(request, rule);
+}
+
 void close_request(fuzz_cursor *cursor) {
     books_monthend_close request = request_of(cursor);
     model_close rule;
@@ -105,15 +119,5 @@ void close_request(fuzz_cursor *cursor) {
         monthcheck_fuzz_require(count == 0u);
         return;
     }
-    if (count == 1u) {
-        monthcheck_fuzz_require(rule.first == 0u);
-        check_answer(&request, 0, BOOKS_OUTCOME_BROKEN);
-        return;
-    }
-    monthcheck_fuzz_require(count == 2u);
-    if (world_output_at(0)->kind == BOOKS_MONTHEND_CLOSED) {
-        check_done(&request, rule);
-        return;
-    }
-    check_refused(&request, rule);
+    check_close_outcome(&request, rule, count);
 }

@@ -32,7 +32,7 @@ static const mutate_fn bad_fields[] = {
 static void t_an_entry_is_added_with_the_next_id_and_its_fields_unchanged(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 39500, NIGHT);
     money_ledger_entry_added added;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     entry.add.till = LEDGER_SHARED_TILL_BAR;
     entry.note = "twelve bytes";
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
@@ -79,7 +79,7 @@ static void t_every_bad_field_is_refused_bad_field(ctest_t *test) {
 static void t_a_rejection_carries_the_command_and_what_it_named(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 0, NIGHT);
     money_ledger_rejected rejected;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     entry.add.replaces = 9;
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
     CHECK_EQ_U64(test, ledger_bench_outputs(), 2);
@@ -99,7 +99,7 @@ static void t_nights_out_of_range_or_in_the_future_are_refused(ctest_t *test) {
     bench_entry late = bench_cash(LEDGER_SHARED_IN, 1000, LEDGER_SHARED_NIGHT_MAX + 1);
     bench_entry ahead = bench_cash(LEDGER_SHARED_IN, 1000, NIGHT + 1);
     bench_entry first = bench_cash(LEDGER_SHARED_IN, 1000, LEDGER_SHARED_NIGHT_MIN);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     ledger_bench_at(bench_time_of(NIGHT));
     CHECK_EQ_U64(test, bench_entry_refusal(&early), LEDGER_REASON_BAD_NIGHT);
     CHECK_EQ_U64(test, bench_entry_refusal(&late), LEDGER_REASON_BAD_NIGHT);
@@ -113,7 +113,7 @@ static void t_amounts_outside_one_cent_to_twenty_thousand_euro_are_refused(ctest
     bench_entry zero = bench_cash(LEDGER_SHARED_IN, 0, NIGHT);
     bench_entry negative = bench_cash(LEDGER_SHARED_IN, -1, NIGHT);
     bench_entry above = bench_cash(LEDGER_SHARED_OUT, LEDGER_SHARED_ENTRY_MAX_CENTS + 1, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_entry_refusal(&zero), LEDGER_REASON_BAD_AMOUNT);
     CHECK_EQ_U64(test, bench_entry_refusal(&negative), LEDGER_REASON_BAD_AMOUNT);
     CHECK_EQ_U64(test, bench_entry_refusal(&above), LEDGER_REASON_BAD_AMOUNT);
@@ -123,7 +123,7 @@ static void t_amounts_outside_one_cent_to_twenty_thousand_euro_are_refused(ctest
 
 static void t_a_replacement_needs_a_voided_entry_not_yet_replaced(ctest_t *test) {
     bench_entry again = bench_cash(LEDGER_SHARED_OUT, 7000, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_OUT, 6000, NIGHT), 1);
     again.add.replaces = 2;
     CHECK_EQ_U64(test, bench_entry_refusal(&again), LEDGER_REASON_UNKNOWN);
@@ -132,7 +132,7 @@ static void t_a_replacement_needs_a_voided_entry_not_yet_replaced(ctest_t *test)
     CHECK_EQ_U64(test, bench_void_entry(1, 0), 1);
     CHECK_EQ_U64(test, money_ledger_shared_void_of(bench_ledger(), 1)->replaced_by, 0);
     CHECK_EQ_U64(test, bench_add(&again), 2);
-    CHECK_EQ_U64(test, ledger_bench_answered().replaces, 1);
+    CHECK_EQ_U64(test, cash_ledger_bench_answered().replaces, 1);
     CHECK_EQ_U64(test, money_ledger_shared_void_of(bench_ledger(), 1)->replaced_by, 2);
     CHECK_EQ_U64(test, money_ledger_shared_replaced_entry(bench_ledger(), 2), 1);
     CHECK_EQ_U64(test, money_ledger_shared_replaced_entry(bench_ledger(), 1), 0);
@@ -142,10 +142,10 @@ static void t_a_replacement_needs_a_voided_entry_not_yet_replaced(ctest_t *test)
 
 static void t_an_opening_goes_only_into_an_empty_ledger(ctest_t *test) {
     bench_entry opening = bench_typed(LEDGER_SHARED_IN, LEDGER_SHARED_KIND_OPENING, LEDGER_SHARED_CATEGORY_OPERATIONS, 120000);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add(&opening), 1);
     CHECK_EQ_U64(test, bench_entry_refusal(&opening), LEDGER_REASON_NOT_EMPTY);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, true), 1);
     CHECK_EQ_U64(test, bench_entry_refusal(&opening), LEDGER_REASON_NOT_EMPTY);
 }
@@ -174,7 +174,7 @@ static void t_the_first_failure_wins(ctest_t *test) {
 static void t_other_types_versions_and_null_arguments_produce_nothing(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 1000, NIGHT);
     static bench_record record;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_entry_record(&entry, &record);
     record.kind = MONEY_LEDGER_ENTRY_ADDED;
     CHECK(test, ledger_bench_send(&record) != EVTEST_OK);

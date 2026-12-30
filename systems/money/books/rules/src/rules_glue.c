@@ -47,15 +47,18 @@ const recon_matches *rules_read_matches(const ev_view *view) {
 }
 
 const money_ledger_shared_ledger *rules_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_ledger_shared_ledger));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const money_invoices_slice *rules_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_invoices_slice));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 const money_bank_bank *rules_read_bank(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(money_bank_bank));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(money_bank_bank));
 }
 
 unsigned char *rules_emit_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes) {

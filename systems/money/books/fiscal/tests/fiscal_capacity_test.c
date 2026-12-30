@@ -33,7 +33,7 @@ static bool fill_reports(void) {
 }
 
 static void t_the_slice_holds_one_thousand_and_twenty_four_reports(ctest_t *test) {
-    fiscal_key key = bench_key(JOURNAL, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_ZSUM);
+    fiscal_key key = fiscal_bench_key(JOURNAL, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_ZSUM);
     key.currency = CURRENCIES;
     CHECK(test, fill_reports());
     CHECK_EQ_U64(test, fiscal_bench_book()->reports[0].currency, 1);

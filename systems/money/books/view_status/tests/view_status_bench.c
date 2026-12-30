@@ -305,24 +305,23 @@ books_answered status_confirm(const char *month, uint8_t item, uint8_t mark, uin
 }
 
 static evtest_rc publish(void) {
-    evtest_rc result;
+    struct { const char *name; const void *state; uint32_t bytes; } rows[] = {
+        {"books.book", &book_live.book, sizeof book_live.book},
+        {"books.months", &months_live.months, sizeof months_live.months},
+        {"books.matches", &matches_live.matches, sizeof matches_live.matches},
+        {"books.fiscal", &fiscal_live.book, sizeof fiscal_live.book},
+        {"money.ledger_shared", &ledger_live.ledger, sizeof ledger_live.ledger},
+        {"money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices},
+        {"money.sales_shared", &sales_live.sales, sizeof sales_live.sales},
+        {"money.venue", &venue_live.venue, sizeof venue_live.venue},
+    };
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    result = evtest_kit_preset(&kit, "books.book", &book_live.book, sizeof book_live.book);
-    if (result != EVTEST_OK) return result;
-    result = evtest_kit_preset(&kit, "books.months", &months_live.months, sizeof months_live.months);
-    if (result != EVTEST_OK) return result;
-    result = evtest_kit_preset(&kit, "books.matches", &matches_live.matches, sizeof matches_live.matches);
-    if (result != EVTEST_OK) return result;
-    result = evtest_kit_preset(&kit, "books.fiscal", &fiscal_live.book, sizeof fiscal_live.book);
-    if (result != EVTEST_OK) return result;
-    result = evtest_kit_preset(&kit, "money.ledger_shared", &ledger_live.ledger, sizeof ledger_live.ledger);
-    if (result != EVTEST_OK) return result;
-    result = evtest_kit_preset(&kit, "money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices);
-    if (result != EVTEST_OK) return result;
-    result = evtest_kit_preset(&kit, "money.sales_shared", &sales_live.sales, sizeof sales_live.sales);
-    if (result != EVTEST_OK) return result;
-    return evtest_kit_preset(&kit, "money.venue", &venue_live.venue, sizeof venue_live.venue);
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        evtest_rc result = evtest_kit_preset(&kit, rows[index].name, rows[index].state, rows[index].bytes);
+        if (result != EVTEST_OK) return result;
+    }
+    return EVTEST_OK;
 }
 
 evtest_rc status_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored) {

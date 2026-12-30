@@ -95,7 +95,7 @@ void model_release(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_
     if (slot != MODEL_SLOTS) book->slots[slot] = empty_slot;
 }
 
-bool model_rejected(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
+bool monthcheck_model_rejected(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
     uint32_t slot;
     if (!counted(book, kind, subject)) return false;
     slot = slot_of(book, kind, subject);

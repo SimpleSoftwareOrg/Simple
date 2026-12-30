@@ -62,7 +62,7 @@ static void t_need_is_one_for_a_continuation(ctest_t *test) {
 }
 
 static void t_need_is_the_give_up_count_while_a_call_is_in_flight(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS) && bench_tick(0));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, need_now(true), VIVA_SYNC_GIVE_UP_S - 1u);
     CHECK_EQ_U64(test, need_now(false), VIVA_SYNC_GIVE_UP_S - 1u);
     image = *viva_sync_bench_sync();
@@ -70,7 +70,7 @@ static void t_need_is_the_give_up_count_while_a_call_is_in_flight(ctest_t *test)
     CHECK(test, viva_sync_bench_preset(&image));
     CHECK_EQ_U64(test, need_now(true), 1);
     CHECK_EQ_I64(test, viva_sync_bench_tick_deliver(0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_output_kind(0), VIVA_ENDED);
+    CHECK_EQ_U64(test, viva_sync_bench_output_kind(0), VIVA_ENDED);
 }
 
 static void t_need_is_none_without_reads_or_a_free_call(ctest_t *test) {
