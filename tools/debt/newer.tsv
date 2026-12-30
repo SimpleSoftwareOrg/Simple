@@ -27,7 +27,6 @@
 1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
-1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_report.c	testrows_keep	{}
 1	0	discarded-result	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	put_plain_memory	{}
 1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_take_told	{}
 1	0	discarded-result	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c	keep_entry	{}
