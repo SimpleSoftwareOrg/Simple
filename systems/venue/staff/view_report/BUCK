@@ -113,3 +113,9 @@ c_fuzz(
     srcs = ["tests/view_report_fuzz.c"],
     deps = [":bench", ":fuzz_kit", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_report_many_test",
+    srcs = ["tests/view_report_many_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -146,7 +146,7 @@ kind venue people.named 8196 1 d1c7b143769a91b4
 kind venue people.seed_next 8201 1 6671162803ebbdc9
 kind venue people.update 8193 1 b41fb3791bb4c44c
 kind venue rt.started 0001 1 ddbf34fbcf0ec05d
-open 1 545d8663caf3a872
+open 1 8b350eef85fbb26a
 row 01.1 tool 0000 list_upcoming_events 2 7df40257001bbc4c
 row 01.1 tool 0001 find_events 2 c9d5fe04a9e64551
 row 01.1 tool 0002 list_series 2 a284d197783f276e

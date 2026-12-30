@@ -72,9 +72,14 @@ static uint16_t written(media_outcome outcome) {
 static uint16_t part_taken(mserve *driver, uint32_t index) {
     const mserve_slot *slot = &driver->slots[index];
     media_part_id part = {.upload = slot->request.path.number, .part = slot->request.path.part};
-    uint16_t status = written(media_part_write(driver->config.media, part, slot->window.bytes, slot->received));
+    uint16_t status;
     char storage[REPLY_BYTES];
     core_buf_t reply;
+    if (driver->config.media->ready) {
+        mserve_sure(driver);
+        if (driver->list_failed) return MEDIA_STATUS_INTERNAL;
+    }
+    status = written(media_part_write(driver->config.media, part, slot->window.bytes, slot->received));
     if (status != GOING) return status;
     if (!mbook_upload_mark(&driver->uploads, row_of(driver, index), part.part)) return MEDIA_STATUS_NOT_FOUND;
     CORE_BUF_START(&reply, storage);

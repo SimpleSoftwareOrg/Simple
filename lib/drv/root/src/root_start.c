@@ -203,6 +203,7 @@ int32_t root_start(root_job *job) {
     int code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);
     if (code != ROOT_GOING) return code;
+    job->memory->times.application = job->config->application == NULL ? (core_str_t){NULL, 0} : core_str_from_cstr(job->config->application);
     root_times_start(&crew, job->config->request_times);
     return start_drivers(job);
 }

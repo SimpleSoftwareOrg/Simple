@@ -246,7 +246,24 @@ static void t_a_set_applies_from_the_second_it_was_set(ctest_t *test) {
     CHECK_EQ_U64(test, shifts_bench_view(6, shown, SHIFTS_PER_EVENT), 0);
 }
 
+static void t_the_shifts_after_a_shift_follow_in_the_same_order(ctest_t *test) {
+    static shifts_person_shift all[4];
+    shifts_query query = {.person = BENCH_ALEX, .from_utc = INT64_MIN, .to_utc = INT64_MAX};
+    CHECK(test, scene_with_future_event());
+    CHECK(test, bench_row(1, (shifts_place){BENCH_BARMAN, 1}, 0, BENCH_ALEX) && bench_row(1, (shifts_place){BENCH_BARMAN, 2}, 0, BENCH_ALEX));
+    CHECK(test, bench_row(1, (shifts_place){BENCH_HOST, 1}, 0, BENCH_ALEX) && bench_row(3, (shifts_place){BENCH_BARMAN, 1}, 0, BENCH_ALEX));
+    CHECK_EQ_U64(test, mine_of(&query, 4), 4);
+    memcpy(all, mine, sizeof all);
+    for (size_t index = 0; index < 4; index++) {
+        query.after = &all[index];
+        memset(mine, 0, sizeof mine);
+        CHECK_EQ_U64(test, mine_of(&query, 1), 3 - index);
+        CHECK(test, index == 3 || memcmp(&mine[0], &all[index + 1], sizeof mine[0]) == 0);
+    }
+}
+
 CTEST_SUITE("shifts_cases",
+    {"the_shifts_after_a_shift_follow_in_the_same_order", t_the_shifts_after_a_shift_follow_in_the_same_order},
     {"only_the_shifts_of_the_events_that_begin_in_a_span_are_found", t_only_the_shifts_of_the_events_that_begin_in_a_span_are_found},
     {"a_started_event_keeps_its_shifts_when_the_defaults_change",
      t_a_started_event_keeps_its_shifts_when_the_defaults_change},
