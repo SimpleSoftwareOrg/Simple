@@ -63,7 +63,9 @@ static void t_series_of_one_chart_are_of_one_kind(ctest_t *test) {
 
 static void t_series_stand_in_bars_and_nowhere_else(ctest_t *test) {
     CHECK(test, chart_says("\"children\":[\"bars\",\"pie\"]", "\"children\":[\"bars\",\"pie\",\"slow\"]", "slow"));
-    CHECK(test, chart_says("\"children\":[\"asked\",\"slow\"]", "\"children\":[\"asked\",\"pie\"]", "BarChart.children only holds Series parts."));
+    CHECK(test, chart_says("\"id\":\"slow\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"label\":\"Slow ones\","
+                           "\"unit\":\"ms\",\"value\":{\"@path\":\"slow_ms_count\"}", "\"id\":\"slow\",\"component\":\"Text\",\"text\":\"Slow ones\"",
+                           "BarChart.children only holds Series parts."));
     CHECK(test, chart_says("\"children\":[\"asked\",\"slow\"]", "\"children\":[]", "is a written list of 1 to 5 ids of Series parts."));
     CHECK(test, chart_says("\"children\":[\"asked\",\"slow\"]", "\"children\":{\"path\":\"days\","
         "\"componentId\":\"slow\"}", "is a written list of 1 to 5 ids"));

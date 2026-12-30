@@ -75,7 +75,7 @@ c_library(
     ],
     deps = [],
     exported_deps = [":screendoc"],
-    visibility = ["//lib/view/blockpage/...", "//lib/view/screendoc/...", "//lib/view/screenframe/..."],
+    visibility = ["//lib/view/blockpage/...", "//lib/view/screenchart/...", "//lib/view/screendoc/...", "//lib/view/screenframe/..."],
 )
 
 c_test(
