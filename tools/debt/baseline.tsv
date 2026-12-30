@@ -175,7 +175,6 @@
 1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
 1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
-1	23	function-length	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	kit_prepare	{"limit":20}
 1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
 1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
 1	27	function-length	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
@@ -656,11 +655,6 @@
 1	0	pointer-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_open.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_choice *"}
-1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_ids *"}
-1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_list *"}
-1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_map *"}
-2	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_walk *"}
 1	0	pointer-cast	//systems/outside/d1/d1_request:d1_request	systems/outside/d1/d1_request/src/d1_request_on.c		{"cast":"byte-to-object","source":"void *","target":"d1_request_work *"}
 2	0	pointer-cast	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
 2	0	pointer-cast	//systems/outside/icash/icash_parse_menu:fuzzkit	systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
@@ -747,7 +741,6 @@
 1	38	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_set_reads_back	{"limit":30}
 1	51	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_wall_follows_advance	{"limit":30}
 1	46	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_wall_saturation	{"limit":30}
-1	24	statement-count	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	kit_prepare	{"limit":20}
 1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
 1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
 1	24	statement-count	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
@@ -847,6 +840,5 @@
 1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/tls_stream/tls_stream.h		{}
 1	0	union-not-allowed	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/tls_stream.h		{}
 1	0	union-not-allowed	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/tests/j1_run.c		{}
-1	0	union-not-allowed	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{}
 1	0	union-not-allowed	//systems/money/books/monthend:model	systems/money/books/monthend/tests/monthend_fuzz.h		{}
 1	0	variadic-definition	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model.c	model_put	{"type":"unsigned_long ( char * , unsigned_long , char * , ... )"}
