@@ -4,6 +4,7 @@ c_library(
     name = "disk_pace",
     srcs = ["src/disk_pace.c"],
     headers = ["disk_pace.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
@@ -37,6 +38,7 @@ c_library(
     name = "disk_cli",
     srcs = ["src/disk_cli.c"],
     headers = ["disk_cli.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
