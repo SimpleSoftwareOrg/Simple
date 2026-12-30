@@ -14,7 +14,7 @@ typedef struct clubd_screens_room {
     _Alignas(CLUBD_PAGES_ALIGN) unsigned char read[CLUBD_SCREENS_READ_BYTES];
     _Alignas(CLUBD_PAGES_ALIGN) unsigned char scratch[CLUBD_SCREENS_SCRATCH_BYTES];
     clubd_pages pages;
-    clubd_pages_work work;
+    clubd_pages_room work;
     clubd_program_room program;
 } clubd_screens_room;
 
