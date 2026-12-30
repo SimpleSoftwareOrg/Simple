@@ -31,9 +31,10 @@ static uint32_t system_named_on(ctest_t *test, const char *token) {
 }
 
 static bool system_same_as_nowhere(void) {
-    char *route = strstr(page_kit_reply, "\"route\":\"/system\"");
-    if (route == NULL) return strcmp(page_kit_reply, system_nowhere) == 0;
-    memcpy(route, "\"route\":\"/cellar\"", strlen("\"route\":\"/cellar\""));
+    static const char own[] = "/system";
+    for (char *place = strstr(page_kit_reply, own); place != NULL; place = strstr(place, own)) {
+        memcpy(place, "/cellar", sizeof own - 1u);
+    }
     return strcmp(page_kit_reply, system_nowhere) == 0;
 }
 
