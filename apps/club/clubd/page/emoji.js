@@ -37,6 +37,22 @@ function idle() {
   return new Promise((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(resolve) : setTimeout(resolve, IDLE_MS)));
 }
 
+let byId = null;
+
+function rolled(event) {
+  const screen = byId("screen").getBoundingClientRect();
+  if (!event.isTrusted || event.ctrlKey || byId("stage").contains(event.target)) return;
+  const clientX = screen.x + screen.width / 2;
+  const clientY = screen.y + screen.height / 2;
+  const { deltaX, deltaY, deltaMode } = event;
+  document.elementFromPoint(clientX, clientY)?.dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY, deltaMode, clientX, clientY, bubbles: true, cancelable: true }));
+}
+
+export function roll(find) {
+  byId = find;
+  addEventListener("wheel", rolled, { passive: true });
+}
+
 export async function probe(request, base) {
   const now = performance.now();
   if (tries >= 3 || (tries > 0 && now - last < AGAIN_MS)) return null;

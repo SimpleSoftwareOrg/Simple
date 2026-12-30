@@ -34,11 +34,11 @@ static size_t put_number(char *out, size_t used, unsigned long long value) {
     return used;
 }
 
-size_t model_put_str(char *out, size_t used, const char *text) {
+size_t cash_put_str(char *out, size_t used, const char *text) {
     return put_bytes(out, used, text, strlen(text));
 }
 
-size_t model_put_u64(char *out, size_t used, uint64_t value) {
+size_t cash_put_u64(char *out, size_t used, uint64_t value) {
     return put_number(out, used, value);
 }
 
@@ -52,11 +52,11 @@ size_t view_cash_books_model_date(char *out, size_t used, int64_t night) {
 
 size_t model_cents(char *out, size_t used, int64_t cents) {
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
-    if (cents < 0) used = model_put_str(out, used, "-");
-    used = model_put_u64(out, used, magnitude / 100u);
-    used = model_put_str(out, used, ".");
-    used = model_put_u64(out, used, magnitude % 100u / 10u);
-    return model_put_u64(out, used, magnitude % 10u);
+    if (cents < 0) used = cash_put_str(out, used, "-");
+    used = cash_put_u64(out, used, magnitude / 100u);
+    used = cash_put_str(out, used, ".");
+    used = cash_put_u64(out, used, magnitude % 100u / 10u);
+    return cash_put_u64(out, used, magnitude % 10u);
 }
 
 uint32_t model_entries(const money_ledger_shared_ledger *ledger) {

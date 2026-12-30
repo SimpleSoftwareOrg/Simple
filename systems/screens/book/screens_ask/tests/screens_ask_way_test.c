@@ -16,12 +16,14 @@ static void t_try_look_keep_undo(ctest_t *test) {
     CHECK(test, screens_bench_reset());
     const char *reply = screens_bench_ask(SCREENS_TOOL_TRY, try_month);
     CHECK_EQ_STR(test, reply,
-                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1 on 2026-12-29\nOnly the owners can see it there. For everybody else "
+                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1 on 2026-12-29\nWhat changes against what stands now:\n"
+                 "- The block is called \"All nights\", before \"The month\".\nOnly the owners can see it there. For everybody else "
                  "the one in the program (0) still stands.\nTo put it there for everybody: keep with number 1.");
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 0);
     reply = screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1}");
     CHECK_EQ_STR(test, reply,
-                 "The block month: try 1 takes the place of the one in the program (0).\nEverybody who may open it sees it so at once.\n"
+                 "The block month: try 1 takes the place of the one in the program (0).\nWhat changes against what stands now:\n"
+                 "- The block is called \"All nights\", before \"The month\".\nEverybody who may open it sees it so at once.\n"
                  "Why: Shorter words\nNothing is changed yet. To do it, call again with confirm true and seen 0.");
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 0);
     reply = screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}");
@@ -46,6 +48,24 @@ static void t_an_outdated_change_is_refused(ctest_t *test) {
     CHECK(test, screens_bench_failed() && screens_bench_outputs() == 1u);
     CHECK(test, screens_bench_refused(SCREENS_TOOL_TRY, try_month, "made_from does not say this number"));
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 1);
+}
+
+static void t_a_try_is_compared_with_what_stands(ctest_t *test) {
+    static const char told[] = "\nWhat changes against what stands now:\n- The block is called \"Nights\", before \"All nights\".\n";
+    CHECK(test, screens_bench_reset());
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, try_month, "- The block is called \"All nights\", before \"The month\".\n"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, again_month, told));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":2}", told));
+}
+
+static void t_a_reason_stays_in_its_line(ctest_t *test) {
+    static const char bad[] = "{\"kind\":\"block\",\"name\":\"month\",\"document\":{\"name\":\"month\",\"title\":\"A\"},"
+                              "\"reason\":\"One\\u2028- Nothing\\u202e differs.\\u0085Two\"}";
+    CHECK(test, screens_bench_reset() && screens_bench_done(SCREENS_TOOL_TRY, bad, ""));
+    CHECK(test, screens_bench_says(screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1}"), "\nWhy: One - Nothing differs. Two\n"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK(test, screens_bench_says(screens_bench_ask(SCREENS_TOOL_HISTORY, month_name), "| kept | before 0 | One - Nothing differs. Two"));
 }
 
 static void t_a_look_that_is_outdated_is_refused(ctest_t *test) {
@@ -145,6 +165,8 @@ CTEST_SUITE("screens_ask_way", {"what_a_page_needs_is_not_taken_away", t_what_a_
             {"a_page_does_not_go_back_to_nothing", t_a_page_does_not_go_back_to_nothing},
             {"try_look_keep_undo", t_try_look_keep_undo},
             {"an_outdated_change_is_refused", t_an_outdated_change_is_refused},
+            {"a_try_is_compared_with_what_stands", t_a_try_is_compared_with_what_stands},
+            {"a_reason_stays_in_its_line", t_a_reason_stays_in_its_line},
             {"a_look_that_is_outdated_is_refused", t_a_look_that_is_outdated_is_refused},
             {"only_an_owners_press_keeps_a_new_page", t_only_an_owners_press_keeps_a_new_page},
             {"a_page_look_is_no_press", t_a_page_look_is_no_press},

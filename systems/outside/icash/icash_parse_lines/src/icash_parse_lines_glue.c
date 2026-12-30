@@ -23,7 +23,7 @@ static void icash_parse_lines_gos_thunk_put(void *state, const ev_head *head, co
 }
 
 static const ev_emit icash_parse_lines_answered_emits[] = {
-    {.kind = OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, .most = 1, .entry = &mix_put_receipt_lines_entry},
+    {.kind = OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, .most = ICASH_PARSE_LINES_PARTS, .entry = &mix_put_receipt_lines_entry},
 };
 
 static const ev_handler icash_parse_lines_handlers[] = {

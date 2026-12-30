@@ -15,7 +15,15 @@ enum { CLUBD_BLOCKS_NOTES = 3, CLUBD_BLOCKS_KEY_BYTES = 12, CLUBD_BLOCKS_NOTE_BY
 
 enum { CLUBD_PLAN_TEXTS = 3 };
 
-typedef enum { CLUBD_PAGE_STANDS = 0, CLUBD_PAGE_UNFIT, CLUBD_PAGE_BARE } clubd_page_stand;
+typedef enum { CLUBD_PAGE_STANDS = 0, CLUBD_PAGE_UNFIT, CLUBD_PAGE_BARE, CLUBD_PAGE_TRIED } clubd_page_stand;
+
+typedef struct clubd_plan_marks {
+    uint8_t entries[BLOCKPAGE_BLOCKS];
+    uint8_t block;
+    uint8_t menu;
+    bool ends;
+    uint8_t reserved;
+} clubd_plan_marks;
 
 typedef struct clubd_choice {
     const screenbook_book *book;
@@ -31,6 +39,7 @@ typedef struct clubd_blocks_ask {
     const may_asking *asking;
     const screenfile_page *page;
     clubd_choice choice;
+    const clubd_plan_marks *marks;
     bool outside;
     uint8_t page_state;
     uint8_t reserved[6];
@@ -38,6 +47,7 @@ typedef struct clubd_blocks_ask {
 
 typedef struct clubd_blocks_room {
     screenfile_entry entries[BLOCKPAGE_BLOCKS];
+    uint8_t marks[BLOCKPAGE_BLOCKS];
     char keys[BLOCKPAGE_BLOCKS][CLUBD_BLOCKS_KEY_BYTES];
     char note_names[CLUBD_BLOCKS_NOTES][CLUBD_BLOCKS_KEY_BYTES];
     char note_words[CLUBD_BLOCKS_NOTES][CLUBD_BLOCKS_NOTE_BYTES];

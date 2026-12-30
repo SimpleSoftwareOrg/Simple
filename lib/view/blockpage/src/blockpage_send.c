@@ -76,6 +76,7 @@ static void send_members(blockpage_work *work) {
     if (build->how != SCREENFRAME_STAY) {
         send_member(work, send_text("nav"), work->route);
         send_member(work, send_text(screendoc_answers), send_text("[]"));
+        if (build->page.strip != NULL) send_member(work, send_text("try"), send_text("{\"open\":false,\"all\":true}"));
     }
     for (uint32_t index = 0; !build->has_body && index < build->count; index++) {
         const blockpage_piece *piece = &build->pieces[index];
