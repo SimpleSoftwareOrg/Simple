@@ -247,6 +247,8 @@ __attribute__((warn_unused_result)) bool media_finish_ended(const media_finish *
 __attribute__((warn_unused_result)) media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
 __attribute__((warn_unused_result)) bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
 __attribute__((warn_unused_result)) media_outcome media_drop(media_store *store, const unsigned char *hash);
+__attribute__((warn_unused_result)) media_outcome media_erase(media_store *store, const unsigned char *hash);
+__attribute__((warn_unused_result)) media_outcome media_sure(media_store *store);
 void media_reap_begin(media_reap *reap);
 __attribute__((warn_unused_result)) media_outcome media_reap_step(media_store *store, media_reap *reap, const media_index *unwanted);
 __attribute__((warn_unused_result)) media_outcome media_clear(media_store *store);

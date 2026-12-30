@@ -248,6 +248,101 @@ static void t_orphans_are_counted_and_kept(ctest_t *test) {
     CHECK_EQ_U64(test, media_orphans(&mediakit_store, &index, NULL), MEDIA_REFUSED);
 }
 
+static simfs_tap space_tap;
+
+static void install_hooks(bool after, bool final_only, uint32_t target) {
+    space_tap = (simfs_tap){.fail_kind = SIMFS_TAP_ANY, .fail_at = target, .name_len = final_only ? 64u : 0u, .after = after};
+    mediakit_store.config.files = simfs_tap_port(&space_tap, mediakit_files());
+}
+
+static bool count_matches_or_unsure(void) {
+    mediakit_census census = mediakit_count();
+    if (mediakit_store.uncounted) return true;
+    return census.finals == mediakit_store.used.files && census.final_bytes == mediakit_store.used.bytes;
+}
+
+static void t_a_failed_dir_fsync_on_keep_recounts_before_admit(ctest_t *test) {
+    CHECK(test, start_capped(2 * PART, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    install_hooks(true, true, 2);
+    CHECK_EQ_U64(test, stored_whole(2, PART, 2), MEDIA_DISK);
+    space_tap.fail_at = 0;
+    CHECK(test, mediakit_store.uncounted);
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, 3, PART), MEDIA_FULL);
+    CHECK(test, uses(2 * PART, 2) && !mediakit_store.uncounted);
+}
+
+static void t_dropping_a_file_kept_past_dir_fsync_keeps_live_count(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    CHECK(test, start_capped(2 * PART, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    install_hooks(true, true, 2);
+    CHECK_EQ_U64(test, stored_whole(2, PART, 2), MEDIA_DISK);
+    mediakit_fill(mediakit_body, PART, 2);
+    mediakit_digest(mediakit_body, PART, hash);
+    space_tap.fail_at = 0;
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, uses(PART, 1) && !mediakit_store.uncounted);
+}
+
+static void t_replacing_a_larger_damaged_file_never_wraps_count(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    unsigned char larger[2 * PART];
+    CHECK(test, start_capped(4 * PART, 0));
+    mediakit_fill(mediakit_body, PART, 1);
+    mediakit_digest(mediakit_body, PART, hash);
+    mediakit_fill(larger, sizeof larger, 9);
+    CHECK(test, mediakit_put_file(mediakit_hash_name(hash), larger, sizeof larger));
+    mediakit_store.uncounted = true;
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    CHECK(test, uses(PART, 1) && !mediakit_store.uncounted);
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, 2, PART), MEDIA_OK);
+}
+
+static void t_admit_keep_done_and_sweep_recount_after_failed_recount(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    static ports_kfs_ops_t operations;
+    CHECK(test, start_capped(PART, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    memcpy(hash, mediakit_stored.parts[0], sizeof hash);
+    CHECK(test, disk_fails_until_a_file_goes(&operations));
+    operations.remove = live_remove_and_die;
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, simfs_revive(&mediakit_fs) && mediakit_store.uncounted);
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, 2, PART), MEDIA_OK);
+    CHECK(test, uses(0, 0) && !mediakit_store.uncounted);
+    mediakit_store.uncounted = true;
+    CHECK_EQ_U64(test, media_sweep(&mediakit_store, NULL, 0), MEDIA_OK);
+    CHECK(test, !mediakit_store.uncounted);
+}
+
+static void run_fault_cycle(ctest_t *test, uint32_t target, bool after) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    media_store_config config;
+    CHECK(test, start_capped(4 * PART, 0));
+    install_hooks(after, false, target);
+    config = mediakit_store.config;
+    (void)media_store_init(&mediakit_store, &config);
+    if (mediakit_store.ready) {
+        CHECK(test, count_matches_or_unsure());
+        (void)stored_whole(1, PART, 1);
+        CHECK(test, count_matches_or_unsure());
+        mediakit_fill(mediakit_body, PART, 1);
+        mediakit_digest(mediakit_body, PART, hash);
+        (void)media_drop(&mediakit_store, hash);
+        CHECK(test, count_matches_or_unsure());
+    }
+    space_tap.fail_at = 0;
+    if (mediakit_store.ready) CHECK(test, media_sure(&mediakit_store) == MEDIA_OK && count_matches_or_unsure());
+}
+
+static void t_every_file_operation_failure_keeps_count_or_unsure(ctest_t *test) {
+    for (uint32_t target = 1; target <= 30; target++) {
+        run_fault_cycle(test, target, false);
+        run_fault_cycle(test, target, true);
+    }
+}
+
 CTEST_SUITE("media_space", {"the_cap_counts_files_and_open_uploads", t_the_cap_counts_files_and_open_uploads},
             {"a_full_store_keeps_no_byte_of_a_refused_upload", t_a_full_store_keeps_no_byte_of_a_refused_upload},
             {"a_part_past_the_admitted_bytes_is_refused", t_a_part_past_the_admitted_bytes_is_refused},
@@ -264,4 +359,9 @@ CTEST_SUITE("media_space", {"the_cap_counts_files_and_open_uploads", t_the_cap_c
             {"a_file_that_went_although_the_disk_said_no_is_not_counted", t_a_file_that_went_although_the_disk_said_no_is_not_counted},
             {"a_clear_removes_every_file_of_the_store_and_no_other",
              t_a_clear_removes_every_file_of_the_store_and_no_other},
-            {"orphans_are_counted_and_kept", t_orphans_are_counted_and_kept})
+            {"orphans_are_counted_and_kept", t_orphans_are_counted_and_kept},
+            {"a_failed_dir_fsync_on_keep_recounts_before_admit", t_a_failed_dir_fsync_on_keep_recounts_before_admit},
+            {"dropping_a_file_kept_past_dir_fsync_keeps_live_count", t_dropping_a_file_kept_past_dir_fsync_keeps_live_count},
+            {"replacing_a_larger_damaged_file_never_wraps_count", t_replacing_a_larger_damaged_file_never_wraps_count},
+            {"admit_keep_done_and_sweep_recount_after_failed_recount", t_admit_keep_done_and_sweep_recount_after_failed_recount},
+            {"every_file_operation_failure_keeps_count_or_unsure", t_every_file_operation_failure_keeps_count_or_unsure})

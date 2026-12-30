@@ -165,10 +165,31 @@ static void t_a_finish_tells_which_files_it_added(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_stored.added, 1);
 }
 
+static ports_kfs_err_t live_remove_and_die(void *context, core_str_t name) {
+    ports_kfs_err_t removed = live_and_remove(context, name);
+    return disk_dead() ? removed : PORTS_KFS_E_IO;
+}
+
+static void t_reap_step_reports_unreadable_size_recount_failure(ctest_t *test) {
+    static const media_index index = {.context = &wanted_gone, .known = is_unwanted_and_the_first_unreadable};
+    static ports_kfs_ops_t operations;
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1));
+    wanted_gone.all = true;
+    first_unreadable = false;
+    operations = *mediakit_files().ops;
+    operations.remove = live_remove_and_die;
+    mediakit_store.config.files.ops = &operations;
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, &index), MEDIA_DISK);
+    CHECK(test, first_unreadable && !reap.running && mediakit_store.uncounted);
+}
+
 CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the_files_nobody_wants_are_removed},
             {"a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it", t_a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it},
             {"a_turn_removes_at_most_eight_files", t_a_turn_removes_at_most_eight_files},
             {"a_pass_crosses_listing_pages", t_a_pass_crosses_listing_pages},
             {"a_pass_that_cannot_go_on_ends", t_a_pass_that_cannot_go_on_ends},
             {"a_file_that_stays_is_counted_and_the_pass_goes_on", t_a_file_that_stays_is_counted_and_the_pass_goes_on},
-            {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added})
+            {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added},
+            {"reap_step_reports_unreadable_size_recount_failure", t_reap_step_reports_unreadable_size_recount_failure})

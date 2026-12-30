@@ -51,7 +51,10 @@ static void release_closed(media_store *store, const media_open_set *set) {
 media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count) {
     media_open_set set = {.store = store, .open = open, .count = open_count};
     media_visitor visitor = {.context = &set, .visit = sweep_entry};
+    media_outcome sure;
     if (store == NULL || !store->ready || (open == NULL && open_count > 0)) return MEDIA_REFUSED;
+    sure = media_sure(store);
+    if (sure != MEDIA_OK) return sure;
     release_closed(store, &set);
     return media_walk(store, (core_str_t){.ptr = SWEEP_FROM, .len = sizeof SWEEP_FROM - 1u}, &visitor);
 }

@@ -19,6 +19,11 @@ static media_page visit_page(const media_store *store, uint32_t count, const med
     return page;
 }
 
+media_outcome media_fail(media_store *store) {
+    store->uncounted = true;
+    return MEDIA_DISK;
+}
+
 media_outcome media_walk(media_store *store, core_str_t from, const media_visitor *visitor) {
     ports_kfs_t files = store->config.files;
     char after[PORTS_KFS_NAME_MAX + 1u];
@@ -26,10 +31,10 @@ media_outcome media_walk(media_store *store, core_str_t from, const media_visito
     while (more) {
         uint32_t count = 0;
         media_page page;
-        if (files.ops->list(files.ctx, from, store->listing, MEDIA_LISTING, &count, &more) != PORTS_KFS_OK) return MEDIA_DISK;
-        if (count == 0 || count > MEDIA_LISTING) return count == 0 && !more ? MEDIA_OK : MEDIA_DISK;
+        if (files.ops->list(files.ctx, from, store->listing, MEDIA_LISTING, &count, &more) != PORTS_KFS_OK) return media_fail(store);
+        if (count == 0 || count > MEDIA_LISTING) return count == 0 && !more ? MEDIA_OK : media_fail(store);
         page = visit_page(store, count, visitor);
-        if (page != MEDIA_PAGE_MORE) return page == MEDIA_PAGE_DONE ? MEDIA_OK : MEDIA_DISK;
+        if (page != MEDIA_PAGE_MORE) return page == MEDIA_PAGE_DONE ? MEDIA_OK : media_fail(store);
         from = (core_str_t){.ptr = after, .len = store->listing[count - 1u].name_len};
         memcpy(after, store->listing[count - 1u].name, from.len);
     }
@@ -41,6 +46,7 @@ static media_page tally_entry(void *context, const ports_kfs_dirent_t *entry) {
     unsigned char hash[MEDIA_HASH_BYTES];
     if (!media_final_hash(entry->name, entry->name_len, hash)) return MEDIA_PAGE_MORE;
     if (tally->index != NULL && tally->index->known(tally->index->context, hash)) return MEDIA_PAGE_MORE;
+    if (entry->size > UINT64_MAX - tally->usage->bytes) return MEDIA_PAGE_FAILED;
     tally->usage->bytes += entry->size;
     tally->usage->files++;
     return MEDIA_PAGE_MORE;
@@ -59,10 +65,6 @@ media_outcome media_count(media_store *store) {
     store->uncounted = counted != MEDIA_OK;
     if (!store->uncounted) store->used = found;
     return counted;
-}
-
-void media_recount(media_store *store) {
-    if (store->uncounted) store->uncounted = media_count(store) != MEDIA_OK;
 }
 
 media_outcome media_orphans(media_store *store, const media_index *index, media_usage *orphans) {

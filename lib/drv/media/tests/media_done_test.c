@@ -268,6 +268,35 @@ static void t_a_part_lost_between_steps_ends_the_upload(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_stored.part_count, 0);
 }
 
+static simfs_tap done_tap;
+
+static void t_a_dir_fsync_failure_in_step_marks_part_to_drop(ctest_t *test) {
+    media_finish finish = {.upload = UPLOAD, .count = 2};
+    CHECK(test, mediakit_start(PART, 0));
+    CHECK_EQ_U64(test, staged(UPLOAD, 2, LAST, 7), PART + LAST);
+    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 2, .name_len = 64, .after = true};
+    mediakit_store.config.files = simfs_tap_port(&done_tap, mediakit_files());
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_DISK);
+    CHECK(test, mediakit_store.uncounted && finish.stored == 2 && (mediakit_stored.added & 2u) != 0);
+}
+
+static void t_a_stat_error_on_an_existing_final_does_not_double_count(ctest_t *test) {
+    CHECK(test, mediakit_start(PART, 0));
+    mediakit_store.config.cap_bytes = 2 * PART;
+    CHECK_EQ_U64(test, staged(1, 1, PART, 5), PART);
+    CHECK_EQ_U64(test, media_done(&mediakit_store, 1, 1, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, staged(2, 1, PART, 5), PART);
+    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_READ_ALL, .fail_at = 1, .name_len = 64, .probe_only = true};
+    mediakit_store.config.files = simfs_tap_port(&done_tap, mediakit_files());
+    CHECK_EQ_U64(test, media_done(&mediakit_store, 2, 1, &mediakit_stored), MEDIA_DISK);
+    CHECK(test, mediakit_store.uncounted);
+    media_release(&mediakit_store, 2);
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, 3, PART), MEDIA_OK);
+    CHECK(test, mediakit_store.used.bytes == PART && mediakit_store.used.files == 1);
+}
+
 CTEST_SUITE("media_done",
             {"an_upload_is_stored_by_part_hashes", t_an_upload_is_stored_by_part_hashes},
             {"the_type_is_sniffed_from_part_zero", t_the_type_is_sniffed_from_part_zero},
@@ -283,4 +312,6 @@ CTEST_SUITE("media_done",
             {"a_read_with_a_missing_argument_is_refused", t_a_read_with_a_missing_argument_is_refused},
             {"a_file_above_the_window_is_not_read", t_a_file_above_the_window_is_not_read},
             {"a_step_stores_one_part_or_removes_one_file", t_a_step_stores_one_part_or_removes_one_file},
-            {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload})
+            {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload},
+            {"a_dir_fsync_failure_in_step_marks_part_to_drop", t_a_dir_fsync_failure_in_step_marks_part_to_drop},
+            {"a_stat_error_on_an_existing_final_does_not_double_count", t_a_stat_error_on_an_existing_final_does_not_double_count})
