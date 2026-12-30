@@ -14,7 +14,7 @@ static const char WHOLE[] = "application 1\nrunning 00112233445566778899aabbccdd
                             "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100\nstate refused\nskipped 12\nsaid it holds no application\n";
 
 static bool is_read(const char *text) {
-    rootanswer answer;
+    static rootanswer answer;
     return rootanswer_read(core_str_from_cstr(text), &answer);
 }
 
