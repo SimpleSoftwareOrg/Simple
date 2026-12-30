@@ -80,6 +80,7 @@ c_library(
     name = "model",
     srcs = ["tests/resv_change_fuzz_records.c", "tests/resv_change_model.c"],
     headers = ["tests/resv_change_fuzz.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [":bench"],
 )
 

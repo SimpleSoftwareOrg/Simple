@@ -22,7 +22,8 @@ static void event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
 static bool place_event(unsigned number, int64_t start_utc, int64_t end_utc) {
     venue_calendar_entry *entry;
     if (calendar_image.n_events >= VENUE_CALENDAR_EVENTS_CAP) return false;
-    entry = &calendar_image.events[calendar_image.n_events++];
+    entry = &calendar_image.events[calendar_image.n_events];
+    calendar_image.n_events++;
     entry->used = 1;
     entry->core.start_utc = start_utc;
     entry->core.end_utc = end_utc;

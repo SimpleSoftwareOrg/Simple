@@ -122,7 +122,10 @@ static size_t others_of(vm_model *model, const shifts_event *event, const shifts
     size_t count = shifts_of_person(&reader, &query, model->mine, SHIFTS_EVENTS_CAP);
     size_t kept = 0;
     for (size_t index = 0; index < count && index < SHIFTS_EVENTS_CAP; index++) {
-        if (memcmp(model->mine[index].event.identity, event->identity, 16) != 0) model->mine[kept++] = model->mine[index];
+        if (memcmp(model->mine[index].event.identity, event->identity, 16) != 0) {
+            model->mine[kept] = model->mine[index];
+            kept++;
+        }
     }
     return kept;
 }

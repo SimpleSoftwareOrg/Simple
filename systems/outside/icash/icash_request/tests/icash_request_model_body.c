@@ -40,16 +40,29 @@ static void encoded(model_writer *writer, const char *bytes, size_t len) {
     }
 }
 
-static size_t digits_of(uint64_t value, bool negative, char room[NUMBER_ROOM]) {
-    char reversed[NUMBER_ROOM];
+static size_t reverse_digits(uint64_t value, char reversed[NUMBER_ROOM]) {
     size_t count = 0;
-    size_t length = 0;
     do {
-        reversed[count++] = '0' + value % 10;
+        reversed[count] = '0' + value % 10;
+        count++;
         value /= 10;
     } while (value > 0);
-    if (negative) room[length++] = '-';
-    while (count > 0) room[length++] = reversed[--count];
+    return count;
+}
+
+static size_t digits_of(uint64_t value, bool negative, char room[NUMBER_ROOM]) {
+    char reversed[NUMBER_ROOM];
+    size_t count = reverse_digits(value, reversed);
+    size_t length = 0;
+    if (negative) {
+        room[length] = '-';
+        length++;
+    }
+    while (count > 0) {
+        count--;
+        room[length] = reversed[count];
+        length++;
+    }
     room[length] = '\0';
     return length;
 }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 static void point_view(evplan_instance *instance) {
@@ -12,7 +13,7 @@ static void point_view(evplan_instance *instance) {
     instance->view.read_count = evplan_listed(module->reads, module->read_count, EV_MAX_READS);
     instance->view.slot_count = evplan_listed(module->slots, module->slot_count, EV_MAX_SLOTS);
     instance->view.system = ev_system_number(instance->system);
-    instance->view.base = (uint16_t)(instance->scope * EV_SCOPE_KINDS);
+    instance->view.base = core_at_most_u16((uint32_t)instance->scope * EV_SCOPE_KINDS, UINT16_MAX);
 }
 
 static void seat_instance(evplan_work *work, const evplan_seat *seat, uint32_t row, uint16_t *selectors) {
@@ -25,11 +26,11 @@ static void seat_instance(evplan_work *work, const evplan_seat *seat, uint32_t r
     instance->system = seat->place.system;
     instance->subsystem = seat->place.subsystem;
     instance->scope = seat->scope;
-    instance->number = (uint16_t)(row - work->plan->systems[seat->place.system].first_instance);
+    instance->number = core_at_most_u16(row - work->plan->systems[seat->place.system].first_instance, UINT16_MAX);
     instance->first_selector = *selectors;
     evplan_primaries(work->plan->application, seat, instance->slots);
     point_view(instance);
-    *selectors = (uint16_t)(*selectors + evplan_listed(module->selectors, module->selector_count, EV_MAX_SELECTORS));
+    *selectors += evplan_listed(module->selectors, module->selector_count, EV_MAX_SELECTORS);
 }
 
 static void seat_system(evplan_work *work, uint16_t system, uint32_t *next) {
@@ -42,7 +43,8 @@ static void seat_system(evplan_work *work, uint16_t system, uint32_t *next) {
             work->broken = true;
             return;
         }
-        layout->instance_count = (uint16_t)(number + 1u);
+        layout->instance_count = number;
+        layout->instance_count++;
         seat_instance(work, &seat, *next, &selectors);
         *next += 1;
     }

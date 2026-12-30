@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "lib/sim/testfit/testfit.h"
+#include "lib/base/core/narrow.h"
 #include "rt/require.h"
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
@@ -114,7 +114,7 @@ static void failure_words(const model_state *state, const pick_t *pick) {
     failure.plan_reason = pick->plan.reason;
     failure.match = outcome->match;
     failure.members = pick->plan.count < RULES_PLAN_MAX ? pick->plan.count : RULES_PLAN_MAX;
-    if (outcome->failure == PLANNER_FAIL_REJECTED) failure.reject = testfit_low_u8(outcome->aux);
+    if (outcome->failure == PLANNER_FAIL_REJECTED) failure.reject = core_at_most_u8(outcome->aux, UINT8_MAX);
     if (facts.held != NULL) failure.held = facts.held->n_members;
     member_fields(state, pick, &facts, &failure);
     sum_fields(&inputs, &pick->plan, &failure);

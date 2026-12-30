@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/books/view_export/src/view_export_glue.h"
 
 enum { VIEW_EXPORT_REVIEW_BITS = 8 };
@@ -17,8 +18,8 @@ void view_export_put_device(rows *builder, const fiscal_book *book, uint8_t devi
     books_labels_put_device(builder, view_export_label_keys, fiscal_device_label(book, device), device);
 }
 
-static bool view_export_alphanumeric(char byte) {
-    return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9');
+static bool view_export_alphanumeric(unsigned char byte) {
+    return core_ascii_letter(byte) || core_ascii_digit(byte);
 }
 
 static core_str_t view_export_extension_of(core_str_t path) {
@@ -28,7 +29,7 @@ static core_str_t view_export_extension_of(core_str_t path) {
     if (place == 0u || path.ptr[place - 1u] != '.' || place == path.len) return none;
     if (path.len - place > VIEW_EXPORT_EXTENSION_MAX) return none;
     for (size_t index = place; index < path.len; index++) {
-        if (!view_export_alphanumeric(path.ptr[index])) return none;
+        if (!view_export_alphanumeric((unsigned char)path.ptr[index])) return none;
     }
     return (core_str_t){path.ptr + place, path.len - place};
 }
@@ -47,8 +48,7 @@ void view_export_put_extension(rows *builder, const view_export_inputs *reads, u
         return;
     }
     for (size_t place = 0; place < extension.len; place++) {
-        char byte = extension.ptr[place];
-        lowered[place] = byte >= 'A' && byte <= 'Z' ? (char)(byte - 'A' + 'a') : byte;
+        lowered[place] = core_ascii_lower(extension.ptr[place]);
     }
     rows_text(builder, VIEW_EXPORT_KEY_TEXT, (core_str_t){lowered, extension.len});
 }
@@ -62,7 +62,7 @@ uint8_t view_export_class_of(const view_export_inputs *reads, const money_invoic
     return monthend_class_held(reads->months, view_export_eik_of(record));
 }
 
-static bool view_export_kept_in_number(char byte) {
+static bool view_export_kept_in_number(unsigned char byte) {
     return view_export_alphanumeric(byte) || byte == '-';
 }
 
@@ -70,7 +70,7 @@ static void view_export_put_kept(rows *builder, core_str_t number) {
     size_t start = 0;
     if (number.ptr == NULL) return;
     for (size_t place = 0; place <= number.len; place++) {
-        if (place < number.len && view_export_kept_in_number(number.ptr[place])) continue;
+        if (place < number.len && view_export_kept_in_number((unsigned char)number.ptr[place])) continue;
         rows_text(builder, VIEW_EXPORT_KEY_TEXT, (core_str_t){number.ptr + start, place - start});
         start = place + 1u;
     }

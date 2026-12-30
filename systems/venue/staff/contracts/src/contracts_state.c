@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
@@ -102,7 +103,7 @@ size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, co
     size_t offset;
     size_t written = 0;
     if (approval == NULL || page == NULL || page->rows == NULL) return 0;
-    offset = contracts_month_offset(book, (uint32_t)(approval - book->approval));
+    offset = contracts_month_offset(book, core_at_most_u32((uint64_t)(approval - book->approval), CONTRACTS_APPROVALS_CAP));
     while (page->skip + written < approval->shifts && written < page->cap) {
         size_t row = offset + page->skip + written;
         if (row >= CONTRACTS_ROWS_CAP || row >= book->n_rows) break;

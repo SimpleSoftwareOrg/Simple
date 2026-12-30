@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_devices/src/view_devices_glue.h"
 
@@ -17,7 +18,7 @@ static void view_devices_put_month_line(rows *builder, const view_devices_inputs
 }
 
 static int32_t view_devices_months_back(int32_t month, int32_t count) {
-    while (count-- > 0) month = eutime_month_first(month - 1);
+    for (int32_t step = 0; step < count; step++) month = eutime_month_first(month - 1);
     return month;
 }
 
@@ -45,7 +46,7 @@ void view_devices_fill_list(rows *builder, const void *subject) {
     int32_t month = eutime_month_first(answered->month_day);
     int32_t first = view_devices_months_back(month, VIEW_DEVICES_MONTHS_SHOWN - 1);
     uint8_t count = 0;
-    while (fiscal_device(book, (uint8_t)(count + 1u)) != NULL) count++;
+    while (count < UINT8_MAX && fiscal_device(book, core_at_most_u8(count + 1u, UINT8_MAX)) != NULL) count++;
     rows_begin(builder, VIEW_DEVICES_SHAPE_HEAD);
     rows_literal(builder, "Devices: ");
     rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, count);

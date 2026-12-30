@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_bench.h"
 
@@ -44,11 +45,9 @@ static bool fold_parts(uint16_t kind, const void *fixed, uint32_t fixed_bytes, c
     return vlb_fold_raw(kind, fixed, fixed_bytes, tail);
 }
 
-static int hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'a' && symbol <= 'f') return symbol - 'a' + 10;
-    if (symbol >= 'A' && symbol <= 'F') return symbol - 'A' + 10;
-    return 0;
+static int32_t hex_value(char symbol) {
+    int32_t value = core_parse_hex_nibble(symbol);
+    return value < 0 ? 0 : value;
 }
 
 static void checksum_of(const vlb_file *file, uint8_t checksum[INVOICES_CHECKSUM_BYTES]) {

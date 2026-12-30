@@ -1,6 +1,3 @@
-#include <stdbool.h>
-#include <stdint.h>
-
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
@@ -51,7 +48,7 @@ static void put_outlets(evlink_writer *writer, const ev_system *system) {
     uint16_t outlets = evlink_outlet_count(system);
     uint16_t index;
     for (index = 0; index < outlets; index++) evlink_put16(writer, system->outlets[index].kind);
-    evlink_put_zero(writer, (uint32_t)(outlet_bytes(outlets) - (uint64_t)outlets * EVLINK_OUTLET_BYTES));
+    evlink_put_zero(writer, core_at_most_u32(outlet_bytes(outlets) - (uint64_t)outlets * EVLINK_OUTLET_BYTES, UINT32_MAX));
 }
 
 static void put_system(evlink_writer *writer, const evlink *links, uint16_t system) {
@@ -73,10 +70,12 @@ static void put_system(evlink_writer *writer, const evlink *links, uint16_t syst
     put_outlets(writer, decl);
 }
 
+static uint16_t plus_one(uint16_t value) { value++; return value; }
+
 void evlink_put_route(evlink_writer *writer, const evlink_route *route) {
-    evlink_put16(writer, (uint16_t)(route->from + 1u));
+    evlink_put16(writer, plus_one(route->from));
     evlink_put16(writer, route->from_kind);
-    evlink_put16(writer, (uint16_t)(route->into + 1u));
+    evlink_put16(writer, plus_one(route->into));
     evlink_put16(writer, route->into_kind);
     evlink_put64(writer, route->since);
 }
@@ -95,5 +94,5 @@ uint32_t evlink_body(const evlink *links, unsigned char *body, uint32_t cap) {
     for (index = 0; index < evlink_system_total(links); index++) put_system(&writer, links, index);
     evlink_put_future(&writer, links);
     for (index = 0; index < links->route_count; index++) evlink_put_route(&writer, &links->routes[index]);
-    return writer.position == size ? (uint32_t)size : 0;
+    return writer.position == size ? core_at_most_u32(size, UINT32_MAX) : 0;
 }

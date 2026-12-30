@@ -172,7 +172,7 @@ static void t_text_selectors_refuse_bad_input(ctest_t *test) {
     CHECK_EQ_U64(test, money_ledger_shared_counterparty(&book, 8).len, 0);
     CHECK_EQ_U64(test, money_ledger_shared_note(&book, 1).len, 0);
     CHECK(test, !money_ledger_shared_note_complete(&book, 1));
-    CHECK(test, !money_ledger_shared_count_note_complete(NULL, 1));
+    CHECK(test, !money_ledger_shared_complete_count_note(NULL, 1));
     CHECK_EQ_U64(test, money_ledger_shared_count_note(&book, 1).len, 0);
     CHECK_EQ_U64(test, money_ledger_shared_void_reason(&book, 4).len, 0);
     CHECK(test, ledger_scene_text_is(money_ledger_shared_void_reason(&book, 5), "typo"));

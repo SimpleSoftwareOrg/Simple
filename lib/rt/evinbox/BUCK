@@ -4,6 +4,7 @@ c_library(
     name = "evinbox",
     srcs = glob(["src/*.c"]),
     headers = ["evinbox.h"] + glob(["src/*.h"]),
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/rt/evcat:evcat",
         "//lib/rt/evcontract:evcontract",

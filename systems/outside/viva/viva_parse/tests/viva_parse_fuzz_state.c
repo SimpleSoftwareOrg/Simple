@@ -149,7 +149,9 @@ static void shape_next(fuzz_reader *reader, unsigned char *bytes) {
 static void fold_stored(fuzz_reader *reader) {
     const ev_selector *selector = &viva_parse_module.selectors[0];
     const ev_fold *row = &selector->folds[take_byte(reader) % selector->fold_count];
-    ev_head head = {.len = row->least, .kind = row->kind, .seq = ++next_seq};
+        ev_head head;
+        next_seq++;
+        head = (ev_head){.len = row->least, .kind = row->kind, .seq = next_seq};
     if (row->kind == VIVA_PARSE_NEXT && (take_byte(reader) & 1u) != 0) {
         memset(payload, 0, row->least);
         memcpy(payload, &state.active, sizeof state.active);
@@ -183,7 +185,10 @@ static uint32_t final_answer(fuzz_reader *reader) {
     uint32_t tail;
     take(reader, &answered, sizeof answered);
     tie_go_seq(reader, (unsigned char *)&answered);
-    answered.plain_bytes_1 = answered.plain_bytes_2 = answered.plain_bytes_3 = answered.plain_bytes_4 = 0;
+    answered.plain_bytes_1 = 0;
+    answered.plain_bytes_2 = 0;
+    answered.plain_bytes_3 = 0;
+    answered.plain_bytes_4 = 0;
     memset(answered.plain_state, 0, sizeof answered.plain_state);
     tail = answered_body(reader, &answered);
     memcpy(final_bytes, &answered, sizeof answered);
@@ -359,7 +364,11 @@ static void continuation_turn(fuzz_reader *reader) {
         fold_both(VIVA_PARSE_NEXT);
     }
     if (turn == 1) fold_both(EV_KIND_STARTED);
-    if (turn == 2) state.slices = model.slices = take_byte(reader);
+    if (turn == 2) {
+        uint8_t value = take_byte(reader);
+        state.slices = value;
+        model.slices = value;
+    }
 }
 
 static void continuation_case(const uint8_t *data, size_t size) {

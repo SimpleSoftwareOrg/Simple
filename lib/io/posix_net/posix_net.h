@@ -235,13 +235,13 @@ __attribute__((warn_unused_result)) bool pnet_init_watched(pnet_t *p, const pnet
 __attribute__((warn_unused_result)) bool pnet_is_open(const pnet_t *p);
 
 /* The descriptor of an open connection (for an event loop to poll), or -1 when not open or p is NULL. */
-__attribute__((warn_unused_result)) int pnet_fd(const pnet_t *p);
+__attribute__((warn_unused_result)) int32_t pnet_fd(const pnet_t *p);
 
 __attribute__((warn_unused_result)) pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms);
 __attribute__((warn_unused_result)) pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms);
 __attribute__((warn_unused_result)) pnet_rc_t pnet_recv(pnet_t *p, void *buf, size_t cap, size_t *n, uint64_t deadline_ms);
 /* Wait for PNET_POLL_IN or PNET_POLL_OUT on the open connection before the absolute deadline (see above). */
-__attribute__((warn_unused_result)) pnet_rc_t pnet_wait(pnet_t *p, unsigned events, uint64_t deadline_ms);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_wait(pnet_t *p, uint32_t events, uint64_t deadline_ms);
 __attribute__((warn_unused_result)) pnet_rc_t pnet_drain(pnet_t *p, size_t max, size_t *removed);
 __attribute__((warn_unused_result)) pnet_rc_t pnet_close(pnet_t *p);
 

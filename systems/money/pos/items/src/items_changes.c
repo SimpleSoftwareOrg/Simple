@@ -54,7 +54,8 @@ size_t items_changes(const items_menu *menu, uint32_t *changes, size_t cap) {
     while (count < cap) {
         after = next_above(menu, after);
         if (after == 0) break;
-        changes[count++] = after;
+        changes[count] = after;
+        count++;
     }
     return count;
 }

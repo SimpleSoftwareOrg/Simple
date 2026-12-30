@@ -111,9 +111,14 @@ static const char *uuid_text(const uint8_t identity[16]) {
     size_t length = 0;
     next_scrap = (next_scrap + 1) % SCRAPS;
     for (size_t index = 0; index < 16; index++) {
-        if (index == 4 || index == 6 || index == 8 || index == 10) scrap[length++] = '-';
-        scrap[length++] = digits[identity[index] >> 4];
-        scrap[length++] = digits[identity[index] & 15u];
+        if (index == 4 || index == 6 || index == 8 || index == 10) {
+            scrap[length] = '-';
+            length++;
+        }
+        scrap[length] = digits[identity[index] >> 4];
+        length++;
+        scrap[length] = digits[identity[index] & 15u];
+        length++;
     }
     scrap[length] = '\0';
     return scrap;
@@ -295,7 +300,9 @@ bool view_bench_starts(const char *part) {
 size_t view_bench_lines_with(const char *part) {
     const char *cursor = rendered;
     size_t count = 0;
-    while ((cursor = strstr(cursor, part)) != NULL) {
+    while (cursor != NULL) {
+        cursor = strstr(cursor, part);
+        if (cursor == NULL) break;
         count++;
         cursor += strlen(part);
     }

@@ -60,7 +60,10 @@ static void local_item(outside_money_pos *pos, uint32_t slot, uint32_t key) {
     memset(&pos->items[slot], 0, sizeof pos->items[slot]);
     pos->items[slot].key = key;
     pos->items[slot].flags = POS_FLAG_LOCAL;
-    for (uint32_t rest = key; length == 0 || rest != 0; rest /= 10u) digits[length++] = '0' + rest % 10u;
+    for (uint32_t rest = key; length == 0 || rest != 0; rest /= 10u) {
+        digits[length] = '0' + rest % 10u;
+        length++;
+    }
     memcpy(pos->items[slot].inv, "CLUB-", 5);
     for (int index = 0; index < length; index++) pos->items[slot].inv[5 + index] = digits[length - 1 - index];
     pos->n_items = model_count_up(pos->n_items);

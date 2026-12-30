@@ -36,8 +36,11 @@ static void ask_close_account(const ask_close_run *run, uint8_t *account) {
     args_ref given = {0};
     if (argpick_close_account(run->reader, &field, &given) != ARGS_GIVEN) return;
     if (given.by_name != 0u) *account = bankbook_account_by_label(run->reads->book, given.name);
-    if (given.by_name == 0u && bankbook_account(run->reads->book, (uint32_t)given.number) != NULL) {
-        *account = (uint8_t)given.number;
+    uint32_t number = 0;
+    uint8_t picked = 0;
+    if (given.by_name == 0u && given.number >= 0 && core_narrow_u32((uint64_t)given.number, &number) &&
+        bankbook_account(run->reads->book, number) != NULL && core_narrow_u8(number, &picked)) {
+        *account = picked;
     }
     if (*account == 0u) args_fail(run->reader, ask_close_account_text);
 }

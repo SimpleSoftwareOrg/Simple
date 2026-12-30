@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_lines/tests/ask_lines_model.h"
@@ -13,7 +14,7 @@ enum {
     PUT_ACCOUNT = 0, PUT_STATEMENT, PUT_FROM, PUT_TO, PUT_OPENING, PUT_CLOSING, PUT_COUNT, PUT_MD5, PUT_FILE,
     PUT_ENTERED, PUT_SOURCE_FILE, PUT_SLOTS
 };
-enum { MODEL_RANGE_DAYS = 62, MODEL_STATEMENT_DAYS = 400, MODEL_ACCOUNTS = 2, MODEL_NIBBLE = 4, MODEL_LETTER = 10 };
+enum { MODEL_RANGE_DAYS = 62, MODEL_STATEMENT_DAYS = 400, MODEL_ACCOUNTS = 2, MODEL_NIBBLE = 4 };
 
 typedef struct model_held {
     const char *label;
@@ -212,9 +213,7 @@ static void model_range_ready(model_run *run) {
 }
 
 static uint8_t model_nibble(char digit) {
-    if (digit >= '0' && digit <= '9') return testfit_signed_u8(digit - '0');
-    if (digit >= 'a' && digit <= 'f') return testfit_signed_u8(digit - 'a' + MODEL_LETTER);
-    return testfit_signed_u8(digit - 'A' + MODEL_LETTER);
+    return testfit_signed_u8(core_parse_hex_nibble(digit));
 }
 
 void model_hex(const char *hex, uint8_t *bytes, size_t count) {

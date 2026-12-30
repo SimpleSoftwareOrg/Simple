@@ -92,6 +92,8 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 - `publications_by_id`, `publications_at`: lookup by `pub_id` or slot index.
 - `publications_remote_id`, `publications_url`, `publications_text`: bounded slices of stored text.
 - `publications_by_post`: every publication for one `post_id` sorted by `(channel, revision)`.
+- `publications_next_view`: the publication of one `post_id` that follows the given one in the same order; for a reader
+  that needs more of them than it has room for. A zeroed view gives the first.
   Because `editorial.pub_due` does not carry `event_id`, this selector is keyed by `post_id`.
 - `publications_waiting_person`: every publication in `waits_person`.
 - `publications_typed_by`: whether a number from this actor would count as given by a person.

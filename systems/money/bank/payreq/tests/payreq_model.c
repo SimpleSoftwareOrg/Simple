@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/payreq/tests/payreq_model.h"
 
@@ -29,26 +30,19 @@ static bool call_holds(const call_request *call) {
     return call->address.slot >= 1 && call->address.slot <= CALL_SLOT_MAX;
 }
 
-static bool capital(char symbol) {
-    return symbol >= 'A' && symbol <= 'Z';
-}
-
-static bool digit(char symbol) {
-    return symbol >= '0' && symbol <= '9';
-}
-
-static uint32_t remainder_with(uint32_t remainder, char symbol) {
-    if (digit(symbol)) return (remainder * 10u + (uint32_t)(symbol - '0')) % MODULUS;
+static uint32_t remainder_with(uint32_t remainder, unsigned char symbol) {
+    if (core_ascii_digit(symbol)) return (remainder * 10u + (uint32_t)(symbol - '0')) % MODULUS;
     return (remainder * 100u + (uint32_t)(symbol - 'A') + LETTER_BASE) % MODULUS;
 }
 
 bool payreq_model_iban_valid(const char *iban, uint8_t length) {
     uint32_t remainder = 0;
     if (length < BANK_IBAN_MIN || length > BANK_IBAN_MAX) return false;
-    if (!capital(iban[0]) || !capital(iban[1]) || !digit(iban[2]) || !digit(iban[3])) return false;
+    if (!core_ascii_capital((unsigned char)iban[0]) || !core_ascii_capital((unsigned char)iban[1])) return false;
+    if (!core_ascii_digit((unsigned char)iban[2]) || !core_ascii_digit((unsigned char)iban[3])) return false;
     for (uint32_t index = 0; index < length; index++) {
-        char symbol = iban[(index + IBAN_MOVED) % length];
-        if (!capital(symbol) && !digit(symbol)) return false;
+        unsigned char symbol = (unsigned char)iban[(index + IBAN_MOVED) % length];
+        if (!core_ascii_capital(symbol) && !core_ascii_digit(symbol)) return false;
         remainder = remainder_with(remainder, symbol);
     }
     return remainder == 1u;
@@ -131,7 +125,10 @@ static void predict_links(const model_world *world, const bank_payreq_request *r
     for (uint32_t index = 0; index < request->invoice_count; index++) {
         uint32_t invoice = request->invoices[index];
         answer->links[index] = payreq_model_link(world, invoice, answer->request);
-        if (invoice != 0 && invoice <= INVOICES_ID_MAX) answer->sent_ids[answer->sent++] = invoice;
+        if (invoice != 0 && invoice <= INVOICES_ID_MAX) {
+            answer->sent_ids[answer->sent] = invoice;
+            answer->sent++;
+        }
     }
 }
 

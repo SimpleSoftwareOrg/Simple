@@ -40,7 +40,8 @@ static money_ledger_shared_view row_of(const ledger_part *ledger, uint16_t line,
 static void fill_add(fill *held, money_ledger_shared_view row) {
     held->matched++;
     if (held->matched <= held->skip || held->written >= held->cap) return;
-    held->rows[held->written++] = row;
+    held->rows[held->written] = row;
+    held->written++;
 }
 
 static bool arguments_ok(const ledger_part *ledger, const money_ledger_shared_filter *filter, const money_ledger_shared_page *page,

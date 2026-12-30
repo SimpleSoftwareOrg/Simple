@@ -19,7 +19,8 @@ static span span_of(const void *bytes, uint32_t count) {
 static void emit(model_result *result, uint16_t kind, span fixed, span tail) {
     model_fact *fact;
     if (result->count >= MODEL_FACTS) return;
-    fact = &result->facts[result->count++];
+    fact = &result->facts[result->count];
+    result->count++;
     fact->kind = kind;
     fact->length = fixed.count + tail.count;
     memcpy(fact->bytes, fixed.bytes, fixed.count);

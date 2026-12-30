@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
 typedef struct list_walk {
@@ -49,7 +50,7 @@ static args_rc keep_names(const list_walk *walk) {
         if (!word_at(walk, index, &chosen[index])) return argpick_broken(walk->reader);
     }
     walk->list->chosen = chosen;
-    walk->list->used = (uint32_t)count;
+    if (!core_narrow_u32(count, &walk->list->used)) return argpick_broken(walk->reader);
     return ARGS_GIVEN;
 }
 

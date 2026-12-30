@@ -51,9 +51,13 @@ size_t rules_line_ids(const rules_inputs *reads, const rules_item *item, const r
                       uint32_t ids[RULES_MONEY_IDS_MAX]) {
     size_t count = 0;
     if (!rules_inputs_hold(item, candidate) || ids == NULL) return 0;
-    if (item->source != BOOKS_FROM_CASH) ids[count++] = item->item;
+    if (item->source != BOOKS_FROM_CASH) {
+        ids[count] = item->item;
+        count++;
+    }
     if (candidate->kind != BOOKS_MEMBER_LINE || candidate->ref_count == 0) return count;
-    ids[count++] = candidate->refs[0];
+    ids[count] = candidate->refs[0];
+    count++;
     if (count == RULES_MONEY_IDS_MAX && rules_other_first(reads, item->item, candidate->refs[0])) {
         ids[0] = candidate->refs[0];
         ids[1] = item->item;
@@ -64,9 +68,13 @@ size_t rules_line_ids(const rules_inputs *reads, const rules_item *item, const r
 size_t rules_cash_ids(const rules_item *item, const rules_candidate *candidate, uint32_t ids[RULES_MONEY_IDS_MAX]) {
     size_t count = 0;
     if (!rules_inputs_hold(item, candidate) || ids == NULL) return 0;
-    if (item->source == BOOKS_FROM_CASH) ids[count++] = item->item;
+    if (item->source == BOOKS_FROM_CASH) {
+        ids[count] = item->item;
+        count++;
+    }
     if (candidate->kind != BOOKS_MEMBER_CASH || candidate->ref_count == 0) return count;
-    ids[count++] = candidate->refs[0];
+    ids[count] = candidate->refs[0];
+    count++;
     return count;
 }
 

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 
@@ -66,7 +67,7 @@ void ask_labour_set_contract(const ask_labour_run *run) {
     ask_labour_contract_checks(run, &args, &merged);
     if (ask_labour_refused(run) || ask_labour_overlap_refused(run, &merged)) return;
     put = ask_labour_request_of(run, &merged);
-    ask_labour_emit_staff_contracts_put(run->out, &put);
+    ask_labour_emit_contract(run->out, &put);
 }
 
 void ask_labour_set_role(const ask_labour_run *run) {
@@ -80,7 +81,7 @@ void ask_labour_set_role(const ask_labour_run *run) {
     if (ask_labour_refused(run) || chosen != ARGS_GIVEN) return;
     put.call = *run->call;
     put.role = choice.choice;
-    ask_labour_emit_staff_contracts_put_role(run->out, &put);
+    ask_labour_emit_role(run->out, &put);
 }
 
 void ask_labour_export(const ask_labour_run *run) {
@@ -93,6 +94,6 @@ void ask_labour_export(const ask_labour_run *run) {
     chosen = argpick_exact_word(run->reader, &ask_labour_part_field, &choice);
     ask_labour_offset(run, &answered.offset);
     if (ask_labour_refused(run) || read != ARGS_GIVEN || chosen != ARGS_GIVEN) return;
-    answered.part = (uint8_t)(choice.choice + STAFF_PART_SCHEDULE);
+    answered.part = core_at_most_u8((uint64_t)(choice.choice + STAFF_PART_SCHEDULE), STAFF_PART_HOURS);
     ask_labour_records(run, &answered);
 }

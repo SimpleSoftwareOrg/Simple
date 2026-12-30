@@ -8,7 +8,9 @@ size_t calendar_view_listed_series(const calendar_view_subject *subject) {
     size_t count = venue_calendar_series_list(subject->calendar, series, CALENDAR_VIEW_SERIES_CAP);
     size_t kept = 0;
     for (size_t index = 0; index < count; index++) {
-        if (venue_calendar_series(subject->calendar, series[index]->series_id) == series[index]) series[kept++] = series[index];
+        if (venue_calendar_series(subject->calendar, series[index]->series_id) != series[index]) continue;
+        series[kept] = series[index];
+        kept++;
     }
     return kept;
 }

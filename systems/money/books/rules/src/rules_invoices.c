@@ -21,6 +21,7 @@ size_t rules_linked(const rules_inputs *reads, uint32_t entry, uint32_t *out, si
 void rules_keep_oldest(const rules_inputs *reads, rules_oldest *oldest, uint32_t invoice) {
     int32_t day = money_invoices_date(reads->invoices, invoice);
     size_t place = oldest->count;
+    if (place == RULES_IBAN_INVOICES_MAX) oldest->left_out++;
     if (place == RULES_IBAN_INVOICES_MAX && day >= oldest->days[place - 1u]) return;
     if (place == RULES_IBAN_INVOICES_MAX) place--;
     while (place > 0 && oldest->days[place - 1u] > day) {

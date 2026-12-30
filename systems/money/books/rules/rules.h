@@ -81,6 +81,8 @@ typedef struct rules_item {
     uint8_t count;
     uint8_t reserved[2];
     rules_candidate candidates[RULES_CANDIDATES_MAX];
+    uint32_t more;
+    uint32_t unsearched;
 } rules_item;
 
 typedef struct rules_tally {
@@ -99,7 +101,7 @@ typedef struct rules_plan {
 } rules_plan;
 
 _Static_assert(sizeof(rules_candidate) == 28, "a candidate is 28 bytes");
-_Static_assert(sizeof(rules_item) == 120, "an item with its candidates is 120 bytes");
+_Static_assert(sizeof(rules_item) == 128, "an item with its candidates is 128 bytes");
 _Static_assert(sizeof(rules_plan) == 528, "a plan is 528 bytes");
 _Static_assert(RULES_PLAN_MAX == BOOKS_MATCH_MEMBERS_MAX, "a plan holds the members of one match");
 

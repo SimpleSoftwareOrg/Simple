@@ -11,6 +11,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "lib/base/core/str.h"
 #include "lib/fmt/httpdef/httpdef.h"
@@ -38,8 +39,8 @@ typedef enum {
 
 typedef struct http_event_t {
     http_ev_kind_t kind;
-    int status;                /* STATUS: 200..599 */
-    int minor;                 /* STATUS: 0 for "HTTP/1.0", 1 for "HTTP/1.1" */
+    int32_t status;            /* STATUS: 200..599 */
+    int32_t minor;             /* STATUS: 0 for "HTTP/1.0", 1 for "HTTP/1.1" */
     core_str_t reason;         /* STATUS: bytes after the single SP following the code; may be empty */
     core_str_t name, value;    /* HEADER, TRAILER */
     http_framing_t framing;    /* HEADERS_END */
