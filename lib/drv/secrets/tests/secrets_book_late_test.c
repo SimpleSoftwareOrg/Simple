@@ -101,7 +101,7 @@ static void check_alpha_is_gone(ctest_t *test) {
 }
 
 static void check_done(ctest_t *test, secrets_key_kind kind, const char *value, uint64_t change) {
-    CHECK_EQ_I64(test, book_kit_apply(kind, 7, value), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(kind, 7, value), SECRETS_KEY_OK);
     CHECK_EQ_U64(test, book_kit_facts()->change, change);
     CHECK_EQ_U64(test, kit_store()->keys.book.changes, change);
     CHECK(test, book_kit_scratch_zero());
@@ -126,17 +126,17 @@ static void t_a_change_whose_last_sync_fails_is_in_force_at_once(ctest_t *test) 
 
 static void check_later_changes(ctest_t *test) {
     late_fails = false;
-    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
-    CHECK_EQ_I64(test, book_kit_set(2, "987654321"), SECRETS_KEY_E_FILE);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
+    CHECK_EQ_I64(test, secrets_book_kit_set(2, "987654321"), SECRETS_KEY_E_FILE);
     CHECK(test, kit_empty(alpha()));
 }
 
 static void check_unsure(ctest_t *test, late_end ending, secrets_key_kind kind) {
     CHECK(test, start_real(ending));
-    CHECK_EQ_I64(test, book_kit_set(7, old_value), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, old_value), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(2, "123456789"), SECRETS_KEY_OK);
     late_fails = true;
-    CHECK_EQ_I64(test, book_kit_apply(kind, 7, kind == SECRETS_KEY_SET ? new_value : ""), SECRETS_KEY_E_UNSURE);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(kind, 7, kind == SECRETS_KEY_SET ? new_value : ""), SECRETS_KEY_E_UNSURE);
     check_alpha_is_gone(test);
     CHECK(test, kit_is(kit_for_host("BETA_ID", api), "123456789"));
     check_later_changes(test);
@@ -155,7 +155,7 @@ static void t_an_unknown_first_key_does_not_fall_back_to_the_credentials_file(ct
     CHECK(test, start_real(LATE_UNREADABLE));
     CHECK(test, kit_is(alpha(), "fake-file-alpha-0001"));
     late_fails = true;
-    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_UNSURE);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, new_value), SECRETS_KEY_E_UNSURE);
     check_later_changes(test);
     CHECK(test, end_real());
 }
@@ -163,15 +163,15 @@ static void t_an_unknown_first_key_does_not_fall_back_to_the_credentials_file(ct
 static void t_a_failure_that_left_the_old_book_changes_nothing(ctest_t *test) {
     CHECK(test, start_real(LATE_OLD));
     late_fails = true;
-    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
     CHECK(test, kit_is(alpha(), "fake-file-alpha-0001"));
     late_fails = false;
-    CHECK_EQ_I64(test, book_kit_set(7, old_value), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, old_value), SECRETS_KEY_OK);
     late_fails = true;
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_E_FILE);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_E_FILE);
     CHECK(test, kit_is(alpha(), old_value));
     late_fails = false;
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_OK);
     CHECK(test, end_real());
 }
 
@@ -187,7 +187,7 @@ static void t_a_gate_sees_the_new_facts_and_can_stop_the_change(ctest_t *test) {
     secrets_gate gate = {.context = &change, .passes = never_passes};
     secrets_change asked = {SECRETS_KEY_SET, 7, core_str_from_cstr(new_value), 6, 1700000000};
     uint64_t steps;
-    CHECK(test, book_kit_fresh() && book_kit_set(7, old_value) == SECRETS_KEY_OK);
+    CHECK(test, book_kit_fresh() && secrets_book_kit_set(7, old_value) == SECRETS_KEY_OK);
     steps = simfs_steps(book_kit_disk());
     CHECK_EQ_I64(test, secrets_key_change_if(kit_store(), &asked, &gate, &facts), SECRETS_KEY_E_GATE);
     CHECK(test, change == 2 && facts.change == 0 && kit_is(alpha(), old_value));

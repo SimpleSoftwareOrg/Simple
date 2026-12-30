@@ -41,7 +41,7 @@ static uint16_t last_number(uint32_t count, uint16_t system) {
 static void t_every_record_carries_the_version_that_wrote_it(ctest_t *test) {
     static const uint32_t turns[] = {VERSION_FIRST, VERSION_SECOND, VERSION_FIRST, VERSION_THIRD};
     uint32_t before = 0;
-    kit_reset();
+    evhost_kit_reset();
     for (uint32_t turn = 0; turn < sizeof turns / sizeof turns[0]; turn++) {
         uint32_t count = run_program(test, turns[turn]);
         CHECK(test, version_kit_written_by(before, count, turns[turn]));
@@ -56,7 +56,7 @@ static void t_every_record_carries_the_version_that_wrote_it(ctest_t *test) {
 
 static void t_the_same_program_twice_adds_no_row(ctest_t *test) {
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     (void)run_program(test, VERSION_FIRST);
     count = run_program(test, VERSION_FIRST);
     CHECK_EQ_U64(test, kit_count_kind(count, FRONT, EV_KIND_STARTED), 2);
@@ -71,7 +71,7 @@ static void t_a_number_that_comes_again_leads_to_the_newer_program(ctest_t *test
     uint32_t first;
     uint32_t last;
     uint32_t again;
-    kit_reset();
+    evhost_kit_reset();
     first = run_program(test, VERSION_FIRST);
     CHECK(test, version_kit_craft(FRONT, BEFORE_THE_LAST));
     last = run_program(test, VERSION_FIRST);
@@ -104,7 +104,7 @@ static bool number_seen(void *context, const rawfile_record *record) {
 
 static void t_a_driver_and_an_outlet_get_the_stored_head_with_its_number(ctest_t *test) {
     uint32_t numbered = 0;
-    kit_reset();
+    evhost_kit_reset();
     (void)run_program(test, VERSION_FIRST);
     check_seen(test, false, 1, 3);
     kit_clear_outlet();
@@ -120,9 +120,9 @@ static void t_a_driver_and_an_outlet_get_the_stored_head_with_its_number(ctest_t
 static void t_a_host_without_digests_writes_zero(ctest_t *test) {
     uint32_t before;
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     before = run_program(test, VERSION_FIRST);
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     CHECK(test, version_kit_run(&config, 7));
     count = kit_walk();
     for (uint32_t index = before; index < count; index++) CHECK_EQ_U64(test, kit_records[index].number, 0);
@@ -136,7 +136,7 @@ static void t_a_host_without_digests_writes_zero(ctest_t *test) {
 static void t_a_stored_number_of_zero_is_not_gone_on_with(ctest_t *test) {
     static evhost_code codes[VERSION_SYSTEMS];
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     (void)run_program(test, VERSION_FIRST);
     CHECK(test, version_kit_craft(FRONT, 0));
     memcpy(codes, version_kit_codes[VERSION_FIRST], sizeof codes);
@@ -150,7 +150,7 @@ static void t_a_stored_number_of_zero_is_not_gone_on_with(ctest_t *test) {
 }
 
 static void expect_refused(ctest_t *test, const evhost_code *codes, uint16_t count) {
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.codes = codes;
     config.code_count = count;
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_ARG);
@@ -162,7 +162,7 @@ static void t_a_list_of_digests_that_does_not_fit_is_refused(ctest_t *test) {
     static evhost_code codes[VERSION_SYSTEMS + 1];
     memcpy(codes, version_kit_codes[VERSION_FIRST], sizeof version_kit_codes[VERSION_FIRST]);
     codes[VERSION_SYSTEMS].form = EV_VERSION_PROGRAM;
-    kit_reset();
+    evhost_kit_reset();
     expect_refused(test, codes, VERSION_SYSTEMS - 1);
     expect_refused(test, codes, VERSION_SYSTEMS + 1);
     expect_refused(test, NULL, 1);
@@ -177,7 +177,7 @@ static void t_a_list_of_digests_that_does_not_fit_is_refused(ctest_t *test) {
 }
 
 static void t_the_floor_counts_the_version_records(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     config = version_kit_config(VERSION_FIRST);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_host.floor_bytes, FLOOR_WITH);
@@ -188,7 +188,7 @@ static void t_the_floor_counts_the_version_records(ctest_t *test) {
 
 static void t_a_record_broken_in_its_own_step_is_not_sealed_again(ctest_t *test) {
     uint64_t size;
-    kit_reset();
+    evhost_kit_reset();
     config = version_kit_config(VERSION_FIRST);
     config.check_states = false;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
@@ -203,7 +203,7 @@ static void t_a_record_broken_in_its_own_step_is_not_sealed_again(ctest_t *test)
 static void t_a_refusal_in_the_version_step_carries_the_number(ctest_t *test) {
     uint32_t before;
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     before = run_program(test, VERSION_FIRST);
     config = version_kit_config(VERSION_SECOND);
     pair_knob.state_target = (unsigned char *)pair_back_state();
@@ -222,14 +222,14 @@ static void t_no_driver_can_send_rt_version(ctest_t *test) {
     ev_version version = {.digest = {1}, .index = 1, .form = EV_VERSION_PROGRAM};
     evhost_input input = kit_input(FRONT, EV_KIND_VERSION, &version, sizeof version);
     evinbox_entry entry = {.kind = EV_KIND_VERSION, .len = sizeof version, .payload = input.payload};
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_push(&kit_host, &input), EVHOST_NOT_INPUT);
     CHECK_EQ_I64(test, evinbox_push(&kit_host.inboxes[FRONT], &entry), EVINBOX_NOT_INPUT);
     kit_host.push_mark = UINT64_MAX;
     CHECK_EQ_I64(test, evhost_push(&kit_host, &input), EVHOST_NOT_INPUT);
     evhost_close(&kit_host);
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.wait_kinds = waits;
     config.wait_kind_count = 1;
     config.reserve_bytes = evhost_drain_bytes(&config);

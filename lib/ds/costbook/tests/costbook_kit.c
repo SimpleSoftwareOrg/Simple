@@ -8,7 +8,7 @@ static costbook_row g_rows[ROWS];
 static uint32_t g_capacity;
 static uint32_t g_clock;
 
-void kit_begin(uint32_t capacity) {
+void costbook_kit_begin(uint32_t capacity) {
     memset(g_rows, GUARD_BYTE, sizeof g_rows);
     memset(g_rows + 1, 0, capacity * sizeof g_rows[0]);
     g_capacity = capacity;
@@ -21,24 +21,24 @@ demand kit_nothing(void) {
     return nothing;
 }
 
-demand kit_run(uint32_t run_ms) {
+demand costbook_kit_run(uint32_t run_ms) {
     demand used = kit_nothing();
     used.run_ms = run_ms;
     return used;
 }
 
-demand kit_memory(uint32_t memory_kib) {
+demand costbook_kit_memory(uint32_t memory_kib) {
     demand used = kit_nothing();
     used.memory_kib = memory_kib;
     return used;
 }
 
-costbook_end kit_end(uint64_t kind, demand used) {
+costbook_end costbook_kit_end(uint64_t kind, demand used) {
     g_clock++;
     return (costbook_end){.kind = kind, .job_class = KIT_CLASS, .speed_milli = 1000, .ended_at = g_clock, .used = used};
 }
 
-costbook_question kit_question(uint64_t kind) {
+costbook_question costbook_kit_question(uint64_t kind) {
     return (costbook_question){.kind = kind,
                                .job_class = KIT_CLASS,
                                .largest_memory_kib = DEMAND_UNKNOWN,
@@ -46,24 +46,24 @@ costbook_question kit_question(uint64_t kind) {
                                .first = kit_nothing()};
 }
 
-bool kit_add(const costbook_end *end) {
+bool costbook_kit_add(const costbook_end *end) {
     return costbook_add(g_rows + 1, g_capacity, end);
 }
 
 bool kit_add_used(uint64_t kind, demand used) {
-    costbook_end end = kit_end(kind, used);
-    return kit_add(&end);
+    costbook_end end = costbook_kit_end(kind, used);
+    return costbook_kit_add(&end);
 }
 
-kit_answer kit_ask(const costbook_question *question) {
+kit_answer costbook_kit_ask(const costbook_question *question) {
     kit_answer answer;
     answer.source = costbook_expect(g_rows + 1, g_capacity, question, &answer.value);
     return answer;
 }
 
-kit_answer kit_ask_kind(uint64_t kind) {
-    costbook_question question = kit_question(kind);
-    return kit_ask(&question);
+kit_answer costbook_kit_ask_kind(uint64_t kind) {
+    costbook_question question = costbook_kit_question(kind);
+    return costbook_kit_ask(&question);
 }
 
 uint32_t kit_used_rows(void) {

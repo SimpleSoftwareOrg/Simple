@@ -16,9 +16,9 @@ static const char *short_line(const char *name) {
     if (!core_buf_init(&built, expected, sizeof expected)) {
         return "";
     }
-    core_buf_put_str(&built, kit_view("the secret "));
-    core_buf_put_str(&built, kit_view(name));
-    core_buf_put_str(&built, kit_view(short_tail));
+    core_buf_put_str(&built, secrets_kit_view("the secret "));
+    core_buf_put_str(&built, secrets_kit_view(name));
+    core_buf_put_str(&built, secrets_kit_view(short_tail));
     return core_buf_cstr(&built);
 }
 
@@ -35,11 +35,11 @@ static void t_a_file_is_loaded_and_its_values_are_views_into_the_store(ctest_t *
 
 static void t_an_unreadable_file_is_refused_with_the_credfile_text(ctest_t *test) {
     CHECK_EQ_I64(test, kit_load("EXAMPLE_KEY=fake\n"), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_load_named(kit_view("missing")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing")), SECRETS_E_FILE);
     CHECK(test, kit_why_is(cannot_read) && kit_store_zero());
-    CHECK_EQ_I64(test, kit_load_named(kit_view("a/b")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("a/b")), SECRETS_E_FILE);
     CHECK(test, kit_why_is(cannot_read) && kit_store_zero());
-    CHECK_EQ_I64(test, kit_load_named(kit_view("")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("")), SECRETS_E_FILE);
     CHECK(test, kit_why_is(cannot_read) && kit_store_zero());
 }
 
@@ -75,7 +75,7 @@ static void t_bad_arguments_are_refused_and_still_forget_the_store(ctest_t *test
     static const ports_kfs_ops_t no_read;
     ports_kfs_t blind = {&no_read, NULL};
     ports_kfs_t none = {NULL, NULL};
-    core_str_t name = kit_view(kit_file_name);
+    core_str_t name = secrets_kit_view(kit_file_name);
     CHECK_EQ_I64(test, secrets_load(NULL, kit_dir(), name, kit_why()), SECRETS_E_ARG);
     CHECK_EQ_I64(test, kit_load("EXAMPLE_KEY=fake-arg-value\n"), SECRETS_OK);
     CHECK_EQ_I64(test, secrets_load(kit_store(), kit_dir(), name, NULL), SECRETS_E_ARG);
@@ -144,9 +144,9 @@ static void t_each_short_secret_gets_one_line_in_file_order(ctest_t *test) {
 }
 
 static void t_a_short_why_overflows_and_the_file_stays_loaded(ctest_t *test) {
-    CHECK(test, kit_write("A=fake\nA_HOSTS=a.example\n", 25));
+    CHECK(test, secrets_kit_write("A=fake\nA_HOSTS=a.example\n", 25));
     CHECK(test, kit_reset_why(40));
-    CHECK_EQ_I64(test, secrets_load(kit_store(), kit_dir(), kit_view(kit_file_name), kit_why()), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_load(kit_store(), kit_dir(), secrets_kit_view(kit_file_name), kit_why()), SECRETS_OK);
     CHECK(test, core_buf_overflow(kit_why()) && core_buf_len(kit_why()) == 0);
     CHECK(test, kit_is(kit_for_host("A", "a.example"), "fake"));
 }
@@ -163,8 +163,8 @@ static const char *const club_kept[] = {
     "D1_BRAND_4",           "D1_BRAND_5",           "D1_BRAND_6",              "D1_BRAND_7", "D1_BRAND_8"};
 
 static void put_line(core_buf_t *built, const char *key, const char *tail) {
-    core_buf_put_str(built, kit_view(key));
-    core_buf_put_str(built, kit_view(tail));
+    core_buf_put_str(built, secrets_kit_view(key));
+    core_buf_put_str(built, secrets_kit_view(tail));
 }
 
 static size_t club_file(size_t extra) {
@@ -180,9 +180,9 @@ static size_t club_file(size_t extra) {
         put_line(&built, club_kept[index], "=fake-club-kept\n");
     }
     for (size_t index = 0; index < extra; index++) {
-        core_buf_put_str(&built, kit_view("EXTRA_"));
+        core_buf_put_str(&built, secrets_kit_view("EXTRA_"));
         core_buf_put_u64(&built, index);
-        core_buf_put_str(&built, kit_view("=fake-extra\n"));
+        core_buf_put_str(&built, secrets_kit_view("=fake-extra\n"));
     }
     return core_buf_overflow(&built) ? 0 : core_buf_len(&built);
 }

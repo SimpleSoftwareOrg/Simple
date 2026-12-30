@@ -37,7 +37,7 @@ static size_t walk_counts[ORDER_HOSTS];
 static bool own_slot(const char *host, size_t slot) {
     const secrets_slot *held = &kit_store()->slots[slot];
     core_str_t name = {held->name, held->name_len};
-    return held->used == 1 && secrets_taken(kit_store(), name, kit_view(host)).ptr == held->value;
+    return held->used == 1 && secrets_taken(kit_store(), name, secrets_kit_view(host)).ptr == held->value;
 }
 
 static bool walked_slot(core_str_t view, size_t *slot) {
@@ -134,7 +134,7 @@ static void put_long_host(core_buf_t *file, size_t line, size_t position) {
     host[1] = (char)('a' + line);
     host[2] = (char)('a' + position);
     host[CREDFILE_HOST_MAX] = '\0';
-    core_buf_put_str(file, kit_view(host));
+    core_buf_put_str(file, secrets_kit_view(host));
 }
 
 static size_t limit_file(size_t keys) {
@@ -145,9 +145,9 @@ static size_t limit_file(size_t keys) {
     for (size_t line = 0; line < LINES; line++) {
         core_buf_put_char(&file, 'P');
         core_buf_put_char(&file, (char)('A' + line));
-        core_buf_put_str(&file, kit_view("_TAKEN_HOSTS="));
+        core_buf_put_str(&file, secrets_kit_view("_TAKEN_HOSTS="));
         for (size_t position = 0; position < SECRETS_HOSTS; position++) {
-            core_buf_put_str(&file, kit_view(position == 0 ? "" : ","));
+            core_buf_put_str(&file, secrets_kit_view(position == 0 ? "" : ","));
             put_long_host(&file, line, position);
         }
         core_buf_put_char(&file, '\n');
@@ -155,7 +155,7 @@ static size_t limit_file(size_t keys) {
     for (size_t key = LINES; key < keys; key++) {
         core_buf_put_char(&file, 'K');
         core_buf_put_u64(&file, key);
-        core_buf_put_str(&file, kit_view("=fake-limit\n"));
+        core_buf_put_str(&file, secrets_kit_view("=fake-limit\n"));
     }
     return core_buf_overflow(&file) ? 0 : core_buf_len(&file);
 }
@@ -266,7 +266,7 @@ static bool among_answers(size_t host, core_str_t view) {
             return true;
         }
     }
-    return core_str_eq(view, kit_view("fake-configured-c"));
+    return core_str_eq(view, secrets_kit_view("fake-configured-c"));
 }
 
 static bool same_answers(void) {
@@ -304,7 +304,7 @@ static bool answer_is(size_t name, size_t host, const char *want) {
     if (want == NULL) {
         return !answer->held;
     }
-    return answer->held && core_str_eq((core_str_t){answer->bytes, answer->len}, kit_view(want));
+    return answer->held && core_str_eq((core_str_t){answer->bytes, answer->len}, secrets_kit_view(want));
 }
 
 typedef struct order_expected {

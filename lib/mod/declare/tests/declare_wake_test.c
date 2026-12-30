@@ -28,26 +28,26 @@ static void t_unsent_rows_post_1(ctest_t *test) {
     evtest_wake_record wake;
     CHECK(test, declare_bench_open(BENCH_MANY, bench_own()));
     CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), DECLARE_SEND_MAX);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), DECLARE_SEND_MAX);
     wake = only_wake(test);
     CHECK_EQ_U64(test, wake.after_s, 1);
     CHECK_EQ_U64(test, wake.from_s, 0);
     CHECK_EQ_U64(test, pending(), 1);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), DECLARE_SEND_MAX);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), DECLARE_SEND_MAX);
     CHECK_EQ_U64(test, only_wake(test).after_s, 1);
 }
 
 static void t_one_wake_for_the_least_row_wait(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_SMALL));
-    CHECK_EQ_U64(test, bench_sent(), SMALL_ROWS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), SMALL_ROWS);
     CHECK_EQ_U64(test, only_wake(test).after_s, 1);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 0);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 0);
     CHECK_EQ_U64(test, only_wake(test).after_s, WAIT_S);
     CHECK_EQ_U64(test, pending(), WAIT_S);
     CHECK_EQ_I64(test, declare_bench_tick(WAIT_S - 1u, bench_time() + (int64_t)WAIT_S * BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), SMALL_ROWS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), SMALL_ROWS);
     CHECK_EQ_U64(test, only_wake(test).after_s, 1);
 }
 
@@ -55,7 +55,7 @@ static void t_a_wait_cut_short_by_missed_seconds_asks_for_the_rest(ctest_t *test
     CHECK(test, bench_begin(BENCH_SMALL));
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
     CHECK_EQ_I64(test, declare_bench_tick(19, bench_time() + 20 * (int64_t)BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 0);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 0);
     CHECK_EQ_U64(test, only_wake(test).after_s, WAIT_S - 20u);
 }
 

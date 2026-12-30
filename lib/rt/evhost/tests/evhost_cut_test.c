@@ -155,8 +155,8 @@ static void check_saved(ctest_t *test, const kit_tear_seen *seen, uint64_t saved
 static void t_open_reports_the_saved_cut(ctest_t *test) {
     kit_tear_seen seen;
     uint64_t side;
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, 0);
@@ -184,8 +184,8 @@ static void check_unsaved(ctest_t *test, const kit_tear_seen *seen) {
 
 static void t_open_fails_unsaved_and_releases_the_lock(ctest_t *test) {
     kit_tear_seen seen;
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
     kit_clear_outlet();
     CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1}));
@@ -200,8 +200,8 @@ static void t_a_disk_filled_by_others_gives_unsaved(ctest_t *test) {
     kit_tear_seen seen;
     uint64_t side_size = 0;
     uint64_t side_after = 0;
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     evhost_close(&kit_host);
@@ -234,8 +234,8 @@ static bool append_wide_group(kit_tear_seen *seen) {
 
 static void floor_after_a_host_crash(ctest_t *test) {
     kit_tear_seen seen;
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK(test, limit_free(PAIR_FLOOR));
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
@@ -247,7 +247,7 @@ static void t_the_floor_leaves_room_for_one_saved_cut(ctest_t *test) {
     kit_tear_seen seen;
     CHECK_EQ_U64(test, PAIR_CUT, 66680);
     floor_after_a_host_crash(test);
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     evhost_close(&kit_host);
     CHECK(test, append_wide_group(&seen));
@@ -297,8 +297,8 @@ static void t_replay_never_reads_the_side_file(ctest_t *test) {
     static evreplay_report absent;
     kit_tear_seen seen;
     bool quiet = true;
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     evhost_close(&kit_host);

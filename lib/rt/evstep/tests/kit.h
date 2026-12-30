@@ -58,7 +58,7 @@ void evstep_kit_reset(lab_kit *kit);
 void kit_go(lab_kit *kit, const probe_go *order, const unsigned char *tail);
 void kit_started(lab_kit *kit, uint64_t starts);
 void kit_routed(lab_kit *kit, uint64_t value, uint64_t origin_seq);
-__attribute__((warn_unused_result)) evstep_rc kit_run(lab_kit *kit);
+__attribute__((warn_unused_result)) evstep_rc evstep_kit_run(lab_kit *kit);
 __attribute__((warn_unused_result)) evstep_rc kit_act(lab_kit *kit, uint16_t act, uint16_t arg);
 __attribute__((warn_unused_result)) bool kit_guards_hold(const lab_kit *kit);
 __attribute__((warn_unused_result)) bool kit_plan_holds(const lab_kit *kit);

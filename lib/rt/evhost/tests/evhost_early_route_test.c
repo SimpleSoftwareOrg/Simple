@@ -81,13 +81,13 @@ static const ev_application *flag_acting_application(void) {
 }
 
 static void begin(void) {
-    kit_reset();
+    evhost_kit_reset();
     orders_acted = 0;
     flags_acted = 0;
 }
 
 static evhost_rc open_as(const ev_application *application) {
-    evhost_config config = kit_config(application);
+    evhost_config config = evhost_kit_config(application);
     return kit_open(&config, &report);
 }
 

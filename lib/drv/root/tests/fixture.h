@@ -114,7 +114,7 @@ __attribute__((warn_unused_result)) bool fx_data_has(const char *name);
 __attribute__((warn_unused_result)) uint64_t fx_data_size(const char *name);
 __attribute__((warn_unused_result)) bool fx_data_append(const char *name, const void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool fx_data_put(const char *name, const char *text);
-void fx_data_fault(uint32_t kind, uint64_t arg);
+void fx_data_fault(simfs_fault_kind_t kind, uint64_t arg);
 __attribute__((warn_unused_result)) uint64_t fx_data_free(void);
 void fx_data_room(uint64_t free_bytes);
 void fx_data_room_back(void);

@@ -14,7 +14,7 @@ static char second_text[256];
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static net_conn *partial(const char *text, uint32_t len) {
@@ -24,12 +24,12 @@ static net_conn *partial(const char *text, uint32_t len) {
 }
 
 static void turn_until(uint64_t moment) {
-    for (uint32_t turn = 0; turn < TURNS_MOST && socket_kit_now() < moment; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < TURNS_MOST && socket_kit_now() < moment; turn++) (void)socket_kit_turn();
 }
 
 static void go_low(ctest_t *test) {
     kit_set_free_bytes(LOW_FREE);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_LOW_SPACE);
+    CHECK_EQ_I64(test, socket_kit_turn(), DRVLOOP_LOW_SPACE);
 }
 
 static void low_space_for(ctest_t *test, uint64_t millis) {
@@ -129,7 +129,7 @@ static void a_refused_front_step_on_a_refused_request_gets_the_bare_500(ctest_t 
     started(test);
     conn = kit_client(socket_kit_now(), kit_built, kit_post("/broken", "", "{}", 2));
     net_end_at(conn, socket_kit_now() + PART);
-    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, kit_reply_is(conn, (const unsigned char *)failed, sizeof failed - 1u));
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_front.refused, 1);

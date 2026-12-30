@@ -20,7 +20,7 @@ uint32_t book_kit_width(ev_scalar scalar) {
     return scalar == EV_U32 ? 4 : 8;
 }
 
-void book_kit_set(unsigned char *place, uint32_t width, uint64_t value) {
+void catalog_book_kit_set(unsigned char *place, uint32_t width, uint64_t value) {
     memcpy(place, &value, width);
 }
 
@@ -44,7 +44,7 @@ static bool put_value(const book_kit_field *field, unsigned char *place, core_st
         return false;
     }
     if (width < sizeof number && number >> 8 * width != 0) return false;
-    book_kit_set(place, width, number);
+    catalog_book_kit_set(place, width, number);
     return true;
 }
 
@@ -67,7 +67,7 @@ static bool put_fields(const book_kit_field *fields, size_t count, unsigned char
     return true;
 }
 
-bool book_kit_apply(book_kit_record *record, const book_kit_change *change) {
+bool catalog_book_kit_apply(book_kit_record *record, const book_kit_change *change) {
     const book_kit_layout *layout = &book_kit_layouts[record->entry];
     if (change->head != NULL && !put_fields(layout->fields, layout->field_count, record->bytes, word(change->head))) return false;
     return change->row == NULL || put_fields(layout->row, layout->row_count, record->bytes + layout->fixed_bytes, word(change->row));

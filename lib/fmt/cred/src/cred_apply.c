@@ -11,7 +11,8 @@ static cred_rc apply_hmac(cred_area *area, const cred_frame *frame) {
     if (area->room - area->end < CRED_MAC_BYTES || area->most < CRED_MAC_BYTES) {
         return CRED_TOO_LONG;
     }
-    if (!hmac_sha256(base + frame->start, key_bytes, base + frame->middle, message_bytes, base + area->end)) {
+    if (!hmac_sha256((hmac_bytes_t){base + frame->start, key_bytes},
+                     (hmac_bytes_t){base + frame->middle, message_bytes}, base + area->end)) {
         return CRED_MALFORMED;
     }
     memmove(base + frame->start, base + area->end, CRED_MAC_BYTES);

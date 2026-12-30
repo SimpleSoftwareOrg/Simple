@@ -47,21 +47,23 @@ static since_totals tally_since(const money_ledger_shared_ledger *ledger, uint32
 
 static size_t put_since(const money_ledger_shared_ledger *ledger, uint32_t slot, int64_t up_to, size_t used) {
     since_totals sums = tally_since(ledger, slot, up_to);
-    used = model_put(expected, used, "Since then: in ");
+    used = model_put_str(expected, used, "Since then: in ");
     used = model_cents(expected, used, sums.in_cents);
-    used = model_put(expected, used, " EUR in %u %s, out ", sums.in_entries, sums.in_entries == 1u ? "entry" : "entries");
+    used = model_put_u64(expected, model_put_str(expected, used, " EUR in "), sums.in_entries);
+    used = model_put_str(expected, used, sums.in_entries == 1u ? " entry, out " : " entries, out ");
     used = model_cents(expected, used, sums.out_cents);
-    return model_put(expected, used, " EUR in %u %s.\n", sums.out_entries, sums.out_entries == 1u ? "entry" : "entries");
+    used = model_put_u64(expected, model_put_str(expected, used, " EUR in "), sums.out_entries);
+    return model_put_str(expected, used, sums.out_entries == 1u ? " entry.\n" : " entries.\n");
 }
 
 static size_t put_last_count(const model_state *state, uint32_t slot, size_t used, char *skipped) {
     const money_ledger_shared_ledger *ledger = state->ledger;
     const money_ledger_shared_count *count = &ledger->counts[ledger->order[slot] - ENTRY_SLOTS];
-    used = model_put(expected, used, "Last count: count %u of ", (unsigned)(ledger->order[slot] - ENTRY_SLOTS) + 1u);
-    used = view_cash_books_model_date(expected, used, count->night);
-    used = model_put(expected, used, ", counted ");
-    used = model_cents(expected, used, count->counted_cents);
-    used = model_put(expected, used, " EUR");
+    used = model_put_str(expected, used, "Last count: count ");
+    used = model_put_u64(expected, used, (uint64_t)(ledger->order[slot] - ENTRY_SLOTS) + 1u);
+    used = view_cash_books_model_date(expected, model_put_str(expected, used, " of "), count->night);
+    used = model_cents(expected, model_put_str(expected, used, ", counted "), count->counted_cents);
+    used = model_put_str(expected, used, " EUR");
     *skipped = (count->flags & LEDGER_SHARED_COUNT_IMPORTED) != 0 ? 'i' : 'b';
     return used;
 }
@@ -73,14 +75,13 @@ static size_t put_book_part(const model_state *state, uint32_t slot, size_t used
     int64_t difference = (int64_t)count->counted_cents - book;
     const money_ledger_shared_record *correction =
         count->correction_entry >= 1u && count->correction_entry <= model_entries(ledger) ? &ledger->entries[count->correction_entry - 1u] : NULL;
-    used = model_put(expected, used, "; the book said ");
-    used = model_cents(expected, used, book);
-    used = model_put(expected, used, " before it; difference %s", difference < 0 ? "" : "+");
-    used = model_cents(expected, used, difference);
-    used = model_put(expected, used, " EUR (%s).", verdict(difference));
-    if (correction == NULL) return model_put(expected, used, " Not booked.\n");
-    return model_put(expected, used, " Booked as correction entry %u%s\n", count->correction_entry,
-                     (correction->flags & LEDGER_SHARED_FLAG_VOIDED) != 0 ? ", since voided." : ".");
+    used = model_cents(expected, model_put_str(expected, used, "; the book said "), book);
+    used = model_put_str(expected, used, difference < 0 ? " before it; difference " : " before it; difference +");
+    used = model_put_str(expected, model_cents(expected, used, difference), " EUR (");
+    used = model_put_str(expected, model_put_str(expected, used, verdict(difference)), ").");
+    if (correction == NULL) return model_put_str(expected, used, " Not booked.\n");
+    used = model_put_u64(expected, model_put_str(expected, used, " Booked as correction entry "), count->correction_entry);
+    return model_put_str(expected, used, (correction->flags & LEDGER_SHARED_FLAG_VOIDED) != 0 ? ", since voided.\n" : ".\n");
 }
 
 static size_t put_warning(const money_ledger_shared_ledger *ledger, size_t used) {
@@ -89,26 +90,26 @@ static size_t put_warning(const money_ledger_shared_ledger *ledger, size_t used)
     uint64_t voids = LEDGER_SHARED_VOIDS_CAP - (ledger->n_voids < LEDGER_SHARED_VOIDS_CAP ? ledger->n_voids : LEDGER_SHARED_VOIDS_CAP);
     uint64_t pool = LEDGER_SHARED_TEXT_POOL - (ledger->pool_used < LEDGER_SHARED_TEXT_POOL ? ledger->pool_used : LEDGER_SHARED_TEXT_POOL);
     if (entries * 100u >= 6144u * 10u && counts * 100u >= 512u * 10u && voids * 100u >= 512u * 10u && pool * 100u >= 262144u * 10u) return used;
-    return model_put(expected, used, "Warning: the cash ledger is nearly full: room for %llu more entries, %llu counts, %llu voids and %llu "
-                                      "bytes of text.\n",
-                     (unsigned long long)entries, (unsigned long long)counts, (unsigned long long)voids, (unsigned long long)pool);
+    used = model_put_u64(expected, model_put_str(expected, used, "Warning: the cash ledger is nearly full: room for "), entries);
+    used = model_put_u64(expected, model_put_str(expected, used, " more entries, "), counts);
+    used = model_put_u64(expected, model_put_str(expected, used, " counts, "), voids);
+    used = model_put_u64(expected, model_put_str(expected, used, " voids and "), pool);
+    return model_put_str(expected, used, " bytes of text.\n");
 }
 
 static size_t put_balance_line(const model_state *state, const money_answered_cash_books *answered, size_t used) {
     const money_ledger_shared_ledger *ledger = state->ledger;
     uint32_t lines = model_lines(ledger);
     if (answered->night_given == 0) {
-        used = model_put(expected, used, "Book balance now: ");
-        used = model_cents(expected, used, model_balance_before(ledger, lines));
-        used = model_put(expected, used, " EUR; the last line is on night ");
+        used = model_cents(expected, model_put_str(expected, used, "Book balance now: "), model_balance_before(ledger, lines));
+        used = model_put_str(expected, used, " EUR; the last line is on night ");
         used = view_cash_books_model_date(expected, used, lines == 0 ? 0 : model_line_night(ledger, ledger->order[lines - 1u]));
-        return model_put(expected, used, ".\n");
+        return model_put_str(expected, used, ".\n");
     }
-    used = model_put(expected, used, "Book balance after night ");
-    used = view_cash_books_model_date(expected, used, answered->night);
-    used = model_put(expected, used, " (%s): ", weekdays[((answered->night % 7) + 7) % 7]);
-    used = model_cents(expected, used, model_balance_after(ledger, answered->night));
-    return model_put(expected, used, " EUR.\n");
+    used = view_cash_books_model_date(expected, model_put_str(expected, used, "Book balance after night "), answered->night);
+    used = model_put_str(expected, model_put_str(expected, used, " ("), weekdays[((answered->night % 7) + 7) % 7]);
+    used = model_cents(expected, model_put_str(expected, used, "): "), model_balance_after(ledger, answered->night));
+    return model_put_str(expected, used, " EUR.\n");
 }
 
 static void check_whole(core_str_t text, size_t used) {
@@ -137,12 +138,12 @@ void model_check_balance(const model_state *state, const money_answered_cash_boo
     uint32_t slot = last_count_slot(state->ledger, up_to);
     size_t used = 0;
     if (state->ledger->n_entries == 0 && state->ledger->n_counts == 0) {
-        check_whole(text, put_warning(state->ledger, model_put(expected, 0, "The cash ledger is empty: no entries and no counts.\n")));
+        check_whole(text, put_warning(state->ledger, model_put_str(expected, 0, "The cash ledger is empty: no entries and no counts.\n")));
         return;
     }
     used = put_balance_line(state, answered, 0);
     if (slot == NO_SLOT) {
-        check_whole(text, put_warning(state->ledger, model_put(expected, used, "Last count: none.\n")));
+        check_whole(text, put_warning(state->ledger, model_put_str(expected, used, "Last count: none.\n")));
         return;
     }
     check_last_count(state, answered, text, slot);

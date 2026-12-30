@@ -89,7 +89,7 @@ static bool build(void) {
 }
 
 mix_sales_book *attend_menu(const char *entry_category) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_category(ENTRY_GROUP, entry_category);
     kit_category(BEER, "Beer");
     kit_category(SPIRITS, "Spirits");
@@ -129,7 +129,7 @@ void attend_sell(const attend_receipt *receipt) {
         head.total_cents += given->line_cents;
     }
     memcpy(payload, &head, sizeof head);
-    kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
+    mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
 }
 
 bool attend_reset(const mix_sales_book *book) {

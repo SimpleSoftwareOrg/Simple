@@ -80,7 +80,7 @@ fixture_client_t *hookserve_test_post(const char *target, hooks_bytes_t body, ho
     uint8_t tag[32];
     fixture_head_t head;
     fixture_client_t *client;
-    if (!hmac_sha256(secret.bytes, secret.length, body.bytes, body.length, tag)) return NULL;
+    if (!hmac_sha256((hmac_bytes_t){secret.bytes, secret.length}, (hmac_bytes_t){body.bytes, body.length}, tag)) return NULL;
     fixture_head_begin(&head, "POST", target);
     fixture_head_length(&head, body.length);
     fixture_head_signature(&head, tag);

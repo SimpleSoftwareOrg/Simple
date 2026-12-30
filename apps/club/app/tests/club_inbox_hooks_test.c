@@ -81,8 +81,8 @@ static size_t club_inbox_hooks_test_sign(const char *body, const char *secret, c
         body_len > sizeof club_inbox_hooks_test_sign_message) return 0;
     memcpy(club_inbox_hooks_test_sign_key, secret, secret_len);
     memcpy(club_inbox_hooks_test_sign_message, body, body_len);
-    if (!hmac_sha256(club_inbox_hooks_test_sign_key, secret_len, club_inbox_hooks_test_sign_message,
-                     body_len, tag)) return 0;
+    if (!hmac_sha256((hmac_bytes_t){club_inbox_hooks_test_sign_key, secret_len},
+                     (hmac_bytes_t){club_inbox_hooks_test_sign_message, body_len}, tag)) return 0;
     club_inbox_hooks_test_hex(tag, sizeof tag, signature);
     return body_len;
 }

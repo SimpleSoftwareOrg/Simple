@@ -12,7 +12,7 @@
 
 enum { PRESS_BENCH_TIME = 1000 };
 
-__attribute__((warn_unused_result)) bool press_bench_open(void);
+__attribute__((warn_unused_result)) bool screen_press_bench_open(void);
 __attribute__((warn_unused_result)) evtest *press_bench_get(void);
 __attribute__((warn_unused_result)) evtest_rc press_bench_line(uint64_t conn, core_str_t line);
 __attribute__((warn_unused_result)) evtest_rc press_bench_opened(uint64_t conn);

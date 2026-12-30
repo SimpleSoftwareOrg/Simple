@@ -50,7 +50,7 @@ static bool refused_open(void) {
 
 static evtest_rc step_ask(const char *email) {
     uint32_t length = (uint32_t)strlen(email);
-    caller_ask ask = {.conn = members_bench_conn(), .email_bytes = (uint16_t)length};
+    caller_ask ask = {.conn = tally_members_conn(), .email_bytes = (uint16_t)length};
     evtest_event event = {.kind = COUNTS_CALLER_ASK, .len = CALLER_ASK_BYTES + length, .payload = refused_payload,
                           .time_us = 1000, .stored = true};
     memcpy(refused_payload, &ask, sizeof ask);

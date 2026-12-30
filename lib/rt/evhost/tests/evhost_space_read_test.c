@@ -66,12 +66,12 @@ static void probe_clear(void) {
 }
 
 static void probe_reset(void) {
-    kit_reset();
+    evhost_kit_reset();
     probe_clear();
 }
 
 static void probe_setup(const ev_application *application) {
-    config = kit_config(application);
+    config = evhost_kit_config(application);
     base_ops = config.files.ops;
     probe_ops = *base_ops;
     probe_ops.free_bytes = probe_free;
@@ -86,7 +86,7 @@ static void open_probe(ctest_t *test) {
 }
 
 static void open_plain(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
 }
 
@@ -108,7 +108,7 @@ static void expect_refused(ctest_t *test, const evhost *host) {
 }
 
 static void t_space_read_is_false_before_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     expect_refused(test, &kit_host);
 }
 
@@ -217,16 +217,16 @@ static void expect_formula(ctest_t *test, const evhost_config *built) {
 }
 
 static void t_space_read_marks_equal_the_section_8_7_figures(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_demo_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_demo_application);
     config.group_bytes = DEMO_GROUP_BYTES;
     config.block_bytes = DEMO_BLOCK_BYTES;
     config.reserve_bytes = DEMO_RESERVE_BYTES;
     expect_formula(test, &config);
     CHECK_EQ_U64(test, step_of(&config), DEMO_STEP_MARK);
     CHECK_EQ_U64(test, step_of(&config) + config.reserve_bytes, DEMO_PUSH_MARK);
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     expect_formula(test, &config);
 }
 

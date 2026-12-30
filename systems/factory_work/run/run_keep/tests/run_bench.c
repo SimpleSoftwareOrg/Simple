@@ -44,7 +44,7 @@ const evtest *run_bench_view(void) {
     return &run_bench_kit.bench;
 }
 
-bool run_bench_open(void) {
+bool run_keep_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.keep",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
@@ -69,7 +69,7 @@ evtest_rc run_bench_fold_stored(uint16_t kind, const void *payload, uint32_t len
     return evtest_kit_fold(&run_bench_kit, &event);
 }
 
-evtest_rc run_bench_want(uint64_t run_id, uint64_t task_id) {
+evtest_rc run_keep_bench_want(uint64_t run_id, uint64_t task_id) {
     unsigned char record[RUN_BENCH_WANT_BYTES];
     run_wanted want = {.run_id = run_id, .task_id = task_id, .wall_limit_ms = RUN_BENCH_WALL_MS, .arg_count = 1,
                        .program_bytes = 5, .cwd_bytes = 6, .args_bytes = 9, .stream_mask = 3};
@@ -151,12 +151,12 @@ evtest_idle run_bench_idle(void) {
     return evtest_kit_idle(&run_bench_kit, &clock);
 }
 
-evtest_rc run_bench_tick(uint32_t missed, uint32_t at_s) {
+evtest_rc run_keep_bench_tick(uint32_t missed, uint32_t at_s) {
     clock_tick tick = {.missed = missed, .at_s = at_s, .asked_s = at_s};
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 
-evtest_rc run_bench_restart(uint64_t starts) {
+evtest_rc run_keep_bench_restart(uint64_t starts) {
     bench_last = bench_now;
     bench_now += BENCH_SECOND;
     return evtest_kit_start(&run_bench_kit, starts, bench_last);

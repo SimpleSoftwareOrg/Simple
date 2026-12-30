@@ -24,7 +24,7 @@ static bool invent(uint64_t seed, uint32_t changes, uint32_t machines, landworld
 
 static uint32_t tried_before(uint32_t start) {
     uint32_t machines = 0;
-    for (uint32_t index = kit_next(LANDLINE_BUILD_STARTED, 0); index < start; index = kit_next(LANDLINE_BUILD_STARTED, index + 1u)) {
+    for (uint32_t index = landsim_kit_next(LANDLINE_BUILD_STARTED, 0); index < start; index = landsim_kit_next(LANDLINE_BUILD_STARTED, index + 1u)) {
         if (kit_log[index].fact.digest == kit_log[start].fact.digest) machines |= UINT32_C(1) << kit_log[index].fact.machine;
     }
     return machines;
@@ -66,7 +66,7 @@ static void check_jobs(ctest_t *test) {
 }
 
 static void check_nobody_is_blamed_wrongly(ctest_t *test) {
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK(test, kit_score.sent_back > 0);
     CHECK_EQ_U64(test, kit_score.wrongly_sent_back, 0);
     CHECK_EQ_U64(test, kit_score.wrong_landings, 0);
@@ -90,7 +90,7 @@ static void t_three_flaky_checks_shut_out_no_machine_for_long(ctest_t *test) {
     const landworld_faults faults = {.unsteady_reds = 3, .unsteady_runs = 19};
     CHECK(test, invent(4, MANY, 4, faults));
     kit_plan.checks[5].unsteady = kit_plan.checks[20].unsteady = kit_plan.checks[40].unsteady = true;
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK(test, kit_score.landed > 200);
     check_jobs(test);
     for (uint32_t machine = 0; machine < kit_plan.config.machines; machine++) {
@@ -182,7 +182,7 @@ static void t_a_build_with_too_many_reds_goes_to_another_machine(ctest_t *test) 
     g_repeats = 0;
     for (uint32_t seed = 1; seed <= WORLDS / 3; seed++) {
         CHECK(test, invent(seed, FEW, 4, faults));
-        CHECK(test, kit_run());
+        CHECK(test, landsim_kit_run());
         check_jobs(test);
     }
     CHECK(test, g_repeats > 0);

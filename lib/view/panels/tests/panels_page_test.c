@@ -38,9 +38,9 @@ static uint32_t draw_tab(panels_pen *pen, const void *context) {
 }
 
 static void t_runs_and_runs_tab_stand_on_one_page(ctest_t *test) {
-    kit_begin();
-    kit_row("runs")->scrolls = true;
-    kit_row("runs")->draw = draw_tab;
+    panels_kit_begin();
+    panels_kit_row("runs")->scrolls = true;
+    panels_kit_row("runs")->draw = draw_tab;
     CHECK_EQ_I64(test, kit_show("tabs(runs,runs_tab)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC") && kit_has("runsC_tab"));
     CHECK(test, kit_has("runs_tabC") && kit_has("runs_tabC_l001"));
@@ -49,13 +49,13 @@ static void t_runs_and_runs_tab_stand_on_one_page(ctest_t *test) {
 
 static void t_a_content_that_does_not_scroll_stands_in_a_list(ctest_t *test) {
     size_t before;
-    kit_begin();
-    kit_row("runs")->scrolls = true;
+    panels_kit_begin();
+    panels_kit_row("runs")->scrolls = true;
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("runsC", "children"), "[\"runsC_l001\"]");
     CHECK(test, !kit_has("runsC_Body"));
     before = kit_surface()->comp_count;
-    kit_row("runs")->scrolls = false;
+    panels_kit_row("runs")->scrolls = false;
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("runsC", "children"), "[\"runsC_Body\"]");
     CHECK_EQ_STR(test, kit_prop("runsC_Body", "children"), "[\"runsC_l001\"]");
@@ -63,7 +63,7 @@ static void t_a_content_that_does_not_scroll_stands_in_a_list(ctest_t *test) {
 }
 
 static void t_a_panel_that_is_not_in_the_table_is_left_out(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     CHECK_EQ_I64(test, kit_show("row(500:tabs(gone,runs*),500:column(500:tabs(lost),500:tabs(cost)))"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, layout_shown(), "\"row(500:tabs(runs),500:tabs(cost))\"");
     CHECK_EQ_STR(test, kit_prop("Dock", "children"), "[\"Mark\",\"runsC\",\"costC\"]");
@@ -71,7 +71,7 @@ static void t_a_panel_that_is_not_in_the_table_is_left_out(ctest_t *test) {
     CHECK_EQ_STR(test, layout_shown(), "\"tabs(runs)\"");
     CHECK_EQ_I64(test, kit_show("tabs()"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, layout_shown(), "\"tabs(runs)\"");
-    kit_begin();
+    panels_kit_begin();
     kit_table_ends_before("runs");
     CHECK_EQ_I64(test, kit_show("tabs(cost)"), A2UI_VIEW_BAD_ARG);
 }
@@ -80,10 +80,10 @@ static void t_a_text_of_640_bytes_is_shown_whole(ctest_t *test) {
     static layout tree;
     core_str_t shown;
     a2ui_view_rc_t fault;
-    kit_begin();
+    panels_kit_begin();
     CHECK_EQ_U64(test, strlen(bytes_640), LAYOUT_TEXT_MAX);
     CHECK_EQ_I64(test, layout_read(&tree, core_str_from_cstr(bytes_640)), LAYOUT_OK);
-    for (uint32_t panel = 0; panel < tree.panel_count; panel++) kit_row("runs")[panel].name = tree.panels[panel].name;
+    for (uint32_t panel = 0; panel < tree.panel_count; panel++) panels_kit_row("runs")[panel].name = tree.panels[panel].name;
     fault = kit_show(bytes_640);
     CHECK_EQ_I64(test, fault, A2UI_VIEW_OK);
     if (fault != A2UI_VIEW_OK) return;
@@ -94,7 +94,7 @@ static void t_a_text_of_640_bytes_is_shown_whole(ctest_t *test) {
 }
 
 static void t_panels_in_sides_and_tiles_are_open_too(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     kit_table_ends_before("p07");
     CHECK_EQ_I64(test,
                  kit_show("left(280:tabs(runs,gone*));bottom(-220:tabs(cost));"
@@ -113,7 +113,7 @@ static void t_panels_in_sides_and_tiles_are_open_too(ctest_t *test) {
 }
 
 static void t_the_closed_panels_can_be_added(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     kit_table_ends_before("p04");
     CHECK_EQ_I64(test, kit_show("tabs(cost,runs)"), A2UI_VIEW_OK);
     CHECK(test, strstr(kit_sent(), "\"closed\":[{\"title\":\"runs_tab\",\"change\":\"add runs_tab\"},"
@@ -148,21 +148,21 @@ static uint32_t draw_rows(panels_pen *pen, const void *context) {
 }
 
 static void t_a_panel_draws_only_under_its_own_name(ctest_t *test) {
-    kit_begin();
-    kit_row("runs")->draw = draw_wrong;
+    panels_kit_begin();
+    panels_kit_row("runs")->draw = draw_wrong;
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_BAD_ARG);
-    kit_row("runs")->draw = draw_nothing;
+    panels_kit_row("runs")->draw = draw_nothing;
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_BAD_ARG);
-    kit_row("runs")->draw = draw_rows;
-    kit_row("runs")->scrolls = true;
+    panels_kit_row("runs")->draw = draw_rows;
+    panels_kit_row("runs")->scrolls = true;
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("runsC", "children"), "{\"path\":\"/runsC/rows\",\"componentId\":\"runsC_row\"}");
     CHECK_EQ_STR(test, kit_prop("runsC_row", "child"), "\"runsC_words\"");
-    CHECK_EQ_U64(test, kit_count("\"path\":\"/runsC/rows\",\"value\":[{"), 1);
+    CHECK_EQ_U64(test, panels_kit_count("\"path\":\"/runsC/rows\",\"value\":[{"), 1);
 }
 
 static void t_only_a_panel_of_the_table_may_be_added(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     kit_table_ends_before("p04");
     CHECK(test, kit_can_take("add runs") && kit_can_take("add runs_tab left runs"));
     CHECK(test, !kit_can_take("add p04") && !kit_can_take("add ghost left runs"));
@@ -178,21 +178,21 @@ static a2ui_view_rc_t draw_line(const void *context, a2ui_view_surface_t *out, a
 
 static void t_a_frame_stands_around_the_dock(ctest_t *test) {
     const panels_frame frame = {.children = "[\"Line\",\"Bar\",\"Dock\"]", .draw = draw_line, .context = "All is quiet", .parts = 1};
-    kit_begin();
+    panels_kit_begin();
     kit_frame(&frame);
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("root", "children"), "[\"Line\",\"Bar\",\"Dock\"]");
     CHECK_EQ_STR(test, kit_prop("Line", "text"), "\"All is quiet\"");
     CHECK(test, kit_has("runsC"));
-    kit_begin();
+    panels_kit_begin();
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("root", "children"), "[\"Bar\",\"Dock\"]");
 }
 
 static void t_a_frame_takes_its_parts_from_the_440(ctest_t *test) {
     panels_frame frame = {.children = "[\"Line\",\"Bar\",\"Dock\"]", .draw = draw_line, .context = "All is quiet", .parts = PANELS_PARTS_MAX - 2};
-    kit_begin();
-    kit_row("runs")->scrolls = true;
+    panels_kit_begin();
+    panels_kit_row("runs")->scrolls = true;
     kit_frame(&frame);
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_l001"));

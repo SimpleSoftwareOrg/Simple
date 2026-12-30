@@ -19,16 +19,16 @@ static treerows_view g_view;
 static char g_long[TREEROWS_PATH_MOST + 1];
 
 static void begin(ctest_t *test, const char *const *paths, uint32_t count) {
-    treerows_row row = kit_row(TREEROWS_PLAIN, OLD);
+    treerows_row row = treerows_kit_row(TREEROWS_PLAIN, OLD);
     memset(&g_base, 0, sizeof g_base);
     memset(&g_overlay, 0, sizeof g_overlay);
-    for (uint32_t index = 0; index < count; index++) CHECK(test, kit_add(&g_base, core_str_from_cstr(paths[index]), &row));
+    for (uint32_t index = 0; index < count; index++) CHECK(test, treerows_kit_add(&g_base, core_str_from_cstr(paths[index]), &row));
     CHECK(test, treerows_base_sound(&g_base.base));
     g_view = (treerows_view){g_base.base, &g_overlay};
 }
 
 static void set(ctest_t *test, const char *path, treerows_mode mode) {
-    treerows_row row = kit_row(mode, NEW);
+    treerows_row row = treerows_kit_row(mode, NEW);
     CHECK_EQ_U64(test, treerows_set(&g_overlay, core_str_from_cstr(path), &row), TREEROWS_SET);
 }
 
@@ -65,7 +65,7 @@ static bool has(const char *path) {
 static void t_a_changed_file_hides_the_old_one(ctest_t *test) {
     static const char *const paths[] = {"lib/one.c", "lib/two.c"};
     static const char *const names[] = {"one.c", "two.c"};
-    treerows_row changed = kit_row(TREEROWS_EXECUTABLE, NEW);
+    treerows_row changed = treerows_kit_row(TREEROWS_EXECUTABLE, NEW);
     treerows_cursor cursor = {0};
     treerows_entry entry = {0};
     begin(test, paths, 2);
@@ -156,7 +156,7 @@ static void t_a_walk_goes_on_after_a_change(ctest_t *test) {
 static void t_another_repository_is_one_row(ctest_t *test) {
     static const char *const paths[] = {"lib/one.c"};
     static const char *const names[] = {"lib", "other"};
-    treerows_row other = kit_row(TREEROWS_REPOSITORY, NEW);
+    treerows_row other = treerows_kit_row(TREEROWS_REPOSITORY, NEW);
     treerows_entry entry = {0};
     begin(test, paths, 1);
     set(test, "other", TREEROWS_REPOSITORY);
@@ -170,7 +170,7 @@ static void t_another_repository_is_one_row(ctest_t *test) {
 }
 
 static void begin_longest(ctest_t *test) {
-    treerows_row row = kit_row(TREEROWS_PLAIN, NEW);
+    treerows_row row = treerows_kit_row(TREEROWS_PLAIN, NEW);
     memset(g_long, 'x', sizeof g_long);
     g_long[TREEROWS_PATH_MOST - 2] = '/';
     begin(test, NULL, 0);
@@ -203,7 +203,7 @@ static void t_the_longest_path_is_not_the_end(ctest_t *test) {
 
 static void t_the_longest_path_is_listed(ctest_t *test) {
     core_str_t folder = {g_long, TREEROWS_PATH_MOST - 2};
-    treerows_row row = kit_row(TREEROWS_PLAIN, NEW);
+    treerows_row row = treerows_kit_row(TREEROWS_PLAIN, NEW);
     treerows_cursor cursor = {0};
     treerows_entry entry = {0};
     begin_longest(test);

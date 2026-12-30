@@ -24,7 +24,7 @@ static void enter(landblame_seen *seen, bool red, bool other_machine) {
     if (seen->red_machines == 0 || other_machine) seen->red_machines++;
 }
 
-kit_result kit_ask(const kit_world *world, simrng_t *random) {
+kit_result landblame_kit_ask(const kit_world *world, simrng_t *random) {
     landblame_question question = {.count = world->count, .machines = world->machines, .needed_reds = world->needed_reds};
     kit_result result = {.answer = landblame_next(&question)};
     while (is_run(result.answer) && result.runs < KIT_RUNS) {

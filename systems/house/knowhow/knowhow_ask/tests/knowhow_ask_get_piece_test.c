@@ -60,7 +60,7 @@ static void knowhow_ask_gpiece_preset(const char *steps, const char *body) {
     knowhow_keep_version *ver = NULL;
     knowhow_text_entry *entry = NULL;
     memset(&gpiece_state, 0, sizeof gpiece_state);
-    gpiece_state.book = *bench_book();
+    gpiece_state.book = *knowhow_ask_bench_book();
     gpiece_state.text = *bench_text();
     ver = &gpiece_state.book.articles[0].versions[0];
     entry = &gpiece_state.text.entries[0];
@@ -75,35 +75,35 @@ static void knowhow_ask_gpiece_preset(const char *steps, const char *body) {
     place = knowhow_ask_gpiece_put_part(place, steps, steps_len);
     entry->bytes = place;
     gpiece_state.text.used = place;
-    (void)bench_preset(&gpiece_state);
+    (void)knowhow_ask_bench_preset(&gpiece_state);
 }
 
 static void knowhow_ask_gpiece_check_bad(ctest_t *test, uint32_t article) {
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":4096}", article);
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "piece must be a number from 0 to 4095\n"));
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "piece must be a number from 0 to 4095\n"));
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":\"abc\"}", article);
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "piece must be a number from 0 to 4095\n"));
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "piece must be a number from 0 to 4095\n"));
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"offset\":0,\"piece\":0}", article);
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "give offset or piece, not both\n"));
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "give offset or piece, not both\n"));
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":0,\"offset\":0}", article);
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "give offset or piece, not both\n"));
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args, "give offset or piece, not both\n"));
 }
 
 static void knowhow_ask_gpiece_args_and_bounds(ctest_t *test) {
     bool is_error = false;
     uint32_t article = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     article = bench_create("{\"title\":\"T\",\"body\":\"One.\\n\\nTwo.\",\"steps\":[\"Alpha\",\"Beta\"]}");
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u}", article);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
-    CHECK(test, strstr(bench_reply(&is_error), "1. Alpha\n2. Beta\n") != NULL && !is_error);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
+    CHECK(test, strstr(knowhow_ask_bench_reply(&is_error), "1. Alpha\n2. Beta\n") != NULL && !is_error);
     knowhow_ask_gpiece_check_bad(test, article);
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":4}", article);
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args,
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args,
                                  "piece is past the end of the article, which has 4 pieces\n"));
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"offset\":1}", article);
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args));
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, "{\"article\":999999,\"piece\":4096}",
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_GET, BENCH_STAFF, "{\"article\":999999,\"piece\":4096}",
                                  "Not found: there is no know-how article 999999.\n"));
 }
 
@@ -113,25 +113,25 @@ static void knowhow_ask_gpiece_text_step_long_and_body(ctest_t *test) {
     bool is_error = false;
     uint32_t article = 0;
     const char *reply = NULL;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     memset(gpiece_steps, 'S', 900);
     gpiece_steps[900] = 0;
     article = bench_create("{\"title\":\"T\",\"body\":\"Head\\n\\nTail.\",\"steps\":[\"First\",\"Second\"]}");
     knowhow_ask_gpiece_preset(gpiece_steps, "Head\n\nTail.");
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u}", article);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
-    (void)snprintf(no_piece, sizeof no_piece, "%s", bench_reply(&is_error));
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
+    (void)snprintf(no_piece, sizeof no_piece, "%s", knowhow_ask_bench_reply(&is_error));
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":0}", article);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
-    (void)snprintf(piece_zero, sizeof piece_zero, "%s", bench_reply(&is_error));
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
+    (void)snprintf(piece_zero, sizeof piece_zero, "%s", knowhow_ask_bench_reply(&is_error));
     CHECK_EQ_STR(test, piece_zero, no_piece);
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":1}", article);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
-    reply = bench_reply(&is_error);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
+    reply = knowhow_ask_bench_reply(&is_error);
     CHECK(test, !is_error && strstr(reply, "Steps:\nS") != NULL && strstr(reply, "1. ") == NULL);
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":3}", article);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
-    reply = bench_reply(&is_error);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
+    reply = knowhow_ask_bench_reply(&is_error);
     CHECK(test, !is_error && strstr(reply, "\n\nTail.\n") != NULL && strstr(reply, "Steps:") == NULL);
 }
 
@@ -139,7 +139,7 @@ static void knowhow_ask_gpiece_check_case(ctest_t *test, const char *body, const
     rows_data data;
     rows_place place = {0};
     uint32_t article = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     article = bench_create("{\"title\":\"Shape\"}");
     if (body != NULL) knowhow_ask_gpiece_preset("", body);
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u,\"piece\":0}", article);
@@ -178,7 +178,7 @@ static void knowhow_ask_gpiece_cost_4096(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     uint32_t article = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     article = bench_create("{\"title\":\"Huge\"}");
     knowhow_ask_gpiece_fill_repeated(4096u);
     knowhow_ask_gpiece_preset("", gpiece_body);
@@ -233,7 +233,7 @@ static void knowhow_ask_gpiece_walk_60k(ctest_t *test) {
     uint32_t expected_total = 0;
     static knowhow_pieces walk;
     knowhow_piece item;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     article = bench_create("{\"title\":\"SixtyK\"}");
     knowhow_ask_gpiece_build_60k();
     knowhow_ask_gpiece_preset(gpiece_steps, gpiece_body);
@@ -250,7 +250,7 @@ static void knowhow_ask_gpiece_more_than_4096(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     uint32_t article = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     article = bench_create("{\"title\":\"Over4096\"}");
     knowhow_ask_gpiece_fill_repeated(4100u);
     knowhow_ask_gpiece_preset("", gpiece_body);
@@ -270,14 +270,14 @@ static void knowhow_ask_gpiece_same_steps_and_800(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     uint32_t article = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     memset(gpiece_body, 'B', 800);
     gpiece_body[800] = 0;
     article = bench_create("{\"title\":\"Steps\",\"steps\":[\"One\",\"Two\",\"Three\"]}");
     knowhow_ask_gpiece_preset("One\nTwo\nThree", gpiece_body);
     (void)snprintf(gpiece_args, sizeof gpiece_args, "{\"article\":%u}", article);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
-    text = bench_reply(&is_error);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gpiece_args), EVTEST_OK);
+    text = knowhow_ask_bench_reply(&is_error);
     CHECK(test, !is_error && strstr(text, "1. One\n2. Two\n3. Three\n") != NULL);
     CHECK(test, knowhow_ask_gpiece_open(BENCH_STAFF, gpiece_args, &data));
     CHECK(test, rows_data_next(&data, &place));
@@ -417,7 +417,7 @@ static void knowhow_ask_gpiece_walk_words(ctest_t *test) {
     static rows_data data;
     rows_place place = {0};
     char total_text[16];
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     article = bench_create("{\"title\":\"WordsWalk\"}");
     total_tokens = knowhow_ask_gpiece_build_words();
     knowhow_ask_gpiece_preset(gpiece_steps, gpiece_body);

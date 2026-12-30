@@ -53,7 +53,8 @@ static bool all_zero(const uint8_t *bytes, size_t length) {
 }
 
 static bool summed(const uint8_t *key, const uint8_t *message, size_t length, uint8_t sum[SUM_BYTES]) {
-    return !all_zero(key, USEMARK_KEY_BYTES) && hmac_sha256(key, USEMARK_KEY_BYTES, message, length, sum);
+    return !all_zero(key, USEMARK_KEY_BYTES) &&
+           hmac_sha256((hmac_bytes_t){key, USEMARK_KEY_BYTES}, (hmac_bytes_t){message, length}, sum);
 }
 
 static bool same_seal(const uint8_t *left, const uint8_t *right) {

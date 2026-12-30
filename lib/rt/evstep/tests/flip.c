@@ -187,7 +187,7 @@ bool flip_refused_by(const lab_kit *kit, evstep_rc result, uint16_t instance) {
 bool flip_refused(lab_kit *kit, const flip_change *change, unsigned char mask) {
     flip_arm(kit, change);
     change->edit->image[change->offset] ^= mask;
-    return flip_refused_by(kit, kit_run(kit), change->instance);
+    return flip_refused_by(kit, evstep_kit_run(kit), change->instance);
 }
 
 bool flip_owned_by_the_fold(const flip_change *change) {

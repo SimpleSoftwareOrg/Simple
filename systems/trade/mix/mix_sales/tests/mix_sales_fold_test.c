@@ -10,10 +10,10 @@ static const mix_kit_line bar_lines[] = {{"7001", 2000, 900, 0}, {"7002", 1000, 
 static const mix_kit_line door_lines[] = {{"5001", 1000, 0, 0}, {"5002", 1000, 1500, 0}, {"9001", 1000, 200, MIX_LINE_TIP}};
 
 static void t_a_receipt_keeps_its_row_its_lines_and_its_night(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     const mix_sales_row *row;
     const mix_sales_night *night;
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
     row = mix_sales_row_of(book, 41);
     CHECK(test, row != NULL);
     CHECK_EQ_I64(test, row->night, NIGHT);
@@ -31,10 +31,10 @@ static void t_a_receipt_keeps_its_row_its_lines_and_its_night(ctest_t *test) {
 }
 
 static void t_a_duplicate_receipt_replaces_and_counts_once(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     const mix_sales_night *night;
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = bar_lines});
     night = mix_sales_night_of(book, NIGHT);
     CHECK_EQ_U64(test, night->receipts, 1);
     CHECK_EQ_I64(test, night->uncategorised.cents, 900);
@@ -46,27 +46,27 @@ static void t_a_duplicate_receipt_replaces_and_counts_once(ctest_t *test) {
 }
 
 static void t_tips_and_door_comps_are_counted_apart(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     const mix_sales_night *night;
-    kit_lines(&(mix_kit_receipt){.receipt = 7, .night = NIGHT, .reg = MIX_REG_DOOR, .count = 3, .lines = door_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 7, .night = NIGHT, .reg = MIX_REG_DOOR, .count = 3, .lines = door_lines});
     night = mix_sales_night_of(book, NIGHT);
     CHECK_EQ_I64(test, night->tip_cents, 200);
     CHECK_EQ_U64(test, night->comps, 1);
     CHECK_EQ_I64(test, night->uncategorised.cents, 1500);
     CHECK_EQ_I64(test, night->uncategorised.quantity_milli, 2000);
-    kit_lines(&(mix_kit_receipt){.receipt = 8, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = door_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 8, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = door_lines});
     CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT)->comps, 1);
 }
 
 static void t_money_then_lines_keep_both_halves(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     const mix_sales_row *row;
     kit_money(41, NIGHT, 1250, 100);
     row = mix_sales_row_of(book, 41);
     CHECK_EQ_U64(test, row->flags, MIX_ROW_MONEY);
     CHECK_EQ_U64(test, row->hour, 3);
     CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT) == NULL, 1);
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
     kit_money(41, NIGHT, 1300, 50);
     row = mix_sales_row_of(book, 41);
     CHECK_EQ_U64(test, row->flags, MIX_ROW_MONEY | MIX_ROW_LINES);
@@ -78,7 +78,7 @@ static void t_money_then_lines_keep_both_halves(ctest_t *test) {
 }
 
 static void t_the_newest_payment_stays_whatever_comes_last(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_money_at(41, 1250, 500);
     kit_money_at(41, 900, 0);
     kit_money_at(41, 800, 499);
@@ -87,19 +87,19 @@ static void t_the_newest_payment_stays_whatever_comes_last(ctest_t *test) {
     CHECK_EQ_I64(test, mix_sales_row_of(book, 41)->cash_cents, 700);
     kit_money_at(42, 300, 0);
     CHECK_EQ_I64(test, mix_sales_row_of(book, 42)->cash_cents, 300);
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
     kit_money_at(41, 600, 100);
     CHECK_EQ_I64(test, mix_sales_row_of(book, 41)->cash_cents, 700);
     CHECK_EQ_U64(test, book->row_count, 2);
 }
 
 static void t_the_menu_names_items_and_sorts_lines_into_categories(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     const mix_sales_night *night;
     kit_category(30, "Drinks");
     kit_item("7001", 501, 30);
     kit_item_name(501, "House drink");
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
     CHECK_EQ_STR(test, mix_sales_item_at(book, 1)->name, "House drink");
     CHECK_EQ_U64(test, mix_sales_line_at(book, 0)->category, 0);
     CHECK_EQ_U64(test, mix_sales_line_at(book, 1)->category, MIX_SALES_NO_CATEGORY);
@@ -112,7 +112,7 @@ static void t_the_menu_names_items_and_sorts_lines_into_categories(ctest_t *test
 }
 
 static void t_a_full_name_ends_on_a_whole_letter(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_category(30, "ББББББББББББББББББББББББББББ");
     kit_item("7001", 501, 30);
     kit_item_name(501, "a ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
@@ -122,23 +122,23 @@ static void t_a_full_name_ends_on_a_whole_letter(ctest_t *test) {
 
 static void t_a_full_inventory_ends_on_a_whole_letter(ctest_t *test) {
     static const mix_kit_line unnamed[] = {{"ДДДДДДДДДД", 1000, 250, 0}};
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_item("ДДДДДДДДДД", 501, 30);
     CHECK_EQ_STR(test, mix_sales_item_at(book, 1)->inventory, "ДДДДДДДДД");
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = unnamed});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = unnamed});
     CHECK_EQ_U64(test, book->item_count, 1);
 }
 
 static void t_an_item_keeps_its_groups_and_counts_under_the_first(ctest_t *test) {
     static const uint32_t four[] = {31, 30, 32, 33};
     static const uint32_t one[] = {30};
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_category(30, "Drinks");
     kit_category(31, "House");
     kit_item_groups("7001", 501, 4, four);
     CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[0], 31);
     CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[3], 33);
-    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = bar_lines});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = bar_lines});
     CHECK_EQ_U64(test, mix_sales_line_at(book, 0)->category, 1);
     kit_item_groups("7001", 501, 1, one);
     CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[0], 30);
@@ -146,7 +146,7 @@ static void t_an_item_keeps_its_groups_and_counts_under_the_first(ctest_t *test)
 }
 
 static void t_a_later_part_or_a_short_event_is_dropped(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     mix_put_receipt_lines head = {.receipt = 5, .night = NIGHT, .part = 1, .parts = 2, .line_count = 0};
     kit_lines_raw(&head, sizeof head);
     head.part = 0;

@@ -20,7 +20,7 @@ static uint32_t slot_of(const outside_money_pos *pos, uint32_t group) {
     return group == 0 ? OUTSIDE_MONEY_MISSING : outside_money_group_at(pos, group);
 }
 
-void outside_money_money_on_pos_category_set(outside_money_money *state, const ev_head *head, const pos_category_set *event) {
+void outside_money_all_on_category_set(outside_money_money *state, const ev_head *head, const pos_category_set *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     if (event->group == 0) return;
@@ -37,7 +37,7 @@ void outside_money_money_on_pos_category_set(outside_money_money *state, const e
     entry->flags = entry->flags | POS_CATEGORY_FLAG_LISTED | (event->flags & CATEGORY_PUT_FLAGS);
 }
 
-void outside_money_money_on_pos_category_gone(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
+void outside_money_all_on_category_gone(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
     (void)head;
     uint32_t slot = slot_of(&state->pos, event->group);
     if (slot == OUTSIDE_MONEY_MISSING) return;
@@ -65,7 +65,7 @@ static uint32_t change_set_slot(outside_money_pos *pos, const pos_category_chang
     return local_slot_for(pos, event->group);
 }
 
-void outside_money_money_on_pos_category_change_set(outside_money_money *state, const ev_head *head,
+void outside_money_all_on_category_change_set(outside_money_money *state, const ev_head *head,
                                                     const pos_category_change_set *event) {
     (void)head;
     if (event->change == 0) return;
@@ -118,7 +118,7 @@ static void apply_category_done(outside_money_pos *pos, uint32_t slot) {
     free_category_change(entry);
 }
 
-void outside_money_money_on_pos_category_applied(outside_money_money *state, const ev_head *head,
+void outside_money_all_on_category_applied(outside_money_money *state, const ev_head *head,
                                                  const pos_category_applied *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
@@ -135,7 +135,7 @@ void outside_money_money_on_pos_category_applied(outside_money_money *state, con
     memset(pos->categories[slot].reason, 0, sizeof pos->categories[slot].reason);
 }
 
-void outside_money_money_on_pos_category_failed(outside_money_money *state, const ev_head *head, const pos_failure *event) {
+void outside_money_all_on_category_failed(outside_money_money *state, const ev_head *head, const pos_failure *event) {
     (void)head;
     uint32_t slot = outside_money_category_at_change(&state->pos, event->change);
     if (slot == OUTSIDE_MONEY_MISSING) return;
@@ -143,7 +143,7 @@ void outside_money_money_on_pos_category_failed(outside_money_money *state, cons
     memcpy(state->pos.categories[slot].reason, event->reason, sizeof state->pos.categories[slot].reason);
 }
 
-void outside_money_money_on_pos_category_dropped(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
+void outside_money_all_on_category_dropped(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     uint32_t slot = slot_of(pos, event->group);

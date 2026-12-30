@@ -10,16 +10,16 @@ enum { TURNS_MOST = 8, ANSWER_BYTES = 300 };
 static void started_waiting(ctest_t *test) {
     socket_kit_reset();
     kit_closes_wait = true;
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static bool served(const net_conn *client) {
-    for (uint32_t turn = 0; turn < TURNS_MOST && !client->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < TURNS_MOST && !client->closed; turn++) (void)socket_kit_turn();
     return client->closed;
 }
 
 static bool close_written(void) {
-    for (uint32_t turn = 0; turn < TURNS_MOST && kit_front.closed == 0; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < TURNS_MOST && kit_front.closed == 0; turn++) (void)socket_kit_turn();
     return kit_front.closed == 1;
 }
 
@@ -35,7 +35,7 @@ static void t_a_close_waits_for_the_next_group(ctest_t *test) {
     CHECK_EQ_U64(test, kit_front.closed, 0);
     CHECK(test, socket_kit_host.waits[FRONT].held);
     second = kit_client_plan('A', ANSWER_BYTES);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, socket_kit_turn(), DRVLOOP_OK);
     CHECK(test, socket_kit_now() - closed_at < EVHOST_WAIT_MS);
     CHECK_EQ_U64(test, kit_front.received_of[2], 1);
     CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
@@ -83,13 +83,13 @@ static void t_a_crash_before_the_close_recovers_the_connection_as_closed(ctest_t
     client = kit_client_plan('A', ANSWER_BYTES);
     CHECK(test, served(client));
     CHECK_EQ_U64(test, kit_front.closed, 0);
-    CHECK(test, kit_restart());
+    CHECK(test, socket_kit_restart());
     CHECK_EQ_U64(test, kit_starts(), 2);
     CHECK_EQ_U64(test, kit_front.received_of[1], 1);
     CHECK_EQ_U64(test, kit_front.closed, 0);
     CHECK_EQ_U64(test, kit_front.starts, 2);
     CHECK(test, !socket_kit_host.waits[FRONT].held);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, socket_kit_turn(), DRVLOOP_OK);
     CHECK(test, every_slot_free());
     CHECK(test, kit_driver_zero());
     after = kit_client_plan('A', ANSWER_BYTES);
@@ -109,7 +109,7 @@ static void t_a_waiting_close_never_refuses_a_ready_request(ctest_t *test) {
     CHECK(test, socket_kit_host.waits[FRONT].held);
     for (uint32_t index = 0; index < FIXTURE_INBOX_INPUTS; index++) clients[index] = kit_client_plan('A', ANSWER_BYTES);
     fsyncs = simfs_fsyncs(&kit_event_fs);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, socket_kit_turn(), DRVLOOP_OK);
     CHECK(test, !drv_inlet_holding(&kit_sock.inlet));
     CHECK_EQ_U64(test, simfs_fsyncs(&kit_event_fs) - fsyncs, 2);
     CHECK_EQ_U64(test, kit_front.closed_of[1], 1);

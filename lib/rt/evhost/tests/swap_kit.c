@@ -128,7 +128,7 @@ void swap_kit_break(uint32_t number) {
 }
 
 evhost_config swap_kit_config(uint32_t number) {
-    evhost_config config = kit_config(&swap_boxes[number].application);
+    evhost_config config = evhost_kit_config(&swap_boxes[number].application);
     config.codes = swap_boxes[number].codes;
     config.code_count = SWAP_SYSTEMS;
     return config;
@@ -136,14 +136,14 @@ evhost_config swap_kit_config(uint32_t number) {
 
 uint64_t swap_kit_reserve(const ev_application *application) {
     static evhost_config config;
-    config = kit_config(application);
+    config = evhost_kit_config(application);
     return config.reserve_bytes;
 }
 
 evhost_swap_args swap_kit_args(uint32_t number) {
     static evhost_config other;
     const ev_application *application = &swap_boxes[number].application;
-    other = kit_config(application);
+    other = evhost_kit_config(application);
     if (kit_host.config.tables.kinds == other.tables.kinds) other = kit_second_config(application);
     return (evhost_swap_args){.application = application, .codes = swap_boxes[number].codes, .tables = other.tables};
 }

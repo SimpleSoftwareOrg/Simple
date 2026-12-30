@@ -108,6 +108,36 @@ static void read_class(const uint8_t *seed, books_monthend_class_set *entry) {
     entry->reserved2 = seed[11] == 2u ? 1u : 0u;
 }
 
+static void read_stored_month(uint32_t which, const uint8_t *seed, fuzz_record *record) {
+    if (which == 0) {
+        books_monthend_marked value = {0};
+        read_marked(seed, &value);
+        memcpy(record->body, &value, sizeof value);
+    } else if (which == 1) {
+        books_monthend_closed value = {0};
+        read_closed(seed, &value);
+        memcpy(record->body, &value, sizeof value);
+    } else {
+        books_monthend_reopened value = {0};
+        read_reopened(seed, &value);
+        memcpy(record->body, &value, sizeof value);
+    }
+}
+
+static void read_stored_body(uint32_t which, const uint8_t *seed, fuzz_record *record) {
+    if (which <= 2u) {
+        read_stored_month(which, seed, record);
+    } else if (which == 3u) {
+        books_monthend_class_set value = {0};
+        read_class(seed, &value);
+        memcpy(record->body, &value, sizeof value);
+    } else {
+        books_monthend_rejected value = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CONFIRM, fuzz_pool_month(seed[1]),
+                                                             1u + seed[3] % 9u, seed[4]);
+        memcpy(record->body, &value, sizeof value);
+    }
+}
+
 void monthend_fuzz_read_stored(const uint8_t *seed, fuzz_record *record) {
     static const uint16_t kinds[] = {BOOKS_MONTHEND_MARKED, BOOKS_MONTHEND_CLOSED, BOOKS_MONTHEND_REOPENED,
                                      BOOKS_MONTHEND_CLASS_SET, BOOKS_MONTHEND_REJECTED};
@@ -119,14 +149,7 @@ void monthend_fuzz_read_stored(const uint8_t *seed, fuzz_record *record) {
     record->kind = kinds[which];
     record->length = lengths[which];
     record->time_us = time_of(seed, fuzz_pool_month(seed[1]));
-    if (which == 0) read_marked(seed, &record->body.marked);
-    if (which == 1) read_closed(seed, &record->body.closed);
-    if (which == 2) read_reopened(seed, &record->body.reopened);
-    if (which == 3) read_class(seed, &record->body.class_set);
-    if (which == 4) {
-        record->body.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CONFIRM, fuzz_pool_month(seed[1]),
-                                                   1u + seed[3] % 9u, seed[4]);
-    }
+    read_stored_body(which, seed, record);
 }
 
 static void mess_call(call_request *call, uint8_t pick) {
@@ -147,63 +170,68 @@ static uint8_t length_of(const char *text, size_t capacity, uint8_t mess) {
 }
 
 static void read_confirm(const uint8_t *seed, fuzz_record *record) {
-    books_monthend_confirm *event = &record->body.confirm;
-    books_monthend_marked mark;
+    books_monthend_confirm event = {0};
+    books_monthend_marked mark = {0};
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
     read_marked(seed, &mark);
-    event->call = monthend_bench_call(mark.person);
-    event->month_day = mark.month_day;
-    event->item = mark.item;
-    event->action = mark.action;
-    event->subject = mark.subject;
-    event->report = mark.report;
-    memcpy(event->note, mark.note, sizeof event->note);
-    event->note_len = length_of(event->note, sizeof event->note, mess);
-    if (mess == 5u) event->reserved[seed[14] % sizeof event->reserved] = 1u;
-    if (mess == 6u) event->note_len = MONTHEND_NOTE_BYTES + 1u + seed[14] % 200u;
-    mess_call(&event->call, seed[12]);
+    event.call = monthend_bench_call(mark.person);
+    event.month_day = mark.month_day;
+    event.item = mark.item;
+    event.action = mark.action;
+    event.subject = mark.subject;
+    event.report = mark.report;
+    memcpy(event.note, mark.note, sizeof event.note);
+    event.note_len = length_of(event.note, sizeof event.note, mess);
+    if (mess == 5u) event.reserved[seed[14] % sizeof event.reserved] = 1u;
+    if (mess == 6u) event.note_len = MONTHEND_NOTE_BYTES + 1u + seed[14] % 200u;
+    mess_call(&event.call, seed[12]);
+    memcpy(record->body, &event, sizeof event);
     record->kind = BOOKS_MONTHEND_CONFIRM;
-    record->length = sizeof *event;
+    record->length = sizeof event;
 }
 
 static void read_supplier(const uint8_t *seed, fuzz_record *record) {
-    books_monthend_set_supplier_class *event = &record->body.supplier;
+    books_monthend_set_supplier_class event = {0};
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
-    event->call = monthend_bench_call(persons[seed[8] % PERSONS]);
-    put_eik(event->eik, seed[9], seed[14]);
-    event->supplier_class = seed[10] % 12u;
-    event->eik_len = length_of(event->eik, sizeof event->eik, mess);
-    if (mess == 5u) event->reserved = 1u;
-    if (mess == 6u) event->eik_len = MONTHEND_EIK_BYTES + 1u + seed[14] % 200u;
-    mess_call(&event->call, seed[12]);
+    event.call = monthend_bench_call(persons[seed[8] % PERSONS]);
+    put_eik(event.eik, seed[9], seed[14]);
+    event.supplier_class = seed[10] % 12u;
+    event.eik_len = length_of(event.eik, sizeof event.eik, mess);
+    if (mess == 5u) event.reserved = 1u;
+    if (mess == 6u) event.eik_len = MONTHEND_EIK_BYTES + 1u + seed[14] % 200u;
+    mess_call(&event.call, seed[12]);
+    memcpy(record->body, &event, sizeof event);
     record->kind = BOOKS_MONTHEND_SET_SUPPLIER_CLASS;
-    record->length = sizeof *event;
+    record->length = sizeof event;
 }
 
 static void read_reopen(const uint8_t *seed, fuzz_record *record) {
-    books_monthend_reopen *event = &record->body.reopen;
+    books_monthend_reopen event = {0};
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
-    event->call = monthend_bench_call(persons[seed[8] % PERSONS]);
-    event->month_day = fuzz_pool_month(seed[1]);
-    put_text(event->reason, sizeof event->reason, seed[7]);
-    event->reason_len = length_of(event->reason, sizeof event->reason, mess);
-    if (mess == 5u) event->reserved[seed[14] % sizeof event->reserved] = 1u;
-    if (mess == 6u) event->reason_len = MONTHEND_REOPEN_NOTE_BYTES + 1u + seed[14] % 190u;
-    mess_call(&event->call, seed[12]);
+    event.call = monthend_bench_call(persons[seed[8] % PERSONS]);
+    event.month_day = fuzz_pool_month(seed[1]);
+    put_text(event.reason, sizeof event.reason, seed[7]);
+    event.reason_len = length_of(event.reason, sizeof event.reason, mess);
+    if (mess == 5u) event.reserved[seed[14] % sizeof event.reserved] = 1u;
+    if (mess == 6u) event.reason_len = MONTHEND_REOPEN_NOTE_BYTES + 1u + seed[14] % 190u;
+    mess_call(&event.call, seed[12]);
+    memcpy(record->body, &event, sizeof event);
     record->kind = BOOKS_MONTHEND_REOPEN;
-    record->length = sizeof *event;
+    record->length = sizeof event;
 }
 
 void fuzz_read_request(const uint8_t *seed, fuzz_record *record) {
     uint32_t which = seed[0] % 4u;
+    books_monthend_closed closed = {0};
     memset(record, 0, sizeof *record);
     record->time_us = time_of(seed, fuzz_pool_month(seed[1]));
     if (which == 0) read_confirm(seed, record);
     if (which == 1) read_supplier(seed, record);
     if (which == 2) read_reopen(seed, record);
     if (which != 3) return;
-    read_closed(seed, &record->body.closed);
+    read_closed(seed, &closed);
+    memcpy(record->body, &closed, sizeof closed);
     record->kind = BOOKS_MONTHEND_CLOSED;
-    record->length = sizeof record->body.closed;
+    record->length = sizeof closed;
     record->close_check = true;
 }

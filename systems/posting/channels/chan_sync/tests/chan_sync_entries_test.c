@@ -33,11 +33,11 @@ static void t_chan_sync_ended_remote_id_eight_bytes_is_ordinary(ctest_t *test) {
     CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
     len = append_ended_tail(&ended, "quota123", buf);
-    CHECK(test, bench_fold(CHANNELS_ENDED, buf, len));
-    CHECK_EQ_U64(test, chan_sync_last_success_remote(bench_book(), 5u, &remote), 8u);
+    CHECK(test, chan_sync_bench_fold(CHANNELS_ENDED, buf, len));
+    CHECK_EQ_U64(test, chan_sync_last_success_remote(chan_sync_bench_book(), 5u, &remote), 8u);
     CHECK_EQ_MEM(test, remote, 8u, "quota123", 8u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->quota.set, 0u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->quota.call, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->quota.set, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->quota.call, 0u);
 }
 
 static void t_chan_sync_ended_remote_id_thirty_four_bytes_is_ordinary(ctest_t *test) {
@@ -51,15 +51,15 @@ static void t_chan_sync_ended_remote_id_thirty_four_bytes_is_ordinary(ctest_t *t
     CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     len = append_ended_tail(&ended, tail, buf);
-    CHECK(test, bench_fold(CHANNELS_ENDED, buf, len));
-    CHECK_EQ_U64(test, chan_sync_last_success_remote(bench_book(), 5u, &remote), 34u);
+    CHECK(test, chan_sync_bench_fold(CHANNELS_ENDED, buf, len));
+    CHECK_EQ_U64(test, chan_sync_last_success_remote(chan_sync_bench_book(), 5u, &remote), 34u);
     CHECK_EQ_MEM(test, remote, 34u, tail, 34u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->quota.set, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->quota.set, 0u);
 }
 
 static void fold_quota_read_fresh(ctest_t *test) {
     channels_quota_read reading = {.used = 0, .total = 100, .read_utc = BENCH_BASE_TIME_S, .channel = 5u};
-    CHECK(test, bench_fold(CHANNELS_QUOTA_READ, &reading, sizeof reading));
+    CHECK(test, chan_sync_bench_fold(CHANNELS_QUOTA_READ, &reading, sizeof reading));
 }
 
 static void fold_carousel_ready(ctest_t *test, uint32_t pub_number, uint8_t slot, const char *cid) {
@@ -74,7 +74,7 @@ static void fold_carousel_ready(ctest_t *test, uint32_t pub_number, uint8_t slot
     ready.container_id_bytes = (uint16_t)len;
     memcpy(buf, &ready, sizeof ready);
     memcpy(buf + sizeof ready, cid, len);
-    CHECK(test, bench_fold(CHANNELS_CAROUSEL_ITEM_READY, buf, (uint32_t)(sizeof ready + len)));
+    CHECK(test, chan_sync_bench_fold(CHANNELS_CAROUSEL_ITEM_READY, buf, (uint32_t)(sizeof ready + len)));
 }
 
 static void t_chan_sync_quota_read_and_carousel_entry_drive_send(ctest_t *test) {
@@ -119,10 +119,10 @@ static void old_log_fold_started_and_live(ctest_t *test) {
     unsigned char buf[sizeof(channels_ended) + 7];
     uint32_t len;
     bench_make_id(started.pub_id, 600u);
-    CHECK(test, bench_fold(CHANNELS_STARTED, &started, sizeof started));
+    CHECK(test, chan_sync_bench_fold(CHANNELS_STARTED, &started, sizeof started));
     memcpy(ended.pub_id, started.pub_id, CHANNELS_ID_BYTES);
     len = append_ended_tail(&ended, "remote7", buf);
-    CHECK(test, bench_fold(CHANNELS_ENDED, buf, len));
+    CHECK(test, chan_sync_bench_fold(CHANNELS_ENDED, buf, len));
 }
 
 static void t_chan_sync_old_log_without_new_entries_replays_same_state(ctest_t *test) {
@@ -133,12 +133,12 @@ static void t_chan_sync_old_log_without_new_entries_replays_same_state(ctest_t *
     CHECK(test, bench_set_switch(1u, 1u));
     CHECK(test, bench_queue_pub(600u, 1u, EDITORIAL_MODE_API));
     old_log_fold_started_and_live(test);
-    CHECK_EQ_U64(test, chan_sync_last_success_remote(bench_book(), 1u, &remote), 7u);
+    CHECK_EQ_U64(test, chan_sync_last_success_remote(chan_sync_bench_book(), 1u, &remote), 7u);
     CHECK_EQ_MEM(test, remote, 7u, "remote7", 7u);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1u).total, 0u);
-    before = *bench_book();
-    CHECK(test, bench_refold());
-    CHECK_EQ_I64(test, memcmp(&before, bench_book(), sizeof before), 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1u).total, 0u);
+    before = *chan_sync_bench_book();
+    CHECK(test, chan_sync_bench_refold());
+    CHECK_EQ_I64(test, memcmp(&before, chan_sync_bench_book(), sizeof before), 0);
 }
 
 CTEST_SUITE("chan_sync_entries",

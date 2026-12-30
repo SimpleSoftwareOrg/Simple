@@ -35,36 +35,36 @@ static void input_audit_text_refused_unchanged(ctest_t *test, uint16_t detail) {
 
 static void input_audit_text_max_2048_accepted_2049_refused(ctest_t *test) {
     memset(audit_text, 'a', 2049);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_U64(test, GUEST_TEXT_MAX, 2048);
     CHECK_EQ_I64(test, bench_type(audit_text, 2048), EVTEST_OK);
     CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_KEY);
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_TYPE);
     CHECK_EQ_U64(test, bench_state()->text_bytes, 2048);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     CHECK_EQ_I64(test, input_audit_type_raw(audit_text, 2049, 2049), EVTEST_INVALID);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
     CHECK_EQ_I64(test, input_audit_type_raw(audit_text, 2048, 2049), EVTEST_INVALID);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
 }
 
 static void input_audit_text_declared_length_mismatch_refused(ctest_t *test) {
     audit_text[0] = (unsigned char)'a';
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     CHECK_EQ_I64(test, input_audit_type_raw(audit_text, 0, 1), EVTEST_INVALID);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
     CHECK_EQ_I64(test, input_audit_type_raw(audit_text, 1, 0), EVTEST_INVALID);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
 }
 
 static void input_audit_text_refuses_every_control_byte(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t value = 0; value < 32; value++) {
         if (value == 9 || value == 10) continue;
@@ -78,7 +78,7 @@ static void input_audit_text_refuses_every_control_byte(ctest_t *test) {
 }
 
 static void input_audit_text_refuses_each_invalid_utf8_byte(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t value = 128; value < 256; value++) {
         audit_text[0] = (unsigned char)value;
@@ -89,7 +89,7 @@ static void input_audit_text_refuses_each_invalid_utf8_byte(ctest_t *test) {
 
 static void input_audit_text_refuses_invalid_utf8_sequences(ctest_t *test) {
     uint32_t count = (uint32_t)(sizeof audit_invalid_cases / sizeof audit_invalid_cases[0]);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t index = 0; index < count; index++) {
         const unsigned char *bytes = audit_invalid_cases[index].bytes;
@@ -102,7 +102,7 @@ static void input_audit_text_refuses_invalid_utf8_sequences(ctest_t *test) {
 static void input_audit_text_newline_and_tab_refused(ctest_t *test) {
     const unsigned char texts[2] = {'\n', '\t'};
     for (uint32_t index = 0u; index < 2u; index++) {
-        CHECK(test, bench_open());
+        CHECK(test, input_bench_open());
         memcpy(&audit_saved, bench_state(), sizeof audit_saved);
         CHECK_EQ_I64(test, bench_type(&texts[index], 1), EVTEST_OK);
         input_audit_text_refused_unchanged(test, 1u);
@@ -111,7 +111,7 @@ static void input_audit_text_newline_and_tab_refused(ctest_t *test) {
 
 static void input_audit_text_max_codepoint_refused(ctest_t *test) {
     const unsigned char text[] = {0xF4, 0x8F, 0xBF, 0xBF};
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     CHECK_EQ_I64(test, bench_type(text, 4), EVTEST_OK);
     input_audit_text_refused_unchanged(test, 4u);

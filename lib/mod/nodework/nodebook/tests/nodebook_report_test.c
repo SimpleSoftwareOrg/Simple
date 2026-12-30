@@ -12,7 +12,7 @@ static uint64_t job;
 static uint64_t key;
 
 static bool open_with_try(void) {
-    if (!bench_open()) return false;
+    if (!nodebook_bench_open()) return false;
     job = bench_want_job();
     key = bench_place(job, NODE);
     return job != 0 && key != 0;
@@ -27,7 +27,7 @@ static evtest_rc report_try(uint8_t phase) {
 static void t_a_placed_try_is_ordered_with_its_job(ctest_t *test) {
     nodework_want want;
     CHECK(test, open_with_try());
-    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1);
+    CHECK_EQ_U64(test, evtest_output_count(&nodebook_bench_kit()->bench), 1);
     CHECK(test, bench_output(BENCH_WANT, 0, &want, sizeof want));
     CHECK_EQ_U64(test, want.verb, NODEWORK_RUN);
     CHECK_EQ_U64(test, want.key.seq, key);
@@ -43,9 +43,9 @@ static void t_a_placed_try_is_ordered_with_its_job(ctest_t *test) {
 static void t_a_try_the_book_cannot_keep_is_not_ordered(ctest_t *test) {
     CHECK(test, open_with_try());
     CHECK(test, bench_place(job, NODE) != 0);
-    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 0);
+    CHECK_EQ_U64(test, evtest_output_count(&nodebook_bench_kit()->bench), 0);
     CHECK(test, bench_place(job + 1000, OTHER_NODE) != 0);
-    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 0);
+    CHECK_EQ_U64(test, evtest_output_count(&nodebook_bench_kit()->bench), 0);
 }
 
 static void t_a_lost_order_is_sent_again_until_the_try_is_seen_started(ctest_t *test) {
@@ -147,16 +147,16 @@ static void t_an_older_report_gives_only_a_look(ctest_t *test) {
     static nodebook_state before;
     CHECK(test, open_with_try());
     CHECK_EQ_I64(test, report_try(NODEWORK_RUNNING), EVTEST_OK);
-    before = *bench_book();
+    before = *nodebook_bench_book();
     (void)bench_list(BENCH_UNKNOWN_KEY, NODEWORK_RUNNING);
     CHECK_EQ_I64(test, bench_report_as(&old), EVTEST_OK);
-    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1);
+    CHECK_EQ_U64(test, evtest_output_count(&nodebook_bench_kit()->bench), 1);
     CHECK_EQ_U64(test, bench_count(BENCH_LOOK), 1);
-    CHECK(test, memcmp(&before, bench_book(), sizeof before) == 0);
+    CHECK(test, memcmp(&before, nodebook_bench_book(), sizeof before) == 0);
 }
 
 static bool fill_node(void) {
-    bool placed = bench_open();
+    bool placed = nodebook_bench_open();
     bench_list_clear();
     for (uint32_t index = 0; index < NODEWORK_TRIES_MOST; index++) {
         uint64_t number = bench_want_job();
@@ -191,7 +191,7 @@ static void t_a_full_report_of_ends_stores_and_forgets_them_all(ctest_t *test) {
     CHECK(test, fill_node());
     bench_list_clear();
     for (uint32_t index = 0; index < NODEWORK_TRIES_MOST; index++) {
-        (void)bench_list(bench_book()->tries[index].key.seq, NODEWORK_ENDED);
+        (void)bench_list(nodebook_bench_book()->tries[index].key.seq, NODEWORK_ENDED);
     }
     CHECK_EQ_I64(test, bench_report(NODE), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count(BENCH_ENDED), NODEWORK_TRIES_MOST);

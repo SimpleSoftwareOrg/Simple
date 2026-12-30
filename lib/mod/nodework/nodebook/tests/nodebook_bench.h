@@ -23,17 +23,17 @@ enum {
 
 enum { BENCH_DIGEST_FILL = 0x5A, BENCH_MEMORY = 1000, BENCH_WALL_MS = 60000, BENCH_UNKNOWN_KEY = 1000000 };
 
-__attribute__((warn_unused_result)) bool bench_open(void);
-__attribute__((warn_unused_result)) evtest_kit *bench_kit(void);
-__attribute__((warn_unused_result)) const nodebook_state *bench_book(void);
+__attribute__((warn_unused_result)) bool nodebook_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *nodebook_bench_kit(void);
+__attribute__((warn_unused_result)) const nodebook_state *nodebook_bench_book(void);
 __attribute__((warn_unused_result)) uint32_t bench_waiting_at_look(void);
 
-__attribute__((warn_unused_result)) evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t bytes);
-__attribute__((warn_unused_result)) evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t bytes);
-__attribute__((warn_unused_result)) evtest_rc bench_start(void);
+__attribute__((warn_unused_result)) evtest_rc nodebook_bench_step(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) evtest_rc nodebook_bench_deliver(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) evtest_rc nodebook_bench_start(void);
 __attribute__((warn_unused_result)) uint64_t bench_want_job(void);
 __attribute__((warn_unused_result)) uint64_t bench_place(uint64_t job, uint16_t node);
-__attribute__((warn_unused_result)) evtest_rc bench_refuse(uint64_t seq, uint16_t node, uint8_t reason);
+__attribute__((warn_unused_result)) evtest_rc nodebook_bench_refuse(uint64_t seq, uint16_t node, uint8_t reason);
 
 void bench_list_clear(void);
 __attribute__((warn_unused_result)) nodework_seen *bench_list(uint64_t seq, uint8_t phase);

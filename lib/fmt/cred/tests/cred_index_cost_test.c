@@ -43,7 +43,7 @@ static void random_bytes(uint64_t *state, char *into, size_t length) {
 static uint64_t build_at_the_caps(double *spent) {
     uint64_t state = 0x538A;
     double start;
-    uint64_t compared;
+    uint64_t compared = 0;
     memset(&g_index, 0, sizeof g_index);
     random_bytes(&state, &g_values[0][0], sizeof g_values);
     random_bytes(&state, g_forms, sizeof g_forms);
@@ -54,7 +54,7 @@ static uint64_t build_at_the_caps(double *spent) {
     cred_index_add(&g_index, (core_str_t){g_forms, CRED_PATH_MAX});
     cred_index_add(&g_index, (core_str_t){g_forms + CRED_PATH_MAX, CRED_AUTHORIZATION_MAX});
     cred_index_add(&g_index, (core_str_t){g_forms + CRED_PATH_MAX + CRED_AUTHORIZATION_MAX, CRED_BODY_MAX});
-    compared = cred_index_order(&g_index);
+    cred_index_order(&g_index, &compared);
     g_index.state = CRED_INDEX_SEALED;
     *spent = seconds_now() - start;
     return compared;
@@ -74,12 +74,12 @@ static void t_index_build_at_the_caps_stays_below_six_million_comparisons(ctest_
 
 static void t_index_build_of_a_full_index_stays_below_six_million_comparisons(ctest_t *test) {
     uint64_t state = 0x538B;
-    uint64_t compared;
+    uint64_t compared = 0;
     memset(&g_index, 0, sizeof g_index);
     random_bytes(&state, g_text, CRED_INDEX_WINDOWS + 7);
     cred_index_add(&g_index, (core_str_t){g_text, CRED_INDEX_WINDOWS + 7});
     CHECK_EQ_U64(test, g_index.mixed, CRED_INDEX_WINDOWS);
-    compared = cred_index_order(&g_index);
+    cred_index_order(&g_index, &compared);
     fprintf(stderr, "full build: %llu key comparisons\n", (unsigned long long)compared);
     CHECK(test, compared < BUILD_BOUND);
 }
@@ -97,12 +97,12 @@ static void t_index_search_costs_at_most_36_comparisons_per_stored_byte(ctest_t 
     uint64_t state = 0x538C;
     double spent = 0;
     bool found = true;
-    uint64_t compared;
+    uint64_t compared = 0;
     double start;
     (void)build_at_the_caps(&spent);
     escaped_text(&state);
     start = seconds_now();
-    compared = cred_index_search(&g_index, (core_str_t){g_text, TEXT_BYTES}, &found);
+    cred_index_search(&g_index, (core_str_t){g_text, TEXT_BYTES}, &found, &compared);
     spent = seconds_now() - start;
     fprintf(stderr, "search with escapes: %llu key comparisons for %u bytes, %.6f s\n", (unsigned long long)compared,
             (unsigned)TEXT_BYTES, spent);
@@ -115,12 +115,12 @@ static void t_index_search_without_a_backslash_reads_one_stream(ctest_t *test) {
     uint64_t state = 0x538D;
     double spent = 0;
     bool found = true;
-    uint64_t compared;
+    uint64_t compared = 0;
     double start;
     (void)build_at_the_caps(&spent);
     random_bytes(&state, g_text, TEXT_BYTES);
     start = seconds_now();
-    compared = cred_index_search(&g_index, (core_str_t){g_text, TEXT_BYTES}, &found);
+    cred_index_search(&g_index, (core_str_t){g_text, TEXT_BYTES}, &found, &compared);
     spent = seconds_now() - start;
     fprintf(stderr, "search without escapes: %llu key comparisons for %u bytes, %.6f s\n", (unsigned long long)compared,
             (unsigned)TEXT_BYTES, spent);

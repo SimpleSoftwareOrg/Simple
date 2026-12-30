@@ -33,7 +33,7 @@ static void push_all(const crash_input *inputs, uint32_t count) {
 }
 
 void crash_first_process(void) {
-    crash_config = kit_config(&pair_application);
+    crash_config = evhost_kit_config(&pair_application);
     kit_outlet.push_unknown = true;
     (void)kit_open(&crash_config, NULL);
     push_all(FIRST_INPUTS, sizeof FIRST_INPUTS / sizeof FIRST_INPUTS[0]);
@@ -48,7 +48,7 @@ void crash_first_process(void) {
 }
 
 uint64_t crash_scenario_steps(void) {
-    kit_reset();
+    evhost_kit_reset();
     crash_first_process();
     return simfs_steps(&kit_fs);
 }
@@ -149,7 +149,7 @@ static void check_unknowns(uint32_t count, crash_findings *findings) {
 
 void crash_second_process(crash_findings *findings) {
     uint32_t count;
-    crash_config = kit_config(&pair_application);
+    crash_config = evhost_kit_config(&pair_application);
     memset(findings, 0, sizeof *findings);
     findings->reopened = kit_open(&crash_config, NULL) == EVHOST_OK && kit_drain(NULL) == EVHOST_IDLE;
     findings->states_match = kit_states_match();

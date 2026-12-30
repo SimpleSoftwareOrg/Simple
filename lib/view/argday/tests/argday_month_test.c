@@ -73,9 +73,9 @@ static void t_month_refuses_other_json_types_with_the_wrong_text(ctest_t *test) 
 static void t_month_absent_is_optional_or_missing(ctest_t *test) {
     int32_t value = 5;
     CHECK_EQ_STR(test, kit_day(argday_month, "{}", &books_month, &value), "");
-    CHECK_EQ_U64(test, kit_last(), ARGS_ABSENT);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_ABSENT);
     CHECK_EQ_STR(test, kit_day(argday_month, "{\"month\":\"2026-11\"}", &labour_month, &value), "to_month: required.");
-    CHECK_EQ_U64(test, kit_last(), ARGS_FAILED);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_FAILED);
     CHECK_EQ_STR(test, kit_day(argday_month_started, "{}", &monthend_month, &value), "month: required.");
     CHECK_EQ_I64(test, value, 5);
 }

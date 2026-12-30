@@ -82,7 +82,7 @@ bool kit_driver_zero(void) {
     return true;
 }
 
-bool kit_driver_holds(const unsigned char *needle, uint32_t len) {
+bool socket_kit_driver_holds(const unsigned char *needle, uint32_t len) {
     const unsigned char *bytes = (const unsigned char *)&kit_sock;
     if (len == 0 || len > sizeof kit_sock) return false;
     for (size_t start = 0; start + len <= sizeof kit_sock; start++) {

@@ -31,51 +31,51 @@ static void icash_parse_receipts_thunk_step_refused(const ev_view *view, const e
     icash_parse_receipts_on_step_refused(view, head, &event, out);
 }
 
-static void icash_parse_receipts_receipts_thunk_go(void *state, const ev_head *head, const unsigned char *payload) {
+static void icash_parse_receipts_run_thunk_go(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_go event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_go(state, head, &event);
+    icash_parse_receipts_run_on_go(state, head, &event);
 }
 
-static void icash_parse_receipts_receipts_thunk_parse_next(void *state, const ev_head *head,
+static void icash_parse_receipts_run_thunk_next(void *state, const ev_head *head,
                                                            const unsigned char *payload) {
     icash_parse_next event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_parse_next(state, head, &event);
+    icash_parse_receipts_run_on_next(state, head, &event);
 }
 
-static void icash_parse_receipts_receipts_thunk_result(void *state, const ev_head *head, const unsigned char *payload) {
+static void icash_parse_receipts_run_thunk_result(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_result event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_result(state, head, &event);
+    icash_parse_receipts_run_on_result(state, head, &event);
 }
 
-static void icash_parse_receipts_receipts_thunk_pull_again(void *state, const ev_head *head,
+static void icash_parse_receipts_run_thunk_pull(void *state, const ev_head *head,
                                                            const unsigned char *payload) {
     icash_pull_again event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_pull_again(state, head, &event);
+    icash_parse_receipts_run_on_pull(state, head, &event);
 }
 
-static void icash_parse_receipts_receipts_thunk_put_receipt(void *state, const ev_head *head,
+static void icash_parse_receipts_run_thunk_receipt(void *state, const ev_head *head,
                                                             const unsigned char *payload) {
     money_sales_receipt event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_put_receipt(state, head, &event);
+    icash_parse_receipts_run_on_receipt(state, head, &event);
 }
 
-static void icash_parse_receipts_receipts_thunk_put_taken_up_to(void *state, const ev_head *head,
+static void icash_parse_receipts_run_thunk_taken(void *state, const ev_head *head,
                                                                 const unsigned char *payload) {
     money_sales_mark event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_put_taken_up_to(state, head, &event);
+    icash_parse_receipts_run_on_taken(state, head, &event);
 }
 
-static void icash_parse_receipts_receipts_thunk_rt_started(void *state, const ev_head *head,
+static void icash_parse_receipts_run_thunk_started(void *state, const ev_head *head,
                                                            const unsigned char *payload) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_receipts_receipts_on_rt_started(state, head, &event);
+    icash_parse_receipts_run_on_started(state, head, &event);
 }
 
 static void icash_parse_receipts_tills_thunk_tills_set(void *state, const ev_head *head, const unsigned char *payload) {
@@ -140,21 +140,21 @@ static const ev_handler icash_parse_receipts_handlers[] = {
      .emit_count = sizeof icash_parse_receipts_refused_emits / sizeof icash_parse_receipts_refused_emits[0]},
 };
 
-static const ev_fold icash_parse_receipts_receipts_folds[] = {
+static const ev_fold icash_parse_receipts_run_folds[] = {
     {.kind = ICASH_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
-     .fold = icash_parse_receipts_receipts_thunk_go},
+     .fold = icash_parse_receipts_run_thunk_go},
     {.kind = ICASH_PARSE_NEXT, .least = sizeof(icash_parse_next), .entry = &icash_parse_next_entry,
-     .fold = icash_parse_receipts_receipts_thunk_parse_next},
+     .fold = icash_parse_receipts_run_thunk_next},
     {.kind = ICASH_OUTCALL_RESULT, .least = sizeof(outcall_result), .entry = &outcall_result_entry,
-     .fold = icash_parse_receipts_receipts_thunk_result},
+     .fold = icash_parse_receipts_run_thunk_result},
     {.kind = ICASH_PULL_AGAIN, .least = sizeof(icash_pull_again), .entry = &icash_pull_again_entry,
-     .fold = icash_parse_receipts_receipts_thunk_pull_again},
+     .fold = icash_parse_receipts_run_thunk_pull},
     {.kind = OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, .least = sizeof(money_sales_receipt),
-     .entry = &money_sales_put_receipt_entry, .fold = icash_parse_receipts_receipts_thunk_put_receipt},
+     .entry = &money_sales_put_receipt_entry, .fold = icash_parse_receipts_run_thunk_receipt},
     {.kind = OUTSIDE_FOREIGN_MONEY_SALES_PUT_TAKEN_UP_TO, .least = sizeof(money_sales_mark),
-     .entry = &money_sales_put_taken_up_to_entry, .fold = icash_parse_receipts_receipts_thunk_put_taken_up_to},
+     .entry = &money_sales_put_taken_up_to_entry, .fold = icash_parse_receipts_run_thunk_taken},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
-     .fold = icash_parse_receipts_receipts_thunk_rt_started},
+     .fold = icash_parse_receipts_run_thunk_started},
     {.kind = ICASH_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = icash_parse_receipts_clock_thunk_tick},
     {.kind = ICASH_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = icash_parse_receipts_clock_thunk_wake},
 };
@@ -166,8 +166,8 @@ static const ev_fold icash_parse_receipts_tills_folds[] = {
 
 static const ev_selector icash_parse_receipts_selectors[] = {
     {.name = "icash.receipts", .offset = offsetof(icash_parse_receipts_state, receipts),
-     .bytes = sizeof(icash_parse_receipts_receipts), .folds = icash_parse_receipts_receipts_folds,
-     .fold_count = sizeof icash_parse_receipts_receipts_folds / sizeof icash_parse_receipts_receipts_folds[0]},
+     .bytes = sizeof(icash_parse_receipts_receipts), .folds = icash_parse_receipts_run_folds,
+     .fold_count = sizeof icash_parse_receipts_run_folds / sizeof icash_parse_receipts_run_folds[0]},
     {.name = "icash.tills", .offset = offsetof(icash_parse_receipts_state, tills),
      .bytes = sizeof(icash_parse_receipts_tills), .folds = icash_parse_receipts_tills_folds,
      .fold_count = sizeof icash_parse_receipts_tills_folds / sizeof icash_parse_receipts_tills_folds[0]},
@@ -222,7 +222,7 @@ bool icash_parse_receipts_emit_listed(ev_out *out, const icash_listed *event) {
     return true;
 }
 
-bool icash_parse_receipts_emit_parse_next(ev_out *out, const icash_parse_next *event) {
+bool icash_parse_receipts_emit_next(ev_out *out, const icash_parse_next *event) {
     unsigned char *payload = ev_reserve(out, ICASH_PARSE_NEXT, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -230,7 +230,7 @@ bool icash_parse_receipts_emit_parse_next(ev_out *out, const icash_parse_next *e
     return true;
 }
 
-bool icash_parse_receipts_emit_parse_slice(ev_out *out, const icash_parse_slice *event) {
+bool icash_parse_receipts_emit_slice(ev_out *out, const icash_parse_slice *event) {
     unsigned char *payload = ev_reserve(out, ICASH_PARSE_SLICE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);

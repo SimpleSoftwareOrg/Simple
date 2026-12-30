@@ -408,7 +408,8 @@ static void body(rm_buf *buf) {
 static void bad_arguments(rm_buf *buf) {
     for (uint32_t index = 0; index < current->tail_bytes; index++) {
         unsigned char byte = current->tail[index];
-        char shown = (byte < 0x20u || byte == 0x7Fu) ? '?' : (char)byte;
+        char shown = '?';
+        if (byte >= 0x20u && byte != 0x7Fu) shown = (char)byte;
         rm_put(buf, &shown, 1);
     }
     rm_text(buf, "\n");

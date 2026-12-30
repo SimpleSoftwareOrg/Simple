@@ -10,7 +10,7 @@ enum { TOTAL = 3000, PART = 1000 };
 static net_conn *waiting_client(ctest_t *test) {
     net_conn *conn;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     conn = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_front.received, 1);
@@ -183,7 +183,7 @@ static void a_client_that_never_reads_is_closed_after_ten_seconds(ctest_t *test)
     uint64_t sent_at = socket_kit_now();
     conn->window = 100;
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
-    for (uint32_t turn = 0; turn < 40 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 40 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, conn->closed_ms - sent_at, SOCK_SEND_MS);
     CHECK_EQ_U64(test, conn->out_len, 100);
@@ -209,7 +209,7 @@ static void a_reset_in_the_middle_of_the_reply_is_send_failed(ctest_t *test) {
     conn->window = 100;
     net_reset_at(conn, socket_kit_now() + 3000);
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
-    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK_EQ_U64(test, conn->out_len, 100);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SEND_FAILED);
@@ -233,7 +233,7 @@ static void a_reset_before_the_answer_is_peer_gone_and_a_half_close_is_not(ctest
 static void no_last_part_within_110_seconds_is_timeout(ctest_t *test) {
     net_conn *conn = waiting_client(test);
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 0, PART}, 0));
-    for (uint32_t turn = 0; turn < 400 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 400 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, conn->closed_ms - conn->accepted_ms, SOCK_HOLD_MS);
     CHECK_EQ_U64(test, conn->out_len, PART);
@@ -244,10 +244,10 @@ static void no_last_part_within_110_seconds_is_timeout(ctest_t *test) {
 static void plans_through_the_host_close_as_their_parts_say(ctest_t *test) {
     net_conn *conns[2];
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     conns[0] = kit_client_plan('Z', 500);
     conns[1] = kit_client_plan('N', 500);
-    for (uint32_t turn = 0; turn < 400 && !conns[1]->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 400 && !conns[1]->closed; turn++) (void)socket_kit_turn();
     CHECK(test, kit_answer_is(conns[0], 1, 500));
     CHECK(test, kit_answer_is(conns[1], 2, 500));
     CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SENT);

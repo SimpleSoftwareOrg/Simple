@@ -40,7 +40,7 @@ static void check_pointer_item(ctest_t *test, const bench_record *item, pointer_
 static void t_pointer_moves_in_one_step_then_clicks(ctest_t *test) {
     pointer_summary sum = {0};
     memset(&pointer_trace, 0, sizeof pointer_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(42), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(900, 600, 1, 0), EVTEST_OK);
@@ -58,7 +58,7 @@ static void t_pointer_moves_in_one_step_then_clicks(ctest_t *test) {
 static void t_pointer_starts_from_last_known_position(ctest_t *test) {
     guest_input_pointer_move move;
     memset(&pointer_trace, 0, sizeof pointer_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(99), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(500, 400, 1, 0), EVTEST_OK);
@@ -77,7 +77,7 @@ static void t_pointer_starts_from_last_known_position(ctest_t *test) {
 }
 
 static void t_pointer_refuses_missing_frame_and_out_of_bounds(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_click(10, 10, 1, 0), EVTEST_OK);
     CHECK(test, bench_out_refused(6));
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
@@ -91,7 +91,7 @@ static void t_pointer_refuses_missing_frame_and_out_of_bounds(ctest_t *test) {
 
 static void t_second_intent_while_busy_is_refused(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(7), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(300, 300, 1, 0), EVTEST_OK);
@@ -102,14 +102,14 @@ static void t_second_intent_while_busy_is_refused(ctest_t *test) {
     CHECK(test, bench_out_refused(1));
     CHECK_EQ_I64(test, bench_type((const unsigned char *)"a", 1), EVTEST_OK);
     CHECK(test, bench_out_refused(1));
-    CHECK_EQ_I64(test, bench_sent(active_req), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_I64(test, input_bench_sent(active_req), EVTEST_OK);
+    CHECK_EQ_U64(test, input_bench_outputs(), 1);
     CHECK(test, bench_drain_sent(NULL));
 }
 
 static void t_driver_failure_ends_intent_and_emits_nothing_further(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(500, 500, 1, 0), EVTEST_OK);
@@ -117,8 +117,8 @@ static void t_driver_failure_ends_intent_and_emits_nothing_further(ctest_t *test
     CHECK_EQ_I64(test, bench_failed(active_req, 55), EVTEST_OK);
     CHECK(test, bench_out_refused(8));
     CHECK_EQ_U64(test, bench_state()->active_kind, 0);
-    CHECK_EQ_I64(test, bench_sent(active_req), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, input_bench_sent(active_req), EVTEST_OK);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_click(200, 200, 1, 0), EVTEST_OK);
     CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_POINTER_MOVE);
 }
@@ -126,7 +126,7 @@ static void t_driver_failure_ends_intent_and_emits_nothing_further(ctest_t *test
 static void t_pointer_far_click_is_one_move(ctest_t *test) {
     uint32_t moves = 0;
     memset(&pointer_trace, 0, sizeof pointer_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(4000, 4000), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(12345), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(3999, 3999, 1, 0), EVTEST_OK);
@@ -142,7 +142,7 @@ static void t_pointer_far_click_is_one_move(ctest_t *test) {
 static void t_input_move_moves_without_button(ctest_t *test) {
     pointer_summary sum = {0};
     memset(&pointer_trace, 0, sizeof pointer_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(42), EVTEST_OK);
     CHECK_EQ_I64(test, bench_move(900, 600, 3), EVTEST_OK);
@@ -167,7 +167,7 @@ static void t_input_move_moves_without_button(ctest_t *test) {
 
 static void t_input_move_refuses_frame_bounds_busy_and_failure(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_move(10, 10, 1), EVTEST_OK);
     CHECK(test, bench_out_refused(6));
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
@@ -188,7 +188,7 @@ static void t_input_done_emitted_only_on_final_sent(ctest_t *test) {
     uint32_t done_count = 0u;
     uint32_t key_count = 0u;
     memset(&pointer_trace, 0, sizeof pointer_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(55), EVTEST_OK);
     CHECK_EQ_I64(test, bench_type((const unsigned char *)"abc", 3), EVTEST_OK);
     CHECK(test, bench_drain_sent(&pointer_trace));

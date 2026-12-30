@@ -89,7 +89,7 @@ static const refused_row rows[] = {
 
 static void begin(ctest_t *test) {
     static evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     swap_kit_make(0);
     swap_kit_make(1);
     config = swap_kit_config(0);
@@ -189,7 +189,7 @@ static void t_a_table_that_lies_in_any_table_in_use_is_refused(ctest_t *test) {
 
 static evhost_rc swapped_from(uint64_t old_asks, uint64_t new_asks, uint32_t without) {
     static evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     swap_kit_make(0);
     swap_kit_make(1);
     swap_boxes[0].initial.tally.asks = old_asks;
@@ -228,7 +228,7 @@ static void t_another_range_in_a_tail_record_is_another_catalog(ctest_t *test) {
 
 static void t_a_swap_inside_a_delivery_is_refused(ctest_t *test) {
     static evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     swap_kit_make(0);
     swap_kit_make(1);
     config = swap_kit_config(0);

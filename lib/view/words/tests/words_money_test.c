@@ -8,23 +8,23 @@
 enum { CURRENCY_USD = 840, CURRENCY_UNKNOWN = 999 };
 
 static const char *euro_of(int64_t cents) {
-    words_put_euro(kit_begin(), KIT_KEY, cents);
-    return kit_end();
+    words_put_euro(words_kit_begin(), KIT_KEY, cents);
+    return words_kit_end();
 }
 
 static const char *signed_of(int64_t cents) {
-    words_put_signed(kit_begin(), KIT_KEY, cents);
-    return kit_end();
+    words_put_signed(words_kit_begin(), KIT_KEY, cents);
+    return words_kit_end();
 }
 
 static const char *money_of(int64_t cents, uint16_t currency) {
-    words_put_money(kit_begin(), KIT_KEY, cents, currency);
-    return kit_end();
+    words_put_money(words_kit_begin(), KIT_KEY, cents, currency);
+    return words_kit_end();
 }
 
 static const char *blank_of(int64_t cents, uint16_t currency) {
-    words_put_money_blank_code(kit_begin(), KIT_KEY, cents, currency);
-    return kit_end();
+    words_put_money_blank_code(words_kit_begin(), KIT_KEY, cents, currency);
+    return words_kit_end();
 }
 
 static const char *cents_of(int64_t cents) {
@@ -66,28 +66,28 @@ static void t_a_signed_amount_shows_plus_from_zero_up(ctest_t *test) {
 }
 
 static void t_a_known_currency_is_its_code(ctest_t *test) {
-    words_put_code(kit_begin(), KIT_KEY, EURO_CURRENCY_EUR);
-    CHECK_EQ_STR(test, kit_end(), "EUR");
-    words_put_code(kit_begin(), KIT_KEY, 949);
-    CHECK_EQ_STR(test, kit_end(), "TRY");
+    words_put_code(words_kit_begin(), KIT_KEY, EURO_CURRENCY_EUR);
+    CHECK_EQ_STR(test, words_kit_end(), "EUR");
+    words_put_code(words_kit_begin(), KIT_KEY, 949);
+    CHECK_EQ_STR(test, words_kit_end(), "TRY");
     CHECK_EQ_STR(test, words_currency_code(CURRENCY_USD).ptr, "USD");
     CHECK_EQ_U64(test, words_currency_code(CURRENCY_USD).len, 3);
 }
 
 static void t_an_unknown_currency_is_its_number(ctest_t *test) {
-    words_put_code(kit_begin(), KIT_KEY, 0);
-    CHECK_EQ_STR(test, kit_end(), "currency 0");
-    words_put_code(kit_begin(), KIT_KEY, UINT16_MAX);
-    CHECK_EQ_STR(test, kit_end(), "currency 65535");
+    words_put_code(words_kit_begin(), KIT_KEY, 0);
+    CHECK_EQ_STR(test, words_kit_end(), "currency 0");
+    words_put_code(words_kit_begin(), KIT_KEY, UINT16_MAX);
+    CHECK_EQ_STR(test, words_kit_end(), "currency 65535");
     CHECK(test, words_currency_code(CURRENCY_UNKNOWN).ptr == NULL);
     CHECK_EQ_U64(test, words_currency_code(CURRENCY_UNKNOWN).len, 0);
 }
 
 static void t_a_sum_is_the_amount_and_its_code(ctest_t *test) {
-    words_put_sum(kit_begin(), KIT_KEY, 1200, EURO_CURRENCY_BGN);
-    CHECK_EQ_STR(test, kit_end(), "12.00 BGN");
-    words_put_sum(kit_begin(), KIT_KEY, -1, CURRENCY_UNKNOWN);
-    CHECK_EQ_STR(test, kit_end(), "-0.01 currency 999");
+    words_put_sum(words_kit_begin(), KIT_KEY, 1200, EURO_CURRENCY_BGN);
+    CHECK_EQ_STR(test, words_kit_end(), "12.00 BGN");
+    words_put_sum(words_kit_begin(), KIT_KEY, -1, CURRENCY_UNKNOWN);
+    CHECK_EQ_STR(test, words_kit_end(), "-0.01 currency 999");
 }
 
 static void t_money_shows_its_euro_value_when_not_in_euro(ctest_t *test) {
@@ -112,22 +112,22 @@ static void t_money_with_a_blank_code_leaves_an_unknown_code_out(ctest_t *test) 
 
 static void t_a_count_takes_the_noun_for_one_or_many(ctest_t *test) {
     const words_noun noun = {.one = "night", .many = "nights"};
-    words_put_count(kit_begin(), KIT_KEY, 0, &noun);
-    CHECK_EQ_STR(test, kit_end(), "0 nights");
-    words_put_count(kit_begin(), KIT_KEY, 1, &noun);
-    CHECK_EQ_STR(test, kit_end(), "1 night");
-    words_put_count(kit_begin(), KIT_KEY, 2, &noun);
-    CHECK_EQ_STR(test, kit_end(), "2 nights");
-    words_put_count(kit_begin(), KIT_KEY, UINT64_MAX, &noun);
-    CHECK_EQ_STR(test, kit_end(), "18446744073709551615 nights");
+    words_put_count(words_kit_begin(), KIT_KEY, 0, &noun);
+    CHECK_EQ_STR(test, words_kit_end(), "0 nights");
+    words_put_count(words_kit_begin(), KIT_KEY, 1, &noun);
+    CHECK_EQ_STR(test, words_kit_end(), "1 night");
+    words_put_count(words_kit_begin(), KIT_KEY, 2, &noun);
+    CHECK_EQ_STR(test, words_kit_end(), "2 nights");
+    words_put_count(words_kit_begin(), KIT_KEY, UINT64_MAX, &noun);
+    CHECK_EQ_STR(test, words_kit_end(), "18446744073709551615 nights");
 }
 
 static void t_a_count_without_a_noun_is_the_number_and_a_space(ctest_t *test) {
     const words_noun empty = {.one = NULL, .many = NULL};
-    words_put_count(kit_begin(), KIT_KEY, 1, NULL);
-    CHECK_EQ_STR(test, kit_end(), "1 ");
-    words_put_count(kit_begin(), KIT_KEY, 3, &empty);
-    CHECK_EQ_STR(test, kit_end(), "3 ");
+    words_put_count(words_kit_begin(), KIT_KEY, 1, NULL);
+    CHECK_EQ_STR(test, words_kit_end(), "1 ");
+    words_put_count(words_kit_begin(), KIT_KEY, 3, &empty);
+    CHECK_EQ_STR(test, words_kit_end(), "3 ");
 }
 
 static void t_the_number_cells_carry_the_key_given(ctest_t *test) {
