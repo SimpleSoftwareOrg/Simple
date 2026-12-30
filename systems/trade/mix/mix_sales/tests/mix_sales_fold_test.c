@@ -154,13 +154,13 @@ static void put_part(const mix_put_receipt_lines *whole, uint8_t part, uint8_t c
     head.line_count = count;
     memcpy(payload, &head, sizeof head);
     for (uint32_t index = 0; index < count; index++) memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);
-    kit_fold(MIX_PUT_RECEIPT_LINES, payload, (uint32_t)(sizeof head + count * sizeof line));
+    mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, payload, (uint32_t)(sizeof head + count * sizeof line));
 }
 
 static mix_sales_book *long_receipt(uint8_t kind) {
     const mix_put_receipt_lines whole = {.receipt = 41, .night = NIGHT, .complete_utc = kit_utc(NIGHT, 23), .cash_register = MIX_REG_BAR,
                                          .status = MIX_STATUS_NORMAL, .kind = kind, .parts = 2};
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_category(30, "Drinks");
     kit_item("1001", 501, 30);
     for (uint32_t time = 0; time < 2; time++) {
