@@ -45,7 +45,10 @@ static void rows_page_look_for(rows_page *page, const rows_cell *cell) {
     uint8_t tag = cell->head[0];
     const rows_field *column = rows_column_of(page->table, page->table->shape, cell->head[1]);
     if (!page->passing || column == NULL || !rows_id_named(core_str_from_cstr(column->name))) return;
-    if (tag == ROWS_TAG_DATA_NUMBER) text = (core_str_t){digits, rows_number_text(ROWS_TAG_UNSIGNED, rows_load_le(cell->head + 2, ROWS_VALUE_BYTES), digits)};
+    if (tag == ROWS_TAG_DATA_NUMBER) {
+        uint64_t value = rows_load_le(cell->head + ROWS_VALUE_AT, ROWS_VALUE_BYTES);
+        text = (core_str_t){digits, rows_number_text(ROWS_TAG_UNSIGNED, value, digits)};
+    }
     page->start->found = core_str_eq(text, page->start->after);
 }
 

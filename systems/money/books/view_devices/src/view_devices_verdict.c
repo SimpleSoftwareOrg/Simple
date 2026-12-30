@@ -3,15 +3,21 @@
 
 #include "systems/money/books/view_devices/src/view_devices_glue.h"
 
-static void view_devices_put_compared(rows *builder, const char *figure, const int64_t *three) {
+typedef struct view_devices_compared {
+    int64_t reports;
+    int64_t receipts;
+    int64_t difference;
+} view_devices_compared;
+
+static void view_devices_put_compared(rows *builder, const char *figure, const view_devices_compared *compared) {
     rows_literal(builder, "  ");
     rows_literal(builder, figure);
     rows_literal(builder, ": reports ");
-    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[0]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, compared->reports);
     rows_literal(builder, ", receipts ");
-    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[1]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, compared->receipts);
     rows_literal(builder, ", difference ");
-    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[2]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, compared->difference);
     rows_literal(builder, "\n");
 }
 
@@ -29,8 +35,8 @@ void view_devices_put_figures(rows *builder, const fiscal_compare *compare) {
         const int64_t *difference = payments ? compare->payments_difference : compare->vat_difference;
         uint8_t count = payments ? BOOKS_AMOUNTS : BOOKS_RATES;
         for (uint8_t index = 0; index < count; index++) {
-            int64_t three[3] = {reports[index], view_devices_expected_of(&compare->expected, kind, index), difference[index]};
-            view_devices_put_compared(builder, view_devices_figure_word(kind, index), three);
+            view_devices_compared compared = {reports[index], view_devices_expected_of(&compare->expected, kind, index), difference[index]};
+            view_devices_put_compared(builder, view_devices_figure_word(kind, index), &compared);
         }
     }
 }

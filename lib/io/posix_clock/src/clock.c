@@ -5,6 +5,8 @@
 
 enum { LAST_NANO = CORE_NANOS_PER_SECOND - 1 };
 
+enum { MICROS_PER_SECOND = 1000000, MICROS_PER_MILLI = 1000, NANOS_PER_MICRO = 1000 };
+
 /* One seam call; true iff it returned a valid reading. Counts a fault otherwise. */
 static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *nsec) {
     int64_t s;
@@ -112,6 +114,23 @@ ports_clock_t posix_clock_port(posix_clock_t *c) {
 ports_wall_t posix_wall_port(posix_clock_t *c) {
     ports_wall_t p = {&k_wall_ops, c};
     return p;
+}
+
+uint64_t posix_clock_now_us(posix_clock_t *c) {
+    int64_t sec = 0;
+    int64_t nsec = 0;
+    uint64_t now;
+    if (c == NULL) return 1;
+    if (!read_clock(c, POSIX_CLOCK_MONOTONIC, &sec, &nsec) || sec >= INT64_MAX / MICROS_PER_SECOND) return c->last_us;
+    now = (uint64_t)(sec * MICROS_PER_SECOND + nsec / NANOS_PER_MICRO);
+    if (now > c->last_us) c->last_us = now;
+    return c->last_us;
+}
+
+int64_t posix_clock_utc_us(posix_clock_t *c) {
+    ports_wall_time_t now;
+    if (wall_now(c, &now) != PORTS_WALL_OK || now.sec <= 0 || now.sec >= INT64_MAX / MICROS_PER_SECOND) return 0;
+    return now.sec * MICROS_PER_SECOND + (int64_t)now.ms * MICROS_PER_MILLI;
 }
 
 uint64_t posix_clock_faults(const posix_clock_t *c) {

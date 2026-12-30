@@ -1,6 +1,6 @@
 #include "lib/view/blockpage/words/blockpage_sound.h"
 
-enum { SOUND_DIGITS = 5 };
+enum { SOUND_DIGITS = 5, SOUND_COPY_BYTES = sizeof "x2" - 1, SOUND_KEY_LEAST = sizeof "b1" - 1 };
 
 static const char sound_signs[] = "/_.-?=&%:+,";
 
@@ -10,12 +10,12 @@ static bool sound_digit(char sign) {
 }
 
 static bool sound_copy(core_str_t end) {
-    return end.len == 2 && end.ptr[0] == 'x' && sound_digit(end.ptr[1]) && end.ptr[1] != '0' && end.ptr[1] != '1';
+    return end.len == SOUND_COPY_BYTES && end.ptr[0] == 'x' && sound_digit(end.ptr[1]) && end.ptr[1] != '0' && end.ptr[1] != '1';
 }
 
 bool blockpage_key_sound(core_str_t key) {
     size_t place = 1;
-    if (key.len < 2 || key.len > BLOCKPAGE_KEY || key.ptr[0] != 'b' || key.ptr[1] == '0') return false;
+    if (key.len < SOUND_KEY_LEAST || key.len > BLOCKPAGE_KEY || key.ptr[0] != 'b' || key.ptr[1] == '0') return false;
     while (place < key.len && sound_digit(key.ptr[place])) place++;
     if (place == 1 || place > SOUND_DIGITS + 1) return false;
     return place == key.len || sound_copy((core_str_t){.ptr = key.ptr + place, .len = key.len - place});

@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
+
+enum { CHANNEL_TELEGRAM = 1, CHANNEL_PAGE_MESSAGE = 3 };
 
 static inbox_view_audit_filter inbox_view_filter_of(const mail_inbox_answered *answer) {
     inbox_view_audit_filter filter;
@@ -191,7 +194,7 @@ static void inbox_view_render_reply_action(const inbox_view_ctx *ctx, uint8_t ac
     if (action < MAIL_INBOX_ACTION_REPLY_DRAFT || action > MAIL_INBOX_ACTION_REPLY_RESOLVE) return;
     if (action == MAIL_INBOX_ACTION_REPLY_APPROVE) {
         const mail_reply_slot *slot = mail_replies_find(ctx->replies, ctx->answer->reply_id);
-        if (slot != NULL && slot->channel != 1U && slot->channel != 3U) {
+        if (slot != NULL && slot->channel != CHANNEL_TELEGRAM && slot->channel != CHANNEL_PAGE_MESSAGE) {
             inbox_view_render_unsupported_approve(ctx, ctx->answer->reply_id);
             return;
         }
@@ -256,12 +259,12 @@ static bool inbox_view_ctx_ready(const inbox_view_ctx *ctx, uint32_t scratch_byt
 void inbox_view_on_answered(const ev_view *view, const ev_head *head,
                             const mail_inbox_answered *event, ev_out *out) {
     uint32_t scratch_bytes = 0;
-    int64_t secs = head->time_us / 1000000;
+    int64_t secs = head->time_us / CORE_MICROS_PER_SECOND;
     inbox_view_ctx ctx = {.messages = inbox_view_read_messages(view), .replies = inbox_view_read_replies(view),
                           .roles = inbox_view_read_roles(view), .access = inbox_view_read_access(view),
                           .audit = inbox_view_read_audit(view), .answer = event,
                           .scratch = ev_scratch(out, &scratch_bytes), .out = out,
-                          .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs};
+                          .now_utc = head->time_us % CORE_MICROS_PER_SECOND < 0 ? secs - 1 : secs};
     if (!inbox_view_ctx_ready(&ctx, scratch_bytes)) {
         inbox_view_reply_text(&ctx, "Failed: inbox is not available.\n", 1U, 0U);
         return;
