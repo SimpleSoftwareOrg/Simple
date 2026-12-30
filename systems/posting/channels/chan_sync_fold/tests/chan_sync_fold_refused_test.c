@@ -31,6 +31,23 @@ static void t_refused_change_or_deletion_never_counts_towards_a_halt(ctest_t *te
 
 static void t_refused_post_counts_towards_a_halt(ctest_t *test) { refused_counts(test, CHANNELS_OP_SEND, 3u); }
 
+static void t_whole_post_leaves_without_containers(ctest_t *test) {
+    static const chan_sync_item empty;
+    static chan_sync_item item;
+    memset(&item, 0x5a, sizeof item);
+    chan_sync_item_leaves_as(&item, CHANNELS_STEP_CONTAINER);
+    CHECK_EQ_U64(test, item.step, CHANNELS_STEP_CONTAINER);
+    CHECK_EQ_U64(test, item.stage, 0x5a);
+    CHECK_EQ_U64(test, item.container_bytes, 0x5a);
+    chan_sync_item_leaves_as(&item, CHANNELS_STEP_SINGLE);
+    CHECK_EQ_U64(test, item.step, CHANNELS_STEP_SINGLE);
+    CHECK_EQ_U64(test, item.stage, CHAN_STAGE_FIRST);
+    CHECK_EQ_U64(test, item.container_bytes, 0);
+    CHECK_EQ_MEM(test, item.container_id, sizeof item.container_id, empty.container_id, sizeof empty.container_id);
+    CHECK_EQ_MEM(test, &item.carousel, sizeof item.carousel, &empty.carousel, sizeof empty.carousel);
+}
+
 CTEST_SUITE("chan_sync_fold_refused",
             {"change_or_deletion_never_counts_towards_a_halt", t_refused_change_or_deletion_never_counts_towards_a_halt},
-            {"post_counts_towards_a_halt", t_refused_post_counts_towards_a_halt})
+            {"post_counts_towards_a_halt", t_refused_post_counts_towards_a_halt},
+            {"whole_post_leaves_without_containers", t_whole_post_leaves_without_containers})
