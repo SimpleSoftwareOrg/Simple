@@ -48,7 +48,7 @@ void rootload_refuse(rootload_next *next, const char *sentence) {
 }
 
 static rootswap_found refused(rootload_next *next, const char *sentence) {
-    next->seating = false;
+    next->work = ROOTLOAD_WAITS;
     rootload_refuse(next, sentence);
     rootload_answered(next, ROOTANSWER_REFUSED, sentence);
     return ROOTSWAP_NOTHING;
@@ -78,10 +78,20 @@ static rootswap_found load_next(rootload_next *next) {
     rootload_place place = next->place;
     if (!rootload_leave(next)) return refused(next, "an application file before is still in use; start the program again");
     place.after = next->seen.order.number - 1u;
-    if (!rootload_ordered(file, &place)) return refused(next, file->sentence);
+    if (!rootload_begin(file, &place)) return refused(next, file->sentence);
+    next->work = ROOTLOAD_READS;
+    return ROOTSWAP_GOING;
+}
+
+static rootswap_found read_on(rootload_next *next) {
+    uint8_t other = rootload_other(next);
+    rootload *file = &next->files[other];
+    rootapp_state state = rootload_turn(file);
+    if (state == ROOTAPP_GOING) return ROOTSWAP_GOING;
+    if (state == ROOTAPP_REFUSED) return refused(next, file->sentence);
     next->left = ROOTLOAD_LEAVING;
     if (memcmp(&file->order, &next->seen.order, sizeof file->order) != 0) return refused(next, "the order changed while it was read");
-    next->seating = true;
+    next->work = ROOTLOAD_SEATS;
     if (rootload_seat(next, other) == ROOTAPP_REFUSED) return refused(next, next->seats[other].sentence);
     return ROOTSWAP_GOING;
 }
@@ -107,7 +117,7 @@ static rootswap_found seat_on(rootload_next *next, const root_config **config) {
     rootapp_state state = rootload_seat_turn(next, other);
     if (state == ROOTAPP_GOING) return ROOTSWAP_GOING;
     if (state == ROOTAPP_REFUSED) return refused(next, next->seats[other].sentence);
-    next->seating = false;
+    next->work = ROOTLOAD_WAITS;
     *config = &next->seats[other].config;
     return ROOTSWAP_FOUND;
 }
@@ -132,7 +142,8 @@ static rootswap_found leave_before(rootload_next *next, uint64_t now_ms) {
 static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
     rootload_next *next = context;
     rootswap_found found;
-    if (next->seating) return seat_on(next, config);
+    if (next->work == ROOTLOAD_READS) return read_on(next);
+    if (next->work == ROOTLOAD_SEATS) return seat_on(next, config);
     if (sight->now_ms < next->look_ms) return ROOTSWAP_NOTHING;
     next->look_ms = sight->now_ms + ROOTLOAD_LOOK_MS;
     keep_running(next, sight->now_ms);

@@ -53,15 +53,21 @@ static bool order_read(rootload *load, int32_t folder, bool own_allowed) {
     return taken;
 }
 
-static bool file_taken(rootload *load, int32_t source, bool own_allowed) {
-    pdl_order order = {.source = source, .digest = load->order.digest, .symbol = "simple_application", .label = load->label,
+static pdl_order file_order(const rootload *load, int32_t source) {
+    return (pdl_order){.source = source, .digest = load->order.digest, .symbol = "simple_application", .label = load->label,
                        .numbers = boundary, .number_count = BOUNDARY_NUMBERS};
+}
+
+static bool file_refused(rootload *load, pdl_result result) {
+    return rootload_say(load, (rootload_told){"the application is refused: ", why_of(&load->file, result)});
+}
+
+static bool file_taken(rootload *load, int32_t source, bool own_allowed) {
+    const pdl_order order = file_order(load, source);
     pdl_result result;
     if (!rootload_held(source, own_allowed)) return rootload_say(load, (rootload_told){"the application could be changed by this program or by others", ""});
-    result = pdl_open(&load->file, &order);
-    if (result != PDL_OK) return rootload_say(load, (rootload_told){"the application is refused: ", why_of(&load->file, result)});
-    load->exported = load->file.exported;
-    return true;
+    result = pdl_begin(&load->file, &order);
+    return result == PDL_GOING || file_refused(load, result);
 }
 
 static bool file_read(rootload *load, int32_t folder, bool own_allowed) {
@@ -128,8 +134,23 @@ bool rootload_peek(rootload *load, const rootload_place *place) {
     return in_folder(load, place, order_wanted);
 }
 
-bool rootload_ordered(rootload *load, const rootload_place *place) {
+bool rootload_begin(rootload *load, const rootload_place *place) {
     return in_folder(load, place, file_wanted);
+}
+
+rootapp_state rootload_turn(rootload *load) {
+    const pdl_order order = file_order(load, -1);
+    pdl_result result = pdl_turn(&load->file, &order);
+    if (result == PDL_GOING) return ROOTAPP_GOING;
+    if (result != PDL_OK) return file_refused(load, result) ? ROOTAPP_READY : ROOTAPP_REFUSED;
+    load->exported = load->file.exported;
+    return ROOTAPP_READY;
+}
+
+bool rootload_ordered(rootload *load, const rootload_place *place) {
+    rootapp_state state = rootload_begin(load, place) ? ROOTAPP_GOING : ROOTAPP_REFUSED;
+    while (state == ROOTAPP_GOING) state = rootload_turn(load);
+    return state == ROOTAPP_READY;
 }
 
 bool rootload_close(rootload *load) {

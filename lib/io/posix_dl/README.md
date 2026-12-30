@@ -26,6 +26,10 @@ The steps, in this order:
 6. The symbol must exist in this file itself, be data and be large enough for the numbers (`PDL_SYMBOL`), and must begin with exactly `order.numbers` (`PDL_NUMBERS`), before anything behind
    it is read. For a system these are the 16 numbers of `evgraft_export` (`lib/rt/evgraft`).
 
+`pdl_begin` makes the steps 1 and 2 and `pdl_turn` the others: the digest is computed over 128 KiB in each turn (`PDL_GOING`), so a program can serve requests while a
+large file is checked. The copy is sealed before the first turn, so what was read in an earlier turn is what is loaded. Between the first call and the last the order may be made anew, with the
+same digest; its source may be closed. `pdl_open` is all of them at once.
+
 After any refusal nothing stays open, and `file.exported` is NULL. The one exception is `PDL_CLOSE` from `pdl_open`: the file was
 refused, but the loader would not close it, so `pdl_close` has to be tried again. `file.reason` has the words of the loader for `PDL_LOAD`
 and `PDL_CLOSE`.

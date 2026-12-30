@@ -5,7 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { PDL_DIGEST_BYTES = 32, PDL_REASON_CAP = 160, PDL_FILE_MAX = 16777216 };
+#include "lib/fmt/sha256/sha256_steps.h"
+
+enum { PDL_DIGEST_BYTES = 32, PDL_REASON_CAP = 160, PDL_FILE_MAX = 16777216, PDL_TURN_BYTES = 131072 };
 
 typedef enum pdl_result {
     PDL_OK = 0,
@@ -18,7 +20,8 @@ typedef enum pdl_result {
     PDL_LOAD,
     PDL_SYMBOL,
     PDL_NUMBERS,
-    PDL_CLOSE
+    PDL_CLOSE,
+    PDL_GOING
 } pdl_result;
 
 typedef struct pdl_order {
@@ -34,6 +37,8 @@ typedef struct pdl_file {
     void *handle;
     const void *exported;
     size_t size;
+    size_t hashed;
+    sha256_steps hash;
     int32_t copy;
     char reason[PDL_REASON_CAP];
 } pdl_file;
@@ -47,6 +52,8 @@ __attribute__((warn_unused_result)) int32_t pdl_folder(const char *path);
 __attribute__((warn_unused_result)) int32_t pdl_step(int32_t folder, const char *name);
 __attribute__((warn_unused_result)) int32_t pdl_source(int32_t folder, const char *name);
 __attribute__((warn_unused_result)) pdl_result pdl_open(pdl_file *file, const pdl_order *order);
+__attribute__((warn_unused_result)) pdl_result pdl_begin(pdl_file *file, const pdl_order *order);
+__attribute__((warn_unused_result)) pdl_result pdl_turn(pdl_file *file, const pdl_order *order);
 __attribute__((warn_unused_result)) pdl_result pdl_close(pdl_file *file);
 __attribute__((warn_unused_result)) bool pdl_range(const pdl_file *file, pdl_span *span);
 __attribute__((warn_unused_result)) const char *pdl_result_name(pdl_result result);

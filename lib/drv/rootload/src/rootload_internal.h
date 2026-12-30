@@ -28,6 +28,7 @@ typedef struct rootload_told {
     const char *why;
 } rootload_told;
 
+typedef enum { ROOTLOAD_WAITS = 0, ROOTLOAD_READS, ROOTLOAD_SEATS } rootload_work;
 typedef enum { ROOTLOAD_ALONE = 0, ROOTLOAD_LEAVING, ROOTLOAD_STUCK } rootload_left;
 
 enum { ROOTLOAD_LOOK_MS = 1000, ROOTLOAD_KEEP_MS = 60000, ROOTLOAD_TRIES = 2 };
@@ -40,7 +41,7 @@ typedef struct rootload_next {
     evhost_code codes[ROOTLOAD_ROOMS][EV_MAX_SYSTEMS];
     bool used[ROOTLOAD_ROOMS];
     uint8_t running;
-    bool seating;
+    rootload_work work;
     rootload_left left;
     rootload seen;
     rootanswer answer;
