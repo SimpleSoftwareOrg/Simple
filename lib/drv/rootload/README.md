@@ -11,7 +11,7 @@ goes on with `rootswap_main` and the other words. A page of the application that
 |---|---|---|
 | 1 | the folder, the rights, the digest, the form or the size of the file are wrong, or the application does not fit this program | no, somebody has to change something |
 | 2 | no `--app-dir`, or words that nobody knows | no |
-| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy | yes, it may pass (`ROOT_EXIT_AGAIN`) |
+| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy; or the ordered application failed and its try was counted | yes, it may pass, or the application before serves (`ROOT_EXIT_AGAIN`) |
 
 So a service that restarts on failures is told not to on 1 and 2 alone. 3 is a server's end after a failed append (`ROOT_EXIT_HOST`).
 
@@ -38,8 +38,20 @@ Leave the files of the applications before in FOLDER: a start and a way back nee
 
 ## The answer
 
-The program keeps the file `application` in the data directory (`lib/drv/rootanswer`). `running` is the application that a start takes. A new one is written there after it
-has served for 60 seconds; the very first one at once, since there is none to go back to.
+The program keeps the file `application` in the data directory (`lib/drv/rootanswer`). `running` is the application that is kept, the way back. A new one is written there
+after it has served for 60 seconds; the very first one at once, since there is none to go back to. Until then it stands in `served`.
+
+| The program ended | The next start takes | The try counts |
+|---|---|---|
+| before the exchange was settled | `running`, puts back what the new one wrote, and tries the order again | yes, after the second one the order is refused |
+| after it, within 60 seconds, by a stop (SIGTERM) or because the disk took no write | `served`, at once: `running` may not read what it wrote | no |
+| after it, within 60 seconds, by anything else | `served`, at once | yes, after the second one the order is refused and `running` serves |
+| after the 60 seconds | `running`, which is the new one by then | there is nothing to count |
+
+A start with `served` begins its 60 seconds anew. A newer order that waits in the folder is looked at after them, as in a program that never stopped.
+
+When `running` serves again after two ends, it leaves out the records that only the new one knows. They stay in the event file. How many there are stands in `skipped`
+(0 when there are none), in one line on standard output, and pages can ask for it (`root_page_ports.skipped`). Another order that knows them brings them back.
 
 - `begun` is the place where the application before stopped (`lib/drv/rootswap`, "The way back"). It is written before that one closes and taken away
   before the first request is accepted. A start that finds it puts everything behind the place aside into `events.raw.cut`, a piece after the other, and nothing in
@@ -47,14 +59,31 @@ has served for 60 seconds; the very first one at once, since there is none to go
 - If the ordered application was killed after its first request, the application of `running` may not be able to read what it wrote. Then the ordered
   one goes on, and one line says so.
 - The file is read through the port that writes it. No file means none was written yet. One that cannot be read, or is damaged, stops the start with one line: it could name a
-  place that has to be put back.
+  place that has to be put back (see below).
 - An order with a number that was answered is not looked at again. To try the same file again, order it under a higher number.
-- `tries` is written before anybody waits. If the program ends before the 60 seconds are over, the next start takes `running` and tries the order once more. After the second
-  end the order is refused, so a bad application cannot keep a program down. A stop (SIGTERM) takes its try back.
+- `tries` counts the ends that were bad. The try that runs stands in a file of its own, `application.try`, written before the new application does anything and taken away by a
+  good end. Taking a file away needs no room, so this works on a full disk too. A kill between that write and the first request costs this one try.
+- A bad application costs two starts, then the one before serves. If it fails while it starts, the program ends with 4, so that the service starts it again; when its try could
+  not be counted, with 1. A service has to allow at least three starts in a short time: the first one, and two more for an order. With at most 9 starts in 800 seconds that is
+  enough for four bad orders one after the other.
 - Within the 60 seconds other orders wait. Only the way back, an order for what `running` names, is taken at once, also while the new application is not ready yet.
 - If the file of `running` is gone or does not fit this program any more, the start takes the order.
 
 Every system gets a version record with the digest of the file, so the event file says which application wrote what.
+
+### When the file `application` is damaged
+
+The program does not start, ends with 1 and says `the file application in the data directory is damaged`. The program replaces the file as a whole, so only a disk or a hand can have
+done that. Do not simply remove it: without it the start takes the ordered application and forgets the place `begun`.
+
+1. Keep a copy of `application`, `events.raw` and `events.raw.cut`, whatever else happens.
+2. Read the line `begun` in the damaged file. If it is there and says `none`, or `state` is `kept` or `refused`, no exchange was under way: go on with 4.
+3. If it names a place, or cannot be read any more, look at the last lines that the program wrote: `exchanged; requests waited` or `back to the application before` as the last word about
+   an exchange means that it was finished; go on with 4. If the exchange was not finished, write the file anew with the place, as in `lib/drv/rootanswer/README.md`; if the place is lost,
+   order the new application: it can read everything that is in the event file.
+4. Write an order for the application that ran last, under a number above the last one, remove `application` and `application.try`, and start the program. It takes the order and keeps it at once.
+
+Nothing in the event file is lost in any of these cases, the event file is only read.
 
 ## When a file is unloaded
 
