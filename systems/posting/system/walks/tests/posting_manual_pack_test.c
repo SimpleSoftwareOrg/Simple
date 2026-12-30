@@ -247,10 +247,8 @@ static void t_the_page_does_not_promise(ctest_t *test) {
     manual_pack_play(test, MANUAL_PACK_BASE);
     CHECK(test, claims_read(&manual_pack_page));
     CHECK_EQ_U64(test, manual_pack_page.kind, CLAIMS_NOTHING_BY_ITSELF);
-    CHECK_EQ_STR(test, manual_pack_page.label, "Planned for");
-    CHECK(test, strstr(manual_pack_page.held, "Does not go out: ") != NULL);
-    CHECK(test, strstr(manual_pack_page.held, "worked by hand before it left") != NULL);
-    CHECK(test, strstr(manual_pack_page.held, "alerts") == NULL);
+    CHECK_EQ_STR(test, manual_pack_page.leaves, "planned");
+    CHECK_EQ_STR(test, manual_pack_page.way_out, "handed_over");
 }
 
 CTEST_SUITE("posting_manual_pack",

@@ -2,8 +2,6 @@
 
 #include <string.h>
 
-#include "lib/base/core/parse.h"
-
 #include "apps/club/face/looks.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/yes_sheet/yes_sheet.h"
@@ -115,7 +113,7 @@ bool face_posts_refused(const posting_view_facts *facts, const uint8_t post_id[E
 }
 
 static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const posting_ask_access *access, uint32_t person) {
-    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .posts = facts->posts,
+    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting,
                                    .is_refused = posts_is_refused, .person = person, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
                                    .goes = {.content = facts->content,
                                             .keys_gone = goes_out_keys_gone(facts->alerts),
@@ -123,109 +121,29 @@ static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const
                                                      .now_utc = facts->now_utc}}};
 }
 
-typedef struct posts_yes_line {
-    core_str_t number;
-    core_str_t yes;
-    core_str_t words;
-    core_str_t person;
-    core_str_t why;
-    int64_t moment;
-    bool has_moment;
-    uint8_t reserved[7];
-} posts_yes_line;
-
-static core_str_t posts_yes_person(const venue_people_people *people, core_str_t raw) {
-    const core_str_t gone = core_str_from_cstr("a person who is no longer in the team list");
-    uint64_t number = 0;
-    uint32_t person;
-    core_str_t name;
-    if (raw.ptr == NULL || raw.len == 0u) return (core_str_t){0};
-    if (!core_parse_u64(raw, &number) || number == 0u || number > UINT32_MAX) return gone;
-    person = number & UINT32_MAX;
-    if (people == NULL || !venue_people_active(people, person)) return gone;
-    name = venue_people_name(people, person);
-    return name.len > 0u ? name : gone;
-}
-
-static bool posts_yes_line_read(const rows_data *data, rows_place place, const venue_people_people *people, posts_yes_line *line) {
-    char digits[ROWS_DIGITS_BYTES];
-    const core_str_t moment_text = rows_data_text(data, place, core_str_from_cstr("at"), digits);
-    const core_str_t why_text = rows_data_text(data, place, core_str_from_cstr("why"), digits);
-    const core_str_t raw_person = rows_data_text(data, place, core_str_from_cstr("person"), digits);
-    int64_t micros = 0;
-    *line = (posts_yes_line){0};
-    line->number = rows_data_text(data, place, core_str_from_cstr("id"), digits);
-    line->yes = rows_data_text(data, place, core_str_from_cstr("yes"), digits);
-    line->words = rows_data_text(data, place, core_str_from_cstr("yes_words"), digits);
-    if (line->words.ptr == NULL || line->words.len == 0u) line->words = yes_sheet_words_of(line->yes);
-    line->person = posts_yes_person(people, raw_person);
-    line->has_moment = yes_sheet_moment_of(moment_text, &micros);
-    line->moment = micros / 1000000;
-    line->why = why_text.ptr != NULL && why_text.len > 0u ? why_text : (core_str_t){0};
-    return line->number.ptr != NULL && line->yes.ptr != NULL;
-}
-
-static void posts_yes_fill(rows *builder, const void *subject) {
-    const posts_yes_line *line = subject;
-    rows_begin(builder, POSTING_SHEETS_SHAPE_APPROVAL);
-    rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_ID, line->number);
-    rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_YES, line->yes);
-    rows_text(builder, YES_SHEET_KEY_YES_WORDS, line->words);
-    if (line->person.len > 0u) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_PERSON, line->person);
-    if (line->has_moment) rows_signed(builder, POSTING_SHEETS_APPROVAL_KEY_AT, line->moment);
-    if (line->why.len > 0u) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_WHY, line->why);
-}
-
-static bool posts_yes_answer(const unsigned char *raw_place, const venue_people_people *people, uint32_t raw_bytes,
-                             face_day_answer *answer) {
-    rows_data data;
-    rows_place row = {0};
-    posts_yes_line line;
-    rows_reply reply;
-    if (!rows_data_open(&data, raw_place, raw_bytes, &yes_sheet_table)) return false;
-    if (!rows_data_next(&data, &row) || !posts_yes_line_read(&data, row, people, &line)) return false;
-    reply = (rows_reply){.fill = posts_yes_fill, .subject = &line, .table = &yes_sheet_table};
-    return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
+static core_str_t posts_yes_name(const venue_people_people *team, uint32_t person) {
+    return venue_people_active(team, person) ? venue_people_name(team, person) : (core_str_t){0};
 }
 
 __attribute__((noinline)) static bool posts_collect_yes(const face_day_from *from, const face_day_ask *ask,
                                                         const posting_view_facts *facts, face_day_answer *answer) {
     const venue_people_people *people = posts_state_of(from, "venue.people", sizeof(venue_people_people));
-    unsigned char *raw_place = (unsigned char *)&from->scratch->posts;
     uint8_t post_id[EDITORIAL_ID_BYTES];
-    uint32_t raw_bytes = 0u;
     core_str_t item = {0};
     if (people == NULL || !posts_one(ask, &item)) return false;
     if (!yes_sheet_parse_id(item, post_id)) return true;
-    const yes_sheet_ask yes_ask = {.posts = facts->posts, .content = facts->content, .post_id = post_id, .hides_person = ask->viewer};
-    if (!yes_sheet_collect(&yes_ask, raw_place, sizeof from->scratch->posts & UINT32_MAX, &raw_bytes)) return false;
-    if (raw_bytes == 0u) return true;
-    return posts_yes_answer(raw_place, people, raw_bytes, answer);
-}
-
-static core_str_t posts_count_words(uint32_t count, char room[64]) {
-    core_buf_t out;
-    if (!core_buf_init(&out, room, 64u)) return (core_str_t){0};
-    if (count == 1u) {
-        core_buf_put_str(&out, core_str_from_cstr("1 post is waiting"));
-    } else {
-        core_buf_put_u64(&out, count);
-        core_buf_put_str(&out, core_str_from_cstr(" posts are waiting"));
-    }
-    return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
+    const yes_rows_ask yes_ask = {.posts = facts->posts, .content = facts->content, .post_id = post_id,
+                                  .person_name = posts_yes_name(people, yes_rows_person_of(facts->posts, post_id)),
+                                  .now_utc = facts->now_utc, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .hides_person = ask->viewer};
+    return yes_sheet_collect(&yes_ask, answer->place, answer->capacity, &answer->bytes);
 }
 
 static void posts_count_fill(rows *builder, const void *subject) {
     const uint32_t *count = subject;
-    char room[64];
-    core_str_t text;
     if (builder == NULL || count == NULL || *count == 0u) return;
-    text = posts_count_words(*count, room);
-    if (text.len == 0u) return;
     rows_begin(builder, POSTING_WAITING_COUNT_SHAPE);
     rows_text_data(builder, POSTING_WAITING_COUNT_KEY_ID, core_str_from_cstr("waiting"));
     rows_unsigned_data(builder, POSTING_WAITING_COUNT_KEY_COUNT, *count);
-    rows_text_data(builder, POSTING_WAITING_COUNT_KEY_TEXT, text);
 }
 
 static bool posts_may_approve(const face_day_from *from, const face_day_ask *ask, const posting_ask_access *access) {

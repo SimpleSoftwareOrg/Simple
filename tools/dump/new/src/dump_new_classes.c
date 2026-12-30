@@ -172,6 +172,8 @@ const dump_new_row dump_new_rows[] = {
      "//systems/inbox/sources/sources_setup:sources_setup_actions_test"},
     {"sources.reviews_send", DUMP_NEW_NEW_ONLY, NULL, NULL, "inbox",
      "//systems/inbox/sources/reviews_send:reviews_send_test"},
+    {"screenbook.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "screens", "//systems/screens/book/screens_ask:screens_ask_way_test"},
+    {"screens.people", DUMP_NEW_NEW_ONLY, NULL, NULL, "screens", "//systems/screens/book/screens_people:screens_people_test"},
 };
 
 

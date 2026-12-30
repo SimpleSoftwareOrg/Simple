@@ -14,13 +14,13 @@ typedef struct posts_held_stop {
 
 static const posts_held_stop posts_held_stops[POSTS_HELD_STOPS] = {
     {"\"action\":\"switch_set\",\"channel\":1,\"enabled\":false", "\"action\":\"switch_set\",\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true",
-     " is switched off."},
+     "off"},
     {"\"action\":\"channel_set\",\"channel\":1,\"mode\":1,\"enabled\":false,\"lang_count\":1,\"name\":\"tg_main\"",
-     "\"action\":\"channel_set\",\"channel\":1,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"tg_main\"", " is disabled."},
+     "\"action\":\"channel_set\",\"channel\":1,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"tg_main\"", "disabled"},
     {"\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":false,\"text_max_chars\":2200,"
      "\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"",
      "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,\"text_max_chars\":2200,"
-     "\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"", " is disabled."}};
+     "\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"", "disabled"}};
 static char posts_held_lines[POSTS_HELD_LINES];
 
 static bool posts_held_open(void) {
@@ -32,12 +32,12 @@ static bool posts_held_call(const char *words) {
     return keys_kit_call("caller01", "posting", words) && strstr(keys_kit_reply, "efused") == NULL;
 }
 
-static bool posts_held_way(posts_kit_which which, const char *words) {
-    return posts_kit_look_at(which, "page01") && page_kit_says(words);
+static bool posts_held_step(posts_kit_which which, const char *step, const char *lacks) {
+    return posts_kit_look_at(which, "page01") && posts_kit_fact("step", step) && posts_kit_fact("lacks", lacks);
 }
 
-static bool posts_held_ways(const char *approve, const char *send) {
-    return posts_held_way(POSTS_KIT_WAITING, approve) && posts_held_way(POSTS_KIT_NOT_SENT, send);
+static bool posts_held_steps(const char *to_approve, const char *to_send) {
+    return posts_held_step(POSTS_KIT_WAITING, "approve", to_approve) && posts_held_step(POSTS_KIT_NOT_SENT, "send_again", to_send);
 }
 
 static bool posts_held_rights(const char *role, bool may_approve) {
@@ -46,24 +46,20 @@ static bool posts_held_rights(const char *role, bool may_approve) {
     return posts_kit_role(role) && posts_held_call(wanted[may_approve ? 1 : 0]);
 }
 
-static const char posts_held_yes[] = "I want to approve it.";
-static const char posts_held_no_yes[] = "Give me the approver right in posting.";
-
 static void t_who_may_not_approve_is_told_so_and_is_refused(ctest_t *test) {
-    CHECK(test, posts_held_open() && posts_held_ways(posts_held_yes, "Send the post"));
+    CHECK(test, posts_held_open() && posts_held_steps("nothing", "nothing"));
     CHECK(test, posts_held_rights("2", false));
-    CHECK(test, posts_held_ways(posts_held_no_yes, "To send it after all you need the approver right in posting.") && !page_kit_says("Send the post"));
-    CHECK(test, posts_held_way(POSTS_KIT_WAITING, "You may read posts, but not approve them yet.") && !page_kit_says(posts_held_yes));
+    CHECK(test, posts_held_steps("approver", "approver"));
     CHECK(test, !posts_kit_plan(POSTS_KIT_WAITING, POSTS_HELD_SOON_S));
     CHECK(test, strstr(keys_kit_reply, "efused") != NULL);
 }
 
 static void t_a_reader_is_told_every_right_he_lacks(ctest_t *test) {
     CHECK(test, posts_held_open() && posts_held_rights("1", false));
-    CHECK(test, posts_held_ways(posts_held_no_yes, "Give me the role of an editor and the approver right in posting."));
+    CHECK(test, posts_held_steps("approver", "both"));
     CHECK(test, posts_held_rights("1", true));
-    CHECK(test, posts_held_ways(posts_held_yes, "Give me the role of an editor in posting."));
-    CHECK(test, posts_held_rights("2", true) && posts_held_ways(posts_held_yes, "Send the post"));
+    CHECK(test, posts_held_steps("nothing", "role"));
+    CHECK(test, posts_held_rights("2", true) && posts_held_steps("nothing", "nothing"));
     CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, POSTS_HELD_SOON_S));
 }
 
@@ -75,14 +71,20 @@ static uint32_t posts_held_sent_in(uint32_t hours) {
     return keys_kit_sent.posts - before;
 }
 
-static bool posts_held_held(const char *words) {
-    if (!posts_kit_look("/posts", "page01") || !page_kit_says(words) || !page_kit_says("Does not go out: ")) return false;
-    return posts_held_way(POSTS_KIT_WAITING, words) && page_kit_says("Planned for") && !page_kit_says("Goes out");
+static bool posts_held_page(const char *way, const char *leaves) {
+    return posts_kit_look_at(POSTS_KIT_WAITING, "page01") && posts_kit_fact("way_out", way) && posts_kit_fact("leaves", leaves);
+}
+
+static bool posts_held_row(const char *way) {
+    return posts_kit_look("/posts", "page01") && posts_kit_fact_of(posts_kit_numbers[POSTS_KIT_WAITING], "way_out", way);
+}
+
+static bool posts_held_held(const char *way) {
+    return posts_held_row(way) && posts_held_page(way, "planned");
 }
 
 static bool posts_held_goes(void) {
-    if (!posts_kit_look("/posts", "page01") || page_kit_says("Does not go out")) return false;
-    return posts_held_way(POSTS_KIT_WAITING, "Goes out") && !page_kit_says("Does not go out");
+    return posts_held_row("itself") && posts_held_page("itself", "goes");
 }
 
 static void posts_held_check_stop(ctest_t *test, uint32_t which) {
@@ -197,8 +199,8 @@ static bool held_parse_next(char list_name[32], char after[POSTS_KIT_DIGITS + 1]
 static uint32_t held_mark_ids(ctest_t *test, uint32_t total, uint8_t *seen, uint32_t *got) {
     const char *cursor = page_kit_reply;
     uint32_t on_page = 0u;
-    while ((cursor = strstr(cursor, "\"open\":\"/posts/")) != NULL) {
-        cursor += 15;
+    while ((cursor = strstr(cursor, "\"to_post\":\"/posts/")) != NULL) {
+        cursor += sizeof "\"to_post\":\"/posts/" - 1u;
         on_page += 1u;
         for (uint32_t idx = 0u; idx < total; idx++) {
             if (strncmp(cursor, held_ids[idx], POSTS_KIT_DIGITS) != 0) continue;
@@ -265,7 +267,7 @@ static void held_open_viewer_club(ctest_t *test) {
 
 static void held_check_no_words(ctest_t *test, const char *token, const char *hidden) {
     CHECK(test, posts_kit_look("/posts", token));
-    CHECK(test, !page_kit_says("still online"));
+    CHECK(test, !posts_kit_fact("state", "") && !posts_kit_fact("what", ""));
     CHECK(test, !page_kit_says(hidden));
 }
 
@@ -282,7 +284,7 @@ static void t_staff_and_viewer_and_repeat_looks(ctest_t *test) {
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
     CHECK(test, posts_kit_look("/posts", "service_reader"));
-    CHECK(test, page_kit_says("Taken back, but still online"));
+    CHECK(test, posts_kit_fact("what", "left"));
     for (size_t index = 0; index < sizeof HELD_NAMES / sizeof HELD_NAMES[0]; index++) CHECK(test, !page_kit_says(HELD_NAMES[index]));
 }
 

@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const source = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/form.js"), "utf8");
+const ACTION = { name: "till.count", surfaceId: "p1", sourceComponentId: "b3__save", context: { date: "2027-01-13", bar: 700 } };
+const ASK = { outcome: "ask", number: "ab", title: "Save the count?", lines: ["Date: 2027-01-13"], more: [], yes: "Save the count", no: "Not now", wait_ms: 1500 };
+let loaded = 0;
+
+class Fake {
+  constructor(name) {
+    Object.assign(this, { name, children: [], heard: {}, textContent: "", disabled: false });
+  }
+  append(...children) { this.children.push(...children); }
+  addEventListener(name, told) { this.heard[name] = told; }
+  remove() { this.gone = true; }
+  showModal() { this.shown = true; }
+}
+
+async function run(answers, presses, action = ACTION) {
+  const seen = { sent: [], fed: [], said: [], boxes: [], looks: 0 };
+  const waits = [];
+  globalThis.formDevice = {
+    document: { createElement: (name) => new Fake(name), body: { append: (box) => {
+      seen.boxes.push(box);
+      const [no, yes] = box.children.slice(-2);
+      seen.early = yes.disabled;
+      queueMicrotask(() => {
+        waits.splice(0).forEach((told) => told());
+        const press = presses.shift();
+        if (press === "cancel") box.heard.cancel();
+        else (press === "yes" ? yes : no).heard.click();
+      });
+    } } },
+    setTimeout: (told) => waits.push(told),
+  };
+  const head = "const { document, setTimeout } = globalThis.formDevice;\n";
+  const { fill } = await import(`data:text/javascript,${encodeURIComponent(`${head}${source}\n//${++loaded}`)}`);
+  await fill(action, {
+    request: async (target, stop, full, body) => {
+      seen.sent.push(JSON.parse(body));
+      const answer = answers.shift();
+      return typeof answer === "number" ? { status: answer, text: "" } : { status: 200, text: JSON.stringify(answer) };
+    },
+    feed: async (lines) => seen.fed.push(...lines.map((line) => JSON.parse(line).updateDataModel)),
+    say: (kind, words) => seen.said.push(words),
+    look: async () => seen.looks++, over: (status) => (seen.over = status), hex: () => "cd", here: { me: "7" },
+  });
+  return seen;
+}
+
+const done = await run([ASK, { outcome: "done", words: "Done." }], ["yes"]);
+assert.deepEqual(done.sent, [{ tap: "till.count", fields: ACTION.context, number: "cd", who: "7" }, { yes: "ab", who: "7" }]);
+assert.equal(done.early, true);
+assert.equal(done.boxes[0].children[0].textContent, "Save the count?");
+assert.deepEqual(done.fed.map((one) => one.path), ["/b3/form/faults", "/b3/form"]);
+assert.equal(done.looks, 1);
+assert.ok(done.boxes[0].gone);
+
+const faulty = await run([{ outcome: "faults", words: "Look.", faults: { bar: "Too much." } }], []);
+assert.deepEqual(faulty.fed, [{ surfaceId: "p1", path: "/b3/form/faults", value: { bar: "Too much." } }]);
+assert.deepEqual(faulty.said, ["Look."]);
+assert.equal(faulty.looks, 0);
+
+for (const press of ["no", "cancel"]) {
+  const closed = await run([ASK, { outcome: "closed" }], [press]);
+  assert.deepEqual(closed.sent[1], { no: "ab", who: "7" });
+  assert.deepEqual(closed.said, []);
+}
+
+const early = await run([ASK, { outcome: "early", words: "Wait." }, { outcome: "refused", words: "Not done." }], ["yes", "yes"]);
+assert.equal(early.boxes.length, 2);
+assert.deepEqual(early.said, ["Not done."]);
+
+assert.deepEqual((await run([0], [])).said, ["Nothing was sent. Try again."]);
+assert.match((await run([ASK, 0], ["yes"])).said[0], /^Not known whether it was done/);
+assert.equal((await run([401], [])).over, 401);
+
+const keep = (press) => ({ name: "note.press", surfaceId: "p1", sourceComponentId: "_note__button", context: { note: "try", press } });
+const kept = await run([ASK, { outcome: "done" }], ["yes"], keep("screens.keep.12"));
+assert.deepEqual(kept.sent[0], { tap: "screens.keep", fields: { number: "12" }, number: "cd", who: "7" });
+assert.equal(kept.looks, 1);
+for (const press of ["screens.keep", "keep.12", "screens.keep.12.3", ""]) assert.deepEqual((await run([], [], keep(press))).sent, []);

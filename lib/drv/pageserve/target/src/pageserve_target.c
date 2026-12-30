@@ -10,10 +10,6 @@ enum {
     TARGET_WIDE_MOST = 9999,
     TARGET_LINE_LEAST = 6,
     TARGET_LINE_MOST = 80,
-    TARGET_COMPONENTS = 512,
-    TARGET_VALUES = 2047,
-    TARGET_BYTES = 32768,
-    TARGET_SETTINGS = 32768,
     TARGET_WEIGHTS_LEAST = 3,
     TARGET_HOLDS = 2,
     TARGET_SURFACE_BYTES = 16,
@@ -127,7 +123,7 @@ static bool pageserve_surface_sound(webhead_bytes surface) {
 }
 
 static bool pageserve_hold_sound(webhead_bytes entry) {
-    static const uint32_t most[] = {TARGET_COMPONENTS, TARGET_VALUES, TARGET_BYTES, TARGET_SETTINGS};
+    static const uint32_t most[] = {PAGESERVE_HOLD_COMPONENTS, PAGESERVE_HOLD_VALUES, PAGESERVE_HOLD_BYTES, PAGESERVE_HOLD_SETTINGS};
     webhead_bytes rest = entry;
     webhead_bytes part;
     uint32_t number = 0;

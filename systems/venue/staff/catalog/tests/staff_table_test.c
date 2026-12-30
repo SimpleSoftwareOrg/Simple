@@ -6,6 +6,7 @@
 #include "lib/view/declare/declare.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/catalog/staff_tools.h"
+#include "tools/e2e/golden/golden_schema.h"
 #include "tools/e2e/golden/rows_labour.h"
 #include "tools/e2e/golden/rows_shifts.h"
 
@@ -73,7 +74,7 @@ static void check_row(ctest_t *test, const declare_tool *tool, const golden_rows
     CHECK(test, same_text(rows, "tool.name", order, tool->name));
     CHECK(test, same_text(rows, "tool.title", order, tool->title));
     CHECK(test, same_text(rows, "tool.description", order, tool->description));
-    CHECK(test, same_text(rows, "tool.schema", order, tool->schema));
+    CHECK(test, same_text(rows, "tool.schema", order, golden_schema_whole(tool->schema)));
     CHECK(test, flags != NULL && length == 1);
     CHECK_EQ_I64(test, flags[0] - '0', tool->annotations);
 }

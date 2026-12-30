@@ -3,18 +3,22 @@
 
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/page_kit.h"
+#include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/fmt/jdom/jdom.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 
-enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 24576, MONEY_BUTTONS = 1000 };
+enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 46080, MONEY_BUTTONS = 1000 };
 
 static const char MONEY_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
 static const char MONEY_NONE[] = "There is no such page for you.";
-static const char MONEY_WAY[] = "\"words\":\"What was sold\"";
-static const char MONEY_SUM[] = "980.00";
+static const char MONEY_WAY[] = "\"to_sold\":\"/night/2027-01-13/money\"";
+static const char MONEY_SUM[] = "\"bar_cents\":70000,\"door_cents\":28000,\"other_cents\":0,";
 static const char MONEY_ABOUT[] = "VAT included";
-static const char *const MONEY_ROW[] = {"\"words\":\"What was sold\"", "2027-01-13/money", "\"open\":\"", "\"words\":\"", "\"more\":[{\""};
+static const char *const MONEY_ROW[] = {"\"to_sold\":\"", "2027-01-13/money"};
 
 static bool money_entered(void) {
     if (!page_kit_start(MONEY_VIEWED) || !page_kit_club()) return false;
@@ -64,14 +68,14 @@ static bool money_titled_once(void) {
     return page_kit_says("Money, Wed 13 January") && !page_kit_says("### Money\"");
 }
 
-static bool money_lights_nights(void) {
-    bool narrow = page_kit_says("\"nav\":{\"route\":\"/nights\"}");
+static bool money_lights_money(void) {
+    bool narrow = page_kit_says("\"nav\":{\"route\":\"/money\"}");
     return page_kit_get("/look?at=/night/2027-01-13/money&wide=1200&line=38", "page01") == 200 && narrow &&
-           page_kit_says("\"nav\":{\"route\":\"/nights\"}");
+           page_kit_says("\"nav\":{\"route\":\"/money\"}");
 }
 
 static bool money_titled_and_lit(void) {
-    return money_titled_once() && money_lights_nights();
+    return money_titled_once() && money_lights_money();
 }
 
 static void t_the_money_page_has_the_way_back_and_both_cards(ctest_t *test) {
@@ -183,10 +187,96 @@ static void t_both_pages_fit_with_room_for_the_buttons(ctest_t *test) {
     }
 }
 
+static bool money_stands_between(const char *first, const char *middle, const char *last) {
+    const char *before = strstr(page_kit_reply, first);
+    const char *found = strstr(page_kit_reply, middle);
+    const char *after = strstr(page_kit_reply, last);
+    return before != NULL && found != NULL && after != NULL && before < found && found < after;
+}
+
+static void money_check_month_closed(ctest_t *test, const char *token) {
+    static const char *const addresses[] = {"/money", "/money/2027-01", "/money/2027-13", "/money/2027-01/more"};
+    for (size_t index = 0; index < sizeof addresses / sizeof addresses[0]; index++) {
+        CHECK_EQ_STR(test, money_is_closed(addresses[index], token) ? "" : addresses[index], "");
+    }
+}
+
+static void t_only_an_owner_gets_the_month_and_its_place_in_the_bar(ctest_t *test) {
+    CHECK(test, money_stage());
+    CHECK_EQ_U64(test, money_get("/money/2027-01", "page01"), 200);
+    CHECK(test, page_kit_says("January 2027") && page_kit_says("The nights") && page_kit_says("Came in"));
+    CHECK(test, money_stands_between("\"_go./nights\"", "\"_go./money\"", "\"_go./bar\""));
+    CHECK_EQ_U64(test, money_get("/", "page02"), 200);
+    CHECK(test, !page_kit_says("\"_go./money\""));
+    money_check_month_closed(test, "page02");
+    money_check_month_closed(test, "page03");
+    money_admit_viewer();
+    money_check_month_closed(test, "service_reader");
+}
+
+static void t_a_month_page_that_is_off_leaves_the_bar(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_BLOCKS=on\nPAGE_OFF=/money/{month}\n") && page_kit_club());
+    CHECK_EQ_U64(test, money_get("/", "page01"), 200);
+    CHECK(test, page_kit_says("\"_go./nights\"") && !page_kit_says("\"_go./money\""));
+    money_check_month_closed(test, "page01");
+}
+
+static const void *money_state(void *context, const char *name, size_t bytes) {
+    return clubd_page_state(context, name, bytes);
+}
+
+static bool money_december(uint32_t local_s, bool owner, face_day_answer *answer) {
+    static face_day_scratch scratch;
+    static char room[4096];
+    core_arena_t arena;
+    int32_t first_of_january = 0;
+    face_day_from from = {.context = &clubd_kit_sim.memory, .state = money_state, .scratch = &scratch};
+    face_day_ask ask = {.look = &club_look_money_month, .rows = 1, .person = 1, .owner = owner, .costs = true};
+    if (!eutime_day_from_text(core_str_from_cstr("2027-01-01"), &first_of_january)) return false;
+    ask.now_utc = eutime_local_to_utc(first_of_january, (int32_t)local_s, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    if (!core_arena_init(&arena, room, sizeof room)) return false;
+    if (json_parse(&arena, core_str_from_cstr("{\"month\":\"2026-12\"}"), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    return face_collect_day(&from, &ask, answer);
+}
+
+static bool money_december_has_a_month_after(uint32_t local_s, bool *after) {
+    static unsigned char place[24576];
+    face_day_answer answer = {.place = place, .capacity = sizeof place};
+    if (!money_december(local_s, true, &answer)) return false;
+    *after = false;
+    for (uint32_t index = 0; index + 5u <= answer.bytes; index++) *after = *after || memcmp(place + index, "after", 5u) == 0;
+    return true;
+}
+
+static void t_only_an_owner_gets_the_figures_of_a_month_asked_for_directly(ctest_t *test) {
+    static unsigned char place[24576];
+    face_day_answer answer = {.place = place, .capacity = sizeof place};
+    CHECK(test, money_stage());
+    CHECK(test, money_december(14u * 3600u, true, &answer) && answer.bytes > 0u);
+    answer = (face_day_answer){.place = place, .capacity = sizeof place};
+    memset(place, 0, sizeof place);
+    CHECK(test, !money_december(14u * 3600u, false, &answer));
+    CHECK_EQ_U64(test, answer.bytes, 0);
+    CHECK_EQ_U64(test, place[0], 0);
+}
+
+static void t_at_two_at_night_the_last_night_of_december_still_runs(ctest_t *test) {
+    bool after = true;
+    CHECK(test, money_stage());
+    CHECK(test, money_december_has_a_month_after(2u * 3600u, &after));
+    CHECK(test, !after);
+    CHECK(test, money_december_has_a_month_after(14u * 3600u, &after));
+    CHECK(test, after);
+}
+
 CTEST_SUITE("page_money", {"the_owner_goes_from_the_night_to_its_money", t_the_owner_goes_from_the_night_to_its_money},
             {"the_money_page_has_the_way_back", t_the_money_page_has_the_way_back_and_both_cards},
             {"a_night_entered_by_hand_has_no_row", t_a_night_entered_by_hand_has_no_row},
             {"only_an_owner_gets_the_row_and_its_data", t_only_an_owner_gets_the_row_and_its_data},
             {"nobody_else_gets_the_page", t_nobody_else_gets_the_page_whether_the_night_is_there_or_not},
             {"an_unknown_and_a_former_person_get_one_sentence", t_an_unknown_and_a_former_person_get_one_sentence},
-            {"both_pages_fit_with_room_for_the_buttons", t_both_pages_fit_with_room_for_the_buttons})
+            {"both_pages_fit_with_room_for_the_buttons", t_both_pages_fit_with_room_for_the_buttons},
+            {"only_an_owner_gets_the_month", t_only_an_owner_gets_the_month_and_its_place_in_the_bar},
+            {"only_an_owner_gets_the_figures_directly", t_only_an_owner_gets_the_figures_of_a_month_asked_for_directly},
+            {"a_month_page_that_is_off_leaves_the_bar", t_a_month_page_that_is_off_leaves_the_bar},
+            {"at_two_at_night_december_still_runs", t_at_two_at_night_the_last_night_of_december_still_runs})

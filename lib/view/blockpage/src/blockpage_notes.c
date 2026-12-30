@@ -4,14 +4,18 @@ enum { NOTES_DRAWN = 14 };
 
 static const char notes_parts[] =
     ",{'id':'_notes','component':'Column','children':{'path':'/_/notes','componentId':'_note'}},{'id':'_note','component':'Card','child':'_note__in'}"
-    ",{'id':'_note__in','component':'Column','align':'start','children':['_note__top','_note__words','_note__press']}"
     ",{'id':'_note__top','component':'Column','children':{'path':'warns','componentId':'_note__head'}}"
     ",{'id':'_note__head','component':'Row','align':'center','children':['_note__sign','_note__look']}"
     ",{'id':'_note__sign','component':'Icon','name':'warning'},{'id':'_note__look','component':'Text','text':'Attention','weight':1}"
-    ",{'id':'_note__words','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
+    ",{'id':'_note__words','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}";
+
+static const char notes_quiet[] = ",{'id':'_note__in','component':'Column','align':'start','children':['_note__top','_note__words']}";
+
+static const char notes_pressed[] =
+    ",{'id':'_note__in','component':'Column','align':'start','children':['_note__top','_note__words','_note__press']}"
     ",{'id':'_note__press','component':'Column','align':'start','children':{'path':'buttons','componentId':'_note__button'}}"
     ",{'id':'_note__button','component':'Button','child':'_note__words'"
-    ",'action':{'event':{'name':'_note','context':{'note':{'@path':'note'},'press':{'@path':'press'}}}}}";
+    ",'action':{'event':{'name':'note.press','context':{'note':{'@path':'note'},'press':{'@path':'press'}}}}}";
 
 static bool notes_action_sound(core_str_t action) {
     for (size_t place = 0; place < action.len; place++) {
@@ -33,8 +37,19 @@ static bool notes_sound(const blockpage_page *page, uint32_t index) {
     return screendoc_name_sound(note->name, BLOCKPAGE_NAME_BYTES) && blockpage_says(note->words);
 }
 
+static bool notes_have_button(const blockpage_page *page) {
+    for (uint32_t index = 0; page->notes != NULL && index < page->note_count; index++) {
+        const blockpage_button *buttons = page->notes[index].buttons;
+        for (uint32_t place = 0; place < BLOCKPAGE_NOTE_BUTTONS; place++) {
+            if (notes_button_sound(&buttons[place])) return true;
+        }
+    }
+    return false;
+}
+
 void blockpage_notes_parts(blockpage_work *work) {
     frame_put(&work->parts, notes_parts, (core_str_t){0});
+    frame_put(&work->parts, notes_have_button(&work->build->page) ? notes_pressed : notes_quiet, (core_str_t){0});
 }
 
 static void notes_words(blockpage_work *work, core_str_t words, size_t most) {

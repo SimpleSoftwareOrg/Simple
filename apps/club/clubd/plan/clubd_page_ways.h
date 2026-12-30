@@ -43,7 +43,10 @@ __attribute__((warn_unused_result)) bool clubd_page_is_night(const pageaddress_r
 __attribute__((warn_unused_result)) core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
 __attribute__((warn_unused_result)) bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_page_costs(const root_memory *memory);
-__attribute__((warn_unused_result)) bool clubd_page_closes(const char *name, const pageaddress_row *row);
+__attribute__((warn_unused_result)) bool clubd_page_is_month(const pageaddress_row *row);
+__attribute__((warn_unused_result)) bool clubd_page_is_money_of_night(const pageaddress_row *row);
+__attribute__((warn_unused_result)) bool clubd_page_month(const pageaddress *address, int32_t today, char *month);
+__attribute__((warn_unused_result)) core_str_t clubd_page_month_title(const char *month, char *place, size_t capacity);
 void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
 
 #endif
