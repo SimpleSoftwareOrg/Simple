@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/shared/money_venue/tests/money_venue_model.h"
 
@@ -79,8 +80,8 @@ static void write_series(money_venue_defaults *target, const staff_defaults *hea
     memset(target, 0, sizeof *target);
     memcpy(target->series, head->series, ID_BYTES);
     target->since_utc = since;
-    target->n_lines = (uint8_t)head->line_count;
-    target->n_heads = (uint8_t)heads;
+    target->n_lines = testfit_u8(head->line_count);
+    target->n_heads = testfit_u8(heads);
     memcpy(target->line, tail, (size_t)head->line_count * sizeof target->line[0]);
 }
 
@@ -173,7 +174,7 @@ static bool head_at(const money_venue_defaults *defaults, unsigned head, money_v
         }
         memset(out, 0, sizeof *out);
         out->position = line->position;
-        out->slot = (uint8_t)(1u + before + (head - first));
+        out->slot = testfit_u8(1u + before + (head - first));
         out->start_offset = line->start_offset;
         out->end_offset = line->end_offset;
         return true;
@@ -260,8 +261,8 @@ static void freeze(money_venue_roster *model, money_venue_held *entry, const sta
     unsigned open;
     if (slot >= 0 && fact->start_utc >= model->series[slot].since_utc) defaults = &model->series[slot];
     open = open_heads(entry, defaults);
-    entry->n_rows = (uint8_t)keep_rows(model, defaults, entry);
-    entry->n_rows = (uint8_t)add_heads(model, defaults, entry, open);
+    entry->n_rows = testfit_u8(keep_rows(model, defaults, entry));
+    entry->n_rows = testfit_u8(add_heads(model, defaults, entry, open));
     sort_rows(entry);
     entry->start_utc = fact->start_utc;
     entry->end_utc = fact->end_utc;

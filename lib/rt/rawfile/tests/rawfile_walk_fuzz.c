@@ -80,6 +80,26 @@ static void open_image(bool read_only) {
     require(walk_model_same(&g_expected, &g_actual));
 }
 
+static void read_group_by_group(void) {
+    static rawfile file;
+    static rawfile_guard guard;
+    static rawfile_reader reader;
+    rawfile_open_args args = fixture_args(&guard, NULL);
+    bool found = true;
+    guard.poisoned = false;
+    args.read_only = true;
+    args.visit = walk_model_visit;
+    args.context = &g_actual;
+    memset(&g_actual, 0, sizeof g_actual);
+    g_actual.image = &g_image;
+    g_actual.result = rawfile_reader_open(&reader, &file, &args);
+    while (g_actual.result == RAWFILE_OK && found) g_actual.result = rawfile_reader_next(&reader, g_image.size, &found);
+    g_actual.groups = reader.opened.groups;
+    g_actual.end = reader.start;
+    g_actual.torn_bytes = reader.opened.torn_bytes;
+    require(walk_model_same(&g_expected, &g_actual));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     walk_input input = {data, size, 0};
     require(walk_model_start(&g_image));
@@ -89,6 +109,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     walk_model_expect(&g_image, &g_expected);
     require(fixture_start() && fixture_replace_raw(g_image.bytes, g_image.size));
     open_image(true);
+    read_group_by_group();
     open_image(false);
     return 0;
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_request/src/icash_request_part.h"
 
 static const char method[] = "POST";
@@ -99,13 +100,12 @@ bool icash_request_templates(icash_request_work *work) {
     return path_template(work) && capture_template(work) && body_template(work);
 }
 
-uint32_t icash_request_tail_bytes(const icash_request_work *work) {
-    size_t sum = (sizeof method - 1) + (sizeof host - 1) + (sizeof content_type - 1);
-    sum += core_buf_len(&work->path) + core_buf_len(&work->capture) + core_buf_len(&work->body);
-    return (uint32_t)sum;
+uint32_t icash_request_tail_bytes(const outcall_request *fixed) {
+    uint32_t head_bytes = (uint32_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes;
+    return head_bytes + fixed->type_bytes + fixed->capture_bytes + fixed->body_bytes;
 }
 
-void icash_request_fixed_of(const icash_request_work *work, const ev_head *head, const outcall_go *event,
+bool icash_request_fixed_of(const icash_request_work *work, const ev_head *head, const outcall_go *event,
                             outcall_request *fixed) {
     memset(fixed, 0, sizeof *fixed);
     fixed->starts = event->starts;
@@ -116,11 +116,11 @@ void icash_request_fixed_of(const icash_request_work *work, const ev_head *head,
     fixed->answer_max = OUTCALL_ANSWER_MAX;
     fixed->method_bytes = sizeof method - 1;
     fixed->host_bytes = sizeof host - 1;
-    fixed->path_bytes = (uint16_t)core_buf_len(&work->path);
     fixed->type_bytes = sizeof content_type - 1;
-    fixed->capture_bytes = (uint16_t)core_buf_len(&work->capture);
-    fixed->body_bytes = (uint32_t)core_buf_len(&work->body);
     fixed->to_blob = icash_request_is_list(work->operation) ? 1u : 0u;
+    return core_narrow_u16(core_buf_len(&work->path), &fixed->path_bytes) &&
+           core_narrow_u16(core_buf_len(&work->capture), &fixed->capture_bytes) &&
+           core_narrow_u32(core_buf_len(&work->body), &fixed->body_bytes);
 }
 
 static unsigned char *put_part(unsigned char *place, const void *bytes, size_t len) {

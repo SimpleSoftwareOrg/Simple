@@ -25,7 +25,7 @@ void money_invoices_count_rejected(money_invoices_slice *slice) {
 
 uint16_t money_invoices_bit(uint8_t field) {
     if (field == 0 || field > INVOICES_FIELDS) return 0;
-    return (uint16_t)(1u << (field - 1u));
+    return (1u << (field - 1u)) & UINT16_MAX;
 }
 
 uint8_t money_invoices_slot_of(uint8_t field) {

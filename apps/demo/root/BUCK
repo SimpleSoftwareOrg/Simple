@@ -28,6 +28,7 @@ c_library(
     headers = ["tests/kit.h"],
     deps = [
         "//lib/fmt/mcp:mcp",
+        "//lib/sim/testfit:testfit",
         "//systems/demo_tally/counts/counter:counter",
     ],
     exported_deps = [

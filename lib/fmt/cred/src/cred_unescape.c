@@ -55,7 +55,7 @@ static int32_t code_unit_at(core_str_t text, uint64_t offset) {
 }
 
 static void put_byte(cred_unit *unit, uint32_t byte) {
-    unit->bytes[unit->count] = (unsigned char)byte;
+    unit->bytes[unit->count] = byte & UINT8_MAX;
     unit->count++;
 }
 
@@ -108,7 +108,7 @@ uint64_t cred_unit_read(core_str_t text, uint64_t offset, cred_unit *unit) {
     }
     simple = simple_escape(text.ptr[offset + 1]);
     if (simple != NO_UNIT) {
-        unit->bytes[0] = (unsigned char)simple;
+        unit->bytes[0] = simple & UINT8_MAX;
         return CRED_SHORT_ESCAPE_BYTES;
     }
     return unicode_escape(text, offset, unit);

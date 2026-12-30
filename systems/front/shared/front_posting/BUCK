@@ -1,0 +1,7 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "front_posting",
+    headers = ["front_needs_posting.h"],
+    visibility = ["PUBLIC"],
+)

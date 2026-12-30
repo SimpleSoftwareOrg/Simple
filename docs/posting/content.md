@@ -166,7 +166,7 @@ Add a separate shared selector `venue.calendar_content` that folds the three new
 Existing readers of `venue.calendar` do not pay for content memory they never read.
 
 Memory note: 512 dense full-size content slots would need ~12.1 MB of static RAM (`512 * (15,616 + 3,328 + 4,736)`).
-A smaller window of 64 upcoming/active events takes ~1.5 MB; see §8.
+A smaller window of 64 events would take ~1.5 MB; see §8.
 
 ### Selectors a formatter needs
 
@@ -198,7 +198,8 @@ Add one read-only tool `get_event_content` (row index 3 in `calendar_table`, tak
 
 1. **In-memory capacity of `venue.calendar_content`.**
    Options: (a) all 512 events (~12.1 MB static RAM); (b) 64 upcoming/recent events (~1.5 MB), older events only in the log.
-   Recommendation: **(b) 64 slots** for phase 1; posts target upcoming events.
+   Built first as (b) with 64 slots, now **(a)**: only a removal frees a slot, so 64 slots would have filled up with past events, and
+   new content would have been refused.
 2. **D1 fetch operation.**
    Options: (a) extend `D1_OP_EVENTS` and shrink page size; (b) add `D1_OP_EVENT_CONTENT` with small pages (5..10 rows).
    Recommendation: **(b) new operation**, keeping schedule sync fast and isolating parse risk.
@@ -228,4 +229,4 @@ Add one read-only tool `get_event_content` (row index 3 in `calendar_table`, tak
   (`systems/outside/d1`).
 - §6: `outside.foreign` carries `calendar.put_content`, `calendar.put_tickets`, and `calendar.put_images` (kinds
   4121, 4123, 4125); it does not yet carry kinds 4122, 4124, and 4126 (`systems/outside/foreign`).
-- §7: `venue.calendar_content` holds 64 slots (1,518,088 bytes) (`systems/venue/shared/venue_calendar_content`).
+- §7: `venue.calendar_content` holds 512 slots (12,144,648 bytes), one for every event of the calendar (`systems/venue/shared/venue_calendar_content`).

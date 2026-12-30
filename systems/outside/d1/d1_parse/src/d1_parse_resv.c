@@ -17,11 +17,11 @@ static uint32_t pack_texts(d1_parse_walker *walker, reservations_core *core) {
                                                &core->notes_bytes, &core->reason_bytes};
     uint32_t used = 0;
     for (size_t field = 0; field < D1_ROW_TEXTS; field++) {
-        core_str_t text = d1_row_text(&walker->row, field);
-        *lengths[field] = (uint16_t)text.len;
-        if (text.len > 0) core->texts = (uint8_t)(core->texts | 1u << field);
-        if (text.len > 0) memcpy(walker->packed + used, text.ptr, text.len);
-        used += (uint32_t)text.len;
+        uint16_t length = walker->row.text_len[field];
+        *lengths[field] = length;
+        if (length > 0) core->texts = (core->texts | 1u << field) & UINT8_MAX;
+        if (length > 0) memcpy(walker->packed + used, d1_row_text(&walker->row, field).ptr, length);
+        used += length;
     }
     return used;
 }

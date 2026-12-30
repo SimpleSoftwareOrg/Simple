@@ -30,6 +30,7 @@ c_embed(name = "invoices_lock", src = "invoices.lock", symbol = "invoices_lock",
 c_library(
     name = "kit",
     srcs = ["tests/invoices_kit.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/invoices_kit.h"],
     exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
@@ -90,6 +91,7 @@ c_test(
         ":catalog",
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_invoices",
+        "//tools/e2e/golden:schema",
     ],
 )
 

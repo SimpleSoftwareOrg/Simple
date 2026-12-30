@@ -120,7 +120,7 @@ static rawfile_rc tail_verdict(rawfile_walk_state *walk, uint64_t left) {
     return rawfile_cut(walk, rawfile_walk_bytes(walk), left);
 }
 
-static rawfile_rc walk_step(rawfile_walk_state *walk, bool *more) {
+rawfile_rc rawfile_walk_step(rawfile_walk_state *walk, bool *more) {
     uint64_t left = walk->size - walk->start;
     uint32_t group_bytes = 0;
     bool found = false;
@@ -137,7 +137,7 @@ static rawfile_rc walk_step(rawfile_walk_state *walk, bool *more) {
 rawfile_rc rawfile_walk(rawfile_walk_state *walk) {
     rawfile_rc result = RAWFILE_OK;
     bool more = true;
-    while (result == RAWFILE_OK && more) result = walk_step(walk, &more);
+    while (result == RAWFILE_OK && more) result = rawfile_walk_step(walk, &more);
     walk->opened->end = walk->start;
     return result;
 }

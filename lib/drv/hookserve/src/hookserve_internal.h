@@ -13,6 +13,7 @@ __attribute__((warn_unused_result)) bool hookserve_late(const hookserve *driver,
 void hookserve_close(hookserve *driver, uint32_t index);
 void hookserve_service(hookserve *driver, uint32_t index);
 void hookserve_accept(hookserve *driver);
+void hookserve_wipe_key(hookserve *driver);
 void hookserve_restart(hookserve *driver, uint64_t starts);
 void hookserve_timeout_close(hookserve *driver, uint32_t index);
 void hookserve_note_result(hookserve *driver, uint8_t product, hooks_result_t result);

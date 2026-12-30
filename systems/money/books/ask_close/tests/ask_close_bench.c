@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_close/tests/ask_close_bench.h"
 
 #include <stddef.h>
@@ -117,7 +118,7 @@ void ask_close_ask_bench_account(uint8_t account, const char *label) {
     memset(held, 0, sizeof *held);
     held->account = account;
     held->kind = BOOKS_ACCOUNT_BANK;
-    held->label_len = (uint8_t)length;
+    held->label_len = testfit_u8(length);
     memcpy(held->label, label, length);
     if (book_image.n_accounts < account) book_image.n_accounts = account;
     images_dirty = true;
@@ -130,9 +131,9 @@ books_fiscal_device_set ask_bench_till(uint8_t device, const char *label, const 
     till.vendor = BOOKS_VENDOR_DATECS;
     till.register_kind = BOOKS_REGISTER_BAR;
     till.mirror = mirror;
-    till.label_len = (uint8_t)strlen(label);
+    till.label_len = testfit_u8(strlen(label));
     memcpy(till.label, label, till.label_len);
-    till.serial_len = (uint8_t)strlen(serial);
+    till.serial_len = testfit_u8(strlen(serial));
     memcpy(till.serial, serial, till.serial_len);
     till.from_day = ASK_BENCH_GATE_FROM;
     return till;
@@ -198,7 +199,7 @@ evtest_rc ask_close_ask_bench_send(const call_request *call, const void *tail, u
 }
 
 evtest_rc ask_close_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_close_ask_bench_call(tool, length);
     return ask_close_ask_bench_send(&call, arguments, length);
 }

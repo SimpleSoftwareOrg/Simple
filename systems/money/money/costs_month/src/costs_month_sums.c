@@ -20,14 +20,20 @@ static void forget_sums(costs_month *out) {
     out->tip_cents = 0;
     out->night_cents = 0;
     out->month_cents = 0;
+    out->ahead_cents = 0;
+    out->ahead_below_cents = 0;
+}
+
+bool costs_month_goods_whole(const costs_month_goods *goods) {
+    bool counted = goods->nights_without == 0 && goods->items_without_price == 0 && goods->products_without_recipe == 0;
+    return goods->known && counted && goods->units_covered >= goods->units_sold;
 }
 
 static void take_goods(const costs_month_input *input, costs_month *out) {
     const costs_month_goods *goods = &input->goods;
     out->goods = *goods;
     if (goods->known) out->estimated = true;
-    if (!goods->known || goods->nights_without != 0 || goods->items_without_price != 0 || goods->products_without_recipe != 0)
-        out->gaps |= COSTS_MONTH_GAP_GOODS;
+    if (!costs_month_goods_whole(goods)) out->gaps |= COSTS_MONTH_GAP_GOODS;
 }
 
 static void take_left(costs_month *out) {

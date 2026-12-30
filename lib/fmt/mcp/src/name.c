@@ -71,7 +71,7 @@ static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], 
     }
     out[0] = (bits >> FIRST_BYTE_SHIFT) & UINT8_MAX;
     out[1] = (bits >> BYTE_BITS) & UINT8_MAX;
-    out[THIRD_BYTE_AT] = (unsigned char)bits;
+    out[THIRD_BYTE_AT] = bits & UINT8_MAX;
     *n = B64_BYTES - pad;
     return true;
 }

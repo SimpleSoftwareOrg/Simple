@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/requests/tests/requests_fuzz.h"
 
 enum { NOW_SECONDS = 1795600000 };
@@ -137,8 +138,8 @@ static void request_open(reader *input, unsigned char *buffer, fuzz_message *mes
     event.kind = fuzz_byte(input) % 4u;
     title = requests_fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
     body = requests_fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
-    event.title_bytes = (uint16_t)fuzz_declared(input, title);
-    event.body_bytes = (uint16_t)fuzz_declared(input, body);
+    event.title_bytes = testfit_u16(fuzz_declared(input, title));
+    event.body_bytes = testfit_u16(fuzz_declared(input, body));
     event.reserved[1] = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
     memcpy(message->store, &event, sizeof event);
     finish(message, FEEDBACK_OPEN, sizeof event, title + body);
@@ -152,8 +153,8 @@ static void request_edit(reader *input, const model_state *model, unsigned char 
     event.edits = fuzz_byte(input) % 5u;
     title = requests_fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
     body = requests_fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
-    event.title_bytes = (uint16_t)fuzz_declared(input, title);
-    event.body_bytes = (uint16_t)fuzz_declared(input, body);
+    event.title_bytes = testfit_u16(fuzz_declared(input, title));
+    event.body_bytes = testfit_u16(fuzz_declared(input, body));
     event.reserved[2] = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
     memcpy(message->store, &event, sizeof event);
     finish(message, FEEDBACK_EDIT, sizeof event, title + body);
@@ -166,7 +167,7 @@ static void request_status(reader *input, const model_state *model, unsigned cha
     event.status = fuzz_status(input);
     note = requests_fuzz_text(input, buffer, FEEDBACK_NOTE_MAX);
     event.duplicate_of = fuzz_byte(input) % 3u == 0 ? fuzz_pick_request(input, model->n_requests) : 0u;
-    event.note_bytes = (uint16_t)fuzz_declared(input, note);
+    event.note_bytes = testfit_u16(fuzz_declared(input, note));
     event.reserved[3] = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
     memcpy(message->store, &event, sizeof event);
     finish(message, FEEDBACK_SET_STATUS, sizeof event, note);
@@ -177,7 +178,7 @@ static void request_comment(reader *input, const model_state *model, unsigned ch
     uint32_t text;
     event.request = fuzz_pick_request(input, model->n_requests);
     text = requests_fuzz_text(input, buffer, FEEDBACK_COMMENT_MAX);
-    event.text_bytes = (uint16_t)fuzz_declared(input, text);
+    event.text_bytes = testfit_u16(fuzz_declared(input, text));
     event.reserved = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
     memcpy(message->store, &event, sizeof event);
     finish(message, FEEDBACK_COMMENT, sizeof event, text);

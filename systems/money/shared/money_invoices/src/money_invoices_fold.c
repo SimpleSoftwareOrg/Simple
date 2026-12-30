@@ -95,7 +95,7 @@ void money_invoices_slice_on_text_set(money_invoices_slice *slice, const ev_head
         return;
     }
     refused = money_invoices_put_text(slice, record, slot, tail);
-    money_invoices_set_missing(record, (uint16_t)(1u << slot), refused);
+    money_invoices_set_missing(record, (1u << slot) & UINT16_MAX, refused);
 }
 
 void money_invoices_slice_on_rejected(money_invoices_slice *slice, const ev_head *head, const invoices_rejected *event) {

@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
 
 enum {
@@ -111,8 +112,8 @@ static bool open_kit(void) {
 static void brand_at(d1_brand_row *brand, const char *outside, const char *name, const char *url) {
     memset(brand, 0, sizeof *brand);
     fx_id(outside, brand->outside);
-    brand->name_bytes = (uint8_t)strlen(name);
-    brand->url_bytes = (uint8_t)strlen(url);
+    brand->name_bytes = testfit_u8(strlen(name));
+    brand->url_bytes = testfit_u8(strlen(url));
     memcpy(brand->name, name, brand->name_bytes);
     memcpy(brand->url, url, brand->url_bytes);
 }
@@ -243,12 +244,12 @@ outcall_answered d1_parse_bench_answered_of(uint16_t status) {
 
 evtest_rc d1_parse_bench_answered(const outcall_answered *fixed, core_str_t body) {
     outcall_answered copy = *fixed;
-    uint32_t tail = copy.in_blob != 0 ? 0 : (uint32_t)body.len;
+    uint32_t tail = copy.in_blob != 0 ? 0 : testfit_u32(body.len);
     if (tail > sizeof bench_record_room - sizeof copy) return EVTEST_ARG;
     if (copy.in_blob == 0) copy.body_bytes = tail;
     memcpy(bench_record_room, &copy, sizeof copy);
     if (tail > 0) memcpy(bench_record_room + sizeof copy, body.ptr, tail);
-    return step(D1_OUTCALL_ANSWERED, bench_record_room, (uint32_t)sizeof copy + tail);
+    return step(D1_OUTCALL_ANSWERED, bench_record_room, testfit_u32(sizeof copy) + tail);
 }
 
 evtest_rc d1_parse_bench_answer(uint16_t status, core_str_t body) {
@@ -263,7 +264,7 @@ evtest_rc d1_parse_bench_answer_blob(uint16_t status, core_str_t body) {
     fixed.blob_hash[0] = last_go_seq & 0xFF;
     memcpy(blob_hash, fixed.blob_hash, sizeof blob_hash);
     blob_bytes = (const unsigned char *)body.ptr;
-    blob_length = (uint32_t)body.len;
+    blob_length = testfit_u32(body.len);
     return d1_parse_bench_answered(&fixed, body);
 }
 

@@ -1,14 +1,15 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices_ask/tests/invoices_ask_bench.h"
 
 static uint16_t length_of(const char *text) {
-    return (uint16_t)(text == NULL ? 0u : strlen(text));
+    return testfit_u16(text == NULL ? 0u : strlen(text));
 }
 
 bool ask_bench_files_read(const char *arguments, uint8_t include_unreadable, uint32_t offset) {
-    invoices_answered_files answered = {.call = invoices_ask_bench_call(INVOICES_ASK_LIST_FILES, (uint32_t)strlen(arguments)),
+    invoices_answered_files answered = {.call = invoices_ask_bench_call(INVOICES_ASK_LIST_FILES, testfit_u32(strlen(arguments))),
                                         .offset = offset, .outcome = INVOICES_OUTCOME_READ,
                                         .include_unreadable = include_unreadable};
     ask_bench_record record = {INVOICES_ANSWERED_FILES, &answered, sizeof answered, {NULL}};
@@ -19,7 +20,7 @@ bool ask_bench_list_read(uint16_t tool, const char *arguments, const invoices_an
                          const char *supplier) {
     invoices_answered_list fixed = *answered;
     ask_bench_record record = {INVOICES_ANSWERED_LIST, &fixed, sizeof fixed, {supplier}};
-    fixed.call = invoices_ask_bench_call(tool, (uint32_t)strlen(arguments));
+    fixed.call = invoices_ask_bench_call(tool, testfit_u32(strlen(arguments)));
     fixed.outcome = INVOICES_OUTCOME_READ;
     fixed.supplier_bytes = length_of(supplier);
     return ask_bench_record_is(tool, arguments, &record);
@@ -29,7 +30,7 @@ bool ask_bench_sends_file(const char *arguments, const invoices_submit_file *req
                           const char *drive_id) {
     invoices_submit_file fixed = *request;
     ask_bench_record record = {INVOICES_SUBMIT_FILE, &fixed, sizeof fixed, {path, drive_id}};
-    fixed.call = invoices_ask_bench_call(INVOICES_ASK_SUBMIT_FILE, (uint32_t)strlen(arguments));
+    fixed.call = invoices_ask_bench_call(INVOICES_ASK_SUBMIT_FILE, testfit_u32(strlen(arguments)));
     fixed.path_len = length_of(path);
     fixed.drive_id_len = length_of(drive_id);
     return ask_bench_record_is(INVOICES_ASK_SUBMIT_FILE, arguments, &record);
@@ -39,7 +40,7 @@ bool ask_bench_sends_reading(const char *arguments, const invoices_submit_readin
                              const char *const texts[ASK_BENCH_PARTS]) {
     invoices_submit_reading fixed = *request;
     ask_bench_record record = {INVOICES_SUBMIT_READING, &fixed, sizeof fixed, {texts[0], texts[1], texts[2], texts[3]}};
-    fixed.call = invoices_ask_bench_call(INVOICES_ASK_SUBMIT_READING, (uint32_t)strlen(arguments));
+    fixed.call = invoices_ask_bench_call(INVOICES_ASK_SUBMIT_READING, testfit_u32(strlen(arguments)));
     fixed.supplier_len = length_of(texts[0]);
     fixed.number_len = length_of(texts[1]);
     fixed.vat_no_len = length_of(texts[2]);
@@ -50,7 +51,7 @@ bool ask_bench_sends_reading(const char *arguments, const invoices_submit_readin
 bool ask_bench_sends_correct(const char *arguments, const invoices_correct *request, const char *const texts[3]) {
     invoices_correct fixed = *request;
     ask_bench_record record = {INVOICES_CORRECT, &fixed, sizeof fixed, {texts[0], texts[1], texts[2]}};
-    fixed.call = invoices_ask_bench_call(INVOICES_ASK_CORRECT, (uint32_t)strlen(arguments));
+    fixed.call = invoices_ask_bench_call(INVOICES_ASK_CORRECT, testfit_u32(strlen(arguments)));
     fixed.supplier_len = length_of(texts[0]);
     fixed.number_len = length_of(texts[1]);
     fixed.vat_no_len = length_of(texts[2]);
@@ -60,20 +61,20 @@ bool ask_bench_sends_correct(const char *arguments, const invoices_correct *requ
 bool ask_bench_sends_link(const char *arguments, const invoices_link_payment *request, const char *note) {
     invoices_link_payment fixed = *request;
     ask_bench_record record = {INVOICES_LINK_PAYMENT, &fixed, sizeof fixed, {note}};
-    fixed.call = invoices_ask_bench_call(INVOICES_ASK_LINK, (uint32_t)strlen(arguments));
+    fixed.call = invoices_ask_bench_call(INVOICES_ASK_LINK, testfit_u32(strlen(arguments)));
     fixed.note_len = length_of(note);
     return ask_bench_record_is(INVOICES_ASK_LINK, arguments, &record);
 }
 
 bool ask_bench_sends_unlink(const char *arguments, uint32_t invoice) {
-    invoices_unlink_payment fixed = {.call = invoices_ask_bench_call(INVOICES_ASK_UNLINK, (uint32_t)strlen(arguments)),
+    invoices_unlink_payment fixed = {.call = invoices_ask_bench_call(INVOICES_ASK_UNLINK, testfit_u32(strlen(arguments))),
                                      .invoice = invoice};
     ask_bench_record record = {INVOICES_UNLINK_PAYMENT, &fixed, sizeof fixed, {NULL}};
     return ask_bench_record_is(INVOICES_ASK_UNLINK, arguments, &record);
 }
 
 bool ask_bench_sends_mark(const char *arguments, uint32_t invoice, const char *reason) {
-    invoices_mark_not_invoice fixed = {.call = invoices_ask_bench_call(INVOICES_ASK_MARK, (uint32_t)strlen(arguments)),
+    invoices_mark_not_invoice fixed = {.call = invoices_ask_bench_call(INVOICES_ASK_MARK, testfit_u32(strlen(arguments))),
                                        .invoice = invoice, .note_len = length_of(reason)};
     ask_bench_record record = {INVOICES_MARK_NOT_INVOICE, &fixed, sizeof fixed, {reason}};
     return ask_bench_record_is(INVOICES_ASK_MARK, arguments, &record);

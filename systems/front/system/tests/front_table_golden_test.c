@@ -1,6 +1,7 @@
 #include "ctest/ctest.h"
 #include "systems/front/system/front_table.h"
 #include "systems/front/system/tests/golden_rows.h"
+#include "tools/e2e/golden/golden_schema.h"
 
 static void check_family(ctest_t *test, golden_file file, uint16_t family) {
     uint32_t order = 0;
@@ -75,7 +76,7 @@ static void t_the_notification_tool_rows_equal_golden(ctest_t *test) {
         CHECK(test, golden_equals(golden_notifications(), "tool.name", index, row->name));
         CHECK(test, golden_equals(golden_notifications(), "tool.title", index, row->title));
         CHECK(test, golden_equals(golden_notifications(), "tool.description", index, row->description));
-        CHECK(test, golden_equals(golden_notifications(), "tool.schema", index, row->schema));
+        CHECK(test, golden_equals(golden_notifications(), "tool.schema", index, golden_schema_whole(row->schema)));
         CHECK(test, golden_number(golden_notifications(), "tool.flags", index, &flags));
         CHECK_EQ_U64(test, flags, row->annotations);
     }

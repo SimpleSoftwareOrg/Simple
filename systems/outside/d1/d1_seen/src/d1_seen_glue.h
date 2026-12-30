@@ -41,6 +41,10 @@ void d1_seen_rows_on_put_cancelled(d1_seen_rows *seen, const ev_head *head, cons
 void d1_seen_rows_on_resv_set(d1_seen_rows *seen, const ev_head *head, const reservations_core *event, ev_bytes tail);
 void d1_seen_rows_on_resv_drop(d1_seen_rows *seen, const ev_head *head, const reservations_removal *event);
 void d1_seen_rows_on_resv_removed(d1_seen_rows *seen, const ev_head *head, const reservations_removal *event);
+void d1_seen_rows_on_put_content(d1_seen_rows *seen, const ev_head *head, const calendar_put_content *event, ev_bytes tail);
+void d1_seen_rows_on_put_tickets(d1_seen_rows *seen, const ev_head *head, const calendar_put_tickets *event, ev_bytes tail);
+void d1_seen_rows_on_put_images(d1_seen_rows *seen, const ev_head *head, const calendar_put_images *event, ev_bytes tail);
+void d1_seen_rows_on_event_removed(d1_seen_rows *seen, const ev_head *head, const calendar_drop_event *event);
 void d1_seen_rows_on_pull_again(d1_seen_rows *seen, const ev_head *head, const d1_pull_again *event);
 void d1_seen_rows_on_run_wanted(d1_seen_rows *seen, const ev_head *head, const sync_run_wanted *event);
 void d1_seen_rows_on_rt_started(d1_seen_rows *seen, const ev_head *head, const ev_started *event);

@@ -1,39 +1,28 @@
+#include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/pos/items/src/items_part.h"
 
 enum { ASCII_CASE_GAP = 0x20, CLUB_PREFIX_BYTES = 5, DECIMAL_DIGITS = 10 };
 
+enum {
+    CYRILLIC_CAPITAL_LEAD = 0xD0,
+    CYRILLIC_SMALL_LEAD = 0xD1,
+    CYRILLIC_CAPITAL_A = 0x90,
+    CYRILLIC_CAPITAL_ER = 0xA0,
+    CYRILLIC_SMALL_A = 0xB0,
+    CYRILLIC_CASE_GAP = 0x20,
+    CYRILLIC_IO_CASE_GAP = 0x10
+};
+
 static const char items_nothing[] = "";
-
-static size_t lead_length(uint8_t byte) {
-    if (byte < 0x80) return 1;
-    if (byte >= 0xC2 && byte <= 0xDF) return 2;
-    if (byte >= 0xE0 && byte <= 0xEF) return 3;
-    if (byte >= 0xF0 && byte <= 0xF4) return 4;
-    return 0;
-}
-
-static bool second_ok(uint8_t lead, uint8_t second) {
-    uint8_t low = lead == 0xE0 ? 0xA0 : lead == 0xF0 ? 0x90 : 0x80;
-    uint8_t high = lead == 0xED ? 0x9F : lead == 0xF4 ? 0x8F : 0xBF;
-    return second >= low && second <= high;
-}
-
-static size_t utf8_length(const uint8_t *bytes, size_t left) {
-    size_t length = lead_length(bytes[0]);
-    if (length <= 1) return length;
-    if (length > left || !second_ok(bytes[0], bytes[1])) return 0;
-    for (size_t index = 2; index < length; index++) {
-        if (bytes[index] < 0x80 || bytes[index] > 0xBF) return 0;
-    }
-    return length;
-}
 
 static bool utf8_ok(const uint8_t *bytes, size_t count) {
     size_t position = 0;
     while (position < count) {
-        size_t length = utf8_length(bytes + position, count - position);
+        size_t length = json_utf8_seq_len(bytes + position, count - position);
         if (length == 0) return false;
         position += length;
     }
@@ -70,26 +59,27 @@ core_str_t items_empty_text(void) {
 }
 
 static unsigned char ascii_lower(unsigned char byte) {
-    return byte >= 'A' && byte <= 'Z' ? (unsigned char)(byte + ASCII_CASE_GAP) : byte;
+    return byte >= 'A' && byte <= 'Z' ? (byte + ASCII_CASE_GAP) & UINT8_MAX : byte;
 }
 
 static size_t fold_at(char *text, size_t bytes, size_t position) {
-    unsigned char lead = (unsigned char)text[position], next;
-    if (lead != 0xD0 || position + 1u >= bytes) {
-        text[position] = (char)ascii_lower(lead);
+    unsigned char *letter = (unsigned char *)text + position;
+    unsigned char lead = letter[0], next;
+    if (lead != CYRILLIC_CAPITAL_LEAD || position + 1u >= bytes) {
+        letter[0] = ascii_lower(lead);
         return 1;
     }
-    next = (unsigned char)text[position + 1u];
-    if (next >= 0x80 && next <= 0x8F) {
-        text[position] = 0xD1;
-        text[position + 1u] = (char)(next + 0x10);
-    } else if (next >= 0x90 && next <= 0x9F) {
-        text[position + 1u] = (char)(next + 0x20);
-    } else if (next >= 0xA0 && next <= 0xAF) {
-        text[position] = 0xD1;
-        text[position + 1u] = (char)(next - 0x20);
+    next = letter[1];
+    if (next >= UTF8_CONTINUATION && next < CYRILLIC_CAPITAL_A) {
+        letter[0] = CYRILLIC_SMALL_LEAD;
+        letter[1] = (next + CYRILLIC_IO_CASE_GAP) & UINT8_MAX;
+    } else if (next >= CYRILLIC_CAPITAL_A && next < CYRILLIC_CAPITAL_ER) {
+        letter[1] = (next + CYRILLIC_CASE_GAP) & UINT8_MAX;
+    } else if (next >= CYRILLIC_CAPITAL_ER && next < CYRILLIC_SMALL_A) {
+        letter[0] = CYRILLIC_SMALL_LEAD;
+        letter[1] = (next - CYRILLIC_CASE_GAP) & UINT8_MAX;
     }
-    return 2;
+    return UTF8_MULTIBYTE_MIN_LENGTH;
 }
 
 static core_str_t folded_copy(core_str_t text, char *buffer) {
@@ -125,8 +115,8 @@ void items_club_inv(uint32_t key, char *inv) {
     memset(inv, 0, POS_INV_BYTES);
     memcpy(inv, "CLUB-", CLUB_PREFIX_BYTES);
     do {
-        digits[count++] = '0' + key % 10u;
-        key /= 10u;
+        digits[count++] = '0' + key % CORE_DECIMAL_BASE;
+        key /= CORE_DECIMAL_BASE;
     } while (key != 0);
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];
 }

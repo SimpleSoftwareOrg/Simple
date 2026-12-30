@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthend/tests/monthend_model.h"
 
 enum { STATE_OPEN = 1, STATE_CLOSED = 2, KIND_WITHDRAW = 3 };
@@ -60,7 +61,7 @@ static void model_reject(monthend_months *state) {
 }
 
 static uint8_t model_more(uint8_t count) {
-    return count == UINT8_MAX ? count : (uint8_t)(count + 1u);
+    return count == UINT8_MAX ? count : testfit_u8(count + 1u);
 }
 
 static monthend_month_row *model_add_month(monthend_months *state, int32_t month_day) {

@@ -26,12 +26,14 @@ static bool full_due(int64_t full_at_us, int64_t now_us) {
     return now_us - full_at_us >= D1_SEEN_FULL_EVERY_S * us_per_s;
 }
 
+static bool swept(uint8_t family) { return family == D1_SEEN_EVENT || family == D1_SEEN_SERIES; }
+
 void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_go *event) {
     uint8_t family = listing_of(seen, event);
     if (family == D1_SEEN_NONE) return;
     seen->page_opens[family] = listing_starts(event);
     if (seen->page_opens[family] != 0) {
-        bool whole = seen->overflow != 0 && family != D1_SEEN_BOOKING;
+        bool whole = seen->overflow != 0 && swept(family);
         seen->full[family] = whole || full_due(seen->full_at_us[family], head->time_us);
         if (whole) seen->overflow = 0;
     }
@@ -51,9 +53,9 @@ static void note_readers(d1_seen_rows *seen, uint8_t family, uint8_t readers) {
     }
 }
 
-static bool listing_ends(const d1_seen_rows *seen, uint16_t rows) {
-    bool empty = rows == 0 && seen->page_opens[D1_SEEN_BOOKING] != 0;
-    return !empty && rows < D1_SEEN_BOOKING_PAGE;
+static bool listing_ends(const d1_seen_rows *seen, uint8_t family, uint16_t rows) {
+    bool empty = rows == 0 && seen->page_opens[family] != 0;
+    return !empty && rows < (family == D1_SEEN_CONTENT ? D1_SEEN_CONTENT_PAGE : D1_SEEN_BOOKING_PAGE);
 }
 
 static void note_page(d1_seen_rows *seen, uint8_t family, const outcall_result *event, int64_t time_us) {
@@ -64,8 +66,8 @@ static void note_page(d1_seen_rows *seen, uint8_t family, const outcall_result *
     memcpy(&changed, event->done_arg, sizeof changed);
     if (walked) done.rows = changed.rows;
     else note_readers(seen, family, done.readers);
-    if (family != D1_SEEN_BOOKING || seen->full[family] == 0) return;
-    if (listing_ends(seen, done.rows)) seen->full_at_us[family] = time_us;
+    if (swept(family) || seen->full[family] == 0) return;
+    if (listing_ends(seen, family, done.rows)) seen->full_at_us[family] = time_us;
 }
 
 void d1_seen_rows_on_result(d1_seen_rows *seen, const ev_head *head, const outcall_result *event) {

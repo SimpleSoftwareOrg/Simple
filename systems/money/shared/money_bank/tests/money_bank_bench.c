@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_bench.h"
 
 enum { BENCH_AREA_BYTES = 262144, BENCH_JOURNAL_BYTES = 16777216, BENCH_PAYLOAD_BYTES = 256, BENCH_SYSTEM = 2 };
@@ -146,7 +147,7 @@ bank_payreq_added money_bank_bench_request(const money_bank_bench_given_request 
     size_t length = strlen(given->reason);
     bank_payreq_added added = {.request = given->request, .requested_by = MONEY_BANK_BENCH_PERSON,
                                .amount_cents = given->amount_cents, .due_day = given->due_day,
-                               .reason_len = (uint16_t)length, .iban_len = (uint8_t)strlen(money_bank_bench_iban),
+                               .reason_len = testfit_u16(length), .iban_len = testfit_u8(strlen(money_bank_bench_iban)),
                                .text_missing = length == 0 ? 1u : 0u};
     memcpy(added.iban, money_bank_bench_iban, added.iban_len);
     return added;
@@ -156,7 +157,7 @@ uint32_t money_bank_bench_pack_added(const money_bank_bench_given_request *given
     bank_payreq_added added = money_bank_bench_request(given);
     memcpy(out, &added, sizeof added);
     memcpy(out + sizeof added, given->reason, added.reason_len);
-    return (uint32_t)sizeof added + added.reason_len;
+    return testfit_u32(sizeof added) + added.reason_len;
 }
 
 evtest_rc money_bank_bench_put_added(const money_bank_bench_given_request *given) {

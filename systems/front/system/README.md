@@ -58,6 +58,8 @@ them (`knowhow`'s article actions come after `supply`'s restock actions).
   a fragment action's tool, declared by a system the rig lacks, does not hold the rig's declaring open
   (`rig_front()`, `rig_app()`); fragment rows are covered by the club tests.
 
+The fragments `_screens` hold family 22 (`screens`), its actions 238 to 245 and the bind of system 9; all of it is for owners only.
+
 A fragment holds only initializer rows (each ending in a comma) inside its include guard. Within a fragment a family's
 actions stay together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS`
 and the pinned tests in the same PR. Owners: the `_trade` fragments lanes B and C, the `_house` fragments lane D.
@@ -116,7 +118,7 @@ The form of `systems/demo_front/system` (T562b, with T560c's change): subsystem 
 | `endpoints.table` | `initial.own` {4, 1} |
 | `declare.rows` | `initial.table` built from the exported arrays of `front_table`, `progress.own` {4, 1} |
 | `outcall.queue` | `initial.blobs.system` 4 (ruling AV1) |
-| `press.book` | `initial` is `front_press_initial` (`front_press.c`): the closed list of the four actions with a button, a book of 256 presses, at most 64 of them open. Bound to `MCP_CALL_REQUEST_4`, `_6` and `_7`: Front's own `notify`, House and Posting |
+| `press.book` | `initial` is `front_press_initial` (`front_press.c`): the closed list of the actions with a button, a book of 256 presses, at most 64 of them open. Bound to `MCP_CALL_REQUEST_2`, `_4`, `_6`, `_7` and `_9`: Money, Front's own `notify`, House, Posting and Screens |
 | subsystem `notify` | catalog `notify_catalog`; three instances: `notify.alerts` (state `alerts_state`), `notify.ask` and `notify.view` (no state); no generic instance, no tick, no `declare.rows`, no `call.unwrap` (D36, D7) |
 | shared | `front.people` (state `front_people_state`), which `notify_view` reads for names; `.foreign` is `front_foreign` (Venue's four people facts) |
 | inputs | `http.received`, `http.refused`, `http.closed`, `clock.tick`, `outcall.answered`, `signin.issuer`, `io.blob_stored`, `signin.hold`, `press.asked` |
@@ -132,8 +134,13 @@ next power of two above it plus the 80 bytes of a refusal is 2,097,152 (239,912 
 |---|---|---|---|
 | `knowhow.read` | 1, 1 | `mark_knowhow_read` of House | at once: the press carries the version that was shown |
 | `posting.approve` | 2, 1 | `posting_approve` | after a question |
-| `posting.schedule` | 2, 2 | `posting_schedule` | after a question |
-| `notifications.mark_done` | 3, 1 | `mark_notification_done` | after a question |
+| `posting.schedule` | 2, 2 | `posting_schedule` | closed for pages |
+| `notifications.mark_done` | 3, 1 | `mark_notification_done` | closed for pages |
+| `money.set_income` | 4, 1 | `set_night_income` of Money | a form, after a question |
+| `money.set_cost` | 4, 2 | `set_cost` of Money | a form, after a question |
+| `screens.keep` | 5, 1 | `keep_screen` of Screens | after a question; only the server draws the button |
+
+`opened` and `why` of a row say whether a page may use the action and why. `hints` say what the schema of the tool cannot.
 
 The list is closed: numbers, versions, hashes and times only, no words, names or numbers of people. The numbers are never used again and never moved.
 A new row needs a test in `apps/club/app/tests/club_press_table_test.c`, which holds the list and looks each tool up in the table of its system.

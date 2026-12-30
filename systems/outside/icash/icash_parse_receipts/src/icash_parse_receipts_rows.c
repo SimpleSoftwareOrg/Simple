@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
 static const char *const data_key[] = {"data"};
@@ -71,7 +72,7 @@ static uint8_t element(receipts_run *run, jpull_kind_t kind, const receipts_fiel
     uint64_t offset = run->reader.token.offset + run->shift;
     if (run->reader.token.offset > ICASH_WALK_BYTES_MAX || offset > ICASH_WALK_BYTES_MAX) return RECEIPTS_ROW_FAIL;
     if (run->resumed && run->done.rows == run->from_row && offset != run->from_offset) return RECEIPTS_ROW_FAIL;
-    run->row_offset = (uint32_t)offset;
+    if (!core_narrow_u32(offset, &run->row_offset)) return RECEIPTS_ROW_FAIL;
     if (kind == JP_BEGIN_OBJ) return object_row(run, fields);
     if (!icash_doc_skip(&run->reader, kind)) return RECEIPTS_ROW_FAIL;
     run->done.skipped++;

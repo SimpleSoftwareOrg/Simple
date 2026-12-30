@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/venue/reservations/resv/tests/resv_bench.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
 enum {
@@ -218,8 +219,8 @@ void bench_id(uint8_t identity[16], unsigned number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x00, 0x00};
     memcpy(identity, base, sizeof base);
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void bench_event_id(uint8_t identity[16], unsigned number) {
@@ -227,7 +228,7 @@ void bench_event_id(uint8_t identity[16], unsigned number) {
     identity[0] = 0x6f;
     identity[6] = 0x4c;
     identity[8] = 0x8e;
-    identity[15] = (uint8_t)number;
+    identity[15] = testfit_u8(number);
 }
 
 void resv_bench_table(char table[16], const char *text) {
@@ -258,9 +259,9 @@ static uint32_t place_texts(unsigned char *tail, uint16_t *lengths[RESV_TEXT_FIE
         const char *text = texts == NULL ? NULL : texts->text[field];
         size_t length = text == NULL ? 0 : strlen(text);
         if (used + length > PAYLOAD_BYTES - 256) length = 0;
-        *lengths[field] = (uint16_t)length;
+        *lengths[field] = testfit_u16(length);
         if (length > 0) memcpy(tail + used, text, length);
-        used += (uint32_t)length;
+        used += testfit_u32(length);
     }
     return used;
 }
@@ -271,7 +272,7 @@ static uint32_t core_payload(const reservations_core *core, const bench_texts *t
                                            &made.reason_bytes};
     uint32_t used = place_texts(payload_buffer + sizeof made, lengths, texts);
     memcpy(payload_buffer, &made, sizeof made);
-    return (uint32_t)sizeof made + used;
+    return testfit_u32(sizeof made) + used;
 }
 
 uint32_t resv_bench_put(const reservations_core *core, const bench_texts *texts) {
@@ -282,7 +283,7 @@ static uint8_t texts_bits(const bench_texts *texts) {
     uint8_t bits = 0;
     for (size_t field = 0; texts != NULL && field < RESV_TEXT_FIELDS; field++) {
         const char *text = texts->text[field];
-        if (text != NULL && text[0] != '\0') bits |= (uint8_t)(1u << field);
+        if (text != NULL && text[0] != '\0') bits |= testfit_u8(1u << field);
     }
     return bits;
 }

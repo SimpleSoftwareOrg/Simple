@@ -47,7 +47,7 @@ __attribute__((warn_unused_result)) bool labourwatch_next_raise(const labourwatc
 __attribute__((warn_unused_result)) labourwatch_raises *labourwatch_book_after(ev_out *out, const labourwatch_raises *raises);
 void labourwatch_post_step(const ev_view *view, const ev_head *head, const labourwatch_raises *after, ev_out *out);
 void labourwatch_post_lifted(const ev_view *view, ev_out *out);
-void labourwatch_title_add(labourwatch_title *title, const char *text, uint32_t len);
+void labourwatch_title_add(labourwatch_title *title, const char *text, size_t len);
 void labourwatch_title_number(labourwatch_title *title, uint32_t number);
 void labourwatch_title_day(labourwatch_title *title, int32_t day);
 void labourwatch_title_month(labourwatch_title *title, int32_t month_day);

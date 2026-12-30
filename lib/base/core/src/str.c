@@ -18,6 +18,20 @@ bool core_str_eq(core_str_t a, core_str_t b) {
     return a.len == 0 || memcmp(a.ptr, b.ptr, a.len) == 0;
 }
 
+bool core_str_same(const char *first, const char *second) {
+    return core_str_eq(core_str_from_cstr(first), core_str_from_cstr(second));
+}
+
+core_str_t core_str_from_bounded(const char *text, size_t room) {
+    core_str_t view = {NULL, 0};
+    if (text != NULL) {
+        const char *end = memchr(text, '\0', room);
+        view.ptr = text;
+        view.len = end == NULL ? room : (size_t)(end - text);
+    }
+    return view;
+}
+
 bool core_str_starts_with(core_str_t s, core_str_t prefix) {
     if (prefix.len == 0) {
         return true;

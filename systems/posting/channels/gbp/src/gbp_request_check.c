@@ -15,7 +15,7 @@ static bool safe_ref_char(unsigned char ch_val) {
 }
 
 static bool valid_lang(core_str_t lang) {
-    if (lang.len == 0) return true; if (lang.ptr == NULL || lang.len < 2 || lang.len > GBP_LANG_MAX_BYTES) return false;
+    if (lang.len == 0) return true; if (lang.ptr == NULL || lang.len < GBP_LANG_MIN_BYTES || lang.len > GBP_LANG_MAX_BYTES) return false;
     for (size_t idx = 0; idx < lang.len; idx++) {
         if (!safe_lang_char((unsigned char)lang.ptr[idx])) return false;
     }

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/demo/exit/tests/exit_crash.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KNOWN_OUTLETS = 64 };
 
@@ -188,10 +189,10 @@ static bool group_records(uint32_t count, uint64_t group, exit_group_layout *lay
         const exit_record *record = &exit_records[index];
         if (record->group != group) continue;
         if (layout->boundary_count == 0) start = record->offset;
-        layout->boundaries[layout->boundary_count++] = (uint32_t)(record->offset - start);
+        layout->boundaries[layout->boundary_count++] = testfit_u32(record->offset - start);
         end = record->offset + record->size;
     }
-    layout->records_bytes = (uint32_t)(end - start);
+    layout->records_bytes = testfit_u32(end - start);
     return layout->boundary_count > 0;
 }
 

@@ -33,13 +33,12 @@ static posting_view_facts missed_facts(void) {
 }
 
 static bool missed_in_list(ctest_t *test, const posting_view_facts *facts, uint8_t list) {
-    static const rows_table *const tables[MISSED_LISTS] = {&posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table};
     const posting_view_sheet_ask ask = {.facts = facts, .scratch = &missed_scratch, .rows = MISSED_ROWS, .list = list};
     posting_sheets_page page = {.place = missed_place, .capacity = sizeof missed_place};
     rows_place row = {0};
     rows_data data;
     CHECK(test, posting_view_collect_list(&ask, &page));
-    return page.bytes > 0u && rows_data_open(&data, page.place, page.bytes, tables[list]) && rows_data_next(&data, &row);
+    return page.bytes > 0u && rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table) && rows_data_next(&data, &row);
 }
 
 static const char *missed_lists(ctest_t *test) {

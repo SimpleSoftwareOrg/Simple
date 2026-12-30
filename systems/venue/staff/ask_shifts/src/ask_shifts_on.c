@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
 typedef void (*ask_shifts_fn)(const ask_shifts_run *run);
@@ -22,10 +23,10 @@ typedef struct ask_shifts_work {
 void ask_shifts_answer(const staff_answered_shifts *answered, core_str_t text, ev_out *out) {
     staff_answered_shifts fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_shifts_emit_staff_answered_shifts(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_shifts_emit_staff_answered_shifts(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

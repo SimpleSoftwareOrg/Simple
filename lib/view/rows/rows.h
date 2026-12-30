@@ -53,6 +53,8 @@ typedef enum {
     ROWS_COLUMN_LINK = 11
 } rows_column_kind;
 
+typedef enum { ROWS_PLAIN_DAY = 17, ROWS_PLAIN_MOMENT = 18, ROWS_PLAIN_CLOCK = 19 } rows_plain_kind;
+
 typedef enum {
     ROWS_RANK_ALWAYS = 1,
     ROWS_RANK_WIDE = 2,
@@ -122,6 +124,9 @@ typedef struct rows_field {
     uint8_t whole;
     const char *label;
     const char *thing;
+    const char *fact;
+    const char *states;
+    const char *with;
 } rows_field;
 
 typedef struct rows_list {
@@ -238,12 +243,17 @@ __attribute__((warn_unused_result)) bool rows_collect(const rows_reply *reply, u
 
 __attribute__((warn_unused_result)) bool rows_table_sound(const rows_table *table);
 __attribute__((warn_unused_result)) bool rows_table_told(const rows_table *table);
+__attribute__((warn_unused_result)) bool rows_table_facts(const rows_table *table);
+__attribute__((warn_unused_result)) const rows_field *rows_fact_beside(const rows_table *table, const rows_field *column, core_str_t name);
+__attribute__((warn_unused_result)) bool rows_state_known(const rows_field *column, core_str_t word);
+__attribute__((warn_unused_result)) bool rows_state_next(core_str_t *left, core_str_t *word);
 __attribute__((warn_unused_result)) const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);
 __attribute__((warn_unused_result)) const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_str_t name);
 
 __attribute__((warn_unused_result)) bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, const rows_table *table);
 __attribute__((warn_unused_result)) bool rows_data_next(const rows_data *data, rows_place *place);
 __attribute__((warn_unused_result)) core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
+__attribute__((warn_unused_result)) bool rows_data_number(const rows_data *data, rows_place place, core_str_t name, int64_t *value);
 __attribute__((warn_unused_result)) bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
 __attribute__((warn_unused_result)) bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
 __attribute__((warn_unused_result)) bool rows_data_closed(const rows_data *data, uint32_t classes_left_out);

@@ -17,7 +17,7 @@ uint8_t viva_sync_up(uint8_t streak) {
 }
 
 static uint16_t bit_of(uint32_t count) {
-    return (uint16_t)(1u << count);
+    return (1u << count) & UINT16_MAX;
 }
 
 void viva_sync_set_count(viva_sync_sync *sync, uint32_t count, uint32_t seconds) {
@@ -70,10 +70,10 @@ uint32_t viva_sync_next_call(uint32_t call) {
     return call == UINT32_MAX ? 1u : call + 1u;
 }
 
-int64_t viva_sync_window_s(const viva_sync_sync *sync) {
+uint32_t viva_sync_window_s(const viva_sync_sync *sync) {
     uint32_t window = sync->window_s;
     if (window == 0 || window > VIVA_SYNC_WINDOW_MAX_S) return VIVA_SYNC_WINDOW_MAX_S;
-    return window < VIVA_SYNC_WINDOW_MIN_S ? (int64_t)VIVA_SYNC_WINDOW_MIN_S : (int64_t)window;
+    return window < VIVA_SYNC_WINDOW_MIN_S ? VIVA_SYNC_WINDOW_MIN_S : window;
 }
 
 int64_t viva_sync_plus(int64_t time_utc, int64_t seconds) {

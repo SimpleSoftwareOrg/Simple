@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <string.h>
 
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
@@ -92,17 +93,27 @@ bool rows_place_good(const rows_data *data, rows_place place) {
     return data->tail[place.start] == ROWS_TAG_ROW;
 }
 
+static bool rows_cell_find(const rows_data *data, rows_place place, core_str_t name, rows_item *item) {
+    const rows_field *column = rows_table_column(data->table, rows_item_shape(data->tail + place.start), name);
+    uint32_t offset = place.start + ROWS_ROW_BYTES;
+    while (column != NULL && offset < place.end && rows_item_read(data->tail, place.end, offset, item)) {
+        if (item->tag == ROWS_TAG_ROW) break;
+        if (item->tag != ROWS_TAG_LITERAL && rows_item_key(data->tail + offset) == column->key) return true;
+        offset += item->size;
+    }
+    return false;
+}
+
 core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]) {
-    const rows_field *column;
-    uint32_t offset;
     rows_item item;
     if (data == NULL || digits == NULL || !rows_place_good(data, place)) return (core_str_t){NULL, 0};
-    column = rows_table_column(data->table, rows_item_shape(data->tail + place.start), name);
-    offset = place.start + ROWS_ROW_BYTES;
-    while (column != NULL && offset < place.end && rows_item_read(data->tail, place.end, offset, &item)) {
-        if (item.tag == ROWS_TAG_ROW) break;
-        if (item.tag != ROWS_TAG_LITERAL && rows_item_key(data->tail + offset) == column->key) return rows_item_text(&item, digits);
-        offset += item.size;
-    }
-    return (core_str_t){NULL, 0};
+    return rows_cell_find(data, place, name, &item) ? rows_item_text(&item, digits) : (core_str_t){NULL, 0};
+}
+
+bool rows_data_number(const rows_data *data, rows_place place, core_str_t name, int64_t *value) {
+    rows_item item;
+    if (data == NULL || value == NULL || !rows_place_good(data, place)) return false;
+    if (!rows_cell_find(data, place, name, &item) || item.payload != NULL || !rows_item_exact(&item)) return false;
+    memcpy(value, &item.value, sizeof *value);
+    return true;
 }

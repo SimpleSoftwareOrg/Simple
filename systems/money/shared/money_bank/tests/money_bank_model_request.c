@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_model.h"
 
 static const char *const valid_ibans[] = {
@@ -82,7 +83,7 @@ void model_apply_added(model *wanted, const model_fact *fact) {
     bank_payreq_added added;
     uint32_t used = money_bank_model_used(wanted->n_requests, MODEL_REQUESTS);
     memcpy(&added, fact->bytes, sizeof added);
-    if (!added_ok(&added, fact->length - (uint32_t)sizeof added)) {
+    if (!added_ok(&added, fact->length - testfit_u32(sizeof added))) {
         money_bank_model_count(&wanted->n_request_rejected);
         return;
     }

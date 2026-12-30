@@ -1,0 +1,14 @@
+{
+  "name": "money",
+  "title": "Money",
+  "family": "money",
+  "address": "/money",
+  "need": ["owner"],
+  "menu": {"place": 3, "icon": "payment"},
+  "blocks": [
+    {"block": "month_left"},
+    {"block": "month_nights"},
+    {"block": "month_lines"},
+    {"block": "month_below"}
+  ]
+}

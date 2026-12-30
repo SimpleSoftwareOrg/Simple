@@ -6,6 +6,7 @@
 
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 262144, TIME_US = 5000 };
 
@@ -129,8 +130,8 @@ evtest_rc people_bench_seed_owners(const char *const *emails, uint8_t count) {
 }
 
 static uint32_t pack(const void *fixed, uint32_t fixed_bytes, const char *first, const char *second) {
-    uint32_t first_bytes = first == NULL ? 0u : (uint32_t)strlen(first);
-    uint32_t second_bytes = second == NULL ? 0u : (uint32_t)strlen(second);
+    uint32_t first_bytes = first == NULL ? 0u : testfit_u32(strlen(first));
+    uint32_t second_bytes = second == NULL ? 0u : testfit_u32(strlen(second));
     if (fixed_bytes + first_bytes + second_bytes > sizeof sent) return 0;
     memset(sent, 0, sizeof sent);
     memcpy(sent, fixed, fixed_bytes);
@@ -148,7 +149,7 @@ evtest_rc people_bench_fold(uint16_t kind, const void *fixed, uint32_t fixed_byt
 uint32_t people_bench_person(const char *name, const char *email) {
     uint32_t person = people_bench_people()->n_people + 1u;
     uint32_t length;
-    people_added added = {.person = person, .name_bytes = (uint16_t)strlen(name), .email_bytes = (uint16_t)strlen(email)};
+    people_added added = {.person = person, .name_bytes = testfit_u16(strlen(name)), .email_bytes = testfit_u16(strlen(email))};
     char text[BENCH_TEXT_MAX];
     (void)snprintf(text, sizeof text, "%s%s", name, email);
     length = pack(&added, sizeof added, text, NULL);
@@ -196,15 +197,15 @@ static evtest_rc send(const sending *request, bool step) {
 }
 
 evtest_rc people_bench_add(const char *name, const char *email, bool step) {
-    people_add request = {.call = call_for(PEOPLE_TOOL_ADD), .name_bytes = (uint16_t)strlen(name),
-                          .email_bytes = (uint16_t)strlen(email)};
+    people_add request = {.call = call_for(PEOPLE_TOOL_ADD), .name_bytes = testfit_u16(strlen(name)),
+                          .email_bytes = testfit_u16(strlen(email))};
     return send(&(sending){PEOPLE_ADD, &request, sizeof request, name, email}, step);
 }
 
 evtest_rc people_bench_update(uint32_t person, const char *name, const char *email, bool step) {
     people_update request = {.call = call_for(PEOPLE_TOOL_UPDATE), .person = person,
-                             .name_bytes = name == NULL ? 0u : (uint16_t)strlen(name),
-                             .email_bytes = email == NULL ? 0u : (uint16_t)strlen(email),
+                             .name_bytes = name == NULL ? 0u : testfit_u16(strlen(name)),
+                             .email_bytes = email == NULL ? 0u : testfit_u16(strlen(email)),
                              .name_given = name != NULL, .email_given = email != NULL};
     return send(&(sending){PEOPLE_UPDATE, &request, sizeof request, name, email}, step);
 }
@@ -215,8 +216,8 @@ evtest_rc people_bench_remove(uint32_t person, bool step) {
 }
 
 evtest_rc people_bench_ask(const char *email, const char *name, bool step) {
-    caller_ask ask = {.conn = people_bench_conn(), .email_bytes = (uint16_t)strlen(email),
-                      .name_bytes = (uint16_t)strlen(name)};
+    caller_ask ask = {.conn = people_bench_conn(), .email_bytes = testfit_u16(strlen(email)),
+                      .name_bytes = testfit_u16(strlen(name))};
     return send(&(sending){PEOPLE_CALLER_ASK, &ask, sizeof ask, email, name}, step);
 }
 
@@ -266,12 +267,12 @@ static bool matches(uint32_t index, const bench_payload *payload) {
 }
 
 static bench_payload expectation(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
-    return (bench_payload){kind, fixed, fixed_bytes, tail, tail == NULL ? 0u : (uint32_t)strlen(tail)};
+    return (bench_payload){kind, fixed, fixed_bytes, tail, tail == NULL ? 0u : testfit_u32(strlen(tail))};
 }
 
 bool people_bench_answered(uint32_t index, const bench_result *result, const char *text) {
     people_answered answered = {.call = call_for(result->tool), .person = result->person, .holder = result->holder,
-                                .text_bytes = text == NULL ? 0u : (uint16_t)strlen(text),
+                                .text_bytes = text == NULL ? 0u : testfit_u16(strlen(text)),
                                 .outcome = result->outcome, .reason = result->reason,
                                 .name_given = result->name_given, .email_given = result->email_given};
     bench_payload payload = expectation(PEOPLE_ANSWERED, &answered, sizeof answered, text);
@@ -287,26 +288,26 @@ bool people_bench_rejected(uint32_t index, const bench_rejection *rejection) {
 
 bool people_bench_added(uint32_t index, uint32_t person, const char *name, const char *email) {
     char text[BENCH_TEXT_MAX];
-    people_added added = {.person = person, .name_bytes = (uint16_t)strlen(name), .email_bytes = (uint16_t)strlen(email)};
+    people_added added = {.person = person, .name_bytes = testfit_u16(strlen(name)), .email_bytes = testfit_u16(strlen(email))};
     (void)snprintf(text, sizeof text, "%s%s", name, email);
     bench_payload payload = expectation(PEOPLE_ADDED, &added, sizeof added, text);
     return matches(index, &payload);
 }
 
 bool people_bench_named(uint32_t index, uint32_t person, const char *name) {
-    people_named named = {.person = person, .name_bytes = (uint16_t)strlen(name)};
+    people_named named = {.person = person, .name_bytes = testfit_u16(strlen(name))};
     bench_payload payload = expectation(PEOPLE_NAMED, &named, sizeof named, name);
     return matches(index, &payload);
 }
 
 bool people_bench_email_set(uint32_t index, uint32_t person, const char *email) {
-    people_email_set event = {.person = person, .email_bytes = (uint16_t)strlen(email)};
+    people_email_set event = {.person = person, .email_bytes = testfit_u16(strlen(email))};
     bench_payload payload = expectation(PEOPLE_EMAIL_SET, &event, sizeof event, email);
     return matches(index, &payload);
 }
 
 bool people_bench_known(uint32_t index, uint64_t conn, uint32_t person, const char *email) {
-    caller_known known = {.conn = conn, .person = person, .email_bytes = (uint16_t)strlen(email)};
+    caller_known known = {.conn = conn, .person = person, .email_bytes = testfit_u16(strlen(email))};
     bench_payload payload = expectation(PEOPLE_CALLER_KNOWN, &known, sizeof known, email);
     return matches(index, &payload);
 }
@@ -324,7 +325,7 @@ bool people_bench_removed_fact(uint32_t index, uint32_t person) {
 }
 
 bool people_bench_refused(uint32_t index, const char *email, uint8_t reason) {
-    caller_refused refused = {.conn = people_bench_conn(), .email_bytes = (uint16_t)strlen(email), .reason = reason};
+    caller_refused refused = {.conn = people_bench_conn(), .email_bytes = testfit_u16(strlen(email)), .reason = reason};
     bench_payload payload = expectation(PEOPLE_CALLER_REFUSED, &refused, sizeof refused, email);
     return matches(index, &payload);
 }

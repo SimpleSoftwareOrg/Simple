@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_fuzz.h"
 
 enum { DAY_SECONDS = 86400, HOUR_SECONDS = 3600, HALF_HOUR = 1800, WINTER = 7200, SUMMER = 10800 };
@@ -191,21 +192,21 @@ int64_t model_offset_value(uint8_t pick) {
 }
 
 void ask_labour_model_text(model_expect *want, const call_request *prefix, bool report, const char *text) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     want->exact = true;
     if (report) {
         staff_answered_report answered = {.call = *prefix, .outcome = STAFF_OUTCOME_BAD_ARGUMENTS,
-                                          .text_bytes = (uint16_t)length};
+                                          .text_bytes = testfit_u16(length)};
         want->kind = STAFF_ANSWERED_REPORT;
-        want->bytes = (uint32_t)sizeof answered + length;
+        want->bytes = testfit_u32(sizeof answered) + length;
         memcpy(want->payload, &answered, sizeof answered);
         memcpy(want->payload + sizeof answered, text, length);
         return;
     }
     staff_answered_records answered = {.call = *prefix, .outcome = STAFF_OUTCOME_BAD_ARGUMENTS,
-                                       .text_bytes = (uint16_t)length};
+                                       .text_bytes = testfit_u16(length)};
     want->kind = STAFF_ANSWERED_RECORDS;
-    want->bytes = (uint32_t)sizeof answered + length;
+    want->bytes = testfit_u32(sizeof answered) + length;
     memcpy(want->payload, &answered, sizeof answered);
     memcpy(want->payload + sizeof answered, text, length);
 }

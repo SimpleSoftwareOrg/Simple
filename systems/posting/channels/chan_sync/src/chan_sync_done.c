@@ -291,7 +291,7 @@ static void handle_refresh_wait(chan_sync_done_ctx *ctx, const chan_sync_channel
 
 static void handle_refresh_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    bool takes_token = chan_sync_takes_token(chan->service);
+    bool takes_token = chan_sync_takes_token(ctx->event->service & UINT8_MAX);
     if (ctx->parsed.result == CHANNELS_RESULT_REFRESHED) {
         if (takes_token) ctx->parsed.wait_s = posting_media_clamp_wait(ctx->arg.expires_in_s);
         emit_ended_and_fold(ctx);
@@ -320,8 +320,12 @@ static void mark_refresh_unknown(chan_sync_done_ctx *ctx) {
 static bool token_gone(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
     int64_t now_utc = posting_media_time_utc(ctx->after->head.time_us);
     if (ctx->event->outcome != OUTCALL_OUTCOME_NOT_CONFIGURED) return false;
-    if (!chan_sync_takes_token(chan->service)) return false;
+    if (chan->service != ctx->event->service || !chan_sync_takes_token(chan->service)) return false;
     return chan->refresh_used == 0 || chan->token_use_s == 0 || chan_sync_refresh_floor_ok(chan, now_utc);
+}
+
+static bool goes_again(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    return token_gone(ctx, chan) || chan_sync_answer_is_of_before(chan, &ctx->item, ctx->event, &ctx->parsed);
 }
 
 static void ask_token_again(chan_sync_done_ctx *ctx) {
@@ -352,7 +356,7 @@ static void handle_check_refused(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_check_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    if (token_gone(ctx, chan)) {
+    if (goes_again(ctx, chan)) {
         ask_token_again(ctx);
         return;
     }
@@ -408,7 +412,7 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    if (token_gone(ctx, chan) || held_before_it_left(ctx)) {
+    if (goes_again(ctx, chan) || held_before_it_left(ctx)) {
         ask_token_again(ctx);
         return;
     }

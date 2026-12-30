@@ -1,6 +1,5 @@
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/stand_words/stand_words.h"
-
-#include <string.h>
 
 static const char APPROVE_AFTER_PLACE[] = "if the old text is right, or you correct it there by hand, call reject; if the destination was changed by mistake,"
                                           " set it again with route_ids_set, that holds for every post that goes there; then approve the new text";
@@ -157,5 +156,5 @@ bool stand_words_changes_by_hand(const post_step_facts *facts) {
 }
 
 bool stand_words_by_hand(const stand_words_step *step) {
-    return strstr(step->todo, "there by hand") != NULL;
+    return core_str_find(core_str_from_cstr(step->todo), core_str_from_cstr("there by hand")) != CORE_NPOS;
 }

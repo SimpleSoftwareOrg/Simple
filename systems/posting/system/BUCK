@@ -1895,6 +1895,7 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/yes_sheet:yes_sheet",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )

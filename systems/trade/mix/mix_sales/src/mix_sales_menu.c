@@ -1,3 +1,4 @@
+#include "lib/base/core/str.h"
 #include "systems/trade/mix/mix_sales/src/mix_sales_part.h"
 
 #include <string.h>
@@ -5,7 +6,7 @@
 #include "systems/trade/shared/trade_text/trade_text.h"
 
 static bool same_text(const char *left, const char *right, size_t bytes) {
-    return strncmp(left, right, bytes) == 0;
+    return core_str_eq(core_str_from_bounded(left, bytes), core_str_from_bounded(right, bytes));
 }
 
 static uint32_t find_inventory(const mix_sales_book *book, const char *inventory) {
@@ -13,6 +14,12 @@ static uint32_t find_inventory(const mix_sales_book *book, const char *inventory
         if (same_text(book->items[index].inventory, inventory, MIX_INVENTORY_BYTES)) return index + 1u;
     }
     return 0;
+}
+
+static void keep_inventory(char *kept, const char *inventory) {
+    core_str_t name = core_str_from_bounded(inventory, MIX_INVENTORY_BYTES - 1);
+    if (name.len != 0) memcpy(kept, name.ptr, name.len);
+    memset(kept + name.len, 0, MIX_INVENTORY_BYTES - 1 - name.len);
 }
 
 uint32_t mix_sales_item_of(mix_sales_book *book, const char *inventory) {
@@ -24,7 +31,7 @@ uint32_t mix_sales_item_of(mix_sales_book *book, const char *inventory) {
         if (book->menu_full < UINT32_MAX) book->menu_full++;
         return 0;
     }
-    strncpy(book->items[book->item_count].inventory, inventory, MIX_INVENTORY_BYTES - 1);
+    keep_inventory(book->items[book->item_count].inventory, inventory);
     book->item_count++;
     return book->item_count;
 }

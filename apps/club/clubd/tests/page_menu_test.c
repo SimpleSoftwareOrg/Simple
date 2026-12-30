@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/tests/page_kit.h"
-#include "apps/club/face/addresses.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -53,39 +53,39 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "b84a3275688213a1 fc0356bf499629db");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "7d2273dcff7289fb 0517179f4b5afa4e");
 }
 
 static void t_nights_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "a91c8099ac75eab4 6a8ff8305dc32ae5");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "dc4fd7f83e36c4f9 ddd3b23b3835c141");
 }
 
 static void t_a_night_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "2aa7629762d0fde5 83f6786b13bc499c");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "d52249849ada034e bd3f6e4c6db5f239");
 }
 
 static void t_shifts_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "c598ac0cb5176f5b fe1c7f67b31b4964");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "a305b3fbff1ae1ac 9a475454c827c4c4");
 }
 
 static void t_more_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "d06899df6da2e93f 86e6898ea19e422a");
+    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "1a2f4e386316689f 11eb5dc256755658");
 }
 
 static void t_tonight_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "3c2b568bdc84cf53 23a320685f82630a");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "37fb6eb7e146a67d 53040fdfcecbfa4f");
 }
 
 static void t_nights_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "631ae9a08a1e6f4a 7489db2fd77363e6");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "206b6dc573f2b1a7 4c3313d80177dcaa");
 }
 
 static void t_a_night_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "feb3ea31984821c1 f112beb0c24699d3");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "a145ac79d8966239 806ace199cbe8fea");
 }
 
 static void t_shifts_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "aba2e6a7499a59ce 70ac2ae89c977005");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "7cbb21ade1416ad7 0a711777e26983ce");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
@@ -95,7 +95,7 @@ static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
 
 static const char *const MENU_NARROW[] = {"\"_go./knowhow\"", "\"text\":\"Know-how\""};
 static const char MENU_ONE[] = "\"children\":[\"_page__0\"]";
-static const char MENU_TWO[] = "\"children\":[\"_page__0\",\"_page__1\"]";
+static const char MENU_THREE[] = "\"children\":[\"_page__0\",\"_page__1\",\"_page__2\"]";
 
 static void menu_check_listed(ctest_t *test, uint32_t width, const char *token) {
     CHECK(test, menu_get("/menu", width, token));
@@ -116,7 +116,7 @@ static void menu_check_staff(ctest_t *test, uint32_t width, const char *token) {
 
 static void menu_check_owner(ctest_t *test, uint32_t width) {
     menu_check_listed(test, width, "page01");
-    CHECK(test, page_kit_says(MENU_TWO) == (width == 0) && page_kit_says("\"Posts\"") && page_kit_says("\"_go./posts\""));
+    CHECK(test, page_kit_says(MENU_THREE) == (width == 0) && page_kit_says("\"Posts\"") && page_kit_says("\"_go./posts\""));
 }
 
 static void t_the_menu_lists_the_pages_at_every_width(ctest_t *test) {
@@ -150,9 +150,9 @@ static void t_nights_names_every_coming_night_once(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
         CHECK(test, menu_get("/nights", width, "page02"));
-        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"headline\":\"7 nights to come\""), 1);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"coming\":7,"), 1);
         for (uint32_t night = 0; night < sizeof names / sizeof names[0]; night++) {
-            (void)snprintf(cell, sizeof cell, "\"text\":\"%s\"", names[night]);
+            (void)snprintf(cell, sizeof cell, "\"title\":\"%s\"", names[night]);
             CHECK_EQ_U64(test, menu_count_in(page_kit_reply, cell), 1);
         }
     }
@@ -162,16 +162,14 @@ static void t_nights_opens_the_month_at_the_first_coming_night(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     CHECK(test, menu_get("/nights", 0, "page02"));
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"component\":\"Calendar\""), 1);
-    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"today\":\"2027-01-15\",\"chosen\":\"2027-01-15\""), 1);
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"today_day\":\"2027-01-15\",\"chosen_day\":\"2027-01-15\""), 1);
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"to\":\"/night/2027-01-21\""), 1);
     CHECK(test, !page_kit_says("\"This week\""));
 }
 
 static const char *menu_says_of(const char *name) {
-    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        if (strcmp(club_addresses[index].name, name) == 0) return club_addresses[index].says;
-    }
-    return "missing";
+    const pageaddress_row *row = clubd_plan_row(name);
+    return row == NULL ? "missing" : row->says;
 }
 
 static void menu_check_says(ctest_t *test, const char *const *words, size_t count) {
@@ -204,9 +202,9 @@ static void menu_check_absent(ctest_t *test, const char *const *words, size_t co
 
 static void t_staff_and_owner_see_the_entries_they_saw(ctest_t *test) {
     static const char *const staff_yes[] = {"\"_page__0\"", "\"_go./knowhow\""};
-    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\""};
-    static const char *const owner_yes[] = {"\"_page__0\"", "\"_page__1\"", "\"_go./knowhow\"", "\"_go./posts\""};
-    static const char *const owner_no[] = {"\"_page__2\""};
+    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\"", "\"_go./money\""};
+    static const char *const owner_yes[] = {"\"_page__0\"", "\"_page__1\"", "\"_page__2\"", "\"_go./shifts\"", "\"_go./knowhow\"", "\"_go./posts\""};
+    static const char *const owner_no[] = {"\"_page__3\""};
     static const char *const small_yes[] = {"The menu and its prices", "How we run the bar and the door"};
     static const char *const small_no[] = {"What waits, what goes out, what did not"};
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());

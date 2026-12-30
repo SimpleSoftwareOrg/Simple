@@ -55,7 +55,7 @@ static uint32_t item_set(const uint8_t *record, unsigned char *payload) {
                         .status = record[15] % 3u, .forbid = (record[15] >> 2) % 3u,
                         .flags = record[15] & (POS_FLAG_INV_CUT | POS_FLAG_GROUPS_CUT | POS_FLAG_OUTSIDE)};
     for (uint32_t index = 0; index < POS_ITEM_GROUPS && index < set.n_groups; index++) {
-        set.groups[index] = fuzz_group((uint8_t)(record[15] >> index), items_fuzz_word(record + 10) >> (index * 8u));
+        set.groups[index] = fuzz_group((record[15] >> index) & UINT8_MAX, items_fuzz_word(record + 10) >> (index * 8u));
     }
     items_fuzz_text(set.inv, sizeof set.inv, record[14] >> 5);
     memcpy(payload, &set, sizeof set);
@@ -144,7 +144,7 @@ static uint32_t category_set(const uint8_t *record, unsigned char *payload) {
 static uint32_t category_change_set(const uint8_t *record, unsigned char *payload) {
     pos_category_change_set set = {.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)), .rev = record[14] % 3u,
                                    .group = fuzz_group(record[15], items_fuzz_word(record + 6)),
-                                   .order = (uint16_t)items_fuzz_word(record + 10), .kind = record[15] % 3u,
+                                   .order = items_fuzz_word(record + 10) & UINT16_MAX, .kind = record[15] % 3u,
                                    .mask = (record[15] >> 2) & 7u};
     items_fuzz_text(set.name, sizeof set.name, record[14] >> 2);
     memcpy(payload, &set, sizeof set);

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 
 static const model_pick month_picks[] = {
@@ -240,14 +241,14 @@ void ask_lines_model_put(model_expect *want, uint16_t kind, const void *fixed, u
 void ask_lines_model_append(model_expect *want, const void *bytes, size_t length) {
     if (length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, bytes, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 void ask_lines_model_answer(const model_run *run, model_expect *want, const books_answered *answered) {
     books_answered fixed = *answered;
     size_t length = answered->outcome == BOOKS_OUTCOME_READ ? 0u : strlen(run->text);
     fixed.call = *run->prefix;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     ask_lines_model_put(want, BOOKS_ANSWERED_LINES, &fixed, sizeof fixed);
     ask_lines_model_append(want, run->text, length);
 }
@@ -312,5 +313,5 @@ uint32_t ask_lines_model_json(const model_call *call, char *json, size_t capacit
     }
     if (call->unknown) model_pair("zzz", "1", json, &used);
     model_write(json, capacity, &used, "}");
-    return (uint32_t)used;
+    return testfit_u32(used);
 }

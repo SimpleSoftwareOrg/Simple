@@ -2,6 +2,7 @@
 #define SYSTEMS_MONEY_MONEY_COSTS_ASK_SHARED_COSTS_ASK_SHARED_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
@@ -23,6 +24,16 @@ typedef struct costs_ask_in {
     uint16_t tool;
 } costs_ask_in;
 
+enum { COSTS_ASK_EVENT_BYTES = 16 };
+
+typedef struct costs_ask_look {
+    int64_t seen;
+    size_t said_bytes;
+    char event[COSTS_ASK_EVENT_BYTES];
+    bool stands;
+    uint8_t reserved[7];
+} costs_ask_look;
+
 typedef struct costs_ask_plan {
     uint8_t outcome;
     uint16_t kind;
@@ -35,6 +46,7 @@ typedef struct costs_ask_plan {
     money_costs_income_vat_set income;
     money_costs_person_set person;
     money_costs_entry_set entry;
+    costs_ask_look look;
     money_costs_usual_set usual[COSTS_LINES_CAP];
 } costs_ask_plan;
 

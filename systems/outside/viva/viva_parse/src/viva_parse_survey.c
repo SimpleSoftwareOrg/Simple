@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_part.h"
 
 enum { TOP_SUCCESS, TOP_ERROR_CODE, TOP_TRANSACTIONS, TOP_ACCESS_TOKEN, TOP_EXPIRES_IN, TOP_KEYS };
@@ -33,8 +34,7 @@ static void take_success(viva_parse_survey *survey, jpull_kind_t kind) {
 static void take_error_code(viva_parse_survey *survey, const viva_parse_reader *reader, jpull_kind_t kind) {
     uint64_t value;
     if (kind == JP_NULL) return;
-    if (viva_parse_value_u64(reader, kind, UINT32_MAX, &value)) survey->error_code = (uint32_t)value;
-    else survey->error_bad = true;
+    if (!viva_parse_value_u64(reader, kind, UINT32_MAX, &value) || !core_narrow_u32(value, &survey->error_code)) survey->error_bad = true;
 }
 
 static bool survey_member(viva_parse_reader *reader, viva_parse_survey *survey, uint8_t key) {

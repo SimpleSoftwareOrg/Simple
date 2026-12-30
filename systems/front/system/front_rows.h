@@ -47,13 +47,16 @@ static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_C
 #include "systems/front/system/front_binds_house.h"
     {MCPSERVE_ENVELOPE_SLOT_FIRST + MCP_CALL_REQUEST_7 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_7},
 #include "systems/front/system/front_binds_inbox.h"
+#include "systems/front/shared/front_screens/front_binds_screens.h"
     {MCPSERVE_BLOB_PART_SLOT, MCP_IO_BLOB_PART},
     {MCPSERVE_BLOB_CLOSE_SLOT, MCP_IO_BLOB_CLOSE},
     {MCPSERVE_SEND_BLOB_SLOT, MCP_HTTP_SEND_BLOB}};
 
-static const ev_bind front_press_binds[FRONT_PRESS_BINDS] = {{PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_4 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_4},
+static const ev_bind front_press_binds[FRONT_PRESS_BINDS] = {{PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_2 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_2},
+                                                             {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_4 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_4},
                                                              {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_6 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_6},
-                                                             {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_7 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_7}};
+                                                             {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_7 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_7},
+                                                             {PRESS_REQUEST_SLOT_FIRST + FRONT_SCREENS_ENVELOPE, MCP_CALL_REQUEST_9}};
 
 static const ev_instance front_instances[FRONT_INSTANCES] = {
     {.module = &http_module},

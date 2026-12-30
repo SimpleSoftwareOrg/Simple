@@ -78,8 +78,7 @@ static void will_send(const posting_ask_run *run, const posts_entry *entry, post
 
 static void see_week(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     if (run->facts.alerts == NULL) return;
-    const week_watch_state *week = &run->facts.alerts->week;
-    if (!week_watch_sheet_sum(week, entry->post_id, run->now_us / 1000000, &run->scratch->week_room)) return;
+    if (!week_watch_sheet_sum(&run->facts.alerts->week, entry->post_id, run->now_us / 1000000, &run->scratch->week_room)) return;
     found->post.week_sum = run->scratch->week_room.sum;
 }
 

@@ -46,7 +46,7 @@ uint16_t fuzz_kind(fuzz_reader *input) {
     static const uint16_t kinds[KINDS] = {INVOICES_NOTIFY_UNPAID, INVOICES_NOTIFY_UNPAID, INVOICES_NOTIFY_UNPAID,
                                           0x0C01, 0x0E02, 0};
     uint8_t choice = watch_fuzz_byte(input);
-    return choice == 0xFF ? (uint16_t)watch_fuzz_u32(input) : kinds[choice % KINDS];
+    return choice == 0xFF ? watch_fuzz_u32(input) & UINT16_MAX : kinds[choice % KINDS];
 }
 
 void watch_fuzz_subject(fuzz_reader *input, uint8_t subject[INVOICES_SUBJECT_BYTES]) {
@@ -88,7 +88,7 @@ static money_invoices_record *record_at(fuzz_reader *input) {
 
 static void place_payment(fuzz_reader *input, money_invoices_record *record) {
     record->gross_cents = watch_fuzz_byte(input) % 4u == 0u ? (int32_t)watch_fuzz_u32(input) : BENCH_GROSS;
-    record->currency = watch_fuzz_byte(input) % 4u == 0u ? (uint16_t)watch_fuzz_u32(input) : MONEY_INVOICES_CURRENCY_EUR;
+    record->currency = watch_fuzz_byte(input) % 4u == 0u ? watch_fuzz_u32(input) & UINT16_MAX : MONEY_INVOICES_CURRENCY_EUR;
     record->paid_by = watch_fuzz_byte(input) % 5u;
     record->paid_ref = watch_fuzz_byte(input) % 8u == 0u ? watch_fuzz_u32(input) : watch_fuzz_byte(input) % SMALL_IDS;
     record->flags = watch_fuzz_byte(input) % 4u;
@@ -137,7 +137,7 @@ static void place_number(fuzz_reader *input) {
         return;
     }
     if (choice > NUMBERS) {
-        record->text[MONEY_INVOICES_SLOT_NUMBER] = (money_invoices_text){watch_fuzz_u32(input), (uint16_t)watch_fuzz_u32(input), 0};
+        record->text[MONEY_INVOICES_SLOT_NUMBER] = (money_invoices_text){watch_fuzz_u32(input), watch_fuzz_u32(input) & UINT16_MAX, 0};
         return;
     }
     memcpy(slice->pool + offset, numbers[choice], number_bytes[choice]);

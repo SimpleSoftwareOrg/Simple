@@ -86,6 +86,29 @@ static void t_a_line_that_begins_later_or_has_ended_is_silent(ctest_t *test) {
     require_missing(test, kit_month(KIT_MARCH + 31, KIT_MARCH + 40), later);
 }
 
+static void t_a_line_is_missing_from_the_month_it_was_added_in(ctest_t *test) {
+    uint32_t line;
+    kit_month_reset();
+    line = kit_month_line(MONEY_COSTS_IS_COST, 0);
+    kit_book.line[line - 1].added_day = KIT_FEBRUARY;
+    CHECK_EQ_U64(test, kit_month(KIT_JANUARY, KIT_MARCH)->n_rows, 0);
+    CHECK_EQ_U64(test, kit_month(KIT_JANUARY, KIT_MARCH)->gaps & COSTS_MONTH_GAP_MONTH_COST, 0);
+    require_missing(test, kit_month(KIT_FEBRUARY, KIT_MARCH), line);
+    kit_book.line[line - 1].added_day = KIT_LAST_OF_JANUARY;
+    require_missing(test, kit_month(KIT_JANUARY, KIT_MARCH), line);
+}
+
+static void t_an_amount_for_an_earlier_month_opens_the_line_there(ctest_t *test) {
+    uint32_t line;
+    kit_month_reset();
+    line = kit_month_line(MONEY_COSTS_IS_COST, 0);
+    kit_book.line[line - 1].added_day = KIT_MARCH + 5;
+    (void)kit_entry((kit_said){line, KIT_JANUARY, 0, 0, MONEY_COSTS_ENTRY_REAL, 5});
+    CHECK_EQ_U64(test, kit_month(KIT_DECEMBER, KIT_MARCH)->n_rows, 0);
+    CHECK_EQ_I64(test, kit_month_row(kit_month(KIT_JANUARY, KIT_MARCH), line)->cents, 5);
+    require_missing(test, kit_month(KIT_FEBRUARY, KIT_MARCH), line);
+}
+
 static void t_what_was_taken_back_is_not_said(ctest_t *test) {
     uint32_t line;
     uint32_t first;
@@ -182,6 +205,8 @@ CTEST_SUITE("costs_month_rows",
             {"a_line_never_given_an_amount_is_not_known", t_a_line_never_given_an_amount_is_not_known},
             {"a_bill_of_one_month_leaves_the_next_not_known", t_a_bill_of_one_month_leaves_the_next_not_known},
             {"a_line_that_begins_later_or_has_ended_is_silent", t_a_line_that_begins_later_or_has_ended_is_silent},
+            {"a_line_is_missing_from_the_month_it_was_added_in", t_a_line_is_missing_from_the_month_it_was_added_in},
+            {"an_amount_for_an_earlier_month_opens_the_line_there", t_an_amount_for_an_earlier_month_opens_the_line_there},
             {"what_was_taken_back_is_not_said", t_what_was_taken_back_is_not_said},
             {"a_line_that_comes_once_and_an_amount_of_nothing", t_a_line_that_comes_once_and_an_amount_of_nothing},
             {"an_investment_without_an_amount_stays_below", t_an_investment_without_an_amount_stays_below},

@@ -2,6 +2,12 @@
 
 enum { WALK_CARDS_MAX = 2, WALK_ROWS_MAX = 1, WALK_PLAIN_WEIGHT = 1 };
 
+static size_t walk_least(const screendoc *doc, screendoc_stop *stop, uint32_t index, core_str_t list) {
+    if (!core_str_eq(list, core_str_from_cstr("rows"))) return core_str_eq(list, core_str_from_cstr("may")) ? 1 : 0;
+    stop->list_source = index;
+    return doc->walk.feed->rows[index];
+}
+
 static size_t walk_rows(const screendoc *doc, screendoc_stop *stop, core_str_t path) {
     core_str_t name = {.ptr = path.ptr + 1, .len = path.len - 1};
     core_str_t list = {0};
@@ -11,6 +17,7 @@ static size_t walk_rows(const screendoc *doc, screendoc_stop *stop, core_str_t p
     bool rows = core_str_eq(list, core_str_from_cstr("rows"));
     if (index == doc->source_count) return 0;
     if (doc->walk.feed == NULL) return core_str_eq(list, core_str_from_cstr("may")) ? 1 : 0;
+    if (doc->walk.feed->least) return walk_least(doc, stop, index, list);
     stop->list = json_obj_get(json_obj_get(doc->walk.feed->data, name), list);
     size_t count = json_len(stop->list);
     if (!rows) return count;
@@ -34,6 +41,8 @@ static void walk_open(const screendoc *doc, screendoc_stop *stop) {
     const json_value_t *child = screendoc_get(stop->part, "child");
     const json_value_t *children = screendoc_get(stop->part, "children");
     stop->list_source = SCREENDOC_NO_SOURCE;
+    if (doc->walk.feed != NULL && doc->walk.feed->least && screendoc_get(stop->part, "juiShown") != NULL) return;
+    if (doc->walk.feed != NULL && screendoc_hidden(doc, screendoc_get(stop->part, "juiShown"), stop->row)) return;
     if (child != NULL) {
         stop->child = screendoc_part_named(doc, screendoc_text(child));
         stop->end = 1;

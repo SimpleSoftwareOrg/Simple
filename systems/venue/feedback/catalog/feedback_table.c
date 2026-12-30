@@ -15,7 +15,7 @@ const declare_tool feedback_rows[] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"One line saying "
                     "what is wanted, at most 160 bytes of UTF-8.\"},\"body\":{\"type\":\"string\",\"description\":\"Optional "
                     "details: what the person wants to do and why, at most 4096 bytes of UTF-8. Line breaks are allowed.\"}},\"required\":[\""
-                    "title\"],\"additionalProperties\":false}",
+                    "title\"]}",
      .annotations = 0},
     {.name = "report_bug",
      .title = "Report a bug",
@@ -29,7 +29,7 @@ const declare_tool feedback_rows[] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"One line saying "
                     "what does not work, at most 160 bytes of UTF-8.\"},\"body\":{\"type\":\"string\",\"description\":\"What "
                     "the person did, what happened and what they expected, at most 4096 bytes of UTF-8. Line breaks are allowed.\"}},\"requi"
-                    "red\":[\"title\"],\"additionalProperties\":false}",
+                    "red\":[\"title\"]}",
      .annotations = 0},
     {.name = "list_requests",
      .title = "List requests",
@@ -49,7 +49,7 @@ const declare_tool feedback_rows[] = {
                     "requests or only bug reports.\"},\"mine\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Only "
                     "requests the calling person made.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"How "
                     "many matching requests to skip, in the order shown; the last line of a result says which offset shows "
-                    "the next ones.\"}},\"additionalProperties\":false}",
+                    "the next ones.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_request",
      .title = "Show a request",
@@ -62,7 +62,7 @@ const declare_tool feedback_rows[] = {
                     "example R-12.\"},\"comments_from\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"The number of "
                     "the newest comment to show (1 is the oldest); the comments before it are shown with it as far as they "
                     "fit. Without it the newest comments are shown. The last line of a result says which value shows earlier "
-                    "ones.\"}},\"required\":[\"id\"],\"additionalProperties\":false}",
+                    "ones.\"}},\"required\":[\"id\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "comment_on_request",
      .title = "Comment on a request",
@@ -74,7 +74,7 @@ const declare_tool feedback_rows[] = {
                     "that.",
      .schema = "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"The request id, for "
                     "example R-12.\"},\"text\":{\"type\":\"string\",\"description\":\"The comment, at most 1024 bytes of UTF-8. "
-                    "Line breaks are allowed.\"}},\"required\":[\"id\",\"text\"],\"additionalProperties\":false}",
+                    "Line breaks are allowed.\"}},\"required\":[\"id\",\"text\"]}",
      .annotations = 0},
     {.name = "edit_request",
      .title = "Edit a request",
@@ -86,8 +86,7 @@ const declare_tool feedback_rows[] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"The request id, for "
                     "example R-12.\"},\"title\":{\"type\":\"string\",\"description\":\"The new title, at most 160 bytes of "
                     "UTF-8. Leave out to keep the title.\"},\"body\":{\"type\":\"string\",\"description\":\"The new body, "
-                    "at most 4096 bytes of UTF-8; an empty string removes the body. Leave out to keep the body.\"}},\"required\":[\"id\"],\""
-                    "additionalProperties\":false}",
+                    "at most 4096 bytes of UTF-8; an empty string removes the body. Leave out to keep the body.\"}},\"required\":[\"id\"]}",
      .annotations = 0},
     {.name = "withdraw_request",
      .title = "Withdraw a request",
@@ -98,7 +97,7 @@ const declare_tool feedback_rows[] = {
                     "set_request_status. Needs the id, for example R-12.",
      .schema = "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"The request id, for "
                     "example R-12.\"},\"note\":{\"type\":\"string\",\"description\":\"Optional reason, at most 48 bytes of "
-                    "UTF-8, one line.\"}},\"required\":[\"id\"],\"additionalProperties\":false}",
+                    "UTF-8, one line.\"}},\"required\":[\"id\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "set_request_status",
      .title = "Set the status of a request",
@@ -115,8 +114,7 @@ const declare_tool feedback_rows[] = {
                     ",\"in_progress\",\"implemented\",\"fixed\",\"declined\",\"duplicate\"],\"description\":\"The new status.\"},\"duplicate"
                     "_of\":{\"type\":\"string\",\"description\":\"With status duplicate only: the id of the original request, "
                     "for example R-3.\"},\"note\":{\"type\":\"string\",\"description\":\"Optional short note, at most 48 bytes "
-                    "of UTF-8, one line; put longer explanations in a comment.\"}},\"required\":[\"id\",\"status\"],\"additionalProperties\""
-                    ":false}",
+                    "of UTF-8, one line; put longer explanations in a comment.\"}},\"required\":[\"id\",\"status\"]}",
      .annotations = 0},
 };
 

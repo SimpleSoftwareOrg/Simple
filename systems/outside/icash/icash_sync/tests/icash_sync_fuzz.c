@@ -69,6 +69,15 @@ static void seed_rest(fuzz_reader *reader) {
     take(reader, &sync_state.pull_phase, sizeof sync_state.pull_phase);
 }
 
+static void seed_doubt(fuzz_reader *reader, icash_sync_doubt *doubt, uint32_t change) {
+    uint8_t mode = take_byte(reader);
+    if ((mode & 1u) == 0) return;
+    take(reader, doubt, sizeof *doubt);
+    doubt->reserved = 0;
+    if ((mode & 2u) != 0) doubt->change = change;
+    if ((mode & 4u) != 0) doubt->told_rev = 0;
+}
+
 static void seed_window(icash_backfill *backfill, uint8_t mode) {
     if ((mode & 1u) == 0) return;
     backfill->from_utc = (int64_t)BENCH_NOON - 30 * 86400;
@@ -217,6 +226,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     seed_call(&reader);
     read_final(&reader, choice, &record);
     seed_rest(&reader);
+    seed_doubt(&reader, &sync_state.doubts.adds[ICASH_SYNC_ADD_ITEM], BENCH_CHANGE);
+    seed_doubt(&reader, &sync_state.doubts.adds[ICASH_SYNC_ADD_GROUP], BENCH_CATEGORY_CHANGE);
     seed_backfill(&reader);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
     deliver_final(choice, tie, &record);

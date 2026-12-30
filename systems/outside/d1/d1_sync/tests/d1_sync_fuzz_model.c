@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
 
 enum { CALL_BIT = 1, NO_STREAM = D1_SYNC_STREAMS };
@@ -30,7 +31,7 @@ uint32_t d1_sync_fuzz_left_after(const d1_sync_sync *sync, uint32_t count, uint3
 
 void fuzz_set(d1_sync_sync *sync, uint32_t count, uint32_t seconds) {
     sync->left_s[count] = seconds;
-    sync->fresh = (uint16_t)(sync->fresh | (1u << count));
+    sync->fresh = (sync->fresh | (1u << count)) & UINT16_MAX;
 }
 
 int64_t fuzz_retry(uint8_t rounds) {
@@ -187,7 +188,7 @@ static bool unsure_holds(const d1_sync_sync *before, const d1_sync_sync *after, 
     if (found == D1_SYNC_BOOK_CAP) return same(after);
     expected.book[found].open = 0;
     expected.push_change = unsure.change;
-    expected.push_rounds = before->book[found].rounds < UINT8_MAX ? (uint8_t)(before->book[found].rounds + 1u) : UINT8_MAX;
+    expected.push_rounds = before->book[found].rounds < UINT8_MAX ? testfit_u8(before->book[found].rounds + 1u) : UINT8_MAX;
     expected.push_phase = D1_SYNC_PHASE_CHECK;
     fuzz_set(&expected, D1_SYNC_COUNT_PUSH, 0);
     return same(after);

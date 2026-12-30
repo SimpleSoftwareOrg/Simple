@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "lib/fmt/keybook/src/keybook_internal.h"
 
 enum { KEYBOOK_HOST_MOST = 253 };
@@ -55,7 +56,7 @@ static bool keybook_hosts_ok(const keybook_rule *rule) {
             return false;
         }
         for (uint32_t before = 0; before < index; before++) {
-            if (strcmp(rule->hosts[before], rule->hosts[index]) == 0) {
+            if (core_str_same(rule->hosts[before], rule->hosts[index])) {
                 return false;
             }
         }
@@ -82,7 +83,7 @@ static bool keybook_rule_ok(const keybook_rule *rule) {
 
 static bool keybook_rule_new(const keybook_rule *rules, size_t index) {
     for (size_t before = 0; before < index; before++) {
-        if (rules[before].number == rules[index].number || strcmp(rules[before].name, rules[index].name) == 0) {
+        if (rules[before].number == rules[index].number || core_str_same(rules[before].name, rules[index].name)) {
             return false;
         }
     }

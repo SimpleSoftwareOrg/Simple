@@ -24,6 +24,7 @@ typedef struct keys_kit_net {
     uint32_t second_used;
     uint32_t events;
     const char *const *nights;
+    const char *const *days;
     bool (*before_due)(void);
     core_str_t (*till)(core_str_t path);
     core_str_t (*till_form)(core_str_t path, core_str_t form);

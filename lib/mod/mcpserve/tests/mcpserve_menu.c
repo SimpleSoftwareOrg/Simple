@@ -5,6 +5,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/fmt/httpsrv/httpsrv.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { ORACLE_ARENA = 1048576, ORACLE_TEXT = 32768, ORACLE_BODY = 262144, POST_BIT = 1 };
 
@@ -56,7 +57,7 @@ endpoints_text menu_put(endpoints_state *table, const char *text, uint32_t bytes
 }
 
 static endpoints_text put_text(endpoints_state *table, const char *text) {
-    return menu_put(table, text, (uint32_t)strlen(text));
+    return menu_put(table, text, testfit_u32(strlen(text)));
 }
 
 void menu_server(endpoints_state *table, const char *service_email, uint8_t has_directory) {
@@ -109,11 +110,11 @@ void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8
     endpoints_endpoint *endpoint = &table->rows.endpoints[row];
     memset(endpoint->path, 0, sizeof endpoint->path);
     memcpy(endpoint->path, path, strlen(path));
-    endpoint->path_bytes = (uint8_t)strlen(path);
+    endpoint->path_bytes = testfit_u8(strlen(path));
     endpoint->verbs = verbs;
     endpoint->serve = ENDPOINTS_SERVE_MCP;
     endpoint->accepted = 1;
-    if (table->rows.endpoint_count < row + 1u) table->rows.endpoint_count = (uint8_t)(row + 1u);
+    if (table->rows.endpoint_count < row + 1u) table->rows.endpoint_count = testfit_u8(row + 1u);
 }
 
 void menu_default(endpoints_state *table) {
@@ -135,7 +136,7 @@ static bool oracle_call(void *context, const json_value_t *args, core_buf_t *tex
     uintptr_t index = (uintptr_t)context;
     (void)text;
     *is_error = false;
-    oracle_tool_index = (uint32_t)index;
+    oracle_tool_index = testfit_u32(index);
     CORE_BUF_START(&oracle_args_buf, oracle_args);
     if (oracle_mode != NULL && oracle_mode->admit == MENU_ORACLE_FAIL) return false;
     return json_write(&oracle_args_buf, args);
@@ -202,7 +203,7 @@ static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, ui
                                 false)) {
         return 0;
     }
-    return (uint32_t)core_buf_len(&out);
+    return testfit_u32(core_buf_len(&out));
 }
 
 uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room) {

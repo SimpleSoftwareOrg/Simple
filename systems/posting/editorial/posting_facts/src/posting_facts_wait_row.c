@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
@@ -41,7 +40,7 @@ lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const p
     lost_words_step step;
     if (moved.action != NULL) return moved;
     step = posting_facts_next(facts, entry);
-    if (strcmp(step.action, "edit") == 0 && post_known_is_kept(&books, entry)) step.action = "show";
+    if (core_str_same(step.action, "edit") && post_known_is_kept(&books, entry)) step.action = "show";
     return step;
 }
 
@@ -72,7 +71,7 @@ static bool put_rule_wait(const posting_view_facts *facts, posting_view_buf *buf
     lost_words_rule rule;
     size_t mark;
     if (!posting_facts_fill_rule_state(facts, entry, &rule)) return false;
-    if (strcmp(step->action, "edit") == 0 || strcmp(step->action, "show") == 0) {
+    if (core_str_same(step->action, "edit") || core_str_same(step->action, "show")) {
         return lost_words_rule_parts(buf, &rule);
     }
     mark = buf->used;
@@ -221,7 +220,7 @@ static void put_missing(const posting_view_facts *facts, const posts_entry *held
     const post_known_books books = posting_facts_books(facts);
     size_t mark;
     posting_answer_lines_put_wait_missing(buf, &missing.step, missing.post_id, count);
-    if (strcmp(missing.step.action, "edit") != 0) return;
+    if (!core_str_same(missing.step.action, "edit")) return;
     mark = buf->used;
     posting_view_buf_cstr(buf, "; ");
     if (!post_known_put_rule_why(&books, buf, posts_find(facts->posts, missing.post_id))) buf->used = mark;

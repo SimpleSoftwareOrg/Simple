@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_close/tests/ask_close_model.h"
 
 #include <stdio.h>
@@ -93,7 +94,7 @@ uint32_t ask_close_model_json(const model_call *call, char *json, size_t capacit
         first = false;
     }
     if (used < capacity) used += (size_t)snprintf(json + used, capacity - used, "}");
-    return used < capacity ? (uint32_t)used : 0u;
+    return used < capacity ? testfit_u32(used) : 0u;
 }
 
 const model_pick *model_picked(const model_run *run, uint8_t slot) {
@@ -127,7 +128,7 @@ void ask_close_model_put(model_expect *want, uint16_t kind, const void *fixed, u
 void ask_close_model_append(model_expect *want, const void *bytes, size_t length) {
     if (want->bytes + length > sizeof want->payload) return;
     if (length > 0u) memcpy(want->payload + want->bytes, bytes, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 uint16_t model_answer_kind(uint16_t tool) {
@@ -141,7 +142,7 @@ uint16_t model_answer_kind(uint16_t tool) {
 void model_answer(const model_run *run, const books_answered *answered, const char *tail, size_t length) {
     books_answered complete = *answered;
     complete.call = *run->prefix;
-    complete.text_bytes = (uint16_t)length;
+    complete.text_bytes = testfit_u16(length);
     ask_close_model_put(run->want, model_answer_kind(run->call->tool), &complete, sizeof complete);
     ask_close_model_append(run->want, tail, length);
 }
@@ -154,7 +155,7 @@ static books_answered model_blank(uint8_t outcome) {
 }
 
 static int32_t model_month(const model_run *run, uint8_t slot, int32_t absent) {
-    return ask_close_model_given(run, slot) ? (int32_t)model_picked(run, slot)->number : absent;
+    return ask_close_model_given(run, slot) ? testfit_signed_i32(model_picked(run, slot)->number) : absent;
 }
 
 static void model_month_read(model_run *run) {
@@ -171,7 +172,7 @@ static void model_pnl(model_run *run) {
     if (!model_formats(run, 0, 2)) return;
     answered.month_day = model_month(run, 0, MODEL_LAST_MONTH);
     answered.month_given = ask_close_model_given(run, 0) ? 1u : 0u;
-    answered.view = (uint8_t)model_picked(run, 1)->number;
+    answered.view = testfit_signed_u8(model_picked(run, 1)->number);
     model_answer(run, &answered, NULL, 0);
 }
 
@@ -180,8 +181,8 @@ static void model_export(model_run *run) {
     if (!model_formats(run, 0, 3)) return;
     answered.month_day = model_month(run, 0, 0);
     answered.month_given = 1;
-    answered.part = (uint8_t)model_picked(run, 1)->number;
-    answered.offset = (uint32_t)model_picked(run, 2)->number;
+    answered.part = testfit_signed_u8(model_picked(run, 1)->number);
+    answered.offset = testfit_signed_u32(model_picked(run, 2)->number);
     if (answered.month_day != MODEL_CLOSED_MONTH) {
         answered.outcome = BOOKS_OUTCOME_REFUSED;
         answered.reason = BOOKS_MONTHEND_REJECT_NOT_CLOSED;
@@ -207,7 +208,7 @@ static void model_reopen(model_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
     request.month_day = model_month(run, 0, 0);
-    request.reason_len = (uint8_t)strlen(reason);
+    request.reason_len = testfit_u8(strlen(reason));
     memcpy(request.reason, reason, request.reason_len);
     if (request.month_day == MODEL_CLOSED_MONTH) {
         ask_close_model_put(run->want, BOOKS_MONTHEND_REOPEN, &request, sizeof request);
@@ -225,8 +226,8 @@ static void model_class(model_run *run) {
     if (!model_formats(run, 0, 2)) return;
     eik = model_picked(run, 0)->text;
     request.call = *run->prefix;
-    request.supplier_class = (uint8_t)model_picked(run, 1)->number;
-    request.eik_len = (uint8_t)strlen(eik);
+    request.supplier_class = testfit_signed_u8(model_picked(run, 1)->number);
+    request.eik_len = testfit_u8(strlen(eik));
     memcpy(request.eik, eik, request.eik_len);
     ask_close_model_put(run->want, BOOKS_MONTHEND_SET_SUPPLIER_CLASS, &request, sizeof request);
 }

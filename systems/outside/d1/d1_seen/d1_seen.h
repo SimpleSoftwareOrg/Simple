@@ -15,15 +15,19 @@ enum {
     D1_SEEN_CAP = 768,
     D1_SEEN_BOOKINGS = 2048,
     D1_SEEN_BOOKING_PAGE = 25,
+    D1_SEEN_CONTENTS = 512,
+    D1_SEEN_CONTENT_PAGE = 5,
     D1_SEEN_FULL_EVERY_S = 21600,
     D1_SEEN_AGAIN_S = 3600,
     D1_SEEN_READERS = 1,
     D1_SEEN_GONE_PER_GAP = CALENDAR_GAP_REMOVES_MAX,
     D1_SEEN_COPIES_MAX = 8,
-    D1_SEEN_FAMILIES = 4
+    D1_SEEN_FAMILIES = 5
 };
 
-enum { D1_SEEN_NONE, D1_SEEN_EVENT, D1_SEEN_SERIES, D1_SEEN_BOOKING };
+enum { D1_SEEN_NONE, D1_SEEN_EVENT, D1_SEEN_SERIES, D1_SEEN_BOOKING, D1_SEEN_CONTENT };
+
+enum { D1_SEEN_TEXTS, D1_SEEN_TICKETS, D1_SEEN_IMAGES, D1_SEEN_CONTENT_PARTS };
 
 typedef struct d1_seen_row {
     uint8_t ident[D1_ID_BYTES];
@@ -41,6 +45,11 @@ typedef struct d1_seen_booking {
     int64_t put_at_us;
 } d1_seen_booking;
 
+typedef struct d1_seen_content {
+    uint8_t ident[D1_ID_BYTES];
+    uint64_t digest[D1_SEEN_CONTENT_PARTS];
+} d1_seen_content;
+
 typedef struct d1_seen_rows {
     int64_t full_at_us[D1_SEEN_FAMILIES];
     uint64_t page_go[D1_SEEN_FAMILIES];
@@ -50,11 +59,14 @@ typedef struct d1_seen_rows {
     uint8_t readers;
     uint8_t page_opens[D1_SEEN_FAMILIES];
     uint8_t whole_table;
-    uint8_t reserved;
+    uint8_t reserved[7];
     d1_seen_row rows[D1_SEEN_CAP];
     uint32_t booking_count;
     uint32_t reserved_count;
     d1_seen_booking bookings[D1_SEEN_BOOKINGS];
+    uint32_t content_count;
+    uint32_t reserved_contents;
+    d1_seen_content contents[D1_SEEN_CONTENTS];
 } d1_seen_rows;
 
 typedef struct d1_seen_state {
@@ -73,6 +85,12 @@ typedef struct d1_seen_resv {
     int64_t cancelled_utc;
 } d1_seen_resv;
 
+typedef struct d1_seen_content_put {
+    const uint8_t *ident;
+    uint64_t digest;
+    uint8_t part;
+} d1_seen_content_put;
+
 typedef struct d1_seen_view {
     const d1_seen_rows *rows;
     const outside_venue_venue *venue;
@@ -81,7 +99,9 @@ typedef struct d1_seen_view {
 
 _Static_assert(sizeof(d1_seen_row) == 40, "a seen row is 40 bytes");
 _Static_assert(sizeof(d1_seen_booking) == 48, "a seen reservation is 48 bytes");
-_Static_assert(sizeof(d1_seen_rows) == 88 + 40 * D1_SEEN_CAP + 48 * D1_SEEN_BOOKINGS, "the selector d1.seen is 129,112 bytes");
+_Static_assert(sizeof(d1_seen_content) == 40, "the seen content of an event is 40 bytes");
+_Static_assert(sizeof(d1_seen_rows) == 120 + 40 * D1_SEEN_CAP + 48 * D1_SEEN_BOOKINGS + 40 * D1_SEEN_CONTENTS,
+               "the selector d1.seen is 149,624 bytes");
 
 extern const ev_module d1_seen_module;
 extern const uint64_t d1_seen_start;
@@ -96,6 +116,7 @@ __attribute__((warn_unused_result)) bool d1_seen_same(const d1_seen_view *seen, 
 __attribute__((warn_unused_result)) const d1_seen_booking *d1_seen_booking_find(const d1_seen_rows *seen, const uint8_t ident[D1_ID_BYTES]);
 __attribute__((warn_unused_result)) bool d1_seen_booking_same(const d1_seen_view *seen, const d1_seen_resv *put);
 __attribute__((warn_unused_result)) bool d1_seen_booking_streamed(const d1_seen_view *seen, const d1_seen_resv *put);
+__attribute__((warn_unused_result)) bool d1_seen_content_same(const d1_seen_rows *seen, const d1_seen_content_put *put);
 __attribute__((warn_unused_result)) bool d1_seen_lately(int64_t put_at_us, int64_t now_us);
 __attribute__((warn_unused_result)) uint32_t d1_seen_copies(const d1_seen_view *seen, const d1_seen_span *span);
 

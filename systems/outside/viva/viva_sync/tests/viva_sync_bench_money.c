@@ -15,9 +15,9 @@ static void put_number(uint8_t *identity, uint8_t mark, uint32_t number) {
     memset(identity, 0, BANK_ID_BYTES);
     identity[0] = mark;
     identity[ID_LAST - 3] = number >> 24;
-    identity[ID_LAST - 2] = (uint8_t)(number >> 16);
-    identity[ID_LAST - 1] = (uint8_t)(number >> 8);
-    identity[ID_LAST] = (uint8_t)number;
+    identity[ID_LAST - 2] = (number >> 16) & UINT8_MAX;
+    identity[ID_LAST - 1] = (number >> 8) & UINT8_MAX;
+    identity[ID_LAST] = number & UINT8_MAX;
 }
 
 int32_t bench_night(int64_t utc) {

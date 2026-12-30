@@ -7,7 +7,7 @@
 #include "apps/club/clubd/tests/keys_kit.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { PAGE_KIT_REPLY_BYTES = 73728, PAGE_KIT_SETTLE_MS = 200, PAGE_KIT_SYSTEMS = 8 };
+enum { PAGE_KIT_REPLY_BYTES = 73728, PAGE_KIT_SETTLE_MS = 200, PAGE_KIT_SYSTEMS = 9 };
 
 typedef struct page_kit_record {
     uint64_t next_seq[PAGE_KIT_SYSTEMS];

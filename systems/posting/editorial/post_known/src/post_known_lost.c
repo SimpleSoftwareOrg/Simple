@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/post_known/post_known.h"
@@ -32,7 +33,7 @@ void post_known_rule_step(const post_known_books *books, const posts_entry *entr
     lost_words_rule rule;
     if (entry == NULL || step == NULL || step->action == NULL) return;
     if (entry->state != EDITORIAL_POST_STALE_STATE || entry->reason != EDITORIAL_STALE_RULE_CHANGED) return;
-    if (strcmp(step->action, "edit") != 0 && !posting_answer_lines_is_deny_do(core_str_from_cstr(step->todo))) return;
+    if (!core_str_same(step->action, "edit") && !posting_answer_lines_is_deny_do(core_str_from_cstr(step->todo))) return;
     if (!post_known_rule_check(books, entry, &rule)) return;
     if (lost_words_rule_todo_of(&rule, &step->todo)) step->sends = lost_words_rule_sends(&rule);
 }

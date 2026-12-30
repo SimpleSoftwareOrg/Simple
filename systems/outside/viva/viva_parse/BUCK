@@ -31,6 +31,7 @@ c_library(
         "tests/viva_parse_bench_doc.c",
         "tests/viva_parse_bench_records.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/viva_parse_bench.h"],
     exported_deps = [
         ":viva_parse",
@@ -137,6 +138,7 @@ c_library(
         "tests/viva_parse_fuzz_page.c",
         "tests/viva_parse_fuzz_state.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/viva_parse_fuzz.h"],
     exported_deps = [":bench", "//lib/rt/evcat:evcat"],
 )

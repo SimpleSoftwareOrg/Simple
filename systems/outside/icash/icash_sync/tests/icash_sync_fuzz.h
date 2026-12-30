@@ -31,6 +31,10 @@ __attribute__((warn_unused_result)) bool icash_sync_fuzz_kinds(const uint16_t *k
 __attribute__((warn_unused_result)) uint32_t fuzz_wakes(clock_wake *first);
 __attribute__((warn_unused_result)) const outside_money_money *fuzz_host_money(void);
 __attribute__((warn_unused_result)) const outside_venue_venue *fuzz_host_venue(void);
+__attribute__((warn_unused_result)) bool fuzz_doubt_held(const ev_entry *entry);
+void fuzz_doubt_told(icash_sync_sync *expected, const icash_sync_sync *before, const ev_entry *entry, const unsigned char *payload);
+__attribute__((warn_unused_result)) uint32_t fuzz_doubt_owed(const icash_sync_sync *sync);
+__attribute__((warn_unused_result)) bool fuzz_doubt_tells(const icash_sync_sync *sync, uint32_t which);
 __attribute__((warn_unused_result)) bool fuzz_queue_holds(const icash_sync_sync *before, const icash_sync_sync *after, const uint32_t *ids, uint32_t count);
 __attribute__((warn_unused_result)) bool fuzz_backfill_current(const icash_sync_sync *sync);
 void fuzz_backfill_end(icash_backfill *backfill, const icash_sync_sync *before, const icash_ended *ended);

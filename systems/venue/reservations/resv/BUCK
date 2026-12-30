@@ -21,6 +21,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/resv_bench.c", "tests/resv_bench_change.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/resv_bench.h"],
     exported_deps = [
         ":resv",

@@ -33,7 +33,7 @@ uint8_t httproute_verb_bit(uint8_t verb) {
     if (!nameable(verb)) {
         return 0;
     }
-    return (uint8_t)(1u << (verb - HTTPROUTE_POST));
+    return (1u << (verb - HTTPROUTE_POST)) & UINT8_MAX;
 }
 
 uint8_t httproute_verb_of(core_str_t method) {

@@ -166,5 +166,5 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `tools/deskimage` | C tool: `nftables`, `dnsmasq`, and refused-counter generator from canonical playbooks |
 | `tools/deskimage/base` | stateless text, hostname, address, and error-message helpers for `deskimage` |
 | `systems/venue/calendar/catalog` | 32-entry `venue.calendar` catalog (kinds 4096..4127, content 4121..4127), lock, 4 tool rows |
-| `systems/venue/shared/venue_calendar_content` | 64-slot `venue.calendar_content` selector (1,518,088 bytes), 16 tickets/images per event |
+| `systems/venue/shared/venue_calendar_content` | 512-slot `venue.calendar_content` selector (12,144,648 bytes), 16 tickets/images per event |
 | `systems/venue/calendar/calendar_view` | calendar and `get_event_content` view handlers for `calendar.answered` / `content_answered` |

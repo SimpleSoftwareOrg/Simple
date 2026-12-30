@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/approval_words/src/approval_named.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
@@ -285,7 +286,7 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
 }
 
 static void say_lead_and_body(posting_view_buf *buf, approval_words_case *item) {
-    if (strncmp(item->lead, "online: ", 8u) == 0) {
+    if (core_str_starts_with(core_str_from_cstr(item->lead), core_str_from_cstr("online: "))) {
         posting_view_buf_part(buf, POSTING_PART_ONLINE, "online: ");
         item->lead += 8u;
     } else {

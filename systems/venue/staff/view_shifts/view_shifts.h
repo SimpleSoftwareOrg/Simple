@@ -37,7 +37,20 @@ enum {
     VIEW_SHIFTS_KEY_OVERLAP = 20,
     VIEW_SHIFTS_KEY_TO = 21,
     VIEW_SHIFTS_KEY_WORK_WORDS = 22,
-    VIEW_SHIFTS_KEY_NOTE_TEXT = 23
+    VIEW_SHIFTS_KEY_NOTE_TEXT = 23,
+    VIEW_SHIFTS_KEY_EVENT_TITLE = 24,
+    VIEW_SHIFTS_KEY_POSITION_NAME = 25,
+    VIEW_SHIFTS_KEY_POSITION_NUMBER = 26,
+    VIEW_SHIFTS_KEY_NIGHT_DAY = 27,
+    VIEW_SHIFTS_KEY_START_AT = 28,
+    VIEW_SHIFTS_KEY_END_AT = 29,
+    VIEW_SHIFTS_KEY_NEAR = 30,
+    VIEW_SHIFTS_KEY_FROM_BEFORE = 31,
+    VIEW_SHIFTS_KEY_OVERLAP_TITLE = 32,
+    VIEW_SHIFTS_KEY_OVERLAP_START_AT = 33,
+    VIEW_SHIFTS_KEY_OVERLAP_END_AT = 34,
+    VIEW_SHIFTS_KEY_LEADS = 35,
+    VIEW_SHIFTS_KEY_TO_NIGHT = 36
 };
 
 enum {
@@ -89,9 +102,11 @@ typedef struct view_shifts_mine_read {
     int32_t from_night;
     int32_t to_night;
     view_shifts_overlaps *overlaps;
+    rows_start *start;
     uint8_t earlier;
     bool names_lost;
-    uint8_t reserved[6];
+    bool only_next;
+    uint8_t reserved[5];
 } view_shifts_mine_read;
 
 extern const rows_table view_shifts_mine_table;

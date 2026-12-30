@@ -2,6 +2,7 @@
 #define LIB_VIEW_BLOCKPAGE_SRC_BLOCKPAGE_INTERNAL_H
 
 #include "lib/view/blockpage/blockpage.h"
+#include "lib/view/blockpage/rename/blockpage_put.h"
 #include "lib/view/blockpage/rename/blockpage_rename.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
@@ -14,7 +15,8 @@ typedef enum {
     BLOCKPAGE_MESSAGE,
     BLOCKPAGE_TEXT,
     BLOCKPAGE_DRAWN,
-    BLOCKPAGE_COMPUTED
+    BLOCKPAGE_COMPUTED,
+    BLOCKPAGE_SPOKEN
 } blockpage_measure;
 
 typedef struct blockpage_work {
@@ -37,6 +39,7 @@ typedef struct blockpage_work {
     screenframe_member members[SCREENFRAME_MEMBERS_MAX];
     core_str_t top;
     core_str_t route;
+    core_str_t facts;
     uint64_t extra;
     uint32_t index;
     uint32_t pictures;
@@ -56,8 +59,6 @@ void blockpage_work_again(blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_good(const blockpage_work *work);
 void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 
-void blockpage_go(core_buf_t *out, const char *name, core_str_t address);
-void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_part_plain(const blockpage_work *work, uint32_t index);
 __attribute__((warn_unused_result)) bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part);

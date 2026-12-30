@@ -1,6 +1,8 @@
+#include <stdio.h>
 #include <string.h>
 
-#include "apps/club/face/reach/face_blocks_at.h"
+#include "apps/club/screens/clubd_screens.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "ctest/ctest.h"
@@ -34,12 +36,17 @@ static bool posts_shown_one(uint8_t role, const char *thing) {
 }
 
 static void t_every_block_of_the_table_binds(ctest_t *test) {
-    for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
-        const screenblock_drawn *drawn = face_block_at(index);
-        CHECK(test, drawn != NULL && face_day_kit_drawn(drawn->name) == drawn);
-        CHECK(test, face_day_kit_bound(face_day_kit_begin(drawn->name)));
+    core_str_t name = {0};
+    core_str_t text = {0};
+    uint32_t count = 0;
+    for (; clubd_screens_standard_at(SCREENBOOK_BLOCK, count, &name, &text); count++) {
+        static char block[SCREENFILE_NAME_BYTES + 1];
+        memset(block, 0, sizeof block);
+        CHECK(test, name.len <= SCREENFILE_NAME_BYTES);
+        memcpy(block, name.ptr, name.len <= SCREENFILE_NAME_BYTES ? name.len : 0);
+        CHECK(test, face_day_kit_bound(face_day_kit_begin(block)));
     }
-    CHECK(test, face_block_at(FACE_BLOCKS_ALL) == NULL && face_block_at(UINT32_MAX) == NULL);
+    CHECK(test, count >= 31);
 }
 
 static uint32_t posts_say_of(const char *const *words, uint32_t count) {
@@ -68,10 +75,10 @@ static bool posts_not_sent_list_ready(void) {
 }
 
 static void t_a_post_that_was_not_sent_says_why_and_what_to_do(ctest_t *test) {
-    static const char *const says[] = {"Not sent", "A person reported that it was not posted", "after all."};
+    static const char *const says[] = {"\"state\":\"not_sent\"", "A person reported that it was not posted", "\"step\":\"send_again\""};
     static const char *const again[] = {"A person reported that it was not posted", "Not sent: "};
     CHECK(test, posts_not_sent_list_ready());
-    CHECK(test, face_day_kit_says(says[0]) && face_day_kit_says("Not sent"));
+    CHECK(test, face_day_kit_says(says[1]) && face_day_kit_says("Not sent"));
     CHECK(test, face_day_kit_says(face_posts_stage_hex(3)) && !face_day_kit_says(face_posts_stage_hex(4)));
     CHECK(test, posts_shown_one(POSTING_ROLE_EDITOR, face_posts_stage_hex(3)));
     CHECK_EQ_U64(test, posts_say_of(says, 3), 3);
@@ -124,6 +131,33 @@ static void t_nobody_else_reads_a_post(ctest_t *test) {
     }
 }
 
+static bool posts_told(const char *block, uint8_t flags, bool has_posts, char told[PAGEBLOCKS_LINES_BYTES]) {
+    face_day_kit *kit = posts_kit(block, POSTING_ROLE_NONE);
+    if (kit == NULL) return false;
+    kit->person.flags = flags;
+    kit->thing = face_posts_stage_hex(0);
+    if (!has_posts) {
+        memset(posting_view_bench_posts(), 0, sizeof(posts_state));
+        memset(posting_view_bench_pubs(), 0, sizeof(publications_book));
+        memset(posting_view_bench_content(), 0, sizeof(posting_content_state));
+    }
+    if (!face_day_kit_run(kit)) return false;
+    return (size_t)snprintf(told, PAGEBLOCKS_LINES_BYTES, "%s", face_day_kit_lines()) < PAGEBLOCKS_LINES_BYTES;
+}
+
+static void t_who_has_no_role_cannot_tell_that_posts_are_there(ctest_t *test) {
+    static const char *const blocks[] = {"posts_waiting", "posts_planned", "posts_not_sent", "post", "post_approval"};
+    static const uint8_t people[] = {MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_IS_ACTIVE};
+    static char with[PAGEBLOCKS_LINES_BYTES];
+    static char without[PAGEBLOCKS_LINES_BYTES];
+    for (size_t index = 0; index < 2 * sizeof blocks / sizeof blocks[0]; index++) {
+        const char *block = blocks[index / 2];
+        CHECK(test, posts_told(block, people[index % 2], true, with));
+        CHECK(test, posts_told(block, people[index % 2], false, without));
+        CHECK(test, with[0] != '\0' && strcmp(with, without) == 0);
+    }
+}
+
 static uint32_t posts_str_pos(const char *haystack, const char *needle) {
     const char *found = strstr(haystack, needle);
     if (found == NULL) return UINT32_MAX;
@@ -138,17 +172,13 @@ static uint32_t posts_doc_hits(const char *doc, const char *needle) {
 }
 
 static void t_no_words_stand_twice(ctest_t *test) {
-    static const char *const lists[] = {"\"path\":\"state_bad\"", "\"path\":\"state_asks\"", "\"path\":\"state_calm\"",
-                                        "\"path\":\"times\"", "\"path\":\"warnings\"", "\"path\":\"pictures\"",
-                                        "\"path\":\"facts\"", "\"path\":\"places\"", "\"path\":\"notes\"",
-                                        "\"path\":\"unread\"", "\"path\":\"about\"", "\"path\":\"hints\"",
-                                        "### Text"};
-    const char *doc = face_day_kit_drawn("post")->document;
+    static const char *const lists[] = {"\"path\":\"looks\"", "\"path\":\"pictures\"", "\"path\":\"prices\"", "\"path\":\"firsts\"",
+                                        "\"path\":\"notes\"", "\"path\":\"finds\"", "\"path\":\"unread\"", "### Text"};
+    const char *doc = face_day_kit_read("post", SCREENFILE_WIDE)->drawn.document;
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
         CHECK_EQ_U64(test, posts_doc_hits(doc, lists[index]), 1u);
     }
-    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"way\""), 0u);
-    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"where\""), 1u);
+    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"path\":\"places\""), 2u);
     CHECK_EQ_U64(test, posts_doc_hits(doc, "\"component\":\"Card\""), 3u);
     CHECK(test, strstr(doc, "### Pictures") == NULL);
 }
@@ -162,8 +192,7 @@ static void t_a_post_with_nothing_but_text_has_no_empty_card(ctest_t *test) {
     CHECK_EQ_U64(test, posts_doc_hits(lines, "\"component\":\"Card\""), 5u);
     CHECK(test, strstr(lines, "\"id\":\"b1__a\",\"component\":\"Card\",\"child\":\"b1__c\"") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__b\",\"component\":\"Card\",\"child\":\"b1__z\"") != NULL);
-    CHECK(test, strstr(lines, "\"id\":\"b1__c\",\"component\":\"Column\",\"children\":[\"b1__e\",\"b1__g\",\"b1__i\","
-                              "\"b1__s\",\"b1__x\",\"b1__w\",\"b1__u\",\"b1__f\"]") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__c\",\"component\":\"Column\",\"children\":[\"b1__g\",\"b1__s\",\"b1__x\",\"b1__w\",\"b1__u\",\"b1__f\"]") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__z\",\"component\":\"Column\",\"children\":[\"b1__j\",\"b1__k\"]") != NULL);
 }
 
@@ -174,13 +203,13 @@ static void t_a_warning_stands_above_the_text(ctest_t *test) {
     uint32_t text_pos = 0;
     CHECK(test, posts_shown_one(POSTING_ROLE_READER, face_posts_stage_hex(0)));
     lines = face_day_kit_lines();
-    warn_pos = posts_str_pos(lines, "\"path\":\"warnings\"");
+    warn_pos = posts_str_pos(lines, "\"path\":\"looks\"");
     head_pos = posts_str_pos(lines, "### Text");
     text_pos = posts_str_pos(lines, "\"id\":\"b1__k\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}");
     CHECK(test, warn_pos != UINT32_MAX && head_pos != UINT32_MAX && text_pos != UINT32_MAX);
     CHECK(test, warn_pos < head_pos && head_pos < text_pos);
-    CHECK(test, strstr(lines, "\"id\":\"b1__aj\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"error\"") != NULL);
-    CHECK(test, strstr(lines, "\"id\":\"b1__ak\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__ti\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"error\"") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__tw\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1") != NULL);
 }
 
 static void posts_make_long_text(char out[4097]) {
@@ -209,7 +238,7 @@ static void posts_check_width(ctest_t *test, uint32_t wide, const char *body, co
 static void t_the_text_keeps_every_line(ctest_t *test) {
     static char body[4097];
     static char word[301];
-    const char *doc = face_day_kit_drawn("post")->document;
+    const char *doc = face_day_kit_read("post", SCREENFILE_WIDE)->drawn.document;
     posts_make_long_text(body);
     memset(word, 'a', 300u);
     word[300] = '\0';
@@ -222,19 +251,15 @@ static void t_the_state_is_read_before_the_text(ctest_t *test) {
     const char *lines = NULL;
     uint32_t card_state = 0;
     uint32_t card_text = 0;
-    uint32_t state_bad = 0;
-    uint32_t state_asks = 0;
-    uint32_t state_calm = 0;
+    uint32_t state = 0;
     uint32_t text_head = 0;
     CHECK(test, posts_shown_one(POSTING_ROLE_READER, face_posts_stage_hex(0)));
     lines = face_day_kit_lines();
     card_state = posts_str_pos(lines, "\"id\":\"b1__a\",\"component\":\"Card\"");
     card_text = posts_str_pos(lines, "\"id\":\"b1__b\",\"component\":\"Card\"");
-    state_bad = posts_str_pos(lines, "\"path\":\"state_bad\"");
-    state_asks = posts_str_pos(lines, "\"path\":\"state_asks\"");
-    state_calm = posts_str_pos(lines, "\"path\":\"state_calm\"");
+    state = posts_str_pos(lines, "\"id\":\"b1__gw\",\"component\":\"Text\"");
     text_head = posts_str_pos(lines, "### Text");
-    CHECK(test, card_state < card_text && state_bad < text_head && state_asks < text_head && state_calm < text_head);
+    CHECK(test, card_state < card_text && state < text_head);
     CHECK(test, strstr(lines, "\"id\":\"b1__q\",\"component\":\"Column\",\"children\":[\"b1__a\",\"b1__b\"") != NULL);
 }
 
@@ -244,6 +269,7 @@ CTEST_SUITE("face_posts_blocks", {"every_block_of_the_table_binds", t_every_bloc
             {"an_owner_without_the_role_is_told_how", t_an_owner_without_the_role_is_told_how},
             {"empty_lists_say_so", t_empty_lists_say_so}, {"one_post_and_an_unknown_one", t_one_post_and_an_unknown_one},
             {"nobody_else_reads_a_post", t_nobody_else_reads_a_post},
+            {"who_has_no_role_cannot_tell_that_posts_are_there", t_who_has_no_role_cannot_tell_that_posts_are_there},
             {"no_words_stand_twice", t_no_words_stand_twice},
             {"a_post_with_nothing_but_text_has_no_empty_card", t_a_post_with_nothing_but_text_has_no_empty_card},
             {"a_warning_stands_above_the_text", t_a_warning_stands_above_the_text},
