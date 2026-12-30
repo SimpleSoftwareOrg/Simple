@@ -21,6 +21,10 @@ static const struct {
     {.way = "field", .kind = SCREENPARTS_FIELD},
     {.way = "fault", .kind = SCREENPARTS_FAULT},
     {.way = "written", .kind = SCREENPARTS_WRITTEN},
+    {.way = "rows", .kind = SCREENPARTS_ROWS},
+    {.way = "point", .kind = SCREENPARTS_POINT},
+    {.way = "amount", .kind = SCREENPARTS_AMOUNT},
+    {.way = "state", .kind = SCREENPARTS_STATE},
 };
 
 static const char *const schema_dynamic[] = {
@@ -78,18 +82,26 @@ static bool schema_requires(const json_value_t *schema, core_str_t name) {
     return found;
 }
 
+static const json_value_t *schema_part(const screenparts_job *job, screenparts_part *part) {
+    const json_value_t *const catalogs[] = {job->basic, job->extra, job->form, job->chart};
+    uint32_t found = 0;
+    for (size_t index = 0; index < sizeof catalogs / sizeof *catalogs; index++) {
+        const json_value_t *schema = json_obj_get(screenparts_get(catalogs[index], "components"), part->name);
+        if (schema == NULL) continue;
+        found++;
+        part->schema = schema;
+        part->catalog = index == 0 ? NULL : screenparts_get(catalogs[index], "catalogId");
+    }
+    return found > 1 ? NULL : part->schema;
+}
+
 bool screenparts_part_at(const screenparts_job *job, size_t index, screenparts_part *part) {
     const json_value_t *chosen = screenparts_get(job->selection, "parts");
     core_str_t name = json_key_at(chosen, index);
-    const json_value_t *basic = json_obj_get(screenparts_get(job->basic, "components"), name);
-    const json_value_t *extra = json_obj_get(screenparts_get(job->extra, "components"), name);
-    const json_value_t *form = json_obj_get(screenparts_get(job->form, "components"), name);
-    int found = (basic != NULL) + (extra != NULL) + (form != NULL);
-    const json_value_t *schema = basic != NULL ? basic : (extra != NULL ? extra : form);
-    const json_value_t *catalog = basic != NULL ? NULL : screenparts_get(extra != NULL ? job->extra : job->form, "catalogId");
-    *part = (screenparts_part){.name = name, .chosen = json_at(chosen, index), .schema = schema, .catalog = catalog};
-    if (found == 0) return screenparts_fail(job, name, (core_str_t){0}, "no schema has this part");
-    if (found > 1) return screenparts_fail(job, name, (core_str_t){0}, "more than one schema has this part");
+    *part = (screenparts_part){.name = name, .chosen = json_at(chosen, index)};
+    bool one = schema_part(job, part) != NULL;
+    if (part->schema == NULL) return screenparts_fail(job, name, (core_str_t){0}, "no schema has this part");
+    if (!one) return screenparts_fail(job, name, (core_str_t){0}, "more than one schema has this part");
     if (json_type(part->chosen) != JSON_OBJECT) return screenparts_fail(job, name, (core_str_t){0}, "the selection is no object");
     return true;
 }
@@ -199,9 +211,11 @@ bool screenparts_needed(const screenparts_job *job, const screenparts_part *part
 }
 
 static bool schema_covered(const screenparts_job *job, const screenparts_part *part, const json_value_t *required) {
+    const json_value_t *served = json_obj_get(screenparts_get(job->selection, "served"), part->name);
     for (size_t index = 0; index < json_len(required); index++) {
         core_str_t name = screenparts_text(json_at(required, index));
         if (core_str_eq(name, core_str_from_cstr("component")) || json_obj_get(part->chosen, name) != NULL) continue;
+        if (screenparts_has(served, name)) continue;
         return screenparts_fail(job, part->name, name, "is needed, but the selection leaves it out");
     }
     return true;

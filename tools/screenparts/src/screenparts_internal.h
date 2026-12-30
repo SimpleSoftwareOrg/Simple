@@ -21,13 +21,18 @@ typedef enum {
     SCREENPARTS_SHOWN,
     SCREENPARTS_FIELD,
     SCREENPARTS_FAULT,
-    SCREENPARTS_WRITTEN
+    SCREENPARTS_WRITTEN,
+    SCREENPARTS_ROWS,
+    SCREENPARTS_POINT,
+    SCREENPARTS_AMOUNT,
+    SCREENPARTS_STATE
 } screenparts_kind;
 
 typedef struct screenparts_job {
     const json_value_t *basic;
     const json_value_t *extra;
     const json_value_t *form;
+    const json_value_t *chart;
     const json_value_t *selection;
     core_buf_t *source;
     core_buf_t *fault;
