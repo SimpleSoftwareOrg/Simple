@@ -137,13 +137,14 @@ void cases_ask_outcome(const cases_ask_run *run, uint8_t outcome);
 
 __attribute__((warn_unused_result)) bool cases_ask_admitted(const house_caller *caller);
 __attribute__((warn_unused_result)) uint8_t cases_ask_action_of(uint16_t tool);
+void cases_ask_check_case(const cases_ask_run *run, uint32_t case_id, const house_case_ask *ask);
 __attribute__((warn_unused_result)) const cases_keep_case *cases_ask_case(const cases_ask_run *run, uint32_t case_id, const house_case_ask *ask);
 __attribute__((warn_unused_result)) bool cases_ask_may_see(const cases_ask_run *run, const cases_keep_case *found);
 __attribute__((warn_unused_result)) bool cases_ask_allowed(const cases_ask_run *run, uint8_t action);
 void cases_ask_limit(const cases_ask_run *run, const char *text);
 __attribute__((warn_unused_result)) const house_case_facts *cases_ask_facts_of(const cases_ask_run *run, const cases_keep_case *found);
 __attribute__((warn_unused_result)) cases_file_viewer cases_ask_viewer(const cases_ask_run *run);
-__attribute__((warn_unused_result)) bool cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found);
+void cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found);
 void cases_ask_kept_profile(const cases_ask_run *run, uint32_t profile);
 
 #endif

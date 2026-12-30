@@ -197,7 +197,7 @@ static void update_core(const outside_venue_request *request, outside_venue_core
     }
     if (request->kind == 3) {
         core->status = 1;
-        core->texts &= (uint8_t)~16u;
+        core->texts &= ~16u;
     }
     if (request->kind != 1) return;
     if ((request->fields & 1u) != 0) memcpy(core->table, request->table, sizeof core->table);

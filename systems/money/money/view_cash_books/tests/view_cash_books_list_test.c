@@ -42,7 +42,7 @@ static const char *joined(const char *const *parts, size_t count) {
 }
 
 static void t_the_history_holds_four_hundred_entries_and_forty_counts(ctest_t *test) {
-    CHECK(test, books_story(0));
+    CHECK(test, books_story(false));
     CHECK_EQ_U64(test, books_ledger()->n_entries, 400);
     CHECK_EQ_U64(test, books_ledger()->n_counts, 40);
     CHECK_EQ_I64(test, money_ledger_shared_balance(books_ledger()), 120000);
@@ -55,7 +55,7 @@ static void t_the_two_nights_list_line_by_line(ctest_t *test) {
         lemons_line, friday_line, shift_line, replaced_line, fee_line, saturday_line, count_line, correction_line,
         "Book balance after 2026-12-05: 1849.30.\n"};
     money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_LEDGER, "2026-12-04", "2026-12-05");
-    CHECK(test, books_story(1));
+    CHECK(test, books_story(true));
     CHECK_EQ_STR(test, books_text(&answered, &(bool){false}), joined(parts, 10));
 }
 

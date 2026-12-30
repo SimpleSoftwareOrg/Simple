@@ -32,12 +32,13 @@ static void store_end(const nodebook_state *state, const nodebook_try *row, cons
     bool unfinished = job != NULL && job->phase == NODEBOOK_JOB_OPEN;
     ended.is_result = unfinished && nodebook_cause_is_result(seen->cause);
     memcpy(ended.result_digest, seen->result_digest, sizeof ended.result_digest);
-    if (nodebook_emit_ended(out, &ended)) order(row, NODEWORK_FORGET, out);
+    nodebook_emit_ended(out, &ended);
+    order(row, NODEWORK_FORGET, out);
 }
 
 static void store_lost(const nodebook_try *row, ev_out *out) {
     nodework_ended ended = {.key = row->key, .job = row->job, .cause = NODEWORK_CAUSE_LOST};
-    (void)nodebook_emit_ended(out, &ended);
+    nodebook_emit_ended(out, &ended);
 }
 
 static void store_not_started(const nodebook_try *row, uint8_t reason, ev_out *out) {

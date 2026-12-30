@@ -121,7 +121,7 @@ void items_club_inv(uint32_t key, char *inv) {
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];
 }
 
-int items_text_order(core_str_t left, core_str_t right) {
+int32_t items_text_order(core_str_t left, core_str_t right) {
     size_t shorter = left.len < right.len ? left.len : right.len;
     int order = shorter == 0 ? 0 : memcmp(left.ptr, right.ptr, shorter);
     if (order != 0) return order;

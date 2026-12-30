@@ -168,8 +168,8 @@ static bool put_mark(viva_parse_walker *walker, int64_t up_to_utc, uint8_t flag)
     return true;
 }
 
-int viva_parse_sales(viva_parse_walker *walker, const viva_parse_job *job) {
-    int read;
+viva_parse_end viva_parse_sales(viva_parse_walker *walker, const viva_parse_job *job) {
+    viva_parse_end read;
     bool from_config = job->first && walker->arg.from_utc == 0 && walker->done.from_utc > 0;
     if (from_config && !put_mark(walker, walker->done.from_utc, VIVA_DONE_STARTED_FROM_CONFIG)) return VIVA_PARSE_FAILED;
     read = viva_parse_rows_read(walker, &sale_rows);

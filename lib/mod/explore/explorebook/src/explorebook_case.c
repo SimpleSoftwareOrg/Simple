@@ -81,7 +81,7 @@ void explorebook_try_open_from_cause(const explorebook_step_ctx *ctx, uint32_t c
     explore_case_opened opened;
     fill_case_opened(&opened, ctx, cause_idx, explorebook_sat_add_u32(book->cases_since_limit, 1));
     uint32_t tail_bytes = build_case_tail(ctx->scratch->tail, &book->targets[tgt_idx], cause);
-    (void)explorebook_send_case_opened(ctx->out, &opened, ctx->scratch->tail, tail_bytes);
+    explorebook_send_case_opened(ctx->out, &opened, ctx->scratch->tail, tail_bytes);
 }
 
 void explorebook_on_case_opened(const ev_view *view, const ev_head *head, const explore_case_opened *event, ev_out *out) {

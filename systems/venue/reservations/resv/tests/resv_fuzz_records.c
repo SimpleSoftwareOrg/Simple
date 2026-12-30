@@ -77,7 +77,7 @@ static void fill_core(reservations_core *core, const uint8_t *seed) {
     core->arrival_min = seed[6] % 2u == 0u ? UINT16_MAX : (seed[6] * 7u);
     core->party = seed[7];
     core->status = seed[3] % 4u;
-    core->lang[0] = seed[6] % 3u == 0u ? (char)0xFF : 'e';
+    core->lang[0] = seed[6] % 3u == 0u ? '\xFF' : 'e';
     core->lang[1] = 'n';
     core->texts = seed[2];
 }

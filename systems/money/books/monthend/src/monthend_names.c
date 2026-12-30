@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/monthend/src/monthend_glue.h"
 
 static const char *const item_names[] = {
@@ -30,7 +31,7 @@ static bool index_of(const char *const *names, size_t count, core_str_t name, ui
     if (index == NULL || name.ptr == NULL) return false;
     for (size_t position = 0; position < count; position++) {
         if (names[position] != NULL && core_str_eq(name, core_str_from_cstr(names[position]))) {
-            *index = (uint8_t)position;
+            *index = core_at_most_u8(position, UINT8_MAX);
             return true;
         }
     }

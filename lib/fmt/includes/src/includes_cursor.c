@@ -30,7 +30,7 @@ uint8_t includes_look(includes_cursor *cursor) {
     return cursor->cur < cursor->stop ? (uint8_t)cursor->bytes[cursor->cur] : 0u;
 }
 
-uint8_t includes_take(includes_cursor *cursor) {
+void includes_step(includes_cursor *cursor) {
     uint8_t byte = includes_look(cursor);
     if (byte == '\n') {
         cursor->cur += includes_line_end(cursor, cursor->cur);
@@ -38,6 +38,11 @@ uint8_t includes_take(includes_cursor *cursor) {
     } else if (byte != 0) {
         cursor->cur++;
     }
+}
+
+uint8_t includes_take(includes_cursor *cursor) {
+    uint8_t byte = includes_look(cursor);
+    includes_step(cursor);
     return byte;
 }
 
@@ -56,8 +61,8 @@ bool includes_opens(includes_cursor cursor, char first, char second) {
 
 static void skip_block(includes_cursor *cursor) {
     uint8_t last = 0;
-    (void)includes_take(cursor);
-    (void)includes_take(cursor);
+    includes_step(cursor);
+    includes_step(cursor);
     while (includes_look(cursor) != 0) {
         uint8_t byte = includes_take(cursor);
         if (last == '*' && byte == '/') return;
@@ -71,7 +76,7 @@ bool includes_comment(includes_cursor *cursor) {
         return true;
     }
     if (!includes_opens(*cursor, '/', '/')) return false;
-    while (includes_look(cursor) != 0 && includes_look(cursor) != '\n') (void)includes_take(cursor);
+    while (includes_look(cursor) != 0 && includes_look(cursor) != '\n') includes_step(cursor);
     return true;
 }
 
@@ -80,7 +85,7 @@ void includes_blanks(includes_cursor *cursor) {
     while (more) {
         more = includes_is_blank(includes_look(cursor));
         if (more) {
-            (void)includes_take(cursor);
+            includes_step(cursor);
         } else {
             more = includes_comment(cursor);
         }
@@ -93,7 +98,7 @@ core_str_t includes_word(includes_cursor *cursor, char letters[INCLUDES_LETTERS 
     size_t stop = start;
     size_t count = 0;
     while (includes_in_word(byte)) {
-        (void)includes_take(cursor);
+        includes_step(cursor);
         stop = cursor->cur;
         if (count < INCLUDES_LETTERS) {
             letters[count] = (char)byte;

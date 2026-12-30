@@ -13,6 +13,7 @@ c_library(
     srcs = ["src/members_rules_come.c", "src/members_rules_people.c"],
     headers = ["members_rules.h"],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/acts/catalog:catalog",
         "//lib/mod/passkeys/catalog:rules",
     ],

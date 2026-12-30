@@ -24,7 +24,7 @@ c_library(
     name = "outstore_kit",
     srcs = ["tests/outstore_kit.c"],
     headers = ["tests/outstore_kit.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":outstore",
         "//lib/sim/simfs:simfs",

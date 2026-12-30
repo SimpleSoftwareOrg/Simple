@@ -26,6 +26,7 @@ c_library(
         "tests/view_products_bench_reply.c",
         "tests/view_products_seed.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/view_products_bench.h",
         "tests/view_products_data_kit.h",

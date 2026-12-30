@@ -1,5 +1,6 @@
 #include "lib/fmt/landorder/tests/landorder_kit.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/landorder/src/landorder_walk.h"
@@ -121,5 +122,5 @@ void landorder_kit_edge(landorder *order, landorder_form form, bool large) {
     order->form = form;
     walk.fill = (char *)order + walk.shape->offset;
     walk.record = walk.fill;
-    (void)landorder_walk_lines(&walk);
+    if (landorder_walk_lines(&walk) != LANDORDER_FINE) abort();
 }

@@ -232,7 +232,7 @@ static core_str_t pageblocks_whole_drawn_finish(char *dest, size_t capacity, cor
     if (body.len > room) state->flags.cut = true;
     if (state->flags.cut) room -= WHOLE_CUT_BYTES;
     core_buf_put(&out, body.ptr, pageblocks_whole_fit_drawn(body, room));
-    if (state->report->total > 0) (void)drawnsigns_sentence_write(state->report, &out);
+    if (state->report->total > 0 && !drawnsigns_sentence_write(state->report, &out)) return (core_str_t){0};
     if (state->flags.cut) core_buf_put(&out, pageblocks_whole_cut_text, WHOLE_CUT_BYTES);
     return core_buf_str(&out);
 }

@@ -96,7 +96,7 @@ static void default_settings(void) {
 }
 
 void clock_kit_reset(void) {
-    (void)simfs_init(&clock_kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES);
+    testfit_sure(simfs_init(&clock_kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES));
     simclock_init(&wall, KIT_MONO_START);
     simclock_wall_set(&wall, KIT_WALL_SECONDS, 0);
     mono_now = KIT_MONO_START;
@@ -179,7 +179,7 @@ bool clock_kit_open(void) {
 }
 
 bool clock_kit_restart(void) {
-    (void)simfs_revive(&clock_kit_fs);
+    testfit_sure(simfs_revive(&clock_kit_fs));
     lock_taken = false;
     guard.poisoned = false;
     memset(&clock_kit_host, 0, sizeof clock_kit_host);
@@ -275,11 +275,11 @@ static uint64_t file_size(void) {
 }
 
 void kit_space_left(uint64_t free_bytes) {
-    (void)simfs_fault(&clock_kit_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, file_size() + free_bytes});
+    testfit_sure(simfs_fault(&clock_kit_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, file_size() + free_bytes}));
 }
 
 void kit_space_back(void) {
-    (void)simfs_fault(&clock_kit_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
+    testfit_sure(simfs_fault(&clock_kit_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0}));
 }
 
 uint32_t kit_ticks_of(uint8_t binding) {

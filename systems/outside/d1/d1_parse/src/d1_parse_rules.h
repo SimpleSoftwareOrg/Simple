@@ -25,7 +25,7 @@ enum {
     D1_PARSE_AT_META, D1_PARSE_AT_ROWS, D1_PARSE_AT_ROW, D1_PARSE_AT_AFTER
 };
 
-enum { D1_PARSE_COMPLETE, D1_PARSE_BROKEN, D1_PARSE_STOPPED, D1_PARSE_PAUSED };
+typedef enum d1_parse_walked { D1_PARSE_COMPLETE, D1_PARSE_BROKEN, D1_PARSE_STOPPED, D1_PARSE_PAUSED } d1_parse_walked;
 
 enum { D1_PARSE_OUTCOME_PAUSED = 255 };
 
@@ -119,7 +119,7 @@ __attribute__((warn_unused_result)) bool d1_parse_claims(const d1_parse_walk *wa
 __attribute__((warn_unused_result)) bool d1_parse_slice_open(const d1_parse_walk *walk, const d1_parse_slice *event);
 __attribute__((warn_unused_result)) bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg);
 void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const uint8_t *arg);
-__attribute__((warn_unused_result)) int d1_parse_walk_run(d1_parse_walker *walker, core_str_t body);
+__attribute__((warn_unused_result)) d1_parse_walked d1_parse_walk_run(d1_parse_walker *walker, core_str_t body);
 void d1_parse_hush(d1_parse_walker *walker, uint8_t family, bool (*issue)(d1_parse_walker *walker));
 
 void d1_parse_row_end(d1_parse_walker *walker);
@@ -128,10 +128,10 @@ void d1_parse_resv_end(d1_parse_walker *walker);
 void d1_parse_content_end(d1_parse_walker *walker);
 __attribute__((warn_unused_result)) bool d1_parse_is_list_op(uint16_t operation);
 __attribute__((warn_unused_result)) uint16_t d1_parse_one_more(uint16_t count);
-__attribute__((warn_unused_result)) bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail);
-__attribute__((warn_unused_result)) bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail);
+__attribute__((warn_unused_result)) bool d1_parse_issue(d1_parse_walker *walker, uint32_t put, const void *fixed, core_str_t tail);
+__attribute__((warn_unused_result)) bool d1_parse_put(ev_out *out, uint32_t put, const void *fixed, core_str_t tail);
 __attribute__((warn_unused_result)) bool d1_parse_put_brands(d1_parse_walker *walker);
-__attribute__((warn_unused_result)) bool d1_parse_sweep_end(d1_parse_walker *walker, int put, uint8_t *verdict);
+__attribute__((warn_unused_result)) bool d1_parse_sweep_end(d1_parse_walker *walker, uint32_t put, uint8_t *verdict);
 __attribute__((warn_unused_result)) bool d1_parse_drops(d1_parse_walker *walker);
 
 __attribute__((warn_unused_result)) uint8_t d1_parse_finish(d1_parse_walker *walker, uint16_t http_status, uint8_t done[D1_DONE_BYTES]);

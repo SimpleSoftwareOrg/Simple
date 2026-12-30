@@ -217,7 +217,7 @@ static bool loop_ready(void) {
 
 void socket_kit_reset(void) {
     memset(&room, 0, sizeof room);
-    (void)simfs_init(&kit_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
+    testfit_sure(simfs_init(&kit_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
     simclock_init(&socket_kit_clock, FIXTURE_CLOCK_START_MS);
     simclock_wall_set(&socket_kit_clock, FIXTURE_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
@@ -258,7 +258,7 @@ bool kit_start(void) {
 }
 
 bool kit_restart(void) {
-    (void)simfs_revive(&kit_event_fs);
+    testfit_sure(simfs_revive(&kit_event_fs));
     kit_died();
     return kit_start();
 }
@@ -313,11 +313,11 @@ void kit_set_free_bytes(uint64_t bytes) {
     core_str_t name = {.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
     size_t size = 0;
     if (bytes == UINT64_MAX) {
-        (void)simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
+        testfit_sure(simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0}));
         return;
     }
     (void)files.ops->read_all(files.ctx, name, NULL, 0, &size);
-    (void)simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + bytes});
+    testfit_sure(simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + bytes}));
 }
 
 static bool deliver_head(ev_head head, bool again, const void *payload) {

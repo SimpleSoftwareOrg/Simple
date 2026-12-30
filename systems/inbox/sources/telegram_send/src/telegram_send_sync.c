@@ -9,7 +9,7 @@ static void telegram_send_emit_ended(ev_out *out, const uint8_t reply_id[SOURCES
     telegram_send_emit_send_ended(out, &ended);
 }
 
-static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
+static void telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
                                          const telegram_send_item *item, uint32_t from_s) {
     telegram_send_arg arg;
     outcall_want want;
@@ -24,8 +24,8 @@ static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
     want.budget_ms = TELEGRAM_SEND_BUDGET_MS;
     want.attempts_max = 1U;
     memcpy(want.arg, &arg, sizeof arg);
-    if (!telegram_send_emit_want(out, &want)) return false;
-    return telegram_send_emit_wake(out, &wake);
+    telegram_send_emit_want(out, &want);
+    telegram_send_emit_wake(out, &wake);
 }
 
 static uint8_t telegram_send_wanted_refusal(const telegram_send_book *book,
@@ -54,7 +54,7 @@ void telegram_send_on_send_wanted(const ev_view *view, const ev_head *head,
     memset(&staged, 0, sizeof staged);
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
-    (void)telegram_send_emit_item_want(out, book->last_call, &staged, 0U);
+    telegram_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
 void telegram_send_on_send_cancel(const ev_view *view, const ev_head *head,
@@ -106,12 +106,12 @@ void telegram_send_on_clock_tick(const ev_view *view, const ev_head *head,
     if (book == NULL || event == NULL || out == NULL || telegram_send_has_active(book)) return;
     ready_slot = telegram_send_pick_ready(book, event, &min_wait);
     if (ready_slot != TELEGRAM_SEND_NO_SLOT) {
-        (void)telegram_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
+        telegram_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
         return;
     }
     if (min_wait != UINT32_MAX) {
         clock_wake wake = {.after_s = min_wait, .from_s = event->at_s};
-        (void)telegram_send_emit_wake(out, &wake);
+        telegram_send_emit_wake(out, &wake);
     }
 }
 
@@ -183,11 +183,11 @@ void telegram_send_on_outcall_done(const ev_view *view, const ev_head *head,
     wake.from_s = book->tick_seen != 0U ? book->last_tick_s : 0U;
     if (telegram_send_should_retry(event, &book->items[slot])) {
         wake.after_s = telegram_send_clamp_retry(event->retry_after_s, 0U);
-        (void)telegram_send_emit_wake(out, &wake);
+        telegram_send_emit_wake(out, &wake);
         return;
     }
     telegram_send_finish_done(out, &book->items[slot], event, telegram_send_time_seconds(head->time_us));
-    if (telegram_send_other_waiting(book, slot)) (void)telegram_send_emit_wake(out, &wake);
+    if (telegram_send_other_waiting(book, slot)) telegram_send_emit_wake(out, &wake);
 }
 
 void telegram_send_on_started(const ev_view *view, const ev_head *head,

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_status/tests/view_status_model.h"
 
 static void bad_field_words(model_buffer *buffer, uint8_t object) {
@@ -78,7 +79,7 @@ void model_not_ready(model_buffer *buffer, const books_answered *answered) {
     for (uint32_t place = 0; place < 8u; place++) {
         if ((answered->not_ready & (1u << place)) == 0u) continue;
         model_text(buffer, separator);
-        model_item_name(buffer, (uint8_t)(place + 1u));
+        model_item_name(buffer, testfit_u8(place + 1u));
         separator = ", ";
     }
     model_text(buffer, ". Nothing changed.\n");

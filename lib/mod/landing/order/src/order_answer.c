@@ -28,33 +28,32 @@ static bool read_answer(const order_step *step, const landing_answer_came *event
     return event->what == LANDING_CAME_ANSWER && text.len != 0 && buildask_answer_read(text, &step->scratch->answer);
 }
 
-static bool tell(const order_step *step, const landing_told *event, const order_reds *reds) {
+static void tell(const order_step *step, const landing_told *event, const order_reds *reds) {
     ev_bytes tail = {.bytes = (const unsigned char *)reds->rows, .len = (event->named * sizeof reds->rows[0]) & UINT32_MAX};
-    bool wrote = order_put_tail(step->out, order_emit_told(step->out, event, tail.len), tail);
+    order_put_tail(step->out, order_emit_told(step->out, event, tail.len), tail);
     order_book_on_told(step->after, step->head, event);
-    return wrote;
 }
 
 static landing_told begin_told(const order_line *line, uint8_t verdict) {
     return (landing_told){.build = line->now.build, .project = line->project, .verdict = verdict};
 }
 
-bool order_tell_silence(const order_step *step, const order_line *line) {
+void order_tell_silence(const order_step *step, const order_line *line) {
     static const order_reds nothing;
     landing_told event = begin_told(line, LANDING_VERDICT_NO_ANSWER);
-    return tell(step, &event, &nothing);
+    tell(step, &event, &nothing);
 }
 
 static void tell_fault(const order_step *step, const order_line *line, const landing_answer_came *event) {
     static const order_reds nothing;
     landing_told told = begin_told(line, LANDING_VERDICT_MACHINE_FAULT);
     if (event->answer_bytes == 0 || event->what == LANDING_CAME_WITHDRAWN) {
-        (void)order_tell_silence(step, line);
+        order_tell_silence(step, line);
         return;
     }
     memcpy(told.answer, event->answer, sizeof told.answer);
     told.answer_bytes = event->answer_bytes;
-    (void)tell(step, &told, &nothing);
+    tell(step, &told, &nothing);
 }
 
 static void fill_told(const order_step *step, const landing_answer_came *event, landing_told *told) {
@@ -86,7 +85,7 @@ static uint32_t name_check(const order_step *step, uint32_t project, core_str_t 
     event.check = order_check_of(step->after, event.key, project);
     if (event.check != 0) return event.check;
     event.check = step->after->newest_check + 1;
-    (void)order_put_tail(step->out, order_emit_check_named(step->out, &event, tail.len), tail);
+    order_put_tail(step->out, order_emit_check_named(step->out, &event, tail.len), tail);
     order_book_on_check_named(step->after, step->head, &event);
     return event.check;
 }
@@ -158,7 +157,7 @@ static void send_back(const order_step *step, const order_line *line) {
     const order_reds *reds = &step->scratch->reds;
     landing_left event = {.check = reds->rows[0].check, .reds = 1, .why = LANDING_LEFT_RED, .costs = 1};
     if (!order_holds(step->after, line)) return;
-    (void)order_leave(step, order_change_of(step->after, line->now.change), &event, reds->first);
+    order_leave(step, order_change_of(step->after, line->now.change), &event, reds->first);
 }
 
 static uint32_t rows_that_say(const buildask_answer *answer, uint32_t said) {
@@ -217,7 +216,7 @@ static void take_build(const order_step *step, const order_line *line, const lan
     told.reds = reds->count;
     told.named = reds->named & UINT8_MAX;
     for (uint32_t index = 0; index < reds->named; index++) reds->rows[index].machine = told.machine;
-    (void)tell(step, &told, reds);
+    tell(step, &told, reds);
     if (said.verdict == LANDING_VERDICT_RED) send_back(step, line);
 }
 
@@ -274,7 +273,7 @@ static void take_lists(const order_step *step, const order_line *line, const lan
     }
     say_listed(step, listed);
     bool goes_on = order_holds(step->after, line) && order_next(&step->seen, line) == ORDER_ASKS_LISTS;
-    if (goes_on) (void)order_ask_build(step, line, text);
+    if (goes_on) order_ask_build(step, line, text);
 }
 
 void order_take_answer(const order_step *step, const order_line *line, const landing_answer_came *event) {

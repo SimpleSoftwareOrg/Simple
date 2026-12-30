@@ -50,7 +50,7 @@ void resultsay_put_number(resultsay_page *page, uint64_t number);
 
 void resultsay_line_end(resultsay_page *page);
 
-__attribute__((warn_unused_result)) bool resultsay_block_end(resultsay_page *page);
+void resultsay_block_end(resultsay_page *page);
 
 void resultsay_put_place(resultsay_page *page, const testrows_row *row);
 

@@ -31,6 +31,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":view_files",
@@ -96,6 +97,7 @@ c_library(
     deps = [
         "//lib/fmt/euro:euro",
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
         "//lib/view/argcode:argcode",
     ],
     exported_deps = [
@@ -113,7 +115,7 @@ c_library(
     name = "fuzz_world",
     srcs = ["tests/view_files_fuzz_world.c"],
     headers = ["tests/view_files_fuzz_world.h"],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench"],
 )
 

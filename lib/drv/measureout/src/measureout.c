@@ -75,7 +75,7 @@ void measureout_say(measureout *out, const measureframe_record *record) {
 }
 
 static void hang_up(measureout *out) {
-    (void)qmp_io_close(&out->line);
+    qmp_io_drop(&out->line);
     out->taken = 0;
     out->source_taken = 0;
     out->try_at_ms = out->now_ms + out->wait_ms;
@@ -128,28 +128,30 @@ static void free_whole_frames(measureout *out) {
     }
 }
 
-static bool send_buffer(measureout *out) {
-    while (out->taken < out->used) {
+static bool is_sent(const measureout *out) { return out->taken >= out->used; }
+
+static void send_buffer(measureout *out) {
+    while (!is_sent(out)) {
         size_t place = (out->first + out->taken) % out->size;
         size_t sent = send_some(out, out->buffer + place, least_of(out->used - out->taken, out->size - place));
-        if (sent == 0u) return false;
+        if (sent == 0u) return;
         out->taken += sent;
         free_whole_frames(out);
     }
-    return true;
 }
 
 void measureout_turn(measureout *out, uint64_t now_ms) {
     bool is_all_sent = false;
     out->now_ms = now_ms;
     if (!out->is_on || !is_connected(out) || !send_source(out)) return;
-    is_all_sent = send_buffer(out);
+    send_buffer(out);
+    is_all_sent = is_sent(out);
     if (out->dropped == 0u || !has_room(out, MEASUREOUT_LOST_BYTES)) return;
     put_lost(out);
-    if (is_all_sent) (void)send_buffer(out);
+    if (is_all_sent) send_buffer(out);
 }
 
 void measureout_close(measureout *out) {
-    if (out->is_on) (void)qmp_io_close(&out->line);
+    if (out->is_on) qmp_io_drop(&out->line);
     out->is_on = false;
 }

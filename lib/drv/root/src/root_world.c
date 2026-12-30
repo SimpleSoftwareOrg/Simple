@@ -39,6 +39,7 @@ typedef struct root_production {
 
 static const char OWN_FILE[] = "/proc/self/exe";
 static const char NOT_STARTED[] = "root: cannot start: the clock, the listener or the HTTPS client did not initialise";
+static const char NO_SIGNALS[] = "root: cannot start: the signals that stop it cannot be caught";
 
 static root_production production;
 static volatile sig_atomic_t stop_asked;
@@ -165,11 +166,13 @@ static bool production_init(root_production *self) {
     return true;
 }
 
+static const root_world *not_started(const char *cause) {
+    root_said said = {.line = core_str_from_cstr(cause), .error = true};
+    say_line(NULL, &said);
+    return NULL;
+}
+
 const root_world *root_world_real(void) {
-    if (!production_init(&production) || !catch_signals()) {
-        root_said said = {.line = core_str_from_cstr(NOT_STARTED), .error = true};
-        say_line(NULL, &said);
-        return NULL;
-    }
-    return &production.world;
+    if (!production_init(&production)) return not_started(NOT_STARTED);
+    return catch_signals() ? &production.world : not_started(NO_SIGNALS);
 }

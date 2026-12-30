@@ -4,21 +4,11 @@
 
 #include "apps/demo/exit/tests/exit_twice.h"
 
-bool exit_simfs_dead(void) {
-    simfs_fault_t none = {SIMFS_FAULT_NONE, 0};
-    return !simfs_fault(&exit_fs, &none);
-}
-
-static void die_at(uint64_t step) {
-    simfs_fault_t die = {SIMFS_FAULT_DIE, step};
-    if (step > 0) (void)simfs_fault(&exit_fs, &die);
-}
-
 void exit_twice_first(uint64_t first) {
     exit_reset();
-    die_at(first);
+    exit_die_at(first);
     exit_first_process();
-    (void)simfs_revive(&exit_fs);
+    exit_revive();
     exit_process_died();
     exit_snapshot_take();
 }
@@ -35,10 +25,10 @@ uint64_t exit_twice_open_steps(void) {
 void exit_twice_second(uint64_t second, exit_twice_findings *found) {
     memset(found, 0, sizeof *found);
     exit_snapshot_restore();
-    die_at(second);
+    exit_die_at(second);
     exit_middle_process(&found->middle);
     found->second_fired = exit_simfs_dead();
-    (void)simfs_revive(&exit_fs);
+    exit_revive();
     exit_process_died();
     exit_second_process(&found->last);
 }

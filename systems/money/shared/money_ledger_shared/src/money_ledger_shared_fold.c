@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_glue.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
@@ -137,7 +138,7 @@ void money_ledger_shared_ledger_on_count_recorded(ledger_part *ledger, const ev_
     }
     slot = ledger->n_counts;
     money_ledger_shared_order_insert(ledger, money_ledger_shared_count_position(ledger, event->night),
-                                     (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + slot));
+                                     core_at_most_u16(LEDGER_SHARED_ORDER_COUNT_BASE + slot, UINT16_MAX));
     ledger->counts[slot] = count_record(event, money_ledger_shared_seconds(head));
     ledger->n_counts++;
     store_count_text(ledger, slot, event, tail);

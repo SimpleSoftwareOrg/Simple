@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_bench.h"
 
 enum {
@@ -63,13 +64,13 @@ static books_entry early_entry(uint32_t index) {
     books_entry entry = books_entry_typed("2026-08-01", LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_EXPENSE, 0);
     entry.night = books_day("2026-08-01") + (int32_t)((index - 2u) * SPREAD_NIGHTS / EARLY_LAST);
     entry.counterparty = "Supplier";
-    entry.category = (uint8_t)(index % 6u + 1u);
+    entry.category = index % 6u + 1u;
     entry.amount_cents = (int32_t)(4000u + (index % 5u) * 715u);
     if (index % 3u == 0) {
         entry.direction = LEDGER_SHARED_IN;
         entry.kind = LEDGER_SHARED_KIND_INCOME;
         entry.category = LEDGER_SHARED_CATEGORY_OPERATIONS;
-        entry.till = (uint8_t)(index % 2u == 0 ? LEDGER_SHARED_TILL_DOOR : LEDGER_SHARED_TILL_BAR);
+        entry.till = index % 2u == 0 ? LEDGER_SHARED_TILL_DOOR : LEDGER_SHARED_TILL_BAR;
         entry.amount_cents = (int32_t)(15000u + (index % 7u) * 1030u);
         entry.counterparty = "Till";
     }
@@ -77,7 +78,7 @@ static books_entry early_entry(uint32_t index) {
 }
 
 static bool count_exact(int32_t night) {
-    books_count count = books_count_of(NULL, (int32_t)money_ledger_shared_balance(books_ledger()));
+    books_count count = books_count_of(NULL, testfit_signed_i32(money_ledger_shared_balance(books_ledger())));
     count.night = night;
     count.person = BOOKS_BORIS;
     count.at_utc = eutime_night_start_utc(night, BOOKS_UTC_OFFSET) + EXACT_COUNT_AFTER_S;
@@ -103,7 +104,7 @@ static bool settle_to_count_39(void) {
     int64_t surplus = money_ledger_shared_balance(books_ledger()) - COUNT_39_CENTS;
     books_entry entry = books_entry_typed("2026-11-21", LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_TRANSFER,
                                           LEDGER_SHARED_CATEGORY_OWNER_TRANSFER);
-    entry.amount_cents = (int32_t)surplus;
+    entry.amount_cents = testfit_signed_i32(surplus);
     entry.counterparty = "Owner";
     entry.note = "cash to the owner";
     return books_add(&entry) == 386u && count_exact(books_day("2026-11-22"));
@@ -189,8 +190,8 @@ static bool december(void) {
            entry_at(&shift, books_local("2026-12-05", 12, 34), BOOKS_ANA, 403) && morning_of_the_fee() && saturday() && count_41();
 }
 
-bool books_story(int last_step) {
+bool books_story(bool until_december) {
     if (!books_open() || !history()) return false;
-    if (last_step == 0) return true;
+    if (!until_december) return true;
     return december() && books_receipts(2300, 1, "2026-12-05", &late_cash) && books_taken(books_local("2026-12-06", 12, 0));
 }

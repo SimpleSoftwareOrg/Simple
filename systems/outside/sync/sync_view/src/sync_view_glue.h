@@ -47,9 +47,9 @@ void sync_view_fill_requested(rows *builder, const void *subject);
 void sync_view_fill_bad_arguments(rows *builder, const void *subject);
 void sync_view_fill_broken(rows *builder, const void *subject);
 
-__attribute__((warn_unused_result)) const char *sync_view_name_of(unsigned adapter);
-void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter);
+__attribute__((warn_unused_result)) const char *sync_view_name_of(uint32_t adapter);
+void sync_view_put_line(rows *builder, const sync_view_subject *subject, uint32_t adapter);
 void sync_view_put_outcome(rows *builder, uint8_t outcome);
-__attribute__((warn_unused_result)) sync_view_counts sync_view_counts_of(const sync_view_subject *subject, unsigned adapter);
+__attribute__((warn_unused_result)) sync_view_counts sync_view_counts_of(const sync_view_subject *subject, uint32_t adapter);
 
 #endif

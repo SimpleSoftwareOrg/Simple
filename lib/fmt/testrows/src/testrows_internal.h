@@ -47,6 +47,7 @@ __attribute__((warn_unused_result)) core_str_t testrows_first_word(core_str_t te
 void testrows_untell(testrows_told *told);
 void testrows_tell(const testrows_scan *scan, testrows_told *told, const char *gap, core_str_t source);
 void testrows_path(const testrows_scan *scan, core_str_t word, testrows_spot *spot);
+void testrows_spot_at(const testrows_scan *scan, core_str_t word, testrows_spot *spot);
 __attribute__((warn_unused_result)) bool testrows_place(const testrows_scan *scan, core_str_t word, testrows_spot *spot);
 
 void testrows_json_begin(testrows_scan *scan);

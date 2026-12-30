@@ -24,7 +24,7 @@ typedef struct exploreplan_off {
 } exploreplan_off;
 
 __attribute__((warn_unused_result)) const exploreplan_book *exploreplan_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool exploreplan_emit_refused(ev_out *out, const explore_refused *event);
+void exploreplan_emit_refused(ev_out *out, const explore_refused *event);
 __attribute__((warn_unused_result)) unsigned char *exploreplan_emit_target_raw(ev_out *out, const explore_target *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool exploreplan_emit_pending(const exploreplan_turn *turn);
 
@@ -45,7 +45,8 @@ __attribute__((warn_unused_result)) uint32_t exploreplan_find_evict_row(const ex
 __attribute__((warn_unused_result)) uint32_t exploreplan_find_free_target(const exploreplan_book *book, uint32_t releasing_tgt);
 __attribute__((warn_unused_result)) bool exploreplan_can_leave(const exploreplan_book *book, const exploreplan_row *row);
 void exploreplan_add_stop(exploreplan_book *book, const exploreplan_row *row, const exploreplan_off *off);
-__attribute__((warn_unused_result)) bool exploreplan_remove_stop(exploreplan_book *book, uint32_t target, uint64_t version);
+__attribute__((warn_unused_result)) bool exploreplan_has_stop(const exploreplan_book *book, uint32_t target, uint64_t version);
+void exploreplan_remove_stop(exploreplan_book *book, uint32_t target, uint64_t version);
 void exploreplan_drop_row(exploreplan_book *book, uint32_t row_idx, const exploreplan_off *off);
 void exploreplan_record_of(const exploreplan_book *book, const exploreplan_row *row, explore_target *record);
 

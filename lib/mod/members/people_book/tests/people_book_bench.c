@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -237,7 +238,7 @@ acts_accepted people_book_bench_yes(const people_bench_wish *wish) {
     last_act++;
     if (wish->kind == ACTS_INTO_TEAM) {
         event.reference = (uint64_t)wish->project << 32 | wish->whose;
-        (void)sha256_of(pair, sizeof pair, event.subject_digest);
+        if (!sha256_of(pair, sizeof pair, event.subject_digest)) abort();
     } else if (row != NULL) {
         memcpy(event.subject_digest, row->address_digest, sizeof event.subject_digest);
     }

@@ -64,10 +64,10 @@ void keyring_spread_mark(keyring_keys *keys, const uint8_t *fingerprint, uint8_t
 __attribute__((warn_unused_result)) bool keyring_book_takes(const keyring_book *book, const keyring_book_locked *event);
 __attribute__((warn_unused_result)) bool keyring_told_again(const keyring_book *book, const keyring_book_locked *event);
 __attribute__((warn_unused_result)) bool keyring_refused_as_old(const keyring_run *run, const keyring_book_not_locked *event);
-__attribute__((warn_unused_result)) bool keyring_want_lock(const keyring_lists *lists, const keyring_present *after, uint8_t why, ev_out *out);
+void keyring_want_lock(const keyring_lists *lists, const keyring_present *after, uint8_t why, ev_out *out);
 
-__attribute__((warn_unused_result)) bool keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring_scratch *room, ev_out *out);
+void keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring_scratch *room, ev_out *out);
 __attribute__((warn_unused_result)) bool keyring_say_stale(const keyring_keys *keys, const keyring_leaver *leaver, ev_out *out);
-__attribute__((warn_unused_result)) bool keyring_do_one(const keyring_lists *lists, keyring_scratch *room, const ev_head *head, ev_out *out);
+void keyring_do_one(const keyring_lists *lists, keyring_scratch *room, const ev_head *head, ev_out *out);
 
 #endif

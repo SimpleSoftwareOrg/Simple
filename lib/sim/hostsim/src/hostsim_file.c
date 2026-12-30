@@ -5,6 +5,7 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char FILE_NAME[] = "events.raw";
 
@@ -39,7 +40,7 @@ bool hostsim_place_dead(hostsim *sim, uint8_t place) {
 
 void hostsim_revive(hostsim *sim) {
     for (uint8_t place = HOSTSIM_PLACE_DATA; place <= HOSTSIM_PLACE_KEYS; place++) {
-        if (hostsim_place_dead(sim, place)) (void)simfs_revive(place_of(sim, place));
+        if (hostsim_place_dead(sim, place)) testfit_sure(simfs_revive(place_of(sim, place)));
     }
 }
 
@@ -54,10 +55,10 @@ void hostsim_room(hostsim *sim, uint64_t free_bytes) {
     simfs_fault_t fault = {.kind = SIMFS_FAULT_NO_SPACE, .arg = 0};
     uint64_t used;
     if (sim == NULL) return;
-    (void)simfs_fault(&sim->data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0});
+    testfit_sure(simfs_fault(&sim->data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0}));
     used = HOSTSIM_DATA_BYTES - data_free(sim);
     fault.arg = used + free_bytes;
-    (void)simfs_fault(&sim->data_fs, &fault);
+    testfit_sure(simfs_fault(&sim->data_fs, &fault));
 }
 
 uint64_t hostsim_push_mark(const root_config *root) {
@@ -69,7 +70,7 @@ uint64_t hostsim_push_mark(const root_config *root) {
 }
 
 void hostsim_room_back(hostsim *sim) {
-    if (sim != NULL) (void)simfs_fault(&sim->data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0});
+    if (sim != NULL) testfit_sure(simfs_fault(&sim->data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0}));
 }
 
 const void *hostsim_state(const hostsim *sim, uint16_t system, const char *name, uint32_t *bytes) {

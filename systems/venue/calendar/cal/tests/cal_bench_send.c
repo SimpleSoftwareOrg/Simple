@@ -26,14 +26,14 @@ evtest_rc bench_put_event(const calendar_put_event *core) {
     return bench_send_fixed(CALENDAR_PUT_EVENT, core, sizeof *core);
 }
 
-evtest_rc bench_put_text_bytes(uint16_t kind, unsigned number, const uint8_t *bytes, uint32_t count) {
+evtest_rc bench_put_text_bytes(uint16_t kind, uint32_t number, const uint8_t *bytes, uint32_t count) {
     calendar_put_name head = {.text_bytes = testfit_u16(count)};
     cal_bench_id(head.event_id, number);
     bench_span tail = {bytes, count};
     return cal_bench_send(kind, &head, sizeof head, &tail);
 }
 
-evtest_rc bench_put_text(uint16_t kind, unsigned number, const char *text) {
+evtest_rc bench_put_text(uint16_t kind, uint32_t number, const char *text) {
     return bench_put_text_bytes(kind, number, (const uint8_t *)text, testfit_u32(strlen(text)));
 }
 
@@ -56,38 +56,38 @@ evtest_rc cal_bench_drop_event(uint32_t number) {
     return bench_send_fixed(CALENDAR_DROP_EVENT, &drop, sizeof drop);
 }
 
-evtest_rc bench_put_event_series(unsigned event, unsigned series) {
+evtest_rc bench_put_event_series(uint32_t event, uint32_t series) {
     calendar_put_event_series link;
     cal_bench_id(link.event_id, event);
     bench_series_id(link.series_id, series);
     return bench_send_fixed(CALENDAR_PUT_EVENT_SERIES, &link, sizeof link);
 }
 
-evtest_rc bench_put_series_bytes(unsigned number, const uint8_t *bytes, uint32_t count) {
+evtest_rc bench_put_series_bytes(uint32_t number, const uint8_t *bytes, uint32_t count) {
     calendar_put_series head = {.name_bytes = testfit_u16(count)};
     bench_series_id(head.series_id, number);
     bench_span tail = {bytes, count};
     return cal_bench_send(CALENDAR_PUT_SERIES, &head, sizeof head, &tail);
 }
 
-evtest_rc bench_put_series(unsigned number, const char *name) {
+evtest_rc bench_put_series(uint32_t number, const char *name) {
     return bench_put_series_bytes(number, (const uint8_t *)name, testfit_u32(strlen(name)));
 }
 
-evtest_rc bench_drop_series(unsigned number) {
+evtest_rc bench_drop_series(uint32_t number) {
     calendar_drop_series drop;
     bench_series_id(drop.series_id, number);
     return bench_send_fixed(CALENDAR_DROP_SERIES, &drop, sizeof drop);
 }
 
-evtest_rc bench_event_gap(unsigned after, unsigned before, uint8_t bounds) {
+evtest_rc bench_event_gap(uint32_t after, uint32_t before, uint8_t bounds) {
     calendar_drop_event_gap gap = {.bounds = bounds};
     cal_bench_id(gap.after, after);
     cal_bench_id(gap.before, before);
     return bench_send_fixed(CALENDAR_DROP_EVENT_GAP, &gap, sizeof gap);
 }
 
-evtest_rc bench_series_gap(unsigned after, unsigned before, uint8_t bounds) {
+evtest_rc bench_series_gap(uint32_t after, uint32_t before, uint8_t bounds) {
     calendar_drop_event_gap gap = {.bounds = bounds};
     bench_series_id(gap.after, after);
     bench_series_id(gap.before, before);
@@ -148,7 +148,7 @@ bool cal_bench_only_kind(uint16_t kind) {
     return bench_outputs() == 1 && cal_bench_kind(0) == kind;
 }
 
-unsigned bench_removed_number(uint32_t index) {
+uint32_t bench_removed_number(uint32_t index) {
     const unsigned char *payload = cal_bench_payload(index);
     return payload == NULL ? UINT32_MAX : cal_bench_number_of(payload);
 }

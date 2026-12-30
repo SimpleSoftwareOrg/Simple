@@ -135,7 +135,45 @@ static void t_ended_by_a_signal(ctest_t *test) {
     CHECK_EQ_I64(test, gitrun_code(&end_git), 137);
 }
 
+static int64_t never_seen_to_end(void *context, int64_t pid, int32_t options, pproc_wait_t *out) {
+    (void)context;
+    (void)pid;
+    (void)options;
+    memset(out, 0, sizeof *out);
+    return 0;
+}
+
+static bool child_seen_at_last(void) {
+    pproc_exit_t ended;
+    end_git.process.sys = &pproc_sys_libc;
+    for (int tries = 0; tries < 500; tries++) {
+        if (pproc_poll_exit(&end_git.process, &ended) == PPROC_OK) {
+            return pproc_close(&end_git.process) == PPROC_OK;
+        }
+        (void)poll(NULL, 0, 10);
+    }
+    return false;
+}
+
+static void t_a_git_that_is_not_gone_in_time_ends_the_handle(ctest_t *test) {
+    static pproc_sys_t calls;
+    gitrun_id out_id;
+    CHECK(test, gitrun_kit_setup(&end_kit, &end_git, 300u, GITRUN_OUTPUT_BYTES));
+    CHECK(test, gitrun_kit_script(&end_kit, "sleep 300"));
+    calls = pproc_sys_libc;
+    calls.wait4 = never_seen_to_end;
+    end_git.process.sys = &calls;
+    CHECK_EQ_I64(test, gitrun_id_of(&end_git, core_str_from_cstr("refs/heads/latest"), &out_id), GITRUN_TOO_LATE);
+    CHECK(test, !end_git.ready);
+    CHECK_EQ_I64(test, gitrun_id_of(&end_git, core_str_from_cstr("refs/heads/latest"), &out_id), GITRUN_REFUSED);
+    CHECK(test, gitrun_kit_id_zero(&out_id));
+    CHECK(test, child_seen_at_last());
+    CHECK(test, gitrun_kit_setup(&end_kit, &end_git, 5000u, GITRUN_OUTPUT_BYTES));
+    CHECK(test, end_git.ready);
+}
+
 CTEST_SUITE("gitrun_end",
+    {"a_git_that_is_not_gone_in_time_ends_the_handle", t_a_git_that_is_not_gone_in_time_ends_the_handle},
     {"a_git_that_hangs_ends_after_the_limit", t_a_git_that_hangs_ends_after_the_limit},
     {"a_git_that_never_reads_its_input_ends", t_a_git_that_never_reads_its_input_ends},
     {"too_much_output", t_too_much_output},

@@ -17,6 +17,7 @@ __attribute__((warn_unused_result)) core_str_t verstore_book_name(void);
 __attribute__((warn_unused_result)) verstore_rc verstore_book_read(verstore *store);
 void verstore_book_write(verstore *store, core_str_t text);
 void verstore_book_adopt(verstore *store);
+void verstore_book_look(verstore *store);
 __attribute__((warn_unused_result)) bool verstore_book_stands(verstore *store);
 __attribute__((warn_unused_result)) verstore_rc verstore_book_store(verstore *store, const char *bytes, size_t count);
 __attribute__((warn_unused_result)) size_t verstore_book_currents(const verstore_book *book);

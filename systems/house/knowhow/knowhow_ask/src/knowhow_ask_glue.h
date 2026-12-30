@@ -110,12 +110,12 @@ __attribute__((warn_unused_result)) bool knowhow_ask_may_see(const knowhow_ask_r
 void knowhow_ask_fail_number(args_reader *reader, const char *head, uint64_t number, const char *rest);
 void knowhow_ask_noted(const knowhow_ask_run *run, const knowhow_ask_note *note);
 
-__attribute__((warn_unused_result)) args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value);
-__attribute__((warn_unused_result)) args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value);
+__attribute__((warn_unused_result)) uint32_t knowhow_ask_id(args_reader *reader, const char *name, bool required);
+__attribute__((warn_unused_result)) uint32_t knowhow_ask_offset(args_reader *reader);
 __attribute__((warn_unused_result)) args_rc knowhow_ask_piece(args_reader *reader, uint32_t *value);
-__attribute__((warn_unused_result)) bool knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating);
-__attribute__((warn_unused_result)) bool knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft);
-__attribute__((warn_unused_result)) bool knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total);
+void knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating);
+void knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft);
+void knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total);
 __attribute__((warn_unused_result)) bool knowhow_ask_next_version(const knowhow_ask_run *run, const knowhow_keep_article *article, uint32_t *version);
 
 void knowhow_ask_put_name(rows *builder, const house_roles_book *roles, uint32_t person);

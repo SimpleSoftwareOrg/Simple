@@ -167,6 +167,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(

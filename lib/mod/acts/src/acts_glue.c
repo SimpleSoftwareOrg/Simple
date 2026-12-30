@@ -160,12 +160,11 @@ const passkeys_keys *acts_read_keys(const ev_view *view) {
     return ev_view_state(view, 4, sizeof(passkeys_keys));
 }
 
-bool acts_emit_ended(ev_out *out, const acts_ended *event) {
+void acts_emit_ended(ev_out *out, const acts_ended *event) {
     unsigned char *payload = ev_reserve(out, ACTS_SLOT_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool acts_emit_accepted(ev_out *out, const acts_accepted *event) {

@@ -29,7 +29,7 @@ __attribute__((warn_unused_result)) bool cardpay_bench_refold_same(void);
 
 __attribute__((warn_unused_result)) uint32_t cardpay_bench_send(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) uint32_t cardpay_bench_put_sale(const bank_cardpay_sale *sale);
-__attribute__((warn_unused_result)) unsigned bench_put_mark(int64_t up_to_utc);
+__attribute__((warn_unused_result)) uint32_t bench_put_mark(int64_t up_to_utc);
 __attribute__((warn_unused_result)) bool bench_seed(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) bool bench_seed_sale(const bank_cardpay_sale *sale);
 __attribute__((warn_unused_result)) bool bench_seed_mark(int64_t up_to_utc);

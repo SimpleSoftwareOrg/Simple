@@ -54,35 +54,33 @@ static bool send_inline(mcpserve_work *work, core_str_t answer) {
     return true;
 }
 
-bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer) {
-    if (mcpserve_send_kept(work, answer)) return true;
-    if (!send_inline(work, answer)) return false;
+void mcpserve_send_answer(mcpserve_work *work, core_str_t answer) {
+    if (mcpserve_send_kept(work, answer) || !send_inline(work, answer)) return;
     mcpserve_keep(work, answer);
-    return true;
 }
 
-bool mcpserve_send_bare(mcpserve_work *work, uint16_t status) {
+void mcpserve_send_bare(mcpserve_work *work, uint16_t status) {
     core_buf_t answer;
-    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return false;
-    return httproute_write_bare(status, 0, &answer) && mcpserve_send_answer(work, core_buf_str(&answer));
+    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return;
+    if (httproute_write_bare(status, 0, &answer)) mcpserve_send_answer(work, core_buf_str(&answer));
 }
 
-bool mcpserve_send_routed(mcpserve_work *work) {
+void mcpserve_send_routed(mcpserve_work *work) {
     core_buf_t answer;
     bool written = false;
-    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return false;
+    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return;
     if (work->wrap.status.has_body) {
         written = httproute_write_json(work->wrap.status.status, core_buf_str(&work->body), &answer);
     } else {
         written = httproute_write_bare(work->wrap.status.status, 0, &answer);
     }
-    if (written) return mcpserve_send_answer(work, core_buf_str(&answer));
-    return mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
+    if (written) mcpserve_send_answer(work, core_buf_str(&answer));
+    else mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
 }
 
-bool mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply) {
-    if (!answer_buffers(work)) return false;
+void mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply) {
+    if (!answer_buffers(work)) return;
     work->wrap = (mcpwrap_out){&work->arena, &work->text, &work->body, &work->args, NULL, {0, false}, 0, 0, 0, 0};
-    if (!mcpwrap_answer(&work->scratch->server, reply, &work->wrap)) return mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
-    return mcpserve_send_routed(work);
+    if (mcpwrap_answer(&work->scratch->server, reply, &work->wrap)) mcpserve_send_routed(work);
+    else mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
 }

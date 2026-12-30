@@ -87,14 +87,14 @@ static void t_an_entry_without_a_tail_refuses_one_byte_more(ctest_t *test) {
 static void t_every_bounded_field_takes_its_edges_and_refuses_one_past(ctest_t *test) {
     for (uint16_t index = 0; index < BOOKS_OWN_ENTRIES; index++) {
         const ev_entry *entry = books_kit_own_entry(index);
-        CHECK_EQ_I64(test, books_kit_edges(entry), 0);
+        CHECK_EQ_U64(test, books_kit_edges(entry), 0);
     }
 }
 
 static void t_every_bounded_record_field_takes_its_edges_and_refuses_one_past(ctest_t *test) {
-    CHECK_EQ_I64(test, books_kit_record_edges(&books_submit_lines_entry), 0);
-    CHECK_EQ_I64(test, books_kit_record_edges(&books_match_entry), 0);
-    CHECK_EQ_I64(test, books_kit_record_edges(&books_answered_batch_entry), 0);
+    CHECK_EQ_U64(test, books_kit_record_edges(&books_submit_lines_entry), 0);
+    CHECK_EQ_U64(test, books_kit_record_edges(&books_match_entry), 0);
+    CHECK_EQ_U64(test, books_kit_record_edges(&books_answered_batch_entry), 0);
 }
 
 static void t_only_the_three_record_entries_have_records(ctest_t *test) {

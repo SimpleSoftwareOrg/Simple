@@ -19,16 +19,16 @@ __attribute__((warn_unused_result)) calendar_event_set calendar_bench_core(uint3
 __attribute__((warn_unused_result)) bool bench_set_event(const calendar_event_set *core);
 __attribute__((warn_unused_result)) bool calendar_bench_add_event(uint32_t number, int64_t start, int64_t end);
 __attribute__((warn_unused_result)) bool calendar_bench_text(uint16_t kind, uint32_t number, const char *text);
-__attribute__((warn_unused_result)) bool bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t bytes);
+__attribute__((warn_unused_result)) bool bench_text_of(uint16_t kind, uint32_t number, const char *text, uint32_t bytes);
 __attribute__((warn_unused_result)) bool bench_brand(uint8_t brand, const char *name, const char *url);
-__attribute__((warn_unused_result)) bool bench_remove_event(unsigned number);
+__attribute__((warn_unused_result)) bool bench_remove_event(uint32_t number);
 __attribute__((warn_unused_result)) bool calendar_bench_rejected(uint32_t number, uint8_t reason);
-__attribute__((warn_unused_result)) bool bench_event_series(unsigned event, unsigned series);
+__attribute__((warn_unused_result)) bool bench_event_series(uint32_t event, uint32_t series);
 __attribute__((warn_unused_result)) bool venue_calendar_bench_series(uint32_t number, const char *name);
-__attribute__((warn_unused_result)) bool bench_series_of(unsigned number, const char *name, uint32_t bytes);
-__attribute__((warn_unused_result)) bool bench_remove_series(unsigned number);
-__attribute__((warn_unused_result)) bool bench_fill_events(unsigned count);
+__attribute__((warn_unused_result)) bool bench_series_of(uint32_t number, const char *name, uint32_t bytes);
+__attribute__((warn_unused_result)) bool bench_remove_series(uint32_t number);
+__attribute__((warn_unused_result)) bool bench_fill_events(uint32_t count);
 __attribute__((warn_unused_result)) const venue_calendar_entry *venue_calendar_bench_entry(uint32_t number);
-__attribute__((warn_unused_result)) unsigned bench_number_of(const venue_calendar_entry *entry);
+__attribute__((warn_unused_result)) uint32_t bench_number_of(const venue_calendar_entry *entry);
 
 #endif

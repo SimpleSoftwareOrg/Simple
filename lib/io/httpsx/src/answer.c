@@ -104,8 +104,7 @@ static verdict_t read_some(httpsx_obj_t *o, ports_stream_t port)
 
 httpsx_rc_t httpsx_answer_read(httpsx_obj_t *o, ports_stream_t port)
 {
-    verdict_t v = more();
-    (void) http_parser_init(&o->parser);
+    verdict_t v = http_parser_init(&o->parser) ? more() : failed(HTTPSX_E_REQUEST);
     o->status = 0;
     o->body_len = 0;
     o->retry_after_lines = 0;

@@ -87,7 +87,7 @@ typedef struct books_direct {
 __attribute__((warn_unused_result)) bool books_open(void);
 __attribute__((warn_unused_result)) evtest_kit *books_kit(void);
 __attribute__((warn_unused_result)) int32_t books_day(const char *date);
-__attribute__((warn_unused_result)) bool books_story(int last_step);
+__attribute__((warn_unused_result)) bool books_story(bool until_december);
 __attribute__((warn_unused_result)) bool books_story_imported(void);
 __attribute__((warn_unused_result)) bool books_story_month(void);
 __attribute__((warn_unused_result)) int64_t books_local(const char *date, int32_t hour, int32_t minute);

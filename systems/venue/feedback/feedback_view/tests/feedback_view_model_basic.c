@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/feedback_view/tests/feedback_view_model.h"
 
 enum { MODEL_OFFSET = 7200, MODEL_DAY = 86400 };
@@ -59,8 +60,8 @@ void feedback_view_model_put_date(model_text *out, int64_t utc) {
 void feedback_view_model_put_time(model_text *out, int64_t utc) {
     int64_t moment = clamp_time(utc);
     int64_t second = (moment + eutime_offset_s(moment, MODEL_OFFSET)) % MODEL_DAY;
-    char text[8] = {' ', (char)('0' + second / 3600 / 10), '0' + second / 3600 % 10, ':',
-                    (char)('0' + second % 3600 / 60 / 10), '0' + second % 3600 / 60 % 10, 0, 0};
+    char text[8] = {' ', testfit_ascii('0' + second / 3600 / 10), '0' + second / 3600 % 10, ':',
+                    testfit_ascii('0' + second % 3600 / 60 / 10), '0' + second % 3600 / 60 % 10, 0, 0};
     feedback_view_model_put_date(out, utc);
     feedback_view_model_put(out, text, 6);
 }

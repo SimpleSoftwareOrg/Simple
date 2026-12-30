@@ -60,7 +60,7 @@ static void note(uint8_t value) {
     screen = screen_of();
     if ((value & 8u) != 0) (void)judgetoy_press("back\n");
     (void)hostsim_run_for(&judgetoy_sim, (uint64_t)(value >> 5u) * WAIT_MS);
-    if ((value & 16u) != 0) judgetoy_guest_leaves(guest);
+    if ((value & 16u) != 0 && guest != 0) judgetoy_guest_leaves(guest);
     (void)appjudge_screen(&judgetoy_judge, &judgetoy_sim, screen);
 }
 

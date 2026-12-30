@@ -62,7 +62,7 @@ static void t_an_entry_without_a_tail_refuses_one_byte_more(ctest_t *test) {
 }
 
 static void t_every_bounded_field_takes_its_edges_and_refuses_one_past(ctest_t *test) {
-    for (uint16_t index = 0; index < POS_OWN_ENTRIES; index++) CHECK_EQ_I64(test, pos_kit_edges(pos_kit_own_entry(index)), 0);
+    for (uint16_t index = 0; index < POS_OWN_ENTRIES; index++) CHECK_EQ_U64(test, pos_kit_edges(pos_kit_own_entry(index)), 0);
 }
 
 static void t_the_model_agrees_with_the_checks_on_the_edges(ctest_t *test) {

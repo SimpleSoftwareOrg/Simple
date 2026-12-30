@@ -11,7 +11,7 @@ static uint16_t serve_routed(mcpserve_work *work, const http_received *event, co
     case MCPWRAP_ANSWERED:
         if (!mcpserve_may_hear(work, event, parts)) return MCPSERVE_STATUS_FORBIDDEN;
         work->keep = 1;
-        (void)mcpserve_send_routed(work);
+        mcpserve_send_routed(work);
         return SERVED;
     case MCPWRAP_CALL:
         mcpserve_take_call(work, event, parts, request);
@@ -28,7 +28,7 @@ static void serve_request(mcpserve_work *work, const http_received *event, const
                                                   mcpserve_read_front(work->view)->action_count)) {
         refused = serve_routed(work, event, parts, &request);
     }
-    if (refused != SERVED) (void)mcpserve_send_bare(work, refused);
+    if (refused != SERVED) mcpserve_send_bare(work, refused);
 }
 
 void mcpserve_on_received(const ev_view *view, const ev_head *head, const http_received *event, ev_out *out) {
@@ -41,7 +41,7 @@ void mcpserve_on_received(const ev_view *view, const ev_head *head, const http_r
     if (!mcpserve_serves(work.table, parts.path, event->verb)) return;
     work.conn = event->conn;
     if (mcpserve_headers_damaged(event->headers, event->version_bytes, event->method_bytes, event->name_bytes)) {
-        (void)mcpserve_send_bare(&work, MCPSERVE_STATUS_FAILED);
+        mcpserve_send_bare(&work, MCPSERVE_STATUS_FAILED);
         return;
     }
     serve_request(&work, event, &parts);

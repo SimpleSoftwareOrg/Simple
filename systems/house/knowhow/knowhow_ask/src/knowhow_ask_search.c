@@ -67,7 +67,7 @@ static uint32_t collect(const search_subject *search) {
         matches[count] = match;
         count++;
     }
-    (void)knowhow_columns_sort(&order, count);
+    knowhow_columns_sort(&order, count);
     return count;
 }
 
@@ -132,7 +132,7 @@ void knowhow_ask_search(const knowhow_ask_run *run) {
     if (knowhow_ask_allowed(run, HOUSE_KNOWHOW_SEARCH)) {
         knowhow_ask_known(run, search_keys, SEARCH_KEYS);
         read_needle(run, &search);
-        (void)knowhow_ask_offset(run->reader, &search.offset);
+        search.offset = knowhow_ask_offset(run->reader);
     }
     if (knowhow_ask_refused(run)) return;
     search.count = collect(&search);

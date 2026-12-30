@@ -120,8 +120,8 @@ static bool judged_valid(const ev_entry *entry, uint16_t index, int64_t value) {
     return pos_kit_judge(entry, &payload) == EVCAT_VALID;
 }
 
-static int field_edges(const ev_entry *entry, const ev_field *field, uint16_t index) {
-    int failures = 0;
+static uint32_t field_edges(const ev_entry *entry, const ev_field *field, uint16_t index) {
+    uint32_t failures = 0;
     if (!judged_valid(entry, index, field->low)) failures++;
     if (!judged_valid(entry, index, field->high)) failures++;
     if (field->low > pos_kit_scalar_min(field->scalar) && judged_valid(entry, index, field->low - 1)) failures++;
@@ -129,8 +129,8 @@ static int field_edges(const ev_entry *entry, const ev_field *field, uint16_t in
     return failures;
 }
 
-int pos_kit_edges(const ev_entry *entry) {
-    int failures = 0;
+uint32_t pos_kit_edges(const ev_entry *entry) {
+    uint32_t failures = 0;
     for (uint16_t index = 0; index < entry->field_count; index++) {
         const ev_field *field = &entry->fields[index];
         if (field->bounded) failures += field_edges(entry, field, index);

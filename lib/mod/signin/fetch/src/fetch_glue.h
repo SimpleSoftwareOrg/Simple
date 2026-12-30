@@ -52,7 +52,7 @@ void fetch_go_decide(const ev_view *view, const ev_head *head, const outcall_go 
 void fetch_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 void fetch_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 __attribute__((warn_unused_result)) signin_fetch_after *fetch_after_of(ev_out *out);
-__attribute__((warn_unused_result)) bool fetch_send_status(ev_out *out, const signin_fetch_status *event);
+void fetch_send_status(ev_out *out, const signin_fetch_status *event);
 void fetch_note_keys(ev_out *out);
 
 void fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const signin_issuer *event, ev_bytes tail);

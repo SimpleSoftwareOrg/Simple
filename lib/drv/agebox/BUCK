@@ -29,6 +29,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simproc:simproc",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 _DEPS = [

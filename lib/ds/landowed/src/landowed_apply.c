@@ -30,17 +30,18 @@ static landowed_rc agree(landowed *table, const landowed_fact *fact) {
     return LANDOWED_APPLIED;
 }
 
-static landowed_rc drop_offer(landowed *table, uint32_t change) {
+static void drop_offer(landowed *table, uint32_t change) {
     uint32_t index = landowed_offer_of(table, change);
     landowed_offer *offers = table->offers;
-    if (index == table->offer_count) return LANDOWED_NO_SUCH_OFFER;
+    if (index == table->offer_count) return;
     table->offer_count--;
     memmove(&offers[index], &offers[index + 1u], (table->offer_count - index) * sizeof offers[0]);
-    return LANDOWED_APPLIED;
 }
 
 static landowed_rc go(landowed *table, const landowed_fact *fact) {
-    return drop_offer(table, fact->change.change);
+    if (landowed_offer_of(table, fact->change.change) == table->offer_count) return LANDOWED_NO_SUCH_OFFER;
+    drop_offer(table, fact->change.change);
+    return LANDOWED_APPLIED;
 }
 
 static void owe(landowed *table, const landowed_fact *fact, const landowed_red *red) {
@@ -60,7 +61,7 @@ static landowed_rc land(landowed *table, const landowed_fact *fact) {
     if (fact->landing <= table->newest_landing) return LANDOWED_OLD_LANDING;
     if (answer != LANDOWED_APPLIED) return answer;
     for (uint32_t index = 0; index < build->red_count; index++) owe(table, fact, &build->reds[index]);
-    for (uint32_t index = 0; index < build->change_count; index++) (void)drop_offer(table, build->changes[index].change);
+    for (uint32_t index = 0; index < build->change_count; index++) drop_offer(table, build->changes[index].change);
     table->newest_landing = fact->landing;
     return LANDOWED_APPLIED;
 }

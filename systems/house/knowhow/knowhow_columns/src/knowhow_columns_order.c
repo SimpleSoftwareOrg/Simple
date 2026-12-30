@@ -53,32 +53,24 @@ bool knowhow_columns_tag_listed(core_str_t tags, core_str_t tag) {
     return false;
 }
 
-static uint32_t knowhow_columns_sift(const knowhow_columns_order *order, uint32_t start, uint32_t limit) {
+static void knowhow_columns_sift(const knowhow_columns_order *order, uint32_t start, uint32_t limit) {
     uint32_t root = start;
-    uint32_t checks = 0;
     while (root < limit / 2u) {
         uint32_t child = root * 2u + 1u;
-        if (child + 1u < limit) {
-            checks++;
-            if (order->before(order->context, child, child + 1u)) child++;
-        }
-        checks++;
+        if (child + 1u < limit && order->before(order->context, child, child + 1u)) child++;
         if (!order->before(order->context, root, child)) break;
         order->swap(order->context, root, child);
         root = child;
     }
-    return checks;
 }
 
-uint32_t knowhow_columns_sort(const knowhow_columns_order *order, uint32_t count) {
-    uint32_t checks = 0;
-    if (order == NULL || order->before == NULL || order->swap == NULL || count < 2u) return 0;
+void knowhow_columns_sort(const knowhow_columns_order *order, uint32_t count) {
+    if (order == NULL || order->before == NULL || order->swap == NULL || count < 2u) return;
     for (uint32_t start = count / 2u; start > 0u; start--) {
-        checks += knowhow_columns_sift(order, start - 1u, count);
+        knowhow_columns_sift(order, start - 1u, count);
     }
     for (uint32_t end = count - 1u; end > 0u; end--) {
         order->swap(order->context, 0, end);
-        checks += knowhow_columns_sift(order, 0, end);
+        knowhow_columns_sift(order, 0, end);
     }
-    return checks;
 }

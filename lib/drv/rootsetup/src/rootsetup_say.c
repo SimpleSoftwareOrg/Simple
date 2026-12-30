@@ -71,12 +71,18 @@ void root_line_say(const root_crew *crew, core_buf_t *line, bool error) {
     root_say(crew->world, &said);
 }
 
-int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail) {
+void root_warn_on(const root_crew *crew, const char *text, core_str_t detail) {
     core_buf_t line;
     root_line_open(crew, &line);
     root_line_put(&line, text);
     core_buf_put_str(&line, detail);
     root_line_say(crew, &line, true);
+}
+
+void root_warn(const root_crew *crew, const char *text) { root_warn_on(crew, text, (core_str_t){NULL, 0}); }
+
+int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail) {
+    root_warn_on(crew, text, detail);
     return ROOT_EXIT_FAILED;
 }
 
@@ -88,7 +94,7 @@ void root_say_lines(const root_crew *crew, core_str_t lines) {
     size_t start = 0;
     for (size_t index = 0; index <= lines.len; index++) {
         if (index < lines.len && lines.ptr[index] != '\n') continue;
-        if (index > start) (void)root_fail_on(crew, "", (core_str_t){lines.ptr + start, index - start});
+        if (index > start) root_warn_on(crew, "", (core_str_t){lines.ptr + start, index - start});
         start = index + 1;
     }
 }

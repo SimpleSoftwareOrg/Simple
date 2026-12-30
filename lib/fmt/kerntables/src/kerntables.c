@@ -239,14 +239,16 @@ static bool kerntables_group_devices(core_str_t *line, kerndevice *device, core_
 static bool kerntables_group_fields(core_str_t line, kerngroup_row *row, uint32_t *seen) {
     uint64_t values[KERNTABLES_GROUP_VALUES] = {0};
     core_str_t field;
+    bool more;
     if (!kerntables_group_devices(&line, &row->device, &field)) {
         return false;
     }
-    while (field.len > 0u) {
+    more = field.len > 0u;
+    while (more) {
         if (!kerntables_group_value(field, values, seen)) {
             return false;
         }
-        (void)kerntables_take_field(&line, &field);
+        more = kerntables_take_field(&line, &field);
     }
     row->read_bytes = values[GROUP_READ_BYTES];
     row->write_bytes = values[GROUP_WRITE_BYTES];
