@@ -159,7 +159,9 @@ from request bytes:
   file is `false` with `*bytes` 0.
 
 - `media_drop(store, hash)`: removes the file of that hash and gives its room back; a file that is not there is
-  `MEDIA_OK`, so a drop can be repeated. The store doesn't know who still uses the file: see "For the next task".
+  `MEDIA_OK`, so a drop can be repeated. A file whose size cannot be read goes too; the store is then counted again from
+  its listing, and keeps the old count when the listing fails. The store doesn't know who still uses the file: see "For
+  the next task".
 - `media_reap_begin(&reap)`, `media_reap_step(store, &reap, unwanted)`: one pass over the stored files in steps of 256 names.
   It drops each file whose hash `unwanted->known` confirms, asked right before the drop, at most 8 in a step. Staging files and
   other names are left alone. `reap.running` is false after the last step or a failure.

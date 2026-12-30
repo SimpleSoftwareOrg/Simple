@@ -18,17 +18,19 @@ static bool passed(media_reap *reap, const ports_kfs_dirent_t *entry) {
 }
 
 static media_outcome reap_page(media_store *store, media_reap *reap, const media_index *unwanted, uint32_t count) {
-    uint32_t drops = 0;
-    for (uint32_t index = 0; index < count; index++) {
+    uint32_t tried = 0;
+    bool counted = true;
+    bool going = true;
+    for (uint32_t index = 0; index < count && going && tried < MEDIA_REAP_DROPS; index++) {
         const ports_kfs_dirent_t *entry = &store->listing[index];
         unsigned char hash[MEDIA_HASH_BYTES];
-        if (!passed(reap, entry)) return MEDIA_DISK;
-        if (!media_final_hash(entry->name, entry->name_len, hash) || !unwanted->known(unwanted->context, hash)) continue;
-        if (media_drop(store, hash) != MEDIA_OK) return MEDIA_DISK;
-        drops++;
-        if (drops == MEDIA_REAP_DROPS) return MEDIA_OK;
+        going = passed(reap, entry);
+        if (!going || !media_final_hash(entry->name, entry->name_len, hash) || !unwanted->known(unwanted->context, hash)) continue;
+        going = media_remove(store, hash, &counted) == MEDIA_OK;
+        tried++;
     }
-    return MEDIA_OK;
+    if (!counted) media_recount(store);
+    return going ? MEDIA_OK : MEDIA_DISK;
 }
 
 static media_outcome reap_next(media_store *store, media_reap *reap, const media_index *unwanted) {

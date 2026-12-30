@@ -50,16 +50,12 @@ void media_release(media_store *store, uint32_t upload) {
     if (slot != NULL) *slot = (media_promise){.bytes = 0, .upload = 0};
 }
 
-static ports_kfs_err_t size_read(const media_store *store, core_str_t name, uint64_t *size) {
+bool media_size(const media_store *store, core_str_t name, uint64_t *size) {
     ports_kfs_t files = store->config.files;
     size_t found = 0;
     ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, NULL, 0, &found);
     *size = found;
-    return probe == PORTS_KFS_E_TOO_BIG ? PORTS_KFS_OK : probe;
-}
-
-bool media_size(const media_store *store, core_str_t name, uint64_t *size) {
-    return size_read(store, name, size) == PORTS_KFS_OK;
+    return probe == PORTS_KFS_OK || probe == PORTS_KFS_E_TOO_BIG;
 }
 
 static void count_dropped(media_store *store, uint64_t size) {
@@ -67,19 +63,27 @@ static void count_dropped(media_store *store, uint64_t size) {
     if (store->used.files > 0) store->used.files--;
 }
 
-media_outcome media_drop(media_store *store, const unsigned char *hash) {
+media_outcome media_remove(media_store *store, const unsigned char *hash, bool *counted) {
     media_name name;
-    core_str_t final_name;
+    const core_str_t final_name = media_final_name(&name, hash);
     uint64_t size = 0;
-    ports_kfs_err_t removed;
-    ports_kfs_err_t probe;
-    if (store == NULL || !store->ready || hash == NULL) return MEDIA_REFUSED;
-    final_name = media_final_name(&name, hash);
-    probe = size_read(store, final_name, &size);
-    if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_NOT_FOUND) return MEDIA_DISK;
-    removed = store->config.files.ops->remove(store->config.files.ctx, final_name);
+    const bool known = media_size(store, final_name, &size);
+    const ports_kfs_err_t removed = store->config.files.ops->remove(store->config.files.ctx, final_name);
     if (removed == PORTS_KFS_E_NOT_FOUND) return MEDIA_OK;
     if (removed != PORTS_KFS_OK) return MEDIA_DISK;
-    count_dropped(store, size);
+    if (known) {
+        count_dropped(store, size);
+    } else {
+        *counted = false;
+    }
     return MEDIA_OK;
+}
+
+media_outcome media_drop(media_store *store, const unsigned char *hash) {
+    media_outcome removed;
+    bool counted = true;
+    if (store == NULL || !store->ready || hash == NULL) return MEDIA_REFUSED;
+    removed = media_remove(store, hash, &counted);
+    if (!counted) media_recount(store);
+    return removed;
 }
