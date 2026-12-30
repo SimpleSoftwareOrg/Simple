@@ -182,6 +182,10 @@ static void t_larger_trees(ctest_t *t) {
     }
 }
 
+static bool is_black_root_without_left(const jkidx_node_t *root, const jkidx_node_t *node) {
+    return root == node && !node->red && node->kid[0] == NULL;
+}
+
 static void t_first_insert_is_a_black_root(ctest_t *t) {
     jkidx_node_t a, b;
     jkidx_node_t *root = NULL;
@@ -191,14 +195,10 @@ static void t_first_insert_is_a_black_root(ctest_t *t) {
     b.key = (core_str_t){"m", 1};
     a.red = true;
     CHECK(t, jkidx_insert(&root, &a));
-    CHECK(t, root == &a);
-    CHECK(t, !a.red);
-    CHECK(t, a.kid[0] == NULL);
+    CHECK(t, is_black_root_without_left(root, &a));
     CHECK(t, a.kid[1] == NULL);
     CHECK(t, jkidx_insert(&root, &b));
-    CHECK(t, root == &a);
-    CHECK(t, !a.red);
-    CHECK(t, a.kid[0] == NULL);
+    CHECK(t, is_black_root_without_left(root, &a));
     CHECK(t, a.kid[1] == &b);
     CHECK(t, b.red);
 }

@@ -6,7 +6,7 @@
 #include "systems/money/money/costs_night/src/costs_night_part.h"
 
 enum { COSTS_NIGHT_QUARTER_SECONDS = 900 };
-static const int costs_night_half_divisor = 2;
+static const int32_t costs_night_half_divisor = 2;
 
 bool costs_night_day_fits(int32_t day) {
     return day >= 0 && day <= COSTS_NIGHT_DAY_MAX;
