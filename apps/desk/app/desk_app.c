@@ -2,6 +2,7 @@
 
 #include "apps/desk/app/desk_app.h"
 #include "systems/desk/guest/input/input.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/url/url.h"
 #include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -99,13 +100,6 @@ static bool desk_app_kfs_ok(ports_kfs_t files) {
     return files.ops != NULL && files.ops->read_all != NULL && files.ops->replace != NULL &&
            files.ops->append_sync != NULL && files.ops->list != NULL && files.ops->remove != NULL &&
            files.ops->free_bytes != NULL && files.ops->read_at != NULL;
-}
-
-static uint32_t desk_app_u32_of(uint64_t value) {
-    uint32_t out = 0u;
-    if (value > UINT32_MAX) return UINT32_MAX;
-    memcpy(&out, &value, sizeof out);
-    return out;
 }
 
 static bool desk_app_base_ports_ok(const desk_app_config *cfg) {
@@ -260,7 +254,8 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
         return DESK_APP_E_HOST;
     }
     desk_app_mark_framecheck_kinds(app);
-    if (!desk_media_clear(app)) {
+    desk_media_end(app);
+    if (app->media_left != 0u) {
         evhost_close(&app->host);
         secrets_forget(&app->secret_store);
         return DESK_APP_E_DRIVER;
@@ -316,7 +311,7 @@ static desk_app_rc desk_app_map_loop_rc(drvloop_rc loop_rc) {
 static uint32_t desk_app_away_ms(const desk_app *app) {
     uint64_t now_ms = app->config.mono.ops->now_ms(app->config.mono.ctx);
     if (app->clock_started == 0u || now_ms <= app->tick_last_ms) return 0u;
-    return desk_app_u32_of(now_ms - app->tick_last_ms);
+    return core_at_most_u32(now_ms - app->tick_last_ms, UINT32_MAX);
 }
 
 desk_app_rc desk_app_turn(desk_app *app) {

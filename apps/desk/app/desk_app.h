@@ -382,7 +382,6 @@ __attribute__((warn_unused_result)) bool desk_app_init_drivers(desk_app *app);
 __attribute__((warn_unused_result)) uint16_t desk_app_kind_of(const ev_entry *entry);
 __attribute__((warn_unused_result)) https_kinds desk_app_https_row(void);
 __attribute__((warn_unused_result)) uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings);
-__attribute__((warn_unused_result)) bool desk_media_clear(desk_app *app);
 void desk_media_end(desk_app *app);
 void desk_media_end_again(desk_app *app);
 void desk_media_note_stage_wanted(desk_app *app, const unsigned char *payload, uint32_t len);

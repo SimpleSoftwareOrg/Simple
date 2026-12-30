@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -419,13 +420,6 @@ static void desk_app_push_ticks(desk_app *app) {
     if (app->probe_seen != 0u) desk_app_push_probe(app);
 }
 
-static uint32_t desk_app_sec_of(uint64_t elapsed_s) {
-    uint32_t out = 0u;
-    if (elapsed_s > UINT32_MAX) return UINT32_MAX;
-    memcpy(&out, &elapsed_s, sizeof out);
-    return out;
-}
-
 void desk_app_step_clock(desk_app *app) {
     uint64_t now_ms = app->config.mono.ops->now_ms(app->config.mono.ctx);
     uint32_t new_s;
@@ -439,7 +433,7 @@ void desk_app_step_clock(desk_app *app) {
         return;
     }
     app->tick_last_ms = now_ms;
-    new_s = desk_app_sec_of((now_ms - app->tick_origin_ms) / CORE_MILLIS_PER_SECOND);
+    new_s = core_at_most_u32((now_ms - app->tick_origin_ms) / CORE_MILLIS_PER_SECOND, UINT32_MAX);
     if (new_s <= app->tick_last_s) return;
     desk_app_push_ticks(app);
     app->tick_last_s = new_s;

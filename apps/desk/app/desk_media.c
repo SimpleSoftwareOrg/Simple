@@ -16,36 +16,30 @@ static bool desk_media_kfs_ok(ports_kfs_t files) {
 static bool desk_media_remove_page(desk_app *app, const ports_kfs_dirent_t *entries, uint32_t count) {
     for (uint32_t idx = 0u; idx < count; idx++) {
         core_str_t name = {entries[idx].name, entries[idx].name_len};
-        if (app->config.media_files.ops->remove(app->config.media_files.ctx, name) != PORTS_KFS_OK) {
-            if (app->counts.media_clear_failures < UINT64_MAX) app->counts.media_clear_failures++;
-            return false;
-        }
+        if (app->config.media_files.ops->remove(app->config.media_files.ctx, name) != PORTS_KFS_OK) return false;
         if (app->counts.media_cleared_count < UINT64_MAX) app->counts.media_cleared_count++;
     }
     return true;
 }
 
-bool desk_media_clear(desk_app *app) {
+static bool desk_media_clear(desk_app *app) {
     ports_kfs_dirent_t entries[DESK_MEDIA_LIST_CAP];
     if (app == NULL || !desk_media_kfs_ok(app->config.media_files)) return true;
     for (uint32_t round = 0u; round < DESK_MEDIA_CLEAR_ROUNDS; round++) {
         uint32_t count = 0u;
         bool more = false;
         if (app->config.media_files.ops->list(app->config.media_files.ctx, (core_str_t){"", 0u},
-                                              entries, DESK_MEDIA_LIST_CAP, &count, &more) != PORTS_KFS_OK) {
-            if (app->counts.media_clear_failures < UINT64_MAX) app->counts.media_clear_failures++;
-            return false;
-        }
+                                              entries, DESK_MEDIA_LIST_CAP, &count, &more) != PORTS_KFS_OK) return false;
         if (count == 0u) return true;
         if (!desk_media_remove_page(app, entries, count)) return false;
         if (!more) return true;
     }
-    if (app->counts.media_clear_failures < UINT64_MAX) app->counts.media_clear_failures++;
     return false;
 }
 
 void desk_media_end(desk_app *app) {
     app->media_left = desk_media_clear(app) ? 0u : 1u;
+    if (app->media_left != 0u && app->counts.media_clear_failures < UINT64_MAX) app->counts.media_clear_failures++;
 }
 
 void desk_media_end_again(desk_app *app) {
