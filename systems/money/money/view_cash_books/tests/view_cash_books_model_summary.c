@@ -72,6 +72,13 @@ static size_t put_count(size_t used, uint64_t count, const char *one, const char
     return model_put(expected, used, "%llu %s", (unsigned long long)count, count == 1u ? one : many);
 }
 
+static size_t put_head_balance(size_t used, const char *label, int64_t day, int64_t cents) {
+    used = model_put(expected, used, "%s", label);
+    used = view_cash_books_model_date(expected, used, day);
+    used = model_put(expected, used, ": ");
+    return model_cents(expected, used, cents);
+}
+
 static size_t put_head(size_t used, const money_answered_cash_books *answered, const model_state *state) {
     int64_t nights = (int64_t)answered->last_night - answered->first_night + 1;
     int64_t opening = model_balance_after(state->ledger, (int64_t)answered->first_night - 1);
@@ -81,14 +88,8 @@ static size_t put_head(size_t used, const money_answered_cash_books *answered, c
     used = model_put(expected, used, " to ");
     used = view_cash_books_model_date(expected, used, answered->last_night);
     used = put_count(model_put(expected, used, " ("), (uint64_t)nights, "night", "nights");
-    used = model_put(expected, used, "). Amounts in EUR.\nBook balance before ");
-    used = view_cash_books_model_date(expected, used, answered->first_night);
-    used = model_put(expected, used, ": ");
-    used = model_cents(expected, used, opening);
-    used = model_put(expected, used, "; after ");
-    used = view_cash_books_model_date(expected, used, answered->last_night);
-    used = model_put(expected, used, ": ");
-    used = model_cents(expected, used, closing);
+    used = put_head_balance(used, "). Amounts in EUR.\nBook balance before ", answered->first_night, opening);
+    used = put_head_balance(used, "; after ", answered->last_night, closing);
     used = model_put(expected, used, "; change %s", closing - opening < 0 ? "" : "+");
     used = model_cents(expected, used, closing - opening);
     return model_put(expected, used, ".\n");

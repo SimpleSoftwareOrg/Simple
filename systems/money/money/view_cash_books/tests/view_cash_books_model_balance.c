@@ -23,26 +23,35 @@ static uint32_t last_count_slot(const money_ledger_shared_ledger *ledger, int64_
     return NO_SLOT;
 }
 
-static size_t put_since(const money_ledger_shared_ledger *ledger, uint32_t slot, int64_t up_to, size_t used) {
+typedef struct since_totals {
+    int64_t in_cents;
+    int64_t out_cents;
+    uint32_t in_entries;
+    uint32_t out_entries;
+} since_totals;
+
+static since_totals tally_since(const money_ledger_shared_ledger *ledger, uint32_t slot, int64_t up_to) {
     const money_ledger_shared_count *count = &ledger->counts[ledger->order[slot] - ENTRY_SLOTS];
-    int64_t in_cents = 0;
-    int64_t out_cents = 0;
-    uint32_t in_entries = 0;
-    uint32_t out_entries = 0;
+    since_totals sums = {0, 0, 0, 0};
     for (uint32_t index = slot + 1u; index < model_lines(ledger); index++) {
         const money_ledger_shared_record *record;
         uint16_t line = ledger->order[index];
         if (line >= ENTRY_SLOTS || model_line_night(ledger, line) < count->night || model_line_night(ledger, line) > up_to) continue;
         record = &ledger->entries[line];
         if ((uint32_t)line + 1u == count->correction_entry || (record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0) continue;
-        if (record->direction == LEDGER_SHARED_OUT) { out_cents += record->amount_cents; out_entries++; }
-        else { in_cents += record->amount_cents; in_entries++; }
+        if (record->direction == LEDGER_SHARED_OUT) { sums.out_cents += record->amount_cents; sums.out_entries++; }
+        else { sums.in_cents += record->amount_cents; sums.in_entries++; }
     }
+    return sums;
+}
+
+static size_t put_since(const money_ledger_shared_ledger *ledger, uint32_t slot, int64_t up_to, size_t used) {
+    since_totals sums = tally_since(ledger, slot, up_to);
     used = model_put(expected, used, "Since then: in ");
-    used = model_cents(expected, used, in_cents);
-    used = model_put(expected, used, " EUR in %u %s, out ", in_entries, in_entries == 1u ? "entry" : "entries");
-    used = model_cents(expected, used, out_cents);
-    return model_put(expected, used, " EUR in %u %s.\n", out_entries, out_entries == 1u ? "entry" : "entries");
+    used = model_cents(expected, used, sums.in_cents);
+    used = model_put(expected, used, " EUR in %u %s, out ", sums.in_entries, sums.in_entries == 1u ? "entry" : "entries");
+    used = model_cents(expected, used, sums.out_cents);
+    return model_put(expected, used, " EUR in %u %s.\n", sums.out_entries, sums.out_entries == 1u ? "entry" : "entries");
 }
 
 static size_t put_last_count(const model_state *state, uint32_t slot, size_t used, char *skipped) {
