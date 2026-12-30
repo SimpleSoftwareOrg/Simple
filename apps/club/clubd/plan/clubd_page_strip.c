@@ -1,10 +1,11 @@
 #include "apps/club/clubd/plan/clubd_page_strip.h"
 
 #include "lib/view/screendiff/screendiff.h"
+#include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendiff/book/screendiff_book.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { STRIP_LINES = SCREENDIFF_LINES + 1, STRIP_WORDS_BYTES = 256, STRIP_NUMBER_BYTES = 16 };
+enum { STRIP_LINES = SCREENDIFF_LINES + 1, STRIP_WORDS_BYTES = 256, STRIP_CLEAN_BYTES = 240, STRIP_NUMBER_BYTES = 16 };
 
 _Static_assert(SCREENDIFF_SAME == (int)BLOCKPAGE_UNMARKED && SCREENDIFF_CHANGED == (int)BLOCKPAGE_CHANGED && SCREENDIFF_MOVED == (int)BLOCKPAGE_MOVED &&
                    SCREENDIFF_ADDED == (int)BLOCKPAGE_NEW,
@@ -37,7 +38,7 @@ static core_str_t strip_said(const strip_work *work, const char *before, core_st
     core_buf_t out;
     CORE_BUF_START(&out, bytes);
     core_buf_put_str(&out, core_str_from_cstr(before));
-    core_buf_put_str(&out, text);
+    blockpage_clean(&out, text, STRIP_CLEAN_BYTES);
     return strip_keep(work, core_buf_str(&out));
 }
 
@@ -85,7 +86,7 @@ static void strip_way(strip_work *work, const pageaddress_row *row) {
         return;
     }
     strip->ways[strip->way_count] = (blockpage_strip_way){.address = strip_address(work, core_str_from_cstr(row->pattern)),
-                                                          .title = strip_keep(work, core_str_from_cstr(row->title))};
+                                                          .title = strip_said(work, "", core_str_from_cstr(row->title))};
     strip->way_count++;
 }
 
@@ -225,8 +226,8 @@ __attribute__((noinline)) static void strip_fill(strip_work *work) {
     strip->before = strip_side(work, true);
     strip->after = strip_side(work, false);
     strip->shows_before = !tried->given;
-    strip->may_drop = tried->owner;
-    strip->may_keep = tried->owner && !stale;
+    strip->may_drop = true;
+    strip->may_keep = !stale;
     if (tried->found.reason.len > 0) strip->reason = strip_said(work, "Why: ", tried->found.reason);
     if (!stale) return;
     strip->warns = core_str_from_cstr(tried->kind == SCREENBOOK_PAGE ? "Somebody has changed this page since. Ask Claude to make the try again."

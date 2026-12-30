@@ -13,7 +13,7 @@ let loaded = 0;
 async function open(at, given = {}) {
   const [pathname, search] = at.split("?");
   const screen = { high: 800, heard: new Map() };
-  const seen = { looks: [], place: at, urls: [], back: null, screen, status: 200, extra: { components: given.components }, mark: 1 };
+  const seen = { looks: [], place: at, urls: [], back: null, screen, status: 200, extra: { components: given.components, ...given.extra }, mark: 1 };
   const move = (how) => (state, title, to) => {
     seen.place = to.replace("https://club.example.org", "");
     seen.urls.push([how, to]);
@@ -48,6 +48,7 @@ async function open(at, given = {}) {
     },
     popped: async (to) => {
       [location.pathname, location.search] = [to.split("?")[0], to.includes("?") ? `?${to.split("?")[1]}` : ""];
+      seen.place = to;
       seen.back({ state: null });
       await page.flush(30);
     },
@@ -90,7 +91,7 @@ async function aTurnKeepsThePlace() {
   const page = await open("/nights?try=3");
   await page.does("_go", { to: "/nights?try=3.before", turn: true });
   assert.equal(page.at(), "/nights?try=3.before");
-  assert.doesNotMatch(page.seen.looks.at(-1), /&(have|held)=/);
+  assert.doesNotMatch(page.seen.looks.at(-1), /&(from|holds)=/);
   assert.deepEqual(page.seen.urls.at(-1), ["place", "/nights?try=3.before"]);
   const lines = page.parsedLines();
   assert.deepEqual(lines.map((line) => Object.keys(line)[1]), ["updateDataModel", "updateComponents"]);
@@ -98,6 +99,16 @@ async function aTurnKeepsThePlace() {
   assert.equal(lines[0].updateDataModel.path, "/_");
   await page.does("_go", { to: "/shifts" });
   assert.equal(page.at(), "/shifts?try=3.before");
+  assert.match(page.seen.looks.at(-1), /&from=\/nights\?try=3\.before&holds=p1\./);
+}
+
+async function aTurnDropsThePageBelow() {
+  const page = await open("/nights?try=3");
+  await page.does("_go", { to: "/shifts" });
+  await page.does("_go", { to: "/shifts?try=3.before", turn: true });
+  assert.deepEqual(page.parsedLines().map((line) => line.deleteSurface?.surfaceId).filter(Boolean), ["p1"]);
+  await page.does("_go", { to: "/bar" });
+  assert.match(page.seen.looks.at(-1), /&holds=p2\.[^,]*(&|$)/);
 }
 
 async function theOpenPageSaysWhichSideAnEarlierPageShows() {
@@ -129,6 +140,35 @@ async function onlyAnAnswerEndsTheMode() {
   assert.equal(page.at(), "/nights");
 }
 
+async function theEndReachesThePageBelow() {
+  const page = await open("/nights?try=3");
+  page.seen.extra = { ended: OVER };
+  await page.does("_go", { to: "/shifts" });
+  const looks = page.seen.looks.length;
+  await page.does("_go", { to: "/nights" });
+  assert.equal(page.seen.place, "/nights");
+  assert.deepEqual(page.seen.looks.slice(looks).filter((target) => /at=[^&]*try=/.test(target)), []);
+  assert.match(page.seen.looks.at(-1), /&from=\/nights&holds=p1\.[^,]*(&|$)/);
+  const back = await open("/nights?try=3");
+  back.seen.extra = { ended: OVER };
+  await back.does("_go", { to: "/shifts" });
+  back.seen.status = 500;
+  await back.popped("/nights?try=3");
+  assert.equal(back.at(), "/nights");
+  assert.equal(back.seen.place, "/nights");
+}
+
+async function theAnswerToAnUnreadableNumberEndsTheMode() {
+  for (const odd of ["abc", "0", "1x", "99999999999", "1.after"]) {
+    const page = await open(`/nights?try=${odd}`, { extra: { ended: OVER } });
+    assert.match(page.seen.looks[0], new RegExp(`at=/nights\\?try=${odd}&`));
+    assert.equal(page.words(), OVER);
+    assert.equal(page.seen.place, "/nights");
+    await page.does("_go", { to: "/shifts" });
+    assert.equal(page.at(), "/shifts");
+  }
+}
+
 async function aPressOnTheStripLeadsOutOfIt() {
   const page = await open("/nights?try=3");
   await page.does("screens.drop", { number: 3 });
@@ -137,10 +177,11 @@ async function aPressOnTheStripLeadsOutOfIt() {
   assert.equal(page.seen.place, "/nights");
 }
 
+const form = fs.readFileSync(path.join(import.meta.dirname, "..", "page", "form.js"), "utf8");
+const freshForm = () => import(`data:text/javascript,${encodeURIComponent(`${form}\n//${++loaded}`)}`);
+
 async function endedByAPress(tap) {
-  const form = fs.readFileSync(path.join(import.meta.dirname, "..", "page", "form.js"), "utf8");
-  const loadForm = () => import(`data:text/javascript,${encodeURIComponent(`${form}\n//${++loaded}`)}`);
-  const page = await open("/nights?try=3", { loadForm, press: { outcome: "done", words: "Done." } });
+  const page = await open("/nights?try=3", { loadForm: freshForm, press: { outcome: "done", words: "Done." } });
   page.marks.push(4);
   page.every[0].callback();
   await page.flush(30);
@@ -150,7 +191,7 @@ async function endedByAPress(tap) {
 }
 
 async function whatWasDoneStaysToRead() {
-  for (const [tap, words] of [["screens.keep", "Kept. Everybody sees it now."], ["screens.drop", "Discarded. You see what everybody has now."]]) {
+  for (const [tap, words] of [["screens.keep", "Kept. Whoever may open it sees it now."], ["screens.drop", "Discarded. You see what everybody has now."]]) {
     const page = await endedByAPress(tap);
     const looks = page.seen.looks.length;
     page.marks.push(5);
@@ -166,6 +207,20 @@ async function whatWasDoneStaysToRead() {
     const back = await endedByAPress(tap);
     await back.popped("/shifts");
     assert.equal(back.words(), "");
+  }
+}
+
+async function aKeepThatWasNotDoneIsNeverToldAsKept() {
+  const words = "Something newer stands meanwhile. Nothing changed.";
+  for (const tap of ["screens.keep", "screens.drop"]) {
+    for (const outcome of ["not_done", "refused", "unknown", "waits"]) {
+      const page = await open("/nights?try=3", { loadForm: freshForm, press: { outcome, words } });
+      await page.does(tap, { number: 3 });
+      assert.equal(page.words(), words, `${tap} ${outcome}`);
+      assert.equal(page.seen.place, "/nights?try=3");
+      await page.does("_go", { to: "/bar" });
+      assert.equal(page.at(), "/bar?try=3");
+    }
   }
 }
 
@@ -228,11 +283,15 @@ await everyWayStaysInTheMode();
 await noOtherSiteHearsOfIt();
 await withoutATryNothingIsCarried();
 await aTurnKeepsThePlace();
+await aTurnDropsThePageBelow();
 await theOpenPageSaysWhichSideAnEarlierPageShows();
 await onlyAnAnswerEndsTheMode();
+await theEndReachesThePageBelow();
+await theAnswerToAnUnreadableNumberEndsTheMode();
 await aPressOnTheStripLeadsOutOfIt();
 await whatWasDoneStaysToRead();
+await aKeepThatWasNotDoneIsNeverToldAsKept();
 await theListOpensAndALowScreenHidesTheRest();
 await anOpenListNeverPushesTheStripOut();
 await aLostFileCostsOnlyThePlace();
-console.log("club_js_try_test: all 11 checks passed");
+console.log("club_js_try_test: all 15 checks passed");

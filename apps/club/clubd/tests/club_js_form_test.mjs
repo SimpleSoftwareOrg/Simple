@@ -82,7 +82,7 @@ const kept = await run([ASK, { outcome: "done" }], ["yes"], keep("screens.keep.1
 assert.deepEqual(kept.sent[0], { tap: "screens.keep", fields: { number: "12" }, number: "cd", who: "7" });
 assert.equal(kept.looks, 1);
 assert.equal(kept.at, "/shifts?after=b7.120");
-assert.deepEqual(kept.said, ["stays: Kept. Everybody sees it now."]);
+assert.deepEqual(kept.said, ["stays: Kept. Whoever may open it sees it now."]);
 
 const strip = (name) => ({ name, surfaceId: "p1", sourceComponentId: "_try__drop", context: { number: 12 } });
 const dropped = await run([ASK, { outcome: "done", words: "Done." }], ["yes"], strip("screens.drop"));

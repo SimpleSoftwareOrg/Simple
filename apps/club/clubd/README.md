@@ -106,14 +106,18 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   takes the page of the address, asks for each of its blocks whether this person may have it, and gives it its title, settings, words and key `b<number>`.
   A new block or a new page needs no C as long as the reads and facts it names exist. A kept text that no longer fits is passed over: the built-in one of
   the same name stands in its place, and the owners see a line that says so; a new page that does not fit has no address.
-- **A try is a mode** (`?try=<number>` behind an address, `plan/clubd_page_try.c`, `plan/clubd_page_strip.c`): every page as it would be, for the person who
-  tried it and for owners, with the strip of `lib/view/blockpage/strip` always in sight. `?try=<number>.before` is the same page as it stands for everybody, with the
+- **A try is a mode** (`?try=<number>` behind an address, `plan/clubd_page_try.c`, `plan/clubd_page_strip.c`): every page as it would be, for
+  owners alone, with the strip of `lib/view/blockpage/strip` always in sight. `?try=<number>.before` is the same page as it stands for everybody, with the
   same strip. The server keeps no memory of the mode: the page script (`carried` in `page/club.js`) puts the word behind every address of ours it goes to, never
   behind one of another site, and `page/try.js` (fetched with the first address in a try) turns Before to After in the open page, so that its place stays.
   What changed is worked out by `lib/view/screendiff` from the tried document and what stands now, never from the reason; what differs is marked with a word
   behind the title of a block and with a dot in the menu. Discard and Keep are presses (`screens.drop`, `screens.keep`), each asked once; Keep is missing when
   somebody has changed the same document since. Only an answer ends the mode: when the try was kept or dropped, the head line has `ended` with the words, and
-  the script takes the word out of all its addresses. What was done stays to read until it is closed or another page is opened. A failed request ends nothing. Everybody else gets the page that stands, with `ended` and without a strip.
+  the script takes the word out of all its addresses. What was done stays to read until it is closed or another page is opened. A failed request ends nothing. Everybody else, the one who tried it and is no
+  owner any more too, gets the page that stands, with `ended` and without a strip, in the same words for every number; a number that cannot be read gets them too.
+  Titles and reasons go through `blockpage_clean` wherever they are shown, in the strip and in the questions of Keep and Discard: one line, no hidden signs.
+  Known limits: when the title itself changes, the question names only the new one; Keep and Discard are drawn also while presses for screens are switched off, and then
+  say that they do not work; an address that would grow above 128 bytes goes on without the try; on a very low phone both stand behind the list, which must be opened first.
 - **Rights stand outside the documents.** The need written in a document hides more, never less: each read, and the class of each column a document shows, is
   judged for the person at each look, for built-in, kept and tried documents alike.
 - **Fresh without a reload**: the script asks `/look?mark` every 10 seconds; the answer is the number of the newest change of the screens, for owners
@@ -307,6 +311,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `page_flow_test` | whole walks over the simulated server: through the pages and back; an unknown person, a former one and a wrong sign-in; somebody who leaves between two looks; keys and page both on; a restart in the middle; 8 phones beside 100 calls, none mixed up; 200 looks leave every state and next number equal and no address or e-mail in the log |
 | `page_posts_truth_test` | what the posts pages say, compared with what then happens on the simulated channel, story by story: the key only in the file, a lost or refused answer, a pause, a post taken back, and the server that stops between the sending and the answer |
 | `page_screens_test` | a kept block and page are what everybody sees, a try only for owners with its line, a block of owners never at a colleague, a kept text that fits no more gives way to the built-in one |
+| `page_try_hold_test` | what the strip holds to: titles and reasons stay one line in questions, strip and links; an unreadable number ends the mode; a former owner and the login that only looks learn nothing; buttons go with the owners, the second owner too; links lead only to pages that open; an old question keeps and discards nothing newer; no document places the strip; a full strip on every page |
 | `page_screens_press_test` | a new page kept by the press of an owner opens for a colleague and stands in the menu |
 | `page_press_ask_test` | `posting.approve` question flow over the simulated server: off bytes unchanged, other non-`at_once` actions refused, tap then yes approves once with no event before yes, yes 50 times and after restart has one effect, early/1500 ms/300001 ms, *No* and *Next*, another person's number, edit between tap and yes, edit away and back, revoked approver right, `/posts` off between tap and yes, viewer refused |
 | `page_press_ask_edge_test` | full `press.book` keeps the question open, special signs and Cyrillic roundtrip as sound JSON, missing and unseen posts return identical bytes, bad hash/not-waiting/8192/8193 text, random failure refuses cleanly, push failure after *Yes* reports `unknown` and consumes the question |

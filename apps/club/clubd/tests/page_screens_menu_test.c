@@ -320,7 +320,7 @@ static void t_a_keep_between_two_steps_of_an_open_try(ctest_t *test) {
         CHECK(test, menu_end(0));
         CHECK(test, menu_has(menu_seats[1].lines, "Working times", "Bar"));
         CHECK(test, menu_has(menu_seats[0].lines, "Working times", "My shifts"));
-        CHECK(test, strstr(menu_seats[0].lines, "This try is kept. You see what everybody has now.") != NULL);
+        CHECK(test, strstr(menu_seats[0].lines, "This try was kept. You see what everybody has now.") != NULL);
         CHECK(test, page_screens_shows("/nights", "page02", "\"label\":\"Bar\""));
     }
 }

@@ -74,8 +74,8 @@ static void t_an_older_number_cannot_be_kept_and_the_way_out_is_said(ctest_t *te
 
 static void t_a_try_that_ended_is_said_and_leaves_no_trace(ctest_t *test) {
     static const page_screens_look_case kept[] = {
-        {"/shifts?try=1", "page01", "\"ended\":\"This try is kept. You see what everybody has now.\"", "\"_try\""},
-        {"/shifts?try=1", "page02", "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "is kept"},
+        {"/shifts?try=1", "page01", "\"ended\":\"This try was kept. You see what everybody has now.\"", "\"_try\""},
+        {"/shifts?try=1", "page02", "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "was kept"},
     };
     static const page_screens_look_case dropped[] = {
         {"/shifts?try=2", "page01", "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "\"_try\""},

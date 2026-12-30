@@ -6,5 +6,5 @@ c_library(
     headers = ["blockpage_sound.h", "blockpage_words.h"],
     deps = ["//lib/fmt/jutf8:jutf8"],
     exported_deps = ["//lib/base/core:core"],
-    visibility = ["//lib/view/blockpage/...", "//lib/view/screendiff/...", "//lib/view/screenfile/...", "//systems/screens/book/..."],
+    visibility = ["//apps/club/clubd/...", "//lib/view/blockpage/...", "//lib/view/screendiff/...", "//lib/view/screenfile/...", "//systems/screens/book/..."],
 )

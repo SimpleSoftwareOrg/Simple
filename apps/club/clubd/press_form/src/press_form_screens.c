@@ -1,6 +1,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
+#include "lib/view/blockpage/words/blockpage_words.h"
 #include "systems/front/system/front_needs.h"
 
 static bool screens_page_need(clubd_screens_room *screens, const screenbook_found *held, screenblock_need *need) {
@@ -57,7 +58,7 @@ static bool screens_say_who(clubd_screens_room *screens, core_buf_t *words, cons
     return true;
 }
 
-static const char *screens_title(clubd_screens_room *screens, const screenbook_found *held) {
+static core_str_t screens_title(clubd_screens_room *screens, const screenbook_found *held) {
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk desk;
@@ -65,23 +66,24 @@ static const char *screens_title(clubd_screens_room *screens, const screenbook_f
     clubd_screens_desk_in(screens, &desk, &room, &scratch);
     if (held->version->kind == SCREENBOOK_PAGE) {
         const screenfile_page *page = screenfile_page_read(&desk, &ask);
-        return page == NULL ? NULL : page->address.title;
+        return page == NULL ? (core_str_t){0} : core_str_from_cstr(page->address.title);
     }
     const screenfile_block *block = screenfile_block_read(&desk, &ask);
-    return block == NULL ? NULL : block->row.title;
+    return block == NULL ? (core_str_t){0} : core_str_from_cstr(block->row.title);
 }
 
 static void screens_say_which(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held) {
-    const char *title = screens_title(screens, held);
+    core_str_t title = screens_title(screens, held);
+    if (!blockpage_says(title)) title = held->name;
     press_form_say(words, held->version->kind == SCREENBOOK_PAGE ? "page \"" : "block \"");
-    core_buf_put_str(words, title == NULL || title[0] == '\0' ? held->name : core_str_from_cstr(title));
+    blockpage_clean(words, title, title.len);
     core_buf_put_char(words, '"');
 }
 
 static void screens_say_why(core_buf_t *words, const screenbook_found *held) {
     if (held->reason.len == 0) return;
     press_form_say(words, "\nWhy: ");
-    core_buf_put_str(words, held->reason);
+    blockpage_clean(words, held->reason, held->reason.len);
 }
 
 static bool screens_say_try(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held, bool stands) {

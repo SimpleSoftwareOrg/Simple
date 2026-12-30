@@ -1,6 +1,6 @@
 const UNSURE = "Not known whether it was done. Look at the page before you press again.";
 const NOT_SENT = "Nothing was sent. Try again.";
-const ENDED = { "screens.keep": "Kept. Everybody sees it now.", "screens.drop": "Discarded. You see what everybody has now." };
+const ENDED = { "screens.keep": "Kept. Whoever may open it sees it now.", "screens.drop": "Discarded. You see what everybody has now." };
 const LATER_MS = 1500;
 
 let busy = false;

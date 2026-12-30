@@ -17,8 +17,7 @@ typedef struct clubd_try {
     bool known;
     bool given;
     bool was_kept;
-    bool owner;
-    uint8_t reserved[2];
+    uint8_t reserved[3];
 } clubd_try;
 
 void clubd_try_read(clubd_try *tried, const screenbook_book *book, const screenbook_asker *asker, core_str_t address);

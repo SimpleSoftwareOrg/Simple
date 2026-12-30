@@ -13,15 +13,17 @@ static bool try_word(core_str_t rest, core_str_t *word) {
     return false;
 }
 
-static bool try_number(core_str_t address, uint32_t *number, bool *before) {
+static bool try_asked(core_str_t address, core_str_t *word) {
     core_str_t rest = {0};
-    core_str_t word = {0};
+    return core_str_split_once(address, core_str_from_cstr("?"), NULL, &rest) && try_word(rest, word);
+}
+
+static uint32_t try_number(core_str_t word, bool *before) {
+    core_str_t side = {0};
     uint64_t read = 0;
-    if (!core_str_split_once(address, core_str_from_cstr("?"), NULL, &rest) || !try_word(rest, &word)) return false;
-    *before = core_str_split_once(word, core_str_from_cstr("."), &word, NULL);
-    if (!core_parse_u64(word, &read) || read == 0 || read > UINT32_MAX) return false;
-    *number = read & UINT32_MAX;
-    return true;
+    *before = core_str_split_once(word, core_str_from_cstr("."), &word, &side);
+    if (*before && !core_str_eq(side, core_str_from_cstr("before"))) return 0;
+    return core_parse_u64(word, &read) && read <= UINT32_MAX ? read & UINT32_MAX : 0;
 }
 
 static bool try_was_kept(const screenbook_book *book, uint32_t number) {
@@ -31,12 +33,13 @@ static bool try_was_kept(const screenbook_book *book, uint32_t number) {
 
 void clubd_try_read(clubd_try *tried, const screenbook_book *book, const screenbook_asker *asker, core_str_t address) {
     screenbook_found stands;
+    core_str_t word = {0};
     bool before = false;
-    *tried = (clubd_try){.owner = asker->owner};
-    tried->asked = try_number(address, &tried->number, &before);
-    if (!tried->asked || book == NULL || asker->person == 0) return;
+    *tried = (clubd_try){.asked = try_asked(address, &word)};
+    if (!tried->asked || book == NULL || asker->person == 0 || !asker->owner) return;
+    tried->number = try_number(word, &before);
     tried->known = screenbook_a_try(book, tried->number, asker, &tried->found);
-    tried->was_kept = !tried->known && asker->owner && try_was_kept(book, tried->number);
+    tried->was_kept = !tried->known && try_was_kept(book, tried->number);
     if (!tried->known) return;
     tried->given = !before;
     tried->kind = tried->found.version->kind;
@@ -55,7 +58,7 @@ bool clubd_try_text(const clubd_try *tried, uint8_t kind, core_str_t name, core_
 
 core_str_t clubd_try_over(const clubd_try *tried) {
     if (!tried->asked || tried->known) return (core_str_t){0};
-    if (tried->was_kept) return core_str_from_cstr("This try is kept. You see what everybody has now.");
+    if (tried->was_kept) return core_str_from_cstr("This try was kept. You see what everybody has now.");
     return core_str_from_cstr("This try is not here any more, or it is not yours. You see what everybody has now.");
 }
 

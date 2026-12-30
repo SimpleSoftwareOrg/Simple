@@ -12,6 +12,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//systems/money/money/view_month:view_month",
         "//lib/view/words:words",
+        "//lib/view/blockpage/words:words",
         "//lib/view/screendiff:screendiff",
         "//systems/front/system:needs",
         "//lib/view/screendiff/book:screendiff_book",
