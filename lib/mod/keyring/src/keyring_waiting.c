@@ -2,13 +2,14 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/keyring/src/keyring_glue.h"
 #include "lib/mod/keyring/src/keyring_inner.h"
 
 enum { MACHINE_PLACE = 2, REPLACES_PLACE = 4, BYTES_PLACE = 6, SINCE_PLACE = 8, OUT_BYTES = 16 };
-enum { SHORT_GROUPS = 5, GROUP_BYTES = 2, GROUP_SIGNS = 5, HALF_BYTE = 4, LOW_HALF = 15 };
+enum { SHORT_GROUPS = 5, GROUP_BYTES = 2, GROUP_SIGNS = 5 };
 
 static void put_number(unsigned char *place, uint64_t value, uint32_t bytes) {
     for (uint32_t index = 0; index < bytes; index++) place[index] = value >> (index * CHAR_BIT) & UINT8_MAX;
@@ -46,16 +47,11 @@ bool keyring_out_digest(const keyring_opener *opener, uint8_t why, uint8_t diges
 }
 
 bool keyring_short_form(const char *public_part, uint32_t public_bytes, char text[KEYRING_SHORT_FORM_BYTES]) {
-    static const char signs[] = "0123456789abcdef";
     uint8_t digest[SHA256_BYTES];
     memset(text, 0, KEYRING_SHORT_FORM_BYTES);
     if (!sha256_of(public_part, public_bytes, digest)) return false;
     memset(text, ' ', KEYRING_SHORT_FORM_BYTES - 1);
-    for (uint32_t index = 0; index < SHORT_GROUPS * GROUP_BYTES; index++) {
-        char *place = text + index / GROUP_BYTES * GROUP_SIGNS + index % GROUP_BYTES * 2u;
-        place[0] = signs[digest[index] >> HALF_BYTE];
-        place[1] = signs[digest[index] & LOW_HALF];
-    }
+    for (size_t group = 0; group < SHORT_GROUPS; group++) core_hex_write(text + group * GROUP_SIGNS, digest + group * GROUP_BYTES, GROUP_BYTES);
     return true;
 }
 

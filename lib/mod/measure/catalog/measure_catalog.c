@@ -24,7 +24,7 @@ static const ev_field measure_machine_fields[] = {
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "span_ms", .scalar = EV_U32, .offset = offsetof(measure_machine, span_ms), .count = 1},
     {.name = "known", .scalar = EV_U64, .offset = offsetof(measure_machine, known), .count = 1,
-     .bounded = true, .low = 0, .high = INT64_MAX >> (63 - MEASURE_FIGURES_MOST)},
+     .bounded = true, .low = 0, .high = (INT64_C(1) << MEASURE_FIGURES_MOST) - 1},
     {.name = "seen", .scalar = EV_U32, .offset = offsetof(measure_machine, seen), .count = 1},
     {.name = "fold", .scalar = EV_U8, .offset = offsetof(measure_machine, fold), .count = 1,
      .bounded = true, .low = MEASURE_FOLD_ONE, .high = MEASURE_FOLD_MAX},

@@ -3,6 +3,8 @@
 #include "lib/edge/sessioncheck/sessioncheck.h"
 #include "lib/edge/sessioncheck/src/sessioncheck_internal.h"
 
+enum { SMALL_BIT = 0x20 };
+
 static const char head_end[] = "\r\n\r\n";
 static const char cookie_field[] = "cookie:";
 
@@ -40,7 +42,7 @@ static bool signs_taken(wipe_job *job, core_str_t value) {
 
 static bool is_cookie_line(core_str_t line) {
     size_t same = 0;
-    while (same < line.len && cookie_field[same] != '\0' && ((unsigned char)line.ptr[same] | 0x20u) == (unsigned char)cookie_field[same]) {
+    while (same < line.len && cookie_field[same] != '\0' && ((unsigned char)line.ptr[same] | SMALL_BIT) == (unsigned char)cookie_field[same]) {
         same++;
     }
     return cookie_field[same] == '\0';

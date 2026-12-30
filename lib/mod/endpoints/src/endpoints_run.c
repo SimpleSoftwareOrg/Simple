@@ -5,16 +5,16 @@
 
 uint8_t endpoints_span_count(uint8_t row_kind) {
     switch (row_kind) {
-    case DECLARE_TOOL: return 4;
-    case DECLARE_FAMILY: return 3;
-    case DECLARE_ACTION: return 4;
-    case DECLARE_SERVER: return 5;
+    case DECLARE_TOOL: return ENDPOINTS_TOOL_SPANS;
+    case DECLARE_FAMILY: return ENDPOINTS_FAMILY_SPANS;
+    case DECLARE_ACTION: return ENDPOINTS_ACTION_SPANS;
+    case DECLARE_SERVER: return ENDPOINTS_SERVER_SPANS;
     default: return 0;
     }
 }
 
 uint8_t endpoints_key_index(uint8_t row_kind) {
-    return row_kind == DECLARE_ACTION ? 1 : 0;
+    return row_kind == DECLARE_ACTION ? ENDPOINTS_ACTION_NAME : 0;
 }
 
 uint16_t endpoints_slot_cap(uint8_t row_kind) {
@@ -29,31 +29,31 @@ uint16_t endpoints_slot_cap(uint8_t row_kind) {
 }
 
 static void run_get_tool(const endpoints_tool *tool, endpoints_run *run) {
-    run->spans[0] = tool->name;
-    run->spans[1] = tool->title;
-    run->spans[2] = tool->description;
-    run->spans[3] = tool->schema;
+    run->spans[ENDPOINTS_TOOL_NAME] = tool->name;
+    run->spans[ENDPOINTS_TOOL_TITLE] = tool->title;
+    run->spans[ENDPOINTS_TOOL_DESCRIPTION] = tool->description;
+    run->spans[ENDPOINTS_TOOL_SCHEMA] = tool->schema;
 }
 
 static void run_get_family(const endpoints_family *family, endpoints_run *run) {
-    run->spans[0] = family->name;
-    run->spans[1] = family->title;
-    run->spans[2] = family->summary;
+    run->spans[ENDPOINTS_FAMILY_NAME] = family->name;
+    run->spans[ENDPOINTS_FAMILY_TITLE] = family->title;
+    run->spans[ENDPOINTS_FAMILY_SUMMARY] = family->summary;
 }
 
 static void run_get_action(const endpoints_action *action, endpoints_run *run) {
-    run->spans[0] = action->family;
-    run->spans[1] = action->name;
-    run->spans[2] = action->summary;
-    run->spans[3] = action->tool;
+    run->spans[ENDPOINTS_ACTION_FAMILY] = action->family;
+    run->spans[ENDPOINTS_ACTION_NAME] = action->name;
+    run->spans[ENDPOINTS_ACTION_SUMMARY] = action->summary;
+    run->spans[ENDPOINTS_ACTION_TOOL] = action->tool;
 }
 
 static void run_get_server(const endpoints_server *server, endpoints_run *run) {
-    run->spans[0] = server->name;
-    run->spans[1] = server->version;
-    run->spans[2] = server->instructions;
-    run->spans[3] = server->service_email;
-    run->spans[4] = server->service_name;
+    run->spans[ENDPOINTS_SERVER_NAME] = server->name;
+    run->spans[ENDPOINTS_SERVER_VERSION] = server->version;
+    run->spans[ENDPOINTS_SERVER_INSTRUCTIONS] = server->instructions;
+    run->spans[ENDPOINTS_SERVER_EMAIL] = server->service_email;
+    run->spans[ENDPOINTS_SERVER_SERVICE] = server->service_name;
 }
 
 void endpoints_run_get(const endpoints_menu *menu, uint8_t row_kind, uint16_t slot, endpoints_run *run) {
@@ -70,31 +70,31 @@ void endpoints_run_get(const endpoints_menu *menu, uint8_t row_kind, uint16_t sl
 }
 
 static void run_put_tool(endpoints_tool *tool, const endpoints_run *run) {
-    tool->name = run->spans[0];
-    tool->title = run->spans[1];
-    tool->description = run->spans[2];
-    tool->schema = run->spans[3];
+    tool->name = run->spans[ENDPOINTS_TOOL_NAME];
+    tool->title = run->spans[ENDPOINTS_TOOL_TITLE];
+    tool->description = run->spans[ENDPOINTS_TOOL_DESCRIPTION];
+    tool->schema = run->spans[ENDPOINTS_TOOL_SCHEMA];
 }
 
 static void run_put_family(endpoints_family *family, const endpoints_run *run) {
-    family->name = run->spans[0];
-    family->title = run->spans[1];
-    family->summary = run->spans[2];
+    family->name = run->spans[ENDPOINTS_FAMILY_NAME];
+    family->title = run->spans[ENDPOINTS_FAMILY_TITLE];
+    family->summary = run->spans[ENDPOINTS_FAMILY_SUMMARY];
 }
 
 static void run_put_action(endpoints_action *action, const endpoints_run *run) {
-    action->family = run->spans[0];
-    action->name = run->spans[1];
-    action->summary = run->spans[2];
-    action->tool = run->spans[3];
+    action->family = run->spans[ENDPOINTS_ACTION_FAMILY];
+    action->name = run->spans[ENDPOINTS_ACTION_NAME];
+    action->summary = run->spans[ENDPOINTS_ACTION_SUMMARY];
+    action->tool = run->spans[ENDPOINTS_ACTION_TOOL];
 }
 
 static void run_put_server(endpoints_server *server, const endpoints_run *run) {
-    server->name = run->spans[0];
-    server->version = run->spans[1];
-    server->instructions = run->spans[2];
-    server->service_email = run->spans[3];
-    server->service_name = run->spans[4];
+    server->name = run->spans[ENDPOINTS_SERVER_NAME];
+    server->version = run->spans[ENDPOINTS_SERVER_VERSION];
+    server->instructions = run->spans[ENDPOINTS_SERVER_INSTRUCTIONS];
+    server->service_email = run->spans[ENDPOINTS_SERVER_EMAIL];
+    server->service_name = run->spans[ENDPOINTS_SERVER_SERVICE];
 }
 
 void endpoints_run_put(endpoints_menu *menu, uint8_t row_kind, uint16_t slot, const endpoints_run *run) {

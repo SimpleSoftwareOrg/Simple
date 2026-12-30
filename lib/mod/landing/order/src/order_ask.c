@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/landing/order/src/order_part.h"
 
-enum { NIBBLE = 16, TREE_COUNT = 2, FRESH = 1, PLACE_OF_ONE = 2, MS_IN_S = 1000 };
+enum { TREE_COUNT = 2, FRESH = 1, PLACE_OF_ONE = 2, MS_IN_S = 1000 };
 
 typedef struct names {
     landask_tree trees[TREE_COUNT];
@@ -11,16 +12,11 @@ typedef struct names {
 } names;
 
 static core_str_t name_tree(char name[ORDER_NAME_BYTES], const uint8_t *tree, uint32_t id_bytes) {
-    static const char digits[] = "0123456789abcdef";
     static const char kind[] = "git:";
-    uint32_t used = sizeof kind - 1;
-    memcpy(name, kind, used);
-    for (uint32_t index = 0; index < id_bytes && index < LANDING_DIGEST_BYTES; index++) {
-        name[used] = digits[tree[index] / NIBBLE];
-        name[used + 1] = digits[tree[index] % NIBBLE];
-        used += 2;
-    }
-    return (core_str_t){name, used};
+    uint32_t taken = id_bytes < LANDING_DIGEST_BYTES ? id_bytes : LANDING_DIGEST_BYTES;
+    memcpy(name, kind, sizeof kind - 1);
+    core_hex_write(name + sizeof kind - 1, tree, taken);
+    return (core_str_t){name, sizeof kind - 1 + taken * CORE_HEX_SIGNS_OF_BYTE};
 }
 
 static void name_all(const order_step *step, const order_line *line, names *into) {

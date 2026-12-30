@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/mod/members/people_book/src/people_book_glue.h"
 #include "lib/mod/members/people_book/src/people_book_inner.h"
 
@@ -126,7 +127,7 @@ void people_book_on_team_joined(const ev_view *view, const ev_head *head, const 
     (void)head;
     if (!sit_down(view, out, &own) || people_team_row_of(own.lists.teams, event->person, event->project) != NULL) return;
     yes = people_yes_for(own.agreed, event->act, ACTS_INTO_TEAM);
-    if (yes != NULL && yes->accepted.reference == ((uint64_t)event->project << 32 | event->person) &&
+    if (yes != NULL && yes->accepted.reference == ((uint64_t)event->project << CORE_BITS_OF_32 | event->person) &&
         people_may_join(&own.lists, event->person, event->project) == PEOPLE_ALLOWED) return;
     (void)people_book_emit_team_left(out, &left);
 }

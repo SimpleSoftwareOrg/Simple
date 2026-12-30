@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/edge/doorsign/doortalk.h"
 
-static const int64_t life_us = (int64_t)DOORTALK_MINUTES * 60 * 1000000;
+static const int64_t life_us = (int64_t)DOORTALK_MINUTES * CORE_SECONDS_PER_MINUTE * CORE_MICROS_PER_SECOND;
 
 int64_t doortalk_open_end(int64_t now_us) { return now_us > INT64_MAX - life_us ? INT64_MAX : now_us + life_us; }
 

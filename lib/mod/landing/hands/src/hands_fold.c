@@ -24,9 +24,11 @@ void hands_book_on_offered(hands_book *book, const ev_head *head, const landing_
     memcpy(row->commit, event->commit, sizeof row->commit);
 }
 
+enum { WORTH_OF_READ = 1, WORTH_OF_PROTECTED };
+
 static uint32_t worth_of(const hands_yes *yes) {
     if (yes->seq == 0) return 0;
-    return yes->kind == LANDING_AGREES_READ ? 1 : 2;
+    return yes->kind == LANDING_AGREES_READ ? WORTH_OF_READ : WORTH_OF_PROTECTED;
 }
 
 static bool is_less(const hands_yes *one, const hands_yes *other) {
