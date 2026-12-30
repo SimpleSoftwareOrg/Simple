@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/club/screens/clubd_program.h"
 #include "ctest/ctest.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 
@@ -111,6 +112,63 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
     screens_all(test, SCREENBOOK_BLOCK, cases, sizeof cases / sizeof cases[0]);
 }
 
+static const char screens_label[] = "is done at once, without a question, so its words come from the action: one Text that says only \"I have read this\"";
+static const char screens_values[] = "starts what is done at once, without a question, so a screen gives it no values.";
+static const char screens_about[] = "so it stands only on a screen that shows what it is about: a Text with the column \"words\" of the list text";
+
+static void t_what_is_done_at_once_keeps_its_words_and_its_article(ctest_t *test) {
+    static const screens_case cases[] = {
+        {"article", "\"title\":\"One article\"", "\"title\":\"An article\"", ""},
+        {"article", "\"id\":\"warned_press\",\"component\":\"Text\",\"text\":\"I have read this\"",
+         "\"id\":\"warned_press\",\"component\":\"Text\",\"text\":\"Show all pictures\"", screens_label},
+        {"article", "\"text\":\"You are asked to read this.\"},{\"id\":\"warn_button\",\"component\":\"Button\",\"variant\":\"primary\","
+         "\"juiBusyOnPress\":true,\"child\":\"warned_press\",\"@checks\":[{\"condition\":{\"@path\":\"to_confirm\"},"
+         "\"message\":\"You have read this version.\"}],\"action\":{\"event\":{\"name\":\"_press\",\"context\":{\"tap\":{\"@path\":\"tap\"},"
+         "\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen\"},\"named\":true}}}},{\"id\":\"warned_press\",\"component\":\"Text\","
+         "\"text\":\"I have read this\"}",
+         "\"text\":\"More about this.\"},{\"id\":\"warn_button\",\"component\":\"Button\",\"variant\":\"primary\",\"juiBusyOnPress\":true,"
+         "\"child\":\"warned_press\",\"@checks\":[{\"condition\":{\"@path\":\"to_confirm\"},\"message\":\"You have read this version.\"}],"
+         "\"action\":{\"event\":{\"name\":\"_press\",\"context\":{\"tap\":{\"@path\":\"tap\"},\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen\"},"
+         "\"named\":true}}}},{\"id\":\"warned_press\",\"component\":\"Text\",\"text\":\"Show all pictures\"}", screens_label},
+        {"article", "\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_next\"}}}",
+         "\"event\":{\"name\":\"knowhow.read\",\"context\":{\"article\":7,\"version\":1}}", screens_values},
+        {"article", "\"id\":\"ln\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}",
+         "\"id\":\"ln\",\"component\":\"Divider\"", screens_about},
+        {"categories", "\"children\":[\"calm\",\"groups\"]}",
+         "\"children\":[\"calm\",\"groups\",\"zz\"]},"
+         "{\"id\":\"zz\",\"component\":\"Button\",\"child\":\"zt\","
+         "\"action\":{\"event\":{\"name\":\"knowhow.read\",\"context\":{\"article\":7,\"version\":1}}}},"
+         "{\"id\":\"zt\",\"component\":\"Text\",\"text\":\"I have read this\"}", screens_values},
+    };
+    screens_all(test, SCREENBOOK_BLOCK, cases, sizeof cases / sizeof cases[0]);
+}
+
+static uint32_t screens_starts(const screendoc_rules *rules, const char *read) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < rules->press_count; index++) {
+        const screendoc_at_once *once = rules->presses[index].at_once;
+        count += once != NULL && core_str_eq(core_str_from_cstr(once->read), core_str_from_cstr(read)) ? 1u : 0u;
+    }
+    return count;
+}
+
+static uint32_t screens_taps(const rows_table *table) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        count += core_str_eq(core_str_from_cstr(table->columns[index].name), core_str_from_cstr("tap")) ? 1u : 0u;
+    }
+    return count;
+}
+
+static void t_each_row_with_a_tap_belongs_to_one_action(ctest_t *test) {
+    const screendoc_rules *rules = clubd_program()->documents;
+    CHECK(test, screendoc_rules_sound(rules));
+    for (uint32_t index = 0; index < rules->read_count; index++) {
+        const screendoc_read *read = &rules->reads[index];
+        CHECK_EQ_U64(test, screens_taps(read->table), screens_starts(rules, read->name));
+    }
+}
+
 static void t_a_text_that_is_too_long_is_refused(ctest_t *test) {
     const screens_case edit = {"categories", "\"title\":", " \"title\":", ""};
     core_str_t text = {0};
@@ -191,6 +249,8 @@ static void t_a_try_has_an_address(ctest_t *test) {
 CTEST_SUITE("clubd_screens", {"everything_that_comes_with_the_program_fits_it", t_everything_that_comes_with_the_program_fits_it},
             {"a_changed_block_fits", t_a_changed_block_fits},
             {"what_a_block_may_not_say", t_what_a_block_may_not_say},
+            {"what_is_done_at_once_keeps_its_words_and_its_article", t_what_is_done_at_once_keeps_its_words_and_its_article},
+            {"each_row_with_a_tap_belongs_to_one_action", t_each_row_with_a_tap_belongs_to_one_action},
             {"a_text_that_is_too_long_is_refused", t_a_text_that_is_too_long_is_refused},
             {"a_changed_page_fits_and_keeps_where_it_stands", t_a_changed_page_fits_and_keeps_where_it_stands},
             {"a_new_page_stands_where_nothing_stands", t_a_new_page_stands_where_nothing_stands},

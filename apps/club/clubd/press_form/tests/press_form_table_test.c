@@ -50,6 +50,7 @@ static void table_check(ctest_t *test, const screendoc_press *press, const front
     }
     CHECK_EQ_U64(test, press->take_count, needed);
     CHECK_EQ_U64(test, (uint32_t)press->take_count + press->may_count, offered);
+    CHECK_EQ_U64(test, press->at_once != NULL, name->opened == FRONT_PRESS_AT_ONCE);
     CHECK_EQ_STR(test, press->word, face_deed_named(&club_deeds, name->deed)->verb);
 }
 

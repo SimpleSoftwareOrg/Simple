@@ -81,12 +81,22 @@ typedef struct screendoc_read {
     uint8_t reserved[4];
 } screendoc_read;
 
+typedef struct screendoc_at_once {
+    const char *read;
+    const char *list;
+    const char *words;
+    const char *state;
+    const char *done;
+    const char *done_word;
+} screendoc_at_once;
+
 typedef struct screendoc_press {
     const char *name;
     const char *const *takes;
     const char *word;
     const char *says;
     const char *shown;
+    const screendoc_at_once *at_once;
     uint16_t take_count;
     bool names_screen;
     uint8_t may_count;

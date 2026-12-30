@@ -127,7 +127,22 @@ written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of 
 - Put each input in a `FormItem`. It has a label, and its `error` is the text at `/form/faults/<name>` of the input inside, never of another one: there the
   server's words appear.
 - The button says exactly the word of the action.
+- An action that is done at once takes no fields from a document at all, see the next section.
 - `form` is therefore no name of a source.
+
+## What is done at once
+
+Most actions are asked first on a page of the server. An action with `screendoc_press.at_once` is not, so the button is all a person sees. A document
+decides nothing about it but where it stands:
+
+- **Its values come from its row.** The action cannot be started by its own name. Its button is a `_press` with `tap`, `thing` and `seen` in a row of
+  `screendoc_at_once.read`, the one read whose rows are the thing it acts on. The server fills these three only for a person who may press.
+- **It stands beside the thing.** The same source shows the column `words` of the list `list` in a `Text`, such as the lines of an article.
+- **Its words come from the action.** The button holds one `Text`, and it says only `word`, or by the state of the row `done_word`:
+  `juiChoose` with `juiEqual` of the column `state` and the state `done`. No other text, no icon and no `@accessibility` stand in or on it.
+
+`screendoc_rules_sound` is false when the read has no such columns, or when two actions name the same read. What a document cannot be judged on: the
+sentence beside the button, and a `juiShown` that hides the thing while the button stays.
 
 ## Forms that are the same
 

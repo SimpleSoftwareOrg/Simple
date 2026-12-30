@@ -109,7 +109,8 @@ void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given
     if (press == NULL || !press_allowed_on_part(spot, press)) return;
     screendoc_names known = screendoc_names_text(press->takes, (uint32_t)press->take_count + press->may_count);
     if (context != NULL && !screendoc_only(spot->judge, spot->where, context, known)) return;
-    if (press->fields) screendoc_takes_judge(spot, press, context);
+    if (press->at_once != NULL) screendoc_at_once_named(spot, press);
+    else if (press->fields) screendoc_takes_judge(spot, press, context);
     else press_context(spot, press, context);
 }
 
