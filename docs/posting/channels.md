@@ -59,7 +59,7 @@ Flag and format bit definitions:
 | `flags` | 0 | `CAN_EDIT` | Far side supports editing a live post |
 | `flags` | 1 | `CAN_DELETE` | Far side supports deleting a live post |
 | `flags` | 2 | `CAN_SCHEDULE` | Far side accepts a future publish time |
-| `flags` | 3 | `TWO_STEP` | Create a container first, then publish |
+| `flags` | 3 | `TWO_STEP` | Create a container first, then publish. `chan_sync` goes by the service: set for the photo network, clear for all others |
 | `flags` | 4 | `NEEDS_TIMES` | Post requires event start and end times |
 | `flags` | 5 | `HAS_ALBUM` | Multiple images post as one album or carousel |
 | `flags` | 6 | `TEXT_UNLIMITED` | No text limit enforced (`text_max_chars` and `caption_max_chars` are 0) |
