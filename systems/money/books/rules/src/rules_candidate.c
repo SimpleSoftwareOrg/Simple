@@ -30,6 +30,7 @@ size_t rules_invoices_of(const rules_inputs *reads, const rules_item *item, cons
 
 core_str_t rules_words(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate) {
     core_str_t none = {NULL, 0};
+    uint32_t linked = 0;
     if (!rules_inputs_hold(item, candidate)) return none;
     if (candidate->transit != 0) return core_str_from_cstr("in transit");
     if (candidate->rule == RULES_CASH_MOVEMENT && rules_line_euro(reads, item->item) < 0) {
@@ -37,6 +38,9 @@ core_str_t rules_words(const rules_inputs *reads, const rules_item *item, const 
     }
     if (candidate->rule == RULES_CASH_ONLY && candidate->reason != BOOKS_REASON_COUNT_DIFFERENCE) {
         return core_str_from_cstr("staff advance");
+    }
+    if (candidate->rule == RULES_CASH_ONLY && rules_linked(reads, item->item, &linked, 1) != 0) {
+        return core_str_from_cstr("cash correction with linked invoices");
     }
     if (candidate->rule == 0 || candidate->rule > RULES_COUNT) return none;
     return core_str_from_cstr(rules_rule_words[candidate->rule]);

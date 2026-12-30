@@ -47,7 +47,7 @@ count difference only).
 | R6 invoice by IBAN | line with a party account | open invoices (read, not proforma, open with the gross's sign) with that IBAN of exactly `-open`; else the first combination of 2 to 4 of the 16 oldest | never |
 | R7 invoice number | line with a reference | open invoices of `-open` whose number's digits (at most 48) appear in the reference | never |
 | R8 linked invoices | cash entry | the 1 to 31 invoices linked to it, all open, summing to `-open` | always |
-| R9 cash only | cash entry | a correction: count difference; a staff advance with no linked invoice: undocumented shift pay of its night | correction |
+| R9 cash only | cash entry | a correction: count difference; a staff advance with no linked invoice: undocumented shift pay of its night | correction with no linked invoice |
 
 ## Plans for the planner
 
