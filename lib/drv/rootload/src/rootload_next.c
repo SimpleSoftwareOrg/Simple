@@ -43,11 +43,14 @@ rootapp_state rootload_seat(rootload_next *next, uint8_t which) {
     return rootapp_begin(&next->seats[which], next->files[which].exported, &given);
 }
 
-void rootload_refuse(rootload_next *next, const char *sentence) {
-    static const char BEFORE[] = "the next application is refused: ";
+static void tell_once(rootload_next *next, const char *before, const char *sentence) {
     if (sentence[0] == '\0' || strcmp(sentence, next->said) == 0) return;
-    rootload_tell_refusal(next->host->program, (core_str_t){BEFORE, sizeof BEFORE - 1u}, sentence);
+    rootload_tell_refusal(next->host->program, core_str_from_cstr(before), sentence);
     memcpy(next->said, sentence, strlen(sentence) + 1u);
+}
+
+void rootload_refuse(rootload_next *next, const char *sentence) {
+    tell_once(next, "the next application is refused: ", sentence);
 }
 
 static rootswap_found refused(rootload_next *next, const char *sentence) {
@@ -70,7 +73,7 @@ static rootswap_found begin_next(rootload_next *next) {
 static rootswap_found left_to_a_start(rootload_next *next, const char *sentence) {
     const rootplan_ended end = {.end = ROOTPLAN_AT_START, .digest = next->seen.order.name, .sentence = sentence};
     next->work = ROOTLOAD_WAITS;
-    rootload_refuse(next, sentence);
+    tell_once(next, "the next application waits for a start: ", sentence);
     rootplan_ends(&next->plan, &end);
     return ROOTSWAP_NOTHING;
 }
