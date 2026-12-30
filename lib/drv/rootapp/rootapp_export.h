@@ -6,13 +6,12 @@
 #include "lib/drv/root/root.h"
 #include "lib/drv/rootapp/rootapp_shape.h"
 
-enum { ROOTAPP_CONTRACT = 1, ROOTAPP_NUMBERS = 3 };
+enum { ROOTAPP_CONTRACT = 1, ROOTAPP_NUMBERS = ROOTAPP_TEXTS + 2 };
 
 typedef struct rootapp_export {
     uint32_t contract;
+    uint32_t text[ROOTAPP_TEXTS];
     uint32_t shape;
-    uint32_t text;
-    uint32_t reserved;
     const root_config *config;
 } rootapp_export;
 

@@ -7,7 +7,8 @@
 #include "lib/drv/rootknown/rootknown.h"
 
 static bool is_of_this_boundary(const rootapp_export *exported) {
-    return exported->contract == ROOTAPP_CONTRACT && exported->shape == ROOTAPP_SHAPE && exported->text == ROOTAPP_TEXT;
+    static const uint32_t text[ROOTAPP_TEXTS] = {ROOTAPP_TEXT_0, ROOTAPP_TEXT_1, ROOTAPP_TEXT_2, ROOTAPP_TEXT_3};
+    return exported->contract == ROOTAPP_CONTRACT && memcmp(exported->text, text, sizeof text) == 0 && exported->shape == ROOTAPP_SHAPE;
 }
 
 static const char *refusal_of(const rootapp_export *exported, bool local_allowed) {

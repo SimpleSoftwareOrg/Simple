@@ -24,9 +24,9 @@ Whoever may write in FOLDER. So the folder, the order and the application must b
 group nor others may write them; the order and the application are no links. `own_folder_allowed` lifts the first rule, for programs that
 only tests start. It is set in the program, never by the application.
 
-FOLDER is given with its whole path. Every folder on the way, `/` too, belongs to root or to the owner of FOLDER, and neither group nor others may write it; a sticky one
-like `/tmp` counts as writable. No name in the path begins with a dot, and no part of it is a link: whoever may change a link could lead the program to a whole folder of their own. For a program with
-`own_folder_allowed` the way is not looked at.
+FOLDER is given with its whole path. Every folder on the way, `/` too, belongs to root or to the owner of FOLDER, and neither group nor others may write
+it; a sticky one like `/tmp` counts as writable. No name in the path begins with a dot, and no part of it is a link: whoever may change a link could lead
+the program to a whole folder of their own. For a program with `own_folder_allowed` the way is not looked at.
 
 The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
 
@@ -41,10 +41,11 @@ The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
 | an event that the program knows in another layout | `lib/rt/evgraft` |
 | states, tables, plan, buffers, scratch memory or head rows above the room, with both numbers | `lib/rt/evhost/seat` |
 
-`shape` is folded from the sizes of all structs that both sides read, `text` is a number over their declarations: it changes with two swapped fields or another
-parameter. Nobody keeps the list: `tools/evshape.py` follows every field, pointer, parameter and result from `root_config` on, and writes
-`lib/drv/rootapp/rootapp_shape.h`. `tools/wave5-check.sh` is red while that file is not the one it would write. `ROOTAPP_CONTRACT` is raised by hand when the
-meaning changes and no declaration does.
+`shape` is folded from the sizes of all structs that both sides read. `text` is four numbers over their declarations: they change with two swapped fields, another
+parameter, or another value of an enum. Nobody keeps the list: `tools/evshape.py` follows every field, pointer, parameter and result from `root_config` on, and from the
+states that the program finds by the name of a selector (sign-in keys, their pace, the table of endpoints). It writes `lib/drv/rootapp/rootapp_shape.h`, and
+`tools/wave5-check.sh` is red while that file is not the one it would write. A new `uint8_t` has to say in the table `CODES` of the tool which enum it holds. So nothing is
+raised by hand; `ROOTAPP_CONTRACT` is there for the day when the meaning changes and no declaration does.
 
 `local_allowed` is for test programs. A program that serves people never sets it: there an application that wants the local sign-in is refused, whatever it says
 about itself. Structs of `evhost` and of the key store are in the shape as long as functions that read them are linked into the application.
