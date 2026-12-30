@@ -31,7 +31,7 @@ static void check(core_str_t text) {
         if (!kit_is_empty(&tree)) abort();
         return;
     }
-    again = kit_write(&tree);
+    again = layout_kit_write(&tree);
     if (strlen(again) != text.len || memcmp(again, text.ptr, text.len) != 0) abort();
 }
 
