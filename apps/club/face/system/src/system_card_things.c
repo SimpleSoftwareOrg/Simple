@@ -2,6 +2,11 @@
 
 #include "apps/club/face/system/src/system_card_internal.h"
 
+const char card_rules[] = "slow turn outside offline growth room failed";
+const char card_day_states[] = "whole part unknown";
+const char card_things[] = "other posts publications drafts contents events series menu shifts recipes products categories articles feedback people notices "
+                           "invoices bank_lines nights screens reservations";
+
 typedef struct thing_row {
     const char *name;
     const char *thing;

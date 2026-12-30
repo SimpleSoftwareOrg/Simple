@@ -40,12 +40,12 @@ static void card_millis(rows *builder, uint8_t key, int64_t micros) {
 
 static void card_begin(rows *builder, uint16_t shape, const char *word, int64_t number) {
     char room[SYSTEM_CARD_ID_BYTES];
-    core_buf_t id;
-    CORE_BUF_START(&id, room);
-    core_buf_put_str(&id, core_str_from_cstr(word));
-    if (number >= 0) core_buf_put_u64(&id, (uint64_t)number);
+    core_buf_t words;
+    CORE_BUF_START(&words, room);
+    core_buf_put_str(&words, core_str_from_cstr(word));
+    if (number >= 0) core_buf_put_u64(&words, (uint64_t)number);
     rows_begin(builder, shape);
-    rows_text_data(builder, CARD_KEY_ID, core_buf_str(&id));
+    rows_text_data(builder, CARD_KEY_ID, core_buf_str(&words));
 }
 
 static void card_alarm(rows *builder, uint16_t shape, const watchbook_row *row, uint32_t place) {

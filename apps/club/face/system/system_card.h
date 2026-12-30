@@ -6,7 +6,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/view/rows/rows.h"
-#include "systems/front/notify/watchbook/watchbook.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 
 enum {
     SYSTEM_CARD_NOT_KNOWN = -1,

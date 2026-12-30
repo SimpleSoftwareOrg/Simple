@@ -26,7 +26,7 @@ static const rows_field requests_columns[] = {
      .label = "Day", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "A day from 00:00 to 24:00 UTC; the oldest is first, today is not among them"},
     {.name = "day_state", .shape = CARD_DAY, .key = CARD_KEY_DAY_STATE, .kind = ROWS_COLUMN_STATE,
-     .label = "Whole", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = CARD_DAY_STATES,
+     .label = "Whole", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = card_day_states,
      .fact = "part: the recording began on this day; unknown: nothing was recorded"},
     {.name = "request_count", .shape = CARD_DAY, .key = CARD_KEY_DAY_COUNT, .kind = ROWS_COLUMN_NUMBER,
      .label = "Requests", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,

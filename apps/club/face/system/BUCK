@@ -5,7 +5,7 @@ c_library(
     srcs = ["src/system_card.c", "src/system_card_asked.c", "src/system_card_tables.c", "src/system_card_things.c"],
     headers = ["system_card.h", "src/system_card_internal.h"],
     deps = ["//lib/io/reqtime/row:row"],
-    exported_deps = ["//lib/base/core:core", "//lib/view/rows:rows", "//systems/front/notify/watchbook:watchbook"],
+    exported_deps = ["//lib/base/core:core", "//lib/view/rows:rows", "//systems/front/shared/watchbook:watchbook"],
     visibility = ["PUBLIC"],
 )
 

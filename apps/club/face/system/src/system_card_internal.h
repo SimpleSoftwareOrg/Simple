@@ -25,10 +25,8 @@ enum { CARD_KEY_FILE = 2, CARD_KEY_GROWN, CARD_KEY_COUNTED, CARD_KEY_TABLES };
 
 enum { CARD_KEY_TABLE_THING = 2, CARD_KEY_TABLE_NAME, CARD_KEY_USED, CARD_KEY_PLACES, CARD_KEY_PERCENT };
 
-#define CARD_RULES "slow turn outside offline growth room failed"
-#define CARD_DAY_STATES "whole part unknown"
-#define CARD_THINGS                                                                                                                                 \
-    "other posts publications drafts contents events series menu shifts recipes products categories articles feedback people notices invoices "      \
-    "bank_lines nights screens reservations"
+extern const char card_rules[];
+extern const char card_day_states[];
+extern const char card_things[];
 
 #endif
