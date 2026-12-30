@@ -50,7 +50,7 @@ if [ -n "$app" ] && [ -f "$(place "$club_so")" ] && [ -f "$(place "$club_host")"
   cp "$(place "$club_so")" "$app/club.so"
   cp "$(place "$club_host")" "$app/club_host"
   (cd "$app" && sha256sum club.so > club.so.sha256 && sha256sum club_host > club_host.sha256)
-  [ ! -f "$mark" ] || (cp "$mark" "$app/host-now.txt" && cd "$app" && sha256sum host-now.txt > host-now.txt.sha256)
+  [ ! -f "$mark" ] || (cp "$mark" "$app/host-now.txt" && cd "$app" && sha256sum host-now.txt | tee host-now.txt.sha256)
   [ -z "$pair" ] || { mkdir -p "$pair" && cp "$(place "$file_test")" "$pair/file_test"; }
   cat "$app/club.so.sha256" "$app/club_host.sha256"
 fi

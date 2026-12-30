@@ -8,6 +8,8 @@ the lead sentence:
   `json_len(rows)` and `rest` for row sources, and setting `unknown` when a source is `cut` with `rest == 0`.
 - `blockpage_lead_words` writes `<total> <one|many>` or `More than <total> <many>` into a caller buffer, cleaning the noun to `limit` bytes with
   `blockpage_clean`.
+- `blockpage_lead_box` writes the parts around a block that leads, `blockpage_lead_calm` the calm sentence of its first source; it returns how many
+  parts this draws.
 - `frame_state` is called directly via `lib/view/screenframe/screenframe_put.h`, which is exported by `//lib/view/screenframe:screenframe`.
 - Bounds on hostile input: `blockpage_lead_tally` makes one linear pass of `count` steps with no nested loops.
 
