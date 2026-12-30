@@ -38,7 +38,8 @@ __attribute__((warn_unused_result)) int64_t view_cash_books_model_signed(const m
 __attribute__((warn_unused_result)) int64_t model_balance_after(const money_ledger_shared_ledger *ledger, int64_t night);
 __attribute__((warn_unused_result)) int64_t model_balance_before(const money_ledger_shared_ledger *ledger, uint32_t slot);
 void view_cash_books_model_require(bool holds);
-__attribute__((warn_unused_result)) size_t model_put(char *out, size_t used, const char *format, ...);
+__attribute__((warn_unused_result)) size_t cash_put_str(char *out, size_t used, const char *text);
+__attribute__((warn_unused_result)) size_t cash_put_u64(char *out, size_t used, uint64_t value);
 __attribute__((warn_unused_result)) size_t view_cash_books_model_date(char *out, size_t used, int64_t night);
 __attribute__((warn_unused_result)) size_t model_cents(char *out, size_t used, int64_t cents);
 

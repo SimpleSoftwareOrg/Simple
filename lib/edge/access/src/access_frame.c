@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/arena.h"
 #include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/edge/access/src/access_internal.h"
@@ -21,10 +22,15 @@ bool edge_memory_ok(const edge_frame *frame, const edge_out *out) {
 }
 
 void edge_work_open(edge_job *job) {
+    core_arena_t arena;
+    void *aligned = NULL;
     unsigned char *place = job->out->event + EDGE_TAIL_ROOM;
-    size_t skew = (size_t)((uintptr_t)place % EDGE_ALIGN);
-    job->work.base = skew == 0 ? place : place + (EDGE_ALIGN - skew);
-    job->work.result = (edgetoken_result_t *)(void *)job->work.base;
+    if (core_arena_init(&arena, place, EDGE_ALIGN - 1u + EDGE_WORK_BYTES)) {
+        aligned = core_arena_alloc(&arena, EDGE_WORK_BYTES, EDGE_ALIGN);
+    }
+    job->work.base = aligned;
+    job->work.parsed = aligned;
+    job->work.result = aligned;
     job->work.scratch = job->work.base + EDGE_SCRATCH_AT;
     job->work.claim = (char *)(job->work.base + EDGE_CLAIM_AT);
     job->work.used = 0;
@@ -139,7 +145,7 @@ static void summarize_door(edge_job *job, const httpsrv_req_t *parsed) {
 }
 
 void edge_frame_request(edge_job *job) {
-    httpsrv_req_t *parsed = (httpsrv_req_t *)(void *)job->work.base;
+    httpsrv_req_t *parsed = job->work.parsed;
     edge_frame *frame = job->frame;
     size_t consumed = 0;
     uint32_t used = 0;

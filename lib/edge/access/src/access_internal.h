@@ -90,6 +90,7 @@ typedef struct edge_decision {
 
 typedef struct edge_work {
     unsigned char *base;
+    httpsrv_req_t *parsed;
     edgetoken_result_t *result;
     unsigned char *scratch;
     char *claim;
