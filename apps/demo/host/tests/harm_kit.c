@@ -280,5 +280,7 @@ const char *harm_over(harm_share share) {
         (void)snprintf(told, sizeof told, "step %u: %s", point, found);
         if (strcmp(found, "right") != 0) return told;
     }
-    return steps.calls >= share.least && !steps.harmed ? "right" : "too few steps or no end";
+    if (steps.calls >= share.least && !steps.harmed) return "right";
+    (void)snprintf(told, sizeof told, "%s: %u steps, ended with %d", steps.harmed ? "no end" : "too few steps", steps.calls, steps.code);
+    return told;
 }
