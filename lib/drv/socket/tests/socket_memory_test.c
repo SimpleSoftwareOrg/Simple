@@ -12,12 +12,12 @@ static const char secret_body[] = "S000000 invented body words 7f3a";
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static bool holds_request_bytes(void) {
-    return kit_driver_holds((const unsigned char *)token, sizeof token - 1u) ||
-           kit_driver_holds((const unsigned char *)"invented body words", 19);
+    return socket_kit_driver_holds((const unsigned char *)token, sizeof token - 1u) ||
+           socket_kit_driver_holds((const unsigned char *)"invented body words", 19);
 }
 
 static char big_body[9000];
@@ -60,7 +60,7 @@ static void no_request_byte_remains_after_a_refusal_and_its_drain(ctest_t *test)
     conns[0] = token_client("/other", 0);
     conns[1] = token_client("/mcp\x01", 0);
     net_give_at(conns[1], socket_kit_now() + 100, token_line, sizeof token_line - 1u);
-    for (uint32_t turn = 0; turn < 20 && !(conns[0]->closed && conns[1]->closed); turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 20 && !(conns[0]->closed && conns[1]->closed); turn++) (void)socket_kit_turn();
     CHECK_EQ_U64(test, kit_front.refused, 2);
     CHECK(test, conns[0]->closed && conns[1]->closed);
     CHECK(test, !holds_request_bytes());
@@ -73,12 +73,12 @@ static void no_request_byte_remains_after_a_reset_or_a_timeout(ctest_t *test) {
     conns[0] = token_client("/mcp", 150);
     conns[1] = token_client("/mcp", 150);
     CHECK_EQ_U64(test, kit_turns(1), 1);
-    CHECK(test, kit_driver_holds((const unsigned char *)"eyJhbGciOiJSUzI1NiIsImtpZCI6Imludml0ZWQifQ", 42));
+    CHECK(test, socket_kit_driver_holds((const unsigned char *)"eyJhbGciOiJSUzI1NiIsImtpZCI6Imludml0ZWQifQ", 42));
     net_reset_at(conns[0], socket_kit_now());
-    for (uint32_t turn = 0; turn < 30 && !conns[1]->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 30 && !conns[1]->closed; turn++) (void)socket_kit_turn();
     CHECK(test, conns[0]->closed && conns[1]->closed);
     CHECK_EQ_U64(test, kit_front.received + kit_front.refused, 0);
-    CHECK(test, !kit_driver_holds((const unsigned char *)"eyJhbGciOiJSUzI1NiIsImtpZCI6Imludml0ZWQifQ", 42));
+    CHECK(test, !socket_kit_driver_holds((const unsigned char *)"eyJhbGciOiJSUzI1NiIsImtpZCI6Imludml0ZWQifQ", 42));
     CHECK(test, kit_driver_zero());
 }
 
@@ -93,8 +93,8 @@ static void no_request_byte_remains_after_a_held_input_goes_in(ctest_t *test) {
     (void)token_client_body("/mcp", 0, big_body, sizeof big_body);
     kit_driver_turn(0, true, false);
     CHECK(test, drv_inlet_holding(&kit_sock.inlet));
-    CHECK(test, !kit_driver_holds((const unsigned char *)token, sizeof token - 1u));
-    CHECK(test, kit_driver_holds((const unsigned char *)"invented body words", 19));
+    CHECK(test, !socket_kit_driver_holds((const unsigned char *)token, sizeof token - 1u));
+    CHECK(test, socket_kit_driver_holds((const unsigned char *)"invented body words", 19));
     CHECK(test, socket_kit_run());
     kit_driver_turn(0, true, false);
     CHECK(test, !drv_inlet_holding(&kit_sock.inlet));
@@ -109,7 +109,7 @@ static void no_request_byte_remains_after_a_failed_send(ctest_t *test) {
     conn->window = 10;
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 500, 500}, 1));
-    for (uint32_t turn = 0; turn < 40 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 40 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, conn->out_len, 10);
     CHECK(test, kit_driver_zero());
