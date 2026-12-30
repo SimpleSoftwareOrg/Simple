@@ -31,7 +31,7 @@ SETTINGS = ("User=nobody UMask=0077 NoNewPrivileges=yes CapabilityBoundingSet= A
 LOOKS = "Umask NoNewPrivs Seccomp Threads SigBlk SigIgn SigCgt CapInh CapPrm CapEff CapBnd CapAmb".split()
 LISTENS = "0A"
 FILE_MAX, FILE_LARGE = 16 << 20, 14 << 20  # PDL_FILE_MAX of lib/io/posix_dl/posix_dl.h, and where the warning begins
-READY_TRIES, READY_PAUSE, SAME_TRIES = 600, 0.1, 8
+READY_TRIES, READY_PAUSE, SAME_TRIES, LABEL_DIGITS = 600, 0.1, 8, 12
 faults = []
 
 
