@@ -11,6 +11,8 @@ enum { SWAP_KIT_TURNS = 200 };
 typedef struct swap_kit_book {
     bool offered;
     bool refuses_the_place;
+    bool has_no_room_aside;
+    bool names_another;
     uint32_t settles_that_fail;
     uint32_t begins;
     uint32_t settles;

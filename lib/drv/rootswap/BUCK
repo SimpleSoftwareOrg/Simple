@@ -32,7 +32,7 @@ c_library(
     name = "swap_kit",
     srcs = ["tests/swap_kit.c"],
     headers = ["tests/swap_kit.h"],
-    deps = ["//lib/drv/root:root_kit", "//lib/drv/rootapp:rootapp"],
+    deps = ["//lib/drv/root:root_kit", "//lib/drv/rootapp:rootapp", "//lib/sim/simfs:simfs"],
     exported_deps = [":rootswap"],
 )
 
