@@ -75,6 +75,10 @@ done << 'EOF'
 0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok took_over=@S log=/x
 0|result=deployed sha=@S commit=@C live=@S reason=already_live watch=running log=/x
 5|result=rolled_back sha=@S commit=@C live=@S reason=watch:restart took_over=@S data=kept archive=ok old_health=ok old_watch=ok pulls=ok log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=host_waits in_a_row=12 host_behind=41 host_waits=2026-01-02 held_ms=52 watch=ok pulls=ok page=ok log=/x
+0|result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x
+0|result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=- log=/x
+9|result=superseded sha=@S commit=@C live=@S reason=newer_commit log=/x
 9|result=status sha=@S commit=@C prev=@S active=active
 9|result=deployedx sha=@S reason=already_live
 9|deployed sha=@S reason=already_live
@@ -173,6 +177,67 @@ recovered: the old binary serves
 recovery: the service is not healthy (old_health:no_start_line)
 unreadable state/phase: set aside
 state/phase is 9001 s old and from this boot: set aside as phase.stale-20260102-030405-678, not acted on
+received the pair of commit @C: program @S, application @S, 1234 merges
+way=attach why=same_host: the program that runs stays, only its application is exchanged
+way=attach why=host_waits: the program that runs takes this application and stays; the newer program waits
+way=stop why=first_app: the program that runs has no application of its own yet
+way=stop why=host_needed: the program that runs does not take this application (version)
+way=stop why=host_now: the release says that its program must not wait
+way=stop why=host_waited: a newer program waited for the morning
+another deploy runs: this one waits on the server and goes in after it, unless a newer one comes
+its turn
+ended while it waited for its turn: it is started again
+an earlier run was cut off and is put right: this one begins again
+the newer program does not go in: the application is sent to the one that runs
+the running program is 41 merges behind; a newer one waits since 2026-01-02
+  the exchange in the rehearsal: asked=812 unanswered=0 pressed=60 lost=0 doubled=0, held for 52 ms, back 48 ms, again unknown ms
+asked from outside during the exchange, every 100 ms: 0 of 26 without an answer
+the program has answered nobody for 21 s
+still waiting: clubd answers, but not with its tools
+  at most 90 s more
+WATCH_TAKEOVER=9 counts as 4: KEEP_COPIES=5 keeps the copy of clubd.prev no longer than that
+takeover: a stop does not end a watch: waiting for its end
+takeover: the application @S does not open the file after this version: waiting for the end of the watch
+the version in its watch is gone, or its watch is over: this one begins again
+ordered: order 7
+exchanged without a stop: requests were held for 52 ms
+exchanged without a stop: requests were held for unknown ms
+WARNING: that is more than 250 ms
+the club page after the exchange: ok
+BACK: health:tools_list_changed: the application before is ordered
+the application before serves again, without a stop
+the application before cannot read what the new one wrote: the new one stays, nothing is cut
+it does not go back by an order: going back by a stop
+the application that runs was not watched to its end, since a run was cut off: it runs for 412 s more before it is a way back
+  the way to the order is not root's alone: nothing is ordered there
+  it is root's alone again
+  the file of the application @S is not whole: it is not ordered
+no order helps: going back by a stop
+the previous binary cannot open the file the new one left: cut back to its length at the stop (what was cut is kept in failed/20260102-030405-678)
+the new binary changed what the file held at the stop: restored the copy taken at the stop (new file kept in failed/20260102-030405-678)
+the new binary changed what the file held at the stop and it was not restored (archive=none)
+the previous binary could not be tried on the live file (code 36): the file stays as it is
+what the file held at the stop could not be read again
+a blob is damaged that the copy of the stop does not have: it stays as it is
+the mark that keeps clubd from starting on this file could not be written
+the event file is damaged: clubd is NOT started on it; a person must look (DEPLOY.md, An interrupted deploy)
+state/phase could not be read: nothing done
+clubd was started after the way back: the data is left alone
+clubd.prev is put back
+clubd.prev does not open the live data (code 20); a person must look
+clubd.prev does not open the live data (code 20): the new binary stays
+the version that stayed serves
+it is not known whether the version that stayed serves: nothing is cut; a person must look (DEPLOY.md, An interrupted deploy)
+the new binary does not serve (no_answer): the way back begins after all
+an earlier run was interrupted after its order (application @S, before @S)
+the new application was taken for good before the run was cut off: it stays, not watched to its end
+the deploy that waited cannot go on: given up
+the deploy that waited could not be started again; the next run or boot does it
+live application @S, before it -
+result=status sha=@S commit=@C prev=@S active=active held=no pair=on app=@S
+result=refused sha=@S commit=@C live=@S reason=app_refused takes_not=room log=/x/20260102-030405-678-pair.log
+result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x/20260102-030405-678-pair.log
+result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=host_waits in_a_row=12 host_behind=41 host_waits=2026-01-02 held_ms=52 watch=ok pulls=ok page=ok log=/x/20260102-030405-678-pair.log
   the work image is still attached: left for the next run or boot
   the work image work.20260102-030405-678 is still in use: left alone
   the work area of run 20260102-030405-678 is still in use: left alone
@@ -187,6 +252,8 @@ done << 'EOF'
 sudo: unable to resolve host made-up-host: Name or service not known
 /made/up/helper: line 12: /made/up/file: No such file or directory
 bash: line 1: made-up-host: command not found
+way=stop why=host_now: made up host
+way=attach why=host_now: the release says that its program must not wait
 Connection closed by 192.0.2.7 port 1022
 Connection closed by 2001:db8::7 port 1022
 ssh: connect to host made-up-host.example port 1022: Connection refused
