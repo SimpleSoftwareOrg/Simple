@@ -42,13 +42,13 @@ static steady_meta read_meta(steady_reader *reader) {
     steady_text(reader, "},\"duration\":");
     meta.duration = steady_number(reader);
     steady_text(reader, ",\"changes\":0,\"last_row_id\":");
-    (void)steady_digits(reader);
+    steady_pass_digits(reader);
     steady_text(reader, ",\"changed_db\":false,\"size_after\":");
-    (void)steady_digits(reader);
+    steady_pass_digits(reader);
     steady_text(reader, ",\"rows_read\":");
-    (void)steady_digits(reader);
+    steady_pass_digits(reader);
     steady_text(reader, ",\"rows_written\":0,\"total_attempts\":");
-    (void)steady_digits(reader);
+    steady_pass_digits(reader);
     steady_text(reader, "}}],\"errors\":[],\"messages\":[],\"success\":true}");
     return meta;
 }
