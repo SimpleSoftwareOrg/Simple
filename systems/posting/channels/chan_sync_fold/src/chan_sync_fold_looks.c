@@ -111,3 +111,13 @@ void chan_sync_book_on_alert(chan_sync_book *book, const ev_head *head, const ch
         if (index < CHAN_SYNC_QUEUE_CAP) memset(&book->items[index], 0, sizeof book->items[index]);
     }
 }
+
+void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
+    chan_sync_picture_on_wanted(&book->pictures[event->channel - 1], head, event);
+}
+
+void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
+    chan_sync_picture_on_said(&book->pictures[event->channel - 1], head, event);
+}

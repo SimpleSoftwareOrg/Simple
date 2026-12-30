@@ -106,14 +106,14 @@ static void t_reviews_send_refusal_http_404_refused(ctest_t *test) {
     reviews_send_http_check(test, 404U, "{}", &expect);
 }
 
-static void t_reviews_send_refusal_http_500_error_code_400(ctest_t *test) {
-    reviews_send_http_expect expect = {.result_outcome = 1, .fail_reason = 1, .unk_reason = 0,
+static void t_reviews_send_refusal_http_500_error_code_400_is_unknown(ctest_t *test) {
+    reviews_send_http_expect expect = {.result_outcome = 9, .fail_reason = 0, .unk_reason = 4,
                                        .result_exchanged = 1};
     reviews_send_http_check(test, 500U, "{\"error\":{\"code\":400}}", &expect);
 }
 
-static void t_reviews_send_refusal_http_500_error_code_429(ctest_t *test) {
-    reviews_send_http_expect expect = {.result_outcome = 7, .fail_reason = 1, .unk_reason = 0,
+static void t_reviews_send_refusal_http_500_error_code_429_is_unknown(ctest_t *test) {
+    reviews_send_http_expect expect = {.result_outcome = 9, .fail_reason = 0, .unk_reason = 4,
                                        .result_exchanged = 1};
     reviews_send_http_check(test, 500U, "{\"error\":{\"code\":429}}", &expect);
 }
@@ -135,6 +135,8 @@ CTEST_SUITE("reviews_send_refusal_http",
             {"http_403_bad_config", t_reviews_send_refusal_http_403_bad_config},
             {"http_413_too_large", t_reviews_send_refusal_http_413_too_large},
             {"http_404_refused", t_reviews_send_refusal_http_404_refused},
-            {"http_500_error_code_400", t_reviews_send_refusal_http_500_error_code_400},
-            {"http_500_error_code_429", t_reviews_send_refusal_http_500_error_code_429},
+            {"http_500_error_code_400_is_unknown",
+             t_reviews_send_refusal_http_500_error_code_400_is_unknown},
+            {"http_500_error_code_429_is_unknown",
+             t_reviews_send_refusal_http_500_error_code_429_is_unknown},
             {"http_599_unknown", t_reviews_send_refusal_http_599_unknown})
