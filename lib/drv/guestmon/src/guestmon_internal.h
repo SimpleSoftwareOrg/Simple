@@ -7,6 +7,8 @@
 
 #include "lib/drv/guestmon/guestmon.h"
 
+enum { GUESTMON_SHOT_PREFIX_BYTES = sizeof "shot-" - 1 };
+
 void guestmon_sat_inc(uint64_t *counter);
 __attribute__((warn_unused_result)) uint64_t guestmon_next_id(guestmon *driver);
 __attribute__((warn_unused_result)) uint64_t guestmon_now_ms(guestmon *driver);

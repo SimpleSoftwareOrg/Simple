@@ -1,5 +1,7 @@
 #include "lib/view/facelist/src/face_detail_internal.h"
 
+enum { VALUE_WEIGHT = 2 };
+
 static const char face_detail_catalog[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 static const char *const face_detail_fact_ids[] = {"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11"};
 static const char *const face_detail_key_ids[] = {"k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k10", "k11"};
@@ -60,7 +62,7 @@ static void face_detail_write_fact_value(json_writer_t *writer, uint32_t index, 
     face_list_key_cstr(writer, "component", "Text");
     face_list_key_bool(writer, "juiVerbatim", true);
     face_list_path_binding(writer, "text", field->name);
-    face_list_key_u64(writer, "weight", 2);
+    face_list_key_u64(writer, "weight", VALUE_WEIGHT);
     json_w_end_object(writer);
 }
 

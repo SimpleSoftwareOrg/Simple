@@ -7,7 +7,7 @@
 
 #include "lib/base/core/str.h"
 
-enum { TIMEROW_BYTES = 112, TIMEROW_NAME_BYTES = 36, TIMEROW_MARK = 0x31545253, TIMEROW_LAYOUT = 1 };
+enum { TIMEROW_BYTES = 112, TIMEROW_NAME_BYTES = 36, TIMEROW_MARK = 0x31545253, TIMEROW_LAYOUT = 1, TIMEROW_LAYOUT_LIFE = 3 };
 
 typedef enum {
     TIMEROW_CALL = 1,
@@ -59,6 +59,8 @@ _Static_assert(offsetof(timerow, check) == 108, "timerow.check is at 108");
 
 void timerow_name(timerow *row, core_str_t name);
 void timerow_seal(timerow *row);
+void timerow_seal_as(timerow *row, uint16_t layout);
+__attribute__((warn_unused_result)) bool timerow_whole(const unsigned char *bytes, uint16_t layout, timerow *row);
 __attribute__((warn_unused_result)) bool timerow_read(const unsigned char *bytes, timerow *row);
 __attribute__((warn_unused_result)) const char *timerow_kind_name(uint8_t kind);
 __attribute__((warn_unused_result)) const char *timerow_end_name(uint8_t ended);

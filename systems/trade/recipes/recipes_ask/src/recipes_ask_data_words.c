@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/trade/recipes/recipes_ask/src/recipes_ask_glue.h"
 
 enum {
@@ -88,7 +89,7 @@ void recipes_ask_data_put_part(core_buf_t *buffer, const recipes_book *book, con
 size_t recipes_ask_data_utf8_cut(core_str_t text, size_t limit) {
     size_t cut = text.len < limit ? text.len : limit;
     if (cut == text.len || text.ptr == NULL) return cut;
-    while (cut > 0u && (((unsigned char)text.ptr[cut]) & 0xC0u) == 0x80u) {
+    while (cut > 0u && json_utf8_continues((unsigned char)text.ptr[cut])) {
         cut--;
     }
     return cut;
@@ -119,7 +120,7 @@ static void recipes_ask_data_summary_cut(recipes_ask_summary_buf *summary, core_
 
 void recipes_ask_data_summary_add(recipes_ask_summary_buf *summary, core_str_t part, bool first) {
     size_t used = core_buf_len(&summary->buffer);
-    size_t sep = first ? 0u : 2u;
+    size_t sep = first ? 0u : sizeof ", " - 1u;
     if (summary->stopped) return;
     if (part.len > RECIPES_ASK_SUMMARY_MAX || sep > RECIPES_ASK_SUMMARY_MAX - part.len ||
         used > RECIPES_ASK_SUMMARY_MAX - sep - part.len) {

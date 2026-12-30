@@ -112,9 +112,9 @@ static uint8_t state_byte(from_work_place_state state) {
 }
 
 static uint8_t opens_for(const from_work_fact *fact) {
-    if (!is_question_kind(fact->kind)) return 1;
-    if (fact->kind == FROM_WORK_FACT_LIVE_ONLY_FOR_YOU && fact->place_state != FROM_WORK_PLACE_UNKNOWN) return 7;
-    return 2;
+    if (!is_question_kind(fact->kind)) return NOTICE_KINDS_OPEN_ITEM;
+    if (fact->kind == FROM_WORK_FACT_LIVE_ONLY_FOR_YOU && fact->place_state != FROM_WORK_PLACE_UNKNOWN) return NOTICE_KINDS_OPEN_APPLICATION;
+    return NOTICE_KINDS_OPEN_QUESTION;
 }
 
 static void init_raise_facts(from_work_context *context, const from_work_fact *fact) {
@@ -145,9 +145,14 @@ static void init_raise(from_work_context *context, const from_work_fact *fact) {
     init_raise_facts(context, fact);
 }
 
+enum { SECOND_ROUND = 2 };
+
+static bool is_again(const from_work_fact *fact) {
+    return fact->again || fact->round >= SECOND_ROUND;
+}
+
 static void write_live_words(from_work_writer *writer, const from_work_fact *fact) {
-    bool is_again = fact->again || fact->round >= 2;
-    if (is_again) {
+    if (is_again(fact)) {
         from_work_writer_text(writer, "Live for you again: ");
         from_work_put_remarks(writer, fact->remarks_answered);
         from_work_writer_text(writer, ". ");
@@ -162,8 +167,7 @@ static void write_live_words(from_work_writer *writer, const from_work_fact *fac
 }
 
 static void write_copy_words(from_work_writer *writer, const from_work_fact *fact) {
-    bool is_again = fact->again || fact->round >= 2;
-    if (is_again) {
+    if (is_again(fact)) {
         from_work_writer_text(writer, "Ready to try on a copy again: ");
         from_work_put_remarks(writer, fact->remarks_answered);
         from_work_writer_text(writer, ". ");
@@ -183,8 +187,7 @@ static void write_copy_words(from_work_writer *writer, const from_work_fact *fac
 }
 
 static void write_unknown_place_words(from_work_writer *writer, const from_work_fact *fact) {
-    bool is_again = fact->again || fact->round >= 2;
-    if (is_again) {
+    if (is_again(fact)) {
         from_work_writer_text(writer, "Ready for your last look again: ");
         from_work_put_remarks(writer, fact->remarks_answered);
         from_work_writer_text(writer, ". ");
@@ -202,7 +205,7 @@ static void write_unknown_place_words(from_work_writer *writer, const from_work_
 }
 
 static void write_round_prefix(from_work_writer *writer, const from_work_fact *fact) {
-    if (fact->round < 2 && !fact->again) return;
+    if (!is_again(fact)) return;
     from_work_writer_text(writer, "Round ");
     from_work_writer_u32(writer, fact->round);
     from_work_writer_text(writer, ": ");

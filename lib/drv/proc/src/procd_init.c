@@ -5,6 +5,8 @@
 
 #include "lib/drv/proc/src/procd_internal.h"
 
+enum { ROOT_LEAST = 2 };
+
 static bool kinds_ok(const procd_kinds *kinds) {
     uint16_t list[PROCD_KIND_COUNT] = {kinds->start_wanted, kinds->kill_wanted, kinds->started, kinds->exited,
                                        kinds->killed, kinds->timed_out, kinds->unknown, kinds->start_refused,
@@ -27,7 +29,7 @@ static bool ports_ok(const procd_config *config) {
 
 static bool root_ok(const char *root) {
     size_t len = root == NULL ? 0u : strlen(root);
-    if (len < 2u || len > PROCD_ROOT_MAX || root[0] != '/') return false;
+    if (len < ROOT_LEAST || len > PROCD_ROOT_MAX || root[0] != '/') return false;
     return procd_path_ok(root + 1, len - 1u);
 }
 

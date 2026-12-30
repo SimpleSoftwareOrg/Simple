@@ -104,15 +104,13 @@ static bool kept_from_body(https_call *call, size_t body_len, https_kept *kept) 
 static void push_kept(https_call *call, const https_kept *kept) {
     https *driver = call->driver;
     outcall_answered fixed;
+    uint16_t *const places[OUTCALL_PLAIN_MAX] = {&fixed.plain_bytes_1, &fixed.plain_bytes_2, &fixed.plain_bytes_3, &fixed.plain_bytes_4};
     https_answered(call, HTTPS_ANSWERED, &fixed);
     fixed.captured = kept->captured;
     fixed.plain_count = kept->plain_count;
     memcpy(fixed.plain_state, kept->plain_state, sizeof fixed.plain_state);
     memcpy(fixed.plain_number, kept->plain_number, sizeof fixed.plain_number);
-    fixed.plain_bytes_1 = kept->plain_bytes[0];
-    fixed.plain_bytes_2 = kept->plain_bytes[1];
-    fixed.plain_bytes_3 = kept->plain_bytes[2];
-    fixed.plain_bytes_4 = kept->plain_bytes[3];
+    for (size_t index = 0; index < OUTCALL_PLAIN_MAX; index++) *places[index] = kept->plain_bytes[index];
     memcpy(driver->work, &fixed, sizeof fixed);
     (void)https_push_call(call, driver->work, OUTCALL_ANSWERED_BYTES + kept->tail);
     https_wipe(driver->work, sizeof fixed + kept->tail);

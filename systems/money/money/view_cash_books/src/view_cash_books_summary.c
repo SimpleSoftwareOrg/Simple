@@ -58,10 +58,16 @@ static void view_cash_books_put_flows(rows *builder, const money_ledger_shared_t
     rows_literal(builder, ".\n");
 }
 
-static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_totals *totals, const uint8_t cell[3]) {
-    uint8_t direction = cell[0];
-    uint8_t kind = cell[1];
-    uint8_t category = cell[2];
+typedef struct view_cash_books_cell {
+    uint8_t direction;
+    uint8_t kind;
+    uint8_t category;
+} view_cash_books_cell;
+
+static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_totals *totals, view_cash_books_cell cell) {
+    uint8_t direction = cell.direction;
+    uint8_t kind = cell.kind;
+    uint8_t category = cell.category;
     if (totals->entries[direction][kind][category] == 0) return;
     view_cash_books_put_direction(builder, direction);
     rows_literal(builder, " ");
@@ -78,8 +84,7 @@ static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_to
 static void view_cash_books_put_kind_cells(rows *builder, const money_ledger_shared_totals *totals, uint8_t direction) {
     for (uint8_t kind = 1; kind < LEDGER_SHARED_KIND_SLOTS; kind++) {
         for (uint8_t category = 1; category < LEDGER_SHARED_CATEGORY_SLOTS; category++) {
-            const uint8_t cell[3] = {direction, kind, category};
-            view_cash_books_put_cell(builder, totals, cell);
+            view_cash_books_put_cell(builder, totals, (view_cash_books_cell){direction, kind, category});
         }
     }
 }

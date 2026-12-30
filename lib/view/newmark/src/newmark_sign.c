@@ -1,5 +1,7 @@
 #include "lib/view/newmark/src/newmark_internal.h"
 
+enum { QUOTES_BYTES = sizeof "\"\"" - 1 };
+
 typedef struct sign_pen {
     newmark_sheet *sheet;
     a2ui_view_rc_t told;
@@ -45,6 +47,6 @@ a2ui_view_rc_t newmark_sign(const newmark_marks *marks, core_str_t place, const 
     sign_prop(&pen, "variant", "\"borderless\"");
     sign_action(&pen, change->question);
     if (marks->busy) sign_prop(&pen, "@checks", "[{\"condition\":false,\"message\":\"Answer the question below first.\"}]");
-    sign_words(&pen, (core_str_t){.ptr = sheet->json + 1, .len = core_buf_len(&words) - 2});
+    sign_words(&pen, (core_str_t){.ptr = sheet->json + 1, .len = core_buf_len(&words) - QUOTES_BYTES});
     return pen.told;
 }

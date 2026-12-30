@@ -35,11 +35,13 @@ static bool read_ref(const run_publish_slot *slot, const unsigned char *bytes, u
     return publish_read_ref(bytes, len, name, head);
 }
 
+enum { FETCHED_LINES = 2 };
+
 static bool on_the_base(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len) {
     char tip[RUN_RESULT_HEX];
     char parent[RUN_RESULT_HEX];
     uint32_t line = RUN_RESULT_HEX + 1u;
-    if (len != 2u * line || !publish_read_head(bytes, line, tip) || !publish_read_head(bytes + line, line, parent)) return false;
+    if (len != FETCHED_LINES * line || !publish_read_head(bytes, line, tip) || !publish_read_head(bytes + line, line, parent)) return false;
     return memcmp(tip, slot->head, sizeof tip) == 0 && memcmp(parent, slot->base, sizeof parent) == 0;
 }
 

@@ -4,7 +4,7 @@
 
 #include "lib/sim/machinesim/machinesim.h"
 
-#define BEGIN_SPAN_MS 0x100000000ull
+static const uint64_t BEGIN_SPAN_MS = 0x100000000u;
 
 enum { SECOND_MS = 1000 };
 

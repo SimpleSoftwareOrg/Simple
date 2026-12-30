@@ -13,6 +13,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "lib/base/core/units.h"
 #include "lib/io/posix_proc/posix_proc.h"
 
 static int64_t s_getpid(void *ctx) {
@@ -175,14 +176,14 @@ static int64_t s_kill(void *ctx, int64_t pid, int32_t signal_number) {
 }
 
 static uint64_t timeval_us(long seconds, long microseconds) {
-    return (uint64_t)seconds * 1000000u + (uint64_t)microseconds;
+    return (uint64_t)seconds * CORE_MICROS_PER_SECOND + (uint64_t)microseconds;
 }
 
 static void fill_wait(pproc_wait_t *out, int32_t status, const struct rusage *usage) {
     out->status = status;
     out->user_time_us = timeval_us(usage->ru_utime.tv_sec, usage->ru_utime.tv_usec);
     out->system_time_us = timeval_us(usage->ru_stime.tv_sec, usage->ru_stime.tv_usec);
-    out->max_rss_bytes = (uint64_t)usage->ru_maxrss * 1024u;
+    out->max_rss_bytes = (uint64_t)usage->ru_maxrss * CORE_BYTES_PER_KIB;
 }
 
 static int64_t s_wait4(void *ctx, int64_t pid, int32_t options, pproc_wait_t *out) {

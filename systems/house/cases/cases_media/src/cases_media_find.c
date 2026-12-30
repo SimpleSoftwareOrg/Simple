@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/cases/cases_media/src/cases_media_glue.h"
 
@@ -12,7 +13,7 @@ uint32_t cases_media_bounded(uint32_t count, uint32_t most) {
 }
 
 uint32_t cases_media_bucket(const uint8_t hash[CASES_HASH_BYTES]) {
-    return (hash[0] | (uint32_t)hash[1] << 8) % CASES_MEDIA_BUCKETS;
+    return core_load_le16(hash) % CASES_MEDIA_BUCKETS;
 }
 
 const cases_media_item *cases_media_find(const cases_media_book *book, uint32_t media) {

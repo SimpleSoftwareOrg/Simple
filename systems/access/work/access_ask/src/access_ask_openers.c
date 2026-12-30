@@ -83,12 +83,14 @@ uint8_t access_ask_do_opener_machine_in(const access_ask_run *run) {
     return ACCESS_NOT_REFUSED;
 }
 
+enum { OUT_WHY_AT = sizeof(uint16_t), OUT_ADDED_AT = 8, OUT_BYTES = OUT_ADDED_AT + sizeof(uint64_t) };
+
 static bool opener_out_digest(const keyring_opener *opener, uint8_t why, uint8_t digest[ACTS_DIGEST_BYTES]) {
-    unsigned char raw[16];
+    unsigned char raw[OUT_BYTES];
     memset(raw, 0, sizeof raw);
     core_store_le16(raw, opener->opener);
-    raw[2] = why;
-    core_store_le64(raw + 8, (uint64_t)opener->added_us);
+    raw[OUT_WHY_AT] = why;
+    core_store_le64(raw + OUT_ADDED_AT, (uint64_t)opener->added_us);
     return sha256_of(raw, sizeof raw, digest);
 }
 

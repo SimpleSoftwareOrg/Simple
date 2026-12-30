@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
 void knowhow_columns_put_name(rows *builder, core_str_t name, uint32_t person) {
@@ -86,7 +87,7 @@ uint32_t knowhow_columns_letter_start(core_str_t body, uint32_t offset) {
     const unsigned char *bytes = (const unsigned char *)body.ptr;
     uint32_t start = offset;
     if (body.ptr == NULL) return 0;
-    while (start < body.len && (bytes[start] & 0xC0u) == 0x80u) start++;
+    while (start < body.len && json_utf8_continues(bytes[start])) start++;
     return start;
 }
 

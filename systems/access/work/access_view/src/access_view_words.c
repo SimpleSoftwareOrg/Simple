@@ -1,12 +1,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
+#include "lib/base/core/units.h"
 #include "lib/view/words/words.h"
 #include "systems/access/work/access_view/src/access_view_glue.h"
 
-enum { ACCESS_VIEW_US_PER_S = 1000000, ACCESS_VIEW_S_PER_DAY = 86400, ACCESS_VIEW_S_PER_HOUR = 3600, ACCESS_VIEW_S_PER_MIN = 60 };
-
-static const char access_view_digits[] = "0123456789";
+enum { CLOCK_COLON_AT = 2, CLOCK_MINUTE_AT = 3, CLOCK_BYTES = 5, PAGE_BYTES = 32 };
 
 static const char *const access_view_refusals[] = {
     [ACCESS_NOT_KNOWN] = "you are not known here.\n",
@@ -33,29 +33,30 @@ static const char *const access_view_refusals[] = {
 
 bool access_view_moment_known(int64_t time_us) {
     if (time_us < 0) return false;
-    return time_us / ACCESS_VIEW_US_PER_S / ACCESS_VIEW_S_PER_DAY <= WORDS_LAST_DAY;
+    return time_us / CORE_MICROS_PER_SECOND / CORE_SECONDS_PER_DAY <= WORDS_LAST_DAY;
 }
 
-static void access_view_clock_text(int64_t into_day, char clock[5]) {
-    int64_t hour = into_day / ACCESS_VIEW_S_PER_HOUR;
-    int64_t minute = into_day % ACCESS_VIEW_S_PER_HOUR / ACCESS_VIEW_S_PER_MIN;
-    clock[0] = access_view_digits[hour / 10];
-    clock[1] = access_view_digits[hour % 10];
-    clock[2] = ':';
-    clock[3] = access_view_digits[minute / 10];
-    clock[4] = access_view_digits[minute % 10];
+static void access_view_two_digits(char *place, int64_t value) {
+    place[0] = '0' + value / CORE_DECIMAL_BASE % CORE_DECIMAL_BASE;
+    place[1] = '0' + value % CORE_DECIMAL_BASE;
+}
+
+static void access_view_clock_text(int64_t into_day, char clock[CLOCK_BYTES]) {
+    access_view_two_digits(clock, into_day / CORE_SECONDS_PER_HOUR);
+    clock[CLOCK_COLON_AT] = ':';
+    access_view_two_digits(clock + CLOCK_MINUTE_AT, into_day % CORE_SECONDS_PER_HOUR / CORE_SECONDS_PER_MINUTE);
 }
 
 void access_view_put_moment(rows *builder, uint8_t key, int64_t time_us) {
-    char clock[5];
+    char clock[CLOCK_BYTES];
     int64_t seconds;
     if (!access_view_moment_known(time_us)) {
         rows_literal(builder, "an unknown time");
         return;
     }
-    seconds = time_us / ACCESS_VIEW_US_PER_S;
-    access_view_clock_text(seconds % ACCESS_VIEW_S_PER_DAY, clock);
-    words_put_date(builder, key, seconds / ACCESS_VIEW_S_PER_DAY);
+    seconds = time_us / CORE_MICROS_PER_SECOND;
+    access_view_clock_text(seconds % CORE_SECONDS_PER_DAY, clock);
+    words_put_date(builder, key, seconds / CORE_SECONDS_PER_DAY);
     rows_literal(builder, " ");
     rows_text(builder, key, (core_str_t){clock, sizeof clock});
     rows_literal(builder, " UTC");
@@ -75,30 +76,14 @@ void access_view_put_more_plain(rows *builder, uint32_t hidden) {
     rows_literal(builder, " more are not shown.\n");
 }
 
-static size_t access_view_write_digits(uint64_t value, char digits[20]) {
-    size_t count = 0;
-    do {
-        digits[count] = access_view_digits[value % 10u];
-        count++;
-        value /= 10u;
-    } while (value != 0u);
-    return count;
-}
-
 void access_view_put_page(rows *builder, uint8_t key, uint64_t number, bool data) {
-    static const char prefix[] = "/door/act/";
-    char text[32];
-    char digits[20];
-    size_t count = access_view_write_digits(number, digits);
-    size_t length = sizeof prefix - 1u;
-    for (size_t index = 0; index < length; index++) text[index] = prefix[index];
-    while (count > 0u) {
-        count--;
-        text[length] = digits[count];
-        length++;
-    }
-    if (data) rows_text_data(builder, key, (core_str_t){text, length});
-    else rows_text(builder, key, (core_str_t){text, length});
+    char text[PAGE_BYTES];
+    core_buf_t page;
+    core_buf_start(&page, text, sizeof text);
+    core_buf_put_str(&page, core_str_from_cstr("/door/act/"));
+    core_buf_put_u64(&page, number);
+    if (data) rows_text_data(builder, key, core_buf_str(&page));
+    else rows_text(builder, key, core_buf_str(&page));
 }
 
 void access_view_fill_waits(rows *builder, const void *subject) {

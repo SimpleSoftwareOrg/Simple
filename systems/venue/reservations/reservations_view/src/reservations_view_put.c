@@ -1,10 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/reservations/reservations_view/src/reservations_view_glue.h"
 
-enum { SECONDS_MINUTE = 60, FIELD_WORDS = 7 };
+enum { FIELD_WORDS = 7, ARRIVAL_COLON_AT = 2, ARRIVAL_MINUTE_AT = 3, ARRIVAL_BYTES = 5 };
 
 typedef struct reservations_view_field_word {
     uint8_t bit;
@@ -36,8 +37,8 @@ void reservations_view_put_padded(rows *builder, uint8_t key, const char *bytes,
 }
 
 static void reservations_view_two_digits(char *out, int64_t value) {
-    out[0] = '0' + value / 10 % 10;
-    out[1] = '0' + value % 10;
+    out[0] = '0' + value / CORE_DECIMAL_BASE % CORE_DECIMAL_BASE;
+    out[1] = '0' + value % CORE_DECIMAL_BASE;
 }
 
 void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc) {
@@ -52,10 +53,10 @@ void reservations_view_put_day(rows *builder, uint8_t key, int32_t day) {
 }
 
 void reservations_view_put_arrival(rows *builder, uint16_t minutes) {
-    char shown[5];
-    reservations_view_two_digits(shown, minutes / SECONDS_MINUTE);
-    shown[2] = ':';
-    reservations_view_two_digits(shown + 3, minutes % SECONDS_MINUTE);
+    char shown[ARRIVAL_BYTES];
+    reservations_view_two_digits(shown, minutes / CORE_MINUTES_PER_HOUR);
+    shown[ARRIVAL_COLON_AT] = ':';
+    reservations_view_two_digits(shown + ARRIVAL_MINUTE_AT, minutes % CORE_MINUTES_PER_HOUR);
     rows_text(builder, RESERVATIONS_VIEW_KEY_ARRIVAL, (core_str_t){shown, sizeof shown});
 }
 

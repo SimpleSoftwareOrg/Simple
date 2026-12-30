@@ -3,9 +3,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
+enum { CENTS_PER_EURO = 100 };
+
 static const char *const content_status_words[] = {"draft", "published", "completed", "cancelled", "hidden"};
+
+enum { CONTENT_STATUS_WORDS = sizeof content_status_words / sizeof content_status_words[0] };
 
 static const char *const content_cut_names[] = {
     "djs",
@@ -18,6 +23,8 @@ static const char *const content_cut_names[] = {
     "tickets",
     "images",
 };
+
+enum { CONTENT_CUT_NAMES = sizeof content_cut_names / sizeof content_cut_names[0] };
 
 static bool put_budget_check(rows *builder, const rows *mark) {
     if (rows_shown(builder) <= CALENDAR_VIEW_TEXT_BUDGET - CALENDAR_VIEW_CLOSING_RESERVE) return true;
@@ -72,7 +79,7 @@ static bool put_event_head(rows *builder, const calendar_view_subject *subject, 
     rows_literal(builder, " (local time)\nseries: ");
     if (!put_event_series_part(builder, subject, event->series)) return false;
     rows_literal(builder, "\nstatus: ");
-    rows_literal(builder, event->core.status < 5u ? content_status_words[event->core.status] : "unknown");
+    rows_literal(builder, event->core.status < CONTENT_STATUS_WORDS ? content_status_words[event->core.status] : "unknown");
     rows_literal(builder, "\n");
     return true;
 }
@@ -107,14 +114,15 @@ static bool put_text_field_checked(rows *builder, const calendar_view_subject *s
 
 static bool put_text_body(rows *builder, const calendar_view_subject *subject,
                           const venue_calendar_content_entry *entry) {
-    static const char *const labels[6] = {"short_description_en", "short_description_bg", "description_en",
-                                          "description_bg",       "dress_code",           "dress_code_bg"};
-    const char *const ptrs[6] = {entry->short_description_en, entry->short_description_bg, entry->description_en,
+    static const char *const labels[] = {"short_description_en", "short_description_bg", "description_en",
+                                         "description_bg",       "dress_code",           "dress_code_bg"};
+    enum { TEXT_FIELDS = sizeof labels / sizeof labels[0] };
+    const char *const ptrs[TEXT_FIELDS] = {entry->short_description_en, entry->short_description_bg, entry->description_en,
                                  entry->description_bg,       entry->dress_code,           entry->dress_code_bg};
-    const uint16_t lens[6] = {entry->short_description_en_bytes, entry->short_description_bg_bytes,
+    const uint16_t lens[TEXT_FIELDS] = {entry->short_description_en_bytes, entry->short_description_bg_bytes,
                               entry->description_en_bytes,       entry->description_bg_bytes,
                               entry->dress_code_bytes,           entry->dress_code_bg_bytes};
-    for (size_t idx = 0; idx < 6u; idx++) {
+    for (size_t idx = 0; idx < TEXT_FIELDS; idx++) {
         core_str_t slice = {ptrs[idx], lens[idx]};
         if (!put_text_field_checked(builder, subject, labels[idx], slice)) return false;
     }
@@ -139,10 +147,10 @@ static bool put_text_section(rows *builder, const calendar_view_subject *subject
 
 static void put_price_cents(rows *builder, int64_t price) {
     uint64_t value = price < 0 ? 0u : (uint64_t)price;
-    uint64_t euros = value / 100u;
-    uint64_t cents = value % 100u;
+    uint64_t euros = value / CENTS_PER_EURO;
+    uint64_t cents = value % CENTS_PER_EURO;
     rows_unsigned(builder, CALENDAR_VIEW_KEY_COUNT, euros);
-    rows_literal(builder, cents < 10u ? ".0" : ".");
+    rows_literal(builder, cents < CORE_DECIMAL_BASE ? ".0" : ".");
     rows_unsigned(builder, CALENDAR_VIEW_KEY_COUNT, cents);
     rows_literal(builder, " EUR");
 }
@@ -220,7 +228,7 @@ static void put_cut_line(rows *builder, uint16_t cut_mask) {
     if (cut_mask == 0u) return;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE);
     rows_literal(builder, "cut_fields: ");
-    for (uint32_t bit = 0; bit < 9u; bit++) {
+    for (uint32_t bit = 0; bit < CONTENT_CUT_NAMES; bit++) {
         if (((uint32_t)cut_mask & (1u << bit)) == 0u) continue;
         if (!first) rows_literal(builder, ", ");
         rows_literal(builder, content_cut_names[bit]);

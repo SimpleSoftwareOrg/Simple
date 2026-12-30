@@ -43,7 +43,7 @@ static int64_t sys_bind(void *ctx, int sock_fd, const char *path) {
         return err;
     }
     _Static_assert(sizeof(struct sockaddr_un) == 110u, "sockaddr_un size");
-    return bind(sock_fd, &addr, 110u) == 0 ? 0 : neg_errno();
+    return bind(sock_fd, &addr, sizeof addr) == 0 ? 0 : neg_errno();
 }
 
 static int64_t sys_listen(void *ctx, int sock_fd, int backlog) {
@@ -58,7 +58,7 @@ static int64_t sys_connect(void *ctx, int sock_fd, const char *path) {
     if (err < 0) {
         return err;
     }
-    return connect(sock_fd, &addr, 110u) == 0 ? 0 : neg_errno();
+    return connect(sock_fd, &addr, sizeof addr) == 0 ? 0 : neg_errno();
 }
 
 static int64_t sys_lstat_kind(void *ctx, const char *path) {
@@ -72,7 +72,7 @@ static int64_t sys_lstat_kind(void *ctx, const char *path) {
 
 static int64_t sys_mkdir_priv(void *ctx, const char *path) {
     (void)ctx;
-    return mkdir(path, 0700) == 0 ? 0 : neg_errno();
+    return mkdir(path, S_IRWXU) == 0 ? 0 : neg_errno();
 }
 
 static int64_t sys_chmod(void *ctx, const char *path, uint32_t mode) {

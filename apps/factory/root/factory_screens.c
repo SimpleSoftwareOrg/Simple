@@ -49,7 +49,8 @@ typedef struct factory_screen_state {
 typedef struct factory_look_room {
     a2ui_view_surface_t held[FACTORY_LOOK_SURFACES];
     a2ui_view_surface_t next[FACTORY_LOOK_SURFACES];
-    factory_look_arena arenas[2 * FACTORY_LOOK_SURFACES];
+    factory_look_arena held_arenas[FACTORY_LOOK_SURFACES];
+    factory_look_arena next_arenas[FACTORY_LOOK_SURFACES];
     a2ui_view_scratch_t scratch;
     factory_screen_state state;
     panels_room pages;
@@ -115,8 +116,8 @@ bool factory_screens_ready(const evhost *host) {
     memset(factory_look.cursors, 0, sizeof factory_look.cursors);
     factory_look.host = host;
     for (uint32_t index = 0; index < FACTORY_LOOK_SURFACES; index++) {
-        factory_screens_arena(&factory_look.held[index], &factory_look.arenas[2u * index]);
-        factory_screens_arena(&factory_look.next[index], &factory_look.arenas[2u * index + 1u]);
+        factory_screens_arena(&factory_look.held[index], &factory_look.held_arenas[index]);
+        factory_screens_arena(&factory_look.next[index], &factory_look.next_arenas[index]);
     }
     return uiscreens_init(&factory_screens, &config);
 }

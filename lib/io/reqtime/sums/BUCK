@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "sums",
+    srcs = [
+        "src/timesums.c",
+        "src/timesums_look.c",
+    ],
+    headers = ["timesums.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/io/reqtime/row:row"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "timesums_test", srcs = ["tests/timesums_test.c"], deps = [":sums"])

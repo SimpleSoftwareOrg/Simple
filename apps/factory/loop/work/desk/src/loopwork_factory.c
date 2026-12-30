@@ -2,10 +2,13 @@
 
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/desk/loopdesk.h"
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { LOOPWORK_FACTORY_SECONDS = 65, LOOPWORK_REFUSES = 1, LOOPWORK_BLOBS = 8, LOOPWORK_WISH_BYTES = 32768, LOOPWORK_HEX = 16, LOOPWORK_SAID_BYTES = 128 };
+enum { LOOPWORK_DIGEST_SIGNS = CORE_HEX_SIGNS_OF_BYTE * SHA256_BYTES };
+
+enum { LOOPWORK_FACTORY_SECONDS = 65, LOOPWORK_REFUSES = 1, LOOPWORK_BLOBS = 8, LOOPWORK_WISH_BYTES = 32768, LOOPWORK_SAID_BYTES = 128 };
 
 static void loopwork_wish_number(json_writer_t *writer, const char *name, int64_t number) {
     if (number == 0) return;
@@ -82,20 +85,17 @@ looprules_kind loopwork_ending(const loopwork *work) {
 }
 
 static bool loopwork_is_digest(const char *name, core_str_t bytes) {
-    static const char digits[] = "0123456789abcdef";
+    char signs[LOOPWORK_DIGEST_SIGNS];
     uint8_t digest[SHA256_BYTES];
     if (!sha256_of(bytes.ptr, bytes.len, digest)) return false;
-    for (size_t index = 0; index < SHA256_BYTES; index++) {
-        if (name[2u * index] != digits[digest[index] / LOOPWORK_HEX]) return false;
-        if (name[2u * index + 1u] != digits[digest[index] % LOOPWORK_HEX]) return false;
-    }
-    return true;
+    core_hex_write(signs, digest, sizeof digest);
+    return memcmp(name, signs, sizeof signs) == 0;
 }
 
 static bool loopwork_take_patch(loopwork *work, const ports_kfs_t *files, const ports_kfs_dirent_t *entry) {
     const core_str_t name = {entry->name, entry->name_len};
     size_t length = 0;
-    if (name.len != 2u * SHA256_BYTES || entry->size != work->view.bytes) return false;
+    if (name.len != LOOPWORK_DIGEST_SIGNS || entry->size != work->view.bytes) return false;
     if (!core_str_starts_with(name, work->view.hash)) return false;
     if (files->ops->read_all(files->ctx, name, work->patch, sizeof work->patch, &length) != PORTS_KFS_OK) return false;
     if (length != entry->size || !loopwork_is_digest(entry->name, (core_str_t){work->patch, length})) return false;
