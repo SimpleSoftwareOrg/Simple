@@ -130,6 +130,8 @@ typedef struct mserve_flight {
 typedef struct mserve_job {
     media_finish finish;
     media_stored stored;
+    uint64_t owed;
+    uint64_t again_ms;
     uint32_t cleared;
     uint8_t outcome;
     uint8_t tells;
@@ -147,6 +149,8 @@ typedef struct mserve {
     mbook_uploads uploads;
     mserve_job jobs[MBOOK_UPLOADS];
     media_reap reap;
+    uint64_t reap_again_ms;
+    uint32_t missed;
     unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;
     mserve_slot slots[MSERVE_CONNECTIONS];
@@ -155,5 +159,6 @@ typedef struct mserve {
 __attribute__((warn_unused_result)) bool mserve_init(mserve *driver, const mserve_config *config);
 __attribute__((warn_unused_result)) bool mserve_listen(mserve *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv mserve_driver(mserve *driver);
+__attribute__((warn_unused_result)) uint32_t mserve_owed(const mserve *driver);
 
 #endif

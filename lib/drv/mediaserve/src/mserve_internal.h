@@ -39,6 +39,7 @@ void mserve_upload_untold(mserve *driver, uint32_t row);
 __attribute__((warn_unused_result)) uint32_t mserve_told_write(mserve *driver, uint32_t row);
 
 __attribute__((warn_unused_result)) bool mserve_storing(const mserve *driver);
+void mserve_sweep_begin(mserve *driver);
 void mserve_store_turn(mserve *driver);
 void mserve_store_restart(mserve *driver);
 
