@@ -189,9 +189,7 @@ static void read_top(testrows_scan *scan, jpull_kind_t kind) {
 static void read_field(testrows_scan *scan, const jpull_tok_t *token) {
     bool of_error = scan->word >= TESTROWS_WORD_MESSAGE && scan->word <= TESTROWS_WORD_OWNER;
     if (scan->errors_depth > 0u) {
-        if (of_error && !testrows_keep(scan, token)) {
-            return;
-        }
+        if (of_error && testrows_can_keep(scan, token)) testrows_keep_text(scan, scan->word, token->text);
         return;
     }
     if (scan->depth == FIELD_DEPTH && scan->word == TESTROWS_WORD_SUCCESS) {
