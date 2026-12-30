@@ -57,6 +57,7 @@ typedef struct rootswap {
     root_words words;
     evhost_beside beside;
     sock parked;
+    root_ports ports;
     rootswap_step step;
     rawfile_place place;
     uint32_t rows_changed;

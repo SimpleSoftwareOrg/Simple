@@ -83,11 +83,10 @@ static void say_strays(const root_crew *crew) {
     root_line_say(crew, &line, true);
 }
 
-void root_media_listen(const root_crew *crew) {
+static void listen_anew(const root_crew *crew) {
     root_media *media = &crew->memory->media;
     uint16_t port = crew->memory->args.media_port;
     core_buf_t line;
-    if (media->server.config.host == NULL) return;
     say_strays(crew);
     media->listening = mserve_listen(&media->server, &port);
     if (!media->listening) {
@@ -99,4 +98,14 @@ void root_media_listen(const root_crew *crew) {
     core_buf_put_u64(&line, port);
     root_line_put(&line, "/media");
     root_line_say(crew, &line, false);
+}
+
+void root_media_listen(const root_crew *crew) {
+    root_media *media = &crew->memory->media;
+    if (media->server.config.host == NULL) return;
+    if (crew->memory->held.media) {
+        media->listening = true;
+        return;
+    }
+    listen_anew(crew);
 }

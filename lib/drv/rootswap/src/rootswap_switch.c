@@ -10,15 +10,19 @@ void rootswap_turn_round(rootswap *swap) {
     swap->other = left;
 }
 
-static int32_t start_shut(root_job *job, evhost_beside *resume) {
-    job->memory->resume = resume;
-    job->memory->shut = true;
-    return root_start_drivers(job);
+static int32_t start_shut(rootswap *swap, evhost_beside *resume) {
+    root_memory *memory = swap->running.memory;
+    memory->resume = resume;
+    memory->shut = true;
+    memory->held = swap->ports.held;
+    return root_start_drivers(&swap->running);
 }
 
 static void open_requests(rootswap *swap) {
     root_memory *memory = swap->running.memory;
+    const root_crew crew = root_crew_of(&swap->running);
     sock_take_over(&memory->sockets, &swap->parked);
+    root_ports_take(&crew, &swap->ports);
     memory->shut = false;
     drvloop_shut(&memory->loop, false);
     drvloop_indoors(&memory->loop, false);
@@ -35,13 +39,15 @@ int32_t rootswap_put_back(rootswap *swap, const rawfile_place *place) {
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {
     static char why[ROOTSWAP_SAID_BYTES];
+    const root_crew failed = root_crew_of(&swap->running);
     int32_t code;
     memcpy(why, swap->said, sizeof why);
+    root_ports_undo(&failed, swap->ports.held);
     evhost_close(&swap->running.memory->host);
     swap->other.memory->guard = swap->running.memory->guard;
     rootswap_turn_round(swap);
     code = rootswap_put_back(swap, &swap->place);
-    if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
+    if (code == ROOT_GOING) code = start_shut(swap, NULL);
     if (code != ROOT_GOING) return code;
     open_requests(swap);
     rootswap_say(swap, "back to the application before");
@@ -72,10 +78,11 @@ int32_t rootswap_switch(rootswap *swap) {
     }
     if (!hold_place(swap)) return rootswap_refuse_for(swap, "the answer to the order cannot be written", EVHOST_OK);
     memcpy(&swap->parked, &left->sockets, sizeof swap->parked);
+    swap->ports = root_ports_left(left);
     swap->other.memory->guard = left->guard;
     evhost_close(&left->host);
     rootswap_turn_round(swap);
-    if (start_shut(&swap->running, &swap->beside) != ROOT_GOING) return rootswap_back(swap, false);
+    if (start_shut(swap, &swap->beside) != ROOT_GOING) return rootswap_back(swap, false);
     swap->running.memory->listening = left->listening;
     return wait_for_ready(swap);
 }

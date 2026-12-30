@@ -110,7 +110,7 @@ void mserve_service(mserve *driver, uint32_t index) {
     if (phase == MSERVE_READING) {
         if (late(driver, index)) {
             mserve_close(driver, index);
-        } else {
+        } else if (!driver->shut || !mserve_is_fresh(&driver->slots[index])) {
             mserve_read(driver, index);
         }
     }
@@ -151,15 +151,17 @@ static void turn_driver(void *self, const drv_turn *turn) {
     mserve *driver = self;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
     if (turn->starts != driver->starts) mserve_restart(driver, turn->starts);
+    driver->shut = turn->shut;
     mserve_flights_clear(driver);
     charge(driver, turn->away_ms);
     mbook_permits_age(&driver->permits, mserve_now(driver));
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) mserve_service(driver, index);
-    mserve_accept(driver);
+    if (!driver->shut) mserve_accept(driver);
     mserve_store_turn(driver);
     if (turn->accept && !turn->low_space) mserve_push_waiting(driver);
 }
 
 drv mserve_driver(mserve *driver) {
-    return (drv){.self = driver, .take = mserve_take, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy};
+    return (drv){.self = driver, .take = mserve_take, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy,
+                 .rests = mserve_rests, .calm = mserve_rests};
 }

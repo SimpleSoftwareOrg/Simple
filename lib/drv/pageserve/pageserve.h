@@ -327,6 +327,7 @@ typedef struct pageserve {
     bool listening;
     bool press_turn;
     bool low_space;
+    bool shut;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;
@@ -339,6 +340,8 @@ typedef struct pageserve {
 __attribute__((warn_unused_result)) bool pageserve_init(pageserve *driver, const pageserve_config *config);
 __attribute__((warn_unused_result)) bool pageserve_listen(pageserve *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv pageserve_driver(pageserve *driver);
+__attribute__((warn_unused_result)) drv_open pageserve_still_open(const pageserve *driver);
+void pageserve_take_over(pageserve *driver, drv_open left);
 __attribute__((warn_unused_result)) core_str_t pageserve_policy(void);
 
 #endif

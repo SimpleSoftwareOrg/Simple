@@ -24,4 +24,17 @@ Behind `settled` nothing is cut any more. If the application before is started l
 
 From the first request on there is no way back but another order. `wants_back` ends a try at any step before.
 
-An application with more than one listener is refused so far.
+## The other listeners
+
+Pages, media, hooks and keys have a listener each (`root_ports`). The listener stays open during an exchange, so new connections wait in its queue. A connection
+that said nothing yet, and one whose answer is written and that only waits for the other side to close, goes on with the new application (`drv_open`).
+
+| What runs | What happens |
+|---|---|
+| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv.calm`) |
+| a page or an answer in work | it is finished in the drain |
+| an answer that the other side reads slowly | the exchange waits until it is read |
+| an upload of media, from its opening to the record of the file | the exchange waits until it has ended: the store keeps an open upload in memory only |
+| a media file that is being sent | the exchange waits until it is sent |
+
+A listener that only one of the two applications has is closed or opened when requests are served again.

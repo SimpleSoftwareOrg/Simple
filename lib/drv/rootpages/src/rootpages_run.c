@@ -83,15 +83,10 @@ static void root_pages_shut(const root_crew *crew, const char *cause) {
     root_pages_say_off(crew, cause);
 }
 
-void root_pages_open(const root_crew *crew) {
+static void root_pages_listen(const root_crew *crew) {
     root_pages *pages = &crew->memory->pages;
     uint16_t port = pages->port;
     core_buf_t line;
-    if (!pages->served) return;
-    if (pages->page->owned == NULL || !pages->page->owned(pages->page->asks.context)) {
-        root_pages_shut(crew, NOT_OWNED);
-        return;
-    }
     pages->listening = pageserve_listen(&pages->server, &port);
     if (!pages->listening) {
         root_pages_shut(crew, NO_LISTENER);
@@ -102,6 +97,20 @@ void root_pages_open(const root_crew *crew) {
     core_buf_put_u64(&line, port);
     root_line_put(&line, "/");
     root_line_say(crew, &line, false);
+}
+
+void root_pages_open(const root_crew *crew) {
+    root_pages *pages = &crew->memory->pages;
+    if (!pages->served) return;
+    if (pages->page->owned == NULL || !pages->page->owned(pages->page->asks.context)) {
+        root_pages_shut(crew, NOT_OWNED);
+        return;
+    }
+    if (crew->memory->held.pages) {
+        pages->listening = true;
+        return;
+    }
+    root_pages_listen(crew);
 }
 
 void root_pages_end(const root_crew *crew) {

@@ -11,6 +11,7 @@ c_library(
         "src/rootserve_open.c",
         "src/rootserve_places.c",
         "src/rootserve_ready.c",
+        "src/rootserve_ports.c",
         "src/rootserve_rest.c",
         "src/rootserve_settings.c",
         "src/rootserve_settle.c",

@@ -32,7 +32,7 @@ typedef struct drv_turn {
     bool accept;
     bool low_space;
     bool indoors;
-    uint8_t reserved;
+    bool shut;
     uint32_t outside_ms;
     const drv_watch *watches;
     uint32_t watch_count;
@@ -60,7 +60,13 @@ typedef struct drv {
     drv_report_fn report;
     uint32_t watch_max;
     bool (*rests)(const void *self);
+    bool (*calm)(const void *self);
 } drv;
+
+typedef struct drv_open {
+    uint32_t fresh;
+    uint32_t answered;
+} drv_open;
 
 typedef struct drv_binding {
     uint16_t system;

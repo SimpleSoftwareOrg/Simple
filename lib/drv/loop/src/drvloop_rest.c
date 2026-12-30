@@ -25,6 +25,15 @@ bool drvloop_is_busy(const drvloop *loop) {
     return false;
 }
 
+bool drvloop_calm(const drvloop *loop) {
+    if (loop == NULL || drvloop_is_busy(loop)) return false;
+    for (uint8_t index = 0; index < loop->config.driver_count; index++) {
+        const drv *driver = &loop->drivers[index];
+        if (driver->calm != NULL && !driver->calm(driver->self)) return false;
+    }
+    return true;
+}
+
 static bool host_rests(const drvloop *loop) {
     if (loop->stopped || loop->work_left || loop->low_space) return false;
     return loop->host_rc == EVHOST_IDLE && !evhost_has_input(loop->config.host);

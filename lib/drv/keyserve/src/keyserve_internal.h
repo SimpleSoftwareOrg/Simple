@@ -81,4 +81,9 @@ void keyserve_send(keyserve *driver, uint32_t index);
 
 void keyserve_say(const keyserve *driver, uint32_t number, bool error, const char *what);
 
+__attribute__((warn_unused_result)) bool keyserve_open_slot(keyserve *driver, uint32_t handle);
+__attribute__((warn_unused_result)) bool keyserve_is_fresh(const keyserve_slot *slot);
+__attribute__((warn_unused_result)) bool keyserve_rests(const void *self);
+__attribute__((warn_unused_result)) bool keyserve_calm(const void *self);
+
 #endif

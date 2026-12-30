@@ -42,7 +42,7 @@ void mserve_close(mserve *driver, uint32_t index) {
     clear(&driver->slots[index]);
 }
 
-static bool open_slot(mserve *driver, uint32_t handle) {
+bool mserve_open_slot(mserve *driver, uint32_t handle) {
     mserve_slot *slot;
     if (handle >= MSERVE_CONNECTIONS || driver->slots[handle].phase != MSERVE_FREE) {
         (void)plis_close_conn(driver->config.listener, handle);
@@ -67,7 +67,7 @@ void mserve_accept(mserve *driver) {
     uint32_t handle = 0;
     if (driver->starts == 0) return;
     while (slot_free(driver) && driver->counter < UINT32_MAX && plis_accept(driver->config.listener, &handle) == PLIS_OK) {
-        if (!open_slot(driver, handle)) return;
+        if (!mserve_open_slot(driver, handle)) return;
         mserve_service(driver, handle);
     }
 }

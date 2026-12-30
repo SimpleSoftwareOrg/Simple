@@ -8,6 +8,7 @@ c_library(
         "src/mserve_events.c",
         "src/mserve_json.c",
         "src/mserve_keep.c",
+        "src/mserve_over.c",
         "src/mserve_port.c",
         "src/mserve_request.c",
         "src/mserve_slots.c",
@@ -62,6 +63,8 @@ _DEPS = [
     ":mediaserve",
     ":porter",
 ]
+
+c_test(name = "mserve_over_test", srcs = ["tests/mserve_over_test.c"], deps = _DEPS)
 
 c_test(name = "mserve_download_test", srcs = ["tests/mserve_download_test.c"], deps = _DEPS)
 

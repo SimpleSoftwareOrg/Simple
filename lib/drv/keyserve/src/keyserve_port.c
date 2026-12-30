@@ -145,13 +145,15 @@ static void keyserve_turn(void *self, const drv_turn *turn) {
         return;
     }
     driver->low_space = turn->low_space;
+    driver->shut = turn->shut;
     keyserve_charge(driver, turn->away_ms);
     keyserve_open_step(driver);
     for (uint32_t index = 0; index < KEYSERVE_CONNECTIONS; index++) keyserve_service(driver, index);
-    keyserve_accept(driver);
+    if (!driver->shut) keyserve_accept(driver);
 }
 
 drv keyserve_driver(keyserve *driver) {
     return (drv){.self = driver, .take = keyserve_take, .idle_ms = keyserve_idle, .turn = keyserve_turn,
-                 .busy = keyserve_never_busy, .inlet = driver == NULL ? NULL : &driver->inlet};
+                 .busy = keyserve_never_busy, .inlet = driver == NULL ? NULL : &driver->inlet,
+                 .rests = keyserve_rests, .calm = keyserve_calm};
 }

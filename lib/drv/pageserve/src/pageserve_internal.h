@@ -116,4 +116,9 @@ void pageserve_answer_press(pageserve *driver, uint32_t index);
 void pageserve_press_unknown(pageserve *driver, uint32_t index);
 void pageserve_send(pageserve *driver, uint32_t index);
 
+__attribute__((warn_unused_result)) bool pageserve_open_slot(pageserve *driver, uint32_t handle);
+__attribute__((warn_unused_result)) bool pageserve_is_fresh(const pageserve_slot *slot);
+__attribute__((warn_unused_result)) bool pageserve_rests(const void *self);
+__attribute__((warn_unused_result)) bool pageserve_calm(const void *self);
+
 #endif

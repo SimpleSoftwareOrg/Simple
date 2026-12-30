@@ -13,10 +13,6 @@ rootswap_sight rootswap_seen(const rootswap *swap) {
     return (rootswap_sight){.now_ms = rootswap_now(swap), .data = &swap->running.memory->data};
 }
 
-static bool listens_elsewhere(const root_memory *memory) {
-    return memory->media.listening || memory->hooks.listening || memory->keys.listening || memory->pages.listening;
-}
-
 static void take_places(root_memory *into, const root_memory *from) {
     into->data = from->data;
     into->blob_files = from->blob_files;
@@ -45,9 +41,7 @@ bool rootswap_seat(rootswap *swap, const root_config *config) {
 }
 
 bool rootswap_prepare(rootswap *swap, const root_config *config) {
-    if (!listens_elsewhere(swap->running.memory)) return rootswap_seat(swap, config) && folds(swap);
-    rootswap_say(swap, "an application with more than one listener cannot be exchanged yet");
-    return false;
+    return rootswap_seat(swap, config) && folds(swap);
 }
 
 void rootswap_drop_other(rootswap *swap) {
@@ -62,6 +56,7 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     evhost_beside_close(&swap->beside);
     memset(&swap->beside, 0, sizeof swap->beside);
     memset(&swap->parked, 0, sizeof swap->parked);
+    memset(&swap->ports, 0, sizeof swap->ports);
     memset(&swap->place, 0, sizeof swap->place);
     swap->step = ROOTSWAP_LOOKING;
     swap->port.ended(swap->port.context, &ended);

@@ -69,6 +69,7 @@ void drvloop_shut(drvloop *loop, bool shut);
 void drvloop_hurry(drvloop *loop, bool hurry);
 void drvloop_indoors(drvloop *loop, bool indoors);
 __attribute__((warn_unused_result)) bool drvloop_is_busy(const drvloop *loop);
+__attribute__((warn_unused_result)) bool drvloop_calm(const drvloop *loop);
 __attribute__((warn_unused_result)) bool drvloop_rests(const drvloop *loop);
 
 #endif

@@ -31,16 +31,11 @@ void hookserve_timeout_close(hookserve *driver, uint32_t index) {
     hookserve_close(driver, index);
 }
 
-static bool hookserve_open_slot(hookserve *driver, uint32_t handle, bool expired) {
+bool hookserve_open_slot(hookserve *driver, uint32_t handle) {
     hookserve_slot_t *slot;
     if (handle >= HOOKSERVE_CONNECTIONS || driver->slots[handle].phase != HOOKSERVE_PHASE_FREE) {
         (void)plis_close_conn(driver->config.listener, handle);
         return false;
-    }
-    if (expired) {
-        (void)plis_close_conn(driver->config.listener, handle);
-        hookserve_note_timeout(driver, 0);
-        return true;
     }
     slot = &driver->slots[handle];
     driver->counter++;
@@ -73,8 +68,12 @@ static bool hookserve_accept_one(hookserve *driver) {
     uint64_t now = hookserve_now(driver);
     bool expired = hookserve_queue_expired(driver, now);
     if (plis_accept(driver->config.listener, &handle) != PLIS_OK) return false;
-    if (!hookserve_open_slot(driver, handle, expired)) return true;
-    if (!expired) hookserve_service(driver, handle);
+    if (expired) {
+        (void)plis_close_conn(driver->config.listener, handle);
+        hookserve_note_timeout(driver, 0);
+        return true;
+    }
+    if (hookserve_open_slot(driver, handle)) hookserve_service(driver, handle);
     return true;
 }
 
@@ -121,6 +120,7 @@ void hookserve_service(hookserve *driver, uint32_t index) {
         hookserve_timeout_close(driver, index);
         return;
     }
+    if (driver->shut && hookserve_is_fresh(slot)) return;
     if (slot->phase == HOOKSERVE_PHASE_HEAD) {
         hookserve_read_head(driver, index);
     } else if (slot->phase == HOOKSERVE_PHASE_BODY) {

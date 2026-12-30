@@ -212,6 +212,13 @@ typedef struct root_crew {
     const char *program;
 } root_crew;
 
+typedef struct root_held {
+    bool media;
+    bool hooks;
+    bool keys;
+    bool pages;
+} root_held;
+
 typedef struct root_memory {
     secrets store;
     evhost host;
@@ -254,6 +261,7 @@ typedef struct root_memory {
     bool ready_said;
     bool ready_late;
     bool shut;
+    root_held held;
     uint8_t driver_count;
     uint16_t identifier_count;
     uint16_t setting_count;

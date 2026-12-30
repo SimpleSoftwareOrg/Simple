@@ -64,6 +64,7 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     const posix_fs_sys_t *sys = NULL;
     posix_fs_t *opened;
     if (place == ROOT_PLACE_KEYS) {
+        posix_fs_close(&self->keys.files);
         *files = posix_fs_port(&self->keys.files);
         return root_keydir_open(&self->keys, &posix_fs_sys_libc, path);
     }

@@ -35,7 +35,7 @@ void pageserve_close(pageserve *driver, uint32_t index) {
     driver->ended_ms = pageserve_now(driver);
 }
 
-static bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
+bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
     pageserve_slot *slot;
     if (handle >= PAGESERVE_CONNECTIONS || driver->slots[handle].phase != PAGESERVE_FREE) {
         (void)plis_close_conn(driver->config.listener, handle);
@@ -113,7 +113,7 @@ void pageserve_service(pageserve *driver, uint32_t index) {
         pageserve_time_over(driver, index);
         return;
     }
-    if (slot->phase == PAGESERVE_HEAD) pageserve_read_head(driver, index);
+    if (slot->phase == PAGESERVE_HEAD && !(driver->shut && pageserve_is_fresh(slot))) pageserve_read_head(driver, index);
     if (slot->phase == PAGESERVE_PRESS_BODY) pageserve_read_body(driver, index);
     if (slot->phase == PAGESERVE_SENDING) pageserve_send(driver, index);
     if (slot->phase == PAGESERVE_DRAINING || pageserve_looking(slot)) pageserve_watch(driver, index);
