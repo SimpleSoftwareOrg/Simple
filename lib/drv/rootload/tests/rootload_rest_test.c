@@ -19,9 +19,8 @@ static bool is_stopping(void *context) {
     return naps >= stopped_after;
 }
 
-static bool is_clear(void *context) {
+static bool is_clear(void) {
     const ports_clock_t clock = simclock_port(&sim);
-    (void)context;
     return clock.ops->now_ms(clock.ctx) >= clear_from_ms;
 }
 
@@ -29,11 +28,12 @@ static bool was_cleared;
 
 static uint64_t rested_until(uint64_t from_ms) {
     root_world world = {.stopping = is_stopping};
-    const rootload_rest rest = {.world = &world, .sleep = nap, .is_clear = is_clear, .until_ms = BEGAN_MS + REST_MS};
+    const rootload_rest rest = {.world = &world, .sleep = nap, .until_ms = BEGAN_MS + REST_MS};
     naps = 0;
     simclock_init(&sim, from_ms);
     world.mono = simclock_port(&sim);
-    was_cleared = rootload_rest_out(&rest);
+    was_cleared = false;
+    while (!was_cleared && rootload_rest_looks(&rest)) was_cleared = is_clear();
     return world.mono.ops->now_ms(world.mono.ctx);
 }
 

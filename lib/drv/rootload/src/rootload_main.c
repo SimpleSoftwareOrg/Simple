@@ -79,26 +79,35 @@ static bool is_from_outside(int32_t code) {
     return (next_one.is_stopped || next_one.may_pass) && (code == ROOT_EXIT_HOST || code == ROOT_EXIT_AGAIN);
 }
 
-static bool note_early_end(void *context, const ports_kfs_t *data) {
-    const root_world *world = root_world_real();
+static bool note_early_end(const root_world *world, const ports_kfs_t *data) {
     ports_wall_time_t now;
-    (void)context;
-    if (world == NULL || world->wall.ops->now_utc(world->wall.ctx, &now) != PORTS_WALL_OK || now.sec <= 0) return false;
+    if (world->wall.ops->now_utc(world->wall.ctx, &now) != PORTS_WALL_OK || now.sec <= 0) return false;
     return rootload_may_end_early(data, (uint64_t)now.sec);
 }
 
-static bool is_clear(void *context) {
-    return rootswap_is_clear(context, &(root_clear_note){.write = note_early_end});
+static bool is_clear(const root_world *world, const root_words *words) {
+    ports_kfs_t data;
+    bool is_noted;
+    if (!rootswap_clear_begins(world, words, &data)) return false;
+    is_noted = note_early_end(world, &data);
+    return rootswap_clear_ends(world) && is_noted;
+}
+
+static bool rests_until_clear(const root_world *world, const root_words *words, uint64_t until_ms) {
+    const rootload_rest rest = {.world = world, .sleep = rootload_sleep, .until_ms = until_ms};
+    while (rootload_rest_looks(&rest)) {
+        if (is_clear(world, words)) return true;
+    }
+    return false;
 }
 
 static int32_t serve_and_rest(const root_words *given) {
     const root_world *world = root_world_real();
-    rootload_rest rest = {.world = world, .sleep = rootload_sleep, .is_clear = is_clear, .until_ms = rest_until(world, next_one.host->rest_ms)};
-    root_words words = *given;
+    const uint64_t until_ms = rest_until(world, next_one.host->rest_ms);
+    const root_words words = *given;
     const int32_t code = serve(world, given);
-    rest.context = &words;
     if (world == NULL || !is_from_outside(code)) return code;
-    return rootload_rest_out(&rest) ? ROOT_EXIT_AGAIN : code;
+    return rests_until_clear(world, &words, until_ms) ? ROOT_EXIT_AGAIN : code;
 }
 
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {

@@ -34,21 +34,22 @@ static bool can_listen(const root_crew *crew) {
     return plis_listen(listener, &port) == PLIS_OK && plis_close(listener) == PLIS_OK;
 }
 
-static bool noted_under_lock(const root_crew *crew, const ports_kfs_t *data, const root_clear_note *note) {
+static bool is_locked(const root_crew *crew) {
     const ports_lock_t *lock = &crew->world->lock;
     root_memory *memory = crew->memory;
-    bool noted;
     if (!root_path_with(memory->lock_key, memory->args.dir, LOCK_SUFFIX)) return false;
-    if (lock->ops->acquire(lock->ctx, core_str_from_cstr(memory->lock_key), ROOT_LOCK_DEADLINE) != PORTS_LOCK_OK) return false;
-    noted = note->write(note->context, data);
-    return lock->ops->release(lock->ctx) == PORTS_LOCK_OK && noted;
+    return lock->ops->acquire(lock->ctx, core_str_from_cstr(memory->lock_key), ROOT_LOCK_DEADLINE) == PORTS_LOCK_OK;
 }
 
-bool root_is_clear(const root_crew *crew, const root_clear_note *note) {
+bool root_clear_begins(const root_crew *crew, ports_kfs_t *data) {
     const root_world *world = crew->world;
     const root_args *args = &crew->memory->args;
-    ports_kfs_t data;
-    if (args->dir == NULL || !world->open(world->context, ROOT_PLACE_DATA, args->dir, &data)) return false;
-    if (!has_room(crew->memory, &data) || !can_read_credentials(crew) || !can_listen(crew)) return false;
-    return noted_under_lock(crew, &data, note);
+    if (args->dir == NULL || !world->open(world->context, ROOT_PLACE_DATA, args->dir, data)) return false;
+    if (!has_room(crew->memory, data) || !can_read_credentials(crew) || !can_listen(crew)) return false;
+    return is_locked(crew);
+}
+
+bool root_clear_ends(const root_crew *crew) {
+    const ports_lock_t *lock = &crew->world->lock;
+    return lock->ops->release(lock->ctx) == PORTS_LOCK_OK;
 }

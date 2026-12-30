@@ -46,8 +46,7 @@ static void fill_the_disk(const trouble *here) {
     disk_works = simfs_fault(&disk, here->is_full_disk && !looks_clear(here) ? &full : &none) && disk_works;
 }
 
-static bool is_clear(void *context) {
-    const trouble *here = context;
+static bool is_clear(const trouble *here) {
     const ports_kfs_t data = simfs_port(&disk);
     fill_the_disk(here);
     return (here->is_full_disk || looks_clear(here)) && rootload_may_end_early(&data, now_ms() / SECOND_MS);
@@ -70,13 +69,19 @@ static void begin(void) {
     most_in_window = 0;
 }
 
-static uint64_t serves_after(trouble here) {
+static bool ends_early(const trouble *here) {
     const root_world world = {.stopping = goes_on, .mono = simclock_port(&sim)};
+    const rootload_rest rest = {.world = &world, .sleep = nap, .until_ms = now_ms() + ROOTLOAD_REST_MS};
+    while (rootload_rest_looks(&rest)) {
+        if (is_clear(here)) return true;
+    }
+    return false;
+}
+
+static uint64_t serves_after(trouble here) {
     note_start();
     while (now_ms() < here.until_ms) {
-        const uint64_t until_ms = now_ms() + ROOTLOAD_REST_MS;
-        const rootload_rest rest = {.world = &world, .sleep = nap, .is_clear = is_clear, .context = &here, .until_ms = until_ms};
-        if (rootload_rest_out(&rest)) early_ends++;
+        if (ends_early(&here)) early_ends++;
         nap(RESTART_MS);
         note_start();
     }

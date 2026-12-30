@@ -5,8 +5,9 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/rt/rawfile/rawfile.h"
 
-enum { SOME_TURNS = 4, TICKS = 2000, LONG_LOG_BYTES = 150000, HELD_READS_MOST = 4096, KEPT_BYTES = 10 };
+enum { SOME_TURNS = 4, TICKS = 2000, LONG_LOG_BYTES = 200000, HELD_READS_MOST = RAWFILE_MIN_WINDOW_BYTES + 4096, KEPT_BYTES = 10 };
 
 static bool is_kept_missing;
 

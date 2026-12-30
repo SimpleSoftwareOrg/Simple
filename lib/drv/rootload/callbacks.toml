@@ -7,6 +7,5 @@ callbacks = [
     "ports_wall_ops_t.now_utc",
     "root_world.open",
     "root_world.stopping",
-    "rootload_rest.is_clear",
     "rootload_rest.sleep",
 ]

@@ -34,6 +34,8 @@ Findings that were the model's own mistake (rules in `tests/walk_judge.c`):
 
 - "an order is refused without two tries" (1, 6, 18, 22, 8): a program killed while it writes its own end was counted as a good end; it is a bad one, and a try.
 - the same words (1, 6, 20, 22, 7): the second try had ended in a refusal that was killed before it was written; that is a try too.
+- "another one starts than the one that served last" (2, 8, 1, 21, 22, 3, 2 and 2, 8, 1, 17, 3, 21, 14, 2; found at lengths 7 and 8): a start in which nobody could start was not counted as an end of the last one. The
+  program counts it, because the count is written before anything starts; the last one comes up in the same start all the same.
 
 When a rule does not hold the test prints the shortest sequence. The step names stand in `tests/walk_steps.c`. What the walk cannot see: whether the program calls these functions in the
 right order and in the right places. That is what the kill tests of `apps/demo/host` look at.

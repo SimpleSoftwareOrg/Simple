@@ -63,8 +63,17 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     return root_exit(&crew, code);
 }
 
-bool rootswap_is_clear(const root_words *words, const root_clear_note *note) {
+static root_crew crew_that_rests(const root_world *world) {
     root_memory *memory = rootswap_one.running.memory == NULL ? &rootswap_memories[0] : rootswap_one.running.memory;
-    const root_crew crew = {.world = root_world_real(), .memory = memory, .program = ""};
-    return crew.world != NULL && root_args_parse(words, &memory->args) && root_is_clear(&crew, note);
+    return (root_crew){.world = world, .memory = memory, .program = ""};
+}
+
+bool rootswap_clear_begins(const root_world *world, const root_words *words, ports_kfs_t *data) {
+    const root_crew crew = crew_that_rests(world);
+    return root_args_parse(words, &crew.memory->args) && root_clear_begins(&crew, data);
+}
+
+bool rootswap_clear_ends(const root_world *world) {
+    const root_crew crew = crew_that_rests(world);
+    return root_clear_ends(&crew);
 }

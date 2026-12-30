@@ -59,12 +59,10 @@ enum { ROOTLOAD_NAP_MS = 100, ROOTLOAD_EARLY_WITHIN_S = 800 };
 typedef struct rootload_rest {
     const root_world *world;
     void (*sleep)(uint32_t milliseconds);
-    bool (*is_clear)(void *context);
-    void *context;
     uint64_t until_ms;
 } rootload_rest;
 
-__attribute__((warn_unused_result)) bool rootload_rest_out(const rootload_rest *rest);
+__attribute__((warn_unused_result)) bool rootload_rest_looks(const rootload_rest *rest);
 __attribute__((warn_unused_result)) bool rootload_may_end_early(const ports_kfs_t *data, uint64_t now_s);
 void rootload_sleep(uint32_t milliseconds);
 

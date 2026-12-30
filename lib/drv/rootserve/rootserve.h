@@ -16,12 +16,8 @@ typedef struct root_ports {
     root_held held;
 } root_ports;
 
-typedef struct root_clear_note {
-    bool (*write)(void *context, const ports_kfs_t *data);
-    void *context;
-} root_clear_note;
-
-__attribute__((warn_unused_result)) bool root_is_clear(const root_crew *crew, const root_clear_note *note);
+__attribute__((warn_unused_result)) bool root_clear_begins(const root_crew *crew, ports_kfs_t *data);
+__attribute__((warn_unused_result)) bool root_clear_ends(const root_crew *crew);
 void root_wipe(void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool root_path_with(char *into, const char *dir, const char *suffix);
 __attribute__((warn_unused_result)) const signin_store *root_keys_of(void *context);

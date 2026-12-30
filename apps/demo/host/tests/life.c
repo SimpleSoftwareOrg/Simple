@@ -347,6 +347,10 @@ int32_t life_ended(void) {
     return over ? ended_with : LIFE_NOT_ENDED;
 }
 
+bool life_runs(void) {
+    return !has_ended();
+}
+
 int32_t life_stop(void) {
     if (kill(process, SIGTERM) != 0) return LIFE_NOT_ENDED;
     return life_ended();

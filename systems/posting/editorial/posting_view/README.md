@@ -80,7 +80,7 @@ looked at in the same pass (2,048 more places in `looked_at` when there is one).
 
 - `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `unseen` (only when the text holds signs nobody can see), `button` (the address
   behind the button, or `none` with the cause), why the post cannot go out if so, `text_blob: <64-hex sha256>
-  bytes=<len>`, `place`, `starts` and `ends`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
+  bytes=<len>`, `place`, `starts` and `ends`, image variant names, one `image:` line per picture, cut fields with reasons and publications (the newest 16, then `more_publications=` with the number of older ones), then the post's text
   as the last part of the answer. The text starts on the line after `text:` and nothing follows it, so a line in it
   that looks like a field is part of the text. Line feeds stay; any other byte below 0x20 and 0x7F becomes a space;
   all other bytes are as stored. An empty text prints `text: none`. When `text_bytes > 0` it also emits

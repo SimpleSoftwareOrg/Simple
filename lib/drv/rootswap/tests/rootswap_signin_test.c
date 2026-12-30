@@ -98,7 +98,8 @@ static void t_an_application_that_gets_no_keys_gives_way(ctest_t *test) {
 
 static bool is_at_hand(core_str_t host, core_str_t path) {
     const https_wire wire = {.method = core_str_from_cstr("GET"), .host = host, .path = path};
-    return rootswap_signin_at_hand(&rootswap_one, &wire);
+    const https_exchange exchange = {.wire = &wire};
+    return rootswap_signin_kept(&rootswap_one, &(root_asked){.exchange = &exchange});
 }
 
 static void t_only_the_same_request_is_answered_from_what_is_kept(ctest_t *test) {

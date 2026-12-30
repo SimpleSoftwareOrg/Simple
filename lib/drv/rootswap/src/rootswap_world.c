@@ -3,8 +3,8 @@
 void rootswap_watch(rootswap *swap, const root_world *real) {
     swap->world = *real;
     swap->world.heard = &swap->heard;
-    swap->signin.real = real->transport;
-    swap->world.transport = (root_exchanger){.context = swap, .exchange = rootswap_signin_exchange, .at_hand = rootswap_signin_at_hand};
+    swap->world.transport.keeper = swap;
+    swap->world.transport.kept = rootswap_signin_kept;
 }
 
 void rootswap_say_why(rootswap *swap, const char *sentence, evhost_rc result) {

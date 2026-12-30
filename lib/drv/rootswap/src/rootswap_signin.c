@@ -9,8 +9,9 @@
 static const char NO_ANSWER[] = "the sign-in service gives no good answer; the exchange waits for it";
 
 static core_str_t issuer_of(void *context, core_str_t key) {
+    const core_str_t *issuer = context;
     (void)key;
-    return *(const core_str_t *)context;
+    return *issuer;
 }
 
 static bool request_of(rootswap *swap, keyset_request_t *request) {
@@ -43,6 +44,7 @@ __attribute__((noinline)) static bool is_good(rootswap_signin *signin) {
 
 __attribute__((noinline)) static bool is_asked(rootswap *swap) {
     rootswap_signin *signin = &swap->signin;
+    const root_exchanger *service = &swap->world.transport;
     keyset_request_t request;
     const uint64_t until_ms = rootswap_now(swap) + ROOTSWAP_SIGNIN_MS;
     if (!request_of(swap, &request) || !path_written(signin, request.path)) return false;
@@ -50,7 +52,7 @@ __attribute__((noinline)) static bool is_asked(rootswap *swap) {
     const https_exchange exchange = {.wire = &signin->wire, .deadline_ms = until_ms, .answer = signin->answer, .capacity = sizeof signin->answer};
     const root_asked asked = {.exchange = &exchange, .reply = &signin->reply};
     memset(&signin->reply, 0, sizeof signin->reply);
-    return signin->real.exchange(signin->real.context, &asked) == HTTPS_ANSWERED && is_good(signin);
+    return service->exchange(service->context, &asked) == HTTPS_ANSWERED && is_good(signin);
 }
 
 static bool asks_at_all(const root_job *job) {
@@ -92,9 +94,15 @@ static bool is_kept_for(const rootswap *swap, const https_wire *wire, core_str_t
     return is_the_same(wire, &signin->wire) && core_str_eq(wire->path, path);
 }
 
-bool rootswap_signin_at_hand(const void *context, const https_wire *wire) {
-    const rootswap *swap = context;
-    return is_kept_for(swap, wire, swap->signin.path_written);
+bool rootswap_signin_kept(const void *keeper, const root_asked *asked) {
+    const rootswap *swap = keeper;
+    const rootswap_signin *signin = &swap->signin;
+    const https_exchange *exchange = asked->exchange;
+    if (asked->reply == NULL) return is_kept_for(swap, exchange->wire, signin->path_written);
+    if (!is_kept_for(swap, exchange->wire, signin->wire.path) || exchange->capacity < signin->reply.body_len) return false;
+    memcpy(exchange->answer, signin->answer, signin->reply.body_len);
+    *asked->reply = signin->reply;
+    return true;
 }
 
 bool rootswap_signin_misses(rootswap *swap) {
@@ -102,16 +110,4 @@ bool rootswap_signin_misses(rootswap *swap) {
     if (!asks_at_all(&swap->running)) return false;
     keys = root_keys_of(swap->running.memory);
     return keys == NULL || keys->store.n_keys == 0 || keys->age_known != 1;
-}
-
-https_outcome rootswap_signin_exchange(void *context, const root_asked *asked) {
-    rootswap *swap = context;
-    rootswap_signin *signin = &swap->signin;
-    const https_exchange *exchange = asked->exchange;
-    if (!is_kept_for(swap, exchange->wire, signin->wire.path) || exchange->capacity < signin->reply.body_len) {
-        return signin->real.exchange(signin->real.context, asked);
-    }
-    memcpy(exchange->answer, signin->answer, signin->reply.body_len);
-    *asked->reply = signin->reply;
-    return HTTPS_ANSWERED;
 }
