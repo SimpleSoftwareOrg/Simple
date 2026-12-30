@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/front/notify/alerts/src/alerts_glue.h"
 
 static void alerts_count_ignored(alerts_list *state) {
@@ -30,7 +31,7 @@ static void alerts_record_fill(alerts_record *record, const ev_head *head, const
     record->night = event->night;
     record->kind = event->kind;
     record->state = ALERTS_STATE_OPEN;
-    record->title_bytes = (uint8_t)tail.len;
+    record->title_bytes = core_at_most_u8(tail.len, NOTIFY_TITLE_MAX);
 }
 
 void alerts_list_on_opened(alerts_list *state, const ev_head *head, const notify_opened *event, ev_bytes tail) {
@@ -41,7 +42,7 @@ void alerts_list_on_opened(alerts_list *state, const ev_head *head, const notify
     }
     notification = state->n_records + 1u;
     alerts_record_fill(&state->records[notification - 1u], head, event, tail);
-    alerts_index_insert(state, event->kind, event->subject, (uint16_t)notification);
+    alerts_index_insert(state, event->kind, event->subject, core_at_most_u16(notification, NOTIFY_CAP));
     state->n_records = notification;
     state->n_open++;
 }

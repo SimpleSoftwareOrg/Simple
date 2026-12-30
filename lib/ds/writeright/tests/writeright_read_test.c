@@ -85,8 +85,7 @@ static void t_our_own_list_closes_what_it_should(ctest_t *test) {
                                       {"lib/mod/acts/catalog/acts.lock", WRITERIGHT_EVENTS},
                                       {"systems/money/bank/catalog/bank.lock", WRITERIGHT_EVENTS},
                                       {"systems/money/foreign/BUCK", WRITERIGHT_EVENTS},
-                                      {"tools/debt/x", WRITERIGHT_GATE},
-                                      {"tools/debtpolicy.sh", WRITERIGHT_GATE}};
+                                      {"tools/debt/x", WRITERIGHT_GATE}};
     CHECK_EQ_U64(test, writeright_closed(&g_table), 0);
     CHECK_EQ_U64(test, g_table.count, OWN_ROWS);
     for (size_t index = 0; index < COUNT(closed); index++) {

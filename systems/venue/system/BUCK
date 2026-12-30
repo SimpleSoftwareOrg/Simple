@@ -4,7 +4,16 @@ c_library(
     name = "system",
     srcs = ["venue_system.c"],
     headers = ["venue_system.h"],
-    deps = [
+    deps = [":rows"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["venue_rows.h", "venue_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -40,7 +49,37 @@ c_library(
         "//systems/venue/staff/view_records:view_records",
         "//systems/venue/staff/view_report:view_report",
         "//systems/venue/staff/view_shifts:view_shifts",
+        "//lib/rt/evdecl:evdecl",
     ],
+    visibility = ["//systems/venue/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["venue_states.c"],
+    headers = ["venue_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//systems/venue/feedback/requests:requests",
+        "//systems/venue/people/people:people",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/labourwatch:labourwatch",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    visibility = ["//systems/venue/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["venue_file.c"],
+    headers = ["venue_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -112,3 +151,14 @@ c_test(name = "venue_initial_test", srcs = ["tests/venue_initial_test.c"], deps 
 c_test(name = "venue_wiring_test", srcs = ["tests/venue_wiring_test.c"], deps = _DEPS)
 
 c_test(name = "venue_plan_test", srcs = ["tests/venue_plan_test.c"], deps = _DEPS)
+
+c_test(
+    name = "venue_file_test",
+    srcs = ["tests/venue_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
+    ],
+)

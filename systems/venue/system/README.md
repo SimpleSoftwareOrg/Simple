@@ -71,3 +71,12 @@ Front, the night figures and the fiscal device fact from Money, `notify.opened` 
 | `venue_initial_test` | `the_initial_table_equals_<table>` for `calendar_table`, `people_table`, `reservations_tool_table`, `staff_tool_table`, `feedback_table` (AT1), tools only, own addresses |
 | `venue_wiring_test` | a one-system build passes in bench mode, so does the pair; strict wiring first asks for routes (`event-without-subscriber`), the pair builds with 36 instances |
 | `venue_plan_test` | `declare_rows_own_address_matches_the_plan` for the five subsystems, `call.unwrap_1` slots, the pinned bounds, the refusal bound with labourwatch's handler, below `step_bytes`, the power of two |
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `venue_rows.h` holds the tables, `venue_states.h` and `venue_states.c` the states: one struct,
+`venue_memory`, the only writable data of the package. `venue_system.c` is the form that is linked into a program; `venue_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `venue_rows.h` and a member
+in `venue_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/venue_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

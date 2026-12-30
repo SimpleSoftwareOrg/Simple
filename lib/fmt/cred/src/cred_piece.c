@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_scan.h"
 
@@ -65,7 +66,7 @@ bool cred_piece_read(cred_piece *piece, core_str_t returned) {
     while (offset < returned.len) {
         uint64_t used = 0;
         (void)cred_decoded_symbol(returned, offset, &used);
-        piece->offset[piece->symbols] = (uint8_t)offset;
+        piece->offset[piece->symbols] = core_at_most_u8(offset, UINT8_MAX);
         piece->symbols++;
         offset += used;
     }

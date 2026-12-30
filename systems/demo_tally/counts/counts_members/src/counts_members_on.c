@@ -2,19 +2,24 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/demo_tally/counts/counts_members/src/counts_members_glue.h"
 
 void counts_members_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email) {
-    caller_known known = {.conn = conn, .person = person, .email_bytes = (uint16_t)email.len};
-    unsigned char *tail = counts_members_emit_caller_known(out, &known, (uint32_t)email.len);
+    caller_known known = {.conn = conn, .person = person};
+    unsigned char *tail = NULL;
+    if (!core_narrow_u16(email.len, &known.email_bytes)) return;
+    tail = counts_members_emit_caller_known(out, &known, known.email_bytes);
     if (tail == NULL) return;
     memcpy(tail, email.ptr, email.len);
     ev_commit(out);
 }
 
 void counts_members_refuse(ev_out *out, uint64_t conn, core_str_t email, uint8_t reason) {
-    caller_refused refused = {.conn = conn, .email_bytes = (uint16_t)email.len, .reason = reason};
-    unsigned char *tail = counts_members_emit_caller_refused(out, &refused, (uint32_t)email.len);
+    caller_refused refused = {.conn = conn, .reason = reason};
+    unsigned char *tail = NULL;
+    if (!core_narrow_u16(email.len, &refused.email_bytes)) return;
+    tail = counts_members_emit_caller_refused(out, &refused, refused.email_bytes);
     if (tail == NULL) return;
     if (email.len > 0u) memcpy(tail, email.ptr, email.len);
     ev_commit(out);

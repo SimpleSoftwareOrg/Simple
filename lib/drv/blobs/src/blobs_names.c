@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/blobs/src/blobs_internal.h"
 #include "mbedtls/sha256.h"
 
@@ -50,14 +51,14 @@ uint8_t blobs_row_taking(const blobs *store, uint16_t system, uint16_t kind, boo
         const blobs_kinds *row = &store->kinds[index];
         if (row->system != system || row->stored_only) continue;
         *is_close = row->close_kind == kind;
-        if (row->part_kind == kind || *is_close) return (uint8_t)index;
+        if (row->part_kind == kind || *is_close) return core_at_most_u8(index, BLOBS_NO_ROW);
     }
     return BLOBS_NO_ROW;
 }
 
 uint8_t blobs_row_storing(const blobs *store, uint16_t system, uint16_t kind) {
     for (uint16_t index = 0; index < store->config.kind_count; index++) {
-        if (store->kinds[index].system == system && store->kinds[index].stored_kind == kind) return (uint8_t)index;
+        if (store->kinds[index].system == system && store->kinds[index].stored_kind == kind) return core_at_most_u8(index, BLOBS_NO_ROW);
     }
     return BLOBS_NO_ROW;
 }

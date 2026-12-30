@@ -9,6 +9,7 @@
 #include <sys/statvfs.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_fs/src/ops_at.h"
 #define SEAM_ENTRIES 18u
@@ -102,10 +103,10 @@ ports_kfs_err_t posix_fs_map(int64_t r) {
     return (r == -ENOSPC || r == -EDQUOT || r == -EFBIG) ? PORTS_KFS_E_NO_SPACE : PORTS_KFS_E_IO;
 }
 
-int64_t posix_fs_c_openat(const posix_fs_t *f, const char *nm, posix_fs_open_kind_t kind) {
+int64_t posix_fs_c_openat(const posix_fs_t *f, const char *nm, posix_fs_open_kind_t kind, int *fd) {
     int64_t r;
     do { r = f->sys->openat(f->sys_ctx, f->dir_fd, nm, kind); } while (r == -EINTR);
-    return r;
+    return r < 0 || core_narrow_i32(r, fd) ? r : -EBADF;
 }
 
 int64_t posix_fs_c_fsize(const posix_fs_t *f, int fd) {
@@ -175,6 +176,7 @@ static ports_kfs_err_t op_read_all(void *c, core_str_t name, void *buf, size_t c
     char nm[PORTS_KFS_NAME_MAX + 1u];
     ports_kfs_err_t st;
     int64_t r;
+    int fd = -1;
     if (f == NULL || n == NULL || (cap > 0u && buf == NULL)) {
         return PORTS_KFS_E_ARG;
     }
@@ -182,11 +184,10 @@ static ports_kfs_err_t op_read_all(void *c, core_str_t name, void *buf, size_t c
     if (st != PORTS_KFS_OK) {
         return st;
     }
-    r = posix_fs_c_openat(f, nm, POSIX_FS_OPEN_READ);
+    r = posix_fs_c_openat(f, nm, POSIX_FS_OPEN_READ, &fd);
     if (r < 0) {
         return r == -ENOENT ? PORTS_KFS_E_NOT_FOUND : posix_fs_map(r);
     }
-    int fd = (int)r;
     r = posix_fs_c_fsize(f, fd);
     if (r < 0) {
         st = posix_fs_map(r);
@@ -234,9 +235,9 @@ typedef struct append_t {
 } append_t;
 
 static int64_t append_open(append_t *a) {
-    int64_t r = posix_fs_c_openat(a->fs, a->name, POSIX_FS_OPEN_APPEND_NEW);
+    int64_t r = posix_fs_c_openat(a->fs, a->name, POSIX_FS_OPEN_APPEND_NEW, &a->fd);
     a->created = r != -EEXIST;
-    return a->created ? r : posix_fs_c_openat(a->fs, a->name, POSIX_FS_OPEN_APPEND);
+    return a->created ? r : posix_fs_c_openat(a->fs, a->name, POSIX_FS_OPEN_APPEND, &a->fd);
 }
 
 static ports_kfs_err_t append_or_roll_back(const append_t *a, const void *p, size_t n) {
@@ -258,7 +259,6 @@ static ports_kfs_err_t append_to(const posix_fs_t *f, const char *nm, const void
     if (r < 0) {
         return posix_fs_map(r);
     }
-    a.fd = (int32_t)r;
     st = append_or_roll_back(&a, p, n);
     posix_fs_c_close(f, a.fd);
     if (st != PORTS_KFS_OK && a.created) {
@@ -308,7 +308,7 @@ static void list_insert(ports_kfs_dirent_t *out, uint32_t cap, uint32_t *m, cons
     }
     memcpy(out[i].name, nm, len);
     out[i].name[len] = '\0';
-    out[i].name_len = (uint8_t)len;
+    out[i].name_len = core_at_most_u8(len, PORTS_KFS_NAME_MAX);
 }
 
 static ports_kfs_err_t list_scan(const posix_fs_t *f, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap,
@@ -420,10 +420,10 @@ static bool sys_complete(const posix_fs_sys_t *sys) {
     return sys_file_calls_complete(sys) && sys_directory_calls_complete(sys);
 }
 
-static int64_t open_dir_retry(const posix_fs_t *f, const char *dir) {
+static int64_t open_dir_retry(posix_fs_t *f, const char *dir) {
     int64_t r;
     do { r = f->sys->open_dir(f->sys_ctx, dir); } while (r == -EINTR);
-    return r;
+    return r < 0 || core_narrow_i32(r, &f->dir_fd) ? r : -EBADF;
 }
 
 ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *ctx, const char *dir, uint16_t mode) {
@@ -445,7 +445,6 @@ ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *c
     if (r < 0) {
         return posix_fs_map(r);
     }
-    fs->dir_fd = (int)r;
     fs->is_open = true;
     return PORTS_KFS_OK;
 }
