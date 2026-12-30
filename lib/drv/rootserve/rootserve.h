@@ -36,6 +36,7 @@ void root_media_listen(const root_crew *crew);
 void root_media_note(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_events_open(const root_crew *crew);
 void root_kept_mend(const root_crew *crew);
+__attribute__((warn_unused_result)) bool root_kept_whole(const root_crew *crew, const evplan *folded, blobs *stores);
 __attribute__((warn_unused_result)) int32_t root_settle(const root_crew *crew, uint16_t issuer_kind);
 __attribute__((warn_unused_result)) int32_t root_settings_check(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_settings_push(const root_crew *crew);

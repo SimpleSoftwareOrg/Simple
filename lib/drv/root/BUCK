@@ -81,6 +81,7 @@ c_library(
     ],
     headers = ["tests/fixture.h", "tests/fixture_rows.h", "tests/root_call.h"],
     deps = [
+        "//lib/fmt/cred:cred",
         "//lib/fmt/credfile:credfile",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/clock/catalog:catalog",
