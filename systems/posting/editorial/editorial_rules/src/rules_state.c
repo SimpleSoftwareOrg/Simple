@@ -252,6 +252,13 @@ uint8_t rules_apply_slot_set(rules_state *state, const rules_slot_set *slot) {
     return RULES_OK;
 }
 
+void rules_free_slot(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel) {
+    uint32_t index = 0;
+    if (!find_scheduled_slot(state, event_id, channel, &index)) return;
+    memset(&state->scheduled[index], 0, sizeof state->scheduled[index]);
+    if (state->scheduled_count > 0) state->scheduled_count -= 1u;
+}
+
 uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel) {
     uint32_t index = 0;
     if (state == NULL || event_id == NULL) {
@@ -263,10 +270,7 @@ uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES
     if (!find_scheduled_slot(state, event_id, channel, &index)) {
         return RULES_REFUSE_NOT_FOUND;
     }
-    memset(&state->scheduled[index], 0, sizeof state->scheduled[index]);
-    if (state->scheduled_count > 0) {
-        state->scheduled_count -= 1u;
-    }
+    rules_free_slot(state, event_id, channel);
     return RULES_OK;
 }
 

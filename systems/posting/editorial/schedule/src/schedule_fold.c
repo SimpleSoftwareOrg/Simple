@@ -15,11 +15,10 @@ static uint32_t ensure_post_slot(schedule_state *state, const uint8_t post_id[ED
     uint32_t slot = schedule_find_post_slot(state, post_id);
     if (slot != SCHEDULE_NO_SLOT) return slot;
     slot = schedule_safe_post_count(state);
-    if (slot >= SCHEDULE_POSTS_CAP) return SCHEDULE_NO_SLOT;
+    if (slot >= SCHEDULE_POSTS_CAP || !schedule_insert_post_index(state, post_id, slot)) return SCHEDULE_NO_SLOT;
     memset(&state->entries[slot], 0, sizeof state->entries[slot]);
     memcpy(state->entries[slot].post_id, post_id, EDITORIAL_ID_BYTES);
     state->post_count = slot + 1u;
-    (void)schedule_insert_post_index(state, post_id, slot);
     return slot;
 }
 

@@ -217,6 +217,7 @@ __attribute__((warn_unused_result)) uint8_t rules_apply_quiet_date_remove(rules_
 __attribute__((warn_unused_result)) uint8_t rules_apply_term_add(rules_state *state, const uint8_t *bytes, size_t length);
 __attribute__((warn_unused_result)) uint8_t rules_apply_term_remove(rules_state *state, const uint8_t *bytes, size_t length);
 __attribute__((warn_unused_result)) uint8_t rules_apply_slot_set(rules_state *state, const rules_slot_set *slot);
+void rules_free_slot(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel);
 __attribute__((warn_unused_result)) uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel);
 __attribute__((warn_unused_result)) uint8_t rules_apply_week_batch(rules_state *state, uint8_t channel, uint8_t enabled);
 
