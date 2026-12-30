@@ -32,12 +32,11 @@ static size_t value_start(const wipe_job *job, size_t name_end) {
 
 static bool value_byte(unsigned char byte) { return byte != ';' && byte != '\r' && byte != '\n'; }
 
-static bool signs_taken(wipe_job *job, core_str_t value) {
+static void take_signs(wipe_job *job, core_str_t value) {
     if (!job->signs_known && value.len >= sizeof job->signs) {
         memcpy(job->signs, value.ptr, sizeof job->signs);
         job->signs_known = true;
     }
-    return job->signs_known;
 }
 
 static bool is_cookie_line(core_str_t line) {
@@ -53,11 +52,10 @@ static void signs_of_line(wipe_job *job, core_str_t line) {
     core_str_t pair;
     core_str_t rest;
     bool more = true;
-    while (more) {
+    while (more && !job->signs_known) {
         more = core_str_split_once(tail, core_str_from_cstr(";"), &pair, &tail);
-        if (sessioncheck_door_cookie(pair, &rest) && rest.len != 0 && rest.ptr[0] == '=' &&
-            signs_taken(job, (core_str_t){rest.ptr + 1, rest.len - 1u})) {
-            return;
+        if (sessioncheck_door_cookie(pair, &rest) && rest.len != 0 && rest.ptr[0] == '=') {
+            take_signs(job, (core_str_t){rest.ptr + 1, rest.len - 1u});
         }
     }
 }
@@ -84,7 +82,7 @@ static size_t value_wiped(wipe_job *job, size_t name_end) {
     while (stop < job->head_len && value_byte(job->bytes[stop])) {
         stop++;
     }
-    (void)signs_taken(job, (core_str_t){(const char *)job->bytes + start, stop - start});
+    take_signs(job, (core_str_t){(const char *)job->bytes + start, stop - start});
     sessioncheck_clear(job->bytes + start, stop - start);
     return stop;
 }
