@@ -353,7 +353,7 @@ static uint32_t civil_month_of(int64_t days) {
     const int64_t year = date.year + days / CALENDAR_CYCLE_DAYS * CALENDAR_CYCLE_YEARS;
     const int64_t month = year * COSTS_YEAR_STEP + date.month;
     uint32_t result = 0;
-    if (month < 0 || !core_narrow_u32((uint64_t)month, &result)) return COSTS_MONTH_UNKNOWN;
+    if (!core_narrow_u32((uint64_t)month, &result)) return COSTS_MONTH_UNKNOWN;
     return result;
 }
 
