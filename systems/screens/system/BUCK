@@ -4,16 +4,47 @@ c_library(
     name = "system",
     srcs = ["screens_system.c"],
     headers = ["screens_system.h"],
-    deps = [
+    deps = [":rows"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["screens_rows.h", "screens_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
         "//lib/mod/screenbook:screenbook",
+        "//lib/rt/evdecl:evdecl",
         "//systems/screens/book/catalog:catalog",
         "//systems/screens/book/screens_ask:screens_ask",
         "//systems/screens/book/screens_people:screens_people",
         "//systems/screens/foreign:foreign",
     ],
+    visibility = ["//systems/screens/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["screens_states.c"],
+    headers = ["screens_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//lib/mod/screenbook:screenbook",
+        "//systems/screens/book/screens_people:screens_people",
+    ],
+    visibility = ["//systems/screens/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["screens_file.c"],
+    headers = ["screens_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -32,5 +63,16 @@ c_test(
         "//systems/screens/book/screens_ask:screens_ask",
         "//systems/screens/book/screens_people:screens_people",
         "//systems/screens/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "screens_file_test",
+    srcs = ["tests/screens_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
     ],
 )
