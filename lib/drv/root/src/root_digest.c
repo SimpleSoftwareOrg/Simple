@@ -3,13 +3,13 @@
 #include <stdint.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/root/src/root_production.h"
 
 enum { PIECE_BYTES = 65536 };
 
 void root_digest_open(root_digest *digest, const char *path) {
-    int64_t file = posix_fs_sys_libc.openat(NULL, -1, path, POSIX_FS_OPEN_READ);
-    digest->file = file < 0 ? -1 : (int32_t)file;
+    if (!core_narrow_i32(posix_fs_sys_libc.openat(NULL, -1, path, POSIX_FS_OPEN_READ), &digest->file)) digest->file = -1;
     sha256_steps_begin(&digest->steps);
 }
 
