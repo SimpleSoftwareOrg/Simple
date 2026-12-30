@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "systems/venue/people/people_view/src/people_view_glue.h"
 #include "systems/venue/people/people_view/tests/people_view_bench.h"
 
 #include <stdio.h>
@@ -217,9 +218,7 @@ void view_bench_direct(const people_answered *answered, const char *tail, uint32
     ev_view_read reads[] = {{.state = &staged, .bytes = sizeof staged}, {.state = &no_owners, .bytes = sizeof no_owners}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = 2};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[PEOPLE_ANSWERED_BYTES];
     ev_head head = {.len = PEOPLE_ANSWERED_BYTES + tail_bytes, .kind = PEOPLE_ANSWERED, .seq = 1, .time_us = 1};
-    memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);
-    people_view_module.handlers[0].handle(&view, &head, payload, &out);
+    people_view_on_people_answered(&view, &head, answered, &out);
 }

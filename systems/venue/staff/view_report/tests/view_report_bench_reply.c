@@ -2,6 +2,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "systems/venue/staff/view_report/src/view_report_glue.h"
 #include "systems/venue/staff/view_report/tests/view_report_bench.h"
 
 enum { SENT_BYTES = STAFF_ANSWERED_REPORT_BYTES + VR_TEXT_MAX + 16, SYSTEM_NUMBER = 1, STAFF_SLOT = 4, ROW_BYTES = 4096, SECONDS = 1000000 };
@@ -171,13 +172,11 @@ const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, cons
                   .scratch = (flags & VR_DIRECT_NO_SCRATCH) != 0 ? no_scratch : direct_scratch};
     ev_head head = {.len = STAFF_ANSWERED_REPORT_BYTES + tail_bytes, .kind = STAFF_ANSWERED_REPORT, .seq = 1,
                     .time_us = vr_now() * SECONDS};
-    unsigned char payload[STAFF_ANSWERED_REPORT_BYTES];
     staff_answered_report fixed = *answered;
     init_direct_reads(reads, &world, flags);
     if ((flags & VR_DIRECT_RAW) == 0) fixed.text_bytes = testfit_u16(tail_bytes);
-    memcpy(payload, &fixed, sizeof payload);
     memset(run, 0, sizeof *run);
-    view_report_module.handlers[0].handle(&view, &head, payload, &out);
+    view_report_on_answered(&view, &head, &fixed, &out);
     return run;
 }
 

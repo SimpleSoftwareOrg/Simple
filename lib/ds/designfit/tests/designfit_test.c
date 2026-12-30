@@ -8,7 +8,7 @@ static designfit_room room;
 static designfit_report report;
 
 static void finds(ctest_t *test, uint32_t count) {
-    designfit_tree view = kit_view(&tree);
+    designfit_tree view = designfit_kit_view(&tree);
     CHECK(test, designfit_check(&view, &room, &report));
     CHECK_EQ_U64(test, report.count, count);
 }

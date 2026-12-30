@@ -1,3 +1,4 @@
+#include "systems/money/books/view_devices/src/view_devices_glue.h"
 #include "systems/money/books/view_devices/tests/view_devices_bench.h"
 
 #include <stddef.h>
@@ -302,7 +303,7 @@ void devices_direct_run(const books_answered *answered, const devices_direct *gi
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture};
     ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_DEVICES, .seq = 1};
     memset(capture, 0, sizeof *capture);
-    view_devices_module.handlers[0].handle(&view, &head, (const unsigned char *)answered, &out);
+    view_devices_on_answered(&view, &head, answered, &out);
 }
 
 static devices_report_seed seed_of(uint8_t device, uint8_t kind, const char *month) {

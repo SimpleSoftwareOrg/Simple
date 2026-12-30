@@ -1,27 +1,27 @@
 #include "systems/money/shared/money_venue/src/money_venue_glue.h"
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
 
-void money_venue_venue_on_calendar_event_set(money_venue_venue *state, const ev_head *head, const calendar_event_set *event) {
+void money_venue_venue_on_event_set(money_venue_venue *state, const ev_head *head, const calendar_event_set *event) {
     (void)head;
     money_venue_apply_event_set(&state->calendar, event);
 }
 
-void money_venue_venue_on_calendar_event_named(money_venue_venue *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
+void money_venue_venue_on_event_named(money_venue_venue *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
     (void)head;
     money_venue_apply_event_named(&state->calendar, event, tail);
 }
 
-void money_venue_venue_on_calendar_event_slugged(money_venue_venue *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
+void money_venue_venue_on_event_slugged(money_venue_venue *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
     (void)head;
     money_venue_apply_event_slugged(&state->calendar, event, tail);
 }
 
-void money_venue_venue_on_calendar_event_removed(money_venue_venue *state, const ev_head *head, const calendar_drop_event *event) {
+void money_venue_venue_on_event_removed(money_venue_venue *state, const ev_head *head, const calendar_drop_event *event) {
     (void)head;
     money_venue_apply_event_removed(&state->calendar, event);
 }
 
-void money_venue_venue_on_calendar_event_series_set(money_venue_venue *state, const ev_head *head, const calendar_put_event_series *event) {
+void money_venue_venue_on_event_series_set(money_venue_venue *state, const ev_head *head, const calendar_put_event_series *event) {
     (void)head;
     money_venue_apply_event_series_set(&state->calendar, event);
 }
@@ -61,12 +61,12 @@ void money_venue_venue_on_shifts_defaults_set(money_venue_venue *state, const ev
     money_venue_apply_defaults_set(&state->roster, head, event, tail);
 }
 
-void money_venue_venue_on_shifts_row_set(money_venue_venue *state, const ev_head *head, const staff_shift_row *event) {
+void money_venue_venue_on_shifts_set(money_venue_venue *state, const ev_head *head, const staff_shift_row *event) {
     (void)head;
     money_venue_apply_row_set(&state->roster, event);
 }
 
-void money_venue_venue_on_shifts_row_dropped(money_venue_venue *state, const ev_head *head, const staff_row_drop *event) {
+void money_venue_venue_on_shifts_dropped(money_venue_venue *state, const ev_head *head, const staff_row_drop *event) {
     (void)head;
     money_venue_apply_row_dropped(&state->roster, event);
 }

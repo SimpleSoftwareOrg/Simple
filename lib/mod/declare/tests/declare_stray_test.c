@@ -66,7 +66,7 @@ static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 9, ENDPOINTS_ACCEPTED), EVTEST_OK);
     CHECK(test, bench_same_progress(&before));
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 3);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 3);
     CHECK(test, bench_row_is(0, DECLARE_TOOL, 0));
 }
 

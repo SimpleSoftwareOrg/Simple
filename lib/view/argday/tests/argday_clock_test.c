@@ -105,9 +105,9 @@ static void t_clocks_refuse_other_json_types_with_the_wrong_text(ctest_t *test) 
 static void t_clocks_absent_are_optional_or_missing(ctest_t *test) {
     uint16_t value = NOT_READ;
     CHECK_EQ_STR(test, kit_minutes(argday_clock_hm, "{}", &shift_start, &value), "");
-    CHECK_EQ_U64(test, kit_last(), ARGS_ABSENT);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_ABSENT);
     CHECK_EQ_STR(test, kit_minutes(argday_arrival, "{}", &arrival, &value), "arrival: expected HH:MM from 00:00 to 23:59");
-    CHECK_EQ_U64(test, kit_last(), ARGS_FAILED);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_FAILED);
     CHECK_EQ_U64(test, value, NOT_READ);
 }
 

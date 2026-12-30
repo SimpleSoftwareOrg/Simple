@@ -1,19 +1,6 @@
+#include "lib/view/blockpage/head/blockpage_head_line.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 #include "lib/view/blockpage/ways/blockpage_ways.h"
-
-static const char head_again[] =
-    ",{'id':'_again_row','component':'Column','juiRows':true,'children':['_again']}"
-    ",{'id':'_again','component':'Button','variant':'borderless','child':'_again__t','action':{'event':{'name':'_again'}}"
-    ",'@accessibility':{'label':{'@path':'/_/again'}}}"
-    ",{'id':'_again__t','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/as_of'}}";
-
-static const char head_back[] =
-    ",{'id':'_back','component':'Button','variant':'borderless','child':'_back__in','@accessibility':{'label':";
-
-static const char head_back_tail[] =
-    ",{'id':'_back_row','component':'Column','juiRows':true,'children':['_back']}"
-    ",{'id':'_back__in','component':'Row','align':'center','children':['_back__sign','_back__t']}"
-    ",{'id':'_back__sign','component':'Icon','name':'arrowBack'},{'id':'_back__t','component':'Text','juiVerbatim':true,'text':";
 
 static bool head_way_kept(blockpage_way *way) {
     if (way->address.len == 0 && way->says.len == 0) return true;
@@ -37,37 +24,6 @@ bool blockpage_has_ways(const blockpage *build) {
     return !build->has_body && (page->earlier.address.len > 0 || page->later.address.len > 0);
 }
 
-static void head_words(blockpage_work *work, const char *before, core_str_t words) {
-    core_buf_truncate(&work->words, 0);
-    core_buf_put_str(&work->words, core_str_from_cstr(before));
-    blockpage_clean(&work->words, words, BLOCKPAGE_TITLE_BYTES);
-    frame_put_string(&work->parts, core_buf_str(&work->words));
-}
-
-static void head_back_button(blockpage_work *work) {
-    const blockpage_way *back = &work->build->page.back;
-    if (back->address.len == 0) return;
-    frame_put(&work->parts, head_back, (core_str_t){0});
-    head_words(work, "Back to ", back->says);
-    core_buf_put_char(&work->parts, '}');
-    blockpage_go(&work->parts, "_back", back->address);
-    frame_put(&work->parts, head_back_tail, (core_str_t){0});
-    head_words(work, "", back->says);
-    core_buf_put_char(&work->parts, '}');
-}
-
-static void head_one(blockpage_work *work) {
-    const blockpage_page *page = &work->build->page;
-    const char *tail = page->as_of.len > 0 ? ",'_again_row']}" : "]}";
-    const char *head = page->back.address.len > 0
-        ? ",{'id':'_head','component':'Column','children':['_head__top','_head__day']}"
-          ",{'id':'_head__top','component':'Row','align':'center','justify':'spaceBetween','children':['_back_row'"
-        : ",{'id':'_head','component':'Row','align':'center','children':['_title'";
-    frame_put(&work->parts, head, (core_str_t){0});
-    frame_put(&work->parts, tail, (core_str_t){0});
-    if (page->back.address.len > 0) frame_put(&work->parts, ",{'id':'_head__day','component':'Row','align':'center','children':['_title']}", (core_str_t){0});
-}
-
 void blockpage_ways_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     blockpage_ways_foot foot = {.earlier_address = page->earlier.address, .later_address = page->later.address,
@@ -78,10 +34,10 @@ void blockpage_ways_parts(blockpage_work *work) {
 }
 
 void blockpage_head_parts(blockpage_work *work) {
-    head_one(work);
-    frame_put(&work->parts, ",{'id':'_title','component':'Text','weight':1,'text':{'@path':'/_/title'}}", (core_str_t){0});
-    if (work->build->page.as_of.len > 0) frame_put(&work->parts, head_again, (core_str_t){0});
-    head_back_button(work);
+    const blockpage_page *page = &work->build->page;
+    const blockpage_head_line line = {.back_address = page->back.address, .back_says = page->back.says,
+                                      .title_bytes = BLOCKPAGE_TITLE_BYTES, .dated = page->as_of.len > 0};
+    blockpage_head_line_parts(&work->parts, &work->words, &line);
 }
 
 static void head_data(blockpage_work *work, const char *name, const char *pattern, core_str_t words) {

@@ -343,10 +343,12 @@ static void tail_lines(const totals *sum, const paging *page) {
 }
 
 void view_lines_model_lines(const model_state *state, const books_answered *answered) {
+    static model_state saved_state;
     paging page = {0, 0, false};
     totals sum;
     size_t count;
-    current = state;
+    saved_state = *state;
+    current = &saved_state;
     query = answered;
     count = collect();
     sum = sums(count);

@@ -72,7 +72,7 @@ static void chan_sync_refresh_start_flow(ctest_t *test, const chan_sync_refresh_
 }
 
 static void chan_sync_refresh_expect_halted(ctest_t *test, uint8_t channel, uint8_t used, uint8_t pending) {
-    const chan_sync_channel *chan = chan_sync_channel_of(bench_book(), channel);
+    const chan_sync_channel *chan = chan_sync_channel_of(chan_sync_bench_book(), channel);
     CHECK(test, chan != NULL);
     CHECK_EQ_U64(test, chan->halted, 1);
     CHECK_EQ_U64(test, chan->refresh_used, used);
@@ -80,7 +80,7 @@ static void chan_sync_refresh_expect_halted(ctest_t *test, uint8_t channel, uint
 }
 
 static void chan_sync_refresh_expect_resumed(ctest_t *test, uint8_t channel, uint8_t used) {
-    const chan_sync_channel *chan = chan_sync_channel_of(bench_book(), channel);
+    const chan_sync_channel *chan = chan_sync_channel_of(chan_sync_bench_book(), channel);
     CHECK(test, chan != NULL);
     CHECK_EQ_U64(test, chan->halted, 0);
     CHECK_EQ_U64(test, chan->refresh_used, used);
@@ -267,8 +267,8 @@ static void chan_sync_refresh_pair_answer_second(ctest_t *test, const outcall_wa
     done.http_status = 200;
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 2)->halted, 0);
-    CHECK(test, chan_sync_last_success(bench_book(), 2u, NULL));
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 2)->halted, 0);
+    CHECK(test, chan_sync_last_success(chan_sync_bench_book(), 2u, NULL));
 }
 
 static void t_chan_sync_refresh_two_channels_are_independent(ctest_t *test) {
@@ -276,8 +276,8 @@ static void t_chan_sync_refresh_two_channels_are_independent(ctest_t *test) {
     outcall_want second;
     chan_sync_refresh_pair_open(test, &first, &second);
     CHECK(test, chan_sync_refresh_answer_unauthorized(&first, 1u));
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->halted, 1);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 2)->halted, 0);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->halted, 1);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 2)->halted, 0);
     chan_sync_refresh_pair_answer_second(test, &second);
 }
 
@@ -291,7 +291,7 @@ static void t_chan_sync_refresh_restart_in_middle_keeps_halt(ctest_t *test) {
     CHECK(test, chan_sync_bench_start(2));
     chan_sync_refresh_expect_alert(test, 1u);
     chan_sync_refresh_expect_halted(test, 1u, 1u, 0u);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1u) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1u) == NULL);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
@@ -366,7 +366,7 @@ static void chan_sync_refresh_first_cycle_live(ctest_t *test) {
     outcall_want send_want;
     outcall_want next_want = chan_sync_refresh_capture_next(test, &spec, &send_want);
     CHECK(test, chan_sync_refresh_answer_live(&next_want, 1u));
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1u)->refresh_used, 0);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1u)->refresh_used, 0);
     CHECK(test, bench_tick(3600));
     CHECK(test, bench_queue_pub(102u, 1u, EDITORIAL_MODE_API));
     CHECK(test, bench_queue_pub(103u, 1u, EDITORIAL_MODE_API));
@@ -406,7 +406,7 @@ static void t_chan_sync_refresh_floor_blocks_alternating_far_side(ctest_t *test)
     outcall_want next_want = chan_sync_refresh_capture_next(test, &spec, &send_want);
     outcall_want third_want;
     CHECK(test, chan_sync_refresh_answer_live(&next_want, 1u));
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1u)->refresh_used, 0);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1u)->refresh_used, 0);
     CHECK(test, bench_queue_pub(112u, 1u, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &third_want, sizeof third_want));
@@ -450,7 +450,7 @@ static void t_chan_sync_refresh_content_refusal_rearms(ctest_t *test) {
     done.http_status = 404;
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1u)->refresh_used, 0);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1u)->refresh_used, 0);
 }
 
 static void chan_sync_refresh_replay_flow(ctest_t *test) {
@@ -468,11 +468,11 @@ static void chan_sync_refresh_replay_flow(ctest_t *test) {
 static void t_chan_sync_refresh_replay_gives_same_book(ctest_t *test) {
     static chan_sync_book before;
     chan_sync_refresh_replay_flow(test);
-    before = *bench_book();
-    CHECK(test, bench_refold());
-    CHECK_EQ_I64(test, memcmp(&before, bench_book(), sizeof before), 0);
-    CHECK(test, bench_refold());
-    CHECK_EQ_I64(test, memcmp(&before, bench_book(), sizeof before), 0);
+    before = *chan_sync_bench_book();
+    CHECK(test, chan_sync_bench_refold());
+    CHECK_EQ_I64(test, memcmp(&before, chan_sync_bench_book(), sizeof before), 0);
+    CHECK(test, chan_sync_bench_refold());
+    CHECK_EQ_I64(test, memcmp(&before, chan_sync_bench_book(), sizeof before), 0);
 }
 
 CTEST_SUITE("chan_sync_refresh",

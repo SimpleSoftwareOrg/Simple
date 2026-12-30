@@ -96,7 +96,7 @@ static void print_refold(uint32_t asks) {
            bytes > 0 ? nanoseconds * BYTES_PER_MIB / bytes : 0.0);
 }
 
-int32_t bench_refold(const char *directory, uint32_t asks) {
+int32_t exit_bench_refold(const char *directory, uint32_t asks) {
     core_str_t name = demo_load_file_name();
     evhost_config config;
     bool done;

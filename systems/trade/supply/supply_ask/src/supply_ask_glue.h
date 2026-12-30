@@ -79,7 +79,7 @@ void supply_ask_chars(rows *builder, const char *text, size_t room);
 void supply_ask_milli(rows *builder, int64_t milli);
 void supply_ask_permille(rows *builder, uint16_t permille);
 void supply_ask_day(rows *builder, int32_t day);
-void supply_ask_pack(rows *builder, const supply_article *article);
+void supply_ask_pack(rows *builder, int32_t pack_milli, uint8_t unit);
 void supply_ask_price(rows *builder, const supply_price *price);
 void supply_ask_fill_page(rows *builder, const void *subject);
 

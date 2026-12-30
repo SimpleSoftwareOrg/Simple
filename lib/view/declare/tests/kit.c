@@ -35,7 +35,7 @@ uint32_t kit_write_guarded(const declare_table *table, declare_ref ref, uint32_t
     return bytes;
 }
 
-const unsigned char *kit_wire(void) {
+const unsigned char *view_declare_kit_wire(void) {
     return kit_area + KIT_GUARD_BYTES;
 }
 
@@ -104,7 +104,7 @@ bool kit_round_trip(const declare_table *table, declare_ref ref) {
     declare_view view;
     uint32_t bytes = kit_write_guarded(table, ref, DECLARE_WIRE_MAX, &intact);
     if (bytes == 0 || !intact || bytes != declare_wire_bytes(table, ref)) return false;
-    memcpy(kit_read_copy, kit_wire(), bytes);
+    memcpy(kit_read_copy, view_declare_kit_wire(), bytes);
     if (!declare_wire_read(kit_read_copy, bytes, ref.row_kind, &view)) return false;
     return kit_view_matches(table, ref, &view);
 }

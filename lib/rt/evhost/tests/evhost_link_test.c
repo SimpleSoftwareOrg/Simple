@@ -9,7 +9,7 @@
 static evhost_config config;
 
 static void earlier_orders(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(7, ACT_ORDER), EVHOST_OK);
@@ -19,7 +19,7 @@ static void earlier_orders(ctest_t *test) {
 }
 
 static void later_order(ctest_t *test, const ev_application *application) {
-    config = kit_config(application);
+    config = evhost_kit_config(application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(11, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
@@ -44,8 +44,8 @@ static void t_link_backfill_into_a_new_system_takes_every_earlier_record(ctest_t
 }
 
 static void t_link_routed_record_is_taken_once_across_reopens(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(9, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -65,7 +65,7 @@ static void t_link_routed_record_is_taken_once_across_reopens(ctest_t *test) {
 
 static void t_link_reply_comes_back_through_both_routes(ctest_t *test) {
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(21, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);

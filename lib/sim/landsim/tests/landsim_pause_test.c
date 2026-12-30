@@ -15,8 +15,8 @@ static landrule_build with_a_changing_machine(const landline *line, uint32_t now
 }
 
 static uint32_t next_start(uint32_t from_s) {
-    uint32_t index = kit_next(LANDLINE_BUILD_STARTED, 0);
-    while (index < kit_sim.records && kit_log[index].time_s < from_s) index = kit_next(LANDLINE_BUILD_STARTED, index + 1u);
+    uint32_t index = landsim_kit_next(LANDLINE_BUILD_STARTED, 0);
+    while (index < kit_sim.records && kit_log[index].time_s < from_s) index = landsim_kit_next(LANDLINE_BUILD_STARTED, index + 1u);
     return index;
 }
 
@@ -24,8 +24,8 @@ static uint32_t check_pauses(ctest_t *test, uint32_t start, landline_how how, ui
     uint32_t pause_s = MINUTE_S;
     uint32_t pauses = 0;
     while (true) {
-        const uint32_t end = kit_next(LANDLINE_BUILD_ENDED, start);
-        const uint32_t again = kit_next(LANDLINE_BUILD_STARTED, end);
+        const uint32_t end = landsim_kit_next(LANDLINE_BUILD_ENDED, start);
+        const uint32_t again = landsim_kit_next(LANDLINE_BUILD_STARTED, end);
         if (again == kit_sim.records || kit_log[end].fact.how != how || kit_log[again].time_s >= until_s) return pauses;
         CHECK_EQ_U64(test, kit_log[again].time_s - kit_log[end].time_s, pause_s);
         pause_s = pause_s * 2u < HOUR_S ? pause_s * 2u : HOUR_S;
@@ -48,19 +48,19 @@ static void one_machine(landworld_health health) {
 static void t_a_failing_machine_rests_from_the_second_failure_on(ctest_t *test) {
     uint32_t second;
     one_machine(LANDWORLD_FAILING);
-    CHECK(test, kit_run());
-    second = kit_next(LANDLINE_BUILD_STARTED, next_start(0) + 1u);
+    CHECK(test, landsim_kit_run());
+    second = landsim_kit_next(LANDLINE_BUILD_STARTED, next_start(0) + 1u);
     CHECK_EQ_U64(test, kit_log[second].time_s, KIT_ARRIVES_S + 1);
     CHECK_EQ_U64(test, check_pauses(test, second, LANDLINE_MACHINE_FAILED, BAD_FROM_S), 11);
     CHECK_EQ_U64(test, kit_score.fates[0], LANDSCORE_LANDED);
-    second = kit_next(LANDLINE_BUILD_STARTED, next_start(BAD_FROM_S) + 1u);
+    second = landsim_kit_next(LANDLINE_BUILD_STARTED, next_start(BAD_FROM_S) + 1u);
     CHECK_EQ_U64(test, kit_log[second].time_s, BAD_FROM_S + 1);
     CHECK(test, check_pauses(test, second, LANDLINE_MACHINE_FAILED, kit_setup.ends_s) > 6);
 }
 
 static void t_a_silent_machine_rests_after_the_first_void(ctest_t *test) {
     one_machine(LANDWORLD_SILENT);
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, check_pauses(test, next_start(0), LANDLINE_VOID, BAD_FROM_S), 6);
     CHECK_EQ_U64(test, kit_score.fates[0], LANDSCORE_LANDED);
     CHECK(test, check_pauses(test, next_start(BAD_FROM_S), LANDLINE_VOID, kit_setup.ends_s) > 5);
@@ -101,7 +101,7 @@ static void t_a_machine_that_comes_back_does_not_reopen_a_full_row(ctest_t *test
         kit_plant(SECOND, LANDWORLD_BREAKS, COMMON, 0);
         kit_plan.config.faults.machines[0] = LANDWORLD_FAILING;
         kit_setup.blame = the_first_one_is_sound_after_eight_reds;
-        CHECK(test, kit_run());
+        CHECK(test, landsim_kit_run());
         CHECK_EQ_U64(test, kit_score.landed, SIX - 1);
         CHECK_EQ_U64(test, kit_score.sent_back, 1);
         CHECK_EQ_U64(test, kit_score.wrongly_sent_back + kit_score.left_over, 0);

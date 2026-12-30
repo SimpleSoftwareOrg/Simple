@@ -39,18 +39,18 @@ static void t_a_run_of_continuation_bytes_cuts_back_to_nothing(ctest_t *test) {
 }
 
 static void t_a_cut_backs_over_continuation_bytes_only(ctest_t *test) {
-    const char *value = kit_join(kit_repeat("a", 62), "\xf0\x9f\x98\x80zz");
+    const char *value = args_kit_join(kit_repeat("a", 62), "\xf0\x9f\x98\x80zz");
     CHECK_EQ_STR(test, kit_shown(value, 68, ARGS_ECHO_RAW), kit_repeat("a", 62));
-    value = kit_join(kit_repeat("a", 60), "\xf0\x9f\x98\x80zz");
-    CHECK_EQ_STR(test, kit_shown(value, 66, ARGS_ECHO_RAW), kit_join(kit_repeat("a", 60), "\xf0\x9f\x98\x80"));
-    value = kit_join(kit_repeat("a", 61), "\xf0\x9f\x98\x80");
+    value = args_kit_join(kit_repeat("a", 60), "\xf0\x9f\x98\x80zz");
+    CHECK_EQ_STR(test, kit_shown(value, 66, ARGS_ECHO_RAW), args_kit_join(kit_repeat("a", 60), "\xf0\x9f\x98\x80"));
+    value = args_kit_join(kit_repeat("a", 61), "\xf0\x9f\x98\x80");
     CHECK_EQ_STR(test, kit_shown(value, 65, ARGS_ECHO_QUESTION), kit_repeat("a", 61));
-    value = kit_join(kit_repeat("a", 64), "\x80");
+    value = args_kit_join(kit_repeat("a", 64), "\x80");
     CHECK_EQ_STR(test, kit_shown(value, 65, ARGS_ECHO_KEEP_CONTROL), kit_repeat("a", 63));
 }
 
 static void t_exactly_64_bytes_are_shown_whole_without_a_mark(ctest_t *test) {
-    const char *value = kit_join(kit_repeat("a", 63), "\xc3");
+    const char *value = args_kit_join(kit_repeat("a", 63), "\xc3");
     CHECK_EQ_STR(test, kit_shown(value, 64, ARGS_ECHO_MARK_CUT), value);
     CHECK_EQ_STR(test, kit_shown(value, 64, ARGS_ECHO_SPACE_DASH), value);
 }

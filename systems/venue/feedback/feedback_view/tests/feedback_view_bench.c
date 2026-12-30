@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "systems/venue/feedback/feedback_view/src/feedback_view_glue.h"
 #include "systems/venue/feedback/feedback_view/tests/feedback_view_bench.h"
 
 #include <string.h>
@@ -393,13 +394,11 @@ bool view_bench_direct_is(const feedback_answered *answered, const char *tail, u
                                    {.state = &people_staged, .bytes = sizeof people_staged}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
-    unsigned char payload[FEEDBACK_ANSWERED_BYTES];
     ev_head head = {.len = FEEDBACK_ANSWERED_BYTES + tail_bytes, .kind = FEEDBACK_ANSWERED, .seq = 1,
                     .time_us = delivery_us};
-    memcpy(payload, answered, sizeof payload);
     run->reserves = 0;
     run->commits = 0;
-    feedback_view_module.handlers[0].handle(&view, &head, payload, &out);
+    feedback_view_on_answered(&view, &head, answered, &out);
     return run->reserves == 1u && run->commits == 1u;
 }
 

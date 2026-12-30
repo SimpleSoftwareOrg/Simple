@@ -22,6 +22,7 @@ static unsigned char body_hash[ICASH_HASH_BYTES];
 static const unsigned char *body_bytes;
 static uint32_t body_length;
 static uint32_t blob_reads;
+static _Alignas(8) unsigned char handled_room[FUZZ_RECORD_BYTES];
 static const unsigned char *handled_payload;
 static uint32_t handled_length;
 
@@ -129,20 +130,27 @@ static void fresh_turn(void) {
     memset(&scratch, 0, sizeof scratch);
 }
 
+static void keep_handled(const unsigned char *payload, uint32_t length) {
+    menu_fuzz_abort_unless(length <= sizeof handled_room);
+    if (length > 0u) memcpy(handled_room, payload, length);
+    handled_payload = handled_room;
+    handled_length = length;
+}
+
 bool menu_fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const fuzz_record *record, bool stored) {
     const ev_handler *row = handler_of(kind);
     ev_view_read reads[] = {{.state = menu, .bytes = sizeof *menu}};
     uint32_t fixed = record->length - record->tail_bytes;
     ev_view view = {.reads = reads, .tail = record->payload + fixed, .blob = host_blob, .read_count = 1,
                     .tail_bytes = record->tail_bytes, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
-                      .row = row};
+    static host_turn turn;
+    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                       .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     fresh_turn();
     menu_fuzz_abort_unless(row != NULL);
     if (!accepted(row, record, stored)) return false;
-    handled_payload = record->payload;
-    handled_length = fixed;
+    keep_handled(record->payload, fixed);
     row->handle(&view, &head, record->payload, &turn.out);
     menu_fuzz_abort_unless(!turn.reserved);
     stamp(record);

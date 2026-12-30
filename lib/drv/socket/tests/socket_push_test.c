@@ -9,7 +9,7 @@ enum { BIG_BODY = 61440 };
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static net_conn *client_with(uint32_t len) {
@@ -75,7 +75,7 @@ static void below_the_push_mark_nothing_new_is_accepted_and_reads_go_on(ctest_t 
     partial = client_with(kit_initialize() - 10u);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     kit_set_free_bytes(1000);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_LOW_SPACE);
+    CHECK_EQ_I64(test, socket_kit_turn(), DRVLOOP_LOW_SPACE);
     net_give_at(partial, socket_kit_now(), kit_built + kit_initialize() - 10u, 10);
     late = client_with(kit_initialize());
     CHECK_EQ_U64(test, kit_turns(10), 10);

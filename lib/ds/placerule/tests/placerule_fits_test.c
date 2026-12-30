@@ -10,20 +10,20 @@ static void expect(ctest_t *test, const placerule_machine *machine, const placer
 
 static void t_a_job_fits_an_empty_machine(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     expect(test, &machine, &job, PLACERULE_FITS);
 }
 
 static void t_a_closed_machine_takes_nothing(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     machine.open = false;
     expect(test, &machine, &job, PLACERULE_NOT_OPEN);
 }
 
 static void t_memory_is_a_hard_limit(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     job.claim.memory_kib = 1000;
     expect(test, &machine, &job, PLACERULE_FITS);
     job.claim.memory_kib = 1001;
@@ -37,7 +37,7 @@ static void t_memory_is_a_hard_limit(ctest_t *test) {
 
 static void t_disk_space_is_a_hard_limit(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     job.claim.space_kib = 500;
     expect(test, &machine, &job, PLACERULE_FITS);
     job.claim.space_kib = 501;
@@ -49,7 +49,7 @@ static void t_disk_space_is_a_hard_limit(ctest_t *test) {
 
 static void t_space_held_by_ended_jobs_counts(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     machine.held_space_kib = 451;
     expect(test, &machine, &job, PLACERULE_SPACE);
     machine.held_space_kib = 450;
@@ -61,7 +61,7 @@ static void t_space_held_by_ended_jobs_counts(ctest_t *test) {
 
 static void t_an_empty_machine_takes_a_job_with_too_many_threads(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     job.claim.processor_milli = 40000;
     job.claim.disk_operations_per_s = 4000;
     job.claim.network_kib_per_s = 3000;
@@ -72,7 +72,7 @@ static void t_an_empty_machine_takes_a_job_with_too_many_threads(ctest_t *test) 
 
 static void t_a_booked_processor_refuses(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     machine.booked.processor_milli = 10000;
     expect(test, &machine, &job, PLACERULE_FITS);
     machine.booked.processor_milli = 10001;
@@ -81,7 +81,7 @@ static void t_a_booked_processor_refuses(ctest_t *test) {
 
 static void t_booked_disk_operations_refuse(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     machine.booked.disk_operations_per_s = 360;
     expect(test, &machine, &job, PLACERULE_FITS);
     machine.booked.disk_operations_per_s = 361;
@@ -90,7 +90,7 @@ static void t_booked_disk_operations_refuse(ctest_t *test) {
 
 static void t_a_booked_network_refuses(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     machine.booked.network_kib_per_s = 270;
     expect(test, &machine, &job, PLACERULE_FITS);
     machine.booked.network_kib_per_s = 271;
@@ -99,7 +99,7 @@ static void t_a_booked_network_refuses(ctest_t *test) {
 
 static void t_a_build_leaves_the_room_of_two_bursts(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job build = kit_job();
+    placerule_job build = placerule_kit_job();
     machine.booked.memory_kib = 300;
     machine.burst_kib[0] = 400;
     machine.burst_kib[1] = 200;
@@ -110,7 +110,7 @@ static void t_a_build_leaves_the_room_of_two_bursts(ctest_t *test) {
 
 static void t_a_new_burst_takes_the_place_of_a_smaller_one(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job session = kit_job();
+    placerule_job session = placerule_kit_job();
     machine.booked.memory_kib = 300;
     machine.burst_kib[0] = 400;
     machine.burst_kib[1] = 100;
@@ -127,7 +127,7 @@ static void t_a_new_burst_takes_the_place_of_a_smaller_one(ctest_t *test) {
 
 static void t_the_largest_values_do_not_overflow(ctest_t *test) {
     placerule_machine machine = kit_machine();
-    placerule_job job = kit_job();
+    placerule_job job = placerule_kit_job();
     machine.size.memory_kib = DEMAND_LARGEST;
     machine.size.space_kib = DEMAND_LARGEST;
     machine.booked.memory_kib = DEMAND_LARGEST;

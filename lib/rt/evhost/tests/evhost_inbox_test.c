@@ -19,8 +19,8 @@ static uint64_t steps_before;
 static uint32_t seen_before;
 
 static void open_with_one_ask(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
     CHECK(test, evinbox_sound(&kit_host.inboxes[FRONT]));
@@ -138,7 +138,7 @@ static evhost_rc ask_with_tail(uint64_t value) {
 
 static void t_inbox_full_and_wrapped_inboxes_are_sound_and_run(ctest_t *test) {
     evinbox *inbox = &kit_host.inboxes[FRONT];
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     for (uint64_t value = 1; value <= FRONT_INBOX_INPUTS; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(99, ACT_QUIET), EVHOST_FULL);

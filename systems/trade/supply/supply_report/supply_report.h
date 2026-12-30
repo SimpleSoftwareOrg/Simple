@@ -42,6 +42,9 @@ typedef struct supply_report_night {
     int64_t visitors_milli;
     uint32_t unpriced;
     uint32_t shifts;
+    uint32_t staff_no_pay;
+    bool staff_missed;
+    uint8_t reserved[3];
 } supply_report_night;
 
 typedef struct supply_report_scratch {
@@ -58,7 +61,7 @@ typedef struct supply_report_scratch {
 } supply_report_scratch;
 
 _Static_assert(sizeof(supply_report_item) == 48, "a report item is 48 bytes");
-_Static_assert(sizeof(supply_report_night) == 48, "a report night is 48 bytes");
+_Static_assert(sizeof(supply_report_night) == 56, "a report night is 56 bytes");
 
 extern const ev_module supply_report_module;
 

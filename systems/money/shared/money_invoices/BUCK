@@ -20,8 +20,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/money_invoices_bench.c"],
-    headers = ["tests/money_invoices_bench.h"],
+    srcs = ["tests/money_invoices_bench.c", "tests/money_invoices_bench_fold.c"],
+    headers = ["tests/money_invoices_bench.h", "tests/money_invoices_bench_fold.h"],
     deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [
         ":money_invoices",

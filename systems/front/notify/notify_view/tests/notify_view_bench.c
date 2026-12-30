@@ -1,3 +1,4 @@
+#include "systems/front/notify/notify_view/src/notify_view_glue.h"
 #include "systems/front/notify/notify_view/tests/notify_view_bench.h"
 
 #include <string.h>
@@ -215,12 +216,10 @@ bool view_bench_run_is(const notify_answered *answered, const char *tail, uint32
                                    {.state = read_people, .bytes = sizeof people_state}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
     ev_out out = {.reserve = run_reserve, .commit = run_commit, .host = run, .scratch = run_scratch};
-    unsigned char payload[NOTIFY_ANSWERED_BYTES];
     ev_head head = {.len = NOTIFY_ANSWERED_BYTES + tail_bytes, .kind = NOTIFY_ANSWERED, .seq = 1, .time_us = 1};
-    memcpy(payload, answered, sizeof payload);
     run->reserves = 0;
     run->commits = 0;
-    notify_view_module.handlers[0].handle(&view, &head, payload, &out);
+    notify_view_on_answered(&view, &head, answered, &out);
     return run->reserves == 1u && run->commits == 1u;
 }
 

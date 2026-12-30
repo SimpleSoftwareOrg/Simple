@@ -70,7 +70,7 @@ static void t_a_text_at_the_cap_is_answered_as_today(ctest_t *test) {
     memset(text, 'x', 32767);
     text[32767] = '\0';
     open_sent(test, 95);
-    CHECK_EQ_I64(test, bench_reply(95, text, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(95, text, 0), EVTEST_OK);
     CHECK(test, reply_bench_same_answer(95, &request, &largest));
 }
 
@@ -89,11 +89,11 @@ static void t_a_reply_with_no_rows_is_answered_internal_failure(ctest_t *test) {
 
 static void t_a_repeated_reply_is_not_answered_again(ctest_t *test) {
     open_sent(test, 101);
-    CHECK_EQ_I64(test, bench_reply(101, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(101, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_count(BENCH_SEND), 1);
-    CHECK_EQ_I64(test, bench_reply(101, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(101, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
-    CHECK_EQ_I64(test, bench_reply(101, "Different.", 1), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(101, "Different.", 1), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
 }
 
@@ -101,12 +101,12 @@ static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
     bench_pending parked = bench_parked(103);
     open_sent(test, 102);
     CHECK_EQ_I64(test, reply_bench_open_call(&parked), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_reply(104, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(104, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
-    CHECK_EQ_I64(test, bench_reply(103, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(103, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
-    CHECK_EQ_I64(test, bench_reply(0, "Added.", 0), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_reply(UINT64_MAX, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(0, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(UINT64_MAX, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
     CHECK_EQ_U64(test, reply_bench_used(), 2);
 }
@@ -115,7 +115,7 @@ static void t_a_reply_after_a_stored_answer_is_not_answered(ctest_t *test) {
     open_sent(test, 105);
     CHECK_EQ_I64(test, reply_bench_send_last(105), EVTEST_OK);
     CHECK(test, reply_bench_call_of(105) == NULL);
-    CHECK_EQ_I64(test, bench_reply(105, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(105, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
 }
 
@@ -123,10 +123,10 @@ static void t_a_first_reply_for_a_seen_unanswered_request_is_answered(ctest_t *t
     bench_pending spec = reply_bench_sent(106);
     mcp_in_t request = reply_bench_request(&spec, core_str_from_cstr(add_body));
     open_sent(test, 106);
-    CHECK_EQ_I64(test, bench_reply(107, "Other.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(107, "Other.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
     CHECK_EQ_I64(test, reply_bench_tick(0, reply_bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_reply(106, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(106, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_count(BENCH_SEND), 1);
     CHECK(test, reply_bench_same_answer(106, &request, &plain));
     CHECK(test, reply_bench_call_of(106) == NULL);

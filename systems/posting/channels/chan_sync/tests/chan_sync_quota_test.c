@@ -74,11 +74,11 @@ static void t_chan_quota_full_waits_rereads_and_publishes(ctest_t *test) {
     quota_answer_ok(test, &quota, 100u, 100u);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-    waiting = chan_sync_waiting(bench_book(), 5u);
+    waiting = chan_sync_waiting(chan_sync_bench_book(), 5u);
     CHECK_EQ_U64(test, waiting.total, 1);
     CHECK_EQ_U64(test, waiting.quota, 1);
     CHECK_EQ_I64(test, waiting.reason, CHAN_WAIT_QUOTA);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->wait_s, 3600);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->wait_s, 3600);
     CHECK(test, bench_tick(3599));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
@@ -114,7 +114,7 @@ static void t_chan_quota_reading_older_than_hour_is_read_again(ctest_t *test) {
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 5u).ready, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 5u).ready, 0);
 }
 
 static void t_chan_quota_limited_read_waits_without_loop(ctest_t *test) {
@@ -137,7 +137,7 @@ static void t_chan_quota_limited_read_waits_without_loop(ctest_t *test) {
     CHECK_EQ_U64(test, ended.remote_id_bytes, 0);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->wait_s, 360);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->wait_s, 360);
     CHECK(test, bench_tick(359));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
@@ -160,15 +160,15 @@ static void t_chan_quota_unauthorized_halts_and_records_failure(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, CHANNELS_ALERT_AUTH_EXPIRED);
     CHECK_EQ_U64(test, alert.stopped, 1u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->halted, 1u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->quota.set, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->halted, 1u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 5u)->quota.set, 0u);
 }
 
 static void t_quota_answer_is_taken_after_the_service_changed(ctest_t *test) {
     const outcall_want want = quota_open_two_step(test);
     CHECK(test, bench_add_channel(5u, 4u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     quota_answer_ok(test, &want, 0u, 100u);
-    CHECK_EQ_U64(test, bench_book()->channels[4].quota.call, 0u);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[4].quota.call, 0u);
 }
 
 static void t_a_quota_answer_leaves_the_token_call_of_another_channel_alone(ctest_t *test) {
@@ -183,13 +183,13 @@ static void t_a_quota_answer_leaves_the_token_call_of_another_channel_alone(ctes
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &refresh, sizeof refresh));
     CHECK_EQ_U64(test, refresh.operation, CHANNELS_OP_TOKEN_REFRESH);
     quota_answer_ok(test, &quota, 0u, 100u);
-    CHECK(test, chan_sync_refresh_flying(bench_book()));
+    CHECK(test, chan_sync_refresh_flying(chan_sync_bench_book()));
     done = bench_make_done(refresh.call, CHANNELS_SERVICE_BUSINESS, CHANNELS_OP_TOKEN_REFRESH, OUTCALL_OUTCOME_OK);
     done.http_status = 200;
     done = bench_done_with_arg(&done, &token);
     CHECK(test, bench_answer(&done));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1u);
-    CHECK(test, chan_sync_channel_of(bench_book(), 3u)->token_use_s != 0);
+    CHECK(test, chan_sync_channel_of(chan_sync_bench_book(), 3u)->token_use_s != 0);
 }
 
 CTEST_SUITE("chan_sync_quota",

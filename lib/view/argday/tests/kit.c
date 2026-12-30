@@ -55,6 +55,6 @@ const char *kit_minutes(kit_minutes_reader read, const char *json, const args_fi
     return kit_answer(reader);
 }
 
-args_rc kit_last(void) {
+args_rc argday_kit_last(void) {
     return kit_result;
 }

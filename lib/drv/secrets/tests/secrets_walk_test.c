@@ -111,12 +111,12 @@ static void build_expected(core_str_t host, size_t taken) {
     expected.lookups_agree = true;
     for (size_t row = 0; row < ROW_COUNT; row++) {
         if (row_binds(&rows[row], host)) {
-            expect(secrets_for_host(kit_store(), kit_view(rows[row].name), host), rows[row].value);
+            expect(secrets_for_host(kit_store(), secrets_kit_view(rows[row].name), host), rows[row].value);
         }
     }
     for (size_t take = 0; take < taken; take++) {
         if (folded_equal(host, takes[take].host)) {
-            expect(secrets_taken(kit_store(), kit_view(takes[take].name), host), takes[take].value);
+            expect(secrets_taken(kit_store(), secrets_kit_view(takes[take].name), host), takes[take].value);
         }
     }
 }
@@ -158,7 +158,7 @@ static void t_the_walk_equals_the_lookups_for_every_host_of_the_fixture(ctest_t 
     for (size_t taken = 0; taken <= TAKE_COUNT; taken += TAKE_COUNT) {
         CHECK(test, load_and_take(taken));
         for (size_t host = 0; host < HOST_COUNT; host++) {
-            CHECK(test, walk_matches(kit_view(every_host[host]), taken));
+            CHECK(test, walk_matches(secrets_kit_view(every_host[host]), taken));
         }
     }
 }
@@ -204,7 +204,7 @@ static void t_the_walked_views_lie_inside_the_store(ctest_t *test) {
 
 static void t_a_held_value_has_its_line_name_and_a_captured_one_has_none(ctest_t *test) {
     static const char *const names[] = {"ALPHA_KEY", "BETA_TOKEN", "GAMMA_PIN"};
-    core_str_t host = kit_view("api.example.com");
+    core_str_t host = secrets_kit_view("api.example.com");
     CHECK(test, load_and_take(TAKE_COUNT));
     for (uint16_t position = 0; position < 3; position++) {
         secrets_held held = secrets_held_at(kit_store(), host, position);
@@ -219,8 +219,8 @@ static void t_a_held_value_has_its_line_name_and_a_captured_one_has_none(ctest_t
 
 static void t_a_null_store_walks_nothing(ctest_t *test) {
     CHECK(test, load_and_take(TAKE_COUNT));
-    CHECK(test, kit_empty(secrets_for_host_at(NULL, kit_view("api.example.com"), 0)));
-    CHECK(test, kit_empty(secrets_for_host_at(NULL, kit_view(""), 0)));
+    CHECK(test, kit_empty(secrets_for_host_at(NULL, secrets_kit_view("api.example.com"), 0)));
+    CHECK(test, kit_empty(secrets_for_host_at(NULL, secrets_kit_view(""), 0)));
 }
 
 CTEST_SUITE("secrets_walk",

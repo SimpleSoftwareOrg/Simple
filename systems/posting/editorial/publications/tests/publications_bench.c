@@ -90,7 +90,7 @@ static evplan_args bench_plan_args(void) {
                                     .instance_cap = EVTEST_MAX_INSTANCES}};
 }
 
-bool bench_open(void) {
+bool publications_bench_open(void) {
     evplan_args args;
     bench_configure();
     args = bench_plan_args();
@@ -107,15 +107,15 @@ bool bench_open(void) {
     return true;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *publications_bench_kit(void) {
     return &kit_instance;
 }
 
-const publications_book *bench_book(void) {
+const publications_book *publications_bench_book(void) {
     return &bench_state.book;
 }
 
-void bench_set_time(int64_t time_us) {
+void publications_bench_set_time(int64_t time_us) {
     current_time_us = time_us;
 }
 
@@ -191,7 +191,7 @@ bool bench_fold_wait(const editorial_pub_waits_person *event, const char *note_t
     return bench_fold_event(EDITORIAL_PUB_WAITS_PERSON, bench_payload, EDITORIAL_PUB_WAITS_PERSON_BYTES + len);
 }
 
-bool bench_preset(const publications_book *book) {
+bool publications_bench_preset(const publications_book *book) {
     return evtest_kit_preset(&kit_instance, "editorial.publications", book, sizeof *book) == EVTEST_OK;
 }
 

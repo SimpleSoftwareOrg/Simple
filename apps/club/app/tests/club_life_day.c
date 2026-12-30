@@ -93,6 +93,7 @@ void club_life_day_move(uint32_t number) {
     club_order_words *words = &life_day_nights[number].words;
     words->start_utc += CLUB_LIFE_DAY_S;
     words->end_utc += CLUB_LIFE_DAY_S;
+    club_order_world_words(number, words);
 }
 
 static void life_day_calendar(void) {

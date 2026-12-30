@@ -9,7 +9,7 @@
 typedef struct nodeplace_way {
     nodeplace_rule rule;
     nodeplace_order before;
-    nodeplace_fit fits;
+    bool least_fits;
 } nodeplace_way;
 
 __attribute__((warn_unused_result)) bool nodeplace_has_size(const nodework_demand *size);

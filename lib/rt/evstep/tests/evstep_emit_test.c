@@ -102,7 +102,7 @@ static void t_refusal_after_the_first_stops_every_emit(ctest_t *test) {
     probe_go order = {.act = GO_SCRIPT, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
     lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_go(kit, &order, script);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     expect(test, kit, EV_REFUSED_UNDECLARED_EMIT, PROBE_STRAY);
 }
 
@@ -113,7 +113,7 @@ static void t_refusal_in_a_later_record_names_that_record(ctest_t *test) {
     ev_step_refused want = expect_want(EV_REFUSED_UNDECLARED_EMIT, PROBE_FIRST, PROBE_STRAY);
     want.at_seq = KIT_SEQ + 1u;
     kit_go(kit, &order, script);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     expect_refusal(test, kit, &want);
 }
 

@@ -38,9 +38,19 @@ typedef struct evwire_visit {
     evwire_walk *walk;
 } evwire_visit;
 
+typedef enum {
+    EVWIRE_CHECK_NONE = 0,
+    EVWIRE_CHECK_ARG,
+    EVWIRE_CHECK_CAPS,
+    EVWIRE_CHECK_UNKNOWN,
+    EVWIRE_CHECK_MISMATCH,
+    EVWIRE_CHECK_RUNTIME,
+    EVWIRE_CHECK_CROSSING,
+    EVWIRE_CHECK_SLOT
+} evwire_row_mode;
+
 typedef evwire_finding (*evwire_rule)(evwire_walk *walk);
 typedef evwire_finding (*evwire_visitor)(const evwire_visit *visit);
-typedef evwire_finding (*evwire_row_rule)(evwire_walk *walk, const evwire_row *row);
 typedef evwire_finding (*evwire_ref_rule)(evwire_walk *walk, const ev_kind_ref *ref, uint16_t index);
 typedef evwire_finding (*evwire_route_rule)(evwire_walk *walk, const ev_route *route, uint16_t index);
 typedef bool (*evwire_kind_test)(const evwire_walk *walk, const evwire_row *row, uint16_t kind);
@@ -49,7 +59,7 @@ struct evwire_walk {
     const ev_application *application;
     evwire_mode mode;
     evwire_report report;
-    evwire_row_rule row_rule;
+    evwire_row_mode row_mode;
     const ev_system *system_decl;
     const ev_subsystem *subsystem_decl;
     const ev_instance *instance_decl;
@@ -74,8 +84,15 @@ void evwire_leave_system(evwire_walk *walk);
 __attribute__((warn_unused_result)) evwire_finding evwire_each_system(evwire_walk *walk, evwire_visitor visitor);
 __attribute__((warn_unused_result)) evwire_finding evwire_each_subsystem(evwire_walk *walk, evwire_visitor visitor);
 __attribute__((warn_unused_result)) evwire_finding evwire_each_instance(evwire_walk *walk, evwire_visitor visitor);
-__attribute__((warn_unused_result)) evwire_finding evwire_each_row(evwire_walk *walk, evwire_row_rule rule);
+__attribute__((warn_unused_result)) evwire_finding evwire_each_row(evwire_walk *walk, evwire_row_mode mode);
 __attribute__((warn_unused_result)) evwire_finding evwire_instance_rows(const evwire_visit *visit);
+__attribute__((warn_unused_result)) evwire_finding evwire_row_arg(evwire_walk *walk, const evwire_row *row);
+__attribute__((warn_unused_result)) evwire_finding evwire_row_caps(evwire_walk *walk, const evwire_row *row);
+__attribute__((warn_unused_result)) evwire_finding evwire_unknown_row(evwire_walk *walk, const evwire_row *row);
+__attribute__((warn_unused_result)) evwire_finding evwire_mismatch_row(evwire_walk *walk, const evwire_row *row);
+__attribute__((warn_unused_result)) evwire_finding evwire_runtime_row(evwire_walk *walk, const evwire_row *row);
+__attribute__((warn_unused_result)) evwire_finding evwire_crossing_row(evwire_walk *walk, const evwire_row *row);
+__attribute__((warn_unused_result)) evwire_finding evwire_slot_row(evwire_walk *walk, const evwire_row *row);
 __attribute__((warn_unused_result)) evwire_finding evwire_each_ref(evwire_walk *walk, evwire_ref_rule rule);
 __attribute__((warn_unused_result)) evwire_finding evwire_each_route(evwire_walk *walk, evwire_route_rule rule);
 __attribute__((warn_unused_result)) evwire_finding evwire_route_fail(evwire_walk *walk, evwire_finding finding, uint16_t system, uint16_t kind);

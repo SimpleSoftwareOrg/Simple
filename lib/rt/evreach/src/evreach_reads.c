@@ -61,17 +61,17 @@ static read_target target_of(const evreach_walk *walk, const ev_read *read) {
     return target;
 }
 
-static bool unknown_read(evreach_walk *walk, const ev_read *read, uint16_t index) {
+bool evreach_unknown_read(evreach_walk *walk, const ev_read *read, uint16_t index) {
     if (target_of(walk, read).reach != READ_NOWHERE) return false;
     return evreach_fail(walk, EVWIRE_UNKNOWN_SELECTOR, EVWIRE_NONE, index);
 }
 
-static bool outside_read(evreach_walk *walk, const ev_read *read, uint16_t index) {
+bool evreach_outside_read(evreach_walk *walk, const ev_read *read, uint16_t index) {
     if (target_of(walk, read).reach != READ_OUTSIDE) return false;
     return evreach_fail(walk, EVWIRE_READ_OUTSIDE, EVWIRE_NONE, index);
 }
 
-static bool sized_read(evreach_walk *walk, const ev_read *read, uint16_t index) {
+bool evreach_sized_read(evreach_walk *walk, const ev_read *read, uint16_t index) {
     read_target target = target_of(walk, read);
     evreach_detail detail = {.kind = EVWIRE_NONE, .other = index, .bytes = read->bytes, .limit = target.bytes};
     if (target.reach != READ_REACHED || target.bytes == read->bytes) return false;
@@ -79,13 +79,13 @@ static bool sized_read(evreach_walk *walk, const ev_read *read, uint16_t index) 
 }
 
 bool evreach_find_unknown_selector(evreach_walk *walk) {
-    return evreach_each_read(walk, unknown_read);
+    return evreach_each_read(walk, EVREACH_READ_UNKNOWN);
 }
 
 bool evreach_find_read_outside(evreach_walk *walk) {
-    return evreach_each_read(walk, outside_read);
+    return evreach_each_read(walk, EVREACH_READ_OUTSIDE);
 }
 
 bool evreach_find_read_size(evreach_walk *walk) {
-    return evreach_each_read(walk, sized_read);
+    return evreach_each_read(walk, EVREACH_READ_SIZE);
 }

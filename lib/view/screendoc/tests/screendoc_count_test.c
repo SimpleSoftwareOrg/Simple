@@ -11,7 +11,8 @@ static const char count_list[] = "\"children\":{\"path\":\"/alerts/rows\",\"comp
 static uint64_t screendoc_count_found(ctest_t *test, const char *parts) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, parts), "today"), "");
-    screendoc_feed feed = screendoc_kit_feed(count_two);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(count_two);
     screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("desk.alerts"), found);
     return found[0];
 }
@@ -37,7 +38,8 @@ static void t_another_read_or_fewer_rows_show_fewer_alerts(ctest_t *test) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
     CHECK_EQ_U64(test,
                  screendoc_count_found(test, count_listed("{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}")), 3);
-    screendoc_feed feed = screendoc_kit_feed(count_two);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(count_two);
     screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("diary.upcoming"), found);
     CHECK_EQ_U64(test, found[0], 0);
     feed.rows[0] = 1;
@@ -83,7 +85,8 @@ static void t_letters_of_two_bytes_and_pictures_have_their_true_height(ctest_t *
         const char *all = screendoc_kit_repeated("{\"picture\":\"/p\",\"picture_words\":\"A mask\"},", pictures - 1);
         const char *data = screendoc_kit_joined("{\"alerts\":{\"rows\":[{\"what\":\"Late\"}]},\"waiting\":{\"rows\":[{\"pictures\":[", all,
             "{\"picture\":\"/p\",\"picture_words\":\"A mask\"}]}]}}");
-        screendoc_feed feed = screendoc_kit_feed(data);
+        static screendoc_feed feed;
+        feed = screendoc_kit_feed(data);
         screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("desk.alerts"), found);
         CHECK_EQ_U64(test, found[0], pictures == 2 ? 1 : 0);
     }
@@ -99,7 +102,8 @@ static void t_what_only_looks_like_an_alert_never_counts(ctest_t *test) {
     for (size_t index = 0; index < sizeof rows / sizeof *rows; index++) {
         const char *said = screendoc_kit_reasons(screendoc_kit_small(count_source, count_listed(rows[index])), "today");
         CHECK(test, said[0] != '\0');
-        screendoc_feed feed = screendoc_kit_feed(data);
+        static screendoc_feed feed;
+        feed = screendoc_kit_feed(data);
         screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("desk.alerts"), found);
         CHECK_EQ_U64(test, found[0], 0);
     }
@@ -108,7 +112,8 @@ static void t_what_only_looks_like_an_alert_never_counts(ctest_t *test) {
 static void t_yes_or_no_and_a_part_by_right_are_stored_too(ctest_t *test) {
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, count_listed("{\"id\":\"row\",\"component\":\"Text\","
         "\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}")), "today"), "");
-    screendoc_feed feed = screendoc_kit_feed("{\"alerts\":{\"rows\":[{\"what\":true},{\"what\":false}]}}");
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed("{\"alerts\":{\"rows\":[{\"what\":true},{\"what\":false}]}}");
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), 2 * 4 + 2 * 5);
     const char *right = "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/alerts/may\",\"componentId\":\"say\"}},"
                         "{\"id\":\"say\",\"component\":\"Text\",\"text\":\"12345\"}";
@@ -140,7 +145,8 @@ static void t_parts_are_counted_as_drawn(ctest_t *test) {
     const char *more = screendoc_kit_joined(names, lines, "{\"id\":\"end\",\"component\":\"Divider\"}");
     const char *rows = screendoc_kit_joined("{\"alerts\":{\"rows\":[", screendoc_kit_repeated("{\"what\":\"x\"},", 49), "{\"what\":\"y\"}]}}");
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, count_listed(more)), "today"), "");
-    screendoc_feed feed = screendoc_kit_feed(rows);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(rows);
     CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 1 + 40 * 25);
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), 40 * 23 * 2);
     feed.rows[0] = 50;
@@ -153,7 +159,8 @@ static void t_parts_are_counted_as_drawn(ctest_t *test) {
 static uint64_t count_looked(ctest_t *test, const char *parts, size_t drawn) {
     const char *rows = screendoc_kit_joined("{\"alerts\":{\"rows\":[", screendoc_kit_repeated("{\"what\":\"x\"},", 39), "{\"what\":\"y\"}]}}");
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_one_row, parts), "today"), "");
-    screendoc_feed feed = screendoc_kit_feed(rows);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(rows);
     CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 1 + 40 * drawn);
     return screendoc_kit_read()->walk.looked;
 }
@@ -205,7 +212,8 @@ static void t_the_design_s_first_screen_is_counted_with_its_rows(ctest_t *test) 
             "\"day_words\":\"Fri\"}],\"none\":[],\"may\":[{}]}}";
     uint64_t found[SCREENDOC_SOURCES_MAX];
     CHECK_EQ_STR(test, screendoc_kit_reasons((const char *)today_json, "today"), "");
-    screendoc_feed feed = screendoc_kit_feed(data);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(data);
     CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 50);
     CHECK_EQ_U64(test, screendoc_stored(screendoc_kit_read(), &feed), 171);
     screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("desk.alerts"), found);

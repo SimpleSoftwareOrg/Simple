@@ -81,7 +81,7 @@ static void moved_ended(ctest_t *test, uint8_t result) {
 static void moved_goes_on(ctest_t *test) {
     moved_ended(test, CHANNELS_RESULT_QUEUE_BUSY);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->halted, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), MOVED)->halted, 0u);
 }
 
 static void moved_stays(ctest_t *test) {
@@ -109,7 +109,7 @@ static void t_a_send_refused_by_the_service_of_now_still_stops(ctest_t *test) {
         moved_is_answered(test, &want, &moved_refusals[index]);
         moved_ended(test, CHANNELS_RESULT_AUTH_REFUSED);
         CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1u);
-        CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->halted, 1u);
+        CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), MOVED)->halted, 1u);
     }
 }
 
@@ -131,7 +131,7 @@ static outcall_want moved_change(ctest_t *test, uint8_t operation) {
     bench_make_id(event.post_id, 11u);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, "42", 2);
-    CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+    CHECK(test, chan_sync_bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
     return moved_next(test, 0, operation == EDITORIAL_FOLLOW_OP_EDIT ? CHANNELS_OP_EDIT : CHANNELS_OP_DELETE);
 }
 
@@ -354,7 +354,7 @@ static void moved_started_by_an_older_log(ctest_t *test, const outcall_want *wan
     channels_started older = {.call = want->call, .attempt = 1, .operation = want->operation, .channel = MOVED,
                               .service = CHANNELS_SERVICE_BUSINESS, .step = CHANNELS_STEP_CONTAINER};
     bench_make_id(older.pub_id, 10u);
-    CHECK(test, bench_fold(CHANNELS_STARTED, &older, sizeof older));
+    CHECK(test, chan_sync_bench_fold(CHANNELS_STARTED, &older, sizeof older));
 }
 
 static void t_a_look_an_older_log_names_wrongly_sends_no_second_post(ctest_t *test) {
@@ -380,8 +380,8 @@ static void t_a_container_an_older_log_names_wrongly_is_a_whole_post(ctest_t *te
 static void moved_hears_nothing(ctest_t *test) {
     moved_goes_on(test);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_QUOTA_FAILED), 0u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->quota.call, 0u);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->fail_streak, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), MOVED)->quota.call, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), MOVED)->fail_streak, 0u);
 }
 
 static void t_a_quota_of_the_service_before_stops_nothing(ctest_t *test) {

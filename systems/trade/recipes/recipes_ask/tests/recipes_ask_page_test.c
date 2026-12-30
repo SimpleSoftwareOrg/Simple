@@ -37,7 +37,7 @@ static const char *page_says(uint32_t product) {
 
 static bool page_seed(void) {
     static const recipes_part drink[] = {{BENCH_GIN, 40000}, {BENCH_LEMON, 2500}, {PAGE_KEG, 1000}};
-    if (!bench_reset()) return false;
+    if (!recipes_ask_bench_reset()) return false;
     bench_recipe(BENCH_GIN_TONIC, 3, drink);
     bench_recipe(BENCH_ENTRY, 0, NULL);
     return bench_menu();
@@ -81,7 +81,7 @@ static void t_a_stock_item_names_the_drinks_that_use_it(ctest_t *test) {
     static const recipes_part second[] = {{BENCH_GIN, 20500}};
     static const recipes_part lemon_first[] = {{BENCH_LEMON, 1000}};
     static const recipes_part keg_first[] = {{PAGE_KEG, 40000}};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_GIN, BENCH_GROUP_GIN, "House gin");
@@ -97,7 +97,7 @@ static void t_a_stock_item_names_the_drinks_that_use_it(ctest_t *test) {
     bench_recipe(BENCH_LEMONADE, 1, second);
     bench_recipe(BENCH_ENTRY, 1, lemon_first);
     bench_recipe(BENCH_BEER, 1, keg_first);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN),
                  "{\"id\":\"201\",\"name\":\"House gin\",\"on_menu\":true,\"stock\":true,\"recipe\":\"none\",\"size_milli\":700000,"
                  "\"unit\":\"ml\",\"used_by_count\":2,\"more_users_count\":0,\"parts\":[{\"id\":\"101\","
@@ -109,7 +109,7 @@ static void t_a_stock_item_names_the_drinks_that_use_it(ctest_t *test) {
 static void t_a_stock_item_formats_piece_and_unknown_unit(ctest_t *test) {
     static const recipes_part lemon_first[] = {{BENCH_LEMON, 1000}};
     static const recipes_part keg_first[] = {{PAGE_KEG, 40000}};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_LEMON, BENCH_GROUP_GIN, "Lemon");
@@ -119,7 +119,7 @@ static void t_a_stock_item_formats_piece_and_unknown_unit(ctest_t *test) {
     bench_size(BENCH_LEMON, RECIPES_UNIT_PIECE, 10000);
     bench_recipe(BENCH_ENTRY, 1, lemon_first);
     bench_recipe(BENCH_BEER, 1, keg_first);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_LEMON),
                  "{\"id\":\"410\",\"name\":\"Lemon\",\"on_menu\":true,\"stock\":true,\"recipe\":\"none\",\"size_milli\":10000,"
                  "\"unit\":\"piece\",\"used_by_count\":1,\"more_users_count\":0,\"parts\":[{\"id\":\"118\","
@@ -134,7 +134,7 @@ static void t_a_stock_item_formats_piece_and_unknown_unit(ctest_t *test) {
 
 static bool page_seed_many(uint32_t total) {
     static const recipes_part gin[] = {{BENCH_GIN, 40000}};
-    if (!bench_reset()) return false;
+    if (!recipes_ask_bench_reset()) return false;
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_GIN, BENCH_GROUP_GIN, "House gin");
@@ -144,7 +144,7 @@ static bool page_seed_many(uint32_t total) {
         if (index < 511u) bench_item(product, BENCH_GROUP_DRINKS, "D");
         bench_recipe(product, 1, gin);
     }
-    return bench_preset();
+    return recipes_ask_bench_preset();
 }
 
 static uint32_t page_count_parts(const char *json) {
@@ -176,14 +176,14 @@ static void t_a_stock_item_caps_its_drinks_at_twenty(ctest_t *test) {
 static void t_a_stock_item_in_the_last_place_keeps_its_amount(ctest_t *test) {
     static const recipes_part parts[RECIPES_PARTS_MAX] = {{1, 1000}, {2, 2000}, {3, 3000}, {4, 4000},
                                                           {5, 5000}, {6, 6000}, {7, 7000}, {BENCH_GIN, 35500}};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_GIN, BENCH_GROUP_GIN, "House gin");
     bench_size(BENCH_GIN, RECIPES_UNIT_ML, 700000);
     bench_item(BENCH_GIN_TONIC, BENCH_GROUP_DRINKS, "Big drink");
     bench_recipe(BENCH_GIN_TONIC, RECIPES_PARTS_MAX, parts);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN),
                  "{\"id\":\"201\",\"name\":\"House gin\",\"on_menu\":true,\"stock\":true,\"recipe\":\"none\",\"size_milli\":700000,"
                  "\"unit\":\"ml\",\"used_by_count\":1,\"more_users_count\":0,\"parts\":[{\"id\":\"101\","
@@ -193,7 +193,7 @@ static void t_a_stock_item_in_the_last_place_keeps_its_amount(ctest_t *test) {
 
 static void t_a_drink_gone_from_the_menu_has_no_link(ctest_t *test) {
     static const recipes_part gin[] = {{BENCH_GIN, 40000}};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_GIN, BENCH_GROUP_GIN, "House gin");
@@ -201,7 +201,7 @@ static void t_a_drink_gone_from_the_menu_has_no_link(ctest_t *test) {
     bench_item(BENCH_LEMONADE, BENCH_GROUP_DRINKS, "Second drink");
     bench_recipe(BENCH_GIN_TONIC, 1, gin);
     bench_recipe(BENCH_LEMONADE, 1, gin);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN),
                  "{\"id\":\"201\",\"name\":\"House gin\",\"on_menu\":true,\"stock\":true,\"recipe\":\"none\",\"size_milli\":700000,"
                  "\"unit\":\"ml\",\"used_by_count\":2,\"more_users_count\":0,\"parts\":[{\"id\":\"102\","
@@ -220,7 +220,7 @@ static void t_a_drink_name_keeps_two_byte_letters_and_marks_empty(ctest_t *test)
     }
     long_name[54] = 'x';
     long_name[55] = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_GIN, BENCH_GROUP_GIN, "House gin");
@@ -229,7 +229,7 @@ static void t_a_drink_name_keeps_two_byte_letters_and_marks_empty(ctest_t *test)
     bench_item(BENCH_LEMONADE, BENCH_GROUP_DRINKS, "");
     bench_recipe(BENCH_GIN_TONIC, 1, gin);
     bench_recipe(BENCH_LEMONADE, 1, gin);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, core_buf_init(&out, page_want, sizeof page_want));
     core_buf_put_str(&out, core_str_from_cstr("\"parts\":[{\"id\":\"101\",\"to_product\":\"product:101\",\"role\":\"user\",\"name\":\""));
     core_buf_put_str(&out, core_str_from_cstr(long_name));
@@ -241,7 +241,7 @@ static void t_a_drink_name_keeps_two_byte_letters_and_marks_empty(ctest_t *test)
 static void t_a_stock_item_with_its_own_recipe(ctest_t *test) {
     static const recipes_part gin_own[] = {{BENCH_LEMON, 1000}};
     static const recipes_part uses_gin[] = {{BENCH_GIN, 40000}};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(BENCH_GIN, BENCH_GROUP_GIN, "House gin");
@@ -251,7 +251,7 @@ static void t_a_stock_item_with_its_own_recipe(ctest_t *test) {
     bench_size(BENCH_LEMON, RECIPES_UNIT_PIECE, 10000);
     bench_recipe(BENCH_GIN, 1, gin_own);
     bench_recipe(BENCH_GIN_TONIC, 1, uses_gin);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN),
                  "{\"id\":\"201\",\"name\":\"House gin\",\"on_menu\":true,\"stock\":true,\"recipe\":\"parts\",\"size_milli\":700000,"
                  "\"unit\":\"ml\",\"used_by_count\":1,\"more_users_count\":null,\"parts\":[{\"id\":\"410\","
@@ -259,7 +259,7 @@ static void t_a_stock_item_with_its_own_recipe(ctest_t *test) {
                  "\"plain\":[]}");
 
     bench_recipe(BENCH_GIN, 0, NULL);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN),
                  "{\"id\":\"201\",\"name\":\"House gin\",\"on_menu\":true,\"stock\":true,\"recipe\":\"empty\",\"size_milli\":700000,"
                  "\"unit\":\"ml\",\"used_by_count\":1,\"more_users_count\":0,\"parts\":[{\"id\":\"101\","
@@ -292,15 +292,15 @@ static void t_a_product_nobody_knows_has_no_row(ctest_t *test) {
 
 static void t_a_recipe_stays_when_its_product_or_its_parts_go(ctest_t *test) {
     static const recipes_part drink[] = {{BENCH_GIN, 40000}};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_recipe(BENCH_GIN_TONIC, 1, drink);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN_TONIC),
                  "{\"id\":\"101\",\"on_menu\":false,\"stock\":false,\"recipe\":\"parts\",\"name\":null,\"size_milli\":null,"
                  "\"unit\":null,\"used_by_count\":null,\"more_users_count\":null,\"parts\":[],\"plain\":[{\"id\":\"201\","
                  "\"role\":\"part\",\"product_number\":201,\"amount_milli\":40000,\"name\":null,\"article_code\":null,\"unit\":null}]}");
     recipes_ask_kit_marked_article(BENCH_GIN, 750000, "175000001", "W-75");
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN_TONIC),
                  "{\"id\":\"101\",\"on_menu\":false,\"stock\":false,\"recipe\":\"parts\",\"name\":null,\"size_milli\":null,"
                  "\"unit\":null,\"used_by_count\":null,\"more_users_count\":null,\"parts\":[],\"plain\":[{\"id\":\"201\","

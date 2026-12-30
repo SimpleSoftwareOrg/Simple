@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/outside/viva/viva_request/src/viva_request_glue.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_direct.h"
 
 static viva_parse_config config_read;
@@ -57,15 +58,14 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
 bool direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     ev_view_read reads[1] = {{.state = &config_read, .bytes = sizeof config_read}};
     ev_view view = {.reads = reads, .read_count = setup->no_config ? 0u : 1u, .system = BENCH_SYSTEM};
-    ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+    static ev_out out;
+    out = (ev_out){.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
     ev_head head = {.len = sizeof *outgoing, .kind = VIVA_OUTCALL_GO, .seq = DIRECT_GO_SEQ, .time_us = setup->time_us};
-    unsigned char payload[sizeof *outgoing];
-    memcpy(payload, outgoing, sizeof payload);
     output_count = 0;
     pending = false;
     room_refused = setup->no_room;
     scratch_given = setup->scratch_bytes;
-    viva_request_module.handlers[0].handle(&view, &head, payload, &out);
+    viva_request_on_go(&view, &head, outgoing, &out);
     return !pending;
 }
 

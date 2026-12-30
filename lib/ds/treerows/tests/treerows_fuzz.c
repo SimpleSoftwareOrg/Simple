@@ -51,7 +51,7 @@ static bool any_clash(void) {
 
 static bool change(const uint8_t *step, bool to_base) {
     uint32_t number = step[0] % KIT_PATHS;
-    treerows_row row = kit_row((treerows_mode)(step[1] % MODES), step[2]);
+    treerows_row row = treerows_kit_row((treerows_mode)(step[1] % MODES), step[2]);
     if (to_base != ((step[1] & TO_BASE) != 0)) return false;
     if ((to_base || (step[1] & ONLY_FITTING) != 0) && row.mode != TREEROWS_GONE && kit_clashes(&g_now, number)) return false;
     g_now.rows[number] = row;

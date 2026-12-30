@@ -19,9 +19,9 @@ static void t_sync_status_shows_the_first_key(ctest_t *test) {
 }
 
 static void t_sync_status_cuts_a_long_key_on_a_character(ctest_t *test) {
-    const char *key = kit_join(kit_repeat("a", 63), "\xc3\xa9zzz");
+    const char *key = args_kit_join(kit_repeat("a", 63), "\xc3\xa9zzz");
     CHECK_EQ_STR(test, kit_unknown(kit_object(key, "0"), &sync_status_keys),
-                 kit_join(kit_join("Bad argument ", kit_repeat("a", 63)), ": get_sync_status takes no arguments."));
+                 args_kit_join(args_kit_join("Bad argument ", kit_repeat("a", 63)), ": get_sync_status takes no arguments."));
 }
 
 static void t_sync_run_shows_an_unknown_key(ctest_t *test) {
@@ -37,7 +37,7 @@ static void t_raw_keeps_control_bytes_and_an_empty_key(ctest_t *test) {
                  "Bad argument a\x01" "b\x7f: sync_now takes only system.");
     CHECK_EQ_STR(test, kit_unknown("{\"\":1}", &sync_run_keys), "Bad argument : sync_now takes only system.");
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("b", 64), "1"), &sync_run_keys),
-                 kit_join(kit_join("Bad argument ", kit_repeat("b", 64)), ": sync_now takes only system."));
+                 args_kit_join(args_kit_join("Bad argument ", kit_repeat("b", 64)), ": sync_now takes only system."));
 }
 
 static void t_sync_run_null_system_is_a_wrong_type(ctest_t *test) {
@@ -73,14 +73,14 @@ static void t_sync_run_order_of_key_and_value_is_expressible(ctest_t *test) {
 }
 
 static void t_sync_value_echo_is_cut_to_64_bytes(ctest_t *test) {
-    args_reader *reader = args_kit_open(kit_object("system", kit_join(kit_join("\"", kit_repeat("b", 68)), "\"")));
+    args_reader *reader = args_kit_open(kit_object("system", args_kit_join(args_kit_join("\"", kit_repeat("b", 68)), "\"")));
     core_str_t system = {NULL, 0};
     CHECK_EQ_U64(test, args_string(reader, &sync_system_field, &system), ARGS_GIVEN);
     args_fail(reader, "Bad argument system: no outside system is named \"");
     args_put_shown(reader->text, system, ARGS_ECHO_RAW);
     core_buf_put_str(reader->text, core_str_from_cstr("\"; the names are shop, till, doors."));
     CHECK_EQ_STR(test, args_kit_text(),
-                 kit_join(kit_join("Bad argument system: no outside system is named \"", kit_repeat("b", 64)),
+                 args_kit_join(args_kit_join("Bad argument system: no outside system is named \"", kit_repeat("b", 64)),
                           "\"; the names are shop, till, doors."));
 }
 

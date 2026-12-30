@@ -89,7 +89,7 @@ static bool crosses(const evwire_walk *walk, const evwire_row *row, uint16_t kin
     return entry != NULL && entry->border == EV_INTERNAL && evwire_scope_of(kind) != walk->scope;
 }
 
-static evwire_finding crossing_row(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_crossing_row(evwire_walk *walk, const evwire_row *row) {
     uint16_t kind = evwire_row_first(walk, row, crosses);
     if (kind == EVWIRE_NONE) return EVWIRE_OK;
     return evwire_fail(walk, EVWIRE_INTERNAL_CROSSES, kind, row->number);
@@ -102,7 +102,7 @@ static evwire_finding crossing_route(evwire_walk *walk, const ev_route *route, u
 }
 
 evwire_finding evwire_find_internal_crosses(evwire_walk *walk) {
-    evwire_finding finding = evwire_each_row(walk, crossing_row);
+    evwire_finding finding = evwire_each_row(walk, EVWIRE_CHECK_CROSSING);
     if (finding == EVWIRE_OK) finding = evwire_each_route(walk, crossing_route);
     return finding;
 }

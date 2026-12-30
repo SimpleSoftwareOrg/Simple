@@ -17,8 +17,8 @@ __attribute__((warn_unused_result)) const icash_parse_receipts_tills *icash_pars
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_put_taken_up_to(ev_out *out, const money_sales_mark *event);
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_listed(ev_out *out, const icash_listed *event);
-__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_parse_next(ev_out *out, const icash_parse_next *event);
-__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_parse_slice(ev_out *out, const icash_parse_slice *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_next(ev_out *out, const icash_parse_next *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_slice(ev_out *out, const icash_parse_slice *event);
 __attribute__((warn_unused_result)) bool icash_parse_receipts_emit_result(ev_out *out, const outcall_result *event);
 void icash_parse_receipts_emit_pull_again(ev_out *out, const icash_pull_again *event);
 
@@ -30,19 +30,19 @@ void icash_parse_receipts_on_parse_slice(const ev_view *view, const ev_head *hea
 void icash_parse_receipts_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event,
                                           ev_out *out);
 
-void icash_parse_receipts_receipts_on_go(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_go(icash_parse_receipts_receipts *state, const ev_head *head,
                                          const outcall_go *event);
-void icash_parse_receipts_receipts_on_parse_next(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_next(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const icash_parse_next *event);
-void icash_parse_receipts_receipts_on_result(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_result(icash_parse_receipts_receipts *state, const ev_head *head,
                                              const outcall_result *event);
-void icash_parse_receipts_receipts_on_pull_again(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_pull(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const icash_pull_again *event);
-void icash_parse_receipts_receipts_on_put_receipt(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_receipt(icash_parse_receipts_receipts *state, const ev_head *head,
                                                   const money_sales_receipt *event);
-void icash_parse_receipts_receipts_on_put_taken_up_to(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_taken(icash_parse_receipts_receipts *state, const ev_head *head,
                                                       const money_sales_mark *event);
-void icash_parse_receipts_receipts_on_rt_started(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_started(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const ev_started *event);
 void icash_parse_receipts_tills_on_tills_set(icash_parse_receipts_tills *state, const ev_head *head,
                                               const icash_tills_set *event);

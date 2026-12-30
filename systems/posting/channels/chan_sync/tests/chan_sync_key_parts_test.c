@@ -76,10 +76,10 @@ static void parts_story(ctest_t *test, uint32_t locked_step, bool restarted) {
         if (index == locked_step) want = parts_after_the_lock(test, &want, &STEP_ROWS[index], restarted);
         parts_answered(test, &want, &STEP_ROWS[index]);
     }
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ALBUM).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), ALBUM).total, 0);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_locked_at_any_part_goes_on_at_that_part(ctest_t *test) {

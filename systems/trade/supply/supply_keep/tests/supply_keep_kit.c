@@ -11,7 +11,7 @@ supply_book *kit_book(void) {
     return &state.book;
 }
 
-void kit_reset(void) {
+void supply_keep_kit_reset(void) {
     memset(&state, 0, sizeof state);
 }
 
@@ -61,7 +61,7 @@ void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t
     kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
 }
 
-void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
+void supply_keep_kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
     invoices_lines_set event = {.invoice = 3, .parts = 1, .count = count, .issued = issued};
     memset(payload, 0, sizeof payload);
     put_text(event.eik, sizeof event.eik, eik);

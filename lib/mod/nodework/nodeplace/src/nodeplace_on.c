@@ -10,7 +10,7 @@ static bool take_way(nodeplace_request *request, const nodeplace_setup *setup) {
     if (way == NULL || setup->cluster == 0) return false;
     request->rule = way->rule;
     request->before = way->before;
-    request->fits = way->fits;
+    request->least_fits = way->least_fits;
     return true;
 }
 

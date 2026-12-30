@@ -43,8 +43,8 @@ static void t_an_answer_that_names_no_step_ends_the_run(ctest_t *test) {
         kit_plant(0, LANDWORLD_BREAKS, COMMON, 0);
         kit_setup.blame = bad_answer;
         g_bad = answers[index];
-        CHECK(test, !kit_run());
-        CHECK_EQ_U64(test, kit_count(LANDLINE_HELD) + kit_count(LANDLINE_LEFT), 0);
+        CHECK(test, !landsim_kit_run());
+        CHECK_EQ_U64(test, landsim_kit_count(LANDLINE_HELD) + landsim_kit_count(LANDLINE_LEFT), 0);
     }
 }
 
@@ -52,10 +52,10 @@ static void t_blaming_the_last_change_is_wrong_blame(ctest_t *test) {
     kit_small(SIX);
     kit_plant(GUILTY, LANDWORLD_BREAKS, COMMON, 0);
     kit_plan.changes[GUILTY + 1].edits |= 1u << COMMON;
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_score.wrongly_sent_back, 0);
     kit_setup.blame = last_one;
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_score.wrongly_sent_back, 1);
 }
 
@@ -63,10 +63,10 @@ static void t_landing_on_a_green_that_is_no_longer_current_is_seen(ctest_t *test
     kit_small(SIX);
     kit_plan.changes[SIX - 1].arrives_s = LATER_S;
     kit_plant(SIX - 1, LANDWORLD_BREAKS, COMMON, 0);
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_score.wrong_landings, 0);
     kit_setup.may_land = any_green;
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_score.wrong_landings, 1);
 }
 
@@ -79,10 +79,10 @@ static void t_one_red_as_proof_is_wrong_blame(ctest_t *test) {
         kit_plan.checks[FLAKY].unsteady = true;
         kit_plan.config.faults.unsteady_reds = 3;
         kit_plan.config.faults.unsteady_runs = 19;
-        CHECK(test, kit_run());
+        CHECK(test, landsim_kit_run());
         wrong[0] += kit_score.wrongly_sent_back;
         kit_setup.blame = one_red_is_proof;
-        CHECK(test, kit_run());
+        CHECK(test, landsim_kit_run());
         wrong[1] += kit_score.wrongly_sent_back;
     }
     CHECK_EQ_U64(test, wrong[0], 0);

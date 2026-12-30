@@ -174,7 +174,7 @@ void kit_clear_outlet(void) {
     memset(&kit_outlet, 0, sizeof kit_outlet);
 }
 
-void kit_reset(void) {
+void evhost_kit_reset(void) {
     testfit_sure(simfs_init(&kit_fs, (simfs_storage){fs_storage, sizeof fs_storage}, KIT_FILES, KIT_DATA_BYTES));
     simclock_init(&kit_clock, 1);
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);
@@ -243,7 +243,7 @@ static evhost_config config_in(const ev_application *application, kit_room *room
     return config;
 }
 
-evhost_config kit_config(const ev_application *application) {
+evhost_config evhost_kit_config(const ev_application *application) {
     return config_in(application, &first_room, &first_lock);
 }
 
@@ -256,7 +256,7 @@ evhost_rc kit_open(const evhost_config *config, evhost_report *report) {
 }
 
 evhost_rc kit_open_app(const ev_application *application) {
-    evhost_config config = kit_config(application);
+    evhost_config config = evhost_kit_config(application);
     return kit_open(&config, NULL);
 }
 
@@ -362,7 +362,7 @@ bool kit_keep_world(void) {
 }
 
 bool kit_bring_world(void) {
-    kit_reset();
+    evhost_kit_reset();
     if (kept_world.memory_bytes == 0 || !kit_write_file(kept_file, kept_world.file_bytes)) return false;
     bring_parts(&kept_world);
     copy_room(&first_room, &kept_room, kept_world.memory_bytes);

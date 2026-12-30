@@ -22,7 +22,7 @@ static bool invent(void) {
 
 static uint32_t times_sent_back(uint32_t change) {
     uint32_t times = 0;
-    for (uint32_t index = kit_next(LANDLINE_LEFT, 0); index < kit_sim.records; index = kit_next(LANDLINE_LEFT, index + 1u)) {
+    for (uint32_t index = landsim_kit_next(LANDLINE_LEFT, 0); index < kit_sim.records; index = landsim_kit_next(LANDLINE_LEFT, index + 1u)) {
         const landline_fact *fact = &kit_log[index].fact;
         if (fact->why == LANDLINE_SENT_BACK && fact->change == change) times++;
     }
@@ -42,7 +42,7 @@ static void check_changes(ctest_t *test) {
     CHECK_EQ_U64(test, kit_score.landed + kit_score.sent_back + kit_score.taken_back, rows - outside);
     CHECK_EQ_U64(test, kit_score.left_over, 0);
     CHECK_EQ_U64(test, kit_score.wrong_landings + kit_score.wrongly_sent_back, 0);
-    CHECK_EQ_U64(test, kit_count(LANDLINE_LANDED), kit_world.move_count - 1u - outside);
+    CHECK_EQ_U64(test, landsim_kit_count(LANDLINE_LANDED), kit_world.move_count - 1u - outside);
 }
 
 static void check_lost(ctest_t *test, uint32_t kept) {
@@ -53,13 +53,13 @@ static void check_lost(ctest_t *test, uint32_t kept) {
 
 static void stop_everywhere(ctest_t *test, landsim_moment moment) {
     uint32_t records;
-    CHECK(test, invent() && kit_run());
+    CHECK(test, invent() && landsim_kit_run());
     check_changes(test);
     records = kit_sim.records;
-    CHECK(test, kit_count(LANDLINE_HELD) > 0 && kit_count(LANDLINE_MAIN_RED) > 0 && kit_score.sent_back > 0 && kit_score.taken_back > 0);
+    CHECK(test, landsim_kit_count(LANDLINE_HELD) > 0 && landsim_kit_count(LANDLINE_MAIN_RED) > 0 && kit_score.sent_back > 0 && kit_score.taken_back > 0);
     for (uint32_t record = 1; record <= records; record++) {
         kit_setup.stop = (landsim_stop){.record = record, .moment = moment, .lasts_s = record % 4u * (LONGEST_S / 3), .lost = &g_lost};
-        CHECK(test, kit_run());
+        CHECK(test, landsim_kit_run());
         CHECK_EQ_U64(test, kit_sim.stops, 1);
         check_changes(test);
         check_lost(test, moment == LANDSIM_BEFORE_THE_RECORD ? record - 1u : record);

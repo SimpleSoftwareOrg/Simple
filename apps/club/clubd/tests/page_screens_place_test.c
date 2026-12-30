@@ -16,7 +16,7 @@ static uint32_t place_nights(void) {
 
 static void t_a_tried_block_without_a_place_is_named(ctest_t *test) {
     static const page_screens_look_case looks[] = {
-        {"/nights?try=4", "page01", "The tried block \\\"third_nights\\\" finds no place here: this page has 12 blocks already.", "Third nights"},
+        {"/nights?try=4", "page01", "The tried block \\\"third_nights\\\" finds no place here: this page has 12 blocks already.", "Third nights as a list"},
         {"/nights?try=4", "page02", "Short nights as a list", "third_nights"},
         {"/?try=4", "page01", "Third nights as a list", "finds no place"},
     };

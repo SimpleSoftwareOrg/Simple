@@ -18,7 +18,6 @@ typedef struct looptree_level {
 } looptree_level;
 
 typedef struct looptree {
-    const loopworld_output *output;
     uint64_t bytes;
     uint32_t deep;
     uint64_t lifted;

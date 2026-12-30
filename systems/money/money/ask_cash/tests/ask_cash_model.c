@@ -274,12 +274,22 @@ static void begin(model_run *run) {
     ask_cash_model_put(&run->late, ".");
 }
 
+static void init_run(model_run *run, const model_call *call, const call_request *prefix, const model_world *world) {
+    static model_call saved_call;
+    static call_request saved_prefix;
+    static model_world saved_world;
+    saved_call = *call;
+    saved_prefix = *prefix;
+    saved_world = *world;
+    memset(run, 0, sizeof *run);
+    run->call = &saved_call;
+    run->world = &saved_world;
+    run->prefix = &saved_prefix;
+}
+
 void ask_cash_model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
     static model_run run;
-    memset(&run, 0, sizeof run);
-    run.call = call;
-    run.world = world;
-    run.prefix = prefix;
+    init_run(&run, call, prefix, world);
     run.want = want;
     memset(want, 0, sizeof *want);
     begin(&run);

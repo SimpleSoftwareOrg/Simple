@@ -28,7 +28,7 @@ static evplan_tables tables_of(many_room *room) {
 }
 
 static evhost_rc open_on(const ev_application *application) {
-    config = kit_config(application);
+    config = evhost_kit_config(application);
     config.tables = tables_of(&host_room);
     return kit_open(&config, NULL);
 }
@@ -58,7 +58,7 @@ static void later_process(void) {
 }
 
 static void no_session(void) {
-    kit_reset();
+    evhost_kit_reset();
     many_routes_reset();
     least_rows = MANY_ROUTES;
 }

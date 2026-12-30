@@ -33,7 +33,7 @@ static bool end_look(ctest_t *test, uint8_t outcome, uint32_t retry_after_s) {
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT};
     outcall_want want;
     outcall_done done;
-    uint32_t looks = bench_book()->items[0].checks_done;
+    uint32_t looks = chan_sync_bench_book()->items[0].checks_done;
     CHECK(test, looks < 5u);
     CHECK(test, bench_tick(0) && bench_tick(waits[looks < 5u ? looks : 0u] - 1u));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
@@ -52,7 +52,7 @@ static uint32_t end_looks(ctest_t *test) {
     CHECK_EQ_U64(test, alert.reason, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
     CHECK_EQ_U64(test, alert.stopped, 0);
     CHECK_EQ_U64(test, alert.failure_count, looks);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
     return looks;
 }
 
@@ -85,10 +85,10 @@ static void t_look_end_too_late_anyway_looks_to_the_end(ctest_t *test) {
 static void t_look_end_a_long_wait_past_the_time_tells_at_once(ctest_t *test) {
     end_open(test, 21600, 3600);
     CHECK(test, !end_look(test, OUTCALL_OUTCOME_LIMITED, 3600));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
     end_open(test, 21600, 7200);
     CHECK(test, end_look(test, OUTCALL_OUTCOME_LIMITED, 3600));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 1);
 }
 
 static void t_look_end_a_rejected_post_is_refused_and_not_sent_again(ctest_t *test) {
@@ -107,7 +107,7 @@ static void t_look_end_a_rejected_post_is_refused_and_not_sent_again(ctest_t *te
     CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_CONTENT_REFUSED);
     CHECK_EQ_U64(test, ended.retryable, 0);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
     CHECK(test, bench_tick(3600));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }

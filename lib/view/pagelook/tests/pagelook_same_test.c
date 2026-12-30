@@ -21,21 +21,21 @@ static const char *same_sum(look_kit *kit) {
 }
 
 static void t_an_ordinary_page_is_the_same_bytes(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     CHECK_EQ_STR(test, same_sum(kit), "c5075783e55b002bb2732ae4493f36c4");
     kit->ask.held = true;
     CHECK_EQ_STR(test, same_sum(kit), "99ce3f6497f774c17e6145cd1a281350");
 }
 
 static void t_a_page_with_words_to_clean_is_the_same_bytes(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->reads[KIT_NEXT].title = "Fern\u200b \U0001f389\tand\u202e \u0424\u0435\u043d\u0435\u0440";
     kit->reads[KIT_NIGHTS].title = "Lantern \xff Night";
     CHECK_EQ_STR(test, same_sum(kit), "5d7eaae407a8058edf4d0e674d3eae8c");
 }
 
 static void t_a_shortened_page_is_the_same_bytes(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->reads[KIT_NIGHTS].count = 90;
     CHECK_EQ_STR(test, same_sum(kit), "7d960a83d73019644b73d9f307172bb6");
     kit->page.next_answered = true;
@@ -46,7 +46,7 @@ static void t_a_shortened_page_is_the_same_bytes(ctest_t *test) {
 }
 
 static void t_a_page_of_failed_denied_and_empty_sources_is_the_same_bytes(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->reads[KIT_NEXT].state = PAGELOOK_DENIED;
     kit->reads[KIT_NIGHTS].state = PAGELOOK_FAILED;
     CHECK_EQ_STR(test, same_sum(kit), "ab40db2edef7b53d990fabe8f164c452");

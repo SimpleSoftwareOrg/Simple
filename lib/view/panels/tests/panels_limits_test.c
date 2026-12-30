@@ -8,13 +8,13 @@ static const char sixteen[] = "row(500:tabs(runs,cost,alarms,p04,p05,p06,p07,p08
 
 static void set(const char *name, uint32_t components, uint32_t drawn) {
     *kit_size_of(name) = (kit_size){.components = components, .drawn = drawn};
-    kit_row(name)->scrolls = true;
+    panels_kit_row(name)->scrolls = true;
 }
 
 static void t_a_panel_with_one_part_too_many_becomes_a_sentence(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     set("runs", 10, 10);
-    kit_row("runs")->parts_max = 10;
+    panels_kit_row("runs")->parts_max = 10;
     CHECK_EQ_I64(test, kit_show("tabs(runs,cost)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_l009"));
     set("runs", 11, 10);
@@ -28,8 +28,8 @@ static void t_a_panel_with_one_part_too_many_becomes_a_sentence(ctest_t *test) {
 }
 
 static void t_the_list_around_a_content_counts_as_a_part(ctest_t *test) {
-    kit_begin();
-    kit_row("runs")->parts_max = 10;
+    panels_kit_begin();
+    panels_kit_row("runs")->parts_max = 10;
     *kit_size_of("runs") = (kit_size){.components = 9, .drawn = 9};
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_Body"));
@@ -42,7 +42,7 @@ static void t_the_list_around_a_content_counts_as_a_part(ctest_t *test) {
 }
 
 static void t_a_sum_over_440_components_becomes_a_sentence(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     set("runs", 240, 1);
     set("cost", 200, 1);
     CHECK_EQ_I64(test, kit_show("tabs(runs,cost)"), A2UI_VIEW_OK);
@@ -54,13 +54,13 @@ static void t_a_sum_over_440_components_becomes_a_sentence(ctest_t *test) {
 }
 
 static void t_a_list_behind_another_tab_counts_its_rows(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     set("runs", 7, 7 + 48 * 5);
     set("cost", 193, 193);
     CHECK_EQ_I64(test, kit_show("row(500:tabs(cost*,runs),500:tabs(alarms))"), A2UI_VIEW_OK);
     CHECK_EQ_I64(test, kit_show("row(500:tabs(cost,runs),500:tabs(alarms))"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("alarmsC", "text"), no_room);
-    kit_begin();
+    panels_kit_begin();
     set("runs", 7, 7 + 48 * 5);
     set("cost", 194, 194);
     CHECK_EQ_I64(test, kit_show("tabs(cost,runs)"), A2UI_VIEW_OK);
@@ -69,16 +69,16 @@ static void t_a_list_behind_another_tab_counts_its_rows(ctest_t *test) {
 }
 
 static void t_a_draw_past_the_storage_becomes_a_sentence(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     set("runs", 600, 600);
-    kit_row("runs")->parts_max = 1000;
+    panels_kit_row("runs")->parts_max = 1000;
     CHECK_EQ_I64(test, kit_show("tabs(runs,cost)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, kit_prop("runsC", "text"), no_room);
     CHECK(test, kit_has("costC_l001"));
 }
 
 static void t_a_full_page_keeps_inside_the_limits_of_the_renderer(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     set("runs", 440, 440);
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK_EQ_I64(test, kit_show(sixteen), A2UI_VIEW_OK);
@@ -95,15 +95,15 @@ static void t_a_text_too_long_to_send_becomes_a_sentence(ctest_t *test) {
         {.components = 430, .drawn = 430, .signs = 200},
     };
     for (size_t index = 0; index < sizeof sizes / sizeof sizes[0]; index++) {
-        kit_begin();
+        panels_kit_begin();
         *kit_size_of("runs") = sizes[index];
         CHECK_EQ_I64(test, kit_show("tabs(cost,runs)"), A2UI_VIEW_OK);
         CHECK_EQ_STR(test, kit_prop("runsC", "text"), own_limit);
         CHECK(test, kit_has("costC_l001"));
         CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
-        CHECK_EQ_U64(test, kit_count("deleteSurface"), 0);
+        CHECK_EQ_U64(test, panels_kit_count("deleteSurface"), 0);
     }
-    kit_begin();
+    panels_kit_begin();
     *kit_size_of("runs") = (kit_size){.components = 2, .drawn = 2, .values = 1, .value_signs = 64000};
     CHECK_EQ_I64(test, kit_show("tabs(cost,runs)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_l001"));
@@ -113,7 +113,7 @@ static void t_full_text_storage_leaves_the_page_standing(ctest_t *test) {
     uint32_t shown = 0;
     uint32_t rounds = 0;
     for (uint32_t signs = 1; signs < 4000; signs += 7) {
-        kit_begin();
+        panels_kit_begin();
         *kit_size_of("runs") = (kit_size){.components = 2, .drawn = 2, .values = 2, .value_signs = 63000};
         *kit_size_of("cost") = (kit_size){.components = 2, .drawn = 2, .signs = signs};
         CHECK_EQ_I64(test, kit_show("tabs(runs,cost,alarms,p04,p05)"), A2UI_VIEW_OK);
@@ -125,7 +125,7 @@ static void t_full_text_storage_leaves_the_page_standing(ctest_t *test) {
 }
 
 static void t_full_data_rows_leave_the_page_standing(ctest_t *test) {
-    kit_begin();
+    panels_kit_begin();
     *kit_size_of("runs") = (kit_size){.components = 2, .drawn = 2, .values = 60};
     CHECK_EQ_I64(test, kit_show("tabs(runs,cost)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_l001"));
@@ -148,8 +148,8 @@ static uint32_t draw_props(panels_pen *pen, const void *context) {
 
 static void t_full_props_leave_the_page_standing(ctest_t *test) {
     for (uint32_t props = 1990; props < 2040; props++) {
-        kit_begin();
-        kit_row("runs")->draw = draw_props;
+        panels_kit_begin();
+        panels_kit_row("runs")->draw = draw_props;
         kit_size_of("runs")->drawn = props;
         CHECK_EQ_I64(test, kit_show("tabs(runs,cost,alarms,p04,p05)"), A2UI_VIEW_OK);
         CHECK(test, kit_has("costC") && kit_has("p05C"));
@@ -160,7 +160,7 @@ static void t_a_page_of_long_texts_can_always_be_sent(ctest_t *test) {
     uint32_t shown = 0;
     uint32_t longest = 0;
     for (uint32_t parts = 300; parts <= 420; parts += 2) {
-        kit_begin();
+        panels_kit_begin();
         *kit_size_of("runs") = (kit_size){.components = parts, .drawn = parts, .signs = 100};
         CHECK_EQ_I64(test, kit_show(sixteen), A2UI_VIEW_OK);
         CHECK(test, kit_has("costC") && kit_has("p16C"));
@@ -174,7 +174,7 @@ static void t_a_page_of_long_texts_can_always_be_sent(ctest_t *test) {
 
 static void t_a_page_that_grew_in_steps_can_be_sent_anew(ctest_t *test) {
     char layout[] = "tabs(runs,cost,p04)";
-    kit_begin();
+    panels_kit_begin();
     *kit_size_of("runs") = (kit_size){.components = 200, .drawn = 200, .signs = 140};
     *kit_size_of("cost") = (kit_size){.components = 200, .drawn = 200, .signs = 140};
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);

@@ -30,8 +30,8 @@ static treerows_answer set(const char *path, const treerows_row *row) {
 
 static bool sound(const char *first, const char *second, const char *third) {
     memset(&g_base, 0, sizeof g_base);
-    return kit_add(&g_base, core_str_from_cstr(first), &g_plain) && kit_add(&g_base, core_str_from_cstr(second), &g_plain) &&
-           kit_add(&g_base, core_str_from_cstr(third), &g_plain) && treerows_base_sound(&g_base.base);
+    return treerows_kit_add(&g_base, core_str_from_cstr(first), &g_plain) && treerows_kit_add(&g_base, core_str_from_cstr(second), &g_plain) &&
+           treerows_kit_add(&g_base, core_str_from_cstr(third), &g_plain) && treerows_base_sound(&g_base.base);
 }
 
 static void t_paths_that_climb_are_refused(ctest_t *test) {

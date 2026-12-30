@@ -24,7 +24,7 @@ askbook_giving *askbook_grant_kit_giving(uint64_t number, askbook_kind kind) {
 }
 
 askbook_question askbook_grant_kit_question(uint64_t seq, askbook_kind kind, askbook_standing standing) {
-    askbook_question question = kit_question(seq, kind);
+    askbook_question question = askbook_kit_question(seq, kind);
     question.project = KIT_PROJECT;
     question.standing = standing;
     if (kind == ASKBOOK_VERSION_FOR_ALL) question.why = ASKBOOK_PLAN_ASKS;

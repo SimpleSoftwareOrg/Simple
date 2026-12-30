@@ -232,6 +232,13 @@ static void pbcut_test_skin_tone(ctest_t *test) {
     pbcut_check_edges(test, clap, 8, 4);
 }
 
+static const screenframe_letters *pbcut_keep_letters(const screenframe_letters *letters) {
+    static screenframe_letters saved;
+    if (letters == NULL) return NULL;
+    saved = *letters;
+    return &saved;
+}
+
 static void pbcut_prepare_text(core_str_t body, const screenframe_letters *letters) {
     pbcut_init();
     pbcut_one.body = body;
@@ -247,7 +254,7 @@ static void pbcut_prepare_text(core_str_t body, const screenframe_letters *lette
         .needs = &pbcut_needs,
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
-        .letters = letters,
+        .letters = pbcut_keep_letters(letters),
         .drawn = drawnsigns_of(core_str_from_cstr("fe7ce213f137")),
         .base_offset_s = 7200,
     };

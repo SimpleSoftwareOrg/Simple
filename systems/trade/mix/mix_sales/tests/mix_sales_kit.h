@@ -21,10 +21,10 @@ typedef struct mix_kit_receipt {
     const mix_kit_line *lines;
 } mix_kit_receipt;
 
-__attribute__((warn_unused_result)) mix_sales_book *kit_reset(void);
-void kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) mix_sales_book *mix_sales_kit_reset(void);
+void mix_sales_kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) uint8_t kit_line_status(uint8_t flags);
-void kit_lines(const mix_kit_receipt *receipt);
+void mix_sales_kit_lines(const mix_kit_receipt *receipt);
 void kit_refund(const mix_kit_receipt *receipt, int32_t total_cents);
 void kit_refund_at(const mix_kit_receipt *receipt, int32_t total_cents, int32_t unit_cents);
 void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes);

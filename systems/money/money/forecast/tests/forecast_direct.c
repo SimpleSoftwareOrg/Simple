@@ -1,3 +1,4 @@
+#include "systems/money/money/forecast/src/forecast_glue.h"
 #include "systems/money/money/forecast/tests/forecast_direct.h"
 
 #include <string.h>
@@ -22,5 +23,5 @@ void forecast_direct_put(const money_forecast_put *put, const forecast_nights *n
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
     ev_head head = {.len = sizeof *put, .kind = MONEY_FORECAST_PUT, .seq = 1, .time_us = time_us};
     memset(sink, 0, sizeof *sink);
-    forecast_module.handlers[0].handle(&view, &head, (const unsigned char *)put, &out);
+    forecast_on_put(&view, &head, put, &out);
 }

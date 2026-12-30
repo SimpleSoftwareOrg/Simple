@@ -41,15 +41,15 @@ static void knowhow_ask_golden_line(size_t *used, uint32_t article, const char *
 
 static bool knowhow_ask_golden_mark_four(void) {
     (void)snprintf(golden_asked, sizeof golden_asked, "{\"article\":%u,\"everyone\":true}", golden_ids[0]);
-    if (bench_ask(KNOWHOW_TOOL_REQUIRE, golden_asked) != EVTEST_OK || bench_fold_outputs() != EVTEST_OK) return false;
+    if (knowhow_ask_bench_ask(KNOWHOW_TOOL_REQUIRE, golden_asked) != EVTEST_OK || knowhow_ask_bench_fold_outputs() != EVTEST_OK) return false;
     (void)snprintf(golden_asked, sizeof golden_asked, "{\"article\":%u}", golden_ids[3]);
-    if (bench_ask(KNOWHOW_TOOL_ARCHIVE, golden_asked) != EVTEST_OK || bench_fold_outputs() != EVTEST_OK) return false;
+    if (knowhow_ask_bench_ask(KNOWHOW_TOOL_ARCHIVE, golden_asked) != EVTEST_OK || knowhow_ask_bench_fold_outputs() != EVTEST_OK) return false;
     (void)snprintf(golden_asked, sizeof golden_asked, "{\"article\":%u}", golden_ids[2]);
-    return bench_ask(KNOWHOW_TOOL_CHECK, golden_asked) == EVTEST_OK && bench_fold_outputs() == EVTEST_OK;
+    return knowhow_ask_bench_ask(KNOWHOW_TOOL_CHECK, golden_asked) == EVTEST_OK && knowhow_ask_bench_fold_outputs() == EVTEST_OK;
 }
 
 static bool knowhow_ask_golden_seed_four(void) {
-    if (!bench_reset()) return false;
+    if (!knowhow_ask_bench_reset()) return false;
     golden_ids[0] = bench_create(golden_article_alpha);
     golden_ids[1] = bench_create(golden_article_owner);
     golden_ids[2] = bench_create(golden_article_beta);
@@ -61,8 +61,8 @@ static bool knowhow_ask_golden_seed_four(void) {
 static bool knowhow_ask_golden_reply_is(uint16_t tool, uint32_t person, const char *args, const char *expected) {
     bool is_error = false;
     const char *reply = NULL;
-    if (bench_ask_as(tool, person, args) != EVTEST_OK) return false;
-    reply = bench_reply(&is_error);
+    if (knowhow_ask_bench_ask_as(tool, person, args) != EVTEST_OK) return false;
+    reply = knowhow_ask_bench_reply(&is_error);
     return !is_error && reply != NULL && strcmp(reply, expected) == 0;
 }
 
@@ -122,7 +122,7 @@ static void knowhow_ask_golden_list_offset_and_empty(ctest_t *test) {
     knowhow_ask_golden_append(&used, "No article matches.\n");
     CHECK(test, knowhow_ask_golden_reply_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"tag\":\"missing\"}", golden_expected));
     CHECK(test, knowhow_ask_golden_reply_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"offset\":10}", golden_expected));
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     CHECK(test, knowhow_ask_golden_reply_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", golden_expected));
 }
 
@@ -148,7 +148,7 @@ static void knowhow_ask_golden_search_owner_staff_and_empty(ctest_t *test) {
 }
 
 static bool knowhow_ask_golden_seed_many(uint32_t total) {
-    if (!bench_reset()) return false;
+    if (!knowhow_ask_bench_reset()) return false;
     for (uint32_t index = 0; index < total; index++) {
         (void)snprintf(golden_asked, sizeof golden_asked, "{\"title\":\"Note %02u\",\"body\":\"Shared word.\"}", index + 1u);
         golden_ids[index] = bench_create(golden_asked);

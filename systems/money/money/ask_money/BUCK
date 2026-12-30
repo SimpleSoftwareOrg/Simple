@@ -30,7 +30,7 @@ c_library(
     name = "bench",
     srcs = ["tests/ask_money_bench.c", "tests/ask_money_seed.c"],
     headers = ["tests/ask_money_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//lib/view/args:args"],
     exported_deps = [
         ":ask_money",
         "//lib/rt/evtest:evtest",

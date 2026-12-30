@@ -176,7 +176,7 @@ static void check_examples(ctest_t *test, const example *examples, size_t count)
     for (size_t index = 0; index < count; index++) {
         CHECK_EQ_I64(test, kit_read(&tree, examples[index].before), LAYOUT_OK);
         CHECK_EQ_I64(test, layout_change(&tree, core_str_from_cstr(examples[index].change), &spare), LAYOUT_OK);
-        CHECK_EQ_STR(test, kit_write(&tree), examples[index].after);
+        CHECK_EQ_STR(test, layout_kit_write(&tree), examples[index].after);
     }
 }
 
@@ -201,7 +201,7 @@ static void t_a_change_may_lead_to_640_bytes(ctest_t *test) {
     static layout spare;
     CHECK_EQ_I64(test, kit_read(&tree, bytes_637), LAYOUT_OK);
     CHECK_EQ_I64(test, layout_change(&tree, core_str_from_cstr("add z"), &spare), LAYOUT_OK);
-    CHECK_EQ_U64(test, strlen(kit_write(&tree)), LAYOUT_TEXT_MAX);
+    CHECK_EQ_U64(test, strlen(layout_kit_write(&tree)), LAYOUT_TEXT_MAX);
 }
 
 static void t_a_refused_line_changes_nothing(ctest_t *test) {

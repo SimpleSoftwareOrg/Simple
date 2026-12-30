@@ -172,7 +172,9 @@ static void t_a_rule_that_sends_everything_back_blames_wrongly(ctest_t *test) {
 }
 
 static bool is_refused(landplain_rule rule) {
-    return landworld_start(&kit_world, &kit_plan) && landworld_advance(&kit_world, 10) && !landplain_run(&kit_plain, &kit_world, &rule, &kit_score);
+    static landplain_rule saved;
+    saved = rule;
+    return landworld_start(&kit_world, &kit_plan) && landworld_advance(&kit_world, 10) && !landplain_run(&kit_plain, &kit_world, &saved, &kit_score);
 }
 
 static void t_a_rule_out_of_bounds_is_refused(ctest_t *test) {

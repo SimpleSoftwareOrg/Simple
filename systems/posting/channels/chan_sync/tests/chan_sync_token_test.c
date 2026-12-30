@@ -69,7 +69,7 @@ static void chan_sync_token_send(ctest_t *test, uint32_t num) {
 }
 
 static const chan_sync_channel *chan_sync_token_channel(void) {
-    return chan_sync_channel_of(bench_book(), TOKEN_CHANNEL);
+    return chan_sync_channel_of(chan_sync_bench_book(), TOKEN_CHANNEL);
 }
 
 static channels_ended chan_sync_token_ended(ctest_t *test) {
@@ -93,7 +93,7 @@ static void t_chan_sync_token_is_asked_before_the_first_send(ctest_t *test) {
     chan_sync_token_open(test, EDITORIAL_CLASS_LISTING);
     chan_sync_token_queue(test, 10u);
     refresh = chan_sync_token_tick(test, 0, CHANNELS_OP_TOKEN_REFRESH);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), TOKEN_CHANNEL).total, 1u);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), TOKEN_CHANNEL).total, 1u);
     (void)chan_sync_token_tick(test, 0, TOKEN_NO_CALL);
     chan_sync_token_answer(test, &refresh, OUTCALL_OUTCOME_OK, 200);
     CHECK_EQ_U64(test, chan_sync_token_ended(test).wait_s, 3599u);
@@ -216,7 +216,7 @@ static void t_chan_sync_token_side_down_five_times_stops_with_one_alert(ctest_t 
     chan_sync_token_expect_stop(test, CHANNELS_ALERT_REPEATED_FAILURE);
     (void)chan_sync_token_tick(test, 0, TOKEN_NO_CALL);
     (void)chan_sync_token_tick(test, 3600, TOKEN_NO_CALL);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), TOKEN_CHANNEL).halted, 1u);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), TOKEN_CHANNEL).halted, 1u);
     CHECK(test, bench_set_switch(TOKEN_CHANNEL, 1));
     chan_sync_token_give(test);
     chan_sync_token_send(test, 10u);
@@ -389,7 +389,7 @@ static void t_chan_sync_token_old_log_keeps_its_stop(ctest_t *test) {
     chan_sync_token_queue(test, 10u);
     (void)chan_sync_token_tick(test, 0, CHANNELS_OP_TOKEN_REFRESH);
     CHECK(test, chan_sync_bench_start(2));
-    CHECK(test, bench_fold(CHANNELS_ALERT, &alert, sizeof alert));
+    CHECK(test, chan_sync_bench_fold(CHANNELS_ALERT, &alert, sizeof alert));
     (void)chan_sync_token_tick(test, 3600, TOKEN_NO_CALL);
     CHECK_EQ_U64(test, chan_sync_token_channel()->halted, 1u);
 }
@@ -405,9 +405,9 @@ static void t_chan_sync_token_replay_gives_the_same_book(ctest_t *test) {
     refresh = chan_sync_token_wanted(test, CHANNELS_OP_TOKEN_REFRESH);
     chan_sync_token_answer(test, &refresh, OUTCALL_OUTCOME_OK, 200);
     chan_sync_token_send(test, 10u);
-    before = *bench_book();
-    CHECK(test, bench_refold());
-    CHECK_EQ_I64(test, memcmp(&before, bench_book(), sizeof before), 0);
+    before = *chan_sync_bench_book();
+    CHECK(test, chan_sync_bench_refold());
+    CHECK_EQ_I64(test, memcmp(&before, chan_sync_bench_book(), sizeof before), 0);
 }
 
 static void chan_sync_token_answer_after_a_new_service(ctest_t *test, uint8_t outcome, uint16_t status) {

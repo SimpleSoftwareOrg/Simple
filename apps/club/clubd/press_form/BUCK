@@ -25,6 +25,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",
         "//lib/mod/screenbook/catalog:book",
+        "//lib/view/blockpage/words:words",
         "//systems/front/system:needs",
         "//systems/money/money/ask_money:ask_money",
         "//systems/money/shared/money_sales_shared:money_sales_shared",

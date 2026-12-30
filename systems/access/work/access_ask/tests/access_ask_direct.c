@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/access/work/access_ask/src/access_ask_glue.h"
 #include "systems/access/work/access_ask/tests/access_ask_bench.h"
 
 static _Alignas(16) unsigned char scratch_area[sizeof(access_ask_scratch)];
@@ -49,12 +50,10 @@ bool access_ask_bench_direct(const access_ask_scene *scene, const call_request *
     ev_view view = {.reads = reads, .read_count = 9, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit,
                   .scratch = scene->with_scratch ? direct_scratch : direct_no_scratch, .host = book};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = ACCESS_KIND_CALL_ASKED,
                     .seq = scene->seq == 0u ? 1u : scene->seq, .time_us = scene->time_us};
     fill_reads(reads, access_ask_bench_world(), scene->missing);
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
-    access_ask_module.handlers[0].handle(&view, &head, payload, &out);
+    access_ask_on_call_asked(&view, &head, call, &out);
     return book->reserves == book->commits;
 }

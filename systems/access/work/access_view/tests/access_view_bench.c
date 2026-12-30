@@ -1,3 +1,4 @@
+#include "systems/access/work/access_view/src/access_view_glue.h"
 #include "systems/access/work/access_view/tests/access_view_bench.h"
 
 #include <string.h>
@@ -173,13 +174,62 @@ void access_view_bench_load_fixture(void) {
     access_view_bench_load_keys();
 }
 
+static void access_view_bench_run_pending_more(const ev_head *head, const unsigned char *payload) {
+    if (head->kind == ACCESS_VIEW_SLOT_ACTS_ASKED) {
+        acts_asked event;
+        memcpy(&event, payload, sizeof event);
+        access_view_pending_on_acts_asked(&g_world.own.pending, head, &event);
+    } else if (head->kind == ACCESS_VIEW_SLOT_LOOKS_NOTED) {
+        looks_noted event;
+        memcpy(&event, payload, sizeof event);
+        access_view_pending_on_looks_noted(&g_world.own.pending, head, &event);
+    }
+}
+
+static void access_view_bench_run_pending_fold(const ev_head *head, const unsigned char *payload) {
+    if (head->kind == ACCESS_VIEW_SLOT_ANSWERED) {
+        access_answered event;
+        memcpy(&event, payload, sizeof event);
+        access_view_pending_on_access_answered(&g_world.own.pending, head, &event);
+    } else if (head->kind == ACCESS_VIEW_SLOT_OPENER_ASKED) {
+        keyring_opener_asked event;
+        memcpy(&event, payload, sizeof event);
+        access_view_pending_on_opener_asked(&g_world.own.pending, head, &event);
+    } else if (head->kind == ACCESS_VIEW_SLOT_LOOKS_ASKED) {
+        looks_asked event;
+        memcpy(&event, payload, sizeof event);
+        access_view_pending_on_looks_asked(&g_world.own.pending, head, &event);
+    } else {
+        access_view_bench_run_pending_more(head, payload);
+    }
+}
+
 static void access_view_bench_run_folds(const ev_head *head, const unsigned char *payload) {
-    unsigned char *base = (unsigned char *)&g_world.own;
-    for (uint16_t sel = 0; sel < access_view_module.selector_count; sel++) {
-        const ev_selector *selector = &access_view_module.selectors[sel];
-        for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-            if (selector->folds[fold].kind == head->kind) selector->folds[fold].fold(base + selector->offset, head, payload);
-        }
+    access_view_bench_run_pending_fold(head, payload);
+    if (head->kind == ACCESS_VIEW_SLOT_ACTS_ACCEPTED) {
+        acts_accepted event;
+        memcpy(&event, payload, sizeof event);
+        access_view_taken_on_acts_accepted(&g_world.own.taken, head, &event);
+    } else if (head->kind == ACCESS_VIEW_SLOT_TEAM_LEFT) {
+        people_team_left event;
+        memcpy(&event, payload, sizeof event);
+        access_view_taken_on_team_left(&g_world.own.taken, head, &event);
+    }
+}
+
+static void access_view_bench_run_handler(const ev_view *view, const ev_head *head, ev_out *out) {
+    if (head->kind == ACCESS_VIEW_SLOT_ANSWERED) {
+        access_answered event;
+        memcpy(&event, g_payload, sizeof event);
+        access_view_on_access_answered(view, head, &event, out);
+    } else if (head->kind == ACCESS_VIEW_SLOT_ACTS_ASKED) {
+        acts_asked event;
+        memcpy(&event, g_payload, sizeof event);
+        access_view_on_acts_asked(view, head, &event, out);
+    } else if (head->kind == ACCESS_VIEW_SLOT_LOOKS_NOTED) {
+        looks_noted event;
+        memcpy(&event, g_payload, sizeof event);
+        access_view_on_looks_noted(view, head, &event, out);
     }
 }
 
@@ -192,11 +242,7 @@ void access_view_bench_feed_item_run(const access_view_bench_feed_item *item) {
     memset(&g_book, 0, sizeof g_book);
     if (item->bytes > 0u) memcpy(g_payload, item->payload, item->bytes);
     if (item->tail_bytes > 0u) memcpy(g_payload + item->bytes, item->tail, item->tail_bytes);
-    for (uint16_t index = 0; index < access_view_module.handler_count; index++) {
-        if (access_view_module.handlers[index].kind == item->kind) {
-            access_view_module.handlers[index].handle(&view, &head, g_payload, &out);
-        }
-    }
+    access_view_bench_run_handler(&view, &head, &out);
     access_view_bench_run_folds(&head, g_payload);
 }
 

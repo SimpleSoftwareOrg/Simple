@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "head",
+    srcs = ["src/blockpage_head_line.c"],
+    headers = ["blockpage_head_line.h"],
+    deps = [
+        "//lib/view/blockpage/rename:rename",
+        "//lib/view/blockpage/words:words",
+        "//lib/view/screenframe:screenframe",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(name = "blockpage_head_line_test", srcs = ["tests/blockpage_head_line_test.c"], deps = [":head"])

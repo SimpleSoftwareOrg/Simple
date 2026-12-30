@@ -109,7 +109,7 @@ static bool kit_send(void *context, uint16_t node, const unsigned char *frame, u
     return true;
 }
 
-nodelink_wire kit_wire(void) {
+nodelink_wire nodelink_kit_wire(void) {
     return (nodelink_wire){.context = &kit, .send = kit_send, .take = kit_take, .wait = kit_wait};
 }
 

@@ -25,8 +25,8 @@ static uint32_t data_text_ids[DATA_IDS_MAX];
 static uint32_t data_page_ids[DATA_IDS_MAX];
 
 static void knowhow_ask_data_do(uint16_t tool, uint32_t person, const char *args) {
-    (void)bench_ask_as(tool, person, args);
-    (void)bench_fold_outputs();
+    (void)knowhow_ask_bench_ask_as(tool, person, args);
+    (void)knowhow_ask_bench_fold_outputs();
 }
 
 static bool knowhow_ask_data_parse_row(const rows_data *data, rows_place place, const char *broken) {
@@ -106,7 +106,7 @@ static void knowhow_ask_data_full_row(ctest_t *test) {
     uint32_t art = 0;
     rows_data data;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     art = bench_create("{\"title\":\"Closing\",\"body\":\"Count the till.\",\"tags\":[\"bar\",\"cash\"],\"category\":3}");
     (void)snprintf(data_asked, sizeof data_asked, "{\"article\":%u,\"everyone\":true,\"roles\":[\"bar\"]}", art);
     knowhow_ask_data_do(KNOWHOW_TOOL_REQUIRE, BENCH_OWNER, data_asked);
@@ -123,7 +123,7 @@ static void knowhow_ask_data_full_search_row(ctest_t *test) {
     char want_open[24];
     rows_data data;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     art = bench_create("{\"title\":\"Closing\",\"body\":\"Count the till.\",\"tags\":[\"bar\"]}");
     (void)snprintf(want_id, sizeof want_id, "%u", art);
     (void)snprintf(want_open, sizeof want_open, "article:%u", art);
@@ -140,7 +140,7 @@ static void knowhow_ask_data_owners_only_hidden(ctest_t *test) {
     call_reply fixed = {0};
     rows_data data;
     const unsigned char *tail = NULL;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     for (uint32_t idx = 0; idx < 41u; idx++) {
         (void)snprintf(data_asked, sizeof data_asked, "{\"title\":\"Public %u\",\"body\":\"shared\"}", idx);
         CHECK(test, bench_create(data_asked) != 0u);
@@ -167,12 +167,12 @@ static void knowhow_ask_data_refusals_and_non_data(ctest_t *test) {
     call_request non_person = {.ticket = {.conn = knowhow_ask_dkit_page_conn, .person = BENCH_OWNER, .tool = KNOWHOW_TOOL_LIST,
                                           .caller = CALL_CALLER_READER},
                                .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}, .args_bytes = 2};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_LIST, BENCH_STRANGER, "{}"));
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_LIST, BENCH_GONE, "{}"));
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_LIST, 0, "{}"));
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_SEARCH, BENCH_OWNER, "{}"));
-    CHECK_EQ_I64(test, bench_send(&non_person, "{}", 2), EVTEST_OK);
+    CHECK_EQ_I64(test, knowhow_ask_bench_send(&non_person, "{}", 2), EVTEST_OK);
     CHECK(test, knowhow_ask_dkit_reply_raw(&fixed, &tail));
     CHECK_EQ_U64(test, fixed.is_error, 1);
     CHECK_EQ_U64(test, fixed.bytes, 0);
@@ -198,10 +198,10 @@ static void knowhow_ask_data_seed_plain(uint32_t total, uint32_t base_id) {
 
 static void knowhow_ask_data_counts_and_512(ctest_t *test) {
     rows_data data;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", &data) && data.bytes == 0u);
     knowhow_ask_data_seed_plain(40, 1000);
-    CHECK(test, bench_preset(&data_preset));
+    CHECK(test, knowhow_ask_bench_preset(&data_preset));
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", &data));
     CHECK_EQ_U64(test, knowhow_ask_dkit_rows(&data), 40);
     CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, data.bytes}, KNOWHOW_COLUMNS_SHAPE_ARTICLE), 0);
@@ -211,9 +211,9 @@ static void knowhow_ask_data_counts_and_512(ctest_t *test) {
 
 static void knowhow_ask_data_full_book_512(ctest_t *test) {
     rows_data data;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_data_seed_plain(KNOWHOW_KEEP_ARTICLES, 2000);
-    CHECK(test, bench_preset(&data_preset));
+    CHECK(test, knowhow_ask_bench_preset(&data_preset));
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", &data));
     CHECK_EQ_U64(test, knowhow_ask_dkit_rows(&data), 40);
     CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, data.bytes}, KNOWHOW_COLUMNS_SHAPE_ARTICLE), 472);
@@ -221,7 +221,7 @@ static void knowhow_ask_data_full_book_512(ctest_t *test) {
 
 static void knowhow_ask_data_filters_and_search_match_text(ctest_t *test) {
     uint32_t third = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     CHECK(test, bench_create("{\"title\":\"Alpha\",\"body\":\"till till\",\"tags\":[\"bar\"],\"category\":3}") != 0u);
     CHECK(test, bench_create("{\"title\":\"Till beta\",\"body\":\"coins\",\"tags\":[\"cash\"],\"category\":5}") != 0u);
     third = bench_create("{\"title\":\"Gamma\",\"body\":\"archived till\"}");
@@ -261,7 +261,7 @@ static void knowhow_ask_data_required_and_privacy(ctest_t *test) {
     rows_data data;
     const unsigned char *tail = NULL;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_dkit_person_add(DATA_TEST_READER, "ZQ-PRIVATE-READER", "priv@example.com");
     art = bench_create("{\"title\":\"Rules\",\"body\":\"Read.\"}");
     (void)snprintf(data_asked, sizeof data_asked, "{\"article\":%u,\"people\":[%u]}", art, DATA_TEST_READER);
@@ -279,7 +279,7 @@ static void knowhow_ask_data_read_new_version_resets(ctest_t *test) {
     uint32_t art = 0;
     rows_data data;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     art = bench_create("{\"title\":\"Policy\",\"body\":\"v1\"}");
     (void)snprintf(data_asked, sizeof data_asked, "{\"article\":%u,\"people\":[%u]}", art, BENCH_STAFF);
     knowhow_ask_data_do(KNOWHOW_TOOL_REQUIRE, BENCH_OWNER, data_asked);
@@ -299,11 +299,11 @@ static void knowhow_ask_data_read_new_version_resets(ctest_t *test) {
 static void knowhow_ask_data_check_missing_editor(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
-    data_preset.book = *bench_book();
+    data_preset.book = *knowhow_ask_bench_book();
     data_preset.text = *bench_text();
     data_preset.book.articles[0].versions[0].editor = 12;
     data_preset.text.count = 0;
-    CHECK(test, bench_preset(&data_preset));
+    CHECK(test, knowhow_ask_bench_preset(&data_preset));
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", &data));
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "by", "person 12"));
@@ -315,7 +315,7 @@ static void knowhow_ask_data_editor_stale_and_missing_text(ctest_t *test) {
     uint32_t art = 0;
     rows_data data;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     art = bench_create("{\"title\":\"Note\",\"body\":\"x\"}");
     (void)snprintf(data_asked, sizeof data_asked, "{\"article\":%u}", art);
     knowhow_ask_data_do(KNOWHOW_TOOL_CHECK, BENCH_OWNER, data_asked);
@@ -336,7 +336,7 @@ static void knowhow_ask_data_search_edges(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     size_t used = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     used += (size_t)snprintf(data_asked + used, sizeof data_asked - used, "{\"title\":\"qq\",\"body\":\"");
     for (uint32_t idx = 0; idx < 70u; idx++) used += (size_t)snprintf(data_asked + used, sizeof data_asked - used, "qq ");
     (void)snprintf(data_asked + used, sizeof data_asked - used, "\"}");
@@ -356,12 +356,12 @@ static void knowhow_ask_data_hostile_json_and_marks(ctest_t *test) {
     rows_data data;
     const unsigned char *tail = NULL;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_dkit_person_add(DATA_TEST_CHECKER, "ZQ-CHECKER-MARK", "chk@example.com");
     knowhow_ask_dkit_person_add(DATA_TEST_CREATOR, "ZQ-CREATOR-MARK", "crt@example.com");
     CHECK(test, bench_create("{\"title\":\"Bad \\\"\\\\{XY\",\"body\":\"ZQ-BODY-MARK\",\"steps\":[\"ZQ-STEP-MARK\"],"
                              "\"category\":217}") != 0u);
-    data_preset.book = *bench_book();
+    data_preset.book = *knowhow_ask_bench_book();
     data_preset.text = *bench_text();
     data_preset.book.articles[0].creator = DATA_TEST_CREATOR;
     data_preset.book.articles[0].marks.checker = DATA_TEST_CHECKER;
@@ -369,7 +369,7 @@ static void knowhow_ask_data_hostile_json_and_marks(ctest_t *test) {
     data_preset.text.pool[data_preset.text.entries[0].start + 7u] = 0x01;
     data_preset.text.pool[data_preset.text.entries[0].start + 8u] = '\n';
     memcpy(data_preset.book.articles[0].versions[0].hash, "ZQ-HASH-MARK-0123456789012345678", 32);
-    CHECK(test, bench_preset(&data_preset));
+    CHECK(test, knowhow_ask_bench_preset(&data_preset));
     CHECK_EQ_I64(test, knowhow_ask_dkit_ask(KNOWHOW_TOOL_LIST, BENCH_OWNER, knowhow_ask_dkit_page_conn, "{}"), EVTEST_OK);
     CHECK(test, knowhow_ask_dkit_check_page(&knowhow_columns_list_table, &fixed, &data, &tail));
     knowhow_ask_data_check_marks(test, tail, fixed.bytes);
@@ -378,12 +378,12 @@ static void knowhow_ask_data_hostile_json_and_marks(ctest_t *test) {
 }
 
 static bool knowhow_ask_data_seed_invalid_utf8(void) {
-    if (!bench_reset()) return false;
+    if (!knowhow_ask_bench_reset()) return false;
     if (bench_create("{\"title\":\"Clean\",\"body\":\"b\"}") == 0u || bench_create("{\"title\":\"Next\",\"body\":\"b\"}") == 0u) return false;
-    data_preset.book = *bench_book();
+    data_preset.book = *knowhow_ask_bench_book();
     data_preset.text = *bench_text();
     data_preset.text.pool[data_preset.text.entries[0].start] = (char)0xFFu;
-    return bench_preset(&data_preset);
+    return knowhow_ask_bench_preset(&data_preset);
 }
 
 static void knowhow_ask_data_invalid_utf8_cell(ctest_t *test) {
@@ -421,7 +421,7 @@ static void knowhow_ask_data_tags_sixteen_and_cyrillic(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     core_str_t got;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_data_build_cyrillic_and_tags();
     CHECK(test, bench_create(data_asked) != 0u);
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", &data));
@@ -445,7 +445,7 @@ static bool knowhow_ask_data_snippet_edge(const char *needle, bool at_start) {
 }
 
 static void knowhow_ask_data_snippet_first_last(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     CHECK(test, bench_create("{\"title\":\"START\",\"body\":\"middle words\",\"tags\":[\"END\"]}") != 0u);
     CHECK(test, knowhow_ask_data_snippet_edge("START", true));
     CHECK(test, knowhow_ask_data_snippet_edge("END", false));

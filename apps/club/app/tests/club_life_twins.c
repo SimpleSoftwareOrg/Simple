@@ -154,6 +154,7 @@ bool club_life_twins_cancel(uint32_t number) {
 bool club_life_twins_move_by(uint32_t number, uint32_t seconds) {
     life_twins_words[number].start_utc += seconds;
     life_twins_words[number].end_utc += seconds;
+    club_order_world_words(number, &life_twins_words[number]);
     return life_twins_sync();
 }
 
