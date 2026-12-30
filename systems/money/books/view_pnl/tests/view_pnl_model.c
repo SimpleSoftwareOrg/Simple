@@ -68,7 +68,7 @@ uint8_t model_class_of(const model_state *state, const money_invoices_record *re
     uint8_t found;
     if (length == 0u) return BOOKS_CLASS_NONE;
     found = monthend_class_of(state->months, (core_str_t){record->eik, length});
-    return found > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : found;
+    return found > BOOKS_CLASS_MAX ? BOOKS_CLASS_NONE : found;
 }
 
 bool model_counted(const model_state *state, uint32_t invoice, int32_t month) {

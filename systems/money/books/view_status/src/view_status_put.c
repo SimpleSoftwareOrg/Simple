@@ -30,7 +30,7 @@ void view_status_put_kind(rows *builder, uint8_t kind) {
 
 uint16_t view_status_currency_of(const bankbook_book *book, uint8_t account) {
     const books_bankbook_account_set *held = bankbook_account(book, account);
-    return held == NULL ? (uint16_t)VIEW_STATUS_CURRENCY_EUR : held->currency;
+    return held == NULL ? VIEW_STATUS_CURRENCY_EUR : held->currency;
 }
 
 core_str_t view_status_note_of(const char *bytes, size_t cap) {

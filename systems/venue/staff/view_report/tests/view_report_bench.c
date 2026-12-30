@@ -178,9 +178,9 @@ bool vr_people_up_to(uint32_t last) {
     for (uint32_t number = people_image.people.n_people + 1u; number <= last; number++) {
         memset(name, 0, sizeof name);
         memcpy(name, "Filler 000", 10);
-        name[7] = (char)('0' + number / 100u % 10u);
-        name[8] = (char)('0' + number / 10u % 10u);
-        name[9] = (char)('0' + number % 10u);
+        name[7] = '0' + number / 100u % 10u;
+        name[8] = '0' + number / 10u % 10u;
+        name[9] = '0' + number % 10u;
         if (!vr_person(number, name)) return false;
     }
     return true;
@@ -273,7 +273,7 @@ bool vr_publish(void) {
 bool vr_shift(const vr_shift_spec *spec) {
     int64_t start_utc = vr_local(spec->night, spec->hour, spec->minute);
     staff_shift_row row = {.position = spec->position, .person = spec->person, .pay_cents = SHIFTS_NO_PAY,
-                           .flags = (uint8_t)(STAFF_ROW_ADDED | (spec->fixed ? STAFF_ROW_TIMES_FIXED : 0))};
+                           .flags = STAFF_ROW_ADDED | (spec->fixed ? STAFF_ROW_TIMES_FIXED : 0)};
     venue_calendar_entry *entry = calendar_slot(spec->event);
     if (entry == NULL) return false;
     if (entry->used == 0 && !place_event(spec->event, start_utc, start_utc + (int64_t)spec->minutes * 60)) return false;

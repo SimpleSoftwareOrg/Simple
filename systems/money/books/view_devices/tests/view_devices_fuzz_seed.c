@@ -24,7 +24,7 @@ uint8_t devices_fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t devices_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(devices_fuzz_byte(source) % count);
+    return devices_fuzz_byte(source) % count;
 }
 
 uint32_t devices_fuzz_word(fuzz_cursor *source) {

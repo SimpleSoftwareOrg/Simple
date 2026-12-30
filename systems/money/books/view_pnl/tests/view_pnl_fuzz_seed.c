@@ -31,7 +31,7 @@ uint8_t view_pnl_fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t view_pnl_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_pnl_fuzz_byte(source) % count);
+    return view_pnl_fuzz_byte(source) % count;
 }
 
 uint32_t view_pnl_fuzz_word(fuzz_cursor *source) {
@@ -61,8 +61,8 @@ static void seed_invoices(fuzz_cursor *source) {
     uint32_t total = view_pnl_fuzz_pick(source, 14);
     for (uint32_t place = 0; place < total; place++) {
         vp_invoice_seed seed = {.kind = (uint8_t)(view_pnl_fuzz_pick(source, 12) == 0u ? INVOICES_KIND_PROFORMA : 1u + view_pnl_fuzz_pick(source, 3)),
-                                .currency = currencies[view_pnl_fuzz_pick(source, 5)], .net_cents = (int32_t)(view_pnl_fuzz_modest(source) % 90000),
-                                .gross_cents = (int32_t)(view_pnl_fuzz_modest(source) % 90000),
+                                .currency = currencies[view_pnl_fuzz_pick(source, 5)], .net_cents = view_pnl_fuzz_modest(source) % 90000,
+                                .gross_cents = view_pnl_fuzz_modest(source) % 90000,
                                 .tax_day = view_pnl_fuzz_pick(source, 3) == 0u ? nights[view_pnl_fuzz_pick(source, NIGHTS)] : NULL,
                                 .issued_day = view_pnl_fuzz_pick(source, 8) == 0u ? NULL : nights[view_pnl_fuzz_pick(source, NIGHTS)],
                                 .eik = fuzz_eik(source), .supplier = names[view_pnl_fuzz_pick(source, 4)]};
@@ -112,7 +112,7 @@ static void seed_money(fuzz_cursor *source) {
 static void seed_reports(fuzz_cursor *source, uint8_t device) {
     for (uint32_t place = 0; place < 4u; place++) {
         int64_t amounts[BOOKS_AMOUNTS];
-        vp_report_seed seed = {.device = device, .kind = (uint8_t)(1u + place % 2u), .source = (uint8_t)(1u + place / 2u),
+        vp_report_seed seed = {.device = device, .kind = 1u + place % 2u, .source = (uint8_t)(1u + place / 2u),
                                .month = view_pnl_fuzz_month(source), .amounts = amounts};
         for (size_t slot = 0; slot < BOOKS_AMOUNTS; slot++) amounts[slot] = view_pnl_fuzz_modest(source);
         if (view_pnl_fuzz_pick(source, 3) != 0u) (void)vp_report(&seed);
@@ -132,10 +132,10 @@ static void seed_nights(fuzz_cursor *source) {
     uint32_t total = view_pnl_fuzz_pick(source, 4);
     for (uint32_t place = 0; place < total; place++) {
         (void)vp_receipt(nights[view_pnl_fuzz_pick(source, NIGHTS)], (uint8_t)(1u + view_pnl_fuzz_pick(source, 3)),
-                (int32_t)(view_pnl_fuzz_modest(source) % 90000),
-                         (int32_t)(view_pnl_fuzz_modest(source) % 90000));
+                view_pnl_fuzz_modest(source) % 90000,
+                         view_pnl_fuzz_modest(source) % 90000);
         if (view_pnl_fuzz_pick(source, 2) == 0u) (void)vp_shift(nights[view_pnl_fuzz_pick(source, NIGHTS)], 41,
-                (int32_t)(view_pnl_fuzz_modest(source) % 90000));
+                view_pnl_fuzz_modest(source) % 90000);
         if (view_pnl_fuzz_pick(source, 2) == 0u) (void)vp_bank_night(nights[view_pnl_fuzz_pick(source, NIGHTS)], view_pnl_fuzz_modest(source),
                 view_pnl_fuzz_modest(source));
     }

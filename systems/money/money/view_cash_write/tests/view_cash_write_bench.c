@@ -458,7 +458,7 @@ static void direct_commit(ev_out *out) {
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     cwb_direct_run *run = out->host;
     static _Alignas(16) unsigned char memory[sizeof(view_cash_write_scratch)];
-    *bytes = run->with_scratch ? (uint32_t)sizeof memory : 0u;
+    *bytes = run->with_scratch ? sizeof memory : 0u;
     memset(memory, 0, sizeof memory);
     return run->with_scratch ? memory : NULL;
 }

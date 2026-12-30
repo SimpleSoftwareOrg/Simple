@@ -194,7 +194,7 @@ uint8_t status_account(const status_account_seed *seed) {
     held = &book->accounts[book->n_accounts];
     memset(held, 0, sizeof *held);
     held->account = (uint8_t)(book->n_accounts + 1u);
-    held->currency = seed->currency == 0u ? (uint16_t)STATUS_EUR : seed->currency;
+    held->currency = seed->currency == 0u ? STATUS_EUR : seed->currency;
     held->opened_day = status_day(seed->opened);
     held->closed_day = status_day(seed->closed);
     held->label_len = (uint8_t)label;
@@ -434,7 +434,7 @@ static bool direct_without_scratch;
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = direct_without_scratch ? 0 : (uint32_t)sizeof scratch;
+    *bytes = direct_without_scratch ? 0 : sizeof scratch;
     return direct_without_scratch ? NULL : scratch;
 }
 

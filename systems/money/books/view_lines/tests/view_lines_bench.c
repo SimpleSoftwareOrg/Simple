@@ -459,7 +459,7 @@ static bool direct_without_scratch;
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = direct_without_scratch ? 0 : (uint32_t)sizeof scratch;
+    *bytes = direct_without_scratch ? 0 : sizeof scratch;
     return direct_without_scratch ? NULL : scratch;
 }
 
@@ -490,11 +490,11 @@ static void direct_call(const direct_payload *sent_event, const lines_direct *gi
 }
 
 void lines_direct_run(const books_answered *answered, const lines_direct *given, lines_capture *capture) {
-    direct_payload sent_event = {BOOKS_ANSWERED_LINES, answered, (uint32_t)sizeof *answered};
+    direct_payload sent_event = {BOOKS_ANSWERED_LINES, answered, sizeof *answered};
     direct_call(&sent_event, given, capture);
 }
 
 void lines_direct_batch(const books_answered_batch *answered, const lines_direct *given, lines_capture *capture) {
-    direct_payload sent_event = {BOOKS_ANSWERED_BATCH, answered, (uint32_t)sizeof *answered};
+    direct_payload sent_event = {BOOKS_ANSWERED_BATCH, answered, sizeof *answered};
     direct_call(&sent_event, given, capture);
 }

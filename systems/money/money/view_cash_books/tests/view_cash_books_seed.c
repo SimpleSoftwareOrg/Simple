@@ -107,7 +107,7 @@ static void correct(const books_count *given, int64_t difference, uint32_t perso
     books_entry correction = books_entry_typed(given->date, difference > 0 ? LEDGER_SHARED_IN : LEDGER_SHARED_OUT,
                                                LEDGER_SHARED_KIND_CORRECTION, LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION);
     correction.amount_cents = (int32_t)(difference > 0 ? difference : -difference);
-    correction.flags = (uint8_t)(DEFAULT_CORRECTION_FLAGS | (given->flags & LEDGER_SHARED_COUNT_IMPORTED));
+    correction.flags = DEFAULT_CORRECTION_FLAGS | (given->flags & LEDGER_SHARED_COUNT_IMPORTED);
     correction.person = person;
     correction.at_utc = count_utc(given);
     correction.night = count_night(given);

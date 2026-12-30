@@ -23,7 +23,7 @@ uint8_t match_fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t match_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(match_fuzz_byte(source) % count);
+    return match_fuzz_byte(source) % count;
 }
 
 uint32_t match_fuzz_word(fuzz_cursor *source) {

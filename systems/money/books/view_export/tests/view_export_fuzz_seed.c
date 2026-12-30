@@ -31,7 +31,7 @@ uint8_t view_export_fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_export_fuzz_byte(source) % count);
+    return view_export_fuzz_byte(source) % count;
 }
 
 int64_t fuzz_modest(fuzz_cursor *source) {

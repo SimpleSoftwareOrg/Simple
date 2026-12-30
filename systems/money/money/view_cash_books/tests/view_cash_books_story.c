@@ -63,13 +63,13 @@ static books_entry early_entry(uint32_t index) {
     books_entry entry = books_entry_typed("2026-08-01", LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_EXPENSE, 0);
     entry.night = books_day("2026-08-01") + (int32_t)((index - 2u) * SPREAD_NIGHTS / EARLY_LAST);
     entry.counterparty = "Supplier";
-    entry.category = (uint8_t)(index % 6u + 1u);
+    entry.category = index % 6u + 1u;
     entry.amount_cents = (int32_t)(4000u + (index % 5u) * 715u);
     if (index % 3u == 0) {
         entry.direction = LEDGER_SHARED_IN;
         entry.kind = LEDGER_SHARED_KIND_INCOME;
         entry.category = LEDGER_SHARED_CATEGORY_OPERATIONS;
-        entry.till = (uint8_t)(index % 2u == 0 ? LEDGER_SHARED_TILL_DOOR : LEDGER_SHARED_TILL_BAR);
+        entry.till = index % 2u == 0 ? LEDGER_SHARED_TILL_DOOR : LEDGER_SHARED_TILL_BAR;
         entry.amount_cents = (int32_t)(15000u + (index % 7u) * 1030u);
         entry.counterparty = "Till";
     }

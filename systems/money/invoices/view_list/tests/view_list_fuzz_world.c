@@ -22,7 +22,7 @@ uint64_t view_list_fuzz_next(fuzz_random *random) {
 }
 
 uint32_t fuzz_below(fuzz_random *random, uint32_t limit) {
-    return limit == 0 ? 0u : (uint32_t)(view_list_fuzz_next(random) % limit);
+    return limit == 0 ? 0u : (view_list_fuzz_next(random) % limit);
 }
 
 uint32_t fuzz_skewed(fuzz_random *random, uint32_t rare, uint32_t wide, uint32_t narrow) {
@@ -103,7 +103,7 @@ static void raw_record(fuzz_random *random, uint32_t index, uint32_t *pool_used)
     raw_codes(random, record, vlb_invoices()->n_ibans);
     for (size_t slot = 0; slot < MONEY_INVOICES_SLOTS; slot++) record->text[slot] = put_text(random, pool_used);
     for (size_t position = 0; position < sizeof record->checksum; position++) {
-        record->checksum[position] = fuzz_below(random, 4) == 0 ? (uint8_t)view_list_fuzz_next(random) : (uint8_t)(index % 3u);
+        record->checksum[position] = fuzz_below(random, 4) == 0 ? (uint8_t)view_list_fuzz_next(random) : (index % 3u);
     }
 }
 
@@ -115,7 +115,7 @@ static void raw_ledger(fuzz_random *random, fuzz_extent *extent) {
         entry->amount_cents = fuzz_below(random, 3) == 0 ? 4530 : cents[fuzz_below(random, sizeof cents / sizeof cents[0])];
         entry->direction = (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 4) : 2);
         entry->kind = (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 8) : 2);
-        entry->flags = (uint8_t)(fuzz_below(random, 5) == 0 ? 16 : 0);
+        entry->flags = fuzz_below(random, 5) == 0 ? 16 : 0;
         vlb_ledger()->entry_text[index] = (money_ledger_shared_text){.offset = extent->ledger_pool, .counterparty_len = (uint8_t)strlen(name),
                                                                         .state = LEDGER_SHARED_TEXT_STORED};
         memcpy(&vlb_ledger()->pool[extent->ledger_pool], name, strlen(name));

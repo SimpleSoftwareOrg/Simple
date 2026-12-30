@@ -155,7 +155,7 @@ uint8_t vp_device(uint8_t register_kind, uint8_t mirror, const char *from) {
     label[sizeof label - 2u] = (char)('0' + device.device);
     device.register_kind = register_kind;
     device.mirror = mirror;
-    device.pos_register = mirror == BOOKS_MIRROR_POS ? (uint16_t)(device.device + POS_BASE) : 0;
+    device.pos_register = mirror == BOOKS_MIRROR_POS ? (device.device + POS_BASE) : 0;
     device.vendor = mirror == BOOKS_MIRROR_POS ? BOOKS_VENDOR_DAISY : BOOKS_VENDOR_DATECS;
     device.from_day = vp_day(from);
     put_text(device.label, sizeof device.label, &device.label_len, label);

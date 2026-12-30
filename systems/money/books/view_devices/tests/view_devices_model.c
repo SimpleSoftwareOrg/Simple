@@ -29,7 +29,7 @@ void devices_model_u64(uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = (char)('0' + value % 10u);
+        digits[count++] = '0' + value % 10u;
         value /= 10u;
     } while (value != 0u);
     while (count > 0) devices_model_put_bytes(&digits[--count], 1);
@@ -37,7 +37,7 @@ void devices_model_u64(uint64_t value) {
 
 void devices_model_cents(int64_t cents) {
     uint64_t size = cents < 0 ? 0u - (uint64_t)cents : (uint64_t)cents;
-    char pair[3] = {(char)('0' + size % 100u / 10u), (char)('0' + size % 10u), 0};
+    char pair[3] = {'0' + size % 100u / 10u, '0' + size % 10u, 0};
     if (cents < 0) devices_model_put("-");
     devices_model_u64(size / 100u);
     devices_model_put(".");
@@ -45,7 +45,7 @@ void devices_model_cents(int64_t cents) {
 }
 
 void model_rate(uint16_t rate) {
-    char pair[3] = {(char)('0' + rate % 100u / 10u), (char)('0' + rate % 10u), 0};
+    char pair[3] = {'0' + rate % 100u / 10u, '0' + rate % 10u, 0};
     devices_model_u64(rate / 100u);
     devices_model_put(".");
     devices_model_put(pair);

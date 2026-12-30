@@ -26,7 +26,7 @@ uint8_t view_lines_fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t view_lines_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_lines_fuzz_byte(source) % count);
+    return view_lines_fuzz_byte(source) % count;
 }
 
 uint32_t view_lines_fuzz_word(fuzz_cursor *source) {
@@ -191,7 +191,7 @@ void fuzz_seed_matches(fuzz_cursor *source) {
         uint32_t members = 1u + view_lines_fuzz_byte(source) % 4u;
         recon_match *held = &matches->matches[matches->n_matches++];
         memset(held, 0, sizeof *held);
-        held->flags = (uint16_t)((view_lines_fuzz_byte(source) % 4u != 0 ? RECON_MATCH_BALANCED : 0u) | (view_lines_fuzz_byte(source) % 8u == 0
+        held->flags = ((view_lines_fuzz_byte(source) % 4u != 0 ? RECON_MATCH_BALANCED : 0u) | (view_lines_fuzz_byte(source) % 8u == 0
                 ? RECON_MATCH_DISSOLVED : 0u));
         held->month_day = lines_day(days[1 + view_lines_fuzz_pick(source, 3)]);
         for (uint32_t place = 0; place < members; place++) {

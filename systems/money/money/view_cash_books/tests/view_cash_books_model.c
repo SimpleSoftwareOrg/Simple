@@ -23,7 +23,7 @@ static size_t put_number(char *out, size_t used, unsigned long long value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = (char)('0' + value % 10u);
+        digits[length++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (length > 0u) used = put_bytes(out, used, &digits[--length], 1);

@@ -91,7 +91,7 @@ static void direct_commit(ev_out *out) {
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     const vp_direct_run *run = out->host;
-    *bytes = run->with_scratch ? (uint32_t)sizeof scratch : 0u;
+    *bytes = run->with_scratch ? sizeof scratch : 0u;
     if (!run->with_scratch) return NULL;
     memset(scratch, 0, sizeof scratch);
     return scratch;

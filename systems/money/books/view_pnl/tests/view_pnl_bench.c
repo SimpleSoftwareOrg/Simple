@@ -191,15 +191,15 @@ static evtest_rc publish(void) {
     evtest_rc result;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    result = publish_one("books.months", &months_live.months, (uint32_t)sizeof months_live.months);
-    if (result == EVTEST_OK) result = publish_one("books.book", &book_live.book, (uint32_t)sizeof book_live.book);
-    if (result == EVTEST_OK) result = publish_one("books.matches", &matches_live.matches, (uint32_t)sizeof matches_live.matches);
-    if (result == EVTEST_OK) result = publish_one("books.fiscal", &fiscal_live.book, (uint32_t)sizeof fiscal_live.book);
-    if (result == EVTEST_OK) result = publish_one("money.ledger_shared", &ledger_live.ledger, (uint32_t)sizeof ledger_live.ledger);
-    if (result == EVTEST_OK) result = publish_one("money.invoices", &invoices_live.invoices, (uint32_t)sizeof invoices_live.invoices);
-    if (result == EVTEST_OK) result = publish_one("money.sales_shared", &sales_live.sales, (uint32_t)sizeof sales_live.sales);
-    if (result == EVTEST_OK) result = publish_one("money.venue", &venue_live.venue, (uint32_t)sizeof venue_live.venue);
-    if (result == EVTEST_OK) result = publish_one("money.bank", &bank_live.bank, (uint32_t)sizeof bank_live.bank);
+    result = publish_one("books.months", &months_live.months, sizeof months_live.months);
+    if (result == EVTEST_OK) result = publish_one("books.book", &book_live.book, sizeof book_live.book);
+    if (result == EVTEST_OK) result = publish_one("books.matches", &matches_live.matches, sizeof matches_live.matches);
+    if (result == EVTEST_OK) result = publish_one("books.fiscal", &fiscal_live.book, sizeof fiscal_live.book);
+    if (result == EVTEST_OK) result = publish_one("money.ledger_shared", &ledger_live.ledger, sizeof ledger_live.ledger);
+    if (result == EVTEST_OK) result = publish_one("money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices);
+    if (result == EVTEST_OK) result = publish_one("money.sales_shared", &sales_live.sales, sizeof sales_live.sales);
+    if (result == EVTEST_OK) result = publish_one("money.venue", &venue_live.venue, sizeof venue_live.venue);
+    if (result == EVTEST_OK) result = publish_one("money.bank", &bank_live.bank, sizeof bank_live.bank);
     return result;
 }
 
@@ -299,7 +299,7 @@ static bool direct_without_scratch;
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = direct_without_scratch ? 0 : (uint32_t)sizeof scratch;
+    *bytes = direct_without_scratch ? 0 : sizeof scratch;
     return direct_without_scratch ? NULL : scratch;
 }
 

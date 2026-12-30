@@ -27,7 +27,7 @@ uint8_t view_status_fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t view_status_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_status_fuzz_byte(source) % count);
+    return view_status_fuzz_byte(source) % count;
 }
 
 uint32_t view_status_fuzz_word(fuzz_cursor *source) {

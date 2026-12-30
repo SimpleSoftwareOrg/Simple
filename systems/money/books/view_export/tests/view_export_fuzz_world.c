@@ -94,8 +94,8 @@ void fuzz_seed_fiscal(fuzz_cursor *source) {
     }
     total = fuzz_pick(source, 4);
     for (uint32_t place = 0; place < total; place++) {
-        (void)export_receipt(fuzz_night(source), (uint8_t)(1u + fuzz_pick(source, 3)), (int32_t)(fuzz_modest(source) % 90000),
-                             (int32_t)(fuzz_modest(source) % 90000));
+        (void)export_receipt(fuzz_night(source), (uint8_t)(1u + fuzz_pick(source, 3)), fuzz_modest(source) % 90000,
+                             fuzz_modest(source) % 90000);
     }
 }
 
