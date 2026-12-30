@@ -3,7 +3,7 @@
 # repositories; what the steps of ci.yml make of it, with a stand-in select.sh that answers well, not at all or with nonsense, and whether `ci green`
 # then forgives the jobs that are left out, and those alone; which pull requests leave the checks jobs to the queue, by the condition of ci.yml, and that
 # each kind of run is green with the jobs it leaves out and red without any other; when a push to main may call itself tested (tested.sh, chain.sh, promote.sh);
-# and which files the job club-app signs.
+# which jobs of ci.yml run for each event, by their conditions read as GitHub reads them; and which files the job club-app signs.
 # Needs bash, git, jq and python3 (yaml). Run by the `checks` job.
 set -euo pipefail
 exec python3 -B - "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" << 'PY'
@@ -282,6 +282,89 @@ for switch in ("on", "off"):
 # The variable written ON: GitHub takes that for `on`, way.sh does not. Nothing is forgiven.
 same("a ready pull request, switch 'ON'", (False, "selected"), (runs("pull_request", switch="ON"), way("pull_request", "ON", CHECKS="false")))
 
+# Which jobs run. GitHub adds success() to a condition without a status function, and that asks every job above, however far: one that was skipped up
+# there skips the job, though all it names in `needs` succeeded. That is how the first merge group with club-app signed nothing.
+class Word(str): # GitHub compares words without regard to case, and nothing is empty
+    __eq__ = lambda self, other: self.lower() == other.lower()
+    __ne__ = lambda self, other: self.lower() != other.lower()
+    __hash__ = str.__hash__
+
+
+STATUS = re.compile(r"\b(?:success|failure|always|cancelled)\(\)")
+needed = {name: [job["needs"]] if isinstance(job.get("needs"), str) else job.get("needs", []) for name, job in jobs.items()}
+above = lambda name: set(needed[name]).union(*map(above, needed[name]))
+
+
+def holds(name, facts, results, outputs, far=True): # FAR False: success() as one would think it, of the jobs in `needs` alone
+    text = re.sub(r"^\$\{\{|\}\}$", "", str(jobs[name].get("if", "")).strip()).strip()
+    asked = above(name) if far else needed[name]
+    ways = {"success": lambda: all(results[job] == "success" for job in asked), "failure": lambda: any(results[job] == "failure" for job in asked),
+            "always": lambda: True, "cancelled": lambda: False, "contains": lambda words, word: word in words}
+
+    def value(word):
+        if of := re.fullmatch(r"needs\.([\w-]+)\.(?:result|outputs\.(\w+))", word):
+            return "" if of[1] not in needed[name] else results[of[1]] if of[2] is None else outputs.get(of[1], {}).get(of[2], "") if results[of[1]] != "skipped" else ""
+        return facts[word]
+    if not STATUS.search(text):
+        text = f"success() && ({text or 'true'})"
+    said, end = [], 0
+    for part in re.finditer(r"\s*(?:'([^']*)'|(\w+)(?=\()|([A-Za-z][\w.*-]*)|(\d+)|(==|!=|&&|\|\||[!(),]))", text):
+        quoted, called, name_, number, sign = part.groups()
+        assert part.start() == end, f"{name}: {text[end:]}"
+        end = part.end()
+        said.append(f"Word({quoted!r})" if quoted is not None else f"ways[{called!r}]" if called else "True" if name_ == "true" else f"held(value({name_!r}))" if name_ else
+                    f"Word({number!r})" if number else {"&&": " and ", "||": " or ", "!": " not "}.get(sign, sign))
+    assert end == len(text), f"{name}: {text[end:]}"
+    held = lambda what: what if isinstance(what, (bool, list)) else Word(what or "")
+    return bool(eval("".join(said), {"Word": Word, "ways": ways, "value": value, "held": held}))
+
+
+def ran(event, ends={}, outputs={}, **facts): # the jobs that run when those in ENDS end so and all others succeed, and those that only a far skip leaves out
+    known = {"github.event_name": event, "github.ref": "refs/heads/main" if event in ("push", "schedule", "workflow_dispatch") else "refs/heads/other", "github.base_ref": "main" if event == "pull_request" else "",
+             "github.run_attempt": "1", "github.repository": "o/r", "vars.CI_QUEUE_SELECTS": "on", "vars.CI_READY": "", "inputs.full": "", "inputs.nightly": "",
+             "github.event.pull_request.draft": False, "github.event.pull_request.labels.*.name": [], "github.event.pull_request.head.repo.full_name": "o/r" if event == "pull_request" else "", **facts}
+    given = {"plan": {"tested": "false", "test": "true", "fuzz": "all"}, "release": {"app": "sums"}, "promote": {"found": "true"}, **outputs}
+    results, trapped = {}, []
+    while len(results) < len(jobs):
+        for name in [name for name in jobs if name not in results and set(needed[name]) <= set(results)]:
+            runs_ = holds(name, known, results, given)
+            trapped += [name] if not runs_ and holds(name, known, results, given, far=False) else []
+            results[name] = ends.get(name, "success") if runs_ else "skipped"
+    return {name for name, end in results.items() if end != "skipped"}, trapped
+
+
+CHECKED = {name.replace("_", "-") for name in CHECKS_JOBS}
+PLANNED, LEGS, BUILT = {"plan", "ci-green"} | CHECKED, {"test", "fuzz-plan", "fuzz"}, {"release", "release-twin", "reproducible"}
+GROUP, MAIN = PLANNED | BUILT | {"supersede"}, PLANNED | {"promote", "club-app-main"}
+TESTED, NONE = {"plan": {"tested": "true", "test": "true", "fuzz": "all"}}, {"plan": {"tested": "false", "test": "false", "fuzz": "none"}}
+ALONE_, AWAY = {"promote": {"found": "false"}}, {"deploy": {"unreachable": "true"}}
+for name, want, have in (
+        ("a merge group", GROUP | LEGS | {"club-app"}, ran("merge_group")),
+        ("a merge group that reaches no test", GROUP | {"club-app"}, ran("merge_group", outputs=NONE)),
+        ("a merge group with a red test", GROUP | LEGS | {"club-app", "stop-test"}, ran("merge_group", {"test": "failure"})),
+        ("a merge group whose twin is red", (GROUP | LEGS | {"stop-release-twin"}) - {"reproducible"}, ran("merge_group", {"release-twin": "failure"})),
+        ("a merge group whose release is red", (GROUP | LEGS | {"stop-release"}) - {"reproducible"}, ran("merge_group", {"release": "failure"}, {"release": {}})),
+        ("a merge group whose two builds differ", GROUP | LEGS | {"stop-reproducible"}, ran("merge_group", {"reproducible": "failure"})),
+        ("a merge group that could not sign", GROUP | LEGS | {"club-app", "club-app-missing"}, ran("merge_group", {"club-app": "failure"})),
+        ("a merge group whose signing was cancelled", GROUP | LEGS | {"club-app", "club-app-missing"}, ran("merge_group", {"club-app": "cancelled"})),
+        ("a push that the queue tested", MAIN | {"deploy"}, ran("push", outputs=TESTED)),
+        ("a push that the queue did not test", MAIN | LEGS | {"timings", "deploy"}, ran("push")),
+        ("a push that builds clubd itself", MAIN | LEGS | BUILT | {"timings", "deploy-fallback"}, ran("push", outputs=ALONE_)),
+        ("a push that builds clubd itself, two builds differ", MAIN | LEGS | BUILT | {"timings"}, ran("push", {"reproducible": "failure"}, ALONE_)),
+        ("a push whose VM is not reached", MAIN | {"deploy", "deploy-again"}, ran("push", outputs={**TESTED, **AWAY})),
+        ("a ready pull request", {"plan", "ci-green"}, ran("pull_request", outputs=NONE)),
+        ("a draft", PLANNED | LEGS, ran("pull_request", **{"github.event.pull_request.draft": True})),
+        ("a labelled pull request", PLANNED | LEGS, ran("pull_request", **{"github.event.pull_request.labels.*.name": ["tests:run"]})),
+        ("the nightly", PLANNED | LEGS | BUILT | {"timings", "main-red"}, ran("schedule")),
+        ("a full run", PLANNED | LEGS | BUILT | {"timings", "main-red"}, ran("workflow_dispatch", **{"inputs.full": "true"})),
+        ("a run by hand", PLANNED | LEGS | BUILT, ran("workflow_dispatch"))):
+    same(f"{name}: the jobs that run", "", " ".join(f"{'+' if job in have[0] else '-'}{job}" for job in sorted(want ^ have[0])))
+    same(f"{name}: jobs left out only because one far above them was", [], have[1])
+missing = next(step for step in jobs["club-app-missing"]["steps"] if "PAIR" in step.get("env", {}))
+for switch, want in (("", (0, "::warning::")), ("off", (0, "::warning::")), ("on", (1, "::error::"))):
+    code, said = bash(missing["run"], pathlib.Path(tempfile.mkdtemp(dir=work)), PAIR=switch, SIGNING="skipped")
+    same(f"nobody signed, CI_PAIR='{switch}'", want, (code, said[:len(want[1])]))
+
 # A push: main stood at `old`, and the entries a, b and c were merged together. Each group's branch names the commit it was built on.
 old, a, b, c = ("%040x" % number for number in (1, 10, 11, 12))
 entry = lambda number, sha, on, end="success": {"id": number, "event": "merge_group", "head_sha": sha, "conclusion": end, "path": ".github/workflows/ci.yml",
@@ -289,10 +372,10 @@ entry = lambda number, sha, on, end="success": {"id": number, "event": "merge_gr
 passed = {"jobs": [{"name": name, "conclusion": "success"} for name in ("ci green", "reproducible")]}
 
 
-def stand(**red): # RED: the runs of these entries are not listed as green, or their `ci green` did not pass
+def stand(end="success", **red): # END: how the runs ended (None: they still run); RED: the runs of these entries are not listed as green, or their `ci green` did not pass
     shutil.rmtree(answers)
     for number, (name, sha, on) in enumerate((("a", a, old), ("b", b, a), ("c", c, b)), 20):
-        answer(f"runs/{sha}", {"workflow_runs": [] if red.get(name) == "gone" else [entry(number, sha, on)]})
+        answer(f"runs/{sha}", {"workflow_runs": [] if red.get(name) == "gone" else [entry(number, sha, on, end)]})
         answer(f"repos/o/r/actions/runs/{number}/jobs", {"jobs": [{"name": "ci green", "conclusion": "failure"}]} if red.get(name) == "red" else passed)
     answer("artifact/clubd", "clubd")
     answer("artifact/clubd.sigstore.json", "{}")
@@ -379,6 +462,18 @@ same("the signing never begins: clubd alone", ALONE, promoted())
 application()
 answer("foreign-clubd", "")
 same("clubd with a foreign signature, the two others good", (1, []), promoted()[:2])
+# What the signing jobs do says nothing about the commit; any other job that is not over, or red, does.
+for switch in ("", "on"):
+    for job in ("club-app", "club-app-missing"):
+        for end in (None, "failure", "cancelled", "timed_out", "skipped"):
+            stand("success" if end == "skipped" else end)
+            for number in (20, 21, 22):
+                answer(f"repos/o/r/actions/runs/{number}/jobs", {"jobs": passed["jobs"] + [{"name": job, "conclusion": end}]})
+            same(f"three entries whose {job} ended as {end}, switch '{switch}'", YES, push(c, old, switch))
+    for end in (None, "failure", "cancelled", "timed_out"):
+        stand(end)
+        answer("repos/o/r/actions/runs/22/jobs", {"jobs": passed["jobs"] + [{"name": "test release 3", "conclusion": end}]})
+        same(f"a group with a test that ended as {end}, switch '{switch}'", "tested=false", push(c, old, switch)[0])
 # The job club-app signs three names and no other, so its step must refuse a folder where these are not the files that release built.
 judge = next(step["run"] for step in jobs["club-app"]["steps"] if step.get("id") == "files")
 summed = lambda text: subprocess.run(["sha256sum"], input=text, capture_output=True, text=True).stdout.split()[0]
