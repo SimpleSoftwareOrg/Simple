@@ -3,6 +3,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/contracts/tests/contracts_bench.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
@@ -351,7 +352,7 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
         ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = event->time_us};
         seen[index].time_us = event->time_us;
         if (fast_fold) {
-            (void)fold_head(&contracts_instance_state.book, &fact, seen[index].bytes);
+            rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
         } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
             return EVTEST_INVALID;
         }
@@ -409,7 +410,7 @@ bool bench_replay_into(contracts_book *state, bool twice) {
     for (uint32_t index = 0; index < logged_count; index++) {
         ev_head head = {.len = logged[index].len, .kind = logged[index].kind, .seq = 1, .time_us = logged[index].time_us};
         if (!fold_head(state, &head, logged[index].bytes)) continue;
-        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) (void)fold_head(state, &head, logged[index].bytes);
+        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) rigor_require(fold_head(state, &head, logged[index].bytes));
     }
     return true;
 }
