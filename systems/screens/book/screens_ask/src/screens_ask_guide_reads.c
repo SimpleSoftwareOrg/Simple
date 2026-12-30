@@ -120,6 +120,7 @@ static void put_press(const screens_ask_run *run, const screendoc_press *press) 
         screens_ask_say(run, ": ");
         screens_ask_say(run, press->says);
     }
+    if (press->at_once != NULL) screens_ask_say(run, " | done at once, without a question; its words and its place come from the action");
     if (press->take_count == 0) return;
     screens_ask_say(run, " | takes from the row:");
     for (uint32_t index = 0; index < press->take_count; index++) {
@@ -140,6 +141,6 @@ void screens_ask_guide_actions(const screens_ask_run *run) {
         screens_ask_say(run, rules->links[index]);
     }
     if (rules->press_count == 0) return;
-    screens_ask_say(run, "\nWhat a press can do; the server asks the person first, with what will change:");
+    screens_ask_say(run, "\nWhat a press can do; the server asks the person first, with what will change, unless it is done at once:");
     for (uint32_t index = 0; index < rules->press_count; index++) put_press(run, &rules->presses[index]);
 }

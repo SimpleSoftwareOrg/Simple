@@ -70,7 +70,11 @@ static void t_the_guide_names_all_there_is(ctest_t *test) {
     CHECK_EQ_STR(test, screens_bench_ask(SCREENS_TOOL_GUIDE, "{\"read\":\"nights.list\"}"),
                  "nights.list | arguments: limit (number 1 to 9), range (one of week, month)\nIn each row:\n- title: text. Night\n"
                  "In the list tips, inside rows:\n- tip_cents: money. One tip, in cents\n- source: state (none cash card)");
-    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"actions\"}", "\n- tips.give: Gives a tip | takes from the row: id"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"actions\"}", "\n- tips.give: Gives a tip | takes from the row: id\n"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"actions\"}", "with what will change, unless it is done at once:\n"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"actions\"}",
+                                   "\n- tips.seen | done at once, without a question; its words and its place come from the action"
+                                   " | takes from the row: id"));
     CHECK(test, screens_bench_refused(SCREENS_TOOL_GUIDE, "{\"about\":\"rest\"}", "about is start"));
     CHECK(test, screens_bench_refused(SCREENS_TOOL_GUIDE, "{\"read\":\"no.read\"}", "Not found"));
 }

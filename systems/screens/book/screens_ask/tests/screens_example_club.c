@@ -79,11 +79,15 @@ static const screendoc_argument example_arguments[] = {
 static const screendoc_read example_reads[] = {
     {.name = "nights.list", .table = &example_table, .says = "title", .arguments = example_arguments, .argument_count = 2}};
 static const char *const example_takes[] = {"id"};
-static const screendoc_press example_presses[] = {{.name = "tips.give", .takes = example_takes, .take_count = 1, .says = "Gives a tip"}};
+static const screendoc_at_once example_once = {
+    .read = "nights.list", .list = "tips", .words = "source", .state = "tip_cents", .done = "none", .done_word = "Seen"};
+static const screendoc_press example_presses[] = {
+    {.name = "tips.give", .takes = example_takes, .take_count = 1, .says = "Gives a tip"},
+    {.name = "tips.seen", .takes = example_takes, .word = "I have seen this", .at_once = &example_once, .take_count = 1}};
 static const screendoc_parameter example_parameters[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}};
 static const char *const example_links[] = {"site"};
 static const screendoc_rules example_rules = {.reads = example_reads, .presses = example_presses, .parameters = example_parameters,
-                                              .links = example_links, .read_count = 1, .press_count = 1, .parameter_count = 1,
+                                              .links = example_links, .read_count = 1, .press_count = 2, .parameter_count = 1,
                                               .link_count = 1, .moves = true};
 
 const screens_club screens_of_the_club = {.check = example_check, .standard = example_standard, .standard_at = example_standard_at,
