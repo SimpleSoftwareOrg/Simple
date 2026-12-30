@@ -134,7 +134,8 @@ bool linematch_open(linematch_reader *reader) {
         program->groups++;
     }
     *group = (linematch_group){.start = program->step_count, .number = program->groups};
-    if (group->number <= LINEMATCH_GROUPS && !linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = LINEMATCH_MARKS_OF_GROUP * group->number})) {
+    if (group->number <= LINEMATCH_GROUPS &&
+        !linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = LINEMATCH_MARKS_OF_GROUP * group->number})) {
         return false;
     }
     reader->depth++;
@@ -151,5 +152,6 @@ bool linematch_close(linematch_reader *reader) {
     reader->depth--;
     reader->atom = group->start;
     reader->state = LINEMATCH_INSIDE;
-    return group->number > LINEMATCH_GROUPS || linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = LINEMATCH_MARKS_OF_GROUP * group->number + 1u});
+    return group->number > LINEMATCH_GROUPS ||
+           linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = LINEMATCH_MARKS_OF_GROUP * group->number + 1u});
 }
