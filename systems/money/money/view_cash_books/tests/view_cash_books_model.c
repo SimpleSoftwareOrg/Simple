@@ -24,10 +24,14 @@ static size_t put_number(char *out, size_t used, unsigned long long value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = '0' + value % 10u;
+        digits[length] = '0' + value % 10u;
+        length++;
         value /= 10u;
     } while (value > 0u);
-    while (length > 0u) used = put_bytes(out, used, &digits[--length], 1);
+    while (length > 0u) {
+        length--;
+        used = put_bytes(out, used, &digits[length], 1);
+    }
     return used;
 }
 
@@ -51,12 +55,17 @@ size_t model_put(char *out, size_t used, const char *format, ...) {
     va_start(arguments, format);
     while (*format != 0) {
         if (*format != '%') {
-            used = put_bytes(out, used, format++, 1);
+            used = put_bytes(out, used, format, 1);
+            format++;
             continue;
         }
         format++;
-        if (*format == '%') used = put_bytes(out, used, format++, 1);
-        else used = put_argument(out, used, &format, &arguments);
+        if (*format == '%') {
+            used = put_bytes(out, used, format, 1);
+            format++;
+        } else {
+            used = put_argument(out, used, &format, &arguments);
+        }
     }
     va_end(arguments);
     return used;
