@@ -87,9 +87,20 @@ static void emit_quota_alert(chan_sync_after *after, const outcall_done *event, 
     if (chan_sync_emit_alert(out, &alert)) chan_sync_book_on_alert(&after->book, &after->head, &alert);
 }
 
-static bool quota_lacked_its_key(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out) {
+static bool quota_would_hold(const outcall_done *event) {
+    channels_done_arg arg;
+    memcpy(&arg, event->done_arg, sizeof arg);
+    return event->outcome != OUTCALL_OUTCOME_OK || arg.error_code >= arg.expires_in_s;
+}
+
+static bool quota_says_nothing(const chan_sync_channel *chan, const outcall_done *event) {
+    if (event->outcome == OUTCALL_OUTCOME_KEY_LOCKED || event->outcome == OUTCALL_OUTCOME_KEY_AWAY) return true;
+    return chan_sync_has_moved(chan, event) && quota_would_hold(event);
+}
+
+static bool quota_ends_quietly(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out) {
     channels_ended ended;
-    if (event->outcome != OUTCALL_OUTCOME_KEY_LOCKED && event->outcome != OUTCALL_OUTCOME_KEY_AWAY) return false;
+    if (!quota_says_nothing(&after->book.channels[channel - 1], event)) return false;
     fill_quota_ended(event, channel, &ended);
     ended.result = CHANNELS_RESULT_QUEUE_BUSY;
     ended.retryable = 1;
@@ -98,7 +109,7 @@ static bool quota_lacked_its_key(chan_sync_after *after, const outcall_done *eve
 }
 
 void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out) {
-    if (quota_lacked_its_key(after, event, channel, out)) return;
+    if (quota_ends_quietly(after, event, channel, out)) return;
     if (emit_quota_reply(after, event, channel, out) != 0) emit_quota_alert(after, event, channel, out);
 }
 

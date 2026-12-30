@@ -8,7 +8,7 @@
 static const char KEYSERVE_READING[] = "GET";
 static const char KEYSERVE_VALUE_TYPE[] = "text/plain";
 
-static uint16_t keyserve_person_status(keyserve *driver, keyserve_slot *slot, const webhead_fields *fields) {
+__attribute__((noinline)) static uint16_t keyserve_person_status(keyserve *driver, keyserve_slot *slot, const webhead_fields *fields) {
     const keyserve_signin *signin = &driver->config.signin;
     webhead_signer signer = {.site = &signin->site, .keys = signin->keys(signin->context), .scratch = driver->work.scratch,
                              .scratch_cap = sizeof driver->work.scratch, .result = &driver->work.result};
