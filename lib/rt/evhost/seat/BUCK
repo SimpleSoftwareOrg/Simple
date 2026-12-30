@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "seat",
+    srcs = ["src/evseat.c", "src/evseat_need.c", "src/evseat_rest.c", "src/evseat_turn.c"],
+    headers = ["evseat.h", "src/evseat_internal.h"],
+    deps = ["//lib/rt/evplan:evplan"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evgraft:evgraft",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "evseat_test",
+    srcs = ["tests/evseat_test.c"],
+    deps = [":seat", "//lib/rt/evgraft:testkit"],
+)

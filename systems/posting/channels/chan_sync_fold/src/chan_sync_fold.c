@@ -122,6 +122,22 @@ void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, con
     chan->fail_streak = 0;
 }
 
+static bool is_flying(const chan_sync_item *item) {
+    return (item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT) && valid_channel(item->channel);
+}
+
+void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event) {
+    (void)head;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (is_flying(item) && item->call == event->call && item->operation == event->operation) item->has_left = 1;
+    }
+}
+
+bool chan_sync_ends_at_start(const chan_sync_item *item) {
+    return is_flying(item) && item->has_left != 0;
+}
+
 static bool call_is_own(const chan_sync_book *book, const outcall_done *event) {
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &book->items[index];
@@ -335,6 +351,10 @@ static void record_post_time(chan_sync_channel *chan, int64_t now_utc, const cha
     chan->last_post_set = 1;
 }
 
+static bool ended_is_of_quota(const channels_ended *event) {
+    return event->operation == CHANNELS_OP_CHECK && posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES);
+}
+
 static bool ended_tells_of_room(const channels_ended *event) {
     return event->result == CHANNELS_RESULT_QUEUE_BUSY && event->call == 0 &&
            posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES);
@@ -374,12 +394,7 @@ static void item_waits_for_key(chan_sync_item *item, const channels_ended *event
 
 static void fold_ended_for_a_key(chan_sync_book *book, const channels_ended *event) {
     chan_sync_channel *chan = &book->channels[event->channel - 1];
-    uint32_t index;
-    if (event->call != 0 && event->call == chan->quota.call) {
-        chan->quota.call = 0;
-        return;
-    }
-    index = chan_sync_find_by_pub(book, event->pub_id);
+    const uint32_t index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP || book->items[index].channel != event->channel) return;
     if (event->operation == CHANNELS_OP_TOKEN_REFRESH) refresh_waits_for_key(chan, &book->items[index]);
     else item_waits_for_key(&book->items[index], event);
@@ -391,6 +406,10 @@ static bool ended_apart(chan_sync_book *book, const channels_ended *event) {
         return true;
     }
     chan_sync_key_on_ended(book, event);
+    if (event->call != 0 && event->call == book->channels[event->channel - 1].quota.call) {
+        book->channels[event->channel - 1].quota.call = 0;
+        return true;
+    }
     if (!chan_sync_ended_for_a_key(event)) return false;
     fold_ended_for_a_key(book, event);
     return true;
@@ -405,6 +424,7 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
     if (ended_apart(book, event)) return;
     record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
     fold_token(chan, event);
+    if (ended_is_of_quota(event)) return;
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     apply_ended_item(chan, &book->items[index], event, tail);

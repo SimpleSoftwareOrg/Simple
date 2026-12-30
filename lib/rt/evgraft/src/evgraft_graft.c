@@ -56,7 +56,8 @@ static void init_arena(evgraft_arena *arena, const evgraft_args *args, const evg
     size_t scratch = scratch_size(need);
     unsigned char *cursor = (unsigned char *)args->table_mem + (need->table_bytes - scratch);
     *arena = (evgraft_arena){.table = args->table_mem, .table_used = 0, .table_cap = need->table_bytes - scratch,
-                             .state = args->state_mem, .state_used = 0, .state_cap = need->state_bytes};
+                             .state = args->state_mem, .state_used = 0, .state_cap = need->state_bytes,
+                             .state_is_zero = args->state_is_zero};
     arena->entries = (evgraft_map){.bytes = cursor, .count = 0, .cap = need->entry_refs};
     cursor += entry_bytes;
     arena->modules = (evgraft_map){.bytes = cursor, .count = 0, .cap = need->instances};
