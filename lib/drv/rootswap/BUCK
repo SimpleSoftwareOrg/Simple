@@ -57,7 +57,7 @@ c_test(
 c_test(
     name = "rootswap_stack_test",
     srcs = ["tests/rootswap_stack_test.c"],
-    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/io/posix_own:posix_own", "//lib/mod/clock/catalog:catalog"],
+    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/io/posix_own:stack_kit", "//lib/mod/clock/catalog:catalog"],
 )
 
 c_test(

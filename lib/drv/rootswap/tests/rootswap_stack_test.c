@@ -1,75 +1,50 @@
-#define _GNU_SOURCE
 #include <string.h>
-#include <ucontext.h>
 
 #include "ctest/ctest.h"
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
-#include "lib/io/posix_own/posix_own.h"
+#include "lib/io/posix_own/tests/stack_kit.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 
-enum { APPLICATIONS = 2, FILE_BYTES = 4096, FROM_HERE = 256, TICKS = 2000, SOME_TURNS = 4, MANY_LOOKS = 5 };
-enum { PAINTED_WORDS = (POWN_WIPED_BYTES - 16384) / sizeof(uintptr_t) };
+enum { SOME_WORD = 0x5a5a5a00, TICKS = 2000, SOME_TURNS = 4, MANY_LOOKS = 5 };
 
 typedef struct seen_on_the_stack {
-    uint64_t looks;
-    uint64_t of_the_other;
-    uint64_t of_its_own;
+    uint32_t begins;
+    uint32_t beside;
+    uint32_t in_the_hold;
+    size_t of_the_other;
+    size_t of_its_own;
 } seen_on_the_stack;
 
-static unsigned char files[APPLICATIONS][FILE_BYTES];
+static const char TOO_DEEP[] = "the stack was used deeper than it is emptied";
 static seen_on_the_stack seen;
-static ucontext_t place;
-static bool paints;
-static ports_kfs_t real_data;
-static ports_kfs_ops_t watched;
+static rootswap_port real;
+static size_t painted;
 
-static volatile uintptr_t *below(void) {
-    volatile uintptr_t *words = NULL;
-    uintptr_t lowest = 0;
-    if (getcontext(&place) != 0) return NULL;
-    lowest = (uintptr_t)place.uc_mcontext.gregs[REG_RSP] - FROM_HERE - PAINTED_WORDS * sizeof lowest;
-    memcpy(&words, &lowest, sizeof lowest);
-    return words;
-}
-
-__attribute__((noinline)) static void paint(uint8_t which) {
-    volatile uintptr_t *words = below();
-    for (size_t index = 0; words != NULL && index < PAINTED_WORDS; index++) words[index] = pown_address(&files[which][index % FILE_BYTES]);
-}
-
-__attribute__((noinline)) static void look_at_the_stack(uint8_t who_works) {
-    const volatile uintptr_t *words = below();
-    seen.looks++;
-    for (size_t index = 0; words != NULL && index < PAINTED_WORDS; index++) {
-        const uintptr_t word = words[index];
-        if (pown_holds(files[who_works], FILE_BYTES, word)) seen.of_its_own++;
-        if (pown_holds(files[1u - who_works], FILE_BYTES, word)) seen.of_the_other++;
-    }
+static void look_at_the_stack(uint8_t who_works) {
+    seen.of_its_own += stack_kit_left(SOME_WORD + who_works);
+    seen.of_the_other += stack_kit_left(SOME_WORD + 1u - who_works);
 }
 
 static bool turn_begins(void *context) {
-    look_at_the_stack(swap_kit_running());
-    if (paints) paint(swap_kit_running());
+    if (painted > 0) {
+        seen.begins++;
+        look_at_the_stack(swap_kit_running());
+        stack_kit_paint(SOME_WORD + swap_kit_running(), painted);
+    }
     return fx_stopping(context);
 }
 
-static ports_kfs_err_t read_beside(void *context, core_str_t name, uint64_t offset, void *into, size_t capacity, size_t *got) {
-    const bool is_beside = rootswap_one.step == ROOTSWAP_FOLDING || rootswap_one.step == ROOTSWAP_DRAINING;
-    look_at_the_stack(is_beside ? 1u - swap_kit_running() : swap_kit_running());
-    return real_data.ops->read_at(context, name, offset, into, capacity, got);
+static bool wants_back(void *context, const rootswap_sight *sight) {
+    seen.beside++;
+    if (rootswap_one.step < ROOTSWAP_OPENING) look_at_the_stack(swap_kit_running() == 0 ? 1 : 0);
+    return real.wants_back(context, sight);
 }
 
-static bool (*open_really)(void *context, uint8_t place_wanted, const char *path, ports_kfs_t *found);
-
-static bool open_watched(void *context, uint8_t place_wanted, const char *path, ports_kfs_t *found) {
-    if (!open_really(context, place_wanted, path, found)) return false;
-    if (place_wanted != ROOT_PLACE_DATA) return true;
-    real_data = *found;
-    watched = *found->ops;
-    watched.read_at = read_beside;
-    found->ops = &watched;
-    return true;
+static bool settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
+    seen.in_the_hold++;
+    look_at_the_stack(swap_kit_running());
+    return real.settled(context, sight, how);
 }
 
 static bool grows(void) {
@@ -81,41 +56,51 @@ static bool grows(void) {
     return true;
 }
 
-static bool serves(void) {
+static bool serves(size_t words) {
     root_fx_reset();
-    memset(&seen, 0, sizeof seen);
-    paints = false;
-    open_really = fx_world.open;
-    fx_world.open = open_watched;
+    painted = 0;
     fx_world.stopping = turn_begins;
-    if (!swap_kit_starts() || !grows() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
+    if (!swap_kit_starts() || !grows()) return false;
     memset(&seen, 0, sizeof seen);
-    paints = true;
+    real = rootswap_one.port;
+    rootswap_one.port.wants_back = wants_back;
+    rootswap_one.port.settled = settled;
+    painted = words;
     swap_kit.offered = true;
     return true;
 }
 
-static void t_the_next_one_finds_nothing_of_the_one_before_on_the_stack(ctest_t *test) {
-    CHECK(test, serves());
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
-    CHECK(test, seen.looks > MANY_LOOKS);
+static void check_what_was_seen(ctest_t *test) {
+    CHECK(test, seen.begins >= MANY_LOOKS && seen.beside >= MANY_LOOKS && seen.in_the_hold > 0);
     CHECK_EQ_U64(test, seen.of_the_other, 0);
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK(test, seen.of_its_own > 0 && seen.of_the_other == 0);
+    CHECK_EQ_U64(test, fx_said_count(TOO_DEEP), 0);
 }
 
-static void t_the_one_before_finds_nothing_of_a_refused_one_on_the_stack(ctest_t *test) {
-    CHECK(test, serves());
+static void t_the_next_one_finds_nothing_of_the_one_before_on_the_stack(ctest_t *test) {
+    CHECK(test, serves(STACK_KIT_WORDS));
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    check_what_was_seen(test);
+}
+
+static void t_the_one_before_finds_nothing_of_the_next_one_on_the_stack(ctest_t *test) {
+    CHECK(test, serves(STACK_KIT_WORDS));
     swap_kit.settles_that_fail = 1;
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
     CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
-    CHECK(test, seen.looks > MANY_LOOKS);
-    CHECK_EQ_U64(test, seen.of_the_other, 0);
-    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
-    CHECK(test, seen.of_its_own > 0 && seen.of_the_other == 0);
+    check_what_was_seen(test);
+}
+
+static void t_a_stack_used_deeper_than_it_is_emptied_is_told_once(ctest_t *test) {
+    CHECK(test, serves(STACK_KIT_DEEP_WORDS));
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK_EQ_I64(test, swap_kit.end, ROOTSWAP_SWITCHED);
+    CHECK_EQ_U64(test, fx_said_count(TOO_DEEP), 1);
 }
 
 CTEST_SUITE("rootswap_stack",
             {"the_next_one_finds_nothing_of_the_one_before_on_the_stack", t_the_next_one_finds_nothing_of_the_one_before_on_the_stack},
-            {"the_one_before_finds_nothing_of_a_refused_one_on_the_stack", t_the_one_before_finds_nothing_of_a_refused_one_on_the_stack})
+            {"the_one_before_finds_nothing_of_the_next_one_on_the_stack", t_the_one_before_finds_nothing_of_the_next_one_on_the_stack},
+            {"a_stack_used_deeper_than_it_is_emptied_is_told_once", t_a_stack_used_deeper_than_it_is_emptied_is_told_once})

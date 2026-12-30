@@ -3,7 +3,6 @@
 
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
-#include "lib/io/posix_own/posix_own.h"
 
 static drvloop *loop_of(const rootswap *swap) {
     return &swap->running.memory->loop;
@@ -12,10 +11,10 @@ static drvloop *loop_of(const rootswap *swap) {
 static rootswap_found look_apart(rootswap *swap, const rootswap_sight *sight, const root_config **config) {
     const rootswap_port *port = &swap->port;
     rootswap_found found;
-    if (swap->is_beside) pown_wipe();
+    if (swap->is_beside) rootswap_part_ways(swap);
     found = port->look(port->context, sight, config);
     swap->is_beside = found != ROOTSWAP_NOTHING;
-    if (swap->is_beside) pown_wipe();
+    if (swap->is_beside) rootswap_part_ways(swap);
     return found;
 }
 
@@ -151,9 +150,9 @@ static int32_t fold_or_drain(rootswap *swap) {
 
 static int32_t work_beside(rootswap *swap) {
     int32_t code;
-    pown_wipe();
+    rootswap_part_ways(swap);
     code = fold_or_drain(swap);
-    pown_wipe();
+    rootswap_part_ways(swap);
     return code;
 }
 

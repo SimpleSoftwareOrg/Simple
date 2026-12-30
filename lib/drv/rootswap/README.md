@@ -14,6 +14,10 @@ other in two memories; listener, data directory and lock are handed over.
 | opening | the tool table is accepted and the sign-in keys are held; the requests are served as soon as they are, what else the start still writes comes beside them; if they are not after 1 s, a line says that the keys are missing, or how many rows and which is the first; the port settles the exchange (`settled`) | the way back |
 | answering | the requests are open; when the first answer went out, or nobody asked, the line says how long requests waited (`requests waited N ms`): from the shut door to that first answer | |
 
+**The stack.** Both applications work on the same stack, one after the other. At each change between them the program overwrites what the other one left there
+(`rootswap_part_ways`), so a byte that nobody set can never carry an address of the other one into a room and keep its file loaded. The line `exchanged` says how deep the stack was
+used (`stack N KiB`). When it was deeper than `POWN_STACK_MOST` one more line says so: then `POWN_WIPED_BYTES` has to be raised.
+
 Then the requests go on: a connection whose request was not taken yet keeps its bytes and is served by the new application, new ones waited in the queue of the listener.
 
 **The way back.** The new application writes start records before it is open, and an older one may not be able to read them. So the place where the old one stopped

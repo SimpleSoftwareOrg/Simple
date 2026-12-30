@@ -4,7 +4,6 @@
 
 #include "lib/drv/roottimes/roottimes.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
-#include "lib/io/posix_own/posix_own.h"
 
 void rootswap_turn_round(rootswap *swap) {
     const root_job left = swap->running;
@@ -75,7 +74,7 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     swap->signin.is_due = true;
     swap->other.memory->guard = swap->running.memory->guard;
     rootswap_turn_round(swap);
-    pown_wipe();
+    rootswap_part_ways(swap);
     code = rootswap_put_back(swap, &how);
     if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
     if (code != ROOT_GOING) return code;
@@ -115,7 +114,7 @@ static int32_t open_new(rootswap *swap) {
     swap->other.memory->guard = left->guard;
     evhost_close(&left->host);
     rootswap_turn_round(swap);
-    pown_wipe();
+    rootswap_part_ways(swap);
     code = start_shut(&swap->running, &swap->beside);
     if (code == ROOT_GOING) swap->running.memory->listening = left->listening;
     return code;

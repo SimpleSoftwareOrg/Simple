@@ -8,7 +8,7 @@
 
 #include "lib/io/posix_own/src/own_internal.h"
 
-enum { LINKS_OF_ONE_THREAD = 3, WIPE_MARGIN = 128, WIPE_NEAR = 48 };
+enum { LINKS_OF_ONE_THREAD = 3, WIPE_MARGIN = 128, WIPE_NEAR = 48, WIPED_WORDS = POWN_WIPED_BYTES / 8 };
 
 typedef struct own_files {
     int32_t memory;
@@ -25,14 +25,17 @@ bool pown_sys_registers(void) {
     return getcontext(&registers) == 0;
 }
 
-__attribute__((noinline)) static void wipe_far(void) {
+__attribute__((noinline)) static size_t wipe_far(void) {
     volatile uintptr_t *words = NULL;
     uintptr_t lowest = 0;
-    if (getcontext(&wiper) != 0) return;
+    size_t untouched = 0;
+    if (getcontext(&wiper) != 0) return POWN_WIPED_BYTES;
     lowest = (uintptr_t)wiper.uc_mcontext.gregs[REG_RSP] - WIPE_MARGIN - POWN_WIPED_BYTES;
     memcpy(&words, &lowest, sizeof lowest);
-    for (size_t index = 0; index < POWN_WIPED_BYTES / sizeof *words; index++) words[index] = 0;
+    while (untouched < WIPED_WORDS && words[untouched] == 0) untouched++;
+    for (size_t index = untouched; index < WIPED_WORDS; index++) words[index] = 0;
     memset(&wiper, 0, sizeof wiper);
+    return (WIPED_WORDS - untouched) * sizeof *words;
 }
 
 __attribute__((noinline)) static void wipe_near(void) {
@@ -40,9 +43,10 @@ __attribute__((noinline)) static void wipe_near(void) {
     for (size_t index = 0; index < WIPE_NEAR; index++) words[index] = 0;
 }
 
-void pown_wipe(void) {
-    wipe_far();
+size_t pown_wipe(void) {
+    const size_t depth = wipe_far();
     wipe_near();
+    return depth;
 }
 
 bool pown_sys_alone(void) {

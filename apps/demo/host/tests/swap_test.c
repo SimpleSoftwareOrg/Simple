@@ -101,6 +101,7 @@ static void t_the_program_exchanges_again_and_again(ctest_t *test) {
     }
     CHECK_EQ_I64(test, life_stop(), 0);
     CHECK(test, strstr(life_words(), "stays loaded") == NULL && strstr(life_words(), "refused") == NULL);
+    CHECK(test, strstr(life_words(), "the stack was used deeper") == NULL);
 }
 
 CTEST_SUITE("swap", {"the_program_exchanges_again_and_again", t_the_program_exchanges_again_and_again},

@@ -18,7 +18,8 @@ place in `where`, `POWN_NOTHING` means there is none, `POWN_FAILED` that nobody 
   still hold what an earlier call left there, and nobody reads those. Without a mark that still stands the search fails.
 - `pown_wipe()` overwrites the `POWN_WIPED_BYTES` of the stack that lie below its caller. The compiler may copy bytes that nobody set (the gaps in a struct, the
   rest of a text) from the stack into memory that stays. So what an application left on the stack could go into a room of the next one and keep the file loaded.
-  A program that lets two applications work in turn calls it before each change from one to the other. In a build with AddressSanitizer a few words right below the caller can stay.
+  A program that lets two applications work in turn calls it before each change from one to the other. It answers how many bytes below the caller had been used since the last wipe. More than
+  `POWN_STACK_MOST` means that something may have been used below the wiped part as well. In a build with AddressSanitizer a few words right below the caller can stay.
 - A program with more than one thread is refused.
 - Not seen: an address that is not at a multiple of 8 bytes, one that the C library keeps scrambled (`atexit`), and one that only the kernel holds
   (a signal handler). An application file must therefore set neither.
