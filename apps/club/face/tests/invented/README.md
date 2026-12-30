@@ -30,7 +30,7 @@ Every value in it is invented.
   within the 512-byte stack frame without allocation or static buffers, and `invented_day_test` proves byte-for-byte equality with the real folds for
   `SHORT`, `LONG`, `HOSTILE` and `FULL`. In `LONG`, every free text field fills through `core_buf` up to `capacity - 1` (whole UTF-8, leaving at most
   3 bytes unused against the header limit constant). In `HOSTILE`, the 53 free text fields cycle through all 21 hostile texts.
-- `invented_calendar_coming(coming, calendar, content)`: fills exactly `coming` unended events (`0` to `64`, capped by `VENUE_CALENDAR_CONTENT_CAP`).
+- `invented_calendar_coming(coming, calendar, content)`: fills exactly `coming` unended events (`0` to `64`, `INVENTED_CALENDAR_COMING_MOST`).
 - `invented_calendar_remove(event, calendar, content)`: removes an event from both states through `CALENDAR_EVENT_REMOVED`; returns `false` if absent.
 - `invented_event_id(event, identity)`: builds deterministic 16-byte event identity (`e1000000-0000-0000-0000-<event>`).
 - `invented_shifts_people(people)`: folds `invented_people[0..5]` as active persons `1` to `6` through `PEOPLE_ADDED`, folds removed

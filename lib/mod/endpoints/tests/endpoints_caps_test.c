@@ -96,7 +96,7 @@ static void t_endpoint_paths_and_rows_fit_to_their_caps(ctest_t *test) {
     CHECK_EQ_U64(test, endpoints_bench_state()->rows.endpoint_count, ENDPOINTS_ROWS_MAX);
 }
 
-static void t_two_hundred_fifty_six_tools_fit_and_the_next_is_full(ctest_t *test) {
+static void t_three_hundred_twenty_tools_fit_and_the_next_is_full(ctest_t *test) {
     static const uint16_t lengths[5] = {NAME_BYTES, 1, 0, 2, 0};
     CHECK(test, twin_open_front());
     for (uint32_t number = 0; number < ENDPOINTS_TOOLS_MAX; number++) {
@@ -109,7 +109,7 @@ static void t_two_hundred_fifty_six_tools_fit_and_the_next_is_full(ctest_t *test
     CHECK_EQ_U64(test, endpoints_bench_state()->menu.generation, ENDPOINTS_TOOLS_MAX + 1);
 }
 
-static void t_families_to_twenty_three_and_actions_to_two_fifty_five_fit(ctest_t *test) {
+static void t_families_to_thirty_one_and_actions_to_three_nineteen_fit(ctest_t *test) {
     static const uint16_t family[5] = {NAME_BYTES, NAME_BYTES, 0, 0, 0};
     static const uint16_t lengths[5] = {NAME_BYTES, NAME_BYTES, 0, NAME_BYTES, 0};
     CHECK(test, twin_open_front());
@@ -180,9 +180,9 @@ CTEST_SUITE("endpoints_caps",
             {"server_strings_at_their_caps_fit_one_past_is_malformed",
              t_server_strings_at_their_caps_fit_and_one_past_is_malformed},
             {"endpoint_paths_and_rows_fit_to_their_caps", t_endpoint_paths_and_rows_fit_to_their_caps},
-            {"two_hundred_fifty_six_tools_fit_and_the_next_is_full", t_two_hundred_fifty_six_tools_fit_and_the_next_is_full},
-            {"families_to_23_and_actions_to_255_fit", t_families_to_twenty_three_and_actions_to_two_fifty_five_fit},
-            {"a_family_past_23_is_full_an_action_past_255_unanswered",
+            {"three_hundred_twenty_tools_fit_and_the_next_is_full", t_three_hundred_twenty_tools_fit_and_the_next_is_full},
+            {"families_to_31_and_actions_to_319_fit", t_families_to_thirty_one_and_actions_to_three_nineteen_fit},
+            {"a_family_past_31_is_full_an_action_past_319_unanswered",
              t_family_and_action_rows_past_their_caps},
             {"texts_fill_to_their_cap_and_one_byte_more_is_full", t_texts_fill_to_their_cap_and_one_byte_more_is_full},
             {"list_strings_fill_to_their_cap_one_byte_more_is_full",

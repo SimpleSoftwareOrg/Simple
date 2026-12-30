@@ -139,12 +139,13 @@ decides nothing about it but where it stands:
 
 - **Its values come from its row.** The action cannot be started by its own name. Its button is a `_press` with `tap`, `thing` and `seen` in a row of
   `screendoc_at_once.read`, the one read whose rows are the thing it acts on. The server fills these three only for a person who may press.
-- **It stands beside the thing.** The same source shows the column `words` of the list `list` in a `Text`, such as the lines of an article.
+- **It stands beside the thing.** The same source shows the column `words` of the list `list` in a `Text`, such as the lines of an article. What
+  holds that `Text` and not the button has no `juiShown`, except `required` of the list itself: then the thing is never hidden while the button stays.
 - **Its words come from the action.** The button holds one `Text`, and it says only `word`, or by the state of the row `done_word`:
   `juiChoose` with `juiEqual` of the column `state` and the state `done`. No other text, no icon and no `@accessibility` stand in or on it.
 
 `screendoc_rules_sound` is false when the read has no such columns, or when two actions name the same read. What a document cannot be judged on: the
-sentence beside the button, and a `juiShown` that hides the thing while the button stays.
+sentence beside the button.
 
 ## Forms that are the same
 
