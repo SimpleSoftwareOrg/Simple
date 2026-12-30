@@ -66,13 +66,17 @@ static uint32_t kept_after_saying(uint32_t count, uint32_t length) {
     return j1_kinds_in_file(J1_FRONT, J1_ISSUER);
 }
 
-static void t_the_application_is_asked_once_a_minute(ctest_t *test) {
-    CHECK(test, ready(true));
-    CHECK(test, run(MINUTES * MINUTE_MS));
+static void check_what_was_seen(ctest_t *test) {
     CHECK(test, looks >= MINUTES - 1u && looks <= MINUTES + 1u);
     CHECK(test, pieces > looks);
     CHECK(test, state_seen && known_seen);
     CHECK(test, time_seen > 0);
+}
+
+static void t_the_application_is_asked_once_a_minute(ctest_t *test) {
+    const bool ran = ready(true) && run(MINUTES * MINUTE_MS);
+    CHECK(test, ran);
+    check_what_was_seen(test);
     CHECK(test, core_str_eq(program_seen, core_str_from_cstr("0123456789ab")));
     CHECK(test, ended());
 }

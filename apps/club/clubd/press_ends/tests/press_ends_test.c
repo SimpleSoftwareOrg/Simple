@@ -17,12 +17,14 @@ static face_day_scratch scratch;
 static char written[PRESS_ENDS_BYTES];
 static char lines_room[ENDS_LINES];
 
-static bool nothing_is_off(const char *page) {
+static bool nothing_is_off(const void *closed, const char *page) {
+    (void)closed;
     (void)page;
     return false;
 }
 
-static bool posts_are_off(const char *page) {
+static bool posts_are_off(const void *closed, const char *page) {
+    (void)closed;
     return strcmp(page, "posts") == 0;
 }
 

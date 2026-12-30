@@ -213,6 +213,49 @@ static void t_matches_of_lists_the_live_holders_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, recon_matches_of(world_book(), invoice, ids, 0), 0);
 }
 
+static uint32_t walked(recon_ref subject, uint32_t *last) {
+    recon_walk walk;
+    uint32_t count = 0;
+    *last = 0;
+    recon_walk_start(&walk, world_book(), subject);
+    for (uint32_t match = recon_walk_next(&walk); match != 0; match = recon_walk_next(&walk)) {
+        if (match <= *last) return 0;
+        *last = match;
+        count++;
+    }
+    return recon_walk_next(&walk) == 0 ? count : 0;
+}
+
+static void t_a_walk_gives_every_match_the_rules_allow(ctest_t *test) {
+    recon_ref line = {.ref = 1, .kind = BOOKS_MEMBER_LINE};
+    uint32_t last = 0;
+    world_setup();
+    CHECK_EQ_U64(test, world_line(WORLD_MAIN, "2026-10-06", -30000), 1);
+    CHECK_EQ_U64(test, walked(line, &last), 0);
+    for (uint32_t match = 1; match <= RECON_SUBJECT_MATCHES_MAX; match++) {
+        CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -1), WORLD_ACCEPTED);
+        CHECK_EQ_U64(test, walked(line, &last), match);
+        CHECK_EQ_U64(test, last, match);
+    }
+    CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -1), BOOKS_RECON_REJECT_FULL);
+    CHECK_EQ_U64(test, world_dissolve(RECON_WALK_MATCHES, "Split wrong"), WORLD_ACCEPTED);
+    CHECK_EQ_U64(test, walked(line, &last), RECON_SUBJECT_MATCHES_MAX - 1);
+    CHECK_EQ_U64(test, walked((recon_ref){.ref = 1, .kind = BOOKS_MEMBER_REASON}, &last), 0);
+    CHECK_EQ_U64(test, walked((recon_ref){.ref = 0, .kind = BOOKS_MEMBER_LINE}, &last), 0);
+}
+
+static void t_a_walk_follows_the_ids_and_not_the_days_of_adding(ctest_t *test) {
+    enum { SPLIT = RECON_WALK_MATCHES + 8 };
+    uint32_t last = 0;
+    world_setup();
+    CHECK_EQ_U64(test, world_line(WORLD_MAIN, "2026-10-06", -30000), 1);
+    CHECK_EQ_U64(test, world_invoice(INVOICES_KIND_INVOICE, 30000, WORLD_EUR), 1);
+    for (uint32_t match = 1; match <= SPLIT; match++) CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -1), WORLD_ACCEPTED);
+    for (uint32_t match = SPLIT; match >= 1; match--) CHECK_EQ_U64(test, add(match, BOOKS_MEMBER_INVOICE, 1, 1), WORLD_ACCEPTED);
+    CHECK_EQ_U64(test, walked((recon_ref){.ref = 1, .kind = BOOKS_MEMBER_INVOICE}, &last), SPLIT);
+    CHECK_EQ_U64(test, last, SPLIT);
+}
+
 CTEST_SUITE("recon_balance",
     {"a_leva_line_is_allocated_by_its_rounded_euro_value", t_a_leva_line_is_allocated_by_its_rounded_euro_value},
     {"a_leva_invoice_paid_from_a_euro_account", t_a_leva_invoice_paid_from_a_euro_account},
@@ -224,4 +267,6 @@ CTEST_SUITE("recon_balance",
     {"dissolving_restores_allocations_and_counts", t_dissolving_restores_allocations_and_counts},
     {"a_dissolve_needs_who_when_and_why", t_a_dissolve_needs_who_when_and_why},
     {"the_unbalanced_counters_agree_with_a_full_scan", t_the_unbalanced_counters_agree_with_a_full_scan},
-    {"matches_of_lists_the_live_holders_in_order", t_matches_of_lists_the_live_holders_in_order})
+    {"matches_of_lists_the_live_holders_in_order", t_matches_of_lists_the_live_holders_in_order},
+    {"a_walk_gives_every_match_the_rules_allow", t_a_walk_gives_every_match_the_rules_allow},
+    {"a_walk_follows_the_ids_and_not_the_days_of_adding", t_a_walk_follows_the_ids_and_not_the_days_of_adding})

@@ -5,13 +5,21 @@
 
 static const int64_t DAY_US = INT64_C(86400000000);
 
-static uint64_t *taken_of(reqtime_follow *follow, int64_t day) {
+static uint32_t place_of(reqtime_follow *follow, int64_t day) {
     uint32_t place = (uint64_t)day % TIMESUMS_DAYS;
     if (follow->days[place] != day) {
         follow->days[place] = day;
         follow->taken[place] = 0;
+        follow->taps[place] = 0;
     }
-    return &follow->taken[place];
+    return place;
+}
+
+bool reqtime_tap_has_room(const reqtime *times, int64_t told_us) {
+    int64_t day = told_us / DAY_US;
+    uint32_t place = (uint64_t)day % TIMESUMS_DAYS;
+    uint64_t rows = times->follow.days[place] == day ? times->follow.taps[place] : 0;
+    return (rows + REQTIME_ROWS) * sizeof(timerow) <= times->store.limits.day_bytes / REQTIME_TAPS_SHARE;
 }
 
 static size_t to_next_mark(const unsigned char *bytes, size_t len) {
@@ -24,7 +32,9 @@ static size_t to_next_mark(const unsigned char *bytes, size_t len) {
 static bool other_kind(reqtime_follow *follow, const unsigned char *bytes) {
     uint16_t layout = 0;
     memcpy(&layout, bytes + offsetof(timerow, layout), sizeof layout);
-    return timerow_whole(bytes, layout, &follow->row);
+    if (!timerow_whole(bytes, layout, &follow->row)) return false;
+    follow->found_taps += layout == TIMEROW_LAYOUT_TAP ? 1u : 0u;
+    return true;
 }
 
 static size_t take_row(reqtime_follow *follow, const unsigned char *bytes, size_t len) {
@@ -32,6 +42,9 @@ static size_t take_row(reqtime_follow *follow, const unsigned char *bytes, size_
         timesums_add(&follow->sums, &follow->row);
     } else if (timelife_read(bytes, &follow->life)) {
         timesums_live(&follow->sums, &follow->life);
+    } else if (timetap_read(bytes, &follow->tap)) {
+        timesums_tap(&follow->sums, &follow->tap);
+        follow->found_taps++;
     } else if (!other_kind(follow, bytes)) {
         return to_next_mark(bytes, len);
     }
@@ -46,14 +59,18 @@ static size_t take_rows(reqtime_follow *follow, size_t len) {
 
 static bool read_piece(reqtime *times, int64_t day) {
     reqtime_follow *follow = &times->follow;
-    uint64_t *taken = taken_of(follow, day);
+    uint32_t place = place_of(follow, day);
     char room[PORTS_KFS_NAME_MAX];
     core_buf_t name;
     size_t len = 0;
     CORE_BUF_START(&name, room);
     if (!reqtime_day_name(day, &name)) return false;
-    if (posix_fs_ops.read_at(times->store.files, core_buf_str(&name), *taken, follow->bytes, sizeof follow->bytes, &len) != PORTS_KFS_OK) return false;
-    *taken += take_rows(follow, len);
+    if (posix_fs_ops.read_at(times->store.files, core_buf_str(&name), follow->taken[place], follow->bytes, sizeof follow->bytes, &len) != PORTS_KFS_OK) {
+        return false;
+    }
+    follow->found_taps = 0;
+    follow->taken[place] += take_rows(follow, len);
+    follow->taps[place] += follow->found_taps;
     return len == sizeof follow->bytes;
 }
 

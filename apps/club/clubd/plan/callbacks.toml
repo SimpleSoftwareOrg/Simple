@@ -1,0 +1,5 @@
+[module."//apps/club/clubd/plan:plan"]
+callbacks = [
+    "root_page_ports.events",
+    "root_page_ports.state",
+]

@@ -7,5 +7,6 @@ c_test(
         "//lib/drv/pageserve:pageserve",
         "//lib/drv/pageserve:pageserve_kit",
         "//lib/io/reqtime:reqtime",
+        "//lib/sim/hostsim:hostsim",
     ],
 )

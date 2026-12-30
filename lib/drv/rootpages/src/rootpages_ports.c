@@ -1,0 +1,48 @@
+#include <stddef.h>
+
+#include "lib/drv/rootpages/src/rootpages_internal.h"
+
+static const void *ports_state(void *context, uint16_t system, const char *name, uint32_t *bytes) {
+    const root_memory *memory = context;
+    uint16_t selector = evhost_selector(&memory->host, system, name);
+    *bytes = 0;
+    return selector == EVHOST_NONE ? NULL : evhost_state(&memory->host, system, selector, bytes);
+}
+
+static const ev_system *ports_system(void *context, uint16_t system) {
+    const root_memory *memory = context;
+    const ev_application *running = memory->host.config.application;
+    return running == NULL || system >= running->system_count ? NULL : running->systems[system];
+}
+
+static uint64_t ports_events(void *context, uint16_t system) {
+    const root_memory *memory = context;
+    return evhost_next_seq(&memory->host, system);
+}
+
+static bool ports_push(void *context, const evhost_input *input) {
+    root_memory *memory = context;
+    return evhost_push(&memory->host, input) == EVHOST_OK;
+}
+
+static bool ports_store_serves(void *context, core_str_t name) {
+    const root_memory *memory = context;
+    return keystore_serves(&memory->vault.store, name);
+}
+
+static core_str_t ports_audience(void *context) {
+    const root_memory *memory = context;
+    return memory->pages.server.config.signin.site.token.audience;
+}
+
+static root_page_times ports_times(void *context) {
+    const root_memory *memory = context;
+    const root_times *times = &memory->times;
+    return (root_page_times){.sums = &times->times.follow.sums, .version = {times->version, times->versioned ? sizeof times->version : 0},
+                             .known = times->running && reqtime_caught_up(&times->times)};
+}
+
+root_page_ports root_pages_ports(root_memory *memory, const root_world *world) {
+    return (root_page_ports){.context = memory, .state = ports_state, .system = ports_system, .events = ports_events, .push = ports_push,
+                             .store_serves = ports_store_serves, .audience = ports_audience, .times = ports_times, .mono = world->mono, .random = world->random};
+}

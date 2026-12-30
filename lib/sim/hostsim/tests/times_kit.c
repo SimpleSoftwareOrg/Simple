@@ -33,7 +33,14 @@ static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *ns
     return 0;
 }
 
+static char kit_program[] = "0123456789ab";
+
 static const posix_clock_sys_t CLOCK = {.gettime = read_clock};
+
+static bool read_program(void *program, core_str_t *digits) {
+    *digits = core_str_from_cstr(program);
+    return true;
+}
 
 static int64_t open_folder(void *context, const char *path) {
     int descriptor;
@@ -50,7 +57,7 @@ bool times_kit_ready(hostsim *sim) {
     folder_system = posix_fs_sys_libc;
     folder_system.open_dir = open_folder;
     sim->world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system,
-                                          .program = core_str_from_cstr("0123456789ab")};
+                                          .program = kit_program, .read_on = read_program};
     times_kit_micros_a_look = 0;
     micros_more = 0;
     return true;

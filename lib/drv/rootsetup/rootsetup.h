@@ -93,7 +93,8 @@ typedef struct root_times_ports {
     posix_clock_t *clock;
     posix_fs_t *folder;
     const posix_fs_sys_t *system;
-    core_str_t program;
+    void *program;
+    bool (*read_on)(void *program, core_str_t *digits);
 } root_times_ports;
 
 typedef struct root_world {
@@ -191,7 +192,9 @@ typedef struct root_vault {
 } root_vault;
 
 typedef struct root_pages {
+    const root_club_page *fitting;
     const root_club_page *page;
+    root_page_ports ports;
     pageserve server;
     root_driver_spec table[DRVLOOP_DRIVERS];
     core_str_t origin;
@@ -220,10 +223,13 @@ typedef struct root_times {
     reqtime_line *pages;
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
+    uint64_t served_us;
     reqtime_kept told;
     bool running;
     bool serving;
-    uint8_t reserved[2];
+    bool versioned;
+    char version[TIMELIFE_DIGITS];
+    uint8_t reserved[5];
 } root_times;
 
 typedef struct root_watch {

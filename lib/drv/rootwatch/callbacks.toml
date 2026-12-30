@@ -1,5 +1,6 @@
 [module."//lib/drv/rootwatch:rootwatch"]
 callbacks = [
+    "ports_clock_ops_t.now_ms",
     "root_watch_plan.next",
     "root_watch_plan.piece",
 ]

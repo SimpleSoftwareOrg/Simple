@@ -64,6 +64,7 @@ void drvloop_time(drvloop *loop, reqtime *times);
 __attribute__((warn_unused_result)) bool drvloop_take(drvloop *loop, const evhost_delivery *delivery);
 __attribute__((warn_unused_result)) bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery);
 __attribute__((warn_unused_result)) drvloop_rc drvloop_turn(drvloop *loop);
+void drvloop_stay_awake(drvloop *loop);
 __attribute__((warn_unused_result)) uint32_t drvloop_wait_ms(const drvloop *loop);
 
 #endif

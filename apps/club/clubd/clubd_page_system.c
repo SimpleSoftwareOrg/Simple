@@ -37,24 +37,24 @@ static void system_title(uint8_t kind, core_str_t name, core_buf_t *title) {
     }
 }
 
-static clubd_figures_ask system_ask(const root_memory *memory, int64_t now_utc) {
-    const reqtime *times = &memory->times.times;
-    return (clubd_figures_ask){.sums = &times->follow.sums,
-                               .alarms = clubd_page_state(memory, "notify.watch", sizeof(watchbook_state)),
-                               .outside = clubd_page_state(memory, "outside.status", sizeof(outside_status_status)),
+static clubd_figures_ask system_ask(const root_page_ports *ports, const root_page_times *times, int64_t now_utc) {
+    return (clubd_figures_ask){.sums = times->sums,
+                               .alarms = clubd_page_state(ports, "notify.watch", sizeof(watchbook_state)),
+                               .outside = clubd_page_state(ports, "outside.status", sizeof(outside_status_status)),
                                .rooms = clubd_watch_rooms_of(),
                                .title = system_title,
                                .own_page = core_str_from_cstr(SYSTEM_PAGE),
                                .now_utc = now_utc,
-                               .sums_known = memory->times.running && reqtime_caught_up(times)};
+                               .sums_known = times->known};
 }
 
-void clubd_page_system_told(clubd_page_system *held, const root_memory *memory, face_day_ask *ask) {
-    if (memory == NULL || !face_shows_system(ask)) return;
+void clubd_page_system_told(clubd_page_system *held, const root_page_ports *ports, face_day_ask *ask) {
+    if (ports == NULL || !face_shows_system(ask)) return;
+    const root_page_times times = ports->times(ports->context);
     ask->system = &held->figures.facts;
-    if (held->taken_utc == ask->now_utc && held->requests == memory->times.times.follow.sums.requests) return;
-    const clubd_figures_ask figures = system_ask(memory, ask->now_utc);
+    if (held->taken_utc == ask->now_utc && held->requests == times.sums->requests) return;
+    const clubd_figures_ask figures = system_ask(ports, &times, ask->now_utc);
     clubd_figures_take(&held->figures, &figures);
     held->taken_utc = ask->now_utc;
-    held->requests = memory->times.times.follow.sums.requests;
+    held->requests = times.sums->requests;
 }

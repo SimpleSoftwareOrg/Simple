@@ -39,6 +39,26 @@ static const timerow *a_call_with_every_part(void) {
     return reqtime_kit_close(conn);
 }
 
+static void t_somebody_waits_from_the_first_byte_to_the_last(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_accepted(reqtime_kit_line, REQTIME_CONNS - 1);
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_take(REQTIME_CONNS - 1, ASKED);
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_sending(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr(ANSWER));
+    reqtime_sent(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr(ANSWER_HEAD));
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_sent(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr("abcde"));
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_take(0, ASKED);
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_closing(reqtime_kit_line, 0);
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_end();
+}
+
 static void t_every_microsecond_of_a_call_is_in_one_part(ctest_t *test) {
     const timerow *row;
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
@@ -268,6 +288,7 @@ static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
     } rows[] = {{"GET /look?at=/someone@example.org HTTP/1.1\r\n", TIMEROW_PAGE}, {"POST /press HTTP/1.1\r\n", TIMEROW_PRESS},
                 {"GET /pic/12 HTTP/1.1\r\n", TIMEROW_PICTURE},   {"POST /receipt HTTP/1.1\r\n", TIMEROW_MEASUREMENT},
                 {"GET /pic-ok?1 HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /app/0/club.js HTTP/1.1\r\n", TIMEROW_FILE},
+                {"GET /look?mark HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?marks HTTP/1.1\r\n", TIMEROW_PAGE},
                 {"GET / HTTP/1.1\r\n", TIMEROW_FILE},           {"nothing", TIMEROW_FILE}};
     CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
@@ -332,7 +353,83 @@ static void t_there_is_a_line_for_each_listener_and_no_more(ctest_t *test) {
     reqtime_kit_end();
 }
 
+static int64_t number_taken(uint32_t conn) {
+    reqtime_accepted(reqtime_kit_line, conn);
+    reqtime_kit_take(conn, ASKED);
+    return reqtime_number(reqtime_kit_line, conn);
+}
+
+static void t_the_number_is_the_first_byte_and_the_row_has_it(ctest_t *test) {
+    const timerow *row;
+    int64_t number;
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    reqtime_accepted(reqtime_kit_line, 2);
+    CHECK_EQ_I64(test, reqtime_number(reqtime_kit_line, 2), 0);
+    reqtime_kit_take(2, "GET /look HT");
+    number = reqtime_number(reqtime_kit_line, 2);
+    CHECK_EQ_I64(test, number, (REQTIME_KIT_WALL_S + INT64_C(5)) * 1000000);
+    reqtime_kit_pass(700);
+    reqtime_kit_take(2, "TP/1.1\r\n\r\n");
+    CHECK_EQ_I64(test, reqtime_number(reqtime_kit_line, 2), number);
+    reqtime_kit_send(2, ANSWER);
+    row = reqtime_kit_close(2);
+    CHECK(test, row != NULL && row->began_us == number);
+    CHECK_EQ_I64(test, reqtime_number(reqtime_kit_line, 2), 0);
+    CHECK_EQ_I64(test, reqtime_number(NULL, 0), 0);
+    CHECK_EQ_I64(test, reqtime_number(reqtime_kit_line, REQTIME_CONNS), 0);
+    reqtime_kit_end();
+}
+
+static void t_no_two_requests_have_one_number(ctest_t *test) {
+    int64_t last = 0;
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    for (uint32_t round = 0; round < 40; round++) {
+        int64_t number = number_taken(round % 8);
+        CHECK(test, number > last);
+        last = number;
+        if (round == 20) reqtime_kit_pass(5000);
+        if (round == 30) reqtime_kit_wall_back(3000000);
+        CHECK(test, reqtime_kit_close(round % 8) != NULL);
+    }
+    reqtime_kit_end();
+}
+
+static void t_a_clock_set_back_is_waited_for(ctest_t *test) {
+    int64_t first;
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    first = number_taken(0);
+    reqtime_kit_wall_back(3000000);
+    CHECK_EQ_I64(test, number_taken(1), first + 1);
+    reqtime_kit_pass(4000000);
+    CHECK_EQ_I64(test, number_taken(2), first + 1000000);
+    reqtime_kit_end();
+}
+
+static void t_a_tap_is_kept_with_the_time_at_which_it_was_told(ctest_t *test) {
+    const timetap told = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .numbers = {77, 0}, .drawn_ms = 171};
+    const timerow *held = reqtime_kit_times.store.rows;
+    unsigned char bytes[TIMEROW_BYTES];
+    timetap found;
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    reqtime_kit_pass(9000);
+    reqtime_tap(NULL, &told);
+    reqtime_tap(reqtime_kit_line, &told);
+    CHECK_EQ_U64(test, reqtime_kit_times.store.held, 1);
+    memcpy(bytes, held, sizeof bytes);
+    CHECK(test, timetap_read(bytes, &found));
+    CHECK_EQ_I64(test, found.told_us, (REQTIME_KIT_WALL_S + INT64_C(5)) * 1000000 + 9000);
+    CHECK(test, found.numbers[0] == 77 && found.drawn_ms == 171 && found.kind == TIMETAP_GO);
+    CHECK_EQ_U64(test, reqtime_flush(&reqtime_kit_times), REQTIME_KEPT);
+    CHECK_EQ_U64(test, reqtime_kit_size("times-2027-01-15.rows"), TIMEROW_BYTES);
+    reqtime_kit_end();
+}
+
 CTEST_SUITE("reqtime_line",
+            {"somebody_waits_from_the_first_byte_to_the_last", t_somebody_waits_from_the_first_byte_to_the_last},
+            {"the_number_is_the_first_byte_and_the_row_has_it", t_the_number_is_the_first_byte_and_the_row_has_it},
+            {"no_two_requests_have_one_number", t_no_two_requests_have_one_number},
+            {"a_clock_set_back_is_waited_for", t_a_clock_set_back_is_waited_for},
+            {"a_tap_is_kept_with_the_time_at_which_it_was_told", t_a_tap_is_kept_with_the_time_at_which_it_was_told},
             {"a_failed_tool_is_told_however_the_answer_is_cut", t_a_failed_tool_is_told_however_the_answer_is_cut},
             {"a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail", t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail},
             {"a_slow_reader_is_told_apart_from_a_slow_program", t_a_slow_reader_is_told_apart_from_a_slow_program},

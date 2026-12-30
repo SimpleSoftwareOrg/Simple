@@ -284,7 +284,8 @@ What the check cannot see:
 ## Reproduce a shard locally
 
 The job's step "Build and test" prints the shard's packages; `.github/ci/test.sh <mode> <out> <packages>` inside the worker image is
-the same build. Every shard is independent: re-running a failed job repeats it on a fresh runner.
+the same build. The step writes the list into a file and hands it on in words of their own: Linux takes at most 131,071 bytes in one word of a
+command or of the environment, and a job of many cut packages names more. Every shard is independent: re-running a failed job repeats it on a fresh runner.
 
 ## App release build (`tools/appbuild/`)
 

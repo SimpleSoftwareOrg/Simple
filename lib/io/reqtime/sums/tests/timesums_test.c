@@ -112,6 +112,27 @@ static void t_an_hour_holds_its_waits_and_its_long_turns(ctest_t *test) {
     CHECK(test, timesums_hour_of(&sums, BEGIN_US / HOUR_US + TIMESUMS_HOURS) == NULL);
 }
 
+static void t_no_whole_answer_is_a_failed_request(ctest_t *test) {
+    static const struct {
+        uint16_t status;
+        uint8_t ended;
+        uint32_t failed;
+    } cases[] = {{200, TIMEROW_WHOLE, 0}, {404, TIMEROW_WHOLE, 0}, {499, TIMEROW_UNKNOWN, 0}, {500, TIMEROW_WHOLE, 1}, {503, TIMEROW_WHOLE, 1},
+                 {200, TIMEROW_CUT, 1},   {0, TIMEROW_UNANSWERED, 1}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        const timesums_hour *hour;
+        timerow row = row_of(TIMEROW_PAGE, "tonight", 0, 2000000);
+        memset(&sums, 0, sizeof sums);
+        row.status = cases[index].status;
+        row.ended = cases[index].ended;
+        timesums_add(&sums, &row);
+        hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->failed, cases[index].failed);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->slow, 1);
+        CHECK_EQ_U64(test, timesums_day_of(&sums, DAY)->totals[place_of(TIMEROW_PAGE, "tonight")].failed, cases[index].failed);
+    }
+}
+
 static void t_only_our_own_time_makes_a_request_slow(ctest_t *test) {
     timerow row = row_of(TIMEROW_CALL, "a", 7, 3000000);
     memset(&sums, 0, sizeof sums);
@@ -161,12 +182,29 @@ static void t_a_switch_is_a_new_version_and_never_offline(ctest_t *test) {
     CHECK_EQ_U64(test, sums.life.row.kind, TIMELIFE_SWITCH);
 }
 
+static void t_the_version_follows_the_start_and_changes_nothing_else(ctest_t *test) {
+    timelife version = {.kind = TIMELIFE_VERSION, .ended = TIMEROW_WHOLE, .began_us = DAY * DAY_US + 9000000, .log_bytes = 150};
+    int64_t began;
+    memset(&sums, 0, sizeof sums);
+    live(TIMELIFE_STOP, 0, 100);
+    live(TIMELIFE_START, 2000000, 100);
+    began = sums.life.row.began_us;
+    timelife_digits(version.host, core_str_from_cstr("0123456789ab"));
+    timelife_digits(version.application, core_str_from_cstr("ba9876543210"));
+    timesums_live(&sums, &version);
+    CHECK(test, sums.life.row.kind == TIMELIFE_START && sums.life.row.began_us == began && sums.life.offline_us == 2000000);
+    CHECK_EQ_MEM(test, sums.life.row.host, TIMELIFE_DIGITS, "0123456789ab", TIMELIFE_DIGITS);
+    CHECK_EQ_MEM(test, sums.life.row.application, TIMELIFE_DIGITS, "ba9876543210", TIMELIFE_DIGITS);
+}
+
 CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_classes_cover_every_length_without_a_gap},
             {"a_name_has_its_count_its_worst_and_its_most", t_a_name_has_its_count_its_worst_and_its_most},
             {"the_ninth_day_takes_the_place_of_the_first", t_the_ninth_day_takes_the_place_of_the_first},
             {"a_name_without_a_place_is_only_counted", t_a_name_without_a_place_is_only_counted},
             {"an_hour_holds_its_waits_and_its_long_turns", t_an_hour_holds_its_waits_and_its_long_turns},
+            {"no_whole_answer_is_a_failed_request", t_no_whole_answer_is_a_failed_request},
             {"only_our_own_time_makes_a_request_slow", t_only_our_own_time_makes_a_request_slow},
             {"offline_is_from_the_stop_to_the_start", t_offline_is_from_the_stop_to_the_start},
             {"without_a_stop_the_last_row_is_the_end", t_without_a_stop_the_last_row_is_the_end},
-            {"a_switch_is_a_new_version_and_never_offline", t_a_switch_is_a_new_version_and_never_offline})
+            {"a_switch_is_a_new_version_and_never_offline", t_a_switch_is_a_new_version_and_never_offline},
+            {"the_version_follows_the_start_and_changes_nothing_else", t_the_version_follows_the_start_and_changes_nothing_else})
