@@ -22,10 +22,17 @@ typedef struct clubd_watch_rooms {
     uint32_t group_count;
 } clubd_watch_rooms;
 
+typedef struct clubd_watch_seen {
+    const timesums *sums;
+    const clubd_watch_rooms *rooms;
+    int64_t now_us;
+    bool sums_known;
+    uint8_t reserved[7];
+} clubd_watch_seen;
+
 extern const root_watch_plan clubd_watch_plan;
 
-void clubd_watch_piece(const evhost *host, int64_t now_us);
-__attribute__((warn_unused_result)) const clubd_watch_rooms *clubd_watch_rooms_of(void);
-void clubd_watch_figures(const timesums *sums, bool sums_known, int64_t now_us, watchrules_figures *figures);
+void clubd_watch_piece(void *room, const evhost *host, int64_t now_us);
+void clubd_watch_figures(const clubd_watch_seen *seen, watchrules_figures *figures);
 
 #endif

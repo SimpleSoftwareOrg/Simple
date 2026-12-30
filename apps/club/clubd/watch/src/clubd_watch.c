@@ -83,11 +83,11 @@ static void take_days(const timesums *sums, int64_t now_s, watchrules_figures *f
     figures->grown_usual = usual_growth(sums, today);
 }
 
-void clubd_watch_figures(const timesums *sums, bool sums_known, int64_t now_us, watchrules_figures *figures) {
-    const int64_t now_s = now_us / MICROS;
-    const clubd_watch_rooms *rooms = clubd_watch_rooms_of();
-    *figures = (watchrules_figures){.now_us = now_us, .sums_known = sums_known && sums->life.seen_us <= now_us + CLOCK_BEHIND_US,
-                                    .tables = rooms->groups, .table_count = rooms->group_count};
+void clubd_watch_figures(const clubd_watch_seen *seen, watchrules_figures *figures) {
+    const timesums *sums = seen->sums;
+    const int64_t now_s = seen->now_us / MICROS;
+    *figures = (watchrules_figures){.now_us = seen->now_us, .sums_known = seen->sums_known && sums->life.seen_us <= seen->now_us + CLOCK_BEHIND_US,
+                                    .tables = seen->rooms->groups, .table_count = seen->rooms->group_count};
     if (!figures->sums_known) return;
     figures->slow_of_last = watchrules_known(timesums_slow_count(sums));
     if (sums->slow_seen_us > 0) figures->slow_ago_s = watchrules_known(now_s - sums->slow_seen_us / MICROS);
@@ -108,7 +108,7 @@ static bool clubd_watch_next(root_watch_look *look) {
     watchrules_change change;
     notify_watch event;
     uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES];
-    clubd_watch_figures(look->sums, look->sums_known, look->now_us, &figures);
+    clubd_watch_figures(&(clubd_watch_seen){.sums = look->sums, .rooms = look->room, .now_us = look->now_us, .sums_known = look->sums_known}, &figures);
     if (!watchrules_next(look->state, &figures, &change) || sizeof event + change.subject.len > look->capacity) return false;
     program_of(look->program, program);
     look->kind = watchrules_event(&change, program, &event);
@@ -120,5 +120,6 @@ static bool clubd_watch_next(root_watch_look *look) {
 
 const root_watch_plan clubd_watch_plan = {.selector = "notify.watch",
                                           .state_bytes = sizeof(watchbook_state),
+                                          .room_bytes = sizeof(clubd_watch_rooms),
                                           .piece = clubd_watch_piece,
                                           .next = clubd_watch_next};
