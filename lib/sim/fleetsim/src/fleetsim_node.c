@@ -64,7 +64,7 @@ static void box_ended(void *context, uint64_t box, const boxsim_end *end) {
     if (!attemptfile_end_write(bytes, &record)) return;
     fleetsim_tell(node->fleet, &(fleetsim_note){.what = FLEETSIM_ENDED, .host = node->host, .number = box, .bytes = bytes,
                                                 .len = ATTEMPTFILE_END_BYTES});
-    (void)store(node, &record.key, ATTEMPTFILE_END, ATTEMPTFILE_END_BYTES);
+    if (!store(node, &record.key, ATTEMPTFILE_END, ATTEMPTFILE_END_BYTES)) return;
 }
 
 static bool port_start(void *context, const attemptfile_spec *spec) {
