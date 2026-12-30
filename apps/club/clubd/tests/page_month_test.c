@@ -32,7 +32,7 @@ static void month_check_sums(ctest_t *test) {
 
 static void month_check_doubt(ctest_t *test) {
     CHECK(test, page_kit_says("\"whole\":false,\"income_whole\":true,") && page_kit_says("\"goods_cents\":null"));
-    CHECK(test, page_kit_says("{\"name\":\"New sound desk\",\"cents\":20000}"));
+    CHECK(test, page_kit_says("{\"name\":\"New sound desk\",\"cents\":20000,\"estimated\":false}"));
 }
 
 static void t_all_amounts_known_add_up_but_the_goods_do_not(ctest_t *test) {
@@ -79,9 +79,10 @@ static void t_an_empty_month_says_so_and_shows_no_zero(ctest_t *test) {
 
 static void t_a_card_with_nothing_to_show_is_away(ctest_t *test) {
     CHECK(test, month_two_nights() && month_look(390));
-    CHECK_EQ_U64(test, month_cards_away(), 2);
-    CHECK(test, month_kit_line("Rent", "cost", 400) && month_look(390));
     CHECK_EQ_U64(test, month_cards_away(), 1);
+    CHECK(test, page_kit_says("\"tips_cents\":null") && page_kit_says("\"tips_unknown_count\":2"));
+    CHECK(test, month_kit_line("Rent", "cost", 400) && month_look(390));
+    CHECK_EQ_U64(test, month_cards_away(), 0);
     CHECK(test, month_kit_line("New sound desk", "investment", 200) && month_look(390));
     CHECK_EQ_U64(test, month_cards_away(), 0);
 }
