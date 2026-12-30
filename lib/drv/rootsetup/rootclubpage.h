@@ -46,6 +46,7 @@ typedef struct root_club_page {
     const pageserve_file *files;
     size_t file_count;
     const char *files_mark;
+    bool (*check)(void *context, char *problem, uint32_t capacity);
     bool (*under_way)(void *context);
     size_t room_bytes;
     size_t room_align;

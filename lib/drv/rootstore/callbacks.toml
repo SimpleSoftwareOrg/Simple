@@ -1,0 +1,4 @@
+[module."//lib/drv/rootstore:rootstore"]
+callbacks = [
+    "root_key_store.rules",
+]

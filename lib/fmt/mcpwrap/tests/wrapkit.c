@@ -115,7 +115,7 @@ static void work_elsewhere(const mcpwrap_out *out, mcpwrap_reply *reply) {
     }
     if (!core_arena_init(&arena, elsewhere_arena_memory, sizeof elsewhere_arena_memory) ||
         json_parse(&arena, core_buf_str(out->args), NULL, &args, NULL) != JSON_OK ||
-        !toolset->tools[out->tool].call(toolset->ctx, args, &text, &is_error) || core_buf_overflow(&text)) {
+        !toolset->tools[out->tool].call->run(toolset->ctx, args, &text, &is_error) || core_buf_overflow(&text)) {
         reply->failed = 1;
         return;
     }

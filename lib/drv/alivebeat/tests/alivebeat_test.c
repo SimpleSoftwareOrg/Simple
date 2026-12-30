@@ -6,11 +6,16 @@
 #include "ctest/ctest.h"
 #include "lib/drv/alivebeat/alivebeat.h"
 
-enum { BEGIN_MS = 1000000, ATTEMPTS = 16, LONG_PLACE = 108 };
+enum { BEGIN_MS = 1000000, ATTEMPTS = 16, LONG_PLACE = 108, KEPT_BYTES = 128 };
+
+typedef struct kept_text {
+    size_t length;
+    char letters[KEPT_BYTES];
+} kept_text;
 
 typedef struct attempt {
-    core_str_t place;
-    core_str_t words;
+    kept_text place;
+    kept_text words;
 } attempt;
 
 typedef struct time_case {
@@ -23,11 +28,21 @@ static attempt attempts[ATTEMPTS];
 static uint32_t tried;
 static uint32_t refused;
 
+static bool keep(kept_text *kept, core_str_t text) {
+    if (text.len > sizeof kept->letters) return false;
+    kept->length = text.len;
+    if (text.len > 0u) memcpy(kept->letters, text.ptr, text.len);
+    return true;
+}
+
+static bool is_kept(const kept_text *kept, core_str_t text) {
+    return core_str_eq((core_str_t){kept->letters, kept->length}, text);
+}
+
 static bool take(void *context, core_str_t place, core_str_t words) {
     bool taken = false;
     (void)context;
-    if (tried >= ATTEMPTS) return false;
-    attempts[tried] = (attempt){place, words};
+    if (tried >= ATTEMPTS || !keep(&attempts[tried].place, place) || !keep(&attempts[tried].words, words)) return false;
     tried++;
     taken = (refused >> tried & 1u) == 0;
     return taken;
@@ -45,8 +60,8 @@ static void begin_usual(const char *watchdog_us) {
 }
 
 static bool one_more(uint32_t before, const char *words) {
-    return tried == before + 1u && core_str_eq(attempts[before].words, core_str_from_cstr(words)) &&
-           core_str_eq(attempts[before].place, beat.place);
+    return tried == before + 1u && is_kept(&attempts[before].words, core_str_from_cstr(words)) &&
+           is_kept(&attempts[before].place, beat.place);
 }
 
 static bool sends(uint64_t now_ms, const char *words) {

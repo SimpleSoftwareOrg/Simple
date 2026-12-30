@@ -1,0 +1,5 @@
+[module."//lib/fmt/mcp:mcp"]
+callbacks = [
+    "mcp_admission.admits",
+    "mcp_tool_call.run",
+]

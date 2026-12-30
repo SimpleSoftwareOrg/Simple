@@ -33,6 +33,9 @@ Through the root: `root_args_test`, `root_args_fuzz`, `root_access_test`, `root_
 ## The room of the page
 
 A page that works in memory states its size and alignment (`room_bytes`, `room_align`, at most 4096) and has no static memory of its own. `root_club_page_seat`
-copies the page and puts the address of the room into `asks.context` and `presses.context`; `told`, `owned` and `under_way` get the same address. The room is zero
-before `told` is called for the first time. `switched` may have the same room, because only one of the two pages is chosen. A page with `room_bytes` 0 stays as it is.
+copies the page and puts the address of the room into `asks.context` and `presses.context`; `check`, `told`, `owned` and `under_way` get the same address. The room is zero
+when the application is loaded; `check` may work in it, and nobody clears it afterwards. `switched` may have the same room, because only one of the two pages is
+chosen. A page with `room_bytes` 0 stays as it is.
+`check` judges the page at the start, right after the start check of the application, with the same meaning, whatever the settings say about pages. It is asked of
+`club_page`, not of `switched`; NULL means there is nothing to check.
 `under_way` says whether something that a person sent still waits for its answer; an exchange of the application waits for it. NULL means never.

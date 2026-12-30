@@ -22,6 +22,8 @@ static const char *refusal_of(const rootapp_export *exported, bool local_allowed
     return NULL;
 }
 
+static const char PAGE_ROOM[] = "the page of the application needs more room than this program has";
+
 static bool page_seated(rootapp *application, const root_club_page *page, const rootapp_host *host) {
     if (page == NULL) return true;
     if (!root_club_page_seat(&application->page, page, host->page_room, host->page_room_bytes)) return false;
@@ -38,7 +40,7 @@ rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported
     if (host == NULL) return rootapp_say(application, "the program gives the application no room");
     refusal = refusal_of(exported, host->local_allowed);
     if (refusal != NULL) return rootapp_say(application, refusal);
-    if (!page_seated(application, exported->config->club_page, host)) return rootapp_say(application, "the page of the application needs more room than this program has");
+    if (!page_seated(application, exported->config->club_page, host)) return rootapp_say(application, PAGE_ROOM);
     args.room = host->room;
     args.foreign = exported->config->host;
     if (evseat_begin(&application->seat, &args, &application->report) != EVSEAT_OK) return rootapp_say_seat(application);
