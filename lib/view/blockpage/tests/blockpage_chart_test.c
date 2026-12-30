@@ -11,25 +11,39 @@ static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char chart_read_bytes[CHART_ARENA
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char chart_scratch_bytes[CHART_ARENA];
 static char chart_lines[BLOCKPAGE_BUFFER_BYTES];
 static blockpage chart_build;
+static screenframe_source chart_source;
+
+__attribute__((noinline)) static bool chart_opened(bool told) {
+    static blockpage_page page;
+    page.title = core_str_from_cstr("System");
+    page.route = core_str_from_cstr("/system");
+    page.person = core_str_from_cstr("Ash");
+    page.block_count = 1;
+    page.next_answered = true;
+    page.charts_told = told;
+    return blockpage_open(&chart_build, &page);
+}
+
+__attribute__((noinline)) static void chart_source_named(void) {
+    chart_source = (screenframe_source){.name = core_str_from_cstr("The figures"), .area = core_str_from_cstr("the program"),
+                                        .calm = core_str_from_cstr("Nothing."), .one = core_str_from_cstr("row"),
+                                        .many = core_str_from_cstr("rows"), .state = SCREENFRAME_ROWS};
+}
 
 static const char *chart_page_of(const char *parts, const char *rows, bool told) {
-    static screenframe_source source;
     static blockpage_block block;
     core_arena_t arena;
     core_arena_t scratch;
     core_buf_t lines;
-    source = (screenframe_source){.name = core_str_from_cstr("The figures"), .area = core_str_from_cstr("the program"), .calm = core_str_from_cstr("Nothing."),
-                                 .one = core_str_from_cstr("row"), .many = core_str_from_cstr("rows"), .state = SCREENFRAME_ROWS};
-    blockpage_page page = {.title = core_str_from_cstr("System"), .route = core_str_from_cstr("/system"), .person = core_str_from_cstr("Ash"),
-                           .block_count = 1, .next_answered = true, .charts_told = told};
+    chart_source_named();
     CORE_ARENA_START(&arena, chart_read_bytes);
     CORE_ARENA_START(&scratch, chart_scratch_bytes);
     CORE_BUF_START(&lines, chart_lines);
-    if (json_parse(&arena, core_str_from_cstr(rows), NULL, &source.rows, NULL) != JSON_OK) return "no rows";
+    if (json_parse(&arena, core_str_from_cstr(rows), NULL, &chart_source.rows, NULL) != JSON_OK) return "no rows";
     if (*screendoc_chart_kit_judged(parts) != '\0') return "refused";
-    block = (blockpage_block){.key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Figures"), .doc = screendoc_kit_read(), .sources = &source,
+    block = (blockpage_block){.key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Figures"), .doc = screendoc_kit_read(), .sources = &chart_source,
                              .source_count = 1};
-    if (!blockpage_open(&chart_build, &page) || !blockpage_put(&chart_build, 0, &block, &scratch)) return "not put";
+    if (!chart_opened(told) || !blockpage_put(&chart_build, 0, &block, &scratch)) return "not put";
     return blockpage_close(&chart_build, &lines, &scratch).verdict == BLOCKPAGE_FITS ? core_buf_cstr(&lines) : "does not fit";
 }
 
