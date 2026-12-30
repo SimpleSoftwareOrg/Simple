@@ -65,7 +65,7 @@ int32_t clubd_kit_run(char *const *words, uint32_t count) {
     return root_run(&clubd_kit_sim.world, &clubd_kit_sim.memory, &clubd_root_config, &list);
 }
 
-int kit_run_serve(char *const *options, uint32_t count) {
+int32_t kit_run_serve(char *const *options, uint32_t count) {
     static char *given[KIT_WORDS_MAX];
     static char program[] = "clubd";
     static char serve[] = "serve";
