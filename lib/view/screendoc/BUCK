@@ -130,6 +130,8 @@ c_library(
 
 c_test(name = "screendoc_chart_test", srcs = ["tests/screendoc_chart_test.c"], deps = [":chart_kit", ":kit"])
 
+c_test(name = "screendoc_chart_whole_test", srcs = ["tests/screendoc_chart_whole_test.c"], deps = [":chart_kit", ":kit"])
+
 c_fuzz(
     name = "screendoc_fuzz",
     srcs = ["tests/screendoc_fuzz.c"],

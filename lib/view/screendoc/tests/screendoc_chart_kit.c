@@ -4,7 +4,7 @@
 
 enum { KIT_MANY_BYTES = 16384 };
 enum { SHAPE_CARD = 1, SHAPE_DAY, SHAPE_PART, KEY_ID = 1, KEY_TOTAL, KEY_DAY, KEY_STATE,
-      KEY_COUNT, KEY_SLOW, KEY_MONEY, KEY_SHARE, KEY_BARE, KEY_SPENT, KEY_KNOWN, KEY_ROUGH, KEY_ESTIMATED };
+      KEY_COUNT, KEY_SLOW, KEY_MONEY, KEY_SHARE, KEY_BARE, KEY_SPENT, KEY_KNOWN, KEY_ROUGH, KEY_ESTIMATED, KEY_LINE };
 
 static const rows_field chart_columns[] = {
     {.name = "id", .shape = SHAPE_CARD, .key = KEY_ID, .kind = ROWS_COLUMN_IDENTITY},
@@ -26,10 +26,12 @@ static const rows_field chart_columns[] = {
      .with = "estimated"},
     {.name = "estimated", .shape = SHAPE_DAY, .key = KEY_ESTIMATED, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .label = "Estimated",
      .fact = "whether it is a guess"},
+    {.name = "line_cents", .shape = SHAPE_DAY, .key = KEY_LINE, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 1, .label = "Line", .fact = "a cost",
+     .with = "known estimated"},
 };
 static const rows_list chart_lists[] = {{.name = "days", .shape = SHAPE_DAY, .parent = SHAPE_CARD}, {.name = "parts", .shape = SHAPE_PART,
     .parent = SHAPE_CARD}};
-static const rows_table chart_table = {.columns = chart_columns, .lists = chart_lists, .shape = SHAPE_CARD, .column_count = 14, .list_count = 2};
+static const rows_table chart_table = {.columns = chart_columns, .lists = chart_lists, .shape = SHAPE_CARD, .column_count = 15, .list_count = 2};
 static const screendoc_read chart_reads[] = {{.name = "club.figures", .table = &chart_table}};
 const screendoc_rules screendoc_chart_kit_rules = {.reads = chart_reads, .read_count = 1};
 

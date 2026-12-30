@@ -130,6 +130,7 @@ typedef struct screendoc_source {
     const screendoc_read *read;
     core_str_t name;
     screendoc_marks shown;
+    screendoc_marks told;
 } screendoc_source;
 
 typedef enum {
@@ -294,6 +295,7 @@ __attribute__((warn_unused_result)) screendoc_names screendoc_names_presses(cons
 __attribute__((warn_unused_result)) uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
 __attribute__((warn_unused_result)) bool screendoc_name_sound(core_str_t name, size_t most);
 __attribute__((warn_unused_result)) bool screendoc_shows_column(const screendoc_source *source, uint32_t column);
+__attribute__((warn_unused_result)) bool screendoc_tells_column(const screendoc_source *source, uint32_t column);
 __attribute__((warn_unused_result)) bool screendoc_shows_list(const screendoc_source *source, uint32_t list);
 void screendoc_say(screendoc_judge *judge, screendoc_where where, const char *words);
 void screendoc_refuse(screendoc_judge *judge, screendoc_where where, const screendoc_reason *reason);
@@ -320,6 +322,7 @@ void screendoc_literal(screendoc_judge *judge, screendoc_where where, core_str_t
 __attribute__((warn_unused_result)) const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name);
 void screendoc_mark_shown(screendoc_source *source, const rows_field *column, const rows_list *list);
 __attribute__((warn_unused_result)) screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t path);
+__attribute__((warn_unused_result)) screendoc_column screendoc_column_drawn(const screendoc_spot *spot, core_str_t path);
 __attribute__((warn_unused_result)) screendoc_column screendoc_column_inner(const screendoc_spot *spot, core_str_t path, bool inner);
 __attribute__((warn_unused_result)) bool screendoc_page_fact(core_str_t path);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);

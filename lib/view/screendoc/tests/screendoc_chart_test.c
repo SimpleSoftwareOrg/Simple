@@ -139,7 +139,7 @@ static void t_a_value_that_is_not_always_whole_names_its_state(ctest_t *test) {
                                     "names the fact beside the value"));
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":true"), "part asked, known: "));
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"asked_count\"},\"known\":{\"@path\":\"known\"}"), "names the fact beside the value"));
-    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"}"), "so a chart cannot show this value yet."));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"}"), "so it cannot show this value yet."));
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"},\"known\":{\"@path\":\"estimated\"}"),
                                     "cannot be shown in a chart yet."));
 }

@@ -45,7 +45,8 @@ text of `formatString`. `compute/src/screendoc_functions.c` is the table: what e
   `label` names a point: a day, words, or `juiPick` over a state. `value` is a number or money of the list, or `juiDivide` by a written whole number with at
   most 3 decimals; all Series of a chart are of one kind. The title (`@accessibility`) and the words for a number that is not known are written in the screen.
   When a column of the same list says whether the value is whole (`with` of its table: `known`, `whole`, `final` or a name that ends so), the Series or the
-  pie names it in `known`; "no" is a point that is not known. A value whose facts say yes when it is not whole (`estimated`) is refused.
+  pie names it in `known`; "no" is a point that is not known. A chart looks at one such fact: a value with two of them in its list, or with one
+  that says yes when it is not whole (`estimated`), is refused. `known` speaks for the chart alone: a text with the same value needs the fact itself.
   At most 6 charts, 31 points, 8 parts of a pie; and in one document 372 values (31 for the points of a BarChart and 62 for each Series, 24 for a pie) and
   5,200 bytes to tell them, with the longest number, the words for "not known", the name of a point (cut at 24 bytes) and every row that a page always shows
   (3, or `rows` of the source), so that a block with charts fits a page by itself on every day. What is drawn of it: `lib/view/screenchart`.

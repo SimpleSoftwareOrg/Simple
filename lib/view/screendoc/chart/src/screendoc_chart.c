@@ -118,7 +118,7 @@ void screendoc_amount_judge(const screendoc_spot *spot, const json_value_t *give
     if (!chart_inner(spot, &inner)) return;
     row.part = &inner;
     const json_value_t *bound = screendoc_get(given, "@call") == NULL ? given : screendoc_get(screendoc_get(given, "args"), "a");
-    bool known = screendoc_column_named(&row, screendoc_text(screendoc_get(bound, "@path"))).known;
+    bool known = screendoc_column_drawn(&row, screendoc_text(screendoc_get(bound, "@path"))).known;
     if (!known) return;
     if (!screendoc_measure_of(chart_of(spot), given, &measure)) {
         screendoc_say(spot->judge, spot->where,
@@ -139,17 +139,18 @@ static bool known_good(core_str_t name) {
     return false;
 }
 
-static const rows_field *known_beside(const screendoc_part *chart, const rows_field *amount, core_str_t given, uint32_t *count) {
+static const rows_field *known_beside(const screendoc_part *chart, const rows_field *amount, uint32_t *count) {
     core_str_t left = core_str_from_cstr(amount->with == NULL ? "" : amount->with);
     core_str_t name = {0};
+    const rows_field *good = NULL;
     *count = 0;
     while (rows_state_next(&left, &name)) {
         const rows_field *beside = rows_table_column(chart->table, amount->shape, name);
         if (beside == NULL) continue;
         (*count)++;
-        if (beside->kind == ROWS_COLUMN_SWITCH && known_good(name) && (given.len == 0 || core_str_eq(given, name))) return beside;
+        good = beside->kind == ROWS_COLUMN_SWITCH && known_good(name) ? beside : NULL;
     }
-    return NULL;
+    return *count == 1 ? good : NULL;
 }
 
 static const rows_field *known_amount(const screendoc_spot *spot) {
@@ -167,22 +168,26 @@ void screendoc_known_judge(const screendoc_spot *spot, const json_value_t *given
     if (!chart_inner(spot, &inner) || !screendoc_only(spot->judge, spot->where, given, screendoc_names_text(chart_binding, 1))) return;
     row.part = &inner;
     core_str_t path = screendoc_text(screendoc_get(given, "@path"));
-    if (!screendoc_column_named(&row, path).known || amount == NULL || known_beside(chart_of(spot), amount, path, &count) != NULL) return;
+    if (!screendoc_column_drawn(&row, path).known || amount == NULL) return;
+    const rows_field *beside = known_beside(chart_of(spot), amount, &count);
+    if (count > 1 || (beside != NULL && core_str_eq(path, core_str_from_cstr(beside->name)))) return;
     screendoc_say(spot->judge, spot->where,
                   "names the fact beside the value that is yes when the value is whole, such as known. One that is no when it is whole, such as estimated, "
                   "cannot be shown in a chart yet.");
 }
 
 void screendoc_whole_judge(const screendoc_spot *spot) {
+    static const char *const none = ". A chart can only look at one fact that is yes when the value is whole, so it cannot show this value yet.";
     const rows_field *amount = known_amount(spot);
     screendoc_where where = {.what = "part", .name = spot->part->name, .setting = core_str_from_cstr("value")};
     uint32_t count = 0;
-    if (amount == NULL || screendoc_get(spot->part->value, "known") != NULL) return;
-    const rows_field *beside = known_beside(chart_of(spot), amount, (core_str_t){0}, &count);
+    if (amount == NULL) return;
+    const rows_field *beside = known_beside(chart_of(spot), amount, &count);
+    if (count == 0 || (count == 1 && screendoc_get(spot->part->value, "known") != NULL)) return;
     screendoc_reason reason = {.given = core_str_from_cstr(amount->with), .before = "is not always whole; the facts beside it say so: "};
-    reason.after = beside == NULL ? ". None of them is yes when it is whole, so a chart cannot show this value yet." : ". Name in \"known\" of this part: ";
+    reason.after = beside == NULL ? none : ". Name in \"known\" of this part: ";
     reason.more = beside == NULL ? NULL : beside->name;
-    if (count > 0) screendoc_refuse(spot->judge, where, &reason);
+    screendoc_refuse(spot->judge, where, &reason);
 }
 
 uint8_t screendoc_rows_shown(const screendoc_source *source) {

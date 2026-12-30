@@ -160,7 +160,10 @@ static void t_what_is_accepted_is_drawn_with_long_words_too(ctest_t *test) {
 
 static void t_a_block_with_many_rows_becomes_shorter(ctest_t *test) {
     static const char point[] = "{\"day\":\"2026-12-24\",\"asked_count\":123456}";
-    const char *parts = screendoc_chart_kit_many(1, 1, "Requests");
+    static const char money[] = "{\"day\":\"2025-12-24\",\"taken_cents\":-1000000000000000}";
+    const char *parts = chart_edited(1, "asked_count", "taken_cents");
+    CHECK(test, chart_drawn(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(3, money), false)));
+    parts = screendoc_chart_kit_many(1, 1, "Requests");
     CHECK(test, chart_drawn(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(3, point), false)));
     const char *lines = chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(8, point), false);
     CHECK_EQ_U64(test, chart_first, BLOCKPAGE_SHORTER);
