@@ -15,7 +15,8 @@ typedef struct say_value {
     int64_t number;
     say_sort sort;
     bool holds;
-    uint8_t reserved[3];
+    uint8_t decimals;
+    uint8_t reserved[2];
 } say_value;
 
 typedef struct say_row {
@@ -23,7 +24,7 @@ typedef struct say_row {
     const json_value_t *row;
 } say_row;
 
-enum { SAY_TAKES = 3 };
+enum { SAY_TAKES = 4 };
 
 typedef struct say_function say_function;
 
