@@ -39,10 +39,12 @@ static bool goes_first(const sorter *sort, uint32_t left, uint32_t right) {
     return goes_first_by_size(sort->rows, left, right);
 }
 
+enum { HEAP_MIN_COUNT = 2 };
+
 static void sink(const sorter *sort, uint32_t place, uint32_t count) {
     uint32_t *list = sort->list;
-    while (place < count / 2u) {
-        uint32_t child = 2u * place + 1u;
+    while (place < count >> 1u) {
+        uint32_t child = (place << 1u) + 1u;
         if (child + 1u < count && goes_first(sort, list[child], list[child + 1u])) child++;
         if (!goes_first(sort, list[place], list[child])) return;
         swap_entries(&list[place], &list[child]);
@@ -51,8 +53,8 @@ static void sink(const sorter *sort, uint32_t place, uint32_t count) {
 }
 
 static void sort_list(const sorter *sort, uint32_t count) {
-    if (count < 2u) return;
-    for (uint32_t place = count / 2u; place > 0u; place--) {
+    if (count < HEAP_MIN_COUNT) return;
+    for (uint32_t place = count >> 1u; place > 0u; place--) {
         sink(sort, place - 1u, count);
     }
     for (uint32_t end = count; end > 1u; end--) {

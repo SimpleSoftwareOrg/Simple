@@ -770,7 +770,6 @@
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
 1	2	magic-literal	//lib/fmt/pagetree:pagetree	lib/fmt/pagetree/src/pagetree_cover.c		{}
 2	2	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c		{}
-4	2	magic-literal	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_missing.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
