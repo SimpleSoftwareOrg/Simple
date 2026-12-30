@@ -717,7 +717,6 @@
 1	2	magic-literal	//lib/drv/personkeys:personkeys	lib/drv/personkeys/src/personkeys_rows.c		{}
 1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	2	magic-literal	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey_line.c		{}
-1	2	magic-literal	//lib/ds/shrun:shrun	lib/ds/shrun/src/shrun_tree.c		{}
 2	2	magic-literal	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_sort.c		{}
 1	10	magic-literal	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_hunk.c		{}
 1	2	magic-literal	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_near.c		{}
