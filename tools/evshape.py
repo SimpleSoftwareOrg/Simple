@@ -34,6 +34,7 @@ TOKENS = {"root_memory": "root_page_facts names it; no header of the boundary sa
 READERS = "lib/drv"
 READERS_START = "root"
 STATE_CALLS = {"kept->state_bytes": "only the function of the application that comes with it reads this state",
+               "watch->plan->state_bytes": "only the functions of the application that come with it read this state",
                "uint32_t bytes": "the function itself"}
 DIRECT_READERS = {"lib/drv/rootsetup/src/rootsetup_console.c": "root_state_named itself",
                   "lib/drv/rootserve/src/rootserve_settings.c": "the state goes to the function of the application that comes with the setting"}
@@ -54,6 +55,10 @@ CODES = {"credfile_entry.kind": "credfile_kind", "credfile_entry.key_len": None,
          "signin_pace.start_fresh": None, "signin_pace.ok_fresh": None, "signin_pace.failure_fresh": None, "signin_pace.failures": None,
          "signin_pace.asked": None, "signin_pace.reason": "SIGNIN_SCHEDULE", "signin_pace.n_keys": None, "signin_pace.n_skipped": None,
          "signin_pace.hold_slots": None, "signin_store.age_known": None, "keyset_key_t.kid_len": None,
+         "timelife.kind": "TIMELIFE_START",
+         "timelife.ended": "timerow_end",
+         "timesums_name.text_bytes": None,
+         "timesums_name.kind": "timerow_kind",
          # An outcome of lib/mod/outcall, which only the module that wrote it reads again.
          "signin_pace.last_outcome": None}
 TEXTS = 4
