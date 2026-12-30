@@ -24,6 +24,19 @@ static evplan_range range_of(const evplan *plan, uint16_t system) {
     return range;
 }
 
+static uint64_t emit_bound(const ev_emit *emit, const evplan_kind *target) {
+    uint64_t whole = evplan_times(emit->most, target->bound);
+    uint64_t record = evplan_record_bytes(target->entry);
+    uint64_t beside;
+    uint64_t padded;
+    uint64_t shared;
+    if (emit->bytes == 0 || target->bound == UINT64_MAX || record > target->bound) return whole;
+    beside = target->bound - (record - EV_RECORD_EVENT_OVERHEAD);
+    padded = ((uint64_t)emit->bytes + (uint64_t)emit->most * (EV_ALIGN - 1u)) / EV_ALIGN * EV_ALIGN;
+    shared = evplan_add(evplan_times(emit->most, beside), padded);
+    return shared < whole ? shared : whole;
+}
+
 static void tally_emit(const evplan *plan, const evplan_call *call, const ev_emit *emit, evplan_tally *tally) {
     uint16_t kind = evplan_emit_kind(call->instance->slots, emit->kind);
     const evplan_kind *target;
@@ -38,7 +51,7 @@ static void tally_emit(const evplan *plan, const evplan_call *call, const ev_emi
         tally->next = core_at_most_u32((uint64_t)(target - plan->tables.kinds), UINT32_MAX);
         return;
     }
-    tally->sum = evplan_add(tally->sum, evplan_times(emit->most, target->bound));
+    tally->sum = evplan_add(tally->sum, emit_bound(emit, target));
 }
 
 static evplan_tally tally_row(const evplan *plan, uint16_t system, const evplan_kind *row) {

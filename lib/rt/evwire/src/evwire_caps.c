@@ -74,16 +74,32 @@ static evwire_finding instance_caps(const evwire_visit *visit) {
     return selector_caps(walk);
 }
 
+static evwire_finding emit_caps(evwire_walk *walk, const evwire_row *row) {
+    const ev_emit *emit = row->emit_row;
+    const uint16_t limit = emit->bytes == 0 ? EV_MAX_MOST : EV_MAX_MOST_IN_BYTES;
+    evwire_detail detail = {.kind = row->kind, .other = row->number, .bytes = emit->most, .limit = limit};
+    if (emit->most < 1 || emit->most > limit) return evwire_fail_detail(walk, EVWIRE_TOO_MANY, &detail);
+    if (emit->bytes <= EV_MAX_STEP_BYTES) return EVWIRE_OK;
+    detail.bytes = emit->bytes;
+    detail.limit = EV_MAX_STEP_BYTES;
+    return evwire_fail_detail(walk, EVWIRE_TOO_MANY, &detail);
+}
+
+static uint32_t shared_rows(const ev_handler *handler) {
+    uint32_t count = 0;
+    for (uint16_t index = 0; index < handler->emit_count && index < EV_MAX_EMITS; index++) {
+        count += handler->emits[index].bytes != 0 ? 1u : 0u;
+    }
+    return count;
+}
+
 static evwire_finding row_caps(evwire_walk *walk, const evwire_row *row) {
-    evwire_detail detail = {.kind = row->kind, .other = row->number, .bytes = 0, .limit = EV_MAX_MOST};
     if (row->form == EVWIRE_ROW_HANDLER) {
-        const cap_pair pairs[] = {{row->handler_row->emit_count, EV_MAX_EMITS}};
+        const cap_pair pairs[] = {{row->handler_row->emit_count, EV_MAX_EMITS}, {shared_rows(row->handler_row), 1}};
         return first_over(walk, pairs, sizeof pairs / sizeof pairs[0], row->number);
     }
     if (row->form == EVWIRE_ROW_FOLD) return EVWIRE_OK;
-    detail.bytes = row->emit_row->most;
-    if (row->emit_row->most >= 1 && row->emit_row->most <= EV_MAX_MOST) return EVWIRE_OK;
-    return evwire_fail_detail(walk, EVWIRE_TOO_MANY, &detail);
+    return emit_caps(walk, row);
 }
 
 evwire_finding evwire_find_too_many(evwire_walk *walk) {

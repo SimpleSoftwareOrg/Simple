@@ -63,8 +63,8 @@ static const ev_entry kit_ask_cancel_entry = {
     .fields = kit_cancel_fields, .field_count = 1,
 };
 
-static const ev_emit kit_emits_wanted[] = {{KIT_OUT_WANTED, 1, &pageread_wanted_entry}};
-static const ev_emit kit_emits_cancel[] = {{KIT_OUT_CANCEL, 1, &pageread_cancel_entry}};
+static const ev_emit kit_emits_wanted[] = {{.kind = KIT_OUT_WANTED, .most = 1, .entry = &pageread_wanted_entry}};
+static const ev_emit kit_emits_cancel[] = {{.kind = KIT_OUT_CANCEL, .most = 1, .entry = &pageread_cancel_entry}};
 
 static const ev_handler kit_handlers[] = {
     {KIT_ASK_WANTED, sizeof(kit_ask_head), &kit_ask_entry, kit_on_wanted, kit_emits_wanted, 1},

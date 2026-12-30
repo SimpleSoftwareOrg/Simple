@@ -65,12 +65,12 @@ static const ev_entry *const declare_slots[] = {&declare_row_entry, &endpoints_v
                                                 &clock_wake_entry};
 
 static const ev_emit declare_tick_emits[] = {
-    {.kind = DECLARE_SLOT_ROW, .most = DECLARE_SEND_MAX, .entry = &declare_row_entry},
+    {.kind = DECLARE_SLOT_ROW, .most = DECLARE_SEND_MAX, .bytes = DECLARE_SEND_BYTES, .entry = &declare_row_entry},
     {.kind = DECLARE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit declare_started_emits[] = {
-    {.kind = DECLARE_SLOT_ROW, .most = DECLARE_SEND_MAX, .entry = &declare_row_entry},
+    {.kind = DECLARE_SLOT_ROW, .most = DECLARE_SEND_MAX, .bytes = DECLARE_SEND_BYTES, .entry = &declare_row_entry},
     {.kind = DECLARE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 

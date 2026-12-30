@@ -25,6 +25,7 @@ enum {
     EV_MAX_HANDLERS = 64,
     EV_MAX_EMITS = 20,
     EV_MAX_MOST = 64,
+    EV_MAX_MOST_IN_BYTES = 512,
     EV_MAX_READS = 16,
     EV_MAX_SELECTORS = 8,
     EV_MAX_FOLDS = 64,
@@ -138,6 +139,7 @@ struct ev_catalog {
 typedef struct ev_emit {
     uint16_t kind;
     uint16_t most;
+    uint32_t bytes;
     const ev_entry *entry;
 } ev_emit;
 

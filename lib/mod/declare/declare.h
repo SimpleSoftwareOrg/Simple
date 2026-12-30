@@ -10,7 +10,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 
-enum { DECLARE_WAIT_S = 60, DECLARE_SEND_MAX = 8 };
+enum { DECLARE_WAIT_S = 60, DECLARE_SEND_MAX = EV_MAX_MOST_IN_BYTES, DECLARE_SEND_BYTES = 229376 };
 
 enum {
     DECLARE_PLACE_TOOLS = 0,
@@ -72,6 +72,8 @@ _Static_assert(sizeof(declare_state) == 38192, "declare_state is 38,192 bytes");
 _Static_assert(sizeof(declare_scratch) == DECLARE_WIRE_MAX, "the scratch is one wire");
 _Static_assert(DECLARE_PLACES == ENDPOINTS_TOOLS_MAX + ENDPOINTS_FAMILIES_MAX + ENDPOINTS_ACTIONS_MAX + 1 + ENDPOINTS_ROWS_MAX,
                "one place for every row a table can hold");
+
+_Static_assert(DECLARE_SEND_BYTES >= DECLARE_ROW_BYTES + DECLARE_WIRE_MAX, "the longest row fits a step");
 
 extern const ev_module declare_module;
 

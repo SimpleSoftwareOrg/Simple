@@ -45,7 +45,8 @@ than 16 distinct kinds.
   multiple of 8. `area->bytes` alignment is a caller precondition; `evtake` avoids pointer-to-integer casts and
   folds from `bytes` before calling `memmove` into `area->bytes`.
 - `EVTAKE_NO_RECORD` is `0x7FFFFFFF`.
-- Total bytes are checked against `evplan_step_bound` in 64 bits.
+- Total bytes are checked against `evplan_step_bound` in 64 bits. The `bytes` of a single emit row are not checked on
+  their own: `evstep` held them when the step ran, and here the bound of the whole step stands.
 - `evtake` accepts only completed (un-refused) steps: an emitted `rt.step_refused` record (after index 0) is refused
   by check 14 because it is not `EVPLAN_EMITTED`. A routed `rt.step_refused` is a valid input (record 0).
 - `report` may be NULL; when non-NULL it is filled on every call.

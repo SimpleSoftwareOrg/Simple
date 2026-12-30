@@ -52,6 +52,12 @@ static void row_kinds(kit_app *kit, const uint8_t *chunk) {
     if (chunk[0] & 0x80u) module->emits[chunk[3] % KIT_ROWS][chunk[1] % KIT_ROWS].most = (uint16_t)(chunk[2] % 70u);
 }
 
+static void row_bytes(kit_app *kit, const uint8_t *chunk) {
+    ev_emit *emit = &module_of(kit, chunk)->emits[chunk[3] % KIT_ROWS][chunk[1] % KIT_ROWS];
+    emit->most = (uint16_t)(chunk[2] * 3u);
+    emit->bytes = (uint32_t)chunk[3] << (chunk[1] % 26u);
+}
+
 static void row_counts(kit_app *kit, const uint8_t *chunk) {
     kit_module *module = module_of(kit, chunk);
     module->module.handler_count = (uint16_t)(chunk[2] % (KIT_ROWS + 1));
@@ -119,7 +125,7 @@ static void blank_set(kit_app *kit, const uint8_t *chunk) {
 }
 
 static const mutation MUTATIONS[] = {row_kinds, row_counts, route_set, refs_set, sizes_set, states_set, binds_set,
-                                     blank_set};
+                                     blank_set, row_bytes};
 
 static uint32_t row_refs(const evplan *plan, uint16_t system, uint16_t kind) {
     const evplan_kind *row = evplan_kind_of(plan, system, kind);
@@ -150,11 +156,44 @@ static uint64_t model_routed(const evplan_kind *row) {
     return model_sum(row->bound, running - record);
 }
 
+static uint64_t model_product(uint64_t count, uint64_t bytes) {
+    return bytes != 0 && count > UINT64_MAX / bytes ? UINT64_MAX : count * bytes;
+}
+
+static uint64_t model_emit(const evplan *plan, const evplan_instance *instance, const ev_emit *emit) {
+    uint16_t slot = emit->kind % EV_SCOPE_KINDS;
+    uint16_t bound = slot < EV_MAX_SLOTS ? instance->slots[slot] : EV_NO_KIND;
+    uint16_t kind = emit->kind / EV_SCOPE_KINDS == EV_SCOPE_SLOT ? bound : emit->kind;
+    const evplan_kind *target = evplan_kind_of(plan, instance->system, kind);
+    uint64_t whole;
+    uint64_t shared;
+    if (kind == EV_NO_KIND) return 0;
+    if (target == NULL || target->entry == NULL) return UINT64_MAX;
+    whole = model_product(emit->most, target->bound);
+    if (emit->bytes == 0 || target->bound == UINT64_MAX) return whole;
+    shared = model_product(emit->most, target->bound - model_record(target->entry) + 48u);
+    shared = model_sum(shared, (emit->bytes + 7ull * emit->most) / 8u * 8u);
+    return shared < whole ? shared : whole;
+}
+
+static uint64_t model_bound(const evplan *plan, uint16_t system, const evplan_kind *row) {
+    uint64_t sum = model_record(row->entry);
+    for (uint32_t index = 0; index < row->handler_count; index++) {
+        const evplan_ref *ref = evplan_ref_at(plan, row->handlers + index);
+        const evplan_instance *instance = evplan_instance_at(plan, system, ref->instance);
+        const ev_handler *handler = &instance->module->handlers[ref->row];
+        for (uint16_t emit = 0; emit < handler->emit_count; emit++) {
+            sum = model_sum(sum, model_emit(plan, instance, &handler->emits[emit]));
+        }
+    }
+    return sum;
+}
+
 static void check_bound_row(const evplan *plan, uint16_t system, uint16_t kind) {
     const evplan_kind *row = evplan_kind_of(plan, system, kind);
     if (row == NULL || row->entry == NULL) return;
     require(((row->flags & EVPLAN_HOST_ONLY) != 0) == (kind == EV_KIND_STARTED || kind == EV_KIND_VERSION));
-    if (row->handler_count == 0) require(row->bound == model_record(row->entry));
+    require(row->bound == model_bound(plan, system, row));
     require(evplan_step_bound(plan, system, kind, false) == ((row->flags & EVPLAN_INPUT) != 0 ? row->bound : 0));
     if (kind == EV_KIND_STEP_REFUSED) return;
     require(evplan_step_bound(plan, system, kind, true) == model_routed(row));

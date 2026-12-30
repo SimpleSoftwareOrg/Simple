@@ -38,6 +38,7 @@ static unsigned char *place(evstep_work *work, uint16_t kind, uint32_t len, uint
     work->turn.open_at = work->end;
     work->turn.open_kind = kind;
     work->turn.open_row = row;
+    if (work->turn.handler->emits[row].bytes != 0) work->turn.shared_bytes += len;
     work->end += size;
     return record + EVSTEP_EVENT_PAYLOAD_AT;
 }
@@ -55,6 +56,12 @@ static ev_refusal size_refusal(const evstep_work *work, const ev_entry *entry, u
     return EV_REFUSED_NONE;
 }
 
+static bool row_full(const evstep_turn *turn, uint16_t row, uint32_t len) {
+    const ev_emit *emit = &turn->handler->emits[row];
+    if (turn->counts[row] >= emit->most) return true;
+    return emit->bytes != 0 && (uint64_t)turn->shared_bytes + len > emit->bytes;
+}
+
 static unsigned char *out_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     evstep_work *work = out->host;
     uint16_t real;
@@ -67,9 +74,7 @@ static unsigned char *out_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     row = evstep_emit_row(&work->turn, real);
     entry = entry_of(work, real);
     if (row == EVPLAN_NONE || entry == NULL) return refused(work, EV_REFUSED_UNDECLARED_EMIT, real);
-    if (work->turn.counts[row] >= work->turn.handler->emits[row].most) {
-        return refused(work, EV_REFUSED_TOO_MANY_EMITS, real);
-    }
+    if (row_full(&work->turn, row, len)) return refused(work, EV_REFUSED_TOO_MANY_EMITS, real);
     size_fault = size_refusal(work, entry, len);
     if (size_fault != EV_REFUSED_NONE) return refused(work, size_fault, real);
     return place(work, real, len, row);
