@@ -5,9 +5,9 @@
 
 bool rows_cell_open(const rows *builder, const rows_cell *cell) {
     uint8_t tag = cell->head[0];
-    if (tag == ROWS_TAG_ROW) return true;
     if (tag == ROWS_TAG_LITERAL) return false;
     if (builder->shape == ROWS_SHAPE_REST) return true;
+    if (tag == ROWS_TAG_ROW) return rows_shape_open(builder->open_table, builder->classes_left_out, builder->shape);
     const rows_field *column = rows_column_of(builder->open_table, builder->shape, cell->head[1]);
     return column != NULL && !rows_class_closed(builder->classes_left_out, column->class);
 }

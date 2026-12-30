@@ -133,7 +133,7 @@ static void mail_link_exec_link(mail_link_run *run, const uint8_t thread_id[MAIL
 void mail_link_handle_link(mail_link_run *run) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint32_t person_id = 0U;
-    if (!mail_link_keys_ok(run, mail_link_link_keys, 4U)) return;
+    if (!mail_link_keys_ok(run, mail_link_link_keys, sizeof mail_link_link_keys / sizeof mail_link_link_keys[0])) return;
     if (!mail_link_read_link_args(run, thread_id, &person_id)) return;
     if (!mail_link_confirm_link_ok(run, thread_id, person_id)) {
         mail_link_reply(run, "Refused: confirm must match 'link thread <thread_id> to person <person_id>'.\n",
@@ -172,7 +172,7 @@ static void mail_link_exec_unlink(mail_link_run *run, const uint8_t thread_id[MA
 
 void mail_link_handle_unlink(mail_link_run *run) {
     uint8_t thread_id[MAIL_ID_BYTES];
-    if (!mail_link_keys_ok(run, mail_link_unlink_keys, 2U)) return;
+    if (!mail_link_keys_ok(run, mail_link_unlink_keys, sizeof mail_link_unlink_keys / sizeof mail_link_unlink_keys[0])) return;
     if (!mail_link_read_hex_req(run, "thread_id", thread_id, MAIL_ID_BYTES)) {
         mail_link_reply(run, "Refused: invalid thread_id.\n", 1U, MAIL_INBOX_AUDIT_INVALID);
         return;

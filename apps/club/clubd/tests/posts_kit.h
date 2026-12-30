@@ -27,6 +27,15 @@ __attribute__((warn_unused_result)) bool posts_kit_plan(posts_kit_which which, u
 __attribute__((warn_unused_result)) bool posts_kit_role(const char *role);
 __attribute__((warn_unused_result)) bool posts_kit_look(const char *address, const char *token);
 __attribute__((warn_unused_result)) uint32_t posts_kit_rest(void);
+__attribute__((warn_unused_result)) bool posts_kit_fact(const char *name, const char *value);
+__attribute__((warn_unused_result)) bool posts_kit_fact_in(const char *name, const char *values);
+
+__attribute__((warn_unused_result)) bool posts_kit_asks_openly(const char *words);
+__attribute__((warn_unused_result)) bool posts_kit_only_looks(void);
+
+void posts_kit_only_row(posts_kit_which which);
+
+__attribute__((warn_unused_result)) bool posts_kit_fact_of(const char *number, const char *name, const char *value);
 __attribute__((warn_unused_result)) bool posts_kit_look_at(posts_kit_which which, const char *token);
 
 #endif

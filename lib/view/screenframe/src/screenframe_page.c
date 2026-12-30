@@ -41,7 +41,8 @@ static bool page_fits(frame_work *work) {
     if (!screenframe_room_of(&room, core_buf_str(work->out), work->arena) || !screenframe_room_enough(&room)) return false;
     if (frame_all_denied(work->page)) return true;
     uint64_t own = room.components - doc->part_count;
-    return screendoc_drawn(doc, &work->feed) + own <= SCREENDOC_DRAWN_MAX && screendoc_computed(doc, &work->feed) <= SCREENDOC_STORED_MAX;
+    return screendoc_drawn(doc, &work->feed) + own <= SCREENDOC_DRAWN_MAX && screendoc_computed(doc, &work->feed) <= SCREENDOC_COMPUTED_MAX &&
+           screendoc_spoken(doc, &work->feed) <= SCREENDOC_SPOKEN_MAX;
 }
 
 static bool page_is_alerts(const frame_work *work, uint32_t index) {

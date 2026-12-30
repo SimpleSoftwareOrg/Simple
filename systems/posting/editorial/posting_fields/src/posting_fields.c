@@ -4,30 +4,8 @@
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
-static uint8_t hex_nibble(unsigned char ch_byte) {
-    uint32_t value;
-    uint8_t out = 255u;
-    if (ch_byte >= '0' && ch_byte <= '9') {
-        value = (uint32_t)(ch_byte - '0');
-        (void)posting_values_narrow_u8(value, &out);
-    } else if (ch_byte >= 'a' && ch_byte <= 'f') {
-        value = (uint32_t)(ch_byte - 'a') + 10u;
-        (void)posting_values_narrow_u8(value, &out);
-    }
-    return out;
-}
-
 bool posting_fields_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes) {
-    if (text.ptr == NULL || out == NULL || text.len != out_bytes * 2u) return false;
-    for (size_t idx = 0; idx < out_bytes; idx++) {
-        uint8_t high = hex_nibble((unsigned char)text.ptr[idx * 2u]);
-        uint8_t low = hex_nibble((unsigned char)text.ptr[idx * 2u + 1u]);
-        uint32_t joined;
-        if (high == 255u || low == 255u) return false;
-        joined = ((uint32_t)high << 4) | (uint32_t)low;
-        if (!posting_values_narrow_u8(joined, &out[idx])) return false;
-    }
-    return !posting_values_all_zero(out, out_bytes);
+    return core_hex_read(out, text, out_bytes) && !posting_values_all_zero(out, out_bytes);
 }
 
 void posting_fields_format_hex(const uint8_t *bytes, size_t len, char *out) {

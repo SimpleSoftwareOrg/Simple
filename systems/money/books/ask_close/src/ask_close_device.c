@@ -100,7 +100,7 @@ void ask_close_set_device(const ask_close_run *run) {
                                         "pos_register", "serial", "fiscal_memory", "from_date", "to_date"};
     ask_close_device_wanted wanted;
     memset(&wanted, 0, sizeof wanted);
-    (void)ask_close_keys(run, names, 10);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_read_device(run, &wanted);
     if (!ask_close_device_complete(run, &wanted) || ask_close_settled(run)) return;
     if (!ask_close_device_free(run, &wanted)) return;

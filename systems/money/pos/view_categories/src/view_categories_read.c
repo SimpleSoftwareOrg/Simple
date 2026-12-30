@@ -8,26 +8,23 @@ enum { CATEGORIES_READ_ID_BYTES = 16 };
 
 static const rows_field page_columns[] = {
     {.name = "id", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_CATEGORY_KEY_ID,
-     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
-    {.name = "open", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_CATEGORY_KEY_OPEN,
-     .kind = ROWS_COLUMN_LINK, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "group"},
-    {.name = "name", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_CATEGORY_KEY_NAME,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Category"},
-    {.name = "on_sale", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_CATEGORY_KEY_ON_SALE,
-     .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "On sale"},
-    {.name = "words", .shape = VIEW_CATEGORIES_SHAPE_PAGE_NOTE, .key = VIEW_CATEGORIES_PAGE_KEY_WORDS,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
-    {.name = "end_words", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_PAGE_KEY_END_WORDS,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Status"},
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number",
+     .fact = "The number of the group"},
+    {.name = "to_group", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_FACT_TO_GROUP, .kind = ROWS_COLUMN_LINK, .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "group", .fact = "The page of the group"},
+    {.name = "name", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_FACT_NAME, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .label = "Group", .fact = "Its name; not known when it has none"},
+    {.name = "on_sale_count", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_FACT_ON_SALE_COUNT,
+     .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .label = "On sale", .fact = "How many products of the group are on sale"},
+    {.name = "waits", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_FACT_WAITS, .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .label = "Waits",
+     .states = "none new change", .fact = "What the till does not have yet: nothing, the whole group, or a new name"},
 };
 
-static const rows_list page_lists[] = {{.name = "notes", .shape = VIEW_CATEGORIES_SHAPE_PAGE_NOTE, .parent = VIEW_CATEGORIES_SHAPE_PAGE}};
-
 const rows_table view_categories_page_table = {.columns = page_columns,
-                                               .lists = page_lists,
                                                .shape = VIEW_CATEGORIES_SHAPE_PAGE,
-                                               .column_count = sizeof page_columns / sizeof page_columns[0],
-                                               .list_count = sizeof page_lists / sizeof page_lists[0]};
+                                               .column_count = sizeof page_columns / sizeof page_columns[0]};
 
 static bool read_ok(const view_categories_read *read) {
     return read != NULL && read->menu != NULL && read->scratch != NULL;
@@ -65,35 +62,11 @@ static size_t read_selected(const view_categories_read *read) {
     return 0;
 }
 
-static const char *read_note(const items_category_info *info) {
-    if (items_group_is_local(info->group)) return "Not in the till yet";
-    if (info->sync == ITEMS_SYNC_WAITING && (info->mask & POS_CATEGORY_FIELD_NAME) != 0) return "Change not in the till yet";
-    return NULL;
-}
-
-static void view_categories_read_put_end(rows *builder, const items_category_info *info, const char *note) {
-    char storage[32];
-    core_buf_t buffer;
-    if (note != NULL) {
-        rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_END_WORDS, core_str_from_cstr(note));
-        return;
-    }
-    if (!core_buf_init(&buffer, storage, sizeof storage)) return;
-    core_buf_put_u64(&buffer, info->on_sale);
-    core_buf_put_str(&buffer, core_str_from_cstr(" on sale"));
-    rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_END_WORDS, core_buf_str(&buffer));
-}
-
 static void read_row(rows *builder, const items_menu *menu, uint32_t group) {
     items_category_info info;
     if (!items_category_describe(menu, group, &info)) return;
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_PAGE);
-    view_categories_data_put_head(builder, &info);
-    const char *note = read_note(&info);
-    view_categories_read_put_end(builder, &info, note);
-    if (note == NULL) return;
-    rows_begin(builder, VIEW_CATEGORIES_SHAPE_PAGE_NOTE);
-    rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_WORDS, core_str_from_cstr(note));
+    view_categories_facts_group(builder, &info);
 }
 
 static void read_fill(rows *builder, const void *asked) {

@@ -3,33 +3,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_page_said/src/posting_page_said_internal.h"
 
 enum {
     POSTING_PAGE_CHECK_HEX_BYTES = 32
 };
-
-static bool posting_page_check_parse_u64(core_str_t text, uint64_t *out) {
-    uint64_t val = 0u;
-    if (text.len == 0u) {
-        return false;
-    }
-    for (size_t index = 0u; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        uint64_t digit;
-        if (byte < '0' || byte > '9') {
-            return false;
-        }
-        digit = (uint64_t)(byte - '0');
-        if (val > (UINT64_MAX - digit) / 10u) {
-            return false;
-        }
-        val = val * 10u + digit;
-    }
-    *out = val;
-    return true;
-}
 
 static bool posting_page_check_eq_masked(core_str_t plain, core_str_t raw) {
     if (plain.len != raw.len || plain.ptr == NULL || raw.ptr == NULL) {
@@ -41,7 +21,7 @@ static bool posting_page_check_eq_masked(core_str_t plain, core_str_t raw) {
         unsigned char got = 0u;
         memcpy(&byte, raw.ptr + index, 1u);
         memcpy(&got, plain.ptr + index, 1u);
-        if (byte >= 0x20u && byte != 0x7Fu) {
+        if (!core_ascii_control(byte)) {
             expected = byte;
         }
         if (got != expected) {
@@ -64,7 +44,7 @@ static bool posting_page_check_hex_eq(core_str_t body, uint8_t present,
 }
 
 static bool posting_page_check_lang(const posting_columns_show *show, core_str_t body) {
-    if (show->item.lang.len != 2u || body.len != 2u || show->item.lang.ptr == NULL) {
+    if (show->item.lang.len != EDITORIAL_LANG_BYTES || body.len != EDITORIAL_LANG_BYTES || show->item.lang.ptr == NULL) {
         return false;
     }
     return posting_page_upper_ascii(body.ptr[0]) == posting_page_upper_ascii(show->item.lang.ptr[0]) &&
@@ -72,17 +52,19 @@ static bool posting_page_check_lang(const posting_columns_show *show, core_str_t
 }
 
 static bool posting_page_check_blob(const posting_columns_show *show, core_str_t body) {
+    static const char label[] = " bytes=";
+    const size_t label_len = sizeof label - 1u;
     size_t marker = 0u;
     uint64_t bytes = 0u;
     if ((show->unread & POSTING_COLUMNS_UNREAD_TEXT) != 0u) {
         return false;
     }
-    for (size_t index = 0u; index + 7u <= body.len; index++) {
-        if (memcmp(body.ptr + index, " bytes=", 7u) == 0) {
-            marker = index + 7u;
+    for (size_t index = 0u; index + label_len <= body.len; index++) {
+        if (memcmp(body.ptr + index, label, label_len) == 0) {
+            marker = index + label_len;
         }
     }
-    if (marker == 0u || !posting_page_check_parse_u64((core_str_t){body.ptr + marker, body.len - marker}, &bytes)) {
+    if (marker == 0u || !core_parse_u64((core_str_t){body.ptr + marker, body.len - marker}, &bytes)) {
         return false;
     }
     return bytes == (uint64_t)show->text.len;
@@ -226,13 +208,13 @@ bool posting_page_said_check_part(const posting_columns_show *show, uint8_t targ
 static bool posting_page_check_num_fact(const posting_page_said_context *ctx, uint8_t fact, core_str_t body) {
     uint64_t val = 0u;
     if (fact == POSTING_PAGE_FACT_CHANNEL) {
-        return ctx->show->item.channel.len > 0u && posting_page_check_parse_u64(body, &val);
+        return ctx->show->item.channel.len > 0u && core_parse_u64(body, &val);
     }
     if (fact == POSTING_PAGE_FACT_REVISION) {
-        return posting_page_check_parse_u64(body, &val) && val == (uint64_t)ctx->show->revision;
+        return core_parse_u64(body, &val) && val == (uint64_t)ctx->show->revision;
     }
     if (fact == POSTING_PAGE_FACT_MORE_PUBS) {
-        return posting_page_check_parse_u64(body, &val) && val > 0u && val == (uint64_t)ctx->place_rest;
+        return core_parse_u64(body, &val) && val > 0u && val == (uint64_t)ctx->place_rest;
     }
     return false;
 }

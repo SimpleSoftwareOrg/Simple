@@ -52,6 +52,7 @@ __attribute__((warn_unused_result)) bool knowhow_world_contains(const unsigned c
 __attribute__((warn_unused_result)) core_str_t knowhow_world_cell(const rows_data *data, rows_place place, const char *name, char *digits);
 __attribute__((warn_unused_result)) bool knowhow_world_cell_is(const rows_data *data, rows_place place, const char *name, const char *want);
 __attribute__((warn_unused_result)) bool knowhow_world_open_clean(const rows_table *table, const unsigned char *bytes, uint32_t length, rows_data *data);
+__attribute__((warn_unused_result)) const char *knowhow_world_row(const rows_table *table, const unsigned char *bytes, uint32_t length);
 __attribute__((warn_unused_result)) bool knowhow_world_same_bytes(const unsigned char *left, uint32_t left_len, const unsigned char *right,
                                  uint32_t right_len);
 

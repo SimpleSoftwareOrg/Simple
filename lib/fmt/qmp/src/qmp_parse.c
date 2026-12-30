@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/qmp/src/qmp_internal.h"
 
 enum { UTF8_CONT_MASK = 0xC0u, UTF8_CONT_TAG = 0x80u, TOP_KEY_COUNT = 5, QMP_TOP_NONE = 0 };
@@ -112,10 +113,10 @@ bool qmp_read_u32(qmp_reader *reader, jpull_kind_t kind, uint32_t limit, uint32_
             return false;
         }
         uint32_t digit = (uint32_t)(byte - '0');
-        if (digit > limit || acc > (limit - digit) / 10u) {
+        if (digit > limit || acc > (limit - digit) / CORE_DECIMAL_BASE) {
             return false;
         }
-        acc = acc * 10u + digit;
+        acc = acc * CORE_DECIMAL_BASE + digit;
     }
     *value = acc;
     return true;

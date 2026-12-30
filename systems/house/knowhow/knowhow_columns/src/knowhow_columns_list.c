@@ -6,12 +6,7 @@
 enum { KNOWHOW_COLUMNS_TAGS_ROOM = 248, KNOWHOW_COLUMNS_WHOM_ROOM = 64 };
 
 static bool knowhow_columns_add_tag(core_buf_t *buffer, core_str_t tag) {
-    size_t gap = core_buf_len(buffer) > 0u ? 2u : 0u;
-    if (tag.len == 0u) return true;
-    if (tag.len > KNOWHOW_COLUMNS_TAGS_SHOWN || core_buf_len(buffer) + gap > KNOWHOW_COLUMNS_TAGS_SHOWN - tag.len) return false;
-    if (gap > 0u) core_buf_put_str(buffer, core_str_from_cstr(", "));
-    core_buf_put_str(buffer, tag);
-    return true;
+    return tag.len == 0u || knowhow_columns_add_to_list(buffer, tag, KNOWHOW_COLUMNS_TAGS_SHOWN);
 }
 
 void knowhow_columns_put_tags(rows *builder, core_str_t tags) {
@@ -55,7 +50,7 @@ static void knowhow_columns_put_read(rows *builder, const knowhow_columns_articl
                               article->read != 0u ? KNOWHOW_COLUMNS_STATE_READ : KNOWHOW_COLUMNS_STATE_MUST_READ);
 }
 
-void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article) {
+static void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article) {
     if (article->everyone != 0u) knowhow_columns_add_whom(buffer, "everyone");
     if (article->you != 0u) knowhow_columns_add_whom(buffer, "you");
     if (article->bar != 0u) knowhow_columns_add_whom(buffer, "the bar");

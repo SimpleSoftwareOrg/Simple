@@ -4,7 +4,6 @@
 
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_sheets/tests/claims_words.h"
 
 enum {
     TRUTH_ACTS = 14,
@@ -42,7 +41,8 @@ typedef struct truth_seen {
     bool page_not_sent;
     bool row_online;
     bool page_online;
-    uint8_t reserved[2];
+    bool is_planned_row;
+    uint8_t reserved[1];
 } truth_seen;
 
 typedef struct truth_verb {
@@ -158,36 +158,46 @@ static bool act_say(const char *rest) {
     return true;
 }
 
+static bool says_a_way(const char *ways) {
+    const bool is_shown = seen.is_planned_row ? !posts_kit_fact_in("state", "not_sure being_sent")
+                                              : posts_kit_fact_in("state", "waits_for_the_others planned too_long");
+    return is_shown && posts_kit_fact_in("way_out", ways);
+}
+
 static bool says_doubt(void) {
-    return claims_words_said(CLAIMS_WORDS_DOUBT, page_kit_says) || claims_words_said(CLAIMS_WORDS_IN_THE_AIR, page_kit_says);
+    return posts_kit_fact_in("state", "not_sure being_sent") || posts_kit_fact_in("what", "post change deletion older lost settle") ||
+           says_a_way("old_online");
 }
 
 static bool says_online(void) {
-    return claims_words_said(CLAIMS_WORDS_STILL_ONLINE, page_kit_says);
+    return posts_kit_fact_in("what", "old_text left") || posts_kit_fact_in("state", "still_online") || posts_kit_fact("left_there", "");
 }
 
 static void see_either(void) {
-    seen.denies = seen.denies || claims_words_said(CLAIMS_WORDS_DENIES, page_kit_says);
-    seen.doubts_key = seen.doubts_key || claims_words_said(CLAIMS_WORDS_KEY_NOT_KNOWN, page_kit_says);
-    seen.is_later = seen.is_later || claims_words_said(CLAIMS_WORDS_LATER, page_kit_says);
-    seen.by_hand = seen.by_hand || page_kit_says("\"By hand\"") || claims_words_said(CLAIMS_WORDS_BY_HAND, page_kit_says);
-    seen.says_posted = seen.says_posted || page_kit_says("\"Posted\"");
+    seen.denies = seen.denies || says_a_way("disabled off stopped no_place old_online quiet_day paused no_yes too_long no_key not_allowed handed_over");
+    seen.doubts_key = seen.doubts_key || says_a_way("unchecked");
+    seen.is_later = seen.is_later || says_a_way("later");
+    seen.by_hand = seen.by_hand || posts_kit_fact_in("state", "by_hand") || says_a_way("by_hand desk");
+    seen.says_posted = seen.says_posted || posts_kit_fact("state", "posted");
 }
 
 static void see_row(void) {
+    posts_kit_only_row(POSTS_KIT_WAITING);
+    seen.is_planned_row = page_kit_says("\"leaves_at\":");
     see_either();
-    seen.promises = page_kit_says("\"holds\":[]") && !says_doubt();
+    seen.promises = seen.is_planned_row && !says_doubt() && (posts_kit_fact("way_out", "itself") || page_kit_says("\"way_out\":null"));
     seen.row_stands = page_kit_says(posts_kit_numbers[POSTS_KIT_WAITING]);
     seen.row_doubts = says_doubt();
-    seen.row_not_sent = page_kit_says("\"text\":\"Not sent\"");
+    seen.row_not_sent = seen.row_stands && page_kit_says("\"unsaid\":") && !posts_kit_fact("state", "") && !seen.is_planned_row;
     seen.row_online = says_online();
 }
 
 static void see_page(void) {
+    seen.is_planned_row = false;
     see_either();
-    seen.promises = seen.promises || page_kit_says("\"Goes out\"");
+    seen.promises = seen.promises || posts_kit_fact("leaves", "goes");
     seen.page_doubts = says_doubt();
-    seen.page_not_sent = page_kit_says("\"text\":\"Not sent\"");
+    seen.page_not_sent = posts_kit_fact("state", "not_sent");
     seen.page_online = says_online();
 }
 

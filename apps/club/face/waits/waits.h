@@ -6,7 +6,15 @@
 
 #include "lib/view/rows/rows.h"
 
-enum { WAITS_SHAPE_OUTER = 1, WAITS_SHAPE_ROW = 2, WAITS_SHAPE_POST = 3 };
+enum {
+    WAITS_SHAPE = 1,
+    WAITS_KEY_ID = 1,
+    WAITS_KEY_POSTS_COUNT = 2,
+    WAITS_KEY_ARTICLES_COUNT = 3,
+    WAITS_KEY_ARTICLES_MORE = 4,
+    WAITS_KEY_TO_POSTS = 5,
+    WAITS_KEY_TO_ARTICLES = 6
+};
 
 typedef struct waits_ask {
     const rows_data *articles;
@@ -14,8 +22,7 @@ typedef struct waits_ask {
     bool articles_read;
     bool articles_cut;
     bool posts_read;
-    bool posts_cut;
-    uint8_t reserved[4];
+    uint8_t reserved[5];
 } waits_ask;
 
 extern const rows_table waits_table;

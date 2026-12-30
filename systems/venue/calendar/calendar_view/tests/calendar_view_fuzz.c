@@ -262,7 +262,7 @@ static void check_upcoming_row(const rows_data *data, rows_place row, const rows
     require(core_buf_init(&out, json, sizeof json - 1u) && json_w_init(&writer, &out));
     require(rows_data_write(data, row, words, &writer));
     json[core_buf_str(&out).len] = '\0';
-    require(strstr(json, first ? "\":[{\"text\":\"" : "\"begins_later\":[") != NULL);
+    require(strstr(json, first ? "\"week_first\":true" : "\"week_first\":") != NULL);
 }
 
 static void check_upcoming(const fuzz_case *current) {

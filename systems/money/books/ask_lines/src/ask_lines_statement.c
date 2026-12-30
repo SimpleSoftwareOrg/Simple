@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argpick/argpick.h"
@@ -28,7 +29,8 @@ static void ask_lines_md5(args_reader *reader, ask_lines_statement_args *given) 
     core_str_t hex = {NULL, 0};
     if (argcode_md5(reader, &field, &hex) != ARGS_GIVEN) return;
     for (size_t place = 0; place < BOOKS_CHECKSUM_BYTES; place++) {
-        int high = core_parse_hex_nibble(hex.ptr[2u * place]), low = core_parse_hex_nibble(hex.ptr[2u * place + 1u]);
+        int high = core_parse_hex_nibble(hex.ptr[CORE_HEX_SIGNS_OF_BYTE * place]);
+        int low = core_parse_hex_nibble(hex.ptr[CORE_HEX_SIGNS_OF_BYTE * place + 1u]);
         if (high < 0 || low < 0) {
             args_fail(reader, field.wrong);
             return;

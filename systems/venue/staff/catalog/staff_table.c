@@ -18,7 +18,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " nights after from_date.\"},\"person\":{\"type\":[\"integer\",\"string\"],\"description\":\"Person id"
                     " (the number after #) or"
                     " email.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Events (or shifts) to skip;"
-                    " the last line of a cut answer gives it.\"}},\"additionalProperties\":false}",
+                    " the last line of a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "my_shifts",
      .title = "List my shifts",
@@ -27,7 +27,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " is marked \"overlaps\". Takes only offset, which the last line of a cut answer gives. Changes"
                     " nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Shifts"
-                    " to skip; the last line of a cut answer gives it.\"}},\"additionalProperties\":false}",
+                    " to skip; the last line of a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "assign_shift",
      .title = "Assign a shift",
@@ -51,7 +51,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " morning.\"},\"pay_cents\":{\"type\":[\"integer\",\"null\"],\"minimum\":0,\"maximum\":1000000,\"descriptio"
                     "n\":\"Pay for this shift in euro cents; null for"
                     " none.\"},\"note\":{\"type\":\"string\",\"description\":\"Short note, at most 52 bytes; empty clears"
-                    " it.\"}},\"required\":[\"position\",\"person\"],\"additionalProperties\":false}",
+                    " it.\"}},\"required\":[\"position\",\"person\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "unassign_shift",
      .title = "Unassign a shift",
@@ -63,7 +63,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " (the number after #) or email.\"},\"position\":{\"type\":\"string\",\"description\":\"Position name"
                     " from list_positions; case does not"
                     " matter.\"},\"slot\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":255,\"description\":\"Number after"
-                    " the position in list_shifts.\"}},\"additionalProperties\":false}",
+                    " the position in list_shifts.\"}}}",
      .annotations = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT},
     {.name = "add_shift",
      .title = "Add a shift",
@@ -83,7 +83,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " morning.\"},\"pay_cents\":{\"type\":[\"integer\",\"null\"],\"minimum\":0,\"maximum\":1000000,\"descriptio"
                     "n\":\"Pay for this shift in euro cents; null for"
                     " none.\"},\"note\":{\"type\":\"string\",\"description\":\"Short note, at most 52 bytes; empty clears"
-                    " it.\"}},\"required\":[\"position\"],\"additionalProperties\":false}",
+                    " it.\"}},\"required\":[\"position\"]}",
      .annotations = 0},
     {.name = "remove_shift",
      .title = "Remove a shift",
@@ -95,7 +95,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " date the night starts.\"},\"position\":{\"type\":\"string\",\"description\":\"Position name from"
                     " list_positions; case does not"
                     " matter.\"},\"slot\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":255,\"description\":\"Number after"
-                    " the position in list_shifts.\"}},\"required\":[\"position\"],\"additionalProperties\":false}",
+                    " the position in list_shifts.\"}},\"required\":[\"position\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "list_default_shifts",
      .title = "List default shifts",
@@ -110,7 +110,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " id (UUID) from list_shifts.\"},\"date\":{\"type\":\"string\",\"description\":\"Night as YYYY-MM-DD,"
                     " the local date the night"
                     " starts.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Series to skip; the last"
-                    " line of a cut answer gives it.\"}},\"additionalProperties\":false}",
+                    " line of a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_default_shifts",
      .title = "Set default shifts",
@@ -130,12 +130,12 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     "tart_offset_min\":{\"type\":\"integer\",\"minimum\":-1440,\"maximum\":1440,\"default\":0},\"end_offset_m"
                     "in\":{\"type\":\"integer\",\"minimum\":-1440,\"maximum\":1440,\"default\":0}},\"required\":[\"position\"],\""
                     "additionalProperties\":false},\"description\":\"The whole new set, in"
-                    " order.\"}},\"required\":[\"shifts\"],\"additionalProperties\":false}",
+                    " order.\"}},\"required\":[\"shifts\"]}",
      .annotations = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT},
     {.name = "list_positions",
      .title = "List positions",
      .description = "Lists the staff positions: id, name and default pay per shift in euro. Changes nothing.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_position",
      .title = "Add or change a position",
@@ -148,7 +148,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     ":\"Position id from list_positions.\"},\"name\":{\"type\":\"string\",\"description\":\"Position name, 1"
                     " to 24 bytes, for example"
                     " barman.\"},\"pay_cents\":{\"type\":[\"integer\",\"null\"],\"minimum\":0,\"maximum\":1000000,\"description"
-                    "\":\"Default pay per shift in euro cents; null for none.\"}},\"additionalProperties\":false}",
+                    "\":\"Default pay per shift in euro cents; null for none.\"}}}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_contracts",
      .title = "List labour contracts",
@@ -156,7 +156,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " owner, civil), daily hours, summarised working time and its reference period, start and"
                     " end, the Employment Register entry day, the night-work medical check, and which shift"
                     " positions count as bar or door staff. Reads only.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_contract",
      .title = "Add or change a labour contract",
@@ -189,7 +189,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " night-work medical check; \\\"\\\""
                     " none.\"},\"night_worker\":{\"type\":\"boolean\",\"description\":\"Default"
                     " false.\"},\"position\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":24,\"description\":\"Name from"
-                    " shifts list_positions.\"}},\"additionalProperties\":false}",
+                    " shifts list_positions.\"}}}",
      .annotations = 0},
     {.name = "set_role",
      .title = "Count a shift position as bar or door staff",
@@ -198,7 +198,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":24,\"des"
                     "cription\":\"Name from shifts"
                     " list_positions.\"},\"role\":{\"type\":\"string\",\"enum\":[\"bar\",\"door\",\"none\"]}},\"required\":[\"posit"
-                    "ion\",\"role\"],\"additionalProperties\":false}",
+                    "ion\",\"role\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "get_labour_report",
      .title = "Show the labour report",
@@ -216,7 +216,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " last month, at most four.\"},\"person\":{\"type\":[\"integer\",\"string\"],\"description\":\"Person id"
                     " (the number after #) or"
                     " email.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"description\":\"From a cut"
-                    " answer's last line.\"}},\"additionalProperties\":false}",
+                    " answer's last line.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_staff_coverage",
      .title = "Compare staffing with turnover",
@@ -233,7 +233,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " range.\"},\"to_date\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"description\":\"YYYY-MM-DD"
                     ": last night, at most 31"
                     " nights.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"description\":\"From a cut"
-                    " answer's last line.\"}},\"additionalProperties\":false}",
+                    " answer's last line.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "approve_schedule",
      .title = "Approve a month's schedule",
@@ -245,7 +245,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " lists them. Show the schedule to the staff after approving. The change is immediate.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"minLength\":7,\"maxLength\":7,\"descrip"
                     "tion\":\"YYYY-MM. Default: current month"
-                    " (report).\"}},\"required\":[\"month\"],\"additionalProperties\":false}",
+                    " (report).\"}},\"required\":[\"month\"]}",
      .annotations = 0},
     {.name = "export_schedule",
      .title = "Export the schedule and hours",
@@ -260,7 +260,7 @@ const declare_tool staff_tool_rows[STAFF_TOOLS] = {
                     " (report).\"},\"part\":{\"type\":\"string\",\"enum\":[\"schedule\",\"hours\"],\"description\":\"schedule as"
                     " approved, hours as"
                     " worked.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"description\":\"From a cut"
-                    " answer's last line.\"}},\"required\":[\"month\",\"part\"],\"additionalProperties\":false}",
+                    " answer's last line.\"}},\"required\":[\"month\",\"part\"]}",
      .annotations = DECLARE_READ_ONLY},
 };
 

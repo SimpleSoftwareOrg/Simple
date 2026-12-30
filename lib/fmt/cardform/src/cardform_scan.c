@@ -3,7 +3,7 @@
 #include "lib/fmt/cardform/src/cardform_internal.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
-enum { LAST_CONTROL = 0x1F, DELETE_SIGN = 0x7F };
+enum { LAST_CONTROL = 0x1F, DELETE_SIGN = 0x7F, WORDS_LINE = 2 };
 
 static const char first_line[] = "answer 1";
 static const char card_mark[] = "card ";
@@ -31,7 +31,7 @@ static bool outer_sign_bad(char sign) {
 }
 
 static bool refuse_words(const cardform_scan *scan, cardform_reason reason, const char *expected) {
-    *scan->why = (cardform_refusal){reason, 2, 1, expected};
+    *scan->why = (cardform_refusal){reason, WORDS_LINE, 1, expected};
     return false;
 }
 

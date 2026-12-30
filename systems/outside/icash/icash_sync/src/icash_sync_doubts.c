@@ -1,18 +1,12 @@
 #include <string.h>
 
+#include "systems/money/pos/catalog/pos_reasons.h"
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 #include "systems/outside/icash/icash_text/icash_text.h"
 
 enum { BYTE_BITS = 8, WORD_BYTES = 4, WHICH_AT = 4, REV_AT = 8 };
 
-static const char no_answer[] = "iCash didn't answer";
-static const char not_there[] = "iCash didn't answer twice; check iCash, then change it again";
-static const char cut_list[] = "iCash's list came back incomplete; look in iCash first";
 static const char no_name[] = "New on iCash";
-
-_Static_assert(sizeof no_answer <= POS_REASON_BYTES, "the reason of a held add fits");
-_Static_assert(sizeof not_there <= POS_REASON_BYTES, "the reason of a stopped add fits");
-_Static_assert(sizeof cut_list <= POS_REASON_BYTES, "the reason of an unchecked add fits");
 
 void icash_sync_doubt_unanswered(icash_sync_sync *sync, uint16_t operation, uint32_t change) {
     bool item = operation == ICASH_OP_ADD;
@@ -102,7 +96,7 @@ static void tell_held(icash_sync_after *after, uint32_t which, const pos_failure
 static void tell_stop(icash_sync_after *after, uint32_t which, const icash_sync_doubtful *found, ev_out *out) {
     const icash_sync_doubt *doubt = after == NULL ? NULL : &after->sync.doubts.adds[which];
     bool cut = doubt != NULL && doubt->cuts >= ICASH_SYNC_ADD_CUTS;
-    pos_failure stopped = failure_of(found, cut ? cut_list : not_there);
+    pos_failure stopped = failure_of(found, cut ? POS_REASON_CUT_LIST : POS_REASON_NOT_THERE);
     bool item = which == ICASH_SYNC_ADD_ITEM;
     if (item ? !icash_sync_emit_change_refused(out, &stopped) : !icash_sync_emit_category_refused(out, &stopped)) return;
     if (after != NULL) icash_sync_doubt_told(&after->sync, which, &stopped);
@@ -119,7 +113,7 @@ bool icash_sync_doubts_decide(const icash_sync_sync *sync, const outside_money_m
             tell_stop(icash_sync_after_of(out), which, &found, out);
             return true;
         }
-        held = failure_of(&found, no_answer);
+        held = failure_of(&found, POS_REASON_NO_ANSWER);
         tell_held(icash_sync_after_of(out), which, &held, out);
         return true;
     }

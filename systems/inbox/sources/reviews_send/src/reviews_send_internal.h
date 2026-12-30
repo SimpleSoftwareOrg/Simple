@@ -84,7 +84,7 @@ __attribute__((warn_unused_result)) bool reviews_send_valid_wanted(const sources
 __attribute__((warn_unused_result)) bool reviews_send_go_matches(const reviews_send_item *item, const outcall_go *event);
 __attribute__((warn_unused_result)) bool reviews_send_should_retry(const reviews_send_item *item, const outcall_done *event);
 __attribute__((warn_unused_result)) bool reviews_send_operation_ok(uint16_t operation);
-__attribute__((warn_unused_result)) uint32_t reviews_send_find_slot_reply(const reviews_send_book *book, const uint8_t reply_id[16]);
+__attribute__((warn_unused_result)) uint32_t reviews_send_find_slot_reply(const reviews_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]);
 __attribute__((warn_unused_result)) uint32_t reviews_send_find_slot_call(const reviews_send_book *book, uint32_t call);
 __attribute__((warn_unused_result)) uint32_t reviews_send_find_slot_go(const reviews_send_book *book, uint64_t go_seq);
 __attribute__((warn_unused_result)) uint32_t reviews_send_find_free_slot(const reviews_send_book *book);

@@ -1,6 +1,9 @@
+#include "lib/base/core/parse.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/draft_form/src/draft_form_internal.h"
 
 enum { DRAFT_FORM_NO_DRESS_WORDS = 4 };
+enum { DRAFT_FORM_DATE_DIGITS = 2, DRAFT_FORM_CLOCK_DIGITS = 2, DRAFT_FORM_YEAR_DIGITS = 4 };
 
 static const draft_form_words draft_form_english = {
     .weekdays = {
@@ -81,14 +84,16 @@ const draft_form_words *draft_form_words_of(bool bulgarian) {
 static uint32_t draft_form_letter(core_str_t text, size_t offset, size_t *next) {
     unsigned char lead = (unsigned char)text.ptr[offset];
     unsigned char tail;
+    uint32_t place;
     *next = offset + 1u;
-    if (lead >= 'A' && lead <= 'Z') return lead + 32u;
-    if ((lead != 0xD0u && lead != 0xD1u) || offset + 1u >= text.len) return lead;
+    if ((lead != DRAFT_FORM_CYRILLIC_LEAD && lead != DRAFT_FORM_CYRILLIC_NEXT_LEAD) || offset + 1u >= text.len) {
+        return (unsigned char)core_ascii_lower(text.ptr[offset]);
+    }
     tail = (unsigned char)text.ptr[offset + 1u];
-    *next = offset + 2u;
-    if (lead == 0xD1u) return 0x400u + (tail & 0x3Fu) + 0x40u;
-    if (tail >= 0x90u && tail <= 0xAFu) return 0x400u + (tail & 0x3Fu) + 0x20u;
-    return 0x400u + (tail & 0x3Fu);
+    place = tail & UTF8_CONTINUATION_MASK;
+    *next = offset + DRAFT_FORM_CYRILLIC_BYTES;
+    if (lead == DRAFT_FORM_CYRILLIC_NEXT_LEAD) return DRAFT_FORM_CYRILLIC_NEXT_FIRST + place;
+    return DRAFT_FORM_CYRILLIC_FIRST + place + (draft_form_cyrillic_capital(tail) ? DRAFT_FORM_CYRILLIC_CASE_GAP : 0u);
 }
 
 static bool draft_form_same_word(core_str_t text, core_str_t word) {
@@ -112,20 +117,20 @@ bool draft_form_no_dress(core_str_t dress) {
 }
 
 static void draft_form_put_clock(draft_form_writer *writer, const post_local_date *date) {
-    draft_form_put_number(writer, date->hour, 2u);
+    draft_form_put_number(writer, date->hour, DRAFT_FORM_CLOCK_DIGITS);
     draft_form_put_word(writer, ":");
-    draft_form_put_number(writer, date->minute, 2u);
+    draft_form_put_number(writer, date->minute, DRAFT_FORM_CLOCK_DIGITS);
 }
 
 static void draft_form_put_long_date(draft_form_writer *writer, const post_local_date *date, const draft_form_words *words) {
     if (date->weekday >= DRAFT_FORM_WEEKDAYS || date->month < 1u || date->month > DRAFT_FORM_MONTHS) return;
     draft_form_put_word(writer, words->weekdays[date->weekday]);
     draft_form_put_word(writer, ", ");
-    draft_form_put_number(writer, date->day, 2u);
+    draft_form_put_number(writer, date->day, DRAFT_FORM_DATE_DIGITS);
     draft_form_put_word(writer, " ");
     draft_form_put_word(writer, words->months[date->month - 1u]);
     draft_form_put_word(writer, " ");
-    draft_form_put_number(writer, date->year, 4u);
+    draft_form_put_number(writer, date->year, DRAFT_FORM_YEAR_DIGITS);
     draft_form_put_word(writer, ", ");
     draft_form_put_clock(writer, date);
 }
@@ -138,7 +143,7 @@ void draft_form_put_date(draft_form_writer *writer, const draft_form_page *page)
     }
     draft_form_put_number(writer, date->day, 1u);
     draft_form_put_word(writer, ".");
-    draft_form_put_number(writer, date->month, 2u);
+    draft_form_put_number(writer, date->month, DRAFT_FORM_DATE_DIGITS);
     draft_form_put_word(writer, " | ");
     draft_form_put_clock(writer, date);
 }

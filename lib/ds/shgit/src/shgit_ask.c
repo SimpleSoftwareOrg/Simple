@@ -3,6 +3,7 @@
 #include "lib/ds/shgit/src/shgit_internal.h"
 
 enum { OP_DASHES = 1, OP_REF = 2 };
+enum { FOLDER_AND_VALUE = 2, THIS_FOLDER = sizeof "./" - 1 };
 
 static size_t place_length(core_str_t place) {
     size_t length = place.len;
@@ -31,7 +32,7 @@ static bool skip_flag(const shgit_call *call, size_t *index) {
     }
     if (!shgit_is(word, "-C") || *index + 1u >= call->count) return false;
     if (!shgit_is(call->words[*index + 1u], ".") && !is_place_word(call->place, call->words[*index + 1u])) return false;
-    *index += 2u;
+    *index += FOLDER_AND_VALUE;
     return true;
 }
 
@@ -73,7 +74,7 @@ static core_str_t strip_place(core_str_t place, core_str_t word) {
 bool shgit_path(const shgit_run *run, core_str_t word, core_str_t *out) {
     if (word.len == 0) return false;
     core_str_t path = strip_place(run->call.place, word);
-    while (core_str_starts_with(path, core_str_from_cstr("./"))) path = shgit_behind(path, 2u);
+    while (core_str_starts_with(path, core_str_from_cstr("./"))) path = shgit_behind(path, THIS_FOLDER);
     if (path.len == 0 || shgit_is(path, ".")) {
         *out = (core_str_t){path.ptr, 0};
         return true;
@@ -225,7 +226,7 @@ bool shgit_parse(shgit_run *run) {
     word = call->words[0];
     if (shgit_is(word, "git")) return parse_git(run);
     if (shgit_is(word, "gh")) {
-        if (call->count < 2u || shgit_say_find(word, call->words[1]) == NULL) return false;
+        if (call->count < SHGIT_WORDS_WITH_COMMAND || shgit_say_find(word, call->words[1]) == NULL) return false;
         run->ask.verb = SHGIT_SAY;
         return true;
     }

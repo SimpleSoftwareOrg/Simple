@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/desk/shared/club_calls_parse/src/club_calls_parse_internal.h"
@@ -19,6 +20,9 @@ enum {
                         CLUB_BIT_LEASE_SEQ | CLUB_BIT_LEASE_END | CLUB_BIT_SITE_ID | CLUB_BIT_FLAGS | CLUB_BIT_IMAGES
 };
 
+enum { INNER_DEPTH_MAX = 8, DEPTH_OF_JOB = 1, DEPTH_OF_IMAGE = 2 };
+enum { IMAGE_HAS_HASH = 1u << 0, IMAGE_HAS_BYTES = 1u << 1, IMAGE_WHOLE = IMAGE_HAS_HASH | IMAGE_HAS_BYTES };
+
 typedef struct club_inner_scan {
     club_calls_job *job;
     club_calls_done_arg *done;
@@ -37,13 +41,15 @@ static void club_calls_note_bad(club_inner_scan *scan, uint32_t code) {
 }
 
 static uint8_t club_calls_inner_key(const club_inner_scan *scan, core_str_t key) {
-    static const club_calls_key_row img_rows[] = {{"hash", 15}, {"bytes", 16}};
+    static const club_calls_key_row img_rows[] = {{"hash", CLUB_IKEY_IMG_HASH}, {"bytes", CLUB_IKEY_IMG_BYTES}};
     static const club_calls_key_row root_rows[] = {
-        {"status", 1}, {"job_id", 2}, {"pub_id", 3}, {"playbook_hash", 4}, {"content_hash", 5},
-        {"lease_seq", 6}, {"lease_end_utc", 7}, {"site_id", 8}, {"flags", 9}, {"text_hash", 10},
-        {"text_bytes", 11}, {"text_blob_hash", 12}, {"text", 13}, {"images", 14}};
-    if (scan->depth == 2u && scan->in_images != 0u) return club_calls_lookup_key(img_rows, 2u, key);
-    return scan->depth == 1u ? club_calls_lookup_key(root_rows, 14u, key) : 0u;
+        {"status", CLUB_IKEY_STATUS}, {"job_id", CLUB_IKEY_JOB_ID}, {"pub_id", CLUB_IKEY_PUB_ID},
+        {"playbook_hash", CLUB_IKEY_PLAYBOOK_HASH}, {"content_hash", CLUB_IKEY_CONTENT_HASH},
+        {"lease_seq", CLUB_IKEY_LEASE_SEQ}, {"lease_end_utc", CLUB_IKEY_LEASE_END_UTC}, {"site_id", CLUB_IKEY_SITE_ID},
+        {"flags", CLUB_IKEY_FLAGS}, {"text_hash", CLUB_IKEY_TEXT_HASH}, {"text_bytes", CLUB_IKEY_TEXT_BYTES},
+        {"text_blob_hash", CLUB_IKEY_TEXT_BLOB_HASH}, {"text", CLUB_IKEY_TEXT}, {"images", CLUB_IKEY_IMAGES}};
+    if (scan->depth == DEPTH_OF_IMAGE && scan->in_images != 0u) return club_calls_lookup_key(img_rows, sizeof img_rows / sizeof img_rows[0], key);
+    return scan->depth == DEPTH_OF_JOB ? club_calls_lookup_key(root_rows, sizeof root_rows / sizeof root_rows[0], key) : 0u;
 }
 
 static void club_calls_mark_seen(club_inner_scan *scan, uint32_t bit) {
@@ -68,17 +74,17 @@ static void club_calls_job_status(club_inner_scan *scan, const jpull_tok_t *tok)
         club_calls_note_bad(scan, CLUB_BAD_TYPE);
         return;
     }
-    found = club_calls_lookup_key(statuses, 6u, tok->text);
+    found = club_calls_lookup_key(statuses, sizeof statuses / sizeof statuses[0], tok->text);
     if (found == 0u) club_calls_note_bad(scan, CLUB_BAD_RANGE);
     else scan->status_kind = found;
 }
 
 static uint8_t *club_calls_hex_target(club_inner_scan *scan, uint8_t key, uint32_t *bit, size_t *width) {
-    static const struct { uint8_t key, width; uint32_t bit; } rows[6] = {
+    static const struct { uint8_t key, width; uint32_t bit; } rows[] = {
         {CLUB_IKEY_JOB_ID, CLUB_CALLS_ID_BYTES, CLUB_BIT_JOB_ID}, {CLUB_IKEY_PUB_ID, CLUB_CALLS_ID_BYTES, CLUB_BIT_PUB_ID},
         {CLUB_IKEY_PLAYBOOK_HASH, CLUB_CALLS_HASH_BYTES, CLUB_BIT_PB_HASH}, {CLUB_IKEY_CONTENT_HASH, CLUB_CALLS_HASH_BYTES, CLUB_BIT_CT_HASH},
         {CLUB_IKEY_TEXT_HASH, CLUB_CALLS_HASH_BYTES, CLUB_BIT_TEXT_HASH}, {CLUB_IKEY_TEXT_BLOB_HASH, CLUB_CALLS_HASH_BYTES, CLUB_BIT_TEXT_BLOB}};
-    for (size_t idx = 0u; idx < 6u; idx++) {
+    for (size_t idx = 0u; idx < sizeof rows / sizeof rows[0]; idx++) {
         if (rows[idx].key == key) {
             *bit = rows[idx].bit;
             *width = rows[idx].width;
@@ -149,14 +155,14 @@ static void club_calls_job_num(club_inner_scan *scan, uint8_t key, const jpull_t
 
 static void club_calls_img_bytes(club_inner_scan *scan, club_calls_image_ref *ref, const jpull_tok_t *tok) {
     uint64_t val = 0u;
-    if ((scan->img_seen & 2u) != 0u || tok->kind != JP_NUMBER || !club_calls_parse_u64(tok->text, &val) ||
+    if ((scan->img_seen & IMAGE_HAS_BYTES) != 0u || tok->kind != JP_NUMBER || !club_calls_parse_u64(tok->text, &val) ||
         val == 0u || val > CLUB_CALLS_IMAGE_LEN_MAX) {
         scan->img_bad = 1u;
         club_calls_note_bad(scan, CLUB_BAD_RANGE);
     } else {
         ref->byte_len = club_calls_u32_of(val);
     }
-    scan->img_seen |= 2u;
+    scan->img_seen |= IMAGE_HAS_BYTES;
 }
 
 static void club_calls_job_img_scalar(club_inner_scan *scan, uint8_t key, const jpull_tok_t *tok) {
@@ -171,11 +177,11 @@ static void club_calls_job_img_scalar(club_inner_scan *scan, uint8_t key, const 
         club_calls_img_bytes(scan, ref, tok);
         return;
     }
-    if ((scan->img_seen & 1u) != 0u || tok->kind != JP_STRING || !club_calls_hex_decode(tok->text, ref->blob_hash, 32u)) {
+    if ((scan->img_seen & IMAGE_HAS_HASH) != 0u || tok->kind != JP_STRING || !club_calls_hex_decode(tok->text, ref->blob_hash, sizeof ref->blob_hash)) {
         scan->img_bad = 1u;
         club_calls_note_bad(scan, CLUB_BAD_HEX);
     }
-    scan->img_seen |= 1u;
+    scan->img_seen |= IMAGE_HAS_HASH;
 }
 
 static void club_calls_job_inline_text(club_inner_scan *scan, const jpull_tok_t *tok) {
@@ -227,7 +233,7 @@ static void club_calls_job_scalar(club_inner_scan *scan, uint8_t key, const jpul
 
 static void club_calls_inner_open(club_inner_scan *scan, jpull_kind_t kind, uint8_t key) {
     if (kind == JP_BEGIN_ARR) {
-        if (scan->depth == 1u && key == CLUB_IKEY_IMAGES) {
+        if (scan->depth == DEPTH_OF_JOB && key == CLUB_IKEY_IMAGES) {
             club_calls_mark_seen(scan, CLUB_BIT_IMAGES);
             scan->in_images = 1u;
         } else {
@@ -235,8 +241,8 @@ static void club_calls_inner_open(club_inner_scan *scan, jpull_kind_t kind, uint
         }
         return;
     }
-    if (scan->depth == 1u && scan->in_images != 0u) {
-        scan->img_count = club_calls_u8_of(scan->img_count < 255u ? (uint32_t)scan->img_count + 1u : 255u);
+    if (scan->depth == DEPTH_OF_JOB && scan->in_images != 0u) {
+        scan->img_count = core_at_most_u8((uint64_t)scan->img_count + 1u, UINT8_MAX);
         scan->img_seen = 0u;
         if (scan->img_count > CLUB_CALLS_IMAGES_MAX) club_calls_note_bad(scan, CLUB_BAD_RANGE);
     } else if (scan->depth != 0u) {
@@ -246,7 +252,7 @@ static void club_calls_inner_open(club_inner_scan *scan, jpull_kind_t kind, uint
 }
 
 static void club_calls_inner_container_end(club_inner_scan *scan) {
-    if (scan->depth == 2u && scan->in_images != 0u && scan->img_seen != 3u) {
+    if (scan->depth == DEPTH_OF_IMAGE && scan->in_images != 0u && scan->img_seen != IMAGE_WHOLE) {
         scan->img_bad = 1u;
         club_calls_note_bad(scan, CLUB_BAD_MISSING);
     }
@@ -369,7 +375,7 @@ static bool club_calls_inner_loop(jpull_t *parser, club_inner_scan *scan) {
 bool club_calls_json_parse_inner(const club_calls_inner_in *input, club_calls_done_arg *done,
                                  club_calls_job *job) {
     jpull_t parser;
-    jpull_limits_t limits = {8u, CLUB_CALLS_TEXT_MAX, false};
+    jpull_limits_t limits = {INNER_DEPTH_MAX, CLUB_CALLS_TEXT_MAX, false};
     club_inner_scan scan = {.job = job, .done = done};
     memset(done, 0, sizeof *done);
     memset(job, 0, sizeof *job);

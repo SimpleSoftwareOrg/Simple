@@ -20,6 +20,8 @@ bool said_rows_beside(const char *scan, char *into, size_t cap) {
     return true;
 }
 
+enum { SAID_KEY_FILE = 0, SAID_BLOBS, SAID_OUTPUT };
+
 bool said_rows_build(const said_rows_spec *spec, said_rows *rows) {
     size_t len;
     if (rows == NULL) return false;
@@ -29,9 +31,9 @@ bool said_rows_build(const said_rows_spec *spec, said_rows *rows) {
     len = strlen(spec->blobs);
     memcpy(rows->blob_prefix, spec->blobs, len);
     rows->blob_prefix[len] = '/';
-    rows->templates[0] = (procd_template){.prefix = spec->key_file};
-    rows->templates[1] = (procd_template){.prefix = spec->blobs};
-    rows->templates[2] = (procd_template){.prefix = rows->blob_prefix, .slot = PROCD_SLOT_IDENT};
+    rows->templates[SAID_KEY_FILE] = (procd_template){.prefix = spec->key_file};
+    rows->templates[SAID_BLOBS] = (procd_template){.prefix = spec->blobs};
+    rows->templates[SAID_OUTPUT] = (procd_template){.prefix = rows->blob_prefix, .slot = PROCD_SLOT_IDENT};
     rows->row = (procd_program){.name = said_rows_program, .path = spec->said, .templates = rows->templates,
                                 .environment = said_environment, .template_count = SAID_ROWS_TEMPLATES,
                                 .env_count = SAID_ROWS_ENV};

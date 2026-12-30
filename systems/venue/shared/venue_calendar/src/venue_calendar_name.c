@@ -1,6 +1,7 @@
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { NAME_LETTER_MOST = 4, NAME_LEAST_BYTES = 20 };
+enum { NAME_LEAST_BYTES = 20 };
 
 static bool name_blank(char byte) {
     return byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r';
@@ -8,14 +9,14 @@ static bool name_blank(char byte) {
 
 static size_t name_lead(core_str_t name) {
     size_t lead = name.len;
-    while (lead > 0 && ((unsigned char)name.ptr[lead - 1u] & 0xC0u) == 0x80u) lead--;
+    while (lead > 0 && ((unsigned char)name.ptr[lead - 1u] & ~UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION) lead--;
     return lead > 0 ? lead - 1u : 0;
 }
 
 static size_t name_letter_bytes(unsigned char first) {
-    if (first >= 0xF0u) return 4u;
-    if (first >= 0xE0u) return 3u;
-    return first >= 0xC0u ? 2u : 1u;
+    if (first >= UTF8_FOUR_BYTE_LEAD) return UTF8_MAX_LENGTH;
+    if (first >= UTF8_THREE_BYTE_LEAD) return UTF8_BMP_MAX_LENGTH;
+    return first >= UTF8_TWO_BYTE_LEAD ? UTF8_MULTIBYTE_MIN_LENGTH : 1u;
 }
 
 static size_t name_words(core_str_t name, size_t whole) {
@@ -27,7 +28,7 @@ static size_t name_words(core_str_t name, size_t whole) {
 
 bool venue_calendar_name_cut(core_str_t name, size_t *kept) {
     *kept = name.len;
-    if (name.len + NAME_LETTER_MOST <= VENUE_CALENDAR_TEXT) return false;
+    if (name.len + UTF8_MAX_LENGTH <= VENUE_CALENDAR_TEXT) return false;
     size_t lead = name_lead(name);
     size_t width = name_letter_bytes((unsigned char)name.ptr[lead]);
     bool torn = name.len - lead < width;

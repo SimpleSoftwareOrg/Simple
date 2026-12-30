@@ -4,6 +4,7 @@ c_library(
     name = "slotindex",
     srcs = ["src/slotindex.c"],
     headers = ["slotindex.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

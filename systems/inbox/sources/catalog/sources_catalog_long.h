@@ -36,7 +36,7 @@ typedef struct sources_reviews_target {
 
 typedef struct sources_send_wanted_page {
     uint64_t send_seq;
-    uint8_t reply_id[16];
+    uint8_t reply_id[SOURCES_REPLY_ID_BYTES];
     uint8_t thread_id[16];
     uint8_t recipient_blob_hash[SOURCES_HASH_BYTES];
     uint8_t text_hash[SOURCES_HASH_BYTES];

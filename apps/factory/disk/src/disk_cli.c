@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+
 enum {
     DISK_CLI_MIN_WORDS = 4,
     DISK_CLI_MAX_WORDS = 1003,
@@ -15,18 +17,8 @@ enum {
 
 static bool disk_cli_parse_seconds(const char *word, uint64_t *seconds) {
     uint64_t value = 0u;
-    if (word == NULL || word[0] == '\0') {
+    if (!core_parse_u64(core_str_from_cstr(word), &value) || value > DISK_CLI_SEC_MAX) {
         return false;
-    }
-    for (size_t idx = 0u; word[idx] != '\0'; idx++) {
-        unsigned char byte = (unsigned char)word[idx];
-        if (byte < (unsigned char)'0' || byte > (unsigned char)'9') {
-            return false;
-        }
-        value = value * 10u + (uint64_t)(byte - (unsigned char)'0');
-        if (value > DISK_CLI_SEC_MAX) {
-            return false;
-        }
     }
     *seconds = value;
     return value >= 1u;

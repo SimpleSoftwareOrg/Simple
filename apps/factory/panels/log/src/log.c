@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { LOG_CHILDREN_ROOM = 48, LOG_OLDER_ROOM = 64, LOG_RAW_DIGITS = 16, LOG_GROUP = 3 };
+enum { LOG_CHILDREN_ROOM = 48, LOG_OLDER_ROOM = 64, LOG_RAW_DIGITS = 16, LOG_GROUP = 3, LOG_ABOUT_PARTS = 3 };
 
 static const uint64_t log_key_mask = UINT64_C(0x7FFFFFFFFFFFFFFF);
 static const char log_catalog[] = "\"io.github.simplesoftwareorg.jui.log.v1\"";
@@ -77,7 +77,7 @@ static uint32_t log_draw_about(panels_pen *pen, const log_facts *facts) {
     panels_text(pen, "text", core_str_from_cstr(look->word));
     panels_prop(pen, "juiVerbatim", "true");
     if (look->tone[0] != '\0') panels_text(pen, "juiTone", core_str_from_cstr(look->tone));
-    return 3u;
+    return LOG_ABOUT_PARTS;
 }
 
 static uint32_t log_draw_older(panels_pen *pen, uint32_t older) {

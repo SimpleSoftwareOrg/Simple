@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/notices/notices.h"
 
 enum { NOTICES_MINUTE_S = 60, NOTICES_DAY_S = 86400 };
@@ -28,7 +29,7 @@ bool notices_ready(const notices_facts *facts) {
 }
 
 static uint32_t minute_of(const rules_local_time *local) {
-    return local->hour * 60u + local->minute;
+    return (uint32_t)local->hour * CORE_MINUTES_PER_HOUR + local->minute;
 }
 
 notices_moment notices_now(const notices_facts *facts) {

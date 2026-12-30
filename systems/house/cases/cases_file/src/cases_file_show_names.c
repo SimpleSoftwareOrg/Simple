@@ -2,11 +2,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/house/cases/cases_file/cases_file_show.h"
 
-enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES, NIBBLE_BITS = 4, LOW_NIBBLE = 15 };
+enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES };
 
-static const char hex_digits[] = "0123456789abcdef";
 static const char *const role_words[] = {"none", "subject", "victim", "witness", "reporter", "staff"};
 static const char *const outcome_words[] = {"withdrawn", "talked to", "warned", "banned", "reported"};
 
@@ -15,11 +15,8 @@ void cases_file_show_put_role(rows *builder, uint8_t role) {
 }
 
 static void put_id(rows *builder, const uint8_t *shift) {
-    char shown[2 * ID_BYTES];
-    for (uint32_t place = 0; place < ID_BYTES; place++) {
-        shown[2u * place] = hex_digits[shift[place] >> NIBBLE_BITS];
-        shown[2u * place + 1u] = hex_digits[shift[place] & LOW_NIBBLE];
-    }
+    char shown[CORE_HEX_SIGNS_OF_BYTE * ID_BYTES];
+    core_hex_write(shown, shift, ID_BYTES);
     rows_text(builder, CASES_WORDS_KEY_TEXT, (core_str_t){shown, sizeof shown});
 }
 

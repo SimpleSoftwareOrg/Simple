@@ -29,6 +29,11 @@ Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_
   40). Each row is measured with a counting builder before writing; rows stop before exceeding `ROWS_TAIL_MAX`
   (reserving 23 bytes for `rows_rest` when more rows remain). Never cuts a row and never calls `rows_restore`.
 
+## One row for each post
+
+`posting_page_dedup_list` keeps the row with the highest `DEDUP_RANK_*` of a post. `posting_page_id_mix` spreads the post ids over the table,
+with the first three primes of XXH32; `posting_left` uses it too.
+
 ## Bounds
 
 - `posting_page_put_picture` scans at most `EDITORIAL_IMAGES_MAX` variant slots of `EDITORIAL_IMAGE_NAME_BYTES`.
@@ -52,7 +57,7 @@ Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_
     `POSTING_PART_PLACE`, `POSTING_PART_BUTTON`, `POSTING_PART_AFTER`, `POSTING_PART_WRITTEN`, `POSTING_PART_HASH`.
   - `day` is the local day of `event_start_utc` (`rules_utc_to_local` and `rules_day_from_ymd`, UTC when no zone is
     set); `starts` and `ends` come from `posting.content`.
-  - `prices` formats tickets via `room->get_ticket` (or `input->tickets`) in order (`name_en`, else `name_bg`, else
+  - `prices` formats tickets from `input->tickets` in order (`name_en`, else `name_bg`, else
     `Ticket N`), cleaning bytes `< 0x20` or `0x7F` (including line breaks) inside each name to spaces, money from
     `face_words_money` (negative clamped to 0), `" for two"` when `per_couple != 0`, joined by `"\n"`, up to
     `POSTING_PAGE_PRICES_MAX` (3,232 bytes = `16 * (200 + 2)`), cut only between tickets with `"\nand N more"` (or
