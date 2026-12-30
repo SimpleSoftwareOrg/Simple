@@ -69,6 +69,7 @@ typedef struct root_club_page {
 } root_club_page;
 
 __attribute__((warn_unused_result)) bool root_page_room_fits(void *room, size_t given, size_t bytes, size_t align);
+__attribute__((warn_unused_result)) bool root_club_page_fits(const root_club_page *page);
 __attribute__((warn_unused_result)) bool root_club_page_seat(root_club_page *seated, const root_club_page *page, void *room, size_t bytes);
 
 #endif
