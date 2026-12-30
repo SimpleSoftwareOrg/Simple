@@ -1,0 +1,32 @@
+lock 1 screens.foreign 15
+0 call.request_9 1f1c41eb455d111f74164e88ce8e49d17c73dfa14ffdc2424ede5e28adcf35a2
+range field ticket.tool 0 159
+range field ticket.caller 1 5
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+1 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 319
+2 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
+range field person 1 4294967295
+range field name_bytes 0 64
+range field email_bytes 0 64
+3 people.named 15b3fe506ca3d7927e45bd54efe94444deda75bfa7c5f8dd7e00d7b43f275be0
+range field person 1 4294967295
+range field name_bytes 1 64
+4 people.email_set 7848a653a38d998781af3d1d916baa55951d239a7391360c629b04448578e445
+range field person 1 4294967295
+range field email_bytes 0 64
+5 people.removed cd8d947372c5cbd301ddc0aa270bed815e6ef27d67108f75911766ddb875c7de
+range field person 1 4294967295
+6 people.owners_seeded e934b2a1991e7c0f9ad25ae87386596137f15855c9eadaef16e0a72beccc78b1
+range field count 0 4
+range field email_1_bytes 0 64
+range field email_2_bytes 0 64
+range field email_3_bytes 0 64
+range field email_4_bytes 0 64
+head 7 099e50c3d67d6e5406c4ab4cefcae829542f1f09290ebe0c1119ff4d8de68781

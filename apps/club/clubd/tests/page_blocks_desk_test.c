@@ -132,9 +132,9 @@ static void t_a_person_removed_loses_only_their_own_look(ctest_t *test) {
 static void t_the_shift_of_tonight_stands_once_on_the_first_page(ctest_t *test) {
     CHECK(test, desk_club() && desk_begin(0, &DESK_LOOKS[5]) && desk_begin(1, &DESK_LOOKS[1]));
     CHECK_EQ_U64(test, desk_finish(0), PAGESERVE_DONE);
-    CHECK(test, strstr(desk_bytes[0], "You: Bar,") != NULL && strstr(desk_bytes[0], "Tonight, Fri 15 Jan") == NULL);
+    CHECK(test, strstr(desk_bytes[0], "\"my_position\":\"Bar\"") != NULL && strstr(desk_bytes[0], "\"near\":\"tonight\"") == NULL);
     CHECK_EQ_U64(test, desk_finish(1), PAGESERVE_DONE);
-    CHECK(test, strstr(desk_bytes[1], "Tonight, Fri 15 Jan") != NULL);
+    CHECK(test, strstr(desk_bytes[1], "\"night_day\":\"2027-01-15\"") != NULL && strstr(desk_bytes[1], "\"near\":\"tonight\"") != NULL);
 }
 
 static void t_who_does_not_work_tonight_reads_of_no_other_shift(ctest_t *test) {

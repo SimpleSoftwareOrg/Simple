@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -6,6 +5,10 @@
 
 static knowhow_world link_world;
 static unsigned char link_buf[ROWS_TAIL_MAX];
+
+static bool knowhow_seen_test_says(uint32_t bytes, const char *words) {
+    return strstr(knowhow_world_row(&knowhow_keep_article_table, link_buf, bytes), words) != NULL;
+}
 
 static void knowhow_seen_test_seed_must_read(void) {
     knowhow_keep_article *unread = NULL;
@@ -134,19 +137,25 @@ static void knowhow_seen_test_seed_targets(void) {
     main_art->marks.link_count = 3;
 }
 
+static void knowhow_seen_test_check_missing_text(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 13, 10);
+    uint32_t bytes = 0;
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"title\":null") && knowhow_seen_test_says(bytes, "\"say_title\":null"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"article_number\":13") && knowhow_seen_test_says(bytes, "\"text\":[]"));
+}
+
 static void knowhow_seen_test_check_missing_in_list(ctest_t *test) {
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 13, 10);
     uint32_t bytes = 0;
     rows_data data;
     rows_place place = {0};
-    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_contains(link_buf, bytes, "(text not available)"));
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, knowhow_world_cell_is(&data, place, "id", "10"));
     CHECK(test, rows_data_next(&data, &place));
-    CHECK(test, knowhow_world_cell_is(&data, place, "title", "(text not available)"));
+    CHECK(test, knowhow_world_cell_is(&data, place, "id", "13") && !knowhow_world_cell_is(&data, place, "title", "Main"));
 }
 
 static void knowhow_seen_test_an_archived_article_says_so(ctest_t *test) {
@@ -154,11 +163,12 @@ static void knowhow_seen_test_an_archived_article_says_so(ctest_t *test) {
     knowhow_seen_test_seed_targets();
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_contains(link_buf, bytes, "Archived") && knowhow_world_contains(link_buf, bytes, "Old body."));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"archived\":true,\"asked\":false") && knowhow_seen_test_says(bytes, "{\"words\":\"Old body.\"}"));
     knowhow_keep_article *archived = &link_world.book.articles[1];
     CHECK_EQ_U64(test, archived->article, 11);
     archived->marks.everyone = 1;
-    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) && !knowhow_world_contains(link_buf, bytes, "Must read"));
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"asked\":true") && knowhow_seen_test_says(bytes, "\"confirm\":\"none\""));
 }
 
 static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
@@ -168,13 +178,14 @@ static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
     knowhow_seen_test_seed_targets();
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_article_table, link_buf, bytes, &data) && knowhow_seen_test_says(bytes, "\"links\":[]"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "ZQ-ONLY-OWNER"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "999"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "Old"));
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_OWNER, 10, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_contains(link_buf, bytes, "ZQ-ONLY-OWNER"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"links\":[{\"id\":\"12\",\"to_article\":\"article:12\",\"title\":\"ZQ-ONLY-OWNER\"}]"));
+    knowhow_seen_test_check_missing_text(test);
     knowhow_seen_test_check_missing_in_list(test);
 }
 
@@ -205,93 +216,87 @@ static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
     knowhow_keep_read read;
     uint32_t bytes = 0;
     uint32_t before = 0;
-    rows_data data;
-    rows_place place = {0};
     knowhow_world_reset(&link_world);
     (void)knowhow_world_add_article(&link_world, 55, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
     knowhow_world_set_text(&link_world, &spec);
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 55, 10);
     read.line = 99;
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
-    CHECK(test, rows_data_next(&data, &place));
-    CHECK(test, !knowhow_world_contains(link_buf, bytes, "From the beginning") && !knowhow_world_contains(link_buf, bytes, "Read on"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"to_next\":null") && knowhow_seen_test_says(bytes, "\"to_start\":null"));
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("55"), &before) && before == 0u);
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("999"), &before) && before == 0u);
 }
 
-static bool knowhow_seen_test_notes_are(uint32_t person, uint32_t article, bool owners_only, bool must_read) {
+static bool knowhow_seen_test_article_says(uint32_t person, uint32_t article, const char *words) {
     knowhow_keep_read read = knowhow_world_read(&link_world, person, article, 10);
     uint32_t bytes = 0;
-    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) || bytes == 0u) return false;
-    return knowhow_world_contains(link_buf, bytes, "Owners only") == owners_only &&
-           knowhow_world_contains(link_buf, bytes, "Must read") == must_read;
+    return knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) && knowhow_seen_test_says(bytes, words);
 }
 
 static bool knowhow_seen_test_whom_is(const char *words) {
-    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
-    uint32_t bytes = 0;
-    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) || !knowhow_world_contains(link_buf, bytes, words)) return false;
-    return knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes) && knowhow_world_contains(link_buf, bytes, words);
+    return knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 10, words);
 }
 
-static void knowhow_seen_test_who_must_read_is_a_note(ctest_t *test) {
+static void knowhow_seen_test_who_must_read_is_told(ctest_t *test) {
     knowhow_seen_test_seed_targets();
     knowhow_keep_article *article = &link_world.book.articles[0];
     CHECK_EQ_U64(test, article->article, 10);
-    CHECK(test, !knowhow_seen_test_whom_is("Required for"));
+    CHECK(test, knowhow_seen_test_whom_is("\"for_everyone\":false,\"for_you\":false,\"for_bar\":false,\"for_door\":false,\"for_positions\":false"));
     article->marks.roles = KNOWHOW_ROLE_BAR;
-    CHECK(test, knowhow_seen_test_whom_is("Required for the bar"));
+    CHECK(test, knowhow_seen_test_whom_is("\"for_you\":false,\"for_bar\":true,\"for_door\":false"));
     article->marks.everyone = 1;
-    CHECK(test, knowhow_seen_test_whom_is("Required for everyone, the bar"));
+    article->marks.positions = 1;
+    article->marks.roles = KNOWHOW_ROLE_DOOR;
+    CHECK(test, knowhow_seen_test_whom_is("\"for_everyone\":true,\"for_you\":false,\"for_bar\":false,\"for_door\":true,\"for_positions\":true"));
     article->marks.everyone = 0;
     article->marks.roles = 0;
     article->marks.reader_count = 1;
     article->marks.readers[0] = KNOWHOW_WORLD_OWNER;
-    CHECK(test, !knowhow_seen_test_whom_is("Required for"));
+    CHECK(test, knowhow_seen_test_whom_is("\"for_everyone\":false,\"for_you\":false"));
     article->marks.readers[0] = KNOWHOW_WORLD_STAFF;
-    CHECK(test, knowhow_seen_test_whom_is("Required for you"));
+    CHECK(test, knowhow_seen_test_whom_is("\"for_you\":true"));
 }
 
-static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
+static void knowhow_seen_test_the_marks_stand_where_they_belong(ctest_t *test) {
     knowhow_world_text_spec spec = {"Key safe", "Body.", "", "", 15, 1};
     knowhow_seen_test_seed_must_read();
     (void)knowhow_world_add_article(&link_world, 15, KNOWHOW_ACCESS_OWNERS, knowhow_world_time_us - 50);
     knowhow_world_set_text(&link_world, &spec);
-    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 11, false, true));
-    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 12, false, false));
-    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 13, false, true));
-    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 14, false, false));
-    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_OWNER, 15, true, false));
-    CHECK(test, !knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 15, true, false));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 11, "\"confirm\":\"tell\""));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 12, "\"confirm\":\"none\""));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 12, "\"asked\":true,\"has_read\":true"));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 13, "\"confirm\":\"tell\""));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 14, "\"confirm\":\"none\""));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 14, "\"owners_only\":false"));
+    CHECK(test, knowhow_seen_test_article_says(KNOWHOW_WORLD_OWNER, 15, "\"owners_only\":true"));
+    CHECK(test, !knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 15, "\"id\""));
 }
 
-static bool knowhow_seen_test_confirms_with(const char *title, const char *words) {
-    char wanted[160];
+static const char *knowhow_seen_test_article(uint32_t article) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, article, 10);
+    uint32_t bytes = 0;
+    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes)) return "";
+    return knowhow_world_row(&knowhow_keep_article_table, link_buf, bytes);
+}
+
+static bool knowhow_seen_test_say_title(const char *title, bool sayable) {
+    static const char key[] = "\"say_title\":\"";
     knowhow_world_text_spec spec = {title, "Body.", "", "", 21, 1};
     knowhow_seen_test_seed_must_read();
     knowhow_world_add_article(&link_world, 21, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us)->marks.everyone = 1;
     knowhow_world_set_text(&link_world, &spec);
-    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 21, 10);
-    uint32_t bytes = 0;
-    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes)) return false;
-    if (!knowhow_world_contains(link_buf, bytes, title) || !knowhow_world_contains(link_buf, bytes, "Body.")) return false;
-    (void)snprintf(wanted, sizeof wanted, "tell Claude: I have read %s, version 1.", words);
-    return knowhow_world_contains(link_buf, bytes, wanted);
+    if (!knowhow_seen_test_article_says(KNOWHOW_WORLD_STAFF, 21, "\"article_number\":21")) return false;
+    const char *row = strstr(knowhow_seen_test_article(21), key);
+    if (!sayable) return row == NULL;
+    return row != NULL && strncmp(row + sizeof key - 1u, title, strlen(title)) == 0 && row[sizeof key - 1u + strlen(title)] == '"';
 }
 
 static void knowhow_seen_test_a_title_that_changes_on_a_page_gives_way_to_the_number(ctest_t *test) {
     static const char *const kept[] = {"Closing the bar", "Затваряне на бара", "Café, 2nd floor: what's next?"};
     static const char *const changed[] = {"The \"blue\" key", "Party \xf0\x9f\x8e\x89", "Two  blanks", "Soft\xc2\xadhyphen", "Zero\xe2\x80\x8bwidth",
                                           " Blank", "Blank "};
-    char words[96];
-    for (uint32_t index = 0; index < sizeof kept / sizeof kept[0]; index++) {
-        (void)snprintf(words, sizeof words, "\"%s\"", kept[index]);
-        CHECK(test, knowhow_seen_test_confirms_with(kept[index], words));
-    }
-    for (uint32_t index = 0; index < sizeof changed / sizeof changed[0]; index++) {
-        CHECK(test, knowhow_seen_test_confirms_with(changed[index], "know-how article 21"));
-    }
+    for (uint32_t index = 0; index < sizeof kept / sizeof kept[0]; index++) CHECK(test, knowhow_seen_test_say_title(kept[index], true));
+    for (uint32_t index = 0; index < sizeof changed / sizeof changed[0]; index++) CHECK(test, knowhow_seen_test_say_title(changed[index], false));
 }
 
 static bool knowhow_seen_test_press_bytes(knowhow_keep_read *read, uint32_t *out_bytes) {
@@ -299,30 +304,21 @@ static bool knowhow_seen_test_press_bytes(knowhow_keep_read *read, uint32_t *out
     return knowhow_keep_article_collect(read, link_buf, sizeof link_buf, out_bytes);
 }
 
-static void knowhow_seen_test_check_press(ctest_t *test, uint32_t article, const char *present, const char *absent) {
+static void knowhow_seen_test_check_press(ctest_t *test, uint32_t article, const char *words) {
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, article, 10);
     uint32_t bytes = 0;
     read.may_press = true;
     CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
-    CHECK(test, knowhow_world_contains(link_buf, bytes, present));
-    CHECK(test, !knowhow_world_contains(link_buf, bytes, absent));
+    CHECK(test, knowhow_seen_test_says(bytes, words));
 }
 
 static void knowhow_seen_test_press_states(ctest_t *test) {
     knowhow_seen_test_seed_must_read();
-    knowhow_seen_test_check_press(test, 11, "You are asked to read this.", "tell Claude");
-    knowhow_seen_test_check_press(test, 11, "I have read this", "You have read this version.");
-    knowhow_seen_test_check_press(test, 11, "knowhow.read", "tell Claude");
-    knowhow_seen_test_check_press(test, 14, "I have read this", "You are asked to read this.");
-    knowhow_seen_test_check_press(test, 12, "You have read this version.", "I have read this");
-    knowhow_seen_test_check_press(test, 12, "Done", "You have not marked this as read.");
-    knowhow_seen_test_check_press(test, 14, "You have not marked this as read.", "Done");
-    knowhow_seen_test_check_press(test, 13, "13.2", "You have read this version.");
-    knowhow_seen_test_check_press(test, 13, "I have read this", "tell Claude");
+    knowhow_seen_test_check_press(test, 11, "\"confirm\":\"asked\",\"to_confirm\":true,\"tap\":\"knowhow.read\",\"thing\":\"11\",\"seen\":\"1\"");
+    knowhow_seen_test_check_press(test, 12, "\"confirm\":\"read\",\"to_confirm\":false,\"tap\":\"knowhow.read\",\"thing\":\"12\",\"seen\":\"1\"");
+    knowhow_seen_test_check_press(test, 13, "\"confirm\":\"asked\",\"to_confirm\":true,\"tap\":\"knowhow.read\",\"thing\":\"13\",\"seen\":\"2\"");
+    knowhow_seen_test_check_press(test, 14, "\"confirm\":\"open\",\"to_confirm\":true,\"tap\":\"knowhow.read\",\"thing\":\"14\",\"seen\":\"1\"");
 }
-
-static const char seen_again[] = "To mark it as read, start again from the beginning.";
-static const char seen_changed[] = "This article has changed since you began to read it. Read it again from the beginning.";
 
 static uint32_t knowhow_seen_test_second_page(uint32_t article, uint32_t begun, bool may_press) {
     char body[] = "Line one.\nLine two.";
@@ -337,42 +333,34 @@ static uint32_t knowhow_seen_test_second_page(uint32_t article, uint32_t begun, 
     return knowhow_seen_test_press_bytes(&read, &bytes) ? bytes : 0;
 }
 
-static void knowhow_seen_test_check_words(ctest_t *test, uint32_t bytes, const char *present, const char *absent) {
-    CHECK(test, knowhow_world_contains(link_buf, bytes, present));
-    CHECK(test, !knowhow_world_contains(link_buf, bytes, absent));
-}
-
 static void knowhow_seen_test_the_last_page_confirms_the_version_that_was_begun(ctest_t *test) {
     static const uint32_t others[] = {1, 3, UINT32_MAX};
     knowhow_seen_test_seed_must_read();
     uint32_t bytes = knowhow_seen_test_second_page(13, 2, true);
-    knowhow_seen_test_check_words(test, bytes, "I have read this", seen_changed);
-    knowhow_seen_test_check_words(test, bytes, "13.2", seen_again);
+    CHECK(test, knowhow_seen_test_says(bytes, "\"changed_since\":false,\"confirm\":\"asked\",\"to_confirm\":true"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"to_start\":\"article:13\"") && knowhow_seen_test_says(bytes, "\"seen\":\"2\""));
     for (uint32_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         bytes = knowhow_seen_test_second_page(13, others[index], true);
-        knowhow_seen_test_check_words(test, bytes, seen_changed, "I have read this");
-        knowhow_seen_test_check_words(test, bytes, seen_again, "knowhow.read");
+        CHECK(test, knowhow_seen_test_says(bytes, "\"changed_since\":true,\"confirm\":\"again\""));
+        CHECK(test, knowhow_seen_test_says(bytes, "\"to_confirm\":null,\"tap\":null,\"thing\":null,\"seen\":null"));
     }
     bytes = knowhow_seen_test_second_page(13, 1, false);
-    knowhow_seen_test_check_words(test, bytes, seen_changed, seen_again);
-    knowhow_seen_test_check_words(test, bytes, "tell Claude", "I have read this");
+    CHECK(test, knowhow_seen_test_says(bytes, "\"changed_since\":true,\"confirm\":\"tell\""));
 }
 
 static void knowhow_seen_test_what_is_read_stays_read_on_the_last_page(ctest_t *test) {
     knowhow_seen_test_seed_must_read();
     for (uint32_t begun = 0; begun < 3u; begun++) {
         uint32_t bytes = knowhow_seen_test_second_page(12, begun, true);
-        knowhow_seen_test_check_words(test, bytes, "You have read this version.", seen_changed);
-        knowhow_seen_test_check_words(test, bytes, "Done", seen_again);
+        CHECK(test, knowhow_seen_test_says(bytes, "\"changed_since\":false,\"confirm\":\"read\",\"to_confirm\":false"));
     }
 }
 
 static void knowhow_seen_test_an_address_without_a_version_takes_no_yes(ctest_t *test) {
     knowhow_seen_test_seed_must_read();
     uint32_t bytes = knowhow_seen_test_second_page(11, 0, true);
-    knowhow_seen_test_check_words(test, bytes, seen_again, "I have read this");
-    knowhow_seen_test_check_words(test, bytes, seen_again, seen_changed);
-    knowhow_seen_test_check_words(test, bytes, seen_again, "tell Claude");
+    CHECK(test, knowhow_seen_test_says(bytes, "\"changed_since\":false,\"confirm\":\"again\""));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"tap\":null"));
 }
 
 static void knowhow_seen_test_press_off_and_edges(ctest_t *test) {
@@ -383,8 +371,8 @@ static void knowhow_seen_test_press_off_and_edges(ctest_t *test) {
     read.looks = true;
     read.person = 0;
     CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
-    CHECK(test, !knowhow_world_contains(link_buf, bytes, "I have read this"));
-    CHECK(test, !knowhow_world_contains(link_buf, bytes, "You are asked to read this."));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"asked\":false,\"has_read\":false"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"confirm\":\"none\"") && knowhow_seen_test_says(bytes, "\"tap\":null"));
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_OWNER, 15, 10);
     (void)knowhow_world_add_article(&link_world, 15, KNOWHOW_ACCESS_OWNERS, knowhow_world_time_us - 50);
     read.person = KNOWHOW_WORLD_STAFF;
@@ -425,7 +413,7 @@ static void knowhow_seen_test_press_full_existing(ctest_t *test) {
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
     read.may_press = true;
     CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
-    CHECK(test, knowhow_world_contains(link_buf, bytes, "I have read this"));
+    CHECK(test, knowhow_seen_test_says(bytes, "\"to_confirm\":true"));
 }
 
 CTEST_SUITE("knowhow_keep_seen",
@@ -437,9 +425,9 @@ CTEST_SUITE("knowhow_keep_seen",
             {"press_full_receipts", knowhow_seen_test_press_full_receipts},
             {"press_full_existing", knowhow_seen_test_press_full_existing},
             {"a_title_that_changes_on_a_page_gives_way_to_the_number", knowhow_seen_test_a_title_that_changes_on_a_page_gives_way_to_the_number},
-            {"who_must_read_is_a_note", knowhow_seen_test_who_must_read_is_a_note},
+            {"who_must_read_is_told", knowhow_seen_test_who_must_read_is_told},
             {"must_read", knowhow_seen_test_must_read},
-            {"notes_stand_where_they_belong", knowhow_seen_test_notes_stand_where_they_belong},
+            {"the_marks_stand_where_they_belong", knowhow_seen_test_the_marks_stand_where_they_belong},
             {"capacity_and_refusals", knowhow_seen_test_capacity_and_refusals},
             {"an_archived_article_says_so", knowhow_seen_test_an_archived_article_says_so},
             {"targets_and_missing_text", knowhow_seen_test_targets_and_missing_text},

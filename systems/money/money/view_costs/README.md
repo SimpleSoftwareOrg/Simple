@@ -1,7 +1,21 @@
 # money.view_costs
 
-The columns and words of the costs of one night, for the page "Money": what is left, what is missing and one row for each
-cost. The reckoning is that of `money.costs_night`; nothing here decides a figure.
+The facts about the costs of one night, for the page "Money": what is known of the income, one row for each cost, the costs
+below the result and the positions no cost names. The reckoning is that of `money.costs_night`; nothing here decides a
+figure, and `costs_cents` is its own total. The words and what is left are in the documents `night_costs.json` and `night_left.json`
+(`apps/club/face/blocks`).
+
+- `known` of the night says whether what is left can be reckoned; `known` of a cost whether its amount is whole. Where it is
+  false, `cents` is only the part that is known and `why` says what is missing, so no sum of them may stand without saying so.
+- `beyond` says that there was more than can be counted: then no figure of the night is whole.
+- `source` says where an amount comes from, or, with `salary`, `free` and `cancelled`, why it is nothing.
+- `number_quarters` stands only where people or hours were counted.
+- A page has room for about 15 costs with all their words, and a book holds up to 48. So `lines` has the 15 that matter
+  most (not wholly known first, then the largest), `below` 3, and `more` and `more_below` have every other cost with its
+  name, its amount and whether that is known. No cost is left out: one that is not known at all is named in `gaps` (8), or
+  else in `more`.
+- `costs_cents`, `unknown_count` and `estimated_count` count every cost of the result, wherever it is named.
+- A night with a figure outside what a page can hold (2^53) is refused as a whole.
 
 It is a module only so that the border check lets the page read it; it reads, handles and stores nothing.
 

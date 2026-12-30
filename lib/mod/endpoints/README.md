@@ -82,7 +82,7 @@ replaced.
 | family and action summary | 1,024 | 188, 94 |
 | server name, version, instructions, email, service name | 64, 32, 8,192, 254, 128 | 11, 5, 441 |
 | endpoint path | 64 | 4 |
-| tools, families, actions, endpoints | 320, 32, 320, 8 | 238, 22, 238, 1 (the start prints them: `tools 238 of 320`) |
+| tools, families, actions, endpoints | 320, 32, 320, 8 | 246, 23, 246, 1 (the start prints them: `tools 246 of 320`) |
 | texts (`ENDPOINTS_TEXT_MAX`) | 524,288 | about 125,000 |
 | list strings (`ENDPOINTS_LIST_MAX`: schemas, family and action strings) | 196,608 | about 130,000, printed at the start; the answer is about as long and has to fit `MCPSERVE_BODY_BYTES`, `clubd/tests/descriptions_test.c` keeps watch |
 

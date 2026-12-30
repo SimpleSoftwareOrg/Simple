@@ -8,7 +8,7 @@ visibility and privacy before calling.
 
 Shapes defined in `knowhow_columns.h`: `KNOWHOW_COLUMNS_SHAPE_LINE` (1), `KNOWHOW_COLUMNS_SHAPE_ARTICLE` (2),
 `KNOWHOW_COLUMNS_SHAPE_PIECE` (3), `KNOWHOW_COLUMNS_SHAPE_HEADING` (4), `KNOWHOW_COLUMNS_SHAPE_BODY` (5),
-`KNOWHOW_COLUMNS_SHAPE_LINK` (6) and `KNOWHOW_COLUMNS_SHAPE_FOUND` (7) are in use; shape 8 is reserved. Shapes 9 to 17 are the ones of a page.
+`KNOWHOW_COLUMNS_SHAPE_LINK` (6) and `KNOWHOW_COLUMNS_SHAPE_FOUND` (7) are in use; shape 8 is reserved. Shapes 9 to 12 are the ones of a page.
 
 ## List columns (`knowhow_columns_list_table`, shape 2)
 
@@ -63,25 +63,28 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 (one to count and find `next`, bounded by `KNOWHOW_PIECES_MAX` = 4,096; one to emit up to `next`, calling
 `knowhow_pieces_plain` at most 41 times to plan and 40 times to emit).
 
-## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `asked`, `mine`, `ways`, `also`, `links`)
+## Facts for a page (`knowhow_keep_page_table`, shape 9; `knowhow_keep_article_table`, shape 10 with lists `text` and `links`)
 
-For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`,
-`version`, and `end_words` (class `open`: in lists, `Must read` when `!to_read` and unread and `Owners only`, joined with `, `; tags are left out; max 85 bytes). This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
+For the pages of the club. They hold facts and no sentence of ours: the documents of the screens write the words. No name of a person
+stands in them. This package writes the cells; `knowhow_keep` fills the rows and owns the tables, because the club may use modules only.
+The tables say in `fact` what each column means; what is not plain from there:
 
-- `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the title and
-  the version: Claude finds the number `mark_knowhow_read` takes with `search_knowhow`, and an old version is refused. The number stands there instead when the page would not
-  show the title exactly as it was written: only Latin and Cyrillic letters and the signs of a keyboard, no quotation mark, no double blank.
-  An archived article asks for nothing. A list of only what must be read leaves `Must read` out: its heading says it.
+- `title` is not known when the text of the article is not kept. `tags` holds whole tags only, up to 240 bytes;
+  `more_tags` says whether some were left out.
+- `to_read_count` is the same in every row of a list: all that this person still must read, in this answer or not.
+- `say_title` is the title as a person can say it to Claude: only Latin and Cyrillic letters and the signs of a keyboard, no quotation mark,
+  no double blank. Otherwise it is not known, and `article_number` is said instead. An old version is refused by `mark_knowhow_read`.
 - `text`: one row for each line that is written, because a page turns a line break inside a cell into a space. Marks are taken off
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.
 - One look shows up to 40 lines or 6,000 bytes, so that it fits into the 16,384 bytes a page keeps for a block.
-- `asked`: `words`, one line above the button, emitted with it: `You have read this version.`, `You are asked to read this.` (required, unread, not archived) or `You have not marked this as read.`
-- When the article is no longer in the version `begun` names, `notes` says that it has changed and is to be read again, and the last page has, in place of the button,
-  `To mark it as read, start again from the beginning.` in `asked`. An address without a version (`105.41`) has only the second line. "Read on" keeps the old version, so no later page takes a yes.
-- `mine`: `id` (`<article>.<version>`), `words` (`I have read this`, once it is read `Done`), `waits` (switch: false once it is read), `tap` (`knowhow.read`), `thing` (`<article>`), `seen` (`<version>`), emitted on the last page when `may_press` is set and the reading began with the latest version (or it is read already). With `may_press` no page has the `tell Claude` note, and the pages before the last say nothing about the button. The row stays after the press, so nothing on the page moves.
-- `ways`: `id`, `open`, `title`: "Read on" (`105.41.2`: line 41, begun in version 2) while there is more, "From the beginning" (`105`) when the look did not begin there.
-- `also`: the words `See also`, once, only when a link follows.
-- `links`: `id`, `open`, `title` of the articles to see also.
+- `to_next` (`article:105.41.2`: line 41, begun in version 2) is there while there is more, `to_start` when the look did not begin at the first line.
+  `to_next` keeps the version the reading began with, so no later page takes a yes for a newer one.
+- `changed_since`: the article is no longer in the version `begun` names.
+- `confirm` says how the reading is confirmed: `none`; `tell` (asked, unread, and no button here: tell Claude); on the last page with a button
+  `asked`, `open` (not asked) or `read`; `again` when the reading did not begin with this version, or the address names no version.
+- `to_confirm`, `tap` (`knowhow.read`), `thing`, `seen` belong to the button and are known only with `asked`, `open` and `read`. They stay after
+  the press, so nothing on the page moves.
+- `links` leaves out what this person may not see.
 
 ## Helpers
 

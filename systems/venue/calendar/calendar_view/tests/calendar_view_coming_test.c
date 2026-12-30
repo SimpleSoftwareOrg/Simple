@@ -40,36 +40,36 @@ static bool coming_four_across_weeks(void) {
            coming_add(4, "2027-02-05 21:30:00", "2027-02-06 03:00:00", "First Light");
 }
 
-static void t_groups_start_once_each_and_day_short_never_says_tomorrow(ctest_t *test) {
+static void t_each_week_is_first_once(ctest_t *test) {
     CHECK(test, coming_four_across_weeks());
     const char *shown = coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[{\"text\":\"Later\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]"), 1);
-    CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Tonight\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Sat 16\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Mon 18\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Fri 5 Feb\""));
-    CHECK(test, !calendar_view_kit_holds(shown, "\"day_short\":\"Tomorrow\""));
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"this\",\"week_first\":true"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"next\",\"week_first\":true"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"later\",\"week_first\":true"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week_first\":false"), 1);
+    CHECK(test, calendar_view_kit_holds(shown, "\"near\":\"tonight\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":\"2027-01-16\","));
+    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":\"2027-01-18\","));
+    CHECK(test, calendar_view_kit_holds(shown, "\"night_day\":\"2027-02-05\","));
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"near\":\"tomorrow\""), 1);
 }
 
-static void t_a_page_in_the_middle_of_a_group_names_its_group_again(ctest_t *test) {
+static void t_a_page_in_the_middle_of_a_week_marks_its_week_again(ctest_t *test) {
     CHECK(test, coming_four_across_weeks());
     const char *shown = coming_read_at("2027-01-15 12:00:00", 2, 1);
     CHECK(test, calendar_view_kit_holds(shown, "\"title\":\"Velvet\""));
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[{\"text\":\"Later\"}]"), 0);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"this\",\"week_first\":true"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"next\",\"week_first\":true"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"later\",\"week_first\":true"), 0);
 }
 
-static void t_one_event_and_no_events_give_matching_begins(ctest_t *test) {
+static void t_one_event_and_no_events_give_matching_weeks(ctest_t *test) {
     CHECK(test, vb_standard());
     CHECK_EQ_STR(test, coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0), "[]");
     CHECK(test, coming_add(1, "2027-01-18 21:30:00", "2027-01-19 03:00:00", "Alone"));
     const char *shown = coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]"), 0);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week\":\"next\",\"week_first\":true"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"week_first\":false"), 0);
 }
 
 static bool coming_add_two(const char *first_start, const char *first_end,
@@ -83,55 +83,43 @@ static void t_shown_day_on_monday_and_sunday_changes_at_seven(ctest_t *test) {
     CHECK(test, vb_standard());
     CHECK(test, coming_add(1, "2027-01-18 21:30:00", "2027-01-19 03:00:00", "Monday"));
     const char *before = coming_read_at("2027-01-18 06:59:59", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(before, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
-    CHECK(test, calendar_view_kit_holds(before, "\"day_short\":\"Mon 18\""));
+    CHECK(test, calendar_view_kit_holds(before, "\"week\":\"next\",\"week_first\":true"));
+    CHECK(test, calendar_view_kit_holds(before, "\"night_day\":\"2027-01-18\","));
     const char *after = coming_read_at("2027-01-18 07:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(after, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
-    CHECK(test, calendar_view_kit_holds(after, "\"day_short\":\"Tonight\""));
+    CHECK(test, calendar_view_kit_holds(after, "\"week\":\"this\",\"week_first\":true"));
+    CHECK(test, calendar_view_kit_holds(after, "\"near\":\"tonight\""));
     const char *sunday = coming_read_at("2027-01-17 12:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(sunday, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
-    CHECK(test, calendar_view_kit_holds(sunday, "\"day_short\":\"Mon 18\""));
+    CHECK(test, calendar_view_kit_holds(sunday, "\"week\":\"next\",\"week_first\":true"));
+    CHECK(test, calendar_view_kit_holds(sunday, "\"night_day\":\"2027-01-18\","));
 }
 
 static void t_weeks_over_new_year(ctest_t *test) {
     CHECK(test, coming_add_two("2027-01-03 22:00:00", "2027-01-04 03:00:00",
                                "2027-01-04 22:00:00", "2027-01-05 03:00:00"));
     const char *new_year = coming_read_at("2026-12-31 12:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(new_year, "\"day_short\":\"Sun 3\""));
-    CHECK(test, calendar_view_kit_holds(new_year, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
-    CHECK(test, calendar_view_kit_holds(new_year, "\"day_short\":\"Mon 4\""));
-    CHECK(test, calendar_view_kit_holds(new_year, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"night_day\":\"2027-01-03\","));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"week\":\"this\",\"week_first\":true"));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"night_day\":\"2027-01-04\","));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"week\":\"next\",\"week_first\":true"));
 }
 
 static void t_weeks_over_summer_time(ctest_t *test) {
     CHECK(test, coming_add_two("2027-03-28 22:00:00", "2027-03-29 03:00:00",
                                "2027-03-29 22:00:00", "2027-03-30 03:00:00"));
     const char *summer = coming_read_at("2027-03-28 06:59:59", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(summer, "\"day_short\":\"Sun 28\""));
-    CHECK(test, calendar_view_kit_holds(summer, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
-    CHECK(test, calendar_view_kit_holds(summer, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
+    CHECK(test, calendar_view_kit_holds(summer, "\"night_day\":\"2027-03-28\","));
+    CHECK(test, calendar_view_kit_holds(summer, "\"week\":\"this\",\"week_first\":true"));
+    CHECK(test, calendar_view_kit_holds(summer, "\"week\":\"next\",\"week_first\":true"));
     const char *later = coming_read_at("2027-03-28 07:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(later, "\"day_short\":\"Tonight\""));
+    CHECK(test, calendar_view_kit_holds(later, "\"near\":\"tonight\""));
 }
 
-static void t_a_running_event_from_yesterday_is_this_week_with_since(ctest_t *test) {
+static void t_a_running_event_from_yesterday_is_this_week_and_from_before(ctest_t *test) {
     CHECK(test, vb_standard() && coming_add(1, "2027-01-17 22:00:00", "2027-01-18 09:00:00", "Long Sun"));
     const char *shown = coming_read_at("2027-01-18 08:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Tonight\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"end_words\":\"since 22:00\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
-}
-
-static void t_end_words_shows_state_or_start_hour(ctest_t *test) {
-    venue_calendar_entry *entry;
-    CHECK(test, vb_standard() && coming_add(1, "2027-01-15 21:30:00", "2027-01-16 03:00:00", "Open"));
-    entry = vb_event(2, calendar_view_kit_local("2027-01-16 21:30:00"),
-                     calendar_view_kit_local("2027-01-17 03:00:00"), "Full");
-    CHECK(test, entry != NULL);
-    entry->core.flags = 1;
-    const char *shown = coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(shown, "\"end_words\":\"21:30\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"end_words\":\"Sold out\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"near\":\"tonight\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"running\":true,\"from_before\":true"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"week\":\"this\",\"week_first\":true"));
 }
 
 static void coming_check_name(ctest_t *test, const char *raw, size_t count, const char *wanted) {
@@ -224,17 +212,16 @@ static void t_a_name_whose_last_word_starts_early_is_cut_inside_that_word(ctest_
 
 CTEST_SUITE("calendar_view_coming",
             {"a_name_cut_between_two_letters_gets_the_sign_too", t_a_name_cut_between_two_letters_gets_the_sign_too},
-            {"groups_start_once_each_and_day_short_never_says_tomorrow",
-             t_groups_start_once_each_and_day_short_never_says_tomorrow},
-            {"a_page_in_the_middle_of_a_group_names_its_group_again",
-             t_a_page_in_the_middle_of_a_group_names_its_group_again},
-            {"one_event_and_no_events_give_matching_begins", t_one_event_and_no_events_give_matching_begins},
+            {"each_week_is_first_once",
+             t_each_week_is_first_once},
+            {"a_page_in_the_middle_of_a_week_marks_its_week_again",
+             t_a_page_in_the_middle_of_a_week_marks_its_week_again},
+            {"one_event_and_no_events_give_matching_weeks", t_one_event_and_no_events_give_matching_weeks},
             {"shown_day_on_monday_and_sunday_changes_at_seven", t_shown_day_on_monday_and_sunday_changes_at_seven},
             {"weeks_over_new_year", t_weeks_over_new_year},
             {"weeks_over_summer_time", t_weeks_over_summer_time},
-            {"a_running_event_from_yesterday_is_this_week_with_since",
-             t_a_running_event_from_yesterday_is_this_week_with_since},
-            {"end_words_shows_state_or_start_hour", t_end_words_shows_state_or_start_hour},
+            {"a_running_event_from_yesterday_is_this_week_and_from_before",
+             t_a_running_event_from_yesterday_is_this_week_and_from_before},
             {"names_cut_at_blank_without_comma_or_broken_utf8", t_names_cut_at_blank_without_comma_or_broken_utf8},
             {"a_short_name_ends_after_a_word_at_forty_letters", t_a_short_name_ends_after_a_word_at_forty_letters},
             {"night_page_and_coming_share_cut_name", t_night_page_and_coming_share_cut_name},

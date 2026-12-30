@@ -59,7 +59,7 @@ state front signin.limiter 213f5e128f519974
 state front signin.pace 62c55c92657421b2
 state front outcall.calls 06204e8413c4e221
 state front outcall.blobs 4b78063b9c224da3
-state front press.settings 40242e48f97330cb
+state front press.settings b989b238b7eb2301
 state front press.book 36cf0e1880d836cc
 state front notify.list 3e88bcc88036ac67
 state trade mix.book ea8721cd5215cfa4
@@ -144,3 +144,7 @@ state inbox sources.setup_config 8b0d585043f69fcb
 state inbox sources.telegram_send 2e72358542079640
 state inbox sources.reviews_send 2e72358542079640
 state inbox sources.hooks_send 50245cedb1d88c0c
+state screens screens.people 3a3fb0eea6bfdccb
+state screens screenbook.book 53073efa3a8f2fb6
+state screens declare.progress 7697cad685b17fb8
+state screens call.starts af5570f5a1810b7a

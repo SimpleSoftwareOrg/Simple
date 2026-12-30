@@ -262,6 +262,20 @@ static void t_no_action_may_take_the_name_of_a_move(ctest_t *test) {
     }
 }
 
+static bool address_says_sound(const char *says, bool fact) {
+    rows_field column = {.name = "cents", .shape = 1, .key = 1, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 1, .label = "sum"};
+    const rows_table table = {.columns = &column, .shape = 1, .column_count = 1};
+    const screendoc_read read = {.name = "shop.sum", .table = &table, .says = says};
+    if (fact) column.fact = "what came in";
+    return screendoc_rules_sound(&(screendoc_rules){.reads = &read, .read_count = 1});
+}
+
+static void t_a_read_tells_by_any_column_and_facts_need_none(ctest_t *test) {
+    CHECK(test, address_says_sound("cents", true) && address_says_sound("cents", false));
+    CHECK(test, address_says_sound(NULL, true) && !address_says_sound(NULL, false));
+    CHECK(test, !address_says_sound("", true) && !address_says_sound("name", true));
+}
+
 static const char *screendoc_busy_button(const char *extra, const char *event) {
     static const rows_field columns[] = {
         {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
@@ -316,6 +330,7 @@ static void t_jui_busy_on_press_is_refused_off_a_button(ctest_t *test) {
 }
 
 CTEST_SUITE("screendoc_address", {"a_night_is_a_real_day_as_text", t_a_night_is_a_real_day_as_text},
+            {"a_read_tells_by_any_column_and_facts_need_none", t_a_read_tells_by_any_column_and_facts_need_none},
             {"a_month_is_a_real_month_as_text", t_a_month_is_a_real_month_as_text},
             {"a_range_is_one_of_three_words", t_a_range_is_one_of_three_words},
             {"a_press_button_needs_jui_busy_on_press", t_a_press_button_needs_jui_busy_on_press},

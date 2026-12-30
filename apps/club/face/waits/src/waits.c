@@ -1,177 +1,77 @@
 #include "apps/club/face/waits/waits.h"
 
-#include "lib/base/core/buf.h"
+#include "lib/base/core/parse.h"
 
-enum {
-    WAITS_COLUMNS = 8,
-    WAITS_LISTS = 2,
-    WAITS_KEY_ID = 1,
-    WAITS_KEY_TEXT = 2,
-    WAITS_KEY_TO = 3,
-    WAITS_KEY_TITLE = 4,
-    WAITS_COUNT_MAX = 40,
-    WAITS_TEXT_BYTES = 64,
-    WAITS_SOURCES_MAX = 2
-};
+enum { WAITS_COLUMNS = 6, WAITS_COUNT_MAX = 40 };
 
-typedef struct waits_card_source {
-    const rows_data *data;
-    const char *row_id;
-    const char *one;
-    const char *many;
-    const char *link;
-    uint16_t shape;
-    bool read;
-    bool cut;
-    bool from_text;
-    uint8_t reserved[3];
-} waits_card_source;
-
-typedef struct waits_card_tally {
-    uint32_t count;
+typedef struct waits_tally {
+    uint64_t count;
+    bool known;
     bool more;
-    uint8_t reserved[3];
-} waits_card_tally;
+    uint8_t reserved[6];
+} waits_tally;
 
-static const rows_field waits_card_columns[WAITS_COLUMNS] = {
-    {.name = "id", .shape = WAITS_SHAPE_OUTER, .key = WAITS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "title", .shape = WAITS_SHAPE_OUTER, .key = WAITS_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
-     .label = "Waits", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "id", .shape = WAITS_SHAPE_ROW, .key = WAITS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = WAITS_SHAPE_ROW, .key = WAITS_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
-     .label = "Waiting", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "to", .shape = WAITS_SHAPE_ROW, .key = WAITS_KEY_TO, .kind = ROWS_COLUMN_LINK,
-     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "page_knowhow"},
-    {.name = "id", .shape = WAITS_SHAPE_POST, .key = WAITS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = WAITS_SHAPE_POST, .key = WAITS_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
-     .label = "Waiting", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "to", .shape = WAITS_SHAPE_POST, .key = WAITS_KEY_TO, .kind = ROWS_COLUMN_LINK,
-     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "page_posts"},
+static const rows_field waits_columns[WAITS_COLUMNS] = {
+    {.name = "id", .shape = WAITS_SHAPE, .key = WAITS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY, .label = "Number",
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The one row of this card"},
+    {.name = "posts_count", .shape = WAITS_SHAPE, .key = WAITS_KEY_POSTS_COUNT, .kind = ROWS_COLUMN_NUMBER, .label = "Posts", .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .fact = "Posts that wait for the yes of this person; not known: not to be seen here or not read"},
+    {.name = "articles_count", .shape = WAITS_SHAPE, .key = WAITS_KEY_ARTICLES_COUNT, .kind = ROWS_COLUMN_NUMBER, .label = "Articles", .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .fact = "Articles this person has still to read, counted up to 40; not known: not read"},
+    {.name = "articles_more", .shape = WAITS_SHAPE, .key = WAITS_KEY_ARTICLES_MORE, .kind = ROWS_COLUMN_SWITCH, .label = "More", .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .fact = "There are more articles than articles_count says"},
+    {.name = "to_posts", .shape = WAITS_SHAPE, .key = WAITS_KEY_TO_POSTS, .kind = ROWS_COLUMN_LINK, .label = "Open posts", .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .thing = "page_posts", .fact = "The page with the posts; not known: no post waits"},
+    {.name = "to_articles", .shape = WAITS_SHAPE, .key = WAITS_KEY_TO_ARTICLES, .kind = ROWS_COLUMN_LINK, .label = "Open articles", .rank = ROWS_RANK_ALWAYS,
+     .class = ROWS_CLASS_OPEN, .thing = "page_knowhow", .fact = "The page with the articles; not known: nothing to read"},
 };
 
-static const rows_list waits_card_lists[WAITS_LISTS] = {
-    {.name = "posts", .shape = WAITS_SHAPE_POST, .parent = WAITS_SHAPE_OUTER},
-    {.name = "rows", .shape = WAITS_SHAPE_ROW, .parent = WAITS_SHAPE_OUTER},
-};
+const rows_table waits_table = {.columns = waits_columns, .shape = WAITS_SHAPE, .column_count = WAITS_COLUMNS};
 
-const rows_table waits_table = {
-    .columns = waits_card_columns,
-    .lists = waits_card_lists,
-    .shape = WAITS_SHAPE_OUTER,
-    .column_count = WAITS_COLUMNS,
-    .list_count = WAITS_LISTS,
-};
-
-static core_str_t waits_card_text_row(const waits_card_source *source, char digits[ROWS_DIGITS_BYTES]) {
-    rows_place place = {0};
-    if (!source->read || source->data == NULL || source->data->table == NULL) return (core_str_t){0};
-    if (!rows_data_next(source->data, &place)) return (core_str_t){0};
-    return rows_data_text(source->data, place, core_str_from_cstr("text"), digits);
+static bool waits_there(const rows_data *data, bool read) {
+    return read && data != NULL && data->table != NULL;
 }
 
-static waits_card_tally waits_card_tally_rows(const waits_card_source *source) {
-    waits_card_tally tally = {.more = source->cut};
+static waits_tally waits_of_posts(const waits_ask *ask) {
+    char digits[ROWS_DIGITS_BYTES];
     rows_place place = {0};
-    while (tally.count < WAITS_COUNT_MAX && rows_data_next(source->data, &place)) {
-        tally.count += 1u;
-    }
-    if (tally.count == WAITS_COUNT_MAX && rows_data_next(source->data, &place)) tally.more = true;
-    if (rows_data_rest(source->data, (rows_place){.end = source->data->bytes}, source->data->table->shape) > 0u) {
-        tally.more = true;
-    }
+    waits_tally tally = {0};
+    if (!waits_there(ask->posts, ask->posts_read)) return tally;
+    tally.known = true;
+    if (!rows_data_next(ask->posts, &place)) return tally;
+    tally.known = core_parse_u64(rows_data_text(ask->posts, place, core_str_from_cstr("count"), digits), &tally.count);
     return tally;
 }
 
-static waits_card_tally waits_card_tally_source(const waits_card_source *source) {
-    char digits[ROWS_DIGITS_BYTES];
-    if (!source->read || source->data == NULL || source->data->table == NULL) return (waits_card_tally){0};
-    if (source->from_text) {
-        return (waits_card_tally){.count = waits_card_text_row(source, digits).len > 0u ? 1u : 0u};
-    }
-    return waits_card_tally_rows(source);
+static waits_tally waits_of_articles(const waits_ask *ask) {
+    const rows_data *data = ask->articles;
+    rows_place place = {0};
+    waits_tally tally = {0};
+    if (!waits_there(data, ask->articles_read)) return tally;
+    tally.known = true;
+    while (tally.count < WAITS_COUNT_MAX && rows_data_next(data, &place)) tally.count++;
+    if (tally.count == 0) return tally;
+    tally.more = ask->articles_cut || rows_data_next(data, &place);
+    if (rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape) > 0) tally.more = true;
+    return tally;
 }
 
-static core_str_t waits_card_words(const waits_card_source *source, waits_card_tally tally,
-                                   char room[WAITS_TEXT_BYTES]) {
-    core_buf_t out;
-    if (!core_buf_init(&out, room, WAITS_TEXT_BYTES)) return (core_str_t){0};
-    if (tally.more) {
-        core_buf_put_str(&out, core_str_from_cstr("More than "));
-        core_buf_put_u64(&out, tally.count);
-        core_buf_put_char(&out, ' ');
-        core_buf_put_str(&out, core_str_from_cstr(source->many));
-    } else if (tally.count == 1u) {
-        core_buf_put_str(&out, core_str_from_cstr("1 "));
-        core_buf_put_str(&out, core_str_from_cstr(source->one));
-    } else {
-        core_buf_put_u64(&out, tally.count);
-        core_buf_put_char(&out, ' ');
-        core_buf_put_str(&out, core_str_from_cstr(source->many));
-    }
-    return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
-}
-
-static void waits_card_emit_post(rows *builder, const waits_card_source *source) {
-    char digits[ROWS_DIGITS_BYTES];
-    core_str_t text = waits_card_text_row(source, digits);
-    if (text.len == 0u) return;
-    rows_begin(builder, source->shape);
-    rows_text_data(builder, WAITS_KEY_ID, core_str_from_cstr(source->row_id));
-    rows_text_data(builder, WAITS_KEY_TEXT, text);
-    rows_text_data(builder, WAITS_KEY_TO, core_str_from_cstr(source->link));
-}
-
-static void waits_card_emit_row(rows *builder, const waits_card_source *source, waits_card_tally tally) {
-    char room[WAITS_TEXT_BYTES];
-    core_str_t text;
-    if (source->from_text) {
-        waits_card_emit_post(builder, source);
-        return;
-    }
-    text = waits_card_words(source, tally, room);
-    if (text.len == 0u) return;
-    rows_begin(builder, source->shape);
-    rows_text_data(builder, WAITS_KEY_ID, core_str_from_cstr(source->row_id));
-    rows_text_data(builder, WAITS_KEY_TEXT, text);
-    rows_text_data(builder, WAITS_KEY_TO, core_str_from_cstr(source->link));
-}
-
-static void waits_card_emit_all(rows *builder, const waits_card_source *sources, uint32_t count) {
-    waits_card_tally tallies[WAITS_SOURCES_MAX];
-    bool any = false;
-    if (count > WAITS_SOURCES_MAX) return;
-    for (uint32_t index = 0u; index < count; index++) {
-        tallies[index] = waits_card_tally_source(&sources[index]);
-        any = any || tallies[index].count > 0u;
-    }
-    if (!any) return;
-    rows_begin(builder, WAITS_SHAPE_OUTER);
-    rows_text_data(builder, WAITS_KEY_ID, core_str_from_cstr("waits"));
-    for (uint32_t index = 0u; index < count; index++) {
-        if (tallies[index].count == 0u) continue;
-        waits_card_emit_row(builder, &sources[index], tallies[index]);
-    }
-}
-
-static waits_card_source waits_card_posts_source(const waits_ask *ask) {
-    return (waits_card_source){.data = ask->posts, .row_id = "posts", .link = "page_posts:all",
-                               .shape = WAITS_SHAPE_POST, .read = ask->posts_read, .cut = ask->posts_cut,
-                               .from_text = true};
-}
-
-static waits_card_source waits_card_articles_source(const waits_ask *ask) {
-    return (waits_card_source){.data = ask->articles, .row_id = "articles", .one = "article to read",
-                               .many = "articles to read", .link = "page_knowhow:all",
-                               .shape = WAITS_SHAPE_ROW, .read = ask->articles_read, .cut = ask->articles_cut};
+static void waits_put_articles(rows *builder, const waits_tally *articles) {
+    if (!articles->known) return;
+    rows_unsigned_data(builder, WAITS_KEY_ARTICLES_COUNT, articles->count);
+    rows_unsigned_data(builder, WAITS_KEY_ARTICLES_MORE, articles->more ? 1 : 0);
 }
 
 void waits_fill(rows *builder, const waits_ask *ask) {
-    waits_card_source sources[WAITS_SOURCES_MAX];
     if (builder == NULL || ask == NULL) return;
-    sources[0] = waits_card_posts_source(ask);
-    sources[1] = waits_card_articles_source(ask);
-    waits_card_emit_all(builder, sources, WAITS_SOURCES_MAX);
+    waits_tally posts = waits_of_posts(ask);
+    waits_tally articles = waits_of_articles(ask);
+    if (posts.count == 0 && articles.count == 0) return;
+    rows_begin(builder, WAITS_SHAPE);
+    rows_text_data(builder, WAITS_KEY_ID, core_str_from_cstr("waits"));
+    if (posts.known) rows_unsigned_data(builder, WAITS_KEY_POSTS_COUNT, posts.count);
+    waits_put_articles(builder, &articles);
+    if (posts.count > 0) rows_text_data(builder, WAITS_KEY_TO_POSTS, core_str_from_cstr("page_posts:all"));
+    if (articles.count > 0) rows_text_data(builder, WAITS_KEY_TO_ARTICLES, core_str_from_cstr("page_knowhow:all"));
 }

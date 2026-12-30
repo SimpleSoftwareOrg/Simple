@@ -22,16 +22,9 @@ enum {
     KNOWHOW_COLUMNS_SHAPE_FOUND = 7,
     KNOWHOW_COLUMNS_SHAPE_VERSION = 8,
     KNOWHOW_COLUMNS_SHAPE_PAGE = 9,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE = 10,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_ARTICLE = 10,
     KNOWHOW_COLUMNS_SHAPE_PAGE_LINE = 11,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_WAY = 13,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO = 14,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED = 15,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_MINE = 16,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_TEXT = 17,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED_WARN = 18,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_MINE_WARN = 19
+    KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12
 };
 
 enum {
@@ -52,12 +45,32 @@ enum {
     KNOWHOW_COLUMNS_KEY_WORDS = 2,
     KNOWHOW_COLUMNS_KEY_LINK_STATE = 4,
     KNOWHOW_COLUMNS_KEY_LINK_STATE_WORDS = 5,
-    KNOWHOW_COLUMNS_KEY_END_WORDS = 24,
     KNOWHOW_COLUMNS_KEY_TAP = 25,
     KNOWHOW_COLUMNS_KEY_THING = 26,
-    KNOWHOW_COLUMNS_KEY_SEEN = 27,
-    KNOWHOW_COLUMNS_KEY_WAITS = 28,
-    KNOWHOW_COLUMNS_KEY_LINE_WORDS = 29
+    KNOWHOW_COLUMNS_KEY_SEEN = 27
+};
+
+enum {
+    KNOWHOW_COLUMNS_FACT_OWNERS_ONLY = 30,
+    KNOWHOW_COLUMNS_FACT_TO_READ = 31,
+    KNOWHOW_COLUMNS_FACT_TO_READ_COUNT = 32,
+    KNOWHOW_COLUMNS_FACT_ARTICLE_NUMBER = 33,
+    KNOWHOW_COLUMNS_FACT_SAY_TITLE = 34,
+    KNOWHOW_COLUMNS_FACT_ARCHIVED = 35,
+    KNOWHOW_COLUMNS_FACT_ASKED = 36,
+    KNOWHOW_COLUMNS_FACT_HAS_READ = 37,
+    KNOWHOW_COLUMNS_FACT_FOR_EVERYONE = 38,
+    KNOWHOW_COLUMNS_FACT_FOR_YOU = 39,
+    KNOWHOW_COLUMNS_FACT_FOR_BAR = 40,
+    KNOWHOW_COLUMNS_FACT_FOR_DOOR = 41,
+    KNOWHOW_COLUMNS_FACT_FOR_POSITIONS = 42,
+    KNOWHOW_COLUMNS_FACT_CHANGED_SINCE = 43,
+    KNOWHOW_COLUMNS_FACT_CONFIRM = 44,
+    KNOWHOW_COLUMNS_FACT_TO_CONFIRM = 45,
+    KNOWHOW_COLUMNS_FACT_TO_NEXT = 46,
+    KNOWHOW_COLUMNS_FACT_TO_START = 47,
+    KNOWHOW_COLUMNS_FACT_OTHER_YEAR = 48,
+    KNOWHOW_COLUMNS_FACT_MORE_TAGS = 49
 };
 
 enum {
@@ -72,8 +85,7 @@ enum {
     KNOWHOW_COLUMNS_PAGE_LINES = 40,
     KNOWHOW_COLUMNS_PAGE_BYTES = 6000,
     KNOWHOW_COLUMNS_PIECE_MAX = 4095,
-    KNOWHOW_COLUMNS_PIECE_ROOM = 832,
-    KNOWHOW_COLUMNS_LINE_WORDS_BYTES = 120
+    KNOWHOW_COLUMNS_PIECE_ROOM = 832
 };
 
 typedef struct knowhow_columns_article {
@@ -85,6 +97,7 @@ typedef struct knowhow_columns_article {
     uint32_t editor;
     int32_t changed_day;
     int32_t today_day;
+    uint32_t to_read_count;
     uint8_t has_text;
     uint8_t owners_only;
     uint8_t checked;
@@ -96,7 +109,7 @@ typedef struct knowhow_columns_article {
     uint8_t bar;
     uint8_t door;
     uint8_t positions;
-    uint8_t reserved[1];
+    uint8_t reserved[5];
 } knowhow_columns_article;
 
 typedef struct knowhow_columns_hit {
@@ -249,9 +262,8 @@ void knowhow_columns_put_article(rows *builder, const knowhow_columns_article *a
 void knowhow_columns_put_article_cells(rows *builder, const knowhow_columns_article *article);
 void knowhow_columns_put_detail(rows *builder, const knowhow_columns_detail *detail);
 void knowhow_columns_put_link_row(rows *builder, const knowhow_columns_link_item *link);
-void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article, bool to_read);
+void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article);
 void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page);
-void knowhow_columns_put_page_also(rows *builder);
 void knowhow_columns_put_page_link(rows *builder, const knowhow_columns_link_item *link);
 void knowhow_columns_put_hit(rows *builder, const knowhow_columns_hit *hit);
 void knowhow_columns_put_day(rows *builder, uint8_t key, int32_t day);

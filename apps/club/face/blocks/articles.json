@@ -11,18 +11,19 @@
   "card": true,
   "icon": "help",
   "settings": [],
-  "sources": [{"name": "articles", "read": "knowhow.list", "arguments": {"to_read": 2}, "also": ["id"]}],
+  "sources": [{"name": "articles", "read": "knowhow.list", "arguments": {"to_read": 2}, "also": ["id"],
+    "words": {"name": "The articles", "area": "the know-how", "calm": "No article is written yet.", "one": "article", "many": "articles"}}],
   "weight": [10, 1472, 25],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "articles"]},
     {"id": "calm", "component": "Column", "children": {"path": "/articles/none", "componentId": "calm_words"}},
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "articles", "component": "Column", "juiRows": true, "children": {"path": "/articles/rows", "componentId": "article"}},
-    {"id": "article", "component": "Button", "variant": "borderless", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "article", "component": "Button", "variant": "borderless", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_article"}}}}},
     {"id": "article_line", "component": "Row", "align": "center", "children": ["article_words", "article_go"]},
     {"id": "article_words", "component": "Column", "weight": 1, "children": ["article_title", "article_sub"]},
-    {"id": "article_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title"}},
-    {"id": "article_sub", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "line_words"}},
+    {"id": "article_title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "title"}, "otherwise": "(text not available)"}}},
+    {"id": "article_sub", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: tags, otherwise: '')}${juiChoose(if: more_tags, then: ' ...', else: '')}${juiChoose(if: required(value: tags), then: ' \u00b7 ', else: '')}${juiChoose(if: owners_only, then: 'Owners only \u00b7 ', else: '')}${juiChoose(if: other_year, then: formatDate(value: changed_day, format: 'd MMM yyyy'), else: formatDate(value: changed_day, format: 'd MMM'))}"}}},
     {"id": "article_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

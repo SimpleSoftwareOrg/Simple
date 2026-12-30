@@ -7,6 +7,9 @@ of a `call.asked` with `lib/view/args`, `argday`, `argnum` and `argtext` in the 
 `event_id` in Money's copy of the calendar), and turns the call into the typed request `money.forecast_put` or
 `money.sales_put_night_income`, or the closing `money.answered_money`. It replaces the argument half of `moneytool`; the replies are `view_money`'s (T643f).
 
+`ask_money_sheet.h` is the one door for a page: `ask_money_sheet_set_cost` says what `set_cost` would do with these arguments, in the words of the
+tool, and which `seen` belongs to it. It writes nothing.
+
 | Part | Content |
 |---|---|
 | module name | `money.ask_money`; descriptor `ask_money_module` (`src/ask_money_glue.c`) |
