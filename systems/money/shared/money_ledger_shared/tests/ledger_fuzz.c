@@ -77,7 +77,7 @@ static void deliver_kit(const message *held) {
     evtest_rc result;
     if (held->tail_length > 0) ledger_scene_set_tail(fact, tail_bytes, held->tail_length);
     ledger_bench_time(current_time);
-    result = ledger_bench_fold(fact, true);
+    result = ledger_shared_bench_fold(fact, true);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) require(model_fact(&expected, held->kind, &(model_input){current_time, fact->bytes, fact->length}));
 }
@@ -184,7 +184,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const money_ledger_shared_ledger *state = &direct_state;
     model_reset(&expected);
     memset(&direct_state, 0, sizeof direct_state);
-    require(!step.kit || ledger_bench_open());
+    require(!step.kit || ledger_shared_bench_open());
     if (step.kit) state = ledger_bench_ledger();
     if (count > OP_MAX) count = OP_MAX;
     if (size >= HEAD_BYTES && !step.kit) preset_scalars(data[1], read_u32(data + 2), &direct_state);
