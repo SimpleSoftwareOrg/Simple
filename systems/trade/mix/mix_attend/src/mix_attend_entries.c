@@ -59,7 +59,7 @@ void mix_attend_mark_entries(const mix_sales_book *book, const mix_attend_book *
     }
 }
 
-static uint32_t marked(const uint8_t marks[MIX_SALES_ITEMS + 1]) {
+uint32_t mix_attend_marked(const uint8_t marks[MIX_SALES_ITEMS + 1]) {
     uint32_t found = 0;
     for (uint32_t item = 0; item <= MIX_SALES_ITEMS; item++) found += marks[item];
     return found;
@@ -67,7 +67,7 @@ static uint32_t marked(const uint8_t marks[MIX_SALES_ITEMS + 1]) {
 
 void mix_attend_mark(mix_attend_run *run) {
     mix_attend_mark_entries(run->book, run->entries, run->scratch->totals.entry);
-    run->scratch->totals.entry_count = marked(run->scratch->totals.entry);
+    run->scratch->totals.entry_count = mix_attend_marked(run->scratch->totals.entry);
 }
 
 void mix_attend_put_category(rows *builder) {

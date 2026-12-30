@@ -19,20 +19,23 @@ static uint32_t said_room;
 
 static const fill_list *const every_list[] = {&fill_venue, &fill_money, &fill_trade, &fill_posting, &fill_house, &fill_others};
 
-static bool collect(void *context, bool error, core_str_t text) {
+static bool collect(void *context, core_str_t text) {
     (void)context;
     if (said_count == said_room || text.len >= CLUBD_STATUS_LINE_BYTES) return false;
     memcpy(said[said_count], text.ptr, text.len);
     said[said_count++][text.len] = '\0';
-    said_errors += error ? 1u : 0u;
     return true;
+}
+
+static void collect_error(void *context, core_str_t text) {
+    said_errors += collect(context, text) ? 1u : 0u;
 }
 
 static clubd_status_sink fresh_sink(uint32_t lines) {
     said_count = 0;
     said_errors = 0;
     said_room = lines;
-    return (clubd_status_sink){NULL, collect};
+    return (clubd_status_sink){NULL, collect, collect_error};
 }
 
 static uint32_t count_lines(const char *text) {

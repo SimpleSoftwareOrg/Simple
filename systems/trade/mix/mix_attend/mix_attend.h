@@ -84,5 +84,6 @@ _Static_assert(offsetof(mix_attend_book, count) == 44, "count is at 44");
 extern const ev_module mix_attend_module;
 
 void mix_attend_mark_entries(const mix_sales_book *book, const mix_attend_book *entries, uint8_t marks[MIX_SALES_ITEMS + 1]);
+__attribute__((warn_unused_result)) uint32_t mix_attend_marked(const uint8_t marks[MIX_SALES_ITEMS + 1]);
 
 #endif
