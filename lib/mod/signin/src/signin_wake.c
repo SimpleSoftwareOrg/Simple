@@ -52,10 +52,9 @@ void signin_post_request(const ev_view *view, const caller_check *check, ev_out 
     const signin_limiter *held = signin_read_limiter(view);
     const signin_store *keys = signin_read_keys(view);
     signin_limiter limiter;
-    uint32_t shown = 0;
     if (held == NULL || keys == NULL) return;
     limiter = *held;
-    if (signin_logged(check)) (void)signin_limiter_take(&limiter, &shown);
+    if (signin_logged(check)) signin_limiter_note(&limiter);
     clockwake_after_step(out, SIGNIN_SLOT_WAKE, signin_need(&limiter, keys->age_s, keys->age_known == 1u),
                                held->wake_s);
 }

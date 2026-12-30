@@ -1,5 +1,6 @@
 #include "lib/mod/mcpserve/tests/mcpserve_bench.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/declare/catalog/declare_catalog.h"
@@ -130,7 +131,7 @@ enum {
 };
 
 static void refuse_if(uint32_t kind, ev_out *out) {
-    if ((refusing & kind) != 0u) (void)ev_reserve(out, REFUSER_SLOT_TICK, sizeof(clock_tick));
+    if ((refusing & kind) != 0u && ev_reserve(out, REFUSER_SLOT_TICK, sizeof(clock_tick)) != NULL) abort();
 }
 
 static void refuser_pending(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

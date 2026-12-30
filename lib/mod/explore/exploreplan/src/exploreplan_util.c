@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/fmt/nameno/nameno.h"
 #include "lib/mod/explore/exploreplan/src/exploreplan_part.h"
 
@@ -9,41 +10,21 @@ void exploreplan_state_init(exploreplan_state *state) {
     memset(state, 0, sizeof *state);
 }
 
-static size_t append_decimal(char *buf, size_t pos, uint32_t value) {
-    static const char digit_chars[11] = "0123456789";
-    char digits[16];
-    size_t count = 0;
-    if (value == 0) {
-        buf[pos] = '0';
-        return pos + 1;
-    }
-    while (value > 0) {
-        digits[count] = digit_chars[value % 10u];
-        count++;
-        value /= 10u;
-    }
-    while (count > 0) {
-        count--;
-        buf[pos] = digits[count];
-        pos++;
-    }
-    return pos;
+static void put_line(core_buf_t *key, uint32_t number) {
+    core_buf_put_u64(key, number);
+    core_buf_put_char(key, '\n');
 }
 
 bool exploreplan_name_key(const exploreplan_target_ref *ref, uint64_t *number) {
-    char buf[EXPLORE_NAME_MOST + 32];
-    size_t pos = 0;
+    char room[EXPLORE_NAME_MOST + 2 * sizeof "4294967295\n"];
+    core_buf_t key;
     if (ref == NULL || number == NULL || ref->name == NULL) return false;
     if (ref->name_bytes == 0 || ref->name_bytes > EXPLORE_NAME_MOST) return false;
-    pos = append_decimal(buf, pos, ref->project);
-    buf[pos] = '\n';
-    pos++;
-    pos = append_decimal(buf, pos, ref->kind);
-    buf[pos] = '\n';
-    pos++;
-    memcpy(buf + pos, ref->name, ref->name_bytes);
-    pos += ref->name_bytes;
-    return nameno_cause((core_str_t){.ptr = buf, .len = pos}, number);
+    CORE_BUF_START(&key, room);
+    put_line(&key, ref->project);
+    put_line(&key, ref->kind);
+    core_buf_put(&key, ref->name, ref->name_bytes);
+    return nameno_cause(core_buf_str(&key), number);
 }
 
 bool exploreplan_elapsed_s(int64_t now_us, int64_t start_us, uint64_t span_s) {

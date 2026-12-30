@@ -24,16 +24,14 @@ void procd_emit(procd *driver, uint16_t kind, const void *payload, uint16_t len)
     procd_answer answer = {.kind = kind, .len = len};
     memcpy(answer.payload, payload, len);
     procd_flush(driver);
-    if (driver->answer_count == 0u && !drv_inlet_holding(&driver->inlet)) {
-        (void)push_answer(driver, &answer);
-        return;
-    }
+
     if (driver->answer_count >= PROCD_PENDING_MAX) {
         driver->counts.dropped_answers++;
         return;
     }
     driver->answers[(driver->answer_first + driver->answer_count) % PROCD_PENDING_MAX] = answer;
     driver->answer_count++;
+    if (!drv_inlet_holding(&driver->inlet)) procd_flush(driver);
 }
 
 void procd_refuse(procd *driver, uint64_t run_id, uint64_t request_seq, uint8_t reason) {

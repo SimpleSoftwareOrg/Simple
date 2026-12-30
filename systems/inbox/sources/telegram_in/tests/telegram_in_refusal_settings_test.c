@@ -10,7 +10,7 @@ static void telegram_in_refusal_settings_start(ctest_t *test) {
 
 static void telegram_in_refusal_settings_check_unchanged(ctest_t *test) {
     sources_settings_set settings;
-    CHECK(test, telegram_in_poll_settings(telegram_in_bench_poll(), &settings));
+    telegram_in_poll_settings(telegram_in_bench_poll(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 120);
     CHECK_EQ_U64(test, settings.timeout_s, 30);
     CHECK_EQ_U64(test, settings.limit, 10);

@@ -19,6 +19,7 @@ c_library(
     name = "uilook",
     srcs = ["tests/uilook.c"],
     headers = ["tests/uilook.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":uiscreens",
         "//lib/base/core:core",

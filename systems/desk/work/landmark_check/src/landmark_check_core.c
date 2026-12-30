@@ -2,20 +2,20 @@
 
 #include "systems/desk/work/landmark_check/src/landmark_check_internal.h"
 
-bool landmark_check_request_frame(ev_out *out) {
+void landmark_check_request_frame(ev_out *out) {
     work_guest_screen_wanted wanted = {0};
     wanted.step_num = (uint32_t)GUEST_SCREEN_LANDMARK_STEP;
     wanted.short_lived = LANDMARK_CHECK_FRAME_SHORT;
-    return landmark_check_emit_screen_wanted(out, &wanted);
+    landmark_check_emit_screen_wanted(out, &wanted);
 }
 
-bool landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HASH_BYTES]) {
+void landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HASH_BYTES]) {
     work_verify_asked asked = {0};
     memcpy(asked.frame_hash, frame_hash, WORK_HASH_BYTES);
     asked.run_id = WORK_LANDMARK_RUN_ID;
     asked.step_index = WORK_LANDMARK_STEP_INDEX;
     asked.question_code = WORK_QID_SESSION_ALIVE;
-    return landmark_check_emit_verify_asked(out, &asked);
+    landmark_check_emit_verify_asked(out, &asked);
 }
 
 void landmark_check_wake_after_step(const landmark_check_state *state, ev_out *out) {
@@ -81,7 +81,7 @@ const landmark_check_playbook *landmark_check_find_playbook(const landmark_check
     return NULL;
 }
 
-bool landmark_check_playbook_insert(landmark_check_state *state, const work_playbook_loaded *event,
+void landmark_check_playbook_insert(landmark_check_state *state, const work_playbook_loaded *event,
                                     const landmark_check_scan *scan) {
     uint32_t index = state->playbook_cursor % LANDMARK_CHECK_PLAYBOOKS_MAX;
     landmark_check_playbook *book = &state->playbooks[index];
@@ -99,7 +99,6 @@ bool landmark_check_playbook_insert(landmark_check_state *state, const work_play
     }
     memcpy(book->playbook_hash, event->playbook_hash, WORK_HASH_BYTES);
     book->has_landmark = scan->has_landmark;
-    return true;
 }
 
 bool landmark_check_reply_matches(const landmark_check_state *state, const work_verify_replied *event) {

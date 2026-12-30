@@ -139,11 +139,13 @@
  * ---- plis_close_conn(conn) -----------------------------------------------------------------------------
  * ARG: p NULL, conn not an open slot. Otherwise close(fd of conn) EXACTLY once, the slot is
  * free, PLIS_OK (whatever close returned). The listener is unaffected.
+ * plis_drop_conn does the same and says nothing: a slot that is not open stays as it is.
  *
  * ---- plis_close() --------------------------------------------------------------------------------------
  * ARG: p NULL or not listening. Otherwise close is called exactly once for each open connection in ascending
  * slot order, then exactly once for the listener, in that order; the plis_t is then not listening with every
  * slot free (it may listen again); PLIS_OK. close results are ignored.
+ * plis_drop does the same and says nothing: a plis_t that is not listening stays as it is.
  *
  * ---- init and accessors --------------------------------------------------------------------------------
  * plis_init makes no seam call. Re-initialising a listening plis_t leaks its descriptors: close it first.
@@ -230,6 +232,7 @@ __attribute__((warn_unused_result)) plis_rc_t plis_accept(plis_t *p, uint32_t *c
 __attribute__((warn_unused_result)) plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n);
 __attribute__((warn_unused_result)) plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n);
 __attribute__((warn_unused_result)) plis_rc_t plis_close_conn(plis_t *p, uint32_t conn);
+void plis_drop_conn(plis_t *p, uint32_t conn);
 __attribute__((warn_unused_result)) plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms);
 
 enum { PLIS_WATCH_LISTENER = 1u << PLIS_ROOM_CONN };
@@ -238,5 +241,6 @@ __attribute__((warn_unused_result)) plis_rc_t plis_wait_some(plis_t *p, uint32_t
 
 __attribute__((warn_unused_result)) plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t timeout_ms);
 __attribute__((warn_unused_result)) plis_rc_t plis_close(plis_t *p);
+void plis_drop(plis_t *p);
 
 #endif

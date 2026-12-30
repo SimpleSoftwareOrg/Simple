@@ -24,7 +24,7 @@ void keyring_on_opener_asked(const ev_view *view, const ev_head *head, const key
     if (room == NULL || !read_lists(view, &lists) || !keyring_question_good(event, tail.len)) return;
     if (keyring_waiting_open(lists.waiting) >= KEYRING_WAITING_MOST || keyring_free_number(&lists) == 0u) return;
     keyring_write_asked(&room->row, head->seq, event, tail.bytes);
-    if (keyring_may_add(lists.openers, &room->row)) (void)keyring_ask_act(lists.openers, head->seq, room, out);
+    if (keyring_may_add(lists.openers, &room->row)) keyring_ask_act(lists.openers, head->seq, room, out);
 }
 
 void keyring_on_act_accepted(const ev_view *view, const ev_head *head, const acts_accepted *event, ev_out *out) {
@@ -41,7 +41,7 @@ void keyring_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     if (room == NULL || !read_lists(view, &lists)) return;
     room->agreed = *lists.agreed;
     keyring_agreed_on_tick(&room->agreed, head, event);
-    (void)keyring_do_one(&lists, room, head, out);
+    keyring_do_one(&lists, room, head, out);
     clockwake_after_tick(out, KEYRING_SLOT_WAKE, keyring_need(&room->agreed, head->time_us), event);
 }
 
@@ -72,7 +72,7 @@ static void want_lock_after(keyring_lists lists, const ev_head *head, const keyr
     lists.book = &after;
     lists.run = &room->run;
     if (after.openers == present.openers || after.number < room->run.wanted_number) return;
-    (void)keyring_want_lock(&lists, &present, room->run.wanted_why, out);
+    keyring_want_lock(&lists, &present, room->run.wanted_why, out);
 }
 
 void keyring_on_book_locked(const ev_view *view, const ev_head *head, const keyring_book_locked *event, ev_out *out) {
@@ -91,7 +91,7 @@ void keyring_on_book_not_locked(const ev_view *view, const ev_head *head, const 
     if (!read_lists(view, &lists) || !keyring_refused_as_old(lists.run, event) || lists.run->tries >= KEYRING_TRIES_MOST) return;
     if (keyring_lock_of(lists.openers, lists.book, lists.run) != KEYRING_LOCK_WAITS) return;
     present = keyring_present_in(lists.openers);
-    (void)keyring_want_lock(&lists, &present, lists.run->wanted_why, out);
+    keyring_want_lock(&lists, &present, lists.run->wanted_why, out);
 }
 
 void keyring_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -104,7 +104,7 @@ void keyring_on_started(const ev_view *view, const ev_head *head, const ev_start
     lists.run = &room->run;
     present = keyring_present_in(lists.openers);
     if (keyring_lock_of(lists.openers, lists.book, lists.run) == KEYRING_LOCK_WAITS) {
-        (void)keyring_want_lock(&lists, &present, lists.run->wanted_why, out);
+        keyring_want_lock(&lists, &present, lists.run->wanted_why, out);
     }
     clockwake_after_start(out, KEYRING_SLOT_WAKE, keyring_need(lists.agreed, head->time_us));
 }

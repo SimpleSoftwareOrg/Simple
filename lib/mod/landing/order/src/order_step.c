@@ -19,11 +19,10 @@ bool order_begin(order_step *step, const ev_view *view, const ev_head *head, ev_
     return true;
 }
 
-bool order_put_tail(ev_out *out, unsigned char *place, ev_bytes tail) {
-    if (place == NULL) return false;
+void order_put_tail(ev_out *out, unsigned char *place, ev_bytes tail) {
+    if (place == NULL) return;
     if (tail.len != 0) memcpy(place, tail.bytes, tail.len);
     ev_commit(out);
-    return true;
 }
 
 void order_wake_later(const order_step *step) {
@@ -54,9 +53,9 @@ bool order_want_commit(const order_step *step, const order_line *line) {
     memcpy(event.on_commit, line->commit, sizeof event.on_commit);
     memcpy(event.question, line->now.question, sizeof event.question);
     memcpy(one.commit, change->offer.commit, sizeof one.commit);
-    bool wrote = order_put_tail(step->out, order_emit_fit_wanted(step->out, &event, rows.len), rows);
+    order_put_tail(step->out, order_emit_fit_wanted(step->out, &event, rows.len), rows);
     order_book_on_fit_wanted(step->after, step->head, &event, rows);
-    return wrote;
+    return true;
 }
 
 static void fill_ids(landing_opened *event, const order_line *line) {
@@ -78,9 +77,9 @@ bool order_open(const order_step *step, const order_line *line) {
     ev_bytes rows = {.bytes = (const unsigned char *)&one, .len = sizeof one};
     memcpy(one.commit, change->offer.commit, sizeof one.commit);
     fill_ids(&event, line);
-    bool wrote = order_put_tail(step->out, order_emit_opened(step->out, &event, rows.len), rows);
+    order_put_tail(step->out, order_emit_opened(step->out, &event, rows.len), rows);
     order_book_on_opened(step->after, step->head, &event, rows);
-    return wrote;
+    return true;
 }
 
 static void fill_proof(landing_left *event, const order_line *line) {
@@ -89,11 +88,11 @@ static void fill_proof(landing_left *event, const order_line *line) {
     event->proof_bytes = line->now.answer_bytes;
 }
 
-bool order_leave(const order_step *step, const order_change *row, landing_left *event, core_str_t name) {
+void order_leave(const order_step *step, const order_change *row, landing_left *event, core_str_t name) {
     const order_line *line = order_line_of(step->after, row->project);
     const intake_change *change = intake_find(step->seen.intake, row->change);
     ev_bytes tail = {.bytes = (const unsigned char *)name.ptr, .len = name.len & UINT32_MAX};
-    if (line == NULL) return false;
+    if (line == NULL) return;
     if (change != NULL) event->item = change->offer.item;
     event->change = row->change;
     event->version = row->version;
@@ -104,25 +103,23 @@ bool order_leave(const order_step *step, const order_change *row, landing_left *
     event->name_bytes = name.len & UINT16_MAX;
     memcpy(event->tree, row->tree, sizeof event->tree);
     fill_proof(event, line);
-    bool wrote = order_put_tail(step->out, order_emit_left(step->out, event, tail.len), tail);
+    order_put_tail(step->out, order_emit_left(step->out, event, tail.len), tail);
     order_book_on_left(step->after, step->head, event);
-    return wrote;
 }
 
-bool order_say_door(const order_step *step, const landing_door *event) {
-    bool wrote = order_emit_door(step->out, event);
+void order_say_door(const order_step *step, const landing_door *event) {
+    order_emit_door(step->out, event);
     order_book_on_door(step->after, step->head, event);
-    return wrote;
 }
 
-bool order_shut(const order_step *step, uint32_t project, uint8_t reason) {
+void order_shut(const order_step *step, uint32_t project, uint8_t reason) {
     landing_door event = {.project = project, .reason = reason, .state = LANDING_DOOR_BEGINS, .way = LANDING_WAY_SHUT};
-    return order_say_door(step, &event);
+    order_say_door(step, &event);
 }
 
-bool order_end_door(const order_step *step, const order_line *line, uint8_t reason) {
+void order_end_door(const order_step *step, const order_line *line, uint8_t reason) {
     uint32_t others = line->doors & ~((uint32_t)1 << reason);
     landing_door event = {.project = line->project, .reason = reason, .state = LANDING_DOOR_ENDS,
                           .way = others == 0 ? LANDING_WAY_OPEN : LANDING_WAY_SHUT};
-    return order_say_door(step, &event);
+    order_say_door(step, &event);
 }

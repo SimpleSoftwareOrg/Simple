@@ -122,7 +122,7 @@ static void t_settings_bounds_and_forum_thread_id(ctest_t *test) {
     CHECK(test, telegram_in_bench_open() && telegram_in_bench_add_chat(-10077));
     CHECK(test, telegram_in_bench_set_settings(9, 0, 20));
     CHECK(test, telegram_in_bench_set_settings(120, 30, 10));
-    CHECK(test, telegram_in_poll_settings(telegram_in_bench_poll(), &settings));
+    telegram_in_poll_settings(telegram_in_bench_poll(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 120);
     CHECK_EQ_U64(test, settings.timeout_s, 30);
     CHECK_EQ_U64(test, settings.limit, 10);

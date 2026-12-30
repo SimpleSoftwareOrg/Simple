@@ -25,6 +25,7 @@ __attribute__((warn_unused_result)) core_str_t mockup_str(const char *text);
 __attribute__((warn_unused_result)) bool mockup_is(core_str_t text, const char *other);
 __attribute__((warn_unused_result)) bool mockup_sound(core_str_t name, size_t most);
 __attribute__((warn_unused_result)) bool mockup_refuse(mockup_work *work, core_str_t subject, const char *reason);
+__attribute__((warn_unused_result)) core_str_t mockup_text(const json_value_t *value);
 __attribute__((warn_unused_result)) core_str_t mockup_member(const json_value_t *object, const char *key);
 
 __attribute__((warn_unused_result)) uint32_t mockup_component_row(core_str_t name);

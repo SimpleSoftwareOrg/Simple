@@ -4,7 +4,7 @@
 
 #include "lib/base/core/hex.h"
 
-enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400, USUAL_DAYS = TIMESUMS_DAYS - 2,
+enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400, USUAL_DAYS = TIMESUMS_DAYS - 2, USUAL_MIDDLE = 2,
        PROGRAM_DIGITS = NOTIFY_WATCH_PROGRAM_BYTES * CORE_HEX_SIGNS_OF_BYTE };
 
 static const int64_t MICROS = 1000000;
@@ -31,7 +31,7 @@ static watchrules_figure usual_growth(const timesums *sums, int64_t today) {
         for (; place > 0 && sorted[place - 1] > grown.value; place--) sorted[place] = sorted[place - 1];
         sorted[place] = grown.value;
     }
-    return watchrules_known(sorted[(USUAL_DAYS - 1) / 2]);
+    return watchrules_known(sorted[USUAL_MIDDLE]);
 }
 
 static int64_t full_days(const timesums *sums, int64_t today) {

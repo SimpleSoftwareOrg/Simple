@@ -159,10 +159,14 @@ from request bytes:
   file is `false` with `*bytes` 0.
 
 - `media_drop(store, hash)`: removes the file of that hash and gives its room back; a file that is not there is
-  `MEDIA_OK`, so a drop can be repeated. The store doesn't know who still uses the file: see "For the next task".
+  `MEDIA_OK`, so a drop can be repeated. A file whose size cannot be read goes too. After such a drop,
+  and after one that failed, the store is counted again from its listing; when the listing fails too, it keeps the old
+  count and counts again with the next drop. The store doesn't know who still uses the file: see "For
+  the next task".
 - `media_reap_begin(&reap)`, `media_reap_step(store, &reap, unwanted)`: one pass over the stored files in steps of 256 names.
   It drops each file whose hash `unwanted->known` confirms, asked right before the drop, at most 8 in a step. Staging files and
-  other names are left alone. `reap.running` is false after the last step or a failure.
+  other names are left alone. A file that cannot be removed is counted in `reap.missed` and the pass goes on behind it.
+  `reap.running` is false after the last step, and after a listing that failed (`MEDIA_DISK`).
 - `media_clear(store)`: removes every stored and staging file and every admission, and leaves other names alone. It is
   for exports, which are emptied at every start.
 - `media_orphans(store, index, &usage)`: counts the stored files (and their bytes) whose hash `index->known` doesn't
@@ -234,7 +238,7 @@ POST and PUT change state and keep the strict rule: `Origin` equal to `site->ori
 | `tests/media_store_test.c` | init limits (`part_bytes` 1, 1,048,576 and 1,048,577), missing port entries, a store not started, staging names and mode, rewrite, part sizes at the cap and one past, upload and part bounds, the reserve at the byte, a full or failing disk |
 | `tests/media_done_test.c` | hashes and counts; the sniffed type; two full 1 MiB parts; 64 parts and not 65; missing or misfit parts write nothing; parts past the count; the same content again writes nothing; a damaged final is replaced; no room for a final keeps the staging; failing writes and removals; the read rule case by case, a file above the window |
 | `tests/media_sweep_test.c` | removal without an open set, open uploads kept, foreign `part-` names removed, listing pages, refusals and a failing disk |
-| `tests/media_reap_test.c` | only confirmed files are dropped, 8 in a step, listing pages, a failing disk ends the pass; the files an upload added |
+| `tests/media_reap_test.c` | only confirmed files are dropped, 8 in a step, listing pages, a file that stays is counted and the pass goes on, a listing that fails ends it; the files an upload added |
 | `tests/media_space_test.c` | the cap at the byte with stored files and open uploads, the floor at the byte with two copies, 16 open uploads and not 17, no part without an admission or past it, the same content counted once, a new count at init, drop (again, failing), clear over two listing pages with a foreign name kept, orphans counted and kept |
 | `tests/media_crash_test.c` | `SIMFS_FAULT_DIE` at every step of `done` (12 steps: two `replace`, two `remove`), of a part write (a new and an existing name) of a sweep (3 removals), a drop and a clear: after reopening no final is unsound, staging parts are whole (old or new) or gone, and `done` or the sweep run again finish the work |
 | `tests/media_answer_test.c` | every head byte for byte, every error line, `Allow` for each method, `Content-Range` and `Retry-After`, every refusal, a buffer one byte short |

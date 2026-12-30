@@ -3,6 +3,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/euro/euro.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_lines/tests/view_lines_model.h"
 
 enum { CODES = 13, DAY_LAST = 84005, NUMBER_BYTES = 32 };
@@ -48,7 +49,7 @@ void view_lines_model_cents(int64_t cents) {
 
 static int32_t clamp_day(int64_t day) {
     if (day < 0) return 0;
-    return day > DAY_LAST ? DAY_LAST : (int32_t)day;
+    return day > DAY_LAST ? DAY_LAST : testfit_signed_i32(day);
 }
 
 void view_lines_model_date(int64_t day) {

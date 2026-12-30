@@ -114,7 +114,7 @@ static bool envelope_whole(const d1_parse_envelope *envelope) {
     return !envelope->shape_bad && envelope->success && envelope->result_seen && !envelope->result_failed;
 }
 
-static bool read_whole(const d1_parse_walker *walker, int mode, int walked) {
+static bool read_whole(const d1_parse_walker *walker, int mode, d1_parse_walked walked) {
     if (walked != D1_PARSE_COMPLETE) return false;
     return mode == READ_ERROR ? !walker->envelope.shape_bad : envelope_whole(&walker->envelope);
 }
@@ -127,7 +127,7 @@ static uint8_t unreadable(int mode, uint16_t http_status) {
 uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_t body, uint8_t done[D1_DONE_BYTES]) {
     uint8_t outcome;
     int mode = read_mode(walker->operation, http_status, &outcome);
-    int walked;
+    d1_parse_walked walked;
     if (mode == READ_NOTHING) return outcome;
     if (body.ptr == NULL) return OUTCALL_OUTCOME_BAD_ANSWER;
     if (mode == READ_ANSWER && !d1_parse_put_brands(walker)) return OUTCALL_OUTCOME_BAD_ANSWER;

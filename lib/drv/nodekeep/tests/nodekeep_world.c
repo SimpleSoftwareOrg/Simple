@@ -5,6 +5,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/drv/nodekeep/tests/nodekeep_world.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { SEED = 903, FILE_MODE = 0600, PER_SECOND = 1000, ROOMY = 1000000 };
 
@@ -144,7 +145,7 @@ static nodekeep_box port_state(void *context, const attemptfile_key *key) {
     if (key->cluster != WORLD_CLUSTER || key->epoch != WORLD_EPOCH) return NODEKEEP_BOX_ALIVE;
     if (key->seq == place->late_seq && world_is_closed(place, key->seq)) {
         place->late_seq = 0;
-        if (life_of(place, key->seq)->begun == 0u) (void)start_over(place, key->seq);
+        if (life_of(place, key->seq)->begun == 0u) testfit_sure(start_over(place, key->seq));
     }
     state = boxsim_state_of(&place->boxes, key->seq);
     if (state == BOXSIM_GONE) return NODEKEEP_BOX_GONE;
@@ -206,6 +207,7 @@ void world_advance(world *place, uint64_t milliseconds) {
 }
 
 void world_let_stop(world *place) {
-    if (place->held_stop != 0u) (void)boxsim_stop(&place->boxes, place->held_stop);
+    const bool stands = place->held_stop != 0u && boxsim_state_of(&place->boxes, place->held_stop) != BOXSIM_GONE;
+    if (stands) testfit_sure(boxsim_stop(&place->boxes, place->held_stop));
     place->held_stop = 0;
 }

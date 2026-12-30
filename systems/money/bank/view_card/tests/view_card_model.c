@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { SECONDS_DAY = 86400, LAST_SHOWN_DAY = 84005, OFFSET_S = 7200, WEEK = 7 };
 
@@ -24,14 +25,14 @@ void model_u64(uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = (char)('0' + value % 10u);
+        digits[count++] = '0' + value % 10u;
         value /= 10u;
     } while (value != 0);
     while (count > 0) view_card_model_put_bytes(&digits[--count], 1);
 }
 
 void model_two(uint64_t value) {
-    char digits[2] = {(char)('0' + value / 10u % 10u), (char)('0' + value % 10u)};
+    char digits[2] = {'0' + value / 10u % 10u, '0' + value % 10u};
     view_card_model_put_bytes(digits, 2);
 }
 
@@ -72,7 +73,7 @@ void view_card_model_eur(int64_t cents) {
 void model_date(int64_t day) {
     char shown[16];
     int64_t kept = day < 0 ? 0 : day > LAST_SHOWN_DAY ? LAST_SHOWN_DAY : day;
-    size_t length = eutime_day_to_text((int32_t)kept, shown, sizeof shown);
+    size_t length = eutime_day_to_text(testfit_signed_i32(kept), shown, sizeof shown);
     view_card_model_put_bytes(shown, length);
 }
 

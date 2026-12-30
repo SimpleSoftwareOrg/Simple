@@ -45,14 +45,18 @@ static landproof_refusal line_refused(const landproof_ask *ask, size_t line) {
     return reason_refused(ask, &ask->lines[line]);
 }
 
-bool landproof_lines_clear(const landproof_ask *ask, landproof_view *view) {
-    for (size_t line = 0; line < ask->line_count; line++) {
-        view->refusal = line_refused(ask, line);
-        view->refused_line = line;
-        if (view->refusal != LANDPROOF_LINES_FINE) return false;
-    }
+void landproof_lines_look(const landproof_ask *ask, landproof_view *view) {
+    view->refusal = LANDPROOF_LINES_FINE;
     view->refused_line = 0;
-    return each_red_has_its_line(ask);
+    for (size_t line = 0; line < ask->line_count && view->refusal == LANDPROOF_LINES_FINE; line++) {
+        view->refusal = line_refused(ask, line);
+        view->refused_line = view->refusal == LANDPROOF_LINES_FINE ? 0 : line;
+    }
+}
+
+bool landproof_lines_clear(const landproof_ask *ask, landproof_view *view) {
+    landproof_lines_look(ask, view);
+    return view->refusal == LANDPROOF_LINES_FINE && each_red_has_its_line(ask);
 }
 
 void landproof_strike_reds(const buildask_answer *answer, buildask_answer *room) {

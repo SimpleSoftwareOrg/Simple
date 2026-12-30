@@ -50,7 +50,7 @@ static void t_source_set_validates_bounds_and_switches(ctest_t *test) {
         "Updated source settings.\n");
     CHECK_EQ_U64(test, sources_setup_bench_enabled_count(), 1);
     CHECK(test, !sources_setup_source_enabled(sources_setup_bench_config(), 1));
-    CHECK(test, telegram_in_poll_settings(sources_setup_bench_telegram(), &tg_cfg));
+    telegram_in_poll_settings(sources_setup_bench_telegram(), &tg_cfg);
     CHECK_EQ_U64(test, tg_cfg.period_s, 120);
     CHECK_EQ_U64(test, tg_cfg.timeout_s, 5);
     CHECK_EQ_U64(test, tg_cfg.limit, 10);

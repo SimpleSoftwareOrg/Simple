@@ -33,6 +33,8 @@ __attribute__((warn_unused_result)) bool media_is_staging(const char *text, size
 
 __attribute__((warn_unused_result)) media_outcome media_walk(media_store *store, core_str_t from, const media_visitor *visitor);
 __attribute__((warn_unused_result)) media_outcome media_count(media_store *store);
+void media_recount(media_store *store);
+__attribute__((warn_unused_result)) media_outcome media_remove(media_store *store, const unsigned char *hash);
 __attribute__((warn_unused_result)) bool media_promised(const media_store *store, media_part_id target, size_t len);
 __attribute__((warn_unused_result)) bool media_size(const media_store *store, core_str_t name, uint64_t *size);
 __attribute__((warn_unused_result)) media_outcome media_room(const media_store *store, size_t len);

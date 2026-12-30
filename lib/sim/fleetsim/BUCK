@@ -18,6 +18,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/drv/nodeframe:nodeframe",
         "//lib/mod/nodework/catalog:book",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         "//lib/drv/nodehealth:nodehealth",
@@ -101,6 +102,7 @@ c_library(
         "//lib/mod/nodework/nodeplace:nodeplace",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/rawfile:rawfile",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":fleetsim",

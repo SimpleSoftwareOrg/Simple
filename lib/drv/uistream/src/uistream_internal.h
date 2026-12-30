@@ -5,6 +5,7 @@
 
 void uistream_ask_screens(uistream *stream, uistream_ask *ask);
 __attribute__((warn_unused_result)) drv_push_rc uistream_push(uistream *stream, uint16_t kind, uint32_t len);
+void uistream_give(uistream *stream, uint16_t kind, uint32_t len);
 void uistream_read(uistream *stream, uint32_t slot);
 void uistream_fill(uistream *stream, uint32_t slot);
 void uistream_flush(uistream *stream, uint32_t slot);

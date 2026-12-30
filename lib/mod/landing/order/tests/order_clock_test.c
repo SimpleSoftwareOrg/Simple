@@ -346,6 +346,24 @@ static void t_an_order_that_cannot_be_written_is_tried_again(ctest_t *test) {
     CHECK_EQ_U64(test, act_before(5), ORDER_ASKS_LISTS);
 }
 
+static bool starts_with(gap what, uint64_t starts) {
+    order_kit_settings *settings = order_kit_fill();
+    leave_out_home(&settings->homes.rows[0], what);
+    return order_kit_start_filled(starts);
+}
+
+static void t_a_build_that_cannot_be_written_shuts_the_door(ctest_t *test) {
+    CHECK_EQ_U64(test, opens() && order_kit_ready(CHANGE, ONE) && order_kit_tick(1), true);
+    CHECK_EQ_U64(test, starts_with(GAP_NOT_A_NAME, 2) && now_of(ONE)->stage == ORDER_LISTS, true);
+    CHECK_EQ_U64(test, order_kit_lists(ONE) && order_kit_count(ORDER_WORLD_LISTED) == 1 && gaps_said() == 1, true);
+    CHECK_EQ_U64(test, order_kit_count(ORDER_WORLD_ASKED), 0);
+    CHECK_EQ_U64(test, order_kit_folds_again() && order_kit_line(ONE)->doors == 1u << LANDING_REASON_NO_SETTINGS, true);
+    CHECK_EQ_U64(test, starts_with(GAP_NONE, 3), true);
+    CHECK_EQ_U64(test, order_kit_tick(ORDER_WAIT_MOST_S - 1) && order_kit_line(ONE)->doors != 0, true);
+    CHECK_EQ_U64(test, order_kit_tick(1) && order_kit_line(ONE)->doors == 0, true);
+    CHECK_EQ_U64(test, order_kit_until(ONE, ORDER_MOVES), true);
+}
+
 static void t_a_gap_is_seen_by_the_rule_itself(ctest_t *test) {
     for (uint32_t what = GAP_IMAGE; what < GAP_NOT_A_NAME; what++) {
         const order_kit_settings *settings = order_kit_fill();
@@ -422,6 +440,7 @@ CTEST_SUITE("order_clock", {"a_silent_build_ends_with_its_time", t_a_silent_buil
             {"a_gap_in_the_settings_is_said_once", t_a_gap_in_the_settings_is_said_once},
             {"a_gap_is_said_for_a_change_without_a_seat", t_a_gap_is_said_for_a_change_without_a_seat},
             {"an_order_that_cannot_be_written_is_tried_again", t_an_order_that_cannot_be_written_is_tried_again},
+            {"a_build_that_cannot_be_written_shuts_the_door", t_a_build_that_cannot_be_written_shuts_the_door},
             {"a_gap_is_seen_by_the_rule_itself", t_a_gap_is_seen_by_the_rule_itself},
             {"without_a_hosted_run_nobody_counts_its_jobs", t_without_a_hosted_run_nobody_counts_its_jobs},
             {"a_project_without_settings_never_starts", t_a_project_without_settings_never_starts},

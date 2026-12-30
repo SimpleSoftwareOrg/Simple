@@ -35,7 +35,7 @@ void view_products_put_group(rows *builder, const items_menu *menu, uint32_t gro
 }
 
 void view_products_put_category(rows *builder, const items_menu *menu, const items_view *shown) {
-    uint8_t count = shown->n_groups < POS_ITEM_GROUPS ? shown->n_groups : (uint8_t)POS_ITEM_GROUPS;
+    uint8_t count = shown->n_groups < POS_ITEM_GROUPS ? shown->n_groups : POS_ITEM_GROUPS;
     if (count == 0u) rows_literal(builder, "no category");
     for (uint8_t index = 0; index < count; index++) {
         if (index > 0u) rows_literal(builder, ", ");

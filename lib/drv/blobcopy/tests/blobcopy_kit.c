@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     NIBBLE_BITS = 4,
@@ -186,9 +187,9 @@ bool blobcopy_kit_restart(uint32_t side_id, uint32_t room_bytes) {
 }
 
 static void init_side_disks(blobcopy_kit_side *side) {
-    (void)simfs_init(&side->disks[BLOBCOPY_KIT_DOCS], side->docs_mem, sizeof side->docs_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_DOCS_BYTES);
-    (void)simfs_init(&side->disks[BLOBCOPY_KIT_PROGS], side->progs_mem, sizeof side->progs_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PROGS_BYTES);
-    (void)simfs_init(&side->disks[BLOBCOPY_KIT_PARTS], side->parts_mem, sizeof side->parts_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PARTS_BYTES);
+    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_DOCS], side->docs_mem, sizeof side->docs_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_DOCS_BYTES));
+    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_PROGS], side->progs_mem, sizeof side->progs_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PROGS_BYTES));
+    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_PARTS], side->parts_mem, sizeof side->parts_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PARTS_BYTES));
 }
 
 static void reset_world_fields(void) {
@@ -216,10 +217,10 @@ void blobcopy_kit_reset(void) {
     for (uint32_t side = 0; side < BLOBCOPY_KIT_SIDES; side++) {
         blobcopy_kit_world.sides[side].made_again_blob = false;
         init_side_disks(&blobcopy_kit_world.sides[side]);
-        (void)blobcopy_kit_restart(side, BLOBCOPY_KIT_ROOM_BYTES);
+        testfit_sure(blobcopy_kit_restart(side, BLOBCOPY_KIT_ROOM_BYTES));
     }
-    (void)blobcopy_source(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].copy, BLOBCOPY_KIT_LIST_ONE, 1u);
-    (void)blobcopy_source(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].copy, BLOBCOPY_KIT_LIST_TWO, 1u);
+    testfit_sure(blobcopy_source(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].copy, BLOBCOPY_KIT_LIST_ONE, 1u));
+    testfit_sure(blobcopy_source(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].copy, BLOBCOPY_KIT_LIST_TWO, 1u));
 }
 
 void blobcopy_kit_fill(unsigned char *out, size_t size, uint32_t seed) {
@@ -322,7 +323,7 @@ void blobcopy_kit_walk_no_over(uint32_t side_id) {
     blobcopy *copy = &blobcopy_kit_world.sides[side_id].copy;
     for (uint32_t index = 0; index < blobcopy_kit_world.event_count; index++) {
         const blobcopy_kit_record *rec = &blobcopy_kit_world.events[index];
-        (void)blobcopy_kit_feed(side_id, rec);
+        testfit_sure(blobcopy_kit_feed(side_id, rec) == BLOBCOPY_OK);
         blobcopy_passed(copy, rec->list, rec->place + BLOBCOPY_KIT_PLACE_STEP);
     }
 }
@@ -334,9 +335,14 @@ void blobcopy_kit_walk(uint32_t side_id) {
     blobcopy_look_over(copy, BLOBCOPY_KIT_LIST_TWO);
 }
 
+static void turn_side(uint32_t side) {
+    blobcopy *copy = &blobcopy_kit_world.sides[side].copy;
+    testfit_sure(blobcopy_turn(copy, blobcopy_kit_world.now_ms, BLOBCOPY_KIT_FRAMES) <= BLOBCOPY_KIT_FRAMES);
+}
+
 void blobcopy_kit_round(void) {
-    (void)blobcopy_turn(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].copy, blobcopy_kit_world.now_ms, BLOBCOPY_KIT_FRAMES);
-    (void)blobcopy_turn(&blobcopy_kit_world.sides[BLOBCOPY_KIT_LEAD].copy, blobcopy_kit_world.now_ms, BLOBCOPY_KIT_FRAMES);
+    turn_side(BLOBCOPY_KIT_COPY);
+    turn_side(BLOBCOPY_KIT_LEAD);
     blobcopy_kit_world.now_ms++;
 }
 

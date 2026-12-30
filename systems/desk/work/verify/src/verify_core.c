@@ -231,7 +231,7 @@ void verify_on_tick(const ev_view *view, const ev_head *head, const work_tick *e
     const verify_state *state = verify_read_state(view);
     (void)head;
     if (state == NULL) return;
-    (void)verify_handle_tick(state, event->count, event->count, out);
+    verify_handle_tick(state, event->count, event->count, out);
 }
 
 void verify_on_screen_frame(const ev_view *view, const ev_head *head, const work_guest_screen_frame *event, ev_out *out) {
@@ -244,8 +244,9 @@ void verify_on_readback_address(const ev_view *view, const ev_head *head, const 
                                 ev_out *out) {
     const verify_state *state = verify_read_state(view);
     uint32_t tail_bytes = 0;
-    (void)ev_view_tail(view, &tail_bytes);
+    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (state == NULL) return;
+    if (tail == NULL) tail_bytes = 0;
     if (head->len < sizeof *event || event->url_bytes > WORK_READBACK_URL_MAX || tail_bytes != event->url_bytes) {
         verify_emit_reject(out, state->readback_run_id, WORK_REJECT_BAD_STEP, event->url_bytes);
     }

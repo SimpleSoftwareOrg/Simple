@@ -4,7 +4,10 @@ c_library(
     name = "sha256",
     srcs = ["src/sha256.c"],
     headers = ["sha256.h"],
-    deps = ["gate//third_party/mbedtls:mbedtls"],
+    deps = [
+        "gate//rt:require",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
     visibility = ["PUBLIC"],
 )
 

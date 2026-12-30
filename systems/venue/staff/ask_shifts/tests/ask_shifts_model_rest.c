@@ -83,8 +83,8 @@ static bool line_number(model_run *run, size_t index, const model_line *line, st
         return line_fail(run, index, ".end_offset_min must be minutes from -1440 to 1440");
     }
     out->count = testfit_signed_u8(line->counted ? line->count : 1);
-    out->start_offset = (int16_t)(line->started ? line->start : 0);
-    out->end_offset = (int16_t)(line->ended ? line->end : 0);
+    out->start_offset = testfit_signed_i16(line->started ? line->start : 0);
+    out->end_offset = testfit_signed_i16(line->ended ? line->end : 0);
     return true;
 }
 

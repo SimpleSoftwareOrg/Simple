@@ -24,6 +24,7 @@ c_library(
     srcs = ["tests/cases_gate_bench.c"],
     headers = ["tests/cases_gate_bench.h"],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/shared/house_roles:house_roles",
     ],
@@ -39,13 +40,13 @@ c_library(
 c_test(
     name = "cases_gate_upload_test",
     srcs = ["tests/cases_gate_upload_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/sim/testfit:testfit"],
 )
 
 c_test(
     name = "cases_gate_get_test",
     srcs = ["tests/cases_gate_get_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/sim/testfit:testfit"],
 )
 
 c_test(

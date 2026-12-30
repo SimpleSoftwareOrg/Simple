@@ -51,7 +51,12 @@ __attribute__((warn_unused_result)) cred_rc cred_scan_body(core_str_t body, cred
 
 __attribute__((warn_unused_result)) cred_rc cred_judge_secrets(core_str_t body, const cred_ruleset *set, cred_captured *captured);
 void cred_judge_plains(core_str_t body, const cred_ruleset *set, cred_captured *captured);
-__attribute__((warn_unused_result)) unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used);
+typedef struct cred_symbol {
+    uint64_t bytes;
+    unsigned char value;
+} cred_symbol;
+
+__attribute__((warn_unused_result)) cred_symbol cred_symbol_at(core_str_t text, uint64_t offset);
 __attribute__((warn_unused_result)) uint64_t cred_echo_minimum(core_str_t secret);
 __attribute__((warn_unused_result)) bool cred_piece_read(cred_piece *piece, core_str_t returned);
 __attribute__((warn_unused_result)) bool cred_piece_shares(const cred_piece *piece, core_str_t secret);

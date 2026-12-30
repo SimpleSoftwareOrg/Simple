@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/reservations_view/src/reservations_view_glue.h"
 
 static reservations_view_plan reservations_view_broken(void) {
@@ -73,7 +74,7 @@ static reservations_view_subject reservations_view_subject_of(const ev_view *vie
 void reservations_view_on_answered(const ev_view *view, const ev_head *head, const reservations_answered *event,
                                    ev_out *out) {
     reservations_view_subject subject = reservations_view_subject_of(view, event, out);
-    reservations_view_plan plan = reservations_view_plan_for(&subject, (uint32_t)subject.text.len);
+    reservations_view_plan plan = reservations_view_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

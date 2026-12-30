@@ -7,7 +7,7 @@
 
 static void t_the_counts_list_shows_the_cash_since_the_count_before(ctest_t *test) {
     money_answered_cash_books answered = books_range(MONEY_TOOL_LIST_CASH_COUNTS, "2026-11-28", "2026-12-05");
-    CHECK(test, books_story(1));
+    CHECK(test, books_story(true));
     CHECK(test, books_says(&answered,
         "2 counts from 2026-11-28 to 2026-12-05. Amounts in EUR.\n"
         "2026-11-29 count 40: counted 1235.00 = 1x100 + 15x50 + 16x20 + 6x10 + 1x5 | book 1216.00 | difference +19.00 "

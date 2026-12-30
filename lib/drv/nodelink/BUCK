@@ -31,7 +31,7 @@ c_library(
         "tests/kit_wire.c",
     ],
     headers = ["tests/kit.h"],
-    deps = ["//lib/sim/simrng:simrng"],
+    deps = ["//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":link",
         "//lib/sim/simclock:simclock",

@@ -140,6 +140,77 @@ static void t_a_drop_that_fails_keeps_the_count(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_store.used.files, mediakit_count().finals);
 }
 
+static ports_kfs_err_t live_and_remove(void *context, core_str_t name) {
+    (void)context;
+    return simfs_revive(&mediakit_fs) ? simfs_remove(&mediakit_fs, name) : PORTS_KFS_E_IO;
+}
+
+static bool disk_dies(void) {
+    return mediakit_fault(SIMFS_FAULT_DIE, 1) && simfs_append_sync(&mediakit_fs, core_str_from_cstr("last"), "x", 1) != PORTS_KFS_OK;
+}
+
+static bool disk_fails_until_a_file_goes(ports_kfs_ops_t *operations) {
+    *operations = *mediakit_files().ops;
+    operations->remove = live_and_remove;
+    mediakit_store.config.files.ops = operations;
+    return disk_dies();
+}
+
+static void t_a_file_whose_size_cannot_be_read_goes_and_all_is_counted_again(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    static ports_kfs_ops_t operations;
+    CHECK(test, start_capped(CAP, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART - 1, 1), MEDIA_OK);
+    memcpy(hash, mediakit_stored.parts[0], sizeof hash);
+    CHECK_EQ_U64(test, stored_whole(2, PART, 2), MEDIA_OK);
+    CHECK(test, disk_fails_until_a_file_goes(&operations));
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, !mediakit_exists(mediakit_hash_name(hash)));
+    CHECK(test, uses(PART, 1) && mediakit_count().finals == 1);
+}
+
+static ports_kfs_err_t live_remove_and_die(void *context, core_str_t name) {
+    ports_kfs_err_t removed = live_and_remove(context, name);
+    return disk_dies() ? removed : PORTS_KFS_E_IO;
+}
+
+static void t_a_count_that_cannot_be_taken_again_is_taken_with_the_next_drop(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    static ports_kfs_ops_t operations;
+    CHECK(test, start_capped(CAP, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    memcpy(hash, mediakit_stored.parts[0], sizeof hash);
+    CHECK(test, disk_fails_until_a_file_goes(&operations));
+    operations.remove = live_remove_and_die;
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, simfs_revive(&mediakit_fs));
+    CHECK(test, !mediakit_exists(mediakit_hash_name(hash)));
+    CHECK(test, uses(PART, 1));
+    operations.remove = live_and_remove;
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, uses(0, 0));
+}
+
+static ports_kfs_err_t remove_and_say_no(void *context, core_str_t name) {
+    (void)context;
+    return simfs_remove(&mediakit_fs, name) == PORTS_KFS_OK ? PORTS_KFS_E_IO : PORTS_KFS_E_NOT_FOUND;
+}
+
+static void t_a_file_that_went_although_the_disk_said_no_is_not_counted(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    static ports_kfs_ops_t operations;
+    CHECK(test, start_capped(CAP, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    memcpy(hash, mediakit_stored.parts[0], sizeof hash);
+    operations = *mediakit_files().ops;
+    operations.remove = remove_and_say_no;
+    mediakit_store.config.files.ops = &operations;
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_DISK);
+    CHECK(test, uses(0, 0));
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, uses(0, 0));
+}
+
 static void t_a_clear_removes_every_file_of_the_store_and_no_other(ctest_t *test) {
     core_str_t other = core_str_from_cstr("notes");
     CHECK(test, start_capped(MEDIAKIT_CAP_BYTES, 0));
@@ -187,6 +258,10 @@ CTEST_SUITE("media_space", {"the_cap_counts_files_and_open_uploads", t_the_cap_c
              t_the_same_content_counts_once_and_a_start_counts_again},
             {"a_dropped_file_gives_its_room_back", t_a_dropped_file_gives_its_room_back},
             {"a_drop_that_fails_keeps_the_count", t_a_drop_that_fails_keeps_the_count},
+            {"a_file_whose_size_cannot_be_read_goes_and_all_is_counted_again",
+             t_a_file_whose_size_cannot_be_read_goes_and_all_is_counted_again},
+            {"a_count_that_cannot_be_taken_again_is_taken_with_the_next_drop", t_a_count_that_cannot_be_taken_again_is_taken_with_the_next_drop},
+            {"a_file_that_went_although_the_disk_said_no_is_not_counted", t_a_file_that_went_although_the_disk_said_no_is_not_counted},
             {"a_clear_removes_every_file_of_the_store_and_no_other",
              t_a_clear_removes_every_file_of_the_store_and_no_other},
             {"orphans_are_counted_and_kept", t_orphans_are_counted_and_kept})

@@ -1,5 +1,7 @@
 #include "systems/money/books/rules/src/rules_part.h"
 
+#include "lib/base/core/narrow.h"
+
 enum { RULES_COMBINATION_MIN = 2 };
 
 bool rules_invoice_open(const rules_inputs *reads, uint32_t invoice, int64_t *open) {
@@ -72,7 +74,7 @@ bool rules_combination(const rules_inputs *reads, const rules_oldest *oldest, in
         do {
             if (!rules_sums_to(reads, oldest, &chosen)) continue;
             for (size_t position = 0; position < size; position++) found->refs[position] = oldest->ids[chosen.picks[position]];
-            found->ref_count = (uint8_t)size;
+            found->ref_count = core_at_most_u8(size, UINT8_MAX);
             return true;
         } while (rules_next_combination(&chosen, oldest->count));
     }

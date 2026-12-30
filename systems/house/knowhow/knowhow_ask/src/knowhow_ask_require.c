@@ -75,11 +75,9 @@ static void read_people(args_reader *reader, knowhow_ask_required *ask, const ho
 }
 
 static void read_required(const knowhow_ask_run *run, knowhow_ask_required *ask) {
-    bool everyone = false;
     static const char *const given_keys[] = {"everyone", "people", "roles", "positions"};
     knowhow_ask_known(run, require_keys, REQUIRE_KEYS);
-    (void)args_bool(run->reader, &everyone_field, &everyone);
-    ask->wanted.everyone = everyone ? 1u : 0u;
+    ask->wanted.everyone = args_bool_or(run->reader, &everyone_field, false) ? 1u : 0u;
     read_people(run->reader, ask, run->facts.roles);
     read_roles(run->reader, ask);
     read_positions(run->reader, ask);
@@ -92,7 +90,7 @@ static void read_required(const knowhow_ask_run *run, knowhow_ask_required *ask)
 void knowhow_ask_require(const knowhow_ask_run *run) {
     uint32_t number = 0;
     knowhow_ask_required ask = {.article = NULL};
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     ask.article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_REQUIRE);
     if (ask.article != NULL) read_required(run, &ask);
     if (knowhow_ask_refused(run) || ask.article == NULL) return;

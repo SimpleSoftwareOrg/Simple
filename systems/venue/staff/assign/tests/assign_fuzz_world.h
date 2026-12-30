@@ -27,7 +27,7 @@ __attribute__((warn_unused_result)) shifts_row fuzz_base_row(const fuzz_world *h
 __attribute__((warn_unused_result)) uint8_t fuzz_fixed_reason(const fuzz_world *held, const staff_put_shift *put);
 void fuzz_apply_fixed(shifts_row *row, const staff_put_shift *put);
 __attribute__((warn_unused_result)) uint8_t fuzz_put_reason(const fuzz_world *held, const staff_put_shift *put, size_t tail_bytes, bool adding);
-__attribute__((warn_unused_result)) unsigned fuzz_holders(const fuzz_world *held, uint32_t person, shifts_place place, uint8_t found[2]);
+__attribute__((warn_unused_result)) uint32_t fuzz_holders(const fuzz_world *held, uint32_t person, shifts_place place, uint8_t found[2]);
 __attribute__((warn_unused_result)) bool fuzz_pay_fits(int32_t pay_cents);
 __attribute__((warn_unused_result)) bool fuzz_row_fits(const shifts_row *row);
 __attribute__((warn_unused_result)) bool fuzz_call_holds(const call_request *call);

@@ -81,10 +81,10 @@ static void view_records_put_rule_names(rows *builder, const view_records_subjec
         const contracts_finding *finding = &subject->scratch->findings[index];
         if (finding->person == person && finding->rule < VIEW_RECORDS_RULES) seen |= 1u << finding->rule;
     }
-    for (unsigned rule = 1; rule < VIEW_RECORDS_RULES; rule++) {
+    for (uint8_t rule = 1; rule < VIEW_RECORDS_RULES; rule++) {
         if (((seen >> rule) & 1u) == 0) continue;
         if (any) rows_literal(builder, " ");
-        rows_literal(builder, view_records_rule_word((uint8_t)rule));
+        rows_literal(builder, view_records_rule_word(rule));
         any = true;
     }
 }

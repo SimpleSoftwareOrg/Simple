@@ -32,12 +32,11 @@ static const ev_entry *find_entry_in_app(const ev_system *app, const char *name)
     return find_in_catalog(app->foreign, name);
 }
 
-const ev_entry *evgraft_find_app_entry(const evgraft_walk_ctx *ctx, const char *name, bool *found_name) {
+const ev_entry *evgraft_find_app_entry(const evgraft_walk_ctx *ctx, const char *name) {
     const ev_entry *hit = find_in_catalog(&ev_rt_catalog, name);
     for (uint16_t sys = 0; hit == NULL && sys < ctx->app_count; sys++) {
         hit = find_entry_in_app(ctx->apps[sys], name);
     }
-    if (found_name != NULL) *found_name = (hit != NULL);
     return hit;
 }
 
@@ -81,14 +80,13 @@ static evgraft_rc compare_entry_hash(evgraft_walk_ctx *ctx, const ev_entry *fore
 
 evgraft_rc evgraft_match_entry(evgraft_walk_ctx *ctx, const ev_entry *entry) {
     evcat_report cat_report;
-    bool found_name = false;
     const ev_entry *app_entry;
     if (evcat_entry_check(entry, &cat_report) != EVCAT_OK) {
         if (ctx->report != NULL) ctx->report->catalog = cat_report;
         return evgraft_fail_name(ctx->report, EVGRAFT_CATALOG_LAYOUT, entry->name, cat_report.entry);
     }
-    app_entry = evgraft_find_app_entry(ctx, entry->name, &found_name);
-    if (!found_name) return EVGRAFT_OK;
+    app_entry = evgraft_find_app_entry(ctx, entry->name);
+    if (app_entry == NULL) return EVGRAFT_OK;
     return compare_entry_hash(ctx, entry, app_entry);
 }
 

@@ -76,7 +76,7 @@ static uint16_t part_taken(mserve *driver, uint32_t index) {
     char storage[REPLY_BYTES];
     core_buf_t reply;
     if (status != GOING) return status;
-    (void)mbook_upload_mark(&driver->uploads, row_of(driver, index), part.part);
+    if (!mbook_upload_mark(&driver->uploads, row_of(driver, index), part.part)) return MEDIA_STATUS_NOT_FOUND;
     CORE_BUF_START(&reply, storage);
     core_buf_put_str(&reply, core_str_from_cstr("{\"part\":"));
     core_buf_put_u64(&reply, part.part);

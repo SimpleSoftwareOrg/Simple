@@ -8,7 +8,6 @@ enum { MICROS = 1000000 };
 typedef struct fit_list {
     unsigned char *bytes;
     uint32_t used;
-    uint32_t named;
 } fit_list;
 
 static bool can_be_written(const hands_step *step, const landing_fit_wanted *event, ev_bytes tail) {
@@ -81,8 +80,12 @@ static bool put_name(fit_list *list, core_str_t name) {
     list->used += name.len & UINT32_MAX;
     list->bytes[list->used] = 0;
     list->used++;
-    list->named++;
     return true;
+}
+
+static uint32_t put_no_name(unsigned char *bytes) {
+    bytes[0] = 0;
+    return 1;
 }
 
 static uint32_t put_folders(const landorder_step *from, unsigned char *bytes) {
@@ -91,17 +94,18 @@ static uint32_t put_folders(const landorder_step *from, unsigned char *bytes) {
         core_str_t name = from->folder[index].folder;
         bool whole = core_str_eq(name, core_str_from_cstr("."));
         if (put_name(&list, whole ? (core_str_t){0} : name)) continue;
-        list.used = 0;
-        (void)put_name(&list, (core_str_t){0});
-        return list.used;
+        return put_no_name(bytes);
     }
     return list.used;
 }
 
 static void put_paths(const landorder_fitted *said, fit_list *list, landing_fitted *event) {
-    for (uint32_t index = 0; index < said->paths; index++) (void)put_name(list, said->path[index].path);
-    uint32_t more = said->found > list->named ? said->found - list->named : 0;
-    if (list->named == 0 && said->found != 0) (void)put_name(list, (core_str_t){0});
+    uint32_t named = 0;
+    for (uint32_t index = 0; index < said->paths; index++) {
+        if (put_name(list, said->path[index].path)) named++;
+    }
+    uint32_t more = said->found > named ? said->found - named : 0;
+    if (named == 0 && said->found != 0) list->used = put_no_name(list->bytes);
     event->paths_bytes = list->used & UINT16_MAX;
     event->more_paths = more < UINT16_MAX ? more & UINT16_MAX : UINT16_MAX;
 }
@@ -151,8 +155,6 @@ static void say_step(const hands_step *step, const landorder_fitted *said, landi
     fit_list list = {.bytes = step->scratch->tail};
     event->layout = (from->layout - 1) & UINT8_MAX;
     event->protected = (from->protected - 1) & UINT8_MAX;
-    (void)hands_id(from->tree, event->tree);
-    (void)hands_id(from->made, event->commit);
     if (event->result != LANDING_FITTED_FITS) put_paths(said, &list, event);
     if (event->result == LANDING_FITTED_NOT_AHEAD) {
         event->other_change = said->with.change;
@@ -173,6 +175,7 @@ bool hands_tell_fitted(const hands_step *step, const hands_order *row, const lan
     *order = *row;
     for (uint32_t place = 0; place < said->steps; place++) {
         landing_fitted event = fitted_of(order, place, place + 1 == said->steps ? result : LANDING_FITTED_FITS);
+        if (!hands_id(said->step[place].tree, event.tree) || !hands_id(said->step[place].made, event.commit)) return false;
         say_step(step, said, &event, place);
     }
     return true;

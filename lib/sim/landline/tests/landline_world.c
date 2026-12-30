@@ -9,6 +9,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     WORLD_FILE = 50331648,
@@ -320,7 +321,7 @@ bool order_world_open(const order_world_port *port, const order_world_settings *
     application = order_app(&settings->hands, &settings->order);
     world.port = *port;
     world.now_s = 1;
-    (void)simfs_init(&world.files, file_room, sizeof file_room, 4, WORLD_FILE);
+    testfit_sure(simfs_init(&world.files, file_room, sizeof file_room, 4, WORLD_FILE));
     simclock_init(&world.clock, 1000);
     simclock_wall_set(&world.clock, WORLD_START_S, 0);
     simrng_seed(&world.random, 7);

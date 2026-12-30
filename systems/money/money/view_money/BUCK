@@ -31,6 +31,7 @@ c_library(
     headers = ["tests/view_money_bench.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
         "//systems/money/foreign:foreign",
     ],
     exported_deps = [
@@ -97,7 +98,7 @@ c_library(
     name = "model",
     srcs = ["tests/view_money_model.c", "tests/view_money_model_get.c", "tests/view_money_model_list.c"],
     headers = ["tests/view_money_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//systems/money/money/catalog:catalog",
         "//systems/money/money/forecast:forecast",

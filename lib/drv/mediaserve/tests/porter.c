@@ -8,6 +8,7 @@
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     EVENT_FILES = 4,
@@ -205,7 +206,7 @@ bool porter_start(void) {
 }
 
 bool porter_restart(void) {
-    (void)simfs_revive(&event_files);
+    testfit_sure(simfs_revive(&event_files));
     return process_start();
 }
 

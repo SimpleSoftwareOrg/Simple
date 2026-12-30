@@ -65,7 +65,7 @@ static void sync_view_put_cut(rows *builder, const outside_status_line *line) {
     }
 }
 
-void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter) {
+void sync_view_put_line(rows *builder, const sync_view_subject *subject, uint32_t adapter) {
     outside_status_line line;
     rows_begin(builder, SYNC_VIEW_SHAPE_LINE);
     rows_text(builder, SYNC_VIEW_KEY_NAME, core_str_from_cstr(sync_view_name_of(adapter)));

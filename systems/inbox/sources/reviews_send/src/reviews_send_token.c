@@ -48,7 +48,7 @@ static void reviews_send_judge_token(const reviews_send_book *book, const review
     uint8_t fail_reason = 0U;
     if (!reviews_send_token_taken(event)) fail_reason = reviews_send_token_failure(event);
     else if (item->withdrawn != 0U) fail_reason = SOURCES_SEND_FAIL_NOT_SENT;
-    else (void)reviews_send_emit_call(out, book->last_call, item, SOURCES_OP_REPLY_REVIEW);
+    else reviews_send_emit_call(out, book->last_call, item, SOURCES_OP_REPLY_REVIEW);
     reviews_send_end_token(event, fail_reason, out);
 }
 

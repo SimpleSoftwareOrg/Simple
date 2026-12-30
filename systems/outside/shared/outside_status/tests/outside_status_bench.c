@@ -63,7 +63,7 @@ const outside_status_status *outside_status_bench_state(void) {
     return evtest_state(&kit.bench, "outside.status", NULL);
 }
 
-const outside_status_adapter *outside_status_bench_adapter(unsigned adapter) {
+const outside_status_adapter *outside_status_bench_adapter(uint32_t adapter) {
     return outside_status_adapter_of(outside_status_bench_state(), adapter);
 }
 

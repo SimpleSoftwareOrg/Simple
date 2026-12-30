@@ -16,20 +16,20 @@ uint8_t signin_wanted_reason(const caller_check *check) {
     return 0;
 }
 
-bool signin_limiter_take(signin_limiter *limiter, uint32_t *shown) {
+bool signin_limiter_open(const signin_limiter *limiter) {
+    return limiter->lines < SIGNIN_LIMITER_LINES || limiter->window_left_s == 0u;
+}
+
+void signin_limiter_note(signin_limiter *limiter) {
+    bool open = signin_limiter_open(limiter);
     if (limiter->lines == 0u || limiter->window_left_s == 0u) {
         limiter->window_left_s = SIGNIN_LIMITER_WINDOW_S;
         limiter->lines = 0;
         limiter->fresh = 1;
     }
-    if (limiter->lines >= SIGNIN_LIMITER_LINES) {
-        if (limiter->suppressed < UINT32_MAX) limiter->suppressed++;
-        return false;
-    }
-    limiter->lines++;
-    *shown = limiter->suppressed;
-    limiter->suppressed = 0;
-    return true;
+    if (open) limiter->lines++;
+    if (open) limiter->suppressed = 0;
+    else if (limiter->suppressed < UINT32_MAX) limiter->suppressed++;
 }
 
 void signin_limiter_count(signin_limiter *limiter, uint32_t missed) {

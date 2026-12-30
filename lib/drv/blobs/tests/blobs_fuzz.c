@@ -216,7 +216,7 @@ static void arm_fault(fuzz_bytes *bytes) {
     uint8_t shape = next_byte(bytes);
     uint64_t arg = 1u + next_byte(bytes) % 12u;
     if (kinds[shape % 6u] == SIMFS_FAULT_NO_SPACE) arg = (uint64_t)next_byte(bytes) * 4096u;
-    fx_fault(kinds[shape % 6u], arg);
+    if (blob_dir_alive()) fx_fault(kinds[shape % 6u], arg);
 }
 
 static void restart(void) {

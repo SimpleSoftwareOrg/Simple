@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/sim/fleetsim/src/fleetsim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 static bool counts_for(const fleetsim_row *row, uint16_t host, fleetsim_writer writer) {
     const bool crash = row->fault.kind == FLEETSIM_MACHINE_CRASH;
@@ -31,24 +32,28 @@ static uint64_t steps_to_the_next(const fleetsim_script *script, uint16_t host) 
     return least;
 }
 
-fleetsim_writer fleetsim_writes(fleetsim *fleet, uint16_t host, fleetsim_writer writer) {
+void fleetsim_now_writes(fleetsim *fleet, uint16_t host, fleetsim_writer writer) {
     fleetsim_script *script = &fleet->script;
     simfs_t *disk = &fleet->machines[host].disk;
-    const fleetsim_writer before = script->writer;
     uint64_t steps;
     count_steps(script, host, simfs_steps(disk) - script->steps_before);
-    if (script->armed) (void)simfs_fault(disk, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE});
+    if (script->armed && machinesim_is_up(&fleet->machines[host])) testfit_sure(simfs_fault(disk, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE}));
     script->steps_before = simfs_steps(disk);
     script->writer = writer;
     steps = steps_to_the_next(script, host);
     script->armed = steps != UINT64_MAX && simfs_fault(disk, &(simfs_fault_t){SIMFS_FAULT_DIE, steps});
+}
+
+fleetsim_writer fleetsim_writes(fleetsim *fleet, uint16_t host, fleetsim_writer writer) {
+    const fleetsim_writer before = fleet->script.writer;
+    fleetsim_now_writes(fleet, host, writer);
     return before;
 }
 
 bool fleetsim_is_hit(fleetsim *fleet, uint16_t host) {
     const fleetsim_script *script = &fleet->script;
     bool hit = false;
-    (void)fleetsim_writes(fleet, host, script->writer);
+    fleetsim_now_writes(fleet, host, script->writer);
     for (uint32_t index = 0; index < script->count; index++) {
         hit = hit || (script->rows[index].fault.host == host && strikes(&script->rows[index]));
     }
@@ -65,11 +70,11 @@ static void end_stalls(fleetsim *fleet, uint16_t host) {
 
 static void stop_host(fleetsim *fleet, const fleetsim_fault *fault) {
     machinesim *machine = &fleet->machines[fault->host];
-    if (fault->amount != 0) (void)simfs_revive(&machine->disk);
+    if (fault->amount != 0) testfit_sure(simfs_revive(&machine->disk));
     fleetsim_kill(fleet, fault->host);
     if (fault->kind != FLEETSIM_MACHINE_CRASH) return;
     boxsim_crash(&fleet->nodes[fault->host].boxes);
-    (void)machinesim_crash(machine);
+    testfit_sure(machinesim_crash(machine));
     end_stalls(fleet, fault->host);
 }
 
@@ -86,10 +91,10 @@ void fleetsim_strike(fleetsim *fleet) {
 }
 
 void fleetsim_enter(fleetsim *fleet, uint16_t host) {
-    (void)fleetsim_writes(fleet, host, FLEETSIM_PROGRAM);
+    fleetsim_now_writes(fleet, host, FLEETSIM_PROGRAM);
 }
 
 void fleetsim_leave(fleetsim *fleet, uint16_t host) {
-    (void)fleetsim_writes(fleet, host, FLEETSIM_NOBODY);
+    fleetsim_now_writes(fleet, host, FLEETSIM_NOBODY);
     fleetsim_strike(fleet);
 }

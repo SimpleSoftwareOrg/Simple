@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/inbox/mail/replies/tests/replies_bench.h"
 
 enum {
@@ -15,6 +16,7 @@ static _Alignas(8) unsigned char replies_journal[REPLIES_JOURNAL_BYTES];
 static replies_state replies_store;
 static evtest_kit replies_kit;
 static simclock_t replies_clock;
+static bool replies_clock_runs;
 
 static const ev_instance replies_instances[] = {
     {.module = &replies_module, .state = &replies_store, .state_bytes = sizeof replies_store},
@@ -50,6 +52,7 @@ bool replies_bench_open(void) {
 void replies_bench_reset_clock(int64_t utc_sec) {
     simclock_init(&replies_clock, 1);
     simclock_wall_set(&replies_clock, utc_sec, 0);
+    replies_clock_runs = true;
 }
 
 void replies_bench_advance_seconds(uint64_t seconds) {
@@ -58,7 +61,8 @@ void replies_bench_advance_seconds(uint64_t seconds) {
 
 int64_t replies_bench_now_sec(void) {
     ports_wall_time_t now = {0};
-    (void)simclock_wall_now(&replies_clock, &now);
+    if (!replies_clock_runs) replies_bench_reset_clock(REPLIES_BENCH_BASE_UTC);
+    testfit_sure(simclock_wall_now(&replies_clock, &now) == PORTS_WALL_OK);
     return now.sec;
 }
 
@@ -168,7 +172,7 @@ bool replies_bench_seed_receive(uint8_t channel, uint32_t ext_num, uint32_t thre
     if (!replies_bench_derive_ids(&recv, fact.message_id, fact.thread_id)) return false;
     if (!replies_bench_fold_stored(MAIL_RECEIVE_MESSAGE, &recv, sizeof recv)) return false;
     memcpy(opened.thread_id, fact.thread_id, MAIL_ID_BYTES);
-    (void)replies_bench_fold_stored(MAIL_THREAD_OPENED, &opened, sizeof opened);
+    if (!replies_bench_fold_stored(MAIL_THREAD_OPENED, &opened, sizeof opened)) return false;
     replies_bench_fill_fact(&fact, &recv, opened.opened_utc);
     if (out_thread_id != NULL) memcpy(out_thread_id, fact.thread_id, MAIL_ID_BYTES);
     return replies_bench_fold_stored(MAIL_MESSAGE_RECEIVED, &fact, sizeof fact);

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char *const weekdays[7] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 
@@ -21,7 +22,7 @@ void vm_number(vm_model *model, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = (char)('0' + value % 10u);
+        digits[length++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (length > 0u) vm_put(model, &digits[--length], 1);
@@ -38,7 +39,7 @@ static size_t bounded(const char *field, size_t capacity) {
 }
 
 void vm_money(vm_model *model, int32_t cents) {
-    char two[3] = {(char)('0' + cents % 100 / 10), (char)('0' + cents % 10), 0};
+    char two[3] = {testfit_ascii('0' + cents % 100 / 10), '0' + cents % 10, 0};
     if (cents < 0) {
         vm_text(model, "no pay");
         return;
@@ -65,8 +66,8 @@ void vm_hm(vm_model *model, int64_t utc) {
     int64_t clamped = utc < 0 ? 0 : (utc > last ? last : utc);
     int64_t local = clamped + eutime_offset_s(clamped, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t second = local % 86400;
-    char shown[6] = {(char)('0' + second / 3600 / 10), (char)('0' + second / 3600 % 10), ':',
-                     (char)('0' + second % 3600 / 60 / 10), (char)('0' + second % 3600 / 60 % 10), 0};
+    char shown[6] = {testfit_ascii('0' + second / 3600 / 10), '0' + second / 3600 % 10, ':',
+                     testfit_ascii('0' + second % 3600 / 60 / 10), '0' + second % 3600 / 60 % 10, 0};
     vm_text(model, shown);
 }
 

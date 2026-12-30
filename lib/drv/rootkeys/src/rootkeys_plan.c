@@ -8,10 +8,11 @@
 
 static const char NOT_HEARD[] = "the program does not take its events";
 static const char ROOT_KEYS_SILENT[] = "; the keys of that page have no value now, also not from the credentials file; repair this and restart";
+static const char NOT_SHUT[] = "the table of the key page is not sound; its keys still come from the credentials file";
 static const char NO_SEAT[] = "the program has no place for its driver";
 
 void root_keys_say_off(const root_crew *crew, const char *cause) {
-    (void)root_fail_on(crew, "no key page: ", core_str_from_cstr(cause));
+    root_warn_on(crew, "no key page: ", core_str_from_cstr(cause));
 }
 
 void root_keys_say_shut(const root_crew *crew, const char *cause) {
@@ -26,7 +27,7 @@ void root_keys_say_shut(const root_crew *crew, const char *cause) {
 void root_keys_shut(const root_crew *crew, const root_key_page *page) {
     size_t count = 0;
     const keybook_rule *rules = page->rules == NULL ? NULL : page->rules(&count);
-    (void)secrets_keys_shut(&crew->memory->store, rules, count);
+    if (!secrets_keys_shut(&crew->memory->store, rules, count)) root_warn(crew, NOT_SHUT);
 }
 
 static bool root_keys_input(const ev_system *system, uint16_t kind) {

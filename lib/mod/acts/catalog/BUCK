@@ -12,7 +12,7 @@ c_library(
     name = "rules",
     srcs = glob(["src/*.c"]),
     headers = ["acts_rules.h"],
-    deps = ["//lib/mod/passkeys/catalog:rules"],
+    deps = ["//lib/base/core:core", "//lib/mod/passkeys/catalog:rules"],
     exported_deps = [
         ":catalog",
         "//lib/mod/members/catalog:catalog",

@@ -177,11 +177,10 @@ static cred_rc hblob_take_chunk(https_fill_job *job, core_str_t chunk, https_blo
     if (verdict != CRED_OK) return verdict;
     filled_slice = job->filled->outputs[HTTPS_OUT_BODY];
     if (filled_slice.len > CRED_BODY_MAX || filled_slice.len > *left) return CRED_TOO_LONG;
-    if (filled_slice.len > sink->limit - sink->used) {
-        job->filled->blob_rc = HTTPS_BLOB_TOO_LONG;
-    } else {
-        (void)hblob_put_bytes(sink, (const unsigned char *)filled_slice.ptr, filled_slice.len);
+    if (hblob_put_bytes(sink, (const unsigned char *)filled_slice.ptr, filled_slice.len)) {
         *left = hblob_sub_u32(*left, filled_slice.len);
+    } else {
+        job->filled->blob_rc = HTTPS_BLOB_TOO_LONG;
     }
     https_wipe(job->driver->work + HTTPS_PATH_REGION + HTTPS_AUTH_REGION, HTTPS_BODY_REGION);
     job->filled->outputs[HTTPS_OUT_BODY] = (core_str_t){NULL, 0};

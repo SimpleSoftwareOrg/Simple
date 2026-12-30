@@ -61,7 +61,7 @@ bool items_item_has_group(const items_item *item, uint32_t group) {
     return false;
 }
 
-bool items_waiting_covers(const items_menu *menu, uint32_t key, unsigned field) {
+bool items_waiting_covers(const items_menu *menu, uint32_t key, uint32_t field) {
     uint32_t slot = items_change_at_key(menu, key);
     if (slot == ITEMS_MISSING) return false;
     return menu->changes[slot].state == POS_STATE_WAITING && (menu->changes[slot].mask & field) != 0;
@@ -71,6 +71,6 @@ bool items_group_is_local(uint32_t group) {
     return group >= POS_GROUP_LOCAL;
 }
 
-bool items_entry_is(const items_category_entry *entry, unsigned flag) {
+bool items_entry_is(const items_category_entry *entry, uint32_t flag) {
     return (entry->flags & flag) != 0;
 }
