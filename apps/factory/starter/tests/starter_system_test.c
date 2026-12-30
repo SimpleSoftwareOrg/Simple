@@ -91,14 +91,20 @@ static void t_the_first_version_of_a_system_is_left_out_after_a_crash(ctest_t *t
     starterkit_end(kit);
 }
 
-static void t_a_crashed_system_is_left_out_though_old_names_fill_the_list(ctest_t *test) {
+static bool old_names_fill_the_list(void) {
     static const char *const gone[] = {"one", "two", "three", "four"};
     const verbook_digest digest = {{1}};
+    bool good = true;
+    for (uint32_t index = 0; index < STARTER_SYSTEMS; index++) {
+        good = starter_part_put(&kit->machine.note.left, core_str_from_cstr(gone[index]), &digest) && good;
+    }
+    return good;
+}
+
+static void t_a_crashed_system_is_left_out_though_old_names_fill_the_list(ctest_t *test) {
     CHECK(test, starterkit_begin(kit) && begin() && say("attached money ", "new"));
     CHECK(test, starterkit_write(kit, "crash", "") && starterkit_open(kit));
-    for (uint32_t index = 0; index < STARTER_SYSTEMS; index++) {
-        CHECK(test, starter_part_put(&kit->machine.note.left, core_str_from_cstr(gone[index]), &digest));
-    }
+    CHECK(test, old_names_fill_the_list());
     CHECK(test, starterkit_until_starts(kit, "none\nnone\n") && starterkit_ready(kit));
     CHECK(test, starter_part_find(&kit->machine.note.left, core_str_from_cstr("money")) != NULL);
     starterkit_end(kit);

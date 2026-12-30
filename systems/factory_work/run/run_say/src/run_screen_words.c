@@ -307,10 +307,8 @@ static void say_parent(core_buf_t *into, const run_ledger_row *row) {
 }
 
 static void say_unchanged(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
-    const char *before;
     if (row == NULL || !run_ledger_unchanged(sight->ledger, row)) return;
-    before = core_buf_str(into).len > 0u ? " " : "";
-    run_tools_say_unchanged(into, before, sight->ledger, row);
+    run_tools_say_unchanged(into, core_buf_str(into).len > 0u ? " " : "", sight->ledger, row);
     run_words_put(into, ".");
 }
 

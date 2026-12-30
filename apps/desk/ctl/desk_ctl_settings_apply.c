@@ -247,11 +247,16 @@ static bool desk_apply_media_dir(desk_app *app, desk_ctl_state *ctl, bool *emitt
     return desk_apply_push(app, WORK_MEDIA_DIR_SET, ctl->pack_buf, total);
 }
 
-static bool desk_apply_work_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
+static bool desk_apply_site_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
     bool settled = desk_apply_site_rest_settings(app, &ctl->active_settings, emitted);
     if (!*emitted) settled = desk_apply_timers(app, &ctl->active_settings, emitted) && settled;
     if (!*emitted) settled = desk_apply_club_cfg(app, ctl, emitted) && settled;
     if (!*emitted) settled = desk_apply_media_dir(app, ctl, emitted) && settled;
+    return settled;
+}
+
+static bool desk_apply_work_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
+    bool settled = desk_apply_site_group(app, ctl, emitted);
     if (!*emitted) settled = desk_apply_evidence_settings(app, ctl, emitted) && settled;
     if (!*emitted) settled = desk_ctl_books_apply(app, ctl, emitted) && settled;
     if (!*emitted) settled = desk_ctl_pages_apply(app, ctl, emitted) && settled;

@@ -68,6 +68,11 @@ static unsigned char *put_word(unsigned char *rest, core_str_t word) {
 
 enum { RUN_DISK_ARGS = 2 };
 
+static void put_last(unsigned char *rest, core_str_t text) {
+    memcpy(rest, text.ptr, text.len);
+    rest[text.len] = 0u;
+}
+
 bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *head) {
     core_str_t program = core_str_from_cstr(run_disk_program);
     core_str_t cwd = core_str_from_cstr(run_disk_cwd);
@@ -83,9 +88,7 @@ bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *he
     rest = run_disk_emit_wanted(out, &want, want.args_bytes + want.program_bytes + want.cwd_bytes);
     if (rest == NULL) return false;
     rest = put_part(put_part(rest, program), cwd);
-    rest = put_word(rest, life);
-    memcpy(rest, list.ptr, list.len);
-    rest[list.len] = 0u;
+    put_last(put_word(rest, life), list);
     ev_commit(out);
     return true;
 }

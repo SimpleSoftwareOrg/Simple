@@ -175,9 +175,7 @@ static bool disk_look_hurry(const disk_look_ask *ask, core_buf_t *into, disk_loo
     uint8_t root = 0u;
     uint32_t total;
     uint32_t left;
-    if (!disk_look_fallen(ask->book, ask->now_us, &root)) {
-        return false;
-    }
+    if (!disk_look_fallen(ask->book, ask->now_us, &root)) return false;
     total = disk_look_hurry_next(ask->book, root, &cand);
     left = total;
     while (left > 0u && step.items < DISK_LOOK_HURRY_ITEMS) {

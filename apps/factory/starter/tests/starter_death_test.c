@@ -82,12 +82,15 @@ static bool pipe_put_aside(bool aside) {
     return rmdir(pipe_path) == 0 && rename(kept, pipe_path) == 0;
 }
 
-static void t_a_program_that_cannot_be_heard_is_not_taken_as_late(ctest_t *test) {
-    CHECK(test, starterkit_begin(kit) && starterkit_good(kit, "good") && starterkit_dies(kit) > 0);
+static bool runs_unheard(void) {
+    if (!starterkit_begin(kit) || !starterkit_good(kit, "good") || starterkit_dies(kit) <= 0) return false;
     kit->noted.stage = STARTER_RUNS;
-    CHECK(test, starterkit_note_write(kit) && pipe_put_aside(true));
     kit->setup.times.ready_ms = 1;
-    CHECK(test, starterkit_open(kit));
+    return starterkit_note_write(kit) && pipe_put_aside(true) && starterkit_open(kit);
+}
+
+static void t_a_program_that_cannot_be_heard_is_not_taken_as_late(ctest_t *test) {
+    CHECK(test, runs_unheard());
     starterkit_turns(kit, 200);
     CHECK(test, starterkit_alive(kit->noted.process));
     CHECK_EQ_STR(test, starterkit_read(kit, "starts"), "good\n");
