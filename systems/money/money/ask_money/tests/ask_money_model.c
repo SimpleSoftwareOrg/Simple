@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_model.h"
 
@@ -64,11 +65,8 @@ void model_event_id(uint8_t identity[16], uint32_t number) {
     identity[15] = testfit_u8(number);
 }
 
-static int hex_digit(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'a' && symbol <= 'f') return symbol - 'a' + 10;
-    if (symbol >= 'A' && symbol <= 'F') return symbol - 'A' + 10;
-    return -1;
+static int32_t hex_digit(char symbol) {
+    return core_parse_hex_nibble(symbol);
 }
 
 static void uuid_of_json(const char *json, uint8_t identity[16]) {

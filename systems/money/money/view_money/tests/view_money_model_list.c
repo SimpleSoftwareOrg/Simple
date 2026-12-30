@@ -215,7 +215,11 @@ static void put_lines(vm_result *result, const vm_input *input, size_t limit, ui
         size_t mark = result->used;
         vm_night_of(input, night, &view);
         if (!vm_listed(&view)) continue;
-        if (index++ < answered->offset) continue;
+        if (index < answered->offset) {
+            index++;
+            continue;
+        }
+        index++;
         put_line(result, &view);
         if (result->used > limit) {
             result->used = mark;

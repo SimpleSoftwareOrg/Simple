@@ -346,12 +346,19 @@ const char *view_bench_id(uint32_t request) {
     size_t count = 0;
     size_t length = 0;
     do {
-        digits[count++] = '0' + request % 10u;
+        digits[count] = '0' + request % 10u;
+        count++;
         request /= 10u;
     } while (request > 0u);
-    scrap[length++] = 'R';
-    scrap[length++] = '-';
-    while (count > 0) scrap[length++] = digits[--count];
+    scrap[length] = 'R';
+    length++;
+    scrap[length] = '-';
+    length++;
+    while (count > 0) {
+        count--;
+        scrap[length] = digits[count];
+        length++;
+    }
     scrap[length] = '\0';
     return scrap;
 }

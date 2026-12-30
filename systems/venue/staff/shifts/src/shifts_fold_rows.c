@@ -29,7 +29,8 @@ static bool put_row(shifts_entry *entry, const shifts_row *row) {
     uint32_t index = shifts_row_index(entry, (shifts_place){row->position, row->slot});
     if (index == SHIFTS_NOT_FOUND) {
         if (entry->n_rows >= SHIFTS_PER_EVENT) return false;
-        index = entry->n_rows++;
+        index = entry->n_rows;
+        entry->n_rows++;
     }
     entry->row[index] = *row;
     return true;

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
@@ -21,7 +22,10 @@ static size_t collect(const view_report_subject *subject, const view_report_rang
     size_t written = contracts_findings(&subject->world, &window, &found);
     size_t kept = 0;
     for (size_t index = 0; index < written && index < VIEW_REPORT_FINDINGS_CAP; index++) {
-        if (shown_now(subject, &findings[index])) findings[kept++] = findings[index];
+        if (shown_now(subject, &findings[index])) {
+            findings[kept] = findings[index];
+            kept++;
+        }
     }
     return kept;
 }
@@ -29,7 +33,7 @@ static size_t collect(const view_report_subject *subject, const view_report_rang
 size_t view_report_collect_findings(const view_report_subject *subject, const view_report_range *range) {
     view_report_scratch *scratch = subject->scratch;
     if (scratch->findings_ready == 0) {
-        scratch->findings_kept = (uint32_t)collect(subject, range);
+        scratch->findings_kept = core_at_most_u32(collect(subject, range), VIEW_REPORT_FINDINGS_CAP);
         scratch->findings_ready = 1;
     }
     return scratch->findings_kept;

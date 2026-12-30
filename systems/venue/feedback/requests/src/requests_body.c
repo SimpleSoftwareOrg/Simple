@@ -23,8 +23,8 @@ void requests_body_append(requests_book *book, requests_entry *entry, const unsi
         return;
     }
     requests_copy(book->body_pool + entry->body_at, bytes, count);
-    entry->body_len = (uint16_t)count;
-    book->body_used = entry->body_at + count;
+    entry->body_len = core_at_most_u16(count, FEEDBACK_BODY_MAX);
+    book->body_used = entry->body_at + entry->body_len;
 }
 
 static void requests_shift_later(requests_book *book, uint32_t index, uint32_t freed, uint32_t added) {
@@ -48,9 +48,9 @@ static void requests_body_move(requests_book *book, requests_entry *entry, uint3
 }
 
 void requests_body_store(requests_book *book, requests_entry *entry, const unsigned char *bytes, uint32_t count) {
-    uint32_t index = (uint32_t)(entry - book->request);
+    uint32_t index = 0;
     uint32_t freed = entry->body_len;
-    if (!requests_body_inside(book, entry)) {
+    if (!requests_body_inside(book, entry) || !core_narrow_u32((uint64_t)(entry - book->request), &index)) {
         requests_body_clear(book, entry);
         return;
     }
@@ -62,6 +62,6 @@ void requests_body_store(requests_book *book, requests_entry *entry, const unsig
     requests_body_move(book, entry, count);
     requests_copy(book->body_pool + entry->body_at, bytes, count);
     book->body_used = book->body_used - freed + count;
-    entry->body_len = (uint16_t)count;
-    requests_shift_later(book, index, freed, count);
+    entry->body_len = core_at_most_u16(count, FEEDBACK_BODY_MAX);
+    requests_shift_later(book, index, freed, entry->body_len);
 }

@@ -42,7 +42,7 @@ static void ask_shifts_send_defaults(const ask_shifts_run *run, const uint8_t se
     put.call = *run->call;
     memcpy(put.series, series, STAFF_ID_BYTES);
     put.line_count = count;
-    tail = ask_shifts_emit_staff_shifts_put_defaults(run->out, &put, tail_bytes);
+    tail = ask_shifts_emit_defaults(run->out, &put, tail_bytes);
     if (tail == NULL) return;
     if (tail_bytes > 0u) memcpy(tail, lines, tail_bytes);
     ev_commit(run->out);

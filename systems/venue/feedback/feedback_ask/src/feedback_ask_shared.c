@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
@@ -70,9 +71,9 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
 }
 
 static char feedback_ask_folded(char byte) {
-    if (byte >= 'A' && byte <= 'Z') return (byte - 'A' + 'a') & INT8_MAX;
-    if (byte == ' ' || byte == '-') return '_';
-    return byte;
+    char lowered = core_ascii_lower(byte);
+    if (lowered == ' ' || lowered == '-') return '_';
+    return lowered;
 }
 
 static bool feedback_ask_same_word(core_str_t given, const char *word) {

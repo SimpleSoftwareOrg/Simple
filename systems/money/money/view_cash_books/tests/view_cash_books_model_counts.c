@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_model.h"
 
 enum { ENTRY_SLOTS = 6144, LINE_BYTES = 4096, NO_SLOT = 0x7FFFFFFF };
@@ -93,7 +94,7 @@ static void check_empty(const money_answered_cash_books *answered, core_str_t te
 }
 
 static bool starts_a_line(const char *cursor, const char *end) {
-    return end - cursor > 8 && cursor[0] >= '0' && cursor[0] <= '9' && cursor[4] == '-' && cursor[7] == '-';
+    return end - cursor > 8 && core_ascii_digit((unsigned char)cursor[0]) && cursor[4] == '-' && cursor[7] == '-';
 }
 
 typedef struct parsed {

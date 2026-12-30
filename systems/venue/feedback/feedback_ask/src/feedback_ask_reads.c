@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
 static const char *const feedback_ask_list_names[] = {"status", "kind", "mine", "offset"};
@@ -42,8 +43,12 @@ static void feedback_ask_list_status(const feedback_ask_run *run, feedback_answe
         return;
     }
     answered->word = found->number;
-    filter->statuses = (uint16_t)(found->status == FEEDBACK_ASK_ANY_STATUS ? REQUESTS_OPEN_STATUSES
-                                                                            : 1u << found->status);
+    if (found->status == FEEDBACK_ASK_ANY_STATUS) {
+        filter->statuses = REQUESTS_OPEN_STATUSES;
+    } else if (found->status < 16u) {
+        uint16_t mask = 0;
+        if (core_narrow_u16((uint64_t)1u << found->status, &mask)) filter->statuses = mask;
+    }
 }
 
 static void feedback_ask_list_kind(const feedback_ask_run *run, feedback_answered *answered,
@@ -89,7 +94,7 @@ void feedback_ask_list(const feedback_ask_run *run) {
         feedback_ask_refuse(run);
         return;
     }
-    answered.position = (uint32_t)offset;
+    answered.position = offset > 0 ? core_at_most_u32((uint64_t)offset, UINT32_MAX) : 0u;
     feedback_ask_answer_read(run, &answered);
 }
 
@@ -114,6 +119,6 @@ void feedback_ask_get(const feedback_ask_run *run) {
         return;
     }
     answered.request = request;
-    answered.position = (uint32_t)from;
+    answered.position = from > 0 ? core_at_most_u32((uint64_t)from, UINT32_MAX) : 0u;
     feedback_ask_answer_read(run, &answered);
 }

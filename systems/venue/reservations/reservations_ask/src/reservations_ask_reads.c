@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
 
 enum { RESERVATIONS_ASK_OFFSET_LINE = 80 };
@@ -40,7 +41,7 @@ static void reservations_ask_listed(const reservations_ask_run *run, const reser
     if (target->target == RESERVATIONS_TARGET_EVENT) memcpy(answered.event, target->event, RESERVATIONS_ID_BYTES);
     if (target->target == RESERVATIONS_TARGET_NIGHT) answered.night = target->night;
     answered.include_cancelled = with_cancelled ? 1u : 0u;
-    answered.offset = (uint32_t)offset;
+    answered.offset = offset > 0 ? core_at_most_u32((uint64_t)offset, UINT32_MAX) : 0u;
     reservations_ask_read(run, &answered);
 }
 

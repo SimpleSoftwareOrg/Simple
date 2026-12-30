@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
 static const char *const ask_shifts_line_keys[] = {"position", "count", "start_offset_min", "end_offset_min"};
@@ -106,7 +107,7 @@ static bool ask_shifts_line(const ask_shifts_run *run, size_t index, const json_
     if (!ask_shifts_line_number(&read, &ask_shifts_count_number, &count)) return false;
     if (!ask_shifts_line_number(&read, &ask_shifts_start_number, &start)) return false;
     if (!ask_shifts_line_number(&read, &ask_shifts_end_number, &end)) return false;
-    line->count = (uint8_t)count;
+    line->count = count > 0 ? core_at_most_u8((uint64_t)count, ASK_SHIFTS_COUNT_MAX) : 0u;
     line->start_offset = (int16_t)start;
     line->end_offset = (int16_t)end;
     return true;
@@ -128,5 +129,5 @@ void ask_shifts_lines(const ask_shifts_run *run, staff_request_line *lines, uint
         args_fail(run->reader, "shifts: at most 12 shifts in all");
         return;
     }
-    *count = (uint16_t)json_len(list);
+    *count = core_at_most_u16(json_len(list), SHIFTS_LINES_CAP);
 }

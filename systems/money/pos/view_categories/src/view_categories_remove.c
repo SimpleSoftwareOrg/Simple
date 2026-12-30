@@ -37,7 +37,10 @@ static size_t view_categories_products_in(const view_categories_subject *subject
     size_t kept = 0;
     items_view shown;
     for (size_t index = 0; index < count; index++) {
-        if (items_item_view(subject->menu, keys[index], &shown) && shown.sale != ITEMS_SALE_GONE) keys[kept++] = keys[index];
+        if (items_item_view(subject->menu, keys[index], &shown) && shown.sale != ITEMS_SALE_GONE) {
+            keys[kept] = keys[index];
+            kept++;
+        }
     }
     return kept;
 }
@@ -98,7 +101,10 @@ static size_t view_categories_keys_waiting_for(const view_categories_subject *su
     size_t kept = 0;
     items_change_info change;
     for (size_t index = 0; index < count; index++) {
-        if (items_change_get(subject->menu, keys[index], &change) && change.group == group) keys[kept++] = change.key;
+        if (items_change_get(subject->menu, keys[index], &change) && change.group == group) {
+            keys[kept] = change.key;
+            kept++;
+        }
     }
     return kept;
 }

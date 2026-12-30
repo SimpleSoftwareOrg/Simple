@@ -125,7 +125,9 @@ static void put_history(const model_case *current, model_text *out, uint32_t req
         model_put_text(out, " not shown)\n");
     }
     for (size_t place = 0; place < changes_known(current); place++) {
-        if (current->book->change[place].request != request || seen++ < skip) continue;
+        if (current->book->change[place].request != request) continue;
+        seen++;
+        if (seen <= skip) continue;
         put_change(current, out, entry, &current->book->change[place]);
     }
 }
@@ -169,7 +171,10 @@ static void gather(const model_case *current, uint32_t request, size_t lowest, m
     for (size_t place = 0; place < comments_known(current); place++) {
         if (current->book->comment[place].request != request) continue;
         number++;
-        if (number >= lowest && window->count < MODEL_PAGE) window->entry[window->count++] = &current->book->comment[place];
+        if (number >= lowest && window->count < MODEL_PAGE) {
+            window->entry[window->count] = &current->book->comment[place];
+            window->count++;
+        }
     }
 }
 

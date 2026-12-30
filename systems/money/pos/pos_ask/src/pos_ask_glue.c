@@ -54,21 +54,21 @@ void pos_ask_emit_pos_request_change(ev_out *out, const pos_request_change *even
     ev_commit(out);
 }
 
-void pos_ask_emit_pos_request_category_add(ev_out *out, const pos_request_category_add *event) {
+void pos_ask_emit_category_add(ev_out *out, const pos_request_category_add *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CATEGORY_ADD, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
 }
 
-void pos_ask_emit_pos_request_category_change(ev_out *out, const pos_request_category_change *event) {
+void pos_ask_emit_category_change(ev_out *out, const pos_request_category_change *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CATEGORY_CHANGE, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
 }
 
-void pos_ask_emit_pos_request_category_discard(ev_out *out, const pos_request_category_discard *event) {
+void pos_ask_emit_category_discard(ev_out *out, const pos_request_category_discard *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CATEGORY_DISCARD, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
