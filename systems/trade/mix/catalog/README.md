@@ -24,7 +24,7 @@ Fixed part, 32 bytes (`mix_put_receipt_lines`):
 | `cash_register` | u8 | 1 door, 2 bar, 3 other (Money's register classes) |
 | `status` | u8 | 1 normal, 2 deleted, 3 open, 4 temp, 5 other |
 | `kind` | u8 | 1 sale, 2 refund, 3 other |
-| `flags` | u8 | bit 0 the total is known, bit 1 the answer had more than 64 lines |
+| `flags` | u8 | bit 0 the total is known, bit 1 the answer had more lines than its parts carry |
 | `part`, `parts` | u8 | 0..15 and 1..16 |
 | `line_count` | u8 | 0..64, the tail count |
 | `reserved` | u8[5] | zero |

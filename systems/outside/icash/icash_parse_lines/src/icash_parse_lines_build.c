@@ -38,6 +38,12 @@ static uint8_t flags_of(const icash_lines_receipt *receipt) {
     return flags;
 }
 
+static uint8_t parts_of(uint8_t lines) {
+    uint8_t parts = 1;
+    while (lines > parts * MIX_LINES_MAX) parts++;
+    return parts;
+}
+
 bool icash_parse_lines_head(const icash_lines_receipt *receipt, const icash_parse_receipts_tills *tills,
                             mix_put_receipt_lines *head) {
     int32_t night = eutime_night(receipt->complete_utc, ICASH_PARSE_LINES_UTC_OFFSET_S);
@@ -51,8 +57,7 @@ bool icash_parse_lines_head(const icash_lines_receipt *receipt, const icash_pars
     head->status = receipt->status;
     head->kind = receipt->kind;
     head->flags = flags_of(receipt);
-    head->parts = 1;
-    head->line_count = icash_lines_count(receipt);
+    head->parts = parts_of(icash_lines_count(receipt));
     return true;
 }
 
