@@ -79,6 +79,9 @@ state at the moment of the look: a look is no event, writes nothing and calls no
   Only the viewer may ask for the standard page of an area: `at=/?area=bar`, `door`, `host`, `events` or `office`. Today they are all the same page, and the page says so.
 - The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
 
+How long each request took is written to `times/` in the data directory, for no person and not in `events.raw`
+([`lib/io/reqtime`](../../../lib/io/reqtime/README.md)); `REQUEST_TIMES=off` in the credentials file switches it off at the next start.
+
 ### The pages of several blocks
 
 `PAGE_BLOCKS=on` in the credentials file puts the pages of `lib/view/pageblocks` in the place of the first page; without the line, or with `off`, everything
