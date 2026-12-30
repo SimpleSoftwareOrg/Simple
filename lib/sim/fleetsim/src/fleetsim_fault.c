@@ -117,7 +117,7 @@ static void bring_up(fleetsim *fleet, uint16_t host) {
     stall(fleet, host);
     if (!returns || !machinesim_runs(&fleet->machines[host])) return;
     fleet->script.down[host] = false;
-    if (!fleetsim_start(fleet, host)) return;
+    fleetsim_start_or_fail(fleet, host);
 }
 
 uint64_t fleetsim_faults_due(const fleetsim *fleet) {
