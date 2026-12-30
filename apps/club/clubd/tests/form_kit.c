@@ -30,8 +30,8 @@ static bool form_look(form_kit_run *run, size_t place) {
 }
 
 static bool form_call(form_kit_run *run, size_t place) {
-    return keys_kit_call("caller01", form_calls[place].tool, form_calls[place].words) &&
-           sha256_of(keys_kit_reply, strlen(keys_kit_reply), run->answers[place]);
+    run->allowed += keys_kit_call("caller01", form_calls[place].tool, form_calls[place].words) ? 1u : 0u;
+    return keys_kit_reply[0] != '\0' && sha256_of(keys_kit_reply, strlen(keys_kit_reply), run->answers[place]);
 }
 
 const char *form_kit_take(form_kit_run *run, const root_config *config) {
@@ -67,6 +67,7 @@ const char *form_kit_same(const form_kit_run *linked, const form_kit_run *other)
         pages += linked->status[place] == FORM_FOUND ? 1u : 0u;
     }
     if (pages <= FORM_KIT_LOOKS / 2) return "too few pages were found";
+    if (linked->allowed <= FORM_KIT_CALLS / 2) return "too few calls of an owner were allowed";
     if (memcmp(other->answers, linked->answers, sizeof linked->answers) != 0) return "the answers to an owner differ";
     return memcmp(&other->record, &linked->record, sizeof linked->record) == 0 ? "same" : "the events or the states differ";
 }

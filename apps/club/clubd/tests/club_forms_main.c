@@ -31,6 +31,7 @@ int main(int count, char **words) {
     if (!step_is("the file's place", form_kit_seat(&application, load.exported), "ready")) return 1;
     if (!step_is("the club from the file", form_kit_take(&from_file, &application.config), "served")) return 1;
     if (!step_is("the two clubs", form_kit_same(&linked, &from_file), "same")) return 1;
-    (void)printf("%d pages, %d answers to an owner, the events and the states: the same\n", (int)FORM_KIT_LOOKS, (int)FORM_KIT_CALLS);
+    (void)printf("%d pages, %d answers to an owner (%zu allowed), the events and the states: the same\n", (int)FORM_KIT_LOOKS, (int)FORM_KIT_CALLS,
+                 linked.allowed);
     return 0;
 }

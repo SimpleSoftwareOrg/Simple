@@ -12,6 +12,7 @@ typedef struct form_kit_run {
     size_t look_bytes[FORM_KIT_LOOKS];
     uint16_t status[FORM_KIT_LOOKS];
     uint8_t answers[FORM_KIT_CALLS][SHA256_BYTES];
+    size_t allowed;
 } form_kit_run;
 
 __attribute__((warn_unused_result)) const char *form_kit_take(form_kit_run *run, const root_config *config);
