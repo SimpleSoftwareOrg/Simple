@@ -365,28 +365,28 @@ void verify_emit_rejected(ev_out *out, const work_rejected *event) {
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_move(ev_out *out, const guest_input_move_wanted *event) {
+void verify_emit_move(ev_out *out, const guest_input_move_wanted *event) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_MOVE, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_click(ev_out *out, const guest_input_click_wanted *event) {
+void verify_emit_click(ev_out *out, const guest_input_click_wanted *event) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_CLICK, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *verify_emit_type(ev_out *out, const guest_input_type_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_TYPE, GUEST_TYPE_WANTED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool verify_emit_key(ev_out *out, const guest_input_key_wanted *event) {
+void verify_emit_key(ev_out *out, const guest_input_key_wanted *event) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_KEY, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool verify_emit_screen_wanted(ev_out *out, const guest_screen_wanted *event) {
+void verify_emit_screen_wanted(ev_out *out, const guest_screen_wanted *event) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_SCREEN_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }

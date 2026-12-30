@@ -42,7 +42,7 @@ typedef run_plan_stop run_stop_spec;
 __attribute__((warn_unused_result)) const run_state *run_read_state(const ev_view *view);
 
 __attribute__((warn_unused_result)) bool run_emit_work_run_started(ev_out *out, const work_run_started *event);
-__attribute__((warn_unused_result)) bool run_emit_work_step_started(ev_out *out, const work_step_started *event);
+void run_emit_work_step_started(ev_out *out, const work_step_started *event);
 void run_emit_work_step_ended(ev_out *out, const work_step_ended *event);
 void run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event);
 void run_emit_work_typed_content(ev_out *out, const work_typed_content *event);
