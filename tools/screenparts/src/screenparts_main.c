@@ -2,7 +2,7 @@
 
 #include "tools/screenparts/screenparts.h"
 
-enum { MAIN_FILE_BYTES = 262144, MAIN_ARENA_BYTES = 4194304, MAIN_SOURCE_BYTES = 65536, MAIN_FAULT_BYTES = 4096, MAIN_FILES = 4 };
+enum { MAIN_FILE_BYTES = 262144, MAIN_ARENA_BYTES = 4194304, MAIN_SOURCE_BYTES = 65536, MAIN_FAULT_BYTES = 4096, MAIN_FILES = 5 };
 
 static char main_files[MAIN_FILES][MAIN_FILE_BYTES];
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char main_arena[MAIN_ARENA_BYTES];
@@ -32,7 +32,8 @@ static bool main_inputs(int count, char **arguments, core_str_t *texts) {
 }
 
 static int main_usage(core_buf_t *fault) {
-    core_buf_put_str(fault, core_str_from_cstr("usage: screenparts <basic catalog.json> <table catalog.json> <form catalog.json> <parts.json>\n"));
+    core_buf_put_str(fault, core_str_from_cstr("usage: screenparts <basic catalog.json> <table catalog.json> <form catalog.json> <chart catalog.json> "
+                                                 "<parts.json>\n"));
     main_say(stderr, fault);
     return 2;
 }
@@ -45,7 +46,7 @@ int main(int count, char **arguments) {
     if (!core_arena_init(&arena, main_arena, sizeof main_arena) || !core_buf_init(&source, main_source, sizeof main_source)) return 2;
     if (!core_buf_init(&fault, main_fault, sizeof main_fault)) return 2;
     if (!main_inputs(count, arguments, texts)) return main_usage(&fault);
-    screenparts_input input = {.basic = texts[0], .extra = texts[1], .form = texts[2], .selection = texts[3], .arena = &arena};
+    screenparts_input input = {.basic = texts[0], .extra = texts[1], .form = texts[2], .chart = texts[3], .selection = texts[4], .arena = &arena};
     if (screenparts_write(&input, &source, &fault)) return main_say(stdout, &source) ? 0 : 2;
     return main_say(stderr, &fault) ? 1 : 2;
 }

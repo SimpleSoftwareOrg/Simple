@@ -19,5 +19,7 @@ const evgraft_export simple_system = {
     .subsystem_bytes = EVGRAFT_SUBSYSTEM_BYTES,
     .kind_ref_bytes = EVGRAFT_KIND_REF_BYTES,
     .system_bytes = EVGRAFT_SYSTEM_BYTES,
+    .out_bytes = EVGRAFT_OUT_BYTES,
+    .view_bytes = EVGRAFT_VIEW_BYTES,
     .system = &tally_file_system,
 };

@@ -5,9 +5,10 @@
 #include "lib/view/screendoc/mynights_json.h"
 #include "lib/view/screendoc/today_json.h"
 #include "lib/view/screendoc/week_json.h"
+#include "lib/view/screendoc/tests/screendoc_chart_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { FUZZ_BYTES = 65536, FUZZ_EDIT_BYTES = 3, FUZZ_EDITS_MAX = 4, FUZZ_DOCUMENTS = 4, FUZZ_RAW = 255 };
+enum { FUZZ_BYTES = 65536, FUZZ_EDIT_BYTES = 3, FUZZ_EDITS_MAX = 4, FUZZ_CHARTS = 4, FUZZ_DOCUMENTS, FUZZ_RAW = 255 };
 
 static const char *const fuzz_words[] = {
     "null", "[]", "{}", "\"\"", "0", "-1", "1", "40", "true", "\"root\"", "\"_x\"", "\"/alerts/rows\"", "\"/alerts/none\"", "\"/alerts/may\"",
@@ -21,12 +22,17 @@ static const char *const fuzz_words[] = {
     "\"a\\u200db\"", "\"\\ud83d\\udc69\\u200d\\ud83d\\udcbb\"", "\"a\\n\\n\\n\\nb\"", "\"Text\"", "\"juiVerbatim\"", "\"Card\"", "\"Column\"", "\"Divider\"",
         "\"Button\"", "\"Image\"",
     "\"caption\"", "\"contain\"", "\"center\"", "\"home\"", "\"screens.open\"", "\"desk.approve\"", "\"desk.alerts\"", "\"cases.list\"",
-    "{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}"};
+    "{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}",
+    "\"BarChart\"", "\"PieChart\"", "\"Series\"", "{\"path\":\"days\"}", "{\"path\":\"parts\"}", "{\"@path\":\"day\"}", "{\"@path\":\"asked_count\"}",
+    "{\"@path\":\"taken_cents\"}", "{\"@path\":\"spent_count\"}", "{\"@path\":\"rough_count\"}", "{\"@path\":\"known\"}", "[\"asked\"]", "[\"slow\",\"asked\"]",
+    "{\"@call\":\"juiDivide\",\"args\":{\"a\":{\"@path\":\"asked_count\"},\"b\":1000,\"decimals\":1}}", "\"known\"", "\"unknown\"", "\"color\"",
+    "\"io.github.simplesoftwareorg.jui.chart.v1\""};
 
 static const char fuzz_data[] =
     "{\"alerts\":{\"rows\":[{\"what\":\"Late\",\"why\":\"No\",\"steps\":[{\"words\":\"Do\",\"step\":1}]},{\"what\":\"Gap\",\"steps\":[]}],\"none\":[],"
     "\"may\":[{}]},\"waiting\":{\"rows\":[{\"title\":\"One\",\"look\":[{\"words\":\"Look\"}]}],\"none\":[],\"may\":[{}]},"
     "\"nights\":{\"rows\":[{\"title\":\"N\",\"posts\":[{\"ready\":[{\"text\":\"x\"}]}]}],\"none\":[{\"text\":\"Free\"}],\"may\":[]},"
+    "\"told\":{\"rows\":[{\"total_count\":1,\"days\":[{\"day\":\"2026-12-24\",\"asked_count\":5}],\"parts\":[]}],\"none\":[],\"may\":[]},"
     "\"channels\":{\"rows\":[{\"channel_name\":\"A\",\"switch\":[{\"words\":\"Off\",\"enabled\":true}]}]}}";
 
 static char fuzz_text[2][FUZZ_BYTES];
@@ -39,6 +45,7 @@ static void screendoc_fuzz_require(bool holds) {
 
 static const char *screendoc_fuzz_document(uint8_t which) {
     static const unsigned char *const documents[] = {today_json, week_json, channels_json, mynights_json};
+    if (which % FUZZ_DOCUMENTS == FUZZ_CHARTS) return screendoc_kit_small("\"told\":{\"read\":\"club.figures\",\"rows\":1}", screendoc_chart_kit_parts);
     return (const char *)documents[which % FUZZ_DOCUMENTS];
 }
 
@@ -102,8 +109,9 @@ static void screendoc_fuzz_counts(void) {
 }
 
 static bool fuzz_judge(const char *document, uint8_t which) {
-    static const char *const screens[] = {"today", "week", "channels", "mynights"};
-    const char *said = screendoc_kit_reasons(document, screens[which % FUZZ_DOCUMENTS]);
+    static const char *const screens[] = {"today", "week", "channels", "mynights", "today"};
+    const screendoc_rules *rules = which % FUZZ_DOCUMENTS == FUZZ_CHARTS ? &screendoc_chart_kit_rules : &screendoc_kit_rules;
+    const char *said = screendoc_kit_judged(rules, document, screens[which % FUZZ_DOCUMENTS]);
     screendoc_fuzz_require(!screendoc_kit_broke(said));
     if (*said != '\0') return false;
     screendoc_fuzz_counts();
