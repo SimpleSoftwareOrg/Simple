@@ -417,15 +417,26 @@ static void walk_try_withdraw(ctest_t *test, const char *story, bool is_settled)
     walk_keep(WALK_RULE_WITHDRAW, "a message is online and withdraw is refused: ", reply);
 }
 
-bool walk_take_first(ctest_t *test) {
+static void walk_take_first_into(ctest_t *test, bool *ok) {
     static walk_step step;
     const walk_step *next;
+    if (ok != NULL) *ok = false;
     walk_settle(test);
     walk_read_lists(test);
     next = walk_first_act();
-    if (next == NULL) return false;
+    if (next == NULL) return;
     step = *next;
-    return walk_take(test, &step);
+    walk_take_into(test, &step, ok);
+}
+
+bool walk_take_first(ctest_t *test) {
+    bool took = false;
+    walk_take_first_into(test, &took);
+    return took;
+}
+
+void walk_try_first(ctest_t *test) {
+    walk_take_first_into(test, NULL);
 }
 
 static void walk_judge_no_place(ctest_t *test) {

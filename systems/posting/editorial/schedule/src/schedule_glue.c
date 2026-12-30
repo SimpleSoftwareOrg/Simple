@@ -201,15 +201,15 @@ const publications_book *schedule_read_publications(const ev_view *view) {
 }
 
 const posting_content_state *schedule_read_content(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(posting_content_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 const posts_state *schedule_read_posts(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(posts_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(posts_state));
 }
 
 const rules_state *schedule_read_rules(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(rules_state));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(rules_state));
 }
 
 void schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event) {

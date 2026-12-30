@@ -153,7 +153,7 @@ static bool advice_do_schedule(ctest_t *test) {
         }
         walk_settle(test);
         if (walk_online() > 0u) {
-            (void)walk_take_first(test);
+            walk_try_first(test);
         }
     }
     return false;
@@ -244,7 +244,7 @@ static bool advice_do_route_ids(ctest_t *test) {
     return walk_act(test, 'U');
 }
 
-bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step) {
+static bool advice_exec_step(ctest_t *test, advice_context *context, const advice_step *step) {
     advice_case_mark();
     static const char LETTERS[] = "earwp";
     advice_bump_calls();
@@ -261,6 +261,21 @@ bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *
         return advice_do_route_ids(test);
     }
     return step->kind == ADVICE_STEP_COMPOSE ? advice_do_compose(test, context) : advice_run_other(test, step);
+}
+
+static void advice_exec_step_into(ctest_t *test, advice_context *context, const advice_step *step, bool *accepted) {
+    bool ok = advice_exec_step(test, context, step);
+    if (accepted != NULL) *accepted = ok;
+}
+
+bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step) {
+    bool accepted = false;
+    advice_exec_step_into(test, context, step, &accepted);
+    return accepted;
+}
+
+void advice_probe_step(ctest_t *test, advice_context *context, const advice_step *step) {
+    advice_exec_step_into(test, context, step, NULL);
 }
 
 static bool advice_skip_conditional(const advice_way *way, const advice_step *step) {
@@ -447,7 +462,7 @@ static void advice_gather_reads(ctest_t *test, advice_context *context, size_t r
     advice_step probe = {.outcome = ADVICE_OUTCOME_AUTO};
     for (size_t index = 0u; index < read_count; index++) {
         probe.kind = ADVICE_TOOLS[index].step;
-        (void)advice_run_step(test, context, &probe);
+        advice_probe_step(test, context, &probe);
         advice_reads_reason[index] = advice_last_reason();
         (void)snprintf(advice_reads_buf[index], WALK_REPLY, "%s", approval_kit_reply());
     }

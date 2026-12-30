@@ -138,7 +138,7 @@ static void put_against_a_rule(posting_view_buf *buf, const posting_view_facts *
     const lost_words_step step = {.action = "show", .todo = "leave the channel as it is: this text does not go out any more, "
                                                             "and in a moment this row says what to change"};
     posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
-    (void)post_known_put_rule_why(&books, buf, posts_find(facts->posts, rec->post_id));
+    post_known_write_rule_why(&books, buf, posts_find(facts->posts, rec->post_id));
     posting_answer_lines_put_step(buf, &step, rec->post_id);
 }
 

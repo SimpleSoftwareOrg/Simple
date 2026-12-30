@@ -186,36 +186,58 @@ void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week
                                " A change still holds such a post, but its name is not said");
 }
 
-static bool week_put_changes(posting_view_buf *buf, const week_watch_state *week, const week_watch_since *since,
-                             const char *lead) {
+typedef struct week_words_dst {
+    posting_view_buf *buf;
+    const char *lead;
+    bool *wrote;
+} week_words_dst;
+
+static void week_write_changes(week_words_dst dst, const week_watch_state *week, const week_watch_since *since) {
     week_watch_change changes[WEEK_LINES_CHANGES];
     uint32_t count = week_watch_changes(week, since, changes, WEEK_LINES_CHANGES);
     for (uint32_t index = 0; index < count && index < WEEK_LINES_CHANGES; index++) {
-        posting_view_buf_cstr(buf, index == 0 ? lead : "; ");
-        week_put_change(buf, week, &changes[index]);
-        week_put_brand(buf, since->post, &changes[index]);
+        posting_view_buf_cstr(dst.buf, index == 0 ? dst.lead : "; ");
+        week_put_change(dst.buf, week, &changes[index]);
+        week_put_brand(dst.buf, since->post, &changes[index]);
     }
-    if (count > WEEK_LINES_CHANGES) posting_view_buf_cstr(buf, "; and more");
-    return count > 0;
+    if (count > WEEK_LINES_CHANGES) posting_view_buf_cstr(dst.buf, "; and more");
+    if (dst.wrote != NULL) *dst.wrote = count > 0;
 }
 
-static bool week_put_known(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask, const char *lead) {
+static void week_write_known(week_words_dst dst, const week_watch_state *week, const week_words_ask *ask) {
     const week_watch_post *post = week_watch_find(week, ask->post_id);
     const week_watch_since since = {.post = post, .mark = post == NULL ? NULL : week_watch_sheet_mark(post), .now_utc = ask->now_utc};
-    if (post != NULL) return week_put_changes(buf, week, &since, lead);
-    if (!week_watch_is_left_out(week, ask->post_id)) return false;
-    posting_view_buf_cstr(buf, lead);
-    posting_view_buf_cstr(buf, "not known by name, because 32 other hand-written posts are watched");
-    return true;
+    if (post != NULL) {
+        week_write_changes(dst, week, &since);
+        return;
+    }
+    if (!week_watch_is_left_out(week, ask->post_id)) return;
+    posting_view_buf_cstr(dst.buf, dst.lead);
+    posting_view_buf_cstr(dst.buf, "not known by name, because 32 other hand-written posts are watched");
+    if (dst.wrote != NULL) *dst.wrote = true;
 }
 
-bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
+static void week_words_into(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask, bool *wrote) {
+    week_words_dst dst = {.buf = buf, .wrote = wrote};
     bool has_days;
-    if (week == NULL) return false;
+    if (wrote != NULL) *wrote = false;
+    if (week == NULL) return;
     has_days = ask->start_utc != 0;
     if (has_days) {
         posting_view_buf_cstr(buf, ask->lead);
         week_put_days(buf, week, ask);
+        if (wrote != NULL) *wrote = true;
     }
-    return week_put_known(buf, week, ask, has_days ? " Changed since this text was written or approved: " : ask->lead) || has_days;
+    dst.lead = has_days ? " Changed since this text was written or approved: " : ask->lead;
+    week_write_known(dst, week, ask);
+}
+
+bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
+    bool wrote = false;
+    week_words_into(buf, week, ask, &wrote);
+    return wrote;
+}
+
+void week_words_write(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
+    week_words_into(buf, week, ask, NULL);
 }

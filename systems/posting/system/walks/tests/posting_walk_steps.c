@@ -269,7 +269,7 @@ static bool walk_takes_the_day_it_names(ctest_t *test, char letter) {
     return approval_kit_says(" is a quiet day for channel ") && approval_kit_says(" The nearest time that works is ") && walk_act(test, '+');
 }
 
-bool walk_take(ctest_t *test, const walk_step *step) {
+static bool walk_take_result(ctest_t *test, const walk_step *step) {
     const char letter = walk_letter_of(step);
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
@@ -281,6 +281,15 @@ bool walk_take(ctest_t *test, const walk_step *step) {
     if (strcmp(step->name, "manual_skip") == 0) return walk_skip_the_pack(test, step);
     walk_do_by_hand(step);
     return strcmp(step->name, "show") == 0 || walk_act(test, 'w');
+}
+
+bool walk_take(ctest_t *test, const walk_step *step) {
+    return walk_take_result(test, step);
+}
+
+void walk_take_into(ctest_t *test, const walk_step *step, bool *ok) {
+    bool took = walk_take_result(test, step);
+    if (ok != NULL) *ok = took;
 }
 
 static void walk_answer_all(ctest_t *test) {

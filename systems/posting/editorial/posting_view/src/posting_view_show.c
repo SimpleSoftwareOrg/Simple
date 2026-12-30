@@ -54,13 +54,18 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     posting_answer_lines_put_more_pubs(buf, total, shown);
 }
 
-bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post, const char *lead) {
+static week_words_ask posting_view_week_ask(const posting_view_facts *facts, const uint8_t *post, const char *lead) {
     const posts_entry *entry = posts_find(facts->posts, post);
     const bool has_days = entry != NULL && posting_approval_has_no_event(entry->event_id);
-    const week_words_ask ask = {.post_id = post, .now_utc = facts->now_utc, .lead = lead, .due_utc = entry == NULL ? 0 : entry->due_utc,
-                                .start_utc = has_days ? entry->event_start_utc : 0, .text = posts_text_of(facts->posts, post)};
-    return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask);
+    return (week_words_ask){.post_id = post, .now_utc = facts->now_utc, .lead = lead, .due_utc = entry == NULL ? 0 : entry->due_utc,
+                            .start_utc = has_days ? entry->event_start_utc : 0, .text = posts_text_of(facts->posts, post)};
 }
+
+bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post, const char *lead) {
+    const week_words_ask ask = posting_view_week_ask(facts, post, lead); return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask); }
+
+void posting_view_write_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post, const char *lead) {
+    const week_words_ask ask = posting_view_week_ask(facts, post, lead); if (facts->alerts != NULL) week_words_write(buf, &facts->alerts->week, &ask); }
 
 static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_view_facts *facts = &ctx->facts;

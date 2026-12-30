@@ -216,7 +216,7 @@ static void advice_probe_followed(ctest_t *test, const char *post_hex) {
             return;
         }
         ways_before = advice_stats_get()->ways;
-        (void)advice_run_step(test, &advice_fol_ctx, &probe);
+        advice_probe_step(test, &advice_fol_ctx, &probe);
         (void)snprintf(advice_fol_reply, sizeof advice_fol_reply, "%s", approval_kit_reply());
         advice_check_followed_reply(test, &advice_fol_ctx, advice_fol_reply, post_hex);
         dirty = advice_stats_get()->ways != ways_before;

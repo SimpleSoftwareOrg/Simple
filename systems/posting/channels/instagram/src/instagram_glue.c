@@ -75,5 +75,5 @@ unsigned char *instagram_emit_address(ev_out *out, const channels_address *event
 }
 
 const chan_sends_state *instagram_read_sends(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(chan_sends_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(chan_sends_state));
 }
