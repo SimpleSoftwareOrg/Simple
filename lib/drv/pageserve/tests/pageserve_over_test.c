@@ -18,6 +18,11 @@ static bool pages_settle(void) {
     return true;
 }
 
+static pageserve_kit_client *ask_for_no_page(void) {
+    pageserve_kit_ask ask = pageserve_kit_get("/app/unknown");
+    return pageserve_kit_send(&ask);
+}
+
 static void turn_shut(void) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .shut = true};
@@ -88,7 +93,7 @@ static void pageserve_over_an_answered_connection_ends_in_order(ctest_t *test) {
     const pageserve *driver = &pageserve_kit_driver;
     drv_open left;
     CHECK(test, pageserve_kit_start());
-    waits = pageserve_kit_look("/a");
+    waits = ask_for_no_page();
     CHECK(test, waits_answered());
     left = pageserve_still_open(driver);
     CHECK(test, left.answered != 0);

@@ -13,6 +13,11 @@ static const unsigned char HALF[] = {'G', 'E', 'T', ' ', '/'};
 static keyserve_kit_client *fresh;
 static keyserve_kit_client *waits;
 
+static keyserve_kit_client *ask_for_no_page(void) {
+    keyserve_kit_ask ask = keyserve_kit_get("/keys/unknown");
+    return keyserve_kit_send(&ask);
+}
+
 static keyserve_kit_client *ask_for_the_page(void) {
     keyserve_kit_ask ask = keyserve_kit_get("/keys");
     return keyserve_kit_send(&ask);
@@ -88,7 +93,7 @@ static void keyserve_over_an_answered_connection_ends_in_order(ctest_t *test) {
     const keyserve *driver = &keyserve_kit_driver;
     drv_open left;
     CHECK(test, keyserve_kit_start());
-    waits = ask_for_the_page();
+    waits = ask_for_no_page();
     CHECK(test, waits_answered());
     left = keyserve_still_open(driver);
     CHECK(test, left.answered != 0);
