@@ -99,7 +99,9 @@ root's own `locked` flag (set when the real lock was taken), without calling the
 Each turn first asks the world whether a signal came (exit 0), retries a held issuer and held settings, and runs `drvloop_turn`. A
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
-`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. A driver's turn of
+`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. When a media file or an export cannot be removed, one line on standard error
+says `could not remove a file, trying again; files to remove: <n>`, and one says `every file that was to be removed is gone`
+when none is left; the drivers try again by themselves (`lib/drv/mediaserve`, `lib/drv/exports`). A driver's turn of
 more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver; the HTTPS driver's line also says how
 long the look-up of the name, the connect, the handshake and the answer took (`httpsx_spent`, `lib/io/httpsx`). Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,

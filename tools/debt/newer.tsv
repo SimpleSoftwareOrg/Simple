@@ -12,10 +12,7 @@
 1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_part	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup.c	boxgroup_clear	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup_limit.c	boxgroup_put	{}
-1	0	discarded-result	//lib/drv/exports:exports	lib/drv/exports/src/exports_make.c	media_drop	{}
 1	0	discarded-result	//lib/drv/exports:exports	lib/drv/exports/src/exports_make.c	media_sweep	{}
-1	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_drop	{}
-1	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_reap_step	{}
 2	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_sweep	{}
 2	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_send.c	send	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_book.c	outbook_done	{}

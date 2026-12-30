@@ -36,7 +36,8 @@ bool gitrun_open(gitrun *git, const gitrun_setup *setup) {
         return false;
     }
     git->setup = *setup;
-    return posix_clock_init_real(&git->clock) && pproc_init_real(&git->process);
+    git->ready = posix_clock_init_real(&git->clock) && pproc_init_real(&git->process);
+    return git->ready;
 }
 
 gitrun_result gitrun_refuse(gitrun *git) {
@@ -67,13 +68,24 @@ bool gitrun_answer_id(const gitrun *git, gitrun_id *out_id) {
     return gitrun_id_from((core_str_t){git->setup.output, GITRUN_ID_BYTES}, out_id);
 }
 
-static gitrun_result end_now(gitrun *git, gitrun_result result) {
-    uint64_t now = now_of(git);
+static bool reap(gitrun *git) {
     uint64_t limit = deadline_after(git, GITRUN_END_MS);
     pproc_exit_t ended;
-    pproc_kill_now(&git->process, now);
-    while (pproc_poll_exit(&git->process, &ended) == PPROC_AGAIN && now_of(git) < limit) {
+    pproc_kill_now(&git->process, now_of(git));
+    while (now_of(git) < limit) {
+        pproc_rc_t left = pproc_poll_exit(&git->process, &ended);
+        if (left != PPROC_AGAIN) {
+            return left == PPROC_OK;
+        }
         (void)poll(NULL, 0, 1);
+    }
+    return false;
+}
+
+static gitrun_result end_now(gitrun *git, gitrun_result result) {
+    if (!reap(git)) {
+        git->ready = false;
+        return result;
     }
     pproc_drop(&git->process);
     return result;
@@ -222,7 +234,7 @@ static gitrun_result start_child(gitrun *git, int32_t cwd_fd) {
 }
 
 gitrun_result gitrun_run(gitrun *git) {
-    if (!git->words_fit) {
+    if (!git->ready || !git->words_fit) {
         return gitrun_refuse(git);
     }
     uint64_t until_ms = deadline_after(git, git->setup.time_ms);
