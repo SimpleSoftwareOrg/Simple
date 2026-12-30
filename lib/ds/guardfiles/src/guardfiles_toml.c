@@ -53,6 +53,8 @@ static void push(guardfiles_reader *reader, guardfiles_kind kind, uint32_t start
                                            .kind = (uint32_t)kind});
 }
 
+enum { EMPTY_STRING = sizeof "''" - 1 };
+
 static bool read_string(guardfiles_reader *reader) {
     char quote = peek(reader);
     uint32_t start = reader->at;
@@ -64,7 +66,7 @@ static bool read_string(guardfiles_reader *reader) {
         reader->at++;
     }
     reader->at++;
-    return reader->at - start != 2 || peek(reader) != quote;
+    return reader->at - start != EMPTY_STRING || peek(reader) != quote;
 }
 
 static bool read_entries(guardfiles_reader *reader) {

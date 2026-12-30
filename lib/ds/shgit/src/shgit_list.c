@@ -41,15 +41,16 @@ static void put_status_long(shgit_run *run) {
 }
 
 static void put_short_prefix(shgit_run *run, char letter) {
-    run->scratch[0] = letter;
+    enum { LETTER, GAP, SECOND_GAP, STATUS_SIGNS, NAMES_SIGNS = GAP + 1 };
+    run->scratch[LETTER] = letter;
     if (run->ask.verb == SHGIT_STATUS) {
-        run->scratch[1] = ' ';
-        run->scratch[2] = ' ';
-        shgit_put(run, (core_str_t){run->scratch, 3u});
+        run->scratch[GAP] = ' ';
+        run->scratch[SECOND_GAP] = ' ';
+        shgit_put(run, (core_str_t){run->scratch, STATUS_SIGNS});
         return;
     }
-    run->scratch[1] = '\t';
-    shgit_put(run, (core_str_t){run->scratch, 2u});
+    run->scratch[GAP] = '\t';
+    shgit_put(run, (core_str_t){run->scratch, NAMES_SIGNS});
 }
 
 static void put_short_row(shgit_run *run, const shgit_file *file) {

@@ -5,6 +5,8 @@
 
 #include "lib/fmt/includes/src/includes_internal.h"
 
+
+static const char includes_utf8_mark[] = "\xEF\xBB\xBF";
 typedef struct includes_reader {
     includes_cursor cursor;
     includes_row *rows;
@@ -141,7 +143,7 @@ includes_answer includes_read(core_str_t text, includes_row *rows, uint32_t room
     includes_reader reader = {.cursor = {text.ptr, 0, text.len, 1}, .rows = rows, .room = room, .fresh = true};
     if (text.len > INCLUDES_BYTES) return (includes_answer){INCLUDES_TOO_LARGE, 0};
     if (text.len != 0 && memchr(text.ptr, 0, text.len) != NULL) return (includes_answer){INCLUDES_NOT_TEXT, 0};
-    if (core_str_starts_with(text, core_str_from_cstr("\xEF\xBB\xBF"))) reader.cursor.cur = 3;
+    if (core_str_starts_with(text, core_str_from_cstr(includes_utf8_mark))) reader.cursor.cur = sizeof includes_utf8_mark - 1u;
     while (includes_look(&reader.cursor) != 0 && !reader.full) read_next(&reader);
     return (includes_answer){reader.full ? INCLUDES_FULL : INCLUDES_READ, reader.count};
 }

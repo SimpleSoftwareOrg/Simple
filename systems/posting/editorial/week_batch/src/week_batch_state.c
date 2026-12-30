@@ -68,7 +68,8 @@ static bool released_values_valid(const editorial_week_batch_released *event) {
     if (event->total < 1u || event->total > WEEK_BATCH_CAP || event->left_out > event->total) {
         return false;
     }
-    return event->reserved[0] == 0u && event->reserved[1] == 0u && event->reserved[2] == 0u;
+    static const uint8_t zeros[sizeof event->reserved] = {0u};
+    return memcmp(event->reserved, zeros, sizeof zeros) == 0;
 }
 
 static bool released_event_valid(const ev_head *head, const editorial_week_batch_released *event) {

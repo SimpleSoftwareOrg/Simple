@@ -4,7 +4,7 @@
 
 #include "lib/fmt/testrows/src/testrows_internal.h"
 
-enum { FRAMES = 3 };
+enum { FRAMES = 3, VERDICT_LINES = 2 };
 
 static void read_verdict(testrows_scan *scan, core_str_t line) {
     core_str_t verdict = {scan->present, scan->present_length};
@@ -53,7 +53,7 @@ static void read_frame(testrows_scan *scan, core_str_t line) {
 }
 
 void testrows_fuzz_line(testrows_scan *scan, core_str_t line) {
-    if (scan->line_count < 2u) {
+    if (scan->line_count < VERDICT_LINES) {
         read_verdict(scan, line);
     } else if (testrows_starts(line, "reproducer: ")) {
         read_reproducer(scan, line);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
@@ -42,7 +43,7 @@ static bool day_turns_quiet(const rules_state *rules, const posting_setup_quiet 
 
 static bool meets_a_quiet_day(const posting_setup_run *run, const posting_setup_quiet *quiet, const posting_content_pub *pub) {
     const rules_state *rules = run->facts.rules;
-    const int32_t today = rules_local_day(&rules->zone, run->now_us / 1000000);
+    const int32_t today = rules_local_day(&rules->zone, run->now_us / CORE_MICROS_PER_SECOND);
     const int32_t last = rules_local_day(&rules->zone, pub->due_utc + schedule_missed_limit(run->facts.schedule));
     for (int32_t ahead = 0; ahead < POSTS_DAYS_MAX; ahead++) {
         if (ahead > 0 && today + ahead > last) return false;

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/form_setup/form_setup_words.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
@@ -77,7 +78,7 @@ void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audi
     core_buf_t text;
     look.state = run->facts.drafting;
     look.content = run->facts.content;
-    look.now_utc = run->now_us / 1000000;
+    look.now_utc = run->now_us / CORE_MICROS_PER_SECOND;
     ahead = drafting_look_ahead(&look);
     CORE_BUF_START(&text, run->scratch->show_buf);
     core_buf_put_str(&text, core_str_from_cstr(spec->text));

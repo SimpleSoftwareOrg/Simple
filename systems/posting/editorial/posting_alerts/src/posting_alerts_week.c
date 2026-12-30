@@ -3,11 +3,13 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 
+enum { WEEK_POSTS_MAX = 2048 };
+
 static bool week_batch_released_valid(const ev_head *head, const editorial_week_batch_released *event) {
     if (head->len != sizeof *event) return false;
     if (event->channel == 0u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
     if (event->week_day < 0 || event->week_day > EDITORIAL_RULE_DAY_MAX) return false;
-    if (event->total < 1u || event->total > 2048u || event->left_out > event->total) return false;
+    if (event->total < 1u || event->total > WEEK_POSTS_MAX || event->left_out > event->total) return false;
     return posting_alerts_zero(event->reserved, sizeof event->reserved);
 }
 
@@ -23,7 +25,7 @@ void posting_alerts_list_on_week_batch_released(posting_alerts_state *state, con
     if (event->left_out == 0u) return;
     memcpy(&day, &event->week_day, sizeof day);
     memcpy(subject, &day, sizeof day);
-    subject[4] = event->channel;
+    subject[sizeof day] = event->channel;
     req = (posting_alert_raise_req){.subject = subject, .post_id = NULL, .time_us = head->time_us,
                                     .week_day = event->week_day, .left_out = event->left_out, .total = event->total,
                                     .kind = POSTING_ALERT_WEEK_BATCH_INCOMPLETE, .channel = event->channel,

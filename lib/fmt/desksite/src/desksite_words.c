@@ -1,5 +1,7 @@
 #include "lib/fmt/desksite/src/desksite_internal.h"
 
+enum { DESKSITE_QUOTES = sizeof "\"\"" - 1 };
+
 static bool desksite_step_over(core_str_t *rest, size_t used) {
     if (used == rest->len) {
         *rest = (core_str_t){NULL, 0};
@@ -26,7 +28,7 @@ bool desksite_take_word(core_str_t *rest, core_str_t *word) {
 
 bool desksite_take_quoted(core_str_t *rest, core_str_t *inner) {
     size_t end = 1u;
-    if (rest->ptr == NULL || rest->len < 2u || rest->ptr[0] != '"') {
+    if (rest->ptr == NULL || rest->len < DESKSITE_QUOTES || rest->ptr[0] != '"') {
         return false;
     }
     while (end < rest->len && rest->ptr[end] != '"') {

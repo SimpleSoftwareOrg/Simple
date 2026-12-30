@@ -2,6 +2,8 @@
 
 #include "systems/desk/guest/input/src/input_glue.h"
 
+enum { BLOB_QUOTES_BYTES = sizeof "\"\"" - 1, KEY_EVENTS_OF_A_PRESS = 2, KEY_EVENTS_OF_A_BYTE_MAX = 2 * KEY_EVENTS_OF_A_PRESS };
+
 static const int64_t input_day_micros = INT64_C(86400000000);
 
 int64_t input_floor_day(int64_t time_us) {
@@ -149,11 +151,11 @@ input_problem input_blob_type_problem(const input_state *state, const ev_head *h
     if (state->active_kind != INPUT_ACTIVE_IDLE) return input_make_problem(GUEST_REFUSE_BUSY, state->active_kind);
     cap = input_cap_problem(state, head->time_us, event->site_id, 0u);
     if (cap.reason != 0) return cap;
-    if (!input_blob_hash_nonzero(event->blob_hash) || event->length < 2u || event->length > GUEST_BLOB_TEXT_MAX) {
+    if (!input_blob_hash_nonzero(event->blob_hash) || event->length < BLOB_QUOTES_BYTES || event->length > GUEST_BLOB_TEXT_MAX) {
         return input_make_problem(GUEST_REFUSE_BAD_TEXT, input_detail_u16(event->length));
     }
-    if (event->offset > GUEST_BLOB_TEXT_MAX - event->length || event->key_events < 2u ||
-        (event->key_events & 1u) != 0u || event->key_events > (event->length - 2u) * 4u) {
+    if (event->offset > GUEST_BLOB_TEXT_MAX - event->length || event->key_events < KEY_EVENTS_OF_A_PRESS ||
+        (event->key_events & 1u) != 0u || event->key_events > (event->length - BLOB_QUOTES_BYTES) * KEY_EVENTS_OF_A_BYTE_MAX) {
         return input_make_problem(GUEST_REFUSE_BAD_TEXT, input_detail_u16(event->key_events));
     }
     return input_make_problem(0, 0);

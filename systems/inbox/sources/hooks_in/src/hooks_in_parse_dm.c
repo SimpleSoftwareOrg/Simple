@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/hooks_in/src/hooks_in_internal.h"
 
 static bool parse_id_field_obj(hooks_in_reader *reader, char room[HOOKS_IN_ID_MAX_BYTES],
@@ -116,7 +117,7 @@ static void fill_dm_span(hooks_in_parse_work *work, uint16_t slot,
     memcpy(span->ext_id_hash, ext_hash, SOURCES_HASH_BYTES);
     memcpy(span->text_hash, text_hash, SOURCES_HASH_BYTES);
     memcpy(span->blob_hash, work->blob_hash, SOURCES_HASH_BYTES);
-    span->received_utc = work->dm_item.timestamp_ms / 1000;
+    span->received_utc = work->dm_item.timestamp_ms / CORE_MILLIS_PER_SECOND;
     span->offset = work->dm_item.has_text != 0 ? work->dm_item.text_offset : 0U;
     span->raw_bytes = text_len;
     span->text_bytes = text_len;
@@ -128,7 +129,7 @@ static void fill_dm_seen(hooks_in_parse_work *work, uint16_t slot,
                          const uint8_t ext_hash[SOURCES_HASH_BYTES],
                          const uint8_t sender_hash[SOURCES_HASH_BYTES]) {
     sources_hook_seen *seen = &work->seen[slot];
-    int64_t item_utc = work->dm_item.timestamp_ms / 1000;
+    int64_t item_utc = work->dm_item.timestamp_ms / CORE_MILLIS_PER_SECOND;
     memset(seen, 0, sizeof *seen);
     memcpy(seen->ext_id_hash, ext_hash, SOURCES_HASH_BYTES);
     memcpy(seen->thread_key_hash, sender_hash, SOURCES_HASH_BYTES);

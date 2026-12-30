@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/inbox/mail/inbox_ask/src/inbox_ask_internal.h"
 
@@ -28,33 +29,8 @@ bool inbox_ask_narrow_u32(uint64_t value, uint32_t *out) {
     return true;
 }
 
-static bool inbox_ask_hex_nibble(uint8_t byte, uint8_t *result) {
-    static const char digits[] = "0123456789abcdef";
-    for (uint8_t value = 0; value < 16U; value++) {
-        if (byte == (uint8_t)digits[value]) {
-            *result = value;
-            return true;
-        }
-    }
-    return false;
-}
-
 bool inbox_ask_parse_hex(core_str_t text, uint8_t *result, size_t byte_count) {
-    if (text.ptr == NULL || text.len != byte_count * 2U) return false;
-    for (size_t index = 0; index < byte_count; index++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        uint8_t first = 0;
-        uint8_t second = 0;
-        uint32_t combined;
-        memcpy(&first, text.ptr + index * 2U, 1U);
-        memcpy(&second, text.ptr + index * 2U + 1U, 1U);
-        if (!inbox_ask_hex_nibble(first, &high) || !inbox_ask_hex_nibble(second, &low)) return false;
-        combined = ((uint32_t)high << 4U) | (uint32_t)low;
-        if (combined > UINT8_MAX) return false;
-        memcpy(&result[index], &combined, 1U);
-    }
-    return !inbox_ask_all_zero(result, byte_count);
+    return core_hex_read(result, text, byte_count) && !inbox_ask_all_zero(result, byte_count);
 }
 
 bool inbox_ask_read_hex_req(const inbox_ask_run *run, const char *name, uint8_t *result, size_t byte_count) {

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
 
@@ -40,8 +41,8 @@ uint64_t schedule_utc_diff(int64_t later, int64_t earlier) {
 }
 
 int64_t schedule_time_us_to_utc(int64_t time_us) {
-    int64_t seconds = time_us / 1000000;
-    if (time_us < 0 && (time_us % 1000000) != 0) {
+    int64_t seconds = time_us / CORE_MICROS_PER_SECOND;
+    if (time_us < 0 && (time_us % CORE_MICROS_PER_SECOND) != 0) {
         seconds -= 1;
     }
     return seconds;

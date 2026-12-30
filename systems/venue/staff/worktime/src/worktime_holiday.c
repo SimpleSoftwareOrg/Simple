@@ -13,7 +13,9 @@ enum {
     COMPUTUS_LUNAR_BASE = 15,
     COMPUTUS_MONTH_DAYS = 30,
     COMPUTUS_LEAP_CYCLE = 4,
+    COMPUTUS_LEAP_WEIGHT = 2,
     COMPUTUS_WEEK_CYCLE = 7,
+    COMPUTUS_WEEK_WEIGHT = 4,
     COMPUTUS_WEEK_BASE = 34,
     COMPUTUS_DAY_BASE = 114,
     COMPUTUS_MONTH_LENGTH = 31,
@@ -29,16 +31,10 @@ static const holiday_date_t fixed_holidays[FIXED_HOLIDAYS] = {
     {1, 1}, {3, 3}, {5, 1}, {5, 6}, {5, 24}, {9, 6}, {9, 22}, {12, 24}, {12, 25}, {12, 26},
 };
 
-static int32_t year_of(int32_t day) {
-    int32_t year, month, day_of_month;
-    worktime_civil_of(day, &year, &month, &day_of_month);
-    return year;
-}
-
 static int32_t easter_sunday(int32_t year) {
     int32_t lunar = (COMPUTUS_LUNAR_STEP * (year % COMPUTUS_LUNAR_CYCLE) + COMPUTUS_LUNAR_BASE) % COMPUTUS_MONTH_DAYS;
-    int32_t leap_part = 2 * (year % COMPUTUS_LEAP_CYCLE);
-    int32_t week_part = 4 * (year % COMPUTUS_WEEK_CYCLE);
+    int32_t leap_part = COMPUTUS_LEAP_WEIGHT * (year % COMPUTUS_LEAP_CYCLE);
+    int32_t week_part = COMPUTUS_WEEK_WEIGHT * (year % COMPUTUS_WEEK_CYCLE);
     int32_t weekly = (leap_part + week_part - lunar + COMPUTUS_WEEK_BASE) % COMPUTUS_WEEK_CYCLE;
     int32_t total = lunar + weekly + COMPUTUS_DAY_BASE;
     int32_t month = total / COMPUTUS_MONTH_LENGTH;
@@ -47,7 +43,7 @@ static int32_t easter_sunday(int32_t year) {
 }
 
 static bool easter_day(int32_t day) {
-    int32_t sunday = easter_sunday(year_of(day));
+    int32_t sunday = easter_sunday(eutime_date_of_day(day).year);
     return day >= sunday - GOOD_FRIDAY_BEFORE && day <= sunday + EASTER_MONDAY_AFTER;
 }
 
@@ -56,7 +52,7 @@ static int32_t fixed_day(int32_t year, int32_t index) {
 }
 
 static bool fixed_holiday(int32_t day) {
-    int32_t year = year_of(day), index;
+    int32_t year = eutime_date_of_day(day).year, index;
     for (index = 0; index < FIXED_HOLIDAYS; index++) {
         if (fixed_day(year, index) == day) return true;
     }
@@ -90,7 +86,7 @@ static int32_t next_rest_day(const int32_t *moved, int32_t count, int32_t holida
 
 static bool moved_rest_day(int32_t day) {
     int32_t moved[FIXED_HOLIDAYS];
-    int32_t year = year_of(day), count = 0, index;
+    int32_t year = eutime_date_of_day(day).year, count = 0, index;
     for (index = 0; index < FIXED_HOLIDAYS; index++) {
         int32_t holiday = fixed_day(year, index);
         if (!weekend(holiday)) continue;

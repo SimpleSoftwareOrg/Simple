@@ -2,13 +2,16 @@
 
 #include "systems/inbox/sources/telegram_in/src/telegram_in_internal.h"
 
+enum { UPDATE_HAS_ID = 1u << 0, UPDATE_HAS_MESSAGE = 1u << 1, UPDATE_HAS_SECOND_MESSAGE = 1u << 2 };
+enum { ERROR_CODE_MAX = 999 };
+
 static bool tok_key_is(const jpull_tok_t *tok, const char *name) {
     return !tok->overlong && core_str_eq(tok->text, core_str_from_cstr(name));
 }
 
-static bool save_key_word(const telegram_in_reader *reader, char room[24], jpull_tok_t *out_key) {
+static bool save_key_word(const telegram_in_reader *reader, char room[TELEGRAM_IN_KEY_ROOM_BYTES], jpull_tok_t *out_key) {
     *out_key = reader->tok;
-    if (reader->tok.overlong || reader->tok.text.len >= 24) {
+    if (reader->tok.overlong || reader->tok.text.len >= TELEGRAM_IN_KEY_ROOM_BYTES) {
         out_key->overlong = true;
         out_key->text = (core_str_t){NULL, 0};
         return true;
@@ -91,21 +94,21 @@ static bool handle_update_key(telegram_in_parse_work *work, const jpull_tok_t *k
         return telegram_in_skip_value(&work->reader, kind);
     }
     if (kind != JP_BEGIN_OBJ) return false;
-    if ((*flags & 2U) != 0) {
-        *flags |= 4U;
+    if ((*flags & UPDATE_HAS_MESSAGE) != 0) {
+        *flags |= UPDATE_HAS_SECOND_MESSAGE;
         return telegram_in_skip_value(&work->reader, kind);
     }
-    *flags |= 2U;
+    *flags |= UPDATE_HAS_MESSAGE;
     work->msg_rc = telegram_in_parse_message(&work->reader, body, &work->msg);
     return work->msg_rc != TELEGRAM_IN_MSG_BAD;
 }
 
 static bool finish_update(const telegram_in_poll *poll, telegram_in_parse_work *work,
                           uint8_t flags, int64_t this_id) {
-    if ((flags & 1U) == 0 || this_id < 0 || this_id == INT64_MAX) return false;
+    if ((flags & UPDATE_HAS_ID) == 0 || this_id < 0 || this_id == INT64_MAX) return false;
     work->sum.updates = sat_inc(work->sum.updates);
     record_update_id(&work->sum, this_id);
-    if ((flags & 2U) == 0 || (flags & 4U) != 0 || this_id < work->start_offset) {
+    if ((flags & UPDATE_HAS_MESSAGE) == 0 || (flags & UPDATE_HAS_SECOND_MESSAGE) != 0 || this_id < work->start_offset) {
         work->sum.dropped = sat_inc(work->sum.dropped);
         return true;
     }
@@ -114,7 +117,7 @@ static bool finish_update(const telegram_in_poll *poll, telegram_in_parse_work *
 }
 
 static bool parse_update_obj(const telegram_in_poll *poll, telegram_in_parse_work *work, core_str_t body) {
-    char key_room[24];
+    char key_room[TELEGRAM_IN_KEY_ROOM_BYTES];
     jpull_tok_t key;
     uint8_t flags = 0;
     int64_t this_id = -1;
@@ -126,7 +129,7 @@ static bool parse_update_obj(const telegram_in_poll *poll, telegram_in_parse_wor
         if (tok_key_is(&key, "update_id")) {
             kind = telegram_in_next_tok(&work->reader);
             if (!telegram_in_read_i64(&work->reader, kind, &this_id) || this_id < 0) return false;
-            flags |= 1U;
+            flags |= UPDATE_HAS_ID;
         } else if (!handle_update_key(work, &key, body, &flags)) {
             return false;
         }
@@ -172,7 +175,7 @@ static bool parse_root_scalar(telegram_in_parse_work *work, const jpull_tok_t *k
     if (tok_key_is(key, "error_code")) {
         uint64_t code = 0;
         uint32_t saved = 0;
-        if (!telegram_in_read_u64(&work->reader, kind, 999U, &code)) return false;
+        if (!telegram_in_read_u64(&work->reader, kind, ERROR_CODE_MAX, &code)) return false;
         memcpy(&saved, &code, sizeof saved);
         work->sum.error_code = saved;
         return true;
@@ -193,7 +196,7 @@ static bool handle_root_key(const telegram_in_poll *poll, telegram_in_parse_work
 }
 
 static bool parse_envelope(const telegram_in_poll *poll, telegram_in_parse_work *work, core_str_t body) {
-    char key_room[24];
+    char key_room[TELEGRAM_IN_KEY_ROOM_BYTES];
     jpull_tok_t key;
     if (!telegram_in_reader_open(&work->reader, body)) return false;
     if (telegram_in_next_tok(&work->reader) != JP_BEGIN_OBJ) return false;

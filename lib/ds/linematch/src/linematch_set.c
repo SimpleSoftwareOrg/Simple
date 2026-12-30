@@ -3,9 +3,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/ds/linematch/src/linematch_internal.h"
 
 enum { RANGES = 4, ASCII_WORDS = 4, UPPER_WORD = 2, LOWER_WORD = 3, LETTER_BITS = 0x07FFFFFE };
+enum { LEAD_WORD = LINEMATCH_SIGN_BEGIN / CORE_BITS_OF_32, LAST_LEAD_WORD = LEAD_WORD + 1 };
+enum { NAME_OPEN = sizeof "[:" - 1, NAME_FRAME = NAME_OPEN + sizeof ":]" - 1 };
 
 typedef struct sign_range {
     unsigned char first;
@@ -51,7 +54,7 @@ static const sign_shape shapes[] = {
 
 static void put_range(linematch_set *members, uint32_t first, uint32_t last) {
     for (uint32_t sign = first; sign <= last; sign++) {
-        members->words[sign / 32u] |= 1u << (sign % 32u);
+        members->words[sign / CORE_BITS_OF_32] |= 1u << (sign % CORE_BITS_OF_32);
     }
 }
 
@@ -87,8 +90,8 @@ static bool add_set(linematch_reader *reader, linematch_set *members, bool beyon
     linematch_program *program = reader->program;
     uint32_t number;
     if (beyond) {
-        members->words[6] = UINT32_MAX;
-        members->words[7] = UINT32_MAX;
+        members->words[LEAD_WORD] = UINT32_MAX;
+        members->words[LAST_LEAD_WORD] = UINT32_MAX;
     }
     number = number_of(program, members);
     if (number == LINEMATCH_SETS) {
@@ -124,7 +127,7 @@ static bool opens_name(const linematch_reader *reader) {
 }
 
 static bool take_name(linematch_reader *reader, linematch_set *members) {
-    core_str_t rest = {reader->text.ptr + reader->place + 2u, reader->text.len - reader->place - 2u};
+    core_str_t rest = {reader->text.ptr + reader->place + NAME_OPEN, reader->text.len - reader->place - NAME_OPEN};
     core_str_t name = {0};
     if (linematch_look(reader, 1) != ':' || !core_str_split_once(rest, core_str_from_cstr(":]"), &name, NULL)) {
         return linematch_refuse(reader, LINEMATCH_BAD_SET);
@@ -132,7 +135,7 @@ static bool take_name(linematch_reader *reader, linematch_set *members) {
     for (size_t place = 0; place < sizeof classes / sizeof classes[0]; place++) {
         if (core_str_eq(name, core_str_from_cstr(classes[place].name))) {
             put_ranges(members, classes[place].ranges);
-            reader->place += name.len + 4u;
+            reader->place += name.len + NAME_FRAME;
             return true;
         }
     }

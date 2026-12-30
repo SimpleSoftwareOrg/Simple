@@ -21,9 +21,11 @@ static core_str_t strip_place(core_str_t word, core_str_t place) {
     return word;
 }
 
+enum { THIS_FOLDER = sizeof "./" - 1 };
+
 static core_str_t trim_dots(core_str_t word) {
-    while (word.len >= 2 && word.ptr[0] == '.' && word.ptr[1] == '/') {
-        word = shwrite_behind(word, 2);
+    while (word.len >= THIS_FOLDER && word.ptr[0] == '.' && word.ptr[1] == '/') {
+        word = shwrite_behind(word, THIS_FOLDER);
     }
     if (word.len != 0 && word.ptr[word.len - 1u] == '/') word.len--;
     if (shwrite_is(word, ".")) word.len = 0;
