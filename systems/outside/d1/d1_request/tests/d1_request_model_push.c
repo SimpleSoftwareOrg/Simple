@@ -87,7 +87,8 @@ static bool cancel_params(model_request *out, const outside_venue_outbound *outb
 
 static char lower(char letter) {
     unsigned char byte = (unsigned char)letter;
-    return byte >= 'A' && byte <= 'Z' ? testfit_ascii(byte - 'A' + 'a') : letter;
+    if (byte >= 'A' && byte <= 'Z') return testfit_ascii(byte - 'A' + 'a');
+    return letter;
 }
 
 static bool is_space(char letter) {
