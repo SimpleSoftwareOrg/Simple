@@ -1,0 +1,8 @@
+[module."//apps/desk/ctl:ctl"]
+callbacks = [
+    "desk_ctl_stat_ops.probe",
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+    "ports_wall_ops_t.now_utc",
+]

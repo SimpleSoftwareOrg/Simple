@@ -39,13 +39,3 @@ evreplay_rc evreplay_of_file(rawfile_rc result) {
     return EVREPLAY_IO;
 }
 
-uint16_t evreplay_load16(const unsigned char *bytes) {
-    return ((unsigned)bytes[0] | ((unsigned)bytes[1] << 8)) & UINT16_MAX;
-}
-
-uint64_t evreplay_load64(const unsigned char *bytes) {
-    uint64_t value = 0;
-    uint32_t index;
-    for (index = 0; index < 8; index++) value |= (uint64_t)bytes[index] << (8u * index);
-    return value;
-}

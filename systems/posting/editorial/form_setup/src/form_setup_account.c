@@ -1,3 +1,4 @@
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
@@ -5,7 +6,6 @@
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const ACCOUNT_KEYS[3] = {"kind", "channel", "enabled"};
-static const char ACCOUNT_HEX[] = "0123456789abcdef";
 
 static void form_setup_put(form_setup_run *run, const char *text) {
     core_buf_put_str(&run->sentence, core_str_from_cstr(text));
@@ -40,10 +40,9 @@ static void form_setup_put_count(form_setup_run *run, uint32_t count, const char
 }
 
 static void form_setup_put_id(form_setup_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (size_t index = 0u; index < EDITORIAL_ID_BYTES; index++) {
-        core_buf_put_char(&run->sentence, ACCOUNT_HEX[post_id[index] >> 4]);
-        core_buf_put_char(&run->sentence, ACCOUNT_HEX[post_id[index] & 15u]);
-    }
+    char text[EDITORIAL_ID_BYTES * 2];
+    core_hex_write(text, post_id, EDITORIAL_ID_BYTES);
+    core_buf_put(&run->sentence, text, sizeof text);
 }
 
 static bool form_setup_account_is_busy(form_setup_run *run, uint8_t channel) {

@@ -1,0 +1,4 @@
+[module."//lib/rt/evcat:evcat"]
+callbacks = [
+    "each_in_part:rule",
+]

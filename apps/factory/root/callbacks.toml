@@ -1,0 +1,19 @@
+[module."//apps/factory/root:again_bench"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/factory/root:root"]
+callbacks = [
+    "factory_program_sys.can_exec",
+    "factory_program_sys.kind_of",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+    "ports_random_ops_t.fill",
+    "posix_fs_sys_t.close",
+    "posix_fs_sys_t.mkdir",
+    "posix_fs_sys_t.open_dir",
+]

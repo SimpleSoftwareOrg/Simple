@@ -1,0 +1,15 @@
+[module."//lib/drv/loop:loop"]
+callbacks = [
+    "drv.busy",
+    "drv.idle_ms",
+    "drv.report",
+    "drv.take",
+    "drv.turn",
+    "drvloop_slow_port.say",
+    "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/loop:loop_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

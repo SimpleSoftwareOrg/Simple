@@ -1,0 +1,17 @@
+[module."//apps/factory/starter:app"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+    "ports_lock_ops_t.acquire",
+    "ports_lock_ops_t.held",
+    "ports_lock_ops_t.release",
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//apps/factory/starter:starterkit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.replace",
+    "starterkit_apart:before",
+]
