@@ -5,6 +5,11 @@
 #include "systems/front/shared/watchbook/tests/watchbook_kit.h"
 
 static const core_str_t NOBODY = {NULL, 0};
+static watchbook_state book;
+
+static void start(void) {
+    memset(&book, 0, sizeof book);
+}
 
 static void t_the_module_only_folds(ctest_t *test) {
     CHECK_EQ_STR(test, watchbook_module.name, "notify.watchbook");
@@ -15,8 +20,8 @@ static void t_the_module_only_folds(ctest_t *test) {
 }
 
 static void t_an_alarm_begins_once_and_goes_to_the_past(ctest_t *test) {
-    watchbook_state book = {0};
     const watchbook_row *row;
+    start();
     watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .time_us = 100, .rule = NOTIFY_WATCH_SLOW, .subject = ""});
     watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .time_us = 200, .rule = NOTIFY_WATCH_SLOW, .subject = ""});
     CHECK_EQ_U64(test, book.open_count, 1);
@@ -40,14 +45,14 @@ static void t_an_alarm_begins_once_and_goes_to_the_past(ctest_t *test) {
 }
 
 static void t_an_end_without_a_beginning_changes_nothing(ctest_t *test) {
-    watchbook_state book = {0};
+    start();
     watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_OVER, .time_us = 300, .rule = NOTIFY_WATCH_TURN, .subject = ""});
     CHECK_EQ_U64(test, book.past_count, 0);
     CHECK_EQ_U64(test, book.unapplied, 1);
 }
 
 static void t_two_tables_are_two_alarms_and_keep_their_order(ctest_t *test) {
-    watchbook_state book = {0};
+    start();
     watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .time_us = 1, .rule = NOTIFY_WATCH_ROOM, .subject = "a.book rows"});
     watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .time_us = 2, .rule = NOTIFY_WATCH_ROOM, .subject = "b.book rows"});
     watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .time_us = 3, .rule = NOTIFY_WATCH_ROOM, .subject = "c.book rows"});
@@ -60,8 +65,8 @@ static void t_two_tables_are_two_alarms_and_keep_their_order(ctest_t *test) {
 }
 
 static void t_a_full_book_refuses_and_the_past_keeps_the_newest(ctest_t *test) {
-    watchbook_state book = {0};
     char name[16];
+    start();
     for (int index = 0; index < WATCHBOOK_OPEN + 1; index++) {
         snprintf(name, sizeof name, "table %d", index);
         watchbook_kit_tell(&book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .time_us = index, .rule = NOTIFY_WATCH_ROOM, .subject = name});
@@ -79,9 +84,9 @@ static void t_a_full_book_refuses_and_the_past_keeps_the_newest(ctest_t *test) {
 }
 
 static void t_a_broken_event_is_counted_and_left(ctest_t *test) {
-    watchbook_state book = {0};
     const notify_watch good = {.value = 1, .limit = 1, .rule = NOTIFY_WATCH_GROWTH};
     notify_watch bad = good;
+    start();
     bad.rule = NOTIFY_WATCH_RULE_LAST + 1;
     watchbook_kit_fold(&book, &(ev_head){.kind = NOTIFY_WATCH_BEGAN, .time_us = 1}, &bad, NOBODY);
     bad = good;
