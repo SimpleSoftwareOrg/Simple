@@ -3,7 +3,7 @@
 #include "lib/drv/roottimes/src/roottimes_internal.h"
 #include "lib/drv/secrets/secrets.h"
 
-enum { FOLDER_MODE = 0700 };
+enum { FOLDER_MODE = 0700, VERSION_PATIENCE_US = 30000000 };
 
 static const char EVENTS[] = "events.raw";
 static const char FOLDER[] = "/times";
@@ -99,6 +99,7 @@ void root_times_serving(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     if (!watch->running) return;
     watch->versioned = false;
+    watch->served_us = reqtime_look(&watch->times.book).at_us;
     memset(watch->version, 0, sizeof watch->version);
     live(crew, TIMELIFE_START);
     watch->serving = true;
@@ -118,15 +119,17 @@ static void flush(const root_crew *crew) {
     watch->told = kept;
 }
 
-static bool nobody_waits(const root_memory *memory) {
-    return reqtime_nobody_waits(&memory->times.times) && drvloop_wait_ms(&memory->loop) > 0;
+static bool version_turn(root_memory *memory) {
+    root_times *watch = &memory->times;
+    if (reqtime_nobody_waits(&watch->times) && drvloop_wait_ms(&memory->loop) > 0) return true;
+    return reqtime_look(&watch->times.book).at_us - watch->served_us >= VERSION_PATIENCE_US;
 }
 
 static void version_read_on(const root_crew *crew) {
     const root_times_ports *ports = &crew->world->times;
     root_times *watch = &crew->memory->times;
     core_str_t digits = {NULL, 0};
-    if (watch->versioned || !watch->serving || ports->read_on == NULL || !nobody_waits(crew->memory)) return;
+    if (watch->versioned || !watch->serving || ports->read_on == NULL || !version_turn(crew->memory)) return;
     if (!ports->read_on(ports->program, &digits)) {
         drvloop_stay_awake(&crew->memory->loop);
         return;

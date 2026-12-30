@@ -220,6 +220,7 @@ typedef struct root_times {
     reqtime_line *pages;
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
+    uint64_t served_us;
     reqtime_kept told;
     bool running;
     bool serving;

@@ -39,14 +39,22 @@ static const timerow *a_call_with_every_part(void) {
     return reqtime_kit_close(conn);
 }
 
-static void t_somebody_waits_from_the_accept_to_the_close(ctest_t *test) {
+static void t_somebody_waits_from_the_first_byte_to_the_last(ctest_t *test) {
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_accepted(reqtime_kit_line, 0);
     reqtime_accepted(reqtime_kit_line, REQTIME_CONNS - 1);
-    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
     reqtime_kit_take(REQTIME_CONNS - 1, ASKED);
     CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
-    reqtime_closing(reqtime_kit_line, REQTIME_CONNS - 1);
+    reqtime_sending(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr(ANSWER));
+    reqtime_sent(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr(ANSWER_HEAD));
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_sent(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr("abcde"));
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_take(0, ASKED);
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_closing(reqtime_kit_line, 0);
     CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
     reqtime_kit_end();
 }
@@ -345,7 +353,7 @@ static void t_there_is_a_line_for_each_listener_and_no_more(ctest_t *test) {
 }
 
 CTEST_SUITE("reqtime_line",
-            {"somebody_waits_from_the_accept_to_the_close", t_somebody_waits_from_the_accept_to_the_close},
+            {"somebody_waits_from_the_first_byte_to_the_last", t_somebody_waits_from_the_first_byte_to_the_last},
             {"a_failed_tool_is_told_however_the_answer_is_cut", t_a_failed_tool_is_told_however_the_answer_is_cut},
             {"a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail", t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail},
             {"a_slow_reader_is_told_apart_from_a_slow_program", t_a_slow_reader_is_told_apart_from_a_slow_program},
