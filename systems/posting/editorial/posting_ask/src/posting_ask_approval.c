@@ -42,8 +42,7 @@ bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *ent
     if (posting_ask_correction_lost_of(&run->facts, &run->scratch->gate.approval, entry)) {
         correct_words_why_not(&words, &item);
     } else {
-        const approval_words_post *post = &posting_ask_judge(run, entry)->post;
-        if (!approval_words_refuse_sending(&words, post, said, &run->scratch->gate.approval)) return false;
+        if (!approval_words_refuse_sending(&words, &posting_ask_judge(run, entry)->post, said, &run->scratch->gate.approval)) return false;
     }
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
     return true;
