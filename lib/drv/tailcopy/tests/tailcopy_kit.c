@@ -1,10 +1,11 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/tailcopy/tests/tailcopy_kit.h"
 #include "lib/sim/testfit/testfit.h"
 
-enum { KIT_STEP_MS = 100, KIT_JUMP_MS = 60000, KIT_TURN_FRAMES = 1000, KIT_PAT_MOD = 251 };
+enum { KIT_STEP_MS = 100, KIT_JUMP_MS = 60000, KIT_TURN_FRAMES = 1000, KIT_PAT_MOD = 251, KIT_PATH_MOST = TAILCOPY_NAME_MOST + 16 };
 
 static tailcopy_kit_world *kit_active;
 static listframe kit_frame;
@@ -47,7 +48,7 @@ static void kit_init_entry(tailcopy_kit_disk *disk, uint32_t idx, const tailcopy
     memset(file, 0, sizeof *file);
     file->data_slot = is_pat ? TAILCOPY_KIT_SLOTS : idx;
     memcpy(file->path, spot->path.ptr, spot->path.len);
-    file->length = spot->path.len & UINT32_MAX;
+    file->length = core_at_most_u32(spot->path.len, KIT_PATH_MOST);
     file->folder = spot->folder;
     disk->next_number++;
     file->number = disk->next_number;
@@ -141,18 +142,24 @@ static int64_t kit_remove(void *context, const tailcopy_spot *spot) {
     return kit_step(disk) ? 0 : -EIO;
 }
 
-static uint32_t kit_gen_of(const tailcopy_kit_file *file, core_str_t base) {
+static uint32_t kit_gen_digits(const char *path, uint32_t pos, uint32_t len) {
     uint64_t val = 0;
-    uint32_t pos = (base.len + 1u) & UINT32_MAX;
-    if (file->length <= pos || memcmp(file->path, base.ptr, base.len) != 0 || file->path[base.len] != '~') return 0;
-    if ((unsigned char)file->path[pos] < '1' || (unsigned char)file->path[pos] > '9') return 0;
-    for (; pos < file->length; pos++) {
-        unsigned char byte = (unsigned char)file->path[pos];
+    uint32_t out = 0;
+    if ((unsigned char)path[pos] < '1' || (unsigned char)path[pos] > '9') return 0;
+    for (; pos < len; pos++) {
+        unsigned char byte = (unsigned char)path[pos];
         if (byte < '0' || byte > '9') return 0;
         val = val * 10u + (byte - (unsigned char)'0');
         if (val > UINT32_MAX) return 0;
     }
-    return val & UINT32_MAX;
+    return core_narrow_u32(val, &out) ? out : 0;
+}
+
+static uint32_t kit_gen_of(const tailcopy_kit_file *file, core_str_t base) {
+    uint32_t pos = 0;
+    if (base.len >= file->length || !core_narrow_u32(base.len + 1u, &pos) || file->length <= pos) return 0;
+    if (memcmp(file->path, base.ptr, base.len) != 0 || file->path[base.len] != '~') return 0;
+    return kit_gen_digits(file->path, pos, file->length);
 }
 
 static int64_t kit_newest(void *context, const tailcopy_spot *spot, uint32_t found[2]) {
@@ -200,9 +207,10 @@ static uint32_t kit_put_gen(char *out, uint32_t gen) {
 }
 
 static uint64_t kit_synced_gen(const tailcopy_kit_disk *disk, core_str_t name, uint32_t gen) {
-    char room[TAILCOPY_NAME_MOST + 16];
-    uint32_t len = name.len & UINT32_MAX;
+    char room[KIT_PATH_MOST];
+    uint32_t len = 0;
     uint32_t idx;
+    if (name.len > TAILCOPY_NAME_MOST || !core_narrow_u32(name.len, &len)) return 0u;
     memcpy(room, name.ptr, len);
     room[len] = '~';
     len++;
@@ -225,8 +233,11 @@ static void kit_push(tailcopy_kit_world *world, uint32_t from, uint32_t into, co
         return;
     }
     slot = (world->qhead + world->qcount) % TAILCOPY_KIT_QUEUE;
+    if (data.len > LISTFRAME_MOST_BYTES || !core_narrow_u32(data.len, &world->queue[slot].length)) {
+        world->queue_full = true;
+        return;
+    }
     memcpy(world->queue[slot].bytes, data.ptr, data.len);
-    world->queue[slot].length = data.len & UINT32_MAX;
     world->queue[slot].from = from;
     world->queue[slot].into = into;
     world->qcount++;
@@ -236,10 +247,10 @@ static void kit_maybe_keep(tailcopy_kit_world *world, uint32_t from, uint32_t in
     if (world->keep_kind != (uint32_t)kit_frame.kind) return;
     if (world->keep_from != 0u && world->keep_from != from) return;
     if (world->keep_data && (kit_frame.body.tail.last != 0u || kit_frame.body.tail.begin != 0u || kit_frame.count == 0u)) return;
+    if (data.len > LISTFRAME_MOST_BYTES || !core_narrow_u32(data.len, &world->kept.length)) return;
     world->keep_kind = 0;
     world->keep_data = false;
     memcpy(world->kept.bytes, data.ptr, data.len);
-    world->kept.length = data.len & UINT32_MAX;
     world->kept.from = from;
     world->kept.into = into;
     world->has_kept = true;
@@ -290,10 +301,9 @@ static void kit_tell(void *ctx, tailcopy_says what, core_str_t name, uint32_t ma
     tailcopy_kit_world *world = kit_active;
     uint32_t slot = world->told_count;
     (void)ctx;
-    if (slot >= TAILCOPY_KIT_TOLD) return;
+    if (slot >= TAILCOPY_KIT_TOLD || name.len > TAILCOPY_NAME_MOST || !core_narrow_u32(name.len, &world->told[slot].length)) return;
     world->told[slot].machine = machine;
     world->told[slot].what = what;
-    world->told[slot].length = name.len & UINT32_MAX;
     if (name.len > 0u) memcpy(world->told[slot].name, name.ptr, name.len);
     world->told[slot].name[name.len] = '\0';
     world->told_count++;

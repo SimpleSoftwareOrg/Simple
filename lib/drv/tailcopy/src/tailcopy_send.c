@@ -90,7 +90,7 @@ static int32_t tailcopy_send_piece(tailcopy *copy, tailcopy_file *file, uint64_t
     int64_t got;
     if (copy->allowance < want) return -1;
     got = copy->config.sys->read(copy->config.sys_context, &spot, &piece);
-    if (got <= 0) return 0;
+    if (got <= 0 || got > want) return 0;
     if (!tailcopy_out_piece(copy, file, got & UINT32_MAX)) return -1;
     if (file->sent == file->safe) file->heard_ms = now_ms;
     file->sent += got & UINT32_MAX;

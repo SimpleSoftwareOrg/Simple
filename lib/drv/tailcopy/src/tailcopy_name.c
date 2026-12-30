@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 
@@ -141,8 +142,8 @@ core_str_t tailcopy_name(const tailcopy *copy, char room[TAILCOPY_NAME_MOST], ui
 }
 
 uint32_t tailcopy_format_gen(char out[TAILCOPY_NAME_MOST + TAILCOPY_SUFFIX_MOST + 1], core_str_t name, uint32_t generation) {
-    uint32_t len = name.len & UINT32_MAX;
-    if (len == 0u || len > TAILCOPY_NAME_MOST || generation == 0u) return 0;
+    uint32_t len = 0;
+    if (name.len == 0u || name.len > TAILCOPY_NAME_MOST || generation == 0u || !core_narrow_u32(name.len, &len)) return 0;
     memcpy(out, name.ptr, len);
     out[len] = '~';
     len++;

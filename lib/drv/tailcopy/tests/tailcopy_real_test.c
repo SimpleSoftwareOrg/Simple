@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/tailcopy/src/tailcopy_internal.h"
 #include "lib/drv/tailcopy/tailcopy.h"
 
 extern int symlink(const char *target, const char *path);
@@ -229,9 +230,21 @@ static void t_a_drop_ends_when_a_folder_on_the_way_is_none(ctest_t *test) {
     (void)rmdir(root_dir);
 }
 
+static void t_format_gen_refuses_too_long_length(ctest_t *test) {
+    char out[TAILCOPY_NAME_MOST + TAILCOPY_SUFFIX_MOST + 1];
+    core_str_t ok = core_str_from_cstr("sessions/1/a");
+    core_str_t wrapped = {.ptr = "sessions/1/a", .len = (size_t)UINT32_MAX + 6u};
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, wrapped, 1u), 0u);
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, (core_str_t){ok.ptr, TAILCOPY_NAME_MOST + 1u}, 1u), 0u);
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, ok, 0u), 0u);
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, ok, 7u), 14u);
+    CHECK(test, strcmp(out, "sessions/1/a~7") == 0);
+}
+
 CTEST_SUITE("tailcopy_real",
             {"see_append_read_sync_and_remove", t_see_append_read_sync_and_remove},
             {"links_are_never_followed", t_links_are_never_followed},
             {"newest_ignores_folders_links_and_bad_names", t_newest_ignores_folders_links_and_bad_names},
             {"inside_detects_direct_deep_and_link", t_inside_detects_direct_deep_and_link},
-            {"a_drop_ends_when_a_folder_on_the_way_is_none", t_a_drop_ends_when_a_folder_on_the_way_is_none})
+            {"a_drop_ends_when_a_folder_on_the_way_is_none", t_a_drop_ends_when_a_folder_on_the_way_is_none},
+            {"format_gen_refuses_too_long_length", t_format_gen_refuses_too_long_length})

@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 #include "lib/drv/tailcopy/tailcopy.h"
@@ -115,28 +116,42 @@ static int64_t tailcopy_sys_see(void *context, const tailcopy_spot *spot, tailco
 static int64_t tailcopy_pread_all(int32_t file, const tailcopy_piece *piece) {
     uint32_t done = 0;
     while (done < piece->count) {
-        ssize_t got = pread(file, piece->bytes + done, piece->count - done, (off_t)(piece->place + done));
+        uint32_t left = piece->count - done;
+        ssize_t got = pread(file, piece->bytes + done, left, (off_t)(piece->place + done));
         if (got < 0 && errno == EINTR) continue;
         if (got < 0) return -(int64_t)errno;
         if (got == 0) break;
+        if (got > left) return -EIO;
         done += got & UINT32_MAX;
     }
     return done;
 }
 
-static int64_t tailcopy_sys_read(void *context, const tailcopy_spot *spot, const tailcopy_piece *piece) {
+static int32_t tailcopy_open_leaf(const tailcopy_spot *spot, bool create, int32_t flags, mode_t mode) {
     char leaf[SYS_PART_MAX + 1u];
-    int32_t dir = tailcopy_walk_parent(spot, false, leaf);
+    int32_t dir = tailcopy_walk_parent(spot, create, leaf);
     int32_t file;
+    if (dir < 0) return dir;
+    file = openat(dir, leaf, flags, mode);
+    tailcopy_close_if(dir, spot->folder);
+    return file >= 0 ? file : -errno;
+}
+
+static int64_t tailcopy_sys_read(void *context, const tailcopy_spot *spot, const tailcopy_piece *piece) {
+    int32_t file = tailcopy_open_leaf(spot, false, SYS_OPEN_READ, 0);
     int64_t ans;
     (void)context;
-    if (dir < 0) return dir;
-    file = openat(dir, leaf, SYS_OPEN_READ);
-    tailcopy_close_if(dir, spot->folder);
-    if (file < 0) return -(int64_t)errno;
+    if (file < 0) return file;
     ans = tailcopy_pread_all(file, piece);
     (void)close(file);
     return ans;
+}
+
+static int64_t tailcopy_pwrite_step(int32_t file, const tailcopy_piece *piece, uint32_t done) {
+    uint32_t left = piece->count - done;
+    ssize_t put = pwrite(file, piece->bytes + done, left, (off_t)(piece->place + done));
+    if (put < 0) return errno == EINTR ? 0 : -(int64_t)errno;
+    return put == 0 || put > left ? -EIO : put;
 }
 
 static int64_t tailcopy_pwrite_all(int32_t file, const tailcopy_piece *piece) {
@@ -146,24 +161,19 @@ static int64_t tailcopy_pwrite_all(int32_t file, const tailcopy_piece *piece) {
     if (ans < 0 || !mark.plain) return ans < 0 ? ans : -ELOOP;
     if (mark.size != piece->place) return -EINVAL;
     while (done < piece->count) {
-        ssize_t put = pwrite(file, piece->bytes + done, piece->count - done, (off_t)(piece->place + done));
-        if (put < 0 && errno == EINTR) continue;
-        if (put <= 0) return put < 0 ? -(int64_t)errno : -EIO;
+        int64_t put = tailcopy_pwrite_step(file, piece, done);
+        if (put < 0) return put;
+        if (put > piece->count - done) return -EIO;
         done += put & UINT32_MAX;
     }
     return done;
 }
 
 static int64_t tailcopy_sys_append(void *context, const tailcopy_spot *spot, const tailcopy_piece *piece) {
-    char leaf[SYS_PART_MAX + 1u];
-    int32_t dir = tailcopy_walk_parent(spot, true, leaf);
-    int32_t file;
+    int32_t file = tailcopy_open_leaf(spot, true, SYS_OPEN_APPEND, SYS_FILE_MODE);
     int64_t ans;
     (void)context;
-    if (dir < 0) return dir;
-    file = openat(dir, leaf, SYS_OPEN_APPEND, SYS_FILE_MODE);
-    tailcopy_close_if(dir, spot->folder);
-    if (file < 0) return -(int64_t)errno;
+    if (file < 0) return file;
     ans = tailcopy_pwrite_all(file, piece);
     (void)close(file);
     return ans;
@@ -191,15 +201,10 @@ __attribute__((noinline)) static int64_t tailcopy_sync_dirs(const tailcopy_spot 
 }
 
 static int64_t tailcopy_sys_sync(void *context, const tailcopy_spot *spot, bool fresh) {
-    char leaf[SYS_PART_MAX + 1u];
-    int32_t dir = tailcopy_walk_parent(spot, false, leaf);
-    int32_t file;
+    int32_t file = tailcopy_open_leaf(spot, false, SYS_OPEN_READ, 0);
     int64_t ans = 0;
     (void)context;
-    if (dir < 0) return dir;
-    file = openat(dir, leaf, SYS_OPEN_READ);
-    tailcopy_close_if(dir, spot->folder);
-    if (file < 0) return -(int64_t)errno;
+    if (file < 0) return file;
     if (fsync(file) != 0) ans = -(int64_t)errno;
     (void)close(file);
     return ans == 0 && fresh ? tailcopy_sync_dirs(spot) : ans;
@@ -232,7 +237,8 @@ static uint32_t tailcopy_parse_suffix(const char *name, const char *leaf, size_t
         idx++;
         byte = (unsigned char)name[idx];
     }
-    return byte == '\0' ? (val & UINT32_MAX) : 0;
+    uint32_t out = 0;
+    return byte == '\0' && core_narrow_u32(val, &out) ? out : 0;
 }
 
 static void tailcopy_bump_found(uint32_t found[2], uint32_t num) {

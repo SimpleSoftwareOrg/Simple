@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 
 uint32_t tailcopy_drop_find_index(const tailcopy *copy, core_str_t name) {
@@ -57,7 +58,7 @@ tailcopy_rc tailcopy_drop(tailcopy *copy, core_str_t name, uint64_t now_ms) {
         .waits = copy->config.machines & ~tailcopy_bit(copy->config.machine),
         .state = TAILCOPY_DROP_OPEN,
         .owner = 1u,
-        .length = name.len & UINT8_MAX,
+        .length = core_at_most_u8(name.len, TAILCOPY_NAME_MOST),
     };
     memcpy(row.name, name.ptr, name.len);
     return tailcopy_drop_store(copy, idx, &row, now_ms) ? TAILCOPY_OK : TAILCOPY_DISK;
@@ -249,7 +250,7 @@ static void tailcopy_take_drop_it(tailcopy *copy, uint32_t machine, core_str_t n
     }
     idx = tailcopy_drop_free_slot(copy);
     if (idx == TAILCOPY_DROPS) return;
-    row = (tailcopy_drop_row){.state = TAILCOPY_DROP_ENDED, .length = name.len & UINT8_MAX};
+    row = (tailcopy_drop_row){.state = TAILCOPY_DROP_ENDED, .length = core_at_most_u8(name.len, TAILCOPY_NAME_MOST)};
     memcpy(row.name, name.ptr, name.len);
     if (tailcopy_drop_store(copy, idx, &row, now_ms)) copy->times[idx].from = machine;
 }
