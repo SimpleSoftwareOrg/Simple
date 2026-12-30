@@ -1,0 +1,4 @@
+[module."//lib/draw/ink:ink"]
+callbacks = [
+    "ink_sink.emit",
+]

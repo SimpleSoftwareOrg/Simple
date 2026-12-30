@@ -1644,7 +1644,6 @@
 1	0	fnptr-not-constant	//apps/factory/handback:handback	apps/factory/handback/src/handback_serve.c	handback_serve	{"source":"mutable"}
 1	0	fnptr-not-constant	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_round.c	loopwork_go_on	{"source":"mutable"}
 2	0	fnptr-not-constant	//apps/factory/root:root	apps/factory/root/factory_procs.c	factory_procs_hooks	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c	ink_emit_row	{"callback":"ink_sink.emit","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	agebox_follow	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	agebox_reap	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/agebox:agebox_kit	lib/drv/agebox/tests/agebox_kit.c	agebox_kit_pause	{"source":"mutable"}
