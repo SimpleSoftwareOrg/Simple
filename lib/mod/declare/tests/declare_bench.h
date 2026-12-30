@@ -40,7 +40,7 @@ __attribute__((warn_unused_result)) bool declare_bench_open(bench_set set, call_
 __attribute__((warn_unused_result)) evtest_kit *declare_bench_kit(void);
 __attribute__((warn_unused_result)) const declare_progress *bench_progress(void);
 __attribute__((warn_unused_result)) const declare_wait *bench_wait(uint8_t row_kind, uint16_t row);
-void bench_refuse(bool refusing);
+void mod_declare_bench_refuse(bool refusing);
 __attribute__((warn_unused_result)) int64_t bench_time(void);
 
 __attribute__((warn_unused_result)) evtest_rc declare_bench_start(uint64_t starts);
@@ -55,7 +55,7 @@ __attribute__((warn_unused_result)) evtest_rc bench_verdict(uint8_t row_kind, ui
 __attribute__((warn_unused_result)) evtest_rc bench_verdict_for(const declare_row *row, uint8_t verdict);
 __attribute__((warn_unused_result)) evtest_rc bench_routed_row(const declare_row *row);
 
-__attribute__((warn_unused_result)) uint32_t bench_sent(void);
+__attribute__((warn_unused_result)) uint32_t mod_declare_bench_sent(void);
 __attribute__((warn_unused_result)) bool bench_sent_row(uint32_t nth, declare_row *row, uint64_t *seq);
 __attribute__((warn_unused_result)) bool bench_sent_wire(uint32_t nth, const unsigned char **wire, uint32_t *bytes);
 __attribute__((warn_unused_result)) bool bench_row_is(uint32_t nth, uint8_t row_kind, uint16_t row);

@@ -14,9 +14,9 @@ extern landsim_record kit_log[KIT_RECORDS];
 
 void kit_small(uint32_t changes);
 void kit_plant(uint32_t change, landworld_effect effect, uint32_t check, uint32_t partner);
-__attribute__((warn_unused_result)) bool kit_run(void);
-__attribute__((warn_unused_result)) uint32_t kit_next(landline_kind kind, uint32_t from);
-__attribute__((warn_unused_result)) uint32_t kit_count(landline_kind kind);
+__attribute__((warn_unused_result)) bool landsim_kit_run(void);
+__attribute__((warn_unused_result)) uint32_t landsim_kit_next(landline_kind kind, uint32_t from);
+__attribute__((warn_unused_result)) uint32_t landsim_kit_count(landline_kind kind);
 __attribute__((warn_unused_result)) uint32_t kit_seat_of(uint32_t change);
 __attribute__((warn_unused_result)) uint32_t kit_landed_s(uint32_t change);
 

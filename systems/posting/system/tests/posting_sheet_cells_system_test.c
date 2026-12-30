@@ -119,7 +119,7 @@ static const cells_row CELLS_ROWS[] = {
     {.what = "edit right", .change = cells_edit, .ends = CELLS_ONLINE},
     {.what = "delete right", .change = cells_delete, .ends = 0},
     {.what = "picture", .change = cells_picture, .ends = CELLS_ALL},
-    {.what = "start", .change = sheet_kit_start, .ends = CELLS_ALL, .names_week = 1},
+    {.what = "start", .change = posting_sheet_kit_start, .ends = CELLS_ALL, .names_week = 1},
     {.what = "end", .change = sheet_kit_end, .ends = CELLS_ALL, .names_week = 1},
     {.what = "title", .change = sheet_kit_title, .ends = CELLS_ALL, .names_week = 1},
     {.what = "brand", .change = sheet_kit_brand, .ends = CELLS_EVENT},

@@ -33,7 +33,7 @@ static void push_bulk(uint64_t value) {
 }
 
 static void first_process(void) {
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     (void)kit_open(&config, NULL);
     for (uint64_t value = 1; value <= 5; value++) push_tick(VENUE, value);
     push_tick(LOBBY, 6);
@@ -49,7 +49,7 @@ static void first_process(void) {
 }
 
 static uint64_t scenario_steps(void) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
     first_process();
     return simfs_steps(&kit_fs);
@@ -134,7 +134,7 @@ static void t_a_fuller_group_cut_at_each_write_reopens_whole(ctest_t *test) {
     bool shared = false;
     CHECK(test, steps > 20);
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         wide_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
         first_process();
@@ -149,7 +149,7 @@ static void t_a_fuller_group_crashed_in_the_same_process_reopens_whole(ctest_t *
     uint64_t steps = scenario_steps();
     bool shared = false;
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         wide_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_CRASH, step}));
         first_process();
@@ -161,7 +161,7 @@ static void t_a_fuller_group_crashed_in_the_same_process_reopens_whole(ctest_t *
 
 static void t_without_a_fault_groups_hold_steps_of_both_systems(ctest_t *test) {
     bool shared = false;
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
     first_process();
     kit_process_died();

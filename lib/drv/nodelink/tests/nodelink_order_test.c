@@ -21,19 +21,19 @@ static void t_order(ctest_t *test) {
         {.seq = 12, .node = 4, .verb = NODEWORK_STOP},
         {.seq = 999, .node = 1, .verb = NODEWORK_FORGET},
     };
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     for (uint32_t index = 0; index < 3u; index++) {
         CHECK(test, kit_order_push(&orders[index]));
-        CHECK(test, kit_turn());
+        CHECK(test, nodelink_kit_turn());
         CHECK_EQ_U64(test, kit.sent_count, index + 1u);
         check_sent(test, index, &orders[index]);
     }
     evhost_close(&kit.host);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK_EQ_U64(test, kit.sent_count, 4u);
     check_sent(test, 3, &orders[2]);
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     CHECK_EQ_U64(test, kit.sent_count, 4u);
     CHECK_EQ_U64(test, kit.last_beat.starts, 2u);
 }
@@ -41,14 +41,14 @@ static void t_order(ctest_t *test) {
 static void t_dropped(ctest_t *test) {
     const kit_order lost = {.seq = 11, .node = 2, .verb = NODEWORK_RUN};
     const kit_order next = {.seq = 12, .node = 3, .verb = NODEWORK_RUN};
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     kit.deaf = true;
     CHECK(test, kit_order_push(&lost));
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     kit.deaf = false;
     CHECK(test, kit_order_push(&next));
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     CHECK_EQ_U64(test, kit.sent_count, 1u);
     check_sent(test, 0, &next);
 }
@@ -62,8 +62,8 @@ static bool takes(uint16_t system, uint16_t kind, uint32_t len) {
 }
 
 static void t_foreign(ctest_t *test) {
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     CHECK(test, takes(KIT_SYSTEM, KIT_WANT, sizeof(nodework_want)));
     CHECK(test, !takes(KIT_SYSTEM + 1, KIT_WANT, sizeof(nodework_want)));
     CHECK(test, !takes(KIT_SYSTEM, KIT_REPORT, sizeof(nodework_want)));

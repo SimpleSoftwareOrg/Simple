@@ -47,22 +47,22 @@ static bool twin_open(const char *credentials) {
 
 static void t_secrets_the_staff_bot_is_a_bot_of_its_own(ctest_t *test) {
     CHECK(test, twin_open("NOTHING=fake\n"));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_E_TWIN);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_one_again), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_one_again), SECRETS_KEY_E_TWIN);
     CHECK(test, book_kit_row("BOT_STAFF") == NULL && book_kit_scratch_zero());
     CHECK(test, !kit_store_holds(bot_one_again));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_E_TWIN);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_three), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_TEST, bot_three), SECRETS_KEY_OK);
 }
 
 static void t_secrets_the_test_bot_is_not_the_live_bot(ctest_t *test) {
     CHECK(test, twin_open("NOTHING=fake\n"));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_one_again), SECRETS_KEY_E_TWIN);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_TEST, bot_one_again), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_TEST, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_E_TWIN);
     CHECK(test, core_str_eq(twin_given("BOT_LIVE"), core_str_from_cstr(bot_one)));
     CHECK(test, core_str_eq(twin_given("BOT_TEST"), core_str_from_cstr(bot_two)));
 }
@@ -72,34 +72,34 @@ static void t_secrets_equal_bots_in_the_file_leave_the_live_one(ctest_t *test) {
     CHECK(test, core_str_eq(twin_given("BOT_LIVE"), core_str_from_cstr(bot_one)));
     CHECK_EQ_U64(test, twin_given("BOT_TEST").len, 0u);
     CHECK_EQ_U64(test, twin_given("BOT_STAFF").len, 0u);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
     CHECK_EQ_U64(test, twin_given("BOT_TEST").len, sizeof bot_one_again - 1u);
     CHECK_EQ_U64(test, twin_given("BOT_STAFF").len, 0u);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_three), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_three), SECRETS_KEY_OK);
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_three)));
 }
 
 static void t_secrets_a_previous_value_cannot_bring_the_twin_back(ctest_t *test) {
     CHECK(test, twin_open("NOTHING=fake\n"));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_BACK, TWIN_STAFF, ""), SECRETS_KEY_E_TWIN);
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, TWIN_LIVE, ""), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_BACK, TWIN_STAFF, ""), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_BACK, TWIN_STAFF, ""), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_REMOVE, TWIN_LIVE, ""), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_BACK, TWIN_STAFF, ""), SECRETS_KEY_OK);
 }
 
 static void t_secrets_a_key_in_the_file_counts_too(ctest_t *test) {
     CHECK(test, twin_open("BOT_LIVE=123456:fakefakefakefakefakefakefakefake01\nBOT_LIVE_HOSTS=api.example.com\n"));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_E_TWIN);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_E_TWIN);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_OK);
 }
 
 static void t_secrets_other_forms_are_not_compared(ctest_t *test) {
     CHECK(test, twin_open("NOTHING=fake\n"));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_CODE, bot_one), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_CODE, bot_one), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_one), SECRETS_KEY_OK);
 }
 
 static void t_secrets_two_equal_bots_in_the_file_silence_the_staff_bot(ctest_t *test) {
@@ -108,7 +108,7 @@ static void t_secrets_two_equal_bots_in_the_file_silence_the_staff_bot(ctest_t *
     CHECK(test, core_str_eq(twin_given("BOT_LIVE"), core_str_from_cstr(bot_one)));
     CHECK_EQ_U64(test, twin_known(bot_one_again), 1u);
     CHECK_EQ_U64(test, twin_known(bot_one), 1u);
-    CHECK_EQ_I64(test, book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_STAFF, bot_two), SECRETS_KEY_OK);
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_two)));
 }
 
@@ -135,10 +135,10 @@ static void t_secrets_a_table_with_one_number_twice_is_no_table(ctest_t *test) {
 
 static void t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back(ctest_t *test) {
     CHECK(test, twin_open(twin_file));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_LIVE, bot_two), SECRETS_KEY_OK);
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_one_again)));
-    CHECK_EQ_I64(test, book_kit_set(TWIN_TEST, bot_three), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, TWIN_LIVE, ""), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(TWIN_TEST, bot_three), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_REMOVE, TWIN_LIVE, ""), SECRETS_KEY_OK);
     CHECK_EQ_U64(test, twin_given("BOT_LIVE").len, 0u);
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_one_again)));
 }

@@ -34,7 +34,7 @@ static void t_the_centre_keeps_its_last_panel(ctest_t *test) {
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
         CHECK_EQ_I64(test, layout_change(&tree, core_str_from_cstr(lines[index]), &spare), LAYOUT_LAST);
     }
-    CHECK_EQ_STR(test, kit_write(&tree), "left(280:tabs(a));tabs(b)");
+    CHECK_EQ_STR(test, layout_kit_write(&tree), "left(280:tabs(a));tabs(b)");
 }
 
 static void t_a_size_is_held_between_its_ends(ctest_t *test) {

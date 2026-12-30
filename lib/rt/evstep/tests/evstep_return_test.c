@@ -91,7 +91,7 @@ static void t_refusal_record_bytes_are_pinned(ctest_t *test) {
     uint32_t input_bytes = EV_RECORD_EVENT_OVERHEAD + 16u;
     expected_refusal_record(expected, KIT_SEQ + 1u, ACT_INSTANCE, PROBE_FIRST);
     kit_go(kit, &order, script);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     CHECK_EQ_U64(test, kit->area.used, input_bytes + EV_STEP_REFUSAL_BYTES);
     CHECK_EQ_MEM(test, kit->area.bytes + input_bytes, EV_STEP_REFUSAL_BYTES, expected, sizeof expected);
     CHECK(test, kit_refused_cleanly(kit));
@@ -104,7 +104,7 @@ static void t_routed_refusal_names_its_origin(ctest_t *test) {
     want.origin_system = POST_SYSTEM + 1u;
     kit_routed(kit, NOTE_TWICE, 17);
     kit->input.head.time_us = INT64_MIN;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     expect_refusal(test, kit, &want);
     CHECK_EQ_U64(test, kit->area.bytes[10], RAWFILE_RECEIVED);
 }
@@ -112,7 +112,7 @@ static void t_routed_refusal_names_its_origin(ctest_t *test) {
 static void t_routed_twin_runs(ctest_t *test) {
     lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_routed(kit, NOTE_TWICE - 1u, 17);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 2);
 }
 
@@ -124,7 +124,7 @@ static void t_cut_back_zeroes_the_refused_work(ctest_t *test) {
     want.at_seq = KIT_SEQ + 3u;
     kit->area.used = 128;
     kit_go(kit, &order, script);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     CHECK_EQ_U64(test, kit->result.start, 128);
     expect_refusal(test, kit, &want);
     CHECK(test, kit_zero_from(kit, 0) == false);

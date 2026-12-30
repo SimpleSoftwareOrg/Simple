@@ -73,7 +73,7 @@ static bool sheet_kit_watch(void) {
                           "\"enabled\":true,\"text_max_chars\":8192,\"image_rule\":1,\"flags\":3,\"langs\":[\"en\"],\"name\":\"tg_main\"");
 }
 
-bool sheet_kit_start(void) {
+bool clubd_sheet_kit_start(void) {
     return page_ask_start(sheet_kit_club_lines) && sheet_kit_watch();
 }
 

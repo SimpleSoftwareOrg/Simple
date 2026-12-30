@@ -124,7 +124,7 @@ void sheet_kit_batch(ctest_t *test, uint8_t channel, uint8_t enabled) {
     sheet_kit_done(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule));
 }
 
-void sheet_kit_start(ctest_t *test, uint8_t channel) {
+void posting_sheet_kit_start(ctest_t *test, uint8_t channel) {
     (void)channel;
     sheet_kit_calendar(test, SHEET_STARTS);
 }

@@ -24,7 +24,7 @@ static bool family_is(uint32_t family, const char *name) {
 }
 
 static bool everything(void) {
-    return kit_build(SERVED_EVERY_SYSTEM, SERVED_EVERY_ACTION);
+    return served_kit_build(SERVED_EVERY_SYSTEM, SERVED_EVERY_ACTION);
 }
 
 static void t_tools_are_sorted_by_address_and_row(ctest_t *test) {
@@ -50,23 +50,23 @@ static void t_families_are_sorted_by_order_then_slot(ctest_t *test) {
 
 static void t_a_system_that_is_not_asked_for_is_left_out(ctest_t *test) {
     kit_shop();
-    CHECK(test, kit_build(SYSTEM_THREE, SERVED_EVERY_ACTION));
+    CHECK(test, served_kit_build(SYSTEM_THREE, SERVED_EVERY_ACTION));
     CHECK_EQ_U64(test, kit_server()->n_toolsets, 1);
     CHECK(test, tool_is(0, 0, "lamp_light"));
     CHECK_EQ_U64(test, kit_server()->n_families, 1);
     CHECK(test, family_is(0, "lamps"));
-    CHECK(test, kit_build(0, SERVED_EVERY_ACTION));
+    CHECK(test, served_kit_build(0, SERVED_EVERY_ACTION));
     CHECK_EQ_U64(test, kit_server()->n_toolsets + kit_server()->n_families, 0);
 }
 
 static void t_actions_past_the_count_are_left_out(ctest_t *test) {
     kit_shop();
-    CHECK(test, kit_build(SERVED_EVERY_SYSTEM, 2));
+    CHECK(test, served_kit_build(SERVED_EVERY_SYSTEM, 2));
     CHECK_EQ_U64(test, kit_server()->n_families, 2);
     CHECK(test, action_is(0, 0, "ring"));
     CHECK(test, !action_is(0, 1, "hang"));
     CHECK(test, family_is(1, "lamps"));
-    CHECK(test, kit_build(SERVED_EVERY_SYSTEM, 0));
+    CHECK(test, served_kit_build(SERVED_EVERY_SYSTEM, 0));
     CHECK_EQ_U64(test, kit_server()->n_toolsets + kit_server()->n_families, 0);
 }
 
@@ -86,7 +86,7 @@ static void t_the_last_system_is_served_and_the_next_is_not(ctest_t *test) {
 static void t_a_tool_two_actions_name_is_left_out_with_both(ctest_t *test) {
     kit_shop();
     kit_add_action((kit_action){"doors", "peal", "bell_ring"});
-    CHECK(test, kit_build(SYSTEM_TWO, SERVED_EVERY_ACTION));
+    CHECK(test, served_kit_build(SYSTEM_TWO, SERVED_EVERY_ACTION));
     CHECK_EQ_U64(test, kit_server()->n_toolsets, 2);
     CHECK_EQ_U64(test, kit_server()->toolsets[0].n_tools, 1);
     CHECK(test, action_is(0, 0, "hang"));

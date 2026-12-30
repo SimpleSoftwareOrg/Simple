@@ -91,14 +91,14 @@ void kit_routed(lab_kit *kit, uint64_t value, uint64_t origin_seq) {
     kit->input.stored = true;
 }
 
-evstep_rc kit_run(lab_kit *kit) {
+evstep_rc evstep_kit_run(lab_kit *kit) {
     return evstep_run(&kit->engine, &kit->input, &kit->area, &kit->result);
 }
 
 evstep_rc kit_act(lab_kit *kit, uint16_t act, uint16_t arg) {
     probe_go order = {.act = act, .arg = arg, .script_bytes = 0, .reserved = 0};
     kit_go(kit, &order, NULL);
-    return kit_run(kit);
+    return evstep_kit_run(kit);
 }
 
 static bool filled(const unsigned char *bytes, uint32_t count, unsigned char value) {

@@ -80,7 +80,7 @@ static void t_tail_is_the_record_tail_during_the_call(ctest_t *test) {
     probe_second second;
     kit_go(kit, &order, script);
     CHECK(test, view_is_clear(kit, ACT_INSTANCE));
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK(test, kit_walk_area(kit, &walk));
     CHECK(test, kit_second_at(&walk, 1, &second));
     CHECK_EQ_U64(test, second.index, sizeof script);
@@ -106,7 +106,7 @@ static probe_second blob_answer(lab_kit *kit, uint16_t arg) {
     probe_second second = {.index = UINT32_MAX, .seen = UINT16_MAX, .reserved = 0};
     memset(&store, 0, sizeof store);
     kit_go(kit, &order, lab_blob_hash);
-    if (kit_run(kit) != EVSTEP_DONE || !kit_walk_area(kit, &walk)) return second;
+    if (evstep_kit_run(kit) != EVSTEP_DONE || !kit_walk_area(kit, &walk)) return second;
     if (!kit_second_at(&walk, 1, &second)) second.index = UINT32_MAX;
     return second;
 }

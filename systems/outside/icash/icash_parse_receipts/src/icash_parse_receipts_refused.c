@@ -19,13 +19,13 @@ static void extend(icash_parse_receipts_receipts *state, const ev_head *head) {
     }
 }
 
-void icash_parse_receipts_receipts_on_put_receipt(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_receipt(icash_parse_receipts_receipts *state, const ev_head *head,
                                                   const money_sales_receipt *event) {
     (void)event;
     extend(state, head);
 }
 
-void icash_parse_receipts_receipts_on_put_taken_up_to(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_taken(icash_parse_receipts_receipts *state, const ev_head *head,
                                                       const money_sales_mark *event) {
     (void)event;
     extend(state, head);

@@ -110,12 +110,12 @@ bool icash_parse_menu_room(const menu_run *run, const uint32_t needs[MENU_KINDS]
 
 static bool emit_kind(ev_out *out, uint8_t which, const void *record) {
     switch (which) {
-    case MENU_KIND_PUT_GROUP: return icash_parse_menu_emit_put_group(out, record);
-    case MENU_KIND_PUT_ITEM: return icash_parse_menu_emit_put_item(out, record);
-    case MENU_KIND_PUT_ITEM_NAME: return icash_parse_menu_emit_put_item_name(out, record);
+    case MENU_KIND_PUT_GROUP: return icash_parse_menu_emit_group(out, record);
+    case MENU_KIND_PUT_ITEM: return icash_parse_menu_emit_item(out, record);
+    case MENU_KIND_PUT_ITEM_NAME: return icash_parse_menu_emit_item_name(out, record);
     case MENU_KIND_PULL_COMPLETE: return icash_parse_menu_emit_pull_complete(out, record);
-    case MENU_KIND_PUT_CATEGORY_NAME: return icash_parse_menu_emit_put_category_name(out, record);
-    case MENU_KIND_PUT_CATEGORY: return icash_parse_menu_emit_put_category(out, record);
+    case MENU_KIND_PUT_CATEGORY_NAME: return icash_parse_menu_emit_category_name(out, record);
+    case MENU_KIND_PUT_CATEGORY: return icash_parse_menu_emit_category(out, record);
     default: return icash_parse_menu_emit_categories_complete(out, record);
     }
 }

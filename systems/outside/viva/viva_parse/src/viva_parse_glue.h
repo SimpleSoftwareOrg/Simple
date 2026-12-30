@@ -13,12 +13,12 @@
 __attribute__((warn_unused_result)) const viva_parse_walk *viva_parse_read_walk(const ev_view *view);
 __attribute__((warn_unused_result)) const viva_parse_config *viva_parse_read_config(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool viva_parse_emit_bank_cardpay_put_sale(ev_out *out, const bank_cardpay_sale *event);
-__attribute__((warn_unused_result)) bool viva_parse_emit_bank_cardpay_put_taken_up_to(ev_out *out, const bank_cardpay_mark *event);
-__attribute__((warn_unused_result)) bool viva_parse_emit_bank_wallet_put_balance(ev_out *out, const bank_wallet_balance *event);
-__attribute__((warn_unused_result)) bool viva_parse_emit_bank_wallet_put_beneficiary(ev_out *out, const bank_wallet_beneficiary *event);
-__attribute__((warn_unused_result)) bool viva_parse_emit_bank_wallet_put_beneficiary_name(ev_out *out, const bank_wallet_name *event);
-__attribute__((warn_unused_result)) bool viva_parse_emit_bank_wallet_put_txn(ev_out *out, const bank_wallet_txn *event);
+__attribute__((warn_unused_result)) bool viva_parse_emit_sale(ev_out *out, const bank_cardpay_sale *event);
+__attribute__((warn_unused_result)) bool viva_parse_emit_taken_up_to(ev_out *out, const bank_cardpay_mark *event);
+__attribute__((warn_unused_result)) bool viva_parse_emit_balance(ev_out *out, const bank_wallet_balance *event);
+__attribute__((warn_unused_result)) bool viva_parse_emit_beneficiary(ev_out *out, const bank_wallet_beneficiary *event);
+__attribute__((warn_unused_result)) bool viva_parse_emit_beneficiary_name(ev_out *out, const bank_wallet_name *event);
+__attribute__((warn_unused_result)) bool viva_parse_emit_txn(ev_out *out, const bank_wallet_txn *event);
 __attribute__((warn_unused_result)) bool viva_parse_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) bool viva_parse_emit_parse_next(ev_out *out, const viva_parse_next *event);
 __attribute__((warn_unused_result)) bool viva_parse_emit_pull_again(ev_out *out, const viva_pull_again *event);

@@ -66,8 +66,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     turn();
     memset(&fuzz_first, 0, sizeof fuzz_first);
     memset(&fuzz_second, 0, sizeof fuzz_second);
-    designfit_tree tree = kit_view(&fuzz_tree);
-    designfit_tree turned = kit_view(&fuzz_turned);
+    designfit_tree tree = designfit_kit_view(&fuzz_tree);
+    designfit_tree turned = designfit_kit_view(&fuzz_turned);
     bool checked = designfit_check(&tree, &fuzz_room, &fuzz_first);
     require(designfit_check(&turned, &fuzz_room, &fuzz_second) == checked);
     require(memcmp(&fuzz_first, &fuzz_second, sizeof fuzz_first) == 0);

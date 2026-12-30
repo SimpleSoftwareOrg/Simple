@@ -10,7 +10,7 @@ typedef struct typed_report {
 } typed_report;
 
 static const publications_record *typed_record(void) {
-    return publications_at(bench_book(), 0u);
+    return publications_at(publications_bench_book(), 0u);
 }
 
 static bool typed_tell(const typed_report *report) {
@@ -32,11 +32,11 @@ static bool typed_look(const char *number) {
 
 static bool typed_open(uint8_t state) {
     editorial_pub_due due = bench_make_due(1u, 1u, 1u, EDITORIAL_MODE_API);
-    return bench_open() && bench_seed_to_state(&due, state, 0u);
+    return publications_bench_open() && bench_seed_to_state(&due, state, 0u);
 }
 
 static bool typed_is(uint8_t mark, const char *number) {
-    core_str_t stored = publications_remote_id(bench_book(), typed_record());
+    core_str_t stored = publications_remote_id(publications_bench_book(), typed_record());
     return typed_record()->is_number_typed == mark && stored.len == strlen(number) && memcmp(stored.ptr, number, stored.len) == 0;
 }
 

@@ -131,16 +131,16 @@ static void outside_fold_resv_tail(const ev_head *head, const unsigned char *byt
     if (head->kind == OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN) {
         reservations_forgotten event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_reservations_change_forgotten(&bench_state.venue, head, &event);
+        outside_venue_all_on_book_change_forgotten(&bench_state.venue, head, &event);
     } else if (head->kind == OUTSIDE_FOREIGN_RESERVATIONS_SET) {
         reservations_core event;
         uint32_t fixed = sizeof event;
         memcpy(&event, bytes, fixed);
-        outside_venue_venue_on_reservations_set(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+        outside_venue_all_on_book_set(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
     } else if (head->kind == OUTSIDE_FOREIGN_RESERVATIONS_REMOVED) {
         reservations_removal event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_reservations_removed(&bench_state.venue, head, &event);
+        outside_venue_all_on_book_removed(&bench_state.venue, head, &event);
     }
 }
 
@@ -149,15 +149,15 @@ static void outside_fold_resv(const ev_head *head, const unsigned char *bytes) {
         reservations_requested event;
         uint32_t fixed = sizeof event;
         memcpy(&event, bytes, fixed);
-        outside_venue_venue_on_reservations_requested(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+        outside_venue_all_on_book_requested(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
     } else if (head->kind == OUTSIDE_FOREIGN_RESERVATIONS_APPLIED) {
         reservations_outcome event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_reservations_applied(&bench_state.venue, head, &event);
+        outside_venue_all_on_book_applied(&bench_state.venue, head, &event);
     } else if (head->kind == OUTSIDE_FOREIGN_RESERVATIONS_FAILED) {
         reservations_outcome event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_reservations_failed(&bench_state.venue, head, &event);
+        outside_venue_all_on_book_failed(&bench_state.venue, head, &event);
     } else {
         outside_fold_resv_tail(head, bytes);
     }
@@ -167,16 +167,16 @@ static void outside_fold_cal_series(const ev_head *head, const unsigned char *by
     if (head->kind == OUTSIDE_FOREIGN_CALENDAR_EVENT_SERIES_SET) {
         calendar_put_event_series event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_calendar_event_series_set(&bench_state.venue, head, &event);
+        outside_venue_all_on_event_series_set(&bench_state.venue, head, &event);
     } else if (head->kind == OUTSIDE_FOREIGN_CALENDAR_SERIES_SET) {
         calendar_put_series event;
         uint32_t fixed = sizeof event;
         memcpy(&event, bytes, fixed);
-        outside_venue_venue_on_calendar_series_set(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+        outside_venue_all_on_series_set(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
     } else if (head->kind == OUTSIDE_FOREIGN_CALENDAR_SERIES_REMOVED) {
         calendar_drop_series event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_calendar_series_removed(&bench_state.venue, head, &event);
+        outside_venue_all_on_series_removed(&bench_state.venue, head, &event);
     } else {
         outside_fold_resv(head, bytes);
     }
@@ -187,11 +187,11 @@ static void outside_fold_cal_more(const ev_head *head, const unsigned char *byte
         calendar_put_name event;
         uint32_t fixed = sizeof event;
         memcpy(&event, bytes, fixed);
-        outside_venue_venue_on_calendar_event_slugged(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+        outside_venue_all_on_event_slugged(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
     } else if (head->kind == OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED) {
         calendar_drop_event event;
         memcpy(&event, bytes, sizeof event);
-        outside_venue_venue_on_calendar_event_removed(&bench_state.venue, head, &event);
+        outside_venue_all_on_event_removed(&bench_state.venue, head, &event);
     } else {
         outside_fold_cal_series(head, bytes);
     }
@@ -203,12 +203,12 @@ void outside_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32
     if (kind == OUTSIDE_FOREIGN_CALENDAR_EVENT_SET) {
         calendar_event_set event;
         memcpy(&event, raw, sizeof event);
-        outside_venue_venue_on_calendar_event_set(&bench_state.venue, &head, &event);
+        outside_venue_all_on_event_set(&bench_state.venue, &head, &event);
     } else if (kind == OUTSIDE_FOREIGN_CALENDAR_EVENT_NAMED) {
         calendar_put_name event;
         uint32_t fixed = sizeof event;
         memcpy(&event, raw, fixed);
-        outside_venue_venue_on_calendar_event_named(&bench_state.venue, &head, &event, (ev_bytes){raw + fixed, length - fixed, 0});
+        outside_venue_all_on_event_named(&bench_state.venue, &head, &event, (ev_bytes){raw + fixed, length - fixed, 0});
     } else {
         outside_fold_cal_more(&head, raw);
     }

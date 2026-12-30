@@ -9,7 +9,7 @@
 enum { PAIR_FLOOR = 104704, PAIR_STEP_MARK = 171336, PAIR_PUSH_MARK = 183624 };
 
 static void open_pair(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
 }
 
@@ -29,7 +29,7 @@ static void t_push_copies_the_input_and_numbers_it_only_when_its_step_starts(cte
 }
 
 static void t_push_before_open_and_after_close_is_not_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_NOT_OPEN);
     open_pair(test);
     evhost_close(&kit_host);

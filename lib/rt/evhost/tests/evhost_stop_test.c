@@ -26,9 +26,9 @@ static evhost_rc push_tick(uint64_t value) {
 }
 
 static void open_with_queue(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     config.wait_kinds = bulk_waits;
     config.wait_kind_count = 1;
     config.reserve_bytes = evhost_drain_bytes(&config);

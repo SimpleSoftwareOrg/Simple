@@ -25,7 +25,7 @@ static int32_t roll(int32_t sides) {
 }
 
 static void start(void) {
-    kit_reset();
+    supply_keep_kit_reset();
     told_count = 0;
     kit_supplier(eik, "First");
     kit_article_set(&(kit_article){.eik = eik, .code = "B-07", .unit = SUPPLY_UNIT_ML, .pack_milli = 700000});
@@ -37,7 +37,7 @@ static void tell(int32_t day, uint8_t source, int32_t cents) {
     if (source == SUPPLY_SOURCE_LIST) {
         kit_prices(eik, day, &(kit_row){.code = "B-07", .cents = cents, .vat_permille = 200}, 1);
     } else {
-        kit_lines(eik, day, &(kit_line){.code = "B-07", .quantity_milli = 1000, .cents = cents, .unit = INVOICES_UNIT_PACK}, 1);
+        supply_keep_kit_lines(eik, day, &(kit_line){.code = "B-07", .quantity_milli = 1000, .cents = cents, .unit = INVOICES_UNIT_PACK}, 1);
     }
 }
 

@@ -57,7 +57,7 @@ const char *kit_repeat(const char *piece_text, size_t times) {
     return piece;
 }
 
-const char *kit_join(const char *first, const char *second) {
+const char *args_kit_join(const char *first, const char *second) {
     char *piece = kit_piece();
     size_t first_len = strlen(first);
     size_t second_len = strlen(second);
@@ -68,5 +68,5 @@ const char *kit_join(const char *first, const char *second) {
 }
 
 const char *kit_object(const char *key, const char *value) {
-    return kit_join(kit_join(kit_join("{\"", key), "\":"), kit_join(value, "}"));
+    return args_kit_join(args_kit_join(args_kit_join("{\"", key), "\":"), args_kit_join(value, "}"));
 }

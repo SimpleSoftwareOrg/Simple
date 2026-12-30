@@ -126,7 +126,7 @@ static bool one_step(layout *tree, const random_change *change, uint32_t *accept
     before = *tree;
     if (layout_change(tree, core_str_from_cstr(change->text), &spare) != LAYOUT_OK) return memcmp(tree, &before, sizeof before) == 0;
     accepted[change->verb]++;
-    return panels_of(tree) == expected_after(change, panels) && layout_read(&spare, core_str_from_cstr(kit_write(tree))) == LAYOUT_OK &&
+    return panels_of(tree) == expected_after(change, panels) && layout_read(&spare, core_str_from_cstr(layout_kit_write(tree))) == LAYOUT_OK &&
            memcmp(tree, &spare, sizeof spare) == 0;
 }
 
@@ -140,7 +140,7 @@ static void t_100000_changes_keep_the_layout_whole(ctest_t *test) {
     CHECK_EQ_I64(test, kit_read(&tree, "tabs(panel_a)"), LAYOUT_OK);
     while (good < CHANGES && make_change(&change, &random) && one_step(&tree, &change, accepted)) good++;
     CHECK_EQ_U64(test, good, CHANGES);
-    if (good < CHANGES) CHECK_EQ_STR(test, change.text, kit_write(&tree));
+    if (good < CHANGES) CHECK_EQ_STR(test, change.text, layout_kit_write(&tree));
     for (uint32_t verb = 0; verb < VERBS; verb++) CHECK(test, accepted[verb] >= LEAST_OF_EACH);
 }
 

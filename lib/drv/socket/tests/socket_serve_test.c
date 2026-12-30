@@ -6,7 +6,7 @@
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static void one_request_gets_its_answer_and_one_closed(ctest_t *test) {

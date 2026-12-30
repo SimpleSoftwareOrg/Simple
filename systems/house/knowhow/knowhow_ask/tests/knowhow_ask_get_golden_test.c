@@ -27,13 +27,13 @@ static uint32_t golden_get_ids[4];
 static bool knowhow_ask_get_golden_reply_is(uint16_t tool, uint32_t person, const char *args, const char *expected) {
     bool is_error = false;
     const char *reply = NULL;
-    if (bench_ask_as(tool, person, args) != EVTEST_OK) return false;
-    reply = bench_reply(&is_error);
+    if (knowhow_ask_bench_ask_as(tool, person, args) != EVTEST_OK) return false;
+    reply = knowhow_ask_bench_reply(&is_error);
     return !is_error && reply != NULL && strcmp(reply, expected) == 0;
 }
 
 static bool knowhow_ask_get_golden_seed(void) {
-    if (!bench_reset()) return false;
+    if (!knowhow_ask_bench_reset()) return false;
     golden_get_ids[0] = bench_create(golden_get_alpha);
     golden_get_ids[1] = bench_create(golden_get_beta);
     golden_get_ids[2] = bench_create(golden_get_gamma);
@@ -43,12 +43,12 @@ static bool knowhow_ask_get_golden_seed(void) {
 
 static bool knowhow_ask_get_golden_link(uint32_t article, uint32_t target) {
     (void)snprintf(golden_get_asked, sizeof golden_get_asked, "{\"article\":%u,\"target\":%u}", article, target);
-    return bench_ask(KNOWHOW_TOOL_LINK, golden_get_asked) == EVTEST_OK && bench_fold_outputs() == EVTEST_OK;
+    return knowhow_ask_bench_ask(KNOWHOW_TOOL_LINK, golden_get_asked) == EVTEST_OK && knowhow_ask_bench_fold_outputs() == EVTEST_OK;
 }
 
 static bool knowhow_ask_get_golden_do(uint16_t tool, uint32_t person, uint32_t article, const char *extra) {
     (void)snprintf(golden_get_asked, sizeof golden_get_asked, "{\"article\":%u%s}", article, extra);
-    return bench_ask_as(tool, person, golden_get_asked) == EVTEST_OK && bench_fold_outputs() == EVTEST_OK;
+    return knowhow_ask_bench_ask_as(tool, person, golden_get_asked) == EVTEST_OK && knowhow_ask_bench_fold_outputs() == EVTEST_OK;
 }
 
 static void knowhow_ask_get_golden_offset_zero_middle_and_border(ctest_t *test) {
@@ -80,9 +80,9 @@ static void knowhow_ask_get_golden_old_version(ctest_t *test) {
     (void)snprintf(golden_get_asked, sizeof golden_get_asked, "{\"article\":%u,\"body\":\"Fresh text.\"}", golden_get_ids[1]);
     CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, golden_get_asked), 2);
     (void)snprintf(golden_get_asked, sizeof golden_get_asked, "{\"article\":%u,\"version\":1}", golden_get_ids[1]);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, golden_get_asked), EVTEST_OK);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, golden_get_asked), EVTEST_OK);
     CHECK_EQ_I64(test, bench_wanted(), EVTEST_OK);
-    reply = bench_reply(&is_error);
+    reply = knowhow_ask_bench_reply(&is_error);
     (void)snprintf(golden_get_expected, sizeof golden_get_expected,
                    "Article %u: Till count\nVersion 1 of 2, 2026-12-11 16:40 by Olga Example; category 5; staff\n"
                    "Tags: door\n\nCount coins twice.\n",

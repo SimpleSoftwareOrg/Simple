@@ -19,7 +19,7 @@ const evhost_code version_kit_codes[VERSION_PROGRAMS][VERSION_SYSTEMS] = {
 };
 
 evhost_config version_kit_config(uint32_t program) {
-    evhost_config config = kit_config(&pair_application);
+    evhost_config config = evhost_kit_config(&pair_application);
     config.codes = version_kit_codes[program];
     config.code_count = VERSION_SYSTEMS;
     return config;

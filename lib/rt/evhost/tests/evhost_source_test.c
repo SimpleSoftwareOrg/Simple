@@ -36,7 +36,7 @@ static const int64_t EARLY_SHIFTS[SOURCE_EARLY_FACTS] = {50 * (int64_t)SOURCE_YE
 static void open_as(ctest_t *test, const ev_application *application) {
     kit_process_died();
     press_books_clear();
-    config = kit_config(application);
+    config = evhost_kit_config(application);
     config.group_steps = 1;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }
@@ -50,7 +50,7 @@ static void push_at(ctest_t *test, uint16_t kind, press_fact fact, int64_t shift
 }
 
 static void write_before_the_flag(ctest_t *test, uint64_t act) {
-    kit_reset();
+    evhost_kit_reset();
     open_as(test, &press_unrouted_application);
     push_at(test, PRESS_NOTE, (press_fact){.value = 1, .act = act}, 0);
     for (uint32_t index = 0; index < SOURCE_EARLY_FACTS; index++) {

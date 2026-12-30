@@ -7,7 +7,7 @@
 #include "lib/rt/evreplay/tests/replay_kit.h"
 
 static bool area_is_zero(void) {
-    const unsigned char *memory = kit_memory();
+    const unsigned char *memory = evreplay_kit_memory();
     uint32_t index;
     for (index = 0; index < KIT_SLOT_BYTES; index++) {
         if (memory[index] != 0) return false;
@@ -67,11 +67,11 @@ static void t_group_area_zeroed_before_the_first_step_and_after_each_group(ctest
     evreplay_report report;
     CHECK(test, kit_clean_file());
     config = evreplay_kit_config(&replay_app);
-    memset(kit_memory(), 0xA5, KIT_MEMORY_BYTES);
+    memset(evreplay_kit_memory(), 0xA5, KIT_MEMORY_BYTES);
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, report.steps > 4);
     CHECK(test, area_is_zero());
-    memset(kit_memory(), 0x5A, KIT_SLOT_BYTES);
+    memset(evreplay_kit_memory(), 0x5A, KIT_SLOT_BYTES);
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, area_is_zero());
 }

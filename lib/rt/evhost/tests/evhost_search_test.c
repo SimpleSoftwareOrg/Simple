@@ -70,7 +70,7 @@ static void keep_steps(played *out) {
 
 static bool play(uint64_t cost, played *out) {
     memset(out, 0, sizeof *out);
-    kit_reset();
+    evhost_kit_reset();
     if (kit_open_app(&pair_application) != EVHOST_OK || !traffic(cost, out)) return false;
     evhost_close(&kit_host);
     if (kit_open_app(&pair_application) != EVHOST_OK || !drain_with(cost, &out->empty_runs)) return false;
@@ -106,7 +106,7 @@ static void t_a_search_in_turns_changes_no_step(ctest_t *test) {
 }
 
 static bool far_behind(void) {
-    kit_reset();
+    evhost_kit_reset();
     if (kit_open_app(&pair_application) != EVHOST_OK) return false;
     for (uint32_t index = 0; index < QUIET; index++) {
         if (kit_ask(index, ACT_QUIET) != EVHOST_OK || evhost_run(&kit_host, NULL) != EVHOST_OK) return false;
@@ -134,7 +134,7 @@ static void t_a_long_search_leaves_room_for_answers(ctest_t *test) {
 }
 
 static void t_the_host_says_whether_a_search_is_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK(test, !evhost_searching(NULL) && !evhost_searching(&kit_host));
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK(test, evhost_searching(&kit_host));

@@ -82,7 +82,7 @@ static void t_a_step_at_exactly_its_bound_fits(ctest_t *test) {
         lab_kit *kit = open_fill(test);
         set_start(kit, (start_kind)start);
         kit->area.cap = row->bound + EV_STEP_REFUSAL_BYTES;
-        CHECK_EQ_I64(test, kit_run(kit), row->result);
+        CHECK_EQ_I64(test, evstep_kit_run(kit), row->result);
         CHECK_EQ_U64(test, kit->area.used, row->written);
         CHECK_EQ_U64(test, kit->result.records, row->records);
         CHECK(test, kit_zero_from(kit, kit->area.used));
@@ -95,7 +95,7 @@ static void t_one_byte_more_is_refused_as_today(ctest_t *test) {
         lab_kit *kit = open_fill(test);
         set_start(kit, (start_kind)start);
         kit->area.cap = START_ROWS[start].bound + EV_STEP_REFUSAL_BYTES - 1u;
-        CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
+        CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_NO_ROOM);
         CHECK_EQ_U64(test, kit->area.used, 0);
         CHECK(test, kit_zero_from(kit, 0));
         CHECK(test, kit_guards_hold(kit));
@@ -108,16 +108,16 @@ static void t_a_step_reserves_the_bound_of_its_start_kind(ctest_t *test) {
     CHECK(test, KIT_AREA_BYTES - used < FILL_STEP_BYTES);
     set_start(kit, START_GO);
     kit->area.used = used;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 1u + GO_OUT_MOST);
     CHECK_EQ_U64(test, kit->area.used, KIT_AREA_BYTES - EV_STEP_REFUSAL_BYTES);
     kit = open_fill(test);
     used = KIT_AREA_BYTES - (NOTE_BOUND + EV_STEP_REFUSAL_BYTES);
     set_start(kit, START_GO);
     kit->area.used = used;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_NO_ROOM);
     set_start(kit, START_NOTE);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 1u + NOTE_OUT_MOST);
 }
 
@@ -128,9 +128,9 @@ static void t_a_local_step_refused_is_not_an_input_as_today(ctest_t *test) {
     refusal.reason = EV_REFUSED_TOO_MANY_EMITS;
     start_input(kit, EV_KIND_STEP_REFUSED, &refusal, sizeof refusal);
     kit->area.cap = FILL_STEP_BYTES - 1u;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_NO_ROOM);
     kit->area.cap = FILL_STEP_BYTES;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NOT_INPUT);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_NOT_INPUT);
     CHECK_EQ_U64(test, kit->area.used, 0);
     CHECK(test, kit_zero_from(kit, 0));
 }
@@ -140,7 +140,7 @@ static void too_many_in(ctest_t *test, uint32_t cap) {
     ev_step_refused want = expect_want(EV_REFUSED_TOO_MANY_EMITS, PUMP_GO, PUMP_OUT);
     start_go(kit, GO_OUT_MOST + 1u);
     kit->area.cap = cap;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     expect_refusal(test, kit, &want);
     CHECK_EQ_U64(test, fill_pump_state()->tally.gos, 0);
 }
@@ -158,12 +158,12 @@ static void t_a_step_writing_past_its_bound_is_refused_over_budget(ctest_t *test
     row->bound -= 8u;
     CHECK_EQ_U64(test, evplan_step_bound(&kit->plan, 0, PUMP_GO, false), GO_BOUND - 8u);
     start_go(kit, GO_OUT_MOST);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     expect_refusal(test, kit, &want);
     kit_restore_plan(kit);
     evstep_kit_reset(kit);
     start_go(kit, GO_OUT_MOST);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 1u + GO_OUT_MOST);
 }
 
@@ -174,14 +174,14 @@ static void t_a_bench_plan_reserves_step_bytes_as_today(ctest_t *test) {
     kit_go(kit, &order, NULL);
     kit->area.cap = LAB_STEP_BYTES - 8u;
     CHECK(test, LAB_GO_RESERVATION < kit->area.cap);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_NO_ROOM);
     CHECK_EQ_U64(test, kit->area.used, 0);
     kit->area.cap = LAB_STEP_BYTES;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_go(kit, &order, NULL);
     kit->area.cap = LAB_GO_RESERVATION;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
 }
 
 static void t_the_bounds_are_the_plans(ctest_t *test) {

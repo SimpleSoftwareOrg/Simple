@@ -74,14 +74,14 @@ static void sell(uint32_t receipt, uint8_t status, const mix_kit_line *lines, ui
         memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);
     }
     memcpy(payload, &head, sizeof head);
-    kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + count * sizeof(mix_receipt_line));
+    mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + count * sizeof(mix_receipt_line));
 }
 
 static const mix_sales_book *stock_the_book(void) {
     static const mix_kit_line first[] = {{"1001", 2000, 900, 0}, {"1002", 1000, 300, 0}, {"9001", 1000, 50, MIX_LINE_TIP}};
     static const mix_kit_line second[] = {{"1001", 1000, 450, 0}, {"7777", 1000, 999, 0}};
     static const mix_kit_line deleted[] = {{"1002", 5000, 1500, 0}};
-    const mix_sales_book *book = kit_reset();
+    const mix_sales_book *book = mix_sales_kit_reset();
     kit_item("1001", 501, 0);
     kit_item("1002", 502, 0);
     kit_item("9001", 509, 0);

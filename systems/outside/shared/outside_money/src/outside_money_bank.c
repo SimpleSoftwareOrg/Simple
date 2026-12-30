@@ -8,7 +8,7 @@ static bool card_needs_room(const outside_money_card *card, int32_t night) {
     return used >= OUTSIDE_MONEY_CARD_NIGHTS_CAP && !outside_money_night_held(card->nights, used, night);
 }
 
-void outside_money_money_on_cardpay_sale_set(outside_money_money *state, const ev_head *head, const bank_cardpay_sale *event) {
+void outside_money_all_on_cardpay_sale_set(outside_money_money *state, const ev_head *head, const bank_cardpay_sale *event) {
     outside_money_card *card = &state->card;
     (void)head;
     if (!outside_money_sale_valid(event) || card_needs_room(card, event->night)) {
@@ -19,7 +19,7 @@ void outside_money_money_on_cardpay_sale_set(outside_money_money *state, const e
     if (event->ins_utc > card->newest_utc) card->newest_utc = event->ins_utc;
 }
 
-void outside_money_money_on_cardpay_taken_up_to(outside_money_money *state, const ev_head *head, const bank_cardpay_mark *event) {
+void outside_money_all_on_cardpay_taken_up_to(outside_money_money *state, const ev_head *head, const bank_cardpay_mark *event) {
     (void)head;
     if (!outside_money_card_mark_valid(event)) {
         state->card.n_rejected = outside_money_up(state->card.n_rejected);
@@ -39,7 +39,7 @@ static bool find_balance(const outside_money_wallet *wallet, uint64_t number, ui
     return index < used && wallet->wallets[index].wallet == number;
 }
 
-void outside_money_money_on_wallet_balance_set(outside_money_money *state, const ev_head *head, const bank_wallet_balance *event) {
+void outside_money_all_on_wallet_balance_set(outside_money_money *state, const ev_head *head, const bank_wallet_balance *event) {
     outside_money_wallet *wallet = &state->wallet;
     uint32_t used = outside_money_used(wallet->n_wallets, OUTSIDE_MONEY_WALLETS_CAP);
     uint32_t place = 0;
@@ -57,7 +57,7 @@ void outside_money_money_on_wallet_balance_set(outside_money_money *state, const
     wallet->wallets[place] = *event;
 }
 
-void outside_money_money_on_wallet_txn_set(outside_money_money *state, const ev_head *head, const bank_wallet_txn *event) {
+void outside_money_all_on_wallet_txn_set(outside_money_money *state, const ev_head *head, const bank_wallet_txn *event) {
     (void)head;
     if (!outside_money_txn_valid(event)) {
         state->wallet.n_rejected = outside_money_up(state->wallet.n_rejected);

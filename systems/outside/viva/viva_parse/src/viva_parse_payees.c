@@ -102,7 +102,7 @@ static bool put_name(viva_parse_walker *walker, const uint8_t *account, uint8_t 
     name.flags = beneficiary ? payee->name_flags : payee->friendly_flags;
     name.len = beneficiary ? payee->name_len : payee->friendly_len;
     memcpy(name.text, beneficiary ? payee->name : payee->friendly, sizeof name.text);
-    return viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_wallet_put_beneficiary_name(walker->out, &name));
+    return viva_parse_emitted(walker, !walker->failed && viva_parse_emit_beneficiary_name(walker->out, &name));
 }
 
 static bool put_payee(viva_parse_walker *walker, const viva_parse_payee *payee, const uint8_t *prev) {
@@ -114,7 +114,7 @@ static bool put_payee(viva_parse_walker *walker, const viva_parse_payee *payee, 
     put.iban_len = payee->iban_len;
     put.flags = payee->flags;
     put.currency = payee->currency;
-    if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_wallet_put_beneficiary(walker->out, &put))) {
+    if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_beneficiary(walker->out, &put))) {
         return false;
     }
     if (!put_name(walker, payee->account, BANK_NAME_BENEFICIARY, payee)) return false;
@@ -127,7 +127,7 @@ static bool put_end(viva_parse_walker *walker, const uint8_t *prev) {
     bank_wallet_beneficiary end;
     memset(&end, 0, sizeof end);
     memcpy(end.prev_account, prev, VIVA_PARSE_ID_BYTES);
-    if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_wallet_put_beneficiary(walker->out, &end))) {
+    if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_beneficiary(walker->out, &end))) {
         return false;
     }
     walker->done.flags |= VIVA_DONE_LIST_COMPLETE;

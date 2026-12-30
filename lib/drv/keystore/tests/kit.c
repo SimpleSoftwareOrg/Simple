@@ -151,7 +151,7 @@ static uint32_t write_picture(const keystore_news *news, unsigned char *bytes, u
     return sizeof picture;
 }
 
-keystore_config kit_config(void) {
+keystore_config keystore_kit_config(void) {
     keystore_config config;
     memset(&config, 0, sizeof config);
     config.host = &kit_host;
@@ -169,8 +169,8 @@ keystore_config kit_config(void) {
     return config;
 }
 
-bool kit_start(void) {
-    keystore_config config = kit_config();
+bool keystore_kit_start(void) {
+    keystore_config config = keystore_kit_config();
     memset(&kit_host, 0, sizeof kit_host);
     memset(&kit_folded, 0, sizeof kit_folded);
     simclock_init(&kit_clock, CLOCK_START_MS);
@@ -208,19 +208,19 @@ void kit_turn(void) {
 
 void kit_run_ms(uint64_t wait_ms) {
     drv port = keystore_driver(&kit_keystore);
-    uint64_t end = kit_config().mono.ops->now_ms(&kit_clock) + wait_ms;
+    uint64_t end = keystore_kit_config().mono.ops->now_ms(&kit_clock) + wait_ms;
     for (;;) {
         uint64_t now;
         uint32_t idle;
         kit_turn();
-        now = kit_config().mono.ops->now_ms(&kit_clock);
+        now = keystore_kit_config().mono.ops->now_ms(&kit_clock);
         idle = port.idle_ms(port.self);
         if (now >= end) break;
         simclock_advance(&kit_clock, idle > end - now ? end - now : idle);
     }
 }
 
-const kit_picture *kit_last(void) {
+const kit_picture *keystore_kit_last(void) {
     static const kit_picture nothing;
     if (kit_folded.count == 0 || kit_folded.count > KIT_PICTURES) return &nothing;
     return &kit_folded.pictures[kit_folded.count - 1u];
@@ -235,6 +235,6 @@ static bool area_holds(const void *area, size_t bytes, const char *text) {
     return false;
 }
 
-bool kit_driver_holds(const char *text) { return area_holds(&kit_keystore, sizeof kit_keystore, text); }
+bool keystore_kit_driver_holds(const char *text) { return area_holds(&kit_keystore, sizeof kit_keystore, text); }
 
 bool kit_logged(const char *text) { return area_holds(event_storage, sizeof event_storage, text); }

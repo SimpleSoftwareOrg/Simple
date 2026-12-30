@@ -28,7 +28,7 @@ static bool check_refused(ctest_t *test, const char *words) {
 }
 
 static void t_a_post_that_is_not_here_or_not_waiting(ctest_t *test) {
-    CHECK(test, sheet_kit_start());
+    CHECK(test, clubd_sheet_kit_start());
     memset(check_post, '0', POSTS_KIT_DIGITS);
     check_post[POSTS_KIT_DIGITS] = '\0';
     CHECK(test, sheet_kit_compose("here", "Two words.", sheet_kit_lines) && sheet_kit_show_post(sheet_kit_lines));
@@ -38,7 +38,7 @@ static void t_a_post_that_is_not_here_or_not_waiting(ctest_t *test) {
 }
 
 static void t_a_post_a_channel_refused_before(ctest_t *test) {
-    CHECK(test, sheet_kit_start());
+    CHECK(test, clubd_sheet_kit_start());
     memcpy(check_post, posts_kit_numbers[POSTS_KIT_REFUSED], sizeof check_post);
     CHECK(test, sheet_kit_on_post("withdraw", check_post, ""));
     CHECK(test, sheet_kit_on_post("edit", check_post, ",\"text\":\"Once more.\""));
@@ -46,7 +46,7 @@ static void t_a_post_a_channel_refused_before(ctest_t *test) {
 }
 
 static void t_signs_nobody_can_see(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(check_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(check_post));
     sheet_kit_feed_now.from = "Paper Lanterns";
     sheet_kit_feed_now.other = "Paper\xe2\x80\x8bLanter";
     CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && sheet_kit_run(SHEET_KIT_HOUR_MS));
@@ -55,7 +55,7 @@ static void t_signs_nobody_can_see(ctest_t *test) {
 }
 
 static void t_two_texts_are_refused_as_not_waiting(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(check_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(check_post));
     CHECK(test, sheet_kit_on_post("edit", check_post, ",\"text\":\"Lanterns, by a person.\""));
     sheet_kit_feed_now.from = "Paper Lanterns";
     sheet_kit_feed_now.other = "Paper Lantern2";
@@ -65,7 +65,7 @@ static void t_two_texts_are_refused_as_not_waiting(ctest_t *test) {
 }
 
 static void t_an_older_text(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_compose("older", "Two words.", check_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_compose("older", "Two words.", check_post));
     CHECK(test, sheet_kit_show_post(check_post));
     sheet_kit_hash[0] = sheet_kit_hash[0] == '0' ? '1' : '0';
     CHECK(test, check_refused_with(test, sheet_kit_hash, "This page was drawn from an older text. Load it again."));
@@ -75,7 +75,7 @@ static void t_the_day_moves_between_tap_and_yes(ctest_t *test) {
     char number[PAGE_ASK_NUMBER_HEX + 1];
     uint8_t before = 0;
     uint8_t after = 0;
-    CHECK(test, sheet_kit_start() && sheet_kit_event(check_post) && sheet_kit_show_post(check_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(check_post) && sheet_kit_show_post(check_post));
     CHECK(test, page_ask_post_state(check_post, &before));
     CHECK_EQ_U64(test, page_ask_tap_post(check_post, sheet_kit_hash, "page01"), 200);
     CHECK(test, page_ask_read_number(number));
@@ -90,7 +90,7 @@ static void t_the_day_moves_between_tap_and_yes(ctest_t *test) {
 }
 
 static void t_signs_that_need_escapes_arrive_whole(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(check_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(check_post));
     CHECK(test, sheet_kit_call("\"action\":\"route_ids_set\",\"route_id\":0,\"channel\":1,\"destinations\":"
                                "[{\"kind\":1,\"value\":\"-1009998887776\"},"
                                "{\"kind\":8,\"value\":\"https://club.example/a\\\"<b>/\"}]"));
@@ -119,7 +119,7 @@ static bool check_compose_quotes(void) {
 }
 
 static void t_the_longest_text_of_quotes_is_whole_or_no_question(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_compose("long", "Two words.", check_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_compose("long", "Two words.", check_post));
     CHECK(test, check_compose_quotes());
     char hash[PAGE_ASK_HASH_HEX + 1];
     CHECK(test, page_ask_compute_hash(check_post, hash));

@@ -41,7 +41,7 @@ static void late_follow(ctest_t *test, uint32_t num, uint8_t operation) {
     bench_make_id(event.post_id, num);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, "42", 2);
-    CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+    CHECK(test, chan_sync_bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
 }
 
 static void t_late_exactly_at_the_limit_is_sent(ctest_t *test) {
@@ -72,8 +72,8 @@ static void t_late_one_second_over_is_refused_with_words(ctest_t *test) {
     CHECK_EQ_U64(test, ended.call, 0);
     CHECK(test, bench_find_output_tail(CHANNELS_REFUSAL_TEXT, 0, &buf));
     CHECK_EQ_MEM(test, text, refusal.text_bytes, words, sizeof words - 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
-    CHECK(test, bench_refold());
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 0);
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_late_uses_the_limit_a_person_set(ctest_t *test) {
@@ -85,7 +85,7 @@ static void t_late_uses_the_limit_a_person_set(ctest_t *test) {
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1);
-    CHECK_EQ_U64(test, bench_book()->missed_limit_s, 60);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->missed_limit_s, 60);
 }
 
 static void t_late_is_judged_only_when_the_channel_may_send(ctest_t *test) {
@@ -95,7 +95,7 @@ static void t_late_is_judged_only_when_the_channel_may_send(ctest_t *test) {
     late_at(90000);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     CHECK(test, bench_set_switch(1, 1));
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
@@ -111,10 +111,10 @@ static void t_late_one_refusal_a_tick_until_all_are_told(ctest_t *test) {
     late_at(21601);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 1);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
 }
 
 static void t_late_edit_and_delete_have_no_limit(ctest_t *test) {
@@ -134,10 +134,10 @@ static void t_late_gap_holds_the_second_post(ctest_t *test) {
     late_at(1);
     late_send(test, 1);
     CHECK(test, bench_queue_pub(2, 1, EDITORIAL_MODE_API));
-    need = chan_sync_need(bench_book(), (int64_t)(BENCH_BASE_TIME_S + 1) * 1000000);
+    need = chan_sync_need(chan_sync_bench_book(), (int64_t)(BENCH_BASE_TIME_S + 1) * 1000000);
     CHECK_EQ_U64(test, need.seconds, 600);
-    CHECK_EQ_U64(test, chan_sync_gap_left(&bench_book()->channels[0], BENCH_BASE_TIME_S + 600), 1);
-    CHECK_EQ_U64(test, chan_sync_gap_left(&bench_book()->channels[0], BENCH_BASE_TIME_S + 601), 0);
+    CHECK_EQ_U64(test, chan_sync_gap_left(&chan_sync_bench_book()->channels[0], BENCH_BASE_TIME_S + 600), 1);
+    CHECK_EQ_U64(test, chan_sync_gap_left(&chan_sync_bench_book()->channels[0], BENCH_BASE_TIME_S + 601), 0);
     CHECK(test, bench_tick(597));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
     CHECK(test, bench_tick(1));
@@ -150,7 +150,7 @@ static void t_late_gap_outlives_a_stop_and_a_restart(ctest_t *test) {
     late_send(test, 1);
     CHECK(test, bench_queue_pub(2, 1, EDITORIAL_MODE_API));
     CHECK(test, bench_set_switch(1, 0));
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_set_switch(1, 1));
     CHECK(test, bench_tick(300));
@@ -166,7 +166,7 @@ static void t_late_gap_does_not_hold_edit_or_delete(ctest_t *test) {
     late_follow(test, 1, EDITORIAL_FOLLOW_OP_DELETE);
     CHECK(test, bench_tick(0));
     late_answer(test, CHANNELS_OP_DELETE, OUTCALL_OUTCOME_OK, 200);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
@@ -219,19 +219,19 @@ static void late_failures(ctest_t *test, uint32_t first, uint32_t count, bool ou
 static void t_late_our_own_refusals_never_stop_the_channel(ctest_t *test) {
     late_open(test, 0);
     late_failures(test, 1, 5, true);
-    CHECK_EQ_U64(test, bench_book()->channels[0].halted, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[0].fail_streak, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].halted, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].fail_streak, 0);
 }
 
 static void t_late_our_own_refusal_does_not_reset_the_count(ctest_t *test) {
     late_open(test, 0);
     late_failures(test, 1, 4, false);
     late_failures(test, 5, 1, true);
-    CHECK_EQ_U64(test, bench_book()->channels[0].halted, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[0].fail_streak, 4);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].halted, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].fail_streak, 4);
     late_failures(test, 6, 1, false);
-    CHECK_EQ_U64(test, bench_book()->channels[0].halted, 1);
-    CHECK_EQ_U64(test, bench_book()->channels[0].halt_reason, CHANNELS_ALERT_REPEATED_FAILURE);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].halted, 1);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].halt_reason, CHANNELS_ALERT_REPEATED_FAILURE);
 }
 
 static void t_late_refusals_never_stop_the_channel(ctest_t *test) {
@@ -239,9 +239,9 @@ static void t_late_refusals_never_stop_the_channel(ctest_t *test) {
     for (uint32_t num = 1; num <= 6; num++) CHECK(test, bench_queue_pub(num, 1, EDITORIAL_MODE_API));
     late_at(21601);
     for (uint32_t num = 1; num <= 6; num++) CHECK(test, bench_tick(0));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[0].halted, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[0].fail_streak, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].halted, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].fail_streak, 0);
 }
 
 CTEST_SUITE("chan_sync_late",

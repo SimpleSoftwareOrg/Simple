@@ -79,7 +79,7 @@ static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {
     CHECK_EQ_I64(test, evtest_kit_start(reply_bench_kit(), 2, reply_bench_time() + BENCH_SECOND), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_used(), 0);
     CHECK_EQ_U64(test, reply_bench_calls()->starts, 2);
-    CHECK_EQ_I64(test, bench_reply(55, "late", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(55, "late", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
     quiet_ticks(test, BENCH_WAIT_S + 2);
 }
@@ -91,7 +91,7 @@ static void t_an_answer_after_the_wait_ended_changes_nothing(ctest_t *test) {
     quiet_ticks(test, BENCH_WAIT_S);
     CHECK_EQ_I64(test, reply_bench_tick(0, reply_bench_time() + BENCH_SECOND), EVTEST_OK);
     check_unknown_outcome(test, 57, &spec);
-    CHECK_EQ_I64(test, bench_reply(57, "too late", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(57, "too late", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
     quiet_ticks(test, 2);
 }

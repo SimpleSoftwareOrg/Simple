@@ -22,14 +22,14 @@ static void barrier_ask(ctest_t *test, uint8_t operation) {
     bench_make_id(event.post_id, BARRIER_NUM);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, "42", BARRIER_REMOTE);
-    CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+    CHECK(test, chan_sync_bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
 }
 
 static void barrier_give_up(ctest_t *test, uint32_t num, uint32_t revision, uint8_t channel) {
     editorial_pub_follow_alert alert = {.revision = revision, .channel = channel, .reason = EDITORIAL_FOLLOW_ALERT_PERSON};
     bench_make_id(alert.pub_id, num);
     bench_make_id(alert.post_id, num);
-    CHECK(test, bench_fold(BENCH_FOLLOW_ALERT_KIND, &alert, sizeof alert));
+    CHECK(test, chan_sync_bench_fold(BENCH_FOLLOW_ALERT_KIND, &alert, sizeof alert));
 }
 
 static uint32_t barrier_calls(ctest_t *test) {
@@ -43,7 +43,7 @@ static void t_barrier_what_a_person_has_does_not_leave(ctest_t *test) {
         barrier_open(test);
         barrier_ask(test, operations[index]);
         barrier_give_up(test, BARRIER_NUM, BARRIER_REVISION, BARRIER_CHANNEL);
-        CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), BARRIER_CHANNEL).total, 0);
+        CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), BARRIER_CHANNEL).total, 0);
         CHECK_EQ_U64(test, barrier_calls(test), 0);
         barrier_ask(test, operations[index]);
         CHECK_EQ_U64(test, barrier_calls(test), 1);
@@ -58,14 +58,14 @@ static void t_barrier_another_alert_takes_nothing_out(ctest_t *test) {
     barrier_give_up(test, BARRIER_NUM, BARRIER_REVISION, BARRIER_CHANNEL + 1u);
     CHECK_EQ_U64(test, barrier_calls(test), 1);
     barrier_give_up(test, BARRIER_NUM, BARRIER_REVISION, BARRIER_CHANNEL);
-    CHECK(test, chan_sync_in_flight(bench_book(), BARRIER_CHANNEL) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), BARRIER_CHANNEL) != NULL);
 }
 
 static void t_barrier_a_post_with_its_time_stays(ctest_t *test) {
     barrier_open(test);
     CHECK(test, bench_queue_pub(BARRIER_NUM, BARRIER_CHANNEL, EDITORIAL_MODE_API));
     barrier_give_up(test, BARRIER_NUM + 1000u, 1u, BARRIER_CHANNEL);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), BARRIER_CHANNEL).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), BARRIER_CHANNEL).total, 1);
 }
 
 static void t_barrier_a_lost_right_is_asked_at_the_call(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_barrier_a_lost_right_is_asked_at_the_call(ctest_t *test) {
         CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
         CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_CONTENT_REFUSED);
         CHECK_EQ_U64(test, ended.call, 0);
-        CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), BARRIER_CHANNEL).total, 0);
+        CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), BARRIER_CHANNEL).total, 0);
     }
 }
 

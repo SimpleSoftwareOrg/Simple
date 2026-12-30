@@ -12,7 +12,7 @@ static askbook g_before;
 
 static void begin(askbook_kind kind) {
     memset(&g_book, 0, sizeof g_book);
-    (void)kit_ask_kind(&g_book, FIRST, kind);
+    (void)askbook_kit_ask_kind(&g_book, FIRST, kind);
     memcpy(&g_before, &g_book, sizeof g_before);
 }
 
@@ -57,10 +57,10 @@ static void t_only_the_person_or_an_owner_answers(ctest_t *test) {
 }
 
 static void begin_for(askbook_kind kind, uint32_t project) {
-    askbook_question question = kit_question(FIRST, kind);
+    askbook_question question = askbook_kit_question(FIRST, kind);
     question.project = project;
     memset(&g_book, 0, sizeof g_book);
-    (void)kit_ask(&g_book, &question);
+    (void)askbook_kit_ask(&g_book, &question);
     memcpy(&g_before, &g_book, sizeof g_before);
 }
 

@@ -92,8 +92,8 @@ extern kit_record kit_records[KIT_RECORDS];
 extern ev_version kit_told[KIT_RECORDS];
 extern uint32_t kit_lock_releases;
 
-void kit_reset(void);
-__attribute__((warn_unused_result)) evhost_config kit_config(const ev_application *application);
+void evhost_kit_reset(void);
+__attribute__((warn_unused_result)) evhost_config evhost_kit_config(const ev_application *application);
 __attribute__((warn_unused_result)) evhost_config kit_second_config(const ev_application *application);
 __attribute__((warn_unused_result)) evhost_rc kit_open(const evhost_config *config, evhost_report *report);
 __attribute__((warn_unused_result)) evhost_rc kit_open_app(const ev_application *application);

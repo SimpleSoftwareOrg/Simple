@@ -25,10 +25,10 @@ enum {
 
 __attribute__((warn_unused_result)) askbook_key kit_key(uint64_t seq);
 __attribute__((warn_unused_result)) askbook_paper kit_paper(uint8_t mark);
-__attribute__((warn_unused_result)) askbook_question kit_question(uint64_t seq, askbook_kind kind);
+__attribute__((warn_unused_result)) askbook_question askbook_kit_question(uint64_t seq, askbook_kind kind);
 __attribute__((warn_unused_result)) askbook_question kit_choice(uint64_t seq, uint32_t person);
-__attribute__((warn_unused_result)) askbook_rc kit_ask(askbook *book, const askbook_question *question);
-__attribute__((warn_unused_result)) askbook_rc kit_ask_kind(askbook *book, uint64_t seq, askbook_kind kind);
+__attribute__((warn_unused_result)) askbook_rc askbook_kit_ask(askbook *book, const askbook_question *question);
+__attribute__((warn_unused_result)) askbook_rc askbook_kit_ask_kind(askbook *book, uint64_t seq, askbook_kind kind);
 __attribute__((warn_unused_result)) askbook_fact kit_word(uint64_t seq, askbook_answer answer);
 __attribute__((warn_unused_result)) askbook_fact kit_decision(uint64_t seq, uint32_t choice);
 __attribute__((warn_unused_result)) askbook_fact kit_take_back(uint64_t seq, uint32_t person);

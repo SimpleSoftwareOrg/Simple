@@ -20,9 +20,9 @@ static askbook_how how(uint64_t seq) {
 }
 
 static void ask_about(uint64_t seq, askbook_kind kind, askbook_key item) {
-    askbook_question question = kit_question(seq, kind);
+    askbook_question question = askbook_kit_question(seq, kind);
     question.item = item;
-    (void)kit_ask(&g_book, &question);
+    (void)askbook_kit_ask(&g_book, &question);
 }
 
 static askbook_rc withdraw(uint64_t seq, uint64_t asker) {

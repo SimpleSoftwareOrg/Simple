@@ -12,7 +12,7 @@ typedef struct chord_case {
 static bench_trace chords_trace;
 
 static void check_all_refused(ctest_t *test, const chord_case *cases, uint32_t count) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_I64(test, bench_key(cases[index].key_code, cases[index].modifiers, 0, 0), EVTEST_OK);
         CHECK(test, bench_out_refused(2));
@@ -58,7 +58,7 @@ static void t_tab_window_close_source_print_save_chords_refused(ctest_t *test) {
 
 static void t_switching_and_super_chords_refused(ctest_t *test) {
     const uint8_t ctrl_alt = GUEST_MOD_CTRL | GUEST_MOD_ALT;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_TAB, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
     CHECK(test, bench_out_refused(2));
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_DELETE, ctrl_alt, 0, 0), EVTEST_OK);
@@ -90,7 +90,7 @@ static void input_chords_check_step(ctest_t *test, const bench_trace *trace, uin
 
 static void t_allowed_single_keys_and_shift_tab_work(ctest_t *test) {
     static const uint16_t single_keys[7] = {49u, 50u, 52u, 51u, 55u, 54u, 48u};
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(19), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(8, 2, 2), EVTEST_OK);
     for (uint32_t idx = 0u; idx < 7u; idx++) {
@@ -132,7 +132,7 @@ static void t_non_closed_chords_and_bad_modifiers_refused(ctest_t *test) {
 }
 
 static void t_alt_home_is_four_steps(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     chords_trace.count = 0u;
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_HOME, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
     CHECK(test, bench_drain_sent(&chords_trace));
@@ -144,14 +144,14 @@ static void t_alt_home_is_four_steps(ctest_t *test) {
 }
 
 static void t_alt_home_waits_until_the_mouse_button_is_up(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280u, 800u), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(100u, 100u, 1u, 0u), EVTEST_OK);
     for (uint32_t step = 0u; step < 3u; step++) {
         uint64_t request_id = bench_last_req_id();
         CHECK_EQ_I64(test, bench_key(GUEST_KEY_HOME, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
         CHECK(test, bench_out_refused(GUEST_REFUSE_BUSY));
-        CHECK_EQ_I64(test, bench_sent(request_id), EVTEST_OK);
+        CHECK_EQ_I64(test, input_bench_sent(request_id), EVTEST_OK);
     }
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_IDLE);
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_HOME, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
@@ -162,7 +162,7 @@ static void t_nine_of_all_keys_and_modifiers_go_out(ctest_t *test) {
     uint32_t sent = 0u;
     for (uint16_t key = 0u; key <= GUEST_KEY_MAX + 1u; key++) {
         for (uint8_t modifiers = 0u; modifiers < 32u; modifiers++) {
-            CHECK(test, bench_open());
+            CHECK(test, input_bench_open());
             CHECK_EQ_I64(test, bench_key(key, modifiers, 0, 0), EVTEST_OK);
             if (bench_state()->active_kind == INPUT_ACTIVE_IDLE) continue;
             sent++;

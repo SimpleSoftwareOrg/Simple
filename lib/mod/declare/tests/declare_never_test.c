@@ -34,7 +34,7 @@ static uint32_t count_seen(void) {
 
 static void accept_sent(ctest_t *test) {
     declare_row row;
-    for (uint32_t nth = 0; nth < bench_sent(); nth++) {
+    for (uint32_t nth = 0; nth < mod_declare_bench_sent(); nth++) {
         CHECK(test, bench_sent_row(nth, &row, NULL));
         note_row(test, &row);
         CHECK_EQ_I64(test, bench_verdict_for(&row, ENDPOINTS_ACCEPTED), EVTEST_OK);
@@ -76,7 +76,7 @@ static void t_the_corners_of_the_ranges_are_still_sent(ctest_t *test) {
     for (uint32_t pick = 0; pick < sizeof owns / sizeof owns[0]; pick++) {
         CHECK(test, declare_bench_open(BENCH_SMALL, owns[pick]));
         CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_sent(), 3);
+        CHECK_EQ_U64(test, mod_declare_bench_sent(), 3);
     }
 }
 
