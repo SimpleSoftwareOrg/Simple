@@ -2,8 +2,6 @@
 
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
 
-static const char DESK_ASK_HEX_DIGITS[16] = "0123456789abcdef";
-
 bool desk_ask_all_zero(const void *bytes, size_t len) {
     const uint8_t *raw = bytes;
     for (size_t idx = 0; idx < len; idx++) {
@@ -36,13 +34,6 @@ bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool al
         if (!desk_ask_narrow_u8(joined, &out[idx])) return false;
     }
     return allow_zero || !desk_ask_all_zero(out, out_bytes);
-}
-
-void desk_ask_format_hex(const uint8_t *bytes, size_t len, char *out) {
-    for (size_t idx = 0; idx < len; idx++) {
-        out[idx * 2u] = DESK_ASK_HEX_DIGITS[(bytes[idx] >> 4) & 0x0Fu];
-        out[idx * 2u + 1u] = DESK_ASK_HEX_DIGITS[bytes[idx] & 0x0Fu];
-    }
 }
 
 bool desk_ask_narrow_u8(uint64_t value, uint8_t *out) {

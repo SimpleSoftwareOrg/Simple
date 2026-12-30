@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -202,12 +203,9 @@ void posting_alerts_close_channel(posting_alerts_state *state, uint8_t channel) 
 }
 
 void posting_alerts_desk_subject(uint16_t site_id, uint8_t reason, uint8_t out[EDITORIAL_ID_BYTES]) {
-    uint32_t low = (uint32_t)site_id & 0xFFu;
-    uint32_t high = ((uint32_t)site_id >> 8) & 0xFFu;
     memset(out, 0, EDITORIAL_ID_BYTES);
-    memcpy(&out[0], &low, 1u);
-    memcpy(&out[1], &high, 1u);
-    memcpy(&out[2], &reason, 1u);
+    core_store_le16(out, site_id);
+    out[sizeof site_id] = reason;
 }
 
 void posting_alerts_close_site_reason(posting_alerts_state *state, uint16_t site_id, uint8_t reason,
