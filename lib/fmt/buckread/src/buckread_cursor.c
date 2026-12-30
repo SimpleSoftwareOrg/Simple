@@ -72,7 +72,8 @@ static void skip_blanks(buckread_reader *reader) {
 
 char buckread_sign(buckread_reader *reader) {
     skip_blanks(reader);
-    return reader->cur < reader->stop ? reader->bytes[reader->cur] : '\0';
+    if (reader->cur < reader->stop) return reader->bytes[reader->cur];
+    return '\0';
 }
 
 uint32_t buckread_line(buckread_reader *reader) {

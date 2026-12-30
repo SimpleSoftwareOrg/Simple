@@ -175,14 +175,19 @@ static bool pool_put(model_text *text, core_str_t value) {
     return true;
 }
 
-static void store(model_case *current) {
+static void store_texts(const model_case *current, uint8_t count) {
     model_row *row = current->target;
-    const declare_row *head = &current->record->row;
-    uint8_t count = head->row_kind == DECLARE_ENDPOINT ? 1 : endpoints_model_count(head->row_kind);
     memset(row->texts, 0, sizeof row->texts);
     for (int index = 0; index < count && !current->retired; index++) {
         if (!pool_put(&row->texts[index], current->view.texts[index])) abort();
     }
+}
+
+static void store(model_case *current) {
+    model_row *row = current->target;
+    const declare_row *head = &current->record->row;
+    uint8_t count = head->row_kind == DECLARE_ENDPOINT ? 1 : endpoints_model_count(head->row_kind);
+    store_texts(current, count);
     row->stamp = ++model_table.stamp;
     row->address = head->address;
     row->row = head->row;

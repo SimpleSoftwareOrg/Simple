@@ -132,16 +132,14 @@ static core_str_t strip_prefix(core_str_t name, bool letters) {
     return slash == NULL ? name : shwrite_behind(name, (size_t)(slash - name.ptr) + 1u);
 }
 
-static bool read_names(shwrite_work *work, patch_run *run) {
-    shwrite_line first = {0};
-    shwrite_line second = {0};
-    if (!shwrite_line_next(run->input, &run->pos, &first) || !shwrite_line_next(run->input, &run->pos, &second)) {
-        return refuse_lost(work, run->line_num);
-    }
-    core_str_t one = shwrite_behind(strip_nl(first.text), NAME_MARK);
-    core_str_t two = shwrite_behind(strip_nl(second.text), NAME_MARK);
-    if (shwrite_begins(one, '"')) return refuse_quoted(work, run->line_num);
-    if (shwrite_begins(two, '"')) return refuse_quoted(work, run->line_num + 1u);
+static bool take_name(patch_run *run, core_str_t *name) {
+    shwrite_line line = {0};
+    if (!shwrite_line_next(run->input, &run->pos, &line)) return false;
+    *name = shwrite_behind(strip_nl(line.text), NAME_MARK);
+    return true;
+}
+
+static void keep_names(patch_run *run, core_str_t one, core_str_t two) {
     bool auto_one = shwrite_is(before_tab(one), "/dev/null") || core_str_starts_with(one, core_str_from_cstr("a/"));
     bool auto_two = shwrite_is(before_tab(two), "/dev/null") || core_str_starts_with(two, core_str_from_cstr("b/"));
     bool letters = run->strip == -1 ? (auto_one && auto_two) : (run->strip == 1);
@@ -149,6 +147,15 @@ static bool read_names(shwrite_work *work, patch_run *run) {
         run->flags.old_raw = strip_prefix(one, letters);
         run->flags.new_raw = strip_prefix(two, letters);
     }
+}
+
+static bool read_names(shwrite_work *work, patch_run *run) {
+    core_str_t one = {0};
+    core_str_t two = {0};
+    if (!take_name(run, &one) || !take_name(run, &two)) return refuse_lost(work, run->line_num);
+    if (shwrite_begins(one, '"')) return refuse_quoted(work, run->line_num);
+    if (shwrite_begins(two, '"')) return refuse_quoted(work, run->line_num + 1u);
+    keep_names(run, one, two);
     run->flags.has_names = true;
     run->line_num += NAME_LINES;
     return true;
