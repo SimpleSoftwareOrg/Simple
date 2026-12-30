@@ -124,6 +124,7 @@ static void check_action_row(ctest_t *test, uint16_t row, action_counts *counts)
     counts->refused += closed;
     counts->cases_refused += cases_closed;
     if (allowed && audited) CHECK_EQ_STR(test, tool, "");
+    if (audited) CHECK_EQ_STR(test, newkit_line(row + 1u), line_of(row + 1u, cases_refusal));
     if ((!allowed && !audited) != closed || audited != cases_closed) CHECK_EQ_STR(test, tool, "");
 }
 

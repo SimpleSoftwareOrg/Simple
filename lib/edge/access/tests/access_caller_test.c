@@ -56,7 +56,8 @@ static void t_another_service_or_no_reader_id_is_identity_3(ctest_t *test) {
 }
 
 static const char other_client_id[] =
-    "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 
 static void t_desk_and_inbox_client_ids_match_their_identities(ctest_t *test) {
     CHECK(test, edgekit_build_case(&(edgekit_case){0, EDGEKIT_OTHER, EDGEKIT_NORMAL, ENFORCE}));

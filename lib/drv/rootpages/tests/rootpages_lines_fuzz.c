@@ -81,10 +81,11 @@ static void root_pages_fuzz_passed(const root_pages_lines *lines, const root_pag
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t len = size < ROOT_PAGES_FUZZ_BYTES ? size : ROOT_PAGES_FUZZ_BYTES;
-    core_str_t texts[ROOT_PAGES_FUZZ_TEXTS] = {{NULL, 0}};
+    static core_str_t texts[ROOT_PAGES_FUZZ_TEXTS];
     static root_pages_around around = {.issuer = {"https://issuer.example", 22}, .ports = {8080, 0, 0, 0}};
     root_pages_lines lines;
     root_pages_verdict verdict;
+    memset(texts, 0, sizeof texts);
     if (len > 0) memcpy(root_pages_fuzz_room, data, len);
     root_pages_fuzz_split(len, texts);
     lines = (root_pages_lines){.port = texts[0], .origin = texts[1], .audience = texts[2], .links = texts[3], .note = texts[4], .viewer = texts[5],
