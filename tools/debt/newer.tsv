@@ -717,8 +717,6 @@
 1	2	magic-literal	//lib/drv/personkeys:personkeys	lib/drv/personkeys/src/personkeys_rows.c		{}
 1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	2	magic-literal	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey_line.c		{}
-1	4	magic-literal	//lib/ds/checkfigures:checkfigures	lib/ds/checkfigures/src/checkfigures_most.c		{}
-1	2	magic-literal	//lib/ds/checkfigures:checkfigures	lib/ds/checkfigures/src/checkfigures_row.c		{}
 3	31	magic-literal	//lib/ds/checkpick:checkpick	lib/ds/checkpick/src/checkpick.c		{}
 1	2	magic-literal	//lib/ds/costbook:costbook	lib/ds/costbook/src/costbook_expect.c		{}
 1	2	magic-literal	//lib/ds/designfit:designfit	lib/ds/designfit/src/designfit_rings.c		{}
