@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/trade/supply/supply_staff/src/supply_staff_part.h"
 
 static uint32_t row_at(const supply_staff_book *book, uint16_t event, uint8_t position, uint8_t slot) {
@@ -24,8 +25,8 @@ static supply_staff_row *newer_row(supply_staff_book *book, const ev_head *head,
     if (found == SUPPLY_STAFF_ROWS) {
         found = book->row_count;
         book->row_count++;
-        book->rows[found] = (supply_staff_row){.time_us = INT64_MIN, .event = (index + 1u) & UINT16_MAX, .position = place[0],
-                                            .slot = place[1]};
+        book->rows[found] = (supply_staff_row){.time_us = INT64_MIN, .event = core_at_most_u16(index + 1u, SUPPLY_STAFF_EVENTS),
+                                               .position = place[0], .slot = place[1]};
     }
     if (head->time_us < book->rows[found].time_us) return NULL;
     book->rows[found].time_us = head->time_us;
