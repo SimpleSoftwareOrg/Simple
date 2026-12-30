@@ -28,6 +28,7 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/socket:socket",
+        "//lib/io/reqtime:reqtime",
         "//lib/rt/evhost:evhost",
     ],
     visibility = ["PUBLIC"],

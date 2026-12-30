@@ -89,7 +89,10 @@ __attribute__((warn_unused_result)) ports_wall_t posix_wall_port(posix_clock_t *
 
 /* The same clock in whole microseconds, for measuring: never decreases, at least 1. A fault or NULL gives the last
  * reading, or 1. `clock` is a posix_clock_t; the argument is void so that the function fits a port. */
-__attribute__((warn_unused_result)) uint64_t posix_clock_now_us(void *clock);
+__attribute__((warn_unused_result)) uint64_t posix_clock_now_us(posix_clock_t *c);
+
+/* The wall time of `c` in microseconds since 1970, in steps of a millisecond; 0 when it is not known. */
+__attribute__((warn_unused_result)) int64_t posix_clock_utc_us(posix_clock_t *c);
 
 /* How many now_ms / now_utc calls so far hit a fault (seam error, invalid reading, wall sec overflow). NULL
  * gives 0. */

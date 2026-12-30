@@ -156,6 +156,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
+
 #define PLIS_MAX_CONN 4u /* accepted connections held at once, unless plis_set_limits gave another number */
 #define PLIS_BACKLOG 4   /* the backlog passed to the seam's listen, unless plis_set_limits gave another */
 
@@ -183,12 +185,7 @@ typedef enum { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc
 typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
 /* Caller-provided storage (<= 128 bytes). Treat the fields as opaque; use only the functions. */
-struct plis_told;
-
-typedef struct plis_watch {
-    void *context;
-    void (*told)(void *context, const struct plis_told *told);
-} plis_watch;
+struct reqtime_line;
 
 typedef struct plis_t {
     const plis_sys_t *sys;
@@ -197,7 +194,7 @@ typedef struct plis_t {
     int32_t fd[PLIS_ROOM_CONN]; /* accepted fds, -1 = free slot */
     uint32_t connections;
     uint32_t backlog;
-    plis_watch watch;
+    struct reqtime_line *times;
 } plis_t;
 
 /* Initialise over `sys`/`sys_ctx`: not listening, every slot free. Returns false and leaves *p untouched when
@@ -213,29 +210,11 @@ __attribute__((warn_unused_result)) bool plis_is_listening(const plis_t *p);
 /* True iff p is non-NULL and slot `conn` holds an open connection. */
 __attribute__((warn_unused_result)) bool plis_conn_open(const plis_t *p, uint32_t conn);
 
-/* One watcher may be told what the listener does, right after each call of the seam (SENDING and WAITING right before it).
- * `bytes` and `len`: what was taken, what is about to be sent; SENT has only `len`, what was taken from it. NOBODY: accept
- * found nobody. A wait with timeout 0 is not told. The watcher cannot change anything and must not call the listener.
- * plis_tell(listener, NULL) ends it; false for a NULL listener or a watcher without `told`. */
-typedef enum {
-    PLIS_TOLD_NOBODY = 1,
-    PLIS_TOLD_ACCEPTED,
-    PLIS_TOLD_TAKEN,
-    PLIS_TOLD_SENDING,
-    PLIS_TOLD_SENT,
-    PLIS_TOLD_CLOSING,
-    PLIS_TOLD_WAITING,
-    PLIS_TOLD_WAITED
-} plis_told_kind;
-
-typedef struct plis_told {
-    plis_told_kind kind;
-    uint32_t conn;
-    const void *bytes;
-    size_t len;
-} plis_told;
-
-__attribute__((warn_unused_result)) bool plis_tell(plis_t *listener, const plis_watch *watch);
+/* Gives the listener a line of lib/io/reqtime that notes when each request came, waited and went; NULL ends it. Without a line
+ * plis_begins (the work on the request of `conn` begins now) and plis_named (what the request is called) do nothing. */
+void plis_times(plis_t *listener, struct reqtime_line *line);
+void plis_begins(const plis_t *listener, uint32_t conn);
+void plis_named(const plis_t *listener, uint32_t conn, core_str_t name);
 
 __attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 

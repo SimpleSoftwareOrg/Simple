@@ -1,4 +1,4 @@
-# lib/drv/reqtime: how long each request took
+# lib/io/reqtime: how long each request took
 
 One row for every request that a program answers, and one for every turn of the program that is awake for more than 100 ms. The rows go to
 files of their own beside the event file. They are no events and no state: no replay reads them, and losing them loses nothing

@@ -2,6 +2,9 @@
 #include <errno.h>
 
 #include "lib/io/posix_listen/posix_listen.h"
+#include "lib/io/reqtime/reqtime.h"
+
+_Static_assert(PLIS_ROOM_CONN <= REQTIME_CONNS, "a line has a place for every connection");
 
 static bool seam_complete(const plis_sys_t *s) {
     return s->socket != NULL && s->reuse_addr != NULL && s->bind != NULL && s->listen != NULL &&
@@ -24,7 +27,7 @@ bool plis_init(plis_t *p, const plis_sys_t *sys, void *sys_ctx) {
     p->sys_ctx = sys_ctx;
     p->connections = PLIS_MAX_CONN;
     p->backlog = PLIS_BACKLOG;
-    p->watch = (plis_watch){0};
+    p->times = NULL;
     reset(p);
     return true;
 }
@@ -44,23 +47,13 @@ bool plis_is_listening(const plis_t *p) { return p != NULL && p->lfd >= 0; }
 
 bool plis_conn_open(const plis_t *p, uint32_t conn) { return p != NULL && conn < PLIS_ROOM_CONN && p->fd[conn] >= 0; }
 
-bool plis_tell(plis_t *listener, const plis_watch *watch) {
-    if (listener == NULL || (watch != NULL && watch->told == NULL)) return false;
-    listener->watch = watch == NULL ? (plis_watch){0} : *watch;
-    return true;
+void plis_times(plis_t *listener, struct reqtime_line *line) {
+    if (listener != NULL) listener->times = line;
 }
 
-static void tell(const plis_t *listener, const plis_told *told) {
-    if (listener->watch.told != NULL) listener->watch.told(listener->watch.context, told);
-}
+void plis_begins(const plis_t *listener, uint32_t conn) { reqtime_begins(listener->times, conn); }
 
-static int64_t wait_told(const plis_t *listener, const int *descriptors, size_t count, uint32_t timeout_ms) {
-    int64_t ready;
-    if (timeout_ms > 0) tell(listener, &(plis_told){.kind = PLIS_TOLD_WAITING});
-    ready = listener->sys->wait_readable(listener->sys_ctx, descriptors, count, timeout_ms);
-    if (timeout_ms > 0) tell(listener, &(plis_told){.kind = PLIS_TOLD_WAITED});
-    return ready;
-}
+void plis_named(const plis_t *listener, uint32_t conn, core_str_t name) { reqtime_named(listener->times, conn, name); }
 
 /* Map a negative seam result: AGAIN for -EAGAIN/-EINTR, NET otherwise. */
 static plis_rc_t map_err(int64_t r) { return (r == -(int64_t)EAGAIN || r == -(int64_t)EINTR) ? PLIS_AGAIN : PLIS_NET; }
@@ -107,19 +100,17 @@ plis_rc_t plis_accept(plis_t *p, uint32_t *conn) {
         return PLIS_ARG;
     }
     uint32_t slot = 0u;
-    while (slot < p->connections && p->fd[slot] >= 0) {
-        slot++;
-    }
+    while (slot < p->connections && p->fd[slot] >= 0) slot++;
     if (slot >= p->connections) {
         return PLIS_AGAIN;
     }
     int64_t r = p->sys->accept(p->sys_ctx, p->lfd);
     if (r < 0) {
-        tell(p, &(plis_told){.kind = PLIS_TOLD_NOBODY});
+        reqtime_nobody(p->times);
         return map_err(r);
     }
     p->fd[slot] = (int32_t)r;
-    tell(p, &(plis_told){.kind = PLIS_TOLD_ACCEPTED, .conn = slot});
+    reqtime_accepted(p->times, slot);
     *conn = slot;
     return PLIS_OK;
 }
@@ -133,7 +124,7 @@ plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n) 
         return map_err(r);
     }
     *n = (size_t)r;
-    if (r > 0) tell(p, &(plis_told){.kind = PLIS_TOLD_TAKEN, .conn = conn, .bytes = buf, .len = *n});
+    if (r > 0) reqtime_taken(p->times, conn, (core_str_t){buf, *n});
     return PLIS_OK;
 }
 
@@ -141,7 +132,7 @@ plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_
     if (p == NULL || buf == NULL || n == NULL || len == 0u || !plis_conn_open(p, conn)) {
         return PLIS_ARG;
     }
-    tell(p, &(plis_told){.kind = PLIS_TOLD_SENDING, .conn = conn, .bytes = buf, .len = len});
+    reqtime_sending(p->times, conn, (core_str_t){buf, len});
     int64_t r = p->sys->send(p->sys_ctx, p->fd[conn], buf, len);
     if (r < 0) {
         return map_err(r);
@@ -150,7 +141,7 @@ plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_
         return PLIS_AGAIN;
     }
     *n = (size_t)r;
-    tell(p, &(plis_told){.kind = PLIS_TOLD_SENT, .conn = conn, .len = *n});
+    reqtime_sent(p->times, conn, *n);
     return PLIS_OK;
 }
 
@@ -166,7 +157,9 @@ plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
             fds[n++] = p->fd[i];
         }
     }
-    int64_t r = wait_told(p, fds, n, timeout_ms);
+    if (timeout_ms > 0) reqtime_waiting(p->times);
+    int64_t r = p->sys->wait_readable(p->sys_ctx, fds, n, timeout_ms);
+    if (timeout_ms > 0) reqtime_waited(p->times);
     if (r < 0) {
         return r == -(int64_t)EINTR ? PLIS_AGAIN : PLIS_NET;
     }
@@ -192,7 +185,9 @@ plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms) {
     }
     int fds[1u + PLIS_ROOM_CONN];
     size_t count = watched_fds(p, watch, fds);
-    int64_t ready = wait_told(p, fds, count, timeout_ms);
+    if (timeout_ms > 0) reqtime_waiting(p->times);
+    int64_t ready = p->sys->wait_readable(p->sys_ctx, fds, count, timeout_ms);
+    if (timeout_ms > 0) reqtime_waited(p->times);
     if (ready < 0) {
         return ready == -(int64_t)EINTR ? PLIS_AGAIN : PLIS_NET;
     }
@@ -203,9 +198,9 @@ plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t ti
     if (p == NULL || p->lfd < 0 || !plis_conn_open(p, conn) || (want != PLIS_READABLE && want != PLIS_WRITABLE)) {
         return PLIS_ARG;
     }
-    tell(p, &(plis_told){.kind = PLIS_TOLD_WAITING, .conn = conn});
+    reqtime_waiting(p->times);
     int64_t r = p->sys->wait_fd(p->sys_ctx, p->fd[conn], want == PLIS_WRITABLE, timeout_ms);
-    tell(p, &(plis_told){.kind = PLIS_TOLD_WAITED, .conn = conn});
+    reqtime_waited(p->times);
     if (r < 0) {
         return r == -(int64_t)EINTR ? PLIS_AGAIN : PLIS_NET;
     }
@@ -216,7 +211,7 @@ plis_rc_t plis_close_conn(plis_t *p, uint32_t conn) {
     if (!plis_conn_open(p, conn)) {
         return PLIS_ARG;
     }
-    tell(p, &(plis_told){.kind = PLIS_TOLD_CLOSING, .conn = conn});
+    reqtime_closing(p->times, conn);
     (void)p->sys->close(p->sys_ctx, p->fd[conn]);
     p->fd[conn] = -1;
     return PLIS_OK;
@@ -228,7 +223,7 @@ plis_rc_t plis_close(plis_t *p) {
     }
     for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
         if (p->fd[i] >= 0) {
-            tell(p, &(plis_told){.kind = PLIS_TOLD_CLOSING, .conn = i});
+            reqtime_closing(p->times, i);
             (void)p->sys->close(p->sys_ctx, p->fd[i]);
         }
     }

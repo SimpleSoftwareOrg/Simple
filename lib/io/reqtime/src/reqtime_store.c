@@ -2,7 +2,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/narrow.h"
-#include "lib/drv/reqtime/src/reqtime_internal.h"
+#include "lib/io/reqtime/src/reqtime_internal.h"
 #include "lib/fmt/eutime/eutime.h"
 
 enum { LOOK_EVERY = 64, REMOVES_MOST = 8 };
@@ -52,7 +52,7 @@ static bool folder_read(reqtime_store *store, core_str_t today, folder_look *loo
     while (more) {
         core_str_t after = {last.name, last.name_len};
         uint32_t count = 0;
-        ports_kfs_err_t result = store->files.ops->list(store->files.ctx, after, store->entries, REQTIME_ENTRIES, &count, &more);
+        ports_kfs_err_t result = posix_fs_ops.list(store->files, after, store->entries, REQTIME_ENTRIES, &count, &more);
         if (result != PORTS_KFS_OK || count > REQTIME_ENTRIES) return false;
         for (uint32_t index = 0; index < count; index++) count_entry(look, &store->entries[index], today);
         if (count == 0) return true;
@@ -69,7 +69,7 @@ static bool make_room(reqtime_store *store, core_str_t today, uint64_t bytes) {
         store->folder_bytes = look.bytes;
         if (look.bytes + bytes <= store->limits.folder_bytes) return true;
         if (look.oldest[0] == '\0') return false;
-        if (store->files.ops->remove(store->files.ctx, core_str_from_cstr(look.oldest)) != PORTS_KFS_OK) return false;
+        if (posix_fs_ops.remove(store->files, core_str_from_cstr(look.oldest)) != PORTS_KFS_OK) return false;
     }
     return false;
 }
@@ -89,7 +89,7 @@ static bool write_day(reqtime_store *store, uint32_t first, uint32_t count) {
     CORE_BUF_START(&name, room);
     if (!day_name(day, &name) || !has_room(store, day, core_buf_str(&name), bytes)) return false;
     store->writes++;
-    if (store->files.ops->append_sync(store->files.ctx, core_buf_str(&name), &store->rows[first], bytes) != PORTS_KFS_OK) {
+    if (posix_fs_ops.append_sync(store->files, core_buf_str(&name), &store->rows[first], bytes) != PORTS_KFS_OK) {
         store->looked = false;
         return false;
     }

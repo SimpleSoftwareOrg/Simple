@@ -1,11 +1,15 @@
+#define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "ctest/ctest.h"
-#include "lib/drv/reqtime/row/timerow.h"
+#include "lib/io/reqtime/row/timerow.h"
 #include "lib/sim/hostsim/tests/j1.h"
-#include "lib/sim/simfs/simfs.h"
 
-enum { DISK_FILES = 4, DISK_BYTES = 65536, DISK_ROOM = 131072, EVENT_BYTES = 8388608, ROWS = 64, AFTER_MS = 11000, MICROS_PER_MILLI = 1000 };
+enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, FOLDER_MODE = 0700, AFTER_MS = 11000 };
 
 typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED } folder_kind;
 
@@ -16,38 +20,68 @@ typedef struct events_copy {
 
 static const char TODAY[] = "times-2027-01-15.rows";
 
-static bool (*open_before)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
+static const int64_t MILLIS = 1000;
+static const int64_t MICROS = 1000000;
+static const int64_t NANOS = 1000;
+
 static folder_kind folder;
-static uint64_t micros_a_look;
-static uint64_t micros_more;
+static bool disk_full;
+static int64_t micros_a_look;
+static int64_t micros_more;
 static uint32_t folders_opened;
-static simfs_t disk;
-static _Alignas(16) unsigned char disk_room[DISK_ROOM];
+static char path_of_folder[PATH_BYTES];
+static posix_clock_t clock;
+static posix_fs_t files;
+static posix_fs_sys_t folder_system;
 static events_copy without_times;
 static events_copy with_times;
 static timerow rows[ROWS];
 
-static bool open_with_times(void *context, uint8_t place, const char *path, ports_kfs_t *files) {
-    if (place != ROOT_PLACE_TIMES) return open_before(context, place, path, files);
-    folders_opened++;
-    if (folder == FOLDER_REFUSED || strcmp(path, "/srv/hostsim/times") != 0) return false;
-    *files = simfs_port(&disk);
-    return true;
+static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
+    const hostsim *sim = context;
+    int64_t millis = clock_id == POSIX_CLOCK_REALTIME ? hostsim_wall_ms(sim) : (int64_t)hostsim_now(sim);
+    int64_t micros;
+    micros_more += micros_a_look;
+    micros = millis * MILLIS + micros_more;
+    *sec = micros / MICROS;
+    *nsec = micros % MICROS * NANOS;
+    return 0;
 }
 
-static uint64_t now_us(void *context) {
-    const hostsim *sim = context;
-    micros_more += micros_a_look;
-    return hostsim_now(sim) * MICROS_PER_MILLI + micros_more;
+static const posix_clock_sys_t CLOCK = {.gettime = read_clock};
+
+static int64_t open_folder(void *context, const char *path) {
+    folders_opened++;
+    if (folder == FOLDER_REFUSED || strcmp(path, "/srv/hostsim/times") != 0) return -EACCES;
+    return posix_fs_sys_libc.open_dir(context, path_of_folder);
+}
+
+static int64_t make_folder(void *context, const char *path, unsigned mode) {
+    (void)context;
+    (void)mode;
+    return strcmp(path, "/srv/hostsim/times") == 0 ? -EEXIST : -EACCES;
+}
+
+static int64_t write_or_full(void *context, int descriptor, const void *bytes, size_t len) {
+    return disk_full ? -ENOSPC : posix_fs_sys_libc.write(context, descriptor, bytes, len);
+}
+
+static bool folder_ready(void) {
+    const char *directory = getenv("TMPDIR");
+    int len = snprintf(path_of_folder, sizeof path_of_folder, "%s/times-XXXXXX", directory == NULL ? "/tmp" : directory);
+    return len > 0 && len < PATH_BYTES && mkdtemp(path_of_folder) != NULL;
 }
 
 static bool ready(bool wanted) {
-    if (!j1_init() || !simfs_init(&disk, disk_room, sizeof disk_room, DISK_FILES, DISK_BYTES)) return false;
-    open_before = j1_sim.world.open;
-    j1_sim.world.open = open_with_times;
-    j1_sim.world.micros = (reqtime_clock){.context = &j1_sim, .now_us = now_us};
+    if (!j1_init() || !folder_ready() || !posix_clock_init(&clock, &CLOCK, &j1_sim)) return false;
+    folder_system = posix_fs_sys_libc;
+    folder_system.open_dir = open_folder;
+    folder_system.mkdir = make_folder;
+    folder_system.write = write_or_full;
+    j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system};
     j1_root.request_times = wanted;
     folder = FOLDER_GIVEN;
+    disk_full = false;
     micros_a_look = 0;
     micros_more = 0;
     folders_opened = 0;
@@ -55,14 +89,14 @@ static bool ready(bool wanted) {
 }
 
 static bool settings_more(const char *more) {
-    ports_kfs_t files = hostsim_files(&j1_sim, HOSTSIM_PLACE_SECRETS);
+    ports_kfs_t secrets = hostsim_files(&j1_sim, HOSTSIM_PLACE_SECRETS);
     static char text[HOSTSIM_CREDENTIALS_BYTES];
     core_buf_t line;
     if (!core_buf_init(&line, text, sizeof text)) return false;
     core_buf_put_str(&line, core_str_from_cstr(j1_sim.credentials));
     core_buf_put_str(&line, core_str_from_cstr(more));
     if (core_buf_overflow(&line)) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text, core_buf_len(&line), 0600) == PORTS_KFS_OK;
+    return secrets.ops->replace(secrets.ctx, core_str_from_cstr("credentials"), text, core_buf_len(&line), 0600) == PORTS_KFS_OK;
 }
 
 static bool answered(uint32_t client) {
@@ -82,16 +116,20 @@ static bool served(void) {
 }
 
 static bool events_kept(events_copy *copy) {
-    ports_kfs_t files = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
-    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), copy->bytes, sizeof copy->bytes, &copy->len) == PORTS_KFS_OK;
+    ports_kfs_t data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
+    return data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), copy->bytes, sizeof copy->bytes, &copy->len) == PORTS_KFS_OK;
 }
 
 static uint32_t rows_read(void) {
     static unsigned char bytes[ROWS * TIMEROW_BYTES];
-    ports_kfs_t files = simfs_port(&disk);
+    posix_fs_t kept;
     uint32_t count = 0;
     size_t len = 0;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr(TODAY), bytes, sizeof bytes, &len) != PORTS_KFS_OK) return 0;
+    if (posix_fs_open(&kept, &posix_fs_sys_libc, NULL, path_of_folder, FOLDER_MODE) != PORTS_KFS_OK) return 0;
+    if (posix_fs_ops.read_all(&kept, core_str_from_cstr(TODAY), bytes, sizeof bytes, &len) != PORTS_KFS_OK) len = 0;
+    if (len > 0 && posix_fs_ops.remove(&kept, core_str_from_cstr(TODAY)) != PORTS_KFS_OK) len = 0;
+    posix_fs_close(&kept);
+    if (rmdir(path_of_folder) != 0) return 0;
     while (count < len / TIMEROW_BYTES && timerow_read(bytes + (size_t)count * TIMEROW_BYTES, &rows[count])) count++;
     return count * TIMEROW_BYTES == len ? count : 0;
 }
@@ -158,8 +196,8 @@ static void t_a_refused_folder_stops_nothing(ctest_t *test) {
 }
 
 static void t_a_full_disk_stops_nothing_and_is_told_once(ctest_t *test) {
-    const simfs_fault_t full = {.kind = SIMFS_FAULT_NO_SPACE, .arg = 0};
-    CHECK(test, ready(true) && simfs_fault(&disk, &full));
+    CHECK(test, ready(true));
+    disk_full = true;
     CHECK(test, served());
     CHECK_EQ_U64(test, hostsim_said(&j1_sim, "request times are not kept: the file cannot be written"), 1);
     CHECK_EQ_U64(test, rows_read(), 0);

@@ -1,6 +1,8 @@
-#include "lib/drv/reqtime/row/timerow.h"
+#include "lib/io/reqtime/row/timerow.h"
 
 #include <string.h>
+
+enum { HALF_BITS = 4, HALF_SIGNS = 16 };
 
 static const char OTHER[] = "other";
 
@@ -15,7 +17,7 @@ static const char *const ENDS[TIMEROW_ENDS] = {
 };
 
 static uint32_t sum_of(const timerow *row) {
-    static const uint32_t HALVES[16] = {
+    static const uint32_t HALVES[HALF_SIGNS] = {
         0x00000000, 0x105ec76f, 0x20bd8ede, 0x30e349b1, 0x417b1dbc, 0x5125dad3, 0x61c69362, 0x7198540d,
         0x82f63b78, 0x92a8fc17, 0xa24bb5a6, 0xb21572c9, 0xc38d26c4, 0xd3d3e1ab, 0xe330a81a, 0xf36e6f75,
     };
@@ -24,21 +26,22 @@ static uint32_t sum_of(const timerow *row) {
     memcpy(bytes, row, sizeof bytes);
     for (size_t place = 0; place < offsetof(timerow, check); place++) {
         sum ^= bytes[place];
-        sum = sum >> 4 ^ HALVES[sum % 16];
-        sum = sum >> 4 ^ HALVES[sum % 16];
+        sum = sum >> HALF_BITS ^ HALVES[sum % HALF_SIGNS];
+        sum = sum >> HALF_BITS ^ HALVES[sum % HALF_SIGNS];
     }
     return ~sum;
 }
 
-static bool sign_allowed(char sign) {
+static bool sign_allowed(uint8_t sign) {
     if (sign >= 'a' && sign <= 'z') return true;
     if (sign >= '0' && sign <= '9') return true;
     return sign == '.' || sign == '_' || sign == '-' || sign == '/';
 }
 
 static bool name_allowed(core_str_t name) {
+    const uint8_t *signs = (const void *)name.ptr;
     for (size_t index = 0; index < name.len; index++) {
-        if (!sign_allowed(name.ptr[index])) return false;
+        if (!sign_allowed(signs[index])) return false;
     }
     return true;
 }

@@ -1,6 +1,6 @@
 # tools/measure/times
 
-`timesprint < times-YYYY-MM-DD.rows > times.csv` turns the request times of a day ([`lib/drv/reqtime`](../../../lib/drv/reqtime/README.md))
+`timesprint < times-YYYY-MM-DD.rows > times.csv` turns the request times of a day ([`lib/io/reqtime`](../../../lib/io/reqtime/README.md))
 into CSV with the names of the columns first. No field needs quotes: names hold only `a-z 0-9 . _ / -`.
 
 Bytes that are no row, for example a row torn by a power cut, are skipped until the next row begins. The numbers of rows and of skipped bytes

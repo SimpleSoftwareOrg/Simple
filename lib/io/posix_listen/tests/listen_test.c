@@ -56,10 +56,11 @@ static plis_sys_t table_without(int i) {
 
 static void t_init_rules(ctest_t *t) {
     posix_listen_kit_reset();
+    static plis_t before;
     plis_t p;
     CHECK(t, !plis_init(NULL, &posix_listen_k_sys, &k_token));
     memset(&p, 0xA5, sizeof p);
-    plis_t before = p;
+    before = p;
     CHECK(t, !plis_init(&p, NULL, &k_token));
     CHECK_EQ_MEM(t, &p, sizeof p, &before, sizeof before);
     for (int i = 0; i < 11; i++) {

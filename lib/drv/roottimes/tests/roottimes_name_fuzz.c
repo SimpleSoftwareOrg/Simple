@@ -32,8 +32,8 @@ static bool known(core_str_t name) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t given = {(const char *)data, size};
-    root_times_asked asked;
-    char line[LINE_BYTES];
+    static root_times_asked asked;
+    static char line[LINE_BYTES];
     core_buf_t name;
     table_ready();
     fuzz_require(core_buf_init(&name, line, sizeof line));

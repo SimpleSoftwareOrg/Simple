@@ -3,26 +3,26 @@
 #include "lib/drv/roottimes/src/roottimes_internal.h"
 #include "lib/fmt/jpull/jpull.h"
 
-enum { BODY_BYTES = 8192, KEY_BYTES = 64, LEVELS = 3 };
+enum { BODY_BYTES = 8192, KEY_BYTES = 64, LEVEL_PARAMS = 2, LEVELS = 3 };
 
-typedef enum { KEY_OTHER = 0, KEY_METHOD, KEY_PARAMS, KEY_NAME, KEY_ARGUMENTS, KEY_ACTION } known_key;
+enum { KEY_OTHER = 0, KEY_METHOD, KEY_PARAMS, KEY_NAME, KEY_ARGUMENTS, KEY_ACTION };
 
 typedef struct body_walk {
     root_times_asked *asked;
     uint32_t depth;
-    known_key keys[LEVELS + 1];
+    uint32_t keys[LEVELS + 1];
 } body_walk;
 
 static const char OTHER[] = "other";
 static const char CALL[] = "tools/call";
 static const char *const METHODS[] = {"initialize", "notifications/initialized", "ping", "server/discover", "tools/list"};
 
-static known_key key_of(core_str_t text) {
+static uint32_t key_of(core_str_t text) {
     static const char *const KEYS[] = {
         [KEY_METHOD] = "method", [KEY_PARAMS] = "params", [KEY_NAME] = "name", [KEY_ARGUMENTS] = "arguments", [KEY_ACTION] = "action",
     };
     for (uint32_t key = KEY_METHOD; key <= KEY_ACTION; key++) {
-        if (core_str_eq(text, core_str_from_cstr(KEYS[key]))) return (known_key)key;
+        if (core_str_eq(text, core_str_from_cstr(KEYS[key]))) return key;
     }
     return KEY_OTHER;
 }
@@ -39,14 +39,14 @@ static uint8_t keep(char *room, core_str_t text) {
 
 static void take_text(body_walk *walk, core_str_t text) {
     root_times_asked *asked = walk->asked;
-    known_key key = walk->keys[walk->depth];
+    uint32_t key = walk->keys[walk->depth];
     if (walk->depth == 1) {
         if (key == KEY_METHOD) asked->method_bytes = keep(asked->method, text);
         return;
     }
     if (walk->keys[1] != KEY_PARAMS) return;
-    if (walk->depth == 2 && key == KEY_NAME) asked->tool_bytes = keep(asked->tool, text);
-    if (walk->depth == LEVELS && walk->keys[2] == KEY_ARGUMENTS && key == KEY_ACTION) asked->action_bytes = keep(asked->action, text);
+    if (walk->depth == LEVEL_PARAMS && key == KEY_NAME) asked->tool_bytes = keep(asked->tool, text);
+    if (walk->depth == LEVELS && walk->keys[LEVEL_PARAMS] == KEY_ARGUMENTS && key == KEY_ACTION) asked->action_bytes = keep(asked->action, text);
 }
 
 static void go_deeper(body_walk *walk) {

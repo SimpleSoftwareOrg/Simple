@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 #include "lib/io/posix_listen/tests/kit.h"
+#include "lib/io/reqtime/reqtime.h"
 
 /* Accepted fds are 20, 21, 22, ... in accept order (kit default). */
 #define FD0 20
@@ -388,85 +389,77 @@ static void t_wait_passes_the_timeout_through_and_changes_nothing(ctest_t *t) {
     CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE) + posix_listen_kit_count(K_ACCEPT) + posix_listen_kit_count(K_RECV) + posix_listen_kit_count(K_SEND), 0);
 }
 
-typedef struct told_list {
-    plis_told_kind kinds[16];
-    uint32_t conns[16];
-    size_t bytes;
-    size_t count;
-} told_list;
-
-static void keep_told(void *context, const plis_told *told) {
-    told_list *list = context;
-    if (list->count >= sizeof list->kinds / sizeof list->kinds[0]) return;
-    list->kinds[list->count] = told->kind;
-    list->conns[list->count] = told->conn;
-    list->bytes += told->len;
-    list->count++;
+static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
+    (void)context;
+    (void)clock_id;
+    *sec = 1800000000;
+    *nsec = 0;
+    return 0;
 }
 
-static void t_a_watcher_is_told_each_step_of_a_connection(ctest_t *t) {
-    static const plis_told_kind wanted[] = {PLIS_TOLD_ACCEPTED, PLIS_TOLD_WAITING, PLIS_TOLD_WAITED, PLIS_TOLD_TAKEN,
-                                            PLIS_TOLD_SENDING,  PLIS_TOLD_SENT,    PLIS_TOLD_CLOSING};
-    told_list list = {.count = 0};
-    const plis_watch watch = {.context = &list, .told = keep_told};
+static reqtime_line *line_ready(reqtime *times) {
+    static const posix_clock_sys_t still = {.gettime = read_clock};
+    static posix_clock_t clock;
+    static posix_fs_t folder;
+    const reqtime_config config = {.clock = &clock, .files = &folder};
+    if (!posix_clock_init(&clock, &still, NULL) || !reqtime_init(times, &config)) return NULL;
+    return reqtime_listen(times, TIMEROW_CALL);
+}
+
+static void t_a_line_notes_each_step_of_a_connection(ctest_t *t) {
+    static reqtime times;
     unsigned char bytes[4];
     uint32_t conn = 9;
     size_t len = 0;
     plis_t p;
     posix_listen_kit_reset();
     start_listening(t, &p);
-    CHECK(t, plis_tell(&p, &watch));
+    plis_times(&p, line_ready(&times));
     CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
     CHECK_EQ_I64(t, plis_wait(&p, 0), PLIS_OK);
     CHECK_EQ_I64(t, plis_wait(&p, 5), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_some(&p, 1u, 5), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, conn, PLIS_READABLE, 5), PLIS_OK);
+    CHECK_EQ_U64(t, times.book.sums.entered[REQTIME_STILL], 3);
     CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    plis_begins(&p, conn);
+    plis_named(&p, conn, core_str_from_cstr("ping"));
     CHECK_EQ_I64(t, plis_send(&p, conn, bytes, len, &len), PLIS_OK);
     CHECK_EQ_I64(t, plis_close_conn(&p, conn), PLIS_OK);
-    CHECK_EQ_U64(t, list.count, sizeof wanted / sizeof wanted[0]);
-    CHECK_EQ_MEM(t, list.kinds, sizeof wanted, wanted, sizeof wanted);
+    CHECK_EQ_U64(t, times.store.held, 1);
+    CHECK_EQ_U64(t, times.store.rows[0].bytes_in, sizeof bytes);
+    CHECK_EQ_U64(t, times.store.rows[0].bytes_out, len);
+    CHECK_EQ_MEM(t, times.store.rows[0].name, times.store.rows[0].name_bytes, "ping", 4);
 }
 
-static void t_a_watcher_hears_of_failures_and_the_last_close(ctest_t *t) {
-    static const int64_t none[] = {-EAGAIN};
-    static const plis_told_kind wanted[] = {PLIS_TOLD_NOBODY, PLIS_TOLD_SENDING, PLIS_TOLD_CLOSING, PLIS_TOLD_CLOSING};
-    told_list list = {.count = 0};
-    const plis_watch watch = {.context = &list, .told = keep_told};
+static void t_the_last_close_ends_every_note_and_a_line_can_go(ctest_t *t) {
+    static reqtime times;
+    unsigned char bytes[4];
     size_t len = 0;
     uint32_t conn = 0;
     plis_t p;
     posix_listen_kit_reset();
-    start_with(t, &p, 2);
-    CHECK(t, plis_tell(&p, &watch));
-    posix_listen_kit_set(&K.accept, none, 1);
-    posix_listen_kit_set(&K.send, none, 1);
-    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_AGAIN);
-    CHECK_EQ_I64(t, plis_send(&p, 1, "a", 1, &len), PLIS_AGAIN);
-    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
-    CHECK_EQ_U64(t, list.count, sizeof wanted / sizeof wanted[0]);
-    CHECK_EQ_MEM(t, list.kinds, sizeof wanted, wanted, sizeof wanted);
-    CHECK_EQ_U64(t, list.conns[3], 1);
-}
-
-static void t_a_watcher_can_go_and_must_be_whole(ctest_t *t) {
-    told_list list = {.count = 0};
-    const plis_watch watch = {.context = &list, .told = keep_told};
-    const plis_watch hollow = {.context = &list};
-    uint32_t conn = 0;
-    plis_t p;
-    posix_listen_kit_reset();
     start_listening(t, &p);
-    CHECK(t, !plis_tell(NULL, &watch));
-    CHECK(t, plis_tell(&p, &watch));
-    CHECK(t, !plis_tell(&p, &hollow));
-    CHECK(t, plis_tell(&p, NULL));
+    plis_times(&p, line_ready(&times));
+    for (uint32_t index = 0; index < 2; index++) {
+        CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+        CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    }
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+    CHECK_EQ_U64(t, times.store.held, 2);
+    CHECK_EQ_U64(t, times.store.rows[1].ended, TIMEROW_UNANSWERED);
+    plis_times(&p, NULL);
+    plis_times(NULL, NULL);
+    start_listening(t, &p);
     CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
-    CHECK_EQ_U64(t, list.count, 0);
+    CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+    CHECK_EQ_U64(t, times.store.held, 2);
 }
 
 CTEST_SUITE("posix_listen_conn",
-    {"a_watcher_is_told_each_step_of_a_connection", t_a_watcher_is_told_each_step_of_a_connection},
-    {"a_watcher_hears_of_failures_and_the_last_close", t_a_watcher_hears_of_failures_and_the_last_close},
-    {"a_watcher_can_go_and_must_be_whole", t_a_watcher_can_go_and_must_be_whole},
+    {"a_line_notes_each_step_of_a_connection", t_a_line_notes_each_step_of_a_connection},
+    {"the_last_close_ends_every_note_and_a_line_can_go", t_the_last_close_ends_every_note_and_a_line_can_go},
     {"accept_fills_the_lowest_free_slot", t_accept_fills_the_lowest_free_slot},
     {"accept_again_cases", t_accept_again_cases},
     {"accept_failure_is_net", t_accept_failure_is_net},

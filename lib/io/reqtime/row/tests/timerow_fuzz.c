@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "lib/drv/reqtime/row/timerow.h"
+#include "lib/io/reqtime/row/timerow.h"
 
 static void fuzz_require(bool holds) {
     if (!holds) abort();

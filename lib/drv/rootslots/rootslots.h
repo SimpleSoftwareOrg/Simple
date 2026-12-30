@@ -12,6 +12,7 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/socket/socket.h"
+#include "lib/io/reqtime/reqtime.h"
 #include "lib/rt/evhost/evhost.h"
 
 enum {
@@ -67,14 +68,9 @@ typedef struct root_exchanger {
     https_outcome (*exchange)(void *context, const root_asked *asked);
 } root_exchanger;
 
-typedef struct root_counter_watch {
-    void *context;
-    void (*told)(void *context, bool begins);
-} root_counter_watch;
-
 typedef struct root_counter {
     root_exchanger inner;
-    root_counter_watch watch;
+    reqtime_book *book;
     uint32_t exchanges;
     uint32_t reserved;
     root_spent spent;

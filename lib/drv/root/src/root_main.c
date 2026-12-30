@@ -77,20 +77,12 @@ static int64_t fsync_skipped(void *context, int descriptor) {
     return 0;
 }
 
-static posix_fs_t *times_place(root_production *self, const posix_fs_sys_t **sys) {
-    self->times_sys = posix_fs_sys_libc;
-    self->times_sys.fsync = fsync_skipped;
-    *sys = &self->times_sys;
-    return &self->times;
-}
-
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
     *sys = &self->timed_sys;
     if (place == ROOT_PLACE_DATA) return &self->data;
     if (place == ROOT_PLACE_BLOBS) return &self->blobs;
     if (place == ROOT_PLACE_MEDIA) return &self->media;
     if (place == ROOT_PLACE_EXPORTS) return &self->exports;
-    if (place == ROOT_PLACE_TIMES) return times_place(self, sys);
     self->credentials_sys = posix_fs_sys_libc;
     self->credentials_sys.mkdir = root_mkdir_refused;
     *sys = &self->credentials_sys;
@@ -153,6 +145,9 @@ static void production_files(root_production *self) {
     self->timed_sys = posix_fs_sys_libc;
     self->timed_sys.fsync = fsync_timed;
     self->timed_sys.write = write_counted;
+    self->times_sys = posix_fs_sys_libc;
+    self->times_sys.fsync = fsync_skipped;
+    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &self->times_sys};
 }
 
 static bool production_init(root_production *self) {
@@ -165,7 +160,6 @@ static bool production_init(root_production *self) {
     world->say = say_line;
     world->stopping = stopping;
     world->mono = posix_clock_port(&self->clock);
-    world->micros = (reqtime_clock){.context = &self->clock, .now_us = posix_clock_now_us};
     world->wall = posix_wall_port(&self->clock);
     world->random = prand_port();
     world->local = &punix_sys_libc;

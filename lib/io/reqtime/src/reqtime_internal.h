@@ -1,7 +1,7 @@
-#ifndef LIB_DRV_REQTIME_SRC_REQTIME_INTERNAL_H
-#define LIB_DRV_REQTIME_SRC_REQTIME_INTERNAL_H
+#ifndef LIB_IO_REQTIME_SRC_REQTIME_INTERNAL_H
+#define LIB_IO_REQTIME_SRC_REQTIME_INTERNAL_H
 
-#include "lib/drv/reqtime/reqtime.h"
+#include "lib/io/reqtime/reqtime.h"
 
 void reqtime_spread(timerow *row, const reqtime_mark *from, const reqtime_mark *until);
 __attribute__((warn_unused_result)) uint32_t reqtime_between(uint64_t from, uint64_t until);

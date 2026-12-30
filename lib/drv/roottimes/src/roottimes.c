@@ -1,6 +1,8 @@
 #include "lib/drv/roottimes/src/roottimes_internal.h"
 #include "lib/drv/secrets/secrets.h"
 
+enum { FOLDER_MODE = 0700 };
+
 static const char FOLDER[] = "/times";
 static const char OFF_LINE[] = "REQUEST_TIMES";
 static const char NOT_KEPT[] = "request times are not kept: ";
@@ -27,34 +29,44 @@ static bool folder_path(root_memory *memory) {
 
 static bool times_open(const root_crew *crew) {
     root_memory *memory = crew->memory;
-    const root_world *world = crew->world;
-    reqtime_config config = {.clock = world->micros, .wall = world->wall,
-                             .limits = {.day_bytes = REQTIME_DAY_BYTES, .folder_bytes = REQTIME_FOLDER_BYTES}};
-    if (!folder_path(memory) || !world->open(world->context, ROOT_PLACE_TIMES, memory->path, &config.files)) return false;
+    const root_times_ports *ports = &crew->world->times;
+    const reqtime_config config = {.clock = ports->clock, .files = ports->folder,
+                                   .limits = {.day_bytes = REQTIME_DAY_BYTES, .folder_bytes = REQTIME_FOLDER_BYTES}};
+    if (!folder_path(memory) || posix_fs_open(ports->folder, ports->system, NULL, memory->path, FOLDER_MODE) != PORTS_KFS_OK) return false;
     return reqtime_init(&memory->times.times, &config);
 }
 
 static void times_listen(const root_crew *crew) {
     const root_world *world = crew->world;
     root_times *watch = &crew->memory->times;
-    watch->calls = reqtime_listen(&watch->times, world->listener, TIMEROW_CALL);
-    watch->pages = reqtime_listen(&watch->times, world->pages_listener, TIMEROW_PAGE);
-    (void)reqtime_listen(&watch->times, world->media_listener, TIMEROW_MEDIA);
-    (void)reqtime_listen(&watch->times, world->hooks_listener, TIMEROW_HOOK);
-    (void)reqtime_listen(&watch->times, world->keys_listener, TIMEROW_KEYS);
+    watch->calls = reqtime_listen(&watch->times, TIMEROW_CALL);
+    watch->pages = reqtime_listen(&watch->times, TIMEROW_PAGE);
+    plis_times(world->listener, watch->calls);
+    plis_times(world->pages_listener, watch->pages);
+    plis_times(world->media_listener, reqtime_listen(&watch->times, TIMEROW_MEDIA));
+    plis_times(world->hooks_listener, reqtime_listen(&watch->times, TIMEROW_HOOK));
+    plis_times(world->keys_listener, reqtime_listen(&watch->times, TIMEROW_KEYS));
+}
+
+static void times_unlisten(const root_world *world) {
+    plis_times(world->listener, NULL);
+    plis_times(world->pages_listener, NULL);
+    plis_times(world->media_listener, NULL);
+    plis_times(world->hooks_listener, NULL);
+    plis_times(world->keys_listener, NULL);
 }
 
 void root_times_start(const root_crew *crew, bool wanted) {
     root_memory *memory = crew->memory;
-    root_times *watch = &memory->times;
-    if (!wanted || crew->world->micros.now_us == NULL || switched_off(memory)) return;
+    const root_times_ports *ports = &crew->world->times;
+    if (!wanted || ports->clock == NULL || ports->folder == NULL || switched_off(memory)) return;
     if (!times_open(crew)) {
         say(crew, "the folder cannot be opened");
         return;
     }
-    watch->running = true;
+    memory->times.running = true;
+    memory->counter.book = &memory->times.times.book;
     times_listen(crew);
-    root_times_watch(memory);
 }
 
 static void flush(const root_crew *crew) {
@@ -71,16 +83,17 @@ void root_times_turn_begin(root_memory *memory) {
     if (memory->times.running) reqtime_turn_begin(&memory->times.times);
 }
 
-void root_times_turned(root_memory *memory, core_str_t name) {
-    if (!memory->times.running) return;
-    root_times_note_pages(memory);
-    reqtime_turn_part(&memory->times.times, name);
+uint8_t root_times_ran(root_memory *memory) {
+    if (!memory->times.running) return ROOT_TIMES_RUN;
+    root_times_note_presses(memory);
+    reqtime_turn_part(&memory->times.times, ROOT_TIMES_RUN);
+    return memory->times.times.turn.longest;
 }
 
-void root_times_turn_end(const root_crew *crew) {
+void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     root_times *watch = &crew->memory->times;
     if (!watch->running) return;
-    reqtime_turn_end(&watch->times, core_str_from_cstr("run"));
+    reqtime_turn_end(&watch->times, longest);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
 }
 
@@ -88,6 +101,7 @@ void root_times_end(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     if (!watch->running) return;
     if (!crew->memory->low_space) flush(crew);
-    reqtime_unlisten(&watch->times);
+    times_unlisten(crew->world);
+    posix_fs_close(crew->world->times.folder);
     watch->running = false;
 }

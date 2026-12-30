@@ -178,7 +178,7 @@ c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":h
 c_test(
     name = "hostsim_times_test",
     srcs = ["tests/hostsim_times_test.c"],
-    deps = [":hostsim", ":hostsim_j1_kit", "//lib/drv/reqtime/row:row"],
+    deps = [":hostsim", ":hostsim_j1_kit", "//lib/io/reqtime/row:row", "//lib/io/posix_clock:posix_clock", "//lib/io/posix_fs:posix_fs"],
 )
 
 c_library(

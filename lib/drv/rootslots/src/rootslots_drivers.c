@@ -48,10 +48,11 @@ static https_outcome counted(void *context, const https_exchange *exchange, http
     const root_exchanger *inner = &counter->inner;
     root_asked asked = {.exchange = exchange, .reply = reply, .spent = &counter->spent};
     https_outcome outcome;
+    reqtime_class was = REQTIME_OWN;
     if (counter->exchanges < UINT32_MAX) counter->exchanges++;
-    if (counter->watch.told != NULL) counter->watch.told(counter->watch.context, true);
+    if (counter->book != NULL) was = reqtime_enter(counter->book, REQTIME_OUTSIDE);
     outcome = inner->exchange(inner->context, &asked);
-    if (counter->watch.told != NULL) counter->watch.told(counter->watch.context, false);
+    if (counter->book != NULL) reqtime_leave(counter->book, was);
     return outcome;
 }
 

@@ -18,6 +18,7 @@ __attribute__((warn_unused_result)) const root_driver_spec *root_active_drivers(
 __attribute__((warn_unused_result)) bool root_drivers_sound(const root_driver_spec *drivers, uint8_t count);
 __attribute__((warn_unused_result)) int32_t root_drivers_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_loop_init(const root_crew *crew);
+__attribute__((warn_unused_result)) core_str_t root_part_name(const root_memory *memory, uint8_t part);
 __attribute__((warn_unused_result)) bool root_media_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_hooks_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_wire_hooks(root_wiring *wiring, const ev_system *system, const root_wish *wish);

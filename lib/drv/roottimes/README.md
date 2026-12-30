@@ -1,6 +1,6 @@
 # roottimes: request times in the composition root
 
-A part of the composition root (`lib/drv/root`). It puts [`lib/drv/reqtime`](../reqtime/README.md) between the parts of a program and gives
+A part of the composition root (`lib/drv/root`). It puts [`lib/io/reqtime`](../../io/reqtime/README.md) between the parts of a program and gives
 the rows their names. Nothing here can stop the server.
 
 - A program wants it with `root_config.request_times`. The folder is `<dir>/times`, made with mode 0700.

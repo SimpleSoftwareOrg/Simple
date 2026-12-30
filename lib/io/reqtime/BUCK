@@ -16,8 +16,9 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
-        "//lib/drv/reqtime/row:row",
-        "//lib/io/posix_listen:posix_listen",
+        "//lib/io/reqtime/row:row",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
     ],
     visibility = ["PUBLIC"],
 )
@@ -28,8 +29,6 @@ c_library(
     headers = ["tests/reqtime_kit.h"],
     exported_deps = [
         ":reqtime",
-        "//lib/sim/simclock:simclock",
-        "//lib/sim/simfs:simfs",
     ],
 )
 

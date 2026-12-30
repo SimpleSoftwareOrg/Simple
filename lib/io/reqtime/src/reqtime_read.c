@@ -1,6 +1,6 @@
-#include "lib/drv/reqtime/src/reqtime_internal.h"
+#include "lib/io/reqtime/src/reqtime_internal.h"
 
-enum { STATUS_AT = 9, STATUS_DIGITS = 3, TAIL_BYTES = 96, DECIMAL = 10, LENGTH_MOST = 1 << 30 };
+enum { STATUS_AT = 9, STATUS_DIGITS = 3, TAIL_BYTES = 96, DECIMAL = 10, LENGTH_MOST = 1 << 30, HEAD_END_BYTES = 4 };
 
 static const char LENGTH_LINE[] = "\r\ncontent-length:";
 static const char FAILED[] = "\"isError\":true";
@@ -15,14 +15,19 @@ static const page_route ROUTES[] = {
     {"/pic/", TIMEROW_PICTURE}, {"/receipt", TIMEROW_MEASUREMENT}, {"/pic-ok", TIMEROW_MEASUREMENT},
 };
 
-static char small_letter(char sign) {
-    return sign >= 'A' && sign <= 'Z' ? (char)(sign - 'A' + 'a') : sign;
+static uint8_t code_at(core_str_t text, size_t place) {
+    const uint8_t *codes = (const void *)text.ptr;
+    return codes[place];
+}
+
+static uint32_t small_letter(uint8_t code) {
+    return code >= 'A' && code <= 'Z' ? code + (uint32_t)('a' - 'A') : code;
 }
 
 static bool stands_at(core_str_t text, size_t place, core_str_t wanted) {
     if (wanted.len > text.len || place > text.len - wanted.len) return false;
     for (size_t index = 0; index < wanted.len; index++) {
-        if (small_letter(text.ptr[place + index]) != small_letter(wanted.ptr[index])) return false;
+        if (small_letter(code_at(text, place + index)) != small_letter(code_at(wanted, index))) return false;
     }
     return true;
 }
@@ -45,9 +50,10 @@ timerow_kind reqtime_page_kind(core_str_t lead) {
 static uint64_t number_at(core_str_t text, size_t place) {
     uint64_t number = 0;
     while (place < text.len && text.ptr[place] == ' ') place++;
-    while (place < text.len && text.ptr[place] >= '0' && text.ptr[place] <= '9' && number < LENGTH_MOST) {
-        number = number * DECIMAL + (uint64_t)(text.ptr[place] - '0');
-        place++;
+    for (; place < text.len && number < LENGTH_MOST; place++) {
+        uint8_t code = code_at(text, place);
+        if (code < '0' || code > '9') return number;
+        number = number * DECIMAL + code - '0';
     }
     return number;
 }
@@ -59,7 +65,7 @@ void reqtime_answer_head(reqtime_conn *conn, core_str_t head) {
     uint64_t status = head.len >= STATUS_AT + STATUS_DIGITS ? number_at((core_str_t){head.ptr, STATUS_AT + STATUS_DIGITS}, STATUS_AT) : 0;
     conn->status = status & UINT16_MAX;
     if (end == head.len || length_at == end) return;
-    conn->wanted = end + 4u + number_at(head, length_at + line.len);
+    conn->wanted = end + HEAD_END_BYTES + number_at(head, length_at + line.len);
 }
 
 bool reqtime_tool_failed(core_str_t end) {

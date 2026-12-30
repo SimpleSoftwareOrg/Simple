@@ -103,7 +103,7 @@ int32_t root_turn_one(const root_crew *crew) {
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
-    root_times_turn_end(crew);
+    root_times_turn_end(crew, root_part_name(crew->memory, root_times_ran(crew->memory)));
     root_ready_check(crew);
     return ROOT_GOING;
 }

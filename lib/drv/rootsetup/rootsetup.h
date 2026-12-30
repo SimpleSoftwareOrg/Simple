@@ -17,7 +17,7 @@
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/pageserve/pageserve.h"
-#include "lib/drv/reqtime/reqtime.h"
+#include "lib/io/reqtime/reqtime.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
@@ -62,8 +62,7 @@ enum {
     ROOT_PLACE_CREDENTIALS,
     ROOT_PLACE_MEDIA,
     ROOT_PLACE_EXPORTS,
-    ROOT_PLACE_KEYS,
-    ROOT_PLACE_TIMES
+    ROOT_PLACE_KEYS
 };
 
 typedef struct root_words {
@@ -89,6 +88,12 @@ typedef struct root_said {
     uint8_t reserved[7];
 } root_said;
 
+typedef struct root_times_ports {
+    posix_clock_t *clock;
+    posix_fs_t *folder;
+    const posix_fs_sys_t *system;
+} root_times_ports;
+
 typedef struct root_world {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
@@ -96,7 +101,7 @@ typedef struct root_world {
     void (*say)(void *context, const root_said *said);
     bool (*stopping)(void *context);
     ports_clock_t mono;
-    reqtime_clock micros;
+    root_times_ports times;
     ports_wall_t wall;
     ports_random_t random;
     ports_lock_t lock;
@@ -212,10 +217,9 @@ typedef struct root_times {
     reqtime_line *calls;
     reqtime_line *pages;
     uint64_t noted[PAGESERVE_CONNECTIONS];
-    reqtime_class was;
     bool running;
     bool told;
-    uint8_t reserved[2];
+    uint8_t reserved[6];
 } root_times;
 
 struct root_memory;

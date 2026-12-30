@@ -211,6 +211,9 @@ typedef struct posix_fs_t {
 
 __attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *ctx, const char *dir, uint16_t mode);
 __attribute__((warn_unused_result)) ports_kfs_t posix_fs_port(posix_fs_t *fs);
+
+/* The table of posix_fs_port, for a caller that works on this file system only: posix_fs_ops.read_all(fs, ...). */
+extern const ports_kfs_ops_t posix_fs_ops;
 void posix_fs_close(posix_fs_t *fs);
 
 typedef enum posix_fs_lstat_rc {

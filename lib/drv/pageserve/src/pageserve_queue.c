@@ -95,6 +95,7 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
                          .now_utc = slot->now_utc, .starts = driver->starts, .counter = slot->order};
     slot->place = pageserve_place_free(driver);
     pageserve_turn_to(driver, index);
+    plis_begins(driver->config.listener, index);
     if (!driver->config.asks.begin(driver->config.asks.context, &ask)) return false;
     slot->phase = PAGESERVE_WORKING;
     return true;

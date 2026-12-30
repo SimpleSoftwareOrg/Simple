@@ -5,7 +5,7 @@ c_library(
     srcs = ["src/timesprint.c"],
     headers = ["timesprint.h"],
     deps = ["//lib/base/core:core"],
-    exported_deps = ["//lib/drv/reqtime/row:row"],
+    exported_deps = ["//lib/io/reqtime/row:row"],
     visibility = ["PUBLIC"],
 )
 

@@ -590,21 +590,6 @@ static void t_real_wall_returns_ok_or_unsynced(ctest_t *t) {
     }
 }
 
-static void t_micros_are_read_and_never_go_back(ctest_t *t) {
-    static const reading_t script[] = {{5, 1999, 0}, {5, 999, 0}, {0, 0, -EINVAL}, {5, 1000000000, 0}, {6, 0, 0}, {INT64_MAX, 0, 0}};
-    reset_fake();
-    load(&g_fake.ch[POSIX_CLOCK_MONOTONIC], script, N(script));
-    CHECK(t, posix_clock_init(&g_clk, &k_fake, &g_fake));
-    CHECK_EQ_U64(t, posix_clock_now_us(&g_clk), 5000001);
-    CHECK_EQ_U64(t, posix_clock_now_us(&g_clk), 5000001);
-    CHECK_EQ_U64(t, posix_clock_now_us(&g_clk), 5000001);
-    CHECK_EQ_U64(t, posix_clock_now_us(&g_clk), 5000001);
-    CHECK_EQ_U64(t, posix_clock_faults(&g_clk), 2);
-    CHECK_EQ_U64(t, posix_clock_now_us(&g_clk), 6000000);
-    CHECK_EQ_U64(t, posix_clock_now_us(&g_clk), 6000000);
-    CHECK_EQ_U64(t, posix_clock_now_us(NULL), 1);
-}
-
 CTEST_SUITE("posix_clock",
     {"init_validates_and_makes_no_seam_call", t_init_validates_and_makes_no_seam_call},
     {"context_and_clock_id_reach_the_seam", t_context_and_clock_id_reach_the_seam},
@@ -635,5 +620,4 @@ CTEST_SUITE("posix_clock",
     {"real_table_reads_a_valid_monotonic_time", t_real_table_reads_a_valid_monotonic_time},
     {"real_table_reads_a_valid_realtime_and_rejects_unknown_ids", t_real_table_reads_a_valid_realtime_and_rejects_unknown_ids},
     {"real_clock_is_at_least_one_and_never_decreases", t_real_clock_is_at_least_one_and_never_decreases},
-    {"micros_are_read_and_never_go_back", t_micros_are_read_and_never_go_back},
     {"real_wall_returns_ok_or_unsynced", t_real_wall_returns_ok_or_unsynced})

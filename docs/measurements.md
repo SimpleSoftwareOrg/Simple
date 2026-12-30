@@ -14,7 +14,7 @@ in two places.
 So the event file stays small, and a replay stays exactly the same with and without measuring.
 
 How long each request of a server took is not an entry of `measure` but a row of fixed size in a folder of its own, written by the driver
-alone ([`lib/drv/reqtime`](../lib/drv/reqtime/README.md)). Rule R1 holds for it too; `hostsim_times_test` tests it.
+alone ([`lib/io/reqtime`](../lib/io/reqtime/README.md)). Rule R1 holds for it too; `hostsim_times_test` tests it.
 
 ## Rules
 
