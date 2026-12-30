@@ -51,7 +51,7 @@ static bool due_collect(int64_t now_utc) {
         due_copy(due_found.row_ids[due_found.count], sizeof due_found.row_ids[0],
                  rows_data_text(&data, place, core_str_from_cstr("id"), digits));
         due_copy(due_found.days[due_found.count], sizeof due_found.days[0],
-                 rows_data_text(&data, place, core_str_from_cstr("day"), digits));
+                 rows_data_text(&data, place, core_str_from_cstr("night_day"), digits));
         due_found.count++;
     }
     return true;
@@ -77,9 +77,9 @@ static void due_add_djs(unsigned number, const char *djs) {
     content->n_entries++;
 }
 
-static void t_table_is_sound_and_told(ctest_t *test) {
+static void t_table_is_sound_and_all_facts(ctest_t *test) {
     CHECK(test, rows_table_sound(&calendar_view_line_up_due_table));
-    CHECK(test, rows_table_told(&calendar_view_line_up_due_table));
+    CHECK(test, rows_table_facts(&calendar_view_line_up_due_table));
 }
 
 static void t_seven_day_window_and_states(ctest_t *test) {
@@ -173,7 +173,7 @@ static void t_near_int64_max_does_not_overflow(ctest_t *test) {
 }
 
 CTEST_SUITE("calendar_view_line_up_due",
-            {"table_is_sound_and_told", t_table_is_sound_and_told},
+            {"table_is_sound_and_all_facts", t_table_is_sound_and_all_facts},
             {"seven_day_window_and_states", t_seven_day_window_and_states},
             {"running_and_ended_events", t_running_and_ended_events},
             {"empty_djs_and_sold_out_count_as_due", t_empty_djs_and_sold_out_count_as_due},

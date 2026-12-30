@@ -52,17 +52,26 @@ static press_ask_tap_status press_ask_finish_open(press_ask_desk *desk, press_as
     return press_ask_refuse(ask, opened == SCREENASKS_FULL ? PRESS_ASK_FULL : PRESS_ASK_UNABLE);
 }
 
-static press_ask_tap_status press_ask_open_one(press_ask_desk *desk, press_ask_tap_ask *ask, const posting_view_facts *facts) {
-    screenasks_number number = {0};
+bool press_ask_desk_open_one(press_ask_desk *desk, press_ask_number *opened) {
+    screenasks_number fresh = {0};
+    *opened = (press_ask_number){0};
+    if (!desk->has_random) return false;
+    if (desk->random.ops->fill(desk->random.ctx, fresh.bytes, sizeof fresh.bytes) != PORTS_RANDOM_OK) return false;
+    if (memcmp(fresh.bytes, desk->last.bytes, sizeof fresh.bytes) == 0) return false;
+    desk->last = fresh;
+    opened->number = fresh;
+    posting_view_question_hex(fresh.bytes, sizeof fresh.bytes, opened->hex);
+    return true;
+}
+
+static press_ask_tap_status press_ask_put_question(press_ask_desk *desk, press_ask_tap_ask *ask, const posting_view_facts *facts) {
+    press_ask_number opened;
     press_ask_card card = {.facts = facts, .sheet = &desk->sheet};
-    if (desk->random.ops->fill(desk->random.ctx, number.bytes, sizeof number.bytes) != PORTS_RANDOM_OK) {
-        return press_ask_refuse(ask, PRESS_ASK_UNABLE);
-    }
-    posting_view_question_hex(number.bytes, sizeof number.bytes, desk->number_hex);
-    card.number = (core_str_t){.ptr = desk->number_hex, .len = sizeof desk->number_hex};
+    if (!press_ask_desk_open_one(desk, &opened)) return press_ask_refuse(ask, PRESS_ASK_UNABLE);
+    card.number = (core_str_t){.ptr = opened.hex, .len = sizeof opened.hex};
     const char *words = press_ask_write_ask(ask->ready, &card);
     if (words != NULL) return press_ask_refuse(ask, words);
-    return press_ask_finish_open(desk, ask, &number);
+    return press_ask_finish_open(desk, ask, &opened.number);
 }
 
 press_ask_tap_status press_ask_desk_tap(press_ask_desk *desk, press_ask_tap_ask *ask) {
@@ -76,7 +85,7 @@ press_ask_tap_status press_ask_desk_tap(press_ask_desk *desk, press_ask_tap_ask 
     desk->sheet.room = &desk->view_room;
     words = press_ask_read_sheet(&facts, ask->press, &desk->sheet);
     if (words != NULL) return press_ask_refuse(ask, words);
-    return press_ask_open_one(desk, ask, &facts);
+    return press_ask_put_question(desk, ask, &facts);
 }
 
 static screenasks_press press_ask_press_of(const press_ask_desk *desk, const pageserve_press *press) {

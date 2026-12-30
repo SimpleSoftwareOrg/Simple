@@ -105,15 +105,33 @@ static bool holds_what_no_page_shows(core_str_t text) {
     return false;
 }
 
-core_str_t posting_sheets_told(core_str_t text, uint8_t state) {
-    if (text.ptr == NULL || !holds_what_no_page_shows(text)) return text;
-    if (state == POSTING_COLUMNS_STATE_NOT_SENT) return core_str_from_cstr("Refused by the channel. Ask Claude what the channel answered.");
-    return core_str_from_cstr("A long number, a key or an address stands here, which this page does not show. Ask Claude for these words.");
+const char *posting_sheets_refused(void) {
+    static const char marker[] = "refused";
+    return marker;
 }
 
-core_str_t posting_sheets_says(core_str_t text, uint8_t state) {
-    if (text.ptr == NULL || memchr(text.ptr, ' ', text.len) == NULL) return (core_str_t){0};
-    return posting_sheets_told(text, state);
+const char *posting_sheets_unsaid(core_str_t text, uint8_t state) {
+    if (text.ptr == posting_sheets_refused()) return "refused";
+    if (text.ptr == NULL || !holds_what_no_page_shows(text)) return NULL;
+    return state == POSTING_COLUMNS_STATE_NOT_SENT ? "refused" : "private";
+}
+
+core_str_t posting_sheets_more_than_a_word(core_str_t text) {
+    if (text.ptr == NULL || (text.ptr != posting_sheets_refused() && memchr(text.ptr, ' ', text.len) == NULL)) return (core_str_t){0};
+    return text;
+}
+
+bool posting_sheets_same_said(core_str_t one, core_str_t other, uint8_t state) {
+    const char *first = posting_sheets_unsaid(one, state);
+    const char *second = posting_sheets_unsaid(other, state);
+    if (first == NULL || second == NULL) return first == second && core_str_eq(one, other);
+    return core_str_eq(core_str_from_cstr(first), core_str_from_cstr(second));
+}
+
+void posting_sheets_put_said(rows *builder, posting_sheets_said_keys keys, core_str_t text, uint8_t state) {
+    const char *unsaid = posting_sheets_unsaid(text, state);
+    if (unsaid == NULL) posting_sheets_put_sentence(builder, keys.text, text);
+    else rows_text(builder, keys.unsaid, core_str_from_cstr(unsaid));
 }
 
 static bool needs_nobody(const posting_columns_item *item) {
@@ -122,9 +140,8 @@ static bool needs_nobody(const posting_columns_item *item) {
            item->state == POSTING_COLUMNS_STATE_TAKEN_BACK;
 }
 
-core_str_t posting_sheets_or_ask(core_str_t told, const posting_columns_item *item) {
-    if (told.len > 0u || item->needs.len > 0u || item->step.len > 0u || needs_nobody(item)) return told;
-    return core_str_from_cstr("Ask Claude what to do with this post.");
+bool posting_sheets_is_to_ask(core_str_t told, const posting_columns_item *item) {
+    return told.len == 0u && item->needs.len == 0u && item->step.len == 0u && !needs_nobody(item);
 }
 
 static char capital_of(char sign) {

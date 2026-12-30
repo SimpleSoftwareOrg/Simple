@@ -21,7 +21,7 @@ typedef struct press_ask_desk {
     posting_view_scratch view_room;
     press_ask_sheet sheet;
     screenasks_question pending;
-    char number_hex[SCREENASKS_NUMBER_BYTES * 2];
+    screenasks_number last;
     ports_clock_t mono;
     ports_random_t random;
     bool has_mono;
@@ -31,6 +31,7 @@ typedef struct press_ask_desk {
 
 void press_ask_desk_clear(press_ask_desk *desk);
 void press_ask_desk_ports(press_ask_desk *desk, const ports_clock_t *mono, const ports_random_t *random);
+__attribute__((warn_unused_result)) bool press_ask_desk_open_one(press_ask_desk *desk, press_ask_number *opened);
 __attribute__((warn_unused_result)) press_ask_tap_status press_ask_desk_tap(press_ask_desk *desk, press_ask_tap_ask *ask);
 __attribute__((warn_unused_result)) screenasks_answer press_ask_desk_yes(press_ask_desk *desk, const pageserve_press *press, press_ask_yes_out *out);
 __attribute__((warn_unused_result)) screenasks_answer press_ask_desk_no(press_ask_desk *desk, const pageserve_press *press);

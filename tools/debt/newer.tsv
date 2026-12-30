@@ -25,7 +25,6 @@
 2	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_states.c	clubd_say	{}
 1	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_states.c	clubd_say_newer	{}
 2	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c	say_error	{}
-1	0	discarded-result	//apps/club/face/lead:lead	apps/club/face/lead/src/lead.c	lead_span	{}
 1	0	discarded-result	//apps/club/face/night:night	apps/club/face/night/src/night_lead_next.c	night_read_parse_i64	{}
 1	0	discarded-result	//apps/club/face/tests/invented:families	apps/club/face/tests/invented/invented_recipes.c	invented_calendar_pick_bytes	{}
 1	0	discarded-result	//apps/club/face:collect_day	apps/club/face/face_collect_knowhow.c	knowhow_keep_from_text	{}
@@ -650,13 +649,6 @@
 1	0	discarded-result	//lib/view/panels:panels_kit	lib/view/panels/tests/panels_kit.c	a2ui_view_init	{}
 1	0	discarded-result	//lib/view/projectarg:projectarg	lib/view/projectarg/src/projectarg.c	args_u64	{}
 1	0	discarded-result	//lib/view/rowspanel:rowspanel_kit	lib/view/rowspanel/tests/rowspanel_kit.c	a2ui_view_init	{}
-3	0	discarded-result	//lib/view/screenmerge:kit	lib/view/screenmerge/tests/merge_kit.c	merge_kit_put	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_page.c	screenmerge_arrange	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_page.c	screenmerge_read	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_settings.c	screenmerge_width_in	{}
-3	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_order.c	screensheet_drop_name	{}
-2	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_place.c	screensheet_drop_name	{}
-1	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_ways.c	screensheet_open	{}
 11	0	discarded-result	//lib/view/served:served	lib/view/served/src/served_build.c	text_at	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_data.c	shell_open_json	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
@@ -986,7 +978,6 @@
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_counts.c	money_ledger_shared_counts_between	{}
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_list.c	money_ledger_shared_lines	{}
 1	0	discarded-result	//systems/money/money/view_cash_write:bench	systems/money/money/view_cash_write/tests/view_cash_write_bench.c	cwb_stage_entry	{}
-1	0	discarded-result	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_sheet.c	words_long_day_text	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_item	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_name	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	ev_reserve	{}
@@ -2758,7 +2749,6 @@
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_notes.c	frame_notes_words	{"callback":"frame_note.says","source":"port"}
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_notes.c	notes_own	{"callback":"frame_note.shown","source":"port"}
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_room.c	room_message	{"callback":"room_kind.read","source":"port"}
-1	0	fnptr-not-constant	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_rights.c	screenmerge_sees	{"callback":"screenmerge_asker.sees","source":"port"}
 1	0	fnptr-not-constant	//lib/view/uiscreens:uiscreens	lib/view/uiscreens/src/uiscreens.c	draw_one	{"callback":"uiscreens_look.render","source":"port"}
 1	0	fnptr-not-constant	//lib/view/uiscreens:uiscreens	lib/view/uiscreens/src/uiscreens.c	note_answer	{"callback":"uiscreens_look.answered","source":"port"}
 1	0	fnptr-not-constant	//lib/view/viewerscreens:viewerscreens	lib/view/viewerscreens/src/viewerscreens.c	draw_one	{"callback":"viewerscreens_look.render","source":"port"}
@@ -3281,8 +3271,6 @@
 6	8	magic-literal	//apps/club/clubd/press_ends:press_ends	apps/club/clubd/press_ends/press_ends.c		{}
 2	15	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_states.c		{}
 4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
-2	127	magic-literal	//apps/club/face/evening:evening	apps/club/face/evening/src/evening_emit.c		{}
-6	14	magic-literal	//apps/club/face/lead:lead	apps/club/face/lead/src/lead.c		{}
 2	10	magic-literal	//apps/club/face/month:month	apps/club/face/month/src/month_join.c		{}
 2	2166136261	magic-literal	//apps/club/face/month:month	apps/club/face/month/src/month_needs.c		{}
 2	2	magic-literal	//apps/club/face/night:night	apps/club/face/night/src/night_lead.c		{}
@@ -3877,7 +3865,6 @@
 1	2	magic-literal	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_signs.c		{}
 1	127	magic-literal	//lib/view/screenline:screenline	lib/view/screenline/src/screenline_read.c		{}
 2	127	magic-literal	//lib/view/screenline:screenline	lib/view/screenline/src/screenline_words.c		{}
-1	2	magic-literal	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_ways.c		{}
 2	2	magic-literal	//lib/view/screentext:screentext	lib/view/screentext/src/screentext_call.c		{}
 1	127	magic-literal	//lib/view/screentext:screentext	lib/view/screentext/src/screentext_fold.c		{}
 2	2	magic-literal	//lib/view/screenweight:screenweight	lib/view/screenweight/src/screenweight.c		{}
@@ -3990,7 +3977,6 @@
 2	3	magic-literal	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.c		{}
 2	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_get.c		{}
 4	192	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_helpers.c		{}
-1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_line.c		{}
 1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_list.c		{}
 4	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_order.c		{}
 4	63	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_page.c		{}
@@ -4138,7 +4124,6 @@
 1	2	magic-literal	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_summary.c		{}
 1	100	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_after.c		{}
 1	2	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_glue.c		{}
-1	2	magic-literal	//systems/money/money/view_costs:view_costs	systems/money/money/view_costs/src/view_costs_lines.c		{}
 1	2	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_glue.c		{}
 8	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
 2	10	magic-literal	//systems/money/pos/changes:changes	systems/money/pos/changes/src/changes_text.c		{}
@@ -4529,4 +4514,3 @@
 1	23	statement-count	//systems/posting/shared/posting_event_times:history_kit	systems/posting/shared/posting_event_times/tests/posting_history_kit.c	history_kit_fill	{"limit":20}
 1	23	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	body	{"limit":20}
 1	25	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	refusal_words	{"limit":20}
-1	0	unchecked-narrowing-cast	//lib/view/screenmerge:kit	lib/view/screenmerge/tests/merge_kit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
