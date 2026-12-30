@@ -4,7 +4,7 @@
 #include "lib/base/core/narrow.h"
 #include "systems/outside/shared/outside_venue/src/outside_venue_part.h"
 
-enum { KIND_AT = 16, LENGTHS_AT = 18 };
+enum { KIND_AT = 16, LENGTHS_AT = 18, LENGTH_BYTES = sizeof(uint16_t) };
 
 typedef struct pool_plan {
     uint32_t used;
@@ -18,7 +18,7 @@ static void owner_of(uint8_t owner[OUTSIDE_VENUE_ID_BYTES], uint32_t change) {
 }
 
 static uint32_t length_place(uint32_t offset, uint8_t field) {
-    return offset + LENGTHS_AT + (field - 1u) * (uint32_t)sizeof(uint16_t);
+    return offset + LENGTHS_AT + (field - 1u) * LENGTH_BYTES;
 }
 
 static uint16_t length_at(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {

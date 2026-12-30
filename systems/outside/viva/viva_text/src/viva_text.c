@@ -17,13 +17,13 @@ enum {
 
 static const uint32_t micro_scale[FRACTION_DIGITS_MAX + 1] = {1000000, 100000, 10000, 1000, 100, 10, 1};
 
-static bool is_digit(char byte) {
+static bool is_digit(unsigned char byte) {
     return byte >= '0' && byte <= '9';
 }
 
 static size_t digits_at(core_str_t text, size_t position) {
     size_t end = position;
-    while (end < text.len && is_digit(text.ptr[end])) end++;
+    while (end < text.len && is_digit((unsigned char)text.ptr[end])) end++;
     return end - position;
 }
 
