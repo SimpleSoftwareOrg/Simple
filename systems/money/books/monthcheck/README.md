@@ -58,6 +58,15 @@ that each module stays under 2,000 code lines. This module keeps the four other 
 unmatched, month open) and the kinds 4097 to 4100 of the notify facts; `monthcheck_month_changed(inputs, month)` is the
 comparison the rule uses, public so that `monthchange` reads the same figures.
 
+## The shifts of a night
+
+`monthcheck_staff_month` walks every event of the month and every shift an event can hold (`MONEY_VENUE_PER_EVENT`),
+so a month is never judged or closed on a part of its shifts. An event that has started counts on the night it started
+with, also when the calendar moves or drops it afterwards; an event that has not started counts on its calendar night.
+
+A month closed while this module read fewer shifts keeps the figures stored at the close. If the shifts it left out
+have pay, the month now shows as changed, because the figures of today are complete.
+
 ## The close
 
 A call that does not hold (tool, caller, ticket reserve, arguments, address) gets no answer. Otherwise the first
@@ -77,10 +86,14 @@ the checklist is computed, the answer carries the first day the month can be clo
 
 ## Stored values (T1)
 
-Every count read from another module's state is capped at its array, every sum saturates, and a checked add or
-subtract that would overflow makes the item unknown. The fuzz target (`monthcheck_fuzz`) folds bank, fiscal, month,
-match and outside-money records with extreme values through the real modules before it delivers ticks, refusals and
-closes, and checks the raise book and every answer against a plain-C model in `tests/monthcheck_fuzz_model.c`.
+Every count read from another module's state is capped at its array and every sum of this module saturates. Amounts the
+other modules accept cannot come near the limit: a bank line is at most 1,000,000.00 and a book holds 16,384 of them, a
+fiscal report is at most 100,000,000.00 for each of 8 devices, a receipt at most 100,000.00. Only a stored record that no
+module writes can saturate a sum; the figure is then the largest or the smallest number, never a wrapped one.
+`recon_reason_sum` is checked: when it would overflow, the month has no figures. The fuzz target (`monthcheck_fuzz`)
+folds bank, fiscal, month, match and outside-money records with extreme values through the real modules before it
+delivers ticks, refusals and closes, and checks the raise book and every answer against a plain-C model in
+`tests/monthcheck_fuzz_model.c`.
 
 ## The two invoice-month rules (ruling BT2)
 

@@ -18,13 +18,14 @@ static void take_event(const monthcheck_scope *scope, const money_venue_shifts_e
     money_venue_shifts_walk walk;
     money_venue_shifts_shift shift;
     uint32_t staffed_before = result->staffed;
+    uint32_t unfixed_before = result->unfixed;
     bool unfixed = false;
     money_venue_shifts_open(scope->inputs->venue, event, &walk);
     while (money_venue_shifts_next(&walk, &shift)) {
         if (take_shift(&shift, result)) unfixed = true;
     }
     if (result->staffed != staffed_before) result->staffed_nights |= (uint32_t)1 << (night - scope->month);
-    if (unfixed && (result->unfixed_day == 0 || night < result->unfixed_day)) result->unfixed_day = night;
+    if (unfixed && (unfixed_before == 0 || night < result->unfixed_day)) result->unfixed_day = night;
 }
 
 static bool in_month(const monthcheck_scope *scope, int32_t night) {
@@ -38,22 +39,27 @@ static void take_calendar(const monthcheck_scope *scope, monthcheck_staffing *re
         const money_venue_event *known = money_venue_event_at(venue, index);
         int32_t night = money_venue_event_night(known);
         if (!in_month(scope, night)) continue;
-        if (money_venue_shifts_event_of(venue, known->core.event_id, &event)) take_event(scope, &event, night, result);
+        if (!money_venue_shifts_event_of(venue, known->core.event_id, &event)) continue;
+        if (event.state != MONEY_VENUE_STATE_STARTED) take_event(scope, &event, night, result);
     }
 }
 
-static void take_left_the_calendar(const monthcheck_scope *scope, monthcheck_staffing *result) {
-    money_venue_span span = {.from_utc = eutime_night_start_utc(scope->month, MONTHCHECK_UTC_OFFSET_S),
-                             .to_utc = eutime_night_start_utc(scope->last_day + 1, MONTHCHECK_UTC_OFFSET_S)};
+static void take_started(const monthcheck_scope *scope, monthcheck_staffing *result) {
+    const money_venue_venue *venue = scope->inputs->venue;
     money_venue_shifts_event event;
-    uint32_t place = 0;
-    while (money_venue_shifts_left_next(scope->inputs->venue, &span, &place, &event)) {
-        int32_t night = eutime_night(event.start_utc, MONTHCHECK_UTC_OFFSET_S);
-        if (in_month(scope, night)) take_event(scope, &event, night, result);
+    for (uint32_t index = 0; index < MONEY_VENUE_ROSTER_EVENTS_CAP; index++) {
+        const money_venue_held *entry = &venue->roster.event[index];
+        int32_t night;
+        if (entry->state != MONEY_VENUE_ENTRY_FROZEN) continue;
+        night = eutime_night(entry->start_utc, MONTHCHECK_UTC_OFFSET_S);
+        if (!in_month(scope, night)) continue;
+        if (money_venue_shifts_event_of(venue, entry->identity, &event) && event.state == MONEY_VENUE_STATE_STARTED) {
+            take_event(scope, &event, night, result);
+        }
     }
 }
 
 void monthcheck_staff_month(const monthcheck_scope *scope, monthcheck_staffing *result) {
     take_calendar(scope, result);
-    take_left_the_calendar(scope, result);
+    take_started(scope, result);
 }

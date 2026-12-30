@@ -143,6 +143,7 @@ __attribute__((warn_unused_result)) bool world_invoice_texts(uint32_t invoice);
 __attribute__((warn_unused_result)) bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card);
 __attribute__((warn_unused_result)) bool world_shift(const world_shift_spec *spec);
 __attribute__((warn_unused_result)) bool world_event_starts_and_leaves(const char *night, uint8_t event);
+__attribute__((warn_unused_result)) bool world_event_starts_and_moves(const char *from, const char *to, uint8_t event);
 __attribute__((warn_unused_result)) bool world_clean_month(void);
 
 #endif

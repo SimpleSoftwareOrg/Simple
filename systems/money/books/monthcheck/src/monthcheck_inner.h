@@ -65,8 +65,6 @@ typedef struct monthcheck_staffing {
 } monthcheck_staffing;
 
 __attribute__((warn_unused_result)) int64_t monthcheck_sum(int64_t left, int64_t right);
-__attribute__((warn_unused_result)) bool monthcheck_add(int64_t left, int64_t right, int64_t *sum);
-__attribute__((warn_unused_result)) bool monthcheck_subtract(int64_t left, int64_t right, int64_t *difference);
 __attribute__((warn_unused_result)) uint64_t monthcheck_magnitude(int64_t value);
 __attribute__((warn_unused_result)) bool monthcheck_month_first(int32_t month_day);
 __attribute__((warn_unused_result)) bool monthcheck_now_s(const ev_head *head, int64_t *now_s);
