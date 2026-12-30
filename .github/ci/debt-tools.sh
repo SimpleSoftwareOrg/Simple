@@ -6,10 +6,14 @@
 #   RIGOR_SYSROOT   the sysroot the gate pins (target sysroot), sha256-checked;
 #   RIGOR_MBEDTLS   the mbedTLS sources the gate pins (gate/third_party/mbedtls/BUCK), sha256-checked.
 # The gate is built and the three archives are fetched side by side, and xz unpacks with all processors, as in in-image.sh.
+# The scripts tools/debt*.sh of the gate hold no rule: they list the sources, start the scans and the judge, and compare. A pinned gate that has no
+# tools/debt_reuse.sh yet gets those of DEBT_SCRIPTS, a commit of the gate's main; its programs, rules and headers stay those of the pin. This
+# goes away by itself with the first pin that has the file.
 # Run from the root of Simple after setup.sh (gate/ checked out).
 set -euo pipefail
 DEBT_GATE="${DEBT_GATE:-$(git ls-tree HEAD gate | awk '{ print $3 }')}"
 [[ "$DEBT_GATE" =~ ^[0-9a-f]{40}$ ]] || { echo "debt-tools: no commit of the gate: '$DEBT_GATE'" >&2; exit 1; }
+DEBT_SCRIPTS=e2398714038aae2f50257e7cfb081e1c5c40c122
 dir="$RUNNER_TEMP/debt"
 export XZ_DEFAULTS=-T0
 
@@ -39,6 +43,11 @@ mkdir -p "$dir/gate" "$dir/llvm" "$dir/sysroot" "$dir/mbedtls"
 git -C "$dir/gate" init -q
 git -C "$dir/gate" fetch -q --depth 1 https://github.com/SimpleSoftwareOrg/c-rigor-gate "$DEBT_GATE"
 git -C "$dir/gate" checkout -q FETCH_HEAD
+if [ ! -f "$dir/gate/tools/debt_reuse.sh" ]; then
+  git -C "$dir/gate" fetch -q --depth 1 https://github.com/SimpleSoftwareOrg/c-rigor-gate "$DEBT_SCRIPTS"
+  git -C "$dir/gate" checkout -q FETCH_HEAD -- 'tools/debt*.sh' 'tools/debt*.awk'
+  echo "debt-tools: the scripts tools/debt*.sh are those of $DEBT_SCRIPTS"
+fi
 (cd "$dir/gate" && CC=cc JOBS="$(nproc)" native/tools/cc_build.sh release out/release > /dev/null) &
 builder=$!
 

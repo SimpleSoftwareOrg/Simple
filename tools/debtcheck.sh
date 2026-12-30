@@ -306,11 +306,13 @@ awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 }
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
-judge() { # judge NAME POLICY PACKAGE...: judges the packages below the current directory; sets status and report
-    local why name="$1" policy="$2"
-    shift 2
+judge() { # judge NAME POLICY REUSED PACKAGE...: judges the packages below the current directory; sets status and report. REUSED names an earlier
+    # run whose scans count again wherever every file of one is the same (the tool's --reuse), or is empty; the judge itself always runs in full
+    local why name="$1" policy="$2" reused=()
+    [ -z "$3" ] || [ ! -f "$gate/tools/debt_reuse.sh" ] || reused=(--reuse "$work/scans.$3")
+    shift 3
     report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-        bash "$gate/tools/debt.sh" --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" --policy "$policy" "$@")"
+        bash "$gate/tools/debt.sh" --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" "${reused[@]+"${reused[@]}"}" --baseline "$baseline" --policy "$policy" "$@")"
     status=$?
     [ "$status" -le 1 ] || { print_report; stop "the tool ended with $status: there is no result"; }
     if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
@@ -338,13 +340,14 @@ of_the_view() { # the findings of a report that depend on the packages judged wi
 
 judge_the_base() { # fills $work/at_base with such findings that the same packages have at the base
     local package here=()
-    rm -rf -- "$work/scans.now"
+    # The combined facts and the judge runs of the first run are not read again; its scans are.
+    rm -rf -- "$work/scans.now/runs" "$work/scans.now/trimmed" "$work/scans.now/tree/buck-out/v2/gen"/*/modules
     mkdir "$work/base" && git -C "$root" archive "$base" | tar -x -C "$work/base" || stop "the files of $base cannot be laid out"
     for package in "${packages[@]}"; do [ ! -f "$work/base/$package/BUCK" ] || here+=("$package"); done
     [ "${#here[@]}" -gt 0 ] || return 0
     echo "debtcheck: a finding that depends on the packages judged: the same packages are judged as they are at $base"
     cd "$work/base" || stop "cannot enter the files of $base"
-    judge base "$work/at_base" "${here[@]}" # what a module may call through is no part of the findings that are compared
+    judge base "$work/at_base" now "${here[@]}" # what a module may call through is no part of the findings that are compared
     cd "$root" || stop "cannot enter $root"
     printf '%s\n' "$report" | of_the_view > "$work/at_base" || stop "the findings of $base cannot be written"
 }
@@ -352,7 +355,7 @@ judge_the_base() { # fills $work/at_base with such findings that the same packag
 : > "$work/at_base"
 : > "$work/verdict"
 bash "$tools/debtpolicy.sh" "${packages[@]}" > "$work/policy.toml" || stop "the callbacks.toml of the packages cannot be used"
-judge now "$work/policy.toml" "${packages[@]}"
+judge now "$work/policy.toml" "" "${packages[@]}"
 if [ "$status" -eq 1 ]; then
     verdict
     if [ "$status" -eq 1 ] && grep -qE $'^remaining\t(indirect-cycle-possible|kept-stack-address)\t' "$work/verdict"; then
