@@ -247,6 +247,22 @@ static void read_positions(model_run *run) {
     ask_shifts_model_answer(run, &answered);
 }
 
+static void dispatch_tool(model_run *run, uint16_t tool) {
+    if (tool == STAFF_TOOL_LIST_SHIFTS) {
+        list_shifts(run);
+    } else if (tool == STAFF_TOOL_MY_SHIFTS) {
+        my_shifts(run);
+    } else if (tool >= STAFF_TOOL_ASSIGN_SHIFT && tool <= STAFF_TOOL_REMOVE_SHIFT) {
+        model_shift_tool(run);
+    } else if (tool == STAFF_TOOL_LIST_POSITIONS) {
+        read_positions(run);
+    } else if (tool == STAFF_TOOL_SET_POSITION) {
+        model_set_position(run);
+    } else {
+        model_defaults_tool(run);
+    }
+}
+
 void model_expect_of(const model_call *call, const shifts_reader *reader, const call_request *prefix,
                      model_expect *want) {
     static model_run run;
@@ -257,17 +273,7 @@ void model_expect_of(const model_call *call, const shifts_reader *reader, const 
     run.want = want;
     if (call->unknown) {
         unknown_key(&run);
-    } else if (call->tool == STAFF_TOOL_LIST_SHIFTS) {
-        list_shifts(&run);
-    } else if (call->tool == STAFF_TOOL_MY_SHIFTS) {
-        my_shifts(&run);
-    } else if (call->tool >= STAFF_TOOL_ASSIGN_SHIFT && call->tool <= STAFF_TOOL_REMOVE_SHIFT) {
-        model_shift_tool(&run);
-    } else if (call->tool == STAFF_TOOL_LIST_POSITIONS) {
-        read_positions(&run);
-    } else if (call->tool == STAFF_TOOL_SET_POSITION) {
-        model_set_position(&run);
     } else {
-        model_defaults_tool(&run);
+        dispatch_tool(&run, call->tool);
     }
 }
