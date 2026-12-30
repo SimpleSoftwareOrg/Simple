@@ -1,0 +1,4 @@
+[module."//lib/rt/evtest:evtest"]
+callbacks = [
+    "evtest_need_config.need",
+]

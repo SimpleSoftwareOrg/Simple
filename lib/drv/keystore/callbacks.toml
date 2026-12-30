@@ -1,0 +1,27 @@
+[module."//lib/drv/keystore:keystore"]
+callbacks = [
+    "keystore_events.write",
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+    "punix_sys_t.close",
+    "punix_sys_t.connect",
+    "punix_sys_t.recv",
+    "punix_sys_t.send",
+    "punix_sys_t.socket",
+    "punix_sys_t.wait_fd",
+]
+
+[module."//lib/drv/keystore:keystore_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/keystore:keystore_made"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/keystore:keystore_try"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]

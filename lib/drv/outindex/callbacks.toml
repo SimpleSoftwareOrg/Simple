@@ -1,0 +1,18 @@
+[module."//lib/drv/outindex:outindex"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_kfs_ops_t.truncate",
+    "ports_lock_ops_t.acquire",
+    "ports_lock_ops_t.held",
+    "ports_lock_ops_t.release",
+]
+
+[module."//lib/drv/outindex:outindex_kit"]
+callbacks = [
+    "ports_kfs_ops_t.replace",
+]

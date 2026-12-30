@@ -159,7 +159,17 @@ static bool drained(void) {
     return result == EVHOST_IDLE;
 }
 
+static void keep_given(beside_ending *end) {
+    for (uint32_t index = 0; index < kit_outlet.count && index < KIT_SEEN; index++) {
+        const kit_seen *seen = &kit_outlet.seen[index];
+        const uint64_t words[BESIDE_GIVEN_WORDS] = {seen->system, seen->again,      seen->kind,   seen->seq,      (uint64_t)seen->time_us, seen->number,
+                                                    seen->value,  seen->synced_end, seen->starts, seen->next_seq, seen->file_end};
+        memcpy(end->given[index], words, sizeof words);
+    }
+}
+
 static void keep_ending(beside_ending *end) {
+    keep_given(end);
     for (uint16_t system = 0; system < EV_MAX_SYSTEMS; system++) end->next_seq[system] = evhost_next_seq(&kit_host, system);
     end->starts = evhost_starts(&kit_host);
     end->states = boxes[BESIDE_NEW].states;
@@ -195,6 +205,7 @@ static uint32_t endings_apart(const beside_ending *left, const beside_ending *ri
     if (memcmp(&left->states, &right->states, sizeof left->states) != 0) apart |= 8u;
     if (memcmp(left->next_seq, right->next_seq, sizeof left->next_seq) != 0) apart |= 16u;
     if (left->starts != right->starts || left->delivered != right->delivered) apart |= 32u;
+    if (memcmp(left->given, right->given, sizeof left->given) != 0) apart |= 128u;
     return apart | (left->file_bytes == right->file_bytes && left->file_crc == right->file_crc ? 0u : 64u);
 }
 
