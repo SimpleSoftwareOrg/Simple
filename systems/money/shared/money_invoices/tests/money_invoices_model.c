@@ -176,12 +176,26 @@ static int64_t seconds(int64_t time_us) {
     return time_us == INT64_MIN ? 0 : time_us / MICRO;
 }
 
+static void fill_added_record(const model_fact *fact, const invoices_file_added *event, money_invoices_record *record) {
+    const unsigned char *tail = fact->bytes + sizeof *event;
+    uint16_t missing = 0;
+    memset(record, 0, sizeof *record);
+    record->seen_utc = seconds(fact->time_us);
+    record->modified_utc = event->modified_utc;
+    memcpy(record->checksum, event->checksum, 16);
+    record->size = event->size;
+    record->mime = event->mime;
+    record->reader_state = 1;
+    if (event->text_missing & 1) missing |= BIT_PATH;
+    if (event->text_missing & 2) missing |= BIT_DRIVE;
+    missing |= store_text(record, 3, tail, event->path_len);
+    missing |= store_text(record, 4, tail + event->path_len, event->drive_id_len);
+    record->text_missing = missing;
+}
+
 static void file_added(const model_fact *fact) {
     invoices_file_added event;
-    const unsigned char *tail = fact->bytes + sizeof event;
     uint32_t tail_length = fact->length - testfit_u32(sizeof event);
-    money_invoices_record *record;
-    uint16_t missing = 0;
     memcpy(&event, fact->bytes, sizeof event);
     if (event.invoice >= 1 && event.invoice <= held()) return;
     if (image.n_records >= RECORDS || event.invoice != image.n_records + 1 || event.path_len > 255 ||
@@ -189,19 +203,7 @@ static void file_added(const model_fact *fact) {
         reject();
         return;
     }
-    record = &image.records[image.n_records];
-    memset(record, 0, sizeof *record);
-    record->seen_utc = seconds(fact->time_us);
-    record->modified_utc = event.modified_utc;
-    memcpy(record->checksum, event.checksum, 16);
-    record->size = event.size;
-    record->mime = event.mime;
-    record->reader_state = 1;
-    if (event.text_missing & 1) missing |= BIT_PATH;
-    if (event.text_missing & 2) missing |= BIT_DRIVE;
-    missing |= store_text(record, 3, tail, event.path_len);
-    missing |= store_text(record, 4, tail + event.path_len, event.drive_id_len);
-    record->text_missing = missing;
+    fill_added_record(fact, &event, &image.records[image.n_records]);
     image.n_records += 1;
 }
 
@@ -311,6 +313,15 @@ static bool correction_layout_ok(const invoices_corrected *event, uint32_t lengt
     return length - sizeof *event == total;
 }
 
+static void finish_correction(money_invoices_record *record, const invoices_corrected *event, int64_t time_us) {
+    record->corrected = record->corrected | event->fields;
+    record->review = record->review & ~event->fields;
+    record->verdict = 1;
+    record->decided_by = event->person;
+    record->decided_utc = seconds(time_us);
+    if (record->kind == 0 && !(event->fields & (1u << 14))) record->kind = 1;
+}
+
 static void corrected(const model_fact *fact) {
     invoices_corrected event;
     money_invoices_record *record;
@@ -326,12 +337,7 @@ static void corrected(const model_fact *fact) {
     missing |= correct_texts(record, &event, fact->bytes + sizeof event);
     missing |= correct_codes(record, &event);
     replace_bits(record, correction_scope(event.fields), missing);
-    record->corrected = record->corrected | event.fields;
-    record->review = record->review & ~event.fields;
-    record->verdict = 1;
-    record->decided_by = event.person;
-    record->decided_utc = seconds(fact->time_us);
-    if (record->kind == 0 && !(event.fields & (1u << 14))) record->kind = 1;
+    finish_correction(record, &event, fact->time_us);
 }
 
 static void text_set(const model_fact *fact) {
@@ -403,15 +409,13 @@ static bool fixed_fits(const model_fact *fact) {
 
 void money_invoices_model_apply(const model_fact *fact) {
     if (!fixed_fits(fact)) return;
-    switch (fact->kind) {
-    case INVOICES_FILE_ADDED: file_added(fact); break;
-    case INVOICES_READING_SET: reading_set(fact); break;
-    case INVOICES_CORRECTED: corrected(fact); break;
-    case INVOICES_TEXT_SET: text_set(fact); break;
-    case INVOICES_MARKED: marked(fact); break;
-    case INVOICES_PAYMENT_SET: payment_set(fact); break;
-    default: reject(); break;
-    }
+    if (fact->kind == INVOICES_FILE_ADDED) file_added(fact);
+    else if (fact->kind == INVOICES_READING_SET) reading_set(fact);
+    else if (fact->kind == INVOICES_CORRECTED) corrected(fact);
+    else if (fact->kind == INVOICES_TEXT_SET) text_set(fact);
+    else if (fact->kind == INVOICES_MARKED) marked(fact);
+    else if (fact->kind == INVOICES_PAYMENT_SET) payment_set(fact);
+    else reject();
 }
 
 uint8_t model_state(uint32_t invoice) {
