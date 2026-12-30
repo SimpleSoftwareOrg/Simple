@@ -13,7 +13,9 @@ enum {
     FULL_REQUEST_AT_LIMIT = 30,
     FULL_REQUEST_ONE_OVER = 31,
     FULL_REQUEST_TWO_OVER = 32,
-    FULL_LINKED_AT_LIMIT = 31
+    FULL_LINKED_AT_LIMIT = 31,
+    FULL_LINKED_ONE_OVER = 32,
+    FULL_LINKED_TWO_OVER = 33
 };
 
 static const char full_iban[] = "BG00EXMP00000000000000";
@@ -39,7 +41,7 @@ static const char full_expect_34[] =
     "Applied certain suggestions for 2026-11: 0 matches made, 1 not made.\n"
     "Not made: line 1 -32.00 EUR, invoice 1, invoice 2, invoice 3, invoice 4, invoice 5, invoice 6, invoice 7, invoice 8, invoice 9, invoice 10, "
     "invoice 11, invoice 12, invoice 13, invoice 14, invoice 15, invoice 16, invoice 17, invoice 18, invoice 19, invoice 20, invoice 21, invoice 22, "
-    "invoice 23, invoice 24, invoice 25, invoice 26, invoice 27, invoice 28, invoice 29, invoice 30, invoice 31, request 1: "
+    "invoice 23, invoice 24, invoice 25, invoice 26, invoice 27, invoice 28, invoice 29, invoice 30, invoice 31, request 1, 1 more invoice: "
     "it needs more than the 32 items that one match can hold.\n"
     "Still unmatched in 2026-11: 1 bank line, 32.00 EUR; 0 cash entries, 0.00 EUR.\n";
 
@@ -49,6 +51,22 @@ static const char full_expect_linked_32[] =
     "invoice 11, invoice 12, invoice 13, invoice 14, invoice 15, invoice 16, invoice 17, invoice 18, invoice 19, invoice 20, invoice 21, invoice 22, "
     "invoice 23, invoice 24, invoice 25, invoice 26, invoice 27, invoice 28, invoice 29, invoice 30, invoice 31: the change could not be recorded.\n"
     "Still unmatched in 2026-11: 0 bank lines, 0.00 EUR; 1 cash entry, 31.00 EUR.\n";
+
+static const char full_expect_linked_33[] =
+    "Applied certain suggestions for 2026-11: 0 matches made, 1 not made.\n"
+    "Not made: cash 1 -32.00 EUR, invoice 1, invoice 2, invoice 3, invoice 4, invoice 5, invoice 6, invoice 7, invoice 8, invoice 9, invoice 10, "
+    "invoice 11, invoice 12, invoice 13, invoice 14, invoice 15, invoice 16, invoice 17, invoice 18, invoice 19, invoice 20, invoice 21, invoice 22, "
+    "invoice 23, invoice 24, invoice 25, invoice 26, invoice 27, invoice 28, invoice 29, invoice 30, invoice 31, 1 more invoice: "
+    "it needs more than the 32 items that one match can hold.\n"
+    "Still unmatched in 2026-11: 0 bank lines, 0.00 EUR; 1 cash entry, 32.00 EUR.\n";
+
+static const char full_expect_linked_34[] =
+    "Applied certain suggestions for 2026-11: 0 matches made, 1 not made.\n"
+    "Not made: cash 1 -33.00 EUR, invoice 1, invoice 2, invoice 3, invoice 4, invoice 5, invoice 6, invoice 7, invoice 8, invoice 9, invoice 10, "
+    "invoice 11, invoice 12, invoice 13, invoice 14, invoice 15, invoice 16, invoice 17, invoice 18, invoice 19, invoice 20, invoice 21, invoice 22, "
+    "invoice 23, invoice 24, invoice 25, invoice 26, invoice 27, invoice 28, invoice 29, invoice 30, invoice 31, 2 more invoices: "
+    "it needs more than the 32 items that one match can hold.\n"
+    "Still unmatched in 2026-11: 0 bank lines, 0.00 EUR; 1 cash entry, 33.00 EUR.\n";
 
 static bool full_line(int64_t cents) {
     vm_account_seed main_account = {.label = "main", .kind = BOOKS_ACCOUNT_BANK, .currency = VM_EUR, .opened = "2026-01-01"};
@@ -157,8 +175,24 @@ static void t_a_linked_cash_match_of_32_items_fits(ctest_t *test) {
     CHECK(test, agrees);
 }
 
+static void t_a_linked_cash_match_of_33_items_names_the_one_missing(ctest_t *test) {
+    bool agrees = false;
+    CHECK(test, full_setup_linked(FULL_LINKED_ONE_OVER));
+    CHECK_EQ_STR(test, full_says(full_linked_tail, &agrees), full_expect_linked_33);
+    CHECK(test, agrees);
+}
+
+static void t_a_linked_cash_match_of_34_items_names_both_missing(ctest_t *test) {
+    bool agrees = false;
+    CHECK(test, full_setup_linked(FULL_LINKED_TWO_OVER));
+    CHECK_EQ_STR(test, full_says(full_linked_tail, &agrees), full_expect_linked_34);
+    CHECK(test, agrees);
+}
+
 CTEST_SUITE("view_match_full",
             {"a_match_of_32_items_fits_in_one_match", t_a_match_of_32_items_fits_in_one_match},
             {"a_match_of_33_items_says_that_it_is_too_large", t_a_match_of_33_items_says_that_it_is_too_large},
             {"a_match_of_34_items_says_that_it_is_too_large", t_a_match_of_34_items_says_that_it_is_too_large},
-            {"a_linked_cash_match_of_32_items_fits", t_a_linked_cash_match_of_32_items_fits})
+            {"a_linked_cash_match_of_32_items_fits", t_a_linked_cash_match_of_32_items_fits},
+            {"a_linked_cash_match_of_33_items_names_the_one_missing", t_a_linked_cash_match_of_33_items_names_the_one_missing},
+            {"a_linked_cash_match_of_34_items_names_both_missing", t_a_linked_cash_match_of_34_items_names_both_missing})

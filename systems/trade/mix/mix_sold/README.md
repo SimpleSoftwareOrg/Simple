@@ -8,7 +8,7 @@ The module of `trade.mix` that tells the rest of Trade what each night sold per 
 A ring of 64 nights, slot `night % 64`, each 16 bytes: `night`, `pending` (lines came in since the last emission),
 `final_sent`, and `sent_s` (the time of the last emission). Then `wake_s` (the clock ask still pending), and three counters:
 `dropped` (a pending night pushed out of its slot by a night 64 later), `sent`, and `capped` (a night with more than 256
-products, sent with the first 256).
+products, sent with the first 256; `recipes` then says that the night is incomplete).
 
 | Fold | Effect |
 |---|---|

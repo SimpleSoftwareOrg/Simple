@@ -28,6 +28,7 @@ typedef struct recipes_ask_nights {
     int32_t from;
     int32_t until;
     uint32_t found;
+    uint32_t full;
     bool one;
     bool own;
     uint8_t reserved[2];
@@ -80,6 +81,7 @@ void recipes_ask_drain(const recipes_ask_run *run);
 
 __attribute__((warn_unused_result)) bool recipes_ask_read_nights(const recipes_ask_run *run, recipes_ask_nights *nights);
 __attribute__((warn_unused_result)) bool recipes_ask_drained(const recipes_ask_run *run, recipes_ask_nights *nights);
+void recipes_ask_nights_full(rows *builder, const recipes_ask_nights *nights);
 void recipes_ask_nights_head(rows *builder, const recipes_ask_nights *nights, const char *head);
 void recipes_ask_fail_text(const recipes_ask_run *run, const char *text);
 

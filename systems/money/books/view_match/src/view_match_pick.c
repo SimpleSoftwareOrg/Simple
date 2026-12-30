@@ -32,11 +32,42 @@ static void view_match_put_listed(rows *builder, const view_match_subject *subje
     view_match_put_signed_money(builder, subject, member->kind, member->ref);
 }
 
-static void view_match_put_left_out(rows *builder, const view_match_pick *pick) {
+static const words_noun view_match_more_invoice_noun = {"more invoice", "more invoices"};
+
+static size_t view_match_total_invoices(const view_match_subject *subject, const view_match_pick *pick) {
     const rules_candidate *candidate = &pick->item.candidates[0];
-    if (pick->fits != 0u || candidate->kind != BOOKS_MEMBER_REQUEST) return;
+    uint32_t first = 0;
+    if (candidate->kind == BOOKS_MEMBER_REQUEST) {
+        return money_invoices_of_request(subject->rules.invoices, candidate->refs[0], &first, 1);
+    }
+    if (candidate->rule == RULES_LINKED_INVOICES) {
+        return money_invoices_of_ledger_entry(subject->rules.invoices, pick->item.item, &first, 1);
+    }
+    return 0;
+}
+
+static uint32_t view_match_invoices_in(const rules_plan *plan) {
+    uint32_t count = 0;
+    for (uint32_t member = 0; member < view_match_members_in(plan); member++) {
+        if (plan->members[member].kind == BOOKS_MEMBER_INVOICE) count++;
+    }
+    return count;
+}
+
+static void view_match_put_left_out(rows *builder, const view_match_subject *subject, const view_match_pick *pick) {
+    const rules_candidate *candidate = &pick->item.candidates[0];
+    size_t total;
+    uint32_t shown;
+    if (pick->fits != 0u) return;
+    if (candidate->kind == BOOKS_MEMBER_REQUEST) {
+        rows_literal(builder, ", ");
+        view_match_put_item(builder, candidate->kind, candidate->refs[0]);
+    }
+    total = view_match_total_invoices(subject, pick);
+    shown = view_match_invoices_in(&pick->plan);
+    if (total <= shown) return;
     rows_literal(builder, ", ");
-    view_match_put_item(builder, candidate->kind, candidate->refs[0]);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, (uint64_t)(total - shown), &view_match_more_invoice_noun);
 }
 
 void view_match_put_plan_items(rows *builder, const view_match_subject *subject, const view_match_pick *pick) {
@@ -45,7 +76,7 @@ void view_match_put_plan_items(rows *builder, const view_match_subject *subject,
         if (member > 0u) rows_literal(builder, ", ");
         view_match_put_listed(builder, subject, &pick->plan.members[member], &why);
     }
-    view_match_put_left_out(builder, pick);
+    view_match_put_left_out(builder, subject, pick);
 }
 
 size_t view_match_members_of(const view_match_subject *subject, uint32_t match, const recon_member **members) {

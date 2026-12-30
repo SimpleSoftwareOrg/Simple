@@ -14,8 +14,8 @@ typedef struct page_route {
 } page_route;
 
 static const page_route ROUTES[] = {
-    {"/look?mark ", TIMEROW_MEASUREMENT}, {"/look", TIMEROW_PAGE}, {"/text", TIMEROW_PAGE}, {"/press", TIMEROW_PRESS},
-    {"/pic/", TIMEROW_PICTURE}, {"/receipt", TIMEROW_MEASUREMENT}, {"/pic-ok", TIMEROW_MEASUREMENT},
+    {"/look?mark ", TIMEROW_MEASUREMENT}, {"/look?again=1&", TIMEROW_MEASUREMENT}, {"/look", TIMEROW_PAGE}, {"/text", TIMEROW_PAGE},
+    {"/press", TIMEROW_PRESS}, {"/pic/", TIMEROW_PICTURE}, {"/receipt", TIMEROW_MEASUREMENT}, {"/pic-ok", TIMEROW_MEASUREMENT},
 };
 
 static uint8_t code_at(core_str_t text, size_t place) {

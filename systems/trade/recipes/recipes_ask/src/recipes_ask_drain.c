@@ -148,6 +148,11 @@ static void fill_unrecipied(rows *builder, const trade_drain_output *total) {
     rows_literal(builder, " sold without a recipe and drained nothing here; see list_missing_recipes.\n");
 }
 
+static void fill_left_out(rows *builder, const recipes_ask_drained_view *asked) {
+    fill_unrecipied(builder, &asked->run->scratch->total);
+    recipes_ask_nights_full(builder, asked->nights);
+}
+
 static void fill_drain(rows *builder, const void *subject) {
     const recipes_ask_drained_view *asked = subject;
     const recipes_book *book = asked->run->book;
@@ -166,7 +171,7 @@ static void fill_drain(rows *builder, const void *subject) {
         if (result != GROUP_EMPTY) drained = result;
     }
     if (drained == GROUP_EMPTY) recipes_ask_line(builder, "Nothing sold drains stock by today's recipes.\n");
-    fill_unrecipied(builder, &asked->run->scratch->total);
+    fill_left_out(builder, asked);
 }
 
 void recipes_ask_drain(const recipes_ask_run *run) {

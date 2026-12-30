@@ -11,7 +11,7 @@ files of their own beside the event file. They are no events and no state: no re
 | Field | What it says |
 |---|---|
 | `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a running program have the same number: one that is not later than the last one gets the next. So after the clock was set back the numbers go on one by one from the last, and the times of requests stand still until the clock is there again or the program starts anew; only a new program can give a number again |
-| `kind` | `call`, `page`, `press`, `picture`, `measurement` (what a page tells or asks by itself: `/receipt`, `/pic-ok`, the mark `/look?mark`), `file`, `media`, `hook`, `keys`, `turn` |
+| `kind` | `call`, `page`, `press`, `picture`, `measurement` (what a page tells or asks by itself: `/receipt`, `/pic-ok`, the mark `/look?mark`, a look `/look?again=1&` that an open page repeats), `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed, however the answer was cut into sends |
 | `whole_us` | last byte of the request in to last byte of the answer out = `wait` + `own` + `sync` + `outside` + `still` + `send` + `reader` |
@@ -33,10 +33,11 @@ took it. What reads only layout 1 passes it over, and the sums below count it ap
 
 **A life** is another kind of row: also 112 bytes, with the same mark and check, layout 3 (`row/timelife.h`). `start`: the program began to
 serve, `whole_us` after it opened its folder. `stop`: it ended in order. `switch`: another application began to serve in the running program.
-`version`: the digits of the program are known now; a `start` has none, because they are read after it. Each
+`version`: the digits of the program are known now; a `start` has none, because they are read after it. `size`: once an hour, in the first turn of
+the hour, so a program that never starts again still tells how the event file grows. Each
 holds the size of the event file and the first 12 digits of the sha256 of the program and of the application (the same in a program without a file
 for the application; empty when it cannot be read). Offline is from a stop to the next start. Without a stop the program was killed; then it is
-at most the time from the last row to the start. A switch is never offline. What reads only layout 1 passes these rows over.
+not known, and at most the time from the last row to the start. A switch is never offline. What reads only layout 1 passes these rows over.
 
 **Nothing about a person.** No arguments, no address, no token, no number of a caller, no text that anybody typed. A name is written only
 when the program itself declared it; what a caller made up becomes `other` or `tools/call`. A name with a byte outside `a-z 0-9 . _ / -` is
@@ -60,8 +61,14 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 ## The sums
 
 `sums/` keeps the last 8 days in memory: for each day up to 320 names with count, failures, worst, the time in each class and 32 classes of
-length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures. A failure is a
-tool that said so, a status of 500 or more, and an answer that was cut or never came.
+length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures. The hours and the
+last 50 requests hold only what people and Claude ask for (`timesums_is_asked`), not the files of the page and not the question of an open page every ten
+seconds whether something changed: 50 of those would push every slow request out within minutes. A failure is a
+tool that said so, a status of 500 or more, and an answer that was cut or never came. A look of a page (`page`, `measurement`) without a whole answer is
+`left`: somebody tapped on or went away. But the page itself gives up after 20 s (`READ_MS` in `apps/club/clubd/page/club.js`), and nobody chose that. So a
+look that waited 18 s or longer (`TIMESUMS_GIVEN_UP_US`, two less for the way) is a failure, also when its answer still went out whole. Its wait is
+`whole` + `longest` - `reader`: the time in which the program did not look belongs to it, a caller who takes no bytes does not. `longest` is the most it
+can have been, so the first looks after a stall of that length count as failures even if they came at its end.
 `sums.life` says since when the program serves and how long it was offline before.
 
 **What people waited for** (`taps` of a day, `src/timesums_taps.c`): the taps told that day, how many failed, how many nobody waited for (`left`), how
@@ -75,8 +82,9 @@ numbers. Nothing about a person is in them.
 
 **The files are the only source.** After each write, and after a start for the last 8 days, `reqtime_catch_up` reads on where it stopped, at most
 256 rows in a turn. So a row counts once, whoever wrote it, also when one application takes over from another, and no sums are handed over. The
-sums are up to 10 s behind. A row that was lost is in no sum. Reading costs about 2,900 instructions a row with 100 names. The waits of an hour
-are those of the turns over 100 ms, so a wait is not counted for each request that it held up.
+sums are up to 10 s behind. A row that was lost is in no sum. A day whose file is there and cannot be read
+leaves the sums not known (`reqtime_sums_known`) and is named by `reqtime_days_unread`, a bit for each of the 8 days; every pass tries it again. Reading
+costs about 2,900 instructions a row with 100 names. The waits of an hour are those of the turns over 100 ms, so a wait is not counted for each request that it held up.
 
 ## Parts
 

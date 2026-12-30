@@ -40,6 +40,7 @@ static uint16_t drain(const recipes_book *recipes, const recipes_sold_night *sol
         *flags = RECIPES_DRAINED_PARTIAL;
         return 0;
     }
+    if (recipes_sold_full(sold)) *flags = RECIPES_DRAINED_PARTIAL;
     return core_at_most_u16(bounded(output->line_count, RECIPES_DRAINED_MAX), RECIPES_DRAINED_MAX);
 }
 

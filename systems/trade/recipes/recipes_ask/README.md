@@ -43,7 +43,7 @@ old `from`, `to` are still read).
 A `date` or `from_date` before the ring's oldest night is refused: `from_date must be on or after 2025-11-01: only the last 400
 nights of sales are kept`.
 Each night of the range that `recipes.sold` holds is drained with `trade_drain_run` by today's recipes, sizes and own articles (`recipes_book_tables` of `recipes.keep`) and
-added with `trade_drain_add`; more than 256 stock items or products in the sum, or a sum beyond 64 bits, fails with a
+added with `trade_drain_add`; a night with 256 products, the most `mix.night_sold` carries, is said to miss the others; more than 256 stock items or products in the sum, or a sum beyond 64 bits, fails with a
 text that asks for fewer nights. Answers past 24,576 shown bytes end with a "not shown" line.
 
 ## Data for a page

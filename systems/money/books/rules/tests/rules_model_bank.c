@@ -129,15 +129,14 @@ static bool model_cash_only(const model_world *world, model_item *item) {
     const model_entry *entry = &world->entries[item->item - 1u];
     model_candidate found = model_made(9, BOOKS_MEMBER_REASON);
     uint32_t seen = 0;
+    bool has_linked = model_linked(world, 2, item->item, NULL) != 0;
     found.reason = BOOKS_REASON_COUNT_DIFFERENCE;
-    found.certain = 1;
+    found.certain = entry->kind == LEDGER_SHARED_KIND_CORRECTION && !has_linked ? 1 : 0;
     if (entry->kind != LEDGER_SHARED_KIND_CORRECTION) {
-        if (entry->category != LEDGER_SHARED_CATEGORY_STAFF_ADVANCE) return false;
-        if (model_linked(world, 2, item->item, NULL) != 0) return false;
+        if (entry->category != LEDGER_SHARED_CATEGORY_STAFF_ADVANCE || has_linked) return false;
         found.reason = BOOKS_REASON_UNDOCUMENTED;
         found.undocumented = BOOKS_UNDOCUMENTED_SHIFT_PAY;
         found.night = entry->night;
-        found.certain = 0;
     }
     model_keep(item, &found, &seen);
     return true;

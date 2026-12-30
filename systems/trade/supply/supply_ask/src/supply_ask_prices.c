@@ -81,6 +81,12 @@ void supply_ask_submit_prices(const supply_ask_run *run) {
     supply_ask_reply(run, fill_kept, &kept, 0);
 }
 
+static void fill_left(rows *builder, uint32_t prices) {
+    supply_ask_line(builder, "  Older prices no longer kept: up to ");
+    rows_unsigned(builder, SUPPLY_ASK_KEY_NUMBER, prices);
+    rows_literal(builder, "\n");
+}
+
 static void fill_history(rows *builder, const void *subject) {
     const supply_article *article = subject;
     uint32_t count = article->price_count < SUPPLY_KEEP_PRICES ? article->price_count : SUPPLY_KEEP_PRICES;
@@ -89,7 +95,7 @@ static void fill_history(rows *builder, const void *subject) {
     rows_literal(builder, " | ");
     supply_ask_chars(builder, article->name, sizeof article->name);
     rows_literal(builder, " | ");
-    supply_ask_pack(builder, article);
+    supply_ask_pack(builder, article->pack_milli, article->unit);
     rows_literal(builder, "\n");
     if (count == 0u) supply_ask_line(builder, "No prices yet.\n");
     for (uint32_t index = 0; index < count; index++) {
@@ -97,6 +103,7 @@ static void fill_history(rows *builder, const void *subject) {
         supply_ask_price(builder, &article->prices[index]);
         rows_literal(builder, "\n");
     }
+    if (article->prices_left > 0u) fill_left(builder, article->prices_left);
 }
 
 static void fill_latest(rows *builder, const supply_article *article) {

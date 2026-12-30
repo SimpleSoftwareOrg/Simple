@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/io/reqtime/sums/timesums.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -24,6 +25,15 @@ typedef struct root_page_link {
 
 typedef bool (*root_page_switch_fn)(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
 
+typedef struct root_page_times {
+    const timesums *sums;
+    const void *watch_room;
+    core_str_t version;
+    bool known;
+    uint8_t days_unread;
+    uint8_t reserved[6];
+} root_page_times;
+
 typedef struct root_page_ports {
     void *context;
     const void *(*state)(void *context, uint16_t system, const char *name, uint32_t *bytes);
@@ -32,6 +42,7 @@ typedef struct root_page_ports {
     bool (*push)(void *context, const evhost_input *input);
     bool (*store_serves)(void *context, core_str_t name);
     core_str_t (*audience)(void *context);
+    root_page_times (*times)(void *context);
     ports_clock_t mono;
     ports_random_t random;
 } root_page_ports;
