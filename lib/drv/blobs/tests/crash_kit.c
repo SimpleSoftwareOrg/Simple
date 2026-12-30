@@ -24,12 +24,15 @@ bool crash_prepare(void) {
     return fx_run() && fx_queued(INK) == 0;
 }
 
-void crash_parts(uint32_t from) {
-    for (uint32_t index = from; index < CRASH_PARTS; index++) (void)fx_part(INK, CRASH_STREAM, index, CRASH_PART);
+bool crash_parts(uint32_t from) {
+    for (uint32_t index = from; index < CRASH_PARTS; index++) {
+        if (!fx_part(INK, CRASH_STREAM, index, CRASH_PART)) return false;
+    }
+    return true;
 }
 
-void crash_close(void) {
-    (void)fx_close(INK, CRASH_STREAM, CRASH_PARTS, CRASH_PARTS * CRASH_PART);
+bool crash_close(void) {
+    return fx_close(INK, CRASH_STREAM, CRASH_PARTS, CRASH_PARTS * CRASH_PART);
 }
 
 bool crash_put(void) {
@@ -58,12 +61,15 @@ static bool answers_were_durable(bool pushed_stream, bool pushed_body) {
     return !pushed_body || crash_body_durable();
 }
 
+static bool crash_send_stream(void) {
+    return crash_parts(0) && crash_close();
+}
+
 bool crash_recovered(bool pushed_stream, bool pushed_body) {
     if (!answers_were_durable(pushed_stream, pushed_body)) return false;
     if (!fx_restart() || !directory_sound()) return false;
     if (!fx_reads_right(durable_hash, durable, CRASH_PART)) return false;
-    crash_parts(0);
-    crash_close();
+    if (!crash_send_stream()) return false;
     if (!crash_put() || fx_queued(INK) != 2) return false;
     if (!fx_reads_right(stream_hash, stream_bytes, sizeof stream_bytes)) return false;
     return fx_reads_right(body_hash, body, sizeof body) && directory_sound();

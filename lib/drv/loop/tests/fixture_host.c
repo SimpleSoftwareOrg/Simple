@@ -123,29 +123,37 @@ static uint64_t drain_bound(void) {
     return bound;
 }
 
+static void fill_host_ports(evhost_config *config) {
+    config->application = &loop_fixture_application;
+    config->files = simfs_port(&fx_fs);
+    config->file_name = file_name();
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
+    config->lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
+    config->wall = simclock_wall_port(&fx_wall);
+    config->random = simrng_port(&rng);
+    config->outlet = (evhost_outlet){.context = &fx_loop, .deliver = drvloop_deliver};
+    config->guard = &guard;
+}
+
+static void fill_host_limits(evhost_config *config) {
+    config->tables = (evplan_tables){room.kinds, FX_KINDS, room.refs, FX_REFS, room.instances, FX_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
+    config->scratch = room.scratch;
+    config->scratch_bytes = sizeof room.scratch;
+    config->group_bytes = RAWFILE_MIN_GROUP_BYTES;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = 512;
+    config->group_steps = fx_settings.group_steps;
+    config->refusal_limit = fx_settings.refusal_limit;
+    config->reserve_bytes = drain_bound();
+    config->check_states = fx_settings.check_states;
+}
+
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &loop_fixture_application;
-    config.files = simfs_port(&fx_fs);
-    config.file_name = file_name();
-    config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
-    config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = simclock_wall_port(&fx_wall);
-    config.random = simrng_port(&rng);
-    config.outlet = (evhost_outlet){.context = &fx_loop, .deliver = drvloop_deliver};
-    config.guard = &guard;
-    config.tables = (evplan_tables){room.kinds, FX_KINDS, room.refs, FX_REFS, room.instances, FX_INSTANCES};
-    config.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
-    config.scratch = room.scratch;
-    config.scratch_bytes = sizeof room.scratch;
-    config.group_bytes = RAWFILE_MIN_GROUP_BYTES;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = 512;
-    config.group_steps = fx_settings.group_steps;
-    config.refusal_limit = fx_settings.refusal_limit;
-    config.reserve_bytes = drain_bound();
-    config.check_states = fx_settings.check_states;
+    fill_host_ports(&config);
+    fill_host_limits(&config);
     return config;
 }
 

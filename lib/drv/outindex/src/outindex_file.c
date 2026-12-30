@@ -6,6 +6,8 @@
 
 enum { ROW_BYTES = sizeof(outindex_row), FILE_MODE = 0600 };
 
+static const uint64_t COMPACT_FACTOR = 2u;
+
 static core_str_t file_name(void) {
     return core_str_from_cstr("index");
 }
@@ -78,7 +80,7 @@ outindex_rc outindex_catch_up(outindex *index) {
 
 static void tidy(outindex *index) {
     const uint64_t live = OUTINDEX_FIXED_ROWS + index->count;
-    if (index->file_rows > 2u * live && write_anew(index) != OUTINDEX_OK) index->doubtful = true;
+    if (index->file_rows > COMPACT_FACTOR * live && write_anew(index) != OUTINDEX_OK) index->doubtful = true;
 }
 
 outindex_rc outindex_flush(outindex *index) {

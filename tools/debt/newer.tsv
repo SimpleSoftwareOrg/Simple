@@ -1,11 +1,7 @@
 1	0	discarded-result	//lib/drv/alivebeat:alivebeat	lib/drv/alivebeat/src/alivebeat.c	say	{}
 1	0	discarded-result	//lib/drv/blobs:blobs	lib/drv/blobs/src/blobs_parts.c	drop_staging	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_close	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_part	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup.c	boxgroup_clear	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup_limit.c	boxgroup_put	{}
-1	0	discarded-result	//lib/drv/exports:exports	lib/drv/exports/src/exports_make.c	media_sweep	{}
-2	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_sweep	{}
 2	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_send.c	send	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_book.c	outbook_done	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_put.c	outindex_unpin	{}
@@ -615,15 +611,6 @@
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
 6	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
 4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
-4	2	magic-literal	//lib/drv/boxuse:boxuse	lib/drv/boxuse/src/boxuse_memory.c		{}
-1	2	magic-literal	//lib/drv/keystore:keystore	lib/drv/keystore/src/keystore_look.c		{}
-1	2	magic-literal	//lib/drv/measureout:measureout	lib/drv/measureout/src/measureout.c		{}
-1	2	magic-literal	//lib/drv/outindex:outindex	lib/drv/outindex/src/outindex_file.c		{}
-1	2	magic-literal	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_list.c		{}
-2	2	magic-literal	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_judge.c		{}
-1	2	magic-literal	//lib/drv/personkeys:personkeys	lib/drv/personkeys/src/personkeys_rows.c		{}
-1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
-1	2	magic-literal	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey_line.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}

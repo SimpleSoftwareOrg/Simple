@@ -9,13 +9,6 @@
 1	32	function-length	//lib/base/core:parse_test	lib/base/core/tests/parse_test.c	t_u64_malformed_rejected	{"limit":30}
 1	33	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
 1	31	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_osal	{"limit":30}
-1	25	function-length	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/reader_app.c	reader_host_config	{"limit":20}
-1	25	function-length	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
-1	27	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
 1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
@@ -232,12 +225,6 @@
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
 1	33	statement-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
 1	31	statement-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
-1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/reader_app.c	reader_host_config	{"limit":20}
-1	23	statement-count	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
-1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
 1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
 1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
