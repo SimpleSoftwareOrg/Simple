@@ -19,14 +19,18 @@ static void write_line(int into, const core_buf_t *line) {
     (void)wrote;
 }
 
-static int32_t refuse(const char *program, const char *sentence, int32_t code) {
+static void complain(const char *program, const char *sentence) {
     core_buf_t line;
-    if (!core_buf_init(&line, line_bytes, sizeof line_bytes)) return code;
+    if (!core_buf_init(&line, line_bytes, sizeof line_bytes)) return;
     core_buf_put_str(&line, core_str_from_cstr(program));
     core_buf_put_str(&line, core_str_from_cstr(": "));
     core_buf_put_str(&line, core_str_from_cstr(sentence));
     core_buf_put_char(&line, '\n');
     write_line(STDERR_FILENO, &line);
+}
+
+static int32_t refuse(const char *program, const char *sentence, int32_t code) {
+    complain(program, sentence);
     return code;
 }
 
@@ -67,7 +71,7 @@ static bool seat_loaded(const rootload_host *host) {
 
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     rootload_place place = {.own_allowed = host->own_folder_allowed};
-    if (!memory_closed()) (void)refuse(host->program, "the system can still write this server's memory to a core file", ROOT_EXIT_FAILED);
+    if (!memory_closed()) complain(host->program, "the system can still write this server's memory to a core file");
     place.folder = take_folder(&count, words);
     if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing, usage: serve --app-dir FOLDER --dir D --port P", ROOT_EXIT_USAGE);
     if (!rootload_ordered(&loaded, &place)) return refuse(host->program, loaded.sentence, ROOT_EXIT_FAILED);
