@@ -43,10 +43,10 @@ static void totals(vm_model *model, size_t events) {
     vm_text(model, " open.\n");
 }
 
-static void blocks(vm_model *model, size_t events, size_t total) {
-    item_range range = {.offset = model->input.answered->offset, .total = events};
+static void blocks(vm_model *model, size_t total) {
+    item_range range = {.offset = model->input.answered->offset, .total = total};
     size_t shown;
-    totals(model, events);
+    totals(model, total);
     shown = item_window(model, range, event_item);
     if (range.offset < total) vm_more(model, total - range.offset - shown, "events", range.offset + shown);
     vm_warning(model);
@@ -56,7 +56,7 @@ static void event_list(vm_model *model, int32_t first, int32_t last, bool one_ni
     shifts_reader reader = {.roster = model->input.roster, .calendar = model->input.calendar};
     venue_calendar_span span = {.from_utc = eutime_night_start_utc(first, VENUE_CALENDAR_UTC_OFFSET_S),
                                 .to_utc = eutime_night_start_utc(last + 1, VENUE_CALENDAR_UTC_OFFSET_S)};
-    size_t total = shifts_events_between(&reader, &span, model->events, VIEW_SHIFTS_EVENTS_CAP);
+    size_t total = shifts_events_between(&reader, &span, model->events, sizeof model->events / sizeof model->events[0]);
     vm_count(model, total, "event", "events");
     vm_text(model, one_night ? " on " : " from ");
     view_shifts_vm_day(model, first);
@@ -64,7 +64,7 @@ static void event_list(vm_model *model, int32_t first, int32_t last, bool one_ni
         vm_text(model, " to ");
         view_shifts_vm_day(model, last);
     }
-    blocks(model, total < VIEW_SHIFTS_EVENTS_CAP ? total : VIEW_SHIFTS_EVENTS_CAP, total);
+    blocks(model, total);
 }
 
 static void orphans_of(vm_model *model, uint32_t person, size_t first, size_t *second) {
@@ -188,7 +188,7 @@ void vm_lists(vm_model *model) {
     } else if (answered->target == STAFF_TARGET_EVENT) {
         model->events[0] = vm_event(model, answered->event);
         vm_text(model, "1 event");
-        blocks(model, 1, 1);
+        blocks(model, 1);
     } else if (none) {
         event_list(model, today, today + 6, false);
     } else {

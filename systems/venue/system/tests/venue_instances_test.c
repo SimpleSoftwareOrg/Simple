@@ -186,7 +186,7 @@ static void t_the_scratch_is_the_largest_need_of_any_module(ctest_t *test) {
         largest = largest_scratch(&venue_system.subsystems[index], largest);
     }
     CHECK_EQ_U64(test, largest, VENUE_SCRATCH_BYTES);
-    CHECK(test, reservations_view_module.scratch_bytes == 223296u);
+    CHECK(test, reservations_view_module.scratch_bytes == 223232u);
     CHECK(test, ask_shifts_module.scratch_bytes == 266240u);
     CHECK(test, ask_labour_module.scratch_bytes == 266240u);
     CHECK(test, feedback_ask_module.scratch_bytes == 266240u);

@@ -4,11 +4,8 @@
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_venue/tests/money_venue_fuzz.h"
 
-enum { LIST_CAP = 8 };
-
 static const money_venue_event *events[MONEY_VENUE_EVENTS_CAP];
 static money_venue_shifts_shift shown[MONEY_VENUE_PER_EVENT];
-static money_venue_shifts_event listed[LIST_CAP];
 
 void money_venue_fuzz_require(bool holds) {
     if (!holds) abort();
@@ -20,6 +17,7 @@ static void check_events(const money_venue_venue *model, const uint8_t *bytes) {
     size_t expected = money_venue_model_between(&model->calendar, span.from_utc, span.to_utc);
     size_t count = money_venue_events_between(money_venue_bench_state(), &span, events, cap);
     money_venue_fuzz_require(count == (expected < cap ? expected : cap));
+    money_venue_fuzz_require(money_venue_events_count(money_venue_bench_state(), &span) == expected);
     for (size_t index = 1; index < count; index++) {
         money_venue_fuzz_require(events[index - 1]->core.start_utc <= events[index]->core.start_utc);
     }
@@ -50,11 +48,14 @@ static void check_shifts(const uint8_t *bytes) {
     money_venue_fuzz_require(money_venue_shifts_view(money_venue_bench_state(), &event, shown, 1) <= 1);
 }
 
-static void check_between(const uint8_t *bytes) {
+static void check_left(const uint8_t *bytes) {
     money_venue_span span = {.from_utc = money_venue_fuzz_extreme(bytes[0]), .to_utc = money_venue_fuzz_extreme(bytes[1])};
-    size_t count = money_venue_shifts_events_between(money_venue_bench_state(), &span, listed, LIST_CAP);
-    for (size_t index = 1; index < count && index < LIST_CAP; index++) {
-        money_venue_fuzz_require(listed[index - 1u].start_utc <= listed[index].start_utc);
+    money_venue_shifts_event left;
+    uint32_t place = 0;
+    while (money_venue_shifts_left_next(money_venue_bench_state(), &span, &place, &left)) {
+        const money_venue_event *known = money_venue_event_of(money_venue_bench_state(), left.identity);
+        money_venue_fuzz_require(left.start_utc >= span.from_utc && left.start_utc < span.to_utc);
+        money_venue_fuzz_require(left.state == MONEY_VENUE_STATE_STARTED && (known == NULL || known->core.brand == 0));
     }
 }
 
@@ -71,6 +72,6 @@ void money_venue_fuzz_check_reads(const money_venue_venue *model, const uint8_t 
     check_person(model, bytes[3] % 4u == 0u ? bytes[4] : bytes[4] % 4u);
     check_person(model, (uint32_t)bytes[5] + 120u);
     check_shifts(bytes + 6);
-    check_between(bytes);
+    check_left(bytes);
     check_positions(model);
 }

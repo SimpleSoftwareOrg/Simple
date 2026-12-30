@@ -77,6 +77,12 @@ c_test(
 )
 
 c_test(
+    name = "monthcheck_crowded_test",
+    srcs = ["tests/monthcheck_crowded_test.c"],
+    deps = [":world"],
+)
+
+c_test(
     name = "monthcheck_fiscal_test",
     srcs = ["tests/monthcheck_fiscal_test.c"],
     deps = [":world"],

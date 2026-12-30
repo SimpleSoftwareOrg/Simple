@@ -21,6 +21,60 @@ static void t_more_events_than_fit_leave_left_not_known(ctest_t *test) {
     CHECK_EQ_U64(test, kit_row(night, line)->why, COSTS_NIGHT_WHY_LIMIT);
 }
 
+static uint32_t a_crowded_door(uint8_t events) {
+    uint32_t line = a_night_line();
+    kit_book.line[line - 1].how = MONEY_COSTS_PER_PERSON_EVENT;
+    (void)kit_rate(line, 4000, 0);
+    (void)kit_position(line, KIT_DOORMAN);
+    for (uint8_t number = 1; number <= events; number++) {
+        kit_event(number, KIT_DAY, 1);
+        kit_shift(number, KIT_DOORMAN, number, 4000);
+    }
+    return line;
+}
+
+static void t_a_line_per_event_counts_every_event(ctest_t *test) {
+    uint32_t line = a_crowded_door(COSTS_NIGHT_EVENTS_CAP);
+    static costs_night_place places[COSTS_NIGHT_EVENTS_CAP + 3];
+    CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 4000 * COSTS_NIGHT_EVENTS_CAP);
+    line = a_crowded_door(COSTS_NIGHT_EVENTS_CAP + 2);
+    (void)kit_entry((kit_said){line, KIT_DAY, COSTS_NIGHT_EVENTS_CAP + 2, 0, MONEY_COSTS_ENTRY_REAL, 700});
+    CHECK(test, kit_row(kit_reckon(KIT_DAY), line)->known);
+    CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 4000 * (COSTS_NIGHT_EVENTS_CAP + 1) + 700);
+    CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->entered_cents, 700);
+    CHECK_EQ_U64(test, kit_places(KIT_DAY, line, places, COSTS_NIGHT_EVENTS_CAP + 3), COSTS_NIGHT_EVENTS_CAP + 2);
+    CHECK(test, (kit_reckon(KIT_DAY)->reasons & COSTS_NIGHT_LEFT_LIMIT) != 0);
+}
+
+static void t_every_event_gone_from_the_calendar_keeps_its_entry(ctest_t *test) {
+    uint32_t line = a_crowded_door(COSTS_NIGHT_EVENTS_CAP + 1);
+    for (uint8_t number = 1; number <= COSTS_NIGHT_EVENTS_CAP + 1; number++) {
+        (void)kit_entry((kit_said){line, KIT_DAY, number, 0, MONEY_COSTS_ENTRY_REAL, 100});
+        (void)kit_entry((kit_said){line, KIT_DAY, number, 1, MONEY_COSTS_ENTRY_REAL, 10});
+        kit_drop(number);
+    }
+    CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 110 * (COSTS_NIGHT_EVENTS_CAP + 1));
+    CHECK_EQ_U64(test, kit_reckon(KIT_DAY)->reasons & COSTS_NIGHT_LEFT_LIMIT, 0);
+}
+
+static void t_a_rest_of_cancelled_events_is_no_live_one(ctest_t *test) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t live = 0;
+    uint32_t cancelled = 0;
+    (void)a_night_line();
+    for (uint8_t number = 1; number <= 2 * COSTS_NIGHT_EVENTS_CAP + 1; number++) {
+        kit_event(number, KIT_DAY, 1);
+        if (number > 1) kit_cancel(number);
+    }
+    while (costs_night_next_event(&kit_venue, KIT_DAY, &cursor, &met)) {
+        if (met.cancelled) cancelled++;
+        else live++;
+    }
+    CHECK_EQ_U64(test, live, 1);
+    CHECK_EQ_U64(test, cancelled, 2 * COSTS_NIGHT_EVENTS_CAP);
+}
+
 static void t_more_shifts_than_fit_are_told(ctest_t *test) {
     uint32_t line = a_night_line();
     const costs_night *night;
@@ -66,6 +120,9 @@ static void t_a_day_out_of_range_is_refused(ctest_t *test) {
 
 CTEST_SUITE("costs_night_limits",
             {"more_events_than_fit_leave_left_not_known", t_more_events_than_fit_leave_left_not_known},
+            {"a_line_per_event_counts_every_event", t_a_line_per_event_counts_every_event},
+            {"every_event_gone_from_the_calendar_keeps_its_entry", t_every_event_gone_from_the_calendar_keeps_its_entry},
+            {"a_rest_of_cancelled_events_is_no_live_one", t_a_rest_of_cancelled_events_is_no_live_one},
             {"more_shifts_than_fit_are_told", t_more_shifts_than_fit_are_told},
             {"an_overflow_is_not_known_and_never_wrapped", t_an_overflow_is_not_known_and_never_wrapped},
             {"a_day_out_of_range_is_refused", t_a_day_out_of_range_is_refused})

@@ -106,7 +106,7 @@ static bool still_to_come(const costs_month_input *input, const costs_month_scra
 }
 
 __attribute__((noinline)) static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
-    costs_night_input one = {input->book, input->venue, input->sales, &scratch->picked, day};
+    costs_night_input one = {.book = input->book, .venue = input->venue, .sales = input->sales, .picked = &scratch->picked, .day = day};
     costs_month_night *night = &out->night[out->n_nights];
     costs_night_reckon(&one, &scratch->gathered, &scratch->reckoned);
     if (still_to_come(input, scratch, day)) {

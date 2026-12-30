@@ -7,7 +7,7 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
-enum { ASK_SHIFTS_ENTRY_BYTES = 128 };
+enum { ASK_SHIFTS_ENTRY_BYTES = 128, ASK_SHIFTS_REST_BYTES = 32 };
 
 static const char ask_shifts_event_text[] = "event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33";
 
@@ -26,7 +26,7 @@ void ask_shifts_event_id(const ask_shifts_run *run, shifts_event *event) {
     }
 }
 
-static void ask_shifts_put_listed(core_buf_t *text, const shifts_event *event, bool first) {
+static bool ask_shifts_put_listed(core_buf_t *text, const shifts_event *event, bool first) {
     char storage[ASK_SHIFTS_ENTRY_BYTES];
     core_buf_t entry;
     CORE_BUF_START(&entry, storage);
@@ -34,19 +34,24 @@ static void ask_shifts_put_listed(core_buf_t *text, const shifts_event *event, b
     ask_shifts_put_uuid(&entry, event->identity);
     core_buf_put_char(&entry, ' ');
     ask_shifts_put_event_name(&entry, event);
+    if (core_buf_len(text) + core_buf_len(&entry) + ASK_SHIFTS_REST_BYTES > ASK_SHIFTS_TEXT_BYTES) return false;
     core_buf_put_str(text, core_buf_str(&entry));
+    return true;
 }
 
 static void ask_shifts_several(const ask_shifts_run *run, size_t count, int32_t night) {
     core_buf_t *text = ask_shifts_failure(run);
+    size_t listed = 0;
     if (text == NULL) return;
     core_buf_put_u64(text, count);
     ask_shifts_put(text, " events on ");
     ask_shifts_put_day(text, night);
     ask_shifts_put(text, "; give event_id: ");
-    for (size_t index = 0; index < count && index < ASK_SHIFTS_EVENTS_CAP; index++) {
-        ask_shifts_put_listed(text, &run->scratch->events[index], index == 0u);
-    }
+    while (listed < count && listed < ASK_SHIFTS_EVENTS_CAP && ask_shifts_put_listed(text, &run->scratch->events[listed], listed == 0u)) listed++;
+    if (listed == count) return;
+    ask_shifts_put(text, "; and ");
+    core_buf_put_u64(text, count - listed);
+    ask_shifts_put(text, " more");
 }
 
 static void ask_shifts_none_on(const ask_shifts_run *run, int32_t night) {

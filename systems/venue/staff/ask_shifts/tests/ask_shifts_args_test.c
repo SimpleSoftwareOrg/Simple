@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -251,6 +252,34 @@ static void t_an_unbound_context_has_no_staff_data(ctest_t *test) {
     }
 }
 
+static const char *crowded_night(uint32_t events, uint32_t listed) {
+    static char text[8192];
+    size_t used = (size_t)snprintf(text, sizeof text, "%u events on 2026-12-02; give event_id: ", events);
+    for (uint32_t index = 0; index < listed; index++) {
+        used += (size_t)snprintf(text + used, sizeof text - used, "%s00000000-0000-4000-8000-%012u Crowd", index == 0u ? "" : "; ", index + 1u);
+    }
+    if (listed < events) used += (size_t)snprintf(text + used, sizeof text - used, "; and %u more", events - listed);
+    (void)snprintf(text + used, sizeof text - used, "\n");
+    return text;
+}
+
+static bool crowd(uint32_t first, uint32_t last) {
+    char uuid[37];
+    for (uint32_t index = first; index <= last; index++) {
+        (void)snprintf(uuid, sizeof uuid, "00000000-0000-4000-8000-%012u", index);
+        if (!ask_shifts_bench_event(&(bench_event_spec){uuid, "2026-12-02", 1200 + (int32_t)index, 60, "Crowd", NULL})) return false;
+    }
+    return bench_commit();
+}
+
+static void t_events_that_do_not_fit_are_counted(ctest_t *test) {
+    static const char removal[] = "{\"date\":\"2026-12-02\",\"position\":\"dj\"}";
+    CHECK(test, ask_shifts_bench_scene() && crowd(1, 9));
+    CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, removal, crowded_night(9, 9)));
+    CHECK(test, crowd(10, 130));
+    CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, removal, crowded_night(130, 91)));
+}
+
 CTEST_SUITE("ask_shifts_args",
             {"the_shape_and_names_of_the_arguments_are_checked", t_the_shape_and_names_of_the_arguments_are_checked},
             {"event_arguments_name_what_is_wrong", t_event_arguments_name_what_is_wrong},
@@ -259,4 +288,5 @@ CTEST_SUITE("ask_shifts_args",
             {"unassign_and_default_slots_say_what_to_give", t_unassign_and_default_slots_say_what_to_give},
             {"default_set_arguments_name_what_is_wrong", t_default_set_arguments_name_what_is_wrong},
             {"position_arguments_name_what_is_wrong", t_position_arguments_name_what_is_wrong},
-            {"an_unbound_context_has_no_staff_data", t_an_unbound_context_has_no_staff_data})
+            {"an_unbound_context_has_no_staff_data", t_an_unbound_context_has_no_staff_data},
+            {"events_that_do_not_fit_are_counted", t_events_that_do_not_fit_are_counted})

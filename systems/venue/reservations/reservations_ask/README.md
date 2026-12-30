@@ -11,7 +11,7 @@ and turns the call into one typed request or the closing `reservations.answered`
 | module name | `reservations.ask`; descriptor `reservations_ask_module` (`src/reservations_ask_glue.c`) |
 | handles | `call.asked` (`RESERVATIONS_CALL_ASKED`, with its tail: the arguments object) |
 | emits | `reservations.book`, `.update`, `.cancel`, `.reinstate`, `reservations.answered` (each at most 1, one record per call) |
-| reads | `reservations.book` (`resv_book`: `resv_view`, `resv_list_event`), `venue.calendar` (`venue_calendar_event`, `venue_calendar_events_on_night`) |
+| reads | `reservations.book` (`resv_book`: `resv_view`, `resv_list_event`), `venue.calendar` (`venue_calendar_event`, `venue_calendar_night_next`) |
 | state | none; scratch `reservations_ask_scratch` (arena 262,144 and text 4,096 bytes, 266,240) |
 | tool index | `call.ticket.tool`: 0 list, 1 get, 2 update, 3 cancel, 4 reinstate, 5 book (`RESERVATIONS_TOOL_*`) |
 

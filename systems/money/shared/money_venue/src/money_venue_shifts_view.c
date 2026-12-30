@@ -76,18 +76,30 @@ static void insert_shift(const money_venue_shifts_shift *added, money_venue_shif
     if (place < cap) result[place] = *added;
 }
 
+void money_venue_shifts_open(const money_venue_venue *state, const money_venue_shifts_event *event, money_venue_shifts_walk *walk) {
+    money_venue_shifts_scope scope;
+    if (walk == NULL) return;
+    memset(walk, 0, sizeof *walk);
+    if (state == NULL || event == NULL) return;
+    money_venue_shifts_scope_of(&state->roster, event, &scope);
+    money_venue_shifts_walk_start(walk, &scope);
+}
+
+bool money_venue_shifts_next(money_venue_shifts_walk *walk, money_venue_shifts_shift *out) {
+    money_venue_shifts_item item;
+    if (walk == NULL || out == NULL || !money_venue_shifts_walk_next(walk, &item)) return false;
+    money_venue_shifts_shift_of(&walk->scope, &item, out);
+    return true;
+}
+
 size_t money_venue_shifts_view(const money_venue_venue *state, const money_venue_shifts_event *event,
                                money_venue_shifts_shift *result, size_t cap) {
-    money_venue_shifts_scope scope;
     money_venue_shifts_walk walk;
-    money_venue_shifts_item item;
+    money_venue_shifts_shift shift;
     size_t count = 0;
     if (state == NULL || event == NULL || result == NULL || cap == 0) return 0;
-    money_venue_shifts_scope_of(&state->roster, event, &scope);
-    money_venue_shifts_walk_start(&walk, &scope);
-    while (money_venue_shifts_walk_next(&walk, &item)) {
-        money_venue_shifts_shift shift;
-        money_venue_shifts_shift_of(&scope, &item, &shift);
+    money_venue_shifts_open(state, event, &walk);
+    while (money_venue_shifts_next(&walk, &shift)) {
         insert_shift(&shift, result, count, cap);
         count++;
     }

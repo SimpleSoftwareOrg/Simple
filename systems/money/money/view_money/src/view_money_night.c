@@ -25,6 +25,7 @@ void view_money_night_of(const view_money_subject *subject, int32_t night, view_
     span.from_utc = current->start_utc;
     span.to_utc = current->end_utc;
     current->event_count = money_venue_events_between(subject->venue, &span, current->events, VIEW_MONEY_EVENTS_PER_NIGHT);
+    if (current->event_count == VIEW_MONEY_EVENTS_PER_NIGHT) current->event_count = money_venue_events_count(subject->venue, &span);
     current->state = state_of(subject, current);
 }
 
