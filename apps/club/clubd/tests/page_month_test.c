@@ -87,6 +87,11 @@ static void t_a_card_with_nothing_to_show_is_away(ctest_t *test) {
     CHECK_EQ_U64(test, month_cards_away(), 0);
 }
 
+static void t_a_past_night_without_income_is_missing_from_the_tips(ctest_t *test) {
+    CHECK(test, month_start() && month_kit_two_events_a_night() && month_look(390));
+    CHECK(test, page_kit_says("\"tips_cents\":null") && page_kit_says("\"tips_unknown_count\":31,\"nights_count\":31,\"income_nights_count\":0,"));
+}
+
 static void t_a_coming_night_has_no_way_to_its_money(ctest_t *test) {
     static char target[MONTH_CALL_BYTES] = "/look?at=/money/2027-01&wide=412&line=36";
     CHECK(test, month_start() && month_costs());
@@ -198,6 +203,7 @@ static void t_nobody_else_can_tell_that_there_is_money(ctest_t *test) {
 CTEST_SUITE("page_month", {"nobody_else_can_tell_that_there_is_money", t_nobody_else_can_tell_that_there_is_money},
             {"an_empty_month_says_so", t_an_empty_month_says_so_and_shows_no_zero},
             {"a_card_with_nothing_to_show_is_away", t_a_card_with_nothing_to_show_is_away},
+            {"a_past_night_without_income_is_missing_from_the_tips", t_a_past_night_without_income_is_missing_from_the_tips},
             {"a_coming_night_has_no_way_to_its_money", t_a_coming_night_has_no_way_to_its_money},
             {"all_amounts_known_add_up_but_the_goods_do_not", t_all_amounts_known_add_up_but_the_goods_do_not},
             {"a_line_without_amount_is_silent_before_its_month", t_a_line_without_amount_is_silent_before_its_month},

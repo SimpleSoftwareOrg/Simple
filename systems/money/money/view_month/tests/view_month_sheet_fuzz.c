@@ -175,6 +175,7 @@ static void view_month_fuzz_fill_sums(costs_month *month, view_month_fuzz_feed *
     month->open = view_month_fuzz_flag(source);
     month->begun = view_month_fuzz_flag(source);
     month->has_lines = view_month_fuzz_flag(source);
+    month->n_tips_known = view_month_fuzz_word(source);
     month->n_tips_unknown = view_month_fuzz_word(source);
 }
 
