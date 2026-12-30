@@ -228,7 +228,11 @@ The item form is `TARGET=SEEDS[@TRIES][+KIND]` (`ordinary` by default, or `long`
 Long tries come only from `@TRIES+long` (default and maximum 2,000 in `fuzz.sh`; `in-image.sh` does not pass `FUZZ_LONG_RUNS`).
 Long runs are judged like ordinary ones: a pass needs `runs_done >= budget >= asked`.
 A run that stops short of its budget fails.
-A long run with `fail rc=0` is never retried at full tries; it stays red and logs `no new input kept` when there is no crash file and the report names an empty corpus.
+A long run with `fail rc=0` is never retried at full tries; it stays red and logs `no new input kept` when there is no crash file and the report says that the budget added no unit to the corpus.
+Do not start such a job again: with the same seed the same program ends the same way. It is no crash, but none of the 2,000 long inputs reached code that the inputs before it had not.
+Look first at what the fuzz program does with a long input. If it returns early above some length, let it read the first part instead of nothing.
+If it does read long inputs, give it a start input that gets past its first checks (`corpus` of `c_fuzz`, `gate/docs/fuzz.md`), and run the `reproduce` command of the log until it passes.
+In the first run of all 823 programs with this mix (30 December 2026) no long run ended so.
 `fuzz.sh` asks for tier `nightly` only for its 3,300 s guard instead of 600 s.
 Outside `FUZZ_NAMES_ONLY=1` (the nightly, where red lines say only `fuzz: TARGET failed` while the summary above gives counts), logs, `OUT.verdicts` and `reproduce` name kind, seed and tries.
 
