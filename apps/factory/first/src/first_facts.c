@@ -116,7 +116,7 @@ static void facts_project(panel_project *project, const first_from *from, const 
     CORE_BUF_START(&name, room);
     core_buf_put_str(&name, core_str_from_cstr("project "));
     core_buf_put_u64(&name, number);
-    (void)panel_project_set(project, number, core_buf_str(&name));
+    *project = panel_project_of(number, core_buf_str(&name));
 }
 
 static bool facts_recall(panel_says *says, const first_memory *memory, const uint8_t *hash) {

@@ -279,6 +279,32 @@ static void t_a_change_of_a_message_that_goes_down_is_not_online(ctest_t *test) 
     CHECK(test, online_look() && online_found.older_live == POSTING_CONTENT_LIVE_LEAVING && online_found.edits_live == 0);
 }
 
+static void online_live_again(uint16_t number_bytes) {
+    const editorial_pub_live live = {.pub_id = {2}, .channel = ONLINE_CHANNEL, .remote_id_bytes = number_bytes};
+    memcpy(online_room, &live, sizeof live);
+    memcpy(online_room + sizeof live, "77", 2);
+    online_fold(EDITORIAL_PUB_LIVE, online_room, (uint32_t)(sizeof live + number_bytes));
+}
+
+static void t_a_change_noted_without_its_number_asks_for_it(ctest_t *test) {
+    const editorial_pub_follow_op change = {.pub_id = {2}, .old_pub_id = {1}, .post_id = {9}, .revision = 2, .remote_id_bytes = 2,
+                                            .operation = EDITORIAL_FOLLOW_OP_EDIT, .channel = ONLINE_CHANNEL};
+    const editorial_pub_due due = {.pub_id = {2}, .post_id = {9}, .revision = 2, .channel = ONLINE_CHANNEL, .mode = 1};
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_draft(2, 0);
+    online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    memcpy(online_room, &change, sizeof change);
+    memcpy(online_room + sizeof change, "77", 2);
+    online_fold(EDITORIAL_PUB_FOLLOW_OP, online_room, (uint32_t)(sizeof change + 2u));
+    online_live_again(0);
+    online_draft(3, 0);
+    CHECK(test, online_look() && online_found.without_number == 1);
+    online_live_again(2);
+    CHECK(test, online_look() && online_found.without_number == 0);
+    online_live_again(0);
+    CHECK(test, online_look() && online_found.without_number == 0);
+}
+
 static void t_only_a_channel_that_can_edit_asks_for_the_number(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_DELETE, 0);
     online_draft(2, 0);
@@ -443,6 +469,7 @@ CTEST_SUITE("posting_content_live",
             {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},
             {"only_a_find_by_the_system_opens_a_closed_message_again", t_only_a_find_by_the_system_opens_a_closed_message_again},
             {"a_change_of_a_message_that_goes_down_is_not_online", t_a_change_of_a_message_that_goes_down_is_not_online},
+            {"a_change_noted_without_its_number_asks_for_it", t_a_change_noted_without_its_number_asks_for_it},
             {"only_a_channel_that_can_edit_asks_for_the_number", t_only_a_channel_that_can_edit_asks_for_the_number},
             {"a_newer_message_stays_online_when_the_old_one_is_removed", t_a_newer_message_stays_online_when_the_old_one_is_removed},
             {"a_message_a_person_removed_is_no_longer_online", t_a_message_a_person_removed_is_no_longer_online},

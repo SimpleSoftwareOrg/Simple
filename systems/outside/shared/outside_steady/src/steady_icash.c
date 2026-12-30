@@ -18,7 +18,7 @@ size_t outside_steady_icash(unsigned char *bytes, size_t len) {
     steady_text(&reader, "{\"nonce\":\"");
     nonce = steady_digits(&reader);
     steady_text(&reader, "\",\"status\":1,\"data\":{\"TotalRecords\":");
-    (void)steady_digits(&reader);
+    steady_pass_digits(&reader);
     steady_text(&reader, ",\"Data\":[");
     if (reader.broken || !ends_as_list(&reader)) return len;
     return steady_zero(bytes, len, nonce);

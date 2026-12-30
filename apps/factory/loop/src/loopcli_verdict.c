@@ -107,7 +107,7 @@ static bool loopcli_write_verdict(const loopcli *cli, const ports_kfs_t *files, 
     char name_text[PORTS_KFS_NAME_MAX + 1u];
     CORE_BUF_START(&name, name_text);
     CORE_BUF_START(&into, cli->work->patch);
-    (void)json_w_init(&writer, &into);
+    json_w_start(&writer, &into);
     loopcli_put_verdict(&writer, said, note);
     text = core_buf_str(&into);
     loopcli_name_file(said, &name);

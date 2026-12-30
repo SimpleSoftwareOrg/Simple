@@ -75,10 +75,10 @@ void ask_lines_name(ask_lines_naming *naming, const char *prefix, const char *na
 void ask_lines_need(ask_lines_naming *naming, const char *prefix, const char *name);
 void ask_lines_fail_number(args_reader *reader, const char *before, uint64_t number, const char *after);
 void ask_lines_put_label(core_buf_t *text, const bankbook_book *book, uint32_t account);
-__attribute__((warn_unused_result)) args_rc ask_lines_account(const ask_lines_run *run, uint8_t *account);
+void ask_lines_account(const ask_lines_run *run, uint8_t *account);
 __attribute__((warn_unused_result)) args_rc ask_lines_statement(const ask_lines_run *run, uint16_t *statement);
-__attribute__((warn_unused_result)) args_rc ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file);
-__attribute__((warn_unused_result)) args_rc ask_lines_day(args_reader *reader, const char *prefix, const char *name, int32_t *day);
+void ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file);
+__attribute__((warn_unused_result)) int32_t ask_lines_day(args_reader *reader, const char *prefix, const char *name);
 __attribute__((warn_unused_result)) args_rc ask_lines_balance(args_reader *reader, const char *prefix, const char *name, int64_t *cents);
 __attribute__((warn_unused_result)) args_rc ask_lines_month(args_reader *reader, int32_t *month);
 __attribute__((warn_unused_result)) int32_t ask_lines_this_month(int32_t today);

@@ -38,7 +38,7 @@ static void changed_page(const scene_call *call, d1_ended *ended) {
         key_ms = scene_world()->row_ms[tag];
         key_tag = tag;
         done.rows++;
-        (void)d1_sync_bench_mirror(testfit_u8(tag), key_ms / 1000, BENCH_PARTY);
+        testfit_sure(d1_sync_bench_mirror(testfit_u8(tag), key_ms / 1000, BENCH_PARTY));
     }
     done.last_ms = key_ms;
     if (done.rows > 0) d1_sync_bench_id(testfit_u8(key_tag), done.last_id);
@@ -120,10 +120,10 @@ void d1_sync_scene_settle(const scene_call *call, const d1_ended *ended) {
     memset(&outcome, 0, sizeof outcome);
     memcpy(&outcome.change, call->arg, sizeof outcome.change);
     if (done.verdict == D1_DONE_APPLIED) {
-        (void)bench_settled(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, outcome.change, NULL);
+        testfit_sure(bench_settled(OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, outcome.change, NULL));
         scene_fold(&reservations_apply_entry, &outcome, BENCH_NOW);
     } else if (done.verdict == D1_DONE_FAILED) {
-        (void)bench_settled(OUTSIDE_FOREIGN_RESERVATIONS_FAILED, outcome.change, refused_reason);
+        testfit_sure(bench_settled(OUTSIDE_FOREIGN_RESERVATIONS_FAILED, outcome.change, refused_reason));
         scene_fold(&reservations_fail_entry, &outcome, BENCH_NOW);
     }
 }

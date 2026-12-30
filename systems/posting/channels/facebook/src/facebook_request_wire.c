@@ -184,16 +184,17 @@ uint32_t facebook_request_tail_bytes(const facebook_request_result *built) {
     return checked_u32(total);
 }
 
-static unsigned char *copy_slice(unsigned char *dst, core_str_t slice) {
-    if (slice.len > 0) memcpy(dst, slice.ptr, slice.len);
-    return dst + slice.len;
+static void copy_slice(unsigned char **place, core_str_t slice) {
+    if (slice.len > 0) memcpy(*place, slice.ptr, slice.len);
+    *place += slice.len;
 }
 
 void facebook_request_write_tail(const facebook_request_result *built, unsigned char *tail) {
-    unsigned char *cursor = copy_slice(tail, built->method);
-    cursor = copy_slice(cursor, built->host);
-    cursor = copy_slice(cursor, built->path_tpl);
-    cursor = copy_slice(cursor, built->content_type);
-    cursor = copy_slice(cursor, built->auth_tpl);
-    (void)copy_slice(cursor, built->body_tpl);
+    unsigned char *cursor = tail;
+    copy_slice(&cursor, built->method);
+    copy_slice(&cursor, built->host);
+    copy_slice(&cursor, built->path_tpl);
+    copy_slice(&cursor, built->content_type);
+    copy_slice(&cursor, built->auth_tpl);
+    copy_slice(&cursor, built->body_tpl);
 }

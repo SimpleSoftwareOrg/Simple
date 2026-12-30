@@ -64,10 +64,10 @@ void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_want
         proc_start_wanted start = start_of(&after->table, head, event);
         start.program_bytes = tail.name_bytes & UINT16_MAX;
         start.cwd_bytes = tail.folder_bytes & UINT16_MAX;
-        (void)run_keep_send_start(out, &start, &tail);
+        run_keep_send_start(out, &start, &tail);
     } else {
         run_refused refused = {.run_id = event->run_id, .task_id = event->task_id, .reason = reason};
-        (void)run_keep_send_refused(out, &refused);
+        run_keep_send_refused(out, &refused);
     }
     post_step(view, out);
 }
@@ -86,7 +86,9 @@ static void expire(ev_out *out, const run_slot *slot, uint64_t starts, tick_sent
         if (sent->kills < RUN_KEEP_TICK_MAX && run_keep_send_kill(out, &kill)) sent->kills++;
         return;
     }
-    if (sent->losses < RUN_KEEP_TICK_MAX && run_keep_send_lost(out, &lost)) sent->losses++;
+    if (sent->losses >= RUN_KEEP_TICK_MAX) return;
+    run_keep_send_lost(out, &lost);
+    sent->losses++;
 }
 
 static void lose_open(ev_out *out, const run_slot *slot) {
@@ -96,7 +98,7 @@ static void lose_open(ev_out *out, const run_slot *slot) {
         lost.request_seq = slot->kill_seq;
         lost.request_kind = RUN_PROC_KILL_WANTED;
     }
-    (void)run_keep_send_lost(out, &lost);
+    run_keep_send_lost(out, &lost);
 }
 
 static void lose_unreported(ev_out *out, const run_table *table, uint32_t most) {

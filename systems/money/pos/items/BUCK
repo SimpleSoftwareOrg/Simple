@@ -20,6 +20,7 @@ c_library(
     name = "bench",
     srcs = ["tests/items_bench.c", "tests/items_bench_facts.c", "tests/items_direct.c"],
     headers = ["tests/items_bench.h", "tests/items_direct.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":items",
         "//lib/base/core:core",

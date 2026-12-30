@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
@@ -16,24 +17,6 @@ bool desk_ask_all_zero(const void *bytes, size_t len) {
 bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool allow_zero) {
     if (!core_hex_read(out, text, out_bytes)) return false;
     return allow_zero || !desk_ask_all_zero(out, out_bytes);
-}
-
-bool desk_ask_narrow_u8(uint64_t value, uint8_t *out) {
-    if (value > UINT8_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool desk_ask_narrow_u16(size_t value, uint16_t *out) {
-    if (value > UINT16_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool desk_ask_narrow_u32(size_t value, uint32_t *out) {
-    if (value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
 }
 
 bool desk_ask_url_valid(const char *url, uint16_t url_bytes) {
@@ -109,8 +92,8 @@ uint32_t desk_ask_find_open_job(const desk_jobs_state *jobs, const uint8_t job_i
 bool desk_ask_job_active_for(const desk_ask_run *run, const uint8_t job_id[ASSIST_ID_BYTES],
                              desk_job_summary *out_job) {
     desk_summary_page page = {.items = run->scratch->summaries, .cap = DESK_JOBS_OPEN_CAP};
-    (void)desk_jobs_open_list(run->facts.jobs, &page);
-    for (size_t idx = 0; idx < page.total && idx < page.cap; idx++) {
+    const size_t listed = desk_jobs_open_list(run->facts.jobs, &page);
+    for (size_t idx = 0; idx < listed; idx++) {
         if (memcmp(page.items[idx].job_id, job_id, ASSIST_ID_BYTES) != 0) continue;
         *out_job = page.items[idx];
         return true;
@@ -125,7 +108,7 @@ static clockwake_need desk_ask_one_lease_need(const desk_ask_lease *lease, int64
     if (lease->lease_end_utc <= now_utc) return (clockwake_need){.seconds = 1u, .data_time = false};
     left = lease->lease_end_utc - now_utc;
     if (left > CLOCKWAKE_DATA_MAX_S) left = CLOCKWAKE_DATA_MAX_S;
-    if (!desk_ask_narrow_u32((size_t)left, &secs)) secs = CLOCKWAKE_DATA_MAX_S;
+    if (!core_narrow_u32((size_t)left, &secs)) secs = CLOCKWAKE_DATA_MAX_S;
     return (clockwake_need){.seconds = secs, .data_time = true};
 }
 

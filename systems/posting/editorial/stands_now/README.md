@@ -8,6 +8,7 @@ It asks `goes_out_as_things_stand` once and reuses the shared wait wording from 
 |---|---|
 | `stands_now_key_unknown_words` | Returns the shared phrase `it is not known whether the key is there`. |
 | `stands_now_answer_of` | Single path validating the request, deciding once via `goes_out_as_things_stand` and `goes_out_promise` (merging `goes_out_keys_gone(facts->held.alerts)`), and filling `stands_now_answer` (`promise`, `why`, `moment_utc`, `moment`, `words`, `overflow`). |
+| `stands_now_read` | The same answer without the outcome, which the answer holds itself: `overflow`, else whether there are `words`. |
 | `stands_now_promise_of` | Convenience wrapper returning `posting_when_promise` from `stands_now_answer_of`. |
 | `stands_now_to_promise` | Copies a `stands_now_answer` into a `posting_when_promise`. |
 | `stands_now_write_with` | Wrapper around `stands_now_answer_of` writing `prefix`, sentence, and `end` when there is one; returns `STANDS_NOW_NONE`, `STANDS_NOW_WRITTEN`, or `STANDS_NOW_NO_ROOM`. |

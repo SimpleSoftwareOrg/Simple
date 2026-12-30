@@ -3,6 +3,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/reservations/resv_change/tests/resv_change_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 4194304, MICROSECONDS = 1000000, ARRIVAL_DEFAULT = 1290 };
@@ -21,7 +22,7 @@ static void refuser_on_requested(const ev_view *view, const ev_head *head, const
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, RESERVATIONS_PUT, 8);
+    if (refusing) rigor_require(ev_reserve(out, RESERVATIONS_PUT, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

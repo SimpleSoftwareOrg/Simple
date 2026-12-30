@@ -36,6 +36,7 @@ c_library(
     ],
     headers = ["tests/planner_world.h"],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
         "//lib/sim/testfit:testfit",
@@ -118,7 +119,7 @@ c_library(
         "tests/planner_fuzz_stored.c",
     ],
     headers = ["tests/planner_fuzz.h"],
-    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [":world"],
 )
 

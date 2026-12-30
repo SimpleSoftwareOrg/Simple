@@ -221,6 +221,7 @@ typedef struct walk_world {
     uint8_t has_week_other;
     walk_twin twin;
     uint8_t kind;
+    uint8_t has_long_number;
     char neighbour[WALK_HEX];
     char started[WALK_HEX];
     char pack[WALK_HEX];
@@ -272,6 +273,7 @@ __attribute__((warn_unused_result)) bool walk_is_in_a_week(void);
 void walk_open_the_week(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_neighbour_approved(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_neighbour_withdrawn(ctest_t *test);
+void walk_wait_out_the_week(void);
 __attribute__((warn_unused_result)) bool walk_week_goes_out(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_names_the_neighbour(const char *words);
 __attribute__((warn_unused_result)) bool walk_is_the_neighbour(const char *words);
@@ -345,6 +347,7 @@ void walk_judge_settings_waiting(const char *waiting_reply, const char *alerts_r
 void walk_judge_the_week(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_act(ctest_t *test, char letter);
 void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin);
+void walk_open_with_long_numbers(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_play(ctest_t *test, const char *story);
 __attribute__((warn_unused_result)) size_t walk_start_length(const char *story);
 __attribute__((warn_unused_result)) bool walk_play_until(ctest_t *test, const char *story, char *refused);

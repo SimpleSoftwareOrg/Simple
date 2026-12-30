@@ -67,8 +67,7 @@ void supply_ask_submit_prices(const supply_ask_run *run) {
     supply_ask_kept kept = {.rows = run->scratch->rows};
     supply_ask_known(run, submit_keys, sizeof submit_keys / sizeof submit_keys[0]);
     kept.supplier = supply_ask_supplier(run, eik);
-    (void)argday_day_2000(run->reader, &effective_field, &kept.effective);
-    kept.count = supply_ask_read_rows(run);
+    if (argday_day_2000(run->reader, &effective_field, &kept.effective) != ARGS_FAILED) kept.count = supply_ask_read_rows(run);
     for (uint32_t index = 0; !args_failing(run->reader) && index < kept.count; index++) {
         if (known(&kept, &kept.rows[index])) kept.kept++;
     }

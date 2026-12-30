@@ -115,6 +115,7 @@ typedef struct pagelook {
     char words[PAGELOOK_WORDS_BYTES];
 } pagelook;
 
+void pagelook_start(pagelook *look, void *bytes, size_t capacity);
 __attribute__((warn_unused_result)) bool pagelook_open(pagelook *look, void *bytes, size_t capacity);
 __attribute__((warn_unused_result)) bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_ask *ask, const pagelook_asks *asks);
 __attribute__((warn_unused_result)) pagelook_turn pagelook_step(pagelook *look, core_buf_t *lines);

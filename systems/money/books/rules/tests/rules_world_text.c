@@ -3,6 +3,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/rules/tests/rules_world.h"
 
 static char text[WORLD_TEXT_BYTES];
@@ -103,7 +104,7 @@ const char *world_items(const rules_range *range) {
     rules_cursor cursor;
     rules_item item;
     text_start();
-    (void)rules_tally_of(world_inputs(), range, &tally);
+    rigor_require(rules_tally_of(world_inputs(), range, &tally));
     text_number(tally.items);
     text_put(" items, ");
     text_number(tally.certain);

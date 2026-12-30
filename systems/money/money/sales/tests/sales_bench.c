@@ -4,6 +4,7 @@
 
 #include "lib/ds/slotindex/slotindex.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "rt/require.h"
 #include "systems/money/money/sales/tests/sales_bench.h"
 #include "systems/money/money/sales/tests/sales_direct.h"
 
@@ -28,7 +29,7 @@ static void refuser_on_figures(const ev_view *view, const ev_head *head, const u
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, MONEY_LEDGER_REJECTED, MONEY_LEDGER_REJECTED_BYTES);
+    if (refusing) rigor_require(ev_reserve(out, MONEY_LEDGER_REJECTED, MONEY_LEDGER_REJECTED_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

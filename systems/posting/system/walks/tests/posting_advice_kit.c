@@ -270,16 +270,15 @@ static bool advice_is_hex_byte(unsigned char byte) {
     return (byte >= '0' && byte <= '9') || (byte >= 'a' && byte <= 'f');
 }
 
-static bool advice_copy_hex32(const char *found, char out[WALK_HEX]) {
+static void advice_copy_hex32(const char *found, char out[WALK_HEX]) {
     for (size_t index = 0u; index < ADVICE_HEX_LEN; index++) {
         if (!advice_is_hex_byte((unsigned char)found[index])) {
             out[0] = '\0';
-            return false;
+            return;
         }
         out[index] = found[index];
     }
     out[ADVICE_HEX_LEN] = '\0';
-    return true;
 }
 
 static void advice_read_hex32(const char *text, char out[WALK_HEX]) {
@@ -291,7 +290,7 @@ static void advice_read_hex32(const char *text, char out[WALK_HEX]) {
         offset = 4u;
     }
     if (found != NULL) {
-        (void)advice_copy_hex32(found + offset, out);
+        advice_copy_hex32(found + offset, out);
     }
 }
 

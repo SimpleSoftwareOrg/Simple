@@ -166,7 +166,20 @@ static void t_a_cash_move_not_made_lists_the_cash_entry(ctest_t *test) {
                  "Still unmatched in 2026-11: 1 bank line, 125.00 EUR; 1 cash entry, 42.00 EUR.\n");
 }
 
+static void t_a_sum_past_the_limit_is_said_and_not_shown_in_part(ctest_t *test) {
+    vm_line_seed huge = {.statement = 1, .booked = "2026-11-12", .amount_cents = INT64_MAX, .seq = 41, .name = "Huge",
+                         .reference = "", .party_account = ""};
+    books_answered answered = vm_answered(VIEW_MATCH_TOOL_APPLY, BOOKS_OUTCOME_DONE);
+    CHECK(test, world());
+    CHECK(test, vm_line(&huge) != 0u && vm_line(&huge) != 0u);
+    answered.month_day = vm_day("2026-11-01");
+    CHECK_EQ_STR(test, says(&answered, ""),
+                 "No certain suggestions for 2026-11.\n"
+                 "Still unmatched in 2026-11: could not be added up.\n");
+}
+
 CTEST_SUITE("view_match_link",
+            {"a_sum_past_the_limit_is_said_and_not_shown_in_part", t_a_sum_past_the_limit_is_said_and_not_shown_in_part},
             {"a_cash_matched_invoice_notes_its_new_link", t_a_cash_matched_invoice_notes_its_new_link},
             {"a_matched_request_notes_it_is_paid", t_a_matched_request_notes_it_is_paid},
             {"a_dissolved_cash_link_names_its_cash_entry", t_a_dissolved_cash_link_names_its_cash_entry},

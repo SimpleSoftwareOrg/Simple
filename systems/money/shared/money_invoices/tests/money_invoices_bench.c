@@ -4,6 +4,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/shared/money_invoices/tests/money_invoices_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 8388608, BENCH_TAIL_BYTES = 1024, BENCH_RING = 32, BENCH_RING_BYTES = 640 };
@@ -47,7 +48,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, INVOICES_RAISE_REFUSED, sizeof(invoices_raise_refused));
+    if (refusing) rigor_require(ev_reserve(out, INVOICES_RAISE_REFUSED, sizeof(invoices_raise_refused)) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

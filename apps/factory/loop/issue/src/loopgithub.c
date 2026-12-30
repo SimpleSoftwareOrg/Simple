@@ -34,11 +34,10 @@ static bool loopgithub_labels(const json_value_t *list, loopissue *issue) {
 }
 
 static bool loopgithub_comment(const json_value_t *one, loopissue *issue) {
-    core_str_t author = {NULL, 0};
+    core_str_t author;
     core_str_t body = {NULL, 0};
     if (json_type(one) != JSON_OBJECT || !loopgithub_body(one, &body)) return false;
-    (void)loopgithub_text(loopgithub_get(one, "author"), "login", &author);
-    if (!core_str_eq(author, issue->author)) return true;
+    if (!loopgithub_text(loopgithub_get(one, "author"), "login", &author) || !core_str_eq(author, issue->author)) return true;
     if (issue->owns == LOOPISSUE_COMMENTS) return false;
     issue->own[issue->owns] = body;
     issue->owns++;

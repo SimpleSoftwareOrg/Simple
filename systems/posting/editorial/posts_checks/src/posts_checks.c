@@ -97,10 +97,14 @@ bool posts_valid_draft_fields(const editorial_post_drafted *draft, const char *t
     return true;
 }
 
-bool posts_reject_with(editorial_rejected *rejected, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason) {
+void posts_reject_fill(editorial_rejected *rejected, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason) {
     memset(rejected, 0, sizeof *rejected);
     if (subject != NULL) memcpy(rejected->subject, subject, EDITORIAL_ID_BYTES);
     rejected->reason = reason;
+}
+
+bool posts_reject_with(editorial_rejected *rejected, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason) {
+    posts_reject_fill(rejected, subject, reason);
     return false;
 }
 

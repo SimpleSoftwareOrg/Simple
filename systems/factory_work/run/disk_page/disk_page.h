@@ -31,6 +31,7 @@ typedef struct disk_page_parts {
 
 __attribute__((warn_unused_result)) disk_page_parts disk_page_has(const disk_words_view *view);
 void disk_page_put(json_writer_t *writer, const disk_words_view *view, core_buf_t *words);
+void disk_page_free_text(core_buf_t *text, const disk_words_view *view);
 __attribute__((warn_unused_result)) uint8_t disk_page_free(core_buf_t *text, const disk_words_view *view);
 
 #endif

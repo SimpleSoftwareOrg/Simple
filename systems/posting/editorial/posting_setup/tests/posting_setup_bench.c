@@ -1,8 +1,10 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/editorial/posting_setup/tests/posting_setup_bench.h"
 
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/view/rows/rows.h"
 
@@ -107,12 +109,6 @@ static bool posting_setup_bench_u16(size_t value, uint16_t *out) {
     return true;
 }
 
-static bool posting_setup_bench_u32(size_t value, uint32_t *out) {
-    if (value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
 static void posting_setup_bench_forget(void) {
     memset(&setup_bench_owners_state, 0, sizeof setup_bench_owners_state);
     posting_ask_init(&setup_bench_access_state);
@@ -180,7 +176,7 @@ evtest_rc posting_setup_bench_add_person(posting_setup_bench *bench, uint32_t pe
     posting_setup_bench_ev item;
     if (!posting_setup_bench_u16(name_len, &event.name_bytes) ||
         !posting_setup_bench_u16(email_len, &event.email_bytes) ||
-        !posting_setup_bench_u32(sizeof event + name_len + email_len, &total) || total > sizeof setup_bench_evbuf) {
+        !core_narrow_u32(sizeof event + name_len + email_len, &total) || total > sizeof setup_bench_evbuf) {
         return EVTEST_ARG;
     }
     memcpy(setup_bench_evbuf, &event, sizeof event);
@@ -198,7 +194,7 @@ evtest_rc posting_setup_bench_set_email(posting_setup_bench *bench, uint32_t per
     uint32_t total = 0u;
     posting_setup_bench_ev item;
     if (!posting_setup_bench_u16(email_len, &event.email_bytes) ||
-        !posting_setup_bench_u32(sizeof event + email_len, &total) || total > sizeof setup_bench_evbuf) {
+        !core_narrow_u32(sizeof event + email_len, &total) || total > sizeof setup_bench_evbuf) {
         return EVTEST_ARG;
     }
     memcpy(setup_bench_evbuf, &event, sizeof event);
@@ -229,7 +225,7 @@ static bool posting_setup_bench_pack_owners(const char *const *emails, uint8_t c
     event.email_1_bytes = lens[0]; event.email_2_bytes = lens[1];
     event.email_3_bytes = lens[2]; event.email_4_bytes = lens[3];
     memcpy(setup_bench_evbuf, &event, sizeof event);
-    return posting_setup_bench_u32(offset, total_out);
+    return core_narrow_u32(offset, total_out);
 }
 
 evtest_rc posting_setup_bench_seed_owners(posting_setup_bench *bench, const char *const *emails, uint8_t count,
@@ -248,7 +244,7 @@ evtest_rc posting_setup_bench_ask_raw(posting_setup_bench *bench, const call_req
     uint32_t req_len = 0u;
     posting_setup_bench_ev item;
     evtest_rc rc_val;
-    if (!posting_setup_bench_u32(sizeof *req, &req_len)) return EVTEST_ARG;
+    if (!core_narrow_u32(sizeof *req, &req_len)) return EVTEST_ARG;
     memcpy(setup_bench_sent, req, req_len);
     if (safe > 0u && tail != NULL) memcpy(setup_bench_sent + req_len, tail, safe);
     item = (posting_setup_bench_ev){.kind = EDITORIAL_CALL_ASKED, .len = req_len + safe,
@@ -263,7 +259,7 @@ evtest_rc posting_setup_bench_ask(posting_setup_bench *bench, const posting_setu
     size_t len = call->args != NULL ? strlen(call->args) : 0u;
     uint32_t args_bytes = 0u;
     call_request req;
-    if (!posting_setup_bench_u32(len <= CALL_ARGS_MAX ? len : CALL_ARGS_MAX, &args_bytes)) return EVTEST_ARG;
+    if (!core_narrow_u32(len <= CALL_ARGS_MAX ? len : CALL_ARGS_MAX, &args_bytes)) return EVTEST_ARG;
     req = (call_request){.ticket = {.conn = call->conn != 0u ? call->conn : 11u, .person = call->person,
                                     .tool = call->tool, .caller = call->caller},
                          .starts = 100u, .address = {.system = 7u, .slot = EDITORIAL_SCOPE},
@@ -323,7 +319,7 @@ static void posting_setup_bench_capture_reply(posting_setup_bench *bench, const 
     call_reply fixed;
     uint32_t fixed_len = 0u;
     uint32_t tail_len;
-    if (!posting_setup_bench_u32(sizeof fixed, &fixed_len) || head->len < fixed_len) return;
+    if (!core_narrow_u32(sizeof fixed, &fixed_len) || head->len < fixed_len) return;
     memcpy(&fixed, payload, fixed_len);
     tail_len = head->len - fixed_len;
     bench->has_reply = 1u;
@@ -333,7 +329,7 @@ static void posting_setup_bench_capture_reply(posting_setup_bench *bench, const 
         core_buf_t rendered;
         CORE_BUF_START(&rendered, bench->reply_text);
         if (rows_render(payload + fixed_len, tail_len, &rendered) == ROWS_RENDERED) {
-            (void)posting_setup_bench_u32(core_buf_len(&rendered), &bench->reply_len);
+            bench->reply_len = testfit_u32(core_buf_len(&rendered));
         }
     }
 }
@@ -343,7 +339,7 @@ static void posting_setup_bench_capture_blob(posting_setup_bench *bench, const e
     io_blob_part part;
     uint32_t part_len = 0u;
     uint32_t data_len;
-    if (!posting_setup_bench_u32(sizeof part, &part_len) || head->len < part_len) return;
+    if (!core_narrow_u32(sizeof part, &part_len) || head->len < part_len) return;
     memcpy(&part, payload, part_len);
     data_len = head->len - part_len;
     if (data_len == part.bytes && data_len <= sizeof bench->blob_data) {

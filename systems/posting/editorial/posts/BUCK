@@ -31,6 +31,7 @@ c_library(
     name = "helpers",
     srcs = ["tests/posts_helpers.c"],
     headers = ["tests/posts_helpers.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":posts",
         "//systems/posting/shared/posting_approval:posting_approval",
@@ -124,7 +125,7 @@ c_library(
     name = "match_kit",
     srcs = ["tests/posts_match_kit.c"],
     headers = ["tests/posts_match_kit.h"],
-    deps = ["//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
+    deps = ["//systems/posting/shared/posting_pub_derive:posting_pub_derive", "gate//rt:require"],
     exported_deps = [
         ":helpers",
         "//systems/posting/shared/posting_content:kit",

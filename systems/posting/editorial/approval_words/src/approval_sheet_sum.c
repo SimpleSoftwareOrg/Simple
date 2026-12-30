@@ -28,8 +28,8 @@ void approval_sheet_add_pictures(approval_sheet_sum *sum, const approval_words_p
     for (size_t index = 0; index < POSTING_PICTURES_PER_POST; index++) {
         posting_content_picture picture = {.event_id = held->event_id, .stored = stored[index], .channel = held->channel};
         posting_route_address address;
-        (void)posting_content_picture_out(post->content, &picture, &address);
-        approval_sheet_add(sum, address.text, address.len);
+        const bool goes_out = posting_content_picture_out(post->content, &picture, &address);
+        approval_sheet_add(sum, address.text, goes_out ? address.len : 0u);
     }
 }
 

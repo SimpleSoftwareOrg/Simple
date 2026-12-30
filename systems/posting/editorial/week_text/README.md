@@ -7,7 +7,8 @@ no allocation, and no sending.
 
 | Function | Purpose |
 |---|---|
-| `week_text_build(ask, out)` | Checks the request, keeps and orders the seven nights of the week, picks the first form that fits, and fills `out`. |
+| `week_text_make(ask, out)` | Checks the request, keeps and orders the seven nights of the week, picks the first form that fits, and fills `out`; `out->outcome` says how it went. |
+| `week_text_build(ask, out)` | The same, and returns the outcome; `WEEK_TEXT_BAD_ARG` also when `out` itself cannot be written. |
 | `week_text_say_refusal(buf, out)` | Writes one plain English sentence for a refusal in `out`, naming only ways to shorten it that are still open. Writes nothing on `WEEK_TEXT_OK`. |
 
 ## Rules

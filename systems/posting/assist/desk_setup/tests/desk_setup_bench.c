@@ -1,8 +1,10 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/assist/desk_setup/tests/desk_setup_bench.h"
 
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/view/rows/rows.h"
 
@@ -62,12 +64,6 @@ static bool desk_setup_bench_u16(size_t value, uint16_t *out) {
     return true;
 }
 
-static bool desk_setup_bench_u32(size_t value, uint32_t *out) {
-    if (value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
 void desk_setup_bench_reset(desk_setup_bench *bench) {
     memset(&desk_bench_owners_state, 0, sizeof desk_bench_owners_state);
     desk_ask_init(&desk_bench_ask_state);
@@ -118,7 +114,7 @@ evtest_rc desk_setup_bench_add_person(desk_setup_bench *bench, uint32_t person, 
     desk_setup_bench_ev spec;
     if (!desk_setup_bench_u16(name_len, &event.name_bytes) ||
         !desk_setup_bench_u16(email_len, &event.email_bytes) ||
-        !desk_setup_bench_u32(sizeof event + name_len + email_len, &total) || total > sizeof desk_bench_evbuf) {
+        !core_narrow_u32(sizeof event + name_len + email_len, &total) || total > sizeof desk_bench_evbuf) {
         return EVTEST_ARG;
     }
     memcpy(desk_bench_evbuf, &event, sizeof event);
@@ -150,7 +146,7 @@ static bool desk_setup_bench_pack_owners(const char *const *emails, uint8_t coun
     event.email_1_bytes = lens[0]; event.email_2_bytes = lens[1];
     event.email_3_bytes = lens[2]; event.email_4_bytes = lens[3];
     memcpy(desk_bench_evbuf, &event, sizeof event);
-    return desk_setup_bench_u32(offset, total_out);
+    return core_narrow_u32(offset, total_out);
 }
 
 evtest_rc desk_setup_bench_seed_owners(desk_setup_bench *bench, const char *const *emails, uint8_t count,
@@ -167,19 +163,19 @@ static void desk_setup_bench_capture(desk_setup_bench *bench) {
     ev_head head;
     const unsigned char *payload = NULL;
     call_reply fixed;
-    uint32_t tail_len = 0u, fixed_len = 0u;
+    const uint32_t fixed_len = sizeof fixed;
+    uint32_t tail_len = 0u;
     core_buf_t rendered;
     bench->has_reply = 0u; bench->reply_len = 0u;
     memset(bench->reply_text, 0, sizeof bench->reply_text);
     if (!desk_setup_bench_first(bench, ASSIST_CALL_REPLY, &head, &payload) || head.len < sizeof fixed) return;
     memcpy(&fixed, payload, sizeof fixed);
-    (void)desk_setup_bench_u32(sizeof fixed, &fixed_len);
     tail_len = head.len - fixed_len;
     bench->has_reply = 1u; bench->reply_error = fixed.is_error;
     if (tail_len == 0u || tail_len >= sizeof bench->reply_text) return;
     CORE_BUF_START(&rendered, bench->reply_text);
     if (rows_render(payload + fixed_len, tail_len, &rendered) == ROWS_RENDERED) {
-        (void)desk_setup_bench_u32(core_buf_len(&rendered), &bench->reply_len);
+        bench->reply_len = testfit_u32(core_buf_len(&rendered));
     }
 }
 
@@ -189,7 +185,7 @@ evtest_rc desk_setup_bench_ask_raw(desk_setup_bench *bench, const call_request *
     uint32_t req_len = 0u;
     desk_setup_bench_ev spec;
     evtest_rc rc_val;
-    if (!desk_setup_bench_u32(sizeof *req, &req_len)) return EVTEST_ARG;
+    if (!core_narrow_u32(sizeof *req, &req_len)) return EVTEST_ARG;
     memcpy(desk_bench_sent, req, req_len);
     if (safe > 0u && tail != NULL) memcpy(desk_bench_sent + req_len, tail, safe);
     spec = (desk_setup_bench_ev){.kind = ASSIST_CALL_ASKED, .len = req_len + safe,
@@ -203,7 +199,7 @@ evtest_rc desk_setup_bench_ask(desk_setup_bench *bench, const desk_setup_bench_c
     size_t len = call->args != NULL ? strlen(call->args) : 0u;
     uint32_t args_bytes = 0u;
     call_request req;
-    if (!desk_setup_bench_u32(len <= CALL_ARGS_MAX ? len : CALL_ARGS_MAX, &args_bytes)) return EVTEST_ARG;
+    if (!core_narrow_u32(len <= CALL_ARGS_MAX ? len : CALL_ARGS_MAX, &args_bytes)) return EVTEST_ARG;
     req = (call_request){.ticket = {.conn = call->conn != 0u ? call->conn : 11u, .person = call->person,
                                     .tool = call->tool, .caller = call->caller},
                          .starts = 100u, .address = {.system = 7u, .slot = ASSIST_SCOPE},
@@ -272,7 +268,7 @@ evtest_rc desk_setup_audit_ask_stored(desk_setup_bench *bench, const call_reques
     uint32_t req_len = 0u;
     evtest_event event;
     evtest_rc status;
-    if (!desk_setup_bench_u32(sizeof *req, &req_len)) return EVTEST_ARG;
+    if (!core_narrow_u32(sizeof *req, &req_len)) return EVTEST_ARG;
     memcpy(desk_bench_sent, req, req_len);
     if (safe > 0u && tail != NULL) memcpy(desk_bench_sent + req_len, tail, safe);
     event = (evtest_event){.kind = ASSIST_CALL_ASKED, .len = req_len + safe, .payload = desk_bench_sent,

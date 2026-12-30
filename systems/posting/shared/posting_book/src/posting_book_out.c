@@ -145,6 +145,15 @@ void posting_book_note_late_change(posting_book_pub *pubs, posting_book_pub *cha
     }
 }
 
+void posting_book_take_live(posting_book_pub *pubs, posting_book_pub *pub, const void *number, uint16_t number_bytes) {
+    if (pub->state != POSTING_BOOK_PUB_LIVE) pub->is_unnumbered = 1;
+    posting_book_note_arrived(pub);
+    posting_book_note_late_change(pubs, pub);
+    if (number_bytes == 0 || number == NULL) return;
+    pub->is_unnumbered = 0;
+    posting_book_set_number(pub, number, number_bytes);
+}
+
 void posting_book_note_change(posting_book_pub *pub, posting_book_change change) {
     if (pub->change != POSTING_BOOK_CHANGE_SENT) pub->change = change & UINT8_MAX;
 }

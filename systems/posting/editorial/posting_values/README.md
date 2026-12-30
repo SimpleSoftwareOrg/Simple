@@ -1,15 +1,11 @@
 # posting_values
 
-Stateless value checks and narrowing helpers for `systems/posting` subsystem `editorial`, extracted from
+Stateless value checks for `systems/posting` subsystem `editorial`, extracted from
 `systems/posting/editorial/posting_setup`. It holds no state, does no I/O, and calls no other module.
 
 ## Checks and limits
 
 - `posting_values_all_zero(bytes, count)`: true when all `count` bytes are zero.
-- `posting_values_narrow_u8(value, out)`: fits `0..255`; false when `out` is NULL or `value` exceeds 255.
-- `posting_values_narrow_u16(value, out)`: fits `0..65535`; false when `out` is NULL or `value` exceeds 65535.
-- `posting_values_narrow_u32(value, out)`: fits `0..4294967295`; false when `out` is NULL or `value` exceeds that.
-- `posting_values_narrow_i32(value, out)`: fits `-2147483648..2147483647`; false when `out` is NULL or outside.
 - `posting_values_valid_name(text)`: 1..32 bytes, each `a-z`, `0-9`, `_` or `-`; NULL or other bytes refused.
 - `posting_values_valid_lang(text)`: exactly 2 bytes, each `a-z`; NULL, other lengths or bytes refused.
 - `posting_values_valid_https_url(text)`: 9..256 bytes, starts with `https://`, the next byte is not `/`, `?` or

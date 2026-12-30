@@ -80,7 +80,7 @@ void costs_ask_position(costs_ask_work *work) {
     said.state = ended ? MONEY_COSTS_POSITION_IS_ENDED : MONEY_COSTS_POSITION_IS_SET;
     said.line = costs_ask_line(work, "line");
     if (said.line == 0) return;
-    (void)costs_ask_date(work, "from", &said.since_day);
+    costs_ask_date(work, "from", &said.since_day);
     said.position = asked_position(work);
     if (said.position == 0 || args_failing(work->input->reader) || !may_hold(work, said.line)) return;
     apply(work, said);

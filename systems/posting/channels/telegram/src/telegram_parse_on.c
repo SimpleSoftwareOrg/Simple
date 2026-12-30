@@ -74,27 +74,26 @@ static core_str_t chat_of(const ev_view *view, const telegram_go_slot *slot, pos
     return posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_CHAT);
 }
 
-static bool run_parse(const ev_view *evview, const telegram_go_slot *slot, const outcall_answered *event,
+static void run_parse(const ev_view *evview, const telegram_go_slot *slot, const outcall_answered *event,
                       ev_out *evout) {
     uint32_t scratch_bytes = 0;
     void *scratch = ev_scratch(evout, &scratch_bytes);
     tg_parse_room *room = scratch;
     telegram_ref call_ref;
     telegram_parse_input input;
-    if (room == NULL || scratch_bytes < sizeof *room) return false;
+    if (room == NULL || scratch_bytes < sizeof *room) return;
     init_input(slot, event, &call_ref, &input);
     input.chat = chat_of(evview, slot, &room->content);
     input.body = body_of(evview, event);
     input.scratch = room->json;
-    if (!telegram_parse_answer(&input, &room->parsed)) return false;
+    if (!telegram_parse_answer(&input, &room->parsed)) return;
     emit_refusal_if_any(evout, slot, &room->parsed, room->safe);
     telegram_emit_result(evout, &room->parsed.result);
-    return true;
 }
 
 void telegram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
     const telegram_go_slot *slot = find_go(telegram_read_gos(evview), event->go_seq);
     (void)head;
     if (slot == NULL) return;
-    (void)run_parse(evview, slot, event, evout);
+    run_parse(evview, slot, event, evout);
 }

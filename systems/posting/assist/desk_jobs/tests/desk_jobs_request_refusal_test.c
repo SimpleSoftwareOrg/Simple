@@ -61,12 +61,13 @@ static void t_desk_jobs_request_open_refuses_null_arguments(ctest_t *test) {
 }
 
 static void t_desk_jobs_request_open_refuses_bad_channel(ctest_t *test) {
-    desk_open_req request = helper_make_open(1, 0, 1000);
+    desk_open_req request = helper_make_open(1, HELPER_CHANNEL, 1000);
     desk_jobs_init(&desk_jobs_request_state);
     desk_jobs_request_snapshot();
+    request.due.channel = 0;
     CHECK(test, !desk_jobs_open(&desk_jobs_request_state, &request, &desk_jobs_request_outcome));
     desk_jobs_request_expect_reject(test, 4);
-    request = helper_make_open(1, 17, 1000);
+    request.due.channel = 17;
     CHECK(test, !desk_jobs_open(&desk_jobs_request_state, &request, &desk_jobs_request_outcome));
     desk_jobs_request_expect_reject(test, 4);
     desk_jobs_request_expect_state_same(test);

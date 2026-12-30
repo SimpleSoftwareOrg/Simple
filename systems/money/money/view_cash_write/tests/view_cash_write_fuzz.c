@@ -138,13 +138,23 @@ static void stage_void(uint64_t *state, uint32_t entries) {
     (void)cwb_stage_void(entry, person, moments[2 + pick_of(state, 7)], "wrong amount");
 }
 
+static void ordinary_count(uint64_t *state) {
+    const char *date = dates[pick_of(state, 5)];
+    int32_t counted = (int32_t)pick_of(state, 4000000);
+    bool settle = pick_of(state, 2) == 0u;
+    int64_t difference = (int64_t)counted - money_ledger_shared_balance(cwb_staged());
+    bool fits = cwb_staged()->n_entries < LEDGER_SHARED_ENTRIES_CAP &&
+                difference >= -(int64_t)LEDGER_SHARED_ENTRY_MAX_CENTS && difference <= (int64_t)LEDGER_SHARED_ENTRY_MAX_CENTS;
+    (void)cwb_stage_count(date, counted, settle && fits);
+}
+
 static void stage_ordinary(uint64_t *state) {
     for (size_t round = 0; round < ORDINARY; round++) {
         uint64_t choice = pick_of(state, 7);
         uint32_t entries = cwb_staged()->n_entries;
         if (choice < 4u) ordinary_entry(state);
         else if (choice < 5u && entries > 0u) stage_void(state, entries);
-        else if (choice < 6u) (void)cwb_stage_count(dates[pick_of(state, 5)], (int32_t)pick_of(state, 4000000), pick_of(state, 2) == 0u);
+        else if (choice < 6u) ordinary_count(state);
         else extreme_sales(state);
     }
 }

@@ -313,7 +313,9 @@ void chan_watch_on_outcall_done(const ev_view *view, const ev_head *head, const 
     if (ctx.after == NULL || !chan_watch_is_channel_answer(event)) return;
     index = chan_watch_find_flying_for_done(&ctx.after->book, event);
     if (index == CHAN_WATCH_CAP) {
-        if (chan_watch_free_reactor(&ctx.after->book, event)) chan_watch_wake_after_step(out);
+        index = chan_watch_reactor_of(&ctx.after->book, event);
+        chan_watch_free_reactor(&ctx.after->book, index);
+        if (index < CHANNELS_CHANNELS_MAX) chan_watch_wake_after_step(out);
         return;
     }
     ctx.snapshot = ctx.after->book.items[index];

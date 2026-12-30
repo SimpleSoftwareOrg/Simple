@@ -54,15 +54,19 @@ static paceline_pace side_of(uint64_t forecast_ppm, uint64_t goal_ppm, uint32_t 
     return goal_ppm > points_ppm && forecast_ppm < goal_ppm - points_ppm ? PACELINE_SLOW : PACELINE_FITS;
 }
 
-paceline_pace paceline_follow(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading, int64_t now_us) {
+void paceline_note(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading, int64_t now_us) {
     paceline_forecast forecast = paceline_forecast_of(rule, reading, now_us);
     paceline_pace side = side_of(forecast.at_reset_ppm, paceline_goal(rule), rule->apart_ppm);
     if (!forecast.known || paceline_passed(state->sampled_us, reading->sampled_us) > rule->fresh_us) *state = (paceline_state){0};
-    if (!forecast.known) return PACELINE_UNKNOWN;
+    if (!forecast.known) return;
     if (side != state->side) state->since_us = now_us;
     if (side_of(forecast.at_reset_ppm, paceline_goal(rule), rule->back_ppm) != state->pace) state->pace = PACELINE_FITS;
     if (side != PACELINE_FITS && paceline_passed(state->since_us, now_us) > rule->apart_us) state->pace = side;
     state->side = side;
     state->sampled_us = reading->sampled_us;
+}
+
+paceline_pace paceline_follow(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading, int64_t now_us) {
+    paceline_note(rule, state, reading, now_us);
     return state->pace;
 }

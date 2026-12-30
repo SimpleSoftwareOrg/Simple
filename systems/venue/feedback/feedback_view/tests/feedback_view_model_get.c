@@ -163,7 +163,7 @@ static void put_comment(const model_case *current, model_text *out, const reques
     model_put_text(out, "\n");
 }
 
-static size_t gather(const model_case *current, uint32_t request, size_t lowest, model_window *window) {
+static void gather(const model_case *current, uint32_t request, size_t lowest, model_window *window) {
     size_t number = 0;
     window->count = 0;
     for (size_t place = 0; place < comments_known(current); place++) {
@@ -171,7 +171,6 @@ static size_t gather(const model_case *current, uint32_t request, size_t lowest,
         number++;
         if (number >= lowest && window->count < MODEL_PAGE) window->entry[window->count++] = &current->book->comment[place];
     }
-    return window->count;
 }
 
 static size_t fitting(const model_case *current, const model_text *out, const model_window *window) {
@@ -200,7 +199,7 @@ static void put_comments(const model_case *current, model_text *out, uint32_t re
     }
     if (newest == 0 || newest > total) newest = total;
     lowest = newest > MODEL_PAGE ? newest - MODEL_PAGE + 1 : 1;
-    (void)gather(current, request, lowest, &window);
+    gather(current, request, lowest, &window);
     if (window.count > newest - lowest + 1) window.count = newest - lowest + 1;
     fit = fitting(current, out, &window);
     model_put_text(out, "Comments ");

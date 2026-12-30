@@ -71,7 +71,7 @@ static void loopsys_feed(loopsys *system, core_str_t *input) {
         result = pproc_write(&system->process, (pproc_piece_t){input->ptr, input->len}, &length);
         if (result == PPROC_OK) *input = looptext_rest(*input, length);
     }
-    if (result != PPROC_AGAIN) (void)pproc_end_input(&system->process);
+    if (result != PPROC_AGAIN) pproc_drop_input(&system->process);
 }
 
 static void loopsys_wait(loopsys *system, bool feeds) {
@@ -125,7 +125,7 @@ static loopsys_end loopsys_follow(loopsys *system, const loopcommand *command, p
         end = loopsys_turn(system, &input, ended);
         if (end != LOOPSYS_RUNS) break;
         late = late || now > until;
-        if (late) (void)pproc_kill_step(&system->process, (uint64_t)now, LOOPSYS_GRACE_MS);
+        if (late) pproc_kill_ask(&system->process, (uint64_t)now, LOOPSYS_GRACE_MS);
         if (late && now > until + 2 * LOOPSYS_GRACE_MS && system->process.exit_recorded) break;
         loopsys_wait(system, input.len > 0);
     }
@@ -143,7 +143,7 @@ bool loopsys_run(void *context, const loopcommand *command, loopworld_answer *an
     loopsys_end end;
     if (!loopsys_begin(system, command)) return loopsys_say_trouble(answer, "it cannot be started");
     end = loopsys_follow(system, command, &ended);
-    (void)pproc_close(&system->process);
+    pproc_drop(&system->process);
     if (end == LOOPSYS_LATE) return loopsys_say_trouble(answer, "no answer in time");
     if (end != LOOPSYS_ENDED) return loopsys_say_trouble(answer, "its end is not known");
     answer->cut = system->out.spilled;

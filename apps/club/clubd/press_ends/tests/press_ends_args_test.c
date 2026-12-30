@@ -75,7 +75,8 @@ static void t_a_long_answer_keeps_every_line_behind_the_head(ctest_t *test) {
     CORE_BUF_START(&lines, args_lines);
     core_buf_put_str(&lines, core_str_from_cstr(head));
     core_buf_put_str(&lines, core_str_from_cstr(rest));
-    CHECK(test, press_ends_splice(&lines, PAGESERVE_TEXT_BYTES - 1u, core_str_from_cstr(ends)));
+    CHECK(test, press_ends_fit(&lines, PAGESERVE_TEXT_BYTES - 1u, core_str_from_cstr(ends)));
+    press_ends_splice(&lines, core_str_from_cstr(ends));
     (void)snprintf(args_wanted, sizeof args_wanted, "%s%s", joined, rest);
     CHECK(test, !core_buf_overflow(&lines));
     CHECK_EQ_U64(test, core_buf_len(&lines), strlen(args_wanted));

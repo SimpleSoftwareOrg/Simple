@@ -54,7 +54,7 @@ static void fail(const call_request *call, core_str_t text, ev_out *out) {
 
 static const char *refusal(const call_request *call, const ev_view *view, const ev_head *head) {
     uint32_t tail_bytes = 0;
-    (void)ev_view_tail(view, &tail_bytes);
+    if (ev_view_tail(view, &tail_bytes) == NULL && tail_bytes != 0u) return "the backfill is not available.";
     if (call->ticket.reserved != 0u || tail_bytes != call->args_bytes) return "the backfill is not available.";
     if (call->ticket.caller != CALL_CALLER_PERSON) return "only a person may ask for a backfill.";
     if (tail_bytes > MIX_BACKFILL_ARGS_BYTES) return "the arguments are too long.";

@@ -84,7 +84,7 @@ static void count_night(model_run *run, money_ledger_count *request) {
     bool given = false;
     request->night = model_write_night(run, NULL, &given);
     if (!given && model_value(run, KEY_DATE)->shape == MODEL_ABSENT) request->night = run->tonight;
-    (void)model_write_night_ok(run, request->night);
+    model_check_write_night(run, request->night);
 }
 
 static void count_euros(model_run *run, money_ledger_count *request, model_counted *counted) {
@@ -205,7 +205,7 @@ void model_till(model_run *run) {
     int32_t night = 0;
     if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
     night = model_write_night(run, "date: required.", &given);
-    if (given) (void)model_write_night_ok(run, night);
+    if (given) model_check_write_night(run, night);
     bool before = model_flag(run, KEY_BEFORE, false);
     if (run->failed) {
         ask_cash_model_refuse(run);

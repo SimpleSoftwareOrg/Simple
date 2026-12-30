@@ -17,16 +17,15 @@ static icash_sync_after *scratch_of(ev_out *out) {
     return after;
 }
 
-icash_sync_after *icash_sync_begin(const ev_view *view, const ev_head *head, ev_out *out) {
+void icash_sync_begin(const ev_view *view, const ev_head *head, ev_out *out) {
     icash_sync_after *after = scratch_of(out);
     const icash_sync_sync *sync = icash_sync_read_sync(view);
-    if (after == NULL) return NULL;
+    if (after == NULL) return;
     after->begun = false;
-    if (sync == NULL) return NULL;
+    if (sync == NULL) return;
     memcpy(&after->sync, sync, sizeof after->sync);
     after->head = *head;
     after->begun = true;
-    return after;
 }
 
 icash_sync_after *icash_sync_after_of(ev_out *out) {
@@ -68,40 +67,44 @@ static void post_step(const ev_view *view, const ev_head *head, ev_out *out) {
 }
 
 void icash_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    icash_sync_after *after = icash_sync_begin(view, head, out);
+    icash_sync_begin(view, head, out);
+    icash_sync_after *after = icash_sync_after_of(out);
     if (after != NULL) icash_sync_sync_on_clock_tick(&after->sync, head, event);
     icash_sync_tick_decide(view, head, event, out);
     if (after != NULL) clockwake_after_tick(out, ICASH_CLOCK_WAKE, need_after(view, head, out), event);
 }
 
 void icash_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
-    (void)icash_sync_begin(view, head, out);
+    icash_sync_begin(view, head, out);
     icash_sync_done_decide(view, head, event, out);
     post_step(view, head, out);
 }
 
 void icash_sync_on_listed(const ev_view *view, const ev_head *head, const icash_listed *event, ev_out *out) {
-    icash_sync_after *after = icash_sync_begin(view, head, out);
+    icash_sync_begin(view, head, out);
+    icash_sync_after *after = icash_sync_after_of(out);
     if (after != NULL) icash_sync_sync_on_listed(&after->sync, head, event);
     icash_sync_listed_decide(view, head, event, out);
     post_step(view, head, out);
 }
 
 void icash_sync_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
-    (void)icash_sync_begin(view, head, out);
+    icash_sync_begin(view, head, out);
     icash_sync_refused_decide(view, head, event, out);
     post_step(view, head, out);
 }
 
 void icash_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
-    icash_sync_after *after = icash_sync_begin(view, head, out);
+    icash_sync_begin(view, head, out);
+    icash_sync_after *after = icash_sync_after_of(out);
     if (after == NULL) return;
     icash_sync_sync_on_rt_started(&after->sync, head, event);
     clockwake_after_start(out, ICASH_CLOCK_WAKE, need_after(view, head, out));
 }
 
 void icash_sync_on_pull_again(const ev_view *view, const ev_head *head, const icash_pull_again *event, ev_out *out) {
-    icash_sync_after *after = icash_sync_begin(view, head, out);
+    icash_sync_begin(view, head, out);
+    icash_sync_after *after = icash_sync_after_of(out);
     if (after == NULL) return;
     icash_sync_sync_on_pull_again(&after->sync, head, event);
     post_step(view, head, out);

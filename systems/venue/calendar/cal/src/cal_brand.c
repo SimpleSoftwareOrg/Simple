@@ -9,14 +9,13 @@ static bool brand_unchanged(const venue_calendar_calendar *calendar, uint8_t bra
            cal_padded_equal(stored->url_base, sizeof stored->url_base, url);
 }
 
-static bool emit_brand(ev_out *out, const calendar_put_brand *event, core_str_t name, core_str_t url) {
+static void emit_brand(ev_out *out, const calendar_put_brand *event, core_str_t name, core_str_t url) {
     calendar_brand_set fact = {.brand = event->brand, .name_bytes = event->name_bytes, .url_bytes = event->url_bytes};
     unsigned char *tail = cal_emit_calendar_brand_set(out, &fact, (uint32_t)fact.name_bytes + fact.url_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     if (fact.name_bytes > 0) memcpy(tail, name.ptr, fact.name_bytes);
     if (fact.url_bytes > 0) memcpy(tail + fact.name_bytes, url.ptr, fact.url_bytes);
     ev_commit(out);
-    return true;
 }
 
 void cal_on_put_brand(const ev_view *view, const ev_head *head, const calendar_put_brand *event, ev_out *out) {
@@ -31,9 +30,9 @@ void cal_on_put_brand(const ev_view *view, const ev_head *head, const calendar_p
     if (problem == CAL_NO_PROBLEM && !shaped) problem = CALENDAR_REJECTED_BAD_TEXT;
     if (problem != CAL_NO_PROBLEM) {
         subject[0] = event->brand;
-        (void)cal_reject(out, subject, problem);
+        cal_reject(out, subject, problem);
         return;
     }
     if (brand_unchanged(calendar, event->brand, name, url)) return;
-    (void)emit_brand(out, event, name, url);
+    emit_brand(out, event, name, url);
 }

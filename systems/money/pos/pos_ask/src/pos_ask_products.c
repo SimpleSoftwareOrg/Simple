@@ -51,11 +51,10 @@ void pos_ask_list_products(const pos_ask_run *run) {
     pos_answered_products answered = {.outcome = POS_OUTCOME_READ};
     args_ref category = {.number = 0};
     core_str_t search = {NULL, 0};
-    bool retired = false;
     args_known(run->reader, &pos_ask_products_keys);
     args_rc by_category = argpick_category(run->reader, &pos_ask_category_optional, &category);
     pos_ask_search(run, &search);
-    (void)args_bool(run->reader, &pos_ask_retired_field, &retired);
+    bool retired = args_bool_or(run->reader, &pos_ask_retired_field, false);
     args_rc paged = args_u32(run->reader, &pos_ask_products_offset, &answered.offset);
     if (by_category == ARGS_GIVEN && !args_failing(run->reader)) answered.group = pos_ask_find_category(run, &category);
     if (paged == ARGS_FAILED || args_failing(run->reader)) {

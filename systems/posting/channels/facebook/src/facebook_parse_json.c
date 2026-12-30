@@ -29,15 +29,15 @@ static bool token_stops(jpull_kind_t kind) {
 bool facebook_pull_skip_value(jpull_t *pull, jpull_tok_t *first) {
     uint32_t depth = 0;
     jpull_tok_t tok = *first;
+    if (token_stops(tok.kind)) return false;
     for (;;) {
-        if (token_stops(tok.kind)) return false;
         if (tok.kind == JP_BEGIN_OBJ || tok.kind == JP_BEGIN_ARR) depth += 1u;
         else if (tok.kind == JP_END_OBJ || tok.kind == JP_END_ARR) {
             if (depth == 0u) return false;
             depth -= 1u;
         }
         if (depth == 0u) return true;
-        (void)jpull_next(pull, &tok);
+        if (token_stops(jpull_next(pull, &tok))) return false;
     }
 }
 

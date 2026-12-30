@@ -2,6 +2,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_bench.h"
 
 enum { FACT_BYTES = 2048, DEFAULT_CORRECTION_FLAGS = LEDGER_SHARED_FLAG_FROM_COUNT };
@@ -112,7 +113,7 @@ static void correct(const books_count *given, int64_t difference, uint32_t perso
     correction.person = person;
     correction.at_utc = count_utc(given);
     correction.night = count_night(given);
-    (void)books_add(&correction);
+    rigor_require(books_add(&correction) != 0u);
 }
 
 uint32_t books_record(const books_count *given) {

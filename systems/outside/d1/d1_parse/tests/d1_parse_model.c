@@ -68,7 +68,7 @@ static void add_gap(model_result *result, const uint8_t *after, const uint8_t *b
     if (after != NULL) memcpy(gap.after, after, 16);
     if (before != NULL) memcpy(gap.before, before, 16);
     gap.bounds = bounds;
-    (void)add(result, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap);
+    testfit_sure(add(result, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap) != NULL);
 }
 
 static void track(model_walk *walk, const uint8_t ident[16]) {

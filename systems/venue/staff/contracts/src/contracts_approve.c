@@ -100,7 +100,7 @@ static void approve_decided(ev_out *out, const contracts_request *request, const
                                .month_day = asked->month_day, .shifts = asked->row_count,
                                .minutes = asked->minutes, .late = asked->late};
     if (!emit_batches(out, run) || !contracts_emit_approved(out, &approval)) return;
-    (void)contracts_answer(out, request, &result);
+    contracts_answer(out, request, &result);
 }
 
 void contracts_on_approve(const ev_view *view, const ev_head *head, const staff_approve *event, ev_out *out) {
@@ -114,7 +114,7 @@ void contracts_on_approve(const ev_view *view, const ev_head *head, const staff_
     run.tail = ev_view_tail(view, &run.tail_bytes);
     result.reason = approve_problem(&scene, &run);
     if (result.reason != CONTRACTS_VALID) {
-        (void)contracts_refuse(out, &request, &result);
+        contracts_refuse(out, &request, &result);
         return;
     }
     approve_decided(out, &request, &run);

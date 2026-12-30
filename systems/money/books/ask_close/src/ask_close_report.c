@@ -18,7 +18,7 @@ static void ask_close_report_head(const ask_close_run *run, books_monthend_submi
     args_field source = {.name = "source", .wrong = "source: give printed or zsum."};
     args_field currency = {.name = "currency", .wrong = "currency: give EUR or BGN."};
     ask_close_month month;
-    (void)ask_close_device(run, "device: required.", &request->device);
+    ask_close_device(run, "device: required.", &request->device);
     ask_close_month_of(run, false, &month);
     request->month_day = month.month_day;
     request->kind = ask_close_chosen(run, &kind, &ask_close_report_kinds, 0);
@@ -60,7 +60,7 @@ void ask_close_report(const ask_close_run *run) {
                                         "first_z", "last_z", "z_count", "file_id", "review",  "checked"};
     books_monthend_submit_fiscal_report request;
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_report_head(run, &request);
     ask_close_read_figures(run, &request);
     ask_close_other_groups(run, &request);

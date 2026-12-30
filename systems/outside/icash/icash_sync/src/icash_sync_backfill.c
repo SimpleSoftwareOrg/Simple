@@ -13,5 +13,6 @@ bool icash_sync_backfill_current(const icash_sync_sync *sync) {
 void icash_sync_sync_on_backfill_wanted(icash_sync_sync *state, const ev_head *head, const mix_backfill_wanted *event) {
     (void)head;
     if (event->from_night < MIX_NIGHT_MIN || event->to_night > MIX_NIGHT_MAX) return;
-    (void)icash_backfill_open(&state->backfill, event->from_night, event->to_night);
+    if (!icash_backfill_nights_fit(event->from_night, event->to_night)) return;
+    icash_backfill_open(&state->backfill, event->from_night, event->to_night);
 }

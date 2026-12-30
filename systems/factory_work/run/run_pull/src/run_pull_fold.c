@@ -7,7 +7,7 @@
 
 void run_pull_table_on_published(run_pull_table *table, const ev_head *head, const run_published *event) {
     (void)head;
-    (void)run_pull_claim(table, event);
+    run_pull_claim(table, event);
 }
 
 void run_pull_table_on_wanted(run_pull_table *table, const ev_head *head, const run_wanted *event) {

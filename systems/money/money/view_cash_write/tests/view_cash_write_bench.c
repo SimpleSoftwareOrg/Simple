@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/money/view_cash_write/tests/view_cash_write_bench.h"
 
 #include <stddef.h>
@@ -346,7 +347,7 @@ static void stage_correction(const char *date, int64_t difference) {
     entry.kind = LEDGER_SHARED_KIND_CORRECTION;
     entry.category = LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION;
     entry.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
-    (void)cwb_stage_entry(&entry);
+    rigor_require(cwb_stage_entry(&entry) != 0u);
 }
 
 uint32_t cwb_stage_count(const char *date, int32_t counted_cents, bool settle) {

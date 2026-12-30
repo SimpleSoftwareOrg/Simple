@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
@@ -104,7 +105,7 @@ static void bench_posts_on_stale(void *state, const ev_head *head, const unsigne
 }
 
 static void bench_rules_on_any(void *state, const ev_head *head, const unsigned char *payload) {
-    (void)rules_fold(state, head, payload);
+    rigor_require(rules_fold(state, head, payload));
 }
 
 static const ev_fold bench_rules_folds[] = {

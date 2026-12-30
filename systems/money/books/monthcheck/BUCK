@@ -40,6 +40,7 @@ c_library(
     ],
     headers = ["tests/monthcheck_world.h"],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
@@ -151,6 +152,7 @@ c_library(
     name = "bench",
     srcs = ["tests/monthcheck_bench.c", "tests/monthcheck_bench_out.c", "tests/monthcheck_foreign.c"],
     headers = ["tests/monthcheck_bench.h", "tests/monthcheck_foreign.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":world",
         "//lib/mod/clock/catalog:catalog",

@@ -28,7 +28,8 @@ static void ask(const d1_sync_sync *sync, const d1_started *started, ev_out *out
 void d1_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const d1_sync_sync *sync = d1_sync_read_sync(view);
     d1_sync_clock clock = {.now_utc = d1_sync_seconds(head->time_us), .step_s = d1_sync_step_of(event->missed)};
-    d1_sync_after *after = d1_sync_begin(view, head, out);
+    d1_sync_begin(view, head, out);
+    d1_sync_after *after = d1_sync_after_of(out);
     d1_started started;
     if (sync == NULL) return;
     if (after != NULL) d1_sync_sync_on_clock_tick(&after->sync, head, event);

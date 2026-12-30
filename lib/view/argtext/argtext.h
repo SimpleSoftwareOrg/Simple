@@ -29,6 +29,10 @@ __attribute__((warn_unused_result)) args_rc argtext_printable(args_reader *reade
 __attribute__((warn_unused_result)) args_rc argtext_feedback_line(args_reader *reader, const args_field *field, core_str_t *value);
 __attribute__((warn_unused_result)) args_rc argtext_feedback_lines(args_reader *reader, const args_field *field, core_str_t *value);
 __attribute__((warn_unused_result)) args_rc argtext_bytes(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) core_str_t argtext_printable_or(args_reader *reader, const args_field *field, core_str_t other);
+__attribute__((warn_unused_result)) core_str_t argtext_bytes_or(args_reader *reader, const args_field *field, core_str_t other);
+__attribute__((warn_unused_result)) core_str_t argtext_feedback_line_or(args_reader *reader, const args_field *field, core_str_t other);
+__attribute__((warn_unused_result)) core_str_t argtext_feedback_lines_or(args_reader *reader, const args_field *field, core_str_t other);
 __attribute__((warn_unused_result)) args_rc argtext_person_name(args_reader *reader, const args_field *field, core_str_t *value);
 __attribute__((warn_unused_result)) args_rc argtext_person_email(args_reader *reader, const args_field *field, core_str_t *value);
 __attribute__((warn_unused_result)) args_rc argtext_position_name(args_reader *reader, const args_field *field, core_str_t *value);

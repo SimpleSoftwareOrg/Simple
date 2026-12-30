@@ -18,7 +18,7 @@ static void refuser_on_opened(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, NOTIFY_REFUSED, NOTIFY_REFUSED_BYTES);
+    if (refusing) testfit_sure(ev_reserve(out, NOTIFY_REFUSED, NOTIFY_REFUSED_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -96,7 +96,7 @@ void alerts_bench_preset_used(uint32_t used) {
     static alerts_list preset;
     preset = *alerts_bench_list();
     preset.note_used = used;
-    (void)evtest_kit_preset(&kit, "notify.list", &preset, sizeof preset);
+    testfit_sure(evtest_kit_preset(&kit, "notify.list", &preset, sizeof preset) == EVTEST_OK);
 }
 
 static uint32_t pack(const void *fixed, uint32_t fixed_bytes, const char *tail) {

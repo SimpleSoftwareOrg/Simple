@@ -15,11 +15,9 @@ static int64_t loopstage_wish(const loopcommand *command, const char *name) {
     static _Alignas(64) unsigned char memory[LOOPSTAGE_ARENA];
     const json_value_t *root = NULL;
     core_arena_t arena;
-    int64_t number = 0;
     CORE_ARENA_START(&arena, memory);
     if (json_parse(&arena, core_str_from_cstr(command->word[LOOPSTAGE_ACTION + 1]), NULL, &root, NULL) != JSON_OK) return 0;
-    (void)json_get_i64(json_obj_get(root, core_str_from_cstr(name)), &number);
-    return number;
+    return json_i64_or(json_obj_get(root, core_str_from_cstr(name)), 0);
 }
 
 loopstage_run *loopstage_find(loopstage *stage, int64_t run) {
@@ -38,7 +36,7 @@ void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]) 
     static const char digits[] = "0123456789abcdef";
     uint8_t bytes[SHA256_BYTES];
     const ports_kfs_t blobs = simfs_port(&stage->blobs.files);
-    (void)sha256_of(patch, strlen(patch), bytes);
+    sha256_must(patch, strlen(patch), bytes);
     for (size_t index = 0; index < SHA256_BYTES; index++) {
         digest[2u * index] = digits[bytes[index] / LOOPSTAGE_HEX];
         digest[2u * index + 1u] = digits[bytes[index] % LOOPSTAGE_HEX];
@@ -176,9 +174,8 @@ static void loopstage_act(loopstage *stage, const loopcommand *command, loopworl
     answer->out = core_buf_str(&into);
 }
 
-bool loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+void loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     loopstage_act(stage, command, answer);
-    if (stage->breaks_only != NULL && strcmp(command->word[LOOPSTAGE_ACTION], stage->breaks_only) != 0) return true;
+    if (stage->breaks_only != NULL && strcmp(command->word[LOOPSTAGE_ACTION], stage->breaks_only) != 0) return;
     if (stage->factory_code != 0) answer->code = stage->factory_code;
-    return true;
 }

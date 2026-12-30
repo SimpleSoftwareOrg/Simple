@@ -2,12 +2,12 @@
 
 #include "systems/venue/calendar/cal/src/cal_glue.h"
 
-bool cal_reject(ev_out *out, const uint8_t *subject, uint8_t reason) {
+void cal_reject(ev_out *out, const uint8_t *subject, uint8_t reason) {
     calendar_rejected rejected;
     memset(&rejected, 0, sizeof rejected);
     memcpy(rejected.subject, subject, CAL_ID_BYTES);
     rejected.reason = reason;
-    return cal_emit_calendar_rejected(out, &rejected);
+    cal_emit_calendar_rejected(out, &rejected);
 }
 
 static uint8_t room_problem(const venue_calendar_calendar *calendar, const uint8_t *identity) {
@@ -29,7 +29,7 @@ void cal_on_put_event(const ev_view *view, const ev_head *head, const calendar_p
     problem = cal_core_problem(calendar, event);
     if (problem == CAL_NO_PROBLEM) problem = room_problem(calendar, event->event_id);
     if (problem != CAL_NO_PROBLEM) {
-        (void)cal_reject(out, event->event_id, problem);
+        cal_reject(out, event->event_id, problem);
         return;
     }
     if (core_unchanged(calendar, event)) return;
@@ -41,7 +41,7 @@ void cal_on_drop_event(const ev_view *view, const ev_head *head, const calendar_
     const venue_calendar_calendar *calendar = cal_read_calendar(view);
     (void)head;
     if (calendar == NULL || venue_calendar_event(calendar, event->event_id) == NULL) return;
-    (void)cal_emit_calendar_event_removed(out, event);
+    cal_emit_calendar_event_removed(out, event);
 }
 
 static void put_text(const ev_view *view, const calendar_put_name *event, ev_out *out, bool slug) {
@@ -53,12 +53,12 @@ static void put_text(const ev_view *view, const calendar_put_name *event, ev_out
     if (!cal_tail_text(view, event->text_bytes, &text) || !cal_text_valid(text)) problem = CALENDAR_REJECTED_BAD_TEXT;
     if (problem == CAL_NO_PROBLEM) problem = room_problem(calendar, event->event_id);
     if (problem != CAL_NO_PROBLEM) {
-        (void)cal_reject(out, event->event_id, problem);
+        cal_reject(out, event->event_id, problem);
         return;
     }
     entry = venue_calendar_event(calendar, event->event_id);
     if (entry != NULL && cal_padded_equal(slug ? entry->slug : entry->name, VENUE_CALENDAR_TEXT, text)) return;
-    (void)cal_emit_text_fact(out, event, text, slug);
+    cal_emit_text_fact(out, event, text, slug);
 }
 
 void cal_on_put_name(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {

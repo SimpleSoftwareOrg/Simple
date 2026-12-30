@@ -91,7 +91,8 @@ void chan_watch_book_on_rejected_after(chan_watch_book *book, const ev_head *hea
 void chan_watch_book_on_alert(chan_watch_book *book, const ev_head *head, const channels_alert *event);
 void chan_watch_book_on_channels_started(chan_watch_book *book, const ev_head *head, const channels_started *event);
 void chan_watch_book_on_channels_ended(chan_watch_book *book, const ev_head *head, const channels_ended *event);
-__attribute__((warn_unused_result)) bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event);
+__attribute__((warn_unused_result)) uint32_t chan_watch_reactor_of(const chan_watch_book *book, const outcall_done *event);
+void chan_watch_free_reactor(chan_watch_book *book, uint32_t index);
 void chan_watch_book_on_outcall_done(chan_watch_book *book, const ev_head *head, const outcall_done *event);
 void chan_watch_book_on_clock_tick(chan_watch_book *book, const ev_head *head, const clock_tick *event);
 void chan_watch_book_on_clock_wake(chan_watch_book *book, const ev_head *head, const clock_wake *event);

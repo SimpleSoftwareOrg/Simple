@@ -254,27 +254,26 @@ static bool disk_fill_frame(disk_walk_state_t *walk, disk_frame_t *frame) {
     return true;
 }
 
-static bool disk_bad_dirent(disk_walk_state_t *walk) {
+static void disk_bad_dirent(disk_walk_state_t *walk) {
     walk->flags |= DISK_FLAG_UNREADABLE;
     disk_pop_frame(walk);
-    return false;
 }
 
 static const char *disk_next_name(disk_walk_state_t *walk, disk_frame_t *frame) {
     size_t rem = frame->len - frame->pos;
     uint16_t reclen = 0u;
     if (rem < DISK_DIRENT_MIN) {
-        (void)disk_bad_dirent(walk);
+        disk_bad_dirent(walk);
         return NULL;
     }
     memcpy(&reclen, frame->buffer + frame->pos + DISK_RECLEN_AT, sizeof reclen);
     if (reclen < DISK_DIRENT_MIN || reclen > rem) {
-        (void)disk_bad_dirent(walk);
+        disk_bad_dirent(walk);
         return NULL;
     }
     const char *name = (const char *)(frame->buffer + frame->pos + DISK_NAME_AT);
     if (memchr(name, '\0', reclen - DISK_NAME_AT) == NULL || name[0] == '\0') {
-        (void)disk_bad_dirent(walk);
+        disk_bad_dirent(walk);
         return NULL;
     }
     frame->pos += reclen;

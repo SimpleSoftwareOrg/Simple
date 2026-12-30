@@ -19,12 +19,27 @@ int64_t desk_app_wall_us(const desk_app *app) {
     return now.sec * CORE_MICROS_PER_SECOND + (int64_t)now.ms * CORE_MICROS_PER_MILLI;
 }
 
+static bool desk_app_probe_says_more(const desk_app *app) {
+    uint32_t waiting = 0u;
+    uint8_t newest = 0u;
+    for (uint32_t index = 0u; index < app->host_count; index++) {
+        const desk_app_queued *entry = &app->host_q[(app->host_head + index) % DESK_APP_QUEUE_CAP];
+        guest_console_probed probed;
+        if (entry->kind != GUEST_CONSOLE_PROBED) continue;
+        memcpy(&probed, entry->payload, sizeof probed);
+        newest = probed.status;
+        waiting++;
+    }
+    return waiting == 0u || (newest != app->last_probe_status && waiting < DESK_APP_PROBES_WAIT_MOST);
+}
+
 void desk_app_push_probe(desk_app *app) {
     guest_console_probed probed;
+    if (!desk_app_probe_says_more(app)) return;
     memset(&probed, 0, sizeof probed);
     probed.probe_time_us = desk_app_wall_us(app);
     probed.status = app->last_probe_status;
-    (void)desk_app_enqueue_host(app, GUEST_CONSOLE_PROBED, &probed, sizeof probed);
+    desk_app_tell_host(app, GUEST_CONSOLE_PROBED, &probed, sizeof probed);
 }
 
 static void desk_app_handle_cl_event(desk_app *app, const evhost_delivery *delivery) {
@@ -96,7 +111,7 @@ static void desk_app_finish_done(desk_app *app) {
     if (kind == DESK_MON_RELEASE) app->mon_start_release = 0u;
     if (was_release) app->mon_release.moved_away = kind == DESK_MON_MOVE ? 1u : 0u;
     if (!desk_app_holds_any(app)) app->mon_release_pending = 0u;
-    if (!was_release) (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
+    if (!was_release) desk_app_tell_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
 }
 
 static void desk_app_finish_mon_ok(desk_app *app, const evhost_delivery *delivery) {
@@ -111,13 +126,13 @@ static void desk_app_finish_mon_ok(desk_app *app, const evhost_delivery *deliver
         memcpy(cap.hash, shot.hash, sizeof cap.hash);
         cap.byte_len = shot.byte_len; cap.width = app->config.display_width; cap.height = app->config.display_height;
         app->mon_active_kind = DESK_MON_NONE;
-        (void)desk_app_enqueue_host(app, GUEST_SCREEN_CAPTURED, &cap, sizeof cap);
+        desk_app_tell_host(app, GUEST_SCREEN_CAPTURED, &cap, sizeof cap);
     }
 }
 
 static void desk_app_report_shot_failed(desk_app *app, uint32_t reason) {
     guest_screen_failed screen_fail = {.reason = reason};
-    (void)desk_app_enqueue_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail);
+    desk_app_tell_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail);
 }
 
 static void desk_app_finish_mon_fail(desk_app *app, const evhost_delivery *delivery) {
@@ -133,7 +148,7 @@ static void desk_app_finish_mon_fail(desk_app *app, const evhost_delivery *deliv
     if (prev == DESK_MON_SHOT) { desk_app_report_shot_failed(app, failed.reason); return; }
     if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
     guest_input_failed input_fail = {.request_id = app->mon_active_req_id, .error_code = failed.reason};
-    (void)desk_app_enqueue_host(app, GUEST_INPUT_FAILED, &input_fail, sizeof input_fail);
+    desk_app_tell_host(app, GUEST_INPUT_FAILED, &input_fail, sizeof input_fail);
 }
 
 static void desk_app_handle_vm_ev(desk_app *app, const evhost_delivery *delivery) {
@@ -143,7 +158,7 @@ static void desk_app_handle_vm_ev(desk_app *app, const evhost_delivery *delivery
     vm_ev.session_num = app->counts.vm_events + 1u;
     vm_ev.kind = ev_msg.kind;
     if (app->counts.vm_events < UINT64_MAX) app->counts.vm_events++;
-    (void)desk_app_enqueue_host(app, GUEST_VM_EVENT, &vm_ev, sizeof vm_ev);
+    desk_app_tell_host(app, GUEST_VM_EVENT, &vm_ev, sizeof vm_ev);
 }
 
 static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *delivery) {
@@ -159,7 +174,7 @@ static void desk_app_handle_mon_down(desk_app *app, const evhost_delivery *deliv
     app->mon_release.tab_left = 0u;
     app->mon_release.moved_away = 0u;
     if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
-    (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
+    desk_app_tell_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
 }
 
 static void desk_app_handle_mon_state(desk_app *app, const evhost_delivery *delivery) {
@@ -167,7 +182,7 @@ static void desk_app_handle_mon_state(desk_app *app, const evhost_delivery *deli
         guest_monitor_up up_ev = {.session_num = app->counts.monitor_up_events + 1u};
         if (app->counts.monitor_up_events < UINT64_MAX) app->counts.monitor_up_events++;
         if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
-        (void)desk_app_enqueue_host(app, GUEST_MONITOR_UP, &up_ev, sizeof up_ev);
+        desk_app_tell_host(app, GUEST_MONITOR_UP, &up_ev, sizeof up_ev);
     } else if (delivery->head.kind == GUEST_GUESTMON_DOWN && delivery->head.len == sizeof(guestmon_down)) {
         desk_app_handle_mon_down(app, delivery);
     } else if (delivery->head.kind == GUEST_GUESTMON_VM_EVENT && delivery->head.len == sizeof(guestmon_vm_event)) {

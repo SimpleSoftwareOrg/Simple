@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/channel_lines/channel_lines.h"
 #include "systems/posting/editorial/form_setup/form_setup_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -178,7 +179,7 @@ void posting_setup_on_setup_show_wanted(const ev_view *view, const ev_head *head
     if (scratch == NULL || room < sizeof *scratch || !posting_setup_show_facts(view, &facts)) return;
     buf = (posting_view_buf){.data = scratch->show_buf, .cap = POSTING_SETUP_SHOW_BYTES - SHOW_TRUNCATED_ROOM};
     posting_setup_fill_show(&buf, event->section, &facts, scratch->digest);
-    if (!posting_values_narrow_u32(buf.used, &used)) return;
+    if (!core_narrow_u32(buf.used, &used)) return;
     if (used > POSTING_SETUP_INLINE_MAX) { posting_setup_reply_blob(out, event, scratch, used); return; }
     posting_setup_send_reply(out, event->call.ticket.conn, (core_str_t){buf.data, used}, 0u);
 }

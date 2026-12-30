@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_bench.h"
 
 enum {
@@ -25,7 +26,7 @@ static void refuser_on_record(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, ICASH_UNSURE, ICASH_UNSURE_BYTES);
+    if (refusing) testfit_sure(ev_reserve(out, ICASH_UNSURE, ICASH_UNSURE_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

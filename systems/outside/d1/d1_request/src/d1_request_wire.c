@@ -109,5 +109,5 @@ void d1_request_tail_of(const d1_request_work *work, unsigned char *tail) {
     place = put_part(place, work->path_room, core_buf_len(&work->path));
     place = put_part(place, content_type, sizeof content_type - 1);
     place = put_part(place, work->auth_room, core_buf_len(&work->auth));
-    (void)put_part(place, work->body_room, core_buf_len(&work->body));
+    memcpy(place, work->body_room, core_buf_len(&work->body));
 }

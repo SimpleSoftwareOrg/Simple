@@ -6,5 +6,7 @@
 
 bool posix_signal_catch(int32_t signal_number, void (*handler)(int32_t signal_number)) {
     struct sigaction action = {.sa_handler = handler};
-    return sigemptyset(&action.sa_mask) == 0 && sigaction(signal_number, &action, NULL) == 0;
+    sigset_t one;
+    if (sigemptyset(&action.sa_mask) != 0 || sigemptyset(&one) != 0 || sigaddset(&one, signal_number) != 0) return false;
+    return sigaction(signal_number, &action, NULL) == 0 && sigprocmask(SIG_UNBLOCK, &one, NULL) == 0;
 }

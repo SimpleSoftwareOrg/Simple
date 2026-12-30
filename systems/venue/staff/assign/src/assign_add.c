@@ -57,11 +57,11 @@ void assign_on_add(const ev_view *view, const ev_head *head, const staff_put_shi
     if (!assign_put_open(&run, view, event, STAFF_SHIFT_COMMAND_ADD)) return;
     problem = add_problem(&run);
     if (problem.reason != 0) {
-        (void)assign_refuse(out, &run.request, &problem);
+        assign_refuse(out, &run.request, &problem);
         return;
     }
     row = added_row(&run);
     if (!assign_emit_row(out, event->event, &row)) return;
     result.place = (assign_problem){.position = row.position, .slot = row.slot, .person = event->person};
-    (void)assign_conclude(out, &run, &result);
+    assign_conclude(out, &run, &result);
 }

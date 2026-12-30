@@ -115,7 +115,7 @@ void reservations_ask_cancel(const reservations_ask_run *run) {
     unsigned char *tail = NULL;
     args_known(run->reader, &reservations_ask_cancel_keys);
     reservations_ask_reservation(run, request.reservation);
-    (void)argtext_bytes(run->reader, &reservations_ask_reason_field, &reason);
+    reason = argtext_bytes_or(run->reader, &reservations_ask_reason_field, reason);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);
         return;

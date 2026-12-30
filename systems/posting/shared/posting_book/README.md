@@ -33,7 +33,9 @@ events: `posting_content` keeps the two tables and calls these functions.
   text (`opening_hash`: the first `opening_bytes` bytes, at most 64), all as of `pub_due`, and the place. A correction has the place of the message it
   changes. What the log cannot give is not known, never today's value. `posting_book_sent_online`: the values of the publication that is
   online, so a send that is not confirmed changes nothing. `posting_book_fill_sent` fills only what is not known yet.
-- `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
+- `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`. A row
+  marked `is_unnumbered` counts too: it was noted as online without a number, so the number it was sent with is no longer relied on.
+  `posting_book_take_live` sets and clears the mark.
 - `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
 - `posting_book_sent_place`: the place a publication was sent to, and whether the test bot sent it (`is_test`), or `NULL` when it is not known.
 - `posting_book_start_post`, `posting_book_start_pub`: a new revision of a post, a planned publication. `start_pub` returns true when the row

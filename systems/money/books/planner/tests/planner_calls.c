@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/planner/tests/planner_world.h"
 
 enum { CALLS_BYTES = 1024 };
@@ -32,7 +33,7 @@ const books_answered *direct_apply(const char *month_first, uint8_t account) {
     event.call = direct_call();
     event.month_day = scene_day(month_first);
     event.account = account;
-    (void)direct_handle(BOOKS_APPLY_SUGGESTIONS, &event, sizeof event);
+    rigor_require(direct_handle(BOOKS_APPLY_SUGGESTIONS, &event, sizeof event));
     return direct_answer();
 }
 
@@ -59,7 +60,7 @@ const books_answered *direct_match(const books_match_member *members, uint32_t c
     if (sizeof event + tail > sizeof request) return direct_answer();
     memcpy(request, &event, sizeof event);
     if (tail > 0) memcpy(request + sizeof event, members, tail);
-    (void)direct_handle(BOOKS_MATCH, request, testfit_u32(sizeof event) + tail);
+    rigor_require(direct_handle(BOOKS_MATCH, request, testfit_u32(sizeof event) + tail));
     return direct_answer();
 }
 
@@ -73,7 +74,7 @@ const books_answered *direct_unmatch(uint32_t match, const char *why) {
     if (sizeof event + length > sizeof request) return direct_answer();
     memcpy(request, &event, sizeof event);
     if (length > 0) memcpy(request + sizeof event, why, length);
-    (void)direct_handle(BOOKS_UNMATCH, request, testfit_u32(sizeof event + length));
+    rigor_require(direct_handle(BOOKS_UNMATCH, request, testfit_u32(sizeof event + length)));
     return direct_answer();
 }
 
@@ -84,7 +85,7 @@ const books_answered *direct_void(uint8_t what, uint32_t target, uint8_t reason)
     event.what = what;
     event.target = target;
     event.reason = reason;
-    (void)direct_handle(BOOKS_VOID, &event, sizeof event);
+    rigor_require(direct_handle(BOOKS_VOID, &event, sizeof event));
     return direct_answer();
 }
 

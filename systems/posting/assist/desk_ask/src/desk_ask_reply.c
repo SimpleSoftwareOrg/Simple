@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
@@ -185,10 +186,6 @@ void desk_ask_emit_expired_for(ev_out *out, const desk_job_summary *job, const d
 
 void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc) {
     int64_t left = lease_end_utc > run->now_utc ? lease_end_utc - run->now_utc : 1;
-    uint32_t secs = CLOCKWAKE_DATA_MAX_S;
-    clockwake_need need;
-    if (left > CLOCKWAKE_DATA_MAX_S) left = CLOCKWAKE_DATA_MAX_S;
-    (void)desk_ask_narrow_u32((size_t)left, &secs);
-    need = (clockwake_need){.seconds = secs, .data_time = true};
+    clockwake_need need = {.seconds = core_at_most_u32((uint64_t)left, CLOCKWAKE_DATA_MAX_S), .data_time = true};
     clockwake_after_step(run->out, ASSIST_CLOCK_WAKE, need, run->facts.state->wake_s);
 }

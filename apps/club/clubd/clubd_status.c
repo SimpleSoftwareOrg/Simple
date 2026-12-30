@@ -34,7 +34,7 @@ static bool say_system(clubd_status_sink sink, unsigned adapter, const outside_s
     core_buf_put_u64(&text, line->last_outcome);
     clubd_put_word(&text, " running=");
     core_buf_put_u64(&text, line->in_flight);
-    return clubd_say(sink, false, &text);
+    return clubd_say_text(sink, &text);
 }
 
 static const outside_status_status *folded_status(const evreplay *replay) {
@@ -63,7 +63,8 @@ int32_t clubd_status_print(ports_kfs_t files, clubd_status_sink sink, evreplay_r
     if (replay == NULL) {
         return clubd_say_failed(sink, "clubd status: cannot read the event file: replay result ", (uint64_t)report->result);
     }
-    if (!clubd_say_newer(sink, "clubd status", report) || !clubd_say_replay(sink, report)) return CLUBD_STATUS_FAILED;
+    clubd_say_newer(sink, "clubd status", report);
+    if (!clubd_say_replay(sink, report)) return CLUBD_STATUS_FAILED;
     status = folded_status(replay);
     if (status == NULL) {
         return clubd_say_failed(sink, "clubd status: the event file has no outside.status of size ", sizeof(outside_status_status));

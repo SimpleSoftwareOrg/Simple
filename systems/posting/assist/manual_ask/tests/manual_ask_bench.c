@@ -2,6 +2,7 @@
 
 #include "lib/rt/evcat/evcat.h"
 #include "lib/view/rows/rows.h"
+#include "rt/require.h"
 #include "systems/posting/assist/manual_ask/tests/manual_ask_bench.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -168,7 +169,7 @@ static void manual_ask_bench_fold_owner(const manual_ask_bench_owner_ev *spec) {
     ev_head head = {.kind = spec->kind, .len = manual_ask_bench_u32(spec->fixed_len + spec->tail_len), .time_us = 1000};
     memcpy(buf, spec->fixed, spec->fixed_len);
     if (spec->tail_len > 0u) memcpy(buf + spec->fixed_len, spec->tail, spec->tail_len);
-    (void)desk_setup_fold(&manual_ask_bench_owners_storage, &head, buf);
+    rigor_require(desk_setup_fold(&manual_ask_bench_owners_storage, &head, buf));
 }
 
 void manual_ask_bench_seed_owner(uint32_t person, const char *email) {
@@ -195,13 +196,13 @@ void manual_ask_bench_seed_owner(uint32_t person, const char *email) {
 void manual_ask_bench_seed_editor(uint32_t person, uint8_t role) {
     editorial_posting_editor_set item = {.person = person, .role = role};
     ev_head head = {.kind = EDITORIAL_POSTING_EDITOR_SET, .len = sizeof item, .time_us = 1000};
-    (void)manual_ask_fold(&manual_ask_bench_own_storage, &head, &item);
+    rigor_require(manual_ask_fold(&manual_ask_bench_own_storage, &head, &item));
 }
 
 void manual_ask_bench_seed_approver(uint32_t person, uint8_t enabled) {
     editorial_posting_approver_set item = {.person = person, .enabled = enabled};
     ev_head head = {.kind = EDITORIAL_POSTING_APPROVER_SET, .len = sizeof item, .time_us = 1000};
-    (void)manual_ask_fold(&manual_ask_bench_own_storage, &head, &item);
+    rigor_require(manual_ask_fold(&manual_ask_bench_own_storage, &head, &item));
 }
 
 void manual_ask_bench_seed_site(uint8_t channel, const char *name) {
@@ -212,7 +213,7 @@ void manual_ask_bench_seed_site(uint8_t channel, const char *name) {
     ev_head head = {.kind = EDITORIAL_CHANNEL_SET, .len = manual_ask_bench_u32(sizeof item + len), .time_us = 1000};
     memcpy(buf, &item, sizeof item);
     memcpy(buf + sizeof item, name, len);
-    (void)manual_ask_fold(&manual_ask_bench_own_storage, &head, buf);
+    rigor_require(manual_ask_fold(&manual_ask_bench_own_storage, &head, buf));
 }
 
 static uint32_t manual_ask_bench_free_post(void) {
