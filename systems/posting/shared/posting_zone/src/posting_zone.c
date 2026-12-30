@@ -70,27 +70,31 @@ static int64_t posting_zone_last_sunday_utc(int32_t year, uint8_t month, uint8_t
     return (int64_t)sunday_day * POSTING_ZONE_SECONDS_PER_DAY + (int64_t)hour_utc * POSTING_ZONE_SECONDS_PER_HOUR;
 }
 
-static bool posting_zone_in_window(int64_t clamped, int64_t start_utc, int64_t end_utc) {
-    if (start_utc < end_utc) {
-        return clamped >= start_utc && clamped < end_utc;
+typedef struct posting_zone_moment {
+    int64_t utc;
+    int32_t year;
+    uint8_t month;
+} posting_zone_moment;
+
+static bool posting_zone_is_past(const posting_zone_moment *moment, uint8_t month, uint8_t hour_utc) {
+    if (moment->month != month) {
+        return moment->month > month;
     }
-    return clamped >= start_utc || clamped < end_utc;
+    return moment->utc >= posting_zone_last_sunday_utc(moment->year, month, hour_utc);
 }
 
 bool posting_zone_is_dst(const posting_zone_setting *zone, int64_t utc) {
-    int64_t clamped = utc < 0 ? 0 : (utc > MAX_UTC ? MAX_UTC : utc);
-    int32_t year = 0;
-    uint8_t month = 0;
+    posting_zone_moment moment = {.utc = utc < 0 ? 0 : (utc > MAX_UTC ? MAX_UTC : utc)};
     uint8_t day = 0;
-    int64_t start_utc;
-    int64_t end_utc;
+    bool has_started;
+    bool has_ended;
     if (!posting_zone_valid(zone) || zone->std_offset_s == zone->dst_offset_s || zone->dst_start_month == 0) {
         return false;
     }
-    posting_zone_civil_from_day(core_clamp_i32(clamped / POSTING_ZONE_SECONDS_PER_DAY), &year, &month, &day);
-    start_utc = posting_zone_last_sunday_utc(year, zone->dst_start_month, zone->dst_start_hour_utc);
-    end_utc = posting_zone_last_sunday_utc(year, zone->dst_end_month, zone->dst_end_hour_utc);
-    return posting_zone_in_window(clamped, start_utc, end_utc);
+    posting_zone_civil_from_day(core_clamp_i32(moment.utc / POSTING_ZONE_SECONDS_PER_DAY), &moment.year, &moment.month, &day);
+    has_started = posting_zone_is_past(&moment, zone->dst_start_month, zone->dst_start_hour_utc);
+    has_ended = posting_zone_is_past(&moment, zone->dst_end_month, zone->dst_end_hour_utc);
+    return zone->dst_start_month < zone->dst_end_month ? has_started && !has_ended : has_started || !has_ended;
 }
 
 int32_t posting_zone_offset_s(const posting_zone_setting *zone, int64_t utc) {

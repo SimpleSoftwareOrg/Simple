@@ -16,13 +16,17 @@ static const utf8_range UTF8_UNSEEN[] = {
     {0x1D173u, 0x1D17Au}, {0xE0000u, 0xE0FFFu}
 };
 
+static size_t utf8_step(const unsigned char *bytes, size_t len) {
+    return bytes[0] < UTF8_ONE_BYTE_LIMIT ? 1u : json_utf8_seq_len(bytes, len);
+}
+
 size_t posting_utf8_prefix(const char *bytes, size_t len, size_t limit) {
     const unsigned char *raw = (const unsigned char *)bytes;
     size_t bound = len < limit ? len : limit;
     size_t offset = 0;
     if (bytes == NULL || bound == 0) return 0;
     while (offset < bound) {
-        size_t width = json_utf8_seq_len(raw + offset, bound - offset);
+        size_t width = utf8_step(raw + offset, bound - offset);
         if (width == 0 || raw[offset] == 0) break;
         offset += width;
     }
@@ -41,7 +45,7 @@ bool posting_utf8_says_something(const char *bytes, size_t len) {
     size_t offset = 0;
     if (bytes == NULL) return false;
     while (offset < len) {
-        size_t width = json_utf8_seq_len(raw + offset, len - offset);
+        size_t width = utf8_step(raw + offset, len - offset);
         if (width == 0u || !utf8_unseen(json_utf8_character(raw + offset, width))) return true;
         offset += width;
     }
