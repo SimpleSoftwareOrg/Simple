@@ -5,7 +5,8 @@
 #include "lib/base/core/buf.h"
 #include "tools/fill/fill_tables.h"
 
-static const int64_t ROUND_US = CLUBD_WATCH_ROUND_S * INT64_C(1000000);
+static const int64_t MICROS = 1000000;
+static const int64_t ROUND_US = CLUBD_WATCH_ROUND_S * MICROS;
 
 static clubd_watch_rooms rooms;
 
@@ -41,8 +42,36 @@ static uint32_t count_one(const evhost *host, const fill_table *table) {
     if (state == NULL || table->kind == FILL_LOST || place >= CLUBD_WATCH_TABLES) return 1;
     rooms.used[place] = fill_used(table, state);
     rooms.places[place] = fill_places(table);
-    rooms.tables[place] = (watchrules_table){.name = name_of(place, table), .percent = fill_percent(table, rooms.used[place])};
+    rooms.tables[place] = (watchrules_table){.name = name_of(place, table), .percent = watchrules_known(fill_percent(table, rooms.used[place]))};
     return table->kind == FILL_PLACES ? table->room : 1;
+}
+
+static core_str_t group_of(core_str_t name) {
+    const char *space = name.len == 0 ? NULL : memchr(name.ptr, ' ', name.len);
+    const char *dot = space == NULL ? NULL : memchr(space, '.', name.len - (size_t)(space - name.ptr));
+    return dot == NULL ? name : (core_str_t){.ptr = name.ptr, .len = (size_t)(dot - name.ptr)};
+}
+
+static void group_one(const watchrules_table *table) {
+    const core_str_t group = group_of(table->name);
+    uint32_t place = 0;
+    while (place < rooms.group_count && !core_str_eq(rooms.groups[place].name, group)) place++;
+    if (place == rooms.group_count) {
+        rooms.groups[place] = (watchrules_table){.name = group, .percent = table->percent};
+        rooms.group_count++;
+        return;
+    }
+    if (table->percent.value > rooms.groups[place].percent.value) rooms.groups[place].percent = table->percent;
+}
+
+static void round_ends(int64_t now_us) {
+    rooms.count = rooms.next;
+    rooms.counted_us = now_us;
+    rooms.next = 0;
+    rooms.group_count = 0;
+    for (uint32_t place = 0; place < rooms.count; place++) {
+        if (rooms.tables[place].name.len > 0) group_one(&rooms.tables[place]);
+    }
 }
 
 static bool round_waits(int64_t now_us) {
@@ -58,9 +87,7 @@ void clubd_watch_piece(const evhost *host, int64_t now_us) {
     while (bytes < CLUBD_WATCH_PIECE_BYTES) {
         const fill_table *table = fill_table_at(rooms.next);
         if (table == NULL || rooms.next >= CLUBD_WATCH_TABLES) {
-            rooms.count = rooms.next;
-            rooms.counted_us = now_us;
-            rooms.next = 0;
+            round_ends(now_us);
             return;
         }
         bytes += count_one(host, table);

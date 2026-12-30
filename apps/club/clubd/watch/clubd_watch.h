@@ -11,6 +11,7 @@ enum { CLUBD_WATCH_TABLES = 256, CLUBD_WATCH_PIECE_BYTES = 262144, CLUBD_WATCH_R
 
 typedef struct clubd_watch_rooms {
     watchrules_table tables[CLUBD_WATCH_TABLES];
+    watchrules_table groups[CLUBD_WATCH_TABLES];
     uint32_t used[CLUBD_WATCH_TABLES];
     uint32_t places[CLUBD_WATCH_TABLES];
     char names[CLUBD_WATCH_TABLES][NOTIFY_WATCH_SUBJECT_MAX];
@@ -18,6 +19,7 @@ typedef struct clubd_watch_rooms {
     int64_t counted_us;
     uint32_t next;
     uint32_t count;
+    uint32_t group_count;
 } clubd_watch_rooms;
 
 extern const root_watch_plan clubd_watch_plan;
