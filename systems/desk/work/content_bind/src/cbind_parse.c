@@ -2,6 +2,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/jw/jw.h"
@@ -24,14 +25,6 @@ static const core_str_t cbind_header_values[CBIND_HEADER_COUNT] = {
     {.ptr = "tools/call", .len = sizeof "tools/call" - 1u},
     {.ptr = "posting", .len = sizeof "posting" - 1u}
 };
-
-uint8_t cbind_u8_of(uint32_t value) {
-    return value & UINT8_MAX;
-}
-
-uint16_t cbind_u16_of(uint32_t value) {
-    return value & UINT16_MAX;
-}
 
 uint32_t cbind_u32_of(size_t value) {
     uint32_t out = 0u;
@@ -284,12 +277,12 @@ typedef struct cbind_req_rooms {
 
 static void cbind_init_headers(outcall_request_headers *fixed) {
     fixed->header_count = CBIND_HEADER_COUNT;
-    fixed->header_name_bytes_1 = cbind_u8_of(cbind_header_names[HEADER_VERSION].len);
-    fixed->header_name_bytes_2 = cbind_u8_of(cbind_header_names[HEADER_METHOD].len);
-    fixed->header_name_bytes_3 = cbind_u8_of(cbind_header_names[HEADER_TOOL].len);
-    fixed->header_value_bytes_1 = cbind_u8_of(cbind_header_values[HEADER_VERSION].len);
-    fixed->header_value_bytes_2 = cbind_u8_of(cbind_header_values[HEADER_METHOD].len);
-    fixed->header_value_bytes_3 = cbind_u8_of(cbind_header_values[HEADER_TOOL].len);
+    fixed->header_name_bytes_1 = core_at_most_u8(cbind_header_names[HEADER_VERSION].len, CBIND_HEADER_EXTRA_BYTES);
+    fixed->header_name_bytes_2 = core_at_most_u8(cbind_header_names[HEADER_METHOD].len, CBIND_HEADER_EXTRA_BYTES);
+    fixed->header_name_bytes_3 = core_at_most_u8(cbind_header_names[HEADER_TOOL].len, CBIND_HEADER_EXTRA_BYTES);
+    fixed->header_value_bytes_1 = core_at_most_u8(cbind_header_values[HEADER_VERSION].len, CBIND_HEADER_EXTRA_BYTES);
+    fixed->header_value_bytes_2 = core_at_most_u8(cbind_header_values[HEADER_METHOD].len, CBIND_HEADER_EXTRA_BYTES);
+    fixed->header_value_bytes_3 = core_at_most_u8(cbind_header_values[HEADER_TOOL].len, CBIND_HEADER_EXTRA_BYTES);
 }
 
 static void cbind_copy_base_tail(const cbind_config *cfg, const cbind_req_rooms *rooms, unsigned char *tail) {
@@ -314,15 +307,15 @@ static bool cbind_pack_blob_req(const cbind_req_ctx *ctx, const cbind_req_rooms 
         .starts = ctx->event->starts, .go_seq = ctx->head->seq, .start_by_us = ctx->event->start_by_us,
         .deadline_us = ctx->event->deadline_us, .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = REQUEST_METHOD_BYTES,
         .budget_ms = ctx->event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? ctx->event->budget_ms : OUTCALL_BUDGET_MAX_MS,
-        .host_bytes = cfg->host_bytes, .path_bytes = cbind_u16_of(rooms->path_len), .type_bytes = REQUEST_TYPE_BYTES,
-        .auth_bytes = cbind_u16_of(rooms->auth_len), .body_bytes = rooms->body_len, .to_blob = 1u};
+        .host_bytes = cfg->host_bytes, .path_bytes = core_at_most_u16(rooms->path_len, CBIND_REQ_PATH_MAX), .type_bytes = REQUEST_TYPE_BYTES,
+        .auth_bytes = core_at_most_u16(rooms->auth_len, CBIND_REQ_AUTH_MAX), .body_bytes = rooms->body_len, .to_blob = 1u};
     cbind_init_headers(&built->fixed);
     built->tail_bytes = cbind_u32_of(total);
     cbind_copy_base_tail(cfg, rooms, built->tail);
     return true;
 }
 
-uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built) {
+uint8_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built) {
     cbind_req_rooms rooms = {
         .json_room = ctx->scratch, .path_room = ctx->scratch + CBIND_REQ_JSON_MAX,
         .auth_room = ctx->scratch + CBIND_REQ_JSON_MAX + CBIND_REQ_PATH_MAX,

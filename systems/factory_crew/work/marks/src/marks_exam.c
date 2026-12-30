@@ -5,6 +5,7 @@
 
 #include "lib/base/core/hex.h"
 #include "lib/base/core/units.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/marks/src/marks_glue.h"
 
 enum { MARKS_DIGEST_SIGNS = CORE_HEX_SIGNS_OF_BYTE * CREW_DIGEST_BYTES };
@@ -132,7 +133,7 @@ static bool take_token(marks_cursor *cur, uint8_t field, marks_slice *tok) {
 
 static bool take_keyed(marks_cursor *cur, uint8_t field, const char *prefix, marks_slice *val) {
     marks_slice tok = {0};
-    uint32_t pre_len = strlen(prefix) & UINT32_MAX;
+    uint32_t pre_len = core_at_most_u32(strlen(prefix), CREW_TEXT_MOST);
     if (!take_token(cur, field, &tok)) return false;
     if (tok.len < pre_len || memcmp(cur->bytes + tok.start, prefix, pre_len) != 0) {
         return fail_exam(cur->err, tok.start, field, MARKS_EXAM_BAD_KEY);
@@ -160,7 +161,7 @@ static bool parse_choice(marks_cursor *cur, const marks_choice_spec *spec, uint8
     marks_slice val = {0};
     if (!take_keyed(cur, spec->field, spec->prefix, &val)) return false;
     for (uint32_t idx = 0; idx < spec->count; idx++) {
-        uint32_t name_len = strlen(spec->table[idx].name) & UINT32_MAX;
+        uint32_t name_len = core_at_most_u32(strlen(spec->table[idx].name), CREW_TEXT_MOST);
         if (val.len == name_len && memcmp(cur->bytes + val.start, spec->table[idx].name, name_len) == 0) {
             *code = spec->table[idx].code;
             return true;
@@ -231,14 +232,14 @@ static bool parse_names_and_effort(marks_cursor *cur, marks_exam_parsed *parsed)
     if (!marks_model_name_ok(cur->bytes + val.start, val.len)) {
         return fail_exam(cur->err, val.start, MARKS_FIELD_MODEL, MARKS_EXAM_BAD_VALUE);
     }
-    parsed->model_bytes = val.len & UINT16_MAX;
+    parsed->model_bytes = core_at_most_u16(val.len, CREW_TEXT_MOST);
     memcpy(parsed->model, cur->bytes + val.start, val.len);
     if (!parse_choice(cur, &eff_spec, &parsed->effort)) return false;
     if (!take_keyed(cur, MARKS_FIELD_ARM, "arm=", &val)) return false;
     if (!arm_name_ok(cur->bytes + val.start, val.len)) {
         return fail_exam(cur->err, val.start, MARKS_FIELD_ARM, MARKS_EXAM_BAD_VALUE);
     }
-    parsed->arm_bytes = val.len & UINT16_MAX;
+    parsed->arm_bytes = core_at_most_u16(val.len, CREW_TEXT_MOST);
     memcpy(parsed->arm, cur->bytes + val.start, val.len);
     return true;
 }
@@ -250,11 +251,11 @@ static bool parse_scores(marks_cursor *cur, marks_exam_parsed *parsed) {
     uint64_t num = 0;
     if (!take_keyed(cur, MARKS_FIELD_RIGHT, "right=", &right_val)) return false;
     if (!parse_number(cur, &right_val, &spec, &num)) return false;
-    parsed->right = num & UINT16_MAX;
+    parsed->right = core_at_most_u16(num, UINT16_MAX);
     spec.field = MARKS_FIELD_ASKED;
     if (!take_keyed(cur, MARKS_FIELD_ASKED, "asked=", &asked_val)) return false;
     if (!parse_number(cur, &asked_val, &spec, &num)) return false;
-    parsed->asked = num & UINT16_MAX;
+    parsed->asked = core_at_most_u16(num, UINT16_MAX);
     if (parsed->asked == 0) return fail_exam(cur->err, asked_val.start, MARKS_FIELD_ASKED, MARKS_EXAM_ASKED_ZERO);
     if (parsed->right > parsed->asked) {
         return fail_exam(cur->err, right_val.start, MARKS_FIELD_RIGHT, MARKS_EXAM_RIGHT_OVER_ASKED);
@@ -268,7 +269,7 @@ static bool parse_costs(marks_cursor *cur, marks_exam_parsed *parsed) {
     uint64_t num = 0;
     if (!take_keyed(cur, MARKS_FIELD_SECONDS, "seconds=", &val)) return false;
     if (!parse_number(cur, &val, &sec_spec, &num)) return false;
-    parsed->seconds = num & UINT32_MAX;
+    parsed->seconds = core_at_most_u32(num, UINT32_MAX);
     if (!parse_opt_number(cur, MARKS_FIELD_TOKENS, "tokens=", &parsed->tokens)) return false;
     parsed->tokens_known = cur->bytes[cur->pos - 1u] != '-' ? 1 : 0;
     if (!parse_opt_number(cur, MARKS_FIELD_PRICE, "price=", &parsed->list_price)) return false;

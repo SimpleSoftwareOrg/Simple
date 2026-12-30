@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/hmac/hmac.h"
 #include "systems/factory_work/screen/screen_run/src/screen_run_glue.h"
 
@@ -49,7 +50,8 @@ static uint64_t screen_run_digits(core_str_t text, size_t most) {
 }
 
 uint32_t screen_run_number(core_str_t text) {
-    return screen_run_digits(text, SCREEN_RUN_DIGITS) & UINT32_MAX;
+    uint32_t value = 0;
+    return core_narrow_u32(screen_run_digits(text, SCREEN_RUN_DIGITS), &value) ? value : 0u;
 }
 
 static bool screen_run_ended(jpull_kind_t kind) {
@@ -90,8 +92,9 @@ static bool screen_run_open(a2ui_scratch_t *scratch, core_str_t context) {
 }
 
 uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context) {
+    uint32_t value = 0;
     if (!screen_run_open(scratch, context)) return 0;
-    return screen_run_member(&scratch->pull, "issue", SCREEN_RUN_DIGITS) & UINT32_MAX;
+    return core_narrow_u32(screen_run_member(&scratch->pull, "issue", SCREEN_RUN_DIGITS), &value) ? value : 0u;
 }
 
 uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context) {
@@ -105,7 +108,7 @@ static bool screen_run_limit(a2ui_scratch_t *scratch, core_str_t context, const 
     kind = jpull_next(&scratch->pull, &token);
     if (kind == JP_STRING && core_str_trim(token.text).len == 0u) return false;
     *value = 0;
-    if (kind == JP_STRING || kind == JP_NUMBER) *value = screen_run_digits(token.text, SCREEN_RUN_LIMIT_DIGITS) & UINT32_MAX;
+    if ((kind == JP_STRING || kind == JP_NUMBER) && !core_narrow_u32(screen_run_digits(token.text, SCREEN_RUN_LIMIT_DIGITS), value)) *value = 0;
     return true;
 }
 
@@ -147,8 +150,9 @@ bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_sta
     if (screen_run_limit(&scratch->wire, context, "minutes", &minutes)) asked->given |= RUN_GIVEN_WALL;
     if (screen_run_limit(&scratch->wire, context, "steps", &steps)) asked->given |= RUN_GIVEN_STEPS;
     if (screen_run_open(&scratch->wire, context) && screen_run_find(&scratch->wire.pull, "listed")) asked->given |= RUN_GIVEN_LISTED;
+    uint16_t narrowed = 0;
     asked->wall_limit_ms = minutes * RUN_MINUTE_MS;
-    asked->steps = steps & UINT16_MAX;
+    asked->steps = core_narrow_u16(steps, &narrowed) ? narrowed : 0u;
     return true;
 }
 
@@ -175,7 +179,7 @@ bool screen_run_read_again(screen_run_scratch *scratch, core_str_t line, run_aga
     note = screen_run_text(&scratch->wire, context, "note");
     if (note.ptr == NULL || note.len > sizeof scratch->note || core_str_trim(note).len == 0u) return false;
     memcpy(scratch->note, note.ptr, note.len);
-    asked->note_bytes = note.len & UINT16_MAX;
+    asked->note_bytes = core_at_most_u16(note.len, sizeof scratch->note);
     return true;
 }
 
@@ -193,6 +197,15 @@ static bool screen_run_read_entry(screen_run_scratch *scratch, core_str_t contex
     return false;
 }
 
+static bool screen_run_read_patch(screen_run_scratch *scratch, core_str_t context, run_show_asked *asked) {
+    uint32_t part = 0;
+    asked->run_id = screen_run_id(&scratch->wire, context);
+    asked->what = screen_run_what(&scratch->wire, context);
+    if (screen_run_open(&scratch->wire, context) &&
+        core_narrow_u32(screen_run_member(&scratch->wire.pull, "part", SCREEN_RUN_DIGITS), &part)) asked->part = part;
+    return true;
+}
+
 bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked) {
     const a2ui_action_t *action = &scratch->event.action;
     core_str_t context;
@@ -208,10 +221,7 @@ bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show
         return true;
     }
     if (!screen_run_same(action->name, action->name_len, "patch")) return screen_run_read_entry(scratch, context, asked);
-    asked->run_id = screen_run_id(&scratch->wire, context);
-    asked->what = screen_run_what(&scratch->wire, context);
-    if (screen_run_open(&scratch->wire, context)) asked->part = screen_run_member(&scratch->wire.pull, "part", SCREEN_RUN_DIGITS) & UINT32_MAX;
-    return true;
+    return screen_run_read_patch(scratch, context, asked);
 }
 
 static void send_again(ev_out *out, const run_again_asked *asked, const char *note) {

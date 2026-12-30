@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/trade/supply/supply_ask/src/supply_ask_glue.h"
 
@@ -91,7 +92,10 @@ void supply_ask_scaled(args_reader *reader, const supply_ask_rule *rule, int64_t
 }
 
 uint32_t supply_ask_offset(const supply_ask_run *run) {
-    return args_u64_or(run->reader, &offset_field, 0) & UINT32_MAX;
+    uint64_t raw = args_u64_or(run->reader, &offset_field, 0);
+    uint32_t value = 0;
+    if (!core_narrow_u32(raw, &value)) return 0;
+    return value;
 }
 
 void supply_ask_fail_id(args_reader *reader, const char *head, uint32_t number, const char *rest) {

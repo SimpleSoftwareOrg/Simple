@@ -21,6 +21,7 @@ c_library(
     deps = [
         "//lib/rt/evstep:evstep",
         "//lib/rt/rawfile:rawfile",
+        "//lib/sim/testfit:testfit",
         "//systems/posting/shared/posting_calls:posting_calls",
     ],
 )

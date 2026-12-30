@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { ENTRY_KEYS = 3, ENTRIES_KEYS = 2, SOURCES = 5, ENTRY_FRAME = 200 };
@@ -38,8 +39,9 @@ void cases_ask_entry(const cases_ask_run *run) {
     event.source = cases_words_pick(run->reader, &source_choice);
     if (event.source == 0u) event.source = CASES_SOURCE_STAFF;
     cases_ask_check_case(run, event.case_id, &ask);
-    entry_room(run, record.parts[0].len & UINT32_MAX);
-    event.text_bytes = record.parts[0].len & UINT16_MAX;
+    uint16_t text_bytes = core_at_most_u16(record.parts[0].len, CASES_ENTRY_TEXT_MAX);
+    entry_room(run, text_bytes);
+    event.text_bytes = text_bytes;
     event.entry = cases_file_entry_count(run->facts.entries, event.case_id) + 1u;
     if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
     cases_ask_saved(run, &note, event.entry, event.case_id);
@@ -128,6 +130,6 @@ void cases_ask_entries(const cases_ask_run *run) {
     list.offset = cases_words_offset(run->reader);
     if (cases_ask_case(run, list.case_id, &ask) != NULL) count_entries(&list);
     if (cases_ask_refused(run)) return;
-    run->seen->items = list.shown & UINT16_MAX;
+    run->seen->items = core_at_most_u16(list.shown, CASES_ASK_LIST_PAGE);
     cases_ask_reply(run, &reply);
 }

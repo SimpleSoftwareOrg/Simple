@@ -270,12 +270,12 @@ void room_kit_pull(run_ledger_row *row) {
 
 run_ledger_said room_kit_said_at_most(uint32_t state) {
     return (run_ledger_said){.bytes = 1, .commands = UINT16_MAX, .failed = UINT16_MAX,
-                             .status = (state / SAID_MESSAGES) & UINT8_MAX, .message = (state % SAID_MESSAGES) & UINT8_MAX};
+                             .status = testfit_u8(state / SAID_MESSAGES), .message = testfit_u8(state % SAID_MESSAGES)};
 }
 
 void room_kit_title(run_ledger_row *row, const char *letter) {
     size_t size = strlen(letter);
-    row->title_bytes = sizeof row->title / size * size & UINT16_MAX;
+    row->title_bytes = testfit_u16(sizeof row->title / size * size);
     for (size_t place = 0; place < row->title_bytes; place++) row->title[place] = letter[place % size];
 }
 

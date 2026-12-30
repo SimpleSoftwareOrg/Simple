@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -17,7 +18,7 @@ static uint32_t story_revisions[STORY_KIT_POSTS];
 static _Alignas(8) unsigned char story_room[STORY_ROOM];
 
 uint32_t story_kit_below(uint32_t count) {
-    return simrng_below(&story_random, count) & UINT32_MAX;
+    return testfit_u32(simrng_below(&story_random, count));
 }
 
 int64_t story_kit_now_utc(void) {
@@ -29,7 +30,7 @@ posting_content_state *story_kit_state(void) {
 }
 
 void story_kit_post_id(uint32_t number, uint8_t out[EDITORIAL_ID_BYTES]) {
-    const uint8_t last = (number + 1u) & UINT8_MAX;
+    const uint8_t last = testfit_u8(number + 1u);
     memset(out, 0x40, EDITORIAL_ID_BYTES);
     out[EDITORIAL_ID_BYTES - 1] = last;
 }
@@ -50,15 +51,15 @@ static void story_text(uint16_t kind, const void *fixed, size_t fixed_len, const
     const size_t len = strlen(text);
     memcpy(story_room, fixed, fixed_len);
     memcpy(story_room + fixed_len, text, len);
-    story_kit_fold(kind, story_room, (fixed_len + len) & UINT32_MAX);
+    story_kit_fold(kind, story_room, testfit_u32(fixed_len + len));
 }
 
 static uint8_t small(uint32_t count) {
-    return story_kit_below(count) & UINT8_MAX;
+    return testfit_u8(story_kit_below(count));
 }
 
 static uint8_t any_channel(void) {
-    return (1u + story_kit_below(STORY_KIT_CHANNELS)) & UINT8_MAX;
+    return testfit_u8(1u + story_kit_below(STORY_KIT_CHANNELS));
 }
 
 static void step_text(void) {
@@ -66,12 +67,12 @@ static void step_text(void) {
     const char *text = texts[story_kit_below(3)];
     const uint32_t number = story_kit_below(STORY_KIT_POSTS);
     editorial_post_drafted fact = {.event_start_utc = STORY_KIT_START + 90 * STORY_HOUR, .revision = ++story_revisions[number],
-                                   .channel = (1u + number % STORY_KIT_CHANNELS) & UINT8_MAX, .brand = 1, .image_count = small(2),
+                                   .channel = testfit_u8(1u + number % STORY_KIT_CHANNELS), .brand = 1, .image_count = small(2),
                                    .lang = {'e', 'n'}, .images = "square"};
     const size_t len = strlen(text);
     memcpy(&fact.text_bytes, &len, sizeof fact.text_bytes);
     story_kit_post_id(number, fact.post_id);
-    pictures_kit_id(fact.event_id, (number + 1u) & UINT8_MAX, number % 8u != 0);
+    pictures_kit_id(fact.event_id, testfit_u8(number + 1u), number % 8u != 0);
     story_text(EDITORIAL_POST_DRAFTED, &fact, sizeof fact, text);
 }
 
@@ -85,7 +86,7 @@ static void step_approve(void) {
 }
 
 static void any_event(uint8_t out[CALENDAR_ID_BYTES]) {
-    pictures_kit_id(out, (1u + story_kit_below(STORY_KIT_POSTS)) & UINT8_MAX, true);
+    pictures_kit_id(out, testfit_u8(1u + story_kit_below(STORY_KIT_POSTS)), true);
 }
 
 static void step_event(void) {
@@ -93,7 +94,7 @@ static void step_event(void) {
     calendar_event_set event;
     any_event(event_id);
     event = posting_content_kit_event_fact(event_id, STORY_KIT_START + (int64_t)story_kit_below(200) * STORY_HOUR);
-    event.brand = (1u + story_kit_below(2)) & UINT8_MAX;
+    event.brand = testfit_u8(1u + story_kit_below(2));
     event.kind = small(2);
     if (story_kit_below(8) == 0) event.status = POSTING_CONTENT_STATUS_CANCELLED;
     story_kit_fold(POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
@@ -121,7 +122,7 @@ static void put_pictures(uint16_t kind, uint32_t number, bool has_event) {
     static const char *const addresses[2] = {"https://media.example.test/a.webp", "https://media.example.test/b.webp"};
     static pictures_kit_list list;
     uint8_t event_id[CALENDAR_ID_BYTES];
-    pictures_kit_id(event_id, (number + 1u) & UINT8_MAX, has_event);
+    pictures_kit_id(event_id, testfit_u8(number + 1u), has_event);
     pictures_kit_start(&list, event_id);
     pictures_kit_add(&list, "square", addresses[story_kit_below(2)]);
     story_kit_fold(kind, list.bytes, list.len);
@@ -142,12 +143,12 @@ static void step_remove(void) {
 }
 
 static uint8_t any_rule(void) {
-    return (1u + story_kit_below(STORY_RULES)) & UINT8_MAX;
+    return testfit_u8(1u + story_kit_below(STORY_RULES));
 }
 
 static void step_rule(void) {
-    const editorial_route_set rule = {.route_id = any_rule(), .channel = any_channel(), .brand = (1u + story_kit_below(2)) & UINT8_MAX,
-                                      .kind_mask = (1u + story_kit_below(3)) & UINT8_MAX, .enabled = story_kit_below(5) != 0 ? 1u : 0u,
+    const editorial_route_set rule = {.route_id = any_rule(), .channel = any_channel(), .brand = testfit_u8(1u + story_kit_below(2)),
+                                      .kind_mask = testfit_u8(1u + story_kit_below(3)), .enabled = story_kit_below(5) != 0 ? 1u : 0u,
                                       .lang = {'e', 'n'}, .flags = story_kit_below(2) != 0 ? EDITORIAL_ROUTE_REQUIRE_NAMED : 0u};
     story_kit_fold(EDITORIAL_ROUTE_SET, &rule, sizeof rule);
 }
@@ -208,12 +209,12 @@ static void put_end(const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
 
 static void step_message(void) {
     const uint32_t number = story_kit_below(STORY_KIT_POSTS);
-    const uint8_t channel = (1u + number % STORY_KIT_CHANNELS) & UINT8_MAX;
+    const uint8_t channel = testfit_u8(1u + number % STORY_KIT_CHANNELS);
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     if (story_revisions[number] == 0) return;
     story_kit_post_id(number, pub_id);
     pub_id[0] = 0x50;
-    pub_id[1] = story_revisions[number] & UINT8_MAX;
+    pub_id[1] = testfit_u8(story_revisions[number]);
     if (story_kit_below(2) != 0) put_due(number, pub_id, channel);
     if (story_kit_below(2) != 0) put_call(pub_id, channel);
     if (story_kit_below(2) != 0) put_end(pub_id, channel);

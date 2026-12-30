@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
@@ -113,7 +114,7 @@ static void take_rate(costs_ask_work *work, const money_costs_rate_set *held, co
     said->replaces = held->fact;
     said->fact = costs_ask_next(work);
     said->person = work->input->person;
-    said->reason_bytes = (reason.len & UINT16_MAX);
+    said->reason_bytes = core_at_most_u16(reason.len, MONEY_COSTS_REASON_MAX);
     put_head(work, held->line, held->since_day, held->series);
     costs_words_rate_fact(work->text, work->input->book->line[held->line - 1].how, held);
     changed = costs_ask_rate_changes(work, said);

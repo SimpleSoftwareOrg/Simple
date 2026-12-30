@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 1048576, STEP_BYTES = 32768, FIRST_LOGIN = 900 };
 
 static const int64_t start_us = INT64_C(1700000000000000);
@@ -92,11 +94,11 @@ uint8_t accounts_bench_ask(const crew_asked *asked, const char *text) {
     crew_asked fixed = *asked;
     uint64_t number = accounts_bench_next_number();
     crew_answered answered;
-    fixed.text_bytes = strlen(text) & UINT16_MAX;
+    fixed.text_bytes = testfit_u16(strlen(text));
     if (fixed.caller == 0) fixed.caller = CREW_CALLER_PERSON;
     memcpy(record, &fixed, sizeof fixed);
     memcpy(record + sizeof fixed, text, fixed.text_bytes);
-    if (!step(CREW_KIND_ASKED, record, (sizeof fixed + fixed.text_bytes) & UINT32_MAX)) return 0;
+    if (!step(CREW_KIND_ASKED, record, testfit_u32(sizeof fixed + fixed.text_bytes))) return 0;
     if (accounts_bench_count(CREW_KIND_ANSWERED) != 1) return 0;
     if (!accounts_bench_output(CREW_KIND_ANSWERED, 0, &answered, sizeof answered)) return 0;
     if (answered.asked != number) return 0;

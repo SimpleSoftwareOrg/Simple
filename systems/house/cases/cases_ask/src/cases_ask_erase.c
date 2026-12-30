@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
@@ -103,7 +104,7 @@ void cases_ask_erase(const cases_ask_run *run) {
     check_target(run, &event);
     bans = bans_of(run, &event);
     check_confirmed(run, &event, &bans);
-    event.reason_bytes = reason.len & UINT16_MAX;
+    event.reason_bytes = core_at_most_u16(reason.len, CASES_REASON_TEXT_MAX);
     record.parts[0] = reason;
     if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
     note.head = event.target_kind == CASES_TARGET_CASE ? "Erased case " : "Erased profile ";

@@ -73,7 +73,7 @@ static void raw_numbers(fuzz_random *random, money_invoices_record *record) {
     record->vat_cents = cents[view_files_fuzz_below(random, sizeof cents / sizeof cents[0])];
     record->gross_cents = cents[view_files_fuzz_below(random, sizeof cents / sizeof cents[0])];
     record->currency = currencies[view_files_fuzz_below(random, sizeof currencies / sizeof currencies[0])];
-    record->size = view_files_fuzz_next(random) & UINT32_MAX;
+    record->size = view_files_fuzz_below(random, UINT16_MAX + 1u) | (view_files_fuzz_below(random, UINT16_MAX + 1u) << 16u);
     record->seen_utc = pick_time(random);
     record->modified_utc = pick_time(random);
     record->decided_utc = pick_time(random);
@@ -104,7 +104,7 @@ static void raw_record(fuzz_random *random, uint32_t index, uint32_t *pool_used)
     raw_codes(random, record, vfb_invoices()->n_ibans);
     for (size_t slot = 0; slot < MONEY_INVOICES_SLOTS; slot++) record->text[slot] = put_text(random, pool_used);
     for (size_t position = 0; position < sizeof record->checksum; position++) {
-        record->checksum[position] = view_files_fuzz_below(random, 4) == 0 ? view_files_fuzz_next(random) & UINT8_MAX : (index % 3u);
+        record->checksum[position] = view_files_fuzz_below(random, 4) == 0 ? testfit_u8(view_files_fuzz_below(random, UINT8_MAX + 1u)) : testfit_u8(index % 3u);
     }
 }
 

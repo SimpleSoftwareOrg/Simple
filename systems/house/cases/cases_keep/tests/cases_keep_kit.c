@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 #include "systems/house/foreign/house_foreign.h"
 
 static _Alignas(8) unsigned char kit_payload[KIT_PAYLOAD_BYTES];
@@ -11,7 +13,7 @@ static uint64_t kit_seq = 1;
 static int64_t kit_time = 1797000000000000;
 
 static uint32_t length_of(const char *text) {
-    return text == NULL ? 0u : (strlen(text) & UINT32_MAX);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 uint32_t cases_kit_payload(const cases_kit_case *spec, unsigned char *payload, uint32_t cap) {
@@ -19,12 +21,12 @@ uint32_t cases_kit_payload(const cases_kit_case *spec, unsigned char *payload, u
     uint32_t description = length_of(spec->description);
     cases_case_set event = {.case_id = spec->case_id, .number = spec->number, .editor = spec->editor, .assignee = spec->assignee,
                             .night = spec->night, .status = spec->status, .place = spec->place, .reason = spec->reason,
-                            .title_bytes = title & UINT16_MAX, .description_bytes = description & UINT16_MAX};
+                            .title_bytes = testfit_u16(title), .description_bytes = testfit_u16(description)};
     if (sizeof event + title + description > cap) return 0;
     memcpy(payload, &event, sizeof event);
     if (title > 0u) memcpy(payload + sizeof event, spec->title, title);
     if (description > 0u) memcpy(payload + sizeof event + title, spec->description, description);
-    return (sizeof event + title + description) & UINT32_MAX;
+    return testfit_u32(sizeof event + title + description);
 }
 
 void cases_kit_at(int64_t time_us) {

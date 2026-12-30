@@ -29,6 +29,7 @@ c_library(
     srcs = ["tests/chan_picture_bench.c"],
     headers = ["tests/chan_picture_bench.h"],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_pictures:kit",
     ],

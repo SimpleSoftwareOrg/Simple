@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argnum/argnum.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
@@ -100,19 +101,18 @@ static void read_texts(args_reader *reader, invoices_line *line) {
     if (argtext_printable(reader, &name_field, &name) == ARGS_GIVEN) memcpy(line->name, name.ptr, name.len);
 }
 
-static int32_t cents_of(int64_t price) {
-    int32_t magnitude = (price < 0 ? -price : price) & INT32_MAX;
-    return price < 0 ? -magnitude : magnitude;
-}
-
 static void read_numbers(args_reader *reader, invoices_line *line) {
     int64_t price = 0;
     int64_t rate = 0;
     read_scaled(reader, &quantity_rule, &line->quantity_milli);
     read_unit(reader, &line->unit);
-    if (argnum_cents_9(reader, &price_field, &price) == ARGS_GIVEN) line->net_unit_cents = cents_of(price);
+    if (argnum_cents_9(reader, &price_field, &price) == ARGS_GIVEN && !core_narrow_i32(price, &line->net_unit_cents)) {
+        args_fail(reader, price_field.wrong);
+    }
     read_scaled(reader, &rate_rule, &rate);
-    line->vat_permille = rate & UINT16_MAX;
+    if (rate >= 0 && rate <= INVOICES_LINE_VAT_MAX) {
+        line->vat_permille = core_at_most_u16((uint64_t)rate, INVOICES_LINE_VAT_MAX);
+    }
 }
 
 static void put_place(core_buf_t *text, uint32_t index) {

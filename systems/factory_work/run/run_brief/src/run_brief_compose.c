@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_brief/src/run_brief_send.h"
 
 enum { UTF8_LEAD_BITS = 0xC0, UTF8_FOLLOWING = 0x80 };
@@ -68,7 +69,7 @@ static void send_title(ev_out *out, uint64_t run_id, const brief_card *card) {
     unsigned char *rest;
     while (kept > 0u && kept < card->title_len && ((unsigned char)card->title[kept] & UTF8_LEAD_BITS) == UTF8_FOLLOWING) kept--;
     if (kept == 0u) return;
-    titled.title_bytes = kept & UINT16_MAX;
+    titled.title_bytes = core_at_most_u16(kept, RUN_BRIEF_TITLE_KEPT);
     rest = run_brief_emit_titled(out, &titled, kept);
     if (rest == NULL) return;
     memcpy(rest, card->title, kept);
@@ -76,7 +77,8 @@ static void send_title(ev_out *out, uint64_t run_id, const brief_card *card) {
 }
 
 static void send_store(ev_out *out, const run_brief_store *store, uint64_t starts) {
-    io_blob_part part = {.starts = starts, .stream = store->stream, .index = 0, .bytes = store->len & UINT32_MAX};
+    io_blob_part part = {.starts = starts, .stream = store->stream, .index = 0,
+                         .bytes = core_at_most_u32(store->len, BRIEF_TEXT_MAX)};
     io_blob_close ending = {.starts = starts, .stream = store->stream, .parts = 1, .bytes = store->len};
     unsigned char *rest = run_brief_emit_part(out, &part, part.bytes);
     if (rest == NULL) return;

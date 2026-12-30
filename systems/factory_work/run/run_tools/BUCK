@@ -40,7 +40,10 @@ c_library(
     name = "bench",
     srcs = ["tests/run_tools_bench.c"],
     headers = ["tests/run_tools_bench.h"],
-    deps = ["//lib/view/rows:rows"],
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":run_tools",
         "//lib/base/core:core",

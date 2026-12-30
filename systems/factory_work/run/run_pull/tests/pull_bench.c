@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_pull/tests/pull_bench.h"
 
 enum {
@@ -73,7 +74,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
         bench_hash(blob, want);
         if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = bench_blobs[blob].len & UINT32_MAX;
+        *bytes = testfit_u32(bench_blobs[blob].len);
         return bench_blobs[blob].bytes;
     }
     return NULL;
@@ -154,7 +155,7 @@ evtest_rc pull_bench_output_stream(uint64_t step_id, uint8_t stream, uint32_t in
     proc_output_stored stored = {.run_id = step_id, .index = index, .stream = stream};
     size_t len = strlen(text);
     if (bench_blob_count >= PULL_BENCH_BLOBS) return EVTEST_ARG;
-    stored.length = len & UINT32_MAX;
+    stored.length = testfit_u32(len);
     bench_blobs[bench_blob_count] = (bench_blob){.bytes = text, .len = len};
     bench_hash(bench_blob_count, stored.hash);
     bench_blob_count++;

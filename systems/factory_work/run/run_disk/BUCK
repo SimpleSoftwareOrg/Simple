@@ -42,6 +42,7 @@ c_library(
     name = "bench",
     srcs = ["tests/disk_bench.c"],
     headers = ["tests/disk_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_disk",
         "//lib/base/core:core",

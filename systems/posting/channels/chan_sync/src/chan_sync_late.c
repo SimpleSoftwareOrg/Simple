@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
 _Static_assert((int)CHAN_SYNC_ASKS_PICTURE == (int)EDITORIAL_CHAN_ASKS_PICTURE, "the base names the flag of the catalog");
@@ -64,7 +65,7 @@ static bool emit_refusal(const chan_sync_item *item, refused_why why, ev_out *ou
     memset(&refusal, 0, sizeof refusal);
     memcpy(refusal.pub_id, item->pub_id, CHANNELS_ID_BYTES);
     refusal.channel = item->channel;
-    refusal.text_bytes = text.len & UINT8_MAX;
+    refusal.text_bytes = core_at_most_u8(text.len, CHANNELS_REFUSAL_TEXT_MAX);
     tail = chan_sync_emit_refusal_text(out, &refusal, refusal.text_bytes);
     if (tail == NULL) return false;
     memcpy(tail, text.ptr, text.len);

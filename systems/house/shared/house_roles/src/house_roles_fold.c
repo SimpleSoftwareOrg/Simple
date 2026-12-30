@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/house/shared/house_roles/src/house_roles_glue.h"
 
@@ -31,7 +32,7 @@ static bool newest(house_roles_person *record, uint8_t part, uint64_t *kept_seq,
 static void store(char *field, uint8_t *length, const unsigned char *bytes, uint32_t count) {
     memset(field, 0, HOUSE_ROLES_TEXT);
     if (count > 0u) memcpy(field, bytes, count);
-    *length = count & UINT8_MAX;
+    *length = core_at_most_u8(count, HOUSE_ROLES_TEXT);
 }
 
 static void set_name(house_roles_person *record, uint64_t seq, const unsigned char *bytes, uint32_t count) {

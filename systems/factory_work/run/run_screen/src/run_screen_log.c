@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 
 enum { RUN_SCREEN_STREAM_ROW = RUN_SCREEN_STREAM - 1 };
@@ -68,7 +69,7 @@ void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len) {
 static uint32_t line_bytes(const char *text, uint32_t used) {
     const char *end = memchr(text, '\n', used);
     if (end == NULL) return used;
-    return ((size_t)(end - text) + 1u) & UINT32_MAX;
+    return core_at_most_u32((size_t)(end - text) + 1u, used);
 }
 
 static void drop_first(run_view *screen, uint32_t lines) {

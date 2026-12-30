@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+
 #include "apps/factory/said/src/said_event.h"
 #include "lib/base/core/arena.h"
 #include "lib/base/core/parse.h"
@@ -41,8 +43,8 @@ static void save_message(said_work *work, core_str_t text) {
     facts->message_bytes = 0;
     facts->message_shown = 0;
     if (facts->message == SAID_MESSAGE_HIDDEN) return;
-    facts->message_bytes = text.len & UINT32_MAX;
-    facts->message_shown = clip(text, sizeof work->message) & UINT32_MAX;
+    facts->message_bytes = core_at_most_u32(text.len, UINT32_MAX);
+    facts->message_shown = core_at_most_u32(clip(text, sizeof work->message), sizeof work->message);
     if (facts->message_shown > 0u) memcpy(work->message, text.ptr, facts->message_shown);
 }
 
@@ -79,12 +81,11 @@ static void take_agy_delta(said_work *work, uint64_t step, const json_value_t *u
         return;
     }
     memcpy(work->part + work->part_used, delta.ptr, delta.len);
-    work->part_used += delta.len & UINT32_MAX;
+    work->part_used += core_at_most_u32(delta.len, sizeof work->part - work->part_used);
 }
 
 static int32_t code_of(int64_t code) {
-    int32_t size = (code < 0 ? -code : code) & INT32_MAX;
-    return code < 0 ? -size : size;
+    return core_clamp_i32(code);
 }
 
 static bool read_bounded_uint(core_str_t text, uint64_t limit, uint64_t *out) {
@@ -193,8 +194,8 @@ static void store_command(said_work *work, const json_value_t *cmd_val, said_com
     if (said_failed(&kept->facts)) work->facts.failed++;
     kept->facts.hidden = is_hidden(work, text);
     if (kept->facts.hidden == 1u) return;
-    kept->facts.bytes = text.len & UINT32_MAX;
-    kept->facts.shown = clip(text, sizeof kept->text) & UINT16_MAX;
+    kept->facts.bytes = core_at_most_u32(text.len, UINT32_MAX);
+    kept->facts.shown = core_at_most_u16(clip(text, sizeof kept->text), sizeof kept->text);
     if (kept->facts.shown > 0u) memcpy(kept->text, text.ptr, kept->facts.shown);
 }
 

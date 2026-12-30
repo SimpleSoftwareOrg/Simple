@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
@@ -36,7 +37,7 @@ int64_t face_day_stage_utc(const char *day, int32_t hour) {
 
 static void stage_id(uint32_t event, uint8_t identity[STAGE_ID_BYTES]) {
     memset(identity, 0, STAGE_ID_BYTES);
-    identity[0] = (event + 1) & UINT8_MAX;
+    identity[0] = testfit_u8(event + 1u);
 }
 
 static void stage_text(char *place, size_t capacity, core_str_t text) {
@@ -157,7 +158,7 @@ void face_day_stage_work_until(uint32_t event, int16_t minutes) {
 
 static uint8_t stage_ticket(calendar_ticket_row *ticket, core_str_t name, int64_t price) {
     stage_text(ticket->name_en, sizeof ticket->name_en, name);
-    ticket->en_len = (name.len < sizeof ticket->name_en ? name.len : sizeof ticket->name_en) & UINT8_MAX;
+    ticket->en_len = testfit_u8(name.len < sizeof ticket->name_en ? name.len : sizeof ticket->name_en);
     ticket->price = price;
     return 1;
 }
@@ -165,7 +166,7 @@ static uint8_t stage_ticket(calendar_ticket_row *ticket, core_str_t name, int64_
 static uint16_t stage_words(char *place, const char *words) {
     core_str_t text = core_str_from_cstr(words);
     stage_text(place, STAGE_WORDS_BYTES, text);
-    return (text.len < STAGE_WORDS_BYTES ? text.len : STAGE_WORDS_BYTES) & UINT16_MAX;
+    return testfit_u16(text.len < STAGE_WORDS_BYTES ? text.len : STAGE_WORDS_BYTES);
 }
 
 void face_day_stage_texts(uint32_t event, const face_day_texts *texts) {

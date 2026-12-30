@@ -72,12 +72,12 @@ evtest_rc ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
 
 static void person(uint32_t number, const char *name, const char *email) {
     unsigned char *payload = people_payload;
-    people_added added = {.person = number, .name_bytes = ask_bench_length(name) & UINT16_MAX,
-                          .email_bytes = ask_bench_length(email) & UINT16_MAX};
+    people_added added = {.person = number, .name_bytes = testfit_u16(ask_bench_length(name)),
+                          .email_bytes = testfit_u16(ask_bench_length(email))};
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
-    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX) == EVTEST_OK);
+    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, testfit_u32(sizeof added + added.name_bytes + added.email_bytes)) == EVTEST_OK);
 }
 
 static void people(void) {
@@ -91,7 +91,7 @@ static void people(void) {
     person(ASK_BENCH_OTHER, "staff-b", "staff-b@example.com");
     memcpy(payload, &seeded, sizeof seeded);
     memcpy(payload + sizeof seeded, "owner@example.com", seeded.email_1_bytes);
-    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, payload, (sizeof seeded + seeded.email_1_bytes) & UINT32_MAX) == EVTEST_OK);
+    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, payload, testfit_u32(sizeof seeded + seeded.email_1_bytes)) == EVTEST_OK);
     testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
     testfit_sure(ask_bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK);
 }
@@ -232,7 +232,7 @@ bool ask_bench_preset(const cases_keep_state *state) {
 uint32_t ask_bench_number_after(const char *text, const char *label) {
     const char *place = text == NULL ? NULL : strstr(text, label);
     if (place == NULL) return 0;
-    return strtoul(place + ask_bench_length(label), NULL, 10) & UINT32_MAX;
+    return testfit_u32(strtoul(place + ask_bench_length(label), NULL, 10));
 }
 
 const char *ask_bench_more(uint32_t number, const char *tail) {

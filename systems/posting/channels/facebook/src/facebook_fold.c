@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 
 static bool is_facebook_op(uint16_t operation) {
@@ -248,7 +249,7 @@ static void fill_check_expect(const ev_view *evview, const facebook_book_entry *
     if (copy_len > FACEBOOK_CHECK_PREFIX_BYTES) copy_len = FACEBOOK_CHECK_PREFIX_BYTES;
     if (copy_len == 0 || scratch->view_room.text.ptr == NULL) return;
     memcpy(input->prefix, scratch->view_room.text.ptr, copy_len);
-    input->prefix_bytes = copy_len & UINT8_MAX;
+    input->prefix_bytes = core_at_most_u8(copy_len, FACEBOOK_CHECK_PREFIX_BYTES);
 }
 
 static void fill_asked_page(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,

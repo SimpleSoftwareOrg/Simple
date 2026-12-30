@@ -27,8 +27,6 @@ typedef struct cbind_req_out {
     uint32_t tail_bytes;
 } cbind_req_out;
 
-__attribute__((warn_unused_result)) uint8_t cbind_u8_of(uint32_t value);
-__attribute__((warn_unused_result)) uint16_t cbind_u16_of(uint32_t value);
 __attribute__((warn_unused_result)) uint32_t cbind_u32_of(size_t value);
 __attribute__((warn_unused_result)) bool cbind_all_zero(const uint8_t *bytes, size_t count);
 __attribute__((warn_unused_result)) bool cbind_config_valid(const work_club_config_set *header, ev_bytes tail);
@@ -39,7 +37,7 @@ typedef struct cbind_req_ctx {
     unsigned char *scratch;
 } cbind_req_ctx;
 
-__attribute__((warn_unused_result)) uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built);
+__attribute__((warn_unused_result)) uint8_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built);
 __attribute__((warn_unused_result)) bool cbind_job_content_ok(const work_club_job_content *event, ev_bytes tail);
 __attribute__((warn_unused_result)) uint8_t cbind_job_precheck(const work_club_job_content *event, const work_club_image_ref *images, uint8_t *out_slot);
 __attribute__((warn_unused_result)) bool cbind_expected_blob(const content_bind_state *state, uint8_t slot, uint8_t out_hash[32], uint32_t *out_bytes);

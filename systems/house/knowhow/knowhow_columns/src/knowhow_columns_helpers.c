@@ -51,7 +51,7 @@ bool knowhow_columns_span(core_str_t slice, core_str_t needle, uint32_t *start, 
     if (!knowhow_columns_span_ready(slice, needle, start, finish)) return false;
     if (textfind_all(slice, needle, &hit, 1) != 1u) return false;
     begin = knowhow_columns_boundary(slice, hit > KNOWHOW_COLUMNS_SNIPPET_BEFORE ? hit - KNOWHOW_COLUMNS_SNIPPET_BEFORE : 0u);
-    end = slice.len & UINT32_MAX;
+    end = core_at_most_u32(slice.len, UINT32_MAX);
     if (end - begin > KNOWHOW_COLUMNS_SNIPPET_BYTES) end = knowhow_columns_boundary(slice, begin + KNOWHOW_COLUMNS_SNIPPET_BYTES);
     *start = begin;
     *finish = end;

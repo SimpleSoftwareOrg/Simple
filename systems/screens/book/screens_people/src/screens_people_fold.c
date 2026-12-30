@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/screens/book/screens_people/src/screens_people_glue.h"
 
@@ -31,7 +32,7 @@ static bool newest(screens_people_person *record, uint8_t part, uint64_t *kept_s
 static void store(char *field, uint8_t *length, const unsigned char *bytes, uint32_t count) {
     memset(field, 0, SCREENS_PEOPLE_TEXT);
     if (count > 0u) memcpy(field, bytes, count);
-    *length = count & UINT8_MAX;
+    *length = core_at_most_u8(count, SCREENS_PEOPLE_TEXT);
 }
 
 static void set_name(screens_people_person *record, uint64_t seq, const unsigned char *bytes, uint32_t count) {

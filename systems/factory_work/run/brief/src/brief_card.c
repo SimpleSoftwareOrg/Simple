@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/brief/brief.h"
 
 enum { CARD_OTHER = 0, CARD_TITLE = 1, CARD_BODY = 2, CARD_LABELS = 3, CARD_AUTHOR = 4, CARD_PULL = 5, CARD_DECISIONS = 6,
@@ -49,7 +50,7 @@ static void take_key(brief_reader *reader, core_str_t text) {
 static bool copy_text(char *into, uint32_t *used, size_t cap, core_str_t text) {
     if (text.len > cap - *used) return false;
     if (text.len > 0u) memcpy(into + *used, text.ptr, text.len);
-    *used = (*used + text.len) & UINT32_MAX;
+    *used = core_at_most_u32(*used + text.len, core_at_most_u32(cap, UINT32_MAX));
     return true;
 }
 

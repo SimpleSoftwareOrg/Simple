@@ -2,11 +2,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/house/cases/cases_due/src/cases_due_glue.h"
 
-enum { MICROS = 1000000 };
+enum { MICROS = 1000000, DAY_S = 86400 };
 
 typedef struct due_raise {
     uint16_t kind;
@@ -30,14 +31,16 @@ uint32_t cases_due_wake_s(uint32_t at_s) {
     int64_t midnight = eutime_local_to_utc(now.day + 1, 0, CASES_DUE_UTC_OFFSET_S);
     int64_t noon = eutime_night_start_utc(now.night + 1, CASES_DUE_UTC_OFFSET_S);
     int64_t next = midnight < noon ? midnight : noon;
-    return (next - at_s + CASES_DUE_AFTER_EDGE_S) & UINT32_MAX;
+    int64_t wait = next - (int64_t)at_s + CASES_DUE_AFTER_EDGE_S;
+    if (wait <= 0) return CASES_DUE_UNKNOWN_WAIT_S;
+    return core_at_most_u32((uint64_t)wait, DAY_S + CASES_DUE_AFTER_EDGE_S);
 }
 
 static void raise_one(ev_out *out, const due_raise *spec, int32_t date) {
     notify_raise event = {.kind = spec->kind, .night = date};
-    uint32_t title = strlen(spec->title) & UINT32_MAX;
+    uint16_t title = core_at_most_u16(strlen(spec->title), NOTIFY_TITLE_MAX);
     unsigned char *tail = NULL;
-    event.title_bytes = title & UINT16_MAX;
+    event.title_bytes = title;
     memcpy(event.subject, &date, sizeof date);
     tail = cases_due_emit_notify_raise(out, &event, title);
     if (tail == NULL) return;
@@ -58,8 +61,9 @@ static cases_due_dates ticked(const cases_due_book *book, cases_due_dates now) {
 }
 
 static uint32_t wall_s(const ev_head *head) {
+    uint32_t seconds = 0;
     if (!ev_time_known(head) || head->time_us < (int64_t)MICROS) return 0;
-    return (head->time_us / MICROS) & UINT32_MAX;
+    return core_narrow_u32((uint64_t)(head->time_us / MICROS), &seconds) ? seconds : 0u;
 }
 
 void cases_due_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

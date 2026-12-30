@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
@@ -53,8 +54,9 @@ static bool read_when(costs_enter_call *call) {
 static bool read_part(costs_enter_call *call) {
     args_field field = {.name = "part", .wrong = "part: a whole number from 0 to 255.", .low = 0, .high = UINT8_MAX};
     int64_t part = args_i64_or(call->work.input->reader, &field, 0);
-    call->said.part = (part & UINT8_MAX);
-    return !failing(call);
+    if (failing(call)) return false;
+    if (part < 0 || !core_narrow_u8((uint64_t)part, &call->said.part)) return fail(call, field.wrong);
+    return true;
 }
 
 static bool read_texts(costs_enter_call *call) {
@@ -79,7 +81,8 @@ static bool read_number(costs_enter_call *call) {
                               (int64_t)(MONEY_COSTS_NUMBER_MAX / MONEY_COSTS_QUARTERS) * COSTS_ENTER_HUNDREDTHS_OF_ONE, &hundredths))
         return false;
     if (hundredths % COSTS_ENTER_HUNDREDTHS_PER_QUARTER != 0) return fail(call, "number: whole quarters, such as 2.5.");
-    call->said.number = ((hundredths / COSTS_ENTER_HUNDREDTHS_PER_QUARTER) & UINT32_MAX);
+    call->said.number = core_at_most_u32((uint64_t)(hundredths / COSTS_ENTER_HUNDREDTHS_PER_QUARTER),
+                                         MONEY_COSTS_NUMBER_MAX);
     call->said.has_number = 1;
     return true;
 }
@@ -88,7 +91,7 @@ static bool read_vat(costs_enter_call *call) {
     int64_t vat = 0;
     if (!given(call, "vat")) return fail(call, "vat: required, the percent contained in the amount, 0 for none.");
     if (!costs_ask_hundredths(&call->work, "vat", MONEY_COSTS_VAT_MAX, &vat)) return false;
-    call->said.vat = (vat & UINT16_MAX);
+    call->said.vat = core_at_most_u16((uint64_t)vat, MONEY_COSTS_VAT_MAX);
     return true;
 }
 

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/trade/supply/supply_ask/src/supply_ask_glue.h"
 
@@ -56,8 +57,10 @@ static void read_row(const supply_ask_run *run, const json_value_t *item, uint32
     supply_ask_scaled(reader, &price_rule, &cents);
     supply_ask_scaled(reader, &rate_rule, &rate);
     reader->root = root;
-    row->net_pack_cents = cents & INT32_MAX;
-    row->vat_permille = rate & UINT16_MAX;
+    if (!core_narrow_i32(cents, &row->net_pack_cents)) args_fail(reader, price_rule.wrong);
+    if (rate >= 0 && rate <= SUPPLY_VAT_PERMILLE_MAX) {
+        row->vat_permille = core_at_most_u16((uint64_t)rate, SUPPLY_VAT_PERMILLE_MAX);
+    }
     if (!args_failing(reader)) core_buf_truncate(reader->text, mark);
 }
 

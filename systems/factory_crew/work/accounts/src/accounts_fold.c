@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/accounts/src/accounts_glue.h"
 
 void accounts_book_on_added(accounts_book *book, const ev_head *head, const crew_account_added *event, ev_bytes tail) {
@@ -32,7 +33,7 @@ static void close_row(accounts_book *book, accounts_row *row) {
 
 static void set_word(accounts_row *row, const crew_account_changed *event) {
     if (event->value > CREW_WORD_MORE) return;
-    row->word = event->value & UINT8_MAX;
+    row->word = core_at_most_u8(event->value, CREW_WORD_MORE);
     row->word_until_us = event->until_us;
 }
 

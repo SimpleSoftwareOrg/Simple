@@ -31,6 +31,7 @@ c_library(
     name = "bench",
     srcs = ["tests/waits_bench.c"],
     headers = ["tests/waits_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":waits",
         "//lib/mod/clock/catalog:catalog",
