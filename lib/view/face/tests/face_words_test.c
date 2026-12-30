@@ -32,6 +32,8 @@ static void t_an_amount_has_comma_point_two_digits_and_a_hard_space(ctest_t *tes
 
 static void t_zero_cents_only_and_minus(ctest_t *test) {
     face_words *words = words_begin();
+    CHECK(test, words_are(face_words_decimal(words, 1234567, 1), "123,456.7") && words_are(face_words_decimal(words, -5, 3), "\xE2\x88\x92" "0.005"));
+    CHECK(test, face_words_decimal(words, 1, FACE_WORDS_DECIMALS_MOST + 1).ptr == NULL);
     CHECK(test, words_are(face_words_money(words, 0), "0.00\xC2\xA0\xE2\x82\xAC"));
     CHECK(test, words_are(face_words_money(words, 5), "0.05\xC2\xA0\xE2\x82\xAC"));
     CHECK(test, words_are(face_words_money(words, -5), "\xE2\x88\x92" "0.05\xC2\xA0\xE2\x82\xAC"));

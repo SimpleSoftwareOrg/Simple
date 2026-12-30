@@ -49,6 +49,14 @@ static uint32_t setting_number_of(const screendoc *doc, const screendoc_part *pa
     return screendoc_part_named(doc, part->name) + 1;
 }
 
+static bool setting_series(const screendoc_spot *spot, core_str_t name, uint32_t index) {
+    bool chart = screendoc_is(spot->part->value, "BarChart");
+    bool series = screendoc_is(spot->judge->doc->parts[index].value, "Series");
+    if (chart && !series) return setting_refused(spot, name, " is not a Series. BarChart.children only holds Series parts.");
+    if (!chart && series) return setting_refused(spot, name, " is a Series. A Series stands only in the children of a BarChart.");
+    return true;
+}
+
 static bool setting_calendar_entry(const screendoc_spot *spot, core_str_t name, uint32_t index) {
     const screendoc *doc = spot->judge->doc;
     bool parent_calendar = screendoc_is(spot->part->value, "Calendar");
@@ -66,7 +74,7 @@ void screendoc_place(const screendoc_spot *spot, const json_value_t *given, cons
     screendoc_judge *judge = spot->judge;
     core_str_t name = screendoc_text(given);
     uint32_t index = screendoc_part_named(judge->doc, name);
-    if (!setting_free(spot, name, index) || !setting_calendar_entry(spot, name, index)) return;
+    if (!setting_free(spot, name, index) || !setting_calendar_entry(spot, name, index) || !setting_series(spot, name, index)) return;
     screendoc_part *part = &judge->doc->parts[index];
     part->placed = true;
     part->depth = spot->part->depth + 1;
@@ -92,6 +100,11 @@ static void setting_from_data(const screendoc_spot *spot, const json_value_t *gi
 }
 
 static void setting_children(const screendoc_spot *spot, const json_value_t *given) {
+    bool series = json_type(given) == JSON_ARRAY && json_len(given) >= 1 && json_len(given) <= SCREENDOC_SERIES_MAX;
+    if (screendoc_is(spot->part->value, "BarChart") && !series) {
+        screendoc_say(spot->judge, spot->where, "is a written list of 1 to 5 ids of Series parts.");
+        return;
+    }
     if (json_type(given) == JSON_OBJECT) {
         setting_from_data(spot, given);
         return;
@@ -135,6 +148,10 @@ static void (*const setting_judges[])(const screendoc_spot *, const json_value_t
     [SCREENDOC_FIELD] = screendoc_field_judge,
     [SCREENDOC_FAULT] = screendoc_fault_judge,
     [SCREENDOC_WRITTEN] = screendoc_written_judge,
+    [SCREENDOC_ROWS] = screendoc_rows_judge,
+    [SCREENDOC_POINT] = screendoc_point_judge,
+    [SCREENDOC_AMOUNT] = screendoc_amount_judge,
+    [SCREENDOC_STATE] = screendoc_known_judge,
 };
 
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
