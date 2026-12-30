@@ -147,7 +147,8 @@ typedef struct blockpage_page {
     bool thirds;
     bool broad;
     bool small_title;
-    uint8_t reserved[2];
+    bool charts_told;
+    uint8_t reserved[1];
 } blockpage_page;
 
 typedef struct blockpage_body {

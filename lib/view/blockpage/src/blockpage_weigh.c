@@ -114,12 +114,12 @@ bool blockpage_weigh_block(blockpage_work *work) {
     uint64_t *cost = work->piece.all.cost;
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 1 + work->key.len)) return false;
     blockpage_weigh_name(work);
-    cost[BLOCKPAGE_DRAWN] = cost[BLOCKPAGE_COMPONENTS] + work->extra;
+    cost[BLOCKPAGE_DRAWN] = cost[BLOCKPAGE_COMPONENTS] + work->extra + work->charts.drawn;
     if (work->denied) return true;
     work->feed.data = work->read;
     cost[BLOCKPAGE_DRAWN] += screendoc_drawn(doc, &work->feed) - doc->part_count;
     cost[BLOCKPAGE_COMPUTED] = screendoc_computed(doc, &work->feed);
-    cost[BLOCKPAGE_SPOKEN] = screendoc_spoken(doc, &work->feed);
+    cost[BLOCKPAGE_SPOKEN] = screendoc_spoken(doc, &work->feed) + work->charts.spoken;
     for (uint32_t index = 0; index < work->block->source_count; index++) {
         if (!weigh_rows(work, index)) return false;
     }

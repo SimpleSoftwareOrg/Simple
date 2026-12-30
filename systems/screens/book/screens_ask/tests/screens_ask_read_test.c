@@ -62,6 +62,9 @@ static void t_the_guide_names_all_there_is(ctest_t *test) {
     CHECK(test, screens_bench_reset());
     CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{}", "A block that works, as it is in the program:\n{\"name\":\"tips\"}\n"));
     CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\nCalendar:"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\nBarChart: rows* (list of the row) label* (day, words or juiPick)"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", " with \"@catalogId\": \"io.github.simplesoftwareorg.jui.chart.v1\""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\"component\":\"Series\""));
     CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "juiTone (quiet, accent, success, warning, error)"));
     CHECK_EQ_STR(test, screens_bench_ask(SCREENS_TOOL_GUIDE, "{\"about\":\"reads\"}"),
                  "The reads a block can show. For the facts of one: guide with read and its name.\n"

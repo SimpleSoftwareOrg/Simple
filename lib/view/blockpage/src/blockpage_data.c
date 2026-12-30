@@ -43,11 +43,6 @@ static void data_head(blockpage_work *work, uint32_t source) {
     frame_put(&work->data, "}]}]", work->key);
 }
 
-static void data_put_field(core_buf_t *out, const char *key, core_str_t value) {
-    frame_put(out, key, (core_str_t){0});
-    frame_put_string(out, value);
-}
-
 static void data_more(blockpage_work *work, uint32_t source) {
     char list_bytes[BLOCKPAGE_LIST_BYTES];
     core_buf_t list;
@@ -75,13 +70,15 @@ static bool data_pictures(blockpage_work *work, const json_value_t *row) {
 static void data_calm(blockpage_work *work, const screenframe_source *rows) {
     frame_put(&work->data, "],'none':[", work->key);
     if (frame_state(rows) != SCREENFRAME_NONE) return;
-    data_put_field(&work->data, "{'text':", rows->calm);
+    frame_put(&work->data, "{'text':", work->key);
+    frame_put_string(&work->data, rows->calm);
     core_buf_put_char(&work->data, '}');
 }
 
 static void data_source(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
     screenframe_state state = frame_state(rows);
+    const screenchart charts = {.doc = work->block->doc, .key = work->key, .source = source, .told = work->build->page.charts_told};
     core_buf_t *out = &work->data;
     frame_put(out, ",'~':{'rows':[", work->block->doc->sources[source].name);
     size_t from = 0;
@@ -90,6 +87,7 @@ static void data_source(blockpage_work *work, uint32_t source) {
         if (row == BLOCKPAGE_ROWS_LEAST) from = core_buf_len(out);
         if (row > 0) core_buf_put_char(out, ',');
         frame_row(out, one, data_pictures(work, one));
+        screenchart_row(&charts, one, &work->charts);
     }
     work->rows_text[source] = from == 0 ? 0 : core_buf_len(out) - from;
     data_calm(work, rows);

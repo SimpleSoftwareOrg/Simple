@@ -41,6 +41,10 @@ text of `formatString`. `compute/src/screendoc_functions.c` is the table: what e
   those of the same source is refused: `uses "bar_cents" but not the fact that says whether it is whole`. So no screen can show a sum that is not complete
   without having the fact that says so at hand; what it writes about it, the checker does not judge.
 - `juiShown` of a Column takes a yes or no. A setting that wants a day (the catalogue of JUI says "ISO 8601") takes a day of the data as it is.
+- **Charts** (package `chart`). A BarChart with 1 to 5 Series, or a PieChart, stands in the part drawn for a row of a source and takes one list of that row.
+  `label` names a point: a day, words, or `juiPick` over a state. `value` is a number or money of the list, or `juiDivide` by a written whole number with at
+  most 3 decimals; all Series of a chart are of one kind. The title (`@accessibility`) and the words for a number that is not known are written in the screen.
+  At most 6 charts, 31 points, 8 parts of a pie. What is drawn of it: `lib/view/screenchart`.
 - One setting holds at most 128 values, paths and functions.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around

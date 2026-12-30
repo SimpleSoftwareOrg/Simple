@@ -18,7 +18,10 @@ typedef enum {
     SCREENDOC_SHOWN = 11,
     SCREENDOC_FIELD = 12,
     SCREENDOC_FAULT = 13,
-    SCREENDOC_WRITTEN = 14
+    SCREENDOC_WRITTEN = 14,
+    SCREENDOC_ROWS = 15,
+    SCREENDOC_POINT = 16,
+    SCREENDOC_AMOUNT = 17
 } screendoc_setting_kind;
 
 typedef struct screendoc_setting {

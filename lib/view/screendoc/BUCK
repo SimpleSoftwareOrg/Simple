@@ -29,6 +29,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/view/screendoc/chart:chart",
         "//lib/view/screendoc/compute:compute",
         "//lib/view/screentext:screentext",
         "//lib/view/screenweight:screenweight",
@@ -118,6 +119,17 @@ c_test(name = "screendoc_with_test", srcs = ["tests/screendoc_with_test.c"], dep
 c_test(name = "screendoc_sized_test", srcs = ["tests/screendoc_sized_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_calendar_test", srcs = ["tests/screendoc_calendar_test.c"], deps = [":kit"])
+
+c_library(
+    name = "chart_kit",
+    srcs = ["tests/screendoc_chart_kit.c"],
+    headers = ["tests/screendoc_chart_kit.h"],
+    deps = [":kit"],
+    exported_deps = [":screendoc"],
+    visibility = ["//lib/view/..."],
+)
+
+c_test(name = "screendoc_chart_test", srcs = ["tests/screendoc_chart_test.c"], deps = [":chart_kit", ":kit"])
 
 c_fuzz(
     name = "screendoc_fuzz",

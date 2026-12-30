@@ -114,6 +114,10 @@ static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
         screendoc_refuse(judge, spot.where, &reason);
         return;
     }
+    if (part->depth == 1 && screendoc_is(part->value, "Series")) {
+        screendoc_say(judge, spot.where, "stands only in the children of a BarChart, never as the root.");
+        return;
+    }
     if (part->depth == 1 && screendoc_is(part->value, "CalendarEntry")) {
         screendoc_say(judge, spot.where, "stands only in the children of a Calendar, never as the root.");
         return;
@@ -153,4 +157,5 @@ void screendoc_parts(screendoc_judge *judge, const json_value_t *list) {
     for (uint32_t next = 0; next < judge->placed; next++) parts_judge(judge, &doc->parts[doc->order[next]]);
     if (judge->reason_count == 0) parts_left(judge);
     if (judge->reason_count == 0) screendoc_buttons(judge);
+    screendoc_charts_judge(judge);
 }

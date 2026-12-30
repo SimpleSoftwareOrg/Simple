@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "chart",
+    srcs = [
+        "src/screendoc_chart.c",
+        "src/screendoc_measure.c",
+    ],
+    headers = ["screendoc_chart.h"],
+    deps = ["//lib/view/screendoc/compute:compute"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+        "//lib/view/screendoc/judge:judge",
+    ],
+    visibility = ["PUBLIC"],
+)

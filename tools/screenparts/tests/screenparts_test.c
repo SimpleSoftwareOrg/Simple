@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "tools/screenparts/basic_small.h"
+#include "tools/screenparts/chart_small.h"
 #include "tools/screenparts/form_small.h"
 #include "tools/screenparts/screenparts.h"
 #include "tools/screenparts/table_small.h"
@@ -23,6 +24,7 @@ static const char *screenparts_from_all(const char *basic, const char *form, con
         .basic = core_str_from_cstr(basic),
         .extra = core_str_from_cstr((const char *)table_small),
         .form = core_str_from_cstr(form),
+        .chart = core_str_from_cstr((const char *)chart_small),
         .selection = core_str_from_cstr(selection),
         .arena = &arena,
     };
@@ -160,7 +162,29 @@ static void t_an_input_has_a_field_a_fault_and_written_words(ctest_t *test) {
                  "Entry.many: the schema gives this setting a type the check does not know\n");
 }
 
+static void t_what_the_server_writes_is_not_asked_of_a_document(ctest_t *test) {
+    static const char own[] = "\"own\":{\"Dots\":{\"rows\":{\"$ref\":\"common_types.json#/$defs/DynamicStringList\"},"
+                              "\"name\":{\"$ref\":\"common_types.json#/$defs/DynamicString\"},"
+                              "\"size\":{\"$ref\":\"common_types.json#/$defs/DynamicNumber\"}}},\"icons\":[\"moon\"]}";
+    char selection[512];
+    core_buf_t text;
+    CORE_BUF_START(&text, selection);
+    core_buf_put_str(&text, core_str_from_cstr("{\"parts\":{\"Dots\":{\"rows\":\"rows\",\"name\":\"point\",\"size\":\"amount\"}},"));
+    size_t begun = core_buf_len(&text);
+    core_buf_put_str(&text, core_str_from_cstr(own));
+    CHECK_EQ_STR(test, screenparts_of(core_buf_cstr(&text)), "Dots.values: is needed, but the selection leaves it out\n");
+    core_buf_truncate(&text, begun);
+    core_buf_put_str(&text, core_str_from_cstr("\"served\":{\"Dots\":[\"values\"]},"));
+    core_buf_put_str(&text, core_str_from_cstr(own));
+    const char *source = screenparts_of(core_buf_cstr(&text));
+    CHECK(test, strstr(source, "    {.name = \"rows\", .kind = SCREENDOC_ROWS},\n"
+                               "    {.name = \"name\", .kind = SCREENDOC_POINT},\n"
+                               "    {.name = \"size\", .kind = SCREENDOC_AMOUNT},\n") != NULL);
+    CHECK(test, strstr(source, "{.name = \"Dots\", .catalog = \"example.chart\"") != NULL);
+}
+
 CTEST_SUITE("screenparts",
+            {"what_the_server_writes_is_not_asked_of_a_document", t_what_the_server_writes_is_not_asked_of_a_document},
             {"a_day_a_yes_or_no_and_a_computed_choice_have_their_own_kind", t_a_day_a_yes_or_no_and_a_computed_choice_have_their_own_kind},
             {"an_input_has_a_field_a_fault_and_written_words", t_an_input_has_a_field_a_fault_and_written_words},
             {"the_renderer_s_own_settings_stand_beside_the_schema_s", t_the_renderer_s_own_settings_stand_beside_the_schema_s},

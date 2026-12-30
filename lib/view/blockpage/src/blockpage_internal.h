@@ -4,6 +4,7 @@
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/blockpage/rename/blockpage_put.h"
 #include "lib/view/blockpage/rename/blockpage_rename.h"
+#include "lib/view/screenchart/screenchart.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
 typedef enum {
@@ -33,6 +34,7 @@ typedef struct blockpage_work {
     core_buf_t words;
     core_buf_t text;
     blockpage_rename rename;
+    screenchart_out charts;
     char *parts_bytes;
     size_t mark;
     size_t rows_text[SCREENDOC_SOURCES_MAX];
