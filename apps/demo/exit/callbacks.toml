@@ -1,0 +1,13 @@
+[module."//apps/demo/exit:bench"]
+callbacks = [
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/demo/exit:exit_kit"]
+callbacks = [
+    "find_in_group:wanted",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]

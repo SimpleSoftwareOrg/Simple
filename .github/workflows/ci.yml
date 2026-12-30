@@ -675,7 +675,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
-      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), in jobs of about equal work (fuzz-cut.sh)
+      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), or tries shared among seeds (fuzz-split.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -704,7 +704,13 @@ jobs:
             tr ' ' '\n' <<< "$NEAR" > "$RUNNER_TEMP/near.txt"
             .github/ci/fuzz-tries.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$RUNNER_TEMP/near.txt" "$shards" .github/ci/fuzz-seconds.tsv "$FUZZ_RUNS" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/tries.tsv"
           fi
-          .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/seeds.tsv"
+          if [ "$SWITCH $EVENT" = "on merge_group" ] && [ "$SELECTED" = all ]; then
+            # Everything, and others wait behind it: jobs of about equal time, and a slow smoke makes its tries on several processors at once.
+            shards="240/$shards"
+            .github/ci/fuzz-split.sh "$RUNNER_TEMP/chosen.txt" .github/ci/fuzz-seconds.tsv "$FUZZ_RUNS" "$RUNNER_TEMP/seconds.tsv" "$RUNNER_TEMP/seeds.tsv" > "$RUNNER_TEMP/tries.tsv"
+          else
+            .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/seeds.tsv"
+          fi
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The nightly takes the date as its seed (20261224): the full runs and the merge groups have seed 1.

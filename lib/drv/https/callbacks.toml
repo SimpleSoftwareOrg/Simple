@@ -1,0 +1,20 @@
+[module."//lib/drv/https:https"]
+callbacks = [
+    "https_kinds.settle",
+    "https_sink.say",
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//lib/drv/https:https_fuzz_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/https:https_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.free_bytes",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.replace",
+]

@@ -1,0 +1,5 @@
+[module."//lib/sim/stepdisk:stepdisk"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.remove",
+]
