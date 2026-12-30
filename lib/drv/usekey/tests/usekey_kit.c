@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_HANDLE = 7,
@@ -343,7 +344,7 @@ static bool kit_decode_byte(const char *hex, uint8_t *out) {
     int high = kit_hex_value(hex[0]);
     int low = kit_hex_value(hex[1]);
     if (high < 0 || low < 0) return false;
-    *out = ((uint32_t)high * KIT_HEX_BASE + (uint32_t)low) & UINT8_MAX;
+    *out = testfit_u8((uint32_t)high * KIT_HEX_BASE + (uint32_t)low);
     return true;
 }
 
@@ -386,7 +387,7 @@ bool usekey_kit_gate_opens(const usekey_kit *kit, const char *ticket, int64_t ut
     if (utc_s < 0 || ticket == NULL || strlen(ticket) != USEMARK_TICKET_SIGNS) return false;
     day_num = utc_s / USEKEY_DAY_S;
     if (day_num > USEMARK_DAY_LAST) return false;
-    today = day_num & UINT32_MAX;
+    today = testfit_signed_u32(day_num);
     if (!kit_ticket_day(ticket, &day) || !kit_is_open_day(day, today, utc_s % USEKEY_DAY_S)) return false;
     hex = usekey_kit_day_hex(kit, day);
     if (hex == NULL || !kit_decode_hex(hex, raw)) return false;

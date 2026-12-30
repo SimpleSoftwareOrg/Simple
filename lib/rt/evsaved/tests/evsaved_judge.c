@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/rt/evsaved/tests/evsaved_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BITS = 8, FRAME = 160, HEAD = 128, ENTRY = 72, END = 32 };
 
@@ -72,7 +73,7 @@ const evsaved_kit_verdict *evsaved_kit_judge(uint32_t count, const unsigned char
     memset(&judge_verdict, 0, sizeof judge_verdict);
     if (count < FRAME || !judge_head(image, key) || !judge_end(image, image + count - END, count)) return &judge_verdict;
     judge_verdict.group = evsaved_kit_number(image + 24, 8);
-    judge_verdict.parts = evsaved_kit_number(image + 36, 4) & UINT32_MAX;
+    judge_verdict.parts = testfit_u32(evsaved_kit_number(image + 36, 4));
     judge_verdict.usable = judge_parts(image, count);
     return &judge_verdict;
 }

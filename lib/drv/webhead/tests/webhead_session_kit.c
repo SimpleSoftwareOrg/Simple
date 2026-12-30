@@ -1,4 +1,5 @@
 #include "lib/drv/webhead/tests/webhead_session_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -58,7 +59,7 @@ static void kit_add_member(people_members *members, uint32_t person, const char 
     row->person = person;
     row->held = PEOPLE_SEALED;
     row->seal_version = WEBHEAD_KIT_SEAL_VERSION;
-    row->address_bytes = len & UINT16_MAX;
+    row->address_bytes = testfit_u16(len);
     memcpy(row->address, sealed, len);
     members->count++;
     members->last = person;

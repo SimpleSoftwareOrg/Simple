@@ -8,6 +8,7 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/sim/nastyserve/tests/nastyserve_toy.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     TOY_STEP_BYTES = 1048576,
@@ -79,7 +80,7 @@ static uint32_t put_template(core_buf_t *text, core_str_t literal) {
     CORE_BUF_START(&made, bytes);
     cred_put_literal(&writer, literal);
     core_buf_put_str(text, core_buf_str(&made));
-    return core_buf_len(&made) & UINT32_MAX;
+    return testfit_u32(core_buf_len(&made));
 }
 
 static core_str_t order_text(char *place, uint64_t number) {
@@ -100,12 +101,12 @@ static void put_request(ev_out *out, int64_t time_us, uint64_t number) {
     core_buf_start(&text, tail + sizeof fixed, sizeof tail - sizeof fixed);
     core_buf_put_str(&text, core_str_from_cstr(METHOD));
     core_buf_put_str(&text, core_str_from_cstr(nastytoy_given.host));
-    fixed.host_bytes = (core_buf_len(&text) - fixed.method_bytes) & UINT16_MAX;
-    fixed.path_bytes = put_template(&text, core_str_from_cstr(nastytoy_given.path)) & UINT16_MAX;
+    fixed.host_bytes = testfit_u16(core_buf_len(&text) - fixed.method_bytes);
+    fixed.path_bytes = testfit_u16(put_template(&text, core_str_from_cstr(nastytoy_given.path)));
     fixed.body_bytes = put_template(&text, order_text(order, number));
     fixed.deadline_us = fixed.start_by_us + (int64_t)NASTYTOY_BUDGET_MS * TOY_MS_US;
     memcpy(tail, &fixed, sizeof fixed);
-    put(out, NASTYTOY_REQUEST, tail, (sizeof fixed + core_buf_len(&text)) & UINT32_MAX);
+    put(out, NASTYTOY_REQUEST, tail, testfit_u32(sizeof fixed + core_buf_len(&text)));
 }
 
 static void on_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

@@ -27,7 +27,7 @@ void signin_fetch_doc_put(signin_fetch_doc *doc, const char *text) {
 
 void signin_fetch_doc_modulus(uint32_t seed, uint8_t *modulus) {
     for (uint32_t index = 0; index < SIGNIN_FETCH_DOC_MODULUS; index++) {
-        modulus[index] = (seed * 37u + index * 11u + 5u) & UINT8_MAX;
+        modulus[index] = testfit_low_u8(seed * 37u + index * 11u + 5u);
     }
     modulus[0] = 0xC1u + seed % 16u;
     modulus[SIGNIN_FETCH_DOC_MODULUS - 1u] |= 1u;

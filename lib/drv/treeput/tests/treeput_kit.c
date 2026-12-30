@@ -1,4 +1,5 @@
 #include "lib/drv/treeput/tests/treeput_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -114,9 +115,9 @@ bool treeputkit_put(treeputkit_tree *tree, const char *path, treerows_mode mode,
 
 void treeputkit_change(treeputkit_tree *tree, simrng_t *random, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
-        const uint32_t number = simrng_below(random, TREEPUTKIT_PATHS) & UINT32_MAX;
+        const uint32_t number = testfit_u32(simrng_below(random, TREEPUTKIT_PATHS));
         const treerows_mode mode = modes[simrng_below(random, MODES)];
-        const treerows_row row = treeputkit_row(mode, simrng_below(random, TREEPUTKIT_TEXTS) & UINT8_MAX);
+        const treerows_row row = treeputkit_row(mode, testfit_u8(simrng_below(random, TREEPUTKIT_TEXTS)));
         if (takes(tree, number, &row)) tree->rows[number] = row;
     }
 }
@@ -143,7 +144,7 @@ void treeputkit_make(const treeputkit_tree *tree, treeputkit_version *version) {
         treerows_row *row = &version->rows[base.count];
         *row = tree->rows[number];
         row->path_at = base.path_bytes;
-        row->path_length = path.len & UINT8_MAX;
+        row->path_length = testfit_u8(path.len);
         memcpy(version->paths + base.path_bytes, path.ptr, path.len);
         base.path_bytes += row->path_length;
         base.count++;

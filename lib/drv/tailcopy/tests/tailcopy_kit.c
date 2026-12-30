@@ -62,6 +62,7 @@ static int64_t kit_see(void *context, const tailcopy_spot *spot, tailcopy_mark *
     tailcopy_kit_disk *disk = context;
     uint32_t idx;
     if (disk->dead) return -EIO;
+    if (spot->folder < 0) return -EBADF;
     if (spot->path.len == 0u) {
         *mark = (tailcopy_mark){.device = kit_dev(disk, spot->folder), .number = (uint64_t)spot->folder, .plain = false};
         return 0;

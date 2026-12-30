@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/tests/chain.h"
+#include "lib/sim/testfit/testfit.h"
 
 static uint64_t saturated_add(uint64_t total, uint64_t more) {
     return more > UINT64_MAX - total ? UINT64_MAX : total + more;
@@ -14,7 +15,7 @@ static void log_line(chain_log *log, const ev_head *head, uint32_t from) {
         if (log->dropped < UINT32_MAX) log->dropped++;
         return;
     }
-    log->lines[log->count] = (chain_line){.kind = head->kind, .from = from & 0xFFFFu, .reserved = 0,
+    log->lines[log->count] = (chain_line){.kind = head->kind, .from = testfit_u16(from), .reserved = 0,
                                           .seq = head->seq, .cause = head->cause};
     log->count++;
 }

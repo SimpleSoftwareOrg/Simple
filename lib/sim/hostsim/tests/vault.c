@@ -6,6 +6,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/sim/hostsim/tests/vault.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { VAULT_CREDENTIALS_BYTES = 2048, VAULT_REQUEST_BYTES = 8192, VAULT_SETTLE_MS = 500, VAULT_KEYS_WAIT_MS = 120000 };
 
@@ -211,7 +212,7 @@ uint32_t vault_request(const char *start, const char *token_name, core_str_t bod
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     core_buf_put_str(&text, body);
     if (core_buf_overflow(&text)) return 0;
-    client = hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), vault_text, core_buf_len(&text) & UINT32_MAX);
+    client = hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), vault_text, testfit_u32(core_buf_len(&text)));
     return hostsim_client_keys(&fix_sim, client) ? client : 0;
 }
 
@@ -220,7 +221,7 @@ uint16_t vault_status(uint32_t client) {
     uint64_t status = 0;
     if (answer.len < 12 || !core_str_starts_with(answer, core_str_from_cstr("HTTP/1.1 "))) return 0;
     if (!core_parse_u64((core_str_t){answer.ptr + 9, 3}, &status)) return 0;
-    return status & UINT16_MAX;
+    return testfit_u16(status);
 }
 
 uint16_t vault_get(const char *path, const char *token_name) {

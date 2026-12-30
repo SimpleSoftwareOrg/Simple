@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/mod/passkeys/tests/passkeys_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 4194304, STEP_BYTES = 32768, RECORD_BYTES = 1280 };
 
@@ -107,8 +108,8 @@ passkeys_added passkeys_bench_adding(uint32_t key, uint32_t person) {
 evtest_rc passkeys_bench_add_with(const passkeys_added *event, passkeys_id key_id, const char *name) {
     static _Alignas(8) unsigned char record[RECORD_BYTES];
     passkeys_added fixed = *event;
-    fixed.id_bytes = key_id.length & UINT16_MAX;
-    fixed.name_bytes = strlen(name) & UINT16_MAX;
+    fixed.id_bytes = testfit_u16(key_id.length);
+    fixed.name_bytes = testfit_u16(strlen(name));
     memcpy(record, &fixed, sizeof fixed);
     memcpy(record + sizeof fixed, key_id.bytes, fixed.id_bytes);
     memcpy(record + sizeof fixed + fixed.id_bytes, name, fixed.name_bytes);
@@ -162,7 +163,7 @@ bool passkeys_bench_remove_person(uint32_t person) {
 }
 
 bool passkeys_bench_tick(int64_t time_us) {
-    clock_tick event = {.at_s = time_us < 0 ? 0u : (time_us / PASSKEYS_BENCH_SECOND) & UINT32_MAX};
+    clock_tick event = {.at_s = time_us < 0 ? 0u : testfit_signed_u32(time_us / PASSKEYS_BENCH_SECOND)};
     return passkeys_bench_step(PASSKEYS_BENCH_TICK, &event, sizeof event, time_us) == EVTEST_OK;
 }
 

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/view/panels/src/panels_internal.h"
 #include "lib/view/panels/tests/panels_kit.h"
 
 static void check_ids_stand_once(ctest_t *test) {
@@ -203,6 +204,19 @@ static void t_a_frame_takes_its_parts_from_the_440(ctest_t *test) {
     CHECK_EQ_STR(test, kit_prop("runsC", "text"), "\"There is no room left on this page for this panel. Close another one.\"");
 }
 
+static void t_a_panel_behind_row_255_is_not_opened(ctest_t *test) {
+    static panels_row rows[257];
+    static panels_room room;
+    static a2ui_view_surface_t out;
+    static a2ui_view_scratch_t scratch;
+    for (uint32_t index = 0; index < 257; index++) rows[index] = (panels_row){.name = "other"};
+    rows[256].name = "late";
+    const panels_page page = {.rows = rows, .row_count = 257, .room = &room, .layout = core_str_from_cstr("tabs(late)"),
+                              .standard = core_str_from_cstr("tabs(late)")};
+    CHECK(test, !panels_open(&page));
+    CHECK_EQ_I64(test, panels_render(&page, &out, &scratch), A2UI_VIEW_BAD_ARG);
+}
+
 CTEST_SUITE("panels_page",
             {"runs_and_runs_tab_stand_on_one_page", t_runs_and_runs_tab_stand_on_one_page},
             {"a_content_that_does_not_scroll_stands_in_a_list", t_a_content_that_does_not_scroll_stands_in_a_list},
@@ -213,4 +227,5 @@ CTEST_SUITE("panels_page",
             {"a_panel_draws_only_under_its_own_name", t_a_panel_draws_only_under_its_own_name},
             {"only_a_panel_of_the_table_may_be_added", t_only_a_panel_of_the_table_may_be_added},
             {"a_frame_stands_around_the_dock", t_a_frame_stands_around_the_dock},
-            {"a_frame_takes_its_parts_from_the_440", t_a_frame_takes_its_parts_from_the_440})
+            {"a_frame_takes_its_parts_from_the_440", t_a_frame_takes_its_parts_from_the_440},
+            {"a_panel_behind_row_255_is_not_opened", t_a_panel_behind_row_255_is_not_opened})

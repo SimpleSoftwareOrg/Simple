@@ -4,6 +4,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/landing/hands/tests/hands_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { SAY_LIMIT_MS = 600000, SAY_ANSWER = 70, SAY_TEXT_ROOM = 4096, SAY_TREE = 5000, SAY_COMMIT = 6000, SAY_ATTEMPT = 3 };
 
@@ -73,7 +74,7 @@ static void take_key(uint32_t project, uint8_t fresh, uint8_t key[LANDING_DIGEST
     for (uint32_t index = 0; index < LANDING_DIGEST_BYTES; index++) {
         ptrdiff_t high = strchr(digits, hex[index * 2]) - digits;
         ptrdiff_t low = strchr(digits, hex[index * 2 + 1]) - digits;
-        key[index] = (high * 16 + low) & UINT8_MAX;
+        key[index] = testfit_signed_u8(high * 16 + low);
     }
 }
 
@@ -105,7 +106,7 @@ static bool write_question(uint32_t build, say_asked *into_record) {
     fill_digests(&question);
     if (!core_buf_init(&into, into_record->text, sizeof into_record->text)) return false;
     if (landquestion_write(&into, &question) != LANDQUESTION_FINE) return false;
-    into_record->event.question_bytes = core_buf_len(&into) & UINT16_MAX;
+    into_record->event.question_bytes = testfit_u16(core_buf_len(&into));
     memcpy(into_record->event.question, question.digest.bytes, sizeof into_record->event.question);
     return true;
 }
@@ -281,7 +282,7 @@ bool hands_kit_prints_as(uint64_t order, core_str_t text, uint32_t length) {
 }
 
 bool hands_kit_prints(uint64_t order, core_str_t text) {
-    return hands_kit_prints_as(order, text, text.len & UINT32_MAX);
+    return hands_kit_prints_as(order, text, testfit_u32(text.len));
 }
 
 bool hands_kit_ends(uint64_t order, const hands_kit_end *end) {

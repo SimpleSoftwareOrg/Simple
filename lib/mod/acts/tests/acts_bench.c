@@ -3,6 +3,7 @@
 
 #include "lib/mod/acts/tests/acts_bench.h"
 #include "lib/mod/passkeys/passkeys.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 4194304, STEP_BYTES = 32768, RECORD_BYTES = 2304, ID_BYTES = 16 };
 
@@ -182,8 +183,8 @@ acts_asked acts_bench_question(uint16_t kind, uint8_t asking_part, uint64_t refe
 uint64_t acts_bench_ask_with(const acts_asked *event, const char *text, const char *scope, int64_t time_us) {
     uint64_t act = evtest_next_seq(&kit.bench);
     acts_asked fixed = *event;
-    fixed.text_bytes = strlen(text) & UINT16_MAX;
-    fixed.scope_bytes = strlen(scope) & UINT16_MAX;
+    fixed.text_bytes = testfit_u16(strlen(text));
+    fixed.scope_bytes = testfit_u16(strlen(scope));
     memcpy(record, &fixed, sizeof fixed);
     memcpy(record + sizeof fixed, text, fixed.text_bytes);
     memcpy(record + sizeof fixed + fixed.text_bytes, scope, fixed.scope_bytes);
@@ -234,7 +235,7 @@ bool acts_bench_end(uint64_t act, uint8_t how, int64_t time_us) {
 }
 
 bool acts_bench_tick(int64_t time_us) {
-    clock_tick event = {.at_s = time_us < 0 ? 0u : (time_us / ACTS_BENCH_SECOND) & UINT32_MAX};
+    clock_tick event = {.at_s = time_us < 0 ? 0u : testfit_signed_u32(time_us / ACTS_BENCH_SECOND)};
     return acts_bench_step(ACTS_BENCH_TICK, &event, sizeof event, time_us) == EVTEST_OK;
 }
 

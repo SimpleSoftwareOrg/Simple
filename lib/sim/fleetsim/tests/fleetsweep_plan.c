@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/fleetsim/tests/fleetsweep.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { STREAM_MACHINES = 0, STREAM_JOBS, STREAM_FAULTS, STREAM_LATE_JOBS };
 
@@ -75,7 +76,7 @@ static void make_demand(fleetsweep_job *job, const machinesim_profile *machine, 
 
 static void make_step(boxsim_step *step, const nodework_demand *demand, simrng_t *random) {
     const uint32_t most[BOXSIM_SHARED] = {[BOXSIM_CPU] = demand->cpu_milli, [BOXSIM_DISK_OPS] = demand->disk_operations,
-                                          [BOXSIM_NETWORK] = demand->network_bytes & UINT32_MAX};
+                                          [BOXSIM_NETWORK] = testfit_u32(demand->network_bytes)};
     for (uint32_t shared = 0; shared < BOXSIM_SHARED; shared++) {
         const uint32_t lasts_ms = between(random, (span){STEP_LEAST_MS, happens(random, BRIEF) ? SECOND_MS : STEP_MOST_MS});
         step->most[shared] = most[shared];
@@ -131,7 +132,7 @@ static int32_t amount_of(fleetsim_fault_kind kind, simrng_t *random) {
 }
 
 static uint16_t a_node(const fleetsweep_plan *plan, simrng_t *random) {
-    return between(random, (span){1, plan->hosts - 1u}) & UINT16_MAX;
+    return testfit_u16(between(random, (span){1, plan->hosts - 1u}));
 }
 
 static fleetsim_fault make_fault(const fleetsweep_plan *plan, uint16_t focus, simrng_t *random) {
