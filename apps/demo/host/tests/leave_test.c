@@ -119,6 +119,7 @@ static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {
 
 static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     order_kit_file again = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    rootswap_found found;
     CHECK(test, exchanged());
     pown_mark();
     CHECK(test, put_address(&somewhere, 0) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
@@ -130,8 +131,9 @@ static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     CHECK(test, order_kit_give(again) && next_kit_look(4 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "the order changed while it was read");
     CHECK_EQ_U64(test, next_kit_answer()->number, 3);
-    CHECK_EQ_I64(test, next_kit_look(5 * LOOK), ROOTSWAP_FOUND);
+    found = next_kit_look(5 * LOOK);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "");
+    CHECK_EQ_I64(test, found, ROOTSWAP_FOUND);
 }
 
 CTEST_SUITE("leave",
