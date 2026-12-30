@@ -63,11 +63,14 @@ static bool audience_good(const char *text) {
 }
 
 static bool viewer_sound(const char *text) {
-    return root_pages_viewer_sound(pages_text(text), pages_text("11112222333344445555666677778888.access"));
+    return root_pages_viewer_sound(pages_text(text), pages_text("11112222333344445555666677778888.access"),
+                                   pages_text("22223333444455556666777788889999.access"),
+                                   pages_text("3333444455556666777788889999aaaa.access"));
 }
 
-static void t_a_viewer_is_one_client_id_and_not_the_reader(ctest_t *test) {
-    static const char *const wrong[] = {"11112222333344445555666677778888.access", "0123456789abcdef0123456789abcde.access",
+static void t_a_viewer_is_one_client_id_and_not_a_service(ctest_t *test) {
+    static const char *const wrong[] = {"11112222333344445555666677778888.access", "22223333444455556666777788889999.access",
+                                        "3333444455556666777788889999aaaa.access", "0123456789abcdef0123456789abcde.access",
                                         "0123456789abcdef0123456789abcdef0.access", "0123456789abcdef0123456789abcdeF.access",
                                         "0123456789abcdef0123456789abcdeg.access", "0123456789abcdef0123456789abcdef.acces",
                                         "0123456789abcdef0123456789abcdef.accesx", "0123456789abcdef0123456789abcdef-access", "*", "", NULL};
@@ -268,7 +271,7 @@ CTEST_SUITE("rootpages_lines",
             {"a_link_may_name_its_need_before_the_address", t_a_link_may_name_its_need_before_the_address},
             {"only_needs_that_the_program_knows_pass", t_only_needs_that_the_program_knows_pass},
             {"the_pages_of_several_blocks_are_chosen_by_one_word", t_the_pages_of_several_blocks_are_chosen_by_one_word},
-            {"a_viewer_is_one_client_id_and_not_the_reader", t_a_viewer_is_one_client_id_and_not_the_reader},
+            {"a_viewer_is_one_client_id_and_not_a_service", t_a_viewer_is_one_client_id_and_not_a_service},
             {"three_good_lines_pass", t_three_good_lines_pass},
             {"the_three_lines_belong_together", t_the_three_lines_belong_together},
             {"the_port_is_1024_to_65535_and_free", t_the_port_is_1024_to_65535_and_free},

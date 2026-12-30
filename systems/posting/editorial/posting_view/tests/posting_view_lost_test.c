@@ -106,7 +106,7 @@ static void t_view_lost_answer_to_a_send_is_no_deletion(ctest_t *test) {
     static const uint8_t STATES[3] = {EDITORIAL_PUB_DUE_STATE, EDITORIAL_PUB_IN_FLIGHT_STATE, EDITORIAL_PUB_UNKNOWN_STATE};
     for (uint32_t index = 0; index < 3u; index++) {
         view_lost_answer(test, STATES[index], 1800000000);
-        CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, "reason=the channel's answer was lost; the post may be online first_utc="));
+        CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, "reason=the channel gave no clear answer; the post may be online first_utc="));
         CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, " action=show post_id="));
         CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, " do=nothing yet: wait a minute, then call alerts again; it then names resolve"));
         CHECK(test, !view_lost_says(test, POSTING_TOOL_ALERTS, " action=withdraw") && !view_lost_says(test, POSTING_TOOL_ALERTS, "answer to a deletion"));

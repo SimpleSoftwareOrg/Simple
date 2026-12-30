@@ -43,6 +43,7 @@ static void late_is_online(ctest_t *test, const late_service *service) {
     CHECK_EQ_U64(test, sent->state, EDITORIAL_PUB_LIVE_STATE);
     CHECK_EQ_U64(test, sent->remote_id_bytes, service->number_bytes);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("answer was lost"));
+    CHECK(test, !approval_kit_says("gave no clear answer"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("may already be online"));
 }
 
