@@ -113,15 +113,9 @@ static int s_mlockall(void *ctx, int flags) {
     return mlockall(flags) == 0 ? 0 : errno;
 }
 
-static uintptr_t addr_of(const volatile void *ptr) {
-    uintptr_t addr = 0;
-    memcpy(&addr, &ptr, sizeof addr);
-    return addr;
-}
-
-static void prefault_pages(volatile unsigned char *top, size_t n) {
+static void prefault_pages(uintptr_t top, size_t n) {
     for (size_t off = 0; off < n; off += PAGE_BYTES) {
-        *(top - off) = 0;
+        *(volatile unsigned char *)(top - off) = 0;
     }
 }
 
@@ -136,14 +130,13 @@ static void s_stack_prefault(void *ctx, size_t bytes) {
     }
     (void)pthread_attr_getstack(&attr, &bottom, &size);
     (void)pthread_attr_destroy(&attr);
-    uintptr_t here_addr = addr_of(&here);
-    uintptr_t base_addr = addr_of(bottom);
-    size_t min_gap = (size_t)OWN_FRAMES_BYTES + (size_t)PAGE_BYTES;
-    if (here_addr <= base_addr || here_addr - base_addr <= min_gap) {
+    uintptr_t top = (uintptr_t)&here - OWN_FRAMES_BYTES;
+    uintptr_t low = (uintptr_t)bottom + PAGE_BYTES;
+    if (top <= low) {
         return;
     }
-    size_t room = (size_t)(here_addr - base_addr - min_gap);
-    prefault_pages(&here - OWN_FRAMES_BYTES, bytes < room ? bytes : room);
+    size_t room = (size_t)(top - low);
+    prefault_pages(top, bytes < room ? bytes : room);
 }
 
 const osal_sys_t osal_sys_libc = {

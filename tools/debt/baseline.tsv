@@ -456,6 +456,11 @@
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"byte-to-object","source":"void *","target":"rs256_key_t *"}
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
+3	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
+2	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
+1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"volatile unsigned char *"}
+1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
+1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"volatile unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/heap.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}

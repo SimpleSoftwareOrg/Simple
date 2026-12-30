@@ -22,11 +22,7 @@ static int rec_call(call_t call) {
     return osal_fake.err[call.op];
 }
 
-static uintptr_t ptr_word(const void *ptr) {
-    uintptr_t addr = 0;
-    memcpy(&addr, &ptr, sizeof addr);
-    return addr;
-}
+static uintptr_t ptr_word(const void *ptr) { return (uintptr_t)ptr; }
 
 static int f_attr_init(void *x, void *at) { (void)x; return rec_call((call_t){OP_ATTR_INIT, ptr_word(at), 0, 0, 0}); }
 static int f_attr_destroy(void *x, void *at) { (void)x; return rec_call((call_t){OP_ATTR_DESTROY, ptr_word(at), 0, 0, 0}); }
