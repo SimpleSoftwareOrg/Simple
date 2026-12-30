@@ -8,9 +8,11 @@ other in two memories; listener, data directory and lock are handed over.
 | looking | the port seats the next application, a part a turn | refused, the old one never stopped |
 | seating, beginning | wiring, outlets, settings, all that can be judged without an exchange; then the fold beside is opened. Each in a turn of its own, so that requests are answered in between | refused |
 | folding | the new one folds the event file beside the old one, at most `ROOTSWAP_FOLD_COST` a turn; the port was told before that it is tried | refused; or left to the next start, see "Old records" |
-| draining | it begins when the running one holds no input, waits for nobody outside and searches nothing in the event file (`evhost_searching`); no driver takes work; what was accepted is finished and what waited for the next group (`wait_kinds`) is written (`evhost_hurry`) within 1 s, else everybody is served again and the next try comes 5 s later, for 10 minutes | refused |
+| before the hold | what would take long while everybody waits is judged here: old records, a kept answer that is missing (`root_kept_whole`), and the sign-in keys, see below | left to the next start, or it waits |
+| draining | it begins when the running one holds no input, waits for nobody outside and searches nothing in the event file (`evhost_searching`); no driver takes work; what was accepted is finished and what waited for the next group (`wait_kinds`) is written (`evhost_hurry`) within 1 s, else everybody is served again and the next try comes 5 s later, for 10 minutes. A program that is never quiet is not waited for longer than 10 s after the order (`ROOTSWAP_REQUESTS_MS`): then the door shuts all the same | refused |
 | the exchange | the old host is sealed (`evhost_seal`): from here on it writes nothing; the last piece of the file, the port keeps the place where the file ends (`begins`), the old host closes, the new one opens on the fold, its drivers start | the way back |
-| opening | the tool table is accepted; the requests are served as soon as it is, what else the start still writes comes beside them; if it is not after 1 s, the line says how many rows are missing and which is the first; the port settles the exchange (`settled`) | the way back |
+| opening | the tool table is accepted and the sign-in keys are held; the requests are served as soon as they are, what else the start still writes comes beside them; if they are not after 1 s, a line says that the keys are missing, or how many rows and which is the first; the port settles the exchange (`settled`) | the way back |
+| answering | the requests are open; when the first answer went out, or nobody asked, the line says how long requests waited (`requests waited N ms`): from the shut door to that first answer | |
 
 Then the requests go on: a connection whose request was not taken yet keeps its bytes and is served by the new application, new ones waited in the queue of the listener.
 
@@ -52,6 +54,16 @@ From the first request on there is no way back but another order. `wants_back` e
 
 A start whose application cannot start, or cannot read the file, may be given another one by the port (`instead`), whatever the fault is, but not when the disk, the port, the lock or the
 credentials are the reason, and not when somebody else wrote behind the place.
+
+**Sign-in keys.** A program forgets its keys at a start and fetches them anew, and until then every request is refused. An exchange is such a start, so the
+answer has to be there before: `rootswap_signin.c` asks the sign-in service for the issuer of the new application while the running one serves, and checks the answer.
+Without a good one there is no exchange: a line says so once, it is asked again after 1 minute and after 5, and then the order is refused. The question is one
+call of at most 1 s, and for that time the running program stands still, therefore no more than three. In the hold no call goes outside. The new application sends
+its key request as at any start, and that one request is answered from what was fetched, when it is the same and not too old (`https_transport.at_hand`). The same
+holds for the old one on the way back: it waits for its keys for at most 1 s and then serves, with a line if it has none. An application without a sign-in service
+of its own waits for nothing.
+
+**What the way back costs.** The old one folds the whole event file while everybody waits. That happens only when the new one failed after the hold began.
 
 **Old records.** A system that is new, or a new route with `backfill`, gets the records that were written before it. The runtime looks for them through the whole event file, and until it is
 through no step runs, so the tool table would not be complete and everybody would wait. When the file is above `ROOTSWAP_READ_BACK_COST` (about 2,500 records) such an application is not taken

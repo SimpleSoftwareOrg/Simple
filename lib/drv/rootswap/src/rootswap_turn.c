@@ -23,7 +23,8 @@ static void look(rootswap *swap) {
 static bool begin_to_fold(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
     swap->again_ms = now;
-    swap->signin.is_held = swap->signin.is_due = swap->signin.is_silent = false;
+    swap->signin.is_held = swap->signin.is_due = false;
+    swap->signin.asks_in_vain = 0;
     swap->signin.next_ms = 0;
     swap->give_up_ms = now + ROOTSWAP_GIVE_UP_MS;
     return rootswap_folds(swap);
@@ -74,6 +75,7 @@ static bool answers_are_whole(const rootswap *swap) {
 static int32_t begin_when_all_is_there(rootswap *swap) {
     if (!answers_are_whole(swap)) rootswap_leave_to_a_start(swap, NOT_WHOLE);
     else if (rootswap_signin_answers(swap)) return begin_drain(swap);
+    else if (swap->signin.asks_in_vain >= ROOTSWAP_SIGNIN_ASKS) return rootswap_refuse_for(swap, SILENT, EVHOST_OK);
     return ROOT_GOING;
 }
 
@@ -87,7 +89,7 @@ static int32_t fold(rootswap *swap) {
     if (evhost_beside_turn(&swap->beside, ROOTSWAP_FOLD_COST, &behind) != EVHOST_OK) {
         return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
     }
-    if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, swap->signin.is_silent ? SILENT : NO_QUIET, EVHOST_OK);
+    if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, NO_QUIET, EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
     if (behind.bytes == 0 && reads_back_long(swap)) {
         rootswap_leave_to_a_start(swap, LONG_LOOK);

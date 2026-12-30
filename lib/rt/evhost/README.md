@@ -274,7 +274,7 @@ if (!evhost_seal(&host)) return;                                  /* something s
 evhost_close(&host);                                              /* writes nothing any more */
 config.resume = &beside;
 if (evhost_open(&host, &config, &report) == EVHOST_PLACE) {       /* folds the rest, then goes on as any open */
-    config.resume = NULL;                                         /* does not fit: nothing was written, fold everything */
+    config.resume = NULL;                                         /* does not fit: nothing was written; fold everything, or give way when somebody waits */
     evhost_open(&host, &config, &report);
 }
 ```

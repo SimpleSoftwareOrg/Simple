@@ -60,12 +60,16 @@ static bool asks_at_all(const root_job *job) {
 
 static void ask(rootswap *swap) {
     rootswap_signin *signin = &swap->signin;
-    const bool was_silent = signin->is_silent;
     signin->is_held = is_asked(swap);
-    signin->is_silent = !signin->is_held;
     signin->answered_ms = rootswap_now(swap);
-    signin->next_ms = signin->is_held ? 0 : signin->answered_ms + ROOTSWAP_SIGNIN_AGAIN_MS;
-    if (signin->is_silent && !was_silent) rootswap_say(swap, NO_ANSWER);
+    signin->next_ms = 0;
+    if (signin->is_held) {
+        signin->asks_in_vain = 0;
+        return;
+    }
+    signin->asks_in_vain++;
+    signin->next_ms = signin->answered_ms + (signin->asks_in_vain == 1 ? ROOTSWAP_SIGNIN_SECOND_MS : ROOTSWAP_SIGNIN_THIRD_MS);
+    if (signin->asks_in_vain == 1) rootswap_say(swap, NO_ANSWER);
 }
 
 bool rootswap_signin_answers(rootswap *swap) {
@@ -73,7 +77,7 @@ bool rootswap_signin_answers(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
     if (!asks_at_all(&swap->other)) return true;
     if (signin->is_held && now - signin->answered_ms < ROOTSWAP_SIGNIN_FRESH_MS) return true;
-    if (now >= signin->next_ms) ask(swap);
+    if (now >= signin->next_ms && signin->asks_in_vain < ROOTSWAP_SIGNIN_ASKS) ask(swap);
     return false;
 }
 

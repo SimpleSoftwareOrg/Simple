@@ -20,9 +20,11 @@ enum {
     ROOTSWAP_READY_MS = 1000,
     ROOTSWAP_ANSWER_MS = 1000,
     ROOTSWAP_SIGNIN_MS = 1000,
-    ROOTSWAP_SIGNIN_AGAIN_MS = 30000,
-    ROOTSWAP_SIGNIN_FRESH_MS = 5000,
-    ROOTSWAP_SIGNIN_KEPT_MS = 15000,
+    ROOTSWAP_SIGNIN_ASKS = 3,
+    ROOTSWAP_SIGNIN_SECOND_MS = 60000,
+    ROOTSWAP_SIGNIN_THIRD_MS = 240000,
+    ROOTSWAP_SIGNIN_FRESH_MS = 60000,
+    ROOTSWAP_SIGNIN_KEPT_MS = 75000,
     ROOTSWAP_BACKLOG = 64
 };
 
@@ -75,9 +77,9 @@ typedef struct rootswap_signin {
     https_reply reply;
     uint64_t answered_ms;
     uint64_t next_ms;
+    uint8_t asks_in_vain;
     bool is_held;
     bool is_due;
-    bool is_silent;
     char host[KEYSET_HOST_MAX + 1];
     char path[ROOTSWAP_PATH_BYTES];
     core_str_t path_written;
