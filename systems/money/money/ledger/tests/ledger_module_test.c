@@ -55,7 +55,7 @@ static void t_each_handler_emits_at_most_one_of_each_kind(ctest_t *test) {
 }
 
 static void t_the_module_wires_into_its_subsystem(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, bench_ledger() != NULL);
     CHECK_EQ_U64(test, bench_ledger()->n_entries, 0);
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 100, BENCH_NIGHT), 1);

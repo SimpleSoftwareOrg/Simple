@@ -292,7 +292,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t header = next_byte(&input);
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     kit_mode = input_hash(data, size) % KIT_ONE_IN == 0u;
-    require(kit_mode ? bench_open() : ledger_bench_open_direct());
+    require(kit_mode ? cash_ledger_bench_open() : ledger_bench_open_direct());
     for (uint32_t index = 0; index < stored; index++) stored_fact(&input);
     if ((header & 0x10u) != 0u) preset_counters(&input);
     for (uint32_t index = 0; index <= (uint32_t)(header >> 6) % REQUESTS_MAX; index++) run_request(&input);

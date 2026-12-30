@@ -34,7 +34,7 @@ static bool tail_is(const bench_record *record, const char *first, const char *s
 static void t_book_till_in_one_request(ctest_t *test) {
     bench_entry entry = till_booking(NIGHT);
     money_answered_cash_write answered;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
     CHECK_EQ_U64(test, ledger_bench_outputs(), 2);
     CHECK(test, bench_caused_by_the_request());
@@ -43,7 +43,7 @@ static void t_book_till_in_one_request(ctest_t *test) {
     CHECK(test, tail_is(&output, pos_cash, till_note));
     CHECK_EQ_U64(test, bench_added_at(0).till, LEDGER_SHARED_TILL_BOTH);
     CHECK_EQ_U64(test, bench_added_at(0).text_missing, 0);
-    answered = ledger_bench_answered();
+    answered = cash_ledger_bench_answered();
     CHECK_EQ_U64(test, answered.outcome, MONEY_WRITE_CHANGED);
     CHECK_EQ_U64(test, answered.subject, 1);
     CHECK_EQ_U64(test, answered.call.ticket.tool, MONEY_TOOL_BOOK_TILL_CASH);
@@ -57,13 +57,13 @@ static void t_book_till_in_one_request(ctest_t *test) {
 
 static void t_a_till_booking_before_a_count_needs_before_count(ctest_t *test) {
     bench_entry entry = till_booking(NIGHT - 1);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, false), 1);
     CHECK_EQ_U64(test, bench_entry_refusal(&entry), LEDGER_REASON_BEFORE_COUNT);
     CHECK_EQ_U64(test, money_ledger_shared_till_entry(bench_ledger(), NIGHT - 1), 0);
     entry.add.flags = LEDGER_SHARED_FLAG_BEFORE_COUNT;
     CHECK_EQ_U64(test, bench_add(&entry), 1);
-    CHECK_EQ_U64(test, ledger_bench_answered().flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
+    CHECK_EQ_U64(test, cash_ledger_bench_answered().flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
     CHECK_EQ_U64(test, money_ledger_shared_till_entry(bench_ledger(), NIGHT - 1), 1);
     CHECK(test, strcmp(bench_order(), "e1 c1") == 0);
 }
@@ -72,7 +72,7 @@ static void t_a_till_booking_whose_note_does_not_fit_is_refused_whole(ctest_t *t
     static money_ledger_shared_ledger preset;
     bench_entry entry = till_booking(NIGHT);
     uint32_t texts = (uint32_t)(sizeof pos_cash - 1u + sizeof till_note - 1u);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, 0, 0);
     preset.pool_used = LEDGER_SHARED_TEXT_POOL - texts + 1u;
     CHECK(test, ledger_bench_preset(&preset));
@@ -90,13 +90,13 @@ static void t_a_till_booking_whose_note_does_not_fit_is_refused_whole(ctest_t *t
 
 static void t_a_second_till_booking_of_a_night_is_kept_apart(ctest_t *test) {
     bench_entry entry = till_booking(NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add(&entry), 1);
     CHECK_EQ_U64(test, bench_void_entry(1, 0), 1);
     CHECK_EQ_U64(test, money_ledger_shared_till_entry(bench_ledger(), NIGHT), 0);
     entry.add.replaces = 1;
     CHECK_EQ_U64(test, bench_add(&entry), 2);
-    CHECK_EQ_U64(test, ledger_bench_answered().replaces, 1);
+    CHECK_EQ_U64(test, cash_ledger_bench_answered().replaces, 1);
     CHECK_EQ_U64(test, money_ledger_shared_till_entry(bench_ledger(), NIGHT), 2);
     CHECK_EQ_I64(test, money_ledger_shared_till_cash(bench_ledger(), NIGHT), TILL_CENTS);
 }
