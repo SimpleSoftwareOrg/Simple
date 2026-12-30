@@ -4,7 +4,10 @@ c_library(
     name = "goods",
     srcs = ["face_goods.c"],
     headers = ["face_goods.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+    ],
     exported_deps = [
         "//systems/money/money/view_month:view_month",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
