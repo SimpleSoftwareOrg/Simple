@@ -98,6 +98,12 @@ static void member_fields(const model_state *state, const pick_t *pick, const da
     if (rules_is_money(member->kind)) failure->day = rules_money_day(&inputs, member->kind, member->ref);
 }
 
+static void sum_fields(const rules_inputs *inputs, const rules_plan *plan, model_failure *failure) {
+    if (rules_money_sum(inputs, plan, &failure->money) && rules_explained_sum(inputs, plan, &failure->explained)) return;
+    failure->money = 0;
+    failure->explained = 0;
+}
+
 static void failure_words(const model_state *state, const pick_t *pick) {
     rules_inputs inputs = inputs_of(state);
     const planner_outcome *outcome = &pick->outcome;
@@ -111,11 +117,7 @@ static void failure_words(const model_state *state, const pick_t *pick) {
     if (outcome->failure == PLANNER_FAIL_REJECTED) failure.reject = testfit_u8(outcome->aux);
     if (facts.held != NULL) failure.held = facts.held->n_members;
     member_fields(state, pick, &facts, &failure);
-    if (!rules_money_sum(&inputs, &pick->plan, &failure.money) ||
-        !rules_explained_sum(&inputs, &pick->plan, &failure.explained)) {
-        failure.money = 0;
-        failure.explained = 0;
-    }
+    sum_fields(&inputs, &pick->plan, &failure);
     failure.match_day = facts.held != NULL ? facts.held->month_day : facts.first_day;
     model_failure_words(&failure);
 }
@@ -163,14 +165,19 @@ static void one_pass(const model_state *state, const model_call *call, int pass)
     }
 }
 
-static void still_open(const model_state *state, int32_t month) {
+static bool all_open(const model_state *state, int32_t month, recon_open *open) {
     rules_inputs inputs = inputs_of(state);
-    recon_open open;
-    bool added = recon_open_cash(state->matches, state->ledger, month, &open);
-    for (uint32_t line = 1; line <= state->book->n_lines && line <= BOOKS_LINES_MAX && added; line++) {
+    if (!recon_open_cash(state->matches, state->ledger, month, open)) return false;
+    for (uint32_t line = 1; line <= state->book->n_lines && line <= BOOKS_LINES_MAX; line++) {
         recon_line facts = rules_line_facts(&inputs, line);
-        added = recon_open_line(state->matches, &facts, &open);
+        if (!recon_open_line(state->matches, &facts, open)) return false;
     }
+    return true;
+}
+
+static void still_open(const model_state *state, int32_t month) {
+    recon_open open;
+    bool added = all_open(state, month, &open);
     match_model_put("Still unmatched in ");
     match_model_month(month);
     if (!added) {
