@@ -21,7 +21,6 @@ typedef struct posting_sheets_viewer {
     const posting_ask_access *access;
     const void *context;
     const drafting_state *names;
-    const posts_state *posts;
     posting_sheets_refused_fn is_refused;
     goes_out_facts goes;
     uint32_t person;
@@ -47,11 +46,10 @@ typedef struct posting_sheets_books {
     const posting_content_state *content;
 } posting_sheets_books;
 
-void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
-void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
-void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
-void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer,
-                              text_look_out *look_room);
+typedef enum posting_sheets_kind { POSTING_SHEETS_WAITING = 0, POSTING_SHEETS_PLANNED = 1, POSTING_SHEETS_NOT_SENT = 2 } posting_sheets_kind;
+
+void posting_sheets_fill_list(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer, posting_sheets_kind kind);
+void posting_sheets_fill_whole(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer, text_look_out *look_room);
 __attribute__((warn_unused_result)) core_str_t posting_sheets_title_of(const posting_sheets_books *books, core_str_t number,
                                                                        char room[POSTING_SHEETS_TITLE_BYTES]);
 void posting_sheets_begin_page(posting_sheets_page *page);

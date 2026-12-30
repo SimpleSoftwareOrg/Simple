@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/money/pos/catalog/pos_reasons.h"
 #include "systems/money/pos/changes/src/changes_part.h"
 
 static const items_change *waiting_change(const items_menu *menu, uint32_t change) {
@@ -46,7 +47,7 @@ static void end_unknown(const changes_reply *reply, uint32_t change) {
     memset(&failed, 0, sizeof failed);
     failed.change = waiting->change;
     failed.rev = waiting->rev;
-    memcpy(failed.reason, changes_reason_unknown_value, sizeof failed.reason);
+    memcpy(failed.reason, POS_REASON_UNKNOWN_VALUE, sizeof failed.reason);
     changes_put_change_failed(reply, &failed);
 }
 

@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/view/face/face_words.h"
 
 enum { KIT_JSON_BYTES = 262144, KIT_CLEAN_BYTES = 1024, KIT_HOUR = 3600, KIT_MINUTE = 60 };
 
@@ -37,8 +38,9 @@ static core_str_t kit_shown(void *context, uint8_t kind, core_str_t text) {
 }
 
 static bool kit_rows_json(const rows_data *data, json_writer_t *writer) {
-    rows_words words = {.place = kit_clean, .capacity = sizeof kit_clean, .shown = kit_shown,
-                        .broken = core_str_from_cstr("?")};
+    face_words plain = {.base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
+    rows_words words = {.place = kit_clean, .capacity = sizeof kit_clean, .shown = kit_shown, .context = &plain,
+                        .broken = core_str_from_cstr("?"), .told = face_words_told};
     rows_place place = {0};
     bool written = true;
     json_w_begin_array(writer);

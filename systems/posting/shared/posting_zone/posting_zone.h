@@ -36,9 +36,7 @@ __attribute__((warn_unused_result)) bool posting_zone_local_date(const posting_z
 __attribute__((warn_unused_result)) int64_t posting_zone_floor_div(int64_t numerator, int64_t denominator);
 __attribute__((warn_unused_result)) uint8_t posting_zone_weekday(int32_t local_day);
 __attribute__((warn_unused_result)) uint8_t posting_zone_month_days(int32_t year, uint8_t month);
-/* For the years 1 to 9999: a month that is none gives a day long before them. A day behind the end of its month goes on in the next. */
 __attribute__((warn_unused_result)) int32_t posting_zone_day_from_civil(int32_t year, uint8_t month, uint8_t day);
-/* A day before the year 1 or after the year 9999 gives the first or the last day of these. */
 void posting_zone_civil_from_day(int32_t local_day, int32_t *year, uint8_t *month, uint8_t *day);
 
 #endif

@@ -1,8 +1,17 @@
 {
   "name": "money_night",
-  "title": "The money of this night",
+  "title": "Night",
   "family": "money",
+  "address": "/night/{night}/money",
+  "parent": "night",
+  "thing": "money_night",
   "need": ["owner"],
-  "most": 12,
-  "sheet": ["order night_left night_money night_costs night_tips night_bar night_door"]
+  "blocks": [
+    {"block": "night_left"},
+    {"block": "night_money"},
+    {"block": "night_costs"},
+    {"block": "night_tips"},
+    {"block": "night_bar"},
+    {"block": "night_door"}
+  ]
 }

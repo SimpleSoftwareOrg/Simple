@@ -71,7 +71,7 @@ static void t_eight_sources_and_eight_reasons_are_the_most(ctest_t *test) {
     CHECK_EQ_U64(test, lines, SCREENDOC_REASONS_MAX);
 }
 
-static void t_a_document_of_sixteen_thousand_bytes_is_the_longest(ctest_t *test) {
+static void t_a_document_of_32768_bytes_is_the_longest(ctest_t *test) {
     static char room[SCREENDOC_BYTES_MAX + 2];
     const char *small = screendoc_kit_small("", "{\"id\":\"root\",\"component\":\"Divider\"}");
     size_t length = strlen(small);
@@ -81,7 +81,7 @@ static void t_a_document_of_sixteen_thousand_bytes_is_the_longest(ctest_t *test)
     CHECK_EQ_STR(test, screendoc_kit_reasons(room, "today"), "");
     room[SCREENDOC_BYTES_MAX] = ' ';
     room[SCREENDOC_BYTES_MAX + 1] = '\0';
-    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 16384 bytes."));
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(room, "today"), "screen: is longer than 32768 bytes."));
 }
 
 static void t_the_arena_holds_every_document_within_the_limits(ctest_t *test) {
@@ -164,6 +164,8 @@ static void t_unsound_reads_are_noticed(ctest_t *test) {
     CHECK(test, screendoc_rules_sound(&screendoc_kit_rules));
     CHECK(test, limits_read_sound(0, read));
     read.says = "alert";
+    CHECK(test, limits_read_sound(0, read));
+    read.says = NULL;
     CHECK(test, !limits_read_sound(0, read));
     read.says = "nobody";
     CHECK(test, !limits_read_sound(0, read));
@@ -201,7 +203,7 @@ static const char *limits_heavy_document(uint32_t groups) {
     for (uint32_t group = 0; group < groups; group++) {
         const char letter[2] = {(char)('h' + group), '\0'};
         const char *ids = screendoc_kit_repeated(screendoc_kit_joined(",\"", letter, "#\""), 24);
-        const char *part = "#\",\"component\":\"Text\",\"text\":\"x\",\"variant\":\"caption\",\"weight\":1}";
+        const char *part = "#\",\"component\":\"Text\",\"text\":\"xxxxxxxxx\",\"variant\":\"caption\",\"weight\":1,\"juiTone\":\"quiet\"}";
         const char *texts = screendoc_kit_repeated(screendoc_kit_joined(",{\"id\":\"", letter, part), 24);
         core_buf_put_str(&text, core_str_from_cstr(",{\"id\":\"g"));
         core_buf_put_u64(&text, group);
@@ -238,7 +240,7 @@ static void t_a_name_falls_apart_at_two_underscores_in_one_way_only(ctest_t *tes
 CTEST_SUITE("screendoc_limits", {"a_hundred_and_sixty_parts_are_the_most", t_a_hundred_and_sixty_parts_are_the_most},
             {"sixteen_parts_inside_each_other_are_the_most", t_sixteen_parts_inside_each_other_are_the_most},
             {"eight_sources_and_eight_reasons_are_the_most", t_eight_sources_and_eight_reasons_are_the_most},
-            {"a_document_of_sixteen_thousand_bytes_is_the_longest", t_a_document_of_sixteen_thousand_bytes_is_the_longest},
+            {"a_document_of_32768_bytes_is_the_longest", t_a_document_of_32768_bytes_is_the_longest},
             {"the_arena_holds_every_document_within_the_limits", t_the_arena_holds_every_document_within_the_limits},
             {"written_words_that_alone_fill_the_page_are_refused", t_written_words_that_alone_fill_the_page_are_refused},
             {"a_name_falls_apart_at_two_underscores_in_one_way_only", t_a_name_falls_apart_at_two_underscores_in_one_way_only},

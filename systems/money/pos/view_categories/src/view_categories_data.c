@@ -15,7 +15,7 @@ void view_categories_data_append_id(core_buf_t *buffer, uint32_t group) {
     core_buf_put_u64(buffer, group - POS_GROUP_LOCAL);
 }
 
-static void view_categories_data_put_id(rows *builder, uint32_t group) {
+void view_categories_data_put_id(rows *builder, uint32_t group) {
     char storage[VIEW_CATEGORIES_ID_BYTES];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, storage, sizeof storage)) return;
@@ -23,13 +23,13 @@ static void view_categories_data_put_id(rows *builder, uint32_t group) {
     rows_text(builder, VIEW_CATEGORIES_CATEGORY_KEY_ID, core_buf_str(&buffer));
 }
 
-static void view_categories_data_put_open(rows *builder, uint32_t group) {
+void view_categories_data_put_open(rows *builder, uint8_t key, uint32_t group) {
     char storage[VIEW_CATEGORIES_OPEN_BYTES];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, storage, sizeof storage)) return;
     core_buf_put_str(&buffer, core_str_from_cstr("group:"));
     view_categories_data_append_id(&buffer, group);
-    rows_text(builder, VIEW_CATEGORIES_CATEGORY_KEY_OPEN, core_buf_str(&buffer));
+    rows_text(builder, key, core_buf_str(&buffer));
 }
 
 static void view_categories_data_put_name(rows *builder, core_str_t name) {
@@ -74,13 +74,13 @@ static void view_categories_data_put_sync(rows *builder, const items_category_in
     if (info->sync == ITEMS_SYNC_FAILED) view_categories_data_put_why(builder, info->reason);
 }
 
-void view_categories_data_put_link(rows *builder, const items_category_info *info) {
+static void view_categories_data_put_link(rows *builder, const items_category_info *info) {
     view_categories_data_put_id(builder, info->group);
-    view_categories_data_put_open(builder, info->group);
+    view_categories_data_put_open(builder, VIEW_CATEGORIES_CATEGORY_KEY_OPEN, info->group);
     view_categories_data_put_name(builder, info->name);
 }
 
-void view_categories_data_put_head(rows *builder, const items_category_info *info) {
+static void view_categories_data_put_head(rows *builder, const items_category_info *info) {
     view_categories_data_put_link(builder, info);
     rows_unsigned(builder, VIEW_CATEGORIES_CATEGORY_KEY_ON_SALE, info->on_sale);
 }

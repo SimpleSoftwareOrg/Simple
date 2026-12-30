@@ -1,0 +1,90 @@
+#include <string.h>
+
+#include "apps/club/clubd/press_form/press_form.h"
+#include "apps/club/face/deeds/deeds_all.h"
+#include "apps/club/face/presses/club_presses.h"
+#include "ctest/ctest.h"
+
+enum { TABLE_TEXT_BYTES = 8192 };
+
+static pressfields table_fields;
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char table_arena[PRESSFIELDS_ARENA_BYTES];
+static char table_text[TABLE_TEXT_BYTES];
+
+static const front_press_name *table_name(const char *action) {
+    return press_form_named(core_str_from_cstr(action));
+}
+
+static const char *table_told(const char *action) {
+    core_buf_t text;
+    CORE_BUF_START(&text, table_text);
+    return press_form_tell(table_name(action), &text) ? core_buf_cstr(&text) : "nothing";
+}
+
+static bool table_open(const front_press_name *name) {
+    return name->opened == FRONT_PRESS_AT_ONCE || name->opened == FRONT_PRESS_ASKED;
+}
+
+static uint32_t table_place(const screendoc_press *press, core_str_t field) {
+    uint32_t place = 0;
+    uint32_t count = (uint32_t)press->take_count + press->may_count;
+    while (place < count && !core_str_eq(core_str_from_cstr(press->takes[place]), field)) place++;
+    return place;
+}
+
+static void table_check(ctest_t *test, const screendoc_press *press, const front_press_name *name) {
+    core_arena_t arena;
+    uint32_t offered = 0;
+    uint32_t needed = 0;
+    CHECK(test, core_arena_init(&arena, table_arena, sizeof table_arena));
+    CHECK(test, press_form_describe(name, &table_fields, &arena));
+    for (uint32_t index = 0; index < table_fields.count; index++) {
+        const pressfields_field *field = &table_fields.rows[index];
+        if (field->filled == PRESSFIELDS_SERVER || field->kind == PRESSFIELDS_NOT_HERE) continue;
+        uint32_t place = table_place(press, field->name);
+        CHECK(test, place < (uint32_t)press->take_count + press->may_count);
+        CHECK_EQ_U64(test, place < press->take_count, field->required);
+        CHECK_EQ_U64(test, press->money >> place & 1u, field->kind == PRESSFIELDS_MONEY);
+        needed += field->required ? 1u : 0u;
+        offered++;
+    }
+    CHECK_EQ_U64(test, press->take_count, needed);
+    CHECK_EQ_U64(test, (uint32_t)press->take_count + press->may_count, offered);
+    CHECK_EQ_U64(test, press->at_once != NULL, name->opened == FRONT_PRESS_AT_ONCE);
+    CHECK_EQ_STR(test, press->word, face_deed_named(&club_deeds, name->deed)->verb);
+}
+
+static void t_the_table_of_the_checker_is_what_the_actions_say(ctest_t *test) {
+    uint32_t open = 0;
+    for (uint32_t index = 0; index < CLUB_PRESSES; index++) {
+        const front_press_name *name = table_name(club_presses[index].name);
+        CHECK(test, name != NULL && table_open(name));
+        if (name != NULL) table_check(test, &club_presses[index], name);
+    }
+    for (uint32_t index = 0; index < FRONT_PRESS_RULES; index++) open += table_open(&front_press_names[index]) ? 1u : 0u;
+    CHECK_EQ_U64(test, open, CLUB_PRESSES + 1u);
+}
+
+static void t_keep_is_the_only_open_one_that_no_document_can_place(ctest_t *test) {
+    const front_press_name *keep = table_name("screens.keep");
+    CHECK(test, keep != NULL && table_open(keep));
+    for (uint32_t index = 0; index < CLUB_PRESSES; index++) CHECK(test, strcmp(club_presses[index].name, "screens.keep") != 0);
+    CHECK(test, strstr(table_told("screens.keep"), "\"asks_first\":true") != NULL);
+    CHECK(test, strstr(table_told("screens.keep"), "seen") == NULL && strstr(table_told("screens.keep"), "confirm") == NULL);
+}
+
+static void t_an_action_tells_what_it_asks_for(ctest_t *test) {
+    const char *told = table_told("money.set_income");
+    CHECK(test, strstr(told, "{\"action\":\"money.set_income\",\"button\":\"Save the income\",\"who\":\"owners\",\"asks_first\":true,") == told);
+    CHECK(test, strstr(told, "{\"name\":\"bar\",\"kind\":\"money\",\"required\":true,\"least\":0,") != NULL);
+    told = table_told("money.set_cost");
+    CHECK(test, strstr(told, "\"choices_from\":\"money.list_costs\"") != NULL && strstr(told, "\"choices\":[\"cash\",\"bank\"]") != NULL);
+    CHECK(test, strstr(told, "confirm") == NULL && strstr(told, "take_back") == NULL && strstr(told, "seen") == NULL);
+    CHECK_EQ_STR(test, table_told("posting.schedule"), "nothing");
+    CHECK_EQ_STR(test, table_told("posting.approve"), "nothing");
+}
+
+CTEST_SUITE("press_form_table",
+            {"the_table_of_the_checker_is_what_the_actions_say", t_the_table_of_the_checker_is_what_the_actions_say},
+            {"keep_is_the_only_open_one_that_no_document_can_place", t_keep_is_the_only_open_one_that_no_document_can_place},
+            {"an_action_tells_what_it_asks_for", t_an_action_tells_what_it_asks_for})

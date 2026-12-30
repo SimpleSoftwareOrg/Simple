@@ -226,8 +226,9 @@ line by line for every kind of event that `show` and `approve` read, and counts 
   only that text is given up: the older post stays, no call goes out, and the approval before counts again as what should be online, for
   judging only. Any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
-  scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is or may be online (the rejected text was a
-  correction). Otherwise a rejected post is refused with reason `6` when no message of it is left to a person.
+  scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is online, may be online or is being sent
+  (the rejected text was a correction). A message that arrives after that is deleted, or `alerts` asks a person to do it. Otherwise a
+  rejected post is refused with reason `6` when no message of it is left to a person.
   A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
   or rejected post that happens once.
   When the route names another place since then, nothing is asked, also when the deletion still waits: `pub_follow_alert` reason

@@ -7,7 +7,6 @@
 #include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_kit.h"
-#include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"
 
 enum { SWITCH_TARGETS = 10, SWITCH_PEOPLE = 2, SWITCH_SETTING = 512, SWITCH_TARGET = 128 };
@@ -29,6 +28,7 @@ static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
     {.pattern = "/knowhow", .sample = "/knowhow", .child = "/knowhow/7", .second_child = NULL},
     {.pattern = "/posts", .sample = "/posts", .child = "/posts/abc", .second_child = NULL},
     {.pattern = "/night/{night}/money", .sample = "/night/2027-01-16/money", .child = "/night/2027-01-16/sold", .second_child = NULL},
+    {.pattern = "/money/{month}", .sample = "/money", .child = "/money/2027-01", .second_child = NULL},
 };
 
 static const char *const switch_people[SWITCH_PEOPLE] = {"page01", "page02"};
@@ -151,7 +151,14 @@ static void switch_check_case(ctest_t *test, const switch_case *item) {
 
 static bool switch_is_allowed_row(const pageaddress_row *row) {
     if (strcmp(row->pattern, "/") == 0 || strcmp(row->pattern, "/menu") == 0) return false;
-    return strchr(row->pattern, '{') == NULL;
+    return strcmp(row->pattern, "/money") != 0 && strchr(row->pattern, '{') == NULL;
+}
+
+static bool switch_is_a_case(const char *pattern) {
+    for (size_t index = 0; index < CLUBD_PLAN_OFF_NAMES - 1; index++) {
+        if (strcmp(switch_cases[index].pattern, pattern) == 0) return true;
+    }
+    return false;
 }
 
 static void t_off_is_today(ctest_t *test) {
@@ -170,9 +177,10 @@ static void t_off_is_today(ctest_t *test) {
 
 static void t_a_page_that_is_off_is_like_a_closed_one(ctest_t *test) {
     size_t allowed = 0;
-    for (uint32_t row = 0; row < CLUB_ADDRESSES; row++) {
-        if (!switch_is_allowed_row(&club_addresses[row])) continue;
-        CHECK_EQ_STR(test, club_addresses[row].pattern, switch_cases[allowed].pattern);
+    CHECK(test, clubd_plan_fresh(NULL));
+    for (uint32_t row = 0; row < clubd_plan_rules.address_count; row++) {
+        if (!switch_is_allowed_row(&clubd_plan_rules.addresses[row])) continue;
+        CHECK_EQ_STR(test, switch_is_a_case(clubd_plan_rules.addresses[row].pattern) ? "" : clubd_plan_rules.addresses[row].pattern, "");
         allowed++;
     }
     CHECK_EQ_U64(test, allowed, 5u);

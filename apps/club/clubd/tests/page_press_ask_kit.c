@@ -30,6 +30,7 @@ char page_ask_hash[PAGE_ASK_HASH_HEX + 1];
 uint64_t page_ask_clock_ms = 10000;
 uint8_t page_ask_random_seed = 0x41;
 bool page_ask_random_fail;
+bool page_ask_random_repeats;
 
 static char page_ask_http[PAGE_ASK_HTTP_BYTES];
 static unsigned char page_ask_log[PAGE_ASK_LOG_BYTES];
@@ -48,7 +49,7 @@ static ports_random_err_t page_ask_fake_fill(void *ctx, void *buf, size_t len) {
     uint32_t base;
     (void)ctx;
     if (page_ask_random_fail) return PORTS_RANDOM_E_FAIL;
-    page_ask_random_turn++;
+    if (!page_ask_random_repeats) page_ask_random_turn++;
     base = (uint32_t)page_ask_random_seed + page_ask_random_turn;
     for (size_t index = 0; index < len; index++) {
         bytes[index] = (base + (index & UINT8_MAX)) & UINT8_MAX;
@@ -66,7 +67,13 @@ void page_ask_install_ports(void) {
     page_ask_random_seed = 0x41;
     page_ask_random_turn = 0;
     page_ask_random_fail = false;
+    page_ask_random_repeats = false;
     clubd_press_ports(&page_ask_clock_port, &page_ask_random_port);
+}
+
+void page_ask_pass(uint64_t millis) {
+    page_ask_clock_ms += millis;
+    hostsim_advance(&clubd_kit_sim, millis);
 }
 
 bool page_ask_start(const char *lines) {

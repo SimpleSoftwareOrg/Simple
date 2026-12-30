@@ -16,13 +16,17 @@ typedef struct press_pinned {
     uint16_t action;
     uint16_t system;
     uint8_t at_once;
+    uint8_t opened;
 } press_pinned;
 
 static const press_pinned press_pins[FRONT_PRESS_RULES] = {
-    {"knowhow.read", "mark_knowhow_read", 1, 1, 6, 1},
-    {"posting.approve", "posting_approve", 2, 1, 7, 0},
-    {"posting.schedule", "posting_schedule", 2, 2, 7, 0},
-    {"notifications.mark_done", "mark_notification_done", 3, 1, 4, 0}};
+    {"knowhow.read", "mark_knowhow_read", 1, 1, 6, 1, FRONT_PRESS_AT_ONCE},
+    {"posting.approve", "posting_approve", 2, 1, 7, 0, FRONT_PRESS_OWN_QUESTION},
+    {"posting.schedule", "posting_schedule", 2, 2, 7, 0, FRONT_PRESS_CLOSED},
+    {"notifications.mark_done", "mark_notification_done", 3, 1, 4, 0, FRONT_PRESS_CLOSED},
+    {"money.set_income", "set_night_income", 4, 1, 2, 0, FRONT_PRESS_ASKED},
+    {"money.set_cost", "set_cost", 4, 2, 2, 0, FRONT_PRESS_ASKED},
+    {"screens.keep", "keep_screen", 5, 1, 9, 0, FRONT_PRESS_ASKED}};
 
 static const char *press_tool_in(const ev_subsystem *subsystem, const press_rule *rule) {
     for (uint16_t index = 0; index < subsystem->instance_count; index++) {
@@ -67,6 +71,9 @@ static void t_the_list_of_presses_is_closed(ctest_t *test) {
         CHECK_EQ_U64(test, rule->action, press_pins[index].action);
         CHECK_EQ_U64(test, rule->address.system, press_pins[index].system);
         CHECK_EQ_U64(test, rule->at_once, press_pins[index].at_once);
+        CHECK_EQ_U64(test, front_press_names[index].opened, press_pins[index].opened);
+        CHECK_EQ_U64(test, rule->at_once, front_press_names[index].opened == FRONT_PRESS_AT_ONCE);
+        CHECK(test, front_press_names[index].why != NULL && strlen(front_press_names[index].why) > 0);
     }
 }
 

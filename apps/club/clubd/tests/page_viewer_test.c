@@ -92,8 +92,8 @@ static void t_the_viewer_gets_exactly_the_named_columns_of_a_night(ctest_t *test
     CHECK(test, viewer_club());
     for (size_t index = 0; index < sizeof looks / sizeof looks[0]; index++) {
         CHECK_EQ_U64(test, page_kit_get(looks[index], "service_reader"), 200);
-        viewer_gets_exactly(test, "tonight", 1, "title start");
-        viewer_gets_exactly(test, "nights", 3, "title day_words id");
+        viewer_gets_exactly(test, "tonight", 1, "title start_at from_before");
+        viewer_gets_exactly(test, "nights", 3, "id title night_day start_at near");
         viewer_gets_exactly(test, "next", 0, "");
         viewer_gets_exactly(test, "shifts", 0, "");
     }

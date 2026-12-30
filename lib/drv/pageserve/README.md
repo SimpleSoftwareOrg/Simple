@@ -8,7 +8,7 @@ It keeps nothing: no event, no store. A restart loses only the requests that wer
 
 Every address needs somebody who is signed in for this page's own origin and audience.
 
-- `GET /look?...`: the lines of one page (`application/jsonl`), written by the callbacks.
+- `GET /look?...`: the lines of one page (JSON, one value a line, sent as `text/plain; charset=utf-8`, a type that is compressed on the way), written by the callbacks.
 - `GET /app/<mark>/<name>`: one of the files of the configuration, by its exact name.
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
 - `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.
@@ -25,7 +25,7 @@ The names stand in any order, each at most once; `at`, `wide` and `line` are nee
 - `wide`: 200 to 9,999. `line`: 6 to 80. `ground`: 1 for a coarse pointer, else 0.
 - `emoji`: `1` when the page claims its device draws emoji in colour. The page says it only after its first picture and after the file for emoji has arrived, so the first look of a page never carries it. If the file did not arrive, the page tries again after a later look, at most three times and at least 60 seconds apart. It is a claim, never a right: missing, repeated (even twice `1`) or any other value counts as no and does not refuse the look. A value still holds at most 16 visible ASCII bytes. It may decide only how something is shown and whether a question may be put on a page, never what somebody may do.
 - `holds`: up to two entries `surface.stamp.components.values.bytes.settings`, parted by `,`; at most 512 components, 2,047 values, 32,768 bytes and
-  32,768 bytes of settings each. The last number may be missing.
+  61,440 bytes of settings each, the most that `screenframe` lets the pages of a phone hold. The last number may be missing.
 - `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.
 - `was`: the numbers of presses whose end the page asks for, 1 to 8 parted by `.`, each exactly 32 lowercase hex signs, none twice; anything else, and an empty value, is a wrong look. It is handed to the application as it is (`ask.was`). A look that carries it is the page asking, not a visit: it stands in no count of people or pages of an hour or a night (what it reports in `trouble` is still counted), and it counts in the rate of looks like any other.
 - `a2uiRendererCapabilities`: accepted with up to 4,096 visible bytes and passed over, because the engine adds it to every address.

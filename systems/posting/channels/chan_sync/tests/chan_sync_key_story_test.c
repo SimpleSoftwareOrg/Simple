@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { CHANNELS = 2, POSTS = 12, ACTS = 80, STORIES = 3, END_TICKS = 30, END_TICK_S = 59, ACT_TICK_S = 25, STATUS_OK = 200 };
+enum { CHANNELS = 2, POSTS = 12, ACTS = 80, END_TICKS = 30, END_TICK_S = 59, ACT_TICK_S = 25, STATUS_OK = 200 };
 enum { ACT_TICK = 5, ACT_ANSWER = 8, ACT_STORE = 10, ACT_QUEUE = 12, ACT_RESTART = 13 };
 
 typedef enum story_plant { PLANT_NOTHING = 0, PLANT_DOUBLE = 1, PLANT_LOSS = 2 } story_plant;
@@ -139,19 +139,35 @@ static uint32_t story_told(ctest_t *test, uint32_t seed, story_plant plant, uint
     return story_faults(&now);
 }
 
-static void story_runs(ctest_t *test, uint32_t first_seed) {
+static void story_runs(ctest_t *test, uint32_t seed) {
     uint32_t waits = 0;
-    for (uint32_t seed = first_seed; seed < first_seed + STORIES; seed++) CHECK_EQ_U64(test, story_told(test, seed, PLANT_NOTHING, &waits), 0);
+    CHECK_EQ_U64(test, story_told(test, seed, PLANT_NOTHING, &waits), 0);
     CHECK(test, waits > 0);
 }
 
-static void t_no_post_is_doubled_and_none_is_lost(ctest_t *test) { story_runs(test, 1); }
+static void t_no_post_is_doubled_or_lost_in_story_1(ctest_t *test) { story_runs(test, 1); }
 
-static void t_nor_in_three_other_stories(ctest_t *test) { story_runs(test, 101); }
+static void t_no_post_is_doubled_or_lost_in_story_2(ctest_t *test) { story_runs(test, 2); }
 
-static void t_nor_in_three_more(ctest_t *test) { story_runs(test, 201); }
+static void t_no_post_is_doubled_or_lost_in_story_3(ctest_t *test) { story_runs(test, 3); }
 
-static void t_nor_in_the_last_three(ctest_t *test) { story_runs(test, 301); }
+static void t_no_post_is_doubled_or_lost_in_story_101(ctest_t *test) { story_runs(test, 101); }
+
+static void t_no_post_is_doubled_or_lost_in_story_102(ctest_t *test) { story_runs(test, 102); }
+
+static void t_no_post_is_doubled_or_lost_in_story_103(ctest_t *test) { story_runs(test, 103); }
+
+static void t_no_post_is_doubled_or_lost_in_story_201(ctest_t *test) { story_runs(test, 201); }
+
+static void t_no_post_is_doubled_or_lost_in_story_202(ctest_t *test) { story_runs(test, 202); }
+
+static void t_no_post_is_doubled_or_lost_in_story_203(ctest_t *test) { story_runs(test, 203); }
+
+static void t_no_post_is_doubled_or_lost_in_story_301(ctest_t *test) { story_runs(test, 301); }
+
+static void t_no_post_is_doubled_or_lost_in_story_302(ctest_t *test) { story_runs(test, 302); }
+
+static void t_no_post_is_doubled_or_lost_in_story_303(ctest_t *test) { story_runs(test, 303); }
 
 static void t_a_planted_double_and_a_planted_loss_are_found(ctest_t *test) {
     uint32_t waits = 0;
@@ -159,8 +175,17 @@ static void t_a_planted_double_and_a_planted_loss_are_found(ctest_t *test) {
     CHECK_EQ_U64(test, story_told(test, 1, PLANT_LOSS, &waits), 1);
 }
 
-CTEST_SUITE("chan_sync_key_story", {"no_post_is_doubled_and_none_is_lost", t_no_post_is_doubled_and_none_is_lost},
-            {"nor_in_three_other_stories", t_nor_in_three_other_stories},
-            {"nor_in_three_more", t_nor_in_three_more},
-            {"nor_in_the_last_three", t_nor_in_the_last_three},
+CTEST_SUITE("chan_sync_key_story",
+            {"no_post_is_doubled_or_lost_in_story_1", t_no_post_is_doubled_or_lost_in_story_1},
+            {"no_post_is_doubled_or_lost_in_story_2", t_no_post_is_doubled_or_lost_in_story_2},
+            {"no_post_is_doubled_or_lost_in_story_3", t_no_post_is_doubled_or_lost_in_story_3},
+            {"no_post_is_doubled_or_lost_in_story_101", t_no_post_is_doubled_or_lost_in_story_101},
+            {"no_post_is_doubled_or_lost_in_story_102", t_no_post_is_doubled_or_lost_in_story_102},
+            {"no_post_is_doubled_or_lost_in_story_103", t_no_post_is_doubled_or_lost_in_story_103},
+            {"no_post_is_doubled_or_lost_in_story_201", t_no_post_is_doubled_or_lost_in_story_201},
+            {"no_post_is_doubled_or_lost_in_story_202", t_no_post_is_doubled_or_lost_in_story_202},
+            {"no_post_is_doubled_or_lost_in_story_203", t_no_post_is_doubled_or_lost_in_story_203},
+            {"no_post_is_doubled_or_lost_in_story_301", t_no_post_is_doubled_or_lost_in_story_301},
+            {"no_post_is_doubled_or_lost_in_story_302", t_no_post_is_doubled_or_lost_in_story_302},
+            {"no_post_is_doubled_or_lost_in_story_303", t_no_post_is_doubled_or_lost_in_story_303},
             {"a_planted_double_and_a_planted_loss_are_found", t_a_planted_double_and_a_planted_loss_are_found})

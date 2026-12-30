@@ -1,9 +1,14 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/money/money/view_money/tests/view_money_bench.h"
 #include "systems/money/money/view_money/tests/view_money_sheet_kit.h"
+
+enum { SAME_NIGHTS = 60, EURO_BYTES = 32 };
 
 static const sheet_kit_money evening = {.bar = 290500, .door = 140550, .cash = 142250, .card = 310000, .tip = 21200};
 
@@ -12,184 +17,116 @@ static const char *income(int32_t night) {
     return sheet_kit_written(&read);
 }
 
-static void t_a_final_night_says_what_came_in_and_from_where(ctest_t *test) {
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
-    sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
-    sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
-    CHECK_EQ_STR(test, income(SHEET_KIT_NIGHT),
-                 "{\"id\":\"2027-01-16\",\"day_words\":\"Sat 16 Jan\","
-                 "\"total\":[{\"amount\":\"4,310.50\xC2\xA0\xE2\x82\xAC\",\"text\":\"Income, VAT included. All receipts are in.\"}],"
-                 "\"parts\":[{\"name\":\"Bar\",\"amount\":\"2,905.00\xC2\xA0\xE2\x82\xAC\"},{\"name\":\"Door\",\"amount\":\"1,405.50\xC2\xA0\xE2\x82\xAC\"}],"
-                 "\"paid\":[{\"text\":\"Paid in cash 1,422.50\xC2\xA0\xE2\x82\xAC, by card 3,100.00\xC2\xA0\xE2\x82\xAC, tips at the till included\"}],"
-                 "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"212.00\xC2\xA0\xE2\x82\xAC\"},"
-                 "{\"name\":\"Tips on the card terminal\",\"amount\":\"48.00\xC2\xA0\xE2\x82\xAC\"}],"
-                 "\"notes\":[{\"text\":\"For the staff, not in the income.\"}],\"more\":[]}");
+static const char *tips(int32_t night) {
+    view_money_sheet_read read = sheet_kit_asked(night);
+    return sheet_kit_tips(&read);
 }
 
-static const char WAY_ROW[] =
-    "\"more\":[{\"id\":\"2027-01-16\",\"open\":\"money_night:2027-01-16\",\"words\":\"What was sold\"}]}";
-
-static const sheet_kit_money way_evening = {.bar = 1000, .door = 500, .cash = 750, .card = 750};
-
-static const char *way_written(uint8_t source, uint32_t open, uint8_t totals_dropped) {
+static money_sales_shared_night *an_evening(uint8_t source, bool taken) {
     sheet_kit_reset();
+    if (taken) sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
+    return sheet_kit_night(SHEET_KIT_NIGHT, source, &evening);
+}
+
+static const char FINAL_NIGHT[] =
+    "{\"id\":\"2027-01-16\",\"night_day\":\"2027-01-16\",\"source\":\"receipts\",\"final\":true,\"begun\":true,\"over\":true,\"end_day\":\"2027-01-17\","
+    "\"bar_cents\":290500,\"door_cents\":140550,\"other_cents\":0,\"cash_cents\":142250,\"card_cents\":310000,\"other_paid_cents\":0,"
+    "\"till_tip_cents\":21200,\"terminal_tip_cents\":4800,\"terminal_final\":true,\"open_count\":0,\"open_paid_cents\":0,\"refused_count\":0,"
+    "\"costs_here\":false,\"to_costs\":null,\"to_sold\":null}";
+
+static void t_a_final_night_gives_what_came_in_and_how_it_was_paid(ctest_t *test) {
+    (void)an_evening(MONEY_SOURCE_RECEIPTS, true);
+    sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
+    CHECK_EQ_STR(test, income(SHEET_KIT_NIGHT), FINAL_NIGHT);
+}
+
+static const char *ways(uint8_t source, bool costs_here, bool to_costs) {
+    if (source == MONEY_SOURCE_NONE) sheet_kit_reset();
+    else (void)an_evening(source, false);
     view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
-    if (source != MONEY_SOURCE_NONE) {
-        money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, source, &way_evening);
-        record->open = open;
-        record->totals_dropped = totals_dropped;
-    }
-    read.lead = true;
+    read.costs_here = costs_here;
+    read.to_costs = to_costs;
+    read.to_sold = true;
     return sheet_kit_written(&read);
 }
 
-static void t_the_way_to_the_money_page_stands_only_when_asked_for(ctest_t *test) {
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &way_evening);
-    view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"more\":[]}"));
-    read.lead = true;
-    CHECK(test, sheet_kit_says(sheet_kit_written(&read), WAY_ROW));
+static void t_the_ways_stand_only_when_asked_for(ctest_t *test) {
+    (void)an_evening(MONEY_SOURCE_RECEIPTS, false);
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"costs_here\":false,") &&
+                sheet_kit_says(income(SHEET_KIT_NIGHT), "\"to_costs\":null,\"to_sold\":null"));
+    CHECK(test, sheet_kit_says(ways(MONEY_SOURCE_RECEIPTS, false, false), "\"to_sold\":\"money_night:2027-01-16\""));
+    CHECK(test, sheet_kit_says(ways(MONEY_SOURCE_RECEIPTS, true, false), "\"costs_here\":true,\"to_sold\":\"sold_night:2027-01-16\""));
+    CHECK(test, sheet_kit_says(ways(MONEY_SOURCE_RECEIPTS, false, true), "\"to_costs\":\"money_night:2027-01-16\",\"to_sold\":\"sold_night:2027-01-16\""));
 }
 
-static void t_the_way_stands_only_on_a_night_known_from_receipts(ctest_t *test) {
-    CHECK(test, sheet_kit_says(way_written(MONEY_SOURCE_TOTALS, 0, 0), "\"more\":[]}"));
-    CHECK(test, sheet_kit_says(way_written(MONEY_SOURCE_NONE, 0, 0), "\"more\":[]}"));
-    CHECK(test, sheet_kit_says(way_written(MONEY_SOURCE_RECEIPTS, 2, 0), WAY_ROW));
-    CHECK(test, sheet_kit_says(way_written(MONEY_SOURCE_RECEIPTS, 0, 0), WAY_ROW));
-    CHECK(test, sheet_kit_says(way_written(MONEY_SOURCE_RECEIPTS, 0, 1), WAY_ROW));
+static void t_the_way_to_what_was_sold_needs_receipts(ctest_t *test) {
+    CHECK(test, sheet_kit_says(ways(MONEY_SOURCE_TOTALS, false, false), "\"to_sold\":null"));
+    CHECK(test, sheet_kit_says(ways(MONEY_SOURCE_NONE, false, false), "\"to_sold\":null"));
 }
 
-static void t_a_running_night_says_so_and_counts_what_is_open(ctest_t *test) {
-    const sheet_kit_money other = {.bar = 1000, .door = 500, .other_register = 250, .cash = 750, .card = 1000, .other_pay = 100, .tip = 100};
-    sheet_kit_reset();
-    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &other);
+static void t_a_running_night_is_not_final_and_counts_what_is_open(ctest_t *test) {
+    money_sales_shared_night *record = an_evening(MONEY_SOURCE_RECEIPTS, false);
     record->open = 3;
     record->open_cents = 4100;
-    const char *json = income(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(json, "Income so far, VAT included. The last receipts have not been fetched yet."));
-    CHECK(test, sheet_kit_says(json, "\"amount\":\"17.50\xC2\xA0\xE2\x82\xAC\","));
-    CHECK(test, sheet_kit_says(json, "{\"name\":\"Other tills\",\"amount\":\"2.50\xC2\xA0\xE2\x82\xAC\"}"));
-    CHECK(test, sheet_kit_says(json, "by card 10.00\xC2\xA0\xE2\x82\xAC, otherwise 1.00\xC2\xA0\xE2\x82\xAC, tips at the till included"));
-    CHECK(test, sheet_kit_says(json, "\"3 receipts are still open, 41.00\xC2\xA0\xE2\x82\xAC paid on them so far. They are not in the income.\""));
-    record->open = 1;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT),
-                               "\"1 receipt is still open, 41.00\xC2\xA0\xE2\x82\xAC paid on it so far. It is not in the income.\""));
-}
-
-static void t_an_open_receipt_without_a_payment_shows_no_nought(ctest_t *test) {
-    sheet_kit_reset();
-    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
-    record->open = 1;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"1 receipt is still open, nothing is paid on it yet. It is not in the income.\""));
-    record->open = 2;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"2 receipts are still open, nothing is paid on them yet. They are not in the income.\""));
-    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), "open, 0.00"));
-}
-
-static void t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in(ctest_t *test) {
-    sheet_kit_reset();
-    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
-    sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
-    record->open = 1;
-    record->open_cents = 4100;
-    const char *json = income(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(json, "Income, VAT included. The night is over, but not every receipt is closed."));
-    CHECK(test, sheet_kit_says(json, "1 receipt is still open, 41.00"));
-    CHECK(test, !sheet_kit_says(json, "All receipts are in."));
-}
-
-static void t_corrections_that_came_too_late_are_named(ctest_t *test) {
-    sheet_kit_reset();
-    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
-    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), "too late"));
-    record->refused = 1;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"1 correction came too late and is not counted. The income can be wrong by that.\""));
     record->refused = 2;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"2 corrections came too late and are not counted. The income can be wrong by that.\""));
+    record->other_reg_cents = 250;
+    record->other_pay_cents = 100;
+    const char *json = income(SHEET_KIT_NIGHT);
+    CHECK(test, sheet_kit_says(json, "\"source\":\"receipts\",\"final\":false,"));
+    CHECK(test, sheet_kit_says(json, "\"other_cents\":250,") && sheet_kit_says(json, "\"other_paid_cents\":100,"));
+    CHECK(test, sheet_kit_says(json, "\"open_count\":3,\"open_paid_cents\":4100,\"refused_count\":2,"));
+}
+
+static void t_a_final_night_can_have_an_open_receipt(ctest_t *test) {
+    an_evening(MONEY_SOURCE_RECEIPTS, true)->open = 1;
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"final\":true,") && sheet_kit_says(income(SHEET_KIT_NIGHT), "\"open_count\":1,"));
 }
 
 static void t_tips_of_the_terminal_are_known_so_far_or_not_known(ctest_t *test) {
-    static const char unknown[] = "Tips on the card terminal are not known for this night.";
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), unknown));
+    (void)an_evening(MONEY_SOURCE_RECEIPTS, true);
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"terminal_tip_cents\":null"));
+    CHECK(test, sheet_kit_says(tips(SHEET_KIT_NIGHT), "\"till_tip_cents\":21200,") && sheet_kit_says(tips(SHEET_KIT_NIGHT), "\"terminal_tip_cents\":null"));
     sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "{\"name\":\"Tips on the card terminal\",\"amount\":\"48.00"));
-    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), unknown));
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"terminal_tip_cents\":4800,\"terminal_final\":true"));
+    CHECK_EQ_STR(test, tips(SHEET_KIT_NIGHT), "{\"id\":\"2027-01-16\",\"night_day\":\"2027-01-16\",\"source\":\"receipts\",\"final\":true,"
+                                              "\"till_tip_cents\":21200,\"terminal_tip_cents\":4800,\"terminal_final\":true}");
     sheet_kit_bank()->taken_up_to_utc = 0;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "{\"name\":\"Tips on the card terminal so far\",\"amount\":\"48.00"));
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"terminal_tip_cents\":4800,\"terminal_final\":false"));
 }
 
-static void t_tips_are_for_the_staff_wherever_tips_stand(ctest_t *test) {
-    static const char staff[] = "\"notes\":[{\"text\":\"For the staff, not in the income.\"}";
-    sheet_kit_reset();
-    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), "For the staff"));
-    sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), staff));
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "No income is known for this night."));
-    sheet_kit_reset();
-    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
-    record->open = 1;
-    record->refused = 1;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), staff));
+static void t_the_tips_of_a_running_night_are_not_final(ctest_t *test) {
+    (void)an_evening(MONEY_SOURCE_RECEIPTS, false);
+    CHECK(test, sheet_kit_says(tips(SHEET_KIT_NIGHT), "\"final\":false,\"till_tip_cents\":21200"));
 }
 
 static void t_a_night_of_totals_knows_bar_and_door_only(ctest_t *test) {
-    const sheet_kit_money totals = {.bar = 100000, .door = 50000};
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_TOTALS, &totals);
+    (void)an_evening(MONEY_SOURCE_TOTALS, false);
     const char *json = income(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(json, "\"amount\":\"1,500.00\xC2\xA0\xE2\x82\xAC\",\"text\":\"Income, VAT included. "
-                                     "Only bar and door are known for this night.\""));
-    CHECK(test, sheet_kit_says(json, "\"parts\":[{\"name\":\"Bar\",\"amount\":\"1,000.00\xC2\xA0\xE2\x82\xAC\"},"
-                               "{\"name\":\"Door\",\"amount\":\"500.00\xC2\xA0\xE2\x82\xAC\"}]"));
-    CHECK(test, sheet_kit_says(json, "\"paid\":[],\"tips\":[],\"notes\":[{\"text\":\"Tips at the till are not known for this night.\"}]"));
+    CHECK(test, sheet_kit_says(json, "\"source\":\"totals\",\"final\":true,"));
+    CHECK(test, sheet_kit_says(json, "\"bar_cents\":290500,\"door_cents\":140550,\"other_cents\":0,"));
+    CHECK(test, sheet_kit_says(json, "\"cash_cents\":null,\"card_cents\":null,\"other_paid_cents\":null,\"till_tip_cents\":null"));
 }
 
 static void t_nothing_known_is_not_nought(ctest_t *test) {
     sheet_kit_reset();
     view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"total\":[],\"parts\":[],\"paid\":[],\"tips\":[],"
-                                            "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"begun\":true,") && !view_money_sheet_is_before(&read));
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"source\":null,\"bar_cents\":null,\"door_cents\":null,\"other_cents\":null"));
     read.now_utc = 0;
-    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"notes\":[{\"text\":\"The night has not begun.\"}]"));
-    read.before = VIEW_MONEY_SHEET_BEFORE_NOTHING;
-    CHECK(test, !sheet_kit_says(sheet_kit_written(&read), "\"notes\"") && !sheet_kit_says(sheet_kit_written(&read), "\"day_words\""));
-    read.now_utc = eutime_night_start_utc(SHEET_KIT_NIGHT, MONEY_SALES_SHARED_UTC_OFFSET_S);
-    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
-}
-
-static void t_costs_so_far_are_one_way_without_a_figure(ctest_t *test) {
-    sheet_kit_reset();
-    view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
-    read.before = VIEW_MONEY_SHEET_BEFORE_COSTS;
-    read.now_utc = 0;
-    const char *said = sheet_kit_written(&read);
-    CHECK(test, sheet_kit_says(said, "\"words\":\"Costs so far\"") && sheet_kit_says(said, "\"open\":\"money_night:"));
-    CHECK(test, sheet_kit_says(said, "\"total\":[]") && sheet_kit_says(said, "\"parts\":[]") && sheet_kit_says(said, "\"notes\":[]"));
-    CHECK(test, !sheet_kit_says(said, "\xE2\x82\xAC"));
-    read.now_utc = eutime_night_start_utc(SHEET_KIT_NIGHT, MONEY_SALES_SHARED_UTC_OFFSET_S);
-    CHECK(test, !sheet_kit_says(sheet_kit_written(&read), "Costs so far"));
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"begun\":false,") && view_money_sheet_is_before(&read));
+    read.left_out = true;
+    CHECK_EQ_STR(test, sheet_kit_written(&read), "no row");
 }
 
 static void t_tips_of_nought_are_a_true_nought(ctest_t *test) {
-    const sheet_kit_money none = {.bar = 100, .cash = 100};
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &none);
+    an_evening(MONEY_SOURCE_RECEIPTS, true)->tip_cents = 0;
     sheet_kit_terminal(SHEET_KIT_NIGHT, 0);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"0.00\xC2\xA0\xE2\x82\xAC\"},"
-                                                         "{\"name\":\"Tips on the card terminal\",\"amount\":\"0.00\xC2\xA0\xE2\x82\xAC\"}]"));
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"till_tip_cents\":0,\"terminal_tip_cents\":0,"));
 }
 
-static void t_stored_figures_may_be_anything(ctest_t *test) {
-    const sheet_kit_money huge = {.bar = INT64_MAX, .door = INT64_MAX, .other_register = 5000 - INT64_MAX, .cash = INT64_MIN,
-                            .card = INT64_MAX, .tip = INT64_MIN};
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &huge);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"total\":[{\"amount\":\"50.00\xC2\xA0\xE2\x82\xAC\""));
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"amount\":\"BROKEN\""));
+static void t_a_figure_past_what_a_screen_reckons_is_refused(ctest_t *test) {
+    an_evening(MONEY_SOURCE_RECEIPTS, true)->bar_cents = INT64_MAX;
+    CHECK_EQ_STR(test, income(SHEET_KIT_NIGHT), "not written");
 }
 
 static void t_a_missing_state_a_wrong_night_and_no_room_refuse(ctest_t *test) {
@@ -209,14 +146,25 @@ static void t_a_missing_state_a_wrong_night_and_no_room_refuse(ctest_t *test) {
     CHECK(test, !view_money_sheet_night_collect(NULL, place, sizeof place, &bytes));
 }
 
-static void t_every_column_is_money_and_none_tells_a_cost_or_a_pay(ctest_t *test) {
+static void t_every_column_is_a_fact_and_none_of_the_income_tells_a_pay(ctest_t *test) {
     for (uint32_t index = 0; index < view_money_sheet_night_table.column_count; index++) {
         CHECK_EQ_U64(test, view_money_sheet_night_table.columns[index].class, ROWS_CLASS_MONEY);
     }
-    CHECK(test, rows_table_sound(&view_money_sheet_night_table));
+    CHECK(test, rows_table_sound(&view_money_sheet_night_table) && rows_table_facts(&view_money_sheet_night_table));
+    CHECK(test, rows_table_sound(&view_money_sheet_tips_table) && rows_table_facts(&view_money_sheet_tips_table));
 }
 
-static const char fetching[] = "Income so far, VAT included. The last receipts have not been fetched yet.";
+typedef struct noon_case {
+    int32_t night;
+    int64_t noon_utc;
+    const char *end_day;
+} noon_case;
+
+static const noon_case noons[] = {
+    {SHEET_KIT_NIGHT, INT64_C(1800180000), "\"end_day\":\"2027-01-17\""}, {20904, INT64_C(1806224400), "\"end_day\":\"2027-03-28\""},
+    {21121, INT64_C(1824976800), "\"end_day\":\"2027-10-31\""},          {20849, INT64_C(1801476000), "\"end_day\":\"2027-02-01\""},
+    {20818, INT64_C(1798797600), "\"end_day\":\"2027-01-01\""},
+};
 
 static const char *income_at(int32_t night, int64_t now_utc) {
     view_money_sheet_read read = sheet_kit_asked(night);
@@ -224,109 +172,114 @@ static const char *income_at(int32_t night, int64_t now_utc) {
     return sheet_kit_written(&read);
 }
 
-static int64_t noon_after(int32_t night) {
-    return eutime_night_start_utc(night + 1, MONEY_SALES_SHARED_UTC_OFFSET_S);
-}
-
-static void check_until(ctest_t *test, int32_t night, int64_t noon_utc, const char *day) {
-    char says[160];
-    snprintf(says, sizeof says, "Income so far, VAT included. More can come in until 12:00 on %s.", day);
-    sheet_kit_reset();
-    (void)sheet_kit_night(night, MONEY_SOURCE_RECEIPTS, &evening);
-    CHECK(test, sheet_kit_says(income_at(night, noon_utc - 1), says));
-    CHECK(test, sheet_kit_says(income_at(night, noon_utc - 39600), says));
-    CHECK(test, sheet_kit_says(income_at(night, noon_utc), fetching));
-    CHECK(test, !sheet_kit_says(income_at(night, noon_utc), "12:00"));
-}
-
-static void t_a_night_that_runs_names_the_noon_that_ends_it(ctest_t *test) {
-    check_until(test, SHEET_KIT_NIGHT, noon_after(SHEET_KIT_NIGHT), "Sunday 17 January");
-    CHECK(test, sheet_kit_says(income_at(SHEET_KIT_NIGHT, noon_after(SHEET_KIT_NIGHT) + 1), fetching));
-    sheet_kit_taken_up_to(SHEET_KIT_NIGHT - 1);
-    CHECK(test, sheet_kit_says(income_at(SHEET_KIT_NIGHT, noon_after(SHEET_KIT_NIGHT) + 3600), fetching));
-    sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
-    const char *json = income_at(SHEET_KIT_NIGHT, noon_after(SHEET_KIT_NIGHT));
-    CHECK(test, sheet_kit_says(json, "Income, VAT included. All receipts are in."));
-    CHECK(test, !sheet_kit_says(json, "so far"));
-}
-
-static void t_the_noon_keeps_its_words_over_the_clock_change(ctest_t *test) {
-    check_until(test, 20904, INT64_C(1806224400), "Sunday 28 March");
-    check_until(test, 21121, INT64_C(1824976800), "Sunday 31 October");
-}
-
-static void t_the_day_after_the_last_of_a_month_and_a_year(ctest_t *test) {
-    check_until(test, 20849, noon_after(20849), "Monday 1 February");
-    check_until(test, 20818, noon_after(20818), "Friday 1 January");
-}
-
-static void t_a_running_night_of_totals_says_neither(ctest_t *test) {
-    const sheet_kit_money totals = {.bar = 100000, .door = 50000};
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_TOTALS, &totals);
-    const char *json = income_at(SHEET_KIT_NIGHT, noon_after(SHEET_KIT_NIGHT) - 1);
-    CHECK(test, sheet_kit_says(json, "Only bar and door are known for this night."));
-    CHECK(test, !sheet_kit_says(json, "so far"));
-    CHECK(test, sheet_kit_says(json, "\"paid\":[]"));
-}
-
-static void check_paid(ctest_t *test, const sheet_kit_money *money, const char *words) {
-    char says[200];
-    snprintf(says, sizeof says, "\"paid\":[{\"text\":\"%s\"}]", words);
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, money);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), says));
-}
-
-typedef struct paid_case {
-    sheet_kit_money money;
-    const char *words;
-} paid_case;
-
-static const paid_case running_paid[] = {
-    {{.bar = 4800, .card = 4800}, "Nothing paid in cash so far, by card 48.00\xC2\xA0\xE2\x82\xAC, tips at the till included"},
-    {{.bar = 0}, "Nothing paid so far"},
-    {{.bar = 1200, .other_pay = 1200},
-     "Nothing paid in cash or by card so far, otherwise 12.00\xC2\xA0\xE2\x82\xAC, tips at the till included"},
-    {{.bar = 1200, .cash = 1200},
-     "Paid in cash 12.00\xC2\xA0\xE2\x82\xAC, by card 0.00\xC2\xA0\xE2\x82\xAC, tips at the till included"},
-};
-
-static void t_a_running_night_without_cash_says_nothing_yet(ctest_t *test) {
-    for (size_t index = 0; index < sizeof running_paid / sizeof running_paid[0]; index++) {
-        check_paid(test, &running_paid[index].money, running_paid[index].words);
+static void t_the_noon_that_ends_a_night_keeps_over_the_clock_change(ctest_t *test) {
+    for (size_t index = 0; index < sizeof noons / sizeof noons[0]; index++) {
+        const noon_case *noon = &noons[index];
+        sheet_kit_reset();
+        (void)sheet_kit_night(noon->night, MONEY_SOURCE_RECEIPTS, &evening);
+        CHECK_EQ_I64(test, eutime_night_start_utc(noon->night + 1, MONEY_SALES_SHARED_UTC_OFFSET_S), noon->noon_utc);
+        CHECK(test, sheet_kit_says(income_at(noon->night, noon->noon_utc - 1), "\"over\":false,"));
+        CHECK(test, sheet_kit_says(income_at(noon->night, noon->noon_utc), "\"over\":true,"));
+        CHECK(test, sheet_kit_says(income_at(noon->night, noon->noon_utc), noon->end_day));
     }
 }
 
-static void t_a_final_night_without_cash_shows_the_nought(ctest_t *test) {
-    const sheet_kit_money none = {.bar = 0};
-    sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &none);
+static void t_the_receipts_taken_up_to_the_noon_make_a_night_final(ctest_t *test) {
+    (void)an_evening(MONEY_SOURCE_RECEIPTS, false);
+    sheet_kit_taken_up_to(SHEET_KIT_NIGHT - 1);
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"final\":false,"));
     sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT),
-                               "\"paid\":[{\"text\":\"Paid in cash 0.00\xC2\xA0\xE2\x82\xAC, by card 0.00\xC2\xA0\xE2\x82\xAC, tips at the till included\"}]"));
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"final\":true,"));
 }
 
-CTEST_SUITE("view_money_sheet",
-            {"costs_so_far", t_costs_so_far_are_one_way_without_a_figure},
-            {"the_way_to_the_money_page_stands_only_when_asked_for", t_the_way_to_the_money_page_stands_only_when_asked_for},
-            {"the_way_stands_only_on_a_night_of_receipts", t_the_way_stands_only_on_a_night_known_from_receipts},
-            {"a_final_night_says_what_came_in_and_from_where", t_a_final_night_says_what_came_in_and_from_where},
-            {"a_running_night_says_so_and_counts_what_is_open", t_a_running_night_says_so_and_counts_what_is_open},
-            {"an_open_receipt_without_a_payment_shows_no_nought", t_an_open_receipt_without_a_payment_shows_no_nought},
-            {"a_night_that_is_over_with_an_open_receipt_never_says_all_are_in", t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in},
-            {"corrections_that_came_too_late_are_named", t_corrections_that_came_too_late_are_named},
+static int64_t fact(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
+    return found == NULL ? INT64_MIN : strtoll(found + strlen(name), NULL, 10);
+}
+
+static uint32_t drawn(uint32_t *seed, uint32_t most) {
+    *seed = *seed * 1664525U + 1013904223U;
+    return (*seed >> 8) % (most + 1U);
+}
+
+static vmb_figures a_night_of(uint32_t *seed) {
+    const uint32_t most = drawn(seed, 3) == 0 ? 90 : 900000;
+    return (vmb_figures){.bar = drawn(seed, most), .door = drawn(seed, most), .other_register = drawn(seed, 1) * drawn(seed, most),
+                         .cash = drawn(seed, most), .card = drawn(seed, most), .other_payment = drawn(seed, 1) * drawn(seed, most),
+                         .tips = drawn(seed, most), .receipts = 1 + drawn(seed, 90), .open = drawn(seed, 2), .refused = drawn(seed, 2),
+                         .open_cents = drawn(seed, most)};
+}
+
+static void put_euros(char place[EURO_BYTES], int64_t cents) {
+    (void)snprintf(place, EURO_BYTES, "%lld.%02lld", (long long)(cents / 100), (long long)(cents % 100));
+}
+
+static void the_text_tells(ctest_t *test, const char *before, int64_t cents, const char *after) {
+    char euros[EURO_BYTES];
+    char wanted[160];
+    put_euros(euros, cents);
+    (void)snprintf(wanted, sizeof wanted, "%s%s%s", before, euros, after);
+    CHECK_EQ_STR(test, vmb_has(wanted) ? "" : wanted, "");
+}
+
+static void the_text_tells_the_facts(ctest_t *test, const char *json, bool final) {
+    const int64_t bar = fact(json, "\"bar_cents\":");
+    const int64_t door = fact(json, "\"door_cents\":");
+    const int64_t other = fact(json, "\"other_cents\":");
+    const int64_t cash = fact(json, "\"cash_cents\":");
+    const int64_t card = fact(json, "\"card_cents\":");
+    const int64_t otherwise = fact(json, "\"other_paid_cents\":");
+    CHECK(test, sheet_kit_says(json, final ? "\"final\":true" : "\"final\":false"));
+    the_text_tells(test, final ? "Income " : "Income so far ", bar + door + other, " EUR (gross, VAT included; tips not included): bar ");
+    the_text_tells(test, "tips not included): bar ", bar, ", door ");
+    the_text_tells(test, ", door ", door, ", other ");
+    the_text_tells(test, ", other ", other, ".\n");
+    the_text_tells(test, "Paid ", cash + card + otherwise, " EUR: cash ");
+    the_text_tells(test, "EUR: cash ", cash, ", card ");
+    the_text_tells(test, ", card ", card, ", other ");
+    the_text_tells(test, ", other ", otherwise, "; this includes tips ");
+    the_text_tells(test, "\nTips ", fact(json, "\"till_tip_cents\":"), " EUR: tips recorded at the bar's POS");
+    if (fact(json, "\"open_count\":") > 0) the_text_tells(test, ", paid ", fact(json, "\"open_paid_cents\":"), " EUR.\n");
+}
+
+static bool the_tool_answers(void) {
+    const money_answered_money asked = vmb_get_night("2027-01-16");
+    bool is_error = true;
+    return vmb_run(&asked, &is_error)[0] != '\0' && !is_error;
+}
+
+static bool a_night_is_staged(uint32_t *seed, bool final) {
+    const vmb_figures figures = a_night_of(seed);
+    if (!vmb_reset() || !vmb_receipts(SHEET_KIT_NIGHT, &figures)) return false;
+    vmb_set_now(vmb_night_end("2027-01-16") + VMB_HOUR_S);
+    vmb_taken(final ? vmb_night_end("2027-01-16") : vmb_night_start("2027-01-16") + VMB_HOUR_S);
+    return true;
+}
+
+static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
+    uint32_t seed = 29;
+    for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
+        const bool final = night % 2 == 0;
+        CHECK(test, a_night_is_staged(&seed, final) && the_tool_answers());
+        view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
+        read.sales = vmb_sales();
+        the_text_tells_the_facts(test, sheet_kit_written(&read), final);
+    }
+}
+
+CTEST_SUITE("view_money_sheet", {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
+            {"a_final_night_gives_what_came_in_and_how_it_was_paid", t_a_final_night_gives_what_came_in_and_how_it_was_paid},
+            {"the_ways_stand_only_when_asked_for", t_the_ways_stand_only_when_asked_for},
+            {"the_way_to_what_was_sold_needs_receipts", t_the_way_to_what_was_sold_needs_receipts},
+            {"a_running_night_is_not_final_and_counts_what_is_open", t_a_running_night_is_not_final_and_counts_what_is_open},
+            {"a_final_night_can_have_an_open_receipt", t_a_final_night_can_have_an_open_receipt},
             {"tips_of_the_terminal_are_known_so_far_or_not_known", t_tips_of_the_terminal_are_known_so_far_or_not_known},
-            {"tips_are_for_the_staff_wherever_tips_stand", t_tips_are_for_the_staff_wherever_tips_stand},
+            {"the_tips_of_a_running_night_are_not_final", t_the_tips_of_a_running_night_are_not_final},
             {"a_night_of_totals_knows_bar_and_door_only", t_a_night_of_totals_knows_bar_and_door_only},
             {"nothing_known_is_not_nought", t_nothing_known_is_not_nought},
             {"tips_of_nought_are_a_true_nought", t_tips_of_nought_are_a_true_nought},
-            {"stored_figures_may_be_anything", t_stored_figures_may_be_anything},
+            {"a_figure_past_what_a_screen_reckons_is_refused", t_a_figure_past_what_a_screen_reckons_is_refused},
             {"a_missing_state_a_wrong_night_and_no_room_refuse", t_a_missing_state_a_wrong_night_and_no_room_refuse},
-            {"every_column_is_money_and_none_tells_a_cost_or_a_pay", t_every_column_is_money_and_none_tells_a_cost_or_a_pay},
-            {"a_night_that_runs_names_the_noon_that_ends_it", t_a_night_that_runs_names_the_noon_that_ends_it},
-            {"the_noon_keeps_its_words_over_the_clock_change", t_the_noon_keeps_its_words_over_the_clock_change},
-            {"the_day_after_the_last_of_a_month_and_a_year", t_the_day_after_the_last_of_a_month_and_a_year},
-            {"a_running_night_of_totals_says_neither", t_a_running_night_of_totals_says_neither},
-            {"a_running_night_without_cash_says_nothing_yet", t_a_running_night_without_cash_says_nothing_yet},
-            {"a_final_night_without_cash_shows_the_nought", t_a_final_night_without_cash_shows_the_nought})
+            {"every_column_is_a_fact_and_none_of_the_income_tells_a_pay", t_every_column_is_a_fact_and_none_of_the_income_tells_a_pay},
+            {"the_noon_that_ends_a_night_keeps_over_the_clock_change", t_the_noon_that_ends_a_night_keeps_over_the_clock_change},
+            {"the_receipts_taken_up_to_the_noon_make_a_night_final", t_the_receipts_taken_up_to_the_noon_make_a_night_final})

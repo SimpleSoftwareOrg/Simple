@@ -18,6 +18,10 @@ __attribute__((warn_unused_result)) bool face_bar_stage_refused(const char *reas
 __attribute__((warn_unused_result)) bool face_bar_stage_gone(uint32_t pos_id);
 __attribute__((warn_unused_result)) bool face_bar_stage_item(uint32_t key, uint32_t pos_id, const char *name);
 __attribute__((warn_unused_result)) bool face_bar_stage_new(uint32_t key, const char *name);
+__attribute__((warn_unused_result)) bool face_bar_stage_new_for(uint32_t key, const char *name, int32_t cents);
+__attribute__((warn_unused_result)) bool face_bar_stage_new_refused(uint32_t key);
+__attribute__((warn_unused_result)) bool face_bar_stage_group_ask(uint32_t group, uint8_t mask, const char *name);
+__attribute__((warn_unused_result)) bool face_bar_stage_group_refused(void);
 __attribute__((warn_unused_result)) bool face_bar_stage_recipe(uint32_t pos_id, int32_t units);
 
 #endif

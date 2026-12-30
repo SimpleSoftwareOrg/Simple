@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["screens_system.c"],
+    headers = ["screens_system.h"],
+    deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/screenbook:screenbook",
+        "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_ask:screens_ask",
+        "//systems/screens/book/screens_people:screens_people",
+        "//systems/screens/foreign:foreign",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "screens_system_test",
+    srcs = ["tests/screens_system_test.c"],
+    deps = [
+        ":system",
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//lib/mod/screenbook:screenbook",
+        "//lib/rt/evwire:evwire",
+        "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_ask:example",
+        "//systems/screens/book/screens_ask:screens_ask",
+        "//systems/screens/book/screens_people:screens_people",
+        "//systems/screens/foreign:foreign",
+    ],
+)
